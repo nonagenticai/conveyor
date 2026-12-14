@@ -1938,6 +1938,7 @@ processes:
         max_attempts: 1
         input_template:
           limits: "{{run.inputs.limits}}"
+          slug: "{{run.inputs.slug}}"
           claim: "{{run.inputs.claim}}"
           rqs: "{{run.inputs.rqs}}"
           rqs_text: "{{run.inputs.rqs_text}}"
@@ -2030,3 +2031,63 @@ processes:
           id: "{{card.id}}"
           list_id: "{{board.lists.waiting}}"
           _version: "{{card.version}}"
+      # #2574 P4.5/P4.6: the publish chain. The reviewed article is rendered to its 1200×630 OG
+      # card, the contract checker runs over the reviewed HTML + OG PNG with `require_clean` so a
+      # finding fails the run typed before any transport, then `blog.publish` carries the ordered
+      # plan: the reviewed article document, the research dossier document (the research child's
+      # merged dossier — the exact bytes the review certified, with `[meta]`), the OG PNG document,
+      # the BACKLOG row edit and the research-question register edit. The process ends at publish:
+      # conveyor never merges; retrieval is a separate run pinned to the merge commit.
+      - position: 7
+        kind: computed
+        actor: system
+        action: blog.og_render
+        sop: blog_article.article.system
+        on_result: fail
+        max_attempts: 1
+        input_template:
+          title: "{{steps.3.output.title}}"
+          claim: "{{steps.3.output.claim}}"
+          series: "{{steps.3.output.series}}"
+          audience: "{{steps.3.output.audience}}"
+          og_slug: "{{steps.3.output.og_slug}}"
+      - position: 8
+        kind: computed
+        actor: system
+        action: blog.contract_check
+        sop: blog_article.article.system
+        on_result: fail
+        max_attempts: 1
+        input_template:
+          vocabulary: "{{steps.2.output}}"
+          require_clean: true
+          articles:
+            - slug: "{{run.inputs.slug}}"
+              source: "{{steps.5.output.child_output.html}}"
+              og_card_document_id: "{{steps.7.output.document_id}}"
+      - position: 9
+        kind: computed
+        actor: system
+        action: blog.publish
+        sop: blog_article.article.system
+        on_result: fail
+        max_attempts: 1
+        input_template:
+          repository_id: "{{run.inputs.repository_id}}"
+          base: "{{run.inputs.base}}"
+          slug: "{{run.inputs.slug}}"
+          files:
+            - repo_path: "blog/{{run.inputs.slug}}.html"
+              document_id: "{{steps.5.output.child_output.document_id}}"
+            - repo_path: "docs/blog/research/{{run.inputs.slug}}.toml"
+              document_id: "{{steps.1.output.child_output.dossier.document_id}}"
+            - repo_path: "assets/og/blog-{{run.inputs.slug}}.png"
+              document_id: "{{steps.7.output.document_id}}"
+            - repo_path: "docs/blog/BACKLOG.md"
+              backlog_edit:
+                anchor: "## Published"
+                row: "| {{run.inputs.backlog_row}} | `{{run.inputs.slug}}` | {{steps.3.output.series}} | {{steps.3.output.sources}} | {{run.inputs.rqs_text}} | published {{steps.3.output.published}} |"
+            - repo_path: "docs/blog/research-questions.md"
+              register_edit:
+                rq: "{{run.inputs.rq}}"
+                article_slug: "{{run.inputs.slug}}"

@@ -153,6 +153,10 @@ pub struct ContractArticleIn {
     /// The committed OG card's PNG bytes, standard base64, when the article declares `og-slug`.
     #[serde(default)]
     pub og_card_png_base64: Option<String>,
+    /// The stored PNG document (as `blog.og_render` returns it), used when the bytes are not
+    /// supplied inline. Exactly one of this and `og_card_png_base64` may be given.
+    #[serde(default)]
+    pub og_card_document_id: Option<Uuid>,
 }
 
 /// `blog.contract_check`: the pinned vocabulary plus one or more articles.
@@ -163,6 +167,10 @@ pub struct ContractCheckIn {
     pub vocabulary: conveyor_blog::Vocabulary,
     /// The articles to check. One article is a one-element list; the corpus is the migration run.
     pub articles: Vec<ContractArticleIn>,
+    /// When `true`, any finding refuses the call with `422 contract_failed` instead of returning
+    /// the report. The process publish chain sets this so a bad article stops before transport.
+    #[serde(default)]
+    pub require_clean: bool,
 }
 
 /// Run the contract check over the supplied articles and return the corpus evidence.
@@ -178,15 +186,14 @@ pub struct ContractCheckIn {
     tenancy = "tenant"
 )]
 async fn blog_contract_check(
-    _tx: &mut PgConnection,
-    _ctx: HandlerCtx,
+    tx: &mut PgConnection,
+    ctx: HandlerCtx,
     input: ContractCheckIn,
 ) -> Result<conveyor_blog::CorpusReport, ActionError> {
     let mut cards: Vec<Option<Vec<u8>>> = Vec::with_capacity(input.articles.len());
     for article in &input.articles {
-        let card = match &article.og_card_png_base64 {
-            None => None,
-            Some(encoded) => Some(
+        let card = match (&article.og_card_png_base64, article.og_card_document_id) {
+            (Some(encoded), None) => Some(
                 base64::engine::general_purpose::STANDARD
                     .decode(encoded.as_bytes())
                     .map_err(|error| {
@@ -200,6 +207,41 @@ async fn blog_contract_check(
                         }])
                     })?,
             ),
+            (None, Some(id)) => {
+                let loaded = crate::documents::actions::fetch_bytes(
+                    &mut *tx,
+                    ctx.tenant,
+                    id,
+                    "blog.contract_check",
+                )
+                .await
+                .map_err(|error| {
+                    if error.status == 404 {
+                        ActionError::new(
+                            422,
+                            "og_card_document_missing",
+                            format!(
+                                "article '{}' names OG card document {id}, which is not readable",
+                                article.slug
+                            ),
+                        )
+                    } else {
+                        error
+                    }
+                })?;
+                Some(loaded.bytes)
+            }
+            (Some(_), Some(_)) => {
+                return Err(ActionError::new(
+                    422,
+                    "og_card_source_conflict",
+                    format!(
+                        "article '{}' supplies both og_card_png_base64 and og_card_document_id",
+                        article.slug
+                    ),
+                ));
+            }
+            (None, None) => None,
         };
         cards.push(card);
     }
@@ -215,7 +257,28 @@ async fn blog_contract_check(
         })
         .collect();
 
-    Ok(conveyor_blog::check_corpus(&articles, &input.vocabulary))
+    let report = conveyor_blog::check_corpus(&articles, &input.vocabulary);
+    if input.require_clean && !report.affected.is_empty() {
+        let mut detail = String::from("the article failed the contract check:");
+        for article in &report.articles {
+            for finding in &article.findings {
+                use std::fmt::Write as _;
+                let _ = write!(
+                    detail,
+                    " {}: {} ({})",
+                    article.slug, finding.rule, finding.message
+                );
+            }
+        }
+        let mut error = ActionError::new(422, "contract_failed", detail.clone());
+        error.errors.push(FieldError {
+            field: "articles".to_owned(),
+            code: "contract_failed".to_owned(),
+            detail,
+        });
+        return Err(error);
+    }
+    Ok(report)
 }
 
 fn vocabulary_error(error: conveyor_blog::LoadError) -> ActionError {
@@ -573,6 +636,11 @@ pub struct DossierMergeIn {
     /// capture and one `[[source.claim]]` per claim, merged after the documents.
     #[serde(default)]
     pub research: Vec<ResearchRef>,
+    /// The article identity written into `[meta]` on every merged document before stable ids are
+    /// assigned. The research workflow sets the slug/title/series/rqs from its run inputs, so the
+    /// merged dossier is the site's `research/<slug>.toml` identity.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub meta: Option<Meta>,
     /// The title of the stored merged dossier.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub title: Option<String>,
@@ -861,6 +929,20 @@ async fn blog_dossier_merge(
         });
     }
 
+    // The caller's explicit meta becomes the first document's meta (merge takes the first) — and
+    // every document's, so stable ids derive from the article slug rather than an empty one.
+    if let Some(meta) = input.meta.clone() {
+        if dossiers.is_empty() {
+            dossiers.push(Dossier {
+                meta,
+                ..Default::default()
+            });
+        } else {
+            for dossier in &mut dossiers {
+                dossier.meta = meta.clone();
+            }
+        }
+    }
     let merged = merge(&dossiers);
     let toml = merged
         .dossier

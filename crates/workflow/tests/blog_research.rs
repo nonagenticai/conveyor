@@ -26,6 +26,7 @@ const OUTLINE_JSON: &str = r#"{"outline":"the article outline","beat_claims":{"c
 /// The brief inputs the outline planner's user prompt embeds.
 fn brief_inputs(plan_in: &ResearchPlanIn) -> Value {
     json!({
+        "slug": "research-pipeline",
         "claim": plan_in.claim,
         "rqs": plan_in.rqs,
         "rqs_text": plan_in.rqs.join(", "),

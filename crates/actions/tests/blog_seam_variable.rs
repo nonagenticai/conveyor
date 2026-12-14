@@ -170,6 +170,7 @@ async fn drive_research(pg: &support::Pg, seeded: &support::Seeded) -> ResearchR
         .map(|i| format!("RQ-{i}:supports"))
         .collect();
     let inputs = json!({
+        "slug": "research-pipeline",
         "claim": "The bounded queue sets the pace of the whole line.",
         "rqs": rqs,
         "rqs_text": rqs_csv(&rqs),

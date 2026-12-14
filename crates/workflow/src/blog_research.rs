@@ -430,7 +430,15 @@ pub fn definition() -> Definition {
         action_node(
             "merge",
             "blog.dossier_merge",
-            json!({"research": "{{nodes.research_compose.output.research}}"}),
+            json!({
+                "research": "{{nodes.research_compose.output.research}}",
+                "meta": {
+                    "slug": "{{run.inputs.slug}}",
+                    "title": "{{run.inputs.claim}}",
+                    "series": "{{run.inputs.series}}",
+                    "rqs": "{{run.inputs.rqs}}"
+                }
+            }),
         ),
         // The hand-off chain: the merged dossier feeds the outline planner, and `slices` (the
         // child's LAST node) stores one slice per beat and returns the beat slice map, the merged

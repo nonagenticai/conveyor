@@ -176,6 +176,7 @@ fn research_handoff_is_the_slices_output() {
     let rqs: Vec<String> = vec!["RQ-1:supports".to_owned(), "RQ-2:challenges".to_owned()];
     let sources: Vec<String> = vec!["src-01".to_owned(), "src-02".to_owned()];
     let inputs = json!({
+        "slug": "research-pipeline",
         "claim": CLAIM,
         "rqs": rqs,
         "rqs_text": "RQ-1:supports, RQ-2:challenges",
@@ -345,6 +346,7 @@ fn refused_research_plan_stops_before_the_handoff() {
     let rqs: Vec<String> = (1..=9).map(|i| format!("RQ-{i}:supports")).collect();
     let sources: Vec<String> = (1..=9).map(|i| format!("src-{i:02}")).collect();
     let inputs = json!({
+        "slug": "research-pipeline",
         "claim": CLAIM,
         "rqs": rqs,
         "rqs_text": "nine research questions",

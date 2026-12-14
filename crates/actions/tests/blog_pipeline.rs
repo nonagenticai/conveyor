@@ -972,16 +972,30 @@ fn judgement(user: &str) -> String {
     .expect("judgement json")
 }
 
+/// A padded beat that passes the pinned word band: `prefix` plus repetitions of the manifest
+/// claim (each sentence carrying the claim resolves in the claim map, so the review plan stays
+/// well inside its sentence cap).
+fn padded_beat(prefix: &str, repetitions: usize) -> String {
+    let mut out = prefix.to_owned();
+    for _ in 0..repetitions {
+        if !out.is_empty() {
+            out.push(' ');
+        }
+        out.push_str(PIPELINE_CLAIM);
+    }
+    out
+}
+
 fn article_draft() -> String {
     serde_json::to_string(&json!({
         "sections": [
             {"id": "claim", "text": PIPELINE_CLAIM},
-            {"id": "classical", "text": "The classical account treats throughput as the sum of local speeds."},
-            {"id": "transfer", "text": "The analogy does not transfer to the constrained resource."},
-            {"id": "mechanism", "text": PIPELINE_CLAIM},
-            {"id": "evidence", "text": "The measurement holds for the bounded queue."},
-            {"id": "frontier", "text": "A shallower queue that still saturates would prove this wrong."},
-            {"id": "action", "text": "Measure the queue, not the station."},
+            {"id": "classical", "text": padded_beat("The classical account treats throughput as the sum of local speeds.", 22)},
+            {"id": "transfer", "text": padded_beat("The analogy does not transfer past local speed.", 22)},
+            {"id": "mechanism", "text": padded_beat("A bounded queue bounds the work in flight.", 22)},
+            {"id": "evidence", "text": format!("It cites {{{{cite:goldratt-goal, ch. 4, pp. 1-2}}}} and {{{{cite:msp-5, ch. 2}}}}. {}", padded_beat("The measurement holds for the bounded queue.", 22))},
+            {"id": "frontier", "text": padded_beat("A shallower queue that still saturates would prove this wrong.", 22)},
+            {"id": "action", "text": padded_beat("Measure the queue, not the station.", 22)},
         ],
         "questions": [
             {"question": "Why a queue?", "answer": "It bounds the work in flight."},
@@ -996,6 +1010,8 @@ struct PipelineFixture {
     pg: support::Pg,
     seeded: support::Seeded,
     stub: blog_claim::BlogStub,
+    /// The fake Git Data + Contents transport the process steps reach through the environment.
+    github: blog_support::GitHubStub,
     inference: FakeInference,
 }
 
@@ -1005,8 +1021,17 @@ async fn pipeline_fixture(tag: &str) -> PipelineFixture {
     seed_pipeline_catalogue(&pg, &seeded).await;
     let stub = blog_claim::BlogStub::start().await;
     serve_vocabulary(&stub);
+    let github = blog_support::GitHubStub::start().await;
+    github.set_file("docs/blog/taxonomy.json", HOMEPAGE_TAXONOMY);
+    github.set_file("docs/blog/role-map.md", HOMEPAGE_ROLE_MAP);
+    github.set_file(
+        "docs/blog/research-questions.md",
+        HOMEPAGE_RESEARCH_QUESTIONS,
+    );
+    github.set_file("docs/blog/sources.toml", HOMEPAGE_SOURCES);
+    github.set_file("scripts/build.py", HOMEPAGE_BUILD_PY);
     let inference = FakeInference::start().await;
-    support::set_env("CONVEYOR_GITHUB_API_BASE", stub.api_base());
+    support::set_env("CONVEYOR_GITHUB_API_BASE", &github.base);
     support::set_env("GITHUB_READ_TOKEN", "test-read-token");
     support::set_env("CONVEYOR_EXTERNAL_INFERENCE_URL", &inference.base);
     let _ = tag;
@@ -1014,6 +1039,7 @@ async fn pipeline_fixture(tag: &str) -> PipelineFixture {
         pg,
         seeded,
         stub,
+        github,
         inference,
     }
 }
@@ -1031,25 +1057,38 @@ fn brief(claim: &str, rqs: &[&str], sources: &[&str], artefacts: &[&str]) -> Val
 
 /// Commission one article through the real `blog.start` action and return `(run_id, card_id, slug)`.
 async fn commission(fixture: &PipelineFixture, slug: &str, brief: Value) -> (Uuid, Uuid, String) {
+    commission_with_publish(fixture, slug, brief, None, None).await
+}
+
+async fn commission_with_publish(
+    fixture: &PipelineFixture,
+    slug: &str,
+    brief: Value,
+    repository_id: Option<Uuid>,
+    base: Option<&str>,
+) -> (Uuid, Uuid, String) {
     let row = blog_claim::backlog_row("B-042", slug, "research", "`goldratt-goal`", "RQ-1", "open");
     fixture.stub.set_backlog(blog_claim::backlog(&[row]));
+    let mut input = json!({
+        "backlog_row": "B-042",
+        "slug": slug,
+        "series": "research",
+        "source_ref": PIPELINE_SOURCE_REF,
+        "published": PIPELINE_PUBLISHED,
+        "cost_budget_usd": 10.0,
+        "brief": brief,
+    });
+    if let Some(repository_id) = repository_id {
+        input["repository_id"] = json!(repository_id);
+    }
+    if let Some(base) = base {
+        input["base"] = json!(base);
+    }
     let outcome = invoke_with_build(
         &fixture.pg.runtime,
         registry(),
         fixture.seeded.tenant,
-        blog_support::request(
-            "blog.start",
-            fixture.seeded.user_id,
-            json!({
-                "backlog_row": "B-042",
-                "slug": slug,
-                "series": "research",
-                "source_ref": PIPELINE_SOURCE_REF,
-                "published": PIPELINE_PUBLISHED,
-                "cost_budget_usd": 10.0,
-                "brief": brief,
-            }),
-        ),
+        blog_support::request("blog.start", fixture.seeded.user_id, input),
         Default::default(),
         fixture.stub.sources(),
     )
@@ -1065,6 +1104,37 @@ async fn commission(fixture: &PipelineFixture, slug: &str, brief: Value) -> (Uui
     let run_id = Uuid::parse_str(out["run_id"].as_str().expect("run id")).expect("run uuid");
     let card_id = Uuid::parse_str(out["card_id"].as_str().expect("card id")).expect("card uuid");
     (run_id, card_id, slug.to_owned())
+}
+
+/// The repository row and sealed write credential the publish step targets.
+async fn publish_repository(fixture: &PipelineFixture) -> Uuid {
+    let mut tx = conveyor_store::begin_scoped(&fixture.pg.owner, fixture.seeded.tenant)
+        .await
+        .expect("scoped tx");
+    let secret = conveyor_store::secret::create_secret_tx(
+        &mut tx,
+        fixture.seeded.tenant,
+        "github.write",
+        b"test-publish-write-token",
+        "tenant",
+    )
+    .await
+    .expect("the write secret");
+    let repo = conveyor_store::repository::create_repository_tx(
+        &mut tx,
+        fixture.seeded.tenant,
+        &conveyor_store::repository::NewRepository {
+            provider: "github".to_owned(),
+            url: "https://github.com/o/r".to_owned(),
+            default_branch: "main".to_owned(),
+            installation_ref: None,
+            credential_secret_id: Some(secret.id),
+        },
+    )
+    .await
+    .expect("the repository row");
+    tx.commit().await.expect("commit");
+    repo.id
 }
 
 async fn execute_process_step(
@@ -1190,6 +1260,38 @@ async fn drive_call_step(
     execute_process_step(pg, seeded, run, position).await;
     let (status, _input, _out, error) = step_row(pg, seeded, run, position).await;
     (status, error, Some(child), Some(child_status))
+}
+
+/// Drive positions `1..=last` of a process run in order: a call step settles its workflow child
+/// and polls it into the parent row; a computed step runs once. Stops at the first non-succeeded
+/// step and returns `(position, status, error)` for every attempted step.
+async fn drive_process_to(
+    pg: &support::Pg,
+    seeded: &support::Seeded,
+    run: Uuid,
+    last: i32,
+) -> Vec<(i32, String, Option<String>)> {
+    let mut seen = Vec::new();
+    for position in 1..=last {
+        execute_process_step(pg, seeded, run, position).await;
+        let (mut status, _input, output, mut error) = step_row(pg, seeded, run, position).await;
+        if status == "running"
+            && let Some(raw) = output.get("child_run_id").and_then(Value::as_str)
+        {
+            let child = Uuid::parse_str(raw).expect("child run uuid");
+            let _child_status = settle_workflow(pg, seeded, child).await;
+            execute_process_step(pg, seeded, run, position).await;
+            let row = step_row(pg, seeded, run, position).await;
+            status = row.0;
+            error = row.3;
+        }
+        let done = status == "succeeded";
+        seen.push((position, status, error));
+        if !done {
+            break;
+        }
+    }
+    seen
 }
 
 // ── deliverable 1/2: the vocabulary fetch and contract builder actions ─────────────────────
@@ -2134,6 +2236,259 @@ async fn review_sees_the_authored_draft() {
     .await
     .expect("step 6 rows");
     assert_eq!(later, 0, "no later stage ran after the review failure");
+}
+
+/// `@verify=P4.5` — the full process reaches the validated publish plan and stops at publish
+/// (transport faked, no outward PR, no merge).
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn full_run_reaches_the_validated_publish_plan() {
+    let _guard = PIPELINE_SERIAL.lock().await;
+    let fixture = pipeline_fixture("full-run").await;
+    let repository_id = publish_repository(&fixture).await;
+    let register_base = "# Research questions\n\n\
+        RQ-1 — Determinism pays\n\n\
+        status: open\n\
+        articles: —\n\n\
+        RQ-2 — The frameworks transfer\n\n\
+        status: open\n\
+        articles: —\n";
+    fixture
+        .github
+        .add_base_file("docs/blog/research-questions.md", register_base.as_bytes());
+    let slug = "full-run-publishes";
+    let (run, _card, _) = commission_with_publish(
+        &fixture,
+        slug,
+        brief(
+            PIPELINE_CLAIM,
+            &["RQ-1:supports", "RQ-2:context"],
+            &["goldratt-goal", "msp-5"],
+            &[],
+        ),
+        Some(repository_id),
+        Some("main"),
+    )
+    .await;
+
+    let steps = drive_process_to(&fixture.pg, &fixture.seeded, run, 9).await;
+    let failed: Vec<_> = steps
+        .iter()
+        .filter(|(_, status, _)| status != "succeeded")
+        .collect();
+    assert!(
+        failed.is_empty(),
+        "every process step succeeds: {steps:?}; run error {:?}",
+        run_error(&fixture.pg, &fixture.seeded, run).await
+    );
+    assert_eq!(
+        run_status(&fixture.pg, &fixture.seeded, run).await,
+        "succeeded"
+    );
+
+    // The publish step's resolved input is the validated five-file plan (four artefacts + the
+    // register edit).
+    let (status, input, output, error) = step_row(&fixture.pg, &fixture.seeded, run, 9).await;
+    assert_eq!(status, "succeeded", "{error:?}");
+    let files = input["files"]
+        .as_array()
+        .expect("the resolved publish plan");
+    assert_eq!(files.len(), 5, "{input}");
+    let paths: BTreeSet<&str> = files
+        .iter()
+        .filter_map(|file| file["repo_path"].as_str())
+        .collect();
+    for path in [
+        format!("blog/{slug}.html"),
+        format!("docs/blog/research/{slug}.toml"),
+        format!("assets/og/blog-{slug}.png"),
+        "docs/blog/BACKLOG.md".to_owned(),
+        "docs/blog/research-questions.md".to_owned(),
+    ] {
+        assert!(
+            paths.contains(path.as_str()),
+            "the plan carries {path}: {paths:?}"
+        );
+    }
+    let register = files
+        .iter()
+        .find(|file| file["repo_path"] == json!("docs/blog/research-questions.md"))
+        .expect("the register entry");
+    assert_eq!(register["register_edit"]["rq"], json!("RQ-1"));
+    assert_eq!(register["register_edit"]["article_slug"], json!(slug));
+
+    // The publish ran against the fake transport: one PR exists only in the stub, never merged.
+    assert_eq!(output["branch"], json!(format!("blog/{slug}")));
+    assert_eq!(
+        fixture.github.open_pull_count(),
+        1,
+        "the fake transport holds the one PR"
+    );
+    assert_eq!(fixture.github.count("POST", "/pulls"), 1, "one press");
+    assert_eq!(
+        fixture.github.count("POST", "/git/commits"),
+        1,
+        "one commit"
+    );
+    assert_eq!(fixture.github.count("POST", "/git/refs"), 1, "one branch");
+    assert!(
+        fixture.github.merge_calls().is_empty(),
+        "conveyor never merges: {:?}",
+        fixture.github.merge_calls()
+    );
+
+    // The register edit was applied deterministically to the base bytes.
+    let expected_register = register_base.replacen(
+        "articles: —\n",
+        &format!("articles: `{slug}` (supports)\n"),
+        1,
+    );
+    let applied = fixture
+        .github
+        .created_file_bytes("docs/blog/research-questions.md")
+        .expect("the register file in the created tree");
+    assert_eq!(
+        String::from_utf8(applied).expect("utf-8"),
+        expected_register
+    );
+    let dossier = fixture
+        .github
+        .created_file_bytes(&format!("docs/blog/research/{slug}.toml"))
+        .expect("the research dossier in the created tree");
+    let dossier = String::from_utf8(dossier).expect("utf-8");
+    assert!(
+        dossier.contains(&format!("slug = \"{slug}\"")),
+        "the site dossier carries its meta slug: {dossier}"
+    );
+
+    // The process stops at publish: no later step ran.
+    let later: i64 = sqlx::query_scalar(
+        "SELECT count(*) FROM run_step WHERE tenant_id = $1 AND run_id = $2 AND position > 9",
+    )
+    .bind(fixture.seeded.tenant_id)
+    .bind(run)
+    .fetch_one(&fixture.pg.super_pool)
+    .await
+    .expect("later steps");
+    assert_eq!(later, 0, "publish is the final step");
+}
+
+/// `@verify=P4.5` — a plan missing one of the four artefacts, and a contract-check failure, are
+/// refused with their typed codes and zero branch/commit/PR transport calls.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn publish_refuses_before_transport() {
+    let _guard = PIPELINE_SERIAL.lock().await;
+    let fixture = pipeline_fixture("p45").await;
+
+    // A plan missing three of the four artefacts is refused before any transport call.
+    let refused = invoke_with_build(
+        &fixture.pg.runtime,
+        registry(),
+        fixture.seeded.tenant,
+        blog_support::request(
+            "blog.publish",
+            fixture.seeded.user_id,
+            json!({
+                "repository_id": Uuid::now_v7(),
+                "base": "main",
+                "slug": "missing-artefacts",
+                "files": [
+                    {"repo_path": "blog/missing-artefacts.html", "document_id": Uuid::now_v7()}
+                ],
+            }),
+        ),
+        Default::default(),
+        fixture.github.sources(),
+    )
+    .await
+    .expect_err("an incomplete plan is refused");
+    assert_eq!(refused.status, 422, "{refused:?}");
+    assert_eq!(refused.code, "plan_incomplete", "{refused:?}");
+    assert!(
+        fixture.github.calls().is_empty(),
+        "no transport call precedes the plan refusal: {:?}",
+        fixture.github.calls()
+    );
+
+    // A contract-check failure refuses with its typed code.
+    let vocabulary = invoke_with_build(
+        &fixture.pg.runtime,
+        registry(),
+        fixture.seeded.tenant,
+        blog_support::request(
+            "blog.vocabulary_fetch",
+            fixture.seeded.user_id,
+            json!({"repo": "nonagenticai/nonagentic_homepage", "reference": PIPELINE_SOURCE_REF}),
+        ),
+        Default::default(),
+        fixture.github.sources(),
+    )
+    .await
+    .expect("vocabulary")
+    .body["output"]
+        .clone();
+    let og = invoke(
+        &fixture.pg.runtime,
+        registry(),
+        fixture.seeded.tenant,
+        blog_support::request(
+            "blog.og_render",
+            fixture.seeded.user_id,
+            json!({
+                "title": "A bounded queue sets the pace",
+                "claim": PIPELINE_CLAIM,
+                "series": "research",
+                "audience": "leader",
+                "og_slug": "blog-contract-check-failure",
+            }),
+        ),
+    )
+    .await
+    .expect("the OG card renders");
+    let og_document_id = og.body["output"]["document_id"]
+        .as_str()
+        .expect("the OG document id");
+    let posts_before = fixture
+        .github
+        .calls()
+        .iter()
+        .filter(|call| call.method != "GET")
+        .count();
+    let failed = invoke(
+        &fixture.pg.runtime,
+        registry(),
+        fixture.seeded.tenant,
+        blog_support::request(
+            "blog.contract_check",
+            fixture.seeded.user_id,
+            json!({
+                "vocabulary": vocabulary,
+                "require_clean": true,
+                "articles": [{
+                    "slug": "contract-check-failure",
+                    "source": "<html>no manifest block</html>",
+                    "og_card_document_id": og_document_id,
+                }],
+            }),
+        ),
+    )
+    .await
+    .expect_err("a contract-check finding refuses the gate");
+    assert_eq!(failed.status, 422, "{failed:?}");
+    assert_eq!(failed.code, "contract_failed", "{failed:?}");
+    assert_eq!(
+        fixture
+            .github
+            .calls()
+            .iter()
+            .filter(|call| call.method != "GET")
+            .count(),
+        posts_before,
+        "no branch/commit/PR transport call on a contract-check failure"
+    );
+    assert_eq!(fixture.github.count("POST", "/git/refs"), 0);
+    assert_eq!(fixture.github.count("POST", "/git/commits"), 0);
+    assert_eq!(fixture.github.count("POST", "/pulls"), 0);
+    assert!(fixture.github.merge_calls().is_empty());
 }
 
 /// `blog.review_recheck` refusal branches and the legacy `attempt`-only path.

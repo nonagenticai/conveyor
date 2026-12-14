@@ -141,6 +141,13 @@ pub struct BlogStartIn {
     /// [`DEFAULT_ARTICLE_COST_BUDGET_USD`]; a positive value is required by the D45 gate.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub cost_budget_usd: Option<f64>,
+    /// The `repository` row the publish step targets. Absent leaves the run unconfigured: the
+    /// publish step then refuses `publish_not_configured`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub repository_id: Option<Uuid>,
+    /// The publish PR's base branch. Absent defaults to `main`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub base: Option<String>,
 }
 
 /// The lanes a commissioned article resolves to, named as the plan names them.
@@ -827,6 +834,21 @@ async fn blog_start(
                 .join(", ")
         })
         .unwrap_or_default();
+    // The publish register edit names one RQ; freeze the first declared RQ id into the run.
+    let rq = rqs
+        .as_array()
+        .and_then(|items| items.iter().find_map(Value::as_str))
+        .and_then(|entry| entry.split(':').next())
+        .map(str::trim)
+        .filter(|id| !id.is_empty())
+        .map(str::to_owned);
+    let base = input
+        .base
+        .as_deref()
+        .map(str::trim)
+        .filter(|branch| !branch.is_empty())
+        .unwrap_or("main")
+        .to_owned();
     let started = process_runs_start(
         &mut *tx,
         ctx,
@@ -849,6 +871,9 @@ async fn blog_start(
                 "claim_batches": claim_batches,
                 "source_ref": reference,
                 "published": published,
+                "rq": rq,
+                "repository_id": input.repository_id,
+                "base": base,
                 "limits": {"cost_budget_usd": cost_budget_usd},
             }),
             job_binding_id: None,

@@ -443,6 +443,205 @@ async fn refusal_precedes_transport() {
     );
 }
 
+/// The reviewed file plan carrying `article_html` as its article document.
+async fn plan_with_article(
+    pg: &support::Pg,
+    seeded: &support::Seeded,
+    repository_id: Uuid,
+    article_html: &str,
+) -> Value {
+    let html = document(
+        pg,
+        seeded,
+        "article",
+        "text/html",
+        &b64(article_html.as_bytes()),
+    )
+    .await;
+    let dossier_toml = certified_dossier(pg, seeded).await;
+    let toml = document(
+        pg,
+        seeded,
+        "research",
+        "text/plain",
+        &b64(dossier_toml.as_bytes()),
+    )
+    .await;
+    let png = document(pg, seeded, "og", "image/png", PNG_1X1).await;
+    json!({
+        "repository_id": repository_id,
+        "base": "main",
+        "slug": SLUG,
+        "files": [
+            {"repo_path": format!("blog/{SLUG}.html"), "document_id": html},
+            {"repo_path": format!("docs/blog/research/{SLUG}.toml"), "document_id": toml},
+            {"repo_path": format!("assets/og/blog-{SLUG}.png"), "document_id": png},
+            {"repo_path": "docs/blog/BACKLOG.md", "backlog_edit": {
+                "anchor": "## Published",
+                "row": format!("| {SLUG} |"),
+            }},
+        ],
+    })
+}
+
+const REGISTER_PATH: &str = "docs/blog/research-questions.md";
+const REGISTER_BASE: &str = "# Research questions\n\n\
+    RQ-1 — Determinism pays\n\n\
+    status: open\n\
+    articles: —\n\n\
+    RQ-2 — The frameworks transfer\n\n\
+    status: open\n\
+    articles: —\n";
+const ARTICLE_WITH_RQS: &str = "<!--build\n\
+    rqs: RQ-1:supports\n\
+    -->\n\
+    <main><section class=\"block\" id=\"evidence\"><p>A bounded queue sets the pace of the line.</p></section></main>";
+
+fn add_register_entry(plan: &mut Value, rq: &str, article_slug: &str) {
+    plan["files"].as_array_mut().expect("files").push(json!({
+        "repo_path": REGISTER_PATH,
+        "register_edit": {"rq": rq, "article_slug": article_slug},
+    }));
+}
+
+/// @verify=P4.6 — the register edit travels with the article: a status move without its article
+/// is refused, with the edit the plan is accepted, the applied bytes are exact and deterministic,
+/// and an unknown RQ / path outside the allow-list are refused.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn register_edit_travels_with_the_article() {
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    let repository_id = repository(&pg, &seeded).await;
+    let github = blog_support::GitHubStub::start().await;
+    github.add_base_file(REGISTER_PATH, REGISTER_BASE.as_bytes());
+
+    // The article manifest lists RQ-1:supports (a status move from open to supported). A plan
+    // with no register edit is refused with a typed code before any transport call.
+    let omitted = plan_with_article(&pg, &seeded, repository_id, ARTICLE_WITH_RQS).await;
+    let refused = conveyor_actions::invoke_with_build(
+        &pg.runtime,
+        registry(),
+        seeded.tenant,
+        blog_support::request("blog.publish", seeded.user_id, omitted),
+        Default::default(),
+        github.sources(),
+    )
+    .await
+    .expect_err("the missing register edit is refused");
+    assert_eq!(refused.status, 422, "{refused:?}");
+    assert_eq!(refused.code, "register_edit_required", "{refused:?}");
+    assert!(github.calls().is_empty(), "{:?}", github.calls());
+
+    // An edit for a different RQ leaves RQ-1's status moved with no article naming it: the
+    // existing check_rq_change rule refuses it as `rq_status_without_article`.
+    let mut wrong_rq = plan_with_article(&pg, &seeded, repository_id, ARTICLE_WITH_RQS).await;
+    add_register_entry(&mut wrong_rq, "RQ-2", SLUG);
+    let refused = conveyor_actions::invoke_with_build(
+        &pg.runtime,
+        registry(),
+        seeded.tenant,
+        blog_support::request("blog.publish", seeded.user_id, wrong_rq),
+        Default::default(),
+        github.sources(),
+    )
+    .await
+    .expect_err("a status move without its article is refused");
+    assert_eq!(refused.status, 422, "{refused:?}");
+    assert_eq!(refused.code, "rq_status_without_article", "{refused:?}");
+    assert_eq!(github.count("POST", "/git/refs"), 0);
+    assert_eq!(github.count("POST", "/git/commits"), 0);
+    assert_eq!(github.count("POST", "/pulls"), 0);
+
+    // An unknown RQ is refused `register_rq_missing`.
+    let mut unknown_rq = plan_with_article(&pg, &seeded, repository_id, ARTICLE_WITH_RQS).await;
+    add_register_entry(&mut unknown_rq, "RQ-99", SLUG);
+    let refused = conveyor_actions::invoke_with_build(
+        &pg.runtime,
+        registry(),
+        seeded.tenant,
+        blog_support::request("blog.publish", seeded.user_id, unknown_rq),
+        Default::default(),
+        github.sources(),
+    )
+    .await
+    .expect_err("an unknown RQ is refused");
+    assert_eq!(refused.status, 422, "{refused:?}");
+    assert_eq!(refused.code, "register_rq_missing", "{refused:?}");
+    assert_eq!(github.count("POST", "/pulls"), 0);
+
+    // A register edit aimed at any other path is outside the allow-list.
+    let mut stray = plan_with_article(&pg, &seeded, repository_id, ARTICLE_WITH_RQS).await;
+    stray["files"].as_array_mut().expect("files").push(json!({
+        "repo_path": "docs/blog/other.md",
+        "register_edit": {"rq": "RQ-1", "article_slug": SLUG},
+    }));
+    let refused = conveyor_actions::invoke_with_build(
+        &pg.runtime,
+        registry(),
+        seeded.tenant,
+        blog_support::request("blog.publish", seeded.user_id, stray),
+        Default::default(),
+        github.sources(),
+    )
+    .await
+    .expect_err("a register edit outside its path is refused");
+    assert_eq!(refused.status, 422, "{refused:?}");
+    assert_eq!(refused.code, "invalid_path", "{refused:?}");
+
+    // With the edit naming this article, the plan is accepted and the applied bytes are exact.
+    let mut accepted = plan_with_article(&pg, &seeded, repository_id, ARTICLE_WITH_RQS).await;
+    add_register_entry(&mut accepted, "RQ-1", SLUG);
+    let outcome = conveyor_actions::invoke_with_build(
+        &pg.runtime,
+        registry(),
+        seeded.tenant,
+        blog_support::request("blog.publish", seeded.user_id, accepted),
+        Default::default(),
+        github.sources(),
+    )
+    .await
+    .unwrap_or_else(|error| {
+        panic!(
+            "blog.publish with the register edit refused: {} — {} errors={:?}",
+            error.code, error.detail, error.errors
+        )
+    });
+    assert_eq!(outcome.status, 201, "{}", outcome.body);
+    let expected = REGISTER_BASE.replacen(
+        "articles: —\n",
+        &format!("articles: `{SLUG}` (supports)\n"),
+        1,
+    );
+    let applied = github
+        .created_file_bytes(REGISTER_PATH)
+        .expect("the register file reaches the created tree");
+    assert_eq!(String::from_utf8(applied).expect("utf-8"), expected);
+
+    // The pure edit is deterministic and idempotent on a repeat listing.
+    let edit = conveyor_actions::blog::publish::RegisterEditIn {
+        rq: "RQ-1".to_owned(),
+        article_slug: SLUG.to_owned(),
+        stance: None,
+    };
+    let first = conveyor_actions::blog::publish::apply_register_edit(
+        REGISTER_BASE.as_bytes(),
+        &edit,
+        "supports",
+    )
+    .expect("the edit applies");
+    let second = conveyor_actions::blog::publish::apply_register_edit(
+        REGISTER_BASE.as_bytes(),
+        &edit,
+        "supports",
+    )
+    .expect("the edit applies identically");
+    assert_eq!(first, second, "the applied bytes are deterministic");
+    assert_eq!(String::from_utf8(first.clone()).expect("utf-8"), expected);
+    let repeat = conveyor_actions::blog::publish::apply_register_edit(&first, &edit, "supports")
+        .expect("a repeat listing is a no-op");
+    assert_eq!(repeat, first, "the repeat edit is a no-op");
+}
+
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn second_publish_adopts_pr() {
     let pg = support::Pg::fresh().await;
