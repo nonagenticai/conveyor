@@ -434,7 +434,7 @@ fn an_invalid_when_predicate_is_refused_with_a_typed_error() {
             assert_eq!(blueprint, "bad");
             assert_eq!(phase, "outline");
             assert!(
-                matches!(source, PublishError::EmptyPredicate { .. }),
+                matches!(source.as_ref(), PublishError::EmptyPredicate { .. }),
                 "{source:?}"
             );
         }
@@ -471,7 +471,10 @@ fn a_when_guard_that_cannot_be_evaluated_is_refused() {
             assert_eq!(blueprint, "bad");
             assert_eq!(phase, "outline");
             assert!(
-                matches!(source, conveyor_workflow::NodeError::Predicate { .. }),
+                matches!(
+                    source.as_ref(),
+                    conveyor_workflow::NodeError::Predicate { .. }
+                ),
                 "{source:?}"
             );
         }

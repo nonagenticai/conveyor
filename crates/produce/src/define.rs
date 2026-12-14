@@ -68,7 +68,7 @@ pub enum DefineError {
     WhenInvalid {
         blueprint: String,
         phase: String,
-        source: PublishError,
+        source: Box<PublishError>,
     },
 
     /// A phase's `when` guard could not be evaluated against the caller's phase inputs.
@@ -78,7 +78,7 @@ pub enum DefineError {
     WhenUnevaluable {
         blueprint: String,
         phase: String,
-        source: NodeError,
+        source: Box<NodeError>,
     },
 
     /// Every phase was excluded by its `when` guard, so the blueprint would run nothing.
@@ -167,13 +167,13 @@ pub fn build(
                 .map_err(|source| DefineError::WhenInvalid {
                     blueprint: blueprint.key.clone(),
                     phase: phase.id.clone(),
-                    source,
+                    source: Box::new(source),
                 })?;
             let keep = evaluate_predicate(&phase.id, when, &ctx).map_err(|source| {
                 DefineError::WhenUnevaluable {
                     blueprint: blueprint.key.clone(),
                     phase: phase.id.clone(),
-                    source,
+                    source: Box::new(source),
                 }
             })?;
             if !keep {
@@ -244,7 +244,7 @@ pub fn build_all(blueprint: &Blueprint) -> Result<Definition, DefineError> {
                 .map_err(|source| DefineError::WhenInvalid {
                     blueprint: blueprint.key.clone(),
                     phase: phase.id.clone(),
-                    source,
+                    source: Box::new(source),
                 })?;
         }
         let input_template = if params_empty(phase) {
