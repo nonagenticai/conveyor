@@ -2213,7 +2213,16 @@ const controlStaleFixture = {
     );
     await nav(`projects/${UNKNOWN}`);
     const badProject = await content();
-    check(!badProject.includes(UNKNOWN), "an unknown project id is never rendered as a project");
+    check(
+      badProject.includes("Unknown project") &&
+        badProject.includes(UNKNOWN) &&
+        !badProject.includes(`Showing ${UNKNOWN}`),
+      "an unknown project id appears only in the honest Unknown project note",
+    );
+    check(
+      (await page.locator("#main h2").filter({ hasText: UNKNOWN }).count()) === 0,
+      "an unknown project id is never rendered as a project heading",
+    );
     check(
       badProject.includes("T1 · Tranche one project"),
       "an unknown project id falls back to a real project's named identity",
@@ -3743,12 +3752,33 @@ const controlStaleFixture = {
               status: "published",
               version: 1,
             },
+            {
+              id: "sp-2",
+              key: "other-proc",
+              title: "Other snapshot procedure",
+              status: "published",
+              version: 1,
+            },
           ],
           processes: [
             {
+              id: "spr-0",
+              key: "first-proc",
+              title: "First snapshot process",
+              status: "published",
+              version: 1,
+            },
+            {
               id: "spr-1",
-              key: "srch-proc",
+              key: "SRCH-PROC",
               title: "Search snapshot process",
+              status: "published",
+              version: 1,
+            },
+            {
+              id: "spr-2",
+              key: "OTHER-PROC",
+              title: "Other snapshot process",
               status: "published",
               version: 1,
             },
@@ -3908,6 +3938,28 @@ const controlStaleFixture = {
           check(
             (await page.locator("#main").innerText()).includes("Search snapshot procedure"),
             "a snapshot procedure result opens the procedures destination on its row",
+          );
+          check(
+            (await page.evaluate(() => location.hash)) === "#procedures",
+            "the procedure search result lands on #procedures",
+          );
+          const searchedProcClass =
+            (await page.locator('#main [data-procedure-id="sp-1"]').getAttribute("class")) || "";
+          const otherProcClass =
+            (await page.locator('#main [data-procedure-id="sp-2"]').getAttribute("class")) || "";
+          check(
+            searchedProcClass.split(/\s+/).includes("selected"),
+            "the searched procedure row is selected",
+          );
+          check(
+            !otherProcClass.split(/\s+/).includes("selected"),
+            "the other procedure row is not selected",
+          );
+          const selectedProcess = page.locator('#main tr.selected [data-v2="proc-process"]');
+          check(
+            (await selectedProcess.count()) === 1 &&
+              (await selectedProcess.getAttribute("data-id")) === "spr-1",
+            "the process matched by key, not the first process, is selected",
           );
 
           await openSearchDialog(page);

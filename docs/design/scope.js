@@ -183,8 +183,14 @@ window.ScopePack = (function () {
     return data && Array.isArray(data.projects) ? data : null;
   };
 
+  const consoleSignedIn = () =>
+    !!(window.ConveyorConsole &&
+      typeof window.ConveyorConsole.signedIn === "function" &&
+      window.ConveyorConsole.signedIn());
+
   const snapshotIds = () => {
     if (window.CONVEYOR_QA_NO_SNAPSHOT === true) return new Map();
+    if (consoleSignedIn()) return new Map();
     const snap = window.CONVEYOR_SNAPSHOT;
     const rows =
       snap &&
@@ -250,6 +256,7 @@ window.ScopePack = (function () {
 
   function page(api) {
     const loaded = coverage();
+    const signedIn = consoleSignedIn();
     const ids = snapshotIds();
     const summary =
       loaded && loaded.summary && typeof loaded.summary === "object"
@@ -270,7 +277,11 @@ window.ScopePack = (function () {
       : `<span class="v2-src">no coverage record in this checkout — the gate owns every status</span>`;
     const noSnapshotNote =
       ids.size === 0
-        ? `<p class="muted">No published snapshot projects are loaded; project keys are shown without links to project pages.</p>`
+        ? `<p class="muted">${
+            signedIn
+              ? "Project keys are shown without links in the signed-in console; open Projects to reach a tenant project."
+              : "No published snapshot projects are loaded; project keys are shown without links to project pages."
+          }</p>`
         : "";
     const surfaces = SCOPE.surfaces
       .map(

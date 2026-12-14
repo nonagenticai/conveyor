@@ -102,6 +102,16 @@ window.installV2 = function (api, enterprise) {
   })();
   const studyOn = () => consoleOn() || designStudy;
   const list = (value) => (Array.isArray(value) ? value : []);
+  // #2557 fix: a procedure's key and its owning process's key may differ only in case; compare
+  // exact first (fast path) then case-insensitively, treating a missing key as no match.
+  const sameProcKey = (left, right) =>
+    left != null &&
+    right != null &&
+    (left === right || String(left).toLowerCase() === String(right).toLowerCase());
+  const ownerProcessFor = (processes, key) =>
+    list(processes).find((item) => item && item.key === key) ||
+    list(processes).find((item) => item && sameProcKey(item.key, key)) ||
+    null;
   // A declared dependency is a bare key (the historical seed) or a typed edge
   // ({"to": <KEY>, "kind": …}); the readers render the key either way.
   const depKey = (dep) =>
@@ -2589,7 +2599,6 @@ window.installV2 = function (api, enterprise) {
     if (!C.can("approvals.list")) {
       a.loaded = true;
       a.error = null;
-      render();
       return;
     }
     a.loading = true;
@@ -2919,12 +2928,18 @@ window.installV2 = function (api, enterprise) {
     // the route id is matched against the loaded rows by exact equality, so a non-UUID row id
     // (`#projects/p-s02`) selects its project; the segment itself is never a selector.
     const routeProjectId = routeSegments()[1] || "";
-    const current =
+    const routeMatch =
       rows.find((row) => row.id === routeUuid(1)) ||
-      rows.find((row) => row.id === routeProjectId) ||
+      rows.find((row) => row.id === routeProjectId);
+    const current =
+      routeMatch ||
       rows.find((row) => row.id === v.projectPage) ||
       rows.find((row) => /^S/.test(String(row.key))) ||
       rows[0];
+    const unknownProject =
+      routeProjectId && !routeMatch
+        ? `<p class="muted"><strong>Unknown project</strong> · <code>${E(routeProjectId)}</code> is not in this programme; showing ${E(current.key)} ${E(current.name)}.</p>`
+        : "";
     if (signed) {
       consoleLoadProject(current.id);
       consoleLoadOutputs(current.id);
@@ -2990,7 +3005,7 @@ window.installV2 = function (api, enterprise) {
       "The programme's projects — each with its board, plan, issues, outputs and publish state. Live when signed in; a public snapshot otherwise.",
       actions,
       "PORTFOLIO & PLAN",
-    )}${head}${detail}</div>`;
+    )}${unknownProject}${head}${detail}</div>`;
   }
 
   /* ------------------------------------------------------------- outputs */
@@ -7955,10 +7970,12 @@ window.installV2 = function (api, enterprise) {
     }
     const projects = cov.projects || [];
     const screens = cov.screens || [];
-    const snapshotIdByKey = new Map(
-      snapshotProjects()
-        .filter((p) => p && p.key && p.id)
-        .map((p) => [p.key, p.id]),
+    // #2557 fix: a signed-in console links to the tenant's project ids it loaded, never the
+    // published snapshot's ids (a tenant id can differ, or a snapshot id may not exist there).
+    const signed = consoleOn();
+    const projectRows = signed ? consoleProjects() : snapshotProjects();
+    const projectIdByKey = new Map(
+      projectRows.filter((p) => p && p.key && p.id).map((p) => [p.key, p.id]),
     );
     const tone = (status) =>
       status === "built" || status === "live" || status === "standing"
@@ -8002,7 +8019,7 @@ window.installV2 = function (api, enterprise) {
           table(
             ["Project", "Track", "Status", "Measured t/a/m", "Units", "Blocked by", "Gap"],
             rows.map((p) => {
-              const projectId = snapshotIdByKey.get(p.key);
+              const projectId = projectIdByKey.get(p.key);
               const cell = projectId
                 ? `<a class="e-project-link" href="#projects/${E(encodeURIComponent(projectId))}"><strong>${E(p.key)}</strong></a><small>${E(p.name)}</small>`
                 : `<strong>${E(p.key)}</strong><small>${E(p.name)}</small>`;
@@ -8036,9 +8053,11 @@ window.installV2 = function (api, enterprise) {
           ? panel("Surfaces", `${screenRows}${note("Every row resolves in the pack; a missing page or an unknown status fails <span class='mono'>check-coverage.cjs</span>.")}`)
           : panel("Actions invoked by the pack", `${actionRows}${note("Every name resolves in the compiled registry dump <span class='mono'>docs/design/data/actions.json</span>.")}`);
     const noSnapshotNote =
-      snapshotIdByKey.size === 0
+      projectIdByKey.size === 0
         ? note(
-            "No published snapshot projects are loaded; project keys are shown without links to project pages.",
+            signed
+              ? "No tenant projects are loaded; project keys are shown without links to project pages."
+              : "No published snapshot projects are loaded; project keys are shown without links to project pages.",
           )
         : "";
     return `<div class="page enterprise">${heading(
@@ -9082,7 +9101,12 @@ window.installV2 = function (api, enterprise) {
     const procedures = list(config.procedures);
     const processes = list(config.processes);
     const steps = list(config.process_steps);
-    const selectedId = v.procProcess || ((processes[0] || {}).id) || null;
+    const selectedProcedure = procedures.find((row) => row.id === v.procProcedure) || null;
+    const ownerProcess = selectedProcedure
+      ? ownerProcessFor(processes, selectedProcedure.key)
+      : null;
+    const selectedId =
+      v.procProcess || (ownerProcess ? ownerProcess.id : null) || ((processes[0] || {}).id) || null;
     const selected = processes.find((row) => row.id === selectedId) || null;
     const selectedSteps = steps
       .filter((step) => step.process_id === selectedId)
@@ -9100,7 +9124,7 @@ window.installV2 = function (api, enterprise) {
                   ["Key", "Title", "Status", "Version"],
                   procedures.map(
                     (row) =>
-                      `<tr><td class="mono">${E(row.key)}</td><td>${E(row.title)}</td><td>${B(row.status, procTone(row.status))}</td><td>v${E(row.version)}</td></tr>`,
+                      `<tr data-procedure-id="${E(row.id)}" class="${row.id === v.procProcedure ? "selected" : ""}"><td class="mono">${E(row.key)}</td><td>${E(row.title)}</td><td>${B(row.status, procTone(row.status))}</td><td>v${E(row.version)}</td></tr>`,
                   ),
                 )
               : note("No procedure row is in this snapshot.")
@@ -10667,6 +10691,7 @@ git log origin/main --grep "#N"</pre><p class="muted">Then push <span class="mon
   const approvalsPanels = (rows, byApproval, decideOf) => {
     const pending = rows.filter((row) => row.status === "pending");
     const history = rows.filter((row) => row.status !== "pending");
+    const shownHistory = history.slice(0, 100);
     return `${panel(
       "Needs your judgment",
       pending.length
@@ -10676,7 +10701,10 @@ git log origin/main --grep "#N"</pre><p class="muted">Then push <span class="mon
     )}${panel(
       "Decision history",
       history.length
-        ? approvalsHistoryTable(history, byApproval)
+        ? approvalsHistoryTable(shownHistory, byApproval) +
+          (history.length > 100
+            ? note(`Showing the latest 100 of ${history.length} decided gates.`)
+            : "")
         : note("No gate has been decided yet."),
       B("Person / agent + channel"),
     )}`;
@@ -10713,7 +10741,8 @@ git log origin/main --grep "#N"</pre><p class="muted">Then push <span class="mon
   // `approvals.decide` only when this role's manifest holds it.
   function decisionsConsolePage() {
     const a = cs.approvals;
-    if (!a.loaded && !a.loading && !a.error) consoleLoadApprovals();
+    if (C.manifest() && C.can("approvals.list") && !a.loaded && !a.loading && !a.error)
+      consoleLoadApprovals();
     const head = `${heading(
       "Decisions",
       "One inbox for the gates this tenant's work waits on: every pending question and every recorded decision.",
@@ -11165,9 +11194,10 @@ git log origin/main --grep "#N"</pre><p class="muted">Then push <span class="mon
         v.procProcedure = null;
       } else {
         v.procProcedure = row.id;
-        const owner = processes.find((item) => item && item.key === row.key);
+        const owner = ownerProcessFor(processes, row.key);
         v.procProcess = owner ? owner.id : null;
       }
+      v.tab.procedures = "Workspace";
       navigate("procedures");
       return true;
     }

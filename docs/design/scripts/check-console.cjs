@@ -3304,11 +3304,8 @@ function startServer({ config, state, snapshot, outputs, standards, rework }) {
             state.procGates.find((row) => row.id === input.approval_id);
           assert.ok(approval, "approvals.decide names a real gate");
           assert.ok(["approve", "reject"].includes(input.decision), "a valid decision");
-          // #2557 C2: the inbox's dialog records exactly what it sent; the run-detail dialog
-          // still requires its note, which the execution-room assertions rely on.
-          const isInbox = [...state.inboxApprovals, ...state.inboxPage2].includes(approval);
-          if (isInbox) state.approvalDecideInputs.push(input);
-          else assert.ok(input.note, "the decision carries a note");
+          assert.ok(input.note, "the decision carries a note");
+          state.approvalDecideInputs.push(input);
           approval.status = input.decision === "approve" ? "approved" : "rejected";
           if (approval.status === "approved") approval.approvals = 1;
           json(res, 200, approval);
@@ -7624,6 +7621,123 @@ function readBody(req, done) {
         resetOps();
         await page.close();
       }
+    }
+
+    /* C9 — signed-in record links use the tenant's project ids; an unknown route id is named. */
+    {
+      const page = await browser.newPage();
+      const errors = [];
+      page.on("pageerror", (error) => errors.push(String(error)));
+      consoleState.failProjects = 0;
+      consoleState.omitActions = [];
+      const snapshotIdsOnWire = [
+        "99999999-9999-7999-8999-999999999999",
+        "88888888-8888-7888-8888-888888888888",
+      ];
+      const signedInSnapshot = {
+        schema: "design-snapshot/v1",
+        tenant: "nonagentic",
+        generated_at: "2026-11-20T12:00:00Z",
+        deployed_at: "2026-11-20T13:00:00Z",
+        git_sha: "0".repeat(40),
+        payload_sha256: "a".repeat(64),
+        programme: {
+          feedback: [],
+          programme: [],
+          projects: [
+            {
+              id: snapshotIdsOnWire[0],
+              key: "S02",
+              name: "Snapshot S02",
+              status: "active",
+              meta: {},
+            },
+            {
+              id: snapshotIdsOnWire[1],
+              key: "T0",
+              name: "Snapshot T0",
+              status: "active",
+              meta: {},
+            },
+          ],
+        },
+        work: { boards: [], lists: [], cards: [], runs: [], approvals: [], approval_decisions: [] },
+        msp: {},
+        ops: {},
+        config: {},
+        organisation: {},
+        measure: {},
+      };
+      await page.route("**/data/snapshot.js", (route) =>
+        route.fulfill({
+          contentType: "text/javascript; charset=utf-8",
+          body: "window.CONVEYOR_SNAPSHOT = " + JSON.stringify(signedInSnapshot) + ";",
+        }),
+      );
+      await page.goto(`http://127.0.0.1:${signedIn.port}/studio.html#projects`);
+      await page.waitForSelector('#console-chip[data-state="in"]');
+      await page.waitForSelector('[data-v2-input="project-page"]');
+      // Move in-app so the console's loaded tenant rows stay in state.
+      await page.evaluate(() => {
+        location.hash = "#validation";
+      });
+      await page.waitForFunction(() =>
+        (document.querySelector("#main h1")?.innerText || "").includes("Validation"),
+      );
+      await page.waitForSelector('#main a[href="#projects/p-s02"]');
+      const validationMarkup = await page.locator("#main").innerHTML();
+      for (const id of snapshotIdsOnWire) {
+        assert.equal(
+          await page.locator(`#main a[href="#projects/${encodeURIComponent(id)}"]`).count(),
+          0,
+          `validation does not link the snapshot id ${id}`,
+        );
+        assert.ok(
+          !validationMarkup.includes(`#projects/${id}`),
+          `validation markup carries no snapshot project link ${id}`,
+        );
+      }
+      assert.ok(
+        (await page.locator('#main a[href="#projects/p-s02"]').count()) >= 1,
+        "validation links the tenant's own project id",
+      );
+      await page.evaluate(() => {
+        location.hash = "#scope";
+      });
+      await page.waitForFunction(() =>
+        (document.querySelector("#main h1")?.innerText || "").includes("Capability scope"),
+      );
+      const scopeText = await page.locator("#main").innerText();
+      assert.equal(
+        await page.locator('#main a[href^="#projects/"]').count(),
+        0,
+        "the signed-in scope page links no project id",
+      );
+      assert.ok(
+        scopeText.includes(
+          "Project keys are shown without links in the signed-in console; open Projects to reach a tenant project.",
+        ),
+        "the signed-in scope page explains why keys are unlinked",
+      );
+      await page.evaluate((id) => {
+        location.hash = "#projects/" + id;
+      }, snapshotIdsOnWire[0]);
+      await page.waitForFunction(() =>
+        (document.querySelector("#main")?.innerText || "").includes("Unknown project"),
+      );
+      const unknownText = await page.locator("#main").innerText();
+      assert.ok(unknownText.includes("Unknown project"), "an unknown project id is named");
+      assert.ok(
+        unknownText.includes(snapshotIdsOnWire[0]),
+        "the unknown route id is shown",
+      );
+      assert.match(
+        unknownText,
+        /is not in this programme; showing S02/,
+        "the fallback project is named",
+      );
+      assert.deepEqual(errors, [], "no page error on the signed-in link checks: " + errors.join("; "));
+      await page.close();
     }
 
     console.log(
