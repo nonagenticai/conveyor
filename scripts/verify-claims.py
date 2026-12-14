@@ -3195,6 +3195,16 @@ def record_screens(
                 )
         else:
             snapshot_gap = ""
+        row["remediation_issue"] = None
+        if screen is None:
+            # #2498's rule: a destination this probe did not visit carries no evidence. Citing
+            # the file anyway would claim an observation that did not happen, and the contract
+            # test refuses it. The row stays UNPROVEN with its reason.
+            row["evidence"] = None
+            row.pop("verified_by", None)
+            row["verdict"] = "UNPROVEN"
+            row["reason"] = "the probe produced no record for this screen"
+            continue
         row["verified_by"] = "claim-screens.cjs (signed-in browser)"
         row["evidence"] = {
             "probe_id": "screens",
@@ -3206,13 +3216,9 @@ def record_screens(
                 "lease_owner": evidence.get("lease_owner"),
             },
         }
-        row["remediation_issue"] = None
         if not evidence.get("signed_in"):
             row["verdict"] = "UNPROVEN"
             row["reason"] = "the probe did not reach a signed-in console"
-        elif screen is None:
-            row["verdict"] = "UNPROVEN"
-            row["reason"] = "the probe produced no record for this screen"
         elif api_failures:
             named = ", ".join(
                 f"{item.get('control')} ({item.get('status')})" for item in api_failures
