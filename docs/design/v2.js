@@ -5550,10 +5550,30 @@ window.installV2 = function (api, enterprise) {
     knowledge: enterprise.pages.knowledge,
     execution: enterprise.pages.execution,
   };
-  const v1Banner = (text) =>
-    `<div class="v2-ribbon" role="note"><strong>V1 SURFACE</strong><span>${text}</span><span class="v2-src">Retained · the V2 destination is linked</span></div>`;
-  const wrapLegacy = (fn, text) => () =>
-    fn().replace(/(<div class="page[^>]*">)/, `$1${v1Banner(text)}`);
+  // #2557 C6: every retained V1 surface names its V2 successor in the banner and links to it.
+  // This map is the one source of truth for that link and for the search exclusion; a wrapped
+  // page with no entry, or an entry whose successor is not a real destination, fails the
+  // design-pack check (check-v2.cjs STUDIOF.9). `constraints` is retained with no successor.
+  const LEGACY_SUCCESSOR = {
+    overview: "portfolio",
+    jobtypes: "jobs",
+    improvement: "improve",
+    tools: "toolkits",
+    knowledge: "knowledge-design",
+    agents: "jobs",
+    constraints: null,
+  };
+  const successorLabel = (page) =>
+    (enterprise && enterprise.titles && enterprise.titles[page]) || titles[page] || page;
+  const v1Banner = (key, text) => {
+    const successor = LEGACY_SUCCESSOR[key];
+    const action = successor
+      ? route(`Open ${successorLabel(successor)}`, successor, "small")
+      : "no V2 successor";
+    return `<div class="v2-ribbon" role="note"><strong>V1 SURFACE</strong><span>${text}</span><span class="v2-src">Retained · ${action}</span></div>`;
+  };
+  const wrapLegacy = (key, fn, text) => () =>
+    fn().replace(/(<div class="page[^>]*>)/, `$1${v1Banner(key, text)}`);
 
   // V2 §10.5: the run inspector gains a tools panel — which tool version was called,
   // with which credential alias, what it returned — plus the binding and release pin.
@@ -5819,12 +5839,15 @@ window.installV2 = function (api, enterprise) {
       !cs.approvals.error
     )
       consoleLoadApprovals();
+    // #2557 C6: the retained V1 surfaces (overview, agents, knowledge) are not peers of their V2
+    // successors in the study sidebar. Their keys, pages and deep links stay; `constraints` stays
+    // because it is retained with no successor. A direct hash still renders the page and banner.
     return `<div class="brand"><span class="brand-mark">${I("layers")}</span><div><div class="brand-word">conveyor</div><div class="brand-sub">THE OPERATING SYSTEM FOR WORK</div></div></div><div class="tenant-switch"><span class="tenant-mark">N</span><span class="grow">Non-Agentic AI<small>Organisation workspace</small></span><span>⌄</span></div><nav>
-      <div class="nav-group"><div class="nav-label">PORTFOLIO &amp; PLAN</div>${N("overview", "Programme control", "grid")}${N("portfolio", "Portfolio", "layers")}${N("scope", "Capability scope", "layers")}${N("delivery", "Delivery", "chart")}${N("programme", "Programme definition", "shield")}${N("projects", "Projects", "projects", projectCount)}${N("outputs", "Outputs", "file")}${N("contribute", "Contribute", "grid")}${N("plan", "Plan & WBS", "board")}${N("validation", "Validation", "check")}${N("execution", "Execution room", "run")}${N("meetings", "Meetings", "inbox")}${N("decisions", "Decision inbox", "inbox", decisionBadge())}${N("runs", "Run history", "clock")}</div>
-      <div class="nav-group"><div class="nav-label">ORGANISATION</div>${N("organisation", "Organisation", "layers")}${N("jobs", "Jobs", "board", F.jobs.length)}${N("agents", "Agents", "agent")}${N("toolkits", "Tools", "tools")}${N("types", "Project types", "grid")}</div>
+      <div class="nav-group"><div class="nav-label">PORTFOLIO &amp; PLAN</div>${N("portfolio", "Portfolio", "layers")}${N("scope", "Capability scope", "layers")}${N("delivery", "Delivery", "chart")}${N("programme", "Programme definition", "shield")}${N("projects", "Projects", "projects", projectCount)}${N("outputs", "Outputs", "file")}${N("contribute", "Contribute", "grid")}${N("plan", "Plan & WBS", "board")}${N("validation", "Validation", "check")}${N("execution", "Execution room", "run")}${N("meetings", "Meetings", "inbox")}${N("decisions", "Decision inbox", "inbox", decisionBadge())}${N("runs", "Run history", "clock")}</div>
+      <div class="nav-group"><div class="nav-label">ORGANISATION</div>${N("organisation", "Organisation", "layers")}${N("jobs", "Jobs", "board", F.jobs.length)}${N("toolkits", "Tools", "tools")}${N("types", "Project types", "grid")}</div>
       <div class="nav-group"><div class="nav-label">PROCEDURES &amp; AUTHORING</div>${N("procedures", "Procedures", "flow")}${N("capabilities", "Capabilities", "layers")}${N("authoring", "Authoring", "book")}</div>
       <div class="nav-group"><div class="nav-label">GOVERN &amp; DESIGN</div>${N("assurance", "Assurance &amp; baselines", "shield")}${N("constraints", "Flow &amp; constraints", "branch")}${N("requirements", "Requirements", "file")}${N("principles", "Principles", "book")}${N("models", "Architecture &amp; UML", "model")}${N("adm", "Architecture capability", "shield")}${N("architecture", "System architecture", "model")}${N("standards", "Standards", "check")}${N("documents", "Documents", "file")}</div>
-      <div class="nav-group"><div class="nav-label">KNOWLEDGE &amp; MEMORY</div>${N("knowledge-design", "Knowledge design", "branch")}${N("knowledge", "Sources &amp; retrieval", "book")}${N("memory", "Memory explorer", "layers")}</div>
+      <div class="nav-group"><div class="nav-label">KNOWLEDGE &amp; MEMORY</div>${N("knowledge-design", "Knowledge design", "branch")}${N("memory", "Memory explorer", "layers")}</div>
       <div class="nav-group"><div class="nav-label">MEASURE &amp; IMPROVE</div>${N("improve", "Improve", "chart")}${N("evals", "Evaluation studio", "shield")}${N("hillclimb", "Hillclimb lab", "branch")}${N("benchmarks", "Benchmark harness", "code")}${N("usage", "Inference &amp; prompt audit", "chart")}${N("metering", "Metering", "chart")}</div>
       <div class="nav-group"><div class="nav-label">OPERATIONS</div>${N("operations", "Operations", "run")}</div></nav><div class="sidebar-bottom"><b>Position → release → binding → run</b><div class="row">${footer}</div></div>`;
   }
@@ -10555,30 +10578,37 @@ git log origin/main --grep "#N"</pre><p class="muted">Then push <span class="mon
     control: controlPage,
     // V1 surfaces retained, with a banner that points at the V2 destination.
     overview: wrapLegacy(
+      "overview",
       legacy.overview,
       "Programme control is the V1 programme surface. V2 adds the computed Portfolio and the Plan; open Portfolio for the in-flight set.",
     ),
     jobtypes: wrapLegacy(
+      "jobtypes",
       legacy.jobtypes,
       "Historical agent job catalogue — import material, not the live model. Open Jobs for the V2 catalogue, releases and bindings.",
     ),
     improvement: wrapLegacy(
+      "improvement",
       legacy.improvement,
       "V1 improvement campaigns. The V2 Improve destination adds the coach, kata six Gets, lessons and adoption.",
     ),
     tools: wrapLegacy(
+      "tools",
       toolPage,
       "V1 coding-action catalogue — reference for the coding toolkit import. n8n is reference only, never a tool. Open Tools for toolkits, bindings and the call ledger.",
     ),
     constraints: wrapLegacy(
+      "constraints",
       legacy.constraints,
-      "The TOC graph is an optional constraint-reasoning study. V2's method is SAFe/PMP/TOGAF plus the coach's closed triage and remedy sets.",
+      "The TOC graph is an optional constraint-reasoning study with no V2 successor. V2's method is SAFe/PMP/TOGAF plus the coach's closed triage and remedy sets.",
     ),
     knowledge: wrapLegacy(
+      "knowledge",
       legacy.knowledge,
       "V1 keeps the source, pack, retrieval and work-package memory path. The source transformation inspector, seven-state model, retrieval test and object-evaluation entry points are V2 · PROPOSED extensions; procedural knowledge adds the knowledge-pack pin and organisational memory adds reviewed lessons.",
     ),
     agents: wrapLegacy(
+      "agents",
       () => cataloguePage("agents"),
       "A run has one of two executor kinds — procedure or internal_agent (D46). This page configures the internal agent.",
     ),
@@ -10721,6 +10751,15 @@ git log origin/main --grep "#N"</pre><p class="muted">Then push <span class="mon
     add(enterprise && enterprise.titles);
     add(titles);
     add(api && api.titles);
+    // #2557 C6: a retained V1 surface is not a peer of its V2 successor, so its key leaves the
+    // destination list and each successor it names is present once, under its successor title
+    // (`knowledge-design` is the learning pack's page). `constraints` has no successor and is
+    // simply withdrawn from search; its deep link still renders the page and its banner.
+    for (const key of Object.keys(LEGACY_SUCCESSOR)) merged.delete(key);
+    for (const successor of Object.values(LEGACY_SUCCESSOR)) {
+      if (!successor || merged.has(successor)) continue;
+      merged.set(successor, successorLabel(successor));
+    }
     return [...merged.entries()].map(([page, name]) =>
       searchEntry(name, "Page", "destination", { type: "page", page }),
     );
@@ -11671,6 +11710,8 @@ git log origin/main --grep "#N"</pre><p class="muted">Then push <span class="mon
     sidebar,
     modeState,
     titles,
+    // #2557 C6: the retained V1 surface → V2 successor map, exported so callers read one map.
+    legacySuccessors: LEGACY_SUCCESSOR,
     pages,
     // #2557 C4: the workspace search over the active source — destinations plus the rows this
     // mode already holds, each labelled by its source. A query fetches nothing.

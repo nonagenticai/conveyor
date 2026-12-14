@@ -3947,9 +3947,16 @@ const controlStaleFixture = {
 
           await openSearchDialog(page);
           const knowledgeText = await searchText(page, "Knowledge");
+          // #2557 C6: the retained V1 knowledge surface is withdrawn from the destination list;
+          // its V2 successor is what the search finds. The old "Knowledge & memory" expectation
+          // is replaced by the stronger pair (successor present, V1 peer absent).
           check(
-            knowledgeText.includes("Knowledge & memory"),
-            "the study search keeps the enterprise Knowledge & memory destination",
+            knowledgeText.includes("Knowledge design"),
+            "the study search finds the V2 Knowledge design successor",
+          );
+          check(
+            !knowledgeText.includes("Knowledge & memory"),
+            "the study search excludes the retained V1 knowledge surface",
           );
 
           const fixtureText = await searchText(page, "Customer portal");
@@ -4006,6 +4013,279 @@ const controlStaleFixture = {
         } finally {
           await context.close();
         }
+      }
+    }
+
+    // @verify=STUDIOF.9 — retained V1 surfaces link to their V2 successor and stop appearing as peers
+    {
+      // (a) Static completeness: the v2.js map and the wrapped page set are the same seven keys,
+      // and the six non-null successors are the expected destinations with constraints null. An
+      // unmapped or missing key fails here, before a page is opened.
+      const source = require("node:fs").readFileSync(
+        path.resolve(__dirname, "../v2.js"),
+        "utf8",
+      );
+      const mapStart = source.indexOf("const LEGACY_SUCCESSOR = {");
+      const mapEnd = mapStart < 0 ? -1 : source.indexOf("\n  };", mapStart);
+      check(mapStart >= 0 && mapEnd > mapStart, "v2.js declares the LEGACY_SUCCESSOR map");
+      const successors = {};
+      for (const match of source
+        .slice(mapStart, mapEnd)
+        .matchAll(/([a-z][a-z-]*):\s*(?:"([a-z][a-z-]*)"|(null))/g))
+        successors[match[1]] = match[2] || null;
+      const mapKeys = Object.keys(successors).sort();
+      check(mapKeys.length === 7, "the retained V1 surface map names seven keys");
+      const wrappedKeys = [
+        ...new Set(
+          [...source.matchAll(/wrapLegacy\(\s*"([a-z][a-z-]*)"/g)].map(
+            (match) => match[1],
+          ),
+        ),
+      ].sort();
+      check(
+        JSON.stringify(wrappedKeys) === JSON.stringify(mapKeys),
+        "every retained V1 surface is wrapped and mapped, with no unmapped wrapped key: " +
+          "wrapped=" +
+          wrappedKeys.join(",") +
+          " mapped=" +
+          mapKeys.join(","),
+      );
+      for (const [key, successor] of [
+        ["overview", "portfolio"],
+        ["jobtypes", "jobs"],
+        ["improvement", "improve"],
+        ["tools", "toolkits"],
+        ["knowledge", "knowledge-design"],
+        ["agents", "jobs"],
+      ])
+        check(
+          successors[key] === successor,
+          `the retained ${key} surface links the ${successor} successor`,
+        );
+      check(
+        successors.constraints === null,
+        "constraints is retained with no V2 successor",
+      );
+      check(
+        JSON.stringify(
+          mapKeys
+            .map((key) => successors[key])
+            .filter(Boolean)
+            .sort(),
+        ) ===
+          JSON.stringify([
+            "improve",
+            "jobs",
+            "jobs",
+            "knowledge-design",
+            "portfolio",
+            "toolkits",
+          ]),
+        "the six non-null successors are exactly portfolio, jobs, improve, toolkits, knowledge-design and jobs",
+      );
+
+      const context = await browser.newContext({ viewport: { width: 1440, height: 1060 } });
+      const page = await context.newPage();
+      const c6Errors = [],
+        c6Failed = [],
+        c6External = [];
+      page.on("pageerror", (error) => c6Errors.push(error.message));
+      page.on("requestfailed", (request) => {
+        if (request.failure()?.errorText === "net::ERR_ABORTED") return;
+        try {
+          const pathname = new URL(request.url()).pathname;
+          if (
+            pathname.endsWith("/data/standards.json") ||
+            pathname.endsWith("/data/assessment.json") ||
+            pathname.endsWith("/data/manifest.json")
+          )
+            return;
+        } catch {
+          // An unparseable URL is a real failure; fall through to the report below.
+        }
+        c6Failed.push(request.url() + ": " + request.failure()?.errorText);
+      });
+      page.on("request", (request) => {
+        if (!/^(file:|data:|blob:)/.test(request.url())) c6External.push(request.url());
+      });
+      await page.addInitScript(() => {
+        window.CONVEYOR_QA_NO_SNAPSHOT = true;
+      });
+      const BANNER = '#main .v2-ribbon:has-text("V1 SURFACE")';
+      try {
+        // (b) Each wrapped page renders in ?design=1 with its banner; the six mapped surfaces
+        // open their successor on its own hash, and constraints offers no navigation at all.
+        for (const [key, successor, title] of [
+          ["overview", "portfolio", "Portfolio"],
+          ["jobtypes", "jobs", "Jobs"],
+          ["improvement", "improve", "Improve"],
+          ["tools", "toolkits", "Tools"],
+          ["knowledge", "knowledge-design", "Knowledge design"],
+          ["agents", "jobs", "Jobs"],
+        ]) {
+          await page.goto(`${base}?design=1#${key}`);
+          await page.reload();
+          await page.waitForSelector("#main h1");
+          const banner = page.locator(BANNER);
+          check(
+            (await banner.count()) === 1,
+            `#${key} carries exactly one V1 surface banner`,
+          );
+          check(
+            (await banner.first().innerText()).includes("V1 SURFACE"),
+            `#${key}'s banner says V1 SURFACE`,
+          );
+          const link = banner
+            .first()
+            .locator(`[data-action="navigate"][data-page="${successor}"]`);
+          check(
+            (await link.count()) === 1,
+            `#${key}'s banner links its ${successor} successor`,
+          );
+          await link.click();
+          await page.waitForFunction(
+            (wanted) => (document.querySelector("#main h1")?.innerText || "") === wanted,
+            title,
+          );
+          check(
+            (await page.evaluate(() => location.hash)) === "#" + successor,
+            `#${key}'s banner opens the ${successor} destination on its own hash`,
+          );
+        }
+        await page.goto(`${base}?design=1#constraints`);
+        await page.reload();
+        await page.waitForSelector("#main h1");
+        const constraintsBanner = page.locator(BANNER);
+        check(
+          (await constraintsBanner.count()) === 1 &&
+            (await constraintsBanner.first().innerText()).includes("no V2 successor"),
+          "#constraints states its retained surface has no V2 successor",
+        );
+        check(
+          (await constraintsBanner.first().locator("[data-action]").count()) === 0,
+          "#constraints' banner offers no navigation, because no successor exists",
+        );
+        check(
+          (await page.locator('#main [data-e="toc-tab"]').count()) >= 1,
+          "#constraints still renders its TOC tabs",
+        );
+
+        // (c) The study sidebar no longer presents the retained surfaces as peers; their deep
+        // links still render the page and its banner, and a legacy interaction still works.
+        await page.goto(`${base}?design=1#portfolio`);
+        await page.reload();
+        await page.waitForSelector("#sidebar nav");
+        for (const id of ["overview", "agents", "knowledge"])
+          check(
+            (await page.locator(`#sidebar [data-page="${id}"]`).count()) === 0,
+            `the study sidebar does not present the retained ${id} surface as a peer`,
+          );
+        check(
+          (await page.locator('#sidebar [data-page="constraints"]').count()) === 1,
+          "the study sidebar keeps constraints, which has no successor",
+        );
+        await page.goto(`${base}?design=1#overview`);
+        await page.reload();
+        await page.waitForSelector("#main h1");
+        check(
+          (await page.locator("#main h1").innerText()) === "Programme control",
+          "a direct #overview deep link still renders the retained programme surface",
+        );
+        check(
+          (await page.locator(BANNER).count()) === 1,
+          "a direct #overview deep link still carries the V1 surface banner",
+        );
+        const programmeTabs = page.locator('#main [data-e="programme-tab"]');
+        check(
+          (await programmeTabs.count()) >= 1,
+          "the retained programme surface still renders its tab strip",
+        );
+        await programmeTabs.nth(1).click();
+        await page.waitForFunction(() =>
+          (document.querySelector("#main")?.innerText || "").includes(
+            "Integrated delivery plan",
+          ),
+        );
+        check(
+          (await page.locator("#main").innerText()).includes("Integrated delivery plan"),
+          "a legacy programme tab still switches the retained surface",
+        );
+
+        // (d) Search: the successor is discoverable; the retained surfaces are not peers.
+        await page.click('.top-actions [data-action="search"]');
+        await page.waitForSelector("#global-search");
+        await page.fill("#global-search", "Knowledge");
+        await page.waitForFunction(() =>
+          (document.querySelector("#search-results")?.innerText || "").includes(
+            "Knowledge design",
+          ),
+        );
+        const resultsText = await page.locator("#search-results").innerText();
+        check(
+          resultsText.includes("Knowledge design"),
+          "search finds the V2 Knowledge design successor",
+        );
+        check(
+          !resultsText.includes("Knowledge & memory"),
+          "search does not return the retained V1 knowledge surface",
+        );
+        for (const id of ["knowledge", "overview", "agents", "tools"])
+          check(
+            (await page.locator(`#search-results [data-page="${id}"]`).count()) === 0,
+            `search returns no destination entry for the retained ${id} surface`,
+          );
+        await page.fill("#global-search", "Jobs");
+        await page.waitForFunction(() =>
+          [...document.querySelectorAll('#search-results [data-action="search-go"]')].some(
+            (el) => (el.querySelector("span")?.innerText || "") === "Jobs",
+          ),
+        );
+        const jobNames = await page.evaluate(() =>
+          [...document.querySelectorAll('#search-results [data-action="search-go"]')]
+            .map((el) => el.querySelector("span")?.innerText || "")
+            .filter((name) => name === "Jobs"),
+        );
+        check(
+          jobNames.length === 1,
+          "the jobtypes and agents surfaces contribute one Jobs successor, not two: got " +
+            jobNames.length,
+        );
+        await page.fill("#global-search", "Knowledge");
+        await page.waitForFunction(() =>
+          (document.querySelector("#search-results")?.innerText || "").includes(
+            "Knowledge design",
+          ),
+        );
+        await page
+          .locator('#search-results [data-action="search-go"]')
+          .filter({ hasText: "Knowledge design" })
+          .first()
+          .click();
+        await page.waitForFunction(() => !document.getElementById("dialog").open);
+        await page.waitForFunction(() => location.hash === "#knowledge-design");
+        await page.waitForFunction(
+          () => (document.querySelector("#main h1")?.innerText || "") === "Knowledge design",
+        );
+        check(
+          (await page.locator("#main h1").innerText()) === "Knowledge design",
+          "the Knowledge design search result opens its destination",
+        );
+
+        // (e) The walk stays offline and error-free.
+        check(
+          c6Errors.length === 0,
+          "no page error across the retained-surface walk: " + c6Errors.join(" | "),
+        );
+        check(
+          c6Failed.length === 0,
+          "no failed asset across the retained-surface walk: " + c6Failed.join(" | "),
+        );
+        check(
+          c6External.length === 0,
+          "no external request across the retained-surface walk: " + c6External.join(" | "),
+        );
+      } finally {
+        await context.close();
       }
     }
 

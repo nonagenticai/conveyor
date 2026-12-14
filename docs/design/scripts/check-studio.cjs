@@ -455,7 +455,10 @@ let browser;
     await has("capability_not_ready"),
     "missing required pack refuses run before execution",
   );
-  await old("navigate", '[data-page="knowledge"]');
+  // #2557 C6: the retained knowledge surface is no longer a sidebar peer of Knowledge design,
+  // so the return trip is the page's direct hash (the boot allow-list route) rather than a nav
+  // click. The pack-outage → publish flow below still exercises the same retained page.
+  await nav("knowledge");
   await action("pack-outage");
   await action("knowledge-tab", '[data-value="Packs & bindings"]');
   await action("pack-review");
@@ -498,11 +501,17 @@ let browser;
   await nav("overview");
   await old("search");
   await page.locator("#global-search").fill("Knowledge");
+  const knowledgeResults = await page.locator("#search-results").innerText();
   ok(
-    (await page.locator("#search-results").innerText()).includes(
-      "Knowledge & memory",
-    ),
-    "global search includes new destinations",
+    knowledgeResults.includes("Knowledge design"),
+    "global search includes the V2 Knowledge design successor",
+  );
+  // #2557 C6: the retained V1 knowledge surface is withdrawn from the destination list, so it is
+  // no longer a search peer of its successor. This replaces the old "Knowledge & memory"
+  // expectation with the stronger pair: the successor is found AND the V1 surface is absent.
+  ok(
+    !knowledgeResults.includes("Knowledge & memory"),
+    "global search excludes the retained V1 knowledge surface",
   );
   await close();
   // @verify=BUILDSTATE.3 the ?design=1 sidebar carries the Standards destination.
