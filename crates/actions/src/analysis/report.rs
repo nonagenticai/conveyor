@@ -144,6 +144,7 @@ async fn analyse_report(
         url,
         findings,
         scorecard,
+        ..
     } = merged;
     Ok(HandlerOutput::ok(AnalyseReportOut {
         url,
