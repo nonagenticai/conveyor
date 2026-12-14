@@ -456,6 +456,58 @@ async fn beat_slices_skips_an_empty_optional_beat() {
     }
 }
 
+/// `@verify=B05.4` — a malformed draft is refused by `blog.check_shape` with status 422 and the
+/// stable code `shape_invalid` (a draft that parses but breaks the seven-section shape rules).
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn check_shape_refuses_a_malformed_draft_with_422_shape_invalid() {
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-check-shape", "alice", "Alice").await;
+
+    // A draft that parses as ArticleDraft but puts the claim beat last and omits the classical
+    // beat: the shape guard reports `ok: false` and the action refuses `shape_invalid`.
+    let malformed = json!({
+        "sections": [
+            {"id": "transfer", "text": "The boundary is named."},
+            {"id": "claim", "text": "The goal is throughput, not local efficiency."},
+            {"id": "mechanism", "text": "A bounded queue sets the pace."},
+            {"id": "evidence", "text": "Evidence."},
+            {"id": "frontier", "text": "A falsifier."},
+            {"id": "action", "text": "Measure the queue."}
+        ],
+        "questions": [
+            {"question": "Q1?", "answer": "A1."},
+            {"question": "Q2?", "answer": "A2."},
+            {"question": "Q3?", "answer": "A3."}
+        ]
+    });
+    let refused = invoke(
+        &pg.runtime,
+        registry(),
+        seeded.tenant,
+        blog_support::request(
+            "blog.check_shape",
+            seeded.user_id,
+            json!({
+                "draft": malformed,
+                "manifest_claim": "The goal is throughput, not local efficiency."
+            }),
+        ),
+    )
+    .await
+    .expect_err("a malformed draft is refused by blog.check_shape");
+    assert_eq!(refused.status, 422, "{refused:?}");
+    assert_eq!(
+        refused.code, "shape_invalid",
+        "the refusal is typed: {} — {}",
+        refused.code, refused.detail
+    );
+    assert!(
+        refused.detail.contains("\"ok\":false"),
+        "the detail carries the serialized shape report: {}",
+        refused.detail
+    );
+}
+
 /// `@verify=P4.2` — a claim id the dossier does not carry is refused `slice_unknown_claim`.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn beat_slices_refuses_an_unknown_claim() {

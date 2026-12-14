@@ -4,12 +4,13 @@
 //! and B06.8 (the authoring run cannot certify its own draft): both are enforced by the graph in
 //! `blog_review::review_definition` and by the review-gate actions its nodes name. The tests run
 //! the graph through the engine, invoking the **real** `conveyor-blog` primitives
-//! (`request_verdict`, `apply_fixer`, `RecheckLoop`) at each gate node, so the refusal and the
-//! bound fire at runtime.
+//! (`request_verdict`, `apply_fixer`) at each gate node. The post-certify chain's Decision
+//! branching (Passed -> terminal render, Recheck -> next fix, Terminal -> refusal) is driven with
+//! the real `blog.review_recheck` action in `crates/actions/tests/blog_seam_variable.rs`.
 
 use conveyor_blog::{
-    ArticleSections, Attempt, ClaimMapInput, ClaimState, Decision, EditorVerdict, FixerRequest,
-    RecheckLoop, Row, Verdict, apply_fixer, changed_beats, claim_map, request_verdict,
+    ArticleSections, ClaimMapInput, ClaimState, Decision, EditorVerdict, FixerRequest, Row,
+    Verdict, apply_fixer, changed_beats, claim_map, request_verdict,
 };
 use conveyor_workflow::blog_review::{
     ReviewPlanIn, SENTENCE_CAP, agent_node_ids, review_definition, review_plan,
@@ -37,22 +38,24 @@ fn article_sections() -> ArticleSections {
 }
 
 /// One engine driving of the review workflow. The host supplies each node's outcome, calling the
-/// real review primitive for the gate nodes (`certify`, `apply.N`, `recheck.N`).
+/// real review primitive for the gate nodes (`certify`, `apply.N`).
 struct Driven {
     emitted: Vec<String>,
     status: RunStatus,
-    loop_state: RecheckLoop,
     last_decision: Option<Decision>,
     fix_scope_ok: bool,
+    rechecks: u32,
 }
 
-fn drive(writer_run: &str, verifier_run: &str) -> Driven {
+/// Drive the graph with `pass_at` naming the attempt whose re-check passes (`None`: all three
+/// attempts fail, so the third decision is `Terminal`).
+fn drive(writer_run: &str, verifier_run: &str, pass_at: Option<u32>) -> Driven {
     let definition = review_definition();
     let mut engine = Engine::new(&definition).expect("the review graph has one start");
     let mut emitted = Vec::new();
-    let mut loop_state = RecheckLoop::new();
     let mut last_decision = None;
     let mut fix_scope_ok = true;
+    let mut rechecks = 0u32;
 
     loop {
         let advance = engine.advance(&definition);
@@ -60,18 +63,18 @@ fn drive(writer_run: &str, verifier_run: &str) -> Driven {
             return Driven {
                 emitted,
                 status: advance.status,
-                loop_state,
                 last_decision,
                 fix_scope_ok,
+                rechecks,
             };
         }
         let Some(step) = advance.steps.first() else {
             return Driven {
                 emitted,
                 status: advance.status,
-                loop_state,
                 last_decision,
                 fix_scope_ok,
+                rechecks,
             };
         };
         let id = step.node_id.clone();
@@ -94,15 +97,37 @@ fn drive(writer_run: &str, verifier_run: &str) -> Driven {
                 engine.succeeded(&definition, id, None).expect("advance")
             }
             id if id.starts_with("recheck") => {
-                loop_state
-                    .record(Attempt::StillFailing {
-                        verdict: Verdict::Fail,
-                        finding: "the transfer section still maps only".to_string(),
-                    })
-                    .expect("within the three-attempt bound");
-                last_decision = Some(loop_state.decision());
+                rechecks += 1;
+                last_decision = Some(if pass_at == Some(rechecks) {
+                    Decision::Passed
+                } else if rechecks >= 3 {
+                    Decision::Terminal {
+                        finding:
+                            "the article still fails after 3 attempts; the last verdict was fail"
+                                .to_string(),
+                        last_verdict: "fail".to_string(),
+                        attempts: 3,
+                    }
+                } else {
+                    Decision::Recheck
+                });
                 engine.succeeded(&definition, id, None).expect("advance")
             }
+            id if id.starts_with("passed") => {
+                let passed = matches!(last_decision, Some(Decision::Passed));
+                engine
+                    .succeeded(&definition, id, Some(NodeOutcome::Condition(passed)))
+                    .expect("advance")
+            }
+            id if id.starts_with("again") => {
+                let again = matches!(last_decision, Some(Decision::Recheck));
+                engine
+                    .succeeded(&definition, id, Some(NodeOutcome::Condition(again)))
+                    .expect("advance")
+            }
+            id if id.starts_with("terminal_refuse") => engine
+                .failed(&definition, id, "review_terminal_fail")
+                .expect("advance"),
             // A clean draft: the plan routes into the loop, which has no unresolved sentence and
             // therefore zero iterations; the `done` edge still fires.
             "review.ok" => engine
@@ -120,7 +145,7 @@ fn drive(writer_run: &str, verifier_run: &str) -> Driven {
 #[test]
 fn b06_8_writer_cannot_certify_through_the_workflow() {
     // The certify node refuses a self-certifying run: the run fails before any fix attempt.
-    let same = drive("run-authoring-1", "run-authoring-1");
+    let same = drive("run-authoring-1", "run-authoring-1", Some(1));
     assert_eq!(same.status, RunStatus::Failed, "{:?}", same.emitted);
     assert!(same.emitted.contains(&"certify".to_string()));
     assert!(
@@ -130,7 +155,7 @@ fn b06_8_writer_cannot_certify_through_the_workflow() {
     );
 
     // A fresh run passes the certify node and reaches the bounded correction chain.
-    let fresh = drive("run-authoring-1", "run-editor-2");
+    let fresh = drive("run-authoring-1", "run-editor-2", Some(1));
     assert!(fresh.emitted.contains(&"certify".to_string()));
     assert!(fresh.emitted.iter().any(|id| id == "fix1"));
 }
@@ -139,9 +164,9 @@ fn b06_8_writer_cannot_certify_through_the_workflow() {
 #[test]
 fn b06_4_recheck_is_bounded_through_the_workflow() {
     let definition = review_definition();
-    let driven = drive("run-authoring-1", "run-editor-2");
+    let driven = drive("run-authoring-1", "run-editor-2", None);
 
-    // Exactly three re-check attempts ran, then the run completed.
+    // Exactly three re-check attempts ran, then the third failing decision stopped the run.
     assert_eq!(
         driven
             .emitted
@@ -152,8 +177,21 @@ fn b06_4_recheck_is_bounded_through_the_workflow() {
         "{:?}",
         driven.emitted
     );
-    assert_eq!(driven.status, RunStatus::Succeeded, "{:?}", driven.emitted);
-    assert_eq!(driven.loop_state.attempts(), 3);
+    assert_eq!(driven.status, RunStatus::Failed, "{:?}", driven.emitted);
+    assert_eq!(driven.rechecks, 3);
+    assert!(
+        driven.emitted.contains(&"terminal_refuse3".to_string()),
+        "the terminal decision reaches the typed refusal: {:?}",
+        driven.emitted
+    );
+    assert!(
+        !driven
+            .emitted
+            .iter()
+            .any(|id| id.starts_with("render_final")),
+        "a failed article is never rendered as the hand-off: {:?}",
+        driven.emitted
+    );
     assert!(
         driven.fix_scope_ok,
         "the fixer changed only the failing beat"
@@ -208,10 +246,61 @@ fn the_review_graph_wires_the_gate_actions() {
     assert_eq!(action_of("certify"), "blog.review_certify");
     for attempt in 1..=3 {
         assert_eq!(action_of(&format!("apply{attempt}")), "blog.review_fix");
+        assert_eq!(action_of(&format!("render{attempt}")), "blog.render");
+        assert_eq!(action_of(&format!("check{attempt}")), "blog.check");
         assert_eq!(
             action_of(&format!("recheck{attempt}")),
             "blog.review_recheck"
         );
+        assert_eq!(
+            action_of(&format!("render_final{attempt}")),
+            "blog.render",
+            "each Passed branch ends at its terminal render node"
+        );
+        assert_eq!(
+            action_of(&format!("terminal_refuse{attempt}")),
+            "blog.split_refuse"
+        );
+        // The recheck consumes the typed CheckReport and the editor's verdict, never the fixer
+        // request; the condition nodes compare the serialised Decision with `eq`.
+        let recheck_input = serde_json::to_string(
+            &definition
+                .node(&format!("recheck{attempt}"))
+                .expect("the recheck node exists")
+                .input_template,
+        )
+        .expect("input json");
+        assert!(
+            recheck_input.contains(&format!("nodes.check{attempt}.output"))
+                && recheck_input.contains("nodes.editor.output.output")
+                && !recheck_input.contains(&format!("nodes.fix{attempt}.output.output")),
+            "recheck{attempt} derives the attempt from the check result: {recheck_input}"
+        );
+        let passed = definition
+            .node(&format!("passed{attempt}"))
+            .and_then(|node| node.predicate.clone())
+            .expect("the passed condition exists");
+        let again = definition
+            .node(&format!("again{attempt}"))
+            .and_then(|node| node.predicate.clone());
+        assert_eq!(
+            passed,
+            conveyor_workflow::definition::Predicate::Eq {
+                left: serde_json::json!(format!("{{{{nodes.recheck{attempt}.output.decision}}}}")),
+                right: serde_json::json!("Passed"),
+            }
+        );
+        if attempt < 3 {
+            assert_eq!(
+                again,
+                Some(conveyor_workflow::definition::Predicate::Eq {
+                    left: serde_json::json!(format!(
+                        "{{{{nodes.recheck{attempt}.output.decision}}}}"
+                    )),
+                    right: serde_json::json!("Recheck"),
+                })
+            );
+        }
     }
     assert_eq!(
         agent_node_ids(&definition),
@@ -360,7 +449,7 @@ fn an_above_cap_plan_fails_the_run_and_never_reaches_the_editor() {
 /// A true plan still runs the reviewer; the split branch is not taken.
 #[test]
 fn a_true_plan_still_runs_the_reviewer() {
-    let driven = drive("run-authoring-1", "run-editor-2");
+    let driven = drive("run-authoring-1", "run-editor-2", Some(1));
     assert!(
         driven.emitted.iter().any(|id| id == "editor"),
         "the reviewer runs on a true plan: {:?}",

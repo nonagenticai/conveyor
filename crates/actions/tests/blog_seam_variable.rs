@@ -20,7 +20,7 @@
 //!   `blog.cores_compose`, `blog.check_merge_plan`, `blog.check_shape` and `blog.render` are the
 //!   **real actions**; the five writers, the judge and the synthesiser are **recorded** in their
 //!   production shape (`{"output": "<model JSON text>"}`). The scheduler drives the whole lane
-//!   through `synthesise`, `render` and `shape_guard`. Publish preparation proves the refusal order
+//!   through `synthesise`, `shape_guard` and `render`, in that order. Publish preparation proves the refusal order
 //!   (`publish_not_configured` before the transport) and the idempotent beat→claim evidence write;
 //!   a replay proves the article bytes and dossier identity.
 //!
@@ -31,11 +31,11 @@ mod blog_support;
 mod support;
 
 use base64::Engine as _;
-use conveyor_actions::{invoke, registry};
+use conveyor_actions::{ActionError, invoke, registry};
 use conveyor_blog::model::Dossier;
 use conveyor_blog::slice::claim_ids;
+use conveyor_blog::{ArticleSections, ClaimMapResult, ClaimState, FixerRequest, SentenceMapping};
 use conveyor_domain::template::{StepOutcome, TemplateCtx};
-use conveyor_workflow::Engine;
 use conveyor_workflow::blog::{
     DRAFT_BEATS, WORKFLOW_KEY as AUTHORING_KEY, divergent_authoring_definition,
 };
@@ -45,6 +45,7 @@ use conveyor_workflow::blog_research::{
 use conveyor_workflow::blog_review::{WORKFLOW_KEY as REVIEW_KEY, review_definition};
 use conveyor_workflow::engine::RecordedStep;
 use conveyor_workflow::scheduler::{HostResult, Plan, Positions, apply, plan as sched_plan};
+use conveyor_workflow::{Engine, RunStatus};
 use serde_json::{Value, json};
 use uuid::Uuid;
 
@@ -736,6 +737,538 @@ async fn review_lane_drives_six_verifiers_through_real_actions() {
     assert_eq!(pass_rows, 1, "certify wrote exactly one pass row");
 }
 
+// ── review re-check chain on the seeded graph ────────────────────────────────────────────────
+
+/// Parse the seeded `blog.review` workflow from `seed/processes/workflows/catalogue.yaml`.
+fn seeded_review_definition() -> conveyor_workflow::Definition {
+    #[derive(serde::Deserialize)]
+    struct Envelope {
+        workflows: Vec<Spec>,
+    }
+    #[derive(serde::Deserialize)]
+    struct Spec {
+        key: String,
+        definition: conveyor_workflow::Definition,
+    }
+    let path = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../seed/processes/workflows/catalogue.yaml");
+    let raw = std::fs::read_to_string(&path).expect("read the workflow seed");
+    let envelope: Envelope = serde_saphyr::from_str(&raw).expect("the catalogue parses");
+    envelope
+        .workflows
+        .into_iter()
+        .find(|spec| spec.key == REVIEW_KEY)
+        .expect("blog.review is seeded")
+        .definition
+}
+
+/// The review article's initial sections: the claim equals the contract claim and the seven
+/// beats are in order. Only `transfer` changes during the fix loop.
+fn review_sections() -> ArticleSections {
+    let mut beats = std::collections::BTreeMap::new();
+    for beat in DRAFT_BEATS {
+        let text = if beat == "claim" {
+            CLAIM.to_owned()
+        } else {
+            format!("the {beat} beat")
+        };
+        beats.insert(beat.to_owned(), text);
+    }
+    ArticleSections {
+        order: DRAFT_BEATS.iter().map(|beat| (*beat).to_owned()).collect(),
+        beats,
+    }
+}
+
+fn review_questions() -> Value {
+    json!([
+        {"question": "Why a queue?", "answer": "It bounds the work in flight."},
+        {"question": "What breaks it?", "answer": "An unbounded producer."},
+        {"question": "How is it measured?", "answer": "By queue depth and wait time."}
+    ])
+}
+
+/// A production-shaped vocabulary value (the check node is a recorded fixture here; the real
+/// `blog.review_recheck` consumes the derived CheckReport).
+fn review_vocabulary() -> Value {
+    json!({
+        "content_ref": "test-pin",
+        "digests": {},
+        "taxonomy": {
+            "beats": DRAFT_BEATS,
+            "series": {},
+            "audience": [],
+            "evidence": [],
+            "stance": [],
+            "relevance": [],
+            "topics": []
+        },
+        "roles": [],
+        "rqs": {},
+        "sources": [],
+        "i18n_basenames": []
+    })
+}
+
+fn review_check_report(ok: bool, finding: Option<&str>) -> Value {
+    let findings = match finding {
+        Some(message) => json!([{
+            "rule": "transfer.boundary",
+            "level": "error",
+            "slug": "seeded-review",
+            "message": message
+        }]),
+        None => json!([]),
+    };
+    json!({
+        "slug": "seeded-review",
+        "ok": ok,
+        "findings": findings,
+        "evidence": {
+            "words": 40,
+            "sections": DRAFT_BEATS,
+            "first_40_words": "The bounded queue sets the pace of the whole line.",
+            "beats_present": DRAFT_BEATS,
+            "claim": CLAIM,
+            "generated": false
+        }
+    })
+}
+
+struct SeededReviewRun {
+    emitted: Vec<String>,
+    rows: Vec<RecordedStep>,
+    status: RunStatus,
+    refusal: Option<ActionError>,
+    render_inputs: std::collections::BTreeMap<String, Value>,
+    render_outputs: std::collections::BTreeMap<String, Value>,
+    check_inputs: std::collections::BTreeMap<String, Value>,
+    recheck_inputs: std::collections::BTreeMap<String, Value>,
+}
+
+/// Drive the **seeded** `blog.review` graph through the engine. `blog.review_recheck` and
+/// `blog.split_refuse` are the real actions; `blog.render` and `blog.review_fix` are real actions;
+/// the agents are a fake inference returning production-shaped JSON text; `blog.check` on each
+/// re-render is a typed fixture whose `ok` is `check_ok_at == Some(attempt)`.
+async fn drive_seeded_review(
+    pg: &support::Pg,
+    seeded: &support::Seeded,
+    check_ok_at: Option<u32>,
+    editor_passing: bool,
+) -> SeededReviewRun {
+    let definition = seeded_review_definition();
+    let run_id = Uuid::now_v7();
+    let writer_run = Uuid::now_v7().to_string();
+    let inputs = json!({
+        "vocabulary": review_vocabulary(),
+        "article": {"slug": "seeded-review", "source": "The bounded queue sets the pace."},
+        "slug": "seeded-review",
+        "body": "The bounded queue sets the pace of the whole line.",
+        "dossier_toml": REVIEW_DOSSIER,
+        "writer_run": writer_run,
+        "failing_beat": "transfer",
+        "dossier_slice": "the sliced dossier",
+        "sections": review_sections(),
+        "contract": authoring_contract(),
+        "questions": review_questions(),
+    });
+
+    // One unresolved sentence so the sentence loop runs one iteration (a zero-item loop has no
+    // `loops.sentences.outputs` binding), and the real convergence sees its passing verdict.
+    let claim_map = ClaimMapResult {
+        slug: "seeded-review".to_owned(),
+        sentences: vec![SentenceMapping {
+            text: "The bounded queue sets the pace of the whole line.".to_owned(),
+            state: ClaimState::Unresolved,
+            claim_id: None,
+            artefact: None,
+            candidates: Vec::new(),
+            reason: None,
+        }],
+        slice_claim_ids: vec!["c000000000001".to_owned()],
+    };
+    let claim_map_value = serde_json::to_value(&claim_map).expect("claim map serialises");
+
+    let mut engine = Engine::new(&definition).expect("the seeded review graph starts");
+    let mut rows: Vec<RecordedStep> = Vec::new();
+    let mut emitted: Vec<String> = Vec::new();
+    let mut refusal: Option<ActionError> = None;
+    let mut render_inputs = std::collections::BTreeMap::new();
+    let mut render_outputs = std::collections::BTreeMap::new();
+    let mut check_inputs = std::collections::BTreeMap::new();
+    let mut recheck_inputs = std::collections::BTreeMap::new();
+
+    for _ in 0..512 {
+        let c = ctx(run_id, REVIEW_KEY, &inputs, &rows);
+        let positions = Positions::new(&rows);
+        let step = sched_plan(&definition, &mut engine, run_id, &c, &positions)
+            .expect("plans a seeded review step");
+        match step {
+            Plan::Execute(request) => {
+                emitted.push(request.node_id.clone());
+                let result = match request.node_id.as_str() {
+                    "check" => HostResult::succeeded(review_check_report(true, None)),
+                    "claim_map" => HostResult::succeeded(claim_map_value.clone()),
+                    "review_plan" => HostResult::succeeded(
+                        invoke_action(pg, seeded, "blog.review_plan", request.input.clone()).await,
+                    ),
+                    "converge" => HostResult::succeeded(
+                        invoke_action(pg, seeded, "blog.review_converge", request.input.clone())
+                            .await,
+                    ),
+                    "verify" => {
+                        let verdict = json!({
+                            "sentence": "The bounded queue sets the pace of the whole line.",
+                            "verdict": "pass",
+                            "reason": "a dated artefact supports it",
+                            "artefact": null
+                        });
+                        HostResult::succeeded(json!({
+                            "output": serde_json::to_string(&verdict).expect("verdict json"),
+                            "turns": 1,
+                            "tool_calls": []
+                        }))
+                    }
+                    "editor" => {
+                        let verdict = if editor_passing { "pass" } else { "fail" };
+                        let editor = json!({
+                            "row": "transfer",
+                            "verdict": verdict,
+                            "quote": "The bounded queue sets the pace of the whole line.",
+                            "reason": "the transfer boundary is judged"
+                        });
+                        HostResult::succeeded(json!({
+                            "output": serde_json::to_string(&editor).expect("editor json"),
+                            "turns": 1,
+                            "tool_calls": []
+                        }))
+                    }
+                    "certify" => HostResult::succeeded(json!({
+                        "publication_state": if editor_passing { "pass" } else { "fail" },
+                        "accepted": editor_passing
+                    })),
+                    id if id.starts_with("fix") => {
+                        let attempt = id.trim_start_matches("fix");
+                        let fixer = FixerRequest {
+                            failing_beat: "transfer".to_owned(),
+                            replacement: format!("The transfer beat fixed at attempt {attempt}."),
+                            slice_claim_ids: vec!["c000000000001".to_owned()],
+                        };
+                        HostResult::succeeded(json!({
+                            "output": serde_json::to_string(&fixer).expect("fixer json"),
+                            "turns": 1,
+                            "tool_calls": []
+                        }))
+                    }
+                    id if id.starts_with("apply") => HostResult::succeeded(
+                        invoke_action(pg, seeded, "blog.review_fix", request.input.clone()).await,
+                    ),
+                    id if id.starts_with("render") => {
+                        let output =
+                            invoke_action(pg, seeded, "blog.render", request.input.clone()).await;
+                        render_inputs.insert(id.to_owned(), request.input.clone());
+                        render_outputs.insert(id.to_owned(), output.clone());
+                        HostResult::succeeded(output)
+                    }
+                    id if id.starts_with("check") => {
+                        check_inputs.insert(id.to_owned(), request.input.clone());
+                        let attempt: u32 = id
+                            .trim_start_matches("check")
+                            .parse()
+                            .expect("checkN names its attempt");
+                        let ok = check_ok_at == Some(attempt);
+                        let finding = (!ok)
+                            .then(|| format!("the transfer beat still fails on attempt {attempt}"));
+                        HostResult::succeeded(review_check_report(ok, finding.as_deref()))
+                    }
+                    id if id.starts_with("recheck") => {
+                        recheck_inputs.insert(id.to_owned(), request.input.clone());
+                        HostResult::succeeded(
+                            invoke_action(pg, seeded, "blog.review_recheck", request.input.clone())
+                                .await,
+                        )
+                    }
+                    id if id.starts_with("terminal_refuse") => {
+                        match invoke(
+                            &pg.runtime,
+                            registry(),
+                            seeded.tenant,
+                            blog_support::request(
+                                "blog.split_refuse",
+                                seeded.user_id,
+                                request.input.clone(),
+                            ),
+                        )
+                        .await
+                        {
+                            Ok(outcome) => panic!(
+                                "{id} refused the terminal review but answered {}: {}",
+                                outcome.status, outcome.body
+                            ),
+                            Err(error) => {
+                                refusal = Some(error);
+                                HostResult::refused("review_terminal_fail")
+                            }
+                        }
+                    }
+                    other => panic!("unexpected seeded review node {other}"),
+                };
+                let row = apply(&definition, &mut engine, &request, result)
+                    .expect("applies the seeded review outcome");
+                rows.push(row);
+            }
+            Plan::Recorded(row) => rows.push(row),
+            Plan::Finished(status) => {
+                return SeededReviewRun {
+                    emitted,
+                    rows,
+                    status,
+                    refusal,
+                    render_inputs,
+                    render_outputs,
+                    check_inputs,
+                    recheck_inputs,
+                };
+            }
+            other => panic!("unexpected seeded review plan {other:?}"),
+        }
+    }
+    panic!("the seeded review run did not finish within 512 steps");
+}
+
+/// (a) The editor passes and the first re-check's derived attempt is `Passed`: the first
+/// terminal render is the last output and no second fix runs.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn seeded_review_first_recheck_passed_renders_terminal_output() {
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-seeded-review-pass", "alice", "Alice").await;
+    let run = drive_seeded_review(&pg, &seeded, Some(1), true).await;
+
+    assert_eq!(run.status, RunStatus::Succeeded, "{:?}", run.emitted);
+    assert!(run.refusal.is_none());
+    for ran in [
+        "fix1",
+        "apply1",
+        "render1",
+        "check1",
+        "recheck1",
+        "render_final1",
+    ] {
+        assert!(
+            run.emitted.contains(&ran.to_string()),
+            "the first passing attempt runs {ran}: {:?}",
+            run.emitted
+        );
+    }
+    for skipped in [
+        "fix2",
+        "apply2",
+        "recheck2",
+        "render_final2",
+        "terminal_refuse1",
+    ] {
+        assert!(
+            !run.emitted.contains(&skipped.to_string()),
+            "a first-attempt Passed skips {skipped}: {:?}",
+            run.emitted
+        );
+    }
+
+    // The real recheck derived Passed from the typed CheckReport.
+    let recheck1 = run
+        .rows
+        .iter()
+        .find(|row| row.node_id == "recheck1")
+        .expect("recheck1 ran");
+    assert_eq!(recheck1.output["decision"], json!("Passed"));
+    assert_eq!(recheck1.output["state"]["attempts"], json!(1));
+    assert_eq!(recheck1.output["state"]["passed"], json!(true));
+    assert_eq!(
+        run.recheck_inputs["recheck1"]["check"]["ok"],
+        json!(true),
+        "recheck1 consumed the typed check report"
+    );
+    assert!(
+        run.recheck_inputs["recheck1"]["verdict"]
+            .as_str()
+            .is_some_and(|text| text.contains("\"verdict\":\"pass\"")),
+        "recheck1 consumed the editor's production-shaped JSON text: {}",
+        run.recheck_inputs["recheck1"]["verdict"]
+    );
+
+    // check1 checked the rendered corrected HTML with the vocabulary.
+    let check1 = &run.check_inputs["check1"];
+    assert_eq!(check1["vocabulary"], review_vocabulary());
+    assert_eq!(check1["article"]["slug"], json!("seeded-review"));
+    assert_eq!(
+        check1["article"]["source"], run.render_outputs["render1"]["html"],
+        "check1 checks the HTML render1 produced"
+    );
+    assert_eq!(
+        run.render_inputs["render1"]["draft"]["sections"][2]["text"],
+        json!("The transfer beat fixed at attempt 1."),
+        "render1 rendered the corrected sections"
+    );
+
+    // The terminal render is the last output and carries the reviewed article document.
+    let last = run.rows.last().expect("rows exist");
+    assert_eq!(last.node_id, "render_final1");
+    assert!(last.output["document_id"].is_string(), "{}", last.output);
+    assert!(last.output["sha256"].is_string(), "{}", last.output);
+    assert!(
+        last.output["html"]
+            .as_str()
+            .is_some_and(|html| html.contains("The transfer beat fixed at attempt 1.")),
+        "the hand-off renders the corrected article: {}",
+        last.output["html"]
+    );
+}
+
+/// (b1) A fix still failing derives `Recheck`: the next fix runs, and a later passing check ends
+/// at that attempt's terminal render.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn seeded_review_failing_fix_rechecks_then_continues_to_the_next_fix() {
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-seeded-review-retry", "alice", "Alice").await;
+    let run = drive_seeded_review(&pg, &seeded, Some(2), false).await;
+
+    assert_eq!(run.status, RunStatus::Succeeded, "{:?}", run.emitted);
+    for ran in [
+        "fix1",
+        "recheck1",
+        "fix2",
+        "apply2",
+        "render2",
+        "check2",
+        "recheck2",
+        "render_final2",
+    ] {
+        assert!(
+            run.emitted.contains(&ran.to_string()),
+            "the retrying chain runs {ran}: {:?}",
+            run.emitted
+        );
+    }
+    let fix2_at = run
+        .emitted
+        .iter()
+        .position(|id| id == "fix2")
+        .expect("fix2");
+    let recheck1_at = run
+        .emitted
+        .iter()
+        .position(|id| id == "recheck1")
+        .expect("recheck1");
+    assert!(recheck1_at < fix2_at, "{:?}", run.emitted);
+    assert!(
+        !run.emitted.contains(&"fix3".to_string()),
+        "the passing second attempt skips the third fix: {:?}",
+        run.emitted
+    );
+    assert!(
+        !run.emitted.contains(&"render_final1".to_string()),
+        "a Recheck at attempt 1 does not render a hand-off: {:?}",
+        run.emitted
+    );
+
+    let recheck1 = run
+        .rows
+        .iter()
+        .find(|row| row.node_id == "recheck1")
+        .expect("recheck1 ran");
+    assert_eq!(recheck1.output["decision"], json!("Recheck"));
+    assert_eq!(recheck1.output["state"]["attempts"], json!(1));
+    assert_eq!(recheck1.output["state"]["last"], json!("fail"));
+    let recheck2 = run
+        .rows
+        .iter()
+        .find(|row| row.node_id == "recheck2")
+        .expect("recheck2 ran");
+    assert_eq!(recheck2.output["decision"], json!("Passed"));
+    assert_eq!(recheck2.output["state"]["attempts"], json!(2));
+
+    assert_eq!(
+        run.check_inputs["check2"]["article"]["source"],
+        run.render_outputs["render2"]["html"]
+    );
+    assert_eq!(
+        run.render_inputs["render_final2"]["draft"]["sections"][2]["text"],
+        json!("The transfer beat fixed at attempt 2.")
+    );
+    let last = run.rows.last().expect("rows exist");
+    assert_eq!(last.node_id, "render_final2");
+    assert!(
+        last.output["html"]
+            .as_str()
+            .is_some_and(|html| html.contains("The transfer beat fixed at attempt 2.")),
+        "{}",
+        last.output["html"]
+    );
+}
+
+/// (b2) Three failing attempts derive `Recheck`, `Recheck`, `Terminal`: the third failure stops
+/// at the typed refusal naming the last verdict, and no hand-off render runs.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn seeded_review_three_failing_attempts_refuse_with_the_last_verdict() {
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-seeded-review-terminal", "alice", "Alice").await;
+    let run = drive_seeded_review(&pg, &seeded, None, false).await;
+
+    assert_eq!(run.status, RunStatus::Failed, "{:?}", run.emitted);
+    for ran in [
+        "fix1",
+        "fix2",
+        "fix3",
+        "recheck1",
+        "recheck2",
+        "recheck3",
+        "terminal_refuse3",
+    ] {
+        assert!(
+            run.emitted.contains(&ran.to_string()),
+            "the bounded chain runs {ran}: {:?}",
+            run.emitted
+        );
+    }
+    assert!(
+        !run.emitted.iter().any(|id| id.starts_with("render_final")),
+        "no terminal hand-off renders a failed article: {:?}",
+        run.emitted
+    );
+
+    let recheck3 = run
+        .rows
+        .iter()
+        .find(|row| row.node_id == "recheck3")
+        .expect("recheck3 ran");
+    assert_eq!(
+        recheck3.output["decision"]["Terminal"]["last_verdict"],
+        json!("fail"),
+        "the terminal decision names the last verdict: {}",
+        recheck3.output
+    );
+    assert_eq!(
+        recheck3.output["decision"]["Terminal"]["attempts"],
+        json!(3)
+    );
+    assert_eq!(recheck3.output["state"]["attempts"], json!(3));
+
+    let refusal = run.refusal.expect("the terminal refusal failed the run");
+    assert_eq!(refusal.status, 422, "{}", refusal.detail);
+    assert_eq!(
+        refusal.code, "review_terminal_fail",
+        "the typed refusal code names the last verdict: {}",
+        refusal.detail
+    );
+    assert!(
+        refusal.detail.contains("the last verdict was fail"),
+        "the refusal detail names the last verdict: {}",
+        refusal.detail
+    );
+    let last = run.rows.last().expect("rows exist");
+    assert_eq!(last.node_id, "terminal_refuse3");
+}
+
 // ── authoring lane ──────────────────────────────────────────────────────────────────────────
 
 const AUTHORING_N: usize = 5;
@@ -888,8 +1421,9 @@ struct AuthoringRun {
 /// and the synthesiser are recorded. Every recorded agent output uses its production shape,
 /// `{"output": "<model JSON text>"}`: the writer outputs are parsed by `cores_compose` and
 /// `check_merge_plan`, the judge output is embedded as a scalar in the synthesiser prompt and
-/// parsed by `check_merge_plan`, and the synthesiser output is parsed by `check_shape` and
-/// `render`. The scheduler therefore drives the whole lane to `shape_guard`.
+/// parsed by `check_merge_plan`, and the synthesiser output is parsed by `check_shape` and then
+/// `render` (the shape guard refuses before anything renders). The scheduler therefore drives
+/// the whole lane through `shape_guard` to `render`.
 async fn drive_authoring(
     pg: &support::Pg,
     seeded: &support::Seeded,

@@ -2173,6 +2173,10 @@ pub enum RefusalCode {
     NeedsSplit,
     /// The merge guard disqualified the plan (`merge.ok` was false).
     MergeDisqualified,
+    /// The review re-check loop reached its terminal decision after the third attempt; the
+    /// refusal code names the last verdict (`review_terminal_fail`,
+    /// `review_terminal_unverifiable`, `review_terminal_pass` or `review_terminal`).
+    ReviewTerminal,
 }
 
 impl RefusalCode {
@@ -2181,6 +2185,7 @@ impl RefusalCode {
         match self {
             Self::NeedsSplit => "needs_split",
             Self::MergeDisqualified => "merge_disqualified",
+            Self::ReviewTerminal => "review_terminal",
         }
     }
 }
@@ -2208,6 +2213,11 @@ pub struct SplitRefuseIn {
     /// The sentences a review plan could not place, when the review plan refused.
     #[serde(default)]
     pub sentences: Vec<String>,
+    /// The last recorded editor verdict when `code` is [`RefusalCode::ReviewTerminal`]. The
+    /// typed refusal code names it (`review_terminal_fail`, `review_terminal_unverifiable`,
+    /// `review_terminal_pass`, or plain `review_terminal` for an unknown value).
+    #[serde(default)]
+    pub last_verdict: Option<String>,
 }
 
 /// `blog.split_refuse` never succeeds: it is a terminal typed refusal.
@@ -2248,12 +2258,17 @@ fn split_refuse_detail(input: &SplitRefuseIn) -> String {
     detail
 }
 
-/// `blog.split_refuse`: fail the run on a typed split.
+/// `blog.split_refuse`: fail the run on a typed split or a terminal review refusal.
 ///
 /// Without this node a refused plan leaves every downstream node Pending and the engine reports
 /// `Succeeded` — a green review (or run) that never happened. The handler always returns a typed
-/// error with the named code (default `needs_split`, or `merge_disqualified` from the merge
-/// guard's false branch), so the node fails and the run ends `Failed`, never `Succeeded`.
+/// error with the named code, so the node fails and the run ends `Failed`, never `Succeeded`.
+///
+/// Refusal codes: `needs_split` (the default), `merge_disqualified` (the merge guard's false
+/// branch), and — when `code` is `review_terminal` — `review_terminal_fail`,
+/// `review_terminal_unverifiable`, `review_terminal_pass` or `review_terminal`, naming the last
+/// editor verdict from `last_verdict`. The detail is the terminal finding, which also names the
+/// last verdict.
 #[crate::action(
     name = "blog.split_refuse",
     version = 1,
@@ -2270,8 +2285,14 @@ async fn blog_split_refuse(
     _ctx: HandlerCtx,
     input: SplitRefuseIn,
 ) -> Result<SplitRefuseOut, ActionError> {
-    let code = input.code.unwrap_or(RefusalCode::NeedsSplit);
-    Err(bad(code.as_str(), split_refuse_detail(&input)))
+    let named = input.code.unwrap_or(RefusalCode::NeedsSplit);
+    let code = match (named, input.last_verdict.as_deref().map(str::trim)) {
+        (RefusalCode::ReviewTerminal, Some("fail")) => "review_terminal_fail",
+        (RefusalCode::ReviewTerminal, Some("unverifiable")) => "review_terminal_unverifiable",
+        (RefusalCode::ReviewTerminal, Some("pass")) => "review_terminal_pass",
+        _ => named.as_str(),
+    };
+    Err(bad(code, split_refuse_detail(&input)))
 }
 
 /// `blog.review_fix`: apply a fixer patch that changes only the failing beat.
@@ -2328,14 +2349,37 @@ async fn blog_review_fix(
 }
 
 /// `blog.review_recheck`: record one re-check attempt and return the bounded decision.
+///
+/// One attempt source is required:
+/// * `attempt` — a direct [`conveyor_blog::Attempt`] object or model JSON text (the existing
+///   caller contract), or
+/// * `check` + `verdict` — the deterministic [`conveyor_blog::CheckReport`] on the re-rendered
+///   fixed article and the editor's [`conveyor_blog::EditorVerdict`] (object or model JSON text).
+///   The attempt is derived deterministically: `check.ok` is [`conveyor_blog::Attempt::Passed`];
+///   otherwise the first error finding's message is the finding and the editor's verdict is the
+///   recorded verdict.
+///
+/// Refusal codes (`422`): `action-invalid-input` (unreadable `attempt`), `attempt_required` (neither
+/// source supplied), `attempt_conflict` (both supplied), `verdict_required` (a failed `check` with
+/// no editor verdict), `verdict_unreadable` (the editor verdict is not an `EditorVerdict`), and
+/// `recheck_exhausted` (a fourth attempt is refused; the bound is three).
 #[derive(Clone, Debug, serde::Deserialize, schemars::JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct ReviewRecheckIn {
     /// The bounded loop state carried forward from the previous attempt.
     pub state: conveyor_blog::RecheckLoop,
-    /// This attempt's outcome: an `Attempt` object, or the model's JSON text for it (the
-    /// production `{{nodes.fixN.output.output}}` string). [`parse_object_or_text`] accepts both.
-    pub attempt: serde_json::Value,
+    /// This attempt's outcome as an `Attempt` object, or the model's JSON text for it.
+    /// Mutually exclusive with `check`.
+    #[serde(default)]
+    pub attempt: Option<serde_json::Value>,
+    /// The deterministic `blog.check` result on the re-rendered fixed article. When present the
+    /// attempt is derived from it; `attempt` must be absent.
+    #[serde(default)]
+    pub check: Option<conveyor_blog::CheckReport>,
+    /// The editor's verdict (`EditorVerdict` object or model JSON text), required when `check`
+    /// reports an error finding; the derived attempt carries this verdict.
+    #[serde(default)]
+    pub verdict: Option<serde_json::Value>,
 }
 
 /// The loop state after the attempt and the next decision.
@@ -2343,8 +2387,42 @@ pub struct ReviewRecheckIn {
 pub struct ReviewRecheckOut {
     /// The loop state to carry to the next attempt.
     pub state: conveyor_blog::RecheckLoop,
-    /// The next decision (`recheck`, `passed` or `terminal`).
+    /// The next decision (`Recheck`, `Passed` or `Terminal { finding, last_verdict, attempts }`).
     pub decision: conveyor_blog::Decision,
+}
+
+/// Derive one [`conveyor_blog::Attempt`] from the deterministic check result.
+fn attempt_from_check(
+    report: &conveyor_blog::CheckReport,
+    verdict: Option<&serde_json::Value>,
+) -> Result<conveyor_blog::Attempt, ActionError> {
+    let first_error = report
+        .findings
+        .iter()
+        .find(|finding| finding.level == conveyor_blog::Severity::Error);
+    if report.ok && first_error.is_none() {
+        return Ok(conveyor_blog::Attempt::Passed);
+    }
+    let finding = first_error
+        .map(|finding| finding.message.clone())
+        .unwrap_or_else(|| "the check failed without an error finding".to_owned());
+    let raw = verdict.ok_or_else(|| {
+        bad(
+            "verdict_required",
+            "a failed check needs the editor's verdict to record the attempt".to_owned(),
+        )
+    })?;
+    let editor: conveyor_blog::EditorVerdict =
+        parse_object_or_text(raw, "verdict").map_err(|error| {
+            bad(
+                "verdict_unreadable",
+                format!("the editor's verdict did not parse: {}", error.detail),
+            )
+        })?;
+    Ok(conveyor_blog::Attempt::StillFailing {
+        verdict: editor.verdict,
+        finding,
+    })
 }
 
 /// Record one re-check attempt; refuse a fourth (the bound is three).
@@ -2365,7 +2443,22 @@ async fn blog_review_recheck(
     input: ReviewRecheckIn,
 ) -> Result<ReviewRecheckOut, ActionError> {
     let mut state = input.state;
-    let attempt: conveyor_blog::Attempt = parse_object_or_text(&input.attempt, "attempt")?;
+    let attempt = match (&input.attempt, &input.check) {
+        (Some(_), Some(_)) => {
+            return Err(bad(
+                "attempt_conflict",
+                "pass either attempt or check, not both".to_owned(),
+            ));
+        }
+        (None, None) => {
+            return Err(bad(
+                "attempt_required",
+                "pass an attempt object or a check result".to_owned(),
+            ));
+        }
+        (Some(value), None) => parse_object_or_text::<conveyor_blog::Attempt>(value, "attempt")?,
+        (None, Some(report)) => attempt_from_check(report, input.verdict.as_ref())?,
+    };
     state.record(attempt).map_err(|error| {
         ActionError::invalid_input(vec![FieldError {
             field: "state".to_owned(),

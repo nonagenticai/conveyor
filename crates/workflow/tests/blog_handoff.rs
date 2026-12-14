@@ -8,8 +8,9 @@
 //! * `blog.divergent_authoring`: `shape_guard` runs before `render`; `render` is last so the
 //!   hand-off is its `RenderOut` (`html`, `sha256`, `document_id`), and a refused shape guard
 //!   stops the run before anything renders.
-//! * `blog.review`: `render` runs after the terminal `recheck3` and is last; it renders the
-//!   REVIEWED (cumulatively fixed) sections and hands the parent its `RenderOut`.
+//! * `blog.review`: each `applyN` feeds `renderN` → `checkN` → `recheckN`; `recheckN`'s Decision
+//!   branches on `eq`: `Passed` → that attempt's terminal `render_finalN` (last succeeded output,
+//!   a `RenderOut`), `Recheck` → the next `fix`, `Terminal` → a typed refusal, never a render.
 //!
 //! The tests drive each definition through the workflow scheduler with production-shaped agent
 //! outputs (`{"output": "<model JSON text>"}`) and production-shaped action outputs.
@@ -17,8 +18,8 @@
 use std::collections::BTreeMap;
 
 use conveyor_blog::{
-    ArticleSections, Attempt, ClaimMapResult, ClaimState, FixerRequest, RecheckLoop,
-    SentenceMapping, Verdict, apply_fixer, changed_beats,
+    ArticleSections, Attempt, CheckReport, ClaimMapResult, ClaimState, EditorVerdict, FixerRequest,
+    RecheckLoop, SentenceMapping, Severity, apply_fixer, changed_beats,
 };
 use conveyor_domain::template::{StepOutcome, TemplateCtx};
 use conveyor_workflow::blog::{
@@ -572,9 +573,12 @@ struct ReviewDrive {
 }
 
 /// Drive review to completion. `certify_ok` selects a passing certification or a refusal at
-/// `certify` (which must stop before the fixer chain and render). The apply nodes call the real
-/// `conveyor_blog::apply_fixer`, so the chained reviewed sections are production-shaped.
-fn drive_review(certify_ok: bool) -> ReviewDrive {
+/// `certify` (which must stop before the fixer chain and render). `pass_at` picks the attempt
+/// whose deterministic re-check reports `ok` (`None` fails all three attempts). The apply nodes
+/// call the real `conveyor_blog::apply_fixer` and the recheck stub derives the same `Attempt`
+/// from the typed `CheckReport` that `blog.review_recheck` derives, so the chained sections and
+/// the Decision branching are production-shaped.
+fn drive_review(certify_ok: bool, pass_at: Option<u32>) -> ReviewDrive {
     let sentences = vec![SentenceMapping {
         text: "The bounded queue sets the pace.".to_owned(),
         state: ClaimState::Unresolved,
@@ -618,7 +622,6 @@ fn drive_review(certify_ok: bool) -> ReviewDrive {
     let mut apply_inputs: Vec<(String, Value)> = Vec::new();
     let mut render_input: Option<Value> = None;
     let mut applied: BTreeMap<String, Value> = BTreeMap::new();
-    let mut loop_state = RecheckLoop::new();
 
     let (emitted, rows, status) = drive(
         &definition,
@@ -644,9 +647,14 @@ fn drive_review(certify_ok: bool) -> ReviewDrive {
                 r#"{"sentence":"The bounded queue sets the pace.","verdict":"pass","reason":"a dated artefact supports it","artefact":"c000000000001"}"#,
             )),
             "converge" => Ok(converge_value.clone()),
-            "editor" => Ok(agent_output(
-                r#"{"row":"transfer","verdict":"pass","quote":"The bounded queue sets the pace.","reason":"names the boundary"}"#,
-            )),
+            "editor" => {
+                // The editor's three-row verdict: pass on the passing first-attempt scenario,
+                // fail when the article needs the correction loop.
+                let verdict = if pass_at == Some(1) { "pass" } else { "fail" };
+                Ok(agent_output(&format!(
+                    r#"{{"row":"transfer","verdict":"{verdict}","quote":"The bounded queue sets the pace.","reason":"the boundary is judged"}}"#
+                )))
+            }
             "certify" => {
                 if certify_ok {
                     Ok(json!({"publication_state": "pass", "accepted": true}))
@@ -682,46 +690,98 @@ fn drive_review(certify_ok: bool) -> ReviewDrive {
                 applied.insert(id.to_owned(), output.clone());
                 Ok(output)
             }
-            id if id.starts_with("recheck") => {
-                let state: RecheckLoop =
-                    serde_json::from_value(request.input["state"].clone()).unwrap_or_default();
-                if id == "recheck1" {
-                    loop_state = state;
-                }
-                loop_state
-                    .record(Attempt::StillFailing {
-                        verdict: Verdict::Fail,
-                        finding: "the transfer beat still needs a fix".to_owned(),
-                    })
-                    .expect("within the three-attempt bound");
-                let decision = loop_state.decision();
-                Ok(json!({"state": loop_state, "decision": decision}))
-            }
-            "render" => {
+            id if id.starts_with("render") => {
                 assert_eq!(request.input["contract"], contract());
-                render_input = Some(request.input.clone());
+                if id.starts_with("render_final") {
+                    render_input = Some(request.input.clone());
+                }
                 Ok(json!({
                     "html": "<main id=\"main\">reviewed article</main>",
                     "sha256": "sha-reviewed",
-                    "document_id": "doc-reviewed"
+                    "document_id": format!("doc-{id}")
                 }))
             }
+            id if id.starts_with("check") => {
+                // The deterministic re-check on the rendered fixed article.
+                let attempt: u32 = id
+                    .trim_start_matches("check")
+                    .parse()
+                    .expect("checkN names its attempt");
+                let ok = pass_at == Some(attempt);
+                let findings = if ok {
+                    json!([])
+                } else {
+                    json!([{
+                        "rule": "transfer.boundary",
+                        "level": "error",
+                        "slug": "handoff-review",
+                        "message": "the transfer beat still needs a fix"
+                    }])
+                };
+                Ok(json!({
+                    "slug": "handoff-review",
+                    "ok": ok,
+                    "findings": findings,
+                    "evidence": {
+                        "words": 40,
+                        "sections": DRAFT_BEATS,
+                        "first_40_words": "The bounded queue sets the pace.",
+                        "beats_present": DRAFT_BEATS,
+                        "claim": CLAIM,
+                        "generated": false
+                    }
+                }))
+            }
+            id if id.starts_with("recheck") => {
+                let mut state: RecheckLoop =
+                    serde_json::from_value(request.input["state"].clone()).unwrap_or_default();
+                let report: CheckReport = serde_json::from_value(request.input["check"].clone())
+                    .expect("the recheck input carries the typed CheckReport");
+                let attempt = if report.ok {
+                    Attempt::Passed
+                } else {
+                    let editor: EditorVerdict = match &request.input["verdict"] {
+                        Value::String(text) => serde_json::from_str(text)
+                            .expect("the editor output is EditorVerdict JSON text"),
+                        other => serde_json::from_value(other.clone()).expect("EditorVerdict"),
+                    };
+                    let finding = report
+                        .findings
+                        .iter()
+                        .find(|finding| finding.level == Severity::Error)
+                        .map(|finding| finding.message.clone())
+                        .unwrap_or_default();
+                    Attempt::StillFailing {
+                        verdict: editor.verdict,
+                        finding,
+                    }
+                };
+                state
+                    .record(attempt)
+                    .expect("within the three-attempt bound");
+                let decision = state.decision();
+                Ok(json!({"state": state, "decision": decision}))
+            }
+            id if id.starts_with("terminal_refuse") => Err("review_terminal_fail".to_owned()),
             other => panic!("unexpected review node {other}"),
         },
     );
 
     if certify_ok {
-        // The fixer chain accumulates: apply2 starts from apply1's corrected sections and apply3
-        // from apply2's, so the reviewed sections are the third fix's cumulative result.
-        assert_eq!(apply_inputs.len(), 3, "three apply attempts ran");
-        assert_eq!(
-            apply_inputs[1].1["sections"], applied["apply1"]["sections"],
-            "apply2 consumes apply1's corrected sections"
-        );
-        assert_eq!(
-            apply_inputs[2].1["sections"], applied["apply2"]["sections"],
-            "apply3 consumes apply2's corrected sections"
-        );
+        let expected = pass_at.map_or(3, |attempt| attempt as usize);
+        assert_eq!(apply_inputs.len(), expected, "one apply per attempt ran");
+        if expected >= 2 {
+            assert_eq!(
+                apply_inputs[1].1["sections"], applied["apply1"]["sections"],
+                "apply2 consumes apply1's corrected sections"
+            );
+        }
+        if expected >= 3 {
+            assert_eq!(
+                apply_inputs[2].1["sections"], applied["apply2"]["sections"],
+                "apply3 consumes apply2's corrected sections"
+            );
+        }
     } else {
         assert!(
             apply_inputs.is_empty(),
@@ -741,7 +801,7 @@ fn drive_review(certify_ok: bool) -> ReviewDrive {
 /// hands the parent the reviewed `RenderOut.document_id`.
 #[test]
 fn review_handoff_is_the_reviewed_render_output() {
-    let run = drive_review(true);
+    let run = drive_review(true, Some(3));
     assert_eq!(run.status, RunStatus::Succeeded, "{:?}", run.emitted);
 
     let recheck3_at = run
@@ -752,15 +812,15 @@ fn review_handoff_is_the_reviewed_render_output() {
     let render_at = run
         .emitted
         .iter()
-        .position(|id| id == "render")
-        .expect("render ran");
+        .position(|id| id == "render_final3")
+        .expect("the terminal render ran");
     assert!(
         recheck3_at < render_at,
-        "render runs after the terminal recheck3: {:?}",
+        "the terminal render runs after recheck3: {:?}",
         run.emitted
     );
 
-    let render_input = run.render_input.expect("render ran");
+    let render_input = run.render_input.expect("the terminal render ran");
     let draft = &render_input["draft"];
     let sections = draft["sections"].as_array().expect("draft sections");
     assert_eq!(
@@ -798,21 +858,90 @@ fn review_handoff_is_the_reviewed_render_output() {
     );
 
     let last = run.rows.last().expect("rows exist");
-    assert_eq!(last.node_id, "render", "render is the last recorded node");
-    assert_eq!(last.output["document_id"], json!("doc-reviewed"));
+    assert_eq!(
+        last.node_id, "render_final3",
+        "the terminal render is the last recorded node"
+    );
+    assert_eq!(last.output["document_id"], json!("doc-render_final3"));
     assert_eq!(last.output["sha256"], json!("sha-reviewed"));
     assert!(
         last.output["html"]
             .as_str()
             .is_some_and(|html| html.contains("reviewed article"))
     );
+    let definition = review_definition();
+    let terminals: Vec<&str> = definition
+        .nodes
+        .iter()
+        .filter(|node| node.id.starts_with("render_final"))
+        .map(|node| node.id.as_str())
+        .collect();
     assert_eq!(
-        review_definition()
-            .nodes
-            .last()
-            .map(|node| node.id.as_str()),
-        Some("render"),
-        "render is the definition's last node"
+        terminals,
+        vec!["render_final1", "render_final2", "render_final3"],
+        "each Passed branch has its own terminal render node"
+    );
+}
+
+/// @verify=B06.4 — a first-attempt Passed decision renders immediately; no second fix runs.
+#[test]
+fn review_passes_at_the_first_recheck_and_skips_later_fixes() {
+    let run = drive_review(true, Some(1));
+    assert_eq!(run.status, RunStatus::Succeeded, "{:?}", run.emitted);
+    assert!(run.emitted.contains(&"fix1".to_string()));
+    assert!(run.emitted.contains(&"recheck1".to_string()));
+    assert!(run.emitted.contains(&"render_final1".to_string()));
+    for skipped in [
+        "fix2",
+        "apply2",
+        "render2",
+        "check2",
+        "recheck2",
+        "fix3",
+        "render_final2",
+    ] {
+        assert!(
+            !run.emitted.iter().any(|id| id == skipped),
+            "{skipped} must not run after the first recheck passed: {:?}",
+            run.emitted
+        );
+    }
+    let render_input = run.render_input.expect("the terminal render ran");
+    let transfer = &render_input["draft"]["sections"][2]["text"];
+    assert_eq!(transfer, &json!("The transfer beat fixed at attempt 1."));
+    let last = run.rows.last().expect("rows exist");
+    assert_eq!(last.node_id, "render_final1");
+    assert_eq!(last.output["document_id"], json!("doc-render_final1"));
+}
+
+/// @verify=B06.4 — three failing re-checks end at the typed Terminal refusal and no hand-off
+/// render runs.
+#[test]
+fn three_failing_rechecks_stop_at_the_terminal_refusal() {
+    let run = drive_review(true, None);
+    assert_eq!(run.status, RunStatus::Failed, "{:?}", run.emitted);
+    assert!(run.emitted.contains(&"terminal_refuse3".to_string()));
+    assert!(
+        !run.emitted.iter().any(|id| id.starts_with("render_final")),
+        "no terminal render runs on a failed article: {:?}",
+        run.emitted
+    );
+    assert!(run.render_input.is_none());
+    let last_recheck = run
+        .rows
+        .iter()
+        .rev()
+        .find(|row| row.node_id == "recheck3")
+        .expect("recheck3 ran");
+    assert_eq!(
+        last_recheck.output["decision"]["Terminal"]["last_verdict"],
+        json!("fail"),
+        "the terminal decision names the last verdict: {}",
+        last_recheck.output
+    );
+    assert_eq!(
+        last_recheck.output["decision"]["Terminal"]["attempts"],
+        json!(3)
     );
 }
 
@@ -820,17 +949,17 @@ fn review_handoff_is_the_reviewed_render_output() {
 /// no rendered document id is handed off.
 #[test]
 fn refused_review_certification_stops_before_render() {
-    let run = drive_review(false);
+    let run = drive_review(false, None);
     assert_eq!(run.status, RunStatus::Failed, "{:?}", run.emitted);
     assert!(run.emitted.contains(&"certify".to_string()));
     assert!(
-        !run.emitted.iter().any(|id| id == "render"),
-        "render must not run after a refused certification: {:?}",
+        !run.emitted.iter().any(|id| id.starts_with("render")),
+        "no render must run after a refused certification: {:?}",
         run.emitted
     );
     assert!(run.render_input.is_none());
     assert!(
-        !run.rows.iter().any(|row| row.node_id == "render"),
+        !run.rows.iter().any(|row| row.node_id.starts_with("render")),
         "no render row exists"
     );
 }

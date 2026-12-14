@@ -20,14 +20,28 @@
 //!
 //! ```text
 //! check → claim_map → review_plan → [sentences: verify] → converge → editor → certify
-//!       → fix.1 → apply.1 → recheck.1 → fix.2 → apply.2 → recheck.2 → fix.3 → apply.3
-//!       → recheck.3 → render
+//!   → fix1 → apply1 → render1 → check1 → recheck1 ─┬─ Passed   → render_final1 (terminal)
+//!                                                   ├─ Recheck  → fix2 → apply2 → render2 → check2 → recheck2
+//!                                                   └─ Terminal → terminal_refuse1 (fails the run)
+//!   → fix3 → apply3 → render3 → check3 → recheck3 ─┬─ Passed   → render_final3 (terminal)
+//!                                                   └─ Terminal → terminal_refuse3 (fails the run)
 //! ```
 //!
-//! Each `apply` consumes the previous `apply`'s corrected sections, and the terminal `render`
-//! (`blog.render`) renders the reviewed sections and is the LAST node, handing the parent
-//! `RenderOut`. Its inputs add `contract` (`{{run.inputs.contract}}`, the `RenderContract`) and
-//! `questions` (the closing Q&A pairs the draft needs) to the existing review inputs. The
+//! Each `applyN` consumes the previous attempt's corrected sections. After every apply the
+//! deterministic check runs again on the fixed article: `renderN` (`blog.render`) renders the
+//! corrected sections and `checkN` (`blog.check`) checks that HTML with the vocabulary. `recheckN`
+//! (`blog.review_recheck`) derives a valid `Attempt` from the typed `CheckReport` (all findings ok
+//! → `Passed`; otherwise `StillFailing { verdict: the editor's verdict, finding: the first error
+//! message }`) and returns the `RecheckLoop::decision()`. The condition nodes compare the
+//! serialised `Decision` with `eq`: `Passed` routes to that attempt's terminal render
+//! (`render_finalN`, a `blog.render` of the latest corrected sections, whose `RenderOut` is the
+//! run's last succeeded output); `Recheck` routes to the next `fix`; `Terminal` routes to
+//! `terminal_refuseN` (`blog.split_refuse`, code `review_terminal_*` naming the last verdict), so
+//! a failed article is never handed off. The third attempt has no `Recheck` exit: `RecheckLoop` is
+//! bounded at [`MAX_ATTEMPTS`] and its third failing attempt returns `Terminal`.
+//!
+//! Each terminal render's inputs add `contract` (`{{run.inputs.contract}}`, the `RenderContract`)
+//! and `questions` (the closing Q&A pairs the draft needs) to the existing review inputs. The
 //! corrected sections live in the latest `blog.review_fix` output (`ReviewFixOut.sections`), not
 //! in `RecheckLoop` (which carries only `attempts`/`last`/`passed`).
 //!
@@ -40,8 +54,8 @@
 //! * `certify` (`blog.review_certify`) refuses the authoring run certifying its own draft
 //!   (`request_verdict` → `SameRun`), refuses a verdict without a quote (`validate_verdict`), and
 //!   refuses a draft whose convergence result is not `ok`.
-//! * exactly three `fix`/`recheck` pairs exist; there is no fourth attempt node, and
-//!   `blog.review_recheck` (`RecheckLoop`) returns `Terminal` after the third failing attempt.
+//! * exactly three `fix`/`apply`/`render`/`check`/`recheck` triples exist; there is no fourth
+//!   attempt node, and `blog.review_recheck` refuses a fourth attempt (`recheck_exhausted`).
 //!
 //! The engine, not the editor, transitions the run. B01 publishes this document; it is disjoint
 //! from B05's `crate::blog` and the seeded catalogue.
@@ -363,6 +377,65 @@ pub fn review_definition() -> Definition {
             NARROW,
         )
     };
+    let render_node = |id: &str, sections: &str| {
+        let beat = |beat: &str| format!("{{{{nodes.{sections}.output.sections.beats.{beat}}}}}");
+        action_node(
+            id,
+            "blog.render",
+            json!({
+                "contract": "{{run.inputs.contract}}",
+                "draft": {
+                    "sections": [
+                        {"id": "claim", "text": beat("claim")},
+                        {"id": "classical", "text": beat("classical")},
+                        {"id": "transfer", "text": beat("transfer")},
+                        {"id": "mechanism", "text": beat("mechanism")},
+                        {"id": "evidence", "text": beat("evidence")},
+                        {"id": "frontier", "text": beat("frontier")},
+                        {"id": "action", "text": beat("action")}
+                    ],
+                    "questions": "{{run.inputs.questions}}"
+                }
+            }),
+        )
+    };
+    let check_node = |id: &str, render: &str| {
+        action_node(
+            id,
+            "blog.check",
+            json!({
+                "vocabulary": "{{run.inputs.vocabulary}}",
+                "article": {
+                    "slug": "{{run.inputs.slug}}",
+                    "source": format!("{{{{nodes.{render}.output.html}}}}")
+                }
+            }),
+        )
+    };
+    let recheck_node = |id: &str, state: Value, check: &str| {
+        action_node(
+            id,
+            "blog.review_recheck",
+            json!({
+                "state": state,
+                "check": format!("{{{{nodes.{check}.output}}}}"),
+                "verdict": "{{nodes.editor.output.output}}"
+            }),
+        )
+    };
+    let terminal_refuse_node = |id: &str, recheck: &str| {
+        action_node(
+            id,
+            "blog.split_refuse",
+            json!({
+                "code": "review_terminal",
+                "last_verdict": format!(
+                    "{{{{nodes.{recheck}.output.decision.Terminal.last_verdict}}}}"
+                ),
+                "detail": format!("{{{{nodes.{recheck}.output.decision.Terminal.finding}}}}")
+            }),
+        )
+    };
 
     let nodes = vec![
         action_node(
@@ -435,18 +508,28 @@ pub fn review_definition() -> Definition {
                 "dossier_toml": "{{run.inputs.dossier_toml}}"
             }),
         ),
-        // B06.4: exactly three bounded fix → apply → recheck triples — no loop, no fourth attempt.
-        // Each apply feeds the next with its corrected sections so the chain accumulates.
+        // B06.4: exactly three bounded fix → apply → re-render → check → recheck attempts — no
+        // loop, no fourth attempt. Each apply feeds the next with its corrected sections, and each
+        // recheck's Decision branches: Passed → the terminal render, Recheck → the next fix,
+        // Terminal → the typed refusal (never a rendered hand-off).
         fixer_node("fix1", 1, "{{nodes.editor.output.output}}"),
         apply_node(
             "apply1",
             "{{run.inputs.sections}}",
             "{{nodes.fix1.output.output}}",
         ),
-        action_node(
-            "recheck1",
-            "blog.review_recheck",
-            json!({"state": {}, "attempt": "{{nodes.fix1.output.output}}"}),
+        render_node("render1", "apply1"),
+        check_node("check1", "render1"),
+        recheck_node("recheck1", json!({}), "check1"),
+        condition_node(
+            "passed1",
+            "{{nodes.recheck1.output.decision}}",
+            json!("Passed"),
+        ),
+        condition_node(
+            "again1",
+            "{{nodes.recheck1.output.decision}}",
+            json!("Recheck"),
         ),
         fixer_node("fix2", 2, "{{nodes.editor.output.output}}"),
         apply_node(
@@ -454,13 +537,22 @@ pub fn review_definition() -> Definition {
             "{{nodes.apply1.output.sections}}",
             "{{nodes.fix2.output.output}}",
         ),
-        action_node(
+        render_node("render2", "apply2"),
+        check_node("check2", "render2"),
+        recheck_node(
             "recheck2",
-            "blog.review_recheck",
-            json!({
-                "state": "{{nodes.recheck1.output.state}}",
-                "attempt": "{{nodes.fix2.output.output}}"
-            }),
+            json!("{{nodes.recheck1.output.state}}"),
+            "check2",
+        ),
+        condition_node(
+            "passed2",
+            "{{nodes.recheck2.output.decision}}",
+            json!("Passed"),
+        ),
+        condition_node(
+            "again2",
+            "{{nodes.recheck2.output.decision}}",
+            json!("Recheck"),
         ),
         fixer_node("fix3", 3, "{{nodes.editor.output.output}}"),
         apply_node(
@@ -468,13 +560,17 @@ pub fn review_definition() -> Definition {
             "{{nodes.apply2.output.sections}}",
             "{{nodes.fix3.output.output}}",
         ),
-        action_node(
+        render_node("render3", "apply3"),
+        check_node("check3", "render3"),
+        recheck_node(
             "recheck3",
-            "blog.review_recheck",
-            json!({
-                "state": "{{nodes.recheck2.output.state}}",
-                "attempt": "{{nodes.fix3.output.output}}"
-            }),
+            json!("{{nodes.recheck2.output.state}}"),
+            "check3",
+        ),
+        condition_node(
+            "passed3",
+            "{{nodes.recheck3.output.decision}}",
+            json!("Passed"),
         ),
         // A typed split is a terminal refusal: the run ends `Failed`, never `Succeeded` with a
         // Pending editor and certify. The node input carries the plan's dropped sentences.
@@ -486,30 +582,20 @@ pub fn review_definition() -> Definition {
                 "sentences": "{{steps.3.output.sentences}}"
             }),
         ),
-        // The hand-off: render the REVIEWED sections (the corrected `blog.review_fix` output; the
-        // `RecheckLoop` state carries only attempts/last/passed, never the sections) and make
-        // `render` the LAST node so the child's last succeeded output is its `RenderOut`.
+        // Terminal refusal nodes: each attempt's non-Passed/non-Recheck outcome (only attempt 3
+        // is reachable; RecheckLoop returns Terminal at MAX_ATTEMPTS) fails the run with a typed
+        // code naming the last verdict and never renders a hand-off.
+        terminal_refuse_node("terminal_refuse1", "recheck1"),
+        terminal_refuse_node("terminal_refuse2", "recheck2"),
+        terminal_refuse_node("terminal_refuse3", "recheck3"),
+        // The hand-off: render the REVIEWED sections of the passing attempt (the corrected
+        // `blog.review_fix` output; `RecheckLoop` carries only attempts/last/passed). One render
+        // per Passed branch because each attempt's latest sections live on its own apply node.
         // Inputs: `run.inputs.contract` (the `RenderContract`) and `run.inputs.questions` (the
         // closing Q&A pairs the draft needs) are required alongside the existing inputs.
-        action_node(
-            "render",
-            "blog.render",
-            json!({
-                "contract": "{{run.inputs.contract}}",
-                "draft": {
-                    "sections": [
-                        {"id": "claim", "text": "{{nodes.apply3.output.sections.beats.claim}}"},
-                        {"id": "classical", "text": "{{nodes.apply3.output.sections.beats.classical}}"},
-                        {"id": "transfer", "text": "{{nodes.apply3.output.sections.beats.transfer}}"},
-                        {"id": "mechanism", "text": "{{nodes.apply3.output.sections.beats.mechanism}}"},
-                        {"id": "evidence", "text": "{{nodes.apply3.output.sections.beats.evidence}}"},
-                        {"id": "frontier", "text": "{{nodes.apply3.output.sections.beats.frontier}}"},
-                        {"id": "action", "text": "{{nodes.apply3.output.sections.beats.action}}"}
-                    ],
-                    "questions": "{{run.inputs.questions}}"
-                }
-            }),
-        ),
+        render_node("render_final1", "apply1"),
+        render_node("render_final2", "apply2"),
+        render_node("render_final3", "apply3"),
     ];
 
     let edges = vec![
@@ -525,14 +611,30 @@ pub fn review_definition() -> Definition {
         edge("editor", "certify"),
         edge("certify", "fix1"),
         edge("fix1", "apply1"),
-        edge("apply1", "recheck1"),
-        edge("recheck1", "fix2"),
+        edge("apply1", "render1"),
+        edge("render1", "check1"),
+        edge("check1", "recheck1"),
+        edge("recheck1", "passed1"),
+        branch("passed1", "render_final1", EdgeWhen::True),
+        branch("passed1", "again1", EdgeWhen::False),
+        branch("again1", "fix2", EdgeWhen::True),
+        branch("again1", "terminal_refuse1", EdgeWhen::False),
         edge("fix2", "apply2"),
-        edge("apply2", "recheck2"),
-        edge("recheck2", "fix3"),
+        edge("apply2", "render2"),
+        edge("render2", "check2"),
+        edge("check2", "recheck2"),
+        edge("recheck2", "passed2"),
+        branch("passed2", "render_final2", EdgeWhen::True),
+        branch("passed2", "again2", EdgeWhen::False),
+        branch("again2", "fix3", EdgeWhen::True),
+        branch("again2", "terminal_refuse2", EdgeWhen::False),
         edge("fix3", "apply3"),
-        edge("apply3", "recheck3"),
-        edge("recheck3", "render"),
+        edge("apply3", "render3"),
+        edge("render3", "check3"),
+        edge("check3", "recheck3"),
+        edge("recheck3", "passed3"),
+        branch("passed3", "render_final3", EdgeWhen::True),
+        branch("passed3", "terminal_refuse3", EdgeWhen::False),
     ];
 
     Definition {

@@ -188,9 +188,23 @@ fn one_verifier_per_sentence() {
                             "changed_beats": []
                         })
                     }
-                    id if id.starts_with("recheck") => {
-                        json!({"state": {}, "decision": "terminal"})
-                    }
+                    id if id.starts_with("render") => json!({
+                        "html": "<main id=\"main\"></main>",
+                        "sha256": "sha-r08",
+                        "document_id": format!("doc-{id}"),
+                    }),
+                    id if id.starts_with("check") => json!({
+                        "slug": "r08",
+                        "ok": true,
+                        "findings": [],
+                        "evidence": {"first_40_words": "the first forty words"},
+                    }),
+                    // The first recheck passes, so no second fix runs and `render_final1` ends
+                    // the seeded graph as the last succeeded output.
+                    id if id.starts_with("recheck") => json!({
+                        "state": {"attempts": 1, "last": null, "passed": true},
+                        "decision": "Passed",
+                    }),
                     _ => json!({"output": "PASS"}),
                 };
                 let row = conveyor_workflow::scheduler::apply(

@@ -71,11 +71,12 @@ workflows:
       edges:
         - {from: read, to: revise}
 
-  # B05 (#1717): three fixed framings, a fresh judge, a deterministic merge guard, one
-  # synthesiser and a shape guard. The guards are real engine `condition` nodes: a disqualified
-  # merge plan takes the false branch to the terminal `blog.split_refuse` node
-  # (`merge_disqualified`), so the run ends Failed, never Succeeded with no draft. A split or
-  # missing-slice framings plan routes to the sibling `blog.split_refuse` terminal.
+  # B05 (#1717): one to five framing seeds (the loop binds each seed item into one writer run),
+  # a fresh judge, a deterministic merge guard, one synthesiser and a shape guard. The guards are
+  # real engine `condition` nodes: a disqualified merge plan takes the false branch to the
+  # terminal `blog.split_refuse` node (`merge_disqualified`), so the run ends Failed, never
+  # Succeeded with no draft. A split or missing-slice framings plan routes to the sibling
+  # `blog.split_refuse` terminal.
   - key: blog.divergent_authoring
     title: One to five framings fan out, a fresh judge ranks them and one gated article draft
     definition:
@@ -497,7 +498,12 @@ workflows:
   # R08 (#1979): the deterministic review plan filters the claim map to its unresolved sentences;
   # one fresh verifier runs per sentence with only its own candidates, and one convergence action
   # reduces the collected verdicts to pass/fail before the editor's three rows and the bounded
-  # fixer chain. The drift test compares this seeded graph to `blog_review::review_definition()`.
+  # review chain. The drift test compares this seeded graph to `blog_review::review_definition()`.
+  # B06.4: after each `applyN`, `renderN` renders the corrected sections and `checkN` re-checks
+  # that HTML; `recheckN` derives a valid Attempt from the typed CheckReport and returns the bounded
+  # Decision. Condition nodes branch on the serialised Decision: Passed -> that attempt's terminal
+  # `render_finalN` (the last succeeded output), Recheck -> the next `fix`, Terminal -> the typed
+  # `blog.split_refuse` (`review_terminal_*`) that fails the run and never renders a hand-off.
   - key: blog.review
     title: One fresh verifier per unresolved sentence, a deterministic convergence, and the bounded review chain
     definition:
@@ -594,12 +600,48 @@ workflows:
           input_template:
             sections: "{{run.inputs.sections}}"
             request: "{{nodes.fix1.output.output}}"
+        - id: render1
+          kind: action
+          action: blog.render
+          input_template:
+            contract: "{{run.inputs.contract}}"
+            draft:
+              sections:
+                - {id: claim, text: "{{nodes.apply1.output.sections.beats.claim}}"}
+                - {id: classical, text: "{{nodes.apply1.output.sections.beats.classical}}"}
+                - {id: transfer, text: "{{nodes.apply1.output.sections.beats.transfer}}"}
+                - {id: mechanism, text: "{{nodes.apply1.output.sections.beats.mechanism}}"}
+                - {id: evidence, text: "{{nodes.apply1.output.sections.beats.evidence}}"}
+                - {id: frontier, text: "{{nodes.apply1.output.sections.beats.frontier}}"}
+                - {id: action, text: "{{nodes.apply1.output.sections.beats.action}}"}
+              questions: "{{run.inputs.questions}}"
+        - id: check1
+          kind: action
+          action: blog.check
+          input_template:
+            vocabulary: "{{run.inputs.vocabulary}}"
+            article:
+              slug: "{{run.inputs.slug}}"
+              source: "{{nodes.render1.output.html}}"
         - id: recheck1
           kind: action
           action: blog.review_recheck
           input_template:
             state: {}
-            attempt: "{{nodes.fix1.output.output}}"
+            check: "{{nodes.check1.output}}"
+            verdict: "{{nodes.editor.output.output}}"
+        - id: passed1
+          kind: condition
+          predicate:
+            op: eq
+            left: "{{nodes.recheck1.output.decision}}"
+            right: Passed
+        - id: again1
+          kind: condition
+          predicate:
+            op: eq
+            left: "{{nodes.recheck1.output.decision}}"
+            right: Recheck
         - id: fix2
           kind: action
           action: agent.run
@@ -620,12 +662,48 @@ workflows:
           input_template:
             sections: "{{nodes.apply1.output.sections}}"
             request: "{{nodes.fix2.output.output}}"
+        - id: render2
+          kind: action
+          action: blog.render
+          input_template:
+            contract: "{{run.inputs.contract}}"
+            draft:
+              sections:
+                - {id: claim, text: "{{nodes.apply2.output.sections.beats.claim}}"}
+                - {id: classical, text: "{{nodes.apply2.output.sections.beats.classical}}"}
+                - {id: transfer, text: "{{nodes.apply2.output.sections.beats.transfer}}"}
+                - {id: mechanism, text: "{{nodes.apply2.output.sections.beats.mechanism}}"}
+                - {id: evidence, text: "{{nodes.apply2.output.sections.beats.evidence}}"}
+                - {id: frontier, text: "{{nodes.apply2.output.sections.beats.frontier}}"}
+                - {id: action, text: "{{nodes.apply2.output.sections.beats.action}}"}
+              questions: "{{run.inputs.questions}}"
+        - id: check2
+          kind: action
+          action: blog.check
+          input_template:
+            vocabulary: "{{run.inputs.vocabulary}}"
+            article:
+              slug: "{{run.inputs.slug}}"
+              source: "{{nodes.render2.output.html}}"
         - id: recheck2
           kind: action
           action: blog.review_recheck
           input_template:
             state: "{{nodes.recheck1.output.state}}"
-            attempt: "{{nodes.fix2.output.output}}"
+            check: "{{nodes.check2.output}}"
+            verdict: "{{nodes.editor.output.output}}"
+        - id: passed2
+          kind: condition
+          predicate:
+            op: eq
+            left: "{{nodes.recheck2.output.decision}}"
+            right: Passed
+        - id: again2
+          kind: condition
+          predicate:
+            op: eq
+            left: "{{nodes.recheck2.output.decision}}"
+            right: Recheck
         - id: fix3
           kind: action
           action: agent.run
@@ -646,24 +724,108 @@ workflows:
           input_template:
             sections: "{{nodes.apply2.output.sections}}"
             request: "{{nodes.fix3.output.output}}"
+        - id: render3
+          kind: action
+          action: blog.render
+          input_template:
+            contract: "{{run.inputs.contract}}"
+            draft:
+              sections:
+                - {id: claim, text: "{{nodes.apply3.output.sections.beats.claim}}"}
+                - {id: classical, text: "{{nodes.apply3.output.sections.beats.classical}}"}
+                - {id: transfer, text: "{{nodes.apply3.output.sections.beats.transfer}}"}
+                - {id: mechanism, text: "{{nodes.apply3.output.sections.beats.mechanism}}"}
+                - {id: evidence, text: "{{nodes.apply3.output.sections.beats.evidence}}"}
+                - {id: frontier, text: "{{nodes.apply3.output.sections.beats.frontier}}"}
+                - {id: action, text: "{{nodes.apply3.output.sections.beats.action}}"}
+              questions: "{{run.inputs.questions}}"
+        - id: check3
+          kind: action
+          action: blog.check
+          input_template:
+            vocabulary: "{{run.inputs.vocabulary}}"
+            article:
+              slug: "{{run.inputs.slug}}"
+              source: "{{nodes.render3.output.html}}"
         - id: recheck3
           kind: action
           action: blog.review_recheck
           input_template:
             state: "{{nodes.recheck2.output.state}}"
-            attempt: "{{nodes.fix3.output.output}}"
+            check: "{{nodes.check3.output}}"
+            verdict: "{{nodes.editor.output.output}}"
+        - id: passed3
+          kind: condition
+          predicate:
+            op: eq
+            left: "{{nodes.recheck3.output.decision}}"
+            right: Passed
         - id: split_refuse
           kind: action
           action: blog.split_refuse
           input_template:
             kind: "{{steps.3.output.kind}}"
             sentences: "{{steps.3.output.sentences}}"
-        # The hand-off: render the REVIEWED sections (the corrected `blog.review_fix` output; the
-        # `RecheckLoop` state carries only attempts/last/passed, never the sections) and make
-        # `render` the LAST node so the child's last succeeded output is its `RenderOut`.
+        # Terminal refusal nodes: a non-Passed/non-Recheck outcome (only attempt 3 is reachable;
+        # RecheckLoop returns Terminal at MAX_ATTEMPTS) fails the run with a typed code naming the
+        # last verdict and never renders a hand-off.
+        - id: terminal_refuse1
+          kind: action
+          action: blog.split_refuse
+          input_template:
+            code: review_terminal
+            last_verdict: "{{nodes.recheck1.output.decision.Terminal.last_verdict}}"
+            detail: "{{nodes.recheck1.output.decision.Terminal.finding}}"
+        - id: terminal_refuse2
+          kind: action
+          action: blog.split_refuse
+          input_template:
+            code: review_terminal
+            last_verdict: "{{nodes.recheck2.output.decision.Terminal.last_verdict}}"
+            detail: "{{nodes.recheck2.output.decision.Terminal.finding}}"
+        - id: terminal_refuse3
+          kind: action
+          action: blog.split_refuse
+          input_template:
+            code: review_terminal
+            last_verdict: "{{nodes.recheck3.output.decision.Terminal.last_verdict}}"
+            detail: "{{nodes.recheck3.output.decision.Terminal.finding}}"
+        # The hand-off: render the REVIEWED sections of the passing attempt (the corrected
+        # `blog.review_fix` output; `RecheckLoop` carries only attempts/last/passed). One render
+        # per Passed branch because each attempt's latest sections live on its own apply node.
         # Inputs: `run.inputs.contract` (the `RenderContract`) and `run.inputs.questions` (the
         # closing Q&A pairs the draft needs) are required alongside the existing inputs.
-        - id: render
+        - id: render_final1
+          kind: action
+          action: blog.render
+          input_template:
+            contract: "{{run.inputs.contract}}"
+            draft:
+              sections:
+                - {id: claim, text: "{{nodes.apply1.output.sections.beats.claim}}"}
+                - {id: classical, text: "{{nodes.apply1.output.sections.beats.classical}}"}
+                - {id: transfer, text: "{{nodes.apply1.output.sections.beats.transfer}}"}
+                - {id: mechanism, text: "{{nodes.apply1.output.sections.beats.mechanism}}"}
+                - {id: evidence, text: "{{nodes.apply1.output.sections.beats.evidence}}"}
+                - {id: frontier, text: "{{nodes.apply1.output.sections.beats.frontier}}"}
+                - {id: action, text: "{{nodes.apply1.output.sections.beats.action}}"}
+              questions: "{{run.inputs.questions}}"
+        - id: render_final2
+          kind: action
+          action: blog.render
+          input_template:
+            contract: "{{run.inputs.contract}}"
+            draft:
+              sections:
+                - {id: claim, text: "{{nodes.apply2.output.sections.beats.claim}}"}
+                - {id: classical, text: "{{nodes.apply2.output.sections.beats.classical}}"}
+                - {id: transfer, text: "{{nodes.apply2.output.sections.beats.transfer}}"}
+                - {id: mechanism, text: "{{nodes.apply2.output.sections.beats.mechanism}}"}
+                - {id: evidence, text: "{{nodes.apply2.output.sections.beats.evidence}}"}
+                - {id: frontier, text: "{{nodes.apply2.output.sections.beats.frontier}}"}
+                - {id: action, text: "{{nodes.apply2.output.sections.beats.action}}"}
+              questions: "{{run.inputs.questions}}"
+        - id: render_final3
           kind: action
           action: blog.render
           input_template:
@@ -691,11 +853,27 @@ workflows:
         - {from: editor, to: certify}
         - {from: certify, to: fix1}
         - {from: fix1, to: apply1}
-        - {from: apply1, to: recheck1}
-        - {from: recheck1, to: fix2}
+        - {from: apply1, to: render1}
+        - {from: render1, to: check1}
+        - {from: check1, to: recheck1}
+        - {from: recheck1, to: passed1}
+        - {from: passed1, to: render_final1, when: "true"}
+        - {from: passed1, to: again1, when: "false"}
+        - {from: again1, to: fix2, when: "true"}
+        - {from: again1, to: terminal_refuse1, when: "false"}
         - {from: fix2, to: apply2}
-        - {from: apply2, to: recheck2}
-        - {from: recheck2, to: fix3}
+        - {from: apply2, to: render2}
+        - {from: render2, to: check2}
+        - {from: check2, to: recheck2}
+        - {from: recheck2, to: passed2}
+        - {from: passed2, to: render_final2, when: "true"}
+        - {from: passed2, to: again2, when: "false"}
+        - {from: again2, to: fix3, when: "true"}
+        - {from: again2, to: terminal_refuse2, when: "false"}
         - {from: fix3, to: apply3}
-        - {from: apply3, to: recheck3}
-        - {from: recheck3, to: render}
+        - {from: apply3, to: render3}
+        - {from: render3, to: check3}
+        - {from: check3, to: recheck3}
+        - {from: recheck3, to: passed3}
+        - {from: passed3, to: render_final3, when: "true"}
+        - {from: passed3, to: terminal_refuse3, when: "false"}
