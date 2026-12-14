@@ -5,8 +5,6 @@
 //! --lib`). `screens/jobs.rs` renders the controls and calls these helpers.
 #![cfg_attr(not(target_arch = "wasm32"), allow(dead_code))]
 
-use std::fmt::Display;
-
 use serde_json::{Value, json};
 
 fn field_text(row: &Value, key: &str) -> String {
@@ -63,10 +61,10 @@ pub fn start_request(binding: &Value, card: &str, expected_hash: &str) -> (&'sta
 ///
 /// A success names the returned run id; a refusal shows the server's own detail and never
 /// reports a run started.
-pub fn start_notice<E: Display>(result: Result<Value, E>) -> String {
+pub fn start_notice(result: Result<Value, String>) -> String {
     match result {
         Ok(output) => format!("Run {} started.", field_text(&output, "id")),
-        Err(error) => error.to_string(),
+        Err(error) => error,
     }
 }
 

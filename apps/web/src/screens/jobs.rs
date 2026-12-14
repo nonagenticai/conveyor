@@ -301,7 +301,8 @@ fn JobDetailBody(detail: JobDetail, job_id: String, refresh: Callback<()>) -> im
             let result = ctx
                 .invoke(action, input, InvokeOptions::default())
                 .await
-                .map(|invocation| invocation.output);
+                .map(|invocation| invocation.output)
+                .map_err(|error| error.to_string());
             notice.set(Some(start_notice(result)));
         });
     };
