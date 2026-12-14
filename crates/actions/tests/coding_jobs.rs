@@ -18,18 +18,34 @@ async fn a_coding_job_carries_the_callers_tenant_and_verbatim_body() {
 
     // A stub that records the coding call's headers and body. The engine passes the input
     // verbatim, so the body it receives is the caller's create document unchanged.
-    type Seen = Arc<tokio::sync::Mutex<Option<(axum::http::HeaderMap, serde_json::Value)>>>;
+    type Seen = Arc<
+        tokio::sync::Mutex<Option<(axum::http::Uri, axum::http::HeaderMap, serde_json::Value)>>,
+    >;
     let seen: Seen = Arc::new(tokio::sync::Mutex::new(None));
-    let app = axum::Router::new().fallback({
-        let seen = Arc::clone(&seen);
-        move |headers: axum::http::HeaderMap, axum::Json(body): axum::Json<serde_json::Value>| {
-            let seen = Arc::clone(&seen);
-            async move {
-                *seen.lock().await = Some((headers, body));
-                axum::Json(json!({"id": "job-1", "status": "queued"}))
-            }
-        }
-    });
+    // Route the declared `/api/jobs` path explicitly: an undeclared path is 404, so the call's
+    // path is proven by the route it reached rather than by a catch-all (#2594, EXT.PATH.3).
+    let app = axum::Router::new()
+        .route(
+            "/api/jobs",
+            axum::routing::post({
+                let seen = Arc::clone(&seen);
+                move |uri: axum::http::Uri,
+                      headers: axum::http::HeaderMap,
+                      axum::Json(body): axum::Json<serde_json::Value>| {
+                    let seen = Arc::clone(&seen);
+                    async move {
+                        *seen.lock().await = Some((uri, headers, body));
+                        axum::Json(json!({"id": "job-1", "status": "queued"}))
+                    }
+                }
+            }),
+        )
+        .fallback(|| async {
+            (
+                axum::http::StatusCode::NOT_FOUND,
+                axum::Json(json!({"error": "undeclared coding stub path"})),
+            )
+        });
     let listener = tokio::net::TcpListener::bind("127.0.0.1:0")
         .await
         .expect("bind stub");
@@ -62,7 +78,12 @@ async fn a_coding_job_carries_the_callers_tenant_and_verbatim_body() {
     );
 
     let expected = seeded.tenant.to_string();
-    let (headers, sent) = seen.lock().await.clone().expect("the stub was called");
+    let (uri, headers, sent) = seen.lock().await.clone().expect("the stub was called");
+    assert_eq!(
+        uri.path(),
+        "/api/jobs",
+        "coding_jobs.create reaches its declared /api/jobs path"
+    );
     assert_eq!(
         headers
             .get(conveyor_actions::invoke::TENANT_HEADER)
