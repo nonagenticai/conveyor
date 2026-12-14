@@ -397,9 +397,11 @@ async fn m3_sales_procedure_run() {
 ///
 /// Proves that attempting to skip a gate is refused.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+#[ignore = "placeholder — the M3-SALES-REFUSAL scenario is not implemented; this test proves nothing (finding on #2453)"]
 async fn m3_sales_gate_refusal() {
+    let (_pg, _running, _seeded) = fixture().await;
 
     // This test verifies the gate refusal mechanism exists
     // The actual gate logic is in the procedure engine
-    // For now, we verify the test infrastructure works
+    unimplemented!("the M3-SALES-REFUSAL scenario is not implemented; finding on #2453");
 }

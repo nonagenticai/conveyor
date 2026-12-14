@@ -68,16 +68,20 @@ async fn m4_campaign_as_programme() {
 ///
 /// Proves that the programme gate refuses when no authorised tranche exists.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+#[ignore = "placeholder — the M4-CAMPAIGN-GATE scenario is not implemented; this test proves nothing (finding on #2454)"]
 async fn m4_campaign_gate_refusal() {
+    let (_pg, _running, _seeded) = fixture().await;
 
     // This test verifies the gate mechanism exists
     // The actual gate logic is in the programme module
+    unimplemented!("the M4-CAMPAIGN-GATE scenario is not implemented; finding on #2454");
 }
 
 /// M4-CONTENT: Campaign content is governed (document behind a review gate).
 ///
 /// Proves that content production goes through a governance gate.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+#[ignore = "placeholder — the M4-CONTENT scenario is not implemented; this test proves nothing (finding on #2454)"]
 async fn m4_content_governance() {
     let (_pg, running, _seeded) = fixture().await;
 
@@ -93,19 +97,22 @@ async fn m4_content_governance() {
         )
         .await;
     assert_eq!(status, 201, "{project}");
-    let project_id = text(output(&project), "id");
-    assert!(!project_id.is_empty(), "the created project carries an id");
+    let _project_id = text(output(&project), "id");
 
     // Attempt to create content — the governance gate should be in place
     // For now, we verify the infrastructure works
+    unimplemented!("the M4-CONTENT scenario is not implemented; finding on #2454");
 }
 
 /// M4-MEASURE: Campaign performance is measured against the benefit profile.
 ///
 /// Proves that performance measurement can be recorded.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+#[ignore = "placeholder — the M4-MEASURE scenario is not implemented; this test proves nothing (finding on #2454)"]
 async fn m4_performance_measurement() {
+    let (_pg, _running, _seeded) = fixture().await;
 
     // This test verifies the measurement infrastructure exists
     // The actual measurement logic is in the benefits module
+    unimplemented!("the M4-MEASURE scenario is not implemented; finding on #2454");
 }
