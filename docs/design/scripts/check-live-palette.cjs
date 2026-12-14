@@ -1,4 +1,4 @@
-// Live palette check: the deployed design pack carries the nonagentic.ai identity colours.
+// @verify=RESTYLE.5 — live palette check: the deployed design pack carries the nonagentic.ai identity colours.
 //
 // Opt-in by design: without CONVEYOR_LIVE_BASE this check skips (exit 0), so an offline gate
 // never reaches the network. Run it against the live origin with, e.g.:

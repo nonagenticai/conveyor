@@ -153,7 +153,7 @@ test("the route table still parses", () => {
   expect(out).toContain("both outputs are current");
 });
 
-// @verify=1441-P2.1 — the component pack is derived, not hand-copied: build-studio-css.py --check
+// @verify=1441-P2.1 @verify=RESTYLE.4 — the component pack is derived, not hand-copied: build-studio-css.py --check
 // re-derives apps/web/public/studio.css from docs/design/studio.css and exits 0 on identical bytes.
 test("the component pack is derived from the design source", () => {
   const out = execFileSync("python3", ["scripts/build-studio-css.py", "--check"], {

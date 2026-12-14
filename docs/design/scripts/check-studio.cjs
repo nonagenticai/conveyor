@@ -102,7 +102,7 @@ let browser;
     });
   await nav("overview");
   await page.evaluate(() => document.fonts.ready);
-  // RESTYLE.1: the light palette is the homepage identity — paper, ink and a rust accent — and
+  // @verify=RESTYLE.1 — the light palette is the homepage identity — paper, ink and a rust accent — and
   // the muted text and primary button meet WCAG AA on their own backgrounds.
   const light = await palette();
   ok(light.bg === "rgb(251, 249, 243)", "RESTYLE.1 light body paper is #FBF9F3");
@@ -606,7 +606,7 @@ let browser;
     (await page.locator("html").getAttribute("data-theme")) === "dark",
     "dark theme remains available",
   );
-  // RESTYLE.2: the authored dark palette — deep paper, warm ink, rust-light accent — keeps the
+  // @verify=RESTYLE.2 — the authored dark palette — deep paper, warm ink, rust-light accent — keeps the
   // primary button's text at AA on its own fill.
   await nav("overview");
   const dark = await palette();
@@ -634,6 +634,8 @@ let browser;
     path: shot("conveyor-enterprise-dark.png"),
     fullPage: true,
   });
+  // @verify=RESTYLE.3 — the restyle changes colour, not structure: the structural and runtime
+  // assertions in this check are unchanged and must pass with no browser error.
   ok(errors.length === 0, "no browser runtime errors: " + errors.join("; "));
   ok(failed.length === 0, "no failed assets: " + failed.join("; "));
   ok(external.length === 0, "no external network dependencies");
