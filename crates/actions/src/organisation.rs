@@ -1,11 +1,13 @@
 //! The organisation spine's actions (SPEC_V2 §4.1–§4.4, §10.4; T0, issue #34 P3).
 //!
-//! Five families, one declaration each — HTTP, MCP and OpenAPI are projections of the same
+//! The families, one declaration each — HTTP, MCP and OpenAPI are projections of the same
 //! `#[crate::action]`:
 //!
 //! - `industries.*` — the top of the spine;
 //! - `departments.*` — extended in `handlers.rs` with the industry placement;
 //! - `job_catalogue.*` — the position, its draft anatomy and its ordered departments;
+//! - `jobs.*` — §10.4's names for the catalogue lifecycle (`create|update|release|retire`),
+//!   over the same `job_catalogue` and `job_release` store paths (#2318);
 //! - `job_releases.*` — publish compiles and hashes; a release is never edited;
 //! - `job_bindings.*` — pin one release to one executor; the registry refuses an unserved kind;
 //! - `job_authorities.*` — the tenant's meta-role × action matrix (SPEC_V2 §6.7), read and
@@ -791,7 +793,8 @@ async fn job_catalogue_create(
         },
     )
     .await
-    .map_err(|error| organisation_error(error, "job_catalogue.create"))?;
+    // The label follows the invoked name: `jobs.create` shares this path (#2318).
+    .map_err(|error| organisation_error(error, ctx.action))?;
     job_view(&mut *tx, ctx.tenant, &row).await
 }
 
@@ -818,13 +821,13 @@ async fn job_catalogue_update(
         // edge (SPEC_V2 §4.3: `409 job_not_draft`).
         let current = store::organisation::job_get_tx(&mut *tx, ctx.tenant, input.id)
             .await
-            .map_err(|error| organisation_error(error, "job_catalogue.update"))?;
+            .map_err(|error| organisation_error(error, ctx.action))?;
         if current.status != "draft" {
             return Err(organisation_error(
                 OrganisationStoreError::JobNotDraft {
                     status: current.status,
                 },
-                "job_catalogue.update",
+                ctx.action,
             ));
         }
     }
@@ -838,7 +841,7 @@ async fn job_catalogue_update(
     let row =
         store::organisation::job_update_tx(&mut *tx, ctx.tenant, input.id, input.version, &patch)
             .await
-            .map_err(|error| organisation_error(error, "job_catalogue.update"))?;
+            .map_err(|error| organisation_error(error, ctx.action))?;
     if activation {
         // The job stays draft; the gate is the only path to `active` (v1-w1a-4).
         open_job_activation_gate(&mut *tx, &ctx, &row).await?;
@@ -865,7 +868,7 @@ async fn job_catalogue_retire(
 ) -> Result<JobOut, ActionError> {
     let row = store::organisation::job_retire_tx(&mut *tx, ctx.tenant, input.id, input.version)
         .await
-        .map_err(|error| organisation_error(error, "job_catalogue.retire"))?;
+        .map_err(|error| organisation_error(error, ctx.action))?;
     job_view(&mut *tx, ctx.tenant, &row).await
 }
 
@@ -987,7 +990,7 @@ async fn job_releases_publish(
 ) -> Result<ReleaseOut, ActionError> {
     let row = store::organisation::job_release_publish_tx(&mut *tx, ctx.tenant, input.job_id)
         .await
-        .map_err(|error| organisation_error(error, "job_releases.publish"))?;
+        .map_err(|error| organisation_error(error, ctx.action))?;
     Ok(release_view(&row))
 }
 
@@ -1842,4 +1845,95 @@ async fn organisation_layers_list(
     .await
     .map_err(|error| store_error(error, "organisation_layers.list"))?;
     Ok(rows.iter().map(layer_view).collect())
+}
+
+// ── the §10.4 named job verbs (#2318) ───────────────────────────────────────────────────────
+//
+// §10.4's organisation row names `jobs.create|update|release|retire`. The catalogue's
+// implementation is the `job_catalogue.*` and `job_releases.*` surface above; these four actions
+// carry the spec's names over the same store functions — one store, one gate path, never a
+// second catalogue. Owner decision on #1416 (2026-12-03): build `jobs.*` over `job_catalogue`;
+// the spec stays as written.
+
+/// `jobs.create` — a draft catalogue position with its ordered placement, over
+/// `job_catalogue.create`'s store function.
+#[crate::action(
+    name = "jobs.create",
+    version = 1,
+    kind = "internal",
+    scopes = ["organisation:write"],
+    idempotent = false,
+    timeout_ms = 30000,
+    effect = "write",
+    confirm = "none",
+    tenancy = "tenant"
+)]
+async fn jobs_create(
+    tx: &mut PgConnection,
+    ctx: HandlerCtx,
+    input: JobCreateIn,
+) -> Result<JobOut, ActionError> {
+    job_catalogue_create(tx, ctx, input).await
+}
+
+/// `jobs.update` — the mutable half under the caller's version; `status: "active"` opens the
+/// same `job_activation` gate `job_catalogue.update` opens.
+#[crate::action(
+    name = "jobs.update",
+    version = 1,
+    kind = "internal",
+    scopes = ["organisation:write"],
+    idempotent = false,
+    timeout_ms = 30000,
+    effect = "write",
+    confirm = "none",
+    tenancy = "tenant"
+)]
+async fn jobs_update(
+    tx: &mut PgConnection,
+    ctx: HandlerCtx,
+    input: JobUpdateIn,
+) -> Result<JobOut, ActionError> {
+    job_catalogue_update(tx, ctx, input).await
+}
+
+/// `jobs.release` — compile and publish the job's current definition through
+/// `job_releases.publish`'s store path; the release is immutable and hash-pinned.
+#[crate::action(
+    name = "jobs.release",
+    version = 1,
+    kind = "internal",
+    scopes = ["organisation:write"],
+    idempotent = true,
+    timeout_ms = 30000,
+    effect = "write",
+    confirm = "none",
+    tenancy = "tenant"
+)]
+async fn jobs_release(
+    tx: &mut PgConnection,
+    ctx: HandlerCtx,
+    input: ReleasePublishIn,
+) -> Result<ReleaseOut, ActionError> {
+    job_releases_publish(tx, ctx, input).await
+}
+
+/// `jobs.retire` — retire a catalogue position under the caller's version.
+#[crate::action(
+    name = "jobs.retire",
+    version = 1,
+    kind = "internal",
+    scopes = ["organisation:write"],
+    idempotent = false,
+    timeout_ms = 30000,
+    effect = "write",
+    confirm = "none",
+    tenancy = "tenant"
+)]
+async fn jobs_retire(
+    tx: &mut PgConnection,
+    ctx: HandlerCtx,
+    input: JobRetireIn,
+) -> Result<JobOut, ActionError> {
+    job_catalogue_retire(tx, ctx, input).await
 }

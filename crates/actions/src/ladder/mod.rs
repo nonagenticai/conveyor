@@ -2088,6 +2088,17 @@ async fn ladder_record(
                 .await
                 .map_err(|error| ladder_error(error, ctx.action))?,
         };
+        // A decision that names no gate and no card or project cannot say which question it
+        // answers, so it must not fall through to "any approved approval in the tenant". It is
+        // refused here rather than matched on an approval the caller happened to find.
+        if expected_gate.is_none() && input.card_id.is_none() && input.project_id.is_none() {
+            return Err(invalid(
+                "gate",
+                "gate_missing",
+                "a human decision must name the gate that posed its question, or answer a case \
+                 kind whose policy names exactly one gate",
+            ));
+        }
         let approved = human_approved_gate_tx(
             &mut *tx,
             ctx.tenant,
@@ -2447,6 +2458,7 @@ pub(crate) async fn apply_draft_tx(
         publishable: None,
         category: None,
         unit: None,
+        status: None,
         updated_by: Some(ctx.actor_id),
     };
     let updated = store::document::update_document_revisioned_tx(

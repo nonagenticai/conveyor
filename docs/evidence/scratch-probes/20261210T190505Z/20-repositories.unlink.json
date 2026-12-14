@@ -1,0 +1,18 @@
+{
+  "action": "repositories.unlink",
+  "approval": "required",
+  "approval_id": null,
+  "class": "destructive",
+  "cleanup": [],
+  "dry_run": false,
+  "invoke": null,
+  "mode": "residual",
+  "note": null,
+  "proven": false,
+  "read_back": null,
+  "residual": "the read-back is not implemented: no served action lists a repository's project links (repositories.get returns the repository, repositories.list returns rows); the unlink would be unobservable through the pod CLI",
+  "setup": [],
+  "stamp": "20261210T190505Z",
+  "tenant": "claims-scratch-conveyor",
+  "tenant_id": "01a26140-c077-7792-9a9f-5e71bf388c6a"
+}

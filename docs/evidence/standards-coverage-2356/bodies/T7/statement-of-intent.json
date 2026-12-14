@@ -1,0 +1,59 @@
+{
+  "body_sha256": "eae6f44ebd706ce3878971af93585934406d4260de2881e6a06145da3ef13f70",
+  "category": "statement-of-intent",
+  "headings": [
+    {
+      "heading": "Intended use",
+      "required": true,
+      "sources": [
+        {
+          "category": "statement-of-intent",
+          "count": 1,
+          "file": "architecture.json",
+          "kind": "rows",
+          "pointer": "/contracts"
+        }
+      ],
+      "status": "evidenced"
+    },
+    {
+      "heading": "Ownership",
+      "required": true,
+      "sources": [
+        {
+          "category": "statement-of-intent",
+          "count": 1,
+          "file": "architecture.json",
+          "kind": "rows",
+          "pointer": "/contracts"
+        }
+      ],
+      "status": "evidenced"
+    },
+    {
+      "heading": "Measures of effectiveness",
+      "required": true,
+      "sources": [
+        {
+          "category": "statement-of-intent",
+          "count": 1,
+          "file": "architecture.json",
+          "kind": "rows",
+          "pointer": "/contracts"
+        }
+      ],
+      "status": "evidenced"
+    }
+  ],
+  "schema": "artefact-body/v1",
+  "skeleton_sha256": "6831b23d2f6ee1be5409b633d419226a93f9a8fe6e320f17f467ce19f5a2fb05",
+  "spec": "\u00a78.1",
+  "standard": "TOGAF",
+  "subject": {
+    "id": "01a1d039-0d34-7f89-a0be-f3de3c9f540e",
+    "key": "T7",
+    "kind": "project",
+    "title": "Operations"
+  },
+  "title": "Statement Of Intent \u2014 Operations"
+}

@@ -1217,6 +1217,11 @@ pub async fn clear_session_refs_tx(
 /// before any model call (CONTRACT §19: an outage is never published as a model failure). The
 /// producer's `note` is persisted beside the status and patch so the reason survives a restart.
 /// A produced case becomes eligible for its grading Job; the case is never written twice.
+///
+/// The terminal write also clears `session_ref` (measured 2026-12-11, run `01a26383`): the
+/// producer clears the binding in `cleanup_session` after this write, and a process killed
+/// between the two — a pod roll — left four `no_attempt` cases holding a session binding. The
+/// driver counts a bound case as in flight, so those four held half the run's slots.
 pub async fn record_produced_tx(
     conn: &mut PgConnection,
     tenant: TenantId,
@@ -1229,7 +1234,7 @@ pub async fn record_produced_tx(
     let result = sqlx::query(
         "UPDATE benchmark_case
             SET produce_status = $3, patch = $4, patch_sha256 = $5, produce_note = $6,
-                produced_at = now(), updated_at = now()
+                session_ref = NULL, produced_at = now(), updated_at = now()
           WHERE tenant_id = $1 AND id = $2
             AND verdict = 'pending' AND produce_status = 'pending' AND sandbox_ref IS NULL",
     )
@@ -1291,6 +1296,10 @@ pub struct RunningCase {
 ///
 /// **One slot per case, whatever its ref** (#1735 P4): a case being produced occupies the same
 /// in-flight slot as one being graded, so the driver's concurrency bound counts both.
+///
+/// A `no_attempt` case is terminal and never holds a slot (measured 2026-12-11, run
+/// `01a26383`): its verdict stays `pending` by design (the withheld denominator), so a session
+/// binding left by a process killed mid-cleanup made it look in flight for the rest of the run.
 pub async fn running_cases_tx(
     conn: &mut PgConnection,
     tenant: TenantId,
@@ -1302,6 +1311,7 @@ pub async fn running_cases_tx(
           WHERE tenant_id = $1 AND benchmark_run_id = $2
             AND (sandbox_ref IS NOT NULL OR session_ref IS NOT NULL)
             AND verdict = 'pending'
+            AND produce_status <> 'no_attempt'
           ORDER BY instance_id",
     )
     .bind(tenant.as_uuid())
@@ -1585,6 +1595,44 @@ pub async fn graded_cases_tx(
             -- failures, so a comparison names them rather than dropping the pair.
             AND produce_status <> 'no_attempt'
             AND verdict NOT IN ('pending', 'infra_error')
+          ORDER BY instance_id",
+    )
+    .bind(tenant.as_uuid())
+    .bind(run_id)
+    .fetch_all(&mut *conn)
+    .await?;
+    Ok(rows)
+}
+
+/// One case's raw outcome row, for the all-cases pairing (S18, #2274).
+///
+/// Named `CaseOutcomeRow` because [`CaseOutcome`] is already the driver's case-result write
+/// struct in this module; the two are different types and the write struct may not be renamed
+/// (callers in other crates use it).
+#[derive(Clone, Debug, PartialEq, Eq, sqlx::FromRow)]
+pub struct CaseOutcomeRow {
+    /// The instance id.
+    pub instance_id: String,
+    /// `pending | resolved | unresolved | apply_failed | eval_timeout | infra_error`.
+    pub verdict: String,
+    /// `pending | ok | fail | no_attempt`.
+    pub produce_status: String,
+}
+
+/// Every case of a run as `(instance_id, verdict, produce_status)`, ordered by instance id.
+///
+/// Unlike [`graded_cases_tx`], this filters nothing: the caller must see a `no_attempt` (a
+/// producer that never produced), an ungraded `pending`, and a grader `infra_error`, so the
+/// all-cases pairing can count each as unresolved (the two producer classes) or exclude it
+/// (the infra fault) rather than infer it from absence.
+pub async fn case_outcomes_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    run_id: Uuid,
+) -> Result<Vec<CaseOutcomeRow>, BenchmarkStoreError> {
+    let rows = sqlx::query_as::<_, CaseOutcomeRow>(
+        "SELECT instance_id, verdict, produce_status FROM benchmark_case
+          WHERE tenant_id = $1 AND benchmark_run_id = $2
           ORDER BY instance_id",
     )
     .bind(tenant.as_uuid())

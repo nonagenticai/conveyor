@@ -640,6 +640,7 @@ async fn documents_revisions_restore(
         publishable: Some(false),
         category: Some(category.unwrap_or_default()),
         unit: Some(unit.unwrap_or_default()),
+        status: None,
         updated_by: Some(ctx.actor_id),
     };
     let updated = store::document::update_document_revisioned_tx(

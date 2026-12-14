@@ -98,6 +98,7 @@ async fn inbox_runs(pg: &support::Pg, seeded: &support::Seeded) -> Vec<String> {
 }
 
 /// @verify=review-inbox-1 — a request creates one open item naming the requester and queue time.
+// @verify=M5A-ST-4.1
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn request_creates_one_open_item() {
     let pg = support::Pg::fresh().await;

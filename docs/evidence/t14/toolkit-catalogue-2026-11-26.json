@@ -1,0 +1,13 @@
+{
+  "date": "2026-11-26",
+  "source": "docs/evidence/t14/live/2026-11-26/05-review-recorded.json",
+  "note": "The six toolkits the 2026-11-26 T14 live gate recorded as published and probe-answered.",
+  "toolkits": [
+    "coding",
+    "speech",
+    "transcription",
+    "image_gen",
+    "retrieval",
+    "scientific"
+  ]
+}

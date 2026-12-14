@@ -1,0 +1,16 @@
+{
+  "output": {
+    "items": [
+      { "key": "backend_engineer", "title": "Backend engineer", "family": "engineering", "status": "active" },
+      { "key": "architect", "title": "Architect", "family": "architecture", "status": "active" },
+      { "key": "pm", "title": "PM", "family": "product", "status": "active" },
+      { "key": "kanban_coach", "title": "Kanban coach", "family": "improvement", "status": "active" },
+      { "key": "sre", "title": "SRE / on-call", "family": "operations", "status": "active" },
+      { "key": "product_owner", "title": "Product owner", "family": "product", "status": "draft" },
+      { "key": "tech_lead", "title": "Tech lead", "family": "engineering", "status": "draft" },
+      { "key": "frontend_engineer", "title": "Frontend engineer", "family": "engineering", "status": "draft" },
+      { "key": "qa_engineer", "title": "QA engineer", "family": "verification", "status": "draft" },
+      { "key": "release_manager", "title": "Release manager", "family": "release", "status": "draft" }
+    ]
+  }
+}

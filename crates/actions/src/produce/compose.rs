@@ -46,6 +46,9 @@ pub(crate) struct Ask<'a> {
     pub user: &'a str,
     /// The model or schema id to route to; the router applies its own policy when absent.
     pub model: Option<&'a str>,
+    /// The caller's output-token cap, when it declared one (`studio.propose`'s
+    /// `budget_tokens`). Absent leaves the router's own cap.
+    pub max_tokens: Option<u32>,
     pub timeout_ms: u32,
 }
 
@@ -55,6 +58,30 @@ pub(crate) struct Ask<'a> {
 /// the tenant's sealed `inference.token` is the bearer. A missing credential is anonymous, not an
 /// error: a deployment may point at a router that does not gate. A non-2xx is the service's answer
 /// and keeps its status; a transport failure is 502.
+/// The router request body for one question.
+///
+/// `model` is written **only when the caller named one**. The router's `ChatCompletionRequest`
+/// types `model` as a `String` with a serde default, so a JSON `null` is a schema violation (422)
+/// rather than a missing field; omitting the member is what lets the router apply its own policy,
+/// which is what an absent `model` means here.
+fn request_body(ask: &Ask<'_>) -> serde_json::Value {
+    let mut body = serde_json::json!({
+        "messages": [
+            {"role": "system", "content": ask.system},
+            {"role": "user", "content": ask.user}
+        ],
+        "temperature": TEMPERATURE,
+        "response_format": {"type": "json_object"}
+    });
+    if let Some(model) = ask.model {
+        body["model"] = serde_json::json!(model);
+    }
+    if let Some(max_tokens) = ask.max_tokens {
+        body["max_tokens"] = serde_json::json!(max_tokens);
+    }
+    body
+}
+
 pub(crate) async fn ask(
     conn: &mut PgConnection,
     ctx: &HandlerCtx,
@@ -81,15 +108,7 @@ pub(crate) async fn ask(
             }
         };
 
-    let body = serde_json::json!({
-        "model": ask.model,
-        "messages": [
-            {"role": "system", "content": ask.system},
-            {"role": "user", "content": ask.user}
-        ],
-        "temperature": TEMPERATURE,
-        "response_format": {"type": "json_object"}
-    });
+    let body = request_body(&ask);
 
     // The exemption from the no-reqwest rule is this transport owning its own timeout and error
     // mapping, exactly as `youtube.rs` does.
@@ -196,5 +215,40 @@ mod tests {
         let document = serde_json::json!({"choices": [{"finish_reason": "stop"}]});
         let error = content_from_document("produce.brief", &document).unwrap_err();
         assert_eq!(error.status, 502);
+    }
+
+    /// @verify=WDN.1 — an absent model is omitted, never written as `null` (the router's
+    /// `ChatCompletionRequest.model` is a `String`, so null is a 422, measured live 2026-12-12).
+    #[test]
+    fn an_absent_model_sends_no_model_member() {
+        let ask = Ask {
+            action: "webdesign.redesign",
+            system: "role",
+            user: "brief",
+            model: None,
+            max_tokens: None,
+            timeout_ms: 1_000,
+        };
+        let body = request_body(&ask);
+        assert!(
+            body.get("model").is_none(),
+            "an absent model must not be sent at all, got: {body}"
+        );
+    }
+
+    /// @verify=WDN.2 — a named model is forwarded unchanged.
+    #[test]
+    fn a_named_model_is_forwarded() {
+        let ask = Ask {
+            action: "webdesign.redesign",
+            system: "role",
+            user: "brief",
+            model: Some("local-llm"),
+            max_tokens: Some(512),
+            timeout_ms: 1_000,
+        };
+        let body = request_body(&ask);
+        assert_eq!(body["model"], serde_json::json!("local-llm"));
+        assert_eq!(body["max_tokens"], serde_json::json!(512));
     }
 }

@@ -138,9 +138,11 @@ async fn a_move_remedy_cannot_target_a_done_or_archive_lane() {
     );
 }
 
-/// `@verify=COACH.1` — T4-AM-01's 5×6 matrix is enforced in code: every cell is classified,
-/// every `Refused` cell is refused by name, every `Default`/`Allowed` cell proceeds, and no
-/// matrix refused cell is left unrefused.
+/// Store-side coverage for T4-AM-01's 5×6 matrix: every cell is classified, every `Refused`
+/// cell is refused by name, every `Default`/`Allowed` cell proceeds, and no matrix refused cell
+/// is left unrefused. The acceptance binding is the action-level
+/// `the_remedy_matrix_classifies_every_cell` (`crates/actions/tests/coach.rs`); this file is not
+/// a second binding.
 #[test]
 fn refused_matrix_cell_is_refused_in_code() {
     use conveyor_store::coach::{
@@ -225,9 +227,11 @@ fn refused_matrix_cell_is_refused_in_code() {
     }
 }
 
-/// `@verify=COACH.2` — the class-derived default and the confidence floor are the only
-/// fallbacks: a default cell and an allowed cell proceed, and a below-floor triage is refused
-/// naming the floor.
+/// Store-side coverage for the class-derived default and the confidence floor: a default cell
+/// and an allowed cell proceed, and a below-floor triage is refused naming the floor. The
+/// acceptance binding is the action-level
+/// `a_refused_cell_is_refused_naming_class_and_remedy` (`crates/actions/tests/coach.rs`); this
+/// file is not a second binding.
 #[test]
 fn class_derived_default_and_confidence_floor() {
     use conveyor_store::coach::{RemedyResolution, matrix_default, resolve_remedy};

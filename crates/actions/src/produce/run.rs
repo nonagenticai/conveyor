@@ -41,7 +41,7 @@ use conveyor_domain::process::ActionFacts;
 use conveyor_produce::{define, manifest};
 use conveyor_store as store;
 use conveyor_store::workflow::WorkflowStoreError;
-use conveyor_workflow::definition::{PublishFacts, validate_publish};
+use conveyor_workflow::definition::{PublishError, PublishFacts, validate_publish};
 
 use crate::control::RunOut;
 use crate::invoke::{ActionError, HandlerCtx};
@@ -74,6 +74,72 @@ pub struct RunIn {
     pub phases: BTreeMap<String, Value>,
 }
 
+/// The typed refusal for a stage that names an action this build does not register.
+///
+/// Both the manifest-load path (a blueprint phase naming an unknown action) and the publish
+/// path (`PublishError::UnknownAction`) build this one refusal, so the stage and the action are
+/// named identically whichever check catches it — and before any run exists to dispatch.
+pub fn stage_action_unknown(node: &str, action: &str) -> ActionError {
+    invalid(
+        "definition",
+        "produce.stage_action_unknown",
+        format!("stage {node:?} names action {action:?}, which this build does not register"),
+    )
+}
+
+/// The typed refusal for a blueprint whose committed phase names an action this build does not
+/// register — the same mapping `produce.run` applies to the loaded manifest's unresolved rows.
+pub fn unresolved_refusal(
+    unresolved: &[manifest::UnresolvedPhase],
+    blueprint: &str,
+) -> Option<ActionError> {
+    unresolved
+        .iter()
+        .find(|row| row.blueprint == blueprint)
+        .map(|row| stage_action_unknown(&row.phase, &row.action))
+}
+
+/// Load the committed blueprints against `names` and return the named one, refusing with the
+/// typed stage refusal when its committed phases name an action `names` does not serve.
+///
+/// This is the whole of `produce.run`'s load-and-refuse path, extracted so the refusal is proved
+/// through the handler's own code: call it with a registry that omits a phase's action and the
+/// refusal names that stage and that action.
+pub fn load_blueprint(names: &[&str], key: &str) -> Result<manifest::Blueprint, ActionError> {
+    let loaded = manifest::load_all(names).map_err(|error| match error {
+        // A committed phase naming an action this build does not register is the stage
+        // refusal, not an internal fault: name the stage and the action.
+        manifest::ManifestError::UnknownAction {
+            blueprint: _,
+            phase,
+            action,
+        } => stage_action_unknown(&phase, &action),
+        other => {
+            // A manifest that does not load is a build defect; keep the refusal honest and loud.
+            tracing::error!(%other, action = ACTION, "load the committed blueprints");
+            ActionError::internal()
+        }
+    })?;
+
+    let blueprint = loaded
+        .blueprints
+        .iter()
+        .find(|blueprint| blueprint.key == key)
+        .cloned()
+        .ok_or_else(|| {
+            invalid(
+                "blueprint",
+                "produce.blueprint_unknown",
+                format!("no committed blueprint has key {key:?}"),
+            )
+        })?;
+
+    if let Some(error) = unresolved_refusal(&loaded.unresolved, &blueprint.key) {
+        return Err(error);
+    }
+    Ok(blueprint)
+}
+
 /// Compile one blueprint into a published workflow and start a run from it.
 #[crate::action(
     name = "produce.run",
@@ -92,40 +158,9 @@ async fn produce_run(
     input: RunIn,
 ) -> Result<crate::spec::HandlerOutput<RunOut>, ActionError> {
     let names = crate::registry::registry().names();
-    let loaded = manifest::load_all(&names).map_err(|error| {
-        // A manifest that does not load is a build defect; keep the refusal honest and loud.
-        tracing::error!(%error, action = ACTION, "load the committed blueprints");
-        ActionError::internal()
-    })?;
+    let blueprint = load_blueprint(&names, &input.blueprint)?;
 
-    let Some(blueprint) = loaded
-        .blueprints
-        .iter()
-        .find(|blueprint| blueprint.key == input.blueprint)
-    else {
-        return Err(invalid(
-            "blueprint",
-            "produce.blueprint_unknown",
-            format!("no committed blueprint has key {:?}", input.blueprint),
-        ));
-    };
-
-    if let Some(row) = loaded
-        .unresolved
-        .iter()
-        .find(|row| row.blueprint == blueprint.key)
-    {
-        return Err(invalid(
-            "blueprint",
-            "produce.phase_unresolved",
-            format!(
-                "blueprint {:?} phase {:?} names action {:?}, which this build does not register",
-                row.blueprint, row.phase, row.action
-            ),
-        ));
-    }
-
-    let definition = define::build(blueprint, &input.phases).map_err(define_error)?;
+    let definition = define::build(&blueprint, &input.phases).map_err(define_error)?;
     let document = serde_json::to_value(&definition).map_err(|error| {
         tracing::error!(%error, action = ACTION, "serialise the workflow definition");
         ActionError::internal()
@@ -180,12 +215,13 @@ async fn produce_run(
             gates: &gates,
         },
     )
-    .map_err(|error| {
-        invalid(
+    .map_err(|error| match error {
+        PublishError::UnknownAction { node, action } => stage_action_unknown(&node, &action),
+        other => invalid(
             "definition",
             "produce.definition_invalid",
-            format!("the compiled blueprint is not a publishable workflow: {error}"),
-        )
+            format!("the compiled blueprint is not a publishable workflow: {other}"),
+        ),
     })?;
 
     let key = format!("produce.{}", blueprint.key);
@@ -201,9 +237,9 @@ async fn produce_run(
     .await
     {
         Ok(published) if published.definition == document => published,
-        Ok(_) => publish_new(&mut *tx, &ctx, blueprint, &key, &document).await?,
+        Ok(_) => publish_new(&mut *tx, &ctx, &blueprint, &key, &document).await?,
         Err(WorkflowStoreError::NotFound) => {
-            publish_new(&mut *tx, &ctx, blueprint, &key, &document).await?
+            publish_new(&mut *tx, &ctx, &blueprint, &key, &document).await?
         }
         Err(error) => return Err(workflow_error(error, ACTION)),
     };

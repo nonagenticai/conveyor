@@ -835,6 +835,7 @@ async fn put_spec(running: &support::Running, card: &str, dor: Value, if_match: 
 /// `runs.create` and `cards.assign`. A published process on a `delivery` card with no spec is
 /// refused exactly as `runs.create` refuses it — before any run row, step or job.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+/// @verify=P11.2.1
 async fn a_root_process_start_on_a_work_package_with_no_spec_is_refused() {
     let (pg, running, seeded) = fixture().await;
     seed_delivery_card_type(&pg, seeded.tenant).await;

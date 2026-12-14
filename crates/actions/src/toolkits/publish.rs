@@ -20,6 +20,11 @@ use crate::invoke::{ActionError, HandlerCtx};
 use crate::spec::{Effect, FieldError};
 use crate::views::EmptyIn;
 
+/// The published tool version's timeout bound, in seconds. It equals the broker's own 1,200 s
+/// (`tools.call` / `tools.resume`) and the `tool.timeout_secs` CHECK: a row above either could
+/// never be reached, because the narrower caller would give up first. Canonical in [`manifest`].
+pub use super::manifest::TOOL_TIMEOUT_SECS_CAP;
+
 /// One toolkit's outcome.
 #[derive(Clone, Debug, Serialize, schemars::JsonSchema)]
 pub struct PublishedToolkit {
@@ -149,6 +154,20 @@ async fn publish_one(
 /// returned before `latest_toolkit`, so no version row is written.
 pub fn check_contract(entry: &ToolkitManifest) -> Result<(), ActionError> {
     for tool in &entry.tools {
+        // The timeout class is a publish contract, not only a parser rule (P5, #2359): a class
+        // `validate` cannot resolve must be refused here too, before any version row is written.
+        if let Some(class) = tool.timeout_class.as_deref()
+            && manifest::timeout_class_secs(class).is_none()
+        {
+            return Err(ActionError::invalid_input(vec![FieldError {
+                field: format!("tools[{}].timeout_class", tool.key),
+                code: "timeout_class".to_owned(),
+                detail: format!(
+                    "{} declares timeout_class {class:?}, not fast|standard|slow",
+                    tool.key
+                ),
+            }]));
+        }
         let Some(spec) = crate::registry::registry().get(tool.action.as_str()) else {
             continue;
         };
@@ -250,15 +269,25 @@ async fn insert_version(
             Some(verification) => json!({ "verification": verification }),
             None => json!({}),
         };
-        let timeout_secs = i32::try_from(spec.timeout_ms.div_ceil(1000))
-            .unwrap_or(300)
-            .clamp(1, 300);
+        // The row's bound is the broker's own (`tools.call`, `tools.resume`: 1..=1,200 s). A
+        // declared `timeout_class` resolves here (P5, #2359: fast = 30 s, standard = 300 s,
+        // slow = 1,200 s); absent, it falls back to the action's budget, clamped so the tool
+        // version never gives up before the destination does (conveyor#2312,
+        // `migrations/0169_tool_timeout_bound.sql`).
+        let timeout_secs = tool.resolved_timeout_secs(spec.timeout_ms);
         // The declared verification path travels with the tool version (§11.3); a read tool's
         // absent declaration is stored as `{}`, never as JSON null.
         let verify = serde_json::to_value(tool.verify.as_ref())
             .ok()
             .filter(|value| !value.is_null())
             .unwrap_or_else(|| json!({}));
+        // The declared scope echo travels with the tool version as `{sent_field, echo_pointer,
+        // required}`, or JSON `null` when the tool declares none (P7, #2359). A tool that
+        // declares none is unchecked; the broker only ever judges a declaration it can see.
+        let scope_echo = serde_json::to_value(tool.scope_echo.as_ref())
+            .ok()
+            .filter(|value| !value.is_null())
+            .unwrap_or(Value::Null);
         store::tool::insert_tool(
             &mut *tx,
             ctx.tenant,
@@ -269,9 +298,11 @@ async fn insert_version(
                 input_schema: &schema,
                 output_schema: &output_schema,
                 verify: &verify,
+                scope_echo: &scope_echo,
                 effect: spec.effect.as_str(),
                 idempotency: tool.idempotency.as_deref().unwrap_or("optional"),
                 timeout_secs,
+                timeout_class: tool.timeout_class.as_deref(),
                 redact: &redact,
                 meta: &meta,
             },

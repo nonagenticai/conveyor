@@ -503,3 +503,87 @@ test("a label, a lane and an unarchive round-trip through the UI", async ({ page
   await expect(page.locator(".card", { hasText: featureName })).toBeVisible({ timeout: 30_000 });
   await expect(page.locator(".problem")).toHaveCount(0);
 });
+
+// @verify=drag-refetch-1 — a board refetch that lands mid-gesture must not replace the card
+// nodes. The suite's own pointer test proves the real gesture; this proves the mechanism with
+// the refetch forced deterministically: the node keeps a marker, and the drop still posts.
+test("a refetch during a drag does not replace the card and the drop still moves it", async ({
+  page,
+  request,
+}) => {
+  const title = `e2e drag refetch ${Date.now()}`;
+  const fixture = await createBoardCard(request, title);
+
+  await page.goto(`/board/${fixture.boardId}`);
+  const card = page.locator(".card", { hasText: title });
+  await expect(card).toBeVisible();
+
+  // The marker survives only if the node is not rebuilt by the refetch.
+  await card.evaluate((element) => element.setAttribute("data-drag-probe", "kept"));
+  await card.dispatchEvent("dragstart");
+
+  // A second card's creation emits `card.created`; the board's SSE handler would refetch. The
+  // fix defers that refetch while the gesture is in flight. Give the event a generous window to
+  // land: without the fix the refetch is a fast same-origin GET and rebuilds the node well
+  // inside it.
+  await invoke(request, "cards.create", {
+    board_id: fixture.boardId,
+    list_id: fixture.intake.id,
+    name: `${title} second`,
+    card_type_code: "bug",
+  });
+  await page.waitForTimeout(1500);
+
+  // The dragged node survived the board event; without the deferral it is rebuilt and the
+  // marker is gone. This is the deterministic form of the pointer-drag flake measured
+  // 2026-12-12.
+  await expect(card).toHaveAttribute("data-drag-probe", "kept");
+
+  const lane = page.locator(".lane", { hasText: "Active" });
+  const moved = page.waitForResponse(
+    (candidate) =>
+      candidate.request().method() === "POST" &&
+      new URL(candidate.url()).pathname === "/api/actions/cards.move/invocations",
+    { timeout: 20_000 },
+  );
+  await lane.dispatchEvent("dragover");
+  await lane.dispatchEvent("drop");
+  const response = await moved;
+  expect(response.ok(), `cards.move answered ${response.status()}`).toBe(true);
+});
+
+// @verify=drag-refetch-2 — a drag the browser cancels (dragend with no drop) clears the signal,
+// so the next drop cannot move a card the operator is no longer holding.
+test("a cancelled drag posts nothing and clears the signal", async ({ page, request }) => {
+  const title = `e2e drag cancel ${Date.now()}`;
+  const fixture = await createBoardCard(request, title);
+
+  await page.goto(`/board/${fixture.boardId}`);
+  const card = page.locator(".card", { hasText: title });
+  await expect(card).toBeVisible();
+
+  const moves: string[] = [];
+  page.on("request", (request) => {
+    if (
+      request.method() === "POST" &&
+      new URL(request.url()).pathname === "/api/actions/cards.move/invocations"
+    ) {
+      moves.push(request.url());
+    }
+  });
+
+  await card.dispatchEvent("dragstart");
+  await card.dispatchEvent("dragend");
+  await page.locator(".lane", { hasText: "Active" }).dispatchEvent("drop");
+  await page.waitForTimeout(600);
+  expect(moves, "a cancelled drag posts no cards.move").toEqual([]);
+
+  // The card is still in its intake lane.
+  const view = await request
+    .get(`/api/boards/${fixture.boardId}/cards?limit=200`)
+    .then((response) => response.json());
+  const row = (view.items ?? []).find(
+    (entry: { id: string }) => entry.id === fixture.card.id,
+  ) as { list_id?: string } | undefined;
+  expect(row?.list_id).toBe(fixture.intake.id);
+});

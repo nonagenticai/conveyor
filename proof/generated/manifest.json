@@ -1,0 +1,75 @@
+{
+  "version": 1,
+  "scenarios": [
+    {
+      "verify": "PROOF-ORDER",
+      "theorem": "proof_order",
+      "statement": "∀ (s : Step) (sl : Slice Step), Step.requires s = Result.ok sl → ∀ p : Step, p ∈ sl.val → stepIndex p < stepIndex s",
+      "link": {
+        "backend": "extracted",
+        "name": "Step.requires",
+        "type": "Step → Result (Slice Step)"
+      },
+      "grade": "extracted",
+      "evidence_command": "bash proof/scripts/check.sh",
+      "lean_sha256": "3820b58c51c50fd1a3ad4c68a9a0cb064cb5617567b190868917a0753fb3efad",
+      "extracted_sha256": "ad1393b86e118d65fe67c3ae3228bf6b96f3efcb0c09711b61b180ec2c394468"
+    },
+    {
+      "verify": "WAVE1-APPROVAL",
+      "theorem": "wave1_approval",
+      "statement": "(∀ (st : ApprovalStatus) (k : DecisionKind) (a r : U16),\n    st ≠ ApprovalStatus.Pending →\n    conveyor_proof_core.decide st k a r\n      = Result.ok (core.result.Result.Err DecideRefusal.NotPending))\n  ∧ (∀ (k : DecisionKind) (a : U16),\n      conveyor_proof_core.decide ApprovalStatus.Pending k a 0#u16\n        = Result.ok (core.result.Result.Err DecideRefusal.InvalidRequirement))\n  ∧ (∀ (k : DecisionKind) (a r : U16),\n      (k = DecisionKind.Reject ∨ k = DecisionKind.Rework) →\n      r ≠ 0#u16 →\n      conveyor_proof_core.decide ApprovalStatus.Pending k a r\n        = Result.ok (core.result.Result.Ok (ApprovalStatus.Rejected, a)))\n  ∧ (∀ (k : DecisionKind) (a r : U16),\n      (k = DecisionKind.Approve ∨ k = DecisionKind.Delegate) →\n      r ≠ 0#u16 →\n      conveyor_proof_core.decide ApprovalStatus.Pending k a r\n        = (if bumpedApprovals a >= r\n            then Result.ok (core.result.Result.Ok (ApprovalStatus.Approved, bumpedApprovals a))\n            else Result.ok (core.result.Result.Ok (ApprovalStatus.Pending, bumpedApprovals a))))",
+      "link": {
+        "backend": "extracted",
+        "name": "conveyor_proof_core.decide",
+        "type": "ApprovalStatus → DecisionKind → U16 → U16 → Result (core.result.Result (ApprovalStatus × U16) DecideRefusal)"
+      },
+      "grade": "extracted",
+      "evidence_command": "bash proof/scripts/check.sh",
+      "lean_sha256": "3820b58c51c50fd1a3ad4c68a9a0cb064cb5617567b190868917a0753fb3efad",
+      "extracted_sha256": "ad1393b86e118d65fe67c3ae3228bf6b96f3efcb0c09711b61b180ec2c394468"
+    },
+    {
+      "verify": "WAVE1-RUN-STATUS",
+      "theorem": "wave1_run_status",
+      "statement": "(∀ (a b : RunStatus), RunStatus.may_transition_to a b = Result.ok (documentedRunTransition a b))\n  ∧ (∀ (a b : RunStatus),\n      RunStatus.is_terminal a = Result.ok true →\n      RunStatus.may_transition_to a b = Result.ok false)",
+      "link": {
+        "backend": "extracted",
+        "name": "RunStatus.may_transition_to",
+        "type": "RunStatus → RunStatus → Result Bool"
+      },
+      "grade": "extracted",
+      "evidence_command": "bash proof/scripts/check.sh",
+      "lean_sha256": "3820b58c51c50fd1a3ad4c68a9a0cb064cb5617567b190868917a0753fb3efad",
+      "extracted_sha256": "ad1393b86e118d65fe67c3ae3228bf6b96f3efcb0c09711b61b180ec2c394468"
+    },
+    {
+      "verify": "WAVE1-VERSION",
+      "theorem": "wave1_version",
+      "statement": "∀ c : AppliedVersionCase, conveyor_proof_core.tolerated c = Result.ok (documentedTolerated c)",
+      "link": {
+        "backend": "extracted",
+        "name": "conveyor_proof_core.tolerated",
+        "type": "AppliedVersionCase → Result Bool"
+      },
+      "grade": "extracted",
+      "evidence_command": "bash proof/scripts/check.sh",
+      "lean_sha256": "3820b58c51c50fd1a3ad4c68a9a0cb064cb5617567b190868917a0753fb3efad",
+      "extracted_sha256": "ad1393b86e118d65fe67c3ae3228bf6b96f3efcb0c09711b61b180ec2c394468"
+    }
+  ],
+  "gaps": [
+    {
+      "verify": "PROOF-LINK",
+      "reason": "no [[step]] in the vocabulary matches \"the extracted definition and a #check ascription in proof/lean/Spec.lean\""
+    },
+    {
+      "verify": "PROOF-MUTATION",
+      "reason": "no [[step]] in the vocabulary matches \"Deploy requires Merge and RollbackPlan in the extracted code\""
+    },
+    {
+      "verify": "PROOF-TOOLCHAIN",
+      "reason": "no [[step]] in the vocabulary matches \"a host with Docker and no Lean, OCaml or Aeneas installed\""
+    }
+  ]
+}

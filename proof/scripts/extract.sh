@@ -1,0 +1,73 @@
+#!/usr/bin/env bash
+# Regenerate proof/extracted/ProofCore.lean from crates/proof-core.
+#
+# Two steps, both in the pinned image with the worktree bind-mounted (nothing
+# Lean- or Rust-related is built into the image; no Rust is compiled on the
+# host):
+#   1. Charon: Rust -> LLBC, scoped to the inherent `Step` items the proof is
+#      about (a whole-crate extraction does not elaborate against the pinned
+#      Aeneas Lean library; see README "Dropped / opaque").
+#   2. Aeneas: LLBC -> Lean, written beside the `.llbc` on the host mount.
+#
+# Idempotent: running it on an unchanged crate reproduces the committed file.
+set -euo pipefail
+
+REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
+IMAGE="${IMAGE:-conveyor-proof:local}"
+SRC="${REPO_ROOT}/crates/proof-core/src/lib.rs"
+mkdir -p "${REPO_ROOT}/proof/extracted"
+
+# The inherent items the proof is about, per type (and the two free functions). An item that is
+# absent (renamed) is skipped rather than making Charon refuse the whole extraction; the Lean
+# `#check` in the generated `Spec.lean` then fails the build, which is the control we want
+# (PROOF-LINK / the negative control scripts).
+START_FROM=()
+
+add_items() {
+  local module="$1"
+  shift
+  local item
+  for item in "$@"; do
+    if grep -qE "pub (fn|const) ${item}[^A-Za-z0-9_]" "${SRC}"; then
+      START_FROM+=("${module}${item}")
+    else
+      echo "note: ${item} is absent from ${SRC}; skipping its --start-from" >&2
+    fi
+  done
+}
+
+# The original delivery-step leaf (PROOF-ORDER, #2311).
+add_items "conveyor_proof_core::Step::" requires ALL REQUIRED_FOR_CLOSURE as_str
+# The run lifecycle (WAVE1-RUN-STATUS, #2422).
+add_items "conveyor_proof_core::RunStatus::" may_transition_to ALL TERMINAL is_terminal
+# The approval decision (WAVE1-APPROVAL, #2422). The free `decide` pulls in its two enums; the
+# ALL constants are started explicitly so the generated statement can quantify over them.
+add_items "conveyor_proof_core::ApprovalStatus::" ALL
+add_items "conveyor_proof_core::DecisionKind::" ALL
+add_items "conveyor_proof_core::" decide
+# The applied-version tolerance (WAVE1-VERSION, #2422); `tolerated` pulls in its case enum.
+add_items "conveyor_proof_core::" tolerated
+
+if [ "${#START_FROM[@]}" -eq 0 ]; then
+  echo "error: none of the extraction items are present in ${SRC}" >&2
+  exit 1
+fi
+
+# 1. Charon: extract the shipped crate to `.llbc`.
+docker run --rm -v "${REPO_ROOT}:/work" -w /work "${IMAGE}" \
+  bash -lc 'set -euo pipefail
+    cd /work
+    args=()
+    for p in "$@"; do args+=(--start-from "$p"); done
+    charon cargo --preset=aeneas \
+      --dest-file /work/proof/extracted/proof_core.llbc \
+      "${args[@]}" \
+      -- -p conveyor-proof-core' bash "${START_FROM[@]}"
+
+# 2. Aeneas: translate the `.llbc` into Lean, beside it on the host mount.
+docker run --rm \
+  -e HOME=/proof/home -e XDG_CACHE_HOME=/proof/.cache -e TMPDIR=/proof/.tmp \
+  -v "${REPO_ROOT}/proof:/proof" -w /proof "${IMAGE}" \
+  bash -lc 'set -euo pipefail
+    mkdir -p home .cache .tmp
+    aeneas -backend lean extracted/proof_core.llbc'

@@ -313,3 +313,233 @@ async fn compare_refuses_two_versions_or_graders_or_splits() {
         "the refusal names WHICH identity differs: {body}"
     );
 }
+
+// ── benchmark all-cases pair (S18, #2274) ────────────────────────────────────────────────────
+
+fn all_cases_instance(id: &str) -> store::benchmark::SeedInstance {
+    store::benchmark::SeedInstance {
+        instance_id: id.to_owned(),
+        repo: "django/django".to_owned(),
+        base_commit: "0".repeat(40),
+        image: format!("registry.example.com:5000/swebench/{id}@sha256:abc"),
+        problem_statement: "fix it".to_owned(),
+        oracle_files: vec!["django/core.py".to_owned()],
+        gold_patch: "gold".to_owned(),
+        test_patch: "test".to_owned(),
+        fail_to_pass: vec![format!("tests/test_{id}.py::test_fix")],
+        pass_to_pass: vec!["tests/test_core.py::test_keep".to_owned()],
+        eval_script: "#!/bin/bash\necho 0\n".to_owned(),
+        parser: "parse_log_django".to_owned(),
+    }
+}
+
+fn all_cases_seed() -> store::benchmark::SeedDocument {
+    store::benchmark::SeedDocument {
+        schema: 1,
+        slug: "all-cases-metric".to_owned(),
+        dataset: "SWE-bench/SWE-bench_Verified".to_owned(),
+        dataset_revision: "all-cases-rev".to_owned(),
+        swebench_version: "5.0.2".to_owned(),
+        parser_version: "swebench-5.0.2".to_owned(),
+        image_lock_sha256: "all-cases-lock".to_owned(),
+        seed_sha256: "b".repeat(64),
+        instances: vec![
+            all_cases_instance("repo__a-1"),
+            all_cases_instance("repo__a-2"),
+            all_cases_instance("repo__a-3"),
+        ],
+    }
+}
+
+async fn insert_benchmark_run(
+    pg: &support::Pg,
+    tenant: TenantId,
+    suite_id: Uuid,
+    label: &str,
+    instance_ids: &[String],
+) -> Uuid {
+    insert_benchmark_run_with_options(pg, tenant, suite_id, label, instance_ids, &json!({})).await
+}
+
+async fn insert_benchmark_run_with_options(
+    pg: &support::Pg,
+    tenant: TenantId,
+    suite_id: Uuid,
+    label: &str,
+    instance_ids: &[String],
+    options: &serde_json::Value,
+) -> Uuid {
+    let mut tx = begin_scoped(&pg.owner, tenant)
+        .await
+        .expect("scope the run");
+    let run = store::benchmark::create_run_tx(
+        &mut tx,
+        tenant,
+        &store::benchmark::NewRun {
+            suite_id,
+            // A control arm is the one suite-subject arm the DB allows (`conveyor` requires an
+            // agent or process); the label alone decides the compared arm, so both are equal.
+            arm: "gold",
+            subject_kind: "suite",
+            capability_agent_id: None,
+            process_id: None,
+            subject_version: None,
+            label,
+            options,
+            instance_ids,
+        },
+    )
+    .await
+    .expect("create the run");
+    tx.commit().await.expect("commit the run");
+    run.id
+}
+
+async fn set_case_outcome(
+    pg: &support::Pg,
+    run: Uuid,
+    instance_id: &str,
+    produce_status: &str,
+    verdict: &str,
+) {
+    sqlx::query(
+        "UPDATE benchmark_case SET produce_status = $3, verdict = $4
+          WHERE benchmark_run_id = $1 AND instance_id = $2",
+    )
+    .bind(run)
+    .bind(instance_id)
+    .bind(produce_status)
+    .bind(verdict)
+    .execute(&pg.super_pool)
+    .await
+    .expect("set the case outcome");
+}
+
+#[tokio::test]
+async fn benchmark_compare_returns_the_graded_and_all_cases_tables() {
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    let tenant = seeded.tenant;
+    let instance_ids: Vec<String> = ["repo__a-1", "repo__a-2", "repo__a-3"]
+        .iter()
+        .map(|id| (*id).to_owned())
+        .collect();
+
+    let mut tx = begin_scoped(&pg.owner, tenant)
+        .await
+        .expect("scope the suite");
+    let (suite, _) = store::benchmark::seed_suite_tx(&mut tx, tenant, &all_cases_seed())
+        .await
+        .expect("seed the suite");
+    tx.commit().await.expect("commit the suite");
+
+    let a = insert_benchmark_run(&pg, tenant, suite.id, "all-cases-a", &instance_ids).await;
+    let b = insert_benchmark_run(&pg, tenant, suite.id, "all-cases-b", &instance_ids).await;
+
+    // Both resolved the first instance.
+    set_case_outcome(&pg, a, "repo__a-1", "ok", "resolved").await;
+    set_case_outcome(&pg, b, "repo__a-1", "ok", "resolved").await;
+    // The second: `b`'s producer never produced — unresolved in all-cases, withheld from graded.
+    set_case_outcome(&pg, a, "repo__a-2", "ok", "resolved").await;
+    set_case_outcome(&pg, b, "repo__a-2", "no_attempt", "pending").await;
+    // The third: `b`'s grader faulted — excluded from the all-cases table.
+    set_case_outcome(&pg, a, "repo__a-3", "ok", "resolved").await;
+    set_case_outcome(&pg, b, "repo__a-3", "ok", "infra_error").await;
+
+    let running = support::Running::start(&pg).await;
+    let (status, body) = running
+        .invoke(
+            "benchmark_runs.compare",
+            TOKEN,
+            json!({ "a_run_id": a, "b_run_id": b }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{body}");
+    let out = &body["output"];
+    assert_eq!(out["comparable"], true, "{body}");
+
+    // The graded table is unchanged: only the pair both graded (instance 1) is compared.
+    assert_eq!(out["both"], 1, "{body}");
+    assert_eq!(out["neither"], 0, "{body}");
+    assert_eq!(out["a_only"], 0, "{body}");
+    assert_eq!(out["b_only"], 0, "{body}");
+    assert_eq!(out["discordant"], 0, "{body}");
+    assert_eq!(out["missing_in_one"], 2, "{body}");
+
+    // The all-cases table counts every suite instance; `a_resolved`/`b_resolved` are over the
+    // compared pairs, so the excluded infra pair is not in either numerator.
+    let all = &out["all_cases"];
+    assert_eq!(all["a_resolved"], 2, "{body}");
+    assert_eq!(all["b_resolved"], 1, "{body}");
+    assert_eq!(all["both"], 1, "{body}");
+    assert_eq!(all["neither"], 0, "{body}");
+    assert_eq!(all["a_only"], 1, "a no_attempt counts unresolved: {body}");
+    assert_eq!(all["b_only"], 0, "{body}");
+    assert_eq!(all["discordant"], 1, "{body}");
+    assert_eq!(all["cases"], 2, "the infra_error pair is excluded: {body}");
+    assert_eq!(all["excluded"], 1, "{body}");
+    assert!(
+        out.get("all_cases_reason").is_none(),
+        "a complete suite carries no reason: {body}"
+    );
+    running.shutdown().await;
+}
+
+/// The compare-time guard refuses the all-cases view when either run was
+/// started with `only`, even when both runs carry the same case count and a complete row set for
+/// the subset they measured: the denominator would silently be a partial suite. Removing the
+/// `subset` guard greens every other test in this file and reddens only this one.
+#[tokio::test]
+async fn all_cases_refuses_a_subset_run_even_at_equal_size() {
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    let tenant = seeded.tenant;
+    let only_ids: Vec<String> = vec!["repo__a-1".to_owned()];
+
+    let mut tx = begin_scoped(&pg.owner, tenant)
+        .await
+        .expect("scope the suite");
+    let (suite, _) = store::benchmark::seed_suite_tx(&mut tx, tenant, &all_cases_seed())
+        .await
+        .expect("seed the suite");
+    tx.commit().await.expect("commit the suite");
+
+    let only = json!({ "only": ["repo__a-1"] });
+    let a = insert_benchmark_run_with_options(&pg, tenant, suite.id, "subset-a", &only_ids, &only)
+        .await;
+    let b = insert_benchmark_run_with_options(&pg, tenant, suite.id, "subset-b", &only_ids, &only)
+        .await;
+    set_case_outcome(&pg, a, "repo__a-1", "ok", "resolved").await;
+    set_case_outcome(&pg, b, "repo__a-1", "ok", "resolved").await;
+
+    let running = support::Running::start(&pg).await;
+    let (status, body) = running
+        .invoke(
+            "benchmark_runs.compare",
+            TOKEN,
+            json!({ "a_run_id": a, "b_run_id": b }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{body}");
+    let out = &body["output"];
+    assert_eq!(
+        out["comparable"], true,
+        "the graded table still compares: {body}"
+    );
+    assert!(
+        out["all_cases"].is_null(),
+        "a subset run has no all-cases view: {body}"
+    );
+    let reason = out["all_cases_reason"].as_str().unwrap_or_default();
+    assert!(
+        reason.contains("complete suite"),
+        "the refusal names the complete-suite requirement: {body}"
+    );
+    running.shutdown().await;
+}

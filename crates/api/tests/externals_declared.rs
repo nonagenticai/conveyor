@@ -119,8 +119,25 @@ fn no_handler_calls_a_service_directly() {
     //     composition whose local half (the bounded poll, the stored clip) no passthrough can
     //     express. Same shape as `captions.rs`; the transport opens the tenant's sealed
     //     `licence.token`, owns its own timeout and maps the host's refusal itself. Added 2026-12-07.
+    //   * `providers.rs` — M5V W3's `studio.media_generate` and URL ingest (conveyor#1749). The
+    //     studio selects one of three existing capabilities, then has to link the stored document
+    //     into the project's media bin; a URL import is a bounded, address-checked GET. Both are
+    //     compositions no `HandlerRef::External` passthrough can express. The image and narration
+    //     legs own their timeouts and redact the credential from any logged body; the video leg is
+    //     `integrations/video.rs` itself. Added 2026-12-10.
+    //   * `run_gate.rs` — #2359 P4's per-step gate (`run.gate`). The tenant's gate destination is
+    //     DATA in `tenant.settings -> "run_gate" -> "destination"`, so no `HandlerRef::External`
+    //     (a compiled `&'static str` route) can carry it. The transport owns its own 2 s deadline,
+    //     fails closed with a typed `503 gate_unavailable` on any non-verdict answer, reads no
+    //     credential and is reachable only from the agent loop. Added 2026-12-12.
+    //   * `usage.rs` — #2443 P1's usage-ledger drain: it POSTs un-drained `usage_event` rows to the
+    //     billing shim (`/api/usage/rollup`, `CONVEYOR_EXTERNAL_BILLING_SHIM_URL`) and marks each
+    //     drained in the same `FOR UPDATE SKIP LOCKED` transaction. The send and the mark are local
+    //     ledger surgery no `HandlerRef::External` passthrough can express; a refused send rolls
+    //     the transaction back, so a failed call is retried with the row still un-drained.
+    //     Added 2026-12-13.
     // A new name here is a decision, not an accident: the list is compared exactly.
-    const ALLOWED: [&str; 18] = [
+    const ALLOWED: [&str; 21] = [
         "invoke.rs",
         "webhooks.rs",
         "channels.rs",
@@ -139,6 +156,9 @@ fn no_handler_calls_a_service_directly() {
         "registry.rs",
         "captions.rs",
         "video.rs",
+        "providers.rs",
+        "run_gate.rs",
+        "usage.rs",
     ];
 
     let mut offenders = Vec::new();

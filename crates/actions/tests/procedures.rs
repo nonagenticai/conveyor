@@ -249,6 +249,7 @@ async fn create_update_publish_and_retire_over_http() {
     assert_eq!(slug(&body), "procedure.not_published");
 }
 
+// @verify=FAB.P5.2
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn publish_refuses_a_draft_with_no_judge() {
     let (_pg, running, _seeded) = fixture().await;

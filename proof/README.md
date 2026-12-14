@@ -1,0 +1,343 @@
+# conveyor proof toolchain
+
+One reproducible container pin for extracting pure Rust functions to Lean:
+a Rust nightly with `rustc-dev` (Charon is a rustc driver), OCaml/opam (Aeneas),
+Lean (Aeneas' Lean backend), Charon and Aeneas at one mutually-pinned set.
+
+## Pins
+
+| Component | Pin | Where it comes from |
+|---|---|---|
+| Aeneas | `b89ab1eb38812ae8d668fae9974bbb92ca3eb37f` (2026-12-11) | chosen upstream commit |
+| Charon | `f981ec142c425fd41aa6b1087112af0cb55c9409` (2026-12-11) | that Aeneas commit's `charon-pin` |
+| Lean | `leanprover/lean4:v4.36.0` | that Aeneas commit's `backends/lean/lean-toolchain` |
+| Rust nightly | `nightly-2026-11-25` | that Charon commit's `charon/rust-toolchain` |
+| mathlib | `v4.36.0`, rev `fc4f59e577feb1a4956671bc04ac18aaaf8cd842` | Aeneas `backends/lean/lake-manifest.json` |
+| OCaml | `5.3.0` | Aeneas `README.md` build instructions |
+
+The Charon commit is the one named by the Aeneas `charon-pin`; the two are not
+mixed. Measured 2026-12-11.
+
+## Two commands
+
+From the repo root:
+
+```bash
+bash proof/scripts/build.sh   # build the image (toolchains + Charon/Aeneas binaries)
+bash proof/scripts/check.sh   # resolve mathlib and run `lake build` on the host mount
+```
+
+`build.sh` prints the local image digest. `check.sh` runs the image with the
+repo's `proof/` directory bind-mounted at `/proof`, copies the image's Aeneas
+Lean backend sources into `proof/aeneas-lean`, then runs `lake update`,
+`lake exe cache get` and `lake build`. `proof/lakefile.lean` requires the
+`aeneas` package from that copied directory; `proof/Proof.lean` imports
+`ProofCore` and proves `PROOF-ORDER` over the extracted `Step.requires`.
+
+## Where the Lean toolchain and package cache live
+
+On the **host**, not in the image. The Docker Desktop VM here is 36.6 GB with
+roughly 4–9 GB free, already holding ~20 GB of estate images. mathlib's cache is
+9,117 files; decompressing it inside the image exhausted the VM
+(`No space left on device`, 4,631 failures). Even materialising the Lean
+toolchain as an image layer ran the VM out of space during extraction. So the
+image deliberately contains **no Lean toolchain, no mathlib cache and no built
+Lean library** — only the Rust/OCaml/elan toolchains, the Charon and Aeneas
+binaries, and the Aeneas Lean backend sources at `/opt/aeneas/backends/lean`.
+
+Because `proof/` is bind-mounted and `ELAN_HOME` is redirected under it, the
+Lean toolchain (`proof/.elan`), the mathlib checkout (`proof/.lake/packages`),
+its cache and every `.olean` land on the host disk, which has hundreds of GB
+free. The first `check.sh` run downloads the toolchain and mathlib and is slow;
+later runs reuse `proof/.elan` and `proof/.lake`.
+
+## Boundary
+
+Extraction proves pure decision logic only. I/O, database access and the clock
+are not modelled by this toolchain and remain execution evidence.
+
+## Extraction
+
+`crates/proof-core` (`conveyor-proof-core`, no dependencies) is translated to
+Lean by Charon → Aeneas. The generated sources are committed so a theorem can
+be stated over the extracted definition rather than a hand copy. Nothing is
+built into the image; both commands run with the worktree bind-mounted.
+
+Run from the repo root (the `$PWD` mount is the worktree, `/work` inside):
+
+```bash
+# 1. Charon: extract the shipped crate to `.llbc`. The extraction is scoped to
+#    the inherent `Step` items the proof is about; see "Dropped" below.
+docker run --rm -v "$PWD:/work" -w /work conveyor-proof:local bash -lc 'cd /work && \
+  charon cargo --preset=aeneas \
+    --dest-file /work/proof/extracted/proof_core.llbc \
+    --start-from "conveyor_proof_core::Step::requires" \
+    --start-from "conveyor_proof_core::Step::ALL" \
+    --start-from "conveyor_proof_core::Step::REQUIRED_FOR_CLOSURE" \
+    --start-from "conveyor_proof_core::Step::as_str" \
+    -- -p conveyor-proof-core'
+
+# 2. Aeneas: translate the `.llbc` into Lean, written beside it on the host mount.
+docker run --rm \
+  -e HOME=/proof/home -e XDG_CACHE_HOME=/proof/.cache -e TMPDIR=/proof/.tmp \
+  -v "$PWD/proof:/proof" -w /proof conveyor-proof:local \
+  bash -lc 'aeneas -backend lean extracted/proof_core.llbc'
+```
+
+`proof/scripts/extract.sh` runs exactly these two commands. It omits a
+`--start-from` whose item is no longer present in the crate (a rename) instead
+of letting Charon abort the whole extraction, so a rename surfaces as a failing
+`lake build` at the `#check` in `Proof.lean` — see "Control scripts" below.
+
+Charon drives `charon-driver` on the image's `nightly-2026-11-25` (the
+toolchain the Charon build needs); the workspace's `rust-toolchain.toml`
+(`1.100.0`) is what cargo auto-installs for the ordinary compile step first.
+
+### Output
+
+| Path | What |
+|---|---|
+| `proof/extracted/proof_core.llbc` | Charon's LLBC, 220 KB |
+| `proof/extracted/ProofCore.lean` | Aeneas' Lean translation, 89 lines |
+
+The file is `module`-level and imports only `Aeneas`; the Lean module is
+`ProofCore`. `lakefile.lean` declares a default-target `lean_lib «ProofExtracted»`
+with `srcDir := "extracted"`, so `lake build` elaborates it and it is imported
+as `import ProofCore` (not `extracted.ProofCore`).
+
+`lake build` result: `Build completed successfully (3616 jobs)`, with
+`ProofCore` built in 3.8 s. `lake env lean` on a scratch file importing
+`ProofCore` checks `Step.requires` and reduces `Step.requires Step.Branch` /
+`Step.requires Step.Deploy` by `rfl`.
+
+### Extracted API
+
+Inside `namespace conveyor_proof_core`:
+
+```lean
+@[discriminant isize]
+inductive Step where
+| Branch : Step
+| PullRequest : Step
+| Ci : Step
+| Merge : Step
+| RollbackPlan : Step
+| Deploy : Step
+| LiveVerify : Step
+| RollbackExercise : Step
+
+def Step.requires (self : Step) : Result (Slice Step)   -- Aeneas.Std.Result / Aeneas.Std.Slice
+def Step.ALL : Array Step 8#usize
+def Step.REQUIRED_FOR_CLOSURE : Array Step 7#usize
+def Step.as_str (self : Step) : Result Str
+```
+
+`Step` is a plain Lean inductive with eight nullary constructors. `ALL` and
+`REQUIRED_FOR_CLOSURE` are emitted as fixed-size `Array`s (`8#usize` / `7#usize`),
+marked `@[global_simps, irreducible]`; their element lists match the Rust
+constants. `requires` is a total `match` returning `Result (Slice Step)`; the
+`Result` wrapper is Aeneas' standard monadic translation, not a Rust error path.
+The `[]` arm becomes `Array.to_slice (Std.Array.empty Step)`.
+
+### Dropped / opaque
+
+The extraction is `--start-from`-scoped to the inherent `Step` items
+(`requires`, `as_str`, `ALL`, `REQUIRED_FOR_CLOSURE`) because a whole-crate
+extraction does not elaborate against the pinned Aeneas Lean library:
+
+- `impl FromStr for Step` calls `Iterator::find`, and Aeneas emits
+  `core.iter.traits.iterator.Iterator.find.default` as an external axiom. The
+  pinned `aeneas-lean` model has no `find` field on its `Iterator` structure, so
+  `lake build` fails with `'find' is not a field of structure
+  core.iter.traits.iterator.Iterator`. Scoping the extraction to the inherent
+  impl removes the reference; the trait impls (`FromStr`, `Debug`, `Display`,
+  `Clone`, `Copy`, `Hash`, `Eq`, `Ord`) are consequently **not** translated.
+- No axioms or `opaque` definitions remain in the committed `ProofCore.lean`;
+  it is all definitions over `Aeneas.Std` primitives.
+- `Display`/`Debug`/`FromStr` string handling is not modelled here and is not
+  part of the decision function the theorem covers.
+
+## The theorem: PROOF-ORDER
+
+`proof/Proof.lean` states and proves one theorem over the extracted definition
+(not over a hand copy of it):
+
+```lean
+theorem requires_precedes (s : Step) (sl : Slice Step)
+    (h : Step.requires s = Result.ok sl) :
+    ∀ p, p ∈ sl.val → stepIndex p < stepIndex s
+```
+
+with `def stepIndex : Step → Nat` naming the delivery order (`Branch` = 0 …
+`RollbackExercise` = 7). `stepIndex` is the *statement*: it says which order the
+code is required to respect; it does not model `Step.requires`. The theorem says
+every predecessor `requires` returns strictly precedes the step itself.
+
+The link to the shipped code is compiler-enforced, not documentary:
+
+```lean
+#check (Step.requires : Step → Result (Slice Step))
+```
+
+A rename or signature change in `crates/proof-core` makes this `#check` fail
+elaboration, so `lake build` fails rather than silently proving a theorem about
+a stale translation. `proof/scripts/extract.sh` regenerates
+`extracted/ProofCore.lean` (Charon → Aeneas) with the two commands above.
+
+## Control scripts
+
+Two scripts prove the theorem is both linked and non-vacuous. Both temporarily
+mutate the shipped source, re-extract, build, then restore. **Contract:** the
+source is backed up before mutation and restored on EXIT/INT/TERM; the
+translation is regenerated from the restored source; and each script ends with a
+`git diff --exit-code` over the restored tree — `crates/proof-core` for
+`negative-control.sh`, and `crates/proof-core` plus
+`proof/extracted/ProofCore.lean` for `mutation-check.sh` — so the branch's source
+and its Lean translation are byte-identical to what was checked out.
+`mutation-check.sh` restores the committed `.llbc` from git instead of comparing
+it: the binary embeds Charon's `target_information` (`aarch64` on a developer
+host, `x86_64` on GitHub's `ubuntu-latest`), so a fresh extraction differs across
+architectures even for identical Rust source. The binary is not a reproducibility
+surface; the translation is.
+
+| Script | Mutation | Assertion |
+|---|---|---|
+| `proof/scripts/negative-control.sh` (P2) | rename `pub fn requires` → `requires_renamed` | the `#check` link is gone, so `lake build` **fails** |
+| `proof/scripts/mutation-check.sh` (P4) | `Ci` requires `Merge` (index 3) instead of `PullRequest` (index 1) | `requires_precedes` is violated, so `lake build` **fails** |
+
+Each script exits 0 only when the mutated build fails *and* the restored build
+is green *and* the restored `git diff` is empty for the source (and, for
+`mutation-check.sh`, the translation).
+
+## The BDD → Lean pipeline
+
+A committed Gherkin scenario tagged `@verify=<id>` becomes a machine statement
+when, and only when, the vocabulary binds it. The chain is deterministic end to
+end:
+
+```
+proof/features/*.feature
+  │  cargo run -p conveyor-spec-ir -- build
+  ▼
+proof/generated/spec.ir.json          (+ proof/vocabulary.toml)
+  │  cargo run -p conveyor-spec-ir -- emit-lean
+  ▼
+proof/generated/Spec.lean + proof/generated/manifest.json
+  │  bash proof/scripts/check.sh      →   lake build
+  ▼
+evidence: the generated `#check` pins each link, the hand theorem in
+          Proof.lean proves the generated `def`, the manifest records the grade
+```
+
+`Proof.lean` is the only hand-written theorem layer. It imports `Spec`; the
+generated file supplies the `def` (`ProofOrder` for `PROOF-ORDER`) and one
+`#check` per distinct link, so a rename or signature change in the extracted
+Lean breaks elaboration rather than proving a theorem about a stale copy.
+
+### Vocabulary schema
+
+`proof/vocabulary.toml` binds exact step text to a typed action and a
+`@verify` id to a Lean `Prop`. Matching is byte-for-byte after trimming; v1 has
+no pattern, outline placeholder or whitespace-insensitive form.
+
+| Table | Key | Value |
+|---|---|---|
+| `[[step]]` | `id` | a dotted atom naming the step's typed action |
+| `[[step]]` | `text` | the scenario step's exact text after trimming (one line); a step matches only this string |
+| `[[obligation]]` | `verify` | the `@verify=<id>` it binds; it must match a committed scenario |
+| `[[obligation]]` | `statement` | a Lean `Prop` expression (a multiline string is allowed) |
+| `[[obligation]]` | `prologue` | optional Lean declarations the statement needs (multiline string) |
+| `[[obligation.link]]` | `backend` | how the statement is tied to its subject: `extracted`, `traced` or `model` |
+| `[[obligation.link]]` | `name` | the linked Lean declaration, e.g. `Step.requires` |
+| `[[obligation.link]]` | `type` | that declaration's Lean type, e.g. `Step → Result (Slice Step)` |
+
+A scenario is `formal` only when every one of its steps matches a `[[step]]`
+**and** an `[[obligation]]` exists for its `@verify` id. A step with no entry is
+never dropped: it is reported `formal=false` with the reason (no `[[step]]` in
+the vocabulary matches its text), and `report` prints that per-scenario line
+and the totals.
+
+### Link backends and grades
+
+| Backend | What the statement is tied to | Plane | Evidence |
+|---|---|---|---|
+| `extracted` | a shipped Rust function through Charon → Aeneas (`Step.requires`; `RunStatus.may_transition_to` and `is_terminal`; `conveyor_proof_core::decide`; `conveyor_proof_core::tolerated`) | plane 2 | `lake build` |
+| `traced` | any language, through an argued translation (future, not built) | plane 1 | none yet |
+| `model` | a hand-written Lean definition | plane 1 | `lake build` over the model |
+
+`link_grade` on a certificate (`proof.link_grade`,
+`migrations/0173_proof_link_grade.sql`) is a **separate axis**: `extracted`,
+`traced` or `assumed` (`model` grades as `assumed`). An `assumed` policy
+changes nothing; a stricter `proof_policy.required_link_grade` refuses weaker
+evidence with `422 gate_evidence_proof_link_grade`. It is distinct from the
+corpus's Instance / Universal / Bundle grades in `docs/spec/lean/README.md`,
+which say what a hand-written certificate proves; `link_grade` says how
+strongly its statement is tied to the code.
+
+### Determinism
+
+Both generated artefacts are checked, never trusted:
+
+```bash
+cargo run -p conveyor-spec-ir -- build --check
+cargo run -p conveyor-spec-ir -- emit-lean --check
+```
+
+`proof.yml` re-runs both on a change to the spec inputs (`proof/features/**`,
+`proof/vocabulary.toml`, `crates/spec-ir/**`, `scripts/proof/**`, `Cargo.toml`,
+`Cargo.lock`), then runs `git diff --exit-code proof/generated`. A change that
+alters `spec.ir.json`, `Spec.lean` or `manifest.json` without regenerating them
+fails the job.
+
+### Honesty boundary
+
+Plane 2 evidence is not a gate-admissible `proof` row until a Lean 4.36 +
+Aeneas prover image exists (cross-repo, out of scope here). The manifest is
+evidence for CI and readers, not a certificate. An unlinked scenario is a
+**named gap** — a `-- GAP <verify>: <reason>` comment in the generated Lean and
+an entry in the manifest's `gaps` list — never a `def … : Prop`, which would
+read like evidence without being any.
+
+## Publication
+
+The recorded evidence is published as one contract, so a reader sees what was proved, how
+strongly it is linked to the code, and what is not proved — without reading `proof/` or
+querying a database (#2423).
+
+| Surface | What it carries | Produced by |
+|---|---|---|
+| `docs/design/data/proofs.json` | each certificate's subject, specification digest, theorem, verdict, trust, link grade, link and certificate digest — no Lean source or canonical facts body; the digests travel in their place | `conveyor snapshot` (the pack's DB-derived half) |
+| `docs/design/data/extraction.json` | the proof manifests flattened: verify id, theorem, statement, link, grade, evidence command, digests, CI identity, and the named `gaps` | `scripts/proof/extraction-index.py` (a build output, no database, no clock) |
+| `proofs.catalogue` | `{certificates, extractions, gaps}`: the tenant's certificates newest-first and bounded, plus the installed index's extractions and gaps | `crates/actions/src/proof/mod.rs` |
+
+The extraction index is **derived, never authored**. The gate generates it, then checks it:
+`scripts/ci/build-design-pack.sh` runs `scripts/proof/extraction-index.py` to write
+`docs/design/data/extraction.json` before the pack's manifest rehash, and
+`python3 scripts/proof/extraction-index.py --check` then regenerates the bytes in memory and
+fails an absent or hand-edited file. On a clean checkout `--check` alone is therefore correctly
+red — the index is a gitignored build output — and its "absent" refusal names the generator to
+run. A scenario the pipeline could not formalise stays under `gaps` with its reason and is never
+promoted into `extractions`; a gap is a publishable absence, not a weaker proof. The catalogue
+reads the installed index from the site root (`CONVEYOR_WEB_ROOT`, else `/srv/site`) and, when
+it is absent, publishes an empty extraction list plus one named gap rather than an error that
+would hide the absence.
+
+The two certificate surfaces deliberately differ in shape. The public pack's `proofs.json`
+carries digests only — no `lean_source` or `facts_canonical` body — because it is served on the
+unauthenticated design site. `proofs.catalogue` returns the same full `ProofOut` the tenant
+already reads from `proofs.list`, including the recorded source and canonical facts, under the
+`approvals:read` scope: an authenticated, tenant-scoped read, not a public payload.
+
+`link_grade` here is the same evidence-metadata axis the certificate table records (`extracted`,
+`traced`, `assumed`). Two mechanisms bound it, and publication changes neither:
+
+- **Record time.** `proofs.record` refuses a facts document that claims `extracted`
+  (`422 proof_link_grade_not_produced`): no producer on this plane extracts code, so a
+  hand-written model's certificate may not masquerade as code-level evidence. Extraction is the
+  cross-repo `lake build`, recorded by that path.
+- **Gate time.** A policy's `required_link_grade` floor compares grades with
+  `satisfies(self >= required)`, so an `extracted` floor *admits* an `extracted` certificate (and
+  refuses weaker `assumed`/`traced` rows). It never rejects a row for being extracted.
+
+Publication is read-only — `proofs.json` and `proofs.catalogue` render recorded rows and compute
+no verdict — so it adds no gate and changes none.

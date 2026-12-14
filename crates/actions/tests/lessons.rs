@@ -511,3 +511,104 @@ async fn a_rejected_lesson_needs_new_independent_evidence() {
 
     running.shutdown().await;
 }
+
+// ── P4 — a systemic lesson hands a kata candidate to the one kata path (LIFE.13) ────────────
+
+/// @verify=LIFE.13
+///
+/// A lesson needs independent evidence. A systemic lesson's typed handover opens exactly one
+/// `proposed` kata candidate through the same writer the retro close uses — a candidate, not the
+/// six-Gets flow. The lesson stays in the one `lesson` table: no second lesson store exists.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_lesson_without_evidence_opens_a_kata_candidate() {
+    let pg = support::Pg::fresh().await;
+    let anchor = support::lesson::anchor(&pg).await;
+    let spine = support::kata::spine(&pg, &anchor.seeded).await;
+    let tenant = anchor.seeded.tenant;
+    let running = support::Running::start(&pg).await;
+    let handover = json!({
+        "systemic": true,
+        "kata_candidate": {
+            "signature": "lesson-retry-budget",
+            "title": "Widen the retry budget",
+            "rationale": "the same gap recurred",
+            "target_ref": {"kind": "procedure", "id": "retry"},
+            "prediction": {"threshold": 0.5},
+            "job_binding_id": spine.binding_id.to_string(),
+        }
+    });
+
+    // Evidence is required: the statement alone, even with a systemic handover, stores nothing.
+    let (status, body) = running
+        .invoke(
+            "lessons.propose",
+            "dev:alice",
+            json!({
+                "statement": "The retry budget is too small",
+                "evidence": [],
+                "meta": handover,
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 422, "{body}");
+    assert_eq!(body["type"], "lesson_evidence_insufficient", "{body}");
+    assert_eq!(
+        lesson_count(&pg, tenant).await,
+        0,
+        "a lesson without evidence is refused"
+    );
+
+    // Two independent refs store the lesson; its handover opens one candidate.
+    let (status, body) = running
+        .invoke(
+            "lessons.propose",
+            "dev:alice",
+            json!({
+                "statement": "The retry budget is too small",
+                "evidence": [
+                    support::lesson::reference("card", anchor.card_a),
+                    support::lesson::reference("run", anchor.run_a),
+                ],
+                "meta": handover,
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 201, "{body}");
+    assert_eq!(body["output"]["source"], "propose", "{body}");
+
+    let candidates: i64 =
+        sqlx::query_scalar("SELECT count(*) FROM kata_candidate WHERE tenant_id = $1")
+            .bind(tenant.as_uuid())
+            .fetch_one(&pg.super_pool)
+            .await
+            .expect("count the candidates");
+    assert_eq!(
+        candidates, 1,
+        "the systemic lesson opens exactly one kata candidate"
+    );
+    let katas: i64 = sqlx::query_scalar("SELECT count(*) FROM kata WHERE tenant_id = $1")
+        .bind(tenant.as_uuid())
+        .fetch_one(&pg.super_pool)
+        .await
+        .expect("count the katas");
+    assert_eq!(katas, 1, "the candidate rides the one kata path");
+
+    // One store: the row lives in `lesson`, and no second lesson table exists.
+    assert_eq!(lesson_count(&pg, tenant).await, 1);
+    let stores: i64 = sqlx::query_scalar(
+        "SELECT count(*) FROM information_schema.tables
+          WHERE table_schema = 'public' AND table_name LIKE 'lesson%'",
+    )
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("count the lesson tables");
+    assert_eq!(stores, 1, "there is exactly one lesson store");
+
+    running.shutdown().await;
+}

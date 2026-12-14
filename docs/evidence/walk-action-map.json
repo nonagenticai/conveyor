@@ -1,8 +1,8 @@
 {
   "schema": 1,
   "generated": {
-    "date": "2026-12-10",
-    "git_sha": "1f6a173f3ca5b4b20e4a9c05cf9c2282c8ab2bfe",
+    "date": "2026-12-13",
+    "git_sha": "161ef73aedb0b4c1bba730546632b5600bf22c8c",
     "served": "served-spec.lock.json",
     "census": "docs/evidence/walk-census.json",
     "method": "destination hasAction/openAction rows mapped through the route that loads the module; the remainder grounded at the shell palette step"
@@ -66,6 +66,14 @@
       "why": "the destinations/documents.js module wires these actions; this step opens the route that loads it",
       "actions": [
         "documents.list"
+      ]
+    },
+    {
+      "scenario": "apps/walk/features/governance.feature::/review mounts its destination",
+      "step": "I open \"{{WALK_ORIGIN}}/review\"",
+      "why": "the destinations/review.js module wires review.artifacts; this step opens the route that loads it",
+      "actions": [
+        "review.artifacts"
       ]
     },
     {
@@ -1685,6 +1693,7 @@
       "why": "the shell palette lists every served action from GET /api/actions and opens its schema sheet; this step opens the palette",
       "actions": [
         "proofs.attest",
+        "proofs.catalogue",
         "proofs.get",
         "proofs.list",
         "proofs.record",
@@ -1885,6 +1894,14 @@
       "actions": [
         "sheets.export",
         "sheets.import"
+      ]
+    },
+    {
+      "scenario": "apps/walk/features/portfolio.feature::/ mounts its destination",
+      "step": "I click \".button\"",
+      "why": "the shell palette lists every served action from GET /api/actions and opens its schema sheet; this step opens the palette",
+      "actions": [
+        "speech.voices"
       ]
     },
     {
@@ -2110,6 +2127,15 @@
         "wbs.delete",
         "wbs.get",
         "wbs.update"
+      ]
+    },
+    {
+      "scenario": "apps/walk/features/portfolio.feature::/ mounts its destination",
+      "step": "I click \".button\"",
+      "why": "the shell palette lists every served action from GET /api/actions and opens its schema sheet; this step opens the palette",
+      "actions": [
+        "webdesign.redesign",
+        "webdesign.refine"
       ]
     },
     {

@@ -1,0 +1,37 @@
+{
+  "actor_id": "01a1efd4-c3e5-7b74-b32b-1b15683a8c4e",
+  "dry_run": false,
+  "evidence": "docs/evidence/reauthor/2026-12-11/restructure/reauth-restructure-window.json.evidence.md",
+  "failed": [],
+  "gate": "documents.publish",
+  "generated_at": "2026-12-11T21:01:14+00:00",
+  "items": [
+    {
+      "approval_id": "01a266e9-26c8-76a7-86be-f492802583c5",
+      "body_sha256": "53e1c174bc2dda78174928179217dbf4c9ac294264ec41b834d33b16a55d4b44",
+      "category": "evidence",
+      "claim_id": "output:01a1ded3-c134-7788-983c-69702f004525",
+      "document_id": "01a266e9-0910-752d-b170-e9a28d0f45ea",
+      "publish_requested_at": "2026-12-11T21:01:21.962040Z",
+      "published_at": null,
+      "recovered": {
+        "body_file": "docs/evidence/reauthor/2026-12-11/restructure/bodies/01a1ded3-c134-7788-983c-69702f004525.md",
+        "rationale": "the pre-template original body, text preserved verbatim, restructured under the evidence template's headings",
+        "sha256": "53e1c174bc2dda78174928179217dbf4c9ac294264ec41b834d33b16a55d4b44",
+        "source": "the live document body (documents.get)"
+      },
+      "request_version": 1,
+      "requested_by": "01a1efd4-c3e5-7b74-b32b-1b15683a8c4e",
+      "source_id": "01a1ded3-c134-7788-983c-69702f004525",
+      "state": "in review: approval pending",
+      "title": "The programme site is live",
+      "version": 1
+    }
+  ],
+  "limit": 0,
+  "population": 1,
+  "recover": "docs/evidence/reauthor/2026-12-11/restructure/mapping.json",
+  "schema": "reauthor-receipt/v1",
+  "skipped": [],
+  "tenant": "nonagentic"
+}

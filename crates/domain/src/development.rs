@@ -104,103 +104,12 @@ impl From<crate::approval::DeciderKind> for ApproverKind {
     }
 }
 
-/// One step of the delivery path, in order (§9.1 3–8).
-#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
-pub enum Step {
-    /// The lane branch.
-    Branch,
-    /// The pull request.
-    PullRequest,
-    /// The CI run's verdict.
-    Ci,
-    /// The merge commit.
-    Merge,
-    /// The rollback plan, recorded before the deploy.
-    RollbackPlan,
-    /// The deployed image digest.
-    Deploy,
-    /// The live check at the deployed digest.
-    LiveVerify,
-    /// An exercised rollback: the prior digest serves again.
-    RollbackExercise,
-}
-
-impl Step {
-    /// Every step, in delivery order.
-    pub const ALL: [Step; 8] = [
-        Step::Branch,
-        Step::PullRequest,
-        Step::Ci,
-        Step::Merge,
-        Step::RollbackPlan,
-        Step::Deploy,
-        Step::LiveVerify,
-        Step::RollbackExercise,
-    ];
-
-    /// The steps closure requires. An exercised rollback is evidence the closure carries when
-    /// it exists; it is not a precondition of an ordinary landing.
-    pub const REQUIRED_FOR_CLOSURE: [Step; 7] = [
-        Step::Branch,
-        Step::PullRequest,
-        Step::Ci,
-        Step::Merge,
-        Step::RollbackPlan,
-        Step::Deploy,
-        Step::LiveVerify,
-    ];
-
-    /// The stored and wire spelling.
-    pub fn as_str(self) -> &'static str {
-        match self {
-            Self::Branch => "branch",
-            Self::PullRequest => "pull_request",
-            Self::Ci => "ci",
-            Self::Merge => "merge",
-            Self::RollbackPlan => "rollback_plan",
-            Self::Deploy => "deploy",
-            Self::LiveVerify => "live_verify",
-            Self::RollbackExercise => "rollback_exercise",
-        }
-    }
-
-    /// The steps that must already be recorded before this one. §9.1's order, with the rollback
-    /// plan before the deploy and the live check after it.
-    pub fn requires(self) -> &'static [Step] {
-        match self {
-            Self::Branch => &[],
-            Self::PullRequest => &[Self::Branch],
-            Self::Ci => &[Self::PullRequest],
-            Self::Merge => &[Self::Ci],
-            Self::RollbackPlan => &[Self::Merge],
-            Self::Deploy => &[Self::Merge, Self::RollbackPlan],
-            Self::LiveVerify => &[Self::Deploy],
-            Self::RollbackExercise => &[Self::Deploy],
-        }
-    }
-}
-
-impl fmt::Display for Step {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        f.write_str(self.as_str())
-    }
-}
-
-/// Why a string is not a step.
-#[derive(Clone, Debug, PartialEq, Eq, thiserror::Error)]
-#[error("unknown development step {0:?}")]
-pub struct StepError(pub String);
-
-impl FromStr for Step {
-    type Err = StepError;
-
-    fn from_str(raw: &str) -> Result<Self, Self::Err> {
-        Step::ALL
-            .into_iter()
-            .find(|step| step.as_str() == raw)
-            .ok_or_else(|| StepError(raw.to_owned()))
-    }
-}
+// The decision function lives in the dependency-free leaf so a Rust→Lean extractor can translate
+// it (#2311). Re-exported here so every `crate::development::Step` path still resolves.
+pub use conveyor_proof_core::{Step, StepError};
+// The tolerance decision (`tolerated`) and its case type move to the same leaf (#2422); the rule
+// table below keeps the reasons and delegates its verdict to that function.
+pub use conveyor_proof_core::AppliedVersionCase;
 
 /// Why a step's evidence is not the shape the step writes.
 #[derive(Clone, Debug, PartialEq, Eq, thiserror::Error)]
@@ -255,22 +164,11 @@ fn string_array(evidence: &Value, key: &str) -> Result<Vec<String>, EvidenceErro
 
 // ── the rollback boundary (issue #669) ──────────────────────────────────────────────────
 
-/// One case a migration ledger can present to a running binary.
-///
-/// These cases are governance facts, not sqlx details: the runtime migrator
-/// (`conveyor_store::migrate`) takes its tolerance from [`APPLIED_VERSION_RULES`], and the
-/// deploy gate and rollback action take their boundary from [`RollbackBoundary`]. Keeping both
-/// here means one reviewer reads the whole rule instead of finding it restated in three
-/// places (issue #669).
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum AppliedVersionCase {
-    /// `_sqlx_migrations` carries a version this binary does not embed — a newer release
-    /// applied it after this binary was built.
-    NewerThanEmbedded,
-    /// A migration this binary *does* embed has a different checksum in the ledger: an applied
-    /// migration was edited after it ran.
-    EmbeddedChecksumChanged,
-}
+// `AppliedVersionCase` is re-exported from `conveyor-proof-core` above. These cases are
+// governance facts, not sqlx details: the runtime migrator (`conveyor_store::migrate`) takes
+// its tolerance from [`APPLIED_VERSION_RULES`], and the deploy gate and rollback action take
+// their boundary from [`RollbackBoundary`]. Keeping both in view means one reviewer reads the
+// whole rule instead of finding it restated in three places (issue #669).
 
 /// One row of [`APPLIED_VERSION_RULES`].
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -304,15 +202,15 @@ pub const APPLIED_VERSION_RULES: &[AppliedVersionRule] = &[
     },
 ];
 
-/// Whether the runtime migrator tolerates `case`, read from [`APPLIED_VERSION_RULES`].
+/// Whether the runtime migrator tolerates `case`, delegated to the extracted pure function.
 ///
-/// Fail-closed: a case with no row is refused, so adding a case means adding its rule.
+/// The verdict is `conveyor_proof_core::tolerated`; the domain test
+/// `the_rule_table_agrees_with_the_extracted_tolerance_function` asserts every
+/// [`APPLIED_VERSION_RULES`] row's `tolerated` column equals it, so the table (with its
+/// reasons) and the proved function cannot drift apart.
 #[must_use]
 pub fn applied_version_tolerated(case: AppliedVersionCase) -> bool {
-    APPLIED_VERSION_RULES
-        .iter()
-        .find(|rule| rule.case == case)
-        .is_some_and(|rule| rule.tolerated)
+    conveyor_proof_core::tolerated(case)
 }
 
 /// Which rollback a deploy's recorded plan permits, decided once and read by the deploy gate,
@@ -885,6 +783,22 @@ mod tests {
             .is_err(),
             "a rollback names the schema generation it exercised against"
         );
+    }
+
+    /// Every declared rule row's `tolerated` column must equal the extracted pure function
+    /// (`conveyor_proof_core::tolerated`) that the Lean theorem is stated over. If a row and the
+    /// function disagree, one of them is wrong: the table carries the reason, the function is
+    /// what the runtime migrator actually reads.
+    #[test]
+    fn the_rule_table_agrees_with_the_extracted_tolerance_function() {
+        for rule in APPLIED_VERSION_RULES {
+            assert_eq!(
+                conveyor_proof_core::tolerated(rule.case),
+                rule.tolerated,
+                "rule row {:?} disagrees with the extracted tolerated()",
+                rule.case
+            );
+        }
     }
 
     #[test]

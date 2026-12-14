@@ -13,18 +13,24 @@
 # with an open item fails, and a listed key whose review is now clean must leave the list.
 # @verify=CLOSURE-RECERT.1
 # @verify=closure.1
+# #2284: the delivered reopen-debt closures (S05, S06, S18, S19, T18) and the shrunken debt list.
+# @verify=DEBT.1
+# @verify=DEBT.2
+# @verify=DEBT.3
+# @verify=DEBT.4
+# @verify=DEBT.6
 set -euo pipefail
 
 dir=docs/evidence/standards-authoring/closure-review
-expected="S05 S06 S14 S15 S17 S18 S19 S21 T17 T18 T19F"
+expected="S05 S06 S14 S15 S17 S18 S19 S21 T17 T18 T19F T4"
 # Reopen debt: closed under the old rule, not a closure under the 2026-12-11 ruling. This list is
 # an explicit literal ON PURPOSE: it must be decoupled from `expected`, or a review newly added to
 # `expected` would also be classified as debt and its open items would never red the gate.
 # It is FROZEN at the eleven keys of the ruling. A key in the debt list that is not in the frozen
 # set reds the gate, so the exemption cannot grow; a cleaned review must leave the list (and then
 # the debt-list hash below fails, which is the deliberate re-baseline prompt).
-DEBT_AT_RULING="S05 S06 S14 S15 S17 S18 S19 S21 T17 T18 T19F"
-DEBT_AT_RULING_SHA="8b1c6d54d1f145755c6ccae551b74f902db00daf4f6c146f9f574ece7452e493"
+DEBT_AT_RULING="S14 S15 S17 S18 S21 T17 T19F"
+DEBT_AT_RULING_SHA="4c84c83a64924fa2a76367051ed31cd6858f693409d2ee3e0e65457dd74713f1"
 UNCLOSED_LEGACY="$DEBT_AT_RULING"
 
 open_items() { # file — the body of '## Open items', blank lines and HTML comments removed
@@ -80,6 +86,15 @@ check_reviews() { # root expected legacy frozen
 }
 
 self_test() { # a fixture review with an open item fails; an explicit None. passes
+  local here; here="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd)"
+  # #2306: the ledger parser must agree with is_none — None. is ZERO items, not one.
+  # @verify=NONE.1 — the parser's fixture proves None. is zero items and a list is one item.
+  # @verify=NONE.2 — this harness self-test is the witness for both directions.
+  # @verify=NONE.3 — the committed-ledger check stays green beside this witness.
+  if ! python3 -I "$here/scripts/closure-open-items.py" --self-test; then
+    echo "FAIL: self-test — the carrier-ledger parser treats None. as an open item" >&2
+    return 1
+  fi
   local tmp; tmp="$(mktemp -d)"
   trap 'rm -rf "$tmp"' RETURN
   printf '# Closure Review — A\n\n## Open items\n\n1. missing evidence\n' >"$tmp/A.md"
@@ -116,6 +131,97 @@ self_test() { # a fixture review with an open item fails; an explicit None. pass
     return 1
   }
   fail="$before"
+
+  # #2363 RETAG.1-3: the carrier is the item text, not the page id. A review re-staged under a
+  # new page id is carried by the seeded row with the same items; a seeded row is satisfied when
+  # its texts are published on another page; the negative arms still name the review.
+  # @verify=RETAG.1 — a page with no ledger row of its own is carried by its seeded item texts.
+  # @verify=RETAG.2 — a row is satisfied when its texts are published on another page, and still
+  #                   fails when its page is absent and its texts appear nowhere.
+  # @verify=RETAG.3 — an unmatched page, a changed text or count, and a null carrier all fail.
+  local retag; retag="$(mktemp -d "$tmp/retag.XXXXXX")"
+  review_page() { # dir review-id open-items-html
+    cat >"$1/output-$2.html" <<HTML
+<!doctype html><html><head><title>$2</title></head><body>
+<main class="doc-body" data-provenance-kind="closure-review">
+<h1>Closure Review — $2</h1>
+<h2>Open items</h2>
+$3
+</main></body></html>
+HTML
+  }
+  ledger_check() { # seed outputs
+    python3 -I "$here/scripts/closure-open-items.py" --check --seed "$1" --outputs "$2"
+  }
+  mkdir -p "$retag/pass"
+  review_page "$retag/pass" old1 '<ol><li>alpha</li></ol>'
+  review_page "$retag/pass" new1 '<ol><li>alpha</li></ol>'
+  review_page "$retag/pass" old2 '<p>None.</p>'
+  review_page "$retag/pass" new2 '<ol><li>beta</li></ol>'
+  cat >"$retag/pass.json" <<'JSON'
+{"reviews": [
+  {"review": "output-old1", "items": [{"text": "alpha", "carrier": "issue:1"}]},
+  {"review": "output-old2", "items": [{"text": "beta", "carrier": "issue:2"}]}
+]}
+JSON
+  if ! ledger_check "$retag/pass.json" "$retag/pass" >"$retag/out" 2>&1; then
+    echo "FAIL: self-test — RETAG.1/RETAG.2: a re-staged page or a row carried on another page was refused" >&2
+    cat "$retag/out" >&2
+    return 1
+  fi
+  mkdir -p "$retag/unmatched"
+  review_page "$retag/unmatched" new4 '<ol><li>delta</li></ol>'
+  cat >"$retag/unmatched.json" <<'JSON'
+{"reviews": [{"review": "output-old3", "items": [{"text": "gamma", "carrier": "issue:3"}]}]}
+JSON
+  if ledger_check "$retag/unmatched.json" "$retag/unmatched" >"$retag/out" 2>&1; then
+    echo "FAIL: self-test — RETAG.2/RETAG.3: an unmatched page or an uncarried row passed" >&2
+    return 1
+  fi
+  for needle in output-new4 output-old3; do
+    if ! grep -qF "$needle" "$retag/out"; then
+      echo "FAIL: self-test — RETAG.3 negative arm did not name $needle" >&2
+      cat "$retag/out" >&2
+      return 1
+    fi
+  done
+  mkdir -p "$retag/changed"
+  review_page "$retag/changed" old5 '<ol><li>epsilon changed</li></ol>'
+  review_page "$retag/changed" old6 '<ol><li>zeta</li></ol>'
+  cat >"$retag/changed.json" <<'JSON'
+{"reviews": [
+  {"review": "output-old5", "items": [{"text": "epsilon", "carrier": "issue:5"}]},
+  {"review": "output-old6", "items": [{"text": "zeta", "carrier": "issue:6"},
+                                      {"text": "eta", "carrier": "issue:6"}]}
+]}
+JSON
+  if ledger_check "$retag/changed.json" "$retag/changed" >"$retag/out" 2>&1; then
+    echo "FAIL: self-test — RETAG.3: a changed item text or count passed" >&2
+    return 1
+  fi
+  for needle in output-old5 output-old6; do
+    if ! grep -qF "$needle" "$retag/out"; then
+      echo "FAIL: self-test — RETAG.3 did not name $needle for a changed text or count" >&2
+      cat "$retag/out" >&2
+      return 1
+    fi
+  done
+  mkdir -p "$retag/carrier"
+  review_page "$retag/carrier" old1 '<ol><li>alpha</li></ol>'
+  cat >"$retag/carrier.json" <<'JSON'
+{"reviews": [{"review": "output-old1", "items": [{"text": "alpha", "carrier": null}]}]}
+JSON
+  if ledger_check "$retag/carrier.json" "$retag/carrier" >"$retag/out" 2>&1; then
+    echo "FAIL: self-test — RETAG.3: a null carrier passed" >&2
+    return 1
+  fi
+  if ! grep -qF "output-old1" "$retag/out" || ! grep -qF "no carrier" "$retag/out"; then
+    echo "FAIL: self-test — RETAG.3 did not name output-old1's null carrier" >&2
+    cat "$retag/out" >&2
+    return 1
+  fi
+  echo "ok: RETAG.1-3 a re-staged page is carried by its item texts; the negative arms still name the review"
+
   echo "ok: closure.1 an open item reds a new review; a listed legacy review warns; None. passes"
 }
 
@@ -137,7 +243,43 @@ debt_sha="$(python3 -c 'import hashlib,sys; print(hashlib.sha256(sys.argv[1].enc
 [ "$debt_sha" = "$DEBT_AT_RULING_SHA" ] \
   || bad "the frozen reopen-debt baseline changed (sha256 $debt_sha) — the exemption may not grow; re-baseline deliberately"
 
+# #2088: a review is terminal only when each open item is carried by the carrier ledger
+# (`issue:<n>`, `decision:<id>` or `historical:<reason>`). Section presence alone is not a
+# carrier; the checker compares the ledger row's item text with the published review.
+ledger=docs/evidence/closure-open-items.json
+# @verify=GUARD.2 — every open item of a fully carried review resolves, and the check exits zero.
+# @verify=GUARD.3 — the committed ledger seeds every published closure review with open items.
+if [ ! -s "$ledger" ]; then
+  bad "the carrier ledger $ledger is missing or empty"
+elif ! python3 scripts/closure-open-items.py --check --seed "$ledger"; then
+  bad "the carrier ledger does not carry every published closure review's open items"
+fi
+
+# The negative arm: remove one carrier entry and the check must fail, naming the review.
+# @verify=GUARD.1 — an uncarried item is refused, naming the review and the item.
+# @verify=GUARD.4 — the closure test reds on a review whose carrier map is missing an entry.
+tmp="$(mktemp -d "${TMPDIR:-/tmp}/closure-carriers.XXXXXX")"
+trap 'rm -rf "$tmp"' EXIT
+review="$(python3 - "$ledger" "$tmp/holed.json" <<'PY'
+import json
+import sys
+
+seed = json.load(open(sys.argv[1], encoding="utf-8"))
+row = next(row for row in seed["reviews"] if row["items"])
+del row["items"][0]["carrier"]
+json.dump(seed, open(sys.argv[2], "w", encoding="utf-8"), indent=2)
+print(row["review"])
+PY
+)"
+if python3 scripts/closure-open-items.py --check --seed "$tmp/holed.json" >"$tmp/out" 2>&1; then
+  bad "a ledger row with a removed carrier passed the check"
+elif grep -qF "$review" "$tmp/out"; then
+  ok "a removed carrier is refused, naming $review"
+else
+  bad "the removed-carrier refusal did not name $review"
+fi
+
 if [ "$fail" -eq 0 ]; then
-  echo "closure reviews: every new review carries no open item; the reopen debt is named"
+  echo "closure reviews: every new review carries no open item, the reopen debt is named, and every open item has a carrier"
 fi
 exit "$fail"

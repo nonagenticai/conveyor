@@ -2,8 +2,9 @@ name: publish-record
 
 # #1022 / #1212: the static standards export is published by the merge event, never a timer.
 #
-# One writer, coalesced and atomic: the concurrency group cancels an in-flight publication when a
-# newer head arrives; the generator runs against the pack's build output, materialised from
+# One writer, coalesced and atomic: the concurrency group queues a newer publication behind an
+# in-flight one and never cancels it — a publish cut off mid-flight is a publish that did not
+# complete (run 48971497084); the generator runs against the pack's build output, materialised from
 # refs/heads/design-pack-live (#1215 — main's tree carries source only); and the two record files
 # are force-committed to the rolling `record-live` ref as a single commit. There is no
 # generated-data pull request and no commit on main. The `record-live` ref is the static/offline
@@ -27,8 +28,12 @@ on:
   workflow_dispatch:
 
 concurrency:
+  # One fixed, repo-wide group, and a publish must complete: with `cancel-in-progress: true` the
+  # next merge cancelled an in-flight publish mid-flight (run 48971497084: "Canceling since a
+  # higher priority waiting request for publish-record exists"). Queue it instead — the same
+  # reason design-pack-publish.yml sets `cancel-in-progress: false`.
   group: publish-record
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 permissions: {}
 

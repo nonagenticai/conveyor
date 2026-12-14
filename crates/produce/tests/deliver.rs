@@ -29,6 +29,8 @@ fn schema_is_the_delivery_contract() {
     assert_eq!(manifest.schema, SCHEMA);
 }
 
+/// @verify=P6.3.2 — the manifest binds its entries and their source hash in input order; the
+/// action's refusal of a missing or inactive document is exercised end to end by P6.4.1.
 #[test]
 fn entries_keep_their_input_order() {
     let manifest = build(

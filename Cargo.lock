@@ -2699,6 +2699,7 @@ dependencies = [
  "conveyor-deck",
  "conveyor-domain",
  "conveyor-host",
+ "conveyor-media",
  "conveyor-motion",
  "conveyor-ops",
  "conveyor-produce",
@@ -2713,6 +2714,7 @@ dependencies = [
  "object_store",
  "openapiv3",
  "quick-xml 0.42.0",
+ "redis",
  "regex",
  "reqwest",
  "rmcp",
@@ -2731,6 +2733,7 @@ dependencies = [
  "tokio-stream",
  "tower",
  "tracing",
+ "url",
  "utoipa",
  "uuid",
 ]
@@ -2855,10 +2858,12 @@ dependencies = [
 name = "conveyor-bus"
 version = "0.1.0"
 dependencies = [
+ "futures-util",
  "redis",
  "serde",
  "serde_json",
  "thiserror 2.0.21",
+ "tokio",
  "uuid",
 ]
 
@@ -2879,6 +2884,7 @@ name = "conveyor-domain"
 version = "0.1.0"
 dependencies = [
  "chrono",
+ "conveyor-proof-core",
  "gherkin",
  "insta",
  "proptest",
@@ -2936,6 +2942,7 @@ dependencies = [
  "tokio",
  "tower",
  "tracing",
+ "tracing-subscriber",
  "utoipa",
  "uuid",
 ]
@@ -2992,6 +2999,7 @@ dependencies = [
  "tower",
  "tracing",
  "tracing-subscriber",
+ "url",
  "uuid",
 ]
 
@@ -3062,6 +3070,13 @@ dependencies = [
  "serde_json",
  "sha2 0.11.3",
  "thiserror 2.0.21",
+]
+
+[[package]]
+name = "conveyor-proof-core"
+version = "0.1.0"
+dependencies = [
+ "serde",
 ]
 
 [[package]]
@@ -3204,6 +3219,18 @@ dependencies = [
 ]
 
 [[package]]
+name = "conveyor-spec-ir"
+version = "0.1.0"
+dependencies = [
+ "clap",
+ "conveyor-domain",
+ "serde",
+ "serde_json",
+ "sha2 0.11.3",
+ "toml",
+]
+
+[[package]]
 name = "conveyor-store"
 version = "0.1.0"
 dependencies = [
@@ -3232,6 +3259,7 @@ dependencies = [
  "base64 0.23.1",
  "chrono",
  "console_error_panic_hook",
+ "futures-util",
  "js-sys",
  "leptos",
  "leptos_router",

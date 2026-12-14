@@ -135,6 +135,10 @@ pub struct DocumentPatch {
     pub category: Option<String>,
     /// The programme unit; `Some("")` clears it, `None` leaves it unchanged.
     pub unit: Option<String>,
+    /// The new row status (`active | rejected | failed | deleted`), when the update is a state
+    /// transition. `None` leaves it unchanged. The revision written afterwards snapshots the
+    /// post-transition row, so a decided proposal's rejection is part of its history.
+    pub status: Option<String>,
     /// The principal whose write produced this version.
     pub updated_by: Option<Uuid>,
 }
@@ -457,6 +461,37 @@ pub async fn published_document_provenance_tx(
     Ok(rows)
 }
 
+/// The published text bodies of one project's documents in one category, newest first.
+///
+/// The close gate reads this for `closure-review`: a review that still records an open item is not
+/// a closure (owner ruling 2026-12-11). Publication is `published_at IS NOT NULL AND status =
+/// 'active'`, the same predicate the output gate uses — a draft review does not govern a close. A
+/// row whose bytes live in the object store has no body and is not returned; the close gate cannot
+/// parse a review it cannot read, and inventing a clean answer for it would be worse.
+pub async fn published_bodies_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    project_id: Uuid,
+    category: &str,
+) -> Result<Vec<(Uuid, String, String)>, DocumentStoreError> {
+    let rows: Vec<(Uuid, String, String)> = sqlx::query_as(
+        "SELECT id, title, body FROM document
+          WHERE tenant_id = $1
+            AND project_id = $2
+            AND category = $3
+            AND published_at IS NOT NULL
+            AND status = 'active'
+            AND body IS NOT NULL
+          ORDER BY updated_at DESC, id DESC",
+    )
+    .bind(tenant.as_uuid())
+    .bind(project_id)
+    .bind(category)
+    .fetch_all(&mut *conn)
+    .await?;
+    Ok(rows)
+}
+
 /// Every published, active output a public reader can serve, oldest first.
 ///
 /// This is the publish path's read: the filter is the publication decision (`published_at IS NOT
@@ -561,6 +596,10 @@ async fn apply_patch_tx(
     let publishable = publish_intent.unwrap_or(current.publishable);
     let category = normalize_slot(patch.category.clone(), current.category.clone());
     let unit = normalize_slot(patch.unit.clone(), current.unit.clone());
+    // A state transition (M5V's rejected proposal) rides the same revisioned UPDATE as the
+    // decision metadata, so the row and its history move together. `None` never rewrites the
+    // status: a content edit is not a state change.
+    let status = patch.status.clone().unwrap_or(current.status.clone());
     let updated_by = patch.updated_by.or(current.updated_by);
     let sql = format!(
         "UPDATE document
@@ -574,7 +613,7 @@ async fn apply_patch_tx(
                                     ELSE NULL END,
                 publish_requested_at = CASE WHEN $9::boolean IS NULL THEN publish_requested_at
                                             ELSE NULL END,
-                category = $11, unit = $12, updated_by = $10,
+                category = $11, unit = $12, updated_by = $10, status = $13,
                 version = version + 1, updated_at = now()
           WHERE tenant_id = $1 AND id = $2
           RETURNING {DOCUMENT_COLUMNS}"
@@ -592,6 +631,7 @@ async fn apply_patch_tx(
         .bind(updated_by)
         .bind(category)
         .bind(unit)
+        .bind(status)
         .fetch_one(&mut *conn)
         .await?;
     Ok(row.into())

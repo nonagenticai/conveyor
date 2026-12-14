@@ -1,0 +1,153 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<model xmlns="http://www.opengroup.org/xsd/archimate/3.0/" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" identifier="id-01a23ae8-99ca-7d09-9e4a-29b43473394e">
+  <name xml:lang="en">S08 — Governance, modelling, render and export solution concept (A / PSA)</name>
+  <documentation xml:lang="en">The governance and modelling surface at a glance: portfolio registers and TOC actions over S03&apos;s spine, one model shape with two frozen profiles, the render and XMI byte paths and the post-commit validation and retention jobs. Source: docs/plans/slices/S08-governance-modelling.md § 1, § 3, § 5.3–§ 5.12; the record&apos;s solution_concept and stakeholder_map entries.</documentation>
+  <elements>
+    <element identifier="e-01a23ae8-b4ff-7aeb-ae43-6e5724d282ed" xsi:type="BusinessActor">
+      <name xml:lang="en">The sponsoring group</name>
+      <documentation xml:lang="en">Tranche-5 authorisation, the rework decision and the S08 close decision (the record&apos;s stakeholder row).</documentation>
+    </element>
+    <element identifier="e-01a23ae8-c6ec-7baa-80b2-5c01599ae730" xsi:type="BusinessActor">
+      <name xml:lang="en">The SRO</name>
+      <documentation xml:lang="en">Accountable for the governance and modelling capability and the tranche outcome (the record&apos;s stakeholder row).</documentation>
+    </element>
+    <element identifier="e-01a23ae8-d88d-73f6-b417-51d79a046ee7" xsi:type="BusinessActor">
+      <name xml:lang="en">The programme architect</name>
+      <documentation xml:lang="en">Owns the slice, the Phase A–D set and the acceptance instrument (the record&apos;s stakeholder row; plan § 7).</documentation>
+    </element>
+    <element identifier="e-01a23ae8-e9d7-7bca-b430-fb1afce4ec87" xsi:type="BusinessActor">
+      <name xml:lang="en">The Architecture Board</name>
+      <documentation xml:lang="en">Approves the Phase A–D set, the delivery contract and the model profile (the record&apos;s stakeholder row; plan § 5.4).</documentation>
+    </element>
+    <element identifier="e-01a23ae8-fbc0-7850-8080-173cc6334a4c" xsi:type="BusinessActor">
+      <name xml:lang="en">The delivering teams (S03, S04, S07)</name>
+      <documentation xml:lang="en">Supply governed_asset, revision, catalogue_entry and trace_link (S03), the ActionSpec registry and invocation route (S04), and outline/outline_node (S07) — reused unchanged (plan § 2).</documentation>
+    </element>
+    <element identifier="e-01a23ae9-0cf4-7209-b1f5-30a8c4316a50" xsi:type="BusinessActor">
+      <name xml:lang="en">The S12 UI team</name>
+      <documentation xml:lang="en">Receives the declared trace/architecture surface and the model SSE topic; the UI itself is S12 (plan § 3).</documentation>
+    </element>
+    <element identifier="e-01a23ae9-1db1-738c-8496-cf465adfe346" xsi:type="BusinessActor">
+      <name xml:lang="en">Model authors and tenants</name>
+      <documentation xml:lang="en">Create portfolio rows, models and views; the render and XMI bytes are their artefacts (the record&apos;s stakeholder row).</documentation>
+    </element>
+    <element identifier="e-01a23ae9-303c-7690-bc96-b680cb09bae5" xsi:type="BusinessService">
+      <name xml:lang="en">Portfolio governance</name>
+      <documentation xml:lang="en">Programmes, stakeholders, capabilities, deliverables and registers over S03&apos;s spine, plus TOC actions over S07&apos;s outline tables (plan § 5.1, § 5.2).</documentation>
+    </element>
+    <element identifier="e-01a23ae9-4144-78b1-af9f-ab3516a5c6ee" xsi:type="BusinessService">
+      <name xml:lang="en">Model authoring and lifecycle</name>
+      <documentation xml:lang="en">One model shape with language as the discriminator; every edit lands on a draft revision and publication is a revision status (plan § 5.3; § 9 decisions 1 and 6).</documentation>
+    </element>
+    <element identifier="e-01a23ae9-54c0-7762-8137-f63891a940ee" xsi:type="BusinessService">
+      <name xml:lang="en">Render and exchange</name>
+      <documentation xml:lang="en">One render entry point for SVG, PNG and PDF, and profile-scoped XMI exchange with stated guarantees (plan § 5.6, § 5.7).</documentation>
+    </element>
+    <element identifier="e-01a23ae9-66be-7229-88a5-b846d25cb223" xsi:type="BusinessService">
+      <name xml:lang="en">Validation and traceability</name>
+      <documentation xml:lang="en">Validation as a post-commit job writing one run, and traceability, gaps, impact and completeness as read-only computations (plan § 5.8, § 5.9).</documentation>
+    </element>
+    <element identifier="e-01a23ae9-7726-73de-85b9-5732fff69d8a" xsi:type="ApplicationComponent">
+      <name xml:lang="en">The conveyor binary (serve | worker | admin)</name>
+      <documentation xml:lang="en">Hosts the action surface and the job kinds; one binary serves, works and administers (plan § 5.2, § 5.9, § 6).</documentation>
+    </element>
+    <element identifier="e-01a23ae9-8785-7708-b24a-4f8ad8ae0244" xsi:type="ApplicationComponent">
+      <name xml:lang="en">The action handlers</name>
+      <documentation xml:lang="en">The portfolio, toc and model action families, including the three exchange actions (plan § 5.2, § 5.9).</documentation>
+    </element>
+    <element identifier="e-01a23ae9-9864-778d-adf9-564270e87c42" xsi:type="ApplicationComponent">
+      <name xml:lang="en">crates/domain</name>
+      <documentation xml:lang="en">The portfolio and model aggregates, the two frozen profiles and the validation rules (plan § 5.4, § 5.5, § 5.8).</documentation>
+    </element>
+    <element identifier="e-01a23ae9-ac23-71e0-94a3-b57546d26638" xsi:type="ApplicationComponent">
+      <name xml:lang="en">crates/store</name>
+      <documentation xml:lang="en">The seven model tables, the S03 spine and the model.prune and validation.prune producers (plan § 5.3, § 5.12).</documentation>
+    </element>
+    <element identifier="e-01a23ae9-bda1-7a68-ab6a-c52ec94998fd" xsi:type="ApplicationComponent">
+      <name xml:lang="en">crates/render</name>
+      <documentation xml:lang="en">SVG first, then PNG and PDF from that same parse; XMI codecs, deterministic ids and four vendored faces (plan § 5.6, § 5.7).</documentation>
+    </element>
+    <element identifier="e-01a23ae9-cfc2-7de8-8e2a-bab3981838f2" xsi:type="ApplicationComponent">
+      <name xml:lang="en">The byte routes (crates/api)</name>
+      <documentation xml:lang="en">GET /api/models/{id}/render and GET /api/models/{id}/xmi serve the same bytes with an ETag equal to their SHA-256 (plan § 5.9).</documentation>
+    </element>
+    <element identifier="e-01a23ae9-e0fa-7a3b-98b8-09cb39450ddb" xsi:type="ApplicationComponent">
+      <name xml:lang="en">The job runner</name>
+      <documentation xml:lang="en">Runs model.validate after commit and the two retention prunes (plan § 5.8, § 5.12).</documentation>
+    </element>
+    <element identifier="e-01a23ae9-f1d1-7f07-b738-cca8187fb0d0" xsi:type="Node">
+      <name xml:lang="en">Postgres 18</name>
+      <documentation xml:lang="en">The seven model tables and the S03 spine, all under forced RLS (plan § 5.3).</documentation>
+    </element>
+  </elements>
+  <relationships>
+    <relationship identifier="r-01a23aea-0b94-7437-a107-dcc802961c59" source="e-01a23ae9-303c-7690-bc96-b680cb09bae5" target="e-01a23ae8-b4ff-7aeb-ae43-6e5724d282ed" xsi:type="Serving"/>
+    <relationship identifier="r-01a23aea-1e08-7000-956a-4b4316f5f13e" source="e-01a23ae9-303c-7690-bc96-b680cb09bae5" target="e-01a23ae8-c6ec-7baa-80b2-5c01599ae730" xsi:type="Serving"/>
+    <relationship identifier="r-01a23aea-2f1c-793a-b1b7-edb1cf9b9153" source="e-01a23ae9-303c-7690-bc96-b680cb09bae5" target="e-01a23ae9-1db1-738c-8496-cf465adfe346" xsi:type="Serving"/>
+    <relationship identifier="r-01a23aea-44d4-74c3-a520-1f4f65a9ad03" source="e-01a23ae9-4144-78b1-af9f-ab3516a5c6ee" target="e-01a23ae8-d88d-73f6-b417-51d79a046ee7" xsi:type="Serving"/>
+    <relationship identifier="r-01a23aea-59e1-7f18-abac-a01d909a841a" source="e-01a23ae9-4144-78b1-af9f-ab3516a5c6ee" target="e-01a23ae9-1db1-738c-8496-cf465adfe346" xsi:type="Serving"/>
+    <relationship identifier="r-01a23aea-6b64-78bf-9f89-c8b744eef12b" source="e-01a23ae9-4144-78b1-af9f-ab3516a5c6ee" target="e-01a23ae8-fbc0-7850-8080-173cc6334a4c" xsi:type="Serving"/>
+    <relationship identifier="r-01a23aea-7cd9-7f48-9982-53fcf152522d" source="e-01a23ae9-54c0-7762-8137-f63891a940ee" target="e-01a23ae9-1db1-738c-8496-cf465adfe346" xsi:type="Serving"/>
+    <relationship identifier="r-01a23aea-8e62-7970-aa11-abaee3984a67" source="e-01a23ae9-54c0-7762-8137-f63891a940ee" target="e-01a23ae9-0cf4-7209-b1f5-30a8c4316a50" xsi:type="Serving"/>
+    <relationship identifier="r-01a23aea-9f8e-7d8c-821b-f5999d536042" source="e-01a23ae9-66be-7229-88a5-b846d25cb223" target="e-01a23ae8-e9d7-7bca-b430-fb1afce4ec87" xsi:type="Serving"/>
+    <relationship identifier="r-01a23aea-b0d8-78c6-aa9f-17bd7a06a611" source="e-01a23ae9-66be-7229-88a5-b846d25cb223" target="e-01a23ae8-d88d-73f6-b417-51d79a046ee7" xsi:type="Serving"/>
+    <relationship identifier="r-01a23aea-c3d9-7459-a9a8-843a9e13a55a" source="e-01a23ae9-7726-73de-85b9-5732fff69d8a" target="e-01a23ae9-303c-7690-bc96-b680cb09bae5" xsi:type="Realization"/>
+    <relationship identifier="r-01a23aea-d735-7d10-b4b2-4d850dacac91" source="e-01a23ae9-7726-73de-85b9-5732fff69d8a" target="e-01a23ae9-4144-78b1-af9f-ab3516a5c6ee" xsi:type="Realization"/>
+    <relationship identifier="r-01a23aea-e989-70a7-94bb-b41999a9c1b6" source="e-01a23ae9-7726-73de-85b9-5732fff69d8a" target="e-01a23ae9-54c0-7762-8137-f63891a940ee" xsi:type="Realization"/>
+    <relationship identifier="r-01a23aea-fa26-7df4-9b0d-e64a2ef76546" source="e-01a23ae9-7726-73de-85b9-5732fff69d8a" target="e-01a23ae9-66be-7229-88a5-b846d25cb223" xsi:type="Realization"/>
+    <relationship identifier="r-01a23aeb-0be5-7193-bcef-da234ad2eb44" source="e-01a23ae9-7726-73de-85b9-5732fff69d8a" target="e-01a23ae9-8785-7708-b24a-4f8ad8ae0244" xsi:type="Composition"/>
+    <relationship identifier="r-01a23aeb-1dc0-7485-8b6d-cd40e13d252c" source="e-01a23ae9-7726-73de-85b9-5732fff69d8a" target="e-01a23ae9-9864-778d-adf9-564270e87c42" xsi:type="Composition"/>
+    <relationship identifier="r-01a23aeb-2f84-71ba-b87e-e65953eb71c5" source="e-01a23ae9-7726-73de-85b9-5732fff69d8a" target="e-01a23ae9-ac23-71e0-94a3-b57546d26638" xsi:type="Composition"/>
+    <relationship identifier="r-01a23aeb-4289-7d99-a1e3-a488fc35133b" source="e-01a23ae9-7726-73de-85b9-5732fff69d8a" target="e-01a23ae9-bda1-7a68-ab6a-c52ec94998fd" xsi:type="Composition"/>
+    <relationship identifier="r-01a23aeb-54f5-7e70-8e1a-e996f86af2f7" source="e-01a23ae9-7726-73de-85b9-5732fff69d8a" target="e-01a23ae9-cfc2-7de8-8e2a-bab3981838f2" xsi:type="Composition"/>
+    <relationship identifier="r-01a23aeb-67f8-7f2d-9679-b02c41473188" source="e-01a23ae9-7726-73de-85b9-5732fff69d8a" target="e-01a23ae9-e0fa-7a3b-98b8-09cb39450ddb" xsi:type="Composition"/>
+    <relationship identifier="r-01a23aeb-7be4-7312-b251-828ac8f6e9fc" source="e-01a23ae9-ac23-71e0-94a3-b57546d26638" target="e-01a23ae9-f1d1-7f07-b738-cca8187fb0d0" xsi:type="Access"/>
+  </relationships>
+  <views>
+    <diagrams>
+      <view identifier="v-01a23aeb-96aa-70ab-8822-972609a9fa48" xsi:type="Diagram">
+        <name xml:lang="en">S08 — Governance, modelling, render and export solution concept</name>
+        <node identifier="o-01a23aeb-a861-7bd1-9a2e-8eb54b0fd066" xsi:type="Element" elementRef="e-01a23ae8-b4ff-7aeb-ae43-6e5724d282ed" x="40" y="40" w="220" h="80"/>
+        <node identifier="o-01a23aeb-bc16-73b0-b28a-3510070ae26f" xsi:type="Element" elementRef="e-01a23ae8-c6ec-7baa-80b2-5c01599ae730" x="300" y="40" w="220" h="80"/>
+        <node identifier="o-01a23aeb-ce02-7756-8c4b-3a3c731191bf" xsi:type="Element" elementRef="e-01a23ae8-d88d-73f6-b417-51d79a046ee7" x="560" y="40" w="220" h="80"/>
+        <node identifier="o-01a23aeb-e172-70b7-96e1-aca4f9f52a6f" xsi:type="Element" elementRef="e-01a23ae8-e9d7-7bca-b430-fb1afce4ec87" x="820" y="40" w="220" h="80"/>
+        <node identifier="o-01a23aeb-f571-7494-af0f-560db0118863" xsi:type="Element" elementRef="e-01a23ae8-fbc0-7850-8080-173cc6334a4c" x="1080" y="40" w="220" h="80"/>
+        <node identifier="o-01a23aec-0745-723f-9227-e4f342139e9b" xsi:type="Element" elementRef="e-01a23ae9-0cf4-7209-b1f5-30a8c4316a50" x="1340" y="40" w="220" h="80"/>
+        <node identifier="o-01a23aec-1a94-7de2-9f3c-9096c1012c77" xsi:type="Element" elementRef="e-01a23ae9-1db1-738c-8496-cf465adfe346" x="1600" y="40" w="220" h="80"/>
+        <node identifier="o-01a23aec-2efb-7d93-af86-844681f6742e" xsi:type="Element" elementRef="e-01a23ae9-303c-7690-bc96-b680cb09bae5" x="200" y="180" w="220" h="80"/>
+        <node identifier="o-01a23aec-4165-7589-a95a-f0a7fa1472ec" xsi:type="Element" elementRef="e-01a23ae9-4144-78b1-af9f-ab3516a5c6ee" x="500" y="180" w="220" h="80"/>
+        <node identifier="o-01a23aec-5344-734f-936d-2281e8d7e67b" xsi:type="Element" elementRef="e-01a23ae9-54c0-7762-8137-f63891a940ee" x="800" y="180" w="220" h="80"/>
+        <node identifier="o-01a23aec-66b3-7db1-bacb-e69a045c9caa" xsi:type="Element" elementRef="e-01a23ae9-66be-7229-88a5-b846d25cb223" x="1100" y="180" w="220" h="80"/>
+        <node identifier="o-01a23aec-79f1-7dc1-b867-ec4d17148650" xsi:type="Element" elementRef="e-01a23ae9-7726-73de-85b9-5732fff69d8a" x="540" y="320" w="220" h="80"/>
+        <node identifier="o-01a23aec-8bdc-76c9-955d-dc47d4574e89" xsi:type="Element" elementRef="e-01a23ae9-8785-7708-b24a-4f8ad8ae0244" x="40" y="440" w="220" h="80"/>
+        <node identifier="o-01a23aec-9d7c-7cb6-99c3-ab2a518f30fa" xsi:type="Element" elementRef="e-01a23ae9-9864-778d-adf9-564270e87c42" x="300" y="440" w="220" h="80"/>
+        <node identifier="o-01a23aec-aeab-75e1-8ecf-8ab21d284da4" xsi:type="Element" elementRef="e-01a23ae9-ac23-71e0-94a3-b57546d26638" x="560" y="440" w="220" h="80"/>
+        <node identifier="o-01a23aec-bff1-7146-9e46-c4d745728e67" xsi:type="Element" elementRef="e-01a23ae9-bda1-7a68-ab6a-c52ec94998fd" x="820" y="440" w="220" h="80"/>
+        <node identifier="o-01a23aec-d288-700c-b49e-0502c0156ed2" xsi:type="Element" elementRef="e-01a23ae9-cfc2-7de8-8e2a-bab3981838f2" x="1080" y="440" w="220" h="80"/>
+        <node identifier="o-01a23aec-e42d-7275-9f60-cbcc70a40978" xsi:type="Element" elementRef="e-01a23ae9-e0fa-7a3b-98b8-09cb39450ddb" x="1340" y="440" w="220" h="80"/>
+        <node identifier="o-01a23aec-f5c1-7b30-89b0-1e0ba21f0924" xsi:type="Element" elementRef="e-01a23ae9-f1d1-7f07-b738-cca8187fb0d0" x="40" y="560" w="220" h="80"/>
+        <connection identifier="c-01a23aed-095c-7e64-825a-9276722d31ee" source="o-01a23aec-2efb-7d93-af86-844681f6742e" target="o-01a23aeb-a861-7bd1-9a2e-8eb54b0fd066" xsi:type="Relationship" relationshipRef="r-01a23aea-0b94-7437-a107-dcc802961c59"/>
+        <connection identifier="c-01a23aed-1c05-7a10-bbfd-02a871107476" source="o-01a23aec-2efb-7d93-af86-844681f6742e" target="o-01a23aeb-bc16-73b0-b28a-3510070ae26f" xsi:type="Relationship" relationshipRef="r-01a23aea-1e08-7000-956a-4b4316f5f13e"/>
+        <connection identifier="c-01a23aed-2e3a-71b0-9ab2-89b67278426d" source="o-01a23aec-2efb-7d93-af86-844681f6742e" target="o-01a23aec-1a94-7de2-9f3c-9096c1012c77" xsi:type="Relationship" relationshipRef="r-01a23aea-2f1c-793a-b1b7-edb1cf9b9153"/>
+        <connection identifier="c-01a23aed-3ffc-7341-a2ca-c9e6ab1a9f2f" source="o-01a23aec-4165-7589-a95a-f0a7fa1472ec" target="o-01a23aeb-ce02-7756-8c4b-3a3c731191bf" xsi:type="Relationship" relationshipRef="r-01a23aea-44d4-74c3-a520-1f4f65a9ad03"/>
+        <connection identifier="c-01a23aed-5254-7f85-b5f6-583df486339d" source="o-01a23aec-4165-7589-a95a-f0a7fa1472ec" target="o-01a23aec-1a94-7de2-9f3c-9096c1012c77" xsi:type="Relationship" relationshipRef="r-01a23aea-59e1-7f18-abac-a01d909a841a"/>
+        <connection identifier="c-01a23aed-6403-7c7d-b2dd-07f44b5fc43c" source="o-01a23aec-4165-7589-a95a-f0a7fa1472ec" target="o-01a23aeb-f571-7494-af0f-560db0118863" xsi:type="Relationship" relationshipRef="r-01a23aea-6b64-78bf-9f89-c8b744eef12b"/>
+        <connection identifier="c-01a23aed-767a-7be5-983f-0f44cb7305ba" source="o-01a23aec-5344-734f-936d-2281e8d7e67b" target="o-01a23aec-1a94-7de2-9f3c-9096c1012c77" xsi:type="Relationship" relationshipRef="r-01a23aea-7cd9-7f48-9982-53fcf152522d"/>
+        <connection identifier="c-01a23aed-891f-7b1c-8066-a169062081ac" source="o-01a23aec-5344-734f-936d-2281e8d7e67b" target="o-01a23aec-0745-723f-9227-e4f342139e9b" xsi:type="Relationship" relationshipRef="r-01a23aea-8e62-7970-aa11-abaee3984a67"/>
+        <connection identifier="c-01a23aed-9b46-75fd-a092-74e0e51a6cd5" source="o-01a23aec-66b3-7db1-bacb-e69a045c9caa" target="o-01a23aeb-e172-70b7-96e1-aca4f9f52a6f" xsi:type="Relationship" relationshipRef="r-01a23aea-9f8e-7d8c-821b-f5999d536042"/>
+        <connection identifier="c-01a23aed-acdf-7cd9-b602-b6f59767ea14" source="o-01a23aec-66b3-7db1-bacb-e69a045c9caa" target="o-01a23aeb-ce02-7756-8c4b-3a3c731191bf" xsi:type="Relationship" relationshipRef="r-01a23aea-b0d8-78c6-aa9f-17bd7a06a611"/>
+        <connection identifier="c-01a23aed-bfb3-72ed-8407-a2abf19066f8" source="o-01a23aec-79f1-7dc1-b867-ec4d17148650" target="o-01a23aec-2efb-7d93-af86-844681f6742e" xsi:type="Relationship" relationshipRef="r-01a23aea-c3d9-7459-a9a8-843a9e13a55a"/>
+        <connection identifier="c-01a23aed-d1b8-7007-8306-b4d347e9eb90" source="o-01a23aec-79f1-7dc1-b867-ec4d17148650" target="o-01a23aec-4165-7589-a95a-f0a7fa1472ec" xsi:type="Relationship" relationshipRef="r-01a23aea-d735-7d10-b4b2-4d850dacac91"/>
+        <connection identifier="c-01a23aed-e409-716f-b3c3-04ca37a9129d" source="o-01a23aec-79f1-7dc1-b867-ec4d17148650" target="o-01a23aec-5344-734f-936d-2281e8d7e67b" xsi:type="Relationship" relationshipRef="r-01a23aea-e989-70a7-94bb-b41999a9c1b6"/>
+        <connection identifier="c-01a23aed-f846-7788-98dd-300b0f9a52e5" source="o-01a23aec-79f1-7dc1-b867-ec4d17148650" target="o-01a23aec-66b3-7db1-bacb-e69a045c9caa" xsi:type="Relationship" relationshipRef="r-01a23aea-fa26-7df4-9b0d-e64a2ef76546"/>
+        <connection identifier="c-01a23aee-0a7a-7378-aa79-cf7c28022d1c" source="o-01a23aec-79f1-7dc1-b867-ec4d17148650" target="o-01a23aec-8bdc-76c9-955d-dc47d4574e89" xsi:type="Relationship" relationshipRef="r-01a23aeb-0be5-7193-bcef-da234ad2eb44"/>
+        <connection identifier="c-01a23aee-1c3e-7b0f-a19f-88f4c08fa352" source="o-01a23aec-79f1-7dc1-b867-ec4d17148650" target="o-01a23aec-9d7c-7cb6-99c3-ab2a518f30fa" xsi:type="Relationship" relationshipRef="r-01a23aeb-1dc0-7485-8b6d-cd40e13d252c"/>
+        <connection identifier="c-01a23aee-2e81-71b1-99ec-f762bfce8148" source="o-01a23aec-79f1-7dc1-b867-ec4d17148650" target="o-01a23aec-aeab-75e1-8ecf-8ab21d284da4" xsi:type="Relationship" relationshipRef="r-01a23aeb-2f84-71ba-b87e-e65953eb71c5"/>
+        <connection identifier="c-01a23aee-40ac-7624-bbf1-e9e16fb2178d" source="o-01a23aec-79f1-7dc1-b867-ec4d17148650" target="o-01a23aec-bff1-7146-9e46-c4d745728e67" xsi:type="Relationship" relationshipRef="r-01a23aeb-4289-7d99-a1e3-a488fc35133b"/>
+        <connection identifier="c-01a23aee-52af-75ae-a663-60c4e3e2ea55" source="o-01a23aec-79f1-7dc1-b867-ec4d17148650" target="o-01a23aec-d288-700c-b49e-0502c0156ed2" xsi:type="Relationship" relationshipRef="r-01a23aeb-54f5-7e70-8e1a-e996f86af2f7"/>
+        <connection identifier="c-01a23aee-6566-7f36-b9e2-fce9b303e65b" source="o-01a23aec-79f1-7dc1-b867-ec4d17148650" target="o-01a23aec-e42d-7275-9f60-cbcc70a40978" xsi:type="Relationship" relationshipRef="r-01a23aeb-67f8-7f2d-9679-b02c41473188"/>
+        <connection identifier="c-01a23aee-78cd-79e0-84b1-43476eb2a45d" source="o-01a23aec-aeab-75e1-8ecf-8ab21d284da4" target="o-01a23aec-f5c1-7b30-89b0-1e0ba21f0924" xsi:type="Relationship" relationshipRef="r-01a23aeb-7be4-7312-b251-828ac8f6e9fc"/>
+      </view>
+    </diagrams>
+  </views>
+</model>

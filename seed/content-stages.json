@@ -1,0 +1,1126 @@
+{
+  "version": 1,
+  "source": "docs/plans/merqi/M1/procedure-inventory.md \u00a72 (PR-P18\u2013PR-P157)",
+  "rows": [
+    {
+      "id": "PR-P18",
+      "blueprint": "action_reel",
+      "stage": "source_ingest",
+      "kind": "procedure",
+      "action": "webscraper.scrape_bulk",
+      "params": {}
+    },
+    {
+      "id": "PR-P19",
+      "blueprint": "action_reel",
+      "stage": "footage_probe",
+      "kind": "procedure",
+      "action": "media.probe_video",
+      "params": {}
+    },
+    {
+      "id": "PR-P20",
+      "blueprint": "action_reel",
+      "stage": "shot_analysis",
+      "kind": "procedure",
+      "action": "analyse.video",
+      "params": {}
+    },
+    {
+      "id": "PR-P21",
+      "blueprint": "action_reel",
+      "stage": "segment_select",
+      "kind": "knowledge",
+      "action": null,
+      "params": {}
+    },
+    {
+      "id": "PR-P22",
+      "blueprint": "action_reel",
+      "stage": "music_select",
+      "kind": "procedure",
+      "action": "music.list",
+      "params": {}
+    },
+    {
+      "id": "PR-P23",
+      "blueprint": "action_reel",
+      "stage": "cut_plan",
+      "kind": "knowledge",
+      "action": null,
+      "params": {}
+    },
+    {
+      "id": "PR-P24",
+      "blueprint": "action_reel",
+      "stage": "graphics_design",
+      "kind": "procedure",
+      "action": "media.record_browser",
+      "params": {}
+    },
+    {
+      "id": "PR-P25",
+      "blueprint": "action_reel",
+      "stage": "narrate",
+      "kind": "procedure",
+      "action": "produce.speech",
+      "params": {}
+    },
+    {
+      "id": "PR-P26",
+      "blueprint": "action_reel",
+      "stage": "compile",
+      "kind": "procedure",
+      "action": "media.compile_video",
+      "params": {}
+    },
+    {
+      "id": "PR-P27",
+      "blueprint": "action_reel",
+      "stage": "render_manifest",
+      "kind": "procedure",
+      "action": "produce.deliver",
+      "params": {}
+    },
+    {
+      "id": "PR-P28",
+      "blueprint": "app_review",
+      "stage": "app_inspect",
+      "kind": "procedure",
+      "action": "analyse.inspect",
+      "params": {}
+    },
+    {
+      "id": "PR-P29",
+      "blueprint": "app_review",
+      "stage": "app_critique",
+      "kind": "procedure",
+      "action": "analyse.assess",
+      "params": {}
+    },
+    {
+      "id": "PR-P30",
+      "blueprint": "app_review",
+      "stage": "app_review_script",
+      "kind": "procedure",
+      "action": "produce.script",
+      "params": {}
+    },
+    {
+      "id": "PR-P31",
+      "blueprint": "app_review",
+      "stage": "app_review_record",
+      "kind": "procedure",
+      "action": "media.record_browser",
+      "params": {}
+    },
+    {
+      "id": "PR-P32",
+      "blueprint": "app_review",
+      "stage": "app_review_compile",
+      "kind": "procedure",
+      "action": "media.compile_video",
+      "params": {}
+    },
+    {
+      "id": "PR-P33",
+      "blueprint": "app_review",
+      "stage": "growth_bundle",
+      "kind": "knowledge",
+      "action": null,
+      "params": {}
+    },
+    {
+      "id": "PR-P34",
+      "blueprint": "audiobook",
+      "stage": "audiobook_ingest",
+      "kind": "procedure",
+      "action": "documents.ingest",
+      "params": {}
+    },
+    {
+      "id": "PR-P35",
+      "blueprint": "audiobook",
+      "stage": "audiobook_plan",
+      "kind": "procedure",
+      "action": "produce.script",
+      "params": {}
+    },
+    {
+      "id": "PR-P36",
+      "blueprint": "audiobook",
+      "stage": "audiobook_segment",
+      "kind": "knowledge",
+      "action": null,
+      "params": {}
+    },
+    {
+      "id": "PR-P37",
+      "blueprint": "audiobook",
+      "stage": "audiobook_cast",
+      "kind": "knowledge",
+      "action": null,
+      "params": {}
+    },
+    {
+      "id": "PR-P38",
+      "blueprint": "audiobook",
+      "stage": "audiobook_direct",
+      "kind": "procedure",
+      "action": "produce.speech",
+      "params": {}
+    },
+    {
+      "id": "PR-P39",
+      "blueprint": "audiobook",
+      "stage": "audiobook_narrate",
+      "kind": "procedure",
+      "action": "produce.speech",
+      "params": {}
+    },
+    {
+      "id": "PR-P40",
+      "blueprint": "audiobook",
+      "stage": "audiobook_qa",
+      "kind": "procedure",
+      "action": "produce.qc",
+      "params": {}
+    },
+    {
+      "id": "PR-P41",
+      "blueprint": "audiobook",
+      "stage": "audiobook_stitch",
+      "kind": "procedure",
+      "action": "media.concat_audio",
+      "params": {}
+    },
+    {
+      "id": "PR-P42",
+      "blueprint": "course",
+      "stage": "course_outline",
+      "kind": "procedure",
+      "action": "produce.script",
+      "params": {}
+    },
+    {
+      "id": "PR-P43",
+      "blueprint": "course",
+      "stage": "source_ingest",
+      "kind": "procedure",
+      "action": "webscraper.scrape_bulk",
+      "params": {}
+    },
+    {
+      "id": "PR-P44",
+      "blueprint": "course",
+      "stage": "media_discovery",
+      "kind": "procedure",
+      "action": "media_discovery.search",
+      "params": {}
+    },
+    {
+      "id": "PR-P45",
+      "blueprint": "course",
+      "stage": "course_compile_lessons",
+      "kind": "procedure",
+      "action": "media.compile_video",
+      "params": {}
+    },
+    {
+      "id": "PR-P46",
+      "blueprint": "course",
+      "stage": "course_stitch",
+      "kind": "procedure",
+      "action": "media.compile_video",
+      "params": {}
+    },
+    {
+      "id": "PR-P47",
+      "blueprint": "course",
+      "stage": "growth_bundle",
+      "kind": "knowledge",
+      "action": null,
+      "params": {}
+    },
+    {
+      "id": "PR-P48",
+      "blueprint": "course",
+      "stage": "ai_image_gen",
+      "kind": "procedure",
+      "action": "media.generate_image",
+      "params": {}
+    },
+    {
+      "id": "PR-P49",
+      "blueprint": "course",
+      "stage": "course_thumbnail",
+      "kind": "procedure",
+      "action": "media.thumbnail",
+      "params": {}
+    },
+    {
+      "id": "PR-P50",
+      "blueprint": "cro_audit",
+      "stage": "source_ingest",
+      "kind": "procedure",
+      "action": "webscraper.scrape_bulk",
+      "params": {}
+    },
+    {
+      "id": "PR-P51",
+      "blueprint": "cro_audit",
+      "stage": "cro_audit_scan",
+      "kind": "procedure",
+      "action": "analyse.site",
+      "params": {}
+    },
+    {
+      "id": "PR-P52",
+      "blueprint": "cro_audit",
+      "stage": "cro_audit_script",
+      "kind": "procedure",
+      "action": "produce.script",
+      "params": {}
+    },
+    {
+      "id": "PR-P53",
+      "blueprint": "cro_audit",
+      "stage": "cro_audit_slides",
+      "kind": "procedure",
+      "action": "decks.render",
+      "params": {}
+    },
+    {
+      "id": "PR-P54",
+      "blueprint": "cro_audit",
+      "stage": "cro_audit_narrate",
+      "kind": "procedure",
+      "action": "produce.speech",
+      "params": {}
+    },
+    {
+      "id": "PR-P55",
+      "blueprint": "cro_audit",
+      "stage": "cro_audit_record",
+      "kind": "procedure",
+      "action": "media.record_browser",
+      "params": {}
+    },
+    {
+      "id": "PR-P56",
+      "blueprint": "cro_audit",
+      "stage": "cro_audit_compile",
+      "kind": "procedure",
+      "action": "media.compile_video",
+      "params": {}
+    },
+    {
+      "id": "PR-P57",
+      "blueprint": "demo_video",
+      "stage": "demo_video_gen",
+      "kind": "procedure",
+      "action": "media.run_gherkin",
+      "params": {}
+    },
+    {
+      "id": "PR-P58",
+      "blueprint": "demo_video",
+      "stage": "script_doctor",
+      "kind": "procedure",
+      "action": "produce.script",
+      "params": {}
+    },
+    {
+      "id": "PR-P59",
+      "blueprint": "demo_video",
+      "stage": "source_ingest",
+      "kind": "procedure",
+      "action": "webscraper.scrape_bulk",
+      "params": {}
+    },
+    {
+      "id": "PR-P60",
+      "blueprint": "demo_video",
+      "stage": "claim_finish",
+      "kind": "knowledge",
+      "action": null,
+      "params": {}
+    },
+    {
+      "id": "PR-P61",
+      "blueprint": "demo_video",
+      "stage": "retention_plan",
+      "kind": "knowledge",
+      "action": null,
+      "params": {}
+    },
+    {
+      "id": "PR-P62",
+      "blueprint": "demo_video",
+      "stage": "reconcile_timeline",
+      "kind": "knowledge",
+      "action": null,
+      "params": {}
+    },
+    {
+      "id": "PR-P63",
+      "blueprint": "demo_video",
+      "stage": "voice_director",
+      "kind": "knowledge",
+      "action": null,
+      "params": {}
+    },
+    {
+      "id": "PR-P64",
+      "blueprint": "demo_video",
+      "stage": "demo_video_narrate",
+      "kind": "procedure",
+      "action": "produce.speech",
+      "params": {}
+    },
+    {
+      "id": "PR-P65",
+      "blueprint": "demo_video",
+      "stage": "demo_video_record",
+      "kind": "procedure",
+      "action": "media.record_browser",
+      "params": {}
+    },
+    {
+      "id": "PR-P66",
+      "blueprint": "demo_video",
+      "stage": "demo_video_footage_direction",
+      "kind": "knowledge",
+      "action": null,
+      "params": {}
+    },
+    {
+      "id": "PR-P67",
+      "blueprint": "demo_video",
+      "stage": "demo_video_compile",
+      "kind": "procedure",
+      "action": "media.compile_video",
+      "params": {}
+    },
+    {
+      "id": "PR-P68",
+      "blueprint": "demo_video",
+      "stage": "demo_video_footage_critique",
+      "kind": "procedure",
+      "action": "analyse.video",
+      "params": {}
+    },
+    {
+      "id": "PR-P69",
+      "blueprint": "demo_video",
+      "stage": "demo_video_encode_master",
+      "kind": "procedure",
+      "action": "media.compile_video",
+      "params": {}
+    },
+    {
+      "id": "PR-P70",
+      "blueprint": "demo_video",
+      "stage": "final_critique",
+      "kind": "procedure",
+      "action": "produce.qc",
+      "params": {}
+    },
+    {
+      "id": "PR-P71",
+      "blueprint": "demo_video",
+      "stage": "growth_bundle",
+      "kind": "knowledge",
+      "action": null,
+      "params": {}
+    },
+    {
+      "id": "PR-P72",
+      "blueprint": "demo_video",
+      "stage": "render_manifest",
+      "kind": "procedure",
+      "action": "produce.deliver",
+      "params": {}
+    },
+    {
+      "id": "PR-P73",
+      "blueprint": "generic",
+      "stage": "brief_intake",
+      "kind": "procedure",
+      "action": "produce.brief",
+      "params": {}
+    },
+    {
+      "id": "PR-P74",
+      "blueprint": "generic",
+      "stage": "script_draft",
+      "kind": "procedure",
+      "action": "produce.script",
+      "params": {}
+    },
+    {
+      "id": "PR-P75",
+      "blueprint": "generic",
+      "stage": "storyboard_draft",
+      "kind": "procedure",
+      "action": "produce.storyboard",
+      "params": {}
+    },
+    {
+      "id": "PR-P76",
+      "blueprint": "generic",
+      "stage": "narrate",
+      "kind": "procedure",
+      "action": "produce.speech",
+      "params": {}
+    },
+    {
+      "id": "PR-P77",
+      "blueprint": "generic",
+      "stage": "video_render",
+      "kind": "procedure",
+      "action": "media.compile_video",
+      "params": {}
+    },
+    {
+      "id": "PR-P78",
+      "blueprint": "generic",
+      "stage": "ai_image_gen",
+      "kind": "procedure",
+      "action": "media.generate_image",
+      "params": {}
+    },
+    {
+      "id": "PR-P79",
+      "blueprint": "generic",
+      "stage": "ai_video_gen",
+      "kind": "procedure",
+      "action": "media.produce_video",
+      "params": {}
+    },
+    {
+      "id": "PR-P80",
+      "blueprint": "generic",
+      "stage": "motion_graphics_gen",
+      "kind": "procedure",
+      "action": "media.record_browser",
+      "params": {}
+    },
+    {
+      "id": "PR-P81",
+      "blueprint": "generic",
+      "stage": "source_ingest",
+      "kind": "procedure",
+      "action": "webscraper.scrape_bulk",
+      "params": {}
+    },
+    {
+      "id": "PR-P82",
+      "blueprint": "generic",
+      "stage": "media_discovery",
+      "kind": "procedure",
+      "action": "media_discovery.search",
+      "params": {}
+    },
+    {
+      "id": "PR-P83",
+      "blueprint": "growth_bundle",
+      "stage": "growth_bundle",
+      "kind": "knowledge",
+      "action": null,
+      "params": {}
+    },
+    {
+      "id": "PR-P84",
+      "blueprint": "lesson",
+      "stage": "lesson_script",
+      "kind": "procedure",
+      "action": "produce.script",
+      "params": {}
+    },
+    {
+      "id": "PR-P85",
+      "blueprint": "lesson",
+      "stage": "lesson_slides",
+      "kind": "procedure",
+      "action": "decks.render",
+      "params": {}
+    },
+    {
+      "id": "PR-P86",
+      "blueprint": "lesson",
+      "stage": "lesson_narrate",
+      "kind": "procedure",
+      "action": "produce.speech",
+      "params": {}
+    },
+    {
+      "id": "PR-P87",
+      "blueprint": "lesson",
+      "stage": "ai_image_gen",
+      "kind": "procedure",
+      "action": "media.generate_image",
+      "params": {}
+    },
+    {
+      "id": "PR-P88",
+      "blueprint": "lesson",
+      "stage": "lesson_record",
+      "kind": "procedure",
+      "action": "media.record_browser",
+      "params": {}
+    },
+    {
+      "id": "PR-P89",
+      "blueprint": "lesson",
+      "stage": "lesson_compile",
+      "kind": "procedure",
+      "action": "media.compile_video",
+      "params": {}
+    },
+    {
+      "id": "PR-P90",
+      "blueprint": "lesson",
+      "stage": "ai_video_gen",
+      "kind": "procedure",
+      "action": "media.generate_video",
+      "params": {}
+    },
+    {
+      "id": "PR-P91",
+      "blueprint": "lesson",
+      "stage": "source_ingest",
+      "kind": "procedure",
+      "action": "webscraper.scrape_bulk",
+      "params": {}
+    },
+    {
+      "id": "PR-P92",
+      "blueprint": "lesson",
+      "stage": "media_discovery",
+      "kind": "procedure",
+      "action": "media_discovery.search",
+      "params": {}
+    },
+    {
+      "id": "PR-P93",
+      "blueprint": "marketing_scorecard",
+      "stage": "source_ingest",
+      "kind": "procedure",
+      "action": "webscraper.scrape_bulk",
+      "params": {}
+    },
+    {
+      "id": "PR-P94",
+      "blueprint": "marketing_scorecard",
+      "stage": "marketing_scorecard_scan",
+      "kind": "procedure",
+      "action": "analyse.brand",
+      "params": {}
+    },
+    {
+      "id": "PR-P95",
+      "blueprint": "promo",
+      "stage": "promo_analyze",
+      "kind": "procedure",
+      "action": "analyse.content",
+      "params": {}
+    },
+    {
+      "id": "PR-P96",
+      "blueprint": "promo",
+      "stage": "promo_script",
+      "kind": "procedure",
+      "action": "produce.script",
+      "params": {}
+    },
+    {
+      "id": "PR-P97",
+      "blueprint": "promo",
+      "stage": "promo_storyboard",
+      "kind": "knowledge",
+      "action": null,
+      "params": {}
+    },
+    {
+      "id": "PR-P98",
+      "blueprint": "promo",
+      "stage": "promo_narrate",
+      "kind": "procedure",
+      "action": "produce.speech",
+      "params": {}
+    },
+    {
+      "id": "PR-P99",
+      "blueprint": "promo",
+      "stage": "promo_render",
+      "kind": "procedure",
+      "action": "media.compile_video",
+      "params": {}
+    },
+    {
+      "id": "PR-P100",
+      "blueprint": "promo",
+      "stage": "promo_footage_critique",
+      "kind": "procedure",
+      "action": "analyse.video",
+      "params": {}
+    },
+    {
+      "id": "PR-P101",
+      "blueprint": "promo",
+      "stage": "promo_review",
+      "kind": "procedure",
+      "action": "analyse.assess",
+      "params": {}
+    },
+    {
+      "id": "PR-P102",
+      "blueprint": "promo",
+      "stage": "growth_bundle",
+      "kind": "knowledge",
+      "action": null,
+      "params": {}
+    },
+    {
+      "id": "PR-P103",
+      "blueprint": "promo",
+      "stage": "promo_image_prompts",
+      "kind": "procedure",
+      "action": "media.generate_image",
+      "params": {}
+    },
+    {
+      "id": "PR-P104",
+      "blueprint": "promo",
+      "stage": "ai_image_gen",
+      "kind": "procedure",
+      "action": "media.generate_image",
+      "params": {}
+    },
+    {
+      "id": "PR-P105",
+      "blueprint": "promo",
+      "stage": "promo_visual_director",
+      "kind": "knowledge",
+      "action": null,
+      "params": {}
+    },
+    {
+      "id": "PR-P106",
+      "blueprint": "promo",
+      "stage": "promo_slides",
+      "kind": "procedure",
+      "action": "decks.render",
+      "params": {}
+    },
+    {
+      "id": "PR-P107",
+      "blueprint": "promo",
+      "stage": "promo_footage_direction",
+      "kind": "knowledge",
+      "action": null,
+      "params": {}
+    },
+    {
+      "id": "PR-P108",
+      "blueprint": "promo",
+      "stage": "promo_sound_director",
+      "kind": "knowledge",
+      "action": null,
+      "params": {}
+    },
+    {
+      "id": "PR-P109",
+      "blueprint": "promo",
+      "stage": "promo_html",
+      "kind": "procedure",
+      "action": "media.render_html",
+      "params": {}
+    },
+    {
+      "id": "PR-P110",
+      "blueprint": "promo",
+      "stage": "ai_video_gen",
+      "kind": "procedure",
+      "action": "media.generate_video",
+      "params": {}
+    },
+    {
+      "id": "PR-P111",
+      "blueprint": "promo",
+      "stage": "promo_motion_brief",
+      "kind": "procedure",
+      "action": "media.record_browser",
+      "params": {}
+    },
+    {
+      "id": "PR-P112",
+      "blueprint": "promo",
+      "stage": "motion_graphics_gen",
+      "kind": "procedure",
+      "action": "media.record_browser",
+      "params": {}
+    },
+    {
+      "id": "PR-P113",
+      "blueprint": "promo",
+      "stage": "site_capture",
+      "kind": "procedure",
+      "action": "analyse.site",
+      "params": {}
+    },
+    {
+      "id": "PR-P114",
+      "blueprint": "promo",
+      "stage": "source_ingest",
+      "kind": "procedure",
+      "action": "webscraper.scrape_bulk",
+      "params": {}
+    },
+    {
+      "id": "PR-P115",
+      "blueprint": "promo",
+      "stage": "media_discovery",
+      "kind": "procedure",
+      "action": "media_discovery.search",
+      "params": {}
+    },
+    {
+      "id": "PR-P116",
+      "blueprint": "seo_audit",
+      "stage": "source_ingest",
+      "kind": "procedure",
+      "action": "webscraper.scrape_bulk",
+      "params": {}
+    },
+    {
+      "id": "PR-P117",
+      "blueprint": "seo_audit",
+      "stage": "seo_audit_scan",
+      "kind": "procedure",
+      "action": "analyse.site",
+      "params": {}
+    },
+    {
+      "id": "PR-P118",
+      "blueprint": "seo_audit",
+      "stage": "seo_audit_script",
+      "kind": "procedure",
+      "action": "produce.script",
+      "params": {}
+    },
+    {
+      "id": "PR-P119",
+      "blueprint": "seo_audit",
+      "stage": "seo_audit_slides",
+      "kind": "procedure",
+      "action": "decks.render",
+      "params": {}
+    },
+    {
+      "id": "PR-P120",
+      "blueprint": "seo_audit",
+      "stage": "seo_audit_narrate",
+      "kind": "procedure",
+      "action": "produce.speech",
+      "params": {}
+    },
+    {
+      "id": "PR-P121",
+      "blueprint": "seo_audit",
+      "stage": "seo_audit_record",
+      "kind": "procedure",
+      "action": "media.record_browser",
+      "params": {}
+    },
+    {
+      "id": "PR-P122",
+      "blueprint": "seo_audit",
+      "stage": "seo_audit_compile",
+      "kind": "procedure",
+      "action": "media.compile_video",
+      "params": {}
+    },
+    {
+      "id": "PR-P123",
+      "blueprint": "showcase",
+      "stage": "demo_video_gen",
+      "kind": "procedure",
+      "action": "media.run_gherkin",
+      "params": {}
+    },
+    {
+      "id": "PR-P124",
+      "blueprint": "showcase",
+      "stage": "script_doctor",
+      "kind": "procedure",
+      "action": "produce.script",
+      "params": {}
+    },
+    {
+      "id": "PR-P125",
+      "blueprint": "showcase",
+      "stage": "source_ingest",
+      "kind": "procedure",
+      "action": "webscraper.scrape_bulk",
+      "params": {}
+    },
+    {
+      "id": "PR-P126",
+      "blueprint": "showcase",
+      "stage": "claim_finish",
+      "kind": "knowledge",
+      "action": null,
+      "params": {}
+    },
+    {
+      "id": "PR-P127",
+      "blueprint": "showcase",
+      "stage": "retention_plan",
+      "kind": "knowledge",
+      "action": null,
+      "params": {}
+    },
+    {
+      "id": "PR-P128",
+      "blueprint": "showcase",
+      "stage": "reconcile_timeline",
+      "kind": "knowledge",
+      "action": null,
+      "params": {}
+    },
+    {
+      "id": "PR-P129",
+      "blueprint": "showcase",
+      "stage": "voice_director",
+      "kind": "knowledge",
+      "action": null,
+      "params": {}
+    },
+    {
+      "id": "PR-P130",
+      "blueprint": "showcase",
+      "stage": "demo_video_narrate",
+      "kind": "procedure",
+      "action": "produce.speech",
+      "params": {}
+    },
+    {
+      "id": "PR-P131",
+      "blueprint": "showcase",
+      "stage": "demo_video_record",
+      "kind": "procedure",
+      "action": "media.record_browser",
+      "params": {}
+    },
+    {
+      "id": "PR-P132",
+      "blueprint": "showcase",
+      "stage": "showcase_slides",
+      "kind": "procedure",
+      "action": "decks.render",
+      "params": {}
+    },
+    {
+      "id": "PR-P133",
+      "blueprint": "showcase",
+      "stage": "demo_video_sound_director",
+      "kind": "knowledge",
+      "action": null,
+      "params": {}
+    },
+    {
+      "id": "PR-P134",
+      "blueprint": "showcase",
+      "stage": "demo_video_footage_direction",
+      "kind": "knowledge",
+      "action": null,
+      "params": {}
+    },
+    {
+      "id": "PR-P135",
+      "blueprint": "showcase",
+      "stage": "demo_video_compile",
+      "kind": "procedure",
+      "action": "media.compile_video",
+      "params": {}
+    },
+    {
+      "id": "PR-P136",
+      "blueprint": "showcase",
+      "stage": "demo_video_footage_critique",
+      "kind": "procedure",
+      "action": "analyse.video",
+      "params": {}
+    },
+    {
+      "id": "PR-P137",
+      "blueprint": "showcase",
+      "stage": "demo_video_encode_master",
+      "kind": "procedure",
+      "action": "media.compile_video",
+      "params": {}
+    },
+    {
+      "id": "PR-P138",
+      "blueprint": "showcase",
+      "stage": "final_critique",
+      "kind": "procedure",
+      "action": "produce.qc",
+      "params": {}
+    },
+    {
+      "id": "PR-P139",
+      "blueprint": "showcase",
+      "stage": "growth_bundle",
+      "kind": "knowledge",
+      "action": null,
+      "params": {}
+    },
+    {
+      "id": "PR-P140",
+      "blueprint": "showcase",
+      "stage": "render_manifest",
+      "kind": "procedure",
+      "action": "produce.deliver",
+      "params": {}
+    },
+    {
+      "id": "PR-P141",
+      "blueprint": "web_design",
+      "stage": "web_design",
+      "kind": "procedure",
+      "action": "produce.redesign",
+      "params": {}
+    },
+    {
+      "id": "PR-P142",
+      "blueprint": "web_design_v2",
+      "stage": "brand_extract",
+      "kind": "procedure",
+      "action": "analyse.brand",
+      "params": {}
+    },
+    {
+      "id": "PR-P143",
+      "blueprint": "web_design_v2",
+      "stage": "design",
+      "kind": "procedure",
+      "action": "produce.redesign",
+      "params": {}
+    },
+    {
+      "id": "PR-P144",
+      "blueprint": "web_design_v2",
+      "stage": "verify",
+      "kind": "procedure",
+      "action": "produce.qc",
+      "params": {}
+    },
+    {
+      "id": "PR-P145",
+      "blueprint": "web_design_v2",
+      "stage": "assemble",
+      "kind": "procedure",
+      "action": "produce.deliver",
+      "params": {}
+    },
+    {
+      "id": "PR-P146",
+      "blueprint": "website_review",
+      "stage": "website_critique",
+      "kind": "procedure",
+      "action": "analyse.assess",
+      "params": {}
+    },
+    {
+      "id": "PR-P147",
+      "blueprint": "website_review",
+      "stage": "website_redesign",
+      "kind": "procedure",
+      "action": "produce.redesign",
+      "params": {}
+    },
+    {
+      "id": "PR-P148",
+      "blueprint": "website_review",
+      "stage": "website_review_script",
+      "kind": "procedure",
+      "action": "produce.script",
+      "params": {}
+    },
+    {
+      "id": "PR-P149",
+      "blueprint": "website_review",
+      "stage": "website_review_record",
+      "kind": "procedure",
+      "action": "media.record_browser",
+      "params": {}
+    },
+    {
+      "id": "PR-P150",
+      "blueprint": "website_review",
+      "stage": "site_capture",
+      "kind": "procedure",
+      "action": "analyse.site",
+      "params": {}
+    },
+    {
+      "id": "PR-P151",
+      "blueprint": "website_review",
+      "stage": "source_ingest",
+      "kind": "procedure",
+      "action": "webscraper.scrape_bulk",
+      "params": {}
+    },
+    {
+      "id": "PR-P152",
+      "blueprint": "website_review",
+      "stage": "media_discovery",
+      "kind": "procedure",
+      "action": "media_discovery.search",
+      "params": {}
+    },
+    {
+      "id": "PR-P153",
+      "blueprint": "website_review",
+      "stage": "website_review_visual_director",
+      "kind": "procedure",
+      "action": "analyse.assess",
+      "params": {}
+    },
+    {
+      "id": "PR-P154",
+      "blueprint": "website_review",
+      "stage": "website_review_slide_plan",
+      "kind": "procedure",
+      "action": "analyse.assess",
+      "params": {}
+    },
+    {
+      "id": "PR-P155",
+      "blueprint": "website_review",
+      "stage": "website_review_slides",
+      "kind": "procedure",
+      "action": "decks.render",
+      "params": {}
+    },
+    {
+      "id": "PR-P156",
+      "blueprint": "website_review",
+      "stage": "website_review_compile",
+      "kind": "procedure",
+      "action": "media.compile_video",
+      "params": {}
+    },
+    {
+      "id": "PR-P157",
+      "blueprint": "website_review",
+      "stage": "growth_bundle",
+      "kind": "knowledge",
+      "action": null,
+      "params": {}
+    }
+  ]
+}

@@ -1,19 +1,30 @@
 // @verify=P1.1 — a tenant session is applied to the recording (#1802 P1).
 // @verify=P1.2 — no session keeps the old path; a bad session is a typed refusal.
-//! The authenticated `media.record_browser` input (#1802 P1, owner decision 2026-12-07).
+// @verify=M5A-BC-7.1 — a tenant login is sealed like the session (#2109; owner 2026-12-10).
+// @verify=M5A-BC-7.2 — an OTP gate is reserved at enqueue, answered through the approval gate,
+// sealed under the reserved name and served exactly once (#2109).
+//! The authenticated `media.record_browser` input (#1802 P1, #2109; owner decisions 2026-12-07
+//! and 2026-12-10).
 //!
-//! The session is a write-only payload, never a job parameter and never a tenant document: the
-//! action seals it in the tenant secret store under a generated `media.session.<uuid>` name, puts
-//! only that name (and the work-directory path) in the job, and the pod's byte route opens and
-//! DELETES the secret as it materialises `inputs/session.storage-state.json`. These tests assert on
-//! the row the dispatcher will read and on the secret table, so the cookie payload can never
-//! appear in the job, the documents routes, the params or a log line.
+//! The session and the login are write-only payloads, never job parameters and never tenant
+//! documents: the action seals each in the tenant secret store under a generated
+//! `media.session.<uuid>` / `media.login.<uuid>` name, puts only that name (and the
+//! work-directory path) in the job, and the pod's byte route opens and DELETES the secret as it
+//! materialises the file. These tests assert on the row the dispatcher will read and on the
+//! secret table, so a cookie, a username or a password can never appear in the job, the
+//! documents routes, the params or a log line.
+//!
+//! The one-time code crosses the same way but LATER: the action reserves `inputs/otp.json` and a
+//! `media.otp.<uuid>` NAME with no row, the pod reports `awaiting_otp`, a person answers the
+//! ordinary `approvals.request` gate with `requires_answer: true`, the composer seals the answer
+//! under the reserved name, and the pod's late read consumes it once.
 
 mod support;
 
-use conveyor_actions::media::SESSION_SECRET_PREFIX;
+use chrono::{Duration as ChronoDuration, Utc};
+use conveyor_actions::media::{LOGIN_SECRET_PREFIX, OTP_SECRET_PREFIX, SESSION_SECRET_PREFIX};
 use conveyor_store::begin_scoped;
-use conveyor_store::secret::{SecretError, take_named_tx};
+use conveyor_store::secret::{SecretError, create_secret_tx, take_named_tx};
 use serde_json::{Value, json};
 
 /// A Playwright `storageState` payload with one cookie. The value is distinctive so a test can
@@ -210,6 +221,495 @@ async fn records_with_a_sealed_tenant_session() {
     assert!(
         secret_rows(&pg, seeded.tenant).await.is_empty(),
         "no residue may remain after materialisation"
+    );
+}
+
+/// The tenant's login: a site, a username and password, and the selectors the executor drives.
+const LOGIN_USERNAME_VALUE: &str = "alice@example.test";
+const LOGIN_PASSWORD_VALUE: &str = "SECRET-2109-LOGIN-PASSWORD";
+
+fn login() -> Value {
+    json!({
+        "url": "https://app.example.test/login",
+        "username": LOGIN_USERNAME_VALUE,
+        "password": LOGIN_PASSWORD_VALUE,
+        "username_selector": "#email",
+        "password_selector": "#password",
+        "submit_selector": "button[type=submit]",
+        "success_selector": "#home",
+    })
+}
+
+/// @verify=M5A-BC-7.1 — the login is sealed under the reserved name, the job declares only the
+/// file path and the secret name, and no credential reaches the job payload, the result or a
+/// document row. The secret is consumed exactly once, by the same store call the pod's byte route
+/// makes.
+#[tokio::test]
+async fn records_with_a_sealed_login() {
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    let running = support::Running::start(&pg).await;
+
+    let (status, body) = running
+        .invoke(
+            "media.record_browser",
+            "dev:alice",
+            json!({
+                "url": "https://app.example.test/walkthrough",
+                "allow_network": true,
+                "part_id": "login001",
+                "duration_ms": 1000,
+                "width": 320,
+                "height": 240,
+                "login": login(),
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{body}");
+    assert!(
+        !body.to_string().contains(LOGIN_PASSWORD_VALUE)
+            && !body.to_string().contains(LOGIN_USERNAME_VALUE),
+        "the action's result must not echo the login: {body}"
+    );
+
+    let payload = latest_payload(&pg, seeded.tenant, "media.record_browser").await;
+    let params = &payload["params"];
+    // The executor is handed a work-directory file the pod materialises; the payload is sealed in
+    // the secret store, and only its name travels.
+    assert_eq!(params["login"], json!("inputs/login.json"), "{payload}");
+    let secret_name = params["login_secret"]
+        .as_str()
+        .expect("the job names the sealed login");
+    assert!(
+        secret_name.starts_with(LOGIN_SECRET_PREFIX),
+        "the reserved prefix is the name's contract: {secret_name}"
+    );
+    // The login is NOT a document input: no tenant document is involved at all.
+    assert_eq!(
+        payload["inputs"],
+        json!([]),
+        "the login must not be declared as a document input: {payload}"
+    );
+    let serialised = payload.to_string();
+    assert!(
+        !serialised.contains(LOGIN_PASSWORD_VALUE)
+            && !serialised.contains(LOGIN_USERNAME_VALUE)
+            && !serialised.contains("username_selector"),
+        "the login payload reached the job: {serialised}"
+    );
+
+    // The secret is sealed at rest under the reserved name, in the job scope, and the ciphertext
+    // carries none of the credential bytes.
+    let secrets = secret_rows(&pg, seeded.tenant).await;
+    assert_eq!(secrets.len(), 1, "one login secret");
+    let (name, scope, ciphertext) = &secrets[0];
+    assert_eq!(name.as_str(), secret_name);
+    assert_eq!(scope.as_str(), "job");
+    assert!(
+        !ciphertext
+            .windows(LOGIN_PASSWORD_VALUE.len())
+            .any(|window| window == LOGIN_PASSWORD_VALUE.as_bytes()),
+        "the value must be sealed, not stored in plaintext"
+    );
+
+    // The tenant documents routes cannot see it.
+    let (status, documents) = running
+        .invoke("documents.list", "dev:alice", json!({}), None, None, None)
+        .await;
+    assert_eq!(status, 200, "{documents}");
+    assert_eq!(
+        documents["output"]["items"],
+        json!([]),
+        "a sealed login is not a tenant document: {documents}"
+    );
+
+    // The same call the pod route makes: open the row, delete it in the same transaction.
+    let mut tx = begin_scoped(&pg.runtime, seeded.tenant)
+        .await
+        .expect("scope");
+    let bytes = take_named_tx(&mut tx, seeded.tenant, secret_name)
+        .await
+        .expect("the sealed login opens");
+    tx.commit().await.expect("the delete commits with the read");
+    assert_eq!(
+        serde_json::from_slice::<Value>(&bytes).expect("the login is JSON"),
+        login(),
+        "the pod materialises exactly the payload the caller sealed"
+    );
+    assert!(
+        secret_rows(&pg, seeded.tenant).await.is_empty(),
+        "no residue may remain after materialisation"
+    );
+}
+
+/// @verify=M5A-BC-7.1 — a document routed to the reserved login name is refused, so the sealed
+/// secret cannot be bypassed with a tenant-readable document. Nothing is enqueued.
+#[tokio::test]
+async fn refuses_a_document_at_the_reserved_login_name() {
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    let running = support::Running::start(&pg).await;
+
+    let (status, body) = running
+        .invoke(
+            "media.record_browser",
+            "dev:alice",
+            json!({
+                "html": "<p>reserved login</p>",
+                "duration_ms": 1000,
+                "width": 320,
+                "height": 240,
+                "documents": {"login.json": uuid::Uuid::new_v4()},
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 422, "{body}");
+    assert!(
+        body.to_string().contains("login.json"),
+        "the refusal names the reserved file: {body}"
+    );
+    assert_eq!(
+        job_count(&pg, seeded.tenant).await,
+        0,
+        "a refused call enqueues nothing"
+    );
+}
+
+/// The one-time answer a person types: distinctive, so a test can prove it never reaches the job
+/// payload, the secret's ciphertext or a refusal.
+const OTP_CODE_VALUE: &str = "654321";
+
+/// The login as the two-factor site needs it: the password fields, then a challenge the executor
+/// pauses on.
+fn otp_login() -> Value {
+    let mut login = login();
+    login["otp"] = json!({
+        "otp_selector": "#otp",
+        "submit_selector": "#verify",
+        "wait_ms": 120_000,
+    });
+    login
+}
+
+/// @verify=M5A-BC-7.2 — a login that declares a challenge reserves the OTP pair at enqueue with
+/// NO row; the person's answer is taken through the existing `approvals.request` /
+/// `approvals.decide` gate (requires_answer, short expiry, the code in the note), sealed under the
+/// reserved name exactly as the composer will, and served exactly once — write-once, serve-once,
+/// delete. No code reaches the job payload, the action's result or the ciphertext in plaintext.
+#[tokio::test]
+async fn an_otp_gate_is_served_once() {
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    // `projects.create` resolves the code against the tenant's active catalogue, and the dev
+    // principal seed alone carries no project_type row; install the shipped catalogue first.
+    conveyor_store::seed::catalogue(&pg.owner)
+        .await
+        .expect("the catalogue seed");
+    let running = support::Running::start(&pg).await;
+
+    // The gate's parent. Slice 3 requires the walkthrough's caller to name a project when an OTP
+    // login is declared (the composer has no run id); this test is that caller.
+    let (status, project) = running
+        .invoke(
+            "projects.create",
+            "dev:alice",
+            json!({
+                "title": format!("OTP gate {}", uuid::Uuid::now_v7().simple()),
+                "project_type_code": "delivery",
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 201, "{project}");
+    let project_id = project["output"]["id"]
+        .as_str()
+        .expect("the project id")
+        .to_owned();
+
+    let (status, body) = running
+        .invoke(
+            "media.record_browser",
+            "dev:alice",
+            json!({
+                "url": "https://app.example.test/walkthrough",
+                "allow_network": true,
+                "part_id": "otp001",
+                "duration_ms": 1000,
+                "width": 320,
+                "height": 240,
+                "login": otp_login(),
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{body}");
+    assert!(
+        !body.to_string().contains(LOGIN_PASSWORD_VALUE)
+            && !body.to_string().contains(OTP_CODE_VALUE),
+        "the action's result must not echo a credential or a code: {body}"
+    );
+
+    let payload = latest_payload(&pg, seeded.tenant, "media.record_browser").await;
+    let params = &payload["params"];
+    assert_eq!(params["login"], json!("inputs/login.json"), "{payload}");
+    // The late transfer is DECLARED: the file the pod waits for and the secret NAME the answer
+    // will be sealed under. No code is anywhere in the job.
+    assert_eq!(params["otp"], json!("inputs/otp.json"), "{payload}");
+    let otp_secret = params["otp_secret"]
+        .as_str()
+        .expect("the job names the reserved OTP secret");
+    assert!(
+        otp_secret.starts_with(OTP_SECRET_PREFIX),
+        "the reserved prefix is the name's contract: {otp_secret}"
+    );
+    let login_secret = params["login_secret"]
+        .as_str()
+        .expect("the job names the sealed login");
+    assert_ne!(
+        otp_secret, login_secret,
+        "the two transfers are distinct rows"
+    );
+    let serialised = payload.to_string();
+    assert!(
+        !serialised.contains(OTP_CODE_VALUE)
+            && !serialised.contains(LOGIN_PASSWORD_VALUE)
+            && !serialised.contains("otp_selector"),
+        "no credential, selector or code may reach the job: {serialised}"
+    );
+
+    // Only the login is sealed at enqueue. The OTP secret exists as a NAME only: there is no row
+    // to serve until a person answers, so the pod's first polls are the ordinary 404.
+    let secrets = secret_rows(&pg, seeded.tenant).await;
+    assert_eq!(secrets.len(), 1, "one login secret; no OTP row yet");
+    assert_eq!(secrets[0].0.as_str(), login_secret);
+    let mut tx = begin_scoped(&pg.runtime, seeded.tenant)
+        .await
+        .expect("scope");
+    let early = take_named_tx(&mut tx, seeded.tenant, otp_secret).await;
+    tx.commit().await.expect("commit");
+    assert!(
+        matches!(early, Err(SecretError::NotFound)),
+        "nothing may be served before the answer is sealed: {early:?}"
+    );
+
+    // The person is asked through the existing gate: a question that REQUIRES an answer, with a
+    // short expiry, and the description names the site, never the username.
+    let expires_at = Utc::now() + ChronoDuration::minutes(3);
+    let (status, gate) = running
+        .invoke(
+            "approvals.request",
+            "dev:alice",
+            json!({
+                "project_id": project_id,
+                "gate": "media.record_browser",
+                "kind": "otp",
+                "description": "enter the one-time code for app.example.test",
+                "requires_answer": true,
+                "expires_at": expires_at.to_rfc3339(),
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{gate}");
+    assert_eq!(
+        gate["output"]["requires_answer"],
+        json!(true),
+        "the gate is an answer, not a yes/no: {gate}"
+    );
+    let approval_id = gate["output"]["id"]
+        .as_str()
+        .expect("the gate id")
+        .to_owned();
+    let description = gate["output"]["description"]
+        .as_str()
+        .unwrap_or_default()
+        .to_owned();
+    assert!(
+        description.contains("app.example.test") && !description.contains(LOGIN_USERNAME_VALUE),
+        "the ask names the site, never the username: {description}"
+    );
+
+    // Another principal holds the second factor, so the requester exclusion cannot block it.
+    let (status, decided) = running
+        .invoke(
+            "approvals.decide",
+            support::REVIEWER,
+            json!({
+                "approval_id": approval_id,
+                "decision": "approve",
+                "note": OTP_CODE_VALUE,
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{decided}");
+
+    // The code the person answered with is the decision's note — the primitive's contract.
+    let mut tx = begin_scoped(&pg.runtime, seeded.tenant)
+        .await
+        .expect("scope");
+    let (note,): (Option<String>,) =
+        sqlx::query_as("SELECT note FROM approval_decision WHERE approval_id = $1")
+            .bind(uuid::Uuid::parse_str(&approval_id).expect("uuid"))
+            .fetch_one(&mut *tx)
+            .await
+            .expect("the decision row");
+    tx.commit().await.expect("commit");
+    assert_eq!(note.as_deref(), Some(OTP_CODE_VALUE));
+
+    // The composer's seal — the exact store call slice 3 will make: the answer under the reserved
+    // name, sealed, job-scoped, write-once.
+    let answer = json!({"code": note.expect("the answer")});
+    let bytes = serde_json::to_vec(&answer).expect("the answer is JSON");
+    let mut tx = begin_scoped(&pg.runtime, seeded.tenant)
+        .await
+        .expect("scope");
+    create_secret_tx(&mut tx, seeded.tenant, otp_secret, &bytes, "job")
+        .await
+        .expect("the answer is sealed under the reserved name");
+    tx.commit().await.expect("commit the sealed answer");
+    let again = {
+        let mut tx = begin_scoped(&pg.runtime, seeded.tenant)
+            .await
+            .expect("scope");
+        let result = create_secret_tx(&mut tx, seeded.tenant, otp_secret, &bytes, "job").await;
+        tx.commit().await.expect("commit");
+        result
+    };
+    assert!(
+        matches!(again, Err(SecretError::NameTaken(_))),
+        "the reserved name is write-once: a second seal is refused: {again:?}"
+    );
+
+    // Sealed at rest: the row is job-scoped and the ciphertext carries none of the code.
+    let secrets = secret_rows(&pg, seeded.tenant).await;
+    let (_, scope, ciphertext) = secrets
+        .iter()
+        .find(|(name, _, _)| name == otp_secret)
+        .expect("the sealed answer is in the store");
+    assert_eq!(scope.as_str(), "job");
+    assert!(
+        !ciphertext
+            .windows(OTP_CODE_VALUE.len())
+            .any(|window| window == OTP_CODE_VALUE.as_bytes()),
+        "the code must be sealed, not stored in plaintext"
+    );
+
+    // The pod's late read — the exact store call the byte route makes — serves the answer once.
+    let mut tx = begin_scoped(&pg.runtime, seeded.tenant)
+        .await
+        .expect("scope");
+    let served = take_named_tx(&mut tx, seeded.tenant, otp_secret)
+        .await
+        .expect("the sealed answer opens");
+    tx.commit().await.expect("the delete commits with the read");
+    assert_eq!(
+        serde_json::from_slice::<Value>(&served).expect("the answer is JSON"),
+        answer,
+        "the pod materialises exactly the answer the person gave"
+    );
+    let mut tx = begin_scoped(&pg.runtime, seeded.tenant)
+        .await
+        .expect("scope");
+    let twice = take_named_tx(&mut tx, seeded.tenant, otp_secret).await;
+    tx.commit().await.expect("commit");
+    assert!(
+        matches!(twice, Err(SecretError::NotFound)),
+        "a code is single-use: the row is gone after the read: {twice:?}"
+    );
+    // The OTP transfer leaves no residue; the job's login row is still sealed (this test never
+    // dispatched the pod), which is exactly the session's documented post-enqueue state.
+    let leftovers: Vec<String> = secret_rows(&pg, seeded.tenant)
+        .await
+        .into_iter()
+        .map(|(name, _, _)| name)
+        .collect();
+    assert_eq!(leftovers, vec![login_secret.to_owned()]);
+}
+
+/// @verify=M5A-BC-7.2 — a wait longer than the job's wall clock is refused at enqueue, and a
+/// reserved document name may not be bypassed: both refusals happen before a job or a secret
+/// exists.
+#[tokio::test]
+async fn refuses_an_otp_wait_outside_the_wall_clock() {
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    let running = support::Running::start(&pg).await;
+
+    let mut login = otp_login();
+    login["otp"]["wait_ms"] = json!(conveyor_actions::media::OTP_WAIT_MAX_MS + 1);
+    let (status, body) = running
+        .invoke(
+            "media.record_browser",
+            "dev:alice",
+            json!({
+                "html": "<p>otp too long</p>",
+                "duration_ms": 1000,
+                "width": 320,
+                "height": 240,
+                "login": login,
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 422, "{body}");
+    assert!(
+        body.to_string().contains("otp.wait_ms"),
+        "the refusal names the wait: {body}"
+    );
+    assert!(
+        !body.to_string().contains(LOGIN_PASSWORD_VALUE),
+        "no refusal may echo the login: {body}"
+    );
+
+    // A document may not be routed to the code's reserved file: that would be a second,
+    // tenant-readable way to answer the challenge.
+    let (status, body) = running
+        .invoke(
+            "media.record_browser",
+            "dev:alice",
+            json!({
+                "html": "<p>reserved otp</p>",
+                "duration_ms": 1000,
+                "width": 320,
+                "height": 240,
+                "documents": {"otp.json": uuid::Uuid::new_v4()},
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 422, "{body}");
+    assert!(
+        body.to_string().contains("otp.json"),
+        "the refusal names the reserved file: {body}"
+    );
+
+    assert_eq!(
+        job_count(&pg, seeded.tenant).await,
+        0,
+        "a refused call enqueues nothing"
+    );
+    assert!(
+        secret_rows(&pg, seeded.tenant).await.is_empty(),
+        "a refused call seals nothing"
     );
 }
 

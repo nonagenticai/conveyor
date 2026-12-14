@@ -5,6 +5,9 @@
 # `@verify` id binds a test in the tree (or a cited successful run) while a DoD row carries a
 # command, a passing result and a SHA the PR carries (its head or any commit on it).
 # No network, no git, no clock: the workflow's live half is the run on the pull request.
+#
+# @verify=DORGATE.4 the PR contract refuses an unready linked unit (`unit_dor_unmet`) and
+#   an unfilled PR DoD cell (`unit_dod_unfilled`), and grandfathers a pre-gate unit
 set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
 
@@ -825,6 +828,48 @@ if [[ "$job" == *'pulls/${PR_NUMBER}/files'* ]] && [[ "$job" == *'--changed-file
   ok "PC.11 the pr-contract job passes the pull request's own file list"
 else
   bad "PC.11 the pr-contract job does not pass --changed-files: the strict rule is dormant in CI"
+fi
+
+# DORGATE.4 — the already-ready rule at the merge gate (#2472). Forward-only from 2026-12-14:
+# the same fixture issue, which carries no `## Definition of ready`/`## Definition of done`, is
+# refused on/after that date and passes before it.
+pr="$tmp/complete.md"
+write_pr "$pr"
+rc=0
+out=$(C "$pr" "$issue" 1233 2026-12-14 2>&1) || rc=$?
+if [ "$rc" -eq 1 ] && [[ "$out" == *"unit_dor_unmet"* ]]; then
+  ok "DORGATE.4a a unit created on/after the gate date is refused unit_dor_unmet"
+else
+  bad "DORGATE.4a expected exit 1 naming unit_dor_unmet, got exit $rc: $out"
+fi
+if out=$(C "$pr" "$issue" 1233 2026-12-13 2>&1); then
+  ok "DORGATE.4b the same unit created before the gate date passes (forward-only)"
+else
+  bad "DORGATE.4b a pre-gate unit was refused: $out"
+fi
+
+# DORGATE.4c — an unfilled DoD evidence cell on the PR body is refused where it can be judged
+# (`unit_dod_unfilled`); the issue body may still carry the placeholder at authoring time.
+pr="$tmp/complete.md"
+write_pr "$pr"
+python3 - "$pr" <<'PY'
+import re
+import sys
+
+path = sys.argv[1]
+text = open(path, encoding="utf-8").read()
+text = text.replace(
+    "| P1.1 | `bash scripts/ci/tests/pr_contract.sh` | pass | abc1234 |",
+    "| P1.1 | to fill | pass | abc1234 |",
+)
+open(path, "w", encoding="utf-8").write(text)
+PY
+rc=0
+out=$(C "$pr" "$issue" 1233 2026-12-14 2>&1) || rc=$?
+if [ "$rc" -eq 1 ] && [[ "$out" == *"unit_dod_unfilled"* ]]; then
+  ok "DORGATE.4c an unfilled PR DoD cell is refused unit_dod_unfilled"
+else
+  bad "DORGATE.4c expected exit 1 naming unit_dod_unfilled, got exit $rc: $out"
 fi
 
 if [ "$fail" -ne 0 ]; then

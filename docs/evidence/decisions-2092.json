@@ -1,0 +1,75 @@
+{
+  "schema": 1,
+  "unit": "conveyor#2092",
+  "updated_at": "2026-12-11",
+  "items": [
+    {
+      "id": "v1-w4a-5",
+      "title": "Long operations are unbounded: timeout_secs ignored, no pending status and no resume_token",
+      "carrier": {
+        "kind": "closed_result",
+        "result": "The tr3 closure records v1-w4a-5 implemented with named tests: timeout from timeout_secs, pending status and resume_token.",
+        "evidence": "docs/evidence/record/inputs/t13-closure/close-request-t13.json"
+      }
+    },
+    {
+      "id": "v1-p111-3",
+      "title": "Redaction is unreachable: no tool can declare a field to redact",
+      "carrier": {
+        "kind": "closed_result",
+        "result": "The tr3 closure records v1-p111-3 implemented with named tests on the binding/release-grant/redaction row.",
+        "evidence": "docs/evidence/record/inputs/t13-closure/close-request-t13.json"
+      }
+    },
+    {
+      "id": "v1-p118-2",
+      "title": "tool.output_schema is never stored or read",
+      "carrier": {
+        "kind": "decision",
+        "decision": "Carried by this TOOL.6 ledger as #2092 P2.6 states; the publish/idempotency work is TOOL.12, and the item stays open until that result is recorded.",
+        "source": "nonagenticai/conveyor#2092 P2.6",
+        "date": "2026-12-10"
+      }
+    },
+    {
+      "id": "v1-w4a-6",
+      "title": "No BYO surface: the publishable catalogue is a compile-time seed",
+      "carrier": {
+        "kind": "decision",
+        "decision": "Homed to the T15 BYO publication surface and measured by TOOL.11 (P2.5 of #2092): the toolkit publishes end to end or a waiver row with an approver and a date is found; it is never both unbuilt and unwaived.",
+        "source": "nonagenticai/conveyor#2092 P2.5; tr3 closure open items",
+        "date": "2026-12-10"
+      }
+    },
+    {
+      "id": "v1-u5a-tool-idempotency-publish-1",
+      "title": "No publish path can declare a tool's idempotency policy",
+      "carrier": {
+        "kind": "decision",
+        "decision": "Homed to TOOL.12 (P2.6 of #2092): publishing twice with one idempotency key returns the same version and leaves one publication row.",
+        "source": "nonagenticai/conveyor#2092 P2.6; tr3 closure open items",
+        "date": "2026-12-10"
+      }
+    },
+    {
+      "id": "life-11-cadence-refinement-tick",
+      "title": "The cadence cycle's refinement is the worker tick",
+      "carrier": {
+        "kind": "decision",
+        "decision": "The cadence cycle's refinement executes as the worker tick (apps/server/src/cadence.rs) through conveyor_store::spine::refine_backlog_tx (D-T10-6). ADR 0030 section 3 records the cadence execution actions built from the #2090 cadence design.",
+        "source": "docs/decisions/0030-package-b-governance-contracts.md section 3 (Decision 3); nonagenticai/conveyor#2090 cadence design",
+        "date": "2026-12-10"
+      }
+    },
+    {
+      "id": "art-15-t9-design-pack-writes",
+      "title": "The T9 design pack under docs/design/ is written by this unit",
+      "carrier": {
+        "kind": "decision",
+        "decision": "Yes: this unit writes the T9 design pack under docs/design/ and regenerates it in this PR; the write is authorised by #2124.",
+        "source": "nonagenticai/conveyor#2124",
+        "date": "2026-12-11"
+      }
+    }
+  ]
+}

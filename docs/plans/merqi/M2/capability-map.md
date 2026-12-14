@@ -61,10 +61,12 @@ fabric-procedures unit, and are not a project type.
 ### 3.1 Blueprint phases
 
 The committed blueprint data (`crates/produce/blueprints/`, the manifest type in
-`crates/produce/src/manifest.rs:BLUEPRINT_JSON`) holds 16 blueprints and 70 phases binding 27
-distinct actions; `unresolved.json` is measured `[]`. A stage row whose M1 conversion target names
-a blueprint phase is carried by that phase (e.g. `demo_video/screen_capture` →
-`media.record_browser`).
+`crates/produce/src/manifest.rs:BLUEPRINT_JSON`) holds 16 blueprints and 79 phases binding 28
+distinct actions; `unresolved.json` is measured `[]`. The M2 baseline measured 70/27; #1976 added
+the three animation phases and `decks.animate`, and #2111 adds the six slide stages (five `slides`
+phases plus the website-review `slide_plan`) without a new action name. A stage row whose M1
+conversion target names a blueprint phase is carried by that phase (e.g. `demo_video/screen_capture`
+→ `media.record_browser`).
 
 ### 3.2 Procedures and knowledge rows
 

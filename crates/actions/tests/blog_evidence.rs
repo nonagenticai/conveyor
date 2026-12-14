@@ -11,7 +11,7 @@ use conveyor_actions::{invoke, registry};
 use conveyor_store::begin_scoped;
 use conveyor_store::blog_evidence::{self, DossierIdentity, NewClaim, NewOpenQuestion};
 use conveyor_store::document::{NewDocument, create_document_tx};
-use conveyor_workflow::blog_research::{RESEARCH_TOOLS, research_tool_permitted};
+use conveyor_workflow::blog_research::{RESEARCH_TOOLS, research_tool_permitted, researcher_tools};
 use serde_json::{Value, json};
 use uuid::Uuid;
 
@@ -204,6 +204,57 @@ fn researcher_tool_gate_refuses() {
     assert!(registry().get("research.forged").is_none());
 }
 
+/// @verify=TOOLSCHEMA.1 — each researcher tool carries its registered action's closed input
+/// schema: the one `schemars::schema_for!` projection of the shared `conveyor-domain` type both
+/// crates use (#2013), not a permissive empty object.
+/// @verify=TOOLSCHEMA.2 — each schema is a closed object: `additionalProperties` is false and
+/// `properties` is non-empty, as the registered action's schema is.
+/// @verify=TOOLSCHEMA.4 — the moved structs keep the actions' deserialization; the actions suites
+/// in the checks shards prove the handlers still accept and refuse the same inputs.
+#[test]
+fn researcher_tool_schemas_are_the_registered_input_schemas() {
+    let tools = researcher_tools();
+    assert_eq!(
+        tools.len(),
+        RESEARCH_TOOLS.len(),
+        "one tool entry per research action"
+    );
+    for (tool, name) in tools.iter().zip(RESEARCH_TOOLS) {
+        assert_eq!(
+            tool["function"]["name"].as_str(),
+            Some(name),
+            "the entry names its action"
+        );
+        let registered = registry()
+            .get(name)
+            .unwrap_or_else(|| panic!("{name} is a registered action"))
+            .input_schema();
+        let parameters = tool["function"]["parameters"]
+            .as_object()
+            .expect("the tool parameters are a JSON object");
+        assert_eq!(
+            Value::Object(parameters.clone()),
+            registered,
+            "{name}: the tool parameters are the registered action's input schema"
+        );
+        assert_eq!(
+            parameters
+                .get("additionalProperties")
+                .and_then(Value::as_bool),
+            Some(false),
+            "{name}: the schema refuses unknown fields"
+        );
+        let properties = parameters
+            .get("properties")
+            .and_then(Value::as_object)
+            .expect("the closed schema names its input members");
+        assert!(
+            !properties.is_empty(),
+            "{name}: the schema names at least one input member"
+        );
+    }
+}
+
 /// @verify=R09.4 — `blog.dossier_merge` writes the dossier document and the typed evidence rows in
 /// one transaction. A forced failure on either side leaves neither behind.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
@@ -379,7 +430,8 @@ fn claim_cap_split() {
     );
 }
 
-/// @verify=R07.4 — the executor's own predicate refuses a name outside the resolved surface.
+/// @verify=R07.4, @verify=TOOLSCHEMA.3 — the executor's own predicate refuses a name outside the
+/// resolved surface, so the schema map's `unreachable!` is unreachable through the tool array.
 ///
 /// The test above asserts the surface and the refusal code; this one takes the executor's
 /// production predicate (`tool_permitted`, the exact function `drive` uses before dispatch) and

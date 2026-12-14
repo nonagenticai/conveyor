@@ -2256,6 +2256,10 @@ pub fn init_s09_env() {
     // refuses loopback. Declare this process a test; the refusal itself is proved by the unit test
     // in `crates/actions/src/board/webhooks.rs`, which runs without this variable.
     set_env("CONVEYOR_WEBHOOK_ALLOW_LOOPBACK", "1");
+    // The same affordance for `studio.media_import`'s URL fetch: its test stub is loopback, and
+    // the deployed policy refuses it. The refusal is proved by
+    // `studio/providers.rs`'s unit test, which runs without this variable.
+    set_env("CONVEYOR_MEDIA_INGEST_ALLOW_LOOPBACK", "1");
     if std::env::var("CONVEYOR_S3_ENDPOINT").is_err() {
         set_env("CONVEYOR_S3_BACKEND", "memory");
     }

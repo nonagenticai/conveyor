@@ -7,6 +7,8 @@
 
 mod support;
 
+use std::collections::BTreeSet;
+
 use conveyor_actions::ActionKind;
 use conveyor_actions::openapi::operation_json;
 use conveyor_actions::registry::{assert_registry_consistent, registry};
@@ -172,16 +174,34 @@ use serde_json::{Value, json};
 /// `produce.brief|storyboard|still|qc|deliver|redesign`, `analyse.inspect|assess|extract_frames`
 /// and `media.generate_video`; the lane's `service_endpoint.*` replace the removed
 /// `inference_endpoint.get|set`. **#1693 adds the internal `verify.command`**; main's `review.*`
-/// family joined at the 2026-12-09 merge. #2030 adds the internal `service_endpoint.test` at the
-/// 2026-12-10 merge; main's later lanes add #1953's four internal
-/// (`storyboards.fork|branches|diff|merge`), #1802's five internal (`produce.walkthrough`,
-/// `media.mux_video`, `media.generate_deck`, `youtube.consent_url`, `youtube.token_import`) and
-/// #1976's internal `decks.animate`, and #1811 renames the old `tool_authoring.publish` gate to
-/// the internal `tools.publish`. #1992 adds the three internal `app_review.*` actions
-/// (`capture`, `start`, `report`), and #1979 (R09) adds seven internal blog actions
-/// (`blog.claims_query|cores_compose|split_refuse|research_plan|research_compose|review_plan|
-/// review_converge`). The merged head: **870 actions, 833 internal + 37 external**.
-const EXPECTED: [&str; 870] = [
+/// family joins at the 2026-12-11 merge. The base is `a2c2b72af4`'s **858 actions, 821
+/// internal + 37 external**. **#1749 (M5V) adds 24 internal** actions — the `studio.*` project,
+/// timeline, media-bin, presence, proposal, preview, render, caption family and
+/// `media.render_timeline|render_segment|export_captions` — taking it to 882, internal 845.
+/// Main's five net additions after that base join: `app_review.capture|start|report`,
+/// `produce.blueprints` and `produce.run` (internal), plus `tools.publish`, which replaces the
+/// internal `tool_authoring.publish` (net zero). At the 2026-12-11 merge: **887 actions, 850
+/// internal + 37 external**. Main's later lanes add #2030's internal `service_endpoint.test`,
+/// #1953's four internal `storyboards.fork|branches|diff|merge`, #1802's five internal
+/// (`produce.walkthrough`, `media.mux_video`, `media.generate_deck`, `youtube.consent_url`,
+/// `youtube.token_import`), #1976's internal `decks.animate`, and #1979's seven internal blog
+/// actions (`blog.claims_query|cores_compose|split_refuse|research_plan|research_compose|
+/// review_plan|review_converge`). #2188 adds the internal `storyboards.export` read,
+/// #2122 the internal `review.artifacts` read, and **#2318 (U1) the six §10.4 named verbs**
+/// (`jobs.create|update|release|retire`, `programme_config.get|set`). **#2089 adds the two
+/// internal `architecture.types_create|artifacts_delete` actions** at the 2026-12-12 merge:
+/// 904 actions, 867 internal + 37 external. **#2331 (U2) adds the nine §10.4 production,
+/// benefits and capabilities verbs** (`produce.asset|deck|publish_youtube|render`,
+/// `benefits.baseline|close|transition`, `capabilities.design|publish`) — eight internal and
+/// one external — at this merge. The union with #2276's seven internal cadence-cycle/MSP-track
+/// verbs, #2345's internal `speech.voices` catalogue and main's `decks.slide_preview|templates`
+/// additions at the 2026-12-12 merge, plus #2347's two internal `webdesign.redesign|refine`
+/// actions at the 2026-12-13 merge, together with #2423's internal `proofs.catalogue` and the
+/// #2359 lane's internal `run.gate` and `tools.progress` actions, plus the #2418 lane's three
+/// internal per-clip studio operations
+/// (`studio.clip_regenerate|clip_renarrate|clip_voiceover`): **931 actions, 893 internal + 38
+/// external**.
+const EXPECTED: [&str; 931] = [
     "actions.available",
     "actions.describe",
     "actions.list",
@@ -215,6 +235,7 @@ const EXPECTED: [&str; 870] = [
     "approvals.request",
     "architecture.artifacts_approve",
     "architecture.artifacts_create",
+    "architecture.artifacts_delete",
     "architecture.artifacts_entries",
     "architecture.artifacts_get",
     "architecture.artifacts_link",
@@ -252,6 +273,7 @@ const EXPECTED: [&str; 870] = [
     "architecture.reviews_waive",
     "architecture.skills_assess",
     "architecture.skills_list",
+    "architecture.types_create",
     "architecture.waivers_list",
     "artifacts.list",
     "audit.list",
@@ -281,6 +303,8 @@ const EXPECTED: [&str; 870] = [
     "benchmark_sandbox.run_tests",
     "benchmark_suites.list",
     "benefits.accountable_seat",
+    "benefits.baseline",
+    "benefits.close",
     "benefits.create",
     "benefits.delete",
     "benefits.dependency_add",
@@ -291,7 +315,11 @@ const EXPECTED: [&str; 870] = [
     "benefits.list",
     "benefits.measure",
     "benefits.measurement_list",
+    "benefits.realization_plan",
+    "benefits.report",
     "benefits.retire",
+    "benefits.strategy",
+    "benefits.transition",
     "benefits.transition_list",
     "benefits.transition_upsert",
     "benefits.unlink",
@@ -342,12 +370,18 @@ const EXPECTED: [&str; 870] = [
     "cadences.credit_demo",
     "cadences.credit_list",
     "cadences.delete",
+    "cadences.demo",
     "cadences.list",
     "cadences.materialise",
+    "cadences.plan",
+    "cadences.refine",
+    "cadences.retro",
     "cadences.update",
     "capabilities.bind_knowledge",
+    "capabilities.design",
     "capabilities.get",
     "capabilities.list",
+    "capabilities.publish",
     "capability_agents.create",
     "capability_agents.get",
     "capability_agents.list",
@@ -419,6 +453,8 @@ const EXPECTED: [&str; 870] = [
     "decisions.update",
     "decks.animate",
     "decks.render",
+    "decks.slide_preview",
+    "decks.templates",
     "departments.create",
     "departments.list",
     "dev.implement",
@@ -548,9 +584,13 @@ const EXPECTED: [&str; 870] = [
     "job_releases.list",
     "job_releases.publish",
     "job_releases.retire",
+    "jobs.create",
     "jobs.get",
     "jobs.list",
+    "jobs.release",
+    "jobs.retire",
     "jobs.retry",
+    "jobs.update",
     "kata.adopt",
     "kata.analyse",
     "kata.close",
@@ -597,6 +637,7 @@ const EXPECTED: [&str; 870] = [
     "media.captions",
     "media.compile_video",
     "media.concat_audio",
+    "media.export_captions",
     "media.generate_deck",
     "media.generate_image",
     "media.generate_svg",
@@ -607,6 +648,8 @@ const EXPECTED: [&str; 870] = [
     "media.produce_video",
     "media.record_browser",
     "media.render_html",
+    "media.render_segment",
+    "media.render_timeline",
     "media.run_gherkin",
     "media.thumbnail",
     "media.transcribe",
@@ -776,17 +819,23 @@ const EXPECTED: [&str; 870] = [
     "processes.publish",
     "processes.retire",
     "processes.update",
+    "produce.asset",
     "produce.blueprints",
     "produce.brief",
+    "produce.deck",
     "produce.deliver",
+    "produce.publish_youtube",
     "produce.qc",
     "produce.redesign",
+    "produce.render",
     "produce.run",
     "produce.script",
     "produce.speech",
     "produce.still",
     "produce.storyboard",
     "produce.walkthrough",
+    "programme_config.get",
+    "programme_config.set",
     "programme_lessons.list",
     "programme_lessons.propose",
     "programmes.baseline",
@@ -838,6 +887,7 @@ const EXPECTED: [&str; 870] = [
     "prompt_recipes.list",
     "prompt_recipes.retire",
     "proofs.attest",
+    "proofs.catalogue",
     "proofs.get",
     "proofs.list",
     "proofs.record",
@@ -885,6 +935,7 @@ const EXPECTED: [&str; 870] = [
     "retrieval.query",
     "retros.close",
     "retros.record_findings",
+    "review.artifacts",
     "review.dismiss",
     "review.inbox",
     "review.reject",
@@ -894,6 +945,7 @@ const EXPECTED: [&str; 870] = [
     "roles.policy_get",
     "roles.policy_reset",
     "roles.policy_set",
+    "run.gate",
     "runbooks.list",
     "runbooks.mark",
     "runs.cancel",
@@ -923,6 +975,7 @@ const EXPECTED: [&str; 870] = [
     "service_endpoint.test",
     "sheets.export",
     "sheets.import",
+    "speech.voices",
     "stakeholders.create",
     "stakeholders.delete",
     "stakeholders.get",
@@ -938,6 +991,7 @@ const EXPECTED: [&str; 870] = [
     "storyboards.branches",
     "storyboards.create",
     "storyboards.diff",
+    "storyboards.export",
     "storyboards.fork",
     "storyboards.get",
     "storyboards.list",
@@ -949,6 +1003,30 @@ const EXPECTED: [&str; 870] = [
     "strategic_themes.get",
     "strategic_themes.list",
     "strategic_themes.update",
+    "studio.caption_transcribe",
+    "studio.caption_update",
+    "studio.clip_regenerate",
+    "studio.clip_renarrate",
+    "studio.clip_voiceover",
+    "studio.media_generate",
+    "studio.media_import",
+    "studio.media_list",
+    "studio.presence_list",
+    "studio.presence_report",
+    "studio.preview_render",
+    "studio.project_create",
+    "studio.project_get",
+    "studio.proposal_decide",
+    "studio.propose",
+    "studio.render_finalize",
+    "studio.render_start",
+    "studio.render_status",
+    "studio.timeline_apply",
+    "studio.timeline_create",
+    "studio.timeline_get",
+    "studio.timeline_restore",
+    "studio.timeline_revert",
+    "studio.timeline_revisions",
     "task_lists.create",
     "task_lists.delete",
     "task_lists.update",
@@ -983,6 +1061,7 @@ const EXPECTED: [&str; 870] = [
     "tools.get",
     "tools.list",
     "tools.probe",
+    "tools.progress",
     "tools.publish",
     "tools.resume",
     "tools.retire",
@@ -1024,6 +1103,8 @@ const EXPECTED: [&str; 870] = [
     "wbs.get",
     "wbs.list",
     "wbs.update",
+    "webdesign.redesign",
+    "webdesign.refine",
     "webhooks.create",
     "webhooks.delete",
     "webhooks.test",
@@ -1058,6 +1139,7 @@ const EXPECTED: [&str; 870] = [
 // self-test proves the action map grounds every served action.
 // @verify=endpoint-registry-mirror
 // @verify=DECKMOTION.8
+// @verify=FAB.P4.2
 #[test]
 fn the_registry_is_exactly_the_declared_set() {
     let registry = assert_registry_consistent().expect("the compiled registry is consistent");
@@ -1198,14 +1280,25 @@ fn the_registry_is_exactly_the_declared_set() {
     // #1725 (M5T) adds 14 internal actions (service_endpoint.*, produce.*,
     // analyse.inspect|assess|extract_frames, media.generate_video) and removes the external
     // inference_endpoint.get|set; #1693 adds the internal verify.command; main's review.* family
-    // joined at the 2026-12-09 merge. #2030 adds the internal service_endpoint.test at the
-    // 2026-12-10 merge; #1953/#1802 add nine internal actions (storyboards.fork|branches|diff|
-    // merge, produce.walkthrough, media.mux_video|generate_deck, youtube.consent_url|
-    // token_import), #1976 adds the internal decks.animate and #1811 renames the old
-    // tool_authoring.publish gate to the internal tools.publish. Main's later lanes reach 823
-    // internal at the 2026-12-10 merge; #1992 adds three internal `app_review.*` actions and
-    // #1979 (R09) adds seven internal blog actions: 833 internal + 37 external = 870.
-    assert_eq!((internal, external), (833, 37));
+    // joins at the 2026-12-11 merge. The base `a2c2b72af4` is 821 internal + 37 external
+    // (858). #1749 (M5V) adds 24 internal studio/media actions: 845 internal + 37 external
+    // (882). Main's five net additions (`app_review.capture|start|report`, produce.blueprints,
+    // produce.run; `tools.publish` replaces the internal `tool_authoring.publish`, net zero)
+    // join at this merge: 850 internal + 37 external = 887. Main's later lanes add #2030's
+    // internal service_endpoint.test, #1953/#1802's nine internal actions, #1976's internal
+    // decks.animate, #1811's tools.publish rename (net zero) and #1979's seven internal blog
+    // actions: 857 internal + 37 external = 894. #2188 adds the internal storyboards.export
+    // read, #2122 the internal review.artifacts read, and #2318 (U1) the six §10.4 named
+    // verbs: 865 internal + 37 external = 902. #2089 adds the internal
+    // architecture.types_create and architecture.artifacts_delete at the 2026-12-12 merge:
+    // 867 internal + 37 external = 904. #2331 (U2) adds the nine §10.4 production, benefits
+    // and capabilities verbs (eight internal, one external) at this merge: 875 internal + 38
+    // external = 913. #2276, #2345 and main's decks additions land together here, then #2347's
+    // two internal `webdesign.*` actions, #2423's internal `proofs.catalogue`, and the #2359
+    // lane's internal `run.gate` and `tools.progress` actions, plus the #2418 lane's three
+    // internal `studio.clip_regenerate|clip_renarrate|clip_voiceover` operations at the
+    // 2026-12-13 merge: 893 internal + 38 external = 931.
+    assert_eq!((internal, external), (893, 38));
     println!(
         "registry: {} actions ({} internal, {} external), all consistent",
         registry.len(),
@@ -1214,6 +1307,7 @@ fn the_registry_is_exactly_the_declared_set() {
     );
 }
 
+// @verify=ANA.P1.2
 #[test]
 fn the_analysis_family_is_the_nine_declared_verbs() {
     let registry = assert_registry_consistent().expect("the compiled registry is consistent");
@@ -1262,13 +1356,36 @@ fn hash_from_operation(operation: &Value) -> String {
 #[test]
 fn one_value_projects_three_identical_hashes() {
     let registry = registry();
-    let manifest = registry.manifest(Role::Admin);
+    // S4-D6: the manifest is role-filtered — an action a role cannot call is absent — so the
+    // sample set is every role, not the owner's alone. `studio.propose` declares the
+    // machine-only `studio:propose` scope (M5V §9.1: "never a tenant viewer"), so it appears on
+    // `Role::KataExecutor`'s manifest and nowhere else; a one-role sample would leave it
+    // unprojected and the property unproven for it.
+    let manifests: Vec<(Role, Vec<Value>)> = Role::ALL
+        .into_iter()
+        .map(|role| (role, registry.manifest(role)))
+        .collect();
     for spec in registry.iter() {
         let hash = spec.spec_hash();
-        let entry = manifest
+        for (role, manifest) in &manifests {
+            let present = manifest
+                .iter()
+                .any(|entry| entry["name"] == spec.name.as_ref());
+            assert_eq!(
+                present,
+                spec.permits(*role),
+                "{} must appear on exactly the roles that hold its scopes ({role:?})",
+                spec.name
+            );
+        }
+        let entry = manifests
             .iter()
-            .find(|entry| entry["name"] == spec.name.as_ref())
-            .unwrap_or_else(|| panic!("{} is not in the manifest", spec.name));
+            .find_map(|(_, manifest)| {
+                manifest
+                    .iter()
+                    .find(|entry| entry["name"] == spec.name.as_ref())
+            })
+            .unwrap_or_else(|| panic!("{} is not in any role's manifest", spec.name));
         assert_eq!(entry["spec_hash"], hash, "manifest hash for {}", spec.name);
 
         let operation = operation_json(spec);
@@ -1442,10 +1559,50 @@ async fn a_foreign_tenant_parent_id_resolves_to_404_never_to_a_write() {
     running.shutdown().await;
 }
 
+/// Seed a machine principal (`kind = service`) holding the synthetic tenant-admin role.
+///
+/// `members.set_role` refuses `kata_executor` to a human, so the row is written directly — the
+/// shape migration 0038 provisions for a connector's service account. This is the principal
+/// whose role surface carries the machine-only `studio.propose`.
+async fn seed_machine_executor(
+    pg: &support::Pg,
+    seeded: &support::Seeded,
+    login: &str,
+) -> uuid::Uuid {
+    let subject = format!("dev:{login}");
+    let user_id: uuid::Uuid = sqlx::query_scalar(
+        "INSERT INTO app_user (oidc_subject, email, display_name, kind)
+         VALUES ($1, $2, $3, 'service')
+         ON CONFLICT (oidc_subject) WHERE oidc_subject IS NOT NULL
+         DO UPDATE SET kind = excluded.kind
+         RETURNING id",
+    )
+    .bind(&subject)
+    .bind(format!("{login}@dev.invalid"))
+    .bind(login)
+    .fetch_one(&pg.owner)
+    .await
+    .expect("insert the machine executor");
+    let mut tx = begin_scoped(&pg.owner, seeded.tenant)
+        .await
+        .expect("scope the machine membership");
+    sqlx::query(
+        "INSERT INTO membership (tenant_id, user_id, role) VALUES ($1, $2, 'kata_executor')
+         ON CONFLICT (tenant_id, user_id) DO UPDATE SET role = excluded.role",
+    )
+    .bind(seeded.tenant_id)
+    .bind(user_id)
+    .execute(&mut *tx)
+    .await
+    .expect("insert the machine executor's membership");
+    tx.commit().await.expect("commit the machine membership");
+    user_id
+}
+
 #[tokio::test]
 async fn the_manifest_is_role_filtered_and_answers_304_on_a_matching_etag() {
     let pg = support::Pg::fresh().await;
-    support::seed(&pg, "dev-a", "alice", "Alice").await;
+    let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
     let running = support::Running::start(&pg).await;
 
     let response = reqwest::Client::new()
@@ -1462,10 +1619,26 @@ async fn the_manifest_is_role_filtered_and_answers_304_on_a_matching_etag() {
         .map(str::to_owned)
         .expect("the manifest carries an ETag");
     let body: Value = response.json().await.expect("manifest JSON");
+    let owner: BTreeSet<String> = body["actions"]
+        .as_array()
+        .expect("actions[]")
+        .iter()
+        .map(|entry| entry["name"].as_str().expect("a manifest name").to_owned())
+        .collect();
+    // The owner's manifest is the admin role's exact surface — NOT every registered action.
+    // `studio.propose` declares the machine-only `studio:propose` scope (M5V §9.1: an AI job
+    // binding proposes, never a tenant viewer), so an owner who is a person must not see it.
+    let admin_surface: BTreeSet<String> = registry()
+        .permitted(Role::Admin)
+        .map(|spec| spec.name.to_string())
+        .collect();
     assert_eq!(
-        body["actions"].as_array().map(Vec::len),
-        Some(conveyor_actions::registry::registry().len()),
-        "an owner holds every scope, so the manifest lists every action"
+        owner, admin_surface,
+        "an admin's manifest is exactly the admin surface"
+    );
+    assert!(
+        !owner.contains("studio.propose"),
+        "studio:propose belongs to a machine binding, never a tenant viewer: {owner:?}"
     );
 
     let second = reqwest::Client::new()
@@ -1476,6 +1649,38 @@ async fn the_manifest_is_role_filtered_and_answers_304_on_a_matching_etag() {
         .await
         .expect("manifest 304");
     assert_eq!(second.status(), 304);
+
+    // The machine-scope door, positively: the synthetic tenant-admin's manifest carries
+    // `studio.propose`, and its surface is exactly the actions `KataExecutor` holds. A role
+    // predicate that hid the action, or a route that ignored the session's role, fails here as
+    // a concrete set mismatch rather than an unexplained absence.
+    seed_machine_executor(&pg, &seeded, "svc").await;
+    let response = reqwest::Client::new()
+        .get(format!("{}/api/actions", running.base()))
+        .bearer_auth("dev:svc")
+        .send()
+        .await
+        .expect("machine manifest");
+    assert_eq!(response.status(), 200);
+    let machine_body: Value = response.json().await.expect("machine manifest JSON");
+    let machine: BTreeSet<String> = machine_body["actions"]
+        .as_array()
+        .expect("actions[]")
+        .iter()
+        .map(|entry| entry["name"].as_str().expect("a manifest name").to_owned())
+        .collect();
+    let executor_surface: BTreeSet<String> = registry()
+        .permitted(Role::KataExecutor)
+        .map(|spec| spec.name.to_string())
+        .collect();
+    assert_eq!(
+        machine, executor_surface,
+        "the machine executor's manifest is exactly the KataExecutor surface"
+    );
+    assert!(
+        machine.contains("studio.propose"),
+        "studio.propose must be on the machine executor's manifest: {machine:?}"
+    );
 
     running.shutdown().await;
 }
@@ -1934,6 +2139,39 @@ fn analyse_content_schema_requires_at_least_one_page() {
         )
         .is_empty()
     );
+}
+
+// @verify=CAD.6 conveyor#2276: the seven cadence-cycle and MSP-track verbs are registered and
+// projected on both transports with the same input schema.
+#[test]
+fn the_seven_cadence_and_benefit_verbs_are_registered_and_projected() {
+    let registry = assert_registry_consistent().expect("the compiled registry is consistent");
+    for name in [
+        "cadences.plan",
+        "cadences.demo",
+        "cadences.retro",
+        "cadences.refine",
+        "benefits.strategy",
+        "benefits.realization_plan",
+        "benefits.report",
+    ] {
+        let spec = registry
+            .get(name)
+            .unwrap_or_else(|| panic!("{name} is registered"));
+        assert_eq!(spec.kind, ActionKind::Internal, "{name} is internal");
+        let operation = operation_json(spec);
+        let tool = conveyor_actions::mcp::tool_json(spec);
+        assert_eq!(
+            operation["requestBody"]["content"]["application/json"]["schema"]["properties"]["input"],
+            spec.input_schema(),
+            "{name}'s HTTP operation carries the spec's input schema"
+        );
+        assert_eq!(
+            tool["inputSchema"],
+            spec.input_schema(),
+            "{name}'s MCP tool carries the same input schema"
+        );
+    }
 }
 
 #[test]

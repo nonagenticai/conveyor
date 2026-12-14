@@ -88,6 +88,7 @@ fn every_absent_required_measure_is_not_measured() {
     );
 }
 
+/// @verify=P6.2.1 — a render job below the required minimum is a duration finding.
 #[test]
 fn duration_outside_bounds_is_reported() {
     let requirements = Requirements {

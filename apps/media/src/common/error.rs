@@ -33,6 +33,15 @@ pub enum CapabilityError {
     /// The work started and failed in a way that a fresh attempt may not reproduce.
     #[error("{0}")]
     Failed(String),
+
+    /// The work failed for a reason a fresh attempt cannot change: a tool reported success but
+    /// produced nothing, a page cannot be reached, a grant is absent. A retry would repeat it.
+    ///
+    /// Measured 2026-12-10 (#2109): an unreachable page made Chromium exit 0 without a frame, and
+    /// the executor reported that as `Transient`, so the runner retried a deterministic failure
+    /// 2/2. The distinction is the contract's: `Permanent` is not retried.
+    #[error("{0}")]
+    Permanent(String),
 }
 
 impl CapabilityError {

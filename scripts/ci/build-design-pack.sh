@@ -3,10 +3,10 @@
 # every writer here is deterministic (proved in #1215 — the committed pack reproduced byte for
 # byte), so a PR validates the pack it would publish, not a snapshot a branch happened to commit.
 #
-# Stage 2 of the derived-state kata (#1215): the pack is a build output. The live publish
-# (`docs/design/scripts/publish-data.sh`) still owns the database-derived snapshot and pushes the
-# result to refs/heads/design-pack-live; this script owns the source-derived half and is what the
-# PR gate and the image build run.
+# Stage 2 of the derived-state kata (#1215): the pack is a build output. The database-derived
+# snapshot is produced by `docs/design/scripts/publish-data.sh` and installed into the live ref
+# only through the publish workflow's dispatch (#2285, PACK_DATA_REF); this script owns the
+# source-derived half and is what the PR gate and the image build run.
 #
 # Order is load-bearing: the coverage fixpoint first (it rehashes the action registry into
 # coverage.json), then the rendered pages and the record's analysis page, then the standards
@@ -88,6 +88,11 @@ target.write_text(
     encoding="utf-8",
 )
 PY
+
+# 4b. The proof extraction index (#2423 P2): a build output derived from the committed
+#     `proof/generated/**/manifest.json` files, written BEFORE the final manifest rehash so the
+#     rehash names it. It depends on no database and no clock: two runs are byte-identical.
+python3 -I scripts/proof/extraction-index.py >/dev/null
 
 # 5. The standards record, its pages and the register global; its manifest rehash is the last
 #    write, so the index names every data file's final bytes. CONVEYOR_BIN is deliberately unset:

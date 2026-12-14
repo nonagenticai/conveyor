@@ -15,6 +15,7 @@ mod support;
 
 use conveyor_actions::{ActionError, Precondition};
 use conveyor_auth::Role;
+use conveyor_store::{begin_scoped, spine};
 use serde_json::{Value, json};
 use uuid::Uuid;
 
@@ -478,5 +479,179 @@ async fn release_kind_and_window_check() {
         raw.as_database_error().and_then(|error| error.code()),
         Some("23514".into()),
         "{raw}"
+    );
+}
+
+/// One open deliverable in the refinement project, carrying the four typed WSJF inputs.
+async fn refinement_deliverable(
+    pg: &support::Pg,
+    tenant: Uuid,
+    project: Uuid,
+    title: &str,
+    position: i64,
+    inputs: (i32, i32, i32, i32),
+) -> Uuid {
+    sqlx::query_scalar(
+        "INSERT INTO wbs_node (tenant_id, project_id, position, kind, title, status,
+                               business_value, time_criticality, risk_reduction, job_size)
+         VALUES ($1, $2, $3, 'deliverable', $4, 'open', $5, $6, $7, $8) RETURNING id",
+    )
+    .bind(tenant)
+    .bind(project)
+    .bind(position)
+    .bind(title)
+    .bind(inputs.0)
+    .bind(inputs.1)
+    .bind(inputs.2)
+    .bind(inputs.3)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("seed a backlog row")
+}
+
+/// The stale flag the refinement read wrote onto a row, if it wrote one.
+async fn refinement_flag(pg: &support::Pg, id: Uuid) -> Option<String> {
+    sqlx::query_scalar("SELECT meta->'refinement'->>'stale' FROM wbs_node WHERE id = $1")
+        .bind(id)
+        .fetch_one(&pg.super_pool)
+        .await
+        .expect("read the refinement flag")
+}
+
+/// `@verify=LIFE.11` `a_stale_item_read_implements_refinement`: the decision that the cadence
+/// cycle's refinement is the worker tick (`apps/server/src/cadence.rs`) is recorded in ADR 0030
+/// §3, and that tick's stale-item read (`conveyor_store::spine::refine_backlog_tx`, D-T10-6)
+/// revalidates every open deliverable's four typed WSJF inputs. A row flagged stale carries its
+/// reason on `meta.refinement`: it cannot score, every value input is zero, or it has not moved
+/// inside `meta.stale_after_days`; a row that scores again loses a previous flag.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_stale_item_read_implements_refinement() {
+    let (pg, seeded, programme) = programme_fixture().await;
+    let project: Uuid = sqlx::query_scalar(
+        "INSERT INTO project (tenant_id, key, name, programme_id)
+         VALUES ($1, 'REF-11', 'Refinement delivery', $2) RETURNING id",
+    )
+    .bind(seeded.tenant_id)
+    .bind(programme)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("seed the refinement project");
+    let cadence: Uuid = sqlx::query_scalar(
+        "INSERT INTO programme_cadence (tenant_id, programme_id, kind, period, meta)
+         VALUES ($1, $2, 'refinement', 'R1', $3) RETURNING id",
+    )
+    .bind(seeded.tenant_id)
+    .bind(programme)
+    .bind(json!({"stale_after_days": 30}))
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("seed the refinement cadence");
+
+    let scored =
+        refinement_deliverable(&pg, seeded.tenant_id, project, "scored", 0, (8, 1, 1, 1)).await;
+    let unscored =
+        refinement_deliverable(&pg, seeded.tenant_id, project, "unscored", 1, (0, 0, 0, 1)).await;
+    let aged =
+        refinement_deliverable(&pg, seeded.tenant_id, project, "aged", 2, (5, 5, 5, 5)).await;
+    sqlx::query("UPDATE wbs_node SET updated_at = now() - interval '60 days' WHERE id = $1")
+        .bind(aged)
+        .execute(&pg.super_pool)
+        .await
+        .expect("age the row");
+
+    let mut tx = begin_scoped(&pg.owner, seeded.tenant)
+        .await
+        .expect("open a tenant scope");
+    let outcome = spine::refine_backlog_tx(&mut tx, seeded.tenant, cadence)
+        .await
+        .expect("the stale-item read");
+    tx.commit().await.expect("commit the refinement");
+
+    assert_eq!(
+        outcome.revalidated, 3,
+        "every open deliverable is revalidated"
+    );
+    assert_eq!(
+        outcome.flagged, 2,
+        "the unscored and the aged row are flagged"
+    );
+    assert_eq!(
+        refinement_flag(&pg, scored).await,
+        None,
+        "a row whose inputs score carries no flag"
+    );
+    assert_eq!(
+        refinement_flag(&pg, unscored).await.as_deref(),
+        Some("true")
+    );
+    assert_eq!(refinement_flag(&pg, aged).await.as_deref(), Some("true"));
+
+    let reason: String =
+        sqlx::query_scalar("SELECT meta->'refinement'->>'reason' FROM wbs_node WHERE id = $1")
+            .bind(aged)
+            .fetch_one(&pg.super_pool)
+            .await
+            .expect("read the stale reason");
+    assert_eq!(
+        reason, "no change in the refinement window",
+        "the flag names why the row needs attention"
+    );
+
+    // A row that scores again loses the previous flag.
+    sqlx::query(
+        "UPDATE wbs_node
+            SET business_value = 3, time_criticality = 2, risk_reduction = 1, job_size = 2
+          WHERE id = $1",
+    )
+    .bind(unscored)
+    .execute(&pg.super_pool)
+    .await
+    .expect("score the unscored row");
+    sqlx::query("UPDATE wbs_node SET updated_at = now() WHERE id = $1")
+        .bind(aged)
+        .execute(&pg.super_pool)
+        .await
+        .expect("move the aged row back inside the window");
+
+    let mut tx = begin_scoped(&pg.owner, seeded.tenant)
+        .await
+        .expect("open a tenant scope");
+    let outcome = spine::refine_backlog_tx(&mut tx, seeded.tenant, cadence)
+        .await
+        .expect("the second stale-item read");
+    tx.commit().await.expect("commit the refinement");
+    assert_eq!(outcome.flagged, 0, "both rows now score inside the window");
+    assert_eq!(refinement_flag(&pg, unscored).await, None);
+    assert_eq!(refinement_flag(&pg, aged).await, None);
+
+    // The cadence decision this test exercises is recorded as a typed carrier: refinement is the
+    // worker tick, which runs `spine::refine_backlog_tx`, per ADR 0030 section 3.
+    let ledger = std::fs::read_to_string(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../docs/evidence/decisions-2092.json"
+    ))
+    .expect("the decision ledger is readable");
+    let document: serde_json::Value =
+        serde_json::from_str(&ledger).expect("the decision ledger is JSON");
+    let decision = document["items"]
+        .as_array()
+        .expect("the ledger names its items")
+        .iter()
+        .find(|item| item["id"] == "life-11-cadence-refinement-tick")
+        .expect("the cadence refinement decision is recorded");
+    assert_eq!(decision["carrier"]["kind"], "decision", "{decision}");
+    let text = decision["carrier"]["decision"]
+        .as_str()
+        .expect("the decision carries its text");
+    assert!(
+        text.contains("worker tick") && text.contains("refine_backlog_tx"),
+        "the recorded cadence decision does not name what this test exercises: {text}"
+    );
+    assert!(
+        decision["carrier"]["source"]
+            .as_str()
+            .expect("the decision names its source")
+            .contains("0030"),
+        "{decision}"
     );
 }

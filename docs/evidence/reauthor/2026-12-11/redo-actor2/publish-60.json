@@ -1,0 +1,548 @@
+{
+  "actor_id": "01a1efd4-c3e5-7b74-b32b-1b15683a8c4e",
+  "dry_run": false,
+  "failed": [
+    {
+      "document_id": "01a2663f-fe93-73b2-8133-74318b89da64",
+      "reason": "409 refused: the output is missing required sections: Claim, Evidence, Verification, Links, Gap [body: missing required section: Claim (output_incomplete); body: missing required section: Evidence (output_incomplete); body: missing required section: Verification (output_incomplete); body: missing required section: Links (output_incomplete); body: missing required section: Gap (output_incomplete)]",
+      "source_id": "01a1ded3-c134-7788-983c-69702f004525"
+    }
+  ],
+  "items": [
+    {
+      "approval_id": "01a26640-4865-7cc4-a78e-4f32d5642540",
+      "document_id": "01a26640-2b29-7454-8449-34dc1c211861",
+      "gate": "01a26640-4865-7cc4-a78e-4f32d5642540",
+      "published_at": "2026-12-11T18:12:05.548172Z",
+      "source_id": "01a1e686-6efd-7683-9d5a-27e5b05081de",
+      "state": "published",
+      "version": 1
+    },
+    {
+      "approval_id": "01a26640-7b03-7f4e-a303-5047efcec674",
+      "document_id": "01a26640-61f8-764b-b962-972134130a12",
+      "gate": "01a26640-7b03-7f4e-a303-5047efcec674",
+      "published_at": "2026-12-11T18:12:10.434167Z",
+      "source_id": "01a1e686-8125-76f5-95c4-6e0dd3b7b899",
+      "state": "published",
+      "version": 1
+    },
+    {
+      "approval_id": "01a26640-a670-7acf-8f26-aeb822c42cb2",
+      "document_id": "01a26640-8d25-75ca-aaaf-d070ee2641cc",
+      "gate": "01a26640-a670-7acf-8f26-aeb822c42cb2",
+      "published_at": "2026-12-11T18:12:16.052887Z",
+      "source_id": "01a1e686-9769-7793-93fb-d9fcee2f578d",
+      "state": "published",
+      "version": 1
+    },
+    {
+      "approval_id": "01a26640-d2e8-7cbf-bee0-c273751fa472",
+      "document_id": "01a26640-b833-7541-80a0-307d603d6199",
+      "gate": "01a26640-d2e8-7cbf-bee0-c273751fa472",
+      "published_at": "2026-12-11T18:12:20.815562Z",
+      "source_id": "01a1e686-a927-7004-8b01-f80a112e430d",
+      "state": "published",
+      "version": 1
+    },
+    {
+      "approval_id": "01a26640-ffe5-738e-aa8b-8556db156e3a",
+      "document_id": "01a26640-e57f-7219-ad05-fb0614814c97",
+      "gate": "01a26640-ffe5-738e-aa8b-8556db156e3a",
+      "published_at": "2026-12-11T18:12:25.942060Z",
+      "source_id": "01a1e686-be0d-74cc-b003-4d26b09fd40b",
+      "state": "published",
+      "version": 1
+    },
+    {
+      "approval_id": "01a26641-2bd2-7cc0-beef-ffe505bdc4e0",
+      "document_id": "01a26641-122f-77e8-9108-11c686db928b",
+      "gate": "01a26641-2bd2-7cc0-beef-ffe505bdc4e0",
+      "published_at": "2026-12-11T18:12:32.851069Z",
+      "source_id": "01a1e686-d031-739d-ac30-9c0d4d8edffb",
+      "state": "published",
+      "version": 1
+    },
+    {
+      "approval_id": "01a26641-5847-7246-afd4-7b7209fef825",
+      "document_id": "01a26641-3eae-70a1-b24d-12bf5fab0779",
+      "gate": "01a26641-5847-7246-afd4-7b7209fef825",
+      "published_at": "2026-12-11T18:12:37.714224Z",
+      "source_id": "01a1e686-e22e-711a-ba7f-d07443d945ef",
+      "state": "published",
+      "version": 1
+    },
+    {
+      "approval_id": "01a26641-851b-7d9c-bb2d-b00e9a48b097",
+      "document_id": "01a26641-6a62-7306-a529-0b70c408260c",
+      "gate": "01a26641-851b-7d9c-bb2d-b00e9a48b097",
+      "published_at": "2026-12-11T18:12:42.645219Z",
+      "source_id": "01a1e686-f3ec-70d9-92f9-7dd6daef0c0f",
+      "state": "published",
+      "version": 1
+    },
+    {
+      "approval_id": "01a26641-b3f1-702c-ab53-9f41ec813a8d",
+      "document_id": "01a26641-9a5c-74ae-8c52-de35d5ef94da",
+      "gate": "01a26641-b3f1-702c-ab53-9f41ec813a8d",
+      "published_at": "2026-12-11T18:12:47.482448Z",
+      "source_id": "01a1e687-0674-7371-902f-58c7376b113f",
+      "state": "published",
+      "version": 1
+    },
+    {
+      "approval_id": "01a26641-e7c5-76fd-9456-5e425dcb8461",
+      "document_id": "01a26641-c8fc-71a6-b724-6f05da8bd2b1",
+      "gate": "01a26641-e7c5-76fd-9456-5e425dcb8461",
+      "published_at": "2026-12-11T18:12:52.730105Z",
+      "source_id": "01a1e687-193a-7005-bb08-396c0c08a3ea",
+      "state": "published",
+      "version": 1
+    },
+    {
+      "approval_id": "01a26642-14d2-7fde-9130-c3ed2259024e",
+      "document_id": "01a26641-fa90-7173-81ec-adbe0d0bf698",
+      "gate": "01a26642-14d2-7fde-9130-c3ed2259024e",
+      "published_at": "2026-12-11T18:12:57.558272Z",
+      "source_id": "01a1e687-2b66-7012-b943-250c421078dc",
+      "state": "published",
+      "version": 1
+    },
+    {
+      "approval_id": "01a26642-410b-7e80-a861-0679f068941b",
+      "document_id": "01a26642-276f-7161-93ed-b69022e6bc68",
+      "gate": "01a26642-410b-7e80-a861-0679f068941b",
+      "published_at": "2026-12-11T18:13:02.484784Z",
+      "source_id": "01a1e687-3c22-70c2-a799-c8e05ca4f737",
+      "state": "published",
+      "version": 1
+    },
+    {
+      "approval_id": "01a26642-6e1c-7c80-9c22-b05f67217c33",
+      "document_id": "01a26642-53a1-73bb-9acd-888c21567dfb",
+      "gate": "01a26642-6e1c-7c80-9c22-b05f67217c33",
+      "published_at": "2026-12-11T18:13:07.449815Z",
+      "source_id": "01a1e687-4d95-70a0-8cf9-a624a30dcb36",
+      "state": "published",
+      "version": 1
+    },
+    {
+      "approval_id": "01a26642-997d-7945-a67f-2bee1651cf10",
+      "document_id": "01a26642-801e-7450-bedb-16184a06ef90",
+      "gate": "01a26642-997d-7945-a67f-2bee1651cf10",
+      "published_at": "2026-12-11T18:13:12.576977Z",
+      "source_id": "01a1e687-6148-7084-a06e-b3ff62c196ab",
+      "state": "published",
+      "version": 1
+    },
+    {
+      "approval_id": "01a26642-c4f5-72dc-aa8a-790b132cc23c",
+      "document_id": "01a26642-abc7-7558-bf9b-3636a735906e",
+      "gate": "01a26642-c4f5-72dc-aa8a-790b132cc23c",
+      "published_at": "2026-12-11T18:13:17.888144Z",
+      "source_id": "01a1e687-7682-753d-b60e-1f00243b13a3",
+      "state": "published",
+      "version": 1
+    },
+    {
+      "approval_id": "01a26642-f127-7850-9de1-bcd1ddddc6cf",
+      "document_id": "01a26642-d6e9-77e1-ad28-0f9abb365b9d",
+      "gate": "01a26642-f127-7850-9de1-bcd1ddddc6cf",
+      "published_at": "2026-12-11T18:13:22.720824Z",
+      "source_id": "01a1e687-889f-7442-8156-094dca681384",
+      "state": "published",
+      "version": 1
+    },
+    {
+      "approval_id": "01a26643-1ce8-7d51-a74f-ff50655af4d7",
+      "document_id": "01a26643-02b7-71ab-9e52-04ca79c616a3",
+      "gate": "01a26643-1ce8-7d51-a74f-ff50655af4d7",
+      "published_at": "2026-12-11T18:13:27.663638Z",
+      "source_id": "01a1e687-9c8a-73e1-b864-6280aaa00fe9",
+      "state": "published",
+      "version": 1
+    },
+    {
+      "approval_id": "01a26643-47c3-775d-9755-13c88be1321d",
+      "document_id": "01a26643-2e9f-7591-b0ea-257dae2637c1",
+      "gate": "01a26643-47c3-775d-9755-13c88be1321d",
+      "published_at": "2026-12-11T18:13:32.614460Z",
+      "source_id": "01a1e687-af03-751d-af97-a8ad128378a9",
+      "state": "published",
+      "version": 1
+    },
+    {
+      "approval_id": "01a26643-7856-70e7-8d4d-1272c48cbb39",
+      "document_id": "01a26643-5ed9-710e-b6ed-2643106300bb",
+      "gate": "01a26643-7856-70e7-8d4d-1272c48cbb39",
+      "published_at": "2026-12-11T18:13:37.859863Z",
+      "source_id": "01a1e687-c1a5-73ac-80a5-cb00b55d4732",
+      "state": "published",
+      "version": 1
+    },
+    {
+      "approval_id": "01a26643-a311-75e5-816c-84cbba7690ad",
+      "document_id": "01a26643-8983-705e-b1a4-d7ff7f910b0b",
+      "gate": "01a26643-a311-75e5-816c-84cbba7690ad",
+      "published_at": "2026-12-11T18:13:42.849742Z",
+      "source_id": "01a1e687-d3d4-76b0-ab96-42db5186065a",
+      "state": "published",
+      "version": 1
+    },
+    {
+      "approval_id": "01a26643-ce42-7978-aa7f-a3bae1b23b5a",
+      "document_id": "01a26643-b49d-76e6-88cc-cf4a5232e5c1",
+      "gate": "01a26643-ce42-7978-aa7f-a3bae1b23b5a",
+      "published_at": "2026-12-11T18:13:47.922811Z",
+      "source_id": "01a1e687-e51a-75a0-8dc8-d100aee218fd",
+      "state": "published",
+      "version": 1
+    },
+    {
+      "approval_id": "01a26643-f92e-7e71-ac68-70f10ae7063f",
+      "document_id": "01a26643-dff4-70f7-ab5c-47dbd9ef38f4",
+      "gate": "01a26643-f92e-7e71-ac68-70f10ae7063f",
+      "published_at": "2026-12-11T18:13:52.919963Z",
+      "source_id": "01a1e687-f9d4-73c3-8104-0503b0006d23",
+      "state": "published",
+      "version": 1
+    },
+    {
+      "approval_id": "01a26644-2428-76ef-bb6a-44cb7861f1ac",
+      "document_id": "01a26644-0ad8-7175-84a4-9ee46d4314bb",
+      "gate": "01a26644-2428-76ef-bb6a-44cb7861f1ac",
+      "published_at": "2026-12-11T18:13:57.959121Z",
+      "source_id": "01a1e688-0c73-7495-a2dd-e974cb63696c",
+      "state": "published",
+      "version": 1
+    },
+    {
+      "approval_id": "01a26644-4f00-7aeb-b76a-fe0e77f85676",
+      "document_id": "01a26644-35d1-7046-945d-27e149fd59d0",
+      "gate": "01a26644-4f00-7aeb-b76a-fe0e77f85676",
+      "published_at": "2026-12-11T18:14:02.920539Z",
+      "source_id": "01a1e688-1eff-71c7-8e46-9e8fa5e27e51",
+      "state": "published",
+      "version": 1
+    },
+    {
+      "approval_id": "01a26644-7a64-7d6e-90e9-41905364759c",
+      "document_id": "01a26644-613c-71b3-9a86-2168496c7680",
+      "gate": "01a26644-7a64-7d6e-90e9-41905364759c",
+      "published_at": "2026-12-11T18:14:07.870039Z",
+      "source_id": "01a1e688-3031-720d-aa8a-fb293cead98a",
+      "state": "published",
+      "version": 1
+    },
+    {
+      "approval_id": "01a26644-a69d-713f-86c9-1b9115ae4cf0",
+      "document_id": "01a26644-8ccd-7576-ac5c-8358dfad3e4e",
+      "gate": "01a26644-a69d-713f-86c9-1b9115ae4cf0",
+      "published_at": "2026-12-11T18:14:12.794479Z",
+      "source_id": "01a1e688-41a8-7301-ac05-4c1fc6d0e176",
+      "state": "published",
+      "version": 1
+    },
+    {
+      "approval_id": "01a26644-da29-71bc-8d14-7964bbd6527b",
+      "document_id": "01a26644-b92f-74aa-81ec-f94e1c1b35c0",
+      "gate": "01a26644-da29-71bc-8d14-7964bbd6527b",
+      "published_at": "2026-12-11T18:14:18.480751Z",
+      "source_id": "01a1e688-5535-74e9-944a-f1fa70bb8613",
+      "state": "published",
+      "version": 1
+    },
+    {
+      "approval_id": "01a26645-0724-714e-be92-5c2697369dbf",
+      "document_id": "01a26644-ed89-747b-a3b4-48490d1e9b45",
+      "gate": "01a26645-0724-714e-be92-5c2697369dbf",
+      "published_at": "2026-12-11T18:14:23.586368Z",
+      "source_id": "01a1e688-678d-76fd-8ae7-6ca2712b64c2",
+      "state": "published",
+      "version": 1
+    },
+    {
+      "approval_id": "01a26645-3339-78ab-b3f8-02aedcd36266",
+      "document_id": "01a26645-198a-70dc-b332-6c4c6594997d",
+      "gate": "01a26645-3339-78ab-b3f8-02aedcd36266",
+      "published_at": "2026-12-11T18:14:28.560136Z",
+      "source_id": "01a1eb18-6752-72ff-9c28-cd4a94217de7",
+      "state": "published",
+      "version": 1
+    },
+    {
+      "approval_id": "01a26645-5f30-7896-a3a1-bab7f4c2dc9e",
+      "document_id": "01a26645-44c6-742a-b916-273f289c0c47",
+      "gate": "01a26645-5f30-7896-a3a1-bab7f4c2dc9e",
+      "published_at": "2026-12-11T18:14:33.473544Z",
+      "source_id": "01a1ee73-db2e-76b5-8c92-076f14dc94ec",
+      "state": "published",
+      "version": 1
+    },
+    {
+      "approval_id": "01a26645-8ac8-753a-8863-56e1ed89f318",
+      "document_id": "01a26645-716e-735a-bcca-a83240b5be34",
+      "gate": "01a26645-8ac8-753a-8863-56e1ed89f318",
+      "published_at": "2026-12-11T18:14:39.134341Z",
+      "source_id": "01a1f2c9-b705-7665-b4e9-1b0ea03e5c95",
+      "state": "published",
+      "version": 1
+    },
+    {
+      "approval_id": "01a26645-b670-7e4a-9786-c863c8a9fb32",
+      "document_id": "01a26645-9ca3-727f-81af-a96da29f9fef",
+      "gate": "01a26645-b670-7e4a-9786-c863c8a9fb32",
+      "published_at": "2026-12-11T18:14:44.300632Z",
+      "source_id": "01a1f2c9-e132-74b7-8922-596631411063",
+      "state": "published",
+      "version": 1
+    },
+    {
+      "approval_id": "01a26645-e18f-7008-beb9-b982ba6e267a",
+      "document_id": "01a26645-c7f6-72ea-8442-8a87e93f69bd",
+      "gate": "01a26645-e18f-7008-beb9-b982ba6e267a",
+      "published_at": "2026-12-11T18:14:49.575438Z",
+      "source_id": "01a1f2c9-f334-7703-9ec2-e3aada11a577",
+      "state": "published",
+      "version": 1
+    },
+    {
+      "approval_id": "01a26646-0f4e-7361-bb87-e74e9d1d4f37",
+      "document_id": "01a26645-f5b8-7645-be8c-7596a953e44e",
+      "gate": "01a26646-0f4e-7361-bb87-e74e9d1d4f37",
+      "published_at": "2026-12-11T18:14:55.709593Z",
+      "source_id": "01a1f2ca-1e66-77dc-a80a-73a424e4f47a",
+      "state": "published",
+      "version": 1
+    },
+    {
+      "approval_id": "01a26646-3cfb-796b-a009-e7eec2a21b5f",
+      "document_id": "01a26646-2235-745a-972d-4c2189b99bd4",
+      "gate": "01a26646-3cfb-796b-a009-e7eec2a21b5f",
+      "published_at": "2026-12-11T18:15:00.684809Z",
+      "source_id": "01a1f2ca-31ea-7341-a725-4c4492c7d3f7",
+      "state": "published",
+      "version": 1
+    },
+    {
+      "approval_id": "01a26646-7124-7909-a852-3f85366a1f2a",
+      "document_id": "01a26646-50a6-7613-81a4-a321451267fa",
+      "gate": "01a26646-7124-7909-a852-3f85366a1f2a",
+      "published_at": "2026-12-11T18:15:06.130398Z",
+      "source_id": "01a1f2cc-d575-7766-a4c6-a50af370f369",
+      "state": "published",
+      "version": 1
+    },
+    {
+      "approval_id": "01a26646-9d3d-7227-a9f3-8a6bcf5222ec",
+      "document_id": "01a26646-83d7-758b-9054-acd8e1a8bbaf",
+      "gate": "01a26646-9d3d-7227-a9f3-8a6bcf5222ec",
+      "published_at": "2026-12-11T18:15:11.086651Z",
+      "source_id": "01a1f2cc-f364-7653-91bd-73c3c8915fb8",
+      "state": "published",
+      "version": 1
+    },
+    {
+      "approval_id": "01a26646-c803-7b0c-a2c9-ef9f75554bb1",
+      "document_id": "01a26646-af02-7525-991b-a36ece52bccd",
+      "gate": "01a26646-c803-7b0c-a2c9-ef9f75554bb1",
+      "published_at": "2026-12-11T18:15:16.029199Z",
+      "source_id": "01a1f2dd-5c13-73b9-845e-3f1673585e1e",
+      "state": "published",
+      "version": 1
+    },
+    {
+      "approval_id": "01a26646-f598-7570-9fed-b97180dabb37",
+      "document_id": "01a26646-dbe6-75e6-af14-4b7e76c2d144",
+      "gate": "01a26646-f598-7570-9fed-b97180dabb37",
+      "published_at": "2026-12-11T18:15:20.817173Z",
+      "source_id": "01a1f35f-1032-72bf-a2ee-4ee1a9375550",
+      "state": "published",
+      "version": 1
+    },
+    {
+      "approval_id": "01a26647-22ce-76a1-b7ab-eee49ee907b3",
+      "document_id": "01a26647-0751-7702-a027-4b63bcdb293a",
+      "gate": "01a26647-22ce-76a1-b7ab-eee49ee907b3",
+      "published_at": "2026-12-11T18:15:25.944400Z",
+      "source_id": "01a1f35f-4630-715e-84d0-93d37760e0ac",
+      "state": "published",
+      "version": 1
+    },
+    {
+      "approval_id": "01a26647-549c-77f8-a6ca-78cf09d25d54",
+      "document_id": "01a26647-3b53-756b-8d37-7cac215cde02",
+      "gate": "01a26647-549c-77f8-a6ca-78cf09d25d54",
+      "published_at": "2026-12-11T18:15:32.398742Z",
+      "source_id": "01a1f360-3420-73f4-8f42-b636a32c29c1",
+      "state": "published",
+      "version": 1
+    },
+    {
+      "approval_id": "01a26647-8300-773c-9091-d50a08e8be5e",
+      "document_id": "01a26647-6810-75dc-963c-7da7ff1be6d0",
+      "gate": "01a26647-8300-773c-9091-d50a08e8be5e",
+      "published_at": "2026-12-11T18:15:37.184623Z",
+      "source_id": "01a1fb9f-ac2d-732d-b274-1079be3dd2b3",
+      "state": "published",
+      "version": 1
+    },
+    {
+      "approval_id": "01a26647-adf6-7654-b53d-76c8e008227f",
+      "document_id": "01a26647-948d-7208-9753-e530ebfef54c",
+      "gate": "01a26647-adf6-7654-b53d-76c8e008227f",
+      "published_at": "2026-12-11T18:15:42.701396Z",
+      "source_id": "01a1fb9f-f19e-749b-9218-a4428b2e3dac",
+      "state": "published",
+      "version": 1
+    },
+    {
+      "approval_id": "01a26647-db3d-78e8-aee7-3dc82d84c3f4",
+      "document_id": "01a26647-bf6c-732a-8962-0f0264ef5433",
+      "gate": "01a26647-db3d-78e8-aee7-3dc82d84c3f4",
+      "published_at": "2026-12-11T18:15:47.912468Z",
+      "source_id": "01a1fba0-4da6-7103-a3ba-06553125f482",
+      "state": "published",
+      "version": 1
+    },
+    {
+      "approval_id": "01a26648-0c44-7103-a889-710ef1a695c8",
+      "document_id": "01a26647-ed52-7442-8dc3-9ba0b1b6610a",
+      "gate": "01a26648-0c44-7103-a889-710ef1a695c8",
+      "published_at": "2026-12-11T18:15:53.430376Z",
+      "source_id": "01a1fbaa-3340-732f-9839-68a4139cab0d",
+      "state": "published",
+      "version": 1
+    },
+    {
+      "approval_id": "01a26648-37c1-70c7-8b8b-2443fab2e8c1",
+      "document_id": "01a26648-1e40-75eb-a659-1cb9a1492fa0",
+      "gate": "01a26648-37c1-70c7-8b8b-2443fab2e8c1",
+      "published_at": "2026-12-11T18:15:58.939724Z",
+      "source_id": "01a1fbaf-c381-71d8-95ee-a6033ca7ac8a",
+      "state": "published",
+      "version": 1
+    },
+    {
+      "approval_id": "01a26648-61f1-7798-b098-7181f85f7962",
+      "document_id": "01a26648-4900-7584-b3c2-47297479493d",
+      "gate": "01a26648-61f1-7798-b098-7181f85f7962",
+      "published_at": "2026-12-11T18:16:04.696201Z",
+      "source_id": "01a1ff1f-e4ba-72dc-9c1a-13049933cf14",
+      "state": "published",
+      "version": 1
+    },
+    {
+      "approval_id": "01a26648-8d83-7678-a174-9d7a348c9b30",
+      "document_id": "01a26648-735f-73bf-a84f-192fe7ecfa37",
+      "gate": "01a26648-8d83-7678-a174-9d7a348c9b30",
+      "published_at": "2026-12-11T18:16:09.837594Z",
+      "source_id": "01a1ff31-9ce6-76cb-8bfc-1812a99646e3",
+      "state": "published",
+      "version": 1
+    },
+    {
+      "approval_id": "01a26648-b8cf-7b45-812d-4dbf5860d18c",
+      "document_id": "01a26648-a010-7711-8d9a-e533b85b15f8",
+      "gate": "01a26648-b8cf-7b45-812d-4dbf5860d18c",
+      "published_at": "2026-12-11T18:16:15.166152Z",
+      "source_id": "01a1ff39-b527-7056-a57f-300ed217f58d",
+      "state": "published",
+      "version": 1
+    },
+    {
+      "approval_id": "01a26648-e3a1-7cd7-99bf-51e90d8ef3f2",
+      "document_id": "01a26648-ca56-77ce-9c2f-d2259f9f08eb",
+      "gate": "01a26648-e3a1-7cd7-99bf-51e90d8ef3f2",
+      "published_at": "2026-12-11T18:16:20.826851Z",
+      "source_id": "01a1ff3e-7ef1-717a-8854-c5883a8b68f5",
+      "state": "published",
+      "version": 1
+    },
+    {
+      "approval_id": "01a26649-0f4e-7ca7-b8d0-b726a4181622",
+      "document_id": "01a26648-f654-77eb-9192-6e4e1be15317",
+      "gate": "01a26649-0f4e-7ca7-b8d0-b726a4181622",
+      "published_at": "2026-12-11T18:16:26.154134Z",
+      "source_id": "01a1ff42-e535-700c-a69d-2eed86524486",
+      "state": "published",
+      "version": 1
+    },
+    {
+      "approval_id": "01a26649-3a4b-7ecf-b80f-4496ef699114",
+      "document_id": "01a26649-20aa-70a7-9fde-bcba064f1993",
+      "gate": "01a26649-3a4b-7ecf-b80f-4496ef699114",
+      "published_at": "2026-12-11T18:16:31.242979Z",
+      "source_id": "01a1ff47-7d5c-7431-9a56-63b73c739d92",
+      "state": "published",
+      "version": 1
+    },
+    {
+      "approval_id": "01a26649-65b6-775c-b848-7a2a0436fec3",
+      "document_id": "01a26649-4bd7-76b7-8fe8-c87ce53bc8fd",
+      "gate": "01a26649-65b6-775c-b848-7a2a0436fec3",
+      "published_at": "2026-12-11T18:16:36.383822Z",
+      "source_id": "01a1ff54-0fc0-7620-a496-adbffd2e773b",
+      "state": "published",
+      "version": 1
+    },
+    {
+      "approval_id": "01a26649-8fc7-77c3-9e5a-6ca4e380b058",
+      "document_id": "01a26649-76dc-741f-802e-0426b974265e",
+      "gate": "01a26649-8fc7-77c3-9e5a-6ca4e380b058",
+      "published_at": "2026-12-11T18:16:41.842693Z",
+      "source_id": "01a1ff58-b79a-70dc-a429-20345ad49214",
+      "state": "published",
+      "version": 1
+    },
+    {
+      "approval_id": "01a26649-bb59-7ec6-8a4f-070790310467",
+      "document_id": "01a26649-a1a5-736f-98b0-54aff7d80ac0",
+      "gate": "01a26649-bb59-7ec6-8a4f-070790310467",
+      "published_at": "2026-12-11T18:16:46.987384Z",
+      "source_id": "01a1ff5b-6fbb-7515-aa01-ece3e2d93a0f",
+      "state": "published",
+      "version": 1
+    },
+    {
+      "approval_id": "01a26649-e7fe-7816-ab92-b4828367370b",
+      "document_id": "01a26649-ce88-7023-b755-77dfc1ae430d",
+      "gate": "01a26649-e7fe-7816-ab92-b4828367370b",
+      "published_at": "2026-12-11T18:16:52.335973Z",
+      "source_id": "01a1ff86-2637-75e8-827c-b6d67684ad78",
+      "state": "published",
+      "version": 1
+    },
+    {
+      "approval_id": "01a2664a-1330-7943-a9eb-d9c09552f51d",
+      "document_id": "01a26649-f99b-7504-9c38-059e6213a1f7",
+      "gate": "01a2664a-1330-7943-a9eb-d9c09552f51d",
+      "published_at": "2026-12-11T18:16:58.415418Z",
+      "source_id": "01a1ff8a-de18-764f-bb02-5596e1d373d5",
+      "state": "published",
+      "version": 1
+    },
+    {
+      "approval_id": "01a2664a-3fcc-77ff-8a70-ad890bd4e581",
+      "document_id": "01a2664a-2558-7473-8c86-f2368526a102",
+      "gate": "01a2664a-3fcc-77ff-8a70-ad890bd4e581",
+      "published_at": "2026-12-11T18:17:03.650146Z",
+      "source_id": "01a1ff8b-3dd4-72d1-b7ac-97ee0feedf0a",
+      "state": "published",
+      "version": 1
+    },
+    {
+      "approval_id": "01a2664a-6c18-7cb1-adff-3b90bcd8c565",
+      "document_id": "01a2664a-5192-722c-9bce-f446212c2c93",
+      "gate": "01a2664a-6c18-7cb1-adff-3b90bcd8c565",
+      "published_at": "2026-12-11T18:17:08.699529Z",
+      "source_id": "01a1ff8f-7245-70e2-9235-97f45bd0196b",
+      "state": "published",
+      "version": 1
+    }
+  ],
+  "population": 60,
+  "schema": "reauth-publish-receipt/v1",
+  "skipped": [],
+  "tenant": "nonagentic"
+}

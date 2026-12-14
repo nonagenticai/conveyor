@@ -1,0 +1,18 @@
+{
+  "action": "ops.host_restart_unit",
+  "approval": "required",
+  "approval_id": null,
+  "class": "destructive",
+  "cleanup": [],
+  "dry_run": true,
+  "invoke": null,
+  "mode": "residual",
+  "note": null,
+  "proven": false,
+  "read_back": null,
+  "residual": "the prerequisite the scratch tenant lacks: even the dry-run path reads the tenant's ops host registry (ops/host.rs registered + allowlisted) before it short-circuits, and the scratch tenant registers no host",
+  "setup": [],
+  "stamp": "20261210T190505Z",
+  "tenant": "claims-scratch-conveyor",
+  "tenant_id": "01a26140-c077-7792-9a9f-5e71bf388c6a"
+}

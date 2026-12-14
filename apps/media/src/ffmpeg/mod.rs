@@ -8,6 +8,7 @@
 //! `tts_gateway` and `youtube_upload_service` are **not** here: they are thin, and ADR 0007 §1
 //! hosts thin operations in `apps/server` beside the job ledger they already use.
 
+pub mod ambient;
 pub mod analyze;
 pub mod compile;
 pub mod concat;
@@ -15,7 +16,11 @@ pub mod music;
 pub mod mux;
 pub mod ocr;
 pub mod probe;
+pub mod proxy;
 pub mod thumbnail;
+pub mod waveform;
+
+use crate::timeline;
 
 use futures_util::future::BoxFuture;
 use serde_json::Value;
@@ -36,6 +41,11 @@ pub const KINDS: &[&str] = &[
     analyze::KIND_AUDIO,
     analyze::KIND_VIDEO,
     ocr::KIND,
+    timeline::RENDER_TIMELINE,
+    timeline::RENDER_SEGMENT,
+    timeline::EXPORT_CAPTIONS,
+    proxy::KIND,
+    waveform::KIND,
 ];
 
 /// The captured contracts whose kinds this image owns.
@@ -68,6 +78,11 @@ pub fn dispatch(
             analyze::KIND_AUDIO => analyze::analyze_audio(&params, &config).await,
             analyze::KIND_VIDEO => analyze::analyze_video(&params, &config).await,
             ocr::KIND => ocr::ocr(&params, &config).await,
+            timeline::RENDER_TIMELINE => timeline::render_timeline(&params, &config).await,
+            timeline::RENDER_SEGMENT => timeline::render_segment(&params, &config).await,
+            timeline::EXPORT_CAPTIONS => timeline::export_captions(&params, &config).await,
+            proxy::KIND => proxy::proxy(&params, &config).await,
+            waveform::KIND => waveform::waveform(&params, &config).await,
             other => Err(CapabilityError::UnknownKind(other.to_string())),
         }
     })

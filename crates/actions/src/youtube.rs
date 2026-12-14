@@ -1389,6 +1389,31 @@ async fn youtube_upload(
     Ok(UploadOut { job_id })
 }
 
+/// `produce.publish_youtube` — §10.4's name for the production family's publish stage (#2331),
+/// over `youtube.upload`'s one upload path.
+///
+/// The M5T tool-estate spec (§3, owner 2026-12-07) maps the stage to `youtube.*`: the metadata
+/// validation, the stored-connection gate, the job kind and the dedupe are `youtube.upload`'s;
+/// this action adds §10.4's name, never a second upload path.
+#[crate::action(
+    name = "produce.publish_youtube",
+    version = 1,
+    kind = "internal",
+    scopes = ["capabilities:write"],
+    idempotent = true,
+    timeout_ms = 30000,
+    effect = "write",
+    confirm = "none",
+    tenancy = "tenant"
+)]
+async fn produce_publish_youtube(
+    tx: &mut PgConnection,
+    ctx: HandlerCtx,
+    input: UploadIn,
+) -> Result<UploadOut, ActionError> {
+    youtube_upload(tx, ctx, input).await
+}
+
 /// The access token both synchronous publishing actions use, or a named refusal.
 async fn publishing_token(
     tx: &mut PgConnection,

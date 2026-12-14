@@ -9,6 +9,7 @@ pub mod layout;
 pub mod lift;
 pub mod locomotion;
 pub mod navigation;
+pub mod picking;
 pub mod seating;
 pub mod simulation;
 pub mod sky;

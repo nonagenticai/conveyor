@@ -1,0 +1,28 @@
+{
+  "schema": "model-artefacts/v1",
+  "project_key": "BLOG-PROGRAMME",
+  "artifact_type_key": "class_diagram",
+  "authoring_key": "blog-programme-class_diagram-v1",
+  "model": "models/c_hld-evidence.uml.json",
+  "view": "view-evidence-classes",
+  "title": "BLOG-PROGRAMME — Evidence model (class)",
+  "purpose": "The five typed tables as classes with their identity columns: blog_claim (tenant_id, dossier_id, dossier_slug, stable_id), blog_artefact and blog_open_question (dossier and stable id), blog_article_evidence (article_slug, beat, dossier_sha256) and blog_review (article_slug, checklist_version, dossier_sha256), with claim→artefact, claim→open-question, claim→article-evidence and article-evidence→review associations. The standard carries the class_diagram key, so the class model is bound to its approved class_diagram row.",
+  "scope": "BLOG-PROGRAMME — the typed evidence ledger R09 creates; tenant and dossier identity on every class.",
+  "stakeholders": [
+    "The programme office",
+    "the blog programme owner",
+    "the editors"
+  ],
+  "building_block": "UML 2.5.1",
+  "viewpoint": "Class",
+  "metamodel": "UML 2.5.1",
+  "notation": "UML 2.5.1",
+  "ruleset": "conveyor-uml-2.5.1-v1",
+  "format": "svg",
+  "links": [
+    {
+      "to": "logical_data",
+      "kind": "derivation"
+    }
+  ]
+}

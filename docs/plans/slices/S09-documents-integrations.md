@@ -1,7 +1,7 @@
 ---
 slice: S09
 title: Documents, repositories, secrets, workers UI, reports/metrics, billing display
-status: planned
+status: built
 depends_on: [S03, S04]
 spec_sections: ["§2", "§3 D12/D14", "§5.2", "§5.5", "§8 S9"]
 adds_tables: [document, repository, project_repository, secret]
@@ -221,23 +221,18 @@ cargo test -p conveyor-api --test documents_roundtrip --test documents_limits \
 
 ## 8. Traps
 
-0. ⚠️ **The transport body limit is not the document cap.** axum's default `DefaultBodyLimit` is 2 MiB, so a
-   10 MiB document (≈14 MB of base64 JSON) is refused by the router with its own 413 before the action's cap is
-   ever consulted — measured while building Part A, fixed with a 16 MiB layer on the app. The rule stays the
-   action's: the layer is an envelope, the cap is a check.
-0b. ⚠️ **The purge must check the tombstone before deleting bytes.** `document.purge` deletes the object and
-   then calls `clear_object_tx`, which refuses a non-deleted row — so without an explicit `status == 'deleted'`
-   guard the object is gone and the pointer survives, leaving a live document with no bytes.
-   `documents_purge::a_purge_of_a_live_document_removes_nothing` is that guard's test.
-0c. ⚠️ **`documents/mod.rs` cannot contain `documents/documents.rs`** — clippy's `module_inception` is denied
-   workspace-wide; the action module is `documents/actions.rs`.
-1. **Bytes in Postgres.** `bytea` TOASTs the row, multiplies WAL and puts binaries in every dump; the cap settles it.
-2. **A "secret" returned once, "for convenience".** One reveal endpoint is the whole leak; there is none.
-3. **`x-secret` leaking into OpenAPI examples.** A `default`/`example` on the value field publishes the credential shape into every client; strip examples for marked fields and assert.
-4. **Absorption by accretion.** One direct read of `worker_management`'s database and you own its schema and outages.
-5. **Object-store credentials in the repo.** Keys from env/Secret only; a committed `.env` survives.
-6. **Content-type trust.** A `text/plain` carrying SVG/HTML served inline is stored XSS: sniff, reject mismatch, always `attachment` + `nosniff`.
-7. **Delete that drops the row and not the object** — orphaned bytes are invisible.
+| # | trap | rule |
+|---|---|---|
+| 0 | ⚠️ **The transport body limit is not the document cap.** | axum's default `DefaultBodyLimit` is 2 MiB, so a 10 MiB document (≈14 MB of base64 JSON) is refused by the router with its own 413 before the action's cap is ever consulted — measured while building Part A, fixed with a 16 MiB layer on the app. The rule stays the action's: the layer is an envelope, the cap is a check. |
+| 0b | ⚠️ **The purge must check the tombstone before deleting bytes.** | `document.purge` deletes the object and then calls `clear_object_tx`, which refuses a non-deleted row — so without an explicit `status == 'deleted'` guard the object is gone and the pointer survives, leaving a live document with no bytes. `documents_purge::a_purge_of_a_live_document_removes_nothing` is that guard's test. |
+| 0c | ⚠️ **`documents/mod.rs` cannot contain `documents/documents.rs`.** | clippy's `module_inception` is denied workspace-wide; the action module is `documents/actions.rs`. |
+| 1 | **Bytes in Postgres.** | `bytea` TOASTs the row, multiplies WAL and puts binaries in every dump; the cap settles it. |
+| 2 | **A "secret" returned once, "for convenience".** | One reveal endpoint is the whole leak; there is none. |
+| 3 | **`x-secret` leaking into OpenAPI examples.** | A `default`/`example` on the value field publishes the credential shape into every client; strip examples for marked fields and assert. |
+| 4 | **Absorption by accretion.** | One direct read of `worker_management`'s database and you own its schema and outages. |
+| 5 | **Object-store credentials in the repo.** | Keys from env/Secret only; a committed `.env` survives. |
+| 6 | **Content-type trust.** | A `text/plain` carrying SVG/HTML served inline is stored XSS: sniff, reject mismatch, always `attachment` + `nosniff`. |
+| 7 | **Delete that drops the row and not the object.** | Orphaned bytes are invisible. |
 
 ## 9. Decisions closed here
 

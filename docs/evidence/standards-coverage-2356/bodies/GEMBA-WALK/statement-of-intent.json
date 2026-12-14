@@ -1,0 +1,59 @@
+{
+  "body_sha256": "663abc84c01268a2c0e7d5df0b8658e43a2dd5284194eced06f9e32639733dbd",
+  "category": "statement-of-intent",
+  "headings": [
+    {
+      "heading": "Intended use",
+      "required": true,
+      "sources": [
+        {
+          "category": "statement-of-intent",
+          "count": 1,
+          "file": "architecture.json",
+          "kind": "rows",
+          "pointer": "/contracts"
+        }
+      ],
+      "status": "evidenced"
+    },
+    {
+      "heading": "Ownership",
+      "required": true,
+      "sources": [
+        {
+          "category": "statement-of-intent",
+          "count": 1,
+          "file": "architecture.json",
+          "kind": "rows",
+          "pointer": "/contracts"
+        }
+      ],
+      "status": "evidenced"
+    },
+    {
+      "heading": "Measures of effectiveness",
+      "required": true,
+      "sources": [
+        {
+          "category": "statement-of-intent",
+          "count": 1,
+          "file": "architecture.json",
+          "kind": "rows",
+          "pointer": "/contracts"
+        }
+      ],
+      "status": "evidenced"
+    }
+  ],
+  "schema": "artefact-body/v1",
+  "skeleton_sha256": "6831b23d2f6ee1be5409b633d419226a93f9a8fe6e320f17f467ce19f5a2fb05",
+  "spec": "\u00a78.1",
+  "standard": "TOGAF",
+  "subject": {
+    "id": "01a21af4-f064-79b3-b302-7d9d81f9d072",
+    "key": "GEMBA-WALK",
+    "kind": "project",
+    "title": "The Gemba Walk \u2014 a separate game-style client"
+  },
+  "title": "Statement Of Intent \u2014 The Gemba Walk \u2014 a separate game-style client"
+}

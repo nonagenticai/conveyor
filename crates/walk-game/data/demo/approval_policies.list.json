@@ -1,0 +1,54 @@
+{
+  "output": {
+    "items": [
+      {
+        "action": "baselines.take",
+        "approval": "dual",
+        "self_approval": false,
+        "required_decisions": ["programme_manager_approve", "quality_manager_accept"]
+      },
+      {
+        "action": "runs.cancel",
+        "approval": "single",
+        "self_approval": false,
+        "required_decisions": ["kanban_coach_approve"]
+      },
+      {
+        "action": "cards.retire",
+        "approval": "single",
+        "self_approval": false,
+        "required_decisions": ["programme_manager_approve"]
+      },
+      {
+        "action": "documents.publish",
+        "approval": "single",
+        "self_approval": true,
+        "required_decisions": ["author_publish"]
+      },
+      {
+        "action": "programmes.create",
+        "approval": "single",
+        "self_approval": false,
+        "required_decisions": ["portfolio_manager_approve"]
+      },
+      {
+        "action": "tranches.close",
+        "approval": "dual",
+        "self_approval": false,
+        "required_decisions": ["board_approve", "sponsor_approve"]
+      },
+      {
+        "action": "andon.release",
+        "approval": "single",
+        "self_approval": false,
+        "required_decisions": ["person_release_andon"]
+      },
+      {
+        "action": "change_requests.merge",
+        "approval": "dual",
+        "self_approval": false,
+        "required_decisions": ["change_control_approve", "sponsor_approve"]
+      }
+    ]
+  }
+}

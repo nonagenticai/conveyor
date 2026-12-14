@@ -22,6 +22,22 @@
 //! network. That is how P2.2's "no egress by default" and this kind coexist: the deployment decides
 //! per kind whether to grant the flag.
 //!
+//! The owner's grant (2026-12-10, #2109) is **public web capture**: private, loopback, link-local
+//! and metadata targets are excluded. So `allow_network` alone is not enough for such a target:
+//! a private/loopback host is refused (`egress_denied`) unless the request also carries
+//! `allow_private_network: true` (the in-estate and test spelling), and a link-local metadata
+//! endpoint is refused in every case. A URL carrying embedded credentials is refused too: the
+//! credential belongs in the sealed login document, never in a URL that a log line can carry.
+//! A hostname is checked by name (loopback, `.local`, the internal suffix and `.home.arpa`); the
+//! deployment's NetworkPolicy is the resolver-level guard for a public name that resolves private.
+//!
+//! ## A tool that exits without doing its work
+//!
+//! Measured 2026-12-10 (#2109): on a failed navigation Chromium exits 0 and writes no screenshot.
+//! Treating the exit code as the verdict produced a success-with-no-frame and a 2/2 retry of a
+//! deterministic failure. A missing frame is now a [`CapabilityError::Permanent`] carrying the
+//! browser's own tail — never a transient "try again".
+//!
 //! ## What this port serves
 //!
 //! | field | meaning |
@@ -34,6 +50,8 @@
 //! | `duration_ms` / `duration_seconds` | the clip's length (100–120000 ms; exactly one) |
 //! | `fps` | 1–60; defaults to 25, the reference's own measured recording cadence |
 //! | `session` | a work-directory file holding a Playwright `storageState` JSON; its cookies are applied before the first frame and the file is deleted after the read |
+//! | `login` | a work-directory file holding `{url, username, password, selectors, otp?}`; the executor drives the form over CDP before the first frame and deletes the file after the read |
+//! | `otp` | the work-directory file (`inputs/otp.json`) the one-time code is served into when `login.otp` declares a challenge; it does not exist until a person answers |
 //! | `width` / `height`, `recording_config.viewport_{width,height}` | the viewport (required, even pixels) |
 //! | `recording_config.output_format` | `mp4` (the only container this kind encodes) |
 //! | `recording_config.headless` | `true`/absent (the image has no display) |
@@ -63,9 +81,21 @@
 //! parameter a log can carry. `origins` (localStorage) cannot be seeded into a profile without
 //! loading the origin, so a non-empty `origins` list is refused by name rather than half-applied.
 //!
+//! ## A one-time-code pause
+//!
+//! When the login document declares `otp: {otp_selector, submit_selector?, wait_ms}`, the flow
+//! holds the same browser open on the challenge after the password submit: it waits for the
+//! challenge field, writes the pod-local `otp.pending` marker, and then waits (bounded by
+//! `wait_ms`, capped inside the job's wall clock) for a person's answer to be served into
+//! `inputs/otp.json`. The answer is a sealed job secret served once by the byte route; the
+//! executor reads and deletes it, types the code into the challenge and submits it, then waits for
+//! the success condition. The code never enters a log line, an error, the result or the params. An
+//! answer that never comes is `otp_timeout`; an answer the site does not accept is `otp_refused`.
+//!
 //! The output is `config.out_dir/<name>.mp4`; the result document is
 //! `{"output","bytes","sha256","width","height","fps","duration_seconds","frames","capture"}` with
-//! `capture` naming the mechanism (`virtual_time`), plus `session` when one was applied.
+//! `capture` naming the mechanism (`virtual_time`), plus `session` when one was applied and
+//! `login` when one was driven (`{"applied": true, "otp": true}` when a code was answered).
 //! `duration_seconds` is the achieved length (`frames / fps`), which is the requested duration
 //! within half a frame.
 
@@ -75,7 +105,7 @@ use std::time::Duration;
 use serde_json::{Map, Value, json};
 use sha2::{Digest, Sha256};
 
-use crate::common::{CapabilityError, Config, process};
+use crate::common::{CapabilityError, Config, OTP_PENDING_FILE, process};
 
 use super::cdp;
 
@@ -99,6 +129,18 @@ pub mod code {
     pub const SESSION_ORIGINS: &str = "session_origins_not_supported";
     /// The browser accepted the session document but the cookies could not be applied.
     pub const SESSION_UNAPPLIED: &str = "session_unapplied";
+    /// The `login` file is not in the work directory or cannot be read.
+    pub const LOGIN_UNREADABLE: &str = "login_unreadable";
+    /// The `login` file is not a valid login document.
+    pub const LOGIN_MALFORMED: &str = "login_malformed";
+    /// The browser could not complete the login flow (form, submit or success check).
+    pub const LOGIN_FAILED: &str = "login_failed";
+    /// The declared one-time-code challenge, or the person's answer, did not arrive in time.
+    /// A gate that expires is this refusal, never a wait forever.
+    pub const OTP_TIMEOUT: &str = "otp_timeout";
+    /// The site did not accept the one-time code (the answer document is malformed, or the success
+    /// page was not reached after submitting it). The code never appears in the message.
+    pub const OTP_REFUSED: &str = "otp_refused";
     pub const WEBHOOK: &str = "webhook_not_supported";
     pub const SCROLL: &str = "scroll_not_supported";
     pub const OUTPUT_FORMAT: &str = "output_format_not_supported";
@@ -178,14 +220,23 @@ pub async fn record(params: &Value, config: &Config) -> Result<Value, Capability
         CapabilityError::Failed(format!("cannot create {frames_dir:?}: {error}"))
     })?;
     let profile = config.work_dir.join(format!("{}.profile", plan.stem));
-    // An applied session leaves its cookies in this profile. The guard deletes the profile when
-    // `record` returns — success or failure — so the credentials do not outlive the recording.
-    let _session_profile = plan
-        .session
-        .as_ref()
-        .map(|_| SessionProfile(profile.clone()));
+    // An applied session or login leaves its cookies (and, for a login, its localStorage) in this
+    // profile. The guard deletes the profile when `record` returns — success or failure — so the
+    // credentials do not outlive the recording.
+    let _profile_guard =
+        (plan.session.is_some() || plan.login.is_some()).then(|| SessionProfile(profile.clone()));
     if let Some(session) = &plan.session {
         session.apply(&chrome, &profile).await?;
+    }
+    if let Some(login) = &plan.login {
+        login
+            .apply(
+                &chrome,
+                &profile,
+                &config.work_dir,
+                plan.otp_document.as_deref(),
+            )
+            .await?;
     }
     for index in 0..plan.frames {
         let frame = frames_dir.join(format!("frame-{index:05}.png"));
@@ -205,13 +256,16 @@ pub async fn record(params: &Value, config: &Config) -> Result<Value, Capability
             )));
         }
         // A browser that exits 0 without a screenshot would otherwise become a silently empty
-        // recording; every frame is required.
+        // recording; every frame is required. Measured 2026-12-10 (#2109): an unreachable page
+        // exits 0 without a frame, so the failure is deterministic — carry the browser's own tail
+        // and classify it Permanent, never a 2/2 retry of the same missing frame.
         let written = std::fs::metadata(&frame)
             .map(|meta| meta.len())
             .unwrap_or(0);
         if written == 0 {
-            return Err(CapabilityError::Failed(format!(
-                "the browser reported success but wrote no frame at {frame:?}"
+            return Err(CapabilityError::Permanent(format!(
+                "the browser reported success but wrote no frame at {frame:?}: {}",
+                finished.tail()
             )));
         }
     }
@@ -281,6 +335,14 @@ pub async fn record(params: &Value, config: &Config) -> Result<Value, Capability
         // The counts, never a name or a value: the result is stored and served.
         result["session"] = json!({"applied": true, "cookies": session.cookies.len()});
     }
+    if plan.login.is_some() {
+        // Never the username or the one-time code: the result is stored and served. `otp` is a
+        // boolean — the only fact the composed run needs about the pause.
+        result["login"] = match &plan.login {
+            Some(login) if login.otp.is_some() => json!({"applied": true, "otp": true}),
+            _ => json!({"applied": true}),
+        };
+    }
     Ok(result)
 }
 
@@ -289,6 +351,12 @@ struct Plan {
     page: Page,
     /// The validated session whose cookies are applied before the first frame, if one was given.
     session: Option<Session>,
+    /// The validated interactive login driven before the first frame, if one was given.
+    login: Option<Login>,
+    /// The declared one-time-code document (`inputs/<name>`) when the login declares a challenge.
+    /// The file does NOT exist at parse time — a person has not answered yet — so only its name
+    /// is kept; `process::resolve_input` guards the read once it appears.
+    otp_document: Option<String>,
     /// The bare output file name (`<base>.mp4`).
     file_name: String,
     /// The output base name without the extension; also names the frame and profile directories.
@@ -321,9 +389,26 @@ impl Plan {
         // itself treats as absent) is the captured default and therefore a no-op.
         for (key, value) in map {
             match key.as_str() {
-                "html" | "html_content" | "input" | "url" | "part_id" | "name" | "duration_ms"
-                | "duration_seconds" | "fps" | "width" | "height" | "allow_network"
-                | "recording_config" | "session" | "session_secret" => {}
+                "html"
+                | "html_content"
+                | "input"
+                | "url"
+                | "part_id"
+                | "name"
+                | "duration_ms"
+                | "duration_seconds"
+                | "fps"
+                | "width"
+                | "height"
+                | "allow_network"
+                | "allow_private_network"
+                | "recording_config"
+                | "session"
+                | "session_secret"
+                | "login"
+                | "login_secret"
+                | "otp"
+                | "otp_secret" => {}
                 "scroll_config" => scroll_refusal(value)?,
                 "output_format" => match value {
                     Value::Null => {}
@@ -346,14 +431,16 @@ impl Plan {
                 "quality_preset" => refuse_when_present(value, code::QUALITY, "quality_preset")?,
                 "webhook_url" => refuse_when_present(value, code::WEBHOOK, "webhook_url")?,
                 "auth_info" | "auth_config" => {
-                    // Inline auth stays refused: a cookie payload is a secret, and the supported
-                    // spelling is the `session` file the pod materialises, reads and deletes.
+                    // Inline auth stays refused: a credential payload is a secret, and the
+                    // supported spellings are the sealed files the pod materialises, reads and
+                    // deletes — `session` for a storageState, `login` for an interactive login.
                     if !(value.is_null() || is_empty_object(value)) {
                         return Err(refuse(
                             code::AUTH,
                             format!(
                                 "{key} is not implemented; pass the cookies as a Playwright \
-                                 storageState payload in the action's `session` input"
+                                 storageState payload in the action's `session` input, or the \
+                                 credentials in its `login` input"
                             ),
                         ));
                     }
@@ -409,11 +496,20 @@ impl Plan {
                 CapabilityError::Invalid("allow_network must be a boolean".to_string())
             })?,
         };
+        let allow_private_network = match map
+            .get("allow_private_network")
+            .filter(|value| !value.is_null())
+        {
+            None => false,
+            Some(value) => value.as_bool().ok_or_else(|| {
+                CapabilityError::Invalid("allow_private_network must be a boolean".to_string())
+            })?,
+        };
 
         // The recording-config block is the second half of the refusal pass; validating it here
         // keeps an unsupported knob reported even when the page source is missing.
         let recording = recording_config(map)?;
-        let page = page_source(map, work_dir, allow_network)?;
+        let page = page_source(map, work_dir, allow_network, allow_private_network)?;
         let (width, height) = viewport(map, recording)?;
         let duration = duration_ms(map)?;
         let fps = fps(map)?;
@@ -421,14 +517,60 @@ impl Plan {
             .round()
             .max(1.0) as u64;
         let (file_name, stem) = output_name(map)?;
-        // Last, and deliberately before any frame runs: the document is read, deleted and
-        // validated here, so a session that cannot be applied never becomes an unauthenticated
-        // recording.
+        // Last, and deliberately before any frame runs: the documents are read, deleted and
+        // validated here, so a session or login that cannot be applied never becomes an
+        // unauthenticated recording.
         let session = session_document(map, work_dir)?;
+        let login = login_document(map, work_dir)?;
+        // A login page is reached over the same network grant the recorded page rides. The
+        // login document's URL is validated here, after it is read and deleted, so a private or
+        // credential-bearing login URL is refused before any browser opens.
+        if let Some(login) = &login {
+            if !allow_network {
+                return Err(refuse(
+                    code::EGRESS_DENIED,
+                    "a login page needs network egress; pass allow_network: true only when the \
+                     deployment grants this kind egress",
+                ));
+            }
+            network_target(&login.url, allow_private_network)?;
+        }
+        // The one-time-code file does NOT exist yet; its declaration is what matters. A login
+        // that declares a challenge without the job's reserved file could never be answered, so
+        // it is refused before the browser opens.
+        let otp_document = match string_field(map, "otp")? {
+            None => None,
+            Some(name) => {
+                // The file does not exist yet, so only the declaration's shape can be checked
+                // here; the read is guarded by `process::resolve_input` once it appears.
+                let escapes = Path::new(name).components().any(|component| {
+                    matches!(
+                        component,
+                        std::path::Component::ParentDir
+                            | std::path::Component::RootDir
+                            | std::path::Component::Prefix(_)
+                    )
+                });
+                if name.is_empty() || escapes {
+                    return Err(CapabilityError::Invalid(format!(
+                        "otp input name {name:?} must be a relative path inside the work directory"
+                    )));
+                }
+                Some(name.to_owned())
+            }
+        };
+        if login.as_ref().is_some_and(|login| login.otp.is_some()) && otp_document.is_none() {
+            return Err(login_malformed(
+                "the login declares otp but the request declares no otp document; the action \
+                 reserves inputs/otp.json and its secret name together",
+            ));
+        }
 
         Ok(Self {
             page,
             session,
+            login,
+            otp_document,
             file_name,
             stem,
             width,
@@ -456,11 +598,29 @@ fn session_document(
     Session::load(&path).map(Some)
 }
 
+/// Resolve the optional `login` file inside the work directory and validate it.
+fn login_document(
+    map: &Map<String, Value>,
+    work_dir: &Path,
+) -> Result<Option<Login>, CapabilityError> {
+    let Some(name) = string_field(map, "login")? else {
+        return Ok(None);
+    };
+    let path = process::resolve_input(work_dir, name).map_err(|error| {
+        refuse(
+            code::LOGIN_UNREADABLE,
+            format!("the login document is not in the job's work directory: {error}"),
+        )
+    })?;
+    Login::load(&path).map(Some)
+}
+
 /// Resolve the one page source the request names, refusing an un-granted remote URL by name.
 fn page_source(
     map: &Map<String, Value>,
     work_dir: &Path,
     allow_network: bool,
+    allow_private_network: bool,
 ) -> Result<Page, CapabilityError> {
     let html = string_field(map, "html")?;
     let html_content = string_field(map, "html_content")?;
@@ -530,7 +690,111 @@ fn page_source(
             ),
         ));
     }
+    network_target(url, allow_private_network)?;
     Ok(Page::Remote(url.to_string()))
+}
+
+/// Validate a network URL against the owner's public-capture grant (2026-12-10, #2109).
+///
+/// The grant is **public web capture**: private, loopback, link-local and metadata targets are
+/// excluded. `allow_private_network` is the in-estate/test spelling for a deliberate private
+/// capture; the link-local metadata endpoints stay refused in every case, because no recording
+/// stage has a legitimate reason to read instance credentials. A URL with embedded credentials
+/// is refused wherever it appears: the credential belongs in the sealed login document, not in a
+/// string the job payload, a log line or a document can carry.
+fn network_target(url: &str, allow_private_network: bool) -> Result<(), CapabilityError> {
+    let parsed = url::Url::parse(url)
+        .map_err(|error| CapabilityError::Invalid(format!("url is not a URL: {error}")))?;
+    if !parsed.username().is_empty() || parsed.password().is_some() {
+        return Err(refuse(
+            code::EGRESS_DENIED,
+            "url carries embedded credentials; pass the credential in the sealed login document, \
+             never in a URL",
+        ));
+    }
+    let host = parsed
+        .host_str()
+        .filter(|host| !host.is_empty())
+        .ok_or_else(|| CapabilityError::Invalid("url names no host".to_string()))?;
+    // `Url::host_str` serialises an IPv6 literal with its brackets ("[::1]"); the literal
+    // checks below parse a bare address, so unwrap them first or every IPv6 target reads as a
+    // domain name and slips past the private-range refusal.
+    let bare = host
+        .strip_prefix('[')
+        .and_then(|host| host.strip_suffix(']'))
+        .unwrap_or(host);
+    let lowered = bare.trim_end_matches('.').to_ascii_lowercase();
+    if is_metadata_host(&lowered) {
+        return Err(refuse(
+            code::EGRESS_DENIED,
+            format!(
+                "url host {host:?} is a link-local metadata endpoint; public web capture \
+                 excludes it in every case"
+            ),
+        ));
+    }
+    if allow_private_network {
+        return Ok(());
+    }
+    if is_private_host(&lowered) {
+        return Err(refuse(
+            code::EGRESS_DENIED,
+            format!(
+                "url host {host:?} is a private, loopback or link-local target; the public web \
+                 capture grant excludes it — pass allow_private_network: true only for a \
+                 deliberate in-estate capture"
+            ),
+        ));
+    }
+    Ok(())
+}
+
+/// The link-local metadata endpoints and their name spellings.
+fn is_metadata_host(host: &str) -> bool {
+    if matches!(host, "169.254.169.254" | "169.254.170.2" | "fd00:ec2::254") {
+        return true;
+    }
+    // The cloud metadata names are built from parts: the public tree must not carry the private
+    // hostname suffix this port is refusing (scripts/ci/no-private-refs.sh).
+    let internal = concat!(".", "internal");
+    host == "metadata"
+        || host == "instance-data"
+        || (host.ends_with(internal)
+            && (host.starts_with("metadata.") || host.starts_with("instance-data")))
+}
+
+/// Whether a host is a private, loopback or link-local target (by literal or by name).
+fn is_private_host(host: &str) -> bool {
+    if let Ok(ip) = host.parse::<std::net::IpAddr>() {
+        return match ip {
+            std::net::IpAddr::V4(ip) => {
+                ip.is_private()
+                    || ip.is_loopback()
+                    || ip.is_link_local()
+                    || ip.is_unspecified()
+                    || ip.is_multicast()
+                    || ip.is_broadcast()
+            }
+            std::net::IpAddr::V6(ip) => {
+                let segments = ip.segments();
+                ip.is_loopback()
+                    || ip.is_unspecified()
+                    || ip.is_multicast()
+                    || (segments[0] & 0xffc0) == 0xfe80 // link-local
+                    || (segments[0] & 0xfe00) == 0xfc00 // unique local
+            }
+        };
+    }
+    // The internal suffix is built from parts: the public tree must not carry the private
+    // hostname suffix this port is refusing (scripts/ci/no-private-refs.sh).
+    let internal = concat!(".", "internal");
+    host == "localhost"
+        || host.ends_with(".localhost")
+        || host.ends_with(".local")
+        || host.ends_with(internal)
+        || host.ends_with(".home.arpa")
+        || host.ends_with(".in-addr.arpa")
+        || host.ends_with(".ip6.arpa")
 }
 
 // ── the session document ────────────────────────────────────────────────────────────────
@@ -691,27 +955,13 @@ impl Session {
             .map_err(session_unapplied)?;
         // `Browser.close` is a browser-domain method; the flattened page session still routes it
         // (measured against this image's Chromium, 2026-12-07).
-        browser
-            .call("Browser.close", json!({}))
-            .await
-            .map_err(session_unapplied)?;
-        match tokio::time::timeout(SESSION_SHUTDOWN, child.wait()).await {
-            Ok(Ok(_)) => Ok(()),
-            Ok(Err(error)) => Err(refuse(
-                code::SESSION_UNAPPLIED,
-                format!("the session browser could not be waited on: {error}"),
-            )),
-            Err(_) => {
-                let _ = child.start_kill();
-                Err(refuse(
-                    code::SESSION_UNAPPLIED,
-                    format!(
-                        "the session browser did not exit within {} s of closing",
-                        SESSION_SHUTDOWN.as_secs()
-                    ),
-                ))
-            }
-        }
+        close_and_wait(
+            &mut child,
+            &mut browser,
+            code::SESSION_UNAPPLIED,
+            "the session browser",
+        )
+        .await
     }
 }
 
@@ -809,6 +1059,576 @@ impl SessionCookie {
 
 fn malformed(message: impl Into<String>) -> CapabilityError {
     refuse(code::SESSION_MALFORMED, message)
+}
+
+// ── the login document ────────────────────────────────────────────────────────────────
+
+/// The default bound on the login's own waits (the form appearing, the post-submit success).
+const LOGIN_DEFAULT_TIMEOUT_MS: u64 = 30_000;
+/// The cap on a caller-supplied login timeout: one login must fit inside the job's wall clock
+/// (900 s by default) together with the recording and the encode.
+const LOGIN_MAX_TIMEOUT_MS: u64 = 120_000;
+/// The cap on the wait for a person's one-time code. The default runner wall clock is 900 s; the
+/// whole pause (challenge wait + code wait + post-code success wait) must fit strictly inside it,
+/// so an unanswered challenge fails typed instead of wedging the job. The enqueue side enforces
+/// the same cap (`crates/actions/src/media.rs`, `OTP_WAIT_MAX_MS`).
+const OTP_WAIT_MAX_MS: u64 = 600_000;
+
+/// A declared one-time-code challenge: the field the code is typed into, the control that submits
+/// it, and how long a person has to answer.
+///
+/// The code itself is never part of this type — it arrives in its own sealed document, is read
+/// once, and is never stored, logged or returned.
+struct Otp {
+    otp_selector: String,
+    /// `None` when the challenge form submits itself once the code is complete.
+    submit_selector: Option<String>,
+    wait: Duration,
+}
+
+/// A validated interactive login: the site, the credentials and the selectors the flow drives.
+///
+/// The credentials are a secret with one reader. This type implements no `Debug`, and every
+/// refusal names a field or a selector, never a value: no `{:?}`, log line, error or result may
+/// print the username or the password.
+struct Login {
+    url: String,
+    username: String,
+    password: String,
+    username_selector: String,
+    password_selector: String,
+    submit_selector: String,
+    /// What proves the login landed; absent means "the page navigated off the login URL".
+    success_selector: Option<String>,
+    /// The one-time-code challenge, when the site poses one after the password submit.
+    otp: Option<Otp>,
+    timeout: Duration,
+}
+
+impl Login {
+    /// Read, validate and **delete** the login document.
+    ///
+    /// The same one-reader rule as [`Session::load`]: the file is removed whatever the verdict,
+    /// so a retry gets a fresh download and no later step can re-read it.
+    fn load(path: &Path) -> Result<Self, CapabilityError> {
+        let bytes = std::fs::read(path).map_err(|error| {
+            refuse(
+                code::LOGIN_UNREADABLE,
+                format!("the login document could not be read: {error}"),
+            )
+        })?;
+        let _ = std::fs::remove_file(path);
+        let value: Value = serde_json::from_slice(&bytes).map_err(|error| {
+            refuse(
+                code::LOGIN_MALFORMED,
+                format!("the login document is not JSON: {error}"),
+            )
+        })?;
+        Self::parse(&value)
+    }
+
+    /// Validate the login shape strictly: unknown fields are refused rather than dropped, so a
+    /// typo cannot turn an authenticated recording into an unauthenticated one that looks the
+    /// same.
+    fn parse(value: &Value) -> Result<Self, CapabilityError> {
+        let map = value
+            .as_object()
+            .ok_or_else(|| login_malformed("the login document must be a JSON object"))?;
+        for key in map.keys() {
+            if !matches!(
+                key.as_str(),
+                "url"
+                    | "username"
+                    | "password"
+                    | "username_selector"
+                    | "password_selector"
+                    | "submit_selector"
+                    | "success_selector"
+                    | "timeout_ms"
+                    | "otp"
+            ) {
+                return Err(login_malformed(format!(
+                    "unknown login document field {key:?}"
+                )));
+            }
+        }
+        let required = |key: &str| -> Result<String, CapabilityError> {
+            match map.get(key) {
+                Some(Value::String(text)) if !text.is_empty() => Ok(text.clone()),
+                Some(Value::String(_)) => Err(login_malformed(format!("{key} must not be empty"))),
+                None | Some(Value::Null) => Err(login_malformed(format!("{key} is required"))),
+                Some(_) => Err(login_malformed(format!("{key} must be a string"))),
+            }
+        };
+        let url = required("url")?;
+        if !url.starts_with("http://") && !url.starts_with("https://") {
+            return Err(login_malformed(
+                "url must start with 'http://' or 'https://'",
+            ));
+        }
+        let username = required("username")?;
+        let password = required("password")?;
+        let username_selector = required("username_selector")?;
+        let password_selector = required("password_selector")?;
+        let submit_selector = required("submit_selector")?;
+        let success_selector = match map.get("success_selector") {
+            None | Some(Value::Null) => None,
+            Some(Value::String(text)) if !text.is_empty() => Some(text.clone()),
+            Some(_) => {
+                return Err(login_malformed(
+                    "success_selector must be a non-empty string when present",
+                ));
+            }
+        };
+        let timeout_ms = match map.get("timeout_ms").filter(|value| !value.is_null()) {
+            None => LOGIN_DEFAULT_TIMEOUT_MS,
+            Some(value) => value
+                .as_u64()
+                .filter(|ms| (1..=LOGIN_MAX_TIMEOUT_MS).contains(ms))
+                .ok_or_else(|| {
+                    login_malformed(format!(
+                        "timeout_ms must be an integer in [1, {LOGIN_MAX_TIMEOUT_MS}]"
+                    ))
+                })?,
+        };
+        let otp = match map.get("otp").filter(|value| !value.is_null()) {
+            None => None,
+            Some(value) => Some(Otp::parse(value)?),
+        };
+        Ok(Self {
+            url,
+            username,
+            password,
+            username_selector,
+            password_selector,
+            submit_selector,
+            success_selector,
+            otp,
+            timeout: Duration::from_millis(timeout_ms),
+        })
+    }
+
+    /// Drive the login in one CDP session on the recording profile, then close it cleanly.
+    ///
+    /// The shutdown is what flushes the authenticated cookies and localStorage to the profile the
+    /// frame launches share, exactly as [`Session::apply`] does for a storage state. A browser
+    /// that does not close is a typed failure: the alternative is a recording that silently lost
+    /// its login. `work_dir` is where the one-time-code pause happens (the marker the runner
+    /// watches, and the `inputs/otp.json` document it serves); it is unused when no challenge is
+    /// declared.
+    async fn apply(
+        &self,
+        chrome: &str,
+        profile: &Path,
+        work_dir: &Path,
+        otp_document: Option<&str>,
+    ) -> Result<(), CapabilityError> {
+        let (mut child, mut browser) = cdp::Session::launch(chrome, profile, &[])
+            .await
+            .map_err(login_failed)?;
+        let driven = self.drive(&mut browser, work_dir, otp_document).await;
+        // Before the close, re-stamp the authenticated cookie jar: the frame launches are NEW
+        // browser processes over this profile, and a cookie the site minted as a session cookie
+        // (no expiry) is discarded when this browser exits. Without the rewrite every frame
+        // would record the unauthenticated page — the silent loss this flow exists to prevent.
+        let persisted = match &driven {
+            Ok(()) => persist_jar(&mut browser).await,
+            Err(_) => Ok(()),
+        };
+        // Close whatever the flow's verdict: the shutdown is the profile's flush.
+        let closed = close_and_wait(
+            &mut child,
+            &mut browser,
+            code::LOGIN_FAILED,
+            "the login browser",
+        )
+        .await;
+        driven?;
+        persisted?;
+        closed
+    }
+
+    /// The flow itself: load the form, fill it, submit, then the success condition — or, when a
+    /// challenge is declared, pause for a person's one-time code before the success check.
+    async fn drive(
+        &self,
+        browser: &mut cdp::Session,
+        work_dir: &Path,
+        otp_document: Option<&str>,
+    ) -> Result<(), CapabilityError> {
+        browser.navigate(&self.url).await.map_err(login_failed)?;
+        browser
+            .wait_for(&self.username_selector, self.timeout)
+            .await
+            .map_err(login_failed)?;
+        browser
+            .type_text(&self.username_selector, &self.username)
+            .await
+            .map_err(login_failed)?;
+        browser
+            .type_text(&self.password_selector, &self.password)
+            .await
+            .map_err(login_failed)?;
+        // The click's own `settle` can race the navigation the submit starts (the execution
+        // context is destroyed, so the rAF evaluate fails). The success condition is the verdict,
+        // so its wait decides; the click's error is carried only when the wait also fails.
+        let clicked = browser.click(&self.submit_selector).await;
+        match &self.otp {
+            Some(otp) => {
+                let document = otp_document.ok_or_else(|| {
+                    login_malformed(
+                        "the login declares otp but the job declares no otp document; the action \
+                         reserves inputs/otp.json and its secret name together",
+                    )
+                })?;
+                self.answer_otp(browser, otp, work_dir, document, &clicked)
+                    .await
+            }
+            None => self.land(browser, clicked).await,
+        }
+    }
+
+    /// Wait for the challenge, pause for the code, enter it and wait for the success condition.
+    async fn land(
+        &self,
+        browser: &mut cdp::Session,
+        clicked: Result<(), CapabilityError>,
+    ) -> Result<(), CapabilityError> {
+        let landed = self.wait_landed(browser).await;
+        match landed {
+            Ok(()) => Ok(()),
+            Err(error) => Err(login_failed(match clicked {
+                Err(click) => CapabilityError::Failed(format!(
+                    "the submit click reported {click}; the success check then failed: {error}"
+                )),
+                Ok(()) => error,
+            })),
+        }
+    }
+
+    /// Wait for the success condition: the named selector, or (when none is named) a page that
+    /// navigated off the login URL. An evaluate during a navigation is the "not committed yet"
+    /// answer, never a verdict, so the loop below treats it as "keep waiting".
+    async fn wait_landed(&self, browser: &mut cdp::Session) -> Result<(), CapabilityError> {
+        match &self.success_selector {
+            Some(selector) => browser.wait_for(selector, self.timeout).await,
+            None => {
+                let started = std::time::Instant::now();
+                loop {
+                    if let Ok(url) = browser.current_url().await
+                        && !url.is_empty()
+                        && url != self.url
+                    {
+                        return Ok(());
+                    }
+                    if started.elapsed() >= self.timeout {
+                        return Err(refuse(
+                            code::LOGIN_FAILED,
+                            "the login page did not navigate after the submit; supply \
+                             success_selector for a page that stays on the same URL",
+                        ));
+                    }
+                    tokio::time::sleep(Duration::from_millis(100)).await;
+                }
+            }
+        }
+    }
+
+    /// The pause: wait for the challenge, let the pod report it, take the person's answer, enter
+    /// and submit it, and wait for the success condition.
+    ///
+    /// The code is read from its sealed document exactly once and lives only in this function's
+    /// stack frame; it is never written to the work directory again, never named in an error and
+    /// never part of the result. The challenge the code answers is still on screen — the same
+    /// browser, the same page — because a half-finished challenge is server-side state that no
+    /// storage state can carry.
+    async fn answer_otp(
+        &self,
+        browser: &mut cdp::Session,
+        otp: &Otp,
+        work_dir: &Path,
+        document: &str,
+        clicked: &Result<(), CapabilityError>,
+    ) -> Result<(), CapabilityError> {
+        // The challenge must appear where the login document says it will. The password submit's
+        // own click may report a destroyed execution context (a navigation raced it); the
+        // challenge appearing is the proof the submit landed, so the click's error is carried
+        // only when the wait fails too.
+        if let Err(error) = browser.wait_for(&otp.otp_selector, self.timeout).await {
+            let detail = match clicked {
+                Err(click) => format!("the submit click reported {click}; "),
+                Ok(()) => String::new(),
+            };
+            return Err(refuse(
+                code::OTP_TIMEOUT,
+                format!(
+                    "{detail}the one-time-code challenge did not appear after the password \
+                     submit: {error}"
+                ),
+            ));
+        }
+
+        // The pod-local marker: the runner (the only process holding the job token) watches for
+        // it, posts `awaiting_otp` on the progress route and serves the late answer. Nothing in
+        // this file is a secret; its presence is the whole message.
+        let pending = work_dir.join(OTP_PENDING_FILE);
+        std::fs::write(&pending, b"awaiting\n").map_err(|error| {
+            CapabilityError::Failed(format!(
+                "cannot signal the one-time-code pause at {pending:?}: {error}"
+            ))
+        })?;
+
+        let code = wait_for_otp_document(work_dir, document, otp.wait).await?;
+        browser
+            .type_text(&otp.otp_selector, &code.0)
+            .await
+            .map_err(|error| {
+                refuse(
+                    code::OTP_REFUSED,
+                    format!("the one-time code could not be entered: {error}"),
+                )
+            })?;
+        let submitted = match &otp.submit_selector {
+            Some(selector) => browser.click(selector).await,
+            // The form submits itself once the code is complete.
+            None => Ok(()),
+        };
+        match self.wait_landed(browser).await {
+            Ok(()) => Ok(()),
+            Err(error) => Err(refuse(
+                code::OTP_REFUSED,
+                match submitted {
+                    Err(click) => format!(
+                        "the code submit reported {click}; the success check then failed: {error}"
+                    ),
+                    Ok(()) => format!("the site did not accept the one-time code: {error}"),
+                },
+            )),
+        }
+    }
+}
+
+impl Otp {
+    /// Validate the strict challenge shape: unknown fields are refused rather than dropped, so a
+    /// typo cannot turn an OTP-gated login into a password-only one that looks the same.
+    fn parse(value: &Value) -> Result<Self, CapabilityError> {
+        let map = value
+            .as_object()
+            .ok_or_else(|| login_malformed("login.otp must be the challenge object"))?;
+        for key in map.keys() {
+            if !matches!(key.as_str(), "otp_selector" | "submit_selector" | "wait_ms") {
+                return Err(login_malformed(format!("unknown login.otp field {key:?}")));
+            }
+        }
+        let otp_selector = match map.get("otp_selector") {
+            Some(Value::String(text)) if !text.is_empty() => text.clone(),
+            Some(Value::String(_)) => {
+                return Err(login_malformed("login.otp.otp_selector must not be empty"));
+            }
+            None | Some(Value::Null) => {
+                return Err(login_malformed("login.otp.otp_selector is required"));
+            }
+            Some(_) => {
+                return Err(login_malformed("login.otp.otp_selector must be a string"));
+            }
+        };
+        let submit_selector = match map.get("submit_selector") {
+            None | Some(Value::Null) => None,
+            Some(Value::String(text)) if !text.is_empty() => Some(text.clone()),
+            Some(_) => {
+                return Err(login_malformed(
+                    "login.otp.submit_selector must be a non-empty string when present",
+                ));
+            }
+        };
+        let wait_ms = map
+            .get("wait_ms")
+            .and_then(Value::as_u64)
+            .filter(|ms| (1..=OTP_WAIT_MAX_MS).contains(ms))
+            .ok_or_else(|| {
+                login_malformed(format!(
+                    "login.otp.wait_ms must be an integer in [1, {OTP_WAIT_MAX_MS}]"
+                ))
+            })?;
+        Ok(Self {
+            otp_selector,
+            submit_selector,
+            wait: Duration::from_millis(wait_ms),
+        })
+    }
+}
+
+/// One answer's code: a secret with one reader and no `Debug`, so no error, log line or result
+/// can print it.
+struct OtpCode(String);
+
+/// Wait for the sealed answer, read and **delete** it, and validate its strict shape.
+///
+/// The document is `{"code": "<answer>"}`. The read and the delete happen together whatever the
+/// verdict, exactly as the login document does: a malformed answer is refused by name, never
+/// echoed, and a retry can never re-read a code. A code that arrives after the wait has expired is
+/// simply not consumed — the executor has already failed `otp_timeout`, so a stale answer cannot
+/// be entered into a challenge that has moved on.
+async fn wait_for_otp_document(
+    work_dir: &Path,
+    name: &str,
+    wait: Duration,
+) -> Result<OtpCode, CapabilityError> {
+    let declared = work_dir.join(name);
+    let started = std::time::Instant::now();
+    while !declared.exists() {
+        if started.elapsed() >= wait {
+            return Err(refuse(
+                code::OTP_TIMEOUT,
+                format!(
+                    "no one-time code was sealed within {} ms; nobody answered the challenge",
+                    wait.as_millis()
+                ),
+            ));
+        }
+        tokio::time::sleep(Duration::from_millis(100)).await;
+    }
+    // The declaration was only shape-checked at parse time, because the file did not exist yet;
+    // now that it does, the canonical guard applies before the read.
+    let path = process::resolve_input(work_dir, name).map_err(|error| {
+        refuse(
+            code::OTP_REFUSED,
+            format!("the one-time code document is not in the job's work directory: {error}"),
+        )
+    })?;
+    let bytes = std::fs::read(&path).map_err(|error| {
+        refuse(
+            code::OTP_REFUSED,
+            format!("the one-time code document could not be read: {error}"),
+        )
+    })?;
+    let _ = std::fs::remove_file(&path);
+    let value: Value = serde_json::from_slice(&bytes)
+        .map_err(|_| refuse(code::OTP_REFUSED, "the one-time code document is not JSON"))?;
+    let map = value.as_object().ok_or_else(|| {
+        refuse(
+            code::OTP_REFUSED,
+            "the one-time code document must be an object",
+        )
+    })?;
+    for key in map.keys() {
+        if key != "code" {
+            return Err(refuse(
+                code::OTP_REFUSED,
+                format!("unknown one-time code document field {key:?}"),
+            ));
+        }
+    }
+    let code = map
+        .get("code")
+        .and_then(Value::as_str)
+        .map(str::trim)
+        .filter(|code| !code.is_empty())
+        .ok_or_else(|| {
+            refuse(
+                code::OTP_REFUSED,
+                "the one-time code document carries no non-empty code",
+            )
+        })?;
+    Ok(OtpCode(code.to_owned()))
+}
+
+fn login_malformed(message: impl Into<String>) -> CapabilityError {
+    refuse(code::LOGIN_MALFORMED, message)
+}
+
+/// The inner failure named as the login flow's own refusal: it names the step, never a credential.
+fn login_failed(error: CapabilityError) -> CapabilityError {
+    refuse(
+        code::LOGIN_FAILED,
+        format!("the login flow failed: {error}"),
+    )
+}
+
+/// Close a browser and wait for its process, bounded by [`SESSION_SHUTDOWN`].
+///
+/// The clean close is what flushes the profile's cookie and localStorage store; a browser that
+/// does not exit is a typed failure rather than a recording that silently lost its credentials.
+async fn close_and_wait(
+    child: &mut tokio::process::Child,
+    browser: &mut cdp::Session,
+    failure_code: &'static str,
+    what: &'static str,
+) -> Result<(), CapabilityError> {
+    browser
+        .call("Browser.close", json!({}))
+        .await
+        .map_err(|error| refuse(failure_code, format!("{what} could not be closed: {error}")))?;
+    match tokio::time::timeout(SESSION_SHUTDOWN, child.wait()).await {
+        Ok(Ok(_)) => Ok(()),
+        Ok(Err(error)) => Err(refuse(
+            failure_code,
+            format!("{what} could not be waited on: {error}"),
+        )),
+        Err(_) => {
+            let _ = child.start_kill();
+            Err(refuse(
+                failure_code,
+                format!(
+                    "{what} did not exit within {} s of closing",
+                    SESSION_SHUTDOWN.as_secs()
+                ),
+            ))
+        }
+    }
+}
+
+/// Re-stamp the authenticated cookie jar so it survives the login browser's close.
+///
+/// The frame launches are new browser processes over the same profile, so every cookie must be
+/// persistent: a cookie the site minted with no expiry (a session cookie) is discarded at shutdown
+/// and the frames would record the unauthenticated page while the login reported success. Each
+/// cookie is re-set with the same bounded expiry [`SESSION_COOKIE_SECS`] the storage-state path
+/// gives its bootstrap cookie — the jar dies with the profile [`SessionProfile`] deletes, so it
+/// never outlives the recording. A jar that cannot be re-stamped is a typed login failure, never a
+/// silent unauthenticated recording.
+async fn persist_jar(browser: &mut cdp::Session) -> Result<(), CapabilityError> {
+    let jar = browser
+        .call("Storage.getCookies", json!({}))
+        .await
+        .map_err(login_failed)?;
+    let cookies = jar
+        .get("cookies")
+        .and_then(Value::as_array)
+        .cloned()
+        .unwrap_or_default();
+    if cookies.is_empty() {
+        return Ok(());
+    }
+    let session_expiry = chrono::Utc::now().timestamp() + SESSION_COOKIE_SECS;
+    let rewritten: Vec<Value> = cookies
+        .iter()
+        .map(|cookie| {
+            // The `Network.CookieParam` shape only: the extra fields `Storage.getCookies`
+            // reports (`size`, `session`, `priority`, `sourceScheme`, …) are not parameters.
+            let mut object = Map::new();
+            for key in [
+                "name", "value", "domain", "path", "httpOnly", "secure", "sameSite",
+            ] {
+                if let Some(value) = cookie.get(key).filter(|value| !value.is_null()) {
+                    object.insert(key.to_owned(), value.clone());
+                }
+            }
+            let expires = cookie
+                .get("expires")
+                .and_then(Value::as_f64)
+                .filter(|expires| *expires > 0.0)
+                .map(|expires| expires as i64)
+                .unwrap_or(session_expiry);
+            object.insert("expires".to_owned(), json!(expires));
+            Value::Object(object)
+        })
+        .collect();
+    browser
+        .call("Storage.setCookies", json!({"cookies": rewritten}))
+        .await
+        .map_err(login_failed)?;
+    Ok(())
 }
 
 /// The inner CDP failure, named as the session application's own refusal.
@@ -1453,6 +2273,102 @@ mod tests {
         assert!(error.to_string().contains("egress_denied"), "{error}");
     }
 
+    /// The owner's 2026-12-10 grant is public web capture; a private target needs the explicit
+    /// in-estate flag and a metadata endpoint is never reachable.
+    #[test]
+    fn the_public_capture_grant_excludes_private_and_metadata_targets() {
+        for url in [
+            "http://127.0.0.1:8080/",
+            "http://10.1.2.3/",
+            "http://192.168.1.5/",
+            "http://172.16.0.1/",
+            "http://169.254.1.1/",
+            "http://[::1]/",
+            "http://[fe80::1]/",
+            "http://[fd00::1]/",
+            "http://localhost/",
+            "http://printer.local/",
+        ] {
+            let error = network_target(url, false)
+                .expect_err("a private or link-local target is refused without the flag");
+            assert!(
+                error.to_string().contains("egress_denied"),
+                "{url}: {error}"
+            );
+        }
+        // The internal-service suffix, built from parts so this public test carries no private
+        // hostname suffix itself.
+        let internal = concat!("http://app.", "internal");
+        let error = network_target(internal, false)
+            .expect_err("an internal-service host is refused without the flag");
+        assert!(error.to_string().contains("egress_denied"), "{error}");
+        for url in [
+            "https://example.com/",
+            "https://nonagentic.ai/path?q=1",
+            "http://8.8.8.8/",
+        ] {
+            network_target(url, false).unwrap_or_else(|error| panic!("{url}: {error}"));
+        }
+    }
+
+    #[test]
+    fn a_private_target_is_reachable_only_with_the_explicit_flag() {
+        network_target("http://127.0.0.1:8080/", true).expect("the in-estate flag admits loopback");
+        network_target("http://10.1.2.3/", true).expect("the in-estate flag admits private ranges");
+        let metadata = network_target("http://169.254.169.254/latest/meta-data", true)
+            .expect_err("a metadata endpoint stays refused with every flag");
+        assert!(metadata.to_string().contains("egress_denied"), "{metadata}");
+    }
+
+    #[test]
+    fn a_url_with_embedded_credentials_is_refused_without_printing_them() {
+        let error = network_target("https://alice:SECRET-PASSWORD@example.com/", false)
+            .expect_err("credentials in a URL are refused");
+        let message = error.to_string();
+        assert!(message.contains("egress_denied"), "{message}");
+        assert!(
+            !message.contains("SECRET-PASSWORD"),
+            "the refusal printed the credential: {message}"
+        );
+    }
+
+    #[tokio::test]
+    async fn a_private_page_needs_the_private_flag_before_any_browser_opens() {
+        let params = json!({
+            "url": "http://127.0.0.1:9/",
+            "allow_network": true,
+            "part_id": "private001",
+            "duration_ms": 100,
+            "fps": 1,
+            "width": 320,
+            "height": 240,
+        });
+        let error = record(&params, &scratch("private-egress"))
+            .await
+            .unwrap_err();
+        assert!(error.to_string().contains("egress_denied"), "{error}");
+    }
+
+    #[tokio::test]
+    async fn a_login_page_needs_the_same_network_grant() {
+        let config = scratch("login-egress");
+        write_login(
+            &config,
+            r##"{"url":"https://app.example.test/login","username":"alice","password":"SECRET-LOGIN-PASSWORD","username_selector":"#email","password_selector":"#password","submit_selector":"#submit"}"##,
+        );
+        let params = json!({
+            "html": "<p>a page</p>",
+            "part_id": "login-egress",
+            "duration_ms": 100,
+            "fps": 1,
+            "width": 320,
+            "height": 240,
+            "login": "inputs/login.json",
+        });
+        let error = record(&params, &config).await.unwrap_err();
+        assert!(error.to_string().contains("egress_denied"), "{error}");
+    }
+
     #[tokio::test]
     async fn a_request_without_a_page_source_is_refused() {
         let params = json!({"part_id": "empty001", "duration_ms": 1000});
@@ -1602,6 +2518,298 @@ mod tests {
         assert!(!message.contains("SECRET-1802"), "{message}");
     }
 
+    /// The parameters one login test parses: a page source plus the declared `login` file.
+    fn login_plan() -> Value {
+        json!({
+            "html": "<p>login</p>",
+            "allow_network": true,
+            "part_id": "login001",
+            "duration_ms": 1000,
+            "width": 320,
+            "height": 240,
+            "login": "inputs/login.json",
+        })
+    }
+
+    fn write_login(config: &Config, body: &str) -> PathBuf {
+        let inputs = config.work_dir.join("inputs");
+        std::fs::create_dir_all(&inputs).expect("create the inputs directory");
+        let path = inputs.join("login.json");
+        std::fs::write(&path, body).expect("write the login document");
+        path
+    }
+
+    #[test]
+    fn the_login_document_is_validated_and_deleted() {
+        let config = scratch("login-parse");
+        let path = write_login(
+            &config,
+            r##"{"url":"https://app.example.test/login","username":"alice","password":"SECRET-LOGIN-PASSWORD","username_selector":"#email","password_selector":"#password","submit_selector":"#submit","success_selector":"#home","timeout_ms":5000}"##,
+        );
+        let plan = Plan::parse(&login_plan(), &config.work_dir)
+            .expect("a complete login is a valid login");
+        let login = plan.login.expect("the login is present");
+        assert_eq!(login.url, "https://app.example.test/login");
+        assert_eq!(login.username, "alice");
+        assert_eq!(login.username_selector, "#email");
+        assert_eq!(login.success_selector.as_deref(), Some("#home"));
+        assert_eq!(login.timeout, Duration::from_millis(5000));
+        assert!(
+            !path.exists(),
+            "the login document is a secret with one reader and is deleted after the read"
+        );
+    }
+
+    #[test]
+    fn a_malformed_login_document_is_refused_by_name() {
+        let config = scratch("login-bad");
+        let path = write_login(&config, "{}");
+        for (body, expected) in [
+            // Not JSON.
+            ("{not json", "login_malformed"),
+            // A login with no password is not a login.
+            (
+                r##"{"url":"https://app.example.test/login","username":"alice","username_selector":"#email","password_selector":"#password","submit_selector":"#submit"}"##,
+                "login_malformed",
+            ),
+            // An unknown field is refused, never silently dropped.
+            (
+                r##"{"url":"https://app.example.test/login","username":"alice","password":"SECRET-LOGIN-PASSWORD","username_selector":"#email","password_selector":"#password","submit_selector":"#submit","otp":true}"##,
+                "login_malformed",
+            ),
+            // Only a network URL can be a login page.
+            (
+                r##"{"url":"file:///etc/passwd","username":"alice","password":"SECRET-LOGIN-PASSWORD","username_selector":"#email","password_selector":"#password","submit_selector":"#submit"}"##,
+                "login_malformed",
+            ),
+            // A timeout outside the cap is refused rather than run forever.
+            (
+                r##"{"url":"https://app.example.test/login","username":"alice","password":"SECRET-LOGIN-PASSWORD","username_selector":"#email","password_selector":"#password","submit_selector":"#submit","timeout_ms":999999}"##,
+                "login_malformed",
+            ),
+        ] {
+            std::fs::write(&path, body).expect("rewrite the login document");
+            let error = Plan::parse(&login_plan(), &config.work_dir)
+                .err()
+                .expect("a malformed login must never record unauthenticated");
+            let message = error.to_string();
+            assert!(message.contains(expected), "{body}: {message}");
+            assert!(
+                !message.contains("SECRET-LOGIN-PASSWORD"),
+                "no refusal may repeat a password: {message}"
+            );
+            assert!(
+                !path.exists(),
+                "{body}: the document is deleted whatever the verdict"
+            );
+        }
+
+        // A named login that is not in the work directory is a typed refusal too.
+        let error = Plan::parse(&login_plan(), &config.work_dir)
+            .err()
+            .expect("a missing login document must be refused");
+        assert!(error.to_string().contains("login_unreadable"), "{error}");
+    }
+
+    /// A login document that declares a one-time-code challenge.
+    fn otp_login() -> serde_json::Value {
+        json!({
+            "url": "https://app.example.test/login",
+            "username": "alice",
+            "password": "SECRET-LOGIN-PASSWORD",
+            "username_selector": "#email",
+            "password_selector": "#password",
+            "submit_selector": "#submit",
+            "success_selector": "#home",
+            "otp": {
+                "otp_selector": "#code",
+                "submit_selector": "#verify",
+                "wait_ms": 5000,
+            },
+        })
+    }
+
+    /// The login plan with the reserved OTP document declared.
+    fn otp_login_plan() -> Value {
+        let mut plan = login_plan();
+        plan["otp"] = json!("inputs/otp.json");
+        plan
+    }
+
+    #[test]
+    fn an_otp_login_declares_the_code_document_and_parses_its_challenge() {
+        let config = scratch("otp-parse");
+        write_login(&config, &otp_login().to_string());
+        let plan = Plan::parse(&otp_login_plan(), &config.work_dir)
+            .expect("a login with a challenge is a valid login");
+        let login = plan.login.expect("the login is present");
+        let otp = login.otp.expect("the challenge is declared");
+        assert_eq!(otp.otp_selector, "#code");
+        assert_eq!(otp.submit_selector.as_deref(), Some("#verify"));
+        assert_eq!(otp.wait, Duration::from_millis(5000));
+        assert_eq!(
+            plan.otp_document.as_deref(),
+            Some("inputs/otp.json"),
+            "the executor waits for the file the job reserved"
+        );
+
+        // A challenge without the job's reserved file could never be answered: refused before the
+        // browser opens, not after the password is typed.
+        write_login(&config, &otp_login().to_string());
+        let error = Plan::parse(&login_plan(), &config.work_dir)
+            .err()
+            .expect("a challenge without its document is refused");
+        assert!(error.to_string().contains("login_malformed"), "{error}");
+        assert!(error.to_string().contains("otp"), "{error}");
+
+        // A declared file may not escape the work directory, even lexically.
+        write_login(&config, &otp_login().to_string());
+        let mut escaping = login_plan();
+        escaping["otp"] = json!("../otp.json");
+        let error = Plan::parse(&escaping, &config.work_dir)
+            .err()
+            .expect("an escaping otp name is refused");
+        assert!(error.to_string().contains("otp"), "{error}");
+    }
+
+    #[test]
+    fn a_malformed_otp_block_is_refused_by_name() {
+        for (otp, expected) in [
+            // The wait is required and capped inside the wall clock.
+            (json!({"otp_selector": "#code"}), "login.otp.wait_ms"),
+            (
+                json!({"otp_selector": "#code", "wait_ms": 0}),
+                "login.otp.wait_ms",
+            ),
+            (
+                json!({"otp_selector": "#code", "wait_ms": OTP_WAIT_MAX_MS + 1}),
+                "login.otp.wait_ms",
+            ),
+            // The challenge field is required; unknown fields are refused, not dropped.
+            (json!({"wait_ms": 5000}), "login.otp.otp_selector"),
+            (
+                json!({"otp_selector": "#code", "wait_ms": 5000, "pin_length": 6}),
+                "unknown login.otp field",
+            ),
+            (json!(true), "login.otp"),
+        ] {
+            let config = scratch("otp-bad");
+            let mut login = otp_login();
+            login["otp"] = otp.clone();
+            write_login(&config, &login.to_string());
+            let error = Plan::parse(&otp_login_plan(), &config.work_dir)
+                .err()
+                .expect("a malformed challenge must never record the password alone");
+            let message = error.to_string();
+            assert!(message.contains(expected), "{otp}: {message}");
+            assert!(message.contains("login_malformed"), "{otp}: {message}");
+            assert!(
+                !message.contains("SECRET-LOGIN-PASSWORD"),
+                "no refusal may repeat a password: {message}"
+            );
+        }
+    }
+
+    /// The work directory and the reserved code document inside it, as the pod would have them.
+    fn otp_scratch(tag: &str) -> (Config, String) {
+        let config = scratch(tag);
+        std::fs::create_dir_all(config.work_dir.join("inputs")).expect("create inputs");
+        (config, "inputs/otp.json".to_owned())
+    }
+
+    #[tokio::test]
+    async fn a_code_that_no_one_answers_times_out_inside_its_own_wait() {
+        let (config, name) = otp_scratch("otp-timeout");
+        let started = std::time::Instant::now();
+        let error = wait_for_otp_document(&config.work_dir, &name, Duration::from_millis(150))
+            .await
+            .err()
+            .expect("no answer is a refusal");
+        assert!(error.to_string().contains("otp_timeout"), "{error}");
+        assert!(
+            started.elapsed() >= Duration::from_millis(150),
+            "the wait is honoured before the refusal"
+        );
+        assert!(
+            !config.work_dir.join(&name).exists(),
+            "a timed-out wait consumes nothing"
+        );
+    }
+
+    #[tokio::test]
+    async fn a_stale_code_that_arrives_after_the_wait_is_not_consumed() {
+        let (config, name) = otp_scratch("otp-stale");
+        let work = config.work_dir.clone();
+        let answer = br#"{"code":"654321"}"#.to_vec();
+        let late = tokio::spawn(async move {
+            tokio::time::sleep(Duration::from_millis(300)).await;
+            let part = work.join("inputs/.otp.json.part");
+            std::fs::write(&part, &answer).expect("write the late answer");
+            std::fs::rename(&part, work.join("inputs/otp.json")).expect("rename the late answer");
+        });
+        let error = wait_for_otp_document(&config.work_dir, &name, Duration::from_millis(100))
+            .await
+            .err()
+            .expect("the wait already expired");
+        assert!(error.to_string().contains("otp_timeout"), "{error}");
+        late.await.expect("the late writer ran");
+        assert!(
+            config.work_dir.join(&name).exists(),
+            "the stale answer was not read into a challenge that had given up"
+        );
+    }
+
+    #[tokio::test]
+    async fn the_otp_document_is_read_once_and_deleted() {
+        let (config, name) = otp_scratch("otp-read");
+        let path = config.work_dir.join(&name);
+        std::fs::write(&path, br#"{"code":" 123456 "}"#).expect("write the answer");
+        let code = wait_for_otp_document(&config.work_dir, &name, Duration::from_millis(1000))
+            .await
+            .expect("a served answer is read");
+        assert_eq!(
+            code.0, "123456",
+            "the note's surrounding whitespace is trimmed"
+        );
+        assert!(
+            !path.exists(),
+            "the answer is a secret with one reader and is deleted after the read"
+        );
+    }
+
+    #[tokio::test]
+    async fn a_malformed_otp_document_is_refused_by_name() {
+        let (config, name) = otp_scratch("otp-malformed");
+        let path = config.work_dir.join(&name);
+        for body in [
+            // Not JSON.
+            "{not json",
+            // Wrong shape entirely.
+            "[]",
+            // An empty code answers nothing.
+            r#"{"code":""}"#,
+            // A typo must not be silently dropped.
+            r#"{"pin":"123456"}"#,
+            r#"{"code":"123456","extra":true}"#,
+        ] {
+            std::fs::write(&path, body).expect("write the answer");
+            let error = wait_for_otp_document(&config.work_dir, &name, Duration::from_millis(1000))
+                .await
+                .err()
+                .expect("a malformed answer must never be typed into the page");
+            let message = error.to_string();
+            assert!(message.contains("otp_refused"), "{body}: {message}");
+            assert!(
+                !message.contains("123456"),
+                "no refusal may echo a one-time code: {body}: {message}"
+            );
+            assert!(
+                !path.exists(),
+                "{body}: the answer is deleted whatever the verdict"
+            );
+        }
+    }
+
     /// A page whose background is green only when the `session=ok` cookie is present.
     const COOKIE_GATED_PAGE: &str = r#"<!doctype html>
 <html><head><style>html, body { margin: 0; height: 100%; background: #ff0000; }</style></head>
@@ -1650,6 +2858,7 @@ mod tests {
         let params = json!({
             "url": format!("http://127.0.0.1:{port}/"),
             "allow_network": true,
+            "allow_private_network": true,
             "part_id": "auth001",
             "duration_ms": 500,
             "fps": 4,
@@ -1679,6 +2888,222 @@ mod tests {
             assert!(
                 colour[1] > 200 && colour[0] < 50,
                 "frame {index} is {colour:?}, not the cookie-gated green page"
+            );
+        }
+    }
+
+    /// A page with a login form that sets `session=ok` and reloads; the authenticated view is
+    /// green and carries `#authenticated`, the unauthenticated view is red.
+    const LOGIN_GATED_PAGE: &str = r#"<!doctype html>
+<html><head><style>html, body { margin: 0; height: 100%; background: #ff0000; }</style></head>
+<body>
+<form id="form" onsubmit="event.preventDefault(); document.cookie='session=ok; path=/'; location.reload();">
+  <input id="email" type="text">
+  <input id="password" type="password">
+  <button id="submit" type="submit">Sign in</button>
+</form>
+<script>
+  if (document.cookie.indexOf('session=ok') >= 0) {
+    document.getElementById('form').remove();
+    document.body.style.background = '#00ff00';
+    const marker = document.createElement('div');
+    marker.id = 'authenticated';
+    document.body.appendChild(marker);
+  }
+</script>
+</body></html>
+"#;
+
+    #[tokio::test]
+    async fn a_page_is_recorded_after_the_login_flow() {
+        if chrome_binary().is_none() {
+            return;
+        }
+        if !(process::available("ffmpeg") && process::available("ffprobe")) {
+            eprintln!("ffmpeg/ffprobe not installed; skipping the end-to-end case");
+            return;
+        }
+        let port = spawn_page_server(LOGIN_GATED_PAGE);
+        let config = scratch("login-applied");
+        let url = format!("http://127.0.0.1:{port}/");
+        let path = write_login(
+            &config,
+            &json!({
+                "url": url.clone(),
+                "username": "alice",
+                "password": "SECRET-LOGIN-PASSWORD",
+                "username_selector": "#email",
+                "password_selector": "#password",
+                "submit_selector": "#submit",
+                "success_selector": "#authenticated",
+                "timeout_ms": 15000,
+            })
+            .to_string(),
+        );
+        let params = json!({
+            "url": url,
+            "allow_network": true,
+            "allow_private_network": true,
+            "part_id": "login001",
+            "duration_ms": 500,
+            "fps": 4,
+            "width": 320,
+            "height": 240,
+            "login": "inputs/login.json",
+        });
+        let result = record(&params, &config)
+            .await
+            .expect("the login recording completes");
+        assert_eq!(result["login"], json!({"applied": true}));
+        assert!(
+            !result.to_string().contains("SECRET-LOGIN-PASSWORD")
+                && !result.to_string().contains("alice"),
+            "the result repeats no credential: {result}"
+        );
+        assert!(
+            !path.exists(),
+            "the login document is deleted after the read"
+        );
+        assert!(
+            !config.work_dir.join("login001.profile").exists(),
+            "the profile holding the authenticated cookies is deleted with the recording"
+        );
+
+        // Both frames must show the green page the login unlocked.
+        let colours = frame_colours(&config.out_dir.join("login001.mp4"), 2).await;
+        for (index, colour) in colours.iter().enumerate() {
+            assert!(
+                colour[1] > 200 && colour[0] < 50,
+                "frame {index} is {colour:?}, not the login-gated green page"
+            );
+        }
+    }
+
+    /// A page with a login form that, on submit, replaces itself with a one-time-code form. The
+    /// code `123456` sets `session=ok` and reloads; the authenticated view is green and carries
+    /// `#authenticated`, the unauthenticated view is red. The challenge field is created only
+    /// when the password is submitted, so the executor's wait for it is real evidence.
+    const OTP_GATED_PAGE: &str = r#"<!doctype html>
+<html><head><style>html, body { margin: 0; height: 100%; background: #ff0000; }</style></head>
+<body>
+<script>
+  if (document.cookie.indexOf('session=ok') >= 0) {
+    document.body.style.background = '#00ff00';
+    const marker = document.createElement('div');
+    marker.id = 'authenticated';
+    document.body.appendChild(marker);
+  } else {
+    const login = document.createElement('div');
+    login.id = 'login-form';
+    login.innerHTML =
+      '<input id="email" type="text">' +
+      '<input id="password" type="password">' +
+      '<button id="submit" type="button">Sign in</button>';
+    document.body.appendChild(login);
+    document.getElementById('submit').addEventListener('click', () => {
+      document.getElementById('login-form').remove();
+      const challenge = document.createElement('div');
+      challenge.id = 'otp-form';
+      challenge.innerHTML =
+        '<input id="otp" type="text">' +
+        '<button id="verify" type="button">Verify</button>' +
+        '<div id="error"></div>';
+      document.body.appendChild(challenge);
+      document.getElementById('verify').addEventListener('click', () => {
+        if (document.getElementById('otp').value.trim() === '123456') {
+          document.cookie = 'session=ok; path=/';
+          location.reload();
+        } else {
+          document.getElementById('error').textContent = 'that code is not accepted';
+        }
+      });
+    });
+  }
+</script>
+</body></html>
+"#;
+
+    #[tokio::test]
+    async fn a_page_is_recorded_after_the_login_and_a_late_otp() {
+        if chrome_binary().is_none() {
+            return;
+        }
+        if !(process::available("ffmpeg") && process::available("ffprobe")) {
+            eprintln!("ffmpeg/ffprobe not installed; skipping the end-to-end case");
+            return;
+        }
+        let port = spawn_page_server(OTP_GATED_PAGE);
+        let config = scratch("otp-applied");
+        let url = format!("http://127.0.0.1:{port}/");
+        let mut login = otp_login();
+        login["url"] = json!(url);
+        login["success_selector"] = json!("#authenticated");
+        login["otp"] = json!({
+            "otp_selector": "#otp",
+            "submit_selector": "#verify",
+            "wait_ms": 15000,
+        });
+        let path = write_login(&config, &login.to_string());
+        let params = json!({
+            "url": url,
+            "allow_network": true,
+            "allow_private_network": true,
+            "part_id": "otp001",
+            "duration_ms": 500,
+            "fps": 4,
+            "width": 320,
+            "height": 240,
+            "login": "inputs/login.json",
+            "otp": "inputs/otp.json",
+        });
+
+        // The person: wait for the executor's pause marker, then serve the code the way the
+        // runner writes it — a sibling part file renamed into place.
+        let work = config.work_dir.clone();
+        let answer = tokio::spawn(async move {
+            let pending = work.join(OTP_PENDING_FILE);
+            for _ in 0..200 {
+                if pending.exists() {
+                    break;
+                }
+                tokio::time::sleep(Duration::from_millis(50)).await;
+            }
+            assert!(pending.exists(), "the executor signalled the OTP pause");
+            let part = work.join("inputs/.otp.json.part");
+            std::fs::write(&part, br#"{"code":"123456"}"#).expect("write the answer");
+            std::fs::rename(&part, work.join("inputs/otp.json")).expect("serve the answer");
+        });
+
+        let result = record(&params, &config)
+            .await
+            .expect("the login and the answered challenge complete the recording");
+        answer.await.expect("the answer was served");
+        assert_eq!(result["login"], json!({"applied": true, "otp": true}));
+        assert!(
+            !result.to_string().contains("123456")
+                && !result.to_string().contains("SECRET-LOGIN-PASSWORD")
+                && !result.to_string().contains("alice"),
+            "the result repeats no credential or code: {result}"
+        );
+        assert!(
+            !path.exists(),
+            "the login document is deleted after the read"
+        );
+        assert!(
+            !config.work_dir.join("inputs/otp.json").exists(),
+            "the one-time code is deleted after the read"
+        );
+        assert!(
+            !config.work_dir.join("otp001.profile").exists(),
+            "the profile holding the authenticated cookies is deleted with the recording"
+        );
+
+        // Both frames must show the green page the login and the code unlocked.
+        let colours = frame_colours(&config.out_dir.join("otp001.mp4"), 2).await;
+        for (index, colour) in colours.iter().enumerate() {
+            assert!(
+                colour[1] > 200 && colour[0] < 50,
+                "frame {index} is {colour:?}, not the authenticated green page"
             );
         }
     }

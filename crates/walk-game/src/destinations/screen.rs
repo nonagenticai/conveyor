@@ -107,6 +107,20 @@ pub fn write_key(path: &str) -> &'static str {
     static_key(&format!("dest.{slug}.write"))
 }
 
+/// The control (and form) key of a screen action (`dest.action.<slug>`): the same leak-to-
+/// `'static` slug as [`write_key`], over the action name rather than the route.
+pub fn action_key(action: &str) -> &'static str {
+    static_key(&format!("dest.action.{}", action_slug(action)))
+}
+
+/// The key segment an action name maps to (every non-alphanumeric character becomes `-`).
+pub fn action_slug(action: &str) -> String {
+    action
+        .chars()
+        .map(|ch| if ch.is_ascii_alphanumeric() { ch } else { '-' })
+        .collect()
+}
+
 /// The console's form key.
 pub fn console_key() -> &'static str {
     static_key("dest.console.form")
@@ -128,14 +142,24 @@ pub(in crate::destinations) fn sync(
     focus: Res<bevy::input_focus::InputFocus>,
     mut forms: ResMut<Forms>,
     mut preserved: Local<Preserved>,
-    mut last: Local<(u64, usize, bool)>,
+    mut last: Local<(u64, usize, bool, &'static str, Option<String>)>,
 ) {
     let revision = state::revision();
     let manifest = runtime::manifest_len();
     let open = state::is_open();
+    // The session door is part of the panel's state: a boot, a tenant choice, a failed
+    // manifest load or a rejected credential changes what the panel must draw without
+    // touching the destination read model, so the status and its message are in the tuple
+    // that wakes this system (otherwise a gate state would only repaint on the next read).
+    let status = runtime::status().as_str();
+    let error = runtime::error_message();
+    // A door change is the player's answer (signed out → signed in, a tenant choice, a
+    // rejected credential), so it repaints at once — the typing/read guards below protect a
+    // form the session is not replacing.
+    let door_moved = last.3 != status || last.4 != error;
     let stale = existing.is_empty() && open
         || !existing.is_empty() && !open
-        || *last != (revision, manifest, open)
+        || *last != (revision, manifest, open, status, error.clone())
         || theme.is_changed();
     if !stale {
         return;
@@ -154,11 +178,12 @@ pub(in crate::destinations) fn sync(
     let typing = focus.get().is_some_and(|entity| inputs.get(entity).is_ok());
     if !existing.is_empty()
         && preserved.keeps(path.as_deref())
+        && !door_moved
         && (!state::reads_settled() || typing)
     {
         return;
     }
-    *last = (revision, manifest, open);
+    *last = (revision, manifest, open, status, error);
     // The player's place, read before the panel is torn down. A rebuild onto a different
     // instance is a different screen and keeps nothing; onto the same one it keeps the scroll
     // and the typed values.
@@ -365,7 +390,19 @@ fn spawn(
             .id()
     });
 
-    let header = commands.spawn(style::row_node(tokens)).id();
+    let header = commands
+        .spawn((
+            style::row_node(tokens),
+            // The header stays pinned while the panel scrolls: Close and Refresh remain
+            // reachable at any offset. Without it a scrolled panel pushes the header out of
+            // the pointer band, and every Refresh click wheel-scrolls back to the top first —
+            // the player's place is lost before the refetch even starts (measured: the #2147
+            // diagnostic trace, `dest.screen` 34 -> 0 inside the click window).
+            bevy::ui::IgnoreScroll(BVec2::new(true, true)),
+            BackgroundColor(style::color(tokens.panel)),
+            GlobalZIndex(41),
+        ))
+        .id();
     commands.entity(root).add_child(header);
     let close = button::spawn_button(
         commands,
@@ -422,18 +459,176 @@ fn spawn(
         );
     }
 
-    if runtime::manifest_len() == 0 && runtime::status() != runtime::Status::SignedIn {
-        style::spawn_line(
-            commands,
-            root,
-            tokens,
-            TextRole::Hint,
-            "Sign in from the platform panel to load this destination.",
-        );
+    // The session gate: every state is rendered honestly, and nothing below — the note, the
+    // reads, the writes, the console — is drawn until a signed-in session has its manifest.
+    let status = runtime::status();
+    match status {
+        runtime::Status::SignedIn if runtime::manifest_len() > 0 => {}
+        runtime::Status::Booting => {
+            let line = style::spawn_line(
+                commands,
+                root,
+                tokens,
+                TextRole::Hint,
+                "Loading your session…".to_string(),
+            );
+            commands
+                .entity(line)
+                .insert(UiKey::new("dest.gate.booting"));
+            return;
+        }
+        runtime::Status::SignedOut => {
+            // A demo store can answer without a session, so the signed-out screen labels it as
+            // demo data and falls through to the note/reads/writes/console. When the demo cannot
+            // answer (the data is absent), the gate below is kept exactly: a hint, a sign-in
+            // button, and nothing else drawn from the un-signed-in store.
+            if state::is_demo() {
+                let line = style::spawn_line(
+                    commands,
+                    root,
+                    tokens,
+                    TextRole::Label,
+                    "Demo data — sign in for your tenant".to_string(),
+                );
+                commands.entity(line).insert(UiKey::new("dest.demo.label"));
+                let sign_in = button::spawn_button(
+                    commands,
+                    root,
+                    tokens,
+                    &ButtonSpec {
+                        key: "dest.signin".to_string(),
+                        label: "Sign in".to_string(),
+                        kind: ButtonKind::Ghost,
+                    },
+                );
+                commands.entity(sign_in).observe(|_: On<Activate>| {
+                    runtime::sign_in();
+                });
+            } else {
+                let line = style::spawn_line(
+                    commands,
+                    root,
+                    tokens,
+                    TextRole::Hint,
+                    "Sign in to load this workspace.".to_string(),
+                );
+                commands
+                    .entity(line)
+                    .insert(UiKey::new("dest.gate.signed-out"));
+                let sign_in = button::spawn_button(
+                    commands,
+                    root,
+                    tokens,
+                    &ButtonSpec {
+                        key: "dest.signin".to_string(),
+                        label: "Sign in".to_string(),
+                        kind: ButtonKind::Ghost,
+                    },
+                );
+                commands.entity(sign_in).observe(|_: On<Activate>| {
+                    runtime::sign_in();
+                });
+                return;
+            }
+        }
+        runtime::Status::TenantRequired => {
+            let line = style::spawn_line(
+                commands,
+                root,
+                tokens,
+                TextRole::Label,
+                "Choose a tenant".to_string(),
+            );
+            commands.entity(line).insert(UiKey::new("dest.gate.tenant"));
+            for m in runtime::memberships() {
+                // The key carries the slug (the readable name); the click carries the id,
+                // because `choose_tenant` re-checks the id against the caller's own rows
+                // (#1546) and a slug is not an id.
+                let slug = m.slug.clone();
+                let id = m.id.clone();
+                let name = if m.name.is_empty() {
+                    m.slug.clone()
+                } else {
+                    m.name.clone()
+                };
+                let tenant = button::spawn_button(
+                    commands,
+                    root,
+                    tokens,
+                    &ButtonSpec {
+                        key: format!("dest.tenant.{slug}"),
+                        label: format!("{name} ({})", m.role),
+                        kind: ButtonKind::Default,
+                    },
+                );
+                commands.entity(tenant).observe(move |_: On<Activate>| {
+                    runtime::choose_tenant(&id);
+                });
+            }
+            return;
+        }
+        runtime::Status::Error => {
+            let line = style::spawn_line(
+                commands,
+                root,
+                tokens,
+                TextRole::Label,
+                runtime::error_message().unwrap_or_else(|| "The session failed.".to_string()),
+            );
+            commands.entity(line).insert(UiKey::new("dest.gate.error"));
+            let retry = button::spawn_button(
+                commands,
+                root,
+                tokens,
+                &ButtonSpec {
+                    key: "dest.retry".to_string(),
+                    label: "Try again".to_string(),
+                    kind: ButtonKind::Default,
+                },
+            );
+            commands.entity(retry).observe(|_: On<Activate>| {
+                runtime::boot();
+            });
+            let sign_in = button::spawn_button(
+                commands,
+                root,
+                tokens,
+                &ButtonSpec {
+                    key: "dest.signin".to_string(),
+                    label: "Sign in".to_string(),
+                    kind: ButtonKind::Ghost,
+                },
+            );
+            commands.entity(sign_in).observe(|_: On<Activate>| {
+                runtime::sign_in();
+            });
+            return;
+        }
+        runtime::Status::SignedIn => {
+            let who = runtime::principal_label().unwrap_or_else(|| "a signed-in user".to_string());
+            let line = style::spawn_line(
+                commands,
+                root,
+                tokens,
+                TextRole::Hint,
+                format!(
+                    "Signed in as {who}. Loading this workspace's actions — if nothing appears, sign in again or ask your administrator."
+                ),
+            );
+            commands.entity(line).insert(UiKey::new("dest.gate.empty"));
+            return;
+        }
     }
 
     if let Some(note) = &spec.note {
         style::spawn_line(commands, root, tokens, TextRole::Body, note.clone());
+    }
+
+    // The screen's ordered action controls, and the open action's form under them. Drawn
+    // before the storyboard/meetings/v1/v2 blocks so the actions stay together at the top. A
+    // row action opens the same form, so the call also runs when only that form is open.
+    if !spec.actions.is_empty() || state::action_state().is_some() {
+        spawn_actions(commands, root, tokens, spec, forms, preserved);
     }
 
     if is_storyboard(&spec.path) {
@@ -487,10 +682,11 @@ fn spawn(
     if spec.console {
         spawn_console(commands, root, tokens, forms, preserved);
     }
-    if spec
-        .planned
-        .iter()
-        .any(|name| !runtime::granted(name.as_str()))
+    if !state::is_demo()
+        && spec
+            .planned
+            .iter()
+            .any(|name| !runtime::granted(name.as_str()))
     {
         spawn_planned(commands, root, tokens, spec);
     }
@@ -503,6 +699,132 @@ fn spawn(
         TextRole::Hint,
         "Esc closes · Back returns · the platform panel signs in and out",
     );
+}
+
+// ── the screen's ordered action controls ──────────────────────────────────────────────────
+
+/// Whether an action is available to draw. The demo answers the actions its store models, so
+/// a demo action the store does not model already says so in its describe; a live session
+/// answers with its manifest, so an ungranted action draws no control at all.
+fn action_available(action: &str) -> bool {
+    if state::is_demo() {
+        super::demo::describe(action).is_some()
+    } else {
+        runtime::granted(action)
+    }
+}
+
+/// The screen's ordered action row, and — when one is open — its form below the row.
+///
+/// Each control carries [`action_key`] (its button key and, when open, its form key); the
+/// click opens the action by its index in `spec.actions`, so `plugin.rs` can submit the form
+/// the panel drew. The form's fields are the describe's own, plus the approval id when the
+/// action is destructive; its outcome line is the server's last sentence when there is one.
+fn spawn_actions(
+    commands: &mut Commands,
+    root: Entity,
+    tokens: &Tokens,
+    spec: &ScreenSpec,
+    forms: &mut Forms,
+    preserved: &Preserved,
+) {
+    let available: Vec<(usize, &screens::ActionSpec)> = spec
+        .actions
+        .iter()
+        .enumerate()
+        .filter(|(_, action)| action_available(&action.action))
+        .collect();
+    // A row action opens the same form as a screen action, so the open form must draw even
+    // when this screen has no screen-level actions of its own.
+    if !available.is_empty() {
+        let row = commands.spawn(style::row_node(tokens)).id();
+        commands.entity(root).add_child(row);
+        for (index, action) in available {
+            let control = button::spawn_button(
+                commands,
+                row,
+                tokens,
+                &ButtonSpec {
+                    key: action_key(&action.action).to_string(),
+                    label: action.label().to_string(),
+                    kind: ButtonKind::Default,
+                },
+            );
+            commands
+                .entity(control)
+                .observe(move |_: On<Activate>| state::action_open(index));
+        }
+    }
+    let Some(open) = state::action_state() else {
+        return;
+    };
+    let key = action_key(&open.spec.action);
+    let section = commands
+        .spawn(Node {
+            width: Val::Percent(100.0),
+            flex_direction: FlexDirection::Column,
+            row_gap: Val::Px(tokens.space[1]),
+            ..default()
+        })
+        .id();
+    commands.entity(root).add_child(section);
+    style::spawn_line(
+        commands,
+        section,
+        tokens,
+        TextRole::Label,
+        format!("Action · {}", open.spec.action),
+    );
+    let mut fields = open.form.fields.clone();
+    if open.form.destructive {
+        fields.push(state::approval_field());
+    }
+    // The resolved prefill seeds the fields, not only the submit: a required id the player never
+    // types (the row's own id) is filled in, so the widget's validation does not refuse the
+    // record the click came from. What the player typed wins over it.
+    let mut initial: std::collections::BTreeMap<String, String> = open
+        .input
+        .as_object()
+        .map(|map| {
+            map.iter()
+                .filter_map(|(field, value)| {
+                    value.as_str().map(|text| (field.clone(), text.to_string()))
+                })
+                .collect()
+        })
+        .unwrap_or_default();
+    initial.extend(preserved.drafts_for(key));
+    form::spawn_form(
+        commands,
+        section,
+        tokens,
+        forms,
+        FormSpec {
+            key,
+            fields,
+            submit: open.spec.label().to_string(),
+            notify: false,
+            initial,
+        },
+    );
+    if let Some(outcome) = &open.form.outcome {
+        style::spawn_line(commands, section, tokens, TextRole::Hint, outcome.clone());
+    }
+    // The player can leave an action without submitting it (the same courtesy the board sheet
+    // has); the form state is cleared, so the panel rebuilds without it.
+    let close = button::spawn_button(
+        commands,
+        section,
+        tokens,
+        &ButtonSpec {
+            key: "dest.action.close".to_string(),
+            label: "Close".to_string(),
+            kind: ButtonKind::Ghost,
+        },
+    );
+    commands.entity(close).observe(|_: On<Activate>| {
+        state::action_close();
+    });
 }
 
 // ── the storyboard destination (conveyor#1839) ────────────────────────────────────────────
@@ -620,6 +942,8 @@ fn spawn_storyboard_library(commands: &mut Commands, root: Entity, tokens: &Toke
                     rows,
                     active: None,
                     height: 220.0,
+                    row_actions: Vec::new(),
+                    on_row_action: None,
                 },
             );
             let _ = table;
@@ -773,6 +1097,8 @@ fn spawn_storyboard_detail(commands: &mut Commands, root: Entity, tokens: &Token
                     rows,
                     active: None,
                     height: 260.0,
+                    row_actions: Vec::new(),
+                    on_row_action: None,
                 },
             );
             let _ = table;
@@ -809,6 +1135,8 @@ fn spawn_storyboard_detail(commands: &mut Commands, root: Entity, tokens: &Token
                         rows,
                         active: None,
                         height: 220.0,
+                        row_actions: Vec::new(),
+                        on_row_action: None,
                     },
                 );
                 let _ = table;
@@ -1050,6 +1378,30 @@ fn spawn_read(
                         .and_then(|template| screens::row_route_for(template, row))
                 })
                 .collect();
+            // Each row's action cell: one control per row action the read names. The widget
+            // keys the drawn button `dest.row.<read>.<cell>.<row>.<slug>` and hands the pair
+            // back through the callback, so a click lands on this read's own action.
+            // The key's cell index is the drawn ordinal, so a filtered-out grant never leaves a
+            // gap; the callback keeps the spec's own index, which is what `row_action_open` looks
+            // up, and what must stay stable when another action is ungranted.
+            let row_actions: Vec<table::RowActionCell> = read
+                .row_actions
+                .iter()
+                .enumerate()
+                .filter(|(_, row_action)| action_available(&row_action.action))
+                .enumerate()
+                .map(
+                    |(cell_index, (action_index, row_action))| table::RowActionCell {
+                        label: row_action.label.clone(),
+                        key: format!("dest.row.{index}.{cell_index}"),
+                        action_index,
+                        slug: action_slug(&row_action.action),
+                    },
+                )
+                .collect();
+            let row_action = std::sync::Arc::new(move |row_index: usize, action_index: usize| {
+                state::row_action_open(index, row_index, action_index);
+            }) as std::sync::Arc<dyn Fn(usize, usize) + Send + Sync>;
             let (table, row_entities) = table::spawn_table(
                 commands,
                 block,
@@ -1060,6 +1412,8 @@ fn spawn_read(
                     rows: table_rows,
                     active: None,
                     height: 220.0,
+                    row_actions,
+                    on_row_action: Some(row_action),
                 },
             );
             let _ = table;
@@ -1129,7 +1483,9 @@ fn spawn_write(
         TextRole::Label,
         format!("Write · {}", write.action),
     );
-    if !runtime::granted(&write.action) {
+    // The demo answers the actions it models without a manifest, so the grant gate is the live
+    // path's own: a demo action the store does not model already says so in its describe.
+    if !state::is_demo() && !runtime::granted(&write.action) {
         style::spawn_line(
             commands,
             section,
@@ -2034,6 +2390,18 @@ mod tests {
             truncation_notice(137),
             Some("Showing 60 of 137".to_string())
         );
+    }
+
+    /// P: an action's control key is the screen's slug of the action name (`dest.action.<slug>`),
+    /// stable for the page's life because the form registry is keyed by `&'static str`.
+    #[test]
+    fn an_action_key_slugs_the_action() {
+        assert_eq!(
+            action_key("job.releases.publish"),
+            "dest.action.job-releases-publish"
+        );
+        assert_eq!(action_key("cards.update"), "dest.action.cards-update");
+        assert_eq!(action_key("cards.update"), action_key("cards.update"));
     }
 
     /// P4.1: preserved state belongs to one instance. A different open path keeps nothing.

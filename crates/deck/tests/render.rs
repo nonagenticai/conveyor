@@ -34,6 +34,7 @@ fn page_count(pdf: &[u8]) -> usize {
     text.matches("/Type /Page").count() - text.matches("/Type /Pages").count()
 }
 
+// @verify=M5A-DK-1.2
 #[test]
 fn one_deck_renders_to_pdf_and_png_with_the_same_text() {
     let deck = deck();

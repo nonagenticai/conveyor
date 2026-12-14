@@ -3,11 +3,14 @@
 //! Two halves, both checked against the registry rather than against a hand-kept list:
 //!
 //! 1. **No mutating action is unreachable.** Every `internal`/`external` action whose effect is
-//!    `write` or `destructive` is in the owner's copilot surface — the surface is a projection of the
-//!    registry, so an action that exists but cannot be reached is either a bug in the projection or a
-//!    capability the copilot silently lost. The one declared exception is the `ops` toolkit's
-//!    cluster verbs (T7, #958): they are deliberately broker-only, and a run reaches them through
-//!    `tools.call` under its binding — which the test asserts is itself on the surface.
+//!    `write`, `spend` or `destructive` is in the owner's copilot surface — the surface is a
+//!    projection of the registry, so an action that exists but cannot be reached is either a bug in
+//!    the projection or a capability the copilot silently lost. The one declared exception is the
+//!    `ops` toolkit's cluster verbs (T7, #958): they are deliberately broker-only, and a run
+//!    reaches them through `tools.call` under its binding — which the test asserts is itself on the
+//!    surface. A second declaration, [`MACHINE_ONLY`], names the actions only a machine binding
+//!    holds (M5V §9.1, `studio.propose`); the test asserts each is held by the machine executor and
+//!    by no human, so the row is a reachable surface and never an absence.
 //! 2. **An unmapped operation fails by name.** [`unmapped`] is exercised with an injected name, so
 //!    the gate is a gate: a future screen element that forgets its action fails here loudly.
 //!
@@ -22,11 +25,19 @@ use conveyor_actions::registry::registry;
 use conveyor_actions::{ActionKind, Effect};
 use conveyor_auth::{PrincipalKind, Role};
 
+/// Mutating actions that are deliberately off every human surface and reachable only by the
+/// machine executor's role (M5V §9.1): an AI job binding proposes a timeline patch, a tenant
+/// viewer never does. Each name is asserted positively below — `KataExecutor` must hold it and
+/// a human admin must not — so this declaration can neither hide a capability the copilot lost
+/// nor exempt an action a person can reach.
+const MACHINE_ONLY: [&str; 1] = ["studio.propose"];
+
 #[test]
 fn every_mutating_action_is_in_the_owners_copilot_surface() {
     let owner = surface(registry(), PrincipalKind::Human, Role::Admin, None);
     let names: BTreeSet<&str> = owner.iter().map(|spec| spec.name.as_ref()).collect();
     let mut missing = Vec::new();
+    let mut machine_only_seen = BTreeSet::new();
     for spec in registry().iter() {
         let exposed_kind = matches!(spec.kind, ActionKind::Internal | ActionKind::External);
         // #958: the nine cluster verbs are dispatched by the broker under a run's binding, so
@@ -38,13 +49,38 @@ fn every_mutating_action_is_in_the_owners_copilot_surface() {
             && !names.contains(spec.name.as_ref())
             && !broker_only
         {
-            missing.push(spec.name.as_ref());
+            if MACHINE_ONLY.contains(&spec.name.as_ref()) {
+                // The machine-only door, positively: the capability the owner must not hold is
+                // held by the machine executor, so the declared row is a reachable surface and
+                // never just an absence.
+                assert!(
+                    spec.permits(Role::KataExecutor),
+                    "{} is declared machine-only but the machine executor cannot reach it",
+                    spec.name
+                );
+                assert!(
+                    !spec.permits(Role::Admin),
+                    "{} is declared machine-only but a human admin holds its scopes",
+                    spec.name
+                );
+                machine_only_seen.insert(spec.name.as_ref());
+            } else {
+                missing.push(spec.name.as_ref());
+            }
         }
     }
     assert!(
         missing.is_empty(),
         "mutating actions the copilot cannot reach: {missing:?}"
     );
+    // A stale declaration must fail too: every machine-only name has to match a mutating action
+    // off the owner's surface, or the allowlist quietly grows without evidence.
+    for name in MACHINE_ONLY {
+        assert!(
+            machine_only_seen.contains(name),
+            "{name} is declared machine-only but names no mutating action off the owner's surface"
+        );
+    }
     assert!(
         names.contains("tools.call"),
         "the broker dispatch is the cluster verbs' reachable door and must be on the surface"

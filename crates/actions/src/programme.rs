@@ -234,6 +234,104 @@ pub(crate) async fn assert_inception_published(
     ))
 }
 
+/// Refuse with `409 closure_open_items_present` when a published `closure-review` document of the
+/// project still records an open item.
+///
+/// Owner ruling 2026-12-11: a closure review carrying **any** open item is not a closure — an item
+/// deferred to a later tranche, named as a follow-up, or left with an owner is still open. The
+/// record-side check (`scripts/ci/tests/closure_reviews.sh`) is one arm; this is the server arm, so
+/// a close that never runs that checker cannot bury the item either.
+///
+/// The closed set is that checker's: the `## Open items` body is empty, or exactly `none`,
+/// `no open items`, or `None.` (case-insensitive, optional trailing period). Anything else — a
+/// numbered item, a sentence, or the standard's authoring placeholder — is open. The refusal names
+/// the first item so the caller knows what to deliver; it writes nothing.
+pub(crate) async fn assert_closure_reviews_carry_no_open_items(
+    tx: &mut PgConnection,
+    tenant: TenantId,
+    project_id: Uuid,
+) -> Result<(), ActionError> {
+    let reviews =
+        document_store::published_bodies_tx(&mut *tx, tenant, project_id, "closure-review")
+            .await
+            .map_err(|error| {
+                tracing::error!(%error, "close gate: read the closure reviews");
+                ActionError::internal()
+            })?;
+    for (_, title, body) in reviews {
+        let Some(items) = closure_review_open_items(&body) else {
+            return Err(ActionError::new(
+                409,
+                "closure_open_items_present",
+                format!(
+                    "the closure review {title:?} has no '## Open items' section — a closure \
+                     review must state that none remains (owner ruling 2026-12-11)"
+                ),
+            ));
+        };
+        if closure_review_items_are_none(&items) {
+            continue;
+        }
+        let first = items.first().map(String::as_str).unwrap_or("");
+        return Err(ActionError::new(
+            409,
+            "closure_open_items_present",
+            format!(
+                "the closure review {title:?} carries an open item — that is not a closure \
+                 (owner ruling 2026-12-11): {first}"
+            ),
+        ));
+    }
+    Ok(())
+}
+
+/// The lines of a closure review's `## Open items` section, blank lines and HTML comments removed;
+/// `None` when the section is absent.
+///
+/// The extraction mirrors `scripts/ci/tests/closure_reviews.sh`'s `open_items` awk: the section
+/// starts at a line beginning `## Open items` and ends at the next level-two heading.
+fn closure_review_open_items(body: &str) -> Option<Vec<String>> {
+    let mut inside = false;
+    let mut items = Vec::new();
+    for line in body.lines() {
+        if !inside {
+            if line.starts_with("## Open items") {
+                inside = true;
+            }
+            continue;
+        }
+        if line.starts_with("## ") {
+            break;
+        }
+        let trimmed = line.trim();
+        if trimmed.is_empty() || trimmed.starts_with("<!--") {
+            continue;
+        }
+        items.push(trimmed.to_owned());
+    }
+    inside.then_some(items)
+}
+
+/// Whether the section records no open item: empty, or the one closed-set form.
+///
+/// The same set `closure_reviews.sh`'s `is_none` accepts — `none`, `no open items`, or `None.`,
+/// case-insensitive, with an optional trailing period. One closed-set line beside any other text is
+/// open: the review's own words decide, not a token somewhere in the section.
+fn closure_review_items_are_none(items: &[String]) -> bool {
+    match items {
+        [] => true,
+        [only] => {
+            let normalised = only
+                .trim()
+                .trim_end_matches('.')
+                .trim()
+                .to_ascii_lowercase();
+            normalised == "none" || normalised == "no open items"
+        }
+        _ => false,
+    }
+}
+
 /// Refuse with `409 closure_outputs_missing` unless every category the project declares —
 /// `meta.expected_outputs` plus `meta.closure_outputs` — is published.
 ///
@@ -419,6 +517,10 @@ pub(crate) async fn assert_project_can_close(
     project_id: Uuid,
 ) -> Result<(), ActionError> {
     assert_closure_outputs_published(&mut *tx, tenant, project_id).await?;
+    // The owner ruling (2026-12-11): a closure review carrying any open item is not a closure.
+    // Before the project read and before both callers' programme/standalone split, so one gate
+    // governs `projects.close`, `pm.close` and every project kind.
+    assert_closure_reviews_carry_no_open_items(&mut *tx, tenant, project_id).await?;
     let project = project_store::get_project_tx(&mut *tx, tenant, project_id)
         .await
         .map_err(|error| {
@@ -1157,7 +1259,10 @@ fn is_met(status: &str) -> bool {
 mod tests {
     use serde_json::json;
 
-    use super::{architecture_track, closure_outputs, dependency_keys};
+    use super::{
+        architecture_track, closure_outputs, closure_review_items_are_none,
+        closure_review_open_items, dependency_keys,
+    };
 
     #[test]
     fn the_adm_track_follows_the_owner_tailoring() {
@@ -1212,5 +1317,50 @@ mod tests {
         assert!(closure_outputs(&json!({})).is_empty());
         assert!(closure_outputs(&json!({"expected_outputs": "project-brief"})).is_empty());
         assert!(closure_outputs(&json!({"closure_outputs": 3})).is_empty());
+    }
+
+    /// The closed set is `scripts/ci/tests/closure_reviews.sh`'s, exactly.
+    #[test]
+    fn a_closure_review_open_items_section_has_the_closed_set() {
+        for item in ["", "None.", "none", "No open items.", "no open items."] {
+            let body = format!("## Open items\n\n{item}\n\n## Decision\n\nClose.\n");
+            let items = closure_review_open_items(&body).expect("the section is present");
+            assert!(
+                closure_review_items_are_none(&items),
+                "{item:?} must read as no open item"
+            );
+        }
+    }
+
+    #[test]
+    fn a_closure_review_open_items_section_is_extracted_until_the_next_heading() {
+        let body = "# Closure review\n\n## Open items\n\n<!-- owner: PM -->\n\n1. the sandbox \
+                    proof has no receipt\n2. the seed row is stale\n\n## Decision\n\nClose.\n";
+        let items = closure_review_open_items(body).expect("the section is present");
+        assert_eq!(
+            items,
+            vec![
+                "1. the sandbox proof has no receipt".to_owned(),
+                "2. the seed row is stale".to_owned()
+            ]
+        );
+        assert!(!closure_review_items_are_none(&items));
+    }
+
+    /// The standard's skeleton lesson ("what remains … `none` when nothing does") is authoring
+    /// guidance, not a statement that nothing remains; an unfinished review is open. A review with
+    /// no section cannot certify "none", so the parser reports it as absent.
+    #[test]
+    fn the_authoring_placeholder_is_open_and_a_mixed_section_is_open() {
+        let placeholder = "## Open items\n\nWhat remains, with an owner and a next step; `none` \
+                           when nothing does.\n\n## Decision\n\nClose.\n";
+        assert!(!closure_review_items_are_none(
+            &closure_review_open_items(placeholder).expect("the section is present")
+        ));
+        let mixed = "## Open items\n\nNone.\n\n1. one leftover\n\n## Decision\n\nClose.\n";
+        assert!(!closure_review_items_are_none(
+            &closure_review_open_items(mixed).expect("the section is present")
+        ));
+        assert!(closure_review_open_items("# Closure review\n\n## Decision\n\nClose.\n").is_none());
     }
 }

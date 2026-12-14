@@ -1,0 +1,161 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<model xmlns="http://www.opengroup.org/xsd/archimate/3.0/" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.opengroup.org/xsd/archimate/3.0/ http://www.opengroup.org/xsd/archimate/3.1/archimate3_Diagram.xsd" identifier="id-01a23aef-3790-79da-ac94-8e3b5273c31c">
+  <name>S08 — Governance, modelling, render and export capability map (B / HLD)</name>
+  <documentation>The six capabilities the slice establishes: portfolio governance, TOC planning, model authoring, validation and analysis, render and exchange, and retention. Source: docs/plans/slices/S08-governance-modelling.md § 1, § 5; the record's business_capability_map entries.</documentation>
+  <elements>
+    <element identifier="e-01a23aef-51ab-7e30-b22a-d9c0885c1eb7" xsi:type="Capability">
+      <name>Governance, modelling, render and export</name>
+      <documentation>The portfolio registers and TOC actions, the one model shape with two frozen profiles, the render and XMI byte paths, validation and the retention producers (plan § 1, § 5).</documentation>
+    </element>
+    <element identifier="e-01a23aef-636b-7086-b8d7-5427fa33bf85" xsi:type="Capability">
+      <name>Portfolio governance</name>
+      <documentation>33 actions: programmes, stakeholders, capabilities, deliverables and registers over S03's tables (the record's capability entry; plan § 5.1, § 5.2).</documentation>
+    </element>
+    <element identifier="e-01a23aef-7540-7422-82d8-a64af7ae7473" xsi:type="Capability">
+      <name>TOC planning</name>
+      <documentation>10 actions: tocs.* and toc_nodes.* over S07's outline tables, a cyclic move refused (the record's capability entry; plan § 5.2).</documentation>
+    </element>
+    <element identifier="e-01a23aef-85bc-7ff1-a7f6-d41087cedb30" xsi:type="Capability">
+      <name>Model authoring</name>
+      <documentation>32 actions: models, elements, relationships, views, objects and connections on one language-discriminated shape (the record's capability entry; plan § 5.3, § 5.9).</documentation>
+    </element>
+    <element identifier="e-01a23aef-985f-723a-afb0-90ef421720ea" xsi:type="Capability">
+      <name>Validation and analysis</name>
+      <documentation>5 actions: models.validate plus traceability, gaps, impact and completeness over trace_link and the model graph (the record's capability entry; plan § 5.8, § 5.9).</documentation>
+    </element>
+    <element identifier="e-01a23aef-a859-73f3-8970-ae96f3aab687" xsi:type="Capability">
+      <name>Render and exchange</name>
+      <documentation>3 actions plus 2 routes: models.render, export_xmi, import_xmi and the two byte routes; SVG first, then PNG and PDF from that parse (the record's capability entry; plan § 5.6, § 5.7, § 5.9).</documentation>
+    </element>
+    <element identifier="e-01a23aef-b975-7f56-a7d5-9d7b5b318164" xsi:type="Capability">
+      <name>Retention</name>
+      <documentation>2 job kinds: model.prune and validation.prune, the producers for the two S08 retention rules (the record's capability entry; plan § 5.12).</documentation>
+    </element>
+  </elements>
+  <relationships>
+    <relationship identifier="r-01a23aef-d2d7-7c29-bffd-45db4e0dec01" source="e-01a23aef-51ab-7e30-b22a-d9c0885c1eb7" target="e-01a23aef-636b-7086-b8d7-5427fa33bf85" xsi:type="Composition" />
+    <relationship identifier="r-01a23aef-e705-7809-a1fa-3319ff588b5e" source="e-01a23aef-51ab-7e30-b22a-d9c0885c1eb7" target="e-01a23aef-7540-7422-82d8-a64af7ae7473" xsi:type="Composition" />
+    <relationship identifier="r-01a23aef-f95f-7692-9068-a9ae46c344e9" source="e-01a23aef-51ab-7e30-b22a-d9c0885c1eb7" target="e-01a23aef-85bc-7ff1-a7f6-d41087cedb30" xsi:type="Composition" />
+    <relationship identifier="r-01a23af0-0c04-71ec-a435-bc2807973a49" source="e-01a23aef-51ab-7e30-b22a-d9c0885c1eb7" target="e-01a23aef-985f-723a-afb0-90ef421720ea" xsi:type="Composition" />
+    <relationship identifier="r-01a23af0-1d51-75ba-8ca7-2f8af32996b6" source="e-01a23aef-51ab-7e30-b22a-d9c0885c1eb7" target="e-01a23aef-a859-73f3-8970-ae96f3aab687" xsi:type="Composition" />
+    <relationship identifier="r-01a23af0-2efc-7342-b954-89fd11f7ba8f" source="e-01a23aef-51ab-7e30-b22a-d9c0885c1eb7" target="e-01a23aef-b975-7f56-a7d5-9d7b5b318164" xsi:type="Composition" />
+  </relationships>
+  <views>
+    <diagrams>
+      <view identifier="v-01a23af0-49b6-7744-9107-db6191387b64" xsi:type="Diagram">
+        <name>S08 — Governance, modelling, render and export capability map</name>
+        <node identifier="o-01a23af0-5bd0-7257-820d-0ce9d05de40b" elementRef="e-01a23aef-51ab-7e30-b22a-d9c0885c1eb7" xsi:type="Element" x="400" y="40" w="240" h="90">
+          <style>
+            <fillColor r="245" g="222" b="170" a="100" />
+            <lineColor r="92" g="92" b="92" a="100" />
+            <font name="Lucida Grande" size="12">
+              <color r="0" g="0" b="0" />
+            </font>
+          </style>
+        </node>
+        <node identifier="o-01a23af0-6cec-7efd-8016-a8b7df2b5944" elementRef="e-01a23aef-636b-7086-b8d7-5427fa33bf85" xsi:type="Element" x="40" y="200" w="220" h="80">
+          <style>
+            <fillColor r="245" g="222" b="170" a="100" />
+            <lineColor r="92" g="92" b="92" a="100" />
+            <font name="Lucida Grande" size="12">
+              <color r="0" g="0" b="0" />
+            </font>
+          </style>
+        </node>
+        <node identifier="o-01a23af0-7f66-775a-852f-a9147229add4" elementRef="e-01a23aef-7540-7422-82d8-a64af7ae7473" xsi:type="Element" x="300" y="200" w="220" h="80">
+          <style>
+            <fillColor r="245" g="222" b="170" a="100" />
+            <lineColor r="92" g="92" b="92" a="100" />
+            <font name="Lucida Grande" size="12">
+              <color r="0" g="0" b="0" />
+            </font>
+          </style>
+        </node>
+        <node identifier="o-01a23af0-9096-79a3-9056-1e28e0ec53b7" elementRef="e-01a23aef-85bc-7ff1-a7f6-d41087cedb30" xsi:type="Element" x="560" y="200" w="220" h="80">
+          <style>
+            <fillColor r="245" g="222" b="170" a="100" />
+            <lineColor r="92" g="92" b="92" a="100" />
+            <font name="Lucida Grande" size="12">
+              <color r="0" g="0" b="0" />
+            </font>
+          </style>
+        </node>
+        <node identifier="o-01a23af0-a293-77dc-b152-bf4612a4d241" elementRef="e-01a23aef-985f-723a-afb0-90ef421720ea" xsi:type="Element" x="820" y="200" w="220" h="80">
+          <style>
+            <fillColor r="245" g="222" b="170" a="100" />
+            <lineColor r="92" g="92" b="92" a="100" />
+            <font name="Lucida Grande" size="12">
+              <color r="0" g="0" b="0" />
+            </font>
+          </style>
+        </node>
+        <node identifier="o-01a23af0-b46a-7ade-a419-5a834fc751af" elementRef="e-01a23aef-a859-73f3-8970-ae96f3aab687" xsi:type="Element" x="40" y="340" w="220" h="80">
+          <style>
+            <fillColor r="245" g="222" b="170" a="100" />
+            <lineColor r="92" g="92" b="92" a="100" />
+            <font name="Lucida Grande" size="12">
+              <color r="0" g="0" b="0" />
+            </font>
+          </style>
+        </node>
+        <node identifier="o-01a23af0-c98d-79c8-acd2-d6534a35f0cc" elementRef="e-01a23aef-b975-7f56-a7d5-9d7b5b318164" xsi:type="Element" x="300" y="340" w="220" h="80">
+          <style>
+            <fillColor r="245" g="222" b="170" a="100" />
+            <lineColor r="92" g="92" b="92" a="100" />
+            <font name="Lucida Grande" size="12">
+              <color r="0" g="0" b="0" />
+            </font>
+          </style>
+        </node>
+        <connection identifier="c-01a23af0-dbfc-773d-9aca-86d87b61ea2e" relationshipRef="r-01a23aef-d2d7-7c29-bffd-45db4e0dec01" xsi:type="Relationship" source="o-01a23af0-5bd0-7257-820d-0ce9d05de40b" target="o-01a23af0-6cec-7efd-8016-a8b7df2b5944">
+          <style>
+            <lineColor r="0" g="0" b="0" />
+            <font name="Lucida Grande" size="12">
+              <color r="0" g="0" b="0" />
+            </font>
+          </style>
+        </connection>
+        <connection identifier="c-01a23af0-ef23-7d9e-aa8f-9029c1bdb82a" relationshipRef="r-01a23aef-e705-7809-a1fa-3319ff588b5e" xsi:type="Relationship" source="o-01a23af0-5bd0-7257-820d-0ce9d05de40b" target="o-01a23af0-7f66-775a-852f-a9147229add4">
+          <style>
+            <lineColor r="0" g="0" b="0" />
+            <font name="Lucida Grande" size="12">
+              <color r="0" g="0" b="0" />
+            </font>
+          </style>
+        </connection>
+        <connection identifier="c-01a23af1-02d3-7e44-adea-8dfa5a7540a9" relationshipRef="r-01a23aef-f95f-7692-9068-a9ae46c344e9" xsi:type="Relationship" source="o-01a23af0-5bd0-7257-820d-0ce9d05de40b" target="o-01a23af0-9096-79a3-9056-1e28e0ec53b7">
+          <style>
+            <lineColor r="0" g="0" b="0" />
+            <font name="Lucida Grande" size="12">
+              <color r="0" g="0" b="0" />
+            </font>
+          </style>
+        </connection>
+        <connection identifier="c-01a23af1-14ea-710c-9ad2-42aaeb0c1144" relationshipRef="r-01a23af0-0c04-71ec-a435-bc2807973a49" xsi:type="Relationship" source="o-01a23af0-5bd0-7257-820d-0ce9d05de40b" target="o-01a23af0-a293-77dc-b152-bf4612a4d241">
+          <style>
+            <lineColor r="0" g="0" b="0" />
+            <font name="Lucida Grande" size="12">
+              <color r="0" g="0" b="0" />
+            </font>
+          </style>
+        </connection>
+        <connection identifier="c-01a23af1-26dd-7fa7-b946-f130a05216d8" relationshipRef="r-01a23af0-1d51-75ba-8ca7-2f8af32996b6" xsi:type="Relationship" source="o-01a23af0-5bd0-7257-820d-0ce9d05de40b" target="o-01a23af0-b46a-7ade-a419-5a834fc751af">
+          <style>
+            <lineColor r="0" g="0" b="0" />
+            <font name="Lucida Grande" size="12">
+              <color r="0" g="0" b="0" />
+            </font>
+          </style>
+        </connection>
+        <connection identifier="c-01a23af1-39be-70d8-a4dd-4333eebb23da" relationshipRef="r-01a23af0-2efc-7342-b954-89fd11f7ba8f" xsi:type="Relationship" source="o-01a23af0-5bd0-7257-820d-0ce9d05de40b" target="o-01a23af0-c98d-79c8-acd2-d6534a35f0cc">
+          <style>
+            <lineColor r="0" g="0" b="0" />
+            <font name="Lucida Grande" size="12">
+              <color r="0" g="0" b="0" />
+            </font>
+          </style>
+        </connection>
+      </view>
+    </diagrams>
+  </views>
+</model>

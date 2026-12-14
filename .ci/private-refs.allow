@@ -27,3 +27,4 @@ crates/pack/src/snapshot.rs:"(hp1|hp2|mf1|worker3|mini1|mini2)" => # the rendere
 crates/api/tests/issues.rs:strato-vps                  # U1's redaction proof: the test asserts this is scrubbed
 crates/api/tests/issues.rs:nonagenticai/gitops-production  # U1's redaction proof: the org link is stripped
 scripts/walk-local.sh:host\.docker\.internal               # the Docker host-gateway alias, not estate infrastructure
+scripts/claims/logs/*.log:Z (allowed:|warn \(RFC1918\):)    # committed CI run logs quoting no-private-refs' own verdicts on already-allowlisted files, not a new reference

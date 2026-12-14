@@ -156,6 +156,14 @@ impl Fixture {
             .expect("the document id")
             .to_owned()
     }
+
+    /// The number of rows in the `job` table. A page reading is a read, so it enqueues none.
+    async fn job_rows(&self) -> i64 {
+        sqlx::query_scalar("SELECT count(*) FROM job")
+            .fetch_one(&self.pg.super_pool)
+            .await
+            .expect("the job-table count")
+    }
 }
 
 /// A minimal ISO-BMFF-shaped mp4 the documents allowlist accepts.
@@ -257,4 +265,200 @@ async fn the_site_family_executes_and_binds_the_model() {
         fixture.stub.hits() >= 3,
         "the inspection and the two model turns reached the stub"
     );
+}
+
+/// #2107 P1 — every page-reading `analyse.*` action reads the caller's stored documents, returns
+/// its typed report, writes no row, and refuses another tenant's document id.
+///
+/// The six page-reading verbs are `analyse.site`, `analyse.brand`, `analyse.content`,
+/// `analyse.report`, `analyse.app` and `analyse.assess` (the registry test ANA.P1.2 fixes the
+/// whole nine-verb family; the other three — `inspect`, `extract_frames`, `video` — dispatch a
+/// service or enqueue a job rather than read a stored page).
+// @verify=ANA.P1.1
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn every_page_reading_analyse_action_runs_on_stored_evidence() {
+    let _serial = SERIAL.lock().await;
+    let fixture = Fixture::new().await;
+
+    // One stored, active page with bytes — the evidence every page-reading handler reads.
+    let page = fixture
+        .create_document(
+            "text/plain",
+            b"<html><head><title>Emergency plumber in Leeds</title></head>\
+              <body><h1>Emergency plumber in Leeds</h1>\
+              <p>An emergency plumber in Leeds answers burst pipes day and night.</p>\
+              <a href=\"https://example.test/about\">About us</a></body></html>",
+        )
+        .await;
+
+    // No row is written by any of the six handlers: `crates/actions/src/analysis/` contains no
+    // INSERT/UPDATE/DELETE at all, and every one declares `effect = "read"` (measured:
+    // `grep -rnE 'INSERT INTO|UPDATE .* SET|DELETE FROM' crates/actions/src/analysis/` is empty).
+    // There is therefore no analysis table to count; the concrete store check a read family can
+    // still trip is an enqueued job, so the job-table count pins "no row is written".
+    let jobs_before = fixture.job_rows().await;
+
+    // ── analyse.site: {document_id, url} → one Report ────────────────────────────────────
+    let (status, body) = fixture
+        .invoke(
+            "analyse.site",
+            json!({"document_id": page, "url": "https://example.test/"}),
+        )
+        .await;
+    assert_eq!(status, 200, "analyse.site: {body}");
+    assert_eq!(body["output"]["url"], "https://example.test/", "{body}");
+    assert!(
+        body["output"]["findings"].is_array(),
+        "a typed report: {body}"
+    );
+    assert!(
+        body["output"]["scorecard"]["overall_score"].is_number(),
+        "{body}"
+    );
+
+    // ── analyse.brand: {document_id, brand?} → one Report ────────────────────────────────
+    let (status, body) = fixture
+        .invoke(
+            "analyse.brand",
+            json!({
+                "document_id": page,
+                "brand": {"palette": ["#0b5fff"], "typography": ["Inter"]}
+            }),
+        )
+        .await;
+    assert_eq!(status, 200, "analyse.brand: {body}");
+    assert!(body["output"]["findings"].is_array(), "{body}");
+    assert!(
+        body["output"]["scorecard"]["overall_score"].is_number(),
+        "{body}"
+    );
+
+    // ── analyse.content: {document_ids: [..]} → one Report per page (an array) ───────────
+    let (status, body) = fixture
+        .invoke("analyse.content", json!({"document_ids": [page]}))
+        .await;
+    assert_eq!(status, 200, "analyse.content: {body}");
+    let reports = body["output"].as_array().expect("an array of reports");
+    assert_eq!(reports.len(), 1, "one report per stored page: {body}");
+    assert!(reports[0]["findings"].is_array(), "{body}");
+    assert!(
+        reports[0]["scorecard"]["overall_score"].is_number(),
+        "{body}"
+    );
+
+    // ── analyse.report: {document_id, claims: [..]} → one Report ─────────────────────────
+    let (status, body) = fixture
+        .invoke(
+            "analyse.report",
+            json!({
+                "document_id": page,
+                "claims": [{
+                    "claim": "The plumber works in Leeds",
+                    "reference": "Emergency plumber in Leeds"
+                }]
+            }),
+        )
+        .await;
+    assert_eq!(status, 200, "analyse.report: {body}");
+    assert!(body["output"]["findings"].is_array(), "{body}");
+    assert!(
+        body["output"]["scorecard"]["overall_score"].is_number(),
+        "{body}"
+    );
+
+    // ── analyse.app: {document_ids: [..], routes: [..]} → one Report ──────────────────────
+    let (status, body) = fixture
+        .invoke(
+            "analyse.app",
+            json!({
+                "document_ids": [page],
+                "routes": [{"path": "/about", "served": true}]
+            }),
+        )
+        .await;
+    assert_eq!(status, 200, "analyse.app: {body}");
+    assert!(body["output"]["findings"].is_array(), "{body}");
+    assert!(
+        body["output"]["scorecard"]["overall_score"].is_number(),
+        "{body}"
+    );
+
+    // ── analyse.assess: {document_id, url, rubric} → one Report ───────────────────────────
+    let (status, body) = fixture
+        .invoke(
+            "analyse.assess",
+            json!({"document_id": page, "url": "https://example.test/", "rubric": "content"}),
+        )
+        .await;
+    assert_eq!(status, 200, "analyse.assess: {body}");
+    assert!(body["output"]["findings"].is_array(), "{body}");
+    assert!(
+        body["output"]["scorecard"]["overall_score"].is_number(),
+        "{body}"
+    );
+
+    // Six reads, zero writes: the job table is unchanged.
+    assert_eq!(
+        fixture.job_rows().await,
+        jobs_before,
+        "a page reading is a read — no row is written"
+    );
+
+    // ── a document under a SECOND tenant is refused ──────────────────────────────────────
+    // Seed dev-b with one stored page. Bob holds a single membership, so the dev token
+    // resolves tenant dev-b without X-Active-Tenant.
+    let _dev_b = support::seed(&fixture.pg, "dev-b", "bob", "Bob").await;
+    let (status, body) = fixture
+        .running
+        .invoke(
+            "documents.create",
+            "dev:bob",
+            json!({
+                "title": "dev-b page",
+                "content_type": "text/plain",
+                "content_base64": base64::engine::general_purpose::STANDARD
+                    .encode(b"<h1>dev-b only</h1>"),
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 201, "the dev-b document: {body}");
+    let foreign = body["output"]["id"]
+        .as_str()
+        .expect("the dev-b document id")
+        .to_owned();
+
+    // Every page-reading handler resolves the id inside the caller's tenant, so a dev-a caller
+    // holding dev-b's id gets the `resource_not_found` shape (`404`, "no such document in this
+    // tenant"), never the other tenant's bytes.
+    let foreign_inputs = [
+        (
+            "analyse.site",
+            json!({"document_id": foreign.clone(), "url": "https://example.test/"}),
+        ),
+        ("analyse.brand", json!({"document_id": foreign.clone()})),
+        (
+            "analyse.content",
+            json!({"document_ids": [foreign.clone()]}),
+        ),
+        ("analyse.report", json!({"document_id": foreign.clone()})),
+        ("analyse.app", json!({"document_ids": [foreign.clone()]})),
+        (
+            "analyse.assess",
+            json!({"document_id": foreign.clone(), "rubric": "site"}),
+        ),
+    ];
+    for (action, input) in foreign_inputs {
+        let (status, body) = fixture.invoke(action, input).await;
+        assert_eq!(
+            status, 404,
+            "{action} refuses another tenant's document: {body}"
+        );
+        assert!(
+            body.to_string().contains("no such document"),
+            "{action} names the not-found reason: {body}"
+        );
+    }
 }

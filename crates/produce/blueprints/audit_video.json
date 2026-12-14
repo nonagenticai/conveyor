@@ -6,7 +6,17 @@
     { "id": "extract_frames", "action": "analyse.extract_frames", "params": {} },
     { "id": "ocr", "action": "media.ocr", "params": {} },
     { "id": "vision_verification", "action": "analyse.video", "params": {} },
-    { "id": "report", "action": "analyse.report", "params": {} }
+    { "id": "report", "action": "analyse.report", "params": {} },
+    {
+      "id": "store",
+      "action": "documents.compose",
+      "params": {
+        "title": "Video quality audit findings",
+        "project_id": "{{ run.project_id }}",
+        "body": "# Video quality audit\n\nThe findings and scorecard are recorded in this document's metadata.",
+        "meta": "{{ steps.4.output }}"
+      }
+    }
   ],
   "unresolved": []
 }

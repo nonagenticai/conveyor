@@ -55,6 +55,13 @@ pub const DEFAULT_BOARD_NAME: &str = "Board";
 /// The `board_template` code a new project's board reads its lanes from.
 pub const DEFAULT_TEMPLATE_CODE: &str = "standard";
 
+/// The video-project card type — the studio's project identity (M5V design §3.1).
+///
+/// Seeded exactly like `meeting` and `incident`: one row in the embedded `seed/catalogue.json`
+/// catalogue import. [`ensure_video_project_card_type_tx`] lets the action layer install it for a
+/// tenant seeded before the entry existed, without a second definition.
+pub const VIDEO_PROJECT_CARD_TYPE_CODE: &str = "video_project";
+
 /// A card type to create.
 #[derive(Clone, Debug)]
 pub struct NewCardType {
@@ -101,6 +108,9 @@ pub enum BoardStoreError {
     /// The catalogue read failed.
     #[error(transparent)]
     Catalogue(#[from] CatalogueStoreError),
+    /// The embedded catalogue export could not be read, or lacks the row this build needs.
+    #[error("the embedded catalogue seed: {0}")]
+    Seed(String),
     /// The database refused the statement.
     #[error(transparent)]
     Database(#[from] sqlx::Error),
@@ -232,6 +242,41 @@ pub async fn ensure_card_type_tx(
     .execute(&mut *conn)
     .await?;
     Ok(())
+}
+
+/// Seed the `video_project` card type from the embedded catalogue export, race-safe.
+///
+/// The definition — the default track preset and the default project settings — lives in
+/// `seed/catalogue.json`, the one seed the catalogue importer reads; this function installs the
+/// same row for a tenant seeded before the entry, so `studio.project_create` never needs a
+/// second copy of the definition.
+pub async fn ensure_video_project_card_type_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+) -> Result<(), BoardStoreError> {
+    let export = crate::seed::catalogue_export()
+        .map_err(|error| BoardStoreError::Seed(error.to_string()))?;
+    let card_type = export
+        .card_types
+        .into_iter()
+        .find(|card_type| card_type.code == VIDEO_PROJECT_CARD_TYPE_CODE)
+        .ok_or_else(|| {
+            BoardStoreError::Seed(format!(
+                "no {VIDEO_PROJECT_CARD_TYPE_CODE:?} card type is in `seed/catalogue.json`"
+            ))
+        })?;
+    let code = Code::parse(&card_type.code)?;
+    ensure_card_type_tx(
+        conn,
+        tenant,
+        &NewCardType {
+            code,
+            label: card_type.label,
+            definition: card_type.definition,
+            is_active: card_type.is_active,
+        },
+    )
+    .await
 }
 
 /// Read one card type inside the caller's scoped transaction.

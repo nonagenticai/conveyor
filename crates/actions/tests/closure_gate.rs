@@ -82,9 +82,16 @@ async fn declare(
 
 /// Compose one project output. Unpublished: existence is not publication.
 async fn compose(running: &support::Running, project: &str, category: &str) -> (String, i64) {
-    let body = conveyor_domain::output_standard::template(category)
-        .map(|template| template.skeleton)
-        .unwrap_or_else(|| format!("# {category}\n\nwritten by the closure gate test"));
+    // The standard's skeleton is authoring guidance under `## Open items`; published verbatim it
+    // reads as an open item — correctly, under the 2026-12-11 ruling. A clean fixture states
+    // `None.`.
+    let body = if category == "closure-review" {
+        support::close::CLEAN_CLOSURE_REVIEW.to_owned()
+    } else {
+        conveyor_domain::output_standard::template(category)
+            .map(|template| template.skeleton)
+            .unwrap_or_else(|| format!("# {category}\n\nwritten by the closure gate test"))
+    };
     let (status, body) = running
         .invoke(
             "documents.compose",

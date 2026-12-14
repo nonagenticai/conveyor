@@ -148,6 +148,7 @@ fn declaring_targets() -> Vec<(&'static str, Value)> {
     let other = Uuid::max().to_string();
     vec![
         ("cards.archive", json!({ "id": id })),
+        ("architecture.artifacts_delete", json!({ "id": id })),
         (
             "custom_fields.clear_value",
             json!({ "card_id": id, "custom_field_id": other }),

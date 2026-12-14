@@ -125,7 +125,10 @@ async fn a_cancelled_call_releases_its_claim() {
         let observed = observed.clone();
         let key = key.to_owned();
         tokio::spawn(async move {
-            for _ in 0..100 {
+            // The shard runs over 2,000 tests concurrently; the claim INSERT can be scheduled
+            // late under that load. A 10 s bound keeps the observation guard meaningful without
+            // turning scheduler latency into a false red (measured on shard 1, 2026-12-11).
+            for _ in 0..500 {
                 let rows: i64 =
                     sqlx::query_scalar("SELECT count(*) FROM idempotency_key WHERE key = $1")
                         .bind(&key)
@@ -159,8 +162,9 @@ async fn a_cancelled_call_releases_its_claim() {
     );
 
     // The guard's release runs on a spawned task, so the assertion polls rather than sleeps once.
+    // The 6 s bound tolerates the shard's scheduler load; a genuine leak still fails it.
     let mut remaining = rows_for(&pg, key).await;
-    for _ in 0..60 {
+    for _ in 0..120 {
         if remaining == 0 {
             break;
         }

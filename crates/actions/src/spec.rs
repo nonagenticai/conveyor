@@ -371,6 +371,18 @@ pub enum Scope {
     LessonsWrite,
     /// Review a lesson and promote it to a knowledge-source draft — a person's act.
     LessonsReview,
+    // M5V (#1749; `docs/plans/merqi/M5V/video-editor-design.md` §5.1, §9.1): the video
+    // editing studio. Three scopes, deliberately not two: proposing is a machine's act and
+    // writing the timeline is a person's, so an AI job binding can propose (W7) and never
+    // apply. `studio:read` is an open read; `studio:write` is the two human roles; the
+    // machine-only `kata_executor` holds `studio:propose` instead.
+    /// Read a video project, its timeline, media bin, revisions, proposals and render status.
+    StudioRead,
+    /// Create a project, create and edit the timeline, import media, decide a proposal and
+    /// start/finalise a render.
+    StudioWrite,
+    /// Propose a typed timeline patch with its rationale — never apply one.
+    StudioPropose,
 }
 
 impl Scope {
@@ -383,7 +395,7 @@ impl Scope {
     }
 
     /// Every scope this build knows.
-    pub const ALL: [Scope; 80] = [
+    pub const ALL: [Scope; 83] = [
         Scope::ActionsRead,
         Scope::ActionsWrite,
         Scope::MeRead,
@@ -464,6 +476,9 @@ impl Scope {
         Scope::LessonsReview,
         Scope::OpsWrite,
         Scope::OpsRead,
+        Scope::StudioRead,
+        Scope::StudioWrite,
+        Scope::StudioPropose,
     ];
 
     /// The wire spelling (`<resource>:<verb>`).
@@ -549,6 +564,9 @@ impl Scope {
             Self::LessonsRead => "lessons:read",
             Self::LessonsWrite => "lessons:write",
             Self::LessonsReview => "lessons:review",
+            Self::StudioRead => "studio:read",
+            Self::StudioWrite => "studio:write",
+            Self::StudioPropose => "studio:propose",
         }
     }
 
@@ -612,7 +630,8 @@ impl Scope {
             | Self::CoachRead
             | Self::LessonsRead
             | Self::KataRead
-            | Self::OpsRead => true,
+            | Self::OpsRead
+            | Self::StudioRead => true,
             Self::RunsWrite
             | Self::ApprovalsWrite
             | Self::AndonWrite
@@ -654,6 +673,12 @@ impl Scope {
             // ⛔ NOT the `admin` predicate: that includes `Role::KataExecutor`, a machine
             // role, and a scope a machine holds cannot be a sign-off (CONTRACT §20 trap 1).
             Self::EvalsApprove => matches!(role, Role::Admin),
+            // M5V §9.1: the timeline is a person's edit. `studio:write` is the two human roles
+            // literally, never the machine `kata_executor`; `studio:propose` is the exact
+            // mirror image — the machine role only, so an AI job binding can propose and no
+            // tenant viewer can. (`studio:read` is in the open-read arm above.)
+            Self::StudioWrite => matches!(role, Role::Admin | Role::Member),
+            Self::StudioPropose => matches!(role, Role::KataExecutor),
             // D36's person's review, likewise literal: `admin` and `member` are the two roles a
             // human can hold. `kata_executor` is machine-only, so a job's executor can propose
             // (`lessons:write`) but never review or promote its own lesson.
@@ -1260,7 +1285,10 @@ mod tests {
         assert_eq!(Scope::OpsWrite.as_str(), "ops:write");
         assert_eq!(Scope::FeedbackRead.as_str(), "feedback:read");
         assert_eq!(Scope::FeedbackWrite.as_str(), "feedback:write");
-        assert_eq!(Scope::ALL.len(), 80);
+        assert_eq!(Scope::StudioRead.as_str(), "studio:read");
+        assert_eq!(Scope::StudioWrite.as_str(), "studio:write");
+        assert_eq!(Scope::StudioPropose.as_str(), "studio:propose");
+        assert_eq!(Scope::ALL.len(), 83);
     }
 
     #[test]
@@ -1787,19 +1815,24 @@ fn validate_at(
                     validate_at(root, member_schema, member, &join(path, name), errors);
                 }
             }
-            if schema
-                .get("additionalProperties")
-                .and_then(Value::as_bool)
-                .is_some_and(|allowed| !allowed)
-            {
-                for name in object.keys() {
-                    if !properties.contains_key(name) {
-                        errors.push(FieldError {
-                            field: join(path, name),
-                            code: "unknown_field".into(),
-                            detail: "is not a member of this action's input".into(),
-                        });
-                    }
+        }
+        // A closed object refuses every member it does not declare, whether or not it declares
+        // any. This check used to sit inside the `properties` branch, so a closed schema with no
+        // `properties` map accepted every field; `tools.call` must refuse an undeclared field
+        // (SPEC_V2 §11.3 step 3) regardless of how the pinned schema spells its object.
+        if schema
+            .get("additionalProperties")
+            .and_then(Value::as_bool)
+            .is_some_and(|allowed| !allowed)
+        {
+            let declared = schema.get("properties").and_then(Value::as_object);
+            for name in object.keys() {
+                if !declared.is_some_and(|properties| properties.contains_key(name)) {
+                    errors.push(FieldError {
+                        field: join(path, name),
+                        code: "unknown_field".into(),
+                        detail: "is not a member of this action's input".into(),
+                    });
                 }
             }
         }

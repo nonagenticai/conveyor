@@ -294,6 +294,12 @@ jobs:
         run: |
           set -euo pipefail
           cd apps/walk
+          # packages.microsoft.com returns 403 for this runner's noble InRelease (run
+          # 48750403967), which aborts `playwright install --with-deps` at apt (exit 100)
+          # before any test runs. Chromium comes from the Playwright CDN and its system
+          # deps from the distro mirrors, not that feed, so drop it and refresh first.
+          sudo rm -f /etc/apt/sources.list.d/microsoft-prod.list /etc/apt/sources.list.d/microsoft*.list
+          sudo apt-get update
           npx playwright install --with-deps chromium
 
       - name: the walk Playwright suite

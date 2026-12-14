@@ -140,3 +140,108 @@ async fn evidence_with_blueprint(
     evidence["blueprint_alignment"] = blueprint;
     evidence
 }
+
+/// @verify=LIFE.5 — v1-p83-5: `programmes.update` cannot write `closed` around the close gate.
+/// With no closure review recorded the refusal names the missing review; once the approved
+/// review asset exists it names the missing measurement plan. Both refusals write nothing.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_programme_close_needs_a_review_and_a_plan() {
+    let (pg, running, seeded) = fixture().await;
+    let programme = create_programme(&running, "Close evidence programme").await;
+    let programme_id: Uuid = programme.parse().expect("the programme uuid");
+    // The closure review is a governed `closure` asset owned by a project of the programme.
+    let project: Uuid = sqlx::query_scalar(
+        "INSERT INTO project (tenant_id, key, name, programme_id)
+         VALUES ($1, $2, 'Close evidence', $3) RETURNING id",
+    )
+    .bind(seeded.tenant_id)
+    .bind(format!("CE-{}", Uuid::now_v7().simple()))
+    .bind(programme_id)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("insert the programme's project");
+
+    // No review: refused, naming the review the programme has not recorded.
+    let (status, refused) = support::close::update_programme_closed(&running, &programme).await;
+    assert_eq!(status, 409, "{refused}");
+    assert_eq!(
+        refused["type"], "programme_closure_asset_missing",
+        "the close names the missing closure review: {refused}"
+    );
+
+    // The review exists; the measurement plan does not — the refusal names the plan.
+    sqlx::query(
+        "INSERT INTO governed_asset (tenant_id, kind, key, title, project_id, status)
+         VALUES ($1, 'closure', $2, 'Closure', $3, 'approved')",
+    )
+    .bind(seeded.tenant_id)
+    .bind(format!("closure-{}", Uuid::now_v7().simple()))
+    .bind(project)
+    .execute(&pg.super_pool)
+    .await
+    .expect("insert the closure review asset");
+    let (status, refused) = support::close::update_programme_closed(&running, &programme).await;
+    assert_eq!(status, 409, "{refused}");
+    assert_eq!(
+        refused["type"], "programme_realization_plan_missing",
+        "the close names the missing measurement plan: {refused}"
+    );
+}
+
+/// @verify=LIFE.6 — v1-p83-1: the tranche's `authorised` state is only an authorisation when
+/// its `authorisation_review_id` names the `continue` review that set it. Removing the typed
+/// link (state kept) refuses the close; restoring it authorises past the tranche gate.
+#[tokio::test(flavor = "multi_thread")]
+async fn authorisation_and_review_evidence_are_typed() {
+    let (pg, running, seeded) = fixture().await;
+    let project = support::close::programme_project(&pg, &running, &seeded).await;
+    let project_id: Uuid = project.parse().expect("the project uuid");
+
+    let (tranche, review): (Uuid, Option<Uuid>) = sqlx::query_as(
+        "SELECT t.id, t.authorisation_review_id
+           FROM programme_tranche t
+           JOIN project p ON p.tenant_id = t.tenant_id AND p.programme_id = t.programme_id
+          WHERE p.id = $1 AND t.tenant_id = $2 AND t.number = 1",
+    )
+    .bind(project_id)
+    .bind(seeded.tenant_id)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("the project's tranche");
+    let review = review.expect("the fixture linked its continue review");
+
+    // Presence-only: the state says authorised but no review is cited.
+    sqlx::query(
+        "UPDATE programme_tranche SET authorisation_review_id = NULL
+          WHERE tenant_id = $1 AND id = $2",
+    )
+    .bind(seeded.tenant_id)
+    .bind(tranche)
+    .execute(&pg.super_pool)
+    .await
+    .expect("unlink the review");
+    let (status, refused) = support::close::close(&pg, &running, &seeded, &project).await;
+    assert_eq!(status, 409, "{refused}");
+    assert_eq!(
+        refused["type"], "closure_tranche_not_authorised",
+        "the bare state is not an authorisation: {refused}"
+    );
+
+    // The typed review link restores the authority: the close moves past the tranche gate.
+    sqlx::query(
+        "UPDATE programme_tranche SET authorisation_review_id = $3
+          WHERE tenant_id = $1 AND id = $2",
+    )
+    .bind(seeded.tenant_id)
+    .bind(tranche)
+    .bind(review)
+    .execute(&pg.super_pool)
+    .await
+    .expect("relink the review");
+    let (status, refused) = support::close::close(&pg, &running, &seeded, &project).await;
+    assert_eq!(status, 409, "{refused}");
+    assert_eq!(
+        refused["type"], "closure_gate_missing",
+        "the cited review authorises the tranche: {refused}"
+    );
+}

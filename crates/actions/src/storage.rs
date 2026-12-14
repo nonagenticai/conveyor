@@ -89,6 +89,15 @@ impl JobStorage {
         Objects::from_env_sealed().map(|objects| Self { objects })
     }
 
+    /// Open the store, refusing loudly when no endpoint is configured (T13 `v1-p1110-1`).
+    ///
+    /// The job-facing storage actions open through this method, so an unconfigured service
+    /// answers a configuration error (`503 storage_unavailable`) instead of constructing any
+    /// fallback — in particular, it never silently selects an in-memory store.
+    pub fn open() -> Result<Self, StorageError> {
+        Self::from_env().ok_or(StorageError::Unavailable)
+    }
+
     /// The key for one object: `tenant/<tenant>[/project/<project>][/run/<run>]/<name>`.
     ///
     /// The tenant segment is written first and is never caller-supplied, which is what makes the

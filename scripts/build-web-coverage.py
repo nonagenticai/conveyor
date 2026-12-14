@@ -259,7 +259,8 @@ def action_domains(actions: list[dict[str, Any]]) -> list[dict[str, Any]]:
         )
         row["actions"] += 1
         reach = action.get("reach")
-        row["unclassified" if reach is None else reach] += 1
+        # The row keys are snake_case; classify_action's class is `machine-only`.
+        row["unclassified" if reach is None else reach.replace("-", "_")] += 1
         effect = action.get("effect")
         if effect in ("read", "write", "destructive", "spend"):
             row[effect] += 1

@@ -2,15 +2,18 @@
 # conveyor#1485 — the choice analysis, bound to executed checks.
 #
 # The unit's scenarios and where this test witnesses them:
-#   @verify=CHA.1  a dossier is authored for every project from the record (57 plans, each with the
-#                 Why / What was delivered / Outcome / Links headings), and a project without a
-#                 decision record is named as such rather than omitted (the seeder's fixture)
-#   @verify=CHA.2  a summary is authored for every tranche (17 plans), its Metrics naming the
-#                 review rows it counts (the seeder's fixture and the plan built from the pack)
-#   @verify=SPF.3  the choice-analysis pins follow the installed snapshot's dossier and tranche
-#                 counts; the pin moves only with the pack that carries them (#1781)
-#   @verify=choice-dossier.1  the installed pack carries 57 dossiers and 17 tranche summaries, and
-#                 the analysis's pinned counts agree with the live record (#1960)
+#   @verify=CHA.1  a dossier is authored for every project from the record (one per project, each
+#                 with the Why / What was delivered / Outcome / Links headings), and a project
+#                 without a decision record is named as such rather than omitted (the seeder's
+#                 fixture)
+#   @verify=CHA.2  a summary is authored for every tranche (one per tranche), its Metrics naming
+#                 the review rows it counts (the seeder's fixture and the plan built from the pack)
+#   @verify=SPF.3  the choice-analysis expectation follows the installed snapshot's dossier and
+#                 tranche counts, never a source literal; it moves only with the pack that carries
+#                 them (#1781, #2368)
+#   @verify=choice-dossier.1  the installed pack carries one dossier per project and one summary
+#                 per tranche row, and the analysis's counts agree with the installed snapshot
+#                 (#1960, #2368)
 #   @verify=choice-dossier.2  a pack whose dossier count differs from the pin is refused with the
 #                 counts and the pin's expectation named, never a silent grep exit (#1960)
 #   @verify=CHA.3  the shortcut register gives every measured finding exactly one disposition, and
@@ -96,17 +99,13 @@ if ! printf '%s\n' "$output" \
 fi
 [ -z "$(ls -A "$fixture/homepage/design")" ]
 
-# CHA.1 + CHA.2 — the plan builds from the record the pack carries: 57 dossiers and 17 summaries.
-# The 2026-12-06 refresh added M0/T20 and tranches 14–16; the 2026-12-07 publish added
-# DESIGN-PUBLISH; the 2026-12-09 snapshot adds CONVEYOR-1921-SRE-GRANT-PROBE (the #1921 live
-# probe) and carries M5T (#1725), taking the dossiers from 55 to 56; the 2026-12-10 record added
-# M2 (#2104) and WEBSITE-PROSPECTS (57 projects), taking them from 56 to 57. The pins follow the
-# record, never the reverse.
-expected_dossiers=57
-expected_summaries=17
+# CHA.1 + CHA.2 — the plan builds from the record the pack carries. The expectation is read from
+# the installed snapshot itself (#2368): one dossier per programme.json project and one summary
+# per msp.json tranche_reconciliation row. It follows the installed snapshot, never a source
+# literal, so a record that gains a project moves the expectation with its pack.
 
 check_plan_counts() {
-  local plan="$1" header dossiers summaries
+  local plan="$1" expected_dossiers="$2" expected_summaries="$3" header dossiers summaries
   header="$(printf '%s\n' "$plan" | head -1)"
   dossiers="$(printf '%s\n' "$plan" | grep -c '^  project-dossier' || true)"
   summaries="$(printf '%s\n' "$plan" | grep -c '^  tranche-summary' || true)"
@@ -114,23 +113,98 @@ check_plan_counts() {
       || [ "$dossiers" -ne "$expected_dossiers" ] \
       || [ "$summaries" -ne "$expected_summaries" ]; then
     echo "choice-analysis: the pack carries ${dossiers} dossiers and ${summaries} tranche" \
-         "summaries but the plan header reads '${header}'; the pins expect" \
+         "summaries but the plan header reads '${header}'; the check expects" \
          "${expected_dossiers} and ${expected_summaries}" >&2
     return 1
   fi
 }
 
+# The expectation derives from the snapshot the plan is built from — its projects and its tranche
+# reconciliation rows — never from a literal in this file.
+derive_expectation() {
+  local snapshot="$1"
+  "$py" -I - "$snapshot" <<'PY'
+import json
+import sys
+from pathlib import Path
+
+snapshot = Path(sys.argv[1])
+programme = json.loads((snapshot / "programme.json").read_text(encoding="utf-8"))
+msp = json.loads((snapshot / "msp.json").read_text(encoding="utf-8"))
+print(len(programme.get("projects") or []), len(msp.get("tranche_reconciliation") or []))
+PY
+}
+
 # @verify=choice-dossier.1 — the installed pack is the expected population.
+expectation="$(derive_expectation docs/design/data)"
+read -r expected_dossiers expected_summaries <<< "$expectation"
 plan="$("$py" -I scripts/publish-choice-documents.py --check --snapshot docs/design/data)"
-check_plan_counts "$plan"
+check_plan_counts "$plan" "$expected_dossiers" "$expected_summaries"
+
+# @verify=CHOICEPIN.3 — the same check runs against whichever snapshot is installed: the live
+# ref's (57 projects) and the held bundle's (58) are each checked against their own counts.
+
+# @verify=CHOICEPIN.1 — hermetic fixture snapshots (57 and 58 projects, 17 tranche rows, no
+# network): each plan is built from its own snapshot and checked against the expectation derived
+# from that snapshot, so neither world is pinned to a literal.
+make_fixture_snapshot() {
+  local directory="$1" projects="$2"
+  "$py" -I - "$directory" "$projects" <<'PY'
+import json
+import sys
+from pathlib import Path
+
+directory, projects = Path(sys.argv[1]), int(sys.argv[2])
+directory.mkdir(parents=True, exist_ok=True)
+
+def write(name, payload):
+    (directory / name).write_text(json.dumps(payload), encoding="utf-8")
+
+write("programme.json", {"projects": [
+    {"id": f"p{n}", "key": "P0" if n == 1 else f"FIXTURE-{n}", "name": f"fixture {n}",
+     "status": "complete", "programme_id": "fixture"}
+    for n in range(1, projects + 1)]})
+write("msp.json", {
+    "tranches": [{"id": f"t{n}", "number": n, "state": "complete"} for n in range(1, 18)],
+    "tranche_reconciliation": [{"number": n} for n in range(1, 18)],
+    "tranche_reviews": [], "benefit_links": [], "benefit_realisation": [],
+    "register_items": [], "wbs_nodes": []})
+write("architecture.json", {"contracts": [], "compliance_reviews": [], "waivers": [], "artifacts": []})
+write("artefacts.json", {"governed_assets": [], "documents": []})
+PY
+}
+
+for projects in 57 58; do
+  make_fixture_snapshot "$fixture/snapshot-$projects" "$projects"
+  read -r fixture_dossiers fixture_summaries <<< \
+    "$(derive_expectation "$fixture/snapshot-$projects")"
+  [ "$fixture_dossiers" -eq "$projects" ]
+  [ "$fixture_summaries" -eq 17 ]
+  fixture_plan="$("$py" -I scripts/publish-choice-documents.py \
+    --check --snapshot "$fixture/snapshot-$projects")"
+  check_plan_counts "$fixture_plan" "$fixture_dossiers" "$fixture_summaries"
+  if [ "$projects" -eq 57 ]; then
+    plan57="$fixture_plan"
+  else
+    # @verify=CHOICEPIN.2 — a plan that disagrees with the snapshot is refused by name: the
+    # 57-project plan checked against the 58-project snapshot's derived expectation.
+    if refusal="$(check_plan_counts "$plan57" "$fixture_dossiers" "$fixture_summaries" 2>&1)"; then
+      echo "choice-analysis: the check accepted the 57-project plan against 58" >&2
+      exit 1
+    fi
+    printf '%s\n' "$refusal" | grep -q "the pack carries 57 dossiers and 17 tranche summaries"
+    printf '%s\n' "$refusal" | grep -q "the check expects 58 and 17"
+  fi
+done
 
 # @verify=choice-dossier.2 — a pack with a different dossier count fails loudly. The fixture is
-# the pre-2026-12-09 population (55); the refusal must name the counts and the pins.
+# the pre-2026-12-09 population (55) checked against a fixed, explicit 57/17 expectation; the
+# refusal must name the carried counts and the expectation.
 fixture_header="dossiers: 55 · tranche summaries: 17"
 fixture_plan="${fixture_header}"
 for n in $(seq 1 55); do fixture_plan+=$'\n'"  project-dossier P${n}"; done
 for n in $(seq 1 17); do fixture_plan+=$'\n'"  tranche-summary tranche-${n}"; done
-if refusal="$(check_plan_counts "$fixture_plan" 2>&1)"; then
+if refusal="$(check_plan_counts "$fixture_plan" 57 17 2>&1)"; then
   echo "choice-analysis: the count check accepted a 55-dossier pack" >&2
   exit 1
 fi

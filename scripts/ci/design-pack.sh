@@ -35,6 +35,13 @@ DATA=(
   # statuses build-coverage publishes are taken from it, and a live/built row without proof is red.
   "python3 -I scripts/verify-claims.py --check"
   "python3 -I scripts/ci/tests/test_verify_claims.py"
+  # #2496: every non-PROVEN action row is proven or owned — the residual set is exact and every
+  # residual names a class, an owner and a review date. The self-test proves the pure rules (an
+  # unowned / PROVEN-as-residual / honest-empty-as-residual entry is refused) and the test proves
+  # the classifier, so the instrument cannot rot unnoticed.
+  "python3 -I scripts/claims/action-residuals.py --check"
+  "python3 -I scripts/claims/action-residuals.py --self-test"
+  "python3 -I scripts/ci/tests/test_action_residuals.py"
   "python3 scripts/build-coverage.py --check"
   "python3 scripts/build-v2-coverage.py --check"
   # #1221: the modelling instrument is CI-enforced — the harness self-test, the register's
@@ -43,8 +50,17 @@ DATA=(
   # are witnessed failing on their fixtures in the same list that runs them green.
   "python3 -I scripts/model-artefacts.py --self-test"
   "python3 -I scripts/model-artefacts.py --coverage --check"
+  # #2503: ensure_all_links keys each artefact by authoring_key, not artifact_type_key, so every
+  # process flow of a repeated type receives its own derivation edge; the self-test's two-flow
+  # fixture and its fake Live pin both the two writes and the idempotent re-run.
+  "bash scripts/ci/tests/model_artefacts_link_key.sh"
   # #2056: SPEC-V2's UML use-case artefact — the offline check and the committed live read-back.
   "bash scripts/ci/tests/model_artefacts_spec_v2_uml.sh"
+  # #2099: every SPEC-V2 §15.2 open question this slice decides (#6, #14, #15, #16, #18, #20,
+  # #21) and D61–D63 carry a recorded decision in docs/evidence/spec-v2-decisions.json, the
+  # ledger's question set equals the document's, and no ADR row reads "proposed" only. A missing
+  # or mismatched decision is refused naming the question; the negative fixtures run in-script.
+  "python3 -I scripts/ci/tests/spec_v2_open_questions.py"
   # #1987: the corpus finish line — every approved diagram row is backed or authored+evidenced,
   # and every project carrying approved rows has a recorded UML/BPMN determination. The harness
   # self-test above proves the refusal's negative arm.
@@ -72,6 +88,19 @@ DATA=(
   # per use case, and the data family declares one owner.
   "bash scripts/ci/tests/use_case_owners.sh"
   "bash scripts/ci/tests/model_artefacts_endpoints.sh"
+  # #2171: the S08 Archi 5.12.1 round-trip evidence — the document names the build, the imported
+  # multiset and unsupported[], every hash and count is recomputed from the committed XMIs, and
+  # the live verifier runs when its operator transport env is present.
+  "bash scripts/ci/tests/archi_roundtrip_evidence.sh"
+  # #2340: the principles catalogue re-issue — the committed receipt and measurement assert the
+  # v4's project, approval and ten entries, the retirement of the null-project row, the reviewed
+  # derivation edge, and the post-fix zero std-togaf packages; the two live rows are re-read when
+  # the operator transport env is present.
+  "bash scripts/ci/tests/architecture_reissue_evidence.sh"
+  # #2277: the Links packages — the committed receipt and measurement assert the eleven live rows,
+  # both halves' togaf verdicts and the per-pair justification; the last stranded package closed
+  # with #2340's project-scoped re-issue.
+  "bash scripts/ci/tests/architecture_links_evidence.sh"
   # #1724: a process-less SOP applies and verifies (the harness must not index an omitted process).
   "bash scripts/ci/tests/model_artefacts_processless_sop.sh"
   # #1828: the T20 local pack validates and the coverage matrix binds its two approved
@@ -79,8 +108,15 @@ DATA=(
   "bash scripts/ci/tests/t20_artefact_pack.sh"
   # #1737: a process-backed head is current only when it verifies; a retired journal row is not resumed.
   "bash scripts/ci/tests/model_artefacts_stale_process.sh"
+  # #2011: a placed-view rebuild is destructive — it refuses without an approval, the delete
+  # carries the approval id into the journal, and the live proof's receipt is asserted.
+  "bash scripts/ci/tests/model_artefacts_destructive_view.sh"
   # #1815: the three SC2337 pipeline forms stay in the rewrite the lint names.
   "bash scripts/ci/tests/prepush_actionlint.sh"
+  # conveyor#2316: §9's verification assets stay safe and byte-exact — the smoke profile's
+  # read-only, bounded shape and the checked-in golden-byte manifest's offline integrity.
+  "bash load/tests/smoke_contract.sh"
+  "bash scripts/ci/tests/golden_bytes.sh"
   # #1850: the acceptance harness reads every check-run page; a short page ends the read.
   "bash scripts/ci/tests/acceptance_pages.sh"
   # #1 instrument defect (measured 2026-12-10, main 75fd451e): a duplicate context is judged on
@@ -144,6 +180,9 @@ DATA=(
   "python3 scripts/check-output-standard.py"
   "python3 scripts/generate-standards.py --self-test"
   "python3 scripts/generate-standards.py --check --snapshot docs/design/data"
+  # #2337: a projectless artefact owes no Links package it can never evidence — the fixture
+  # case and the committed published-snapshot receipt.
+  "bash scripts/ci/tests/projectless_artefact_links.sh"
   # #1242/#1364: the gap ledger is a build output — built from the materialised pack and
   # checked here; no branch carries it, so no pack refresh can leave it stale.
   "python3 -I scripts/check-v2-gap-ledger.py --self-test"
@@ -166,6 +205,11 @@ DATA=(
   # #1950: every absent, due epic owes a published package; the register must carry them all.
   "bash scripts/ci/tests/epic_register_keys.sh --self-test"
   "bash scripts/ci/tests/epic_register_keys.sh"
+  # #2411: the live conformance view supplies the tracked record inputs, and the demo-credit
+  # check counts the same deliverable set the credit action does.
+  "python3 -I scripts/ci/tests/test_rework_register_inputs.py"
+  "python3 -I scripts/ci/tests/test_demo_credit_kind.py"
+  "bash scripts/ci/tests/rework_live_inputs_evidence.sh"
   # #1776 P2: the agreement check's fixtures. The live canonical-vs-export comparison is the
   # hourly record-agreement workflow, never this gate — no network here.
   "bash scripts/ci/check-record-agreement.sh --self-test"
@@ -179,6 +223,8 @@ DATA=(
   "bash scripts/ci/tests/record_ref.sh"
   "bash scripts/ci/tests/build_docs_preserve.sh"
   "bash scripts/ci/tests/walk_coverage.sh"
+  # conveyor#2506: the S15 record reports step 5 as proven, and stays that way.
+  "python3 -I scripts/ci/tests/s15_step5_record.py"
   # conveyor#2037: the walk-gate decision names the census, and the suite is never vetoed by it.
   "bash scripts/ci/tests/walk_gate_decision.sh"
   # conveyor#2038: the committed v2 coverage must be the generator's projection (COV.1).
@@ -227,6 +273,13 @@ DATA=(
   # #1656 P1 (redo of #1415): the 30-minute cap, the one pinned cache with both install paths
   # and the per-check elapsed output are asserted at the head, in this list.
   "bash scripts/ci/tests/design_pack_cap.sh"
+  # #2378: the job's final `if: always()` step kills a Playwright-detached browser that #2344's
+  # worker-group reaper cannot reach; the test proves a setsid survivor escapes the group kill,
+  # dies in the sweep, and that the workflow's last step is wired to run it.
+  "bash scripts/ci/tests/design_pack_teardown.sh"
+  # #2343 (this unit): a failing surface check cannot leave a child alive past the launcher;
+  # the two checkers that skipped cleanup on failure now close the browser/server there.
+  "bash scripts/ci/tests/design_pack_surfaces.sh"
   # #1579: the delivery record carries the unit corpus, one contract baseline and one rule.
   "bash scripts/ci/tests/delivery_record.sh"
   # #1318/#1364: the gap ledger's test — a fresh tree builds and passes, a tracked ledger is
@@ -235,6 +288,9 @@ DATA=(
   "bash scripts/ci/tests/evidence_ratchet_base.sh"
   "bash scripts/ci/tests/seed_status_drift.sh"
   "bash scripts/ci/tests/design_pack_ref.sh"
+  # #2285: the database-derived data bundle — verified install, refusals, the no-input carry and
+  # the --data-only producer — plus the PACK_DATA_REF materialisation order.
+  "bash scripts/ci/tests/design_pack_data.sh"
   # #1675: the pre-merge validation contract — body digest, pinned pack SHA, report-all, the
   # walk/publish scope and the sanctioned publisher dispatch.
   "bash scripts/ci/tests/pre_merge_validation.sh"
@@ -242,6 +298,9 @@ DATA=(
   # The fixture proves a stale lock is refused with the named operation, a write regenerates from
   # a provided binary without a compile, and the workflow carries no inline lock command.
   "bash scripts/ci/tests/served_spec_lock.sh"
+  # #2012: the stale-entitlement refusal names the sanctioned resync route, and the runbook
+  # documents the job, its schedule and the manual trigger with every cited path present.
+  "bash scripts/ci/tests/licence_resync_runbook.sh"
   "python3 scripts/ci/board.py --self-test"
   "python3 scripts/tranche-readiness-apply.py --self-test"
   "python3 scripts/proof/collect_units.py --self-test"
@@ -256,6 +315,18 @@ DATA=(
   # API outcomes, the verifier proves only from one or a declared snapshot, the static
   # destinations are labelled, meetings reads the tenant, and the toast-only controls are gone.
   "bash scripts/ci/tests/screen_truth.sh"
+  # #2498: the screen-control inventory is derived from the manifest (read/write/client per
+  # control), an unmapped control is refused, and the recording rule holds on fixtures — a bare
+  # load is UNPROVEN with a remediation, an exercised read control or a declared snapshot is
+  # PROVEN, and a failing control is FALSE naming the control and its status. The live re-probe
+  # (`claim_screens_inventory.py --controls` on the deployed build's evidence) is deployment-gated.
+  "python3 -I scripts/ci/tests/claim_screens_inventory.py --inventory"
+  "python3 -I scripts/ci/tests/claim_screens_inventory.py --unmapped"
+  "python3 -I scripts/ci/tests/claim_screens_inventory.py --self-test"
+  # #2498: the recorded per-control evidence is well-shaped — every exercised control names its
+  # control, manifest action and API status; every failure names its control and status. A shape
+  # check, not coverage: an UNPROVEN screen is the measured truth, never a problem here.
+  "python3 -I scripts/ci/tests/claim_screens_inventory.py --controls"
   # #1234's P1 verify: the landing standard control, the Work-packages room and the four live links.
   "bash scripts/ci/tests/game_standard.sh"
   # #1291: the image job logs in before the buildx cache export; a cache failure is non-fatal.
@@ -271,6 +342,13 @@ DATA=(
   "bash scripts/ci/tests/t0_project_brief.sh --receipt docs/evidence/closure-residuals/t0-project-brief.json"
   # #1656 P2 (#190): the two media executor rows, their TOOLS wiring and `--list` smoke.
   "bash scripts/ci/tests/media_images.sh"
+  # #2380: a live `media.record_browser` on the deployed runner writes proof.mp4 — a named SKIP
+  # without a deployment and a bearer, never a pass on an unexercised runner.
+  "bash scripts/ci/tests/live_record_browser.sh"
+  # #2303: the publish matrix's concurrency key is unique per row. Three rows share the
+  # `conveyor-research` package; a package-keyed group cancelled one of them and made run
+  # 48864673091 read `cancelled` while three checks shards failed.
+  "bash scripts/ci/tests/publish_matrix_concurrency.sh"
   # #1656 P3 (#212): the scientific cutover — one image declaration, one evidence row per P1–P4
   # Verify, and the read-only live re-probe (a named SKIP without the documented kubectl access).
   "bash scripts/ci/tests/scientific_cutover.sh"
@@ -328,6 +406,8 @@ DATA=(
   "bash scripts/ci/tests/programme_board.sh"
   # #1861: the portfolio view rolls its in-flight programmes' and solo projects' cards up.
   "bash scripts/ci/tests/portfolio_board.sh"
+  # conveyor#2505: the slice prose caps stay met and the registers name the delivered CCR.
+  "python3 -I scripts/ci/tests/slice_prose_caps.py"
 )
 
 SURFACES=(
@@ -412,6 +492,30 @@ run_list() {
   echo "==> [$((SECONDS - start))s] $label list complete ($# command(s))"
 }
 
+# dp_reap_worker_groups — kill any process still alive in a worker's process group. A surface
+# checker that exits without reaping what it started (an HTTP server, a browser driver, a
+# browser helper) leaves that process alive in the worker's group; because a non-interactive
+# shell keeps background jobs in its own group, the survivor outlives the step and the runner
+# then sits in "Complete job" until the job timeout, hiding the real step failure. Measured
+# 2026-12-12 (run 48911390407): the surfaces step failed in 1m53s, "Complete job" then hung for
+# 26m34s and the run was cancelled at the 30-minute cap. Every worker therefore runs in its own
+# process group (job control is enabled only around the launch) and its group is TERM/KILLed
+# after the worker exits and on EXIT/INT/TERM. List, so an interrupted run reaps every group.
+DP_WORKER_GROUPS=()
+dp_reap_worker_groups() {
+  local g
+  [ "${#DP_WORKER_GROUPS[@]}" -gt 0 ] || return 0
+  for g in "${DP_WORKER_GROUPS[@]}"; do
+    [ -n "$g" ] && kill -TERM -- "-$g" 2>/dev/null || true
+  done
+  # A process that ignores TERM (a wedged browser) must still not outlive the step.
+  sleep 0.2
+  for g in "${DP_WORKER_GROUPS[@]}"; do
+    [ -n "$g" ] && kill -KILL -- "-$g" 2>/dev/null || true
+  done
+  DP_WORKER_GROUPS=()
+}
+
 # run_parallel_list — bounded concurrent scheduler for INDEPENDENT checks (the surfaces list,
 # #1895). The DATA list stays on the serial `run_list`: several of its commands write shared
 # outputs ($RUNNER_TEMP/conformance, the docs/design/data snapshot), so two workers would race.
@@ -426,6 +530,13 @@ run_list() {
 #     end, and the function returns 1 if any failed (it never stops at the first failure).
 #   * the per-command `==> [Ns] command` / `==> [Ns] command (FAILED)` lines match `timed`, so
 #     the log keeps the shape the cap test and a killed-job triage already read.
+#   * a per-checker deadline (DESIGN_PACK_CHECK_TIMEOUT, default 300 s) bounds every command.
+#     A checker that never exits (an open handle, a server, a fetch with no timeout) would
+#     otherwise keep the step silent until the job timeout — measured 2026-12-12 (run
+#     48936495079): "the pack's surfaces" ran 28m35s with `completed_at: null`, then the job
+#     was cancelled. 300 s is 2.4x the slowest measured surface checker (check-v2, 123 s) in a
+#     healthy 1.9-4.3 min step. `timeout --foreground` is deliberate: it must NOT create a new
+#     process group, because the worker-group reaper above owns every descendant.
 #   * a per-command summary (status + elapsed) closes the audit.
 run_parallel_list() {
   local label="$1"; shift
@@ -434,23 +545,53 @@ run_parallel_list() {
   local jobs="${DESIGN_PACK_JOBS:-4}"
   case "$jobs" in ''|*[!0-9]*) echo "design-pack: DESIGN_PACK_JOBS must be a positive integer (got '$jobs')" >&2; exit 2 ;; esac
   if [ "$jobs" -lt 1 ]; then echo "design-pack: DESIGN_PACK_JOBS must be >= 1 (got '$jobs')" >&2; exit 2; fi
+  local check_timeout="${DESIGN_PACK_CHECK_TIMEOUT:-300}"
+  case "$check_timeout" in ''|*[!0-9]*) echo "design-pack: DESIGN_PACK_CHECK_TIMEOUT must be a positive integer (got '$check_timeout')" >&2; exit 2 ;; esac
+  if [ "$check_timeout" -lt 1 ]; then echo "design-pack: DESIGN_PACK_CHECK_TIMEOUT must be >= 1 (got '$check_timeout')" >&2; exit 2; fi
+  # A missing coreutils `timeout` is a named refusal, never an unbounded run: the whole point of
+  # this list is that one checker cannot hold the step. macOS ships it as `gtimeout`.
+  local to
+  if command -v timeout >/dev/null 2>&1; then to="timeout"
+  elif command -v gtimeout >/dev/null 2>&1; then to="gtimeout"
+  else echo "design-pack: no GNU timeout on PATH (coreutils) — refusing to run surface checkers unbounded" >&2; exit 2
+  fi
   local tmpdir; tmpdir="$(mktemp -d "${TMPDIR:-/tmp}/design-pack-par.XXXXXX")"
   local start=$SECONDS active=0 i=0
   local -a pids=()
+  DP_WORKER_GROUPS=()
+  # Reap on every exit path (normal, error, SIGINT/SIGTERM from the runner). Removed once the
+  # pool has drained and its groups have been reaped below.
+  trap dp_reap_worker_groups EXIT INT TERM
 
   # launch IDX — one worker in its own subshell; output and status go to files keyed by index.
+  # `set -m` makes the subshell a process-group leader ($! is its PGID), so everything it starts
+  # shares a group that can be killed without reaching any other session's processes.
   launch() {
     local idx="$1"
+    set -m
     (
       c="${cmds[$idx]}"; s=$SECONDS; rc=0; e=0
       echo "==> $c"
-      bash -c "$c" || rc=$?
+      "$to" --foreground --signal=TERM --kill-after=10 "$check_timeout" bash -c "$c" || rc=$?
       e=$((SECONDS - s))
-      if [ "$rc" -eq 0 ]; then echo "==> [${e}s] $c"; else echo "==> [${e}s] $c (FAILED)"; fi
+      case "$rc" in
+        124|137)
+          # The deadline, not the check, ended this one. Record it so the failure block prints
+          # the checker's name beside whatever output it managed to capture (a hang usually has
+          # none) instead of leaving an anonymous FAILED line.
+          printf '%s\n' "$check_timeout" >"$tmpdir/to.$idx"
+          echo "==> [${e}s] $c (TIMEOUT after ${check_timeout}s)"
+          ;;
+        0) echo "==> [${e}s] $c" ;;
+        *) echo "==> [${e}s] $c (FAILED)" ;;
+      esac
       printf '%s\n' "$rc" >"$tmpdir/rc.$idx"
       printf '%s\n' "$e" >"$tmpdir/el.$idx"
     ) >"$tmpdir/out.$idx" 2>&1 &
-    pids+=("$!")
+    local pid=$!
+    set +m
+    pids+=("$pid")
+    DP_WORKER_GROUPS+=("$pid")
     active=$((active + 1))
   }
 
@@ -473,6 +614,11 @@ run_parallel_list() {
   done
   while [ "$active" -gt 0 ]; do wait_one; done
 
+  # Every worker has exited. Kill any process it left behind in its group, then drop the trap so
+  # a later command in this shell is never signalled by a stale group id.
+  dp_reap_worker_groups
+  trap - EXIT INT TERM
+
   # Replay each command's captured output in list order (auditable, never interleaved), then a
   # compact summary, then the consolidated failure block last.
   local -a failed=()
@@ -480,7 +626,7 @@ run_parallel_list() {
     cat "$tmpdir/out.$i"
     if [ "$(cat "$tmpdir/rc.$i" 2>/dev/null || printf '1')" -ne 0 ]; then failed+=("$i"); fi
   done
-  echo "==> ${label} summary: ${n} command(s), ${jobs} worker(s), $((SECONDS - start))s wall"
+  echo "==> ${label} summary: ${n} command(s), ${jobs} worker(s), ${check_timeout}s/check, $((SECONDS - start))s wall"
   for ((i = 0; i < n; i++)); do
     local rc el status
     rc="$(cat "$tmpdir/rc.$i" 2>/dev/null || printf '1')"
@@ -490,7 +636,13 @@ run_parallel_list() {
   done
   if [ "${#failed[@]}" -ne 0 ]; then
     for i in "${failed[@]}"; do
-      printf 'design-pack: FAILED (%s) — %s\n' "$label" "${cmds[$i]}" >&2
+      if [ -f "$tmpdir/to.$i" ]; then
+        printf 'design-pack: FAILED (%s) — %s exceeded the %ss deadline; captured output:\n' \
+          "$label" "${cmds[$i]}" "$(cat "$tmpdir/to.$i")" >&2
+        cat "$tmpdir/out.$i" >&2
+      else
+        printf 'design-pack: FAILED (%s) — %s\n' "$label" "${cmds[$i]}" >&2
+      fi
     done
     echo "design-pack: ${#failed[@]} ${label} check(s) failed (PARALLEL)" >&2
     rm -rf "$tmpdir"
@@ -505,6 +657,17 @@ run_parallel_list() {
 
 build_pack() {
   [ "${DESIGN_PACK_PREBUILT:-0}" = "1" ] && return 0
+  # PACK_DATA_REF — the publish dispatch's `data_ref` (#2285) — installs the database-derived
+  # bundle between the carried ref's fetch and the source-derived build. The fetch runs here
+  # (rather than inside build-design-pack.sh) so the installer layers the bundle on exactly the
+  # ref it read; --no-fetch then builds without a second network read. Push and schedule runs
+  # carry no PACK_DATA_REF and keep the byte-identical single-build path.
+  if [ -n "${PACK_DATA_REF:-}" ]; then
+    bash scripts/ci/fetch-design-pack.sh
+    bash scripts/ci/install-design-pack-data.sh "$PACK_DATA_REF"
+    bash scripts/ci/build-design-pack.sh --no-fetch
+    return 0
+  fi
   bash scripts/ci/build-design-pack.sh
 }
 

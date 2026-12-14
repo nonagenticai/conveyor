@@ -83,6 +83,7 @@ run() {
   export PATH="$work/bin:$PATH"
   export STUB_LOG="$work/calls.log" STUB_COUNTER="$work/counter" APT_INSTALL_BACKOFF="0 0"
   export STUB_UPDATE_FAILS STUB_UPDATE_MSG STUB_INSTALL_FAILS STUB_INSTALL_MSG STUB_INSTALLED
+  export APT_SOURCES_DIR
   bash "$SCRIPT" pandoc
 }
 
@@ -148,6 +149,23 @@ if printf '%s\n' "$out" | grep -qx 'INFRA-CLASS: apt other'; then
 else
   fail "generic-failure: stdout was: $out"
 fi
+
+# (f) a 403 from the runner's packages.microsoft.com feed is dropped, and the retry installs.
+# Measured in runs 48750403967 and 48828619481: apt-get update aborts on that feed even though
+# the package comes from the distro mirrors.
+reset
+mkdir -p "$work/sources.list.d"
+: >"$work/sources.list.d/microsoft-prod.list"
+APT_SOURCES_DIR="$work/sources.list.d"
+out="$(STUB_UPDATE_FAILS=1 \
+  STUB_UPDATE_MSG='E: Failed to fetch https://packages.microsoft.com/ubuntu/26.04/prod/dists/resolute/InRelease  403  Forbidden' \
+  run 2>/dev/null)"; rc=$?
+unset APT_SOURCES_DIR
+[ "$rc" -eq 0 ] && pass "microsoft-feed: exit 0 after the feed is dropped" \
+  || fail "microsoft-feed: exit $rc (want 0)"
+[ ! -e "$work/sources.list.d/microsoft-prod.list" ] \
+  && pass "microsoft-feed: the broken feed was removed" \
+  || fail "microsoft-feed: the broken feed survived"
 
 # (e) no arguments -> refuses, non-zero.
 PATH="$work/bin:$PATH" STUB_LOG="$work/calls.log" bash "$SCRIPT" >/dev/null 2>&1

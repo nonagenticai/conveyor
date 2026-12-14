@@ -10,6 +10,7 @@ mod support;
 
 use conveyor_store::begin_scoped;
 use serde_json::json;
+use sha2::{Digest, Sha256};
 use uuid::Uuid;
 
 use conveyor_actions::prompt::{PromptError, compile_for_audit, compile_for_copilot};
@@ -365,5 +366,126 @@ async fn an_action_set_budget_refuses_over_budget() {
             .await
             .is_ok(),
         "exactly at the measured size must compile"
+    );
+}
+
+/// The compiled bytes are pinned. A checked-in golden carries the exact text `prompt_audit@1`
+/// renders and its SHA-256, so a change to the seed, the trust order, the heading or the join
+/// is a deliberate golden update — never a silent drift.
+const PROMPT_AUDIT_V1_COMPILED_GOLDEN: &str =
+    include_str!("fixtures/prompt_audit_v1.compiled.golden");
+/// SHA-256 of the golden's bytes, pinned here so the fixture and the test cannot move alone.
+const PROMPT_AUDIT_V1_COMPILED_SHA256: &str =
+    "0ff4f90070838af01ab2069a19f3f30cf762105779e554edf7dbf060e9c0b05a";
+
+/// Lowercase hex of a SHA-256 digest, computed independently of the compiler's own hasher.
+fn sha256_hex(text: &str) -> String {
+    Sha256::digest(text.as_bytes())
+        .iter()
+        .map(|byte| format!("{byte:02x}"))
+        .collect()
+}
+
+/// The provenance key is only a proof if equal input bytes are equal output bytes.
+///
+/// S21 §9: "The same recipe and the same facts compile byte-identically (hash equality is the
+/// test)". This proves it at the action seam: the same catalogue row and facts, compiled
+/// repeatedly in one process, render the same text and the same hash every time, and the
+/// recorded hash is the SHA-256 of the text (through an independent implementation).
+///
+/// `@verify=BYTES.1` — repeated audit compiles are byte-identical.
+/// `@verify=BYTES.2` — repeated copilot compiles are byte-identical.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn the_same_recipe_and_facts_compile_byte_identically_through_the_seam() {
+    let (pg, seeded) = fixture().await;
+
+    let first = compile_for_audit(&pg.runtime, seeded.tenant, "prompt_audit@1")
+        .await
+        .expect("prompt_audit@1 resolves");
+    for compile in 2..=5 {
+        let again = compile_for_audit(&pg.runtime, seeded.tenant, "prompt_audit@1")
+            .await
+            .expect("prompt_audit@1 resolves on every compile");
+        assert_eq!(
+            again.text, first.text,
+            "compile {compile} rendered different bytes"
+        );
+        assert_eq!(
+            again.sha256, first.sha256,
+            "compile {compile} hashed differently"
+        );
+    }
+    assert_eq!(
+        first.sha256,
+        sha256_hex(&first.text),
+        "the recorded hash is the SHA-256 of the compiled text"
+    );
+
+    // The conversation surface is the second action path: the same recipe and facts must not
+    // depend on which seam asked for them.
+    let conversation: Uuid = {
+        let mut tx = begin_scoped(&pg.runtime, seeded.tenant)
+            .await
+            .expect("scope");
+        let id: Uuid = sqlx::query_scalar(
+            "INSERT INTO conversation (tenant_id, user_id, project_id)
+             VALUES ($1, $2, NULL) RETURNING id",
+        )
+        .bind(seeded.tenant_id)
+        .bind(seeded.user_id)
+        .fetch_one(&mut *tx)
+        .await
+        .expect("conversation");
+        tx.commit().await.expect("commit");
+        id
+    };
+    let copilot = compile_for_copilot(&pg.runtime, seeded.tenant, conversation, "copilot_system@1")
+        .await
+        .expect("the copilot prompt resolves");
+    for compile in 2..=3 {
+        let again =
+            compile_for_copilot(&pg.runtime, seeded.tenant, conversation, "copilot_system@1")
+                .await
+                .expect("the copilot prompt resolves on every compile");
+        assert_eq!(
+            again.text, copilot.text,
+            "copilot compile {compile} rendered different bytes"
+        );
+        assert_eq!(
+            again.sha256, copilot.sha256,
+            "copilot compile {compile} hashed differently"
+        );
+    }
+    assert_eq!(
+        copilot.sha256,
+        sha256_hex(&copilot.text),
+        "the recorded hash is the SHA-256 of the compiled text"
+    );
+}
+
+/// The compiled audit prompt is byte-identical to the pinned golden, and the golden's own
+/// bytes hash to the pinned constant: a change must touch the fixture, the constant and this
+/// test deliberately.
+///
+/// `@verify=BYTES.3` — the compiled audit prompt matches the pinned golden.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn the_compiled_audit_prompt_matches_the_pinned_golden() {
+    let (pg, seeded) = fixture().await;
+    let compiled = compile_for_audit(&pg.runtime, seeded.tenant, "prompt_audit@1")
+        .await
+        .expect("prompt_audit@1 resolves");
+
+    assert_eq!(
+        PROMPT_AUDIT_V1_COMPILED_SHA256,
+        sha256_hex(PROMPT_AUDIT_V1_COMPILED_GOLDEN),
+        "the golden fixture's bytes drifted from their pinned SHA-256"
+    );
+    assert_eq!(
+        compiled.text, PROMPT_AUDIT_V1_COMPILED_GOLDEN,
+        "the compiled audit prompt is not byte-identical to the pinned golden"
+    );
+    assert_eq!(
+        compiled.sha256, PROMPT_AUDIT_V1_COMPILED_SHA256,
+        "the compiled hash is not the pinned golden's SHA-256"
     );
 }

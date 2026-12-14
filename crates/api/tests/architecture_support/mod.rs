@@ -303,7 +303,7 @@ pub async fn seed_standard(f: &Fixture) {
 /// A tailored profile may add work but never subtract the standard's mandatory artefacts; the
 /// phase gate joins those rows to every set anyway, so a fixture that omitted them would tailor
 /// a profile the action refuses.
-fn with_mandatory(standard: &[Value], requirements: Value) -> Value {
+pub fn with_mandatory(standard: &[Value], requirements: Value) -> Value {
     let mut map = match requirements {
         Value::Object(map) => map,
         other => panic!("tailor requirements must be an object: {other}"),

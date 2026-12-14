@@ -7,6 +7,7 @@ window.ArchitecturePack = (function () {
   const state = { tab: "High level" };
   const TABS = [
     "High level",
+    "Capability envelope",
     "Runtime",
     "Data & knowledge",
     "Improvement & delivery",
@@ -32,6 +33,1263 @@ window.ArchitecturePack = (function () {
 
   /* ---------------------------------------------------------------- Mermaid sources */
   const SOURCES = {
+    "plateau-roadmap": `%% Plateau roadmap - docs/plans/architecture/plateau-plan.md sections 2-4
+%% Programme plateaus -> tranche plateaus -> seed projects (seed/programme.json meta.tranche).
+%% v1 = a delivery plateau, tranche or project with no declared PSA/HLD/SD artefact obligation
+%%      (the seed declares none for any project);
+%% v2 = a tranche or project whose own plan declares PSA and/or HLD (six projects, six tranches);
+%% ext = the as-is and target programme plateaus.
+%% Every node is declared; every edge endpoint is a declared node id.
+flowchart TB
+  PASIS["P-programme-2026<br/>as-is · current-state.md §2–§5"]:::ext
+  PW1["P-programme-D1-spine<br/>tranches 0–3"]:::v1
+  PW2["P-programme-D2-governance<br/>tranches 4–6"]:::v1
+  PW3["P-programme-D3-knowledge<br/>tranches 7–9"]:::v1
+  PW4["P-programme-D4-loop<br/>tranches 10–13"]:::v1
+  PW5["P-programme-D5-product<br/>tranches 14–15"]:::v1
+  PTGT["P-programme-TARGET<br/>tranche 16"]:::ext
+  PASIS --> PW1 --> PW2 --> PW3 --> PW4 --> PW5 --> PTGT
+
+  subgraph G1["Spine — tranches 0–3"]
+    direction TB
+    PT00["P-tranche-00"]:::v2
+    PT01["P-tranche-01"]:::v1
+    PT02["P-tranche-02"]:::v1
+    PT03["P-tranche-03"]:::v1
+    P_DESIGNPUBLISH["DESIGN-PUBLISH"]:::v1
+    P_GEMBAWALK["GEMBA-WALK"]:::v2
+    P_P0["P0"]:::v1
+    P_PLATFORM["PLATFORM"]:::v1
+    P_S00["S00"]:::v1
+    P_S01["S01"]:::v1
+    P_SPECV2["SPEC-V2"]:::v1
+    P_T0["T0"]:::v1
+    PT00 --> P_DESIGNPUBLISH
+    PT00 --> P_GEMBAWALK
+    PT00 --> P_P0
+    PT00 --> P_PLATFORM
+    PT00 --> P_S00
+    PT00 --> P_S01
+    PT00 --> P_SPECV2
+    PT00 --> P_T0
+    P_S02["S02"]:::v1
+    P_T1["T1"]:::v1
+    P_T11["T11"]:::v1
+    PT01 --> P_S02
+    PT01 --> P_T1
+    PT01 --> P_T11
+    P_S03["S03"]:::v1
+    P_T2["T2"]:::v1
+    PT02 --> P_S03
+    PT02 --> P_T2
+    P_S04["S04"]:::v1
+    P_T13["T13"]:::v1
+    P_T3["T3"]:::v1
+    PT03 --> P_S04
+    PT03 --> P_T13
+    PT03 --> P_T3
+    PT00 --> PT01
+    PT01 --> PT02
+    PT02 --> PT03
+  end
+  PW1 -.-> PT00
+
+  subgraph G2["Governance — tranches 4–6"]
+    direction TB
+    PT04["P-tranche-04"]:::v2
+    PT05["P-tranche-05"]:::v1
+    PT06["P-tranche-06"]:::v2
+    P_S05["S05"]:::v1
+    P_S07["S07"]:::v1
+    P_S09["S09"]:::v1
+    P_T4["T4"]:::v1
+    P_T9["T9"]:::v1
+    P_T10["T10"]:::v1
+    P_T14["T14"]:::v1
+    P_T16["T16"]:::v1
+    P_T18["T18"]:::v1
+    P_T19["T19"]:::v2
+    PT04 --> P_S05
+    PT04 --> P_S07
+    PT04 --> P_S09
+    PT04 --> P_T4
+    PT04 --> P_T9
+    PT04 --> P_T10
+    PT04 --> P_T14
+    PT04 --> P_T16
+    PT04 --> P_T18
+    PT04 --> P_T19
+    P_S06["S06"]:::v1
+    P_S08["S08"]:::v1
+    P_S17["S17"]:::v1
+    P_T7["T7"]:::v1
+    P_T17["T17"]:::v1
+    PT05 --> P_S06
+    PT05 --> P_S08
+    PT05 --> P_S17
+    PT05 --> P_T7
+    PT05 --> P_T17
+    P_S06a["S06a"]:::v1
+    P_S06b["S06b"]:::v1
+    P_S10["S10"]:::v1
+    P_S11["S11"]:::v1
+    P_T19F["T19F"]:::v2
+    PT06 --> P_S06a
+    PT06 --> P_S06b
+    PT06 --> P_S10
+    PT06 --> P_S11
+    PT06 --> P_T19F
+    PT04 --> PT05
+    PT05 --> PT06
+  end
+  PW2 -.-> PT04
+
+  subgraph G3["Knowledge — tranches 7–9"]
+    direction TB
+    PT07["P-tranche-07"]:::v1
+    PT08["P-tranche-08"]:::v1
+    PT09["P-tranche-09"]:::v1
+    P_S06c["S06c"]:::v1
+    P_S15["S15"]:::v1
+    P_S16["S16"]:::v1
+    PT07 --> P_S06c
+    PT07 --> P_S15
+    PT07 --> P_S16
+    P_S06d["S06d"]:::v1
+    P_S13["S13"]:::v1
+    P_S19["S19"]:::v1
+    PT08 --> P_S06d
+    PT08 --> P_S13
+    PT08 --> P_S19
+    P_S18["S18"]:::v1
+    P_S20["S20"]:::v1
+    P_S21["S21"]:::v1
+    PT09 --> P_S18
+    PT09 --> P_S20
+    PT09 --> P_S21
+    PT07 --> PT08
+    PT08 --> PT09
+  end
+  PW3 -.-> PT07
+
+  subgraph G4["Loop — tranches 10–13"]
+    direction TB
+    PT10["P-tranche-10"]:::v2
+    PT11["P-tranche-11"]:::v1
+    PT12["P-tranche-12"]:::v1
+    PT13["P-tranche-13"]:::v1
+    P_S12["S12"]:::v1
+    P_T5["T5"]:::v1
+    P_T20["T20"]:::v2
+    PT10 --> P_S12
+    PT10 --> P_T5
+    PT10 --> P_T20
+    P_S14["S14"]:::v1
+    P_T6["T6"]:::v1
+    P_T8["T8"]:::v1
+    PT11 --> P_S14
+    PT11 --> P_T6
+    PT11 --> P_T8
+    P_T15["T15"]:::v1
+    PT12 --> P_T15
+    P_A1["A1"]:::v1
+    P_T12["T12"]:::v1
+    PT13 --> P_A1
+    PT13 --> P_T12
+    PT10 --> PT11
+    PT11 --> PT12
+    PT12 --> PT13
+  end
+  PW4 -.-> PT10
+
+  subgraph G5["Product — tranches 14–15"]
+    direction TB
+    PT14["P-tranche-14"]:::v2
+    PT15["P-tranche-15"]:::v2
+    P_M0["M0"]:::v1
+    P_M1["M1"]:::v1
+    P_M2["M2"]:::v1
+    P_W1["W1"]:::v2
+    PT14 --> P_M0
+    PT14 --> P_M1
+    PT14 --> P_M2
+    PT14 --> P_W1
+    P_ASSET["ASSET"]:::v1
+    P_BLOGPROGRAMME["BLOG-PROGRAMME"]:::v1
+    P_C1["C1"]:::v1
+    P_M3["M3"]:::v1
+    P_M4["M4"]:::v1
+    P_M5A["M5A"]:::v1
+    P_M5B["M5B"]:::v1
+    P_M5C["M5C"]:::v1
+    P_M5T["M5T"]:::v2
+    P_M5V["M5V"]:::v1
+    P_M6["M6"]:::v1
+    PT15 --> P_ASSET
+    PT15 --> P_BLOGPROGRAMME
+    PT15 --> P_C1
+    PT15 --> P_M3
+    PT15 --> P_M4
+    PT15 --> P_M5A
+    PT15 --> P_M5B
+    PT15 --> P_M5C
+    PT15 --> P_M5T
+    PT15 --> P_M5V
+    PT15 --> P_M6
+    PT14 --> PT15
+  end
+  PW5 -.-> PT14
+
+  subgraph G6["Target — tranche 16"]
+    direction TB
+    PT16["P-tranche-16"]:::v1
+    P_M7["M7"]:::v1
+    PT16 --> P_M7
+  end
+  PTGT -.-> PT16
+
+  PT03 --> PT04
+  PT06 --> PT07
+  PT09 --> PT10
+  PT13 --> PT14
+  PT15 --> PT16
+
+  classDef v1 fill:#eef3ef,stroke:#8aa596,color:#1f2a24
+  classDef v2 fill:#ffffff,stroke:#8aa596,stroke-dasharray:5 3,color:#1f2a24
+  classDef ext fill:#f4f1f8,stroke:#b9acce,color:#1f2a24`,
+    "current-state-domains": `%% Current-state domain map - docs/plans/architecture/current-state.md sections 2-5
+%% Four as-is domains: business, application, data, technology.
+%% v1 = mechanism measured in the tree; v2 = registered/in-flight, no measured service;
+%% ext = external system at the envelope edge. Status is the coverage record, never this diagram.
+%% Every edge endpoint is declared in one of the four subgraphs.
+flowchart LR
+  subgraph BUS["Business domain (as-is)"]
+    B_ORG["Positions<br/>3 industries · 14 departments · 50 jobs<br/>(5 active / 45 draft)"]:::v1
+    B_OM["BS-01…BS-09<br/>portfolio · architecture · delivery<br/>work package · forums · RACI<br/>improvement · tools · software delivery"]:::v1
+    B_CONTENT["BS-12…BS-15<br/>content production · analysis<br/>website review · web presence"]:::v1
+    B_KNOW["BS-16/17<br/>knowledge and memory<br/>agent integration"]:::v1
+    B_ABSENT["BS-10 Marketing · BS-11 Sales<br/>ABSENT - no campaign/lead/sales family"]:::v2
+  end
+
+  subgraph APP["Application domain (as-is)"]
+    A_SERVER["apps/server<br/>serve | migrate | worker | admin"]:::v1
+    A_WEB["apps/web<br/>Leptos operator UI"]:::v1
+    A_WALK["apps/walk<br/>Gemba Walk client"]:::v1
+    A_MEDIA["apps/media<br/>media tool backend"]:::v1
+    A_SVC["apps/billing-shim · apps/host-agent<br/>apps/inference-router · apps/licenses<br/>apps/research · apps/scientific"]:::v1
+    A_ACT["crates/actions<br/>ActionSpec registry<br/>925 actions / 182 families"]:::v1
+    A_DOM["crates/domain + crates/store<br/>executor contract · organisation"]:::v1
+    A_BUS["crates/bus<br/>Redis outbox relay"]:::v1
+    A_WF["crates/workflow<br/>V1 DAG engine (retained)"]:::v1
+  end
+
+  subgraph DATA["Data domain (as-is)"]
+    D_ORG["Organisation spine<br/>industry · department<br/>job_catalogue · job_release · job_binding"]:::v1
+    D_WORK["Work hierarchy<br/>portfolio · programme · project · wbs_node<br/>card · run · approval · approval_policy"]:::v1
+    D_GOV["Governance and ADM<br/>architecture_artifact(+entry/link)<br/>artifact_type · adm_profile · contract<br/>compliance review · waiver · governance_body"]:::v1
+    D_POS["Positions and authority<br/>position · position_authority<br/>position_delegation · raci_assignment"]:::v1
+    D_DEC["Decision ledger<br/>decision · decision_option · decision_policy<br/>decision_policy_refinement · laya_inference_config"]:::v2
+    D_PROC["Procedure and capability<br/>procedure · procedure_step<br/>capability · business_capability"]:::v1
+    D_FORUM["Decision forums<br/>meeting_type · meeting · meeting_agenda_item<br/>meeting_attendance · meeting_position"]:::v1
+    D_BEN["Programme and benefits<br/>programme_tranche · programme_cadence<br/>benefit_profile · benefit_link · benefit_transition"]:::v2
+    D_TOOL["Tool estate<br/>tool · toolkit · tool_binding · tool_call"]:::v1
+    D_DOC["Documents and bytes<br/>document + one MinIO object"]:::v1
+    D_LEDGER["Ledgers and instruments<br/>inference_call · action_invocation · event<br/>audit_event · lesson · eval* · benchmark*"]:::v1
+  end
+
+  subgraph TECH["Technology domain (as-is)"]
+    T_PG["PostgreSQL 19<br/>only system of record"]:::ext
+    T_REDIS["Redis<br/>event bus (nudge)"]:::ext
+    T_MINIO["MinIO<br/>tenant-prefixed objects"]:::ext
+    T_ROUTER["inference-router<br/>L2 generation"]:::ext
+    T_LAYA["laya<br/>System-1 choice/score"]:::ext
+    T_STRATA["strata_rag / strata_ingest<br/>knowledge bytes and embeddings"]:::ext
+    T_KC["Keycloak<br/>identity"]:::ext
+    T_K8S["Kubernetes cluster<br/>workload; ops via toolkit"]:::ext
+    T_BILL["licenses / billing_service<br/>entitlement and metering"]:::ext
+    T_TOOLS["Coding fleet and tool backends<br/>repo, tests, media, AHTAPol"]:::ext
+    T_AGENT["Agent platform<br/>MCP consumer (external)"]:::ext
+    T_HARNESS["Shared website harness<br/>external hosting"]:::ext
+  end
+
+  B_ORG --> A_SERVER
+  B_OM --> A_SERVER
+  B_CONTENT --> A_SERVER
+  B_CONTENT -.-> A_MEDIA
+  B_KNOW --> A_SERVER
+  B_ABSENT -.-> A_SERVER
+
+  A_WEB --> A_SERVER
+  A_WALK --> A_SERVER
+  A_MEDIA --> A_SERVER
+  A_SVC --> A_SERVER
+  A_SERVER --> A_ACT
+  A_SERVER --> A_DOM
+  A_SERVER --> A_BUS
+  A_SERVER -.-> A_WF
+
+  A_SERVER --> D_ORG
+  A_SERVER --> D_WORK
+  A_SERVER --> D_GOV
+  A_SERVER --> D_POS
+  A_SERVER --> D_DEC
+  A_SERVER --> D_PROC
+  A_SERVER --> D_FORUM
+  A_SERVER --> D_BEN
+  A_SERVER --> D_TOOL
+  A_SERVER --> D_DOC
+  A_SERVER --> D_LEDGER
+
+  D_ORG --> T_PG
+  D_WORK --> T_PG
+  D_GOV --> T_PG
+  D_POS --> T_PG
+  D_DEC --> T_PG
+  D_PROC --> T_PG
+  D_FORUM --> T_PG
+  D_BEN --> T_PG
+  D_TOOL --> T_PG
+  D_LEDGER --> T_PG
+  D_DOC --> T_MINIO
+
+  A_BUS --> T_REDIS
+  A_SERVER --> T_ROUTER
+  A_SERVER --> T_LAYA
+  A_SERVER --> T_STRATA
+  A_SERVER --> T_KC
+  A_SERVER --> T_BILL
+  A_SERVER --> T_TOOLS
+  A_SERVER --> T_K8S
+  A_SERVER --> T_MINIO
+  A_MEDIA --> T_TOOLS
+  A_MEDIA --> T_MINIO
+  T_AGENT --> A_SERVER
+  A_SERVER -.-> T_HARNESS
+
+  classDef v1 fill:#eef3ef,stroke:#8aa596,color:#1f2a24
+  classDef v2 fill:#ffffff,stroke:#8aa596,stroke-dasharray:5 3,color:#1f2a24
+  classDef ext fill:#f4f1f8,stroke:#b9acce,color:#1f2a24`,
+    "current-state-data": `%% Current-state data model - entities and aggregates as named in docs/SPEC_V2.md
+%% Sources: section 4.1, 4.4, 5.1, 5.5, 6.8, 7, 8.1-8.3, 9.1, 10.3, 11.8.
+%% No table is invented here; the four computed views (chain_of_command, position_queue,
+%% working_set, team_queue) are not drawn because section 10.3 makes them computed, never stored.
+%% v1 = table measured in coverage.json; v2 = specified, no measured table count;
+%% ext = bytes owned outside Postgres. Every edge endpoint is declared.
+flowchart TB
+  subgraph ORG["Organisation spine (SPEC 4.1, 4.4, 10.3)"]
+    INDUSTRY["industry"]:::v1
+    DEPARTMENT["department"]:::v1
+    JOB_CATALOGUE["job_catalogue"]:::v1
+    JOB_RELEASE["job_release"]:::v1
+    JOB_BINDING["job_binding"]:::v1
+  end
+
+  subgraph WORK["Work hierarchy (SPEC 5.1, 5.5, 10.3)"]
+    PORTFOLIO["portfolio"]:::v1
+    PROGRAMME["programme"]:::v1
+    PROJECT["project"]:::v1
+    WBS_NODE["wbs_node"]:::v1
+    CARD["card"]:::v1
+    RUN["run"]:::v1
+    APPROVAL["approval"]:::v1
+    APPROVAL_POLICY["approval_policy"]:::v1
+    PROJECT_BASELINE["project_baseline"]:::v1
+    REGISTER_ITEM["project_register_item"]:::v1
+    PROJECT_DEP["project_dependency"]:::v2
+  end
+
+  subgraph GOV["Governance and ADM (SPEC 8.1, 10.3)"]
+    GOV_BODY["governance_body"]:::v1
+    ADM_PROFILE["adm_profile"]:::v1
+    ARTIFACT_TYPE["artifact_type"]:::v1
+    ARCH_ARTIFACT["architecture_artifact"]:::v1
+    ARCH_ENTRY["architecture_artifact_entry"]:::v1
+    ARCH_LINK["architecture_artifact_link"]:::v1
+    ARCH_CONTRACT["architecture_contract"]:::v1
+    ARCH_REVIEW["architecture_compliance_review"]:::v1
+    ARCH_WAIVER["architecture_waiver"]:::v1
+    ARCH_MATURITY["architecture_maturity"]:::v1
+    ARCH_SKILLS["architecture_skill_assessment"]:::v1
+  end
+
+  subgraph FORUM["Decision forums (SPEC 6.8, 10.3)"]
+    MEETING_TYPE["meeting_type"]:::v1
+    MEETING["meeting"]:::v1
+    AGENDA_ITEM["meeting_agenda_item"]:::v1
+    ATTENDANCE["meeting_attendance"]:::v1
+    POSITION_STANCE["meeting_position"]:::v1
+  end
+
+  subgraph POS["Positions and authority (SPEC 4.7, 10.3)"]
+    POSITION["position"]:::v1
+    POS_AUTH["position_authority"]:::v1
+    POS_DELEG["position_delegation"]:::v1
+    RACI["raci_assignment"]:::v1
+    COLLAB["collaboration_request"]:::v1
+    MSG_THREAD["message_thread"]:::v1
+  end
+
+  subgraph DEC["Decision ledger (SPEC 7, 10.3)"]
+    DECISION["decision"]:::v2
+    DEC_OPTION["decision_option"]:::v2
+    DEC_POLICY["decision_policy"]:::v2
+    DEC_REFINE["decision_policy_refinement"]:::v2
+    LAYA_CONFIG["laya_inference_config"]:::v2
+  end
+
+  subgraph PROC["Procedure and capability (SPEC 5.6, 10.3)"]
+    BUSINESS_CAP["business_capability"]:::v1
+    CAPABILITY["capability"]:::v1
+    PROCEDURE["procedure"]:::v1
+    PROCEDURE_STEP["procedure_step"]:::v1
+  end
+
+  subgraph BEN["Programme and benefits (SPEC 8.2-8.3, 10.3)"]
+    TRANCHE["programme_tranche"]:::v2
+    CADENCE["programme_cadence"]:::v2
+    PROG_BASELINE["programme_baseline"]:::v2
+    BEN_PROFILE["benefit_profile"]:::v2
+    BEN_LINK["benefit_link"]:::v2
+    BEN_TRANSITION["benefit_transition"]:::v2
+    STAKEHOLDER["stakeholder_profile"]:::v2
+  end
+
+  subgraph TEL["Tool estate (SPEC 11.8)"]
+    TOOL["tool"]:::v1
+    TOOLKIT["toolkit"]:::v1
+    TOOL_BINDING["tool_binding"]:::v1
+    TOOL_CALL["tool_call"]:::v1
+  end
+
+  subgraph BYTES["Documents and bytes (SPEC 10.1, 11.10)"]
+    DOCUMENT["document"]:::v1
+    MINIO_OBJ["MinIO object<br/>tenant-prefixed key"]:::ext
+  end
+
+  subgraph INSTR["Ledgers and instruments (SPEC 0.1, 10.1, 10.3)"]
+    INFERENCE_CALL["inference_call"]:::v1
+    ACTION_INVOCATION["action_invocation"]:::v1
+    EVENT["event"]:::v1
+    AUDIT_EVENT["audit_event"]:::v1
+    LESSON["lesson"]:::v1
+    EVAL_BENCH["eval* · benchmark*"]:::v1
+  end
+
+  INDUSTRY --> DEPARTMENT
+  DEPARTMENT --> JOB_CATALOGUE
+  JOB_CATALOGUE --> JOB_RELEASE
+  JOB_CATALOGUE --> JOB_BINDING
+  JOB_RELEASE --> JOB_BINDING
+  JOB_BINDING --> CAPABILITY
+  JOB_BINDING --> PROCEDURE
+  JOB_BINDING --> CARD
+
+  PORTFOLIO --> PROGRAMME
+  PORTFOLIO --> PROJECT
+  PROGRAMME --> PROJECT
+  PROJECT --> WBS_NODE
+  WBS_NODE --> CARD
+  CARD --> RUN
+  CARD --> APPROVAL
+  APPROVAL_POLICY --> APPROVAL
+  PROJECT --> PROJECT_BASELINE
+  PROJECT --> REGISTER_ITEM
+  PROJECT --> PROJECT_DEP
+  PROGRAMME --> TRANCHE
+  PROGRAMME --> CADENCE
+  PROGRAMME --> PROG_BASELINE
+  REGISTER_ITEM --> BEN_PROFILE
+  BEN_PROFILE --> BEN_LINK
+  BEN_PROFILE --> BEN_TRANSITION
+  PROJECT --> STAKEHOLDER
+
+  GOV_BODY --> MEETING_TYPE
+  GOV_BODY --> ARCH_MATURITY
+  GOV_BODY --> ARCH_SKILLS
+  MEETING_TYPE --> MEETING
+  MEETING --> AGENDA_ITEM
+  MEETING --> ATTENDANCE
+  MEETING --> CARD
+  AGENDA_ITEM --> POSITION_STANCE
+  AGENDA_ITEM --> APPROVAL
+  ADM_PROFILE --> ARTIFACT_TYPE
+  ARTIFACT_TYPE --> ARCH_ARTIFACT
+  ARCH_ARTIFACT --> ARCH_ENTRY
+  ARCH_ARTIFACT --> ARCH_LINK
+  ARCH_ARTIFACT --> ARCH_CONTRACT
+  ARCH_ARTIFACT --> DOCUMENT
+  ARCH_CONTRACT --> ARCH_REVIEW
+  ARCH_CONTRACT --> PROJECT
+  ARCH_REVIEW --> ARCH_WAIVER
+
+  POSITION --> POS_AUTH
+  POSITION --> POS_DELEG
+  POSITION --> RACI
+  POSITION --> COLLAB
+  POSITION --> MSG_THREAD
+  POS_AUTH --> DEC_POLICY
+  RACI --> DEC_POLICY
+  ATTENDANCE --> POSITION
+
+  DEC_POLICY --> DEC_REFINE
+  DEC_REFINE --> LAYA_CONFIG
+  DEC_POLICY --> DEC_OPTION
+  DEC_OPTION --> DECISION
+  DEC_POLICY --> DECISION
+  DECISION --> RUN
+
+  BUSINESS_CAP --> CAPABILITY
+  CAPABILITY --> PROCEDURE
+  PROCEDURE --> PROCEDURE_STEP
+
+  TOOLKIT --> TOOL
+  TOOLKIT --> TOOL_BINDING
+  TOOL --> TOOL_CALL
+  TOOL_BINDING --> TOOL_CALL
+  TOOL_CALL --> RUN
+
+  TRANCHE --> APPROVAL
+  DOCUMENT --> MINIO_OBJ
+
+  RUN --> ACTION_INVOCATION
+  RUN --> INFERENCE_CALL
+  RUN --> EVAL_BENCH
+  ACTION_INVOCATION --> EVENT
+  EVENT --> AUDIT_EVENT
+  LESSON --> EVENT
+  CARD --> DOCUMENT
+
+  classDef v1 fill:#eef3ef,stroke:#8aa596,color:#1f2a24
+  classDef v2 fill:#ffffff,stroke:#8aa596,stroke-dasharray:5 3,color:#1f2a24
+  classDef ext fill:#f4f1f8,stroke:#b9acce,color:#1f2a24`,
+    "future-state-domains": `%% Future-state domain map - docs/plans/architecture/future-state.md sections 2-5
+%% Four target domains: business, application, data, technology.
+%% v1 = continues an as-is element (current-state.md sections 2-5); v2 = target element that closes
+%% an as-is gap or is a new target service; ext = external system at the envelope edge.
+%% Status is the coverage record, never this diagram. Every edge endpoint is declared in a subgraph.
+flowchart LR
+  subgraph BUS["Business domain (target)"]
+    B_OM["BS-01…BS-09 (C-01…C-09)<br/>portfolio · architecture · delivery<br/>work package · forums · RACI<br/>improvement · tools · software delivery"]:::v1
+    B_CONTENT["BS-12…BS-15 (C-12…C-15)<br/>content production · analysis<br/>website review · web presence"]:::v1
+    B_KNOW["BS-16/17 (C-16/C-17)<br/>knowledge and memory<br/>agent integration"]:::v1
+    B_MS["BS-10 Marketing · BS-11 Sales<br/>target: AS-31/AS-33 typed-card service<br/>(closes G-01)"]:::v2
+    B_SEAT["Target accountability<br/>R-H01–R-H12 · accountable seat R-H12<br/>per capability (P2-04 remedy)"]:::v2
+  end
+
+  subgraph APP["Application domain (target)"]
+    A_SERVER["apps/server — one binary :8930<br/>action registry · domain · broker<br/>instruments · one run path"]:::v1
+    A_WEB["apps/web — Leptos operator UI"]:::v1
+    A_WALK["apps/walk — Gemba Walk client"]:::v1
+    A_EXEC["executors<br/>procedure | internal_agent<br/>extensible executor_kind"]:::v1
+    A_LAD["decision ladder L0–L3<br/>L1 laya · L2 generation · L3 human"]:::v1
+    A_MS["AS-31 Marketing campaign/lead<br/>AS-33 Sales lead-to-order<br/>typed-card target contract"]:::v2
+    A_MCP["/mcp — task-level projects.execute<br/>agent platform is an MCP consumer"]:::v1
+    A_MEDIA["apps/media — media tool backend<br/>application component, TS-08 beneath"]:::v1
+  end
+
+  subgraph DATA["Data domain (target)"]
+    D_ORG["Organisation spine<br/>industry · department<br/>job_catalogue · job_release · job_binding"]:::v1
+    D_WORK["Work hierarchy<br/>portfolio · programme · project · wbs_node<br/>card · run · approval · approval_policy"]:::v1
+    D_GOV["Governance and ADM<br/>architecture_artifact(+entry/link)<br/>artifact_type · adm_profile · contract<br/>compliance review · waiver · governance_body"]:::v1
+    D_POS["Positions and authority<br/>position · position_authority<br/>position_delegation · raci_assignment"]:::v1
+    D_DEC["Decision ledger<br/>decision · decision_option · decision_policy<br/>decision_policy_refinement · laya_inference_config"]:::v1
+    D_PROC["Procedure and capability<br/>procedure · procedure_step<br/>capability · business_capability"]:::v1
+    D_FORUM["Decision forums<br/>meeting_type · meeting · meeting_agenda_item<br/>meeting_attendance · meeting_position"]:::v1
+    D_BEN["Programme and benefits<br/>programme_tranche · programme_cadence<br/>benefit_profile · benefit_link · benefit_transition"]:::v1
+    D_TOOL["Tool estate<br/>tool · toolkit · tool_binding · tool_call"]:::v1
+    D_DOC["Documents and bytes<br/>document + one MinIO object"]:::v1
+    D_LEDGER["Ledgers and instruments<br/>inference_call · action_invocation · event<br/>audit_event · lesson · eval* · benchmark*"]:::v1
+  end
+
+  subgraph TECH["Technology domain (target)"]
+    T_PG["PostgreSQL 19<br/>only system of record (TS-01)"]:::ext
+    T_REDIS["Redis<br/>event bus, a nudge (TS-03)"]:::ext
+    T_MINIO["MinIO<br/>tenant-prefixed objects (TS-02)"]:::ext
+    T_ROUTER["inference-router<br/>L2 generation (TS-04)"]:::ext
+    T_LAYA["laya<br/>System-1 L1 rung (TS-05)"]:::ext
+    T_STRATA["strata_rag / strata_ingest<br/>knowledge bytes and embeddings (TS-06)"]:::ext
+    T_KC["Keycloak<br/>identity (TS-07)"]:::ext
+    T_K8S["Kubernetes cluster<br/>workload and ops (TS-08)"]:::ext
+    T_BILL["licenses / billing_service<br/>entitlement and metering (TS-09)"]:::ext
+    T_TOOLS["Coding fleet and tool backends<br/>repo, tests, media, AHTAPol"]:::ext
+    T_AGENT["Agent platform<br/>MCP consumer (external)"]:::ext
+    T_HARNESS["Shared website harness<br/>external hosting"]:::ext
+  end
+
+  B_SEAT -.-> B_OM
+  B_OM --> A_SERVER
+  B_CONTENT --> A_SERVER
+  B_CONTENT --> A_MEDIA
+  B_KNOW --> A_SERVER
+  B_MS --> A_MS
+  A_MS --> A_SERVER
+  A_MS --> D_WORK
+
+  A_WEB --> A_SERVER
+  A_WALK --> A_SERVER
+  T_AGENT --> A_MCP
+  A_MCP --> A_SERVER
+  A_SERVER --> A_EXEC
+  A_EXEC --> A_LAD
+  A_SERVER --> A_MEDIA
+
+  A_SERVER --> D_ORG
+  A_SERVER --> D_WORK
+  A_SERVER --> D_GOV
+  A_SERVER --> D_POS
+  A_SERVER --> D_DEC
+  A_SERVER --> D_PROC
+  A_SERVER --> D_FORUM
+  A_SERVER --> D_BEN
+  A_SERVER --> D_TOOL
+  A_SERVER --> D_DOC
+  A_SERVER --> D_LEDGER
+
+  D_ORG --> T_PG
+  D_WORK --> T_PG
+  D_GOV --> T_PG
+  D_POS --> T_PG
+  D_DEC --> T_PG
+  D_PROC --> T_PG
+  D_FORUM --> T_PG
+  D_BEN --> T_PG
+  D_TOOL --> T_PG
+  D_LEDGER --> T_PG
+  D_DOC --> T_MINIO
+
+  A_SERVER --> T_REDIS
+  A_SERVER --> T_ROUTER
+  A_SERVER --> T_LAYA
+  A_SERVER --> T_STRATA
+  A_SERVER --> T_KC
+  A_SERVER --> T_BILL
+  A_SERVER --> T_K8S
+  A_SERVER --> T_TOOLS
+  A_SERVER --> T_MINIO
+  A_MEDIA --> T_TOOLS
+  A_MEDIA --> T_MINIO
+  A_MCP --> T_KC
+  A_SERVER -.-> T_HARNESS
+
+  classDef v1 fill:#eef3ef,stroke:#8aa596,color:#1f2a24
+  classDef v2 fill:#ffffff,stroke:#8aa596,stroke-dasharray:5 3,color:#1f2a24
+  classDef ext fill:#f4f1f8,stroke:#b9acce,color:#1f2a24`,
+    "future-state-transition": `%% Future-state transition - docs/plans/architecture/future-state.md sections 6-7
+%% As-is gaps (current-state.md section 6) -> the gap-closing project -> the target domain.
+%% v1 = as-is element or an already-registered work package; v2 = a project that closes a gap or a
+%% target-only step; ext = the target domain. Every edge endpoint is declared in a subgraph.
+flowchart LR
+  subgraph CUR["As-is gaps — current-state.md §6"]
+    G01["G-01 C-10/C-11 no service"]:::v1
+    G02["G-02 C-07 loop not standing"]:::v1
+    G03["G-03 T12 loop unproven"]:::v1
+    G04["G-04 zero-measured rows"]:::v1
+    G05["G-05 two process vocabularies"]:::v1
+    G06["G-06 component retention to measure"]:::v1
+    G07["G-07 tables without served family"]:::v1
+    G08["G-08 proposed aggregates unmeasured"]:::v1
+    G09["G-09 ops.host_* absent"]:::v1
+    G10["G-10 bucket lifecycle unowned"]:::v1
+    G11["G-11 website harness external"]:::v1
+    G12["G-12 backends owned outside"]:::v1
+    G13["G-13 proof-thin (49/70)"]:::v1
+  end
+
+  subgraph V2["Tranches 0–13 — V2 capability"]
+    P_T0["T0 model and contracts<br/>tranche 0"]:::v1
+    P_P0["P0 coverage instrument<br/>tranche 0 + every review"]:::v1
+    P_T1["T1 plan spine<br/>tranche 1"]:::v1
+    P_T7["T7 operations<br/>tranche 5"]:::v1
+    P_T9["T9 ADM capability<br/>tranche 4"]:::v1
+    P_T10["T10 cadence and tranches<br/>tranche 4"]:::v1
+    P_T13["T13 tool platform<br/>tranche 3"]:::v1
+    P_T14["T14 estate toolkits<br/>tranche 4"]:::v1
+    P_T19["T19 / T19F forums<br/>tranche 4 / 6"]:::v1
+    P_T20["T20 RACI and charts<br/>tranche 10"]:::v1
+    P_T12["T12 one-organisation loop<br/>tranche 13"]:::v1
+    P_T18["T18 real V2 UI<br/>tranche 4"]:::v1
+  end
+
+  subgraph T14["Tranche 14 — definition increment"]
+    M0["M0 definition"]:::v1
+    M1["M1 as-is audit"]:::v1
+    M2["M2 target design"]:::v1
+    W1["W1 web presence"]:::v1
+  end
+
+  subgraph T15["Tranche 15 — services and loop"]
+    M3["M3 sales (AS-33)"]:::v1
+    M4["M4 marketing (AS-31)"]:::v2
+    M5A["M5A content creation"]:::v1
+    M5B["M5B content analysis"]:::v1
+    M5C["M5C website review"]:::v1
+    M5T["M5T tool estate and licences"]:::v2
+    M5V["M5V video studio"]:::v1
+    C1["C1 CMMI-5 loop"]:::v2
+    BLOG["BLOG-PROGRAMME"]:::v1
+    ASSET["ASSET register"]:::v1
+  end
+
+  subgraph T16["Tranche 16 — retirement"]
+    M7["M7 w2v retirement"]:::v2
+  end
+
+  subgraph TGT["Target architecture"]
+    TGT_B["Business services<br/>BS-01…BS-17"]:::ext
+    TGT_A["Application services<br/>AS-01…AS-44<br/>one binary · one run path"]:::ext
+    TGT_D["Data aggregates<br/>SPEC_V2 §10.3 · no new table"]:::ext
+    TGT_T["Cross-cutting technology<br/>Postgres · Redis · Keycloak · K8s<br/>MinIO · router · laya · strata · licences"]:::ext
+  end
+
+  UNA["No delivering project named<br/>(future-state.md §6)"]:::v1
+
+  G01 --> M3
+  G01 --> M4
+  G02 --> C1
+  G03 --> P_T12
+  G04 --> P_P0
+  G05 --> P_T0
+  G06 --> P_T13
+  G06 -.-> UNA
+  G07 --> P_P0
+  G08 --> P_T1
+  G08 --> P_T9
+  G08 --> P_T19
+  G09 --> P_T7
+  G10 --> P_T13
+  G10 -.-> UNA
+  G11 --> W1
+  G12 --> P_T13
+  G12 --> P_T14
+  G13 -.-> UNA
+
+  M0 -.-> M1
+  M0 -.-> M2
+  M0 -.-> M5T
+  M1 -.-> M5A
+  M2 -.-> M3
+  M2 -.-> M4
+  M2 -.-> M5A
+  M3 --> M7
+  M4 --> M7
+  M5A --> M7
+  M5B --> M7
+  M5C --> M7
+
+  M3 --> TGT_B
+  M4 --> TGT_B
+  C1 --> TGT_B
+  P_T12 --> TGT_B
+  P_T10 --> TGT_B
+  P_T20 --> TGT_B
+  W1 --> TGT_B
+  P_P0 --> TGT_D
+  P_T1 --> TGT_D
+  P_T9 --> TGT_D
+  P_T19 --> TGT_D
+  P_T0 --> TGT_A
+  P_T13 --> TGT_A
+  P_T18 --> TGT_A
+  M5A --> TGT_A
+  M5B --> TGT_A
+  M5C --> TGT_A
+  M5V --> TGT_A
+  P_T7 --> TGT_T
+  P_T13 --> TGT_T
+  P_T14 --> TGT_T
+  M5T --> TGT_T
+  M7 --> TGT_T
+
+  classDef v1 fill:#eef3ef,stroke:#8aa596,color:#1f2a24
+  classDef v2 fill:#ffffff,stroke:#8aa596,stroke-dasharray:5 3,color:#1f2a24
+  classDef ext fill:#f4f1f8,stroke:#b9acce,color:#1f2a24`,
+    "capability-resource-map": `%% Capability → resource map — docs/plans/architecture/capability-model.md §2–§4
+%% Layers are subgraphs; an edge runs capability → enabling resource. Solid = realization/access;
+%% dotted = assignment or serving (human seats, technology nodes, external systems).
+%% Palette matches docs/design/architecture/diagrams/context.mmd:
+%%   v1 = mechanism present in the live framework, v2 = registered / in-flight target, ext = external.
+%% Status is the coverage record, never this diagram (SPEC_V2 §0.2, §0.7).
+flowchart LR
+  subgraph STR["Strategy — business capabilities (SPEC_V2 §0.2)"]
+    C01["C-01 Portfolio and programme"]:::v2
+    C02["C-02 Architecture management (ADM)"]:::v2
+    C03["C-03 Project delivery"]:::v2
+    C04["C-04 Work-package completion"]:::v2
+    C05["C-05 Decision forums"]:::v2
+    C06["C-06 Accountability assignment (RACI)"]:::v2
+    C07["C-07 Measurement and improvement"]:::v2
+    C08["C-08 Tool governance"]:::v2
+    C09["C-09 Software delivery"]:::v2
+    C10["C-10 Marketing"]:::v2
+    C11["C-11 Sales"]:::v2
+    C12["C-12 Content production"]:::v2
+    C13["C-13 Content analysis"]:::v2
+    C14["C-14 Website review and redesign"]:::v2
+    C15["C-15 Web presence"]:::v2
+    C16["C-16 Knowledge and memory"]:::v2
+    C17["C-17 Agent integration"]:::v2
+  end
+
+  subgraph BUS["Business — human seats and jobs"]
+    H_SRO["R-H01/02/03<br/>SRO · BCM · programme manager"]:::v1
+    H_ARCH["R-H04/05<br/>programme architect · PMO · quality"]:::v1
+    H_PM["R-H06<br/>project manager · PM job"]:::v1
+    H_COACH["R-H07/08<br/>kanban coach · kata owner"]:::v1
+    H_OPS["R-H09<br/>operations / SRE"]:::v1
+    H_SEAT["R-H10/11/12<br/>implementer · tenant · accountable seat"]:::v1
+  end
+
+  subgraph APP["Application — components (one binary, no new port)"]
+    A01["R-A01 apps/server"]:::v1
+    A02["R-A02 apps/web"]:::v2
+    A03["R-A03 apps/walk"]:::v2
+    A04["R-A04 apps/media"]:::v2
+    A05["R-A05 crates/actions"]:::v1
+    A06["R-A06 crates/bus"]:::v1
+  end
+
+  subgraph DATA["Application — data objects"]
+    D_ORG["R-D01/02<br/>organisation spine · job_binding"]:::v1
+    D_WORK["R-D03/04<br/>work rows · project/programme rows"]:::v1
+    D_BEN["R-D05<br/>benefit rows"]:::v1
+    D_GOV["R-D06<br/>governance · meeting rows"]:::v1
+    D_POS["R-D07<br/>position · authority · RACI"]:::v1
+    D_DEC["R-D08/09<br/>decision · procedure/capability"]:::v1
+    D_DOC["R-D10<br/>document + bytes"]:::v1
+    D_TOOL["R-D11/12<br/>tool estate · lesson"]:::v1
+  end
+
+  subgraph TECH["Technology — nodes and services"]
+    T01["R-T01 PostgreSQL 19"]:::ext
+    T02["R-T02 MinIO"]:::ext
+    T03["R-T03 Redis bus"]:::ext
+    T04["R-T04 inference-router"]:::ext
+    T05["R-T05 laya"]:::ext
+    T06["R-T06 strata"]:::ext
+    T07["R-T07 Keycloak"]:::ext
+    T08["R-T08 Kubernetes"]:::ext
+    T09["R-T09 licenses / billing_service"]:::ext
+  end
+
+  subgraph EXT["External systems"]
+    E01["R-E01 agent platform (MCP consumer)"]:::ext
+    E02["R-E02 shared website harness"]:::ext
+    E03["R-E03 coding fleet · tool backends"]:::ext
+    E04["R-E04 fleet reference input"]:::ext
+    E05["R-E05 product applications"]:::ext
+  end
+
+  C01 --> A01
+  C01 --> A05
+  C01 --> D_BEN
+  C01 --> D_WORK
+  C01 -.-> H_SRO
+  C01 -.-> T01
+  C01 -.-> T09
+  C02 --> A01
+  C02 --> A05
+  C02 --> D_GOV
+  C02 -.-> H_ARCH
+  C02 -.-> T01
+  C02 -.-> T02
+  C03 --> A01
+  C03 --> D_WORK
+  C03 -.-> H_PM
+  C03 -.-> T01
+  C04 --> A01
+  C04 --> D_WORK
+  C04 --> D_DEC
+  C04 -.-> A02
+  C04 -.-> A03
+  C04 -.-> H_SEAT
+  C04 -.-> T03
+  C05 --> A01
+  C05 --> D_GOV
+  C05 --> D_WORK
+  C05 -.-> A02
+  C05 -.-> H_SEAT
+  C05 -.-> T01
+  C06 --> A01
+  C06 --> D_POS
+  C06 -.-> A02
+  C06 -.-> H_SEAT
+  C06 -.-> T01
+  C07 --> A01
+  C07 --> D_DEC
+  C07 --> D_TOOL
+  C07 -.-> H_COACH
+  C07 -.-> T09
+  C08 --> A01
+  C08 --> D_TOOL
+  C08 -.-> E03
+  C08 -.-> T01
+  C08 -.-> T02
+  C09 --> A01
+  C09 --> D_WORK
+  C09 -.-> E03
+  C09 -.-> T08
+  C10 --> A01
+  C10 --> A04
+  C10 --> D_DOC
+  C10 -.-> E02
+  C10 -.-> E05
+  C10 -.-> T04
+  C11 --> A01
+  C11 --> D_WORK
+  C11 -.-> E01
+  C11 -.-> E05
+  C11 -.-> T01
+  C12 --> A01
+  C12 --> A04
+  C12 --> D_DOC
+  C12 -.-> E05
+  C12 -.-> T02
+  C12 -.-> T04
+  C13 --> A01
+  C13 --> A04
+  C13 --> D_DOC
+  C13 -.-> T04
+  C13 -.-> T06
+  C14 --> A01
+  C14 --> A02
+  C14 --> D_DOC
+  C14 -.-> E02
+  C14 -.-> T04
+  C15 --> A01
+  C15 --> D_DOC
+  C15 -.-> E02
+  C15 -.-> E05
+  C15 -.-> T02
+  C16 --> A01
+  C16 --> D_TOOL
+  C16 -.-> H_COACH
+  C16 -.-> T06
+  C17 --> A01
+  C17 --> D_ORG
+  C17 --> D_WORK
+  C17 -.-> E01
+  C17 -.-> T07
+  E04 -.-> C10
+  E04 -.-> C12
+  E04 -.-> C15
+
+  classDef v1 fill:#eef3ef,stroke:#8aa596,color:#1f2a24
+  classDef v2 fill:#ffffff,stroke:#8aa596,stroke-dasharray:5 3,color:#1f2a24
+  classDef ext fill:#f4f1f8,stroke:#b9acce,color:#1f2a24`,
+    "layered-services": `%% Layered service map — docs/plans/architecture/capability-model.md §5
+%% Business service → application service → technology service. Each application service names the
+%% action family that exposes it (docs/design/data/actions.json, SPEC_V2 §10.4). A service with no
+%% action family is marked "ABSENT — gap" and is a design target, not a claim.
+%% Palette follows docs/design/architecture/diagrams/context.mmd; gap is the only added style.
+%% Status is the coverage record, never this diagram (SPEC_V2 §0.2, §0.7).
+flowchart TB
+  subgraph BS["Business services (SPEC_V2 §0.2, §8.1)"]
+    BS01["BS-01 Portfolio and programme"]:::v2
+    BS02["BS-02 Architecture management"]:::v2
+    BS03["BS-03 Project delivery"]:::v2
+    BS04["BS-04 Work-package completion"]:::v2
+    BS05["BS-05 Decision forums"]:::v2
+    BS06["BS-06 Accountability / RACI"]:::v2
+    BS07["BS-07 Measurement and improvement"]:::v2
+    BS08["BS-08 Tool governance"]:::v2
+    BS09["BS-09 Software delivery"]:::v2
+    BS10["BS-10 Marketing"]:::v2
+    BS11["BS-11 Sales"]:::v2
+    BS12["BS-12 Content production"]:::v2
+    BS13["BS-13 Content analysis"]:::v2
+    BS14["BS-14 Website review and redesign"]:::v2
+    BS15["BS-15 Web presence"]:::v2
+    BS16["BS-16 Knowledge and memory"]:::v2
+    BS17["BS-17 Agent integration"]:::v2
+  end
+
+  subgraph AS["Application services (one binary, action registry)"]
+    AS01["AS-01 Portfolio<br/>portfolios.* · portfolio.in_flight"]:::v2
+    AS02["AS-02 Programme / tranche<br/>programmes.* · tranches.*"]:::v2
+    AS03["AS-03 WBS / baseline / register<br/>wbs.* · baselines.* · registers.*"]:::v2
+    AS04["AS-04 Benefits<br/>benefits.*"]:::v2
+    AS05["AS-05 Capability register<br/>capabilities.* · business_capabilities.*"]:::v2
+    AS06["AS-06 Architecture repository / ADM<br/>architecture.*"]:::v2
+    AS07["AS-07 Models / elements / views<br/>models.* · model_elements.*"]:::v2
+    AS08["AS-08 Project lifecycle / PM<br/>projects.* · pm.*"]:::v2
+    AS09["AS-09 Delivery project record<br/>development_projects.*"]:::v2
+    AS10["AS-10 Board / card<br/>cards.* · boards.*"]:::v2
+    AS11["AS-11 Run<br/>runs.*"]:::v2
+    AS12["AS-12 Approval<br/>approvals.* · approval_policies.*"]:::v2
+    AS13["AS-13 Proof / evidence<br/>proofs.*"]:::v2
+    AS14["AS-14 Meeting<br/>meetings.*"]:::v2
+    AS15["AS-15 Architecture Board sitting<br/>architecture.board_*"]:::v2
+    AS16["AS-16 Position / authority<br/>positions.* · authority.*"]:::v2
+    AS17["AS-17 RACI<br/>raci.*"]:::v2
+    AS18["AS-18 Collaboration / messaging<br/>collaboration.* · messages.*"]:::v2
+    AS19["AS-19 Queues<br/>queues.*"]:::v2
+    AS20["AS-20 Metrics / metering<br/>metrics.* · billing.*"]:::v2
+    AS21["AS-21 Eval / benchmark<br/>evals.* · eval_* · benchmark_*"]:::v2
+    AS22["AS-22 Coach<br/>coach.*"]:::v2
+    AS23["AS-23 Kata<br/>kata.*"]:::v2
+    AS24["AS-24 Lessons<br/>lessons.* · programme_lessons.*"]:::v2
+    AS25["AS-25 Tool estate / broker<br/>tools.* · toolkits.* · tool_bindings.*"]:::v2
+    AS26["AS-26 Tool authoring<br/>tool_authoring.*"]:::v2
+    AS27["AS-27 Credentials / endpoints<br/>secrets.* · service_endpoint.*"]:::v2
+    AS28["AS-28 Procedures / asset authoring<br/>procedures.* · authoring.*"]:::v2
+    AS29["AS-29 Development execution<br/>dev.*"]:::v2
+    AS30["AS-30 Operations<br/>ops.*"]:::v2
+    AS31["AS-31 Marketing campaign / lead<br/>ABSENT — gap"]:::gap
+    AS32["AS-32 Blog<br/>blog.*"]:::v2
+    AS33["AS-33 Sales lead-to-order<br/>ABSENT — gap"]:::gap
+    AS34["AS-34 Production<br/>produce.*"]:::v2
+    AS35["AS-35 Media / studio<br/>media.* · studio.*"]:::v2
+    AS36["AS-36 Documents<br/>documents.*"]:::v2
+    AS37["AS-37 Decks / sheets / music<br/>decks.* · sheets.* · music.* · speech.*"]:::v2
+    AS38["AS-38 Analysis<br/>analyse.*"]:::v2
+    AS39["AS-39 Web design / scrape<br/>webdesign.* · webscraper.*"]:::v2
+    AS40["AS-40 Publication seam<br/>publish.start · publish.status"]:::v2
+    AS41["AS-41 Knowledge query<br/>knowledge.query · retrieval.query"]:::v2
+    AS42["AS-42 Memory<br/>memory.*"]:::v2
+    AS43["AS-43 MCP task surface<br/>projects.execute"]:::v2
+    AS44["AS-44 Channels / agent capability<br/>channels.* · capability_agents.*"]:::v2
+  end
+
+  subgraph TS["Technology services (SPEC_V2 §10.1, §10.6)"]
+    T01["TS-01 Application database<br/>PostgreSQL 19"]:::ext
+    T02["TS-02 Object storage<br/>MinIO"]:::ext
+    T03["TS-03 Event bus<br/>Redis"]:::ext
+    T04["TS-04 Text generation<br/>inference-router"]:::ext
+    T05["TS-05 System-1 choice/score<br/>laya"]:::ext
+    T06["TS-06 Domain knowledge<br/>strata"]:::ext
+    T07["TS-07 Identity<br/>Keycloak"]:::ext
+    T08["TS-08 Workload / operations<br/>Kubernetes"]:::ext
+    T09["TS-09 Entitlement / metering<br/>licenses · billing_service"]:::ext
+  end
+
+  BS01 --> AS01
+  BS01 --> AS02
+  BS01 --> AS03
+  BS01 --> AS04
+  BS01 --> AS05
+  BS02 --> AS06
+  BS02 --> AS07
+  BS03 --> AS08
+  BS03 --> AS09
+  BS04 --> AS10
+  BS04 --> AS11
+  BS04 --> AS12
+  BS04 --> AS13
+  BS05 --> AS14
+  BS05 --> AS15
+  BS06 --> AS16
+  BS06 --> AS17
+  BS06 --> AS18
+  BS06 --> AS19
+  BS07 --> AS20
+  BS07 --> AS21
+  BS07 --> AS22
+  BS07 --> AS23
+  BS07 --> AS24
+  BS08 --> AS25
+  BS08 --> AS26
+  BS08 --> AS27
+  BS08 --> AS28
+  BS09 --> AS29
+  BS09 --> AS30
+  BS10 --> AS31
+  BS10 --> AS32
+  BS11 --> AS33
+  BS12 --> AS34
+  BS12 --> AS35
+  BS12 --> AS36
+  BS12 --> AS37
+  BS13 --> AS38
+  BS14 --> AS39
+  BS15 --> AS40
+  BS16 --> AS41
+  BS16 --> AS42
+  BS17 --> AS43
+  BS17 --> AS44
+
+  AS01 --> T01
+  AS02 --> T01
+  AS03 --> T01
+  AS04 --> T01
+  AS05 --> T01
+  AS06 --> T01
+  AS06 --> T02
+  AS07 --> T01
+  AS07 --> T02
+  AS08 --> T01
+  AS09 --> T01
+  AS10 --> T01
+  AS10 --> T03
+  AS11 --> T01
+  AS11 --> T03
+  AS12 --> T01
+  AS13 --> T01
+  AS13 --> T02
+  AS14 --> T01
+  AS15 --> T01
+  AS16 --> T01
+  AS17 --> T01
+  AS18 --> T01
+  AS19 --> T01
+  AS20 --> T01
+  AS20 --> T09
+  AS21 --> T01
+  AS21 --> T04
+  AS21 --> T05
+  AS22 --> T01
+  AS23 --> T01
+  AS24 --> T01
+  AS25 --> T01
+  AS25 --> T08
+  AS26 --> T01
+  AS27 --> T01
+  AS27 --> T07
+  AS28 --> T01
+  AS28 --> T02
+  AS29 --> T01
+  AS29 --> T08
+  AS30 --> T01
+  AS30 --> T08
+  AS32 --> T01
+  AS32 --> T02
+  AS32 --> T04
+  AS34 --> T04
+  AS35 --> T02
+  AS36 --> T01
+  AS36 --> T02
+  AS37 --> T02
+  AS38 --> T04
+  AS38 --> T06
+  AS39 --> T04
+  AS40 --> T02
+  AS41 --> T04
+  AS41 --> T06
+  AS42 --> T01
+  AS42 --> T06
+  AS43 --> T01
+  AS43 --> T07
+  AS44 --> T01
+  AS44 --> T07
+
+  classDef v1 fill:#eef3ef,stroke:#8aa596,color:#1f2a24
+  classDef v2 fill:#ffffff,stroke:#8aa596,stroke-dasharray:5 3,color:#1f2a24
+  classDef ext fill:#f4f1f8,stroke:#b9acce,color:#1f2a24
+  classDef gap fill:#fdf0ee,stroke:#c98b7f,stroke-dasharray:4 3,color:#1f2a24`,
+    "capability-envelope": `flowchart LR
+  subgraph SURF["Three interaction surfaces"]
+    WEB["Leptos web UI - apps/web"]:::v2
+    WALK["Bevy Gemba Walk - apps/walk"]:::v2
+    MCP["MCP - /mcp"]:::v2
+  end
+  subgraph CHAIN["One outcome chain"]
+    STR["Strategy - mandate, portfolio, benefits, tranches"]:::v1
+    TAC["Tactical - blueprint, ADM, contracts, RACI"]:::v1
+    EXE["Operational project execution - charter, WBS, gates"]:::v1
+    WP["Work-package completion - story, card, run, proof"]:::v1
+  end
+  subgraph DOMAIN["Capability domains"]
+    ORG["Organisational management"]:::v1
+    SOFT["Software delivery"]:::v2
+    MKT["Marketing and sales M1-M7"]:::v2
+    CONT["Content, web and media M5A-M5C, W1"]:::v2
+    MEAS["Measurement and improvement C1"]:::v2
+  end
+  subgraph PROD["Product applications"]
+    CV["conveyor itself"]:::ext
+    MQ["merqi.nl"]:::ext
+    RMT["raisemytickets.com"]:::ext
+    W2V["w2v media estate"]:::ext
+  end
+  subgraph LOOP["CMMI-5 loop"]
+    BASE["Baseline - run, eval, benchmark"]:::v2
+    CAUSE["Causal analysis - kata, coach, decision"]:::v2
+    CHANGE["Configuration change - versioned rows"]:::v2
+    ADOPT["Adoption - a person decides"]:::v2
+  end
+  WEB --> STR
+  WALK --> STR
+  MCP --> STR
+  STR --> TAC --> EXE --> WP
+  WP --> ORG
+  WP --> SOFT
+  WP --> MKT
+  WP --> CONT
+  WP --> MEAS
+  ORG --> CV
+  MKT --> MQ
+  MKT --> RMT
+  CONT --> W2V
+  BASE --> CAUSE --> CHANGE --> ADOPT
+  ADOPT -. changes the configuration .-> WP
+  classDef v1 fill:#eef3ef,stroke:#8aa596,color:#1f2a24
+  classDef v2 fill:#ffffff,stroke:#8aa596,stroke-dasharray:5 3,color:#1f2a24
+  classDef ext fill:#f4f1f8,stroke:#b9acce,color:#1f2a24`,
+    "programme-capability-map": `%% Programme capability map — docs/plans/architecture/programme-architecture.md §4
+%% Five capability domains (SPEC_V2 §0.2) mapped to their project keys, beside the four-layer
+%% outcome chain (SPEC_V2 §0.1). Status is the coverage record (docs/design/data/coverage.json), not
+%% this diagram: v1 = mechanism present in the live framework, v2 = registered / in-flight target.
+flowchart TB
+  subgraph CHAIN["Outcome chain — SPEC_V2 §0.1"]
+    EC1["Strategy<br/>mandate · portfolio · programme · benefits · tranches"]:::v1
+    EC2["Tactical programme and architecture<br/>blueprint · ADM · contracts · compliance"]:::v1
+    EC3["Operational project execution<br/>charter · WBS · baseline · gates · closure"]:::v1
+    EC4["Work-package completion<br/>story · scenarios · DoR/DoD · card · run · evidence"]:::v1
+    EC1 --> EC2 --> EC3 --> EC4
+  end
+  subgraph DOM["Five capability domains — SPEC_V2 §0.2"]
+    D1["Organisational management<br/>the model: positions, releases, bindings, ladder, forums, RACI"]:::v2
+    D2["Software delivery<br/>development projects, coding estate, tool authoring, BYO"]:::v2
+    D3["Marketing and sales<br/>pull-based campaigns, leads as cards, sales procedures"]:::v2
+    D4["Content, web and media<br/>text, documents, stills, audio, website content, analysis"]:::v2
+    D5["Measurement and improvement<br/>evals, benchmarks, metering, the CMMI-5 loop"]:::v2
+  end
+  subgraph PRJ["Project keys"]
+    P1["T0 · T1 · T2 · T3 · T4 · T7 · T8 · T9 · T10 · T11 · T12 · T19 · T19F · T20"]:::v2
+    P2["T6 · T13 · T14 · T15 · T16 · T17"]:::v2
+    P3["M0 (definition) · M1 · M2 · M3 · M4"]:::v2
+    P4["M5A · M5B · M5C · W1 · BLOG-PROGRAMME · ASSET"]:::v2
+    P5["T11 · S17 · S18 · S19 · S20 · S21 · C1"]:::v2
+  end
+  NOTE["Each domain delivers project keys that staff one or more layers of the chain<br/>SPEC_V2 §0.1, §2.1"]:::v1
+  D1 --> P1
+  D2 --> P2
+  D3 --> P3
+  D4 --> P4
+  D5 --> P5
+  P1 -.-> NOTE
+  P2 -.-> NOTE
+  P3 -.-> NOTE
+  P4 -.-> NOTE
+  P5 -.-> NOTE
+  NOTE -.-> EC1
+  classDef v1 fill:#eef3ef,stroke:#8aa596,color:#1f2a24
+  classDef v2 fill:#ffffff,stroke:#8aa596,stroke-dasharray:5 3,color:#1f2a24
+  classDef ext fill:#f4f1f8,stroke:#b9acce,color:#1f2a24`,
+    "outcome-chain": `%% Outcome chain — docs/plans/architecture/programme-architecture.md §4.1, §9
+%% The four layers, the rows each carries (SPEC_V2 §0.1), and the feedback edge from the CMMI-5
+%% loop (§0.5, D85–D86). One record and one gate set span the chain; a layer never invents a second
+%% store for the layer above it.
+flowchart TB
+  subgraph CHAIN["Outcome chain — one record, one gate set (SPEC_V2 §0.1)"]
+    S["Strategy<br/>rows: programme · portfolio · benefit_profile · programme_tranche (§8.3)"]:::v1
+    T["Tactical programme and architecture<br/>rows: architecture_artifact · architecture_contract · governance_body (§8.1)"]:::v1
+    O["Operational project execution<br/>rows: project · wbs_node · project_baseline · meetings and approvals (§5, §8.2)"]:::v1
+    W["Operational work-package completion<br/>rows: card · run · approval · action_invocation · event (§5.8, §7)"]:::v1
+    S -->|"sets objectives, baselines, gates"| T
+    T -->|"governs the delivery"| O
+    O -->|"assigns work packages"| W
+  end
+  C5["CMMI-5 loop<br/>process-performance baseline → causal analysis on measured deviation →<br/>versioned configuration change → adoption decision (D85–D86)"]:::v2
+  CFG["Configuration<br/>roles · jobs · processes · procedures · prompts · tools (D85)"]:::v1
+  W -->|"runs · evidence · measurements"| C5
+  C5 -.->|"feedback: changes the configuration that produced the work (§0.1, §0.5)"| CFG
+  CFG -.-> S
+  CFG -.-> T
+  CFG -.-> O
+  CFG -.-> W
+  classDef v1 fill:#eef3ef,stroke:#8aa596,color:#1f2a24
+  classDef v2 fill:#ffffff,stroke:#8aa596,stroke-dasharray:5 3,color:#1f2a24
+  classDef ext fill:#f4f1f8,stroke:#b9acce,color:#1f2a24`,
     context: `flowchart LR
   subgraph CH["Channels"]
     W["Web studio"]:::v1
@@ -623,6 +1881,66 @@ erDiagram
       caption:
         "One binary on :8930. Channels call the API; the API, domain and workflow stay internal; every backend is reached through a typed rung (router, strata, broker) — never by an ad-hoc call.",
     },
+    "capability-resource-map": {
+      title: "Capability → resource map — what enables each capability",
+      spec: "§0.2, §10.1, §10.3",
+      caption:
+        "Each business capability is realized by a set of resources: application components, technology services, data objects and seats. The model is the input to the service catalogue; a capability with no realizing resource is a gap.",
+    },
+    "layered-services": {
+      title: "Layered services — business, application and technology",
+      spec: "§0.2, §10.4",
+      caption:
+        "A business service is delivered by an application service exposed through one action family, which is served by technology services. A service with no action family is marked ABSENT; it is a design target, not a claim.",
+    },
+    "current-state-domains": {
+      title: "Current state — business, application, data and technology (as-is)",
+      spec: "§0, §10.1, §10.3",
+      caption:
+        "The measured as-is baseline: what exists today in each TOGAF domain and the gaps between them. Every element cites the code, the seed or the spec section that carries it.",
+    },
+    "current-state-data": {
+      title: "Current state — the data domain",
+      spec: "§10.3, §10.4",
+      caption:
+        "The aggregates and stores the record actually carries, their owners and their boundaries. A data object with no owner is an as-is gap, not a plan.",
+    },
+    "future-state-domains": {
+      title: "Future state — business, application, data and technology (target)",
+      spec: "§0, §8.1, §12",
+      caption:
+        "The target architecture: each element either continues an as-is element or closes an as-is gap through a named project. The layers stay separable so the service catalogue can be derived from them.",
+    },
+    "future-state-transition": {
+      title: "Transition — current to target by tranche",
+      spec: "§12, §8.3",
+      caption:
+        "The Implementation and Migration view: which tranche closes which gap, through which project, and the evidence that proves closure.",
+    },
+    "plateau-roadmap": {
+      title: "Plateau roadmap — programme, tranche and project plateaus",
+      spec: "§8.1, §12, D63",
+      caption:
+        "A plateau is a stable, baselined architecture description; a transition moves between plateaus. The programme has seven plateaus, every tranche one, and a project reaches PSA/HLD/SD where its plan declares them.",
+    },
+    "programme-capability-map": {
+      title: "Programme capability map — domains, projects and the outcome chain",
+      spec: "§0.2, D80",
+      caption:
+        "Five capability domains, each carried by registered projects, feeding one outcome chain. A capability is in scope only as a project with a plan and an owner; the coverage record states whether it is built.",
+    },
+    "outcome-chain": {
+      title: "Outcome chain — strategy to work package, and the improvement feedback",
+      spec: "§0.1, D86",
+      caption:
+        "Four layers over one record: strategy sets objectives, tactical management binds them to architecture and contracts, project execution gates them, work packages complete with proof. The CMMI-5 loop changes the configuration that produced the work.",
+    },
+    "capability-envelope": {
+      title: "Capability envelope — outcome chain, surfaces and the improvement loop",
+      spec: "§0, D80–D86",
+      caption:
+        "One framework carries strategy → tactical → operational execution → work-package completion for its product applications. Three surfaces reach it; the CMMI-5 loop changes the configuration that produced the work. The product applications are consumers, never a second runtime.",
+    },
     "run-sequence": {
       title: "Run execution — binding, compile, decide, gate",
       spec: "§4.4, §4.5, §7.7",
@@ -723,6 +2041,7 @@ erDiagram
   /* ---------------------------------------------------------------- UI map fixtures */
   const UI_ROWS = [
     ["Programme control", "overview", "Portfolio read model · programme cadence", "§5.1, §8.2", "R"],
+    ["Capability scope", "scope", "The envelope: the outcome chain · the three surfaces · product applications · the capability domains with measured status · the CMMI-5 loop", "§0, D80–D86", "design study"],
     ["Portfolio", "portfolio", "Computed portfolio · programme shared config · dependencies · WSJF · metering", "§5.1, §5.5, §8.2, D49", "P"],
     ["Delivery", "delivery", "delivery unit · step · gate · closure · project_baseline · card/run evidence · programme_health · observed gantt", "§5.1–§5.8, §10.5.9, §12, D69", "R + P"],
     ["Programme definition", "programme", "Mandate · brief · business case · benefit_profile · benefit_link · programme_tranche · benefit_transition", "§8.3, D62", "P"],
@@ -751,6 +2070,7 @@ erDiagram
     ["Architecture & UML", "models", "ArchiMate/UML model study", "§8.1, §10.5", "R"],
     ["System architecture", "architecture", "This page: ArchiMate views, Mermaid design, UI map", "§3–§11", "design study"],
     ["Documents", "documents", "Tracked spec · plans · evidence · decisions rendered as HTML", "§10.5, docs/", "R"],
+    ["Standards", "standards", "MSP · TOGAF · SAFe · PMP artefact record · every published artefact page", "§10.5, docs/standards/", "R"],
     ["Knowledge design", "knowledge-design", "Effective configuration · inheritance · review queue", "§7.6, workbench", "R + P"],
     ["Sources & retrieval", "knowledge", "Source transformation · seven states · packs · retrieval", "§7.6, workbench", "R + P"],
     ["Memory explorer", "memory", "Hot/cold memory · record taxonomy · lessons", "§7.6, workbench", "R + P"],
@@ -1245,7 +2565,7 @@ erDiagram
     };
     const docLink = (d) =>
       `<a href="docs/output-${E(d.id)}.html" target="_blank" rel="noopener">${E(d.title || d.kind || d.id)}</a>`;
-    const UML_KEYS = ["business_use_case", "application_use_case"];
+    const UML_KEYS = ["business_use_case", "application_use_case", "class_diagram", "sequence_diagram"];
     const archimate = artifacts.filter(
       (a) => a.artifact_kind === "diagram" && !UML_KEYS.includes(keyOf(a)) && keyOf(a) !== "process_flow",
     );
@@ -1322,6 +2642,20 @@ erDiagram
       ${panel("BPMN — the delivery-unit lifecycle", "§5.6, 03-DELIVERY", figure("bpmn-delivery"))}
     </div>`;
   };
+
+  const envelope = () =>
+    `<div class="arch-stack">
+      ${panel("Capability envelope — outcome chain, surfaces and the improvement loop", "§0, D80–D86", figure("capability-envelope"))}
+      ${panel("Programme capability map — domains, projects and the outcome chain", "§0.2, D80", figure("programme-capability-map"))}
+      ${panel("Outcome chain — strategy to work package, and the feedback", "§0.1, D86", figure("outcome-chain"))}
+      ${panel("Capability → resource map — what enables each capability", "§0.2, §10.1, §10.3", figure("capability-resource-map"))}
+      ${panel("Layered services — business, application and technology", "§0.2, §10.4", figure("layered-services"))}
+      ${panel("Current state — business, application, data and technology", "§0, §10.1, §10.3", figure("current-state-domains"))}
+      ${panel("Current state — the data domain", "§10.3, §10.4", figure("current-state-data"))}
+      ${panel("Future state — business, application, data and technology", "§0, §8.1, §12", figure("future-state-domains"))}
+      ${panel("Transition — current to target by tranche", "§12, §8.3", figure("future-state-transition"))}
+      ${panel("Plateau roadmap — programme, tranche and project plateaus", "§8.1, §12, D63", figure("plateau-roadmap"))}
+    </div>`;
 
   const runtime = () =>
     `<div class="arch-stack">
@@ -1401,8 +2735,10 @@ erDiagram
     const body =
       state.tab === "High level"
         ? highLevel()
-        : state.tab === "Runtime"
-          ? runtime()
+        : state.tab === "Capability envelope"
+          ? envelope()
+          : state.tab === "Runtime"
+            ? runtime()
           : state.tab === "Data & knowledge"
             ? dataKnowledge()
             : state.tab === "Improvement & delivery"

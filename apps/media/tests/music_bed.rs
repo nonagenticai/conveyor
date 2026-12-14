@@ -270,3 +270,83 @@ async fn absent_bed_leaves_request_unchanged() {
         "a null bed must leave every output stream identical to the bedless baseline"
     );
 }
+
+// @verify=MED.P1.2
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn measured_knobs_track_the_narration() {
+    if !(process::available("ffmpeg") && process::available("ffprobe")) {
+        eprintln!("ffmpeg/ffprobe not installed; skipping the end-to-end case");
+        return;
+    }
+    let config = scratch("measured");
+    silent_clip(&config.work_dir, "a.mp4").await;
+    narrated_clip(&config.work_dir, "b.mp4").await;
+    music_bed(&config.work_dir, "bed.wav").await;
+
+    // The bed's gain follows the measured narration: two offsets 12 LU apart must move the
+    // resting bed by ~12 dB. A silent substitution of the absolute `gain_db` would leave both
+    // renders identical.
+    let with_offset = |name: &str, offset: f64| {
+        json!({
+            "name": name,
+            "shots": [
+                {"id": "s1", "seconds": 1, "video_url": "a.mp4"},
+                {"id": "s2", "seconds": 1, "video_url": "b.mp4"}
+            ],
+            "music": {
+                "url": "bed.wav",
+                "fade_in_s": 0.0,
+                "fade_out_s": 0.0,
+                "music_offset_lu": offset
+            }
+        })
+    };
+    compile(&with_offset("offset-6.mp4", 6.0), &config)
+        .await
+        .expect("music_offset_lu=6 renders");
+    compile(&with_offset("offset-18.mp4", 18.0), &config)
+        .await
+        .expect("music_offset_lu=18 renders");
+    let near = band_mean_volume(&config.out_dir.join("offset-6.mp4"), 0.2, 0.8).await;
+    let far = band_mean_volume(&config.out_dir.join("offset-18.mp4"), 0.2, 0.8).await;
+    eprintln!("measured gain: offset 6 {near:.1} dB, offset 18 {far:.1} dB");
+    assert!(
+        (near - far - 12.0).abs() <= 2.0,
+        "a 12 LU offset difference must move the bed ~12 dB, measured {:.1} dB",
+        near - far
+    );
+
+    // The duck's open threshold follows the measured narration too: a relative threshold far
+    // below the voice opens the duck, one at the voice barely does.
+    let with_open = |name: &str, open: f64| {
+        json!({
+            "name": name,
+            "shots": [
+                {"id": "s1", "seconds": 1, "video_url": "a.mp4"},
+                {"id": "s2", "seconds": 1, "video_url": "b.mp4"}
+            ],
+            "music": {
+                "url": "bed.wav",
+                "fade_in_s": 0.0,
+                "fade_out_s": 0.0,
+                "music_offset_lu": 6.0,
+                "duck_open_lu_below_vo": open
+            }
+        })
+    };
+    compile(&with_open("open-0.mp4", 0.0), &config)
+        .await
+        .expect("duck_open_lu_below_vo=0 renders");
+    compile(&with_open("open-40.mp4", 40.0), &config)
+        .await
+        .expect("duck_open_lu_below_vo=40 renders");
+    let open_at_voice = band_mean_volume(&config.out_dir.join("open-0.mp4"), 1.2, 1.8).await;
+    let open_deep = band_mean_volume(&config.out_dir.join("open-40.mp4"), 1.2, 1.8).await;
+    eprintln!("duck threshold: at-voice {open_at_voice:.1} dB, deep-open {open_deep:.1} dB");
+    assert!(
+        open_at_voice - open_deep >= 4.0,
+        "a threshold derived far below the measured voice must duck ~12 dB and one at the voice \
+         must barely duck; measured {:.1} dB apart",
+        open_at_voice - open_deep
+    );
+}

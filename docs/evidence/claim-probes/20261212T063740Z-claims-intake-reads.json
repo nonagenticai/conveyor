@@ -1,0 +1,193 @@
+{
+  "measured_at": "2026-12-12T06:37:40+00:00",
+  "base_url": "https://conveyor.nonagentic.ai",
+  "tenant": "nonagentic",
+  "bearer": "a machine licence bearer minted in the conveyor pod for tenant nonagentic (conveyor auth token, 24 h); the value is not recorded here",
+  "deployment": {
+    "command": "kubectl -n conveyor get deploy conveyor -o jsonpath '{.spec.template.spec.containers[0].image}{.metadata.annotations.deployment\\.kubernetes\\.io/revision}' (run on the cluster admin host; host removed here)",
+    "image": "ghcr.io/nonagenticai/conveyor:latest@sha256:3723689a3d13a5cee5b4ee3b79a37f6d947304cabc1840ea4d5a769d99d5c323",
+    "revision": "816"
+  },
+  "manifest": {
+    "command": "GET https://conveyor.nonagentic.ai/api/actions (Authorization: Bearer <pod bearer>, X-Active-Tenant: nonagentic)",
+    "status": 200,
+    "actions_served": 868,
+    "generated_at": "2026-12-12T06:35:56.881377558Z",
+    "etag": "\"9651911b545b5df140cacdb7093055bc378a2797893e5b144b0b99209ceb31f4\""
+  },
+  "source_contract": {
+    "command": "kubectl -n conveyor exec deploy/conveyor -- conveyor --print-openapi (the deployed binary's own served spec; actions.describe answered 403 to the machine bearer, so the schema source is the deployed spec, not a describe call)",
+    "sha256": "6ec04e3ec9feed630cb87f16f8f720b29dc32dbe010c2ad768ad721a1efe31f0"
+  },
+  "method": "one live invocation per read action, POST /api/actions/<name>/invocations with the input shown; the request body is {\"input\": \u2026} and the output schema is read from the deployed binary's OpenAPI document",
+  "rows": {
+    "programme_config.get": {
+      "command": "POST https://conveyor.nonagentic.ai/api/actions/programme_config.get/invocations",
+      "input": {},
+      "status": 403,
+      "request_id": "13384cda-dee8-4fa9-90ae-c16110ddbcd3",
+      "output_sha256": "34f084fc5936afe26db5120ab7346068720c8faad9f5041b7a69da43c059c25f",
+      "response": {
+        "detail": "the caller's role does not hold the scopes \"programme_config.get\" declares",
+        "instance": "/api/actions/programme_config.get/invocations",
+        "request_id": "13384cda-dee8-4fa9-90ae-c16110ddbcd3",
+        "status": 403,
+        "title": "Forbidden",
+        "type": "action-forbidden"
+      },
+      "schema_check": "the invocation was refused with 403 before an envelope existed; no output-schema conformance is claimed",
+      "conforms": null,
+      "note": "the schema requires id; {} is the parity sample input (crates/actions/tests/parity_http_mcp.rs:4814)"
+    },
+    "review.artifacts": {
+      "command": "POST https://conveyor.nonagentic.ai/api/actions/review.artifacts/invocations",
+      "input": {},
+      "status": 403,
+      "request_id": "f65e6ab5-699c-486b-823d-faa4f7ab415c",
+      "output_sha256": "c043336138ea8074feb001d8d8ae29a4ae05b6b41c79be44c51cbb9229805f97",
+      "response": {
+        "detail": "the caller's role does not hold the scopes \"review.artifacts\" declares",
+        "instance": "/api/actions/review.artifacts/invocations",
+        "request_id": "f65e6ab5-699c-486b-823d-faa4f7ab415c",
+        "status": 403,
+        "title": "Forbidden",
+        "type": "action-forbidden"
+      },
+      "schema_check": "the envelope's output satisfies the action's output schema from the deployed binary's OpenAPI",
+      "conforms": false
+    },
+    "storyboards.export": {
+      "command": "POST https://conveyor.nonagentic.ai/api/actions/storyboards.export/invocations",
+      "input": {},
+      "status": 403,
+      "request_id": "471d5710-b81c-46a4-b00b-3bb84529b81e",
+      "output_sha256": "d22d3d700a87b046d57505c5dde51b269ec2eb509779a6312e8f075751c1cbc5",
+      "response": {
+        "detail": "the caller's role does not hold the scopes \"storyboards.export\" declares",
+        "instance": "/api/actions/storyboards.export/invocations",
+        "request_id": "471d5710-b81c-46a4-b00b-3bb84529b81e",
+        "status": 403,
+        "title": "Forbidden",
+        "type": "action-forbidden"
+      },
+      "schema_check": "the invocation was refused with 403 before an envelope existed; no output-schema conformance is claimed",
+      "conforms": null,
+      "note": "{} is the parity sample input (crates/actions/tests/parity_http_mcp.rs:4830)"
+    }
+  },
+  "actions": {
+    "jobs.create": {
+      "source": "crates/actions/src/organisation.rs:1861",
+      "source_effect": "write",
+      "test": "crates/actions/tests/named_verbs.rs::jobs_create_creates_the_catalogue_position",
+      "manifest": "served",
+      "measured_effect": "write"
+    },
+    "jobs.update": {
+      "source": "crates/actions/src/organisation.rs:1882",
+      "source_effect": "write",
+      "test": "crates/actions/tests/named_verbs.rs::jobs_update_edits_under_the_version_and_requests_activation",
+      "manifest": "served",
+      "measured_effect": "write"
+    },
+    "jobs.retire": {
+      "source": "crates/actions/src/organisation.rs:1923",
+      "source_effect": "write",
+      "test": "crates/actions/tests/named_verbs.rs::jobs_retire_retires_the_position",
+      "manifest": "served",
+      "measured_effect": "write"
+    },
+    "jobs.release": {
+      "source": "crates/actions/src/organisation.rs:1903",
+      "source_effect": "write",
+      "test": "crates/actions/tests/named_verbs.rs::jobs_release_publishes_an_immutable_release",
+      "manifest": "served",
+      "measured_effect": "write"
+    },
+    "programme_config.set": {
+      "source": "crates/actions/src/portfolio/programmes.rs:387",
+      "source_effect": "write",
+      "test": "crates/actions/tests/named_verbs.rs::programme_config_set_writes_under_the_precondition",
+      "manifest": "served",
+      "measured_effect": "write"
+    },
+    "architecture.artifacts_delete": {
+      "source": "crates/actions/src/architecture.rs:750",
+      "source_effect": "destructive",
+      "test": "crates/api/tests/architecture_artifacts.rs::a_duplicate_is_deleted_and_the_superseded_row_retained",
+      "manifest": "absent",
+      "measured_effect": null
+    },
+    "architecture.types_create": {
+      "source": "crates/actions/src/architecture.rs:1092",
+      "source_effect": "write",
+      "test": "crates/api/tests/architecture_artifacts.rs::a_type_can_be_created",
+      "manifest": "absent",
+      "measured_effect": null
+    },
+    "blog.claims_query": {
+      "source": "crates/actions/src/blog/mod.rs:1310",
+      "source_effect": "read",
+      "test": null,
+      "manifest": "served",
+      "measured_effect": "read",
+      "kind": "internal",
+      "note": "internal (broker-only): served as a read, not invoked over HTTP"
+    },
+    "blog.cores_compose": {
+      "source": "crates/actions/src/blog/mod.rs:1568",
+      "source_effect": "read",
+      "test": null,
+      "manifest": "served",
+      "measured_effect": "read",
+      "kind": "internal",
+      "note": "internal (broker-only): served as a read, not invoked over HTTP"
+    },
+    "blog.split_refuse": {
+      "source": "crates/actions/src/blog/mod.rs:2110",
+      "source_effect": "read",
+      "test": null,
+      "manifest": "served",
+      "measured_effect": "read",
+      "kind": "internal",
+      "note": "internal (broker-only): served as a read, not invoked over HTTP"
+    },
+    "blog.review_plan": {
+      "source": "crates/actions/src/blog/mod.rs:2240",
+      "source_effect": "read",
+      "test": null,
+      "manifest": "served",
+      "measured_effect": "read",
+      "kind": "internal",
+      "note": "internal (broker-only): served as a read, not invoked over HTTP"
+    },
+    "blog.review_converge": {
+      "source": "crates/actions/src/blog/mod.rs:2264",
+      "source_effect": "read",
+      "test": null,
+      "manifest": "served",
+      "measured_effect": "read",
+      "kind": "internal",
+      "note": "internal (broker-only): served as a read, not invoked over HTTP"
+    },
+    "blog.research_plan": {
+      "source": "crates/actions/src/blog/mod.rs:2852",
+      "source_effect": "read",
+      "test": null,
+      "manifest": "served",
+      "measured_effect": "read",
+      "kind": "internal",
+      "note": "internal (broker-only): served as a read, not invoked over HTTP"
+    },
+    "blog.research_compose": {
+      "source": "crates/actions/src/blog/mod.rs:2891",
+      "source_effect": "read",
+      "test": null,
+      "manifest": "served",
+      "measured_effect": "read",
+      "kind": "internal",
+      "note": "internal (broker-only): served as a read, not invoked over HTTP"
+    }
+  },
+  "read_outcome": "all three reads were refused with 403 action-forbidden: the machine bearer's role does not hold the scopes the actions declare. The rows record the exact refusal; the read proof is BLOCKED on a bearer with those scopes."
+}

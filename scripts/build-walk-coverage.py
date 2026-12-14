@@ -121,8 +121,13 @@ ROUTES: dict[str, tuple[str, str, str]] = {
     "/authoring": ("procedures", "S2", "e2e/procedures-governance/authoring.spec.ts"),
     "/studio": ("procedures", "T15", "e2e/studio.spec.ts"),
     "/studio/:tool": ("procedures", "T15", "e2e/studio.spec.ts"),
+    # M5V W4: the video editor is a web-only surface; the walk route renders the
+    # planned state that names the console, so the route is censused and explained.
+    "/studio/edit/:card_id": ("procedures", "M5V", "e2e/studio.spec.ts"),
     "/design/adm": ("governance", "S2", "e2e/procedures-governance/adm.spec.ts"),
     "/documents": ("governance", "S2", "e2e/procedures-governance/documents.spec.ts"),
+    # conveyor#2122 — the cross-project review queue and its decision screen.
+    "/review": ("governance", "T15", "e2e/procedures-governance/artifact-review.spec.ts"),
     "/architecture": ("governance", "S2", "e2e/procedures-governance/architecture.spec.ts"),
     "/design/requirements": ("governance", "S2", "e2e/procedures-governance/requirements.spec.ts"),
     "/design/requirements/:id": ("governance", "S2", "e2e/procedures-governance/requirements.spec.ts"),
@@ -163,6 +168,12 @@ ROUTES: dict[str, tuple[str, str, str]] = {
     # S4 — retained V1 surfaces with no owning destination module.
     "/boards": ("portfolio", "S4", "e2e/v1/board.spec.ts"),
     "/card/:card_id": ("portfolio", "S4", "e2e/v1/cockpit.spec.ts"),
+    # #2342 — the Outputs register and the Projects workspace. The walk claims no path for these
+    # routes yet, so the census records them ABSENT (the spec paths name the claim the walk will
+    # make); the console specs (apps/web/e2e/outputs.spec.ts, projects.spec.ts) assert them today.
+    "/outputs": ("portfolio", "T18", "e2e/portfolio/outputs.spec.ts"),
+    "/projects": ("portfolio", "T18", "e2e/portfolio/projects.spec.ts"),
+    "/projects/:project_id": ("portfolio", "T18", "e2e/portfolio/projects.spec.ts"),
 }
 
 ATTR_RE = re.compile(r"#\[crate::action\((.*?)\)\]", re.S)

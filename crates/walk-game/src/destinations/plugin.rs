@@ -105,6 +105,7 @@ fn route_sync(
     active: Res<ActiveFloor>,
     mut floor: ResMut<PendingFloor>,
     mut selection: ResMut<Selection>,
+    mut last_status: Local<Option<&'static str>>,
 ) {
     let station_path = station.0.take();
     let from_station = station_path.is_some();
@@ -162,6 +163,19 @@ fn route_sync(
     } else if state::is_open() && runtime::manifest_len() != state::manifest_len() {
         state::manifest_changed();
     }
+    // A read withheld while the session was unknown (`state::load_reads` returns early in
+    // `Booting`) is loaded again on the first frame after the boot settles — live or demo.
+    let status = runtime::status().as_str();
+    if *last_status != Some(status) {
+        let booted = *last_status == Some("booting");
+        *last_status = Some(status);
+        if booted
+            && state::is_open()
+            && let Some(path) = state::open_path()
+        {
+            state::open(&path);
+        }
+    }
 }
 
 /// Consumes a validated write form and sends it through the platform bridge.
@@ -172,6 +186,12 @@ fn submit(mut forms: ResMut<Forms>) {
     let key = screen::write_key(&spec.path);
     if let Some(object) = forms.take_submitted(key) {
         state::submit_write(object);
+    }
+    if let Some(action) = state::action_state() {
+        let key = screen::action_key(&action.spec.action);
+        if let Some(object) = forms.take_submitted(key) {
+            state::action_submit(object);
+        }
     }
     if spec.console
         && let Some(object) = forms.take_submitted(screen::console_key())

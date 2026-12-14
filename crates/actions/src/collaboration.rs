@@ -13,7 +13,10 @@
 //!   a note addresses a seat and rides at most one thread, and a thread resolves into a card or
 //!   an approval (its own subject when it settles in place) — never a decision store. A note to
 //!   a vacant seat is `409 position_vacant`, a note into a resolved or closed thread is
-//!   `409 thread_closed`, and a note never moves a card.
+//!   `409 thread_closed`, and a note never moves a card. Opening a thread and posting a note
+//!   are the `messages:write` scope (a member's collaboration act; M5V's editor comments ride
+//!   it), while resolving a thread into a card or an approval stays an `organisation:write`
+//!   administrative act.
 //! - `queues.position|working_set|team` — three reads of one predicate over `card`, `run` and
 //!   `lease` (SPEC_V2 §4.7). The migration's `security_invoker` views own the membership; this
 //!   module returns their typed rows and the store applies the ordering.
@@ -278,6 +281,34 @@ pub struct OpenThreadIn {
     pub position_id: Uuid,
 }
 
+/// Structured metadata a note may carry. Today the only member is the studio comment's
+/// timecode (M5V `video-editor-design.md` §9.4): the project card's thread is the comment
+/// store, and the timeline marker lane places a note by `meta.studio`.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct NoteMetaIn {
+    /// The video-editing studio's comment metadata.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub studio: Option<StudioNoteMeta>,
+}
+
+/// The timecode a studio comment carries (M5V §9.4).
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct StudioNoteMeta {
+    /// The timeline document the comment is about; it must be an active timeline in the
+    /// caller's tenant, checked before the note is written.
+    pub document_id: Uuid,
+    /// The timecode in timeline ticks (90 kHz), the unit `studio.timeline/1` uses.
+    pub timecode_ticks: u64,
+    /// The clip the comment points at, when it points at one.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub clip_id: Option<String>,
+    /// The track the comment points at, when it points at one.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub track_id: Option<String>,
+}
+
 /// Post one seat-addressed note.
 #[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
 pub struct MessagePostIn {
@@ -296,6 +327,9 @@ pub struct MessagePostIn {
     pub intent: String,
     /// The note's body.
     pub body: String,
+    /// Structured metadata; a studio comment names its timeline document and timecode here.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub meta: Option<NoteMetaIn>,
 }
 
 /// List threads, or one thread's notes when a note filter is named.
@@ -683,7 +717,7 @@ async fn collaboration_list(
     name = "messages.open_thread",
     version = 1,
     kind = "internal",
-    scopes = ["organisation:write"],
+    scopes = ["messages:write"],
     idempotent = false,
     timeout_ms = 30000,
     effect = "write",
@@ -714,7 +748,7 @@ async fn messages_open_thread(
     name = "messages.post",
     version = 1,
     kind = "internal",
-    scopes = ["organisation:write"],
+    scopes = ["messages:write"],
     idempotent = false,
     timeout_ms = 30000,
     effect = "write",
@@ -744,6 +778,26 @@ async fn messages_post(
         (None, None) => Some(ctx.actor_id),
         (_, user) => user,
     };
+    // A studio comment names its timeline; resolve it in the caller's tenant before the note is
+    // written, so a foreign or non-timeline document id is the studio's typed 404 (§9.4/§9.5).
+    let meta = match &input.meta {
+        None => serde_json::json!({}),
+        Some(meta) => {
+            if let Some(studio) = &meta.studio {
+                let document =
+                    store::document::get_document_tx(&mut *tx, ctx.tenant, studio.document_id)
+                        .await
+                        .map_err(|error| crate::documents::document_error(error, action))?
+                        .ok_or_else(|| ActionError::resource_not_found("such timeline"))?;
+                if document.category.as_deref() != Some(crate::studio::timeline::TIMELINE_CATEGORY)
+                    || document.status != "active"
+                {
+                    return Err(ActionError::resource_not_found("such timeline"));
+                }
+            }
+            serde_json::to_value(meta).map_err(|_| ActionError::internal())?
+        }
+    };
     let row = store::collaboration::message_post_tx(
         &mut *tx,
         ctx.tenant,
@@ -754,6 +808,7 @@ async fn messages_post(
             thread_id: input.thread_id,
             intent: intent.to_owned(),
             body: input.body,
+            meta,
         },
     )
     .await

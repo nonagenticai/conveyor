@@ -1,0 +1,14 @@
+{
+  "output": {
+    "items": [
+      { "name": "Enterprise development", "status": "active", "version": 4 },
+      { "name": "Service excellence", "status": "active", "version": 3 },
+      { "name": "Platform engineering", "status": "active", "version": 2 },
+      { "name": "Architecture and standards", "status": "archived", "version": 5 },
+      { "name": "Operations resilience", "status": "active", "version": 3 },
+      { "name": "Knowledge and assurance", "status": "active", "version": 2 },
+      { "name": "Customer experience", "status": "active", "version": 1 },
+      { "name": "Data and insight", "status": "archived", "version": 2 }
+    ]
+  }
+}

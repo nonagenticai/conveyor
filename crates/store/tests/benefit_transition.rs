@@ -14,7 +14,9 @@ use chrono::{Duration, Utc};
 use conveyor_domain::TenantId;
 use conveyor_domain::spine::PlanError;
 use conveyor_store::begin_scoped;
-use conveyor_store::spine::{self, NewBenefitMeasurement, PlanStoreError, TransitionPatch};
+use conveyor_store::spine::{
+    self, BenefitPatch, NewBenefitMeasurement, PlanStoreError, TransitionPatch,
+};
 use serde_json::json;
 use uuid::Uuid;
 
@@ -291,6 +293,51 @@ async fn a_missing_baseline_cannot_claim_realization() {
             .await
             .expect("count transitions");
     assert_eq!(rows, 0, "no realization row is written");
+}
+
+/// @verify=LIFE.1 — `benefits.update(status='realized')` routes through the same guard the
+/// transition path uses: a profile with no measured baseline is refused with
+/// `BenefitBaselineMissing` and no realized row is written.
+#[tokio::test]
+async fn benefits_update_cannot_set_realized() {
+    let db = support::TestDb::fresh().await;
+    let f = fixture(&db).await;
+
+    let mut tx = begin_scoped(&db.owner, f.tenant).await.expect("scope");
+    let current = spine::get_benefit_tx(&mut tx, f.tenant, f.benefit)
+        .await
+        .expect("read the profile")
+        .expect("the profile exists");
+    let refused = spine::update_benefit_tx(
+        &mut tx,
+        f.tenant,
+        f.benefit,
+        current.version,
+        &BenefitPatch {
+            status: Some("realized".to_owned()),
+            ..BenefitPatch::default()
+        },
+        None,
+    )
+    .await;
+    tx.rollback().await.expect("rollback");
+
+    assert!(
+        matches!(
+            refused,
+            Err(PlanStoreError::Illegal(PlanError::BenefitBaselineMissing))
+        ),
+        "benefits.update must not bypass the transition guard: {refused:?}"
+    );
+
+    let mut tx = begin_scoped(&db.owner, f.tenant).await.expect("scope");
+    let after = spine::get_benefit_tx(&mut tx, f.tenant, f.benefit)
+        .await
+        .expect("read the profile")
+        .expect("the profile exists");
+    tx.commit().await.expect("commit");
+    assert_eq!(after.status, "active", "no realized row is written");
+    assert_eq!(after.version, current.version, "the refusal wrote a row");
 }
 
 #[tokio::test]

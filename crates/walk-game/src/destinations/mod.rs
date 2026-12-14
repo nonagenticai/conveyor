@@ -9,6 +9,7 @@
 //! (`scripts/build-walk-coverage.py --check --game`) proves the registry and the catalog still
 //! equal the census.
 
+pub mod demo;
 pub mod meetings;
 pub mod registry;
 pub mod screens;

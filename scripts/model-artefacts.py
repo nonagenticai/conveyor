@@ -102,6 +102,8 @@ NOTATION_BY_KEY = {
     "benefits_diagram": "archimate",
     "business_use_case": "uml",
     "application_use_case": "uml",
+    "class_diagram": "uml",
+    "sequence_diagram": "uml",
     "process_flow": "bpmn",
 }
 
@@ -671,6 +673,22 @@ def check_process(binding, project: Project) -> list[str]:
 # ── the live client ─────────────────────────────────────────────────────────────────────
 
 
+def journal_row(action, key, payload, written, evidence, *, approval_id=None) -> dict:
+    """One write-journal row; an approved destructive action carries its approval id."""
+    row = {
+        "at": datetime.now(timezone.utc).isoformat(),
+        "action": action,
+        "key": key,
+        "input_sha256": hashlib.sha256(
+            json.dumps(payload, sort_keys=True, separators=(",", ":")).encode()).hexdigest(),
+        "write": written,
+        "evidence": str(evidence.relative_to(ROOT)),
+    }
+    if approval_id:
+        row["approval_id"] = str(approval_id)
+    return row
+
+
 class Live:
     """One project's live interaction: evidence per write, a journal, and a write counter."""
 
@@ -707,7 +725,7 @@ class Live:
                        read_id_from_output=read_id_from_output)
         self.writes += 1
         written = parts.get("write")
-        self._journal(action, key, payload, written, evidence)
+        self._journal(action, key, payload, written, evidence, approval_id=approval_id)
         return written
 
     def export(self, action, payload, *, key, header, read_action, read_input):
@@ -724,16 +742,8 @@ class Live:
             raise Refusal(f"{action}: the recorder returned no result")
         return result
 
-    def _journal(self, action, key, payload, written, evidence):
-        row = {
-            "at": datetime.now(timezone.utc).isoformat(),
-            "action": action,
-            "key": key,
-            "input_sha256": hashlib.sha256(
-                json.dumps(payload, sort_keys=True, separators=(",", ":")).encode()).hexdigest(),
-            "write": written,
-            "evidence": str(evidence.relative_to(ROOT)),
-        }
+    def _journal(self, action, key, payload, written, evidence, approval_id=None):
+        row = journal_row(action, key, payload, written, evidence, approval_id=approval_id)
         with self.journal_path.open("a", encoding="utf-8") as handle:
             handle.write(json.dumps(row, separators=(",", ":")) + "\n")
 
@@ -972,7 +982,7 @@ def apply_project(key: str, *, approval_id: str | None, project_id: str | None,
             if not pending:
                 print(f"SKIP   model {model['_path'].name}: every bound artefact is current and approved")
                 continue
-            authored = sync_model(live, model, target_project, profiles, views)
+            authored = sync_model(live, model, target_project, profiles, views, approval_id)
             content_hash = publish_model(live, model, authored)
             model_state[model["_path"].name] = {**authored, "content_hash": content_hash,
                                                 "views": views.get(model["authoring_key"], {})}
@@ -1053,7 +1063,8 @@ def _current(live: Live, rows: list, binding: dict, model: dict) -> bool:
     return True
 
 
-def sync_model(live: Live, model: dict, project_id: str, profiles: Profiles, views: dict) -> dict:
+def sync_model(live: Live, model: dict, project_id: str, profiles: Profiles, views: dict,
+               approval_id: str | None = None) -> dict:
     found = live.read("models.list", {"project_id": project_id, "limit": 200}).get("items", [])
     current = next((m for m in found if (m.get("meta") or {}).get("authoring_key")
                     == model["authoring_key"]), None)
@@ -1087,7 +1098,8 @@ def sync_model(live: Live, model: dict, project_id: str, profiles: Profiles, vie
 
     element_ids = sync_elements(live, model, model_id, profiles)
     relationship_ids = sync_relationships(live, model, model_id, element_ids)
-    view_ids = sync_views(live, model, model_id, element_ids, relationship_ids, views)
+    view_ids = sync_views(live, model, model_id, element_ids, relationship_ids, views,
+                          approval_id=approval_id)
     return {"model_id": model_id, "element_ids": element_ids, "view_ids": view_ids}
 
 
@@ -1248,6 +1260,14 @@ def place_view(live: Live, model: dict, model_id: str, view: dict, view_id: str,
             "target_object_id": objects[relationship["target"]]["object_id"]}
 
 
+def _record_matches_source(view: dict, record: dict) -> bool:
+    """The journal record placed only objects and connections this source declares."""
+    wanted_elements = {obj["element"] for obj in view.get("objects") or []}
+    wanted_connections = set(view.get("connections") or [])
+    return (set(record.get("objects") or {}) <= wanted_elements
+            and set(record.get("connections") or {}) <= wanted_connections)
+
+
 def resume_partial_view(live: Live, model: dict, model_id: str, view: dict, current: dict,
                         record: dict, element_ids: dict[str, str],
                         relationship_ids: dict[str, str]) -> dict:
@@ -1258,19 +1278,43 @@ def resume_partial_view(live: Live, model: dict, model_id: str, view: dict, curr
     placement from a different source, which still needs the destructive view gate.
     """
     key = view["key"]
-    wanted_elements = {obj["element"] for obj in view.get("objects") or []}
-    wanted_connections = set(view.get("connections") or [])
-    if (not set(record.get("objects") or {}) <= wanted_elements
-            or not set(record.get("connections") or {}) <= wanted_connections):
-        raise Refusal(f"{model['_path'].name}: view {key!r} carries objects this source does not "
-                      "declare; rebuilding a placed view needs the destructive view gate — a "
-                      "follow-up unit, not a silent rebuild")
+    if not _record_matches_source(view, record):
+        raise _destructive_view_refusal(model, key, current)
     objects = dict(record.get("objects") or {})
     connections = dict(record.get("connections") or {})
     place_view(live, model, model_id, view, current["id"], objects, connections,
                element_ids, relationship_ids, resumed=True)
     return {"view_id": current["id"], "placement_sha": placement_sha(view),
             "objects": objects, "connections": connections}
+
+
+def _destructive_view_refusal(model: dict, key: str, current: dict) -> Refusal:
+    """The gate: rebuilding a placed view from a different source is a destructive action."""
+    approval_input = json.dumps({"id": str(current["id"])})
+    return Refusal(
+        f"{model['_path'].name}: view {key!r} exists with a different placement; rebuilding a "
+        f"placed view is destructive. Open `approvals.request` for gate model_views.delete with "
+        f"action \"model_views.delete\" and input {approval_input}, have the designated approver "
+        f"decide it (the `conveyor-gate-approval` skill), then re-run --apply --approval-id "
+        f"<id>. The placed view was not changed.")
+
+
+def rebuild_view(live: Live, model: dict, model_id: str, view: dict, current: dict,
+                 journal: dict, approval_id: str | None) -> None:
+    """Delete a placed view under a recorded approval so sync_views can re-place it."""
+    if not approval_id:
+        raise _destructive_view_refusal(model, view["key"], current)
+    live.write(
+        "model_views.delete",
+        {"id": current["id"]},
+        key=f"{model['authoring_key']}-{view['key']}",
+        if_match=current.get("version"),
+        approval_id=approval_id,
+        header=f"# Delete view {view['name']}\n\nAction `model_views.delete` at If-Match "
+               f"{current.get('version')} for view {current['id']}, approved by {approval_id}; "
+               f"{model['_path'].name} places it differently, so it is rebuilt.",
+        read_action="model_views.list", read_input={"model_id": model_id})
+    journal.pop(view["key"], None)
 
 
 def sync_connection_ends(live: Live, model: dict, model_id: str, view: dict, record: dict,
@@ -1315,7 +1359,8 @@ def sync_connection_ends(live: Live, model: dict, model_id: str, view: dict, rec
 
 
 def sync_views(live: Live, model: dict, model_id: str, element_ids: dict[str, str],
-               relationship_ids: dict[str, str], views: dict) -> dict[str, str]:
+               relationship_ids: dict[str, str], views: dict,
+               approval_id: str | None = None) -> dict[str, str]:
     existing = live.read("model_views.list", {"model_id": model_id, "limit": 200}).get("items", [])
     by_key = {(v.get("meta") or {}).get("authoring_key"): v for v in existing}
     journal = views.setdefault(model["authoring_key"], {})
@@ -1343,16 +1388,17 @@ def sync_views(live: Live, model: dict, model_id: str, element_ids: dict[str, st
                 if changed:
                     live.save_views(views)
                 continue
-            if record.get("partial") and record.get("view_id") == current["id"]:
+            if (record.get("partial") and record.get("view_id") == current["id"]
+                    and _record_matches_source(view, record)):
                 # conveyor#1384: the journal shows OUR view, partially placed — complete it from
                 # the same source rather than send the operator through the destructive gate.
                 journal[key] = resume_partial_view(
                     live, model, model_id, view, current, record, element_ids, relationship_ids)
                 live.save_views(views)
                 continue
-            raise Refusal(f"{model['_path'].name}: view {key!r} exists with a different placement; "
-                          "rebuilding a placed view needs the destructive view gate — a follow-up "
-                          "unit, not a silent rebuild")
+            # A placement from a different source is destructive: the delete carries its
+            # approval into the journal, then the create path below places the view afresh.
+            rebuild_view(live, model, model_id, view, current, journal, approval_id)
         written = live.write(
             "model_views.create",
             {"model_id": model_id, "kind": view["kind"], "name": view["name"], "meta": wanted_meta},
@@ -1589,18 +1635,25 @@ def heal_documents(live: Live, project: Project, rows: list) -> int:
 
 def ensure_all_links(live: Live, project: Project, project_id: str) -> None:
     rows = live.read("architecture.artifacts_list", {"project_id": project_id}).get("items", [])
+    # A project may publish several artefacts of one type (a process flow is an instance, not a
+    # key), so the binding's own row is identified by its authoring_key, never by the type: the
+    # latter would overwrite each successive row and orphan all but the last (conveyor#2503).
+    # The link target stays type-keyed: check_links validates `to` as an artifact-type key and
+    # refuses a self-type link, so the first binding of that type is the declared target.
     ids = {}
+    targets = {}
     for binding in project.bindings + project.processes:
         row = find_artefact(rows, binding)
         if row is not None:
-            ids[binding["artifact_type_key"]] = row["id"]
+            ids[binding["authoring_key"]] = row["id"]
+            targets.setdefault(binding["artifact_type_key"], row["id"])
     for binding in project.bindings + project.processes:
-        own = ids.get(binding["artifact_type_key"])
+        own = ids.get(binding["authoring_key"])
         if own is None:
             continue
         existing = live.read("architecture.artifacts_links", {"id": own}).get("items", [])
         for link in binding.get("links") or []:
-            target = ids.get(link["to"])
+            target = targets.get(link["to"])
             if target is None:
                 raise Refusal(f"{binding['_path'].name}: link target {link['to']} has no artefact")
             if any(edge.get("from_artifact_id") == own and edge.get("to_artifact_id") == target
@@ -1609,7 +1662,7 @@ def ensure_all_links(live: Live, project: Project, project_id: str) -> None:
             live.write(
                 "architecture.artifacts_link",
                 {"from_artifact_id": own, "to_artifact_id": target, "kind": link["kind"]},
-                key=f"{binding['artifact_type_key']}-{link['to']}",
+                key=f"{binding['authoring_key']}-{link['to']}",
                 header=f"# {binding['artifact_type_key']} -{link['kind']}-> {link['to']}\n\nAction "
                        f"`architecture.artifacts_link`.",
                 read_action="architecture.artifacts_links", read_input={"id": own})
@@ -2843,6 +2896,63 @@ def self_test() -> int:
         if not any("duplicate authoring_key" in problem for problem in duplicate):
             print(f"FAIL: a duplicate authoring_key was accepted: {duplicate}", file=sys.stderr)
             return 1
+        # conveyor#2503 — ensure_all_links must give every artefact of a repeated type its own
+        # edge. Two process flows with distinct authoring_keys each derive from the one
+        # application_realization; a type-keyed `own` would orphan the first flow.
+        link = {"to": "application_realization", "kind": "derivation"}
+        flows = [dict(process_json("one", "two-one"), links=[link]),
+                 dict(process_json("two", "two-two"), links=[link])]
+        realization = {"schema": SCHEMA, "project_key": "TWO",
+                       "artifact_type_key": "application_realization",
+                       "authoring_key": "two-realization", "title": "Realization"}
+        rows = [
+            {"id": "a-one", "meta": {"authoring_key": "two-one"}},
+            {"id": "a-two", "meta": {"authoring_key": "two-two"}},
+            {"id": "a-target", "meta": {"authoring_key": "two-realization"}},
+        ]
+
+        class FixtureProject:
+            bindings = [realization]
+            processes = flows
+
+        class RecordingLive:
+            def __init__(self):
+                self.writes = []
+                self.edges: dict[str, list] = {}
+
+            def read(self, action, payload):
+                if action == "architecture.artifacts_list":
+                    return {"items": rows}
+                if action == "architecture.artifacts_links":
+                    return {"items": self.edges.get(payload["id"], [])}
+                raise AssertionError(f"unexpected read {action}")
+
+            def write(self, action, payload, *, key, header, **_kwargs):
+                self.writes.append({"key": key, **payload})
+                self.edges.setdefault(payload["from_artifact_id"], []).append(
+                    {"from_artifact_id": payload["from_artifact_id"],
+                     "to_artifact_id": payload["to_artifact_id"], "kind": payload["kind"]})
+
+        live = RecordingLive()
+        ensure_all_links(live, FixtureProject(), "self-test-project")
+        if len(live.writes) != 2 or {w["from_artifact_id"] for w in live.writes} != {"a-one", "a-two"}:
+            print(f"FAIL: LINKFIX.1 not every process flow received its own edge: {live.writes}",
+                  file=sys.stderr)
+            return 1
+        if any(w["to_artifact_id"] != "a-target" for w in live.writes):
+            print(f"FAIL: LINKFIX.1 a target is not the type-keyed row: {live.writes}",
+                  file=sys.stderr)
+            return 1
+        if len({w["key"] for w in live.writes}) != 2:
+            print(f"FAIL: LINKFIX.1 the write keys collide: {live.writes}", file=sys.stderr)
+            return 1
+        print("  self-test: LINKFIX.1 two process flows each receive their derivation edge")
+        written = len(live.writes)
+        ensure_all_links(live, FixtureProject(), "self-test-project")
+        if len(live.writes) != written:
+            print(f"FAIL: LINKFIX.2 the re-run wrote again: {live.writes[written:]}", file=sys.stderr)
+            return 1
+        print("  self-test: LINKFIX.2 a re-run writes nothing, and the target still resolves by type")
         # conveyor#1576 — the manifest names the binding JSON, never the .bpmn source; the
         # binding's `xml` is what points at the BPMN. A direct .bpmn entry is refused with the
         # rule named, not a JSON parse error.
@@ -3424,7 +3534,7 @@ def self_test() -> int:
             self.live_view = live_view
             self.loaded: dict = {}
             self.saved: dict | None = None
-            self.writes: list[str] = []
+            self.calls: list[tuple[str, dict, dict]] = []
 
         def load_views(self) -> dict:
             return self.loaded
@@ -3434,11 +3544,13 @@ def self_test() -> int:
 
         def read(self, action: str, payload: dict):
             assert action == "model_views.list", action
-            return {"items": [self.live_view]}
+            return {"items": [self.live_view] if self.live_view else []}
 
-        def write(self, action: str, payload: dict, **_kwargs):
-            self.writes.append(action)
-            return {"id": f"new-{len(self.writes)}", "version": 1}
+        def write(self, action: str, payload: dict, **kwargs):
+            self.calls.append((action, payload, kwargs))
+            if action == "model_views.delete":
+                return {"id": payload["id"], "version": 1}
+            return {"id": f"new-{len(self.calls)}", "version": 1}
 
     class FakeProject:
         def __init__(self, models: list) -> None:
@@ -3449,7 +3561,7 @@ def self_test() -> int:
                     "connections": ["r1"]}
     partial_model = {
         "authoring_key": "m1",
-        "_path": Path("models/m1.archimate.json"),
+        "_path": ROOT / "models" / "m1.archimate.json",
         "views": [partial_view],
         "relationships": [{"key": "r1", "source": "a", "target": "b"}],
     }
@@ -3457,6 +3569,27 @@ def self_test() -> int:
     relationship_ids = {"r1": "rel-r1"}
     live_view = {"id": "view-1", "version": 1, "name": "capability map",
                  "meta": {"authoring_key": "v1"}}
+
+    def no_approval_refusal(case: str, fake: "FakeViews") -> int:
+        """The unapproved rebuild refuses, names the gate, and writes nothing."""
+        try:
+            sync_views(fake, partial_model, "model-1", element_ids, relationship_ids,
+                       fake.loaded)
+        except Refusal as refusal:
+            for phrase in ("approvals.request", "model_views.delete", "--approval-id",
+                           '"id": "view-1"'):
+                if phrase not in str(refusal):
+                    print(f"FAIL: the {case} refusal omits {phrase!r}: {refusal}",
+                          file=sys.stderr)
+                    return 1
+        else:
+            print(f"FAIL: the {case} case was rebuilt without an approval", file=sys.stderr)
+            return 1
+        if fake.calls:
+            print(f"FAIL: the {case} refusal wrote: {fake.calls}", file=sys.stderr)
+            return 1
+        return 0
+
     with tempfile.TemporaryDirectory() as temporary:
         journal_path = Path(temporary) / "journal.jsonl"
         rows = [
@@ -3482,45 +3615,107 @@ def self_test() -> int:
         if ids.get("v1") != "view-1":
             print(f"FAIL: the resumed view lost its live id: {ids}", file=sys.stderr)
             return 1
-        if fake.writes != ["view_objects.create", "view_connections.create"]:
+        if [call[0] for call in fake.calls] != ["view_objects.create",
+                                                "view_connections.create"]:
             print(f"FAIL: the resume did not place exactly the missing object and connection: "
-                  f"{fake.writes}", file=sys.stderr)
+                  f"{[call[0] for call in fake.calls]}", file=sys.stderr)
             return 1
         completed = (fake.saved or {}).get("m1", {}).get("v1") or {}
         if completed.get("placement_sha") != placement_sha(partial_view) or completed.get("partial"):
             print(f"FAIL: the resume did not journal the completed placement: {completed}",
                   file=sys.stderr)
             return 1
-        before = list(fake.writes)
+        before = [call[0] for call in fake.calls]
         sync_views(fake, partial_model, "model-1", element_ids, relationship_ids, fake.saved)
-        if fake.writes != before:
-            print(f"FAIL: a second apply wrote on a completed view: {fake.writes}", file=sys.stderr)
+        if [call[0] for call in fake.calls] != before:
+            print(f"FAIL: a second apply wrote on a completed view: "
+                  f"{[call[0] for call in fake.calls]}", file=sys.stderr)
             return 1
-        # A placement from a different source still refuses: the record must be this source's.
+        if "model_views.delete" in [call[0] for call in fake.calls]:
+            print("FAIL: the matching partial resume deleted the view", file=sys.stderr)
+            return 1
+        # A placement from a different source still refuses — the record must be this source's,
+        # and a rebuild without an approval writes nothing and names the gate.
         foreign = FakeViews(journal_path, live_view)
         foreign.loaded = {"m1": {"v1": {"view_id": "view-1", "partial": True,
                                         "objects": {"z": {"object_id": "obj-z", "version": 1}},
                                         "connections": {}}}}
-        try:
-            sync_views(foreign, partial_model, "model-1", element_ids, relationship_ids,
-                       foreign.loaded)
-        except Refusal:
-            pass
-        else:
-            print("FAIL: a partial record from another source was resumed", file=sys.stderr)
+        if no_approval_refusal("foreign-partial", foreign):
             return 1
         other = FakeViews(journal_path, live_view)
         other.loaded = {"m1": {"v1": {"view_id": "view-1", "placement_sha": "1" * 64,
                                       "objects": {}, "connections": {}}}}
-        try:
-            sync_views(other, partial_model, "model-1", element_ids, relationship_ids,
-                       other.loaded)
-        except Refusal:
-            pass
-        else:
-            print("FAIL: a completed record with a different placement was resumed",
-                  file=sys.stderr)
+        if no_approval_refusal("different-placement", other):
             return 1
+        # Under an approval the destructive delete runs first, If-Match and the approval id
+        # travel to the action, and the create path then places the view afresh.
+        approved = FakeViews(journal_path, live_view)
+        approved.loaded = {"m1": {"v1": {"view_id": "view-1", "placement_sha": "1" * 64,
+                                         "objects": {}, "connections": {}}}}
+        ids = sync_views(approved, partial_model, "model-1", element_ids, relationship_ids,
+                         approved.loaded, approval_id="approval-1")
+        action, payload, kwargs = approved.calls[0]
+        if (action != "model_views.delete" or payload != {"id": "view-1"}
+                or kwargs.get("approval_id") != "approval-1"
+                or kwargs.get("if_match") != 1):
+            print(f"FAIL: the approved rebuild did not delete view-1 under the approval: "
+                  f"{approved.calls[:1]}", file=sys.stderr)
+            return 1
+        placed = ((approved.saved or {}).get("m1") or {}).get("v1") or {}
+        if ids.get("v1") != "new-2" or placed.get("view_id") != "new-2":
+            print(f"FAIL: the approved rebuild did not re-place the view: ids={ids} "
+                  f"placed={placed}", file=sys.stderr)
+            return 1
+        # A source view with no live row needs no approval: it is created and placed.
+        fresh = FakeViews(journal_path, None)
+        fresh.loaded = {}
+        ids = sync_views(fresh, partial_model, "model-1", element_ids, relationship_ids,
+                         fresh.loaded)
+        placed = ((fresh.saved or {}).get("m1") or {}).get("v1") or {}
+        actions = [call[0] for call in fresh.calls]
+        if (ids.get("v1") != "new-1" or placed.get("view_id") != "new-1"
+                or actions[:1] != ["model_views.create"]
+                or "model_views.delete" in actions):
+            print(f"FAIL: a source view with no live row was not created without an approval: "
+                  f"{actions} ids={ids}", file=sys.stderr)
+            return 1
+    approved_row = journal_row(
+        "model_views.delete", "m1-v1", {"id": "view-1"}, {"id": "view-1"},
+        ROOT / "docs" / "evidence" / "2026-12-11-destructive-view-gate.md",
+        approval_id="approval-1")
+    plain_row = journal_row(
+        "model_views.delete", "m1-v1", {"id": "view-1"}, {"id": "view-1"},
+        ROOT / "docs" / "evidence" / "2026-12-11-destructive-view-gate.md")
+    if approved_row.get("approval_id") != "approval-1" or "approval_id" in plain_row:
+        print(f"FAIL: journal_row did not carry the approval: {approved_row} {plain_row}",
+              file=sys.stderr)
+        return 1
+    # The seam: Live.write carries the approval into the journal row it appends (the stub
+    # replaces the recorder, so nothing leaves the process).
+    module = sys.modules[__name__]
+    original_evidence, original_record = module.EVIDENCE_ROOT, module.record
+    try:
+        with tempfile.TemporaryDirectory(dir=ROOT) as evidence_dir:
+            module.EVIDENCE_ROOT = Path(evidence_dir)
+
+            def stub_record(action, payload, **kwargs):
+                return {"write": {"id": "written-1"}}
+
+            module.record = stub_record
+            seam = Live("seam")
+            seam.write("model_views.delete", {"id": "view-1"}, key="seam-v1",
+                       header="# delete view-1\n", approval_id="approval-1")
+            rows = [json.loads(line) for line in
+                    seam.journal_path.read_text(encoding="utf-8").splitlines()]
+            if (not rows or rows[-1].get("approval_id") != "approval-1"
+                    or rows[-1].get("action") != "model_views.delete"):
+                print(f"FAIL: Live.write did not carry the approval into the journal: {rows}",
+                      file=sys.stderr)
+                return 1
+    finally:
+        module.EVIDENCE_ROOT, module.record = original_evidence, original_record
+    print("  self-test: VIEWGATE.1/VIEWGATE.2 a placed-view rebuild refuses without an "
+          "approval and deletes with one")
 
     # conveyor#1724 — #1639 derives a procedure and no process for a human BPMN, and omits
     # `process_id` from the ingest output. The harness must apply that draft: no

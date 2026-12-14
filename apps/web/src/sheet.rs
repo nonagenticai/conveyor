@@ -153,9 +153,19 @@ pub fn ActionSheet(
             let action = action.clone();
             let client = client.clone();
             leptos::task::spawn_local(async move {
-                let loaded = match client.describe(&action).await {
-                    Ok(spec) => {
-                        if spec.effect == "destructive" {
+                // A contract read that never answers names its deadline rather than leaving the
+                // operator on "Reading the action's contract…" (measured 2026-12-12: a stalled
+                // describe held a publish sheet for the whole 60 s test timeout).
+                match client
+                    .describe_within(&action, Some(crate::api::DESCRIBE_TIMEOUT_MS))
+                    .await
+                {
+                    Ok(spec_value) => {
+                        // The form renders from the contract; the destructive action's policy
+                        // read completes beside it, so a slow policy cannot hide the form.
+                        let destructive = spec_value.effect == "destructive";
+                        spec.set(Some(Ok(spec_value)));
+                        if destructive {
                             // The policy is part of the control: an unset policy answers with the
                             // strict default, never with "no policy" (approval_policies.get).
                             let outcome = client
@@ -174,11 +184,9 @@ pub fn ActionSheet(
                                 .map_err(|error| error.to_string());
                             policy.set(Some(outcome));
                         }
-                        Ok(spec)
                     }
-                    Err(error) => Err(error.to_string()),
-                };
-                spec.set(Some(loaded));
+                    Err(error) => spec.set(Some(Err(error.to_string()))),
+                }
             });
         });
     }

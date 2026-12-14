@@ -1,0 +1,84 @@
+{
+  "output": {
+    "items": [
+      {
+        "key": "analysis",
+        "status": "active",
+        "model_ref": "pgx/qwen4-fp8",
+        "prompt_ref": "capability/analysis@v3"
+      },
+      {
+        "key": "architecture",
+        "status": "active",
+        "model_ref": "pgx/qwen4-fp8",
+        "prompt_ref": "capability/architecture@v4"
+      },
+      {
+        "key": "bdd_tdd",
+        "status": "active",
+        "model_ref": "mini3/gpt-oss-20b",
+        "prompt_ref": "capability/bdd_tdd@v5"
+      },
+      {
+        "key": "development",
+        "status": "active",
+        "model_ref": "pgx/qwen4-fp8",
+        "prompt_ref": "capability/development@v6"
+      },
+      {
+        "key": "testing",
+        "status": "active",
+        "model_ref": "mini3/gpt-oss-20b",
+        "prompt_ref": "capability/testing@v2"
+      },
+      {
+        "key": "kanban_coach",
+        "status": "active",
+        "model_ref": "pgx/qwen4-fp8",
+        "prompt_ref": "capability/kanban_coach@v4"
+      },
+      {
+        "key": "kata",
+        "status": "active",
+        "model_ref": "pgx/qwen4-fp8",
+        "prompt_ref": "capability/kata@v3"
+      },
+      {
+        "key": "operations",
+        "status": "active",
+        "model_ref": "local-llm",
+        "prompt_ref": "capability/operations@v2"
+      },
+      {
+        "key": "program_management",
+        "status": "active",
+        "model_ref": "pgx/qwen4-fp8",
+        "prompt_ref": "capability/program_management@v3"
+      },
+      {
+        "key": "project_management",
+        "status": "active",
+        "model_ref": "pgx/qwen4-fp8",
+        "prompt_ref": "capability/project_management@v3"
+      },
+      {
+        "key": "research",
+        "status": "draft",
+        "model_ref": "mini3/gpt-oss-20b",
+        "prompt_ref": "capability/research@v1"
+      },
+      {
+        "key": "workflow_engineering",
+        "status": "draft",
+        "model_ref": "pgx/qwen4-fp8",
+        "prompt_ref": "capability/workflow_engineering@v1"
+      },
+      {
+        "key": "meta_prompt",
+        "status": "retired",
+        "model_ref": "mini3/gpt-oss-20b",
+        "prompt_ref": "capability/meta_prompt@v2"
+      }
+    ]
+  }
+}
