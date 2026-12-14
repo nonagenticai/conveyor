@@ -1,6 +1,6 @@
 //! Conversations, turns and copilot proposals (S10).
 //!
-//! Two rules shape this module:
+//! Three rules shape this module:
 //!
 //! 1. **`seq` is allocated under the conversation row's lock.** `append_turn_tx` takes
 //!    `SELECT … FOR UPDATE` on `conversation` before reading `MAX(seq)`, so two concurrent appends
@@ -8,6 +8,10 @@
 //!    backstop; the lock is why the happy path never hits it.
 //! 2. **A terminal turn is immutable.** `finish_turn_tx` updates only `meta->>'status' = 'streaming'`
 //!    and returns `None` otherwise — a late writer is a no-op, not a second outcome (S10 trap 4).
+//! 3. **External submissions are idempotent on their natural keys.** `upsert_external_conversation_tx`
+//!    conflicts on `(tenant_id, external_id)` (the tenant partial unique index);
+//!    `import_turns_tx` conflicts on `(conversation_id, seq)`, replaying identical content and
+//!    refusing different content under the conversation row's lock (conveyor#2568).
 //!
 //! Proposals are `approval` rows (`kind = 'copilot.action'`), not a table of their own (S10-D2). The
 //! claim is a conditional `UPDATE … RETURNING` whose lease makes a killed worker's claim reclaimable;
@@ -26,8 +30,9 @@ pub const TURN_COLUMNS: &str = "id, tenant_id, conversation_id, seq, role, body,
                                 created_at, updated_at";
 
 /// The columns every `Conversation` row carries.
-pub const CONVERSATION_COLUMNS: &str =
-    "id, tenant_id, user_id, project_id, title, status, created_at, updated_at";
+pub const CONVERSATION_COLUMNS: &str = "id, tenant_id, user_id, project_id, title, status, \
+                                        external_id, channel, external_customer_ref, meta, \
+                                        created_at, updated_at";
 
 /// One `conversation` row.
 #[derive(Clone, Debug, sqlx::FromRow)]
@@ -44,6 +49,14 @@ pub struct Conversation {
     pub title: String,
     /// `active` or `archived`.
     pub status: String,
+    /// The caller's conversation identifier; `None` for copilot conversations.
+    pub external_id: Option<String>,
+    /// Source channel (`copilot` for the copilot; the caller's channel for external rows).
+    pub channel: String,
+    /// The caller's customer/visitor reference, when it supplied one.
+    pub external_customer_ref: Option<String>,
+    /// Free metadata supplied by the external front end.
+    pub meta: Value,
     /// Creation time.
     pub created_at: DateTime<Utc>,
     /// Last activity.
@@ -97,6 +110,49 @@ impl NewConversation {
     }
 }
 
+/// An external conversation to upsert by its caller-owned identifier.
+#[derive(Clone, Debug)]
+pub struct UpsertExternalConversation {
+    /// The caller's conversation identifier; unique per tenant.
+    pub external_id: String,
+    /// The source channel (`web_chat`, `chat`, …).
+    pub channel: String,
+    /// Display title; `None` keeps the stored title.
+    pub title: Option<String>,
+    /// The caller's customer/visitor reference; `None` keeps the stored reference.
+    pub external_customer_ref: Option<String>,
+    /// Metadata object; `None` keeps the stored metadata.
+    pub meta: Option<Value>,
+}
+
+/// One imported turn.
+#[derive(Clone, Debug)]
+pub struct ImportTurn {
+    /// Position inside the conversation; unique per conversation.
+    pub seq: i32,
+    /// `user`, `assistant` or `system`.
+    pub role: String,
+    /// The message text.
+    pub body: String,
+    /// The turn record.
+    pub meta: Value,
+    /// Trace id, when the source carried one.
+    pub trace_id: Option<String>,
+}
+
+/// The result of importing a batch of turns.
+#[derive(Clone, Debug)]
+pub struct ImportedTurns {
+    /// The conversation after the import.
+    pub conversation: Conversation,
+    /// How many turns were inserted by this call.
+    pub inserted: i64,
+    /// How many turns already existed with identical content.
+    pub replayed: i64,
+    /// The requested turns in ascending `seq` order.
+    pub turns: Vec<Turn>,
+}
+
 /// A turn to append.
 #[derive(Clone, Debug)]
 pub struct NewTurn {
@@ -124,6 +180,12 @@ pub enum CopilotStoreError {
     /// A turn may not be appended to an archived conversation.
     #[error("conversation {0} is archived; no turn may be appended")]
     Archived(Uuid),
+    /// A turn at this seq already exists with different content.
+    #[error("turn seq {seq} already exists with different content")]
+    TurnConflict {
+        /// The colliding position.
+        seq: i32,
+    },
     /// A stored vocabulary value no longer parses.
     #[error("the database holds {what} = {value:?}, which the domain does not know")]
     Vocabulary {
@@ -164,6 +226,175 @@ pub async fn insert_conversation_tx(
         .fetch_one(&mut *conn)
         .await?;
     Ok(row)
+}
+
+/// Create or update an externally sourced conversation by `(tenant_id, external_id)`.
+///
+/// An identical replay is a no-op: the row's fields and `updated_at` stay unchanged, and the same
+/// conversation id is returned. `title`, `external_customer_ref` and `meta` update only when
+/// supplied; `channel` is always set from the call. The partial unique index
+/// `conversation_tenant_external_id_key` is the conflict target, so concurrent upserts serialize
+/// on the one row instead of creating duplicates.
+pub async fn upsert_external_conversation_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    input: &UpsertExternalConversation,
+) -> Result<Conversation, CopilotStoreError> {
+    let sql = format!(
+        "INSERT INTO conversation
+             (tenant_id, external_id, title, channel, external_customer_ref, meta)
+         VALUES ($1, $2, COALESCE($3::text, ''), $4, $5::text, COALESCE($6::jsonb, '{{}}'::jsonb))
+         ON CONFLICT (tenant_id, external_id) WHERE external_id IS NOT NULL
+         DO UPDATE SET
+             title = COALESCE($3::text, conversation.title),
+             channel = $4,
+             external_customer_ref = COALESCE($5::text, conversation.external_customer_ref),
+             meta = COALESCE($6::jsonb, conversation.meta),
+             updated_at = CASE
+                 WHEN conversation.title IS DISTINCT FROM COALESCE($3::text, conversation.title)
+                   OR conversation.channel IS DISTINCT FROM $4
+                   OR conversation.external_customer_ref IS DISTINCT FROM
+                      COALESCE($5::text, conversation.external_customer_ref)
+                   OR conversation.meta IS DISTINCT FROM COALESCE($6::jsonb, conversation.meta)
+                 THEN now()
+                 ELSE conversation.updated_at
+             END
+         RETURNING {CONVERSATION_COLUMNS}"
+    );
+    let row: Conversation = sqlx::query_as(sqlx::AssertSqlSafe(sql))
+        .bind(tenant.as_uuid())
+        .bind(&input.external_id)
+        .bind(input.title.as_deref())
+        .bind(&input.channel)
+        .bind(input.external_customer_ref.as_deref())
+        .bind(input.meta.as_ref())
+        .fetch_one(&mut *conn)
+        .await?;
+    Ok(row)
+}
+
+/// Read one conversation by its caller-owned external identifier in this tenant.
+pub async fn conversation_by_external_id(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    external_id: &str,
+) -> Result<Option<Conversation>, CopilotStoreError> {
+    let sql = format!(
+        "SELECT {CONVERSATION_COLUMNS} FROM conversation
+          WHERE tenant_id = $1 AND external_id = $2"
+    );
+    let row: Option<Conversation> = sqlx::query_as(sqlx::AssertSqlSafe(sql))
+        .bind(tenant.as_uuid())
+        .bind(external_id)
+        .fetch_optional(&mut *conn)
+        .await?;
+    Ok(row)
+}
+
+/// Import a batch of turns idempotently on `(conversation_id, seq)`.
+///
+/// The conversation row is locked first, which serializes against `append_turn_tx` and any
+/// concurrent import; a turn whose `(conversation_id, seq)` already exists with identical
+/// `role`/`body`/`meta`/`trace_id` is a replay and writes nothing. A turn with the same `seq` but
+/// different content is `TurnConflict` and aborts the transaction, so a batch is all-or-nothing.
+/// The caller passes the batch in ascending unique `seq` order (the action validates and sorts);
+/// newly inserted turns are metered exactly as `append_turn_tx` meters copilot turns.
+pub async fn import_turns_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    conversation_id: Uuid,
+    turns: &[ImportTurn],
+) -> Result<ImportedTurns, CopilotStoreError> {
+    let lock_sql = format!(
+        "SELECT {CONVERSATION_COLUMNS} FROM conversation
+          WHERE tenant_id = $1 AND id = $2 FOR UPDATE"
+    );
+    let locked: Option<Conversation> = sqlx::query_as(sqlx::AssertSqlSafe(lock_sql))
+        .bind(tenant.as_uuid())
+        .bind(conversation_id)
+        .fetch_optional(&mut *conn)
+        .await?;
+    let Some(mut conversation) = locked else {
+        return Err(CopilotStoreError::ConversationNotFound);
+    };
+    if conversation.status == "archived" {
+        return Err(CopilotStoreError::Archived(conversation_id));
+    }
+
+    let mut ordered: Vec<&ImportTurn> = turns.iter().collect();
+    ordered.sort_by_key(|turn| turn.seq);
+    let mut inserted = 0i64;
+    let mut replayed = 0i64;
+    let mut out = Vec::with_capacity(ordered.len());
+    for turn in ordered {
+        let existing_sql = format!(
+            "SELECT {TURN_COLUMNS} FROM conversation_turn
+              WHERE tenant_id = $1 AND conversation_id = $2 AND seq = $3 FOR UPDATE"
+        );
+        let existing: Option<Turn> = sqlx::query_as(sqlx::AssertSqlSafe(existing_sql))
+            .bind(tenant.as_uuid())
+            .bind(conversation_id)
+            .bind(turn.seq)
+            .fetch_optional(&mut *conn)
+            .await?;
+        if let Some(existing) = existing {
+            if existing.role == turn.role
+                && existing.body == turn.body
+                && existing.meta == turn.meta
+                && existing.trace_id == turn.trace_id
+            {
+                replayed += 1;
+                out.push(existing);
+                continue;
+            }
+            return Err(CopilotStoreError::TurnConflict { seq: turn.seq });
+        }
+        let insert_sql = format!(
+            "INSERT INTO conversation_turn
+                 (tenant_id, conversation_id, seq, role, body, meta, trace_id)
+             VALUES ($1, $2, $3, $4, $5, $6, $7)
+             RETURNING {TURN_COLUMNS}"
+        );
+        let row: Turn = sqlx::query_as(sqlx::AssertSqlSafe(insert_sql))
+            .bind(tenant.as_uuid())
+            .bind(conversation_id)
+            .bind(turn.seq)
+            .bind(&turn.role)
+            .bind(&turn.body)
+            .bind(&turn.meta)
+            .bind(&turn.trace_id)
+            .fetch_one(&mut *conn)
+            .await?;
+        // #2443 P1: an imported turn is a conversation turn, so it joins the usage ledger once.
+        crate::usage::record_usage_tx(
+            &mut *conn,
+            tenant,
+            crate::usage::TURN,
+            &row.id.to_string(),
+            1,
+        )
+        .await?;
+        inserted += 1;
+        out.push(row);
+    }
+    if inserted > 0 {
+        let touch_sql = format!(
+            "UPDATE conversation SET updated_at = now()
+              WHERE tenant_id = $1 AND id = $2
+              RETURNING {CONVERSATION_COLUMNS}"
+        );
+        conversation = sqlx::query_as(sqlx::AssertSqlSafe(touch_sql))
+            .bind(tenant.as_uuid())
+            .bind(conversation_id)
+            .fetch_one(&mut *conn)
+            .await?;
+    }
+    Ok(ImportedTurns {
+        conversation,
+        inserted,
+        replayed,
+        turns: out,
+    })
 }
 
 /// Read one conversation in this tenant.

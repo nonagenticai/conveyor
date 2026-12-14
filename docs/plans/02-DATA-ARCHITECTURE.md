@@ -478,7 +478,9 @@ project_repository · S09 · absorbs fr project_repositories
 conversation · S10 · absorbs fr agent_sessions
   id uuid pk · tenant_id uuid nn · user_id uuid null · project_id uuid null
   title text nn d='' · status text nn d='active' check(status in ('active','archived'))
-  fk user_id→app_user, project_id→project · ix (tenant_id, user_id, updated_at desc) · rls YES · ret 90 days
+  external_id text null · channel text nn d='copilot' · external_customer_ref text null · meta jsonb nn d='{}'
+  fk user_id→app_user, project_id→project · ix (tenant_id, user_id, updated_at desc)
+  ux (tenant_id, external_id) where external_id is not null · rls YES · ret 90 days
 
 conversation_turn · S10 · one row per message; tool calls land in action_invocation, not here
   id uuid pk · tenant_id uuid nn · conversation_id uuid nn · seq int nn
