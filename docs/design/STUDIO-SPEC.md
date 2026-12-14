@@ -41,6 +41,13 @@ only when its screen reads real rows; until then the mock's `V2 · PROPOSED` bad
 | Improve | `/improve` | `apps/web/src/screens/improve.rs` | `metrics.flow`, `kata.list` |
 | Operations | `/operations` | `apps/web/src/screens/operations.rs` | `workers.list`, `providers.list`, `ops.pods`, `ops.deployments` |
 
+The **Capability scope** destination (`scope`) and the architecture-analysis surface inside
+`architecture` are **platform destinations**: they are built as real screens in `apps/web` (T18) and
+in the walk client, and the pack's pages are their public, signed-out projection and reviewed
+reference (D64). Until each client's route exists, the destination map's rows for `scope` and
+`architecture` below are the reference; the live-shell table above gains no row for them until a
+screen reads real rows, as its rule requires.
+
 ## Review paths
 
 1. **Portfolio → Plan.** Open Portfolio: in-flight projects and programmes (a computed read model,
@@ -896,6 +903,7 @@ are additive.
 | Flow & constraints | `constraints` | flow/coach; the TOC study is optional | L |
 | Requirements / principles / models | `requirements`, `principles`, `models` | governance and ArchiMate/UML | R |
 | Knowledge design / sources / memory | `knowledge-design`, `knowledge`, `memory` | effective configuration, source transformation, record lifecycle, review & release, evaluation | R + P workbench |
+| **Capability scope** | `scope` | the outcome chain, the three interaction surfaces, the product applications, the capability domains with their measured status, the CMMI-5 improvement loop and the non-goals (SPEC_V2 §0, D80–D86) | design study (public) |
 | **System architecture** | `architecture` | ArchiMate high-level views, Mermaid low-level design, UI destination map | design study |
 | **Improve** | `improve` | kata queue, six Gets, coach, lessons, adoption | **P** |
 | **Improve** | `improve` | kata queue, six Gets, coach, lessons, adoption | **P** |

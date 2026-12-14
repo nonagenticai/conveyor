@@ -14,6 +14,7 @@ pub mod adapters;
 pub mod contract;
 pub mod db;
 pub mod error;
+pub mod license;
 pub mod models;
 pub mod routes;
 pub mod scoring;
@@ -116,6 +117,10 @@ pub struct Config {
     /// and the adapter is registered. `None` disables it — the capture's zero-adapter baseline,
     /// which the parity harness reproduces.
     pub openverse_api_base: Option<String>,
+    /// The Wikimedia Commons API base (`MEDIA_DISCOVERY_COMMONS_API_BASE`; default
+    /// `https://commons.wikimedia.org/w/api.php`). Credential-free, so `from_env` always sets
+    /// it; `None` disables the adapter (the capture-parity baseline).
+    pub commons_api_base: Option<String>,
 }
 
 /// A trimmed, non-empty environment value, or `None`.
@@ -185,6 +190,10 @@ impl Config {
             openverse_api_base: Some(
                 optional_env("MEDIA_DISCOVERY_OPENVERSE_API_BASE")
                     .unwrap_or_else(|| "https://api.openverse.org".to_string()),
+            ),
+            commons_api_base: Some(
+                optional_env("MEDIA_DISCOVERY_COMMONS_API_BASE")
+                    .unwrap_or_else(|| "https://commons.wikimedia.org/w/api.php".to_string()),
             ),
         }
     }

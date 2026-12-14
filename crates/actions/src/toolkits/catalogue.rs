@@ -359,7 +359,7 @@ pub struct ToolCallListRow {
     pub toolkit_version: i64,
     /// The input hash.
     pub input_hash: String,
-    /// `ok | precondition_failed | check_failed | pending | backend_error`.
+    /// `ok | precondition_failed | check_failed | pending | backend_error | refused`.
     pub status: String,
     /// The destination's HTTP status.
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -378,6 +378,9 @@ pub struct ToolCallListRow {
     /// The failure message, when the call failed.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub error_message: Option<String>,
+    /// The input a refused call carried, after the tool's declared redaction and the size cap.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub input: Option<Value>,
     /// When the call was recorded.
     pub created_at: DateTime<Utc>,
 }
@@ -401,7 +404,7 @@ async fn tool_calls_list(
     if let Some(status) = input.status.as_deref()
         && !matches!(
             status,
-            "ok" | "precondition_failed" | "check_failed" | "pending" | "backend_error"
+            "ok" | "precondition_failed" | "check_failed" | "pending" | "backend_error" | "refused"
         )
     {
         return Err(invalid(
@@ -452,6 +455,7 @@ async fn tool_calls_list(
                 evidence: row.evidence,
                 error_class: row.error_class,
                 error_message: row.error_message,
+                input: row.input,
                 created_at: row.created_at,
             })
             .collect(),

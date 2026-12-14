@@ -1,7 +1,7 @@
 ---
 slice: T18
 title: The real V2 UI — shell, routes, destinations and the delivery view
-status: unproven
+status: proposed
 depends_on: [T0, T1, T2, T3, P0]
 spec_sections: ["§10.5", "§12 T18", "D64", "D65"]
 adds_tables: []
@@ -253,3 +253,44 @@ when its gate spec exists, naming the owning slice; only a real screen reports `
 No SSR, no second router, no mobile app, no design tool, no retirement of the design pack, no new
 table/action/event, and no live tenant row invented by a PR. A destination without its backend says
 so and waits on its slice; the mock is reference, never evidence (D64/D65).
+
+## 12. Platform destinations from the capability-envelope registration (#2450)
+
+The pack's Capability scope destination (`/scope`) and its Architecture and analysis surface — the
+Capability envelope tab of the System architecture page — are platform features, not pack-only
+pages, so T18 owes them as real screens.
+
+- **`/scope`** renders the programme envelope from `docs/design/scope.js`: the four-layer outcome
+  chain, the three interaction surfaces, the product applications, the capability domains with their
+  projects' measured status, the CMMI-5 improvement loop, the non-goals and the assessment links.
+- **The analysis view at `/architecture`** renders the Capability envelope tab of
+  `docs/design/architecture.js`: the ten diagrams (capability envelope, programme capability map,
+  outcome chain, capability → resource, layered services, current-state domains, current-state data,
+  future-state domains, future-state transition, plateau roadmap) and the eight assessment documents
+  (programme architecture, capability model, resource-gap analysis, service catalogue, current state,
+  future state, state by tranche, plateau plan).
+
+Both are **read-only projections**. The coverage record is the tenant's own project status rows,
+read as the Validation screen reads them — the literal `GET /api/projects` plus `programmes.list` —
+never the pack's `coverage.js`; the documents index and the assessment documents read
+`documents.list|get`; the architecture view reads `architecture.*`
+(`artifacts_list|get|entries|links`, `repository_search`, `profile_get`, `iterations_list`),
+`models.*` (`list|get|render|completeness|gaps|traceability`) with `model_elements.*`,
+`capabilities.*` / `business_capabilities.*`, `tranches.*` and `projects.*`. Every family is in
+`docs/design/data/actions.json`. No table, action or event is added, and no fixture renders signed
+in (§10.5.3): a missing read is the honest gate naming the action or slice; a principal without it
+is the permission gate.
+
+**Obligations** — §10.5.6's: keyboard-operable tables and dialogs with focus returned, WCAG 2.2 AA
+contrast with status never colour alone, reduced motion, a skip link, and a 390 px / 200 % zoom
+layout with a 16 px gutter and no horizontal page scroll. Every diagram carries a caption and a text
+or table equivalent; no diagram is the sole carrier of a fact. Lists page on `next_cursor`.
+
+**Acceptance** — `apps/web/e2e/scope.spec.ts` for `/scope`, and
+`apps/web/e2e/system-architecture.spec.ts` extended for the analysis view; each asserts empty, error,
+happy and one refusal (a denied read surfaced with its action code). `scripts/build-v2-coverage.py`
+then records `exists` from the real route and spec.
+
+Both are **to be added to the T18 unit set** — `/scope`'s route row and screen with W1's
+shell/route registry, the analysis view with W5's System architecture screen — not a new unit, branch
+or PR, following the same single-writer rule.

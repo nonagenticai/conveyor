@@ -228,6 +228,16 @@ pub async fn append_turn_tx(
         .bind(&input.trace_id)
         .fetch_one(&mut *conn)
         .await?;
+    // #2443 P1: meter the turn in the same transaction. `conversation_turn.id` is the subject, so
+    // the existing `(conversation_id, seq)` key plus `usage_event_unit_key` stop a double count.
+    crate::usage::record_usage_tx(
+        &mut *conn,
+        tenant,
+        crate::usage::TURN,
+        &row.id.to_string(),
+        1,
+    )
+    .await?;
     // Activity: the conversation's own clock is what the user's list sorts on.
     sqlx::query("UPDATE conversation SET updated_at = now() WHERE tenant_id = $1 AND id = $2")
         .bind(tenant.as_uuid())

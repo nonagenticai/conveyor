@@ -22,6 +22,10 @@
  *   PASSWORD_FILE  a 0600 file holding the password (required)
  *   SCREENS        comma-separated page keys (required; `verify-claims.py --screens` prints them)
  *   OUT            evidence directory (default: a fresh mkdtemp)
+ *   INVENTORY      the control inventory from scripts/ci/tests/claim_screens_inventory.py (JSON):
+ *                  every `data-v2` control, the manifest action(s) it invokes and its safety
+ *                  class (`read`/`write`/`client`). Only `read` controls are clicked for proof;
+ *                  a write control is observed as present, never triggered.
  *   CHROME_BIN     override the Chrome binary
  */
 "use strict";
@@ -34,6 +38,9 @@ const path = require("node:path");
 const BASE = process.env.BASE || "https://conveyor.nonagentic.ai";
 const USERNAME = process.env.USERNAME || "conveyor-approver";
 const PASSWORD_FILE = process.env.PASSWORD_FILE;
+// The lease owner the runner acquired from browser-lease.py; recorded in the evidence so the
+// machine-wide lease that serialised the run is part of the record (SCR.P4.1).
+const LEASE_OWNER = process.env.LEASE_OWNER || "";
 const SCREENS = (process.env.SCREENS || "").split(",").map((key) => key.trim()).filter(Boolean);
 const OUT = process.env.OUT || fs.mkdtempSync(path.join(os.tmpdir(), "claim-screens-"));
 const CHROME =
@@ -54,23 +61,51 @@ fs.mkdirSync(OUT, { recursive: true });
 
 const password = fs.readFileSync(PASSWORD_FILE, "utf8").trim();
 
-// A control that only writes is never clicked against a live tenant. The probe exercises the
-// controls a signed-in caller's manifest carries that are safe by construction: view switches,
-// filters, row selections and read loaders. Everything else (publish, archive, claim, approve,
-// cancel, create…) is observed as present, never triggered.
-const SAFE_CONTROLS = [
-  "tab",
-  "adm-type",
-  "dept",
-  "project-select",
-  "run-open",
-  "console-card",
-  "output-read",
-  "programme-load-boards",
-  "run-refresh",
-  "meeting",
-];
-const MAX_CONTROLS = 6;
+// The control inventory comes from the manifest (docs/design/data/actions.json) through
+// `scripts/ci/tests/claim_screens_inventory.py`, never a hand name list. Only a control whose
+// every manifest action is a read verb is clicked against the live tenant; a write control is
+// observed as present and never triggered; a client-only control (a tab, a filter, a selection)
+// invokes no API and proves nothing, so it is not clicked.
+const INVENTORY = (() => {
+  try {
+    return JSON.parse(process.env.INVENTORY || "{}");
+  } catch (error) {
+    console.error("claim-screens: INVENTORY is not valid JSON");
+    process.exit(2);
+  }
+})();
+const READ_CONTROLS = Object.keys(INVENTORY).filter(
+  (token) => INVENTORY[token] && INVENTORY[token].safety === "read",
+);
+if (READ_CONTROLS.length === 0) {
+  console.error("claim-screens: the inventory carries no read-safe control");
+  process.exit(2);
+}
+const MAX_CONTROLS = 8;
+
+const actionsOf = (kind) => (INVENTORY[kind] && INVENTORY[kind].actions) || [];
+
+// A control that opens a detail dialog would leave the modal over the next control and the next
+// screen, so every click on it would fail on an intercepting `<dialog>`. Dismiss any open dialog
+// after each control and between screens; a blocked click then reflects the control, not the
+// previous screen's leftover.
+async function dismissDialogs(page) {
+  try {
+    await page.evaluate(() => {
+      for (const dialog of document.querySelectorAll("dialog[open]")) {
+        try {
+          dialog.close();
+        } catch (_) {
+          dialog.removeAttribute("open");
+        }
+      }
+    });
+  } catch (_) {
+    // A navigation may tear the DOM down between the click and this call; nothing to dismiss.
+  }
+  await page.keyboard.press("Escape").catch(() => {});
+  await page.waitForTimeout(100);
+}
 
 async function exerciseControls(page) {
   const present = await page.evaluate(
@@ -83,11 +118,11 @@ async function exerciseControls(page) {
   let apiOk = 0;
   for (let i = 0; i < MAX_CONTROLS; i += 1) {
     const candidate = await page.evaluate(
-      ({ safe, attempted }) => {
+      ({ readSafe, attempted }) => {
         for (const el of document.querySelectorAll("[data-v2]")) {
           if (el.offsetParent === null || el.disabled) continue;
           const kind = el.dataset.v2;
-          if (!safe.includes(kind)) continue;
+          if (!readSafe.includes(kind)) continue;
           const label = (el.textContent || "").trim().slice(0, 60);
           const key = kind + "|" + label;
           if (attempted.includes(key)) continue;
@@ -95,45 +130,67 @@ async function exerciseControls(page) {
         }
         return null;
       },
-      { safe: SAFE_CONTROLS, attempted: [...attempted] },
+      { readSafe: READ_CONTROLS, attempted: [...attempted] },
     );
     if (!candidate) break;
     attempted.add(candidate.key);
-    const handle = await page.evaluateHandle(
-      ({ kind, label }) =>
-        [...document.querySelectorAll('[data-v2="' + kind + '"]')].find(
-          (el) =>
-            (el.textContent || "").trim().slice(0, 60) === label &&
-            el.offsetParent !== null &&
-            !el.disabled,
-        ) || null,
-      { kind: candidate.kind, label: candidate.label },
-    );
-    const element = handle.asElement();
-    if (!element) continue;
     const seen = [];
     const onResponse = (response) => {
       if (response.url().includes("/api/")) seen.push(response.status());
     };
     page.on("response", onResponse);
     let threw = null;
-    try {
-      await element.click({ timeout: 3000 });
-      await page.waitForTimeout(700);
-    } catch (error) {
-      threw = String(error && error.message ? error.message : error);
+    // The page may re-render while we click (async loads). A detached or intercepted element is a
+    // probe race, not a screen defect: re-find the first visible control of the same kind and
+    // retry once before recording a failure.
+    for (let attempt = 0; attempt < 2; attempt += 1) {
+      const handle = await page.evaluateHandle(
+        ({ kind }) =>
+          [...document.querySelectorAll('[data-v2="' + kind + '"]')].find(
+            (el) => el.offsetParent !== null && !el.disabled,
+          ) || null,
+        { kind: candidate.kind },
+      );
+      const element = handle.asElement();
+      if (!element) {
+        threw = threw || "the control is not present";
+        break;
+      }
+      try {
+        await element.click({ timeout: 3000 });
+        await page.waitForTimeout(700);
+        threw = null;
+        break;
+      } catch (error) {
+        threw = String(error && error.message ? error.message : error);
+        await page.waitForTimeout(500);
+      }
     }
+    await dismissDialogs(page);
     page.off("response", onResponse);
     const ok = seen.filter((status) => status >= 200 && status < 300).length;
     const bad = seen.filter((status) => status >= 400).length;
     apiCalls += seen.length;
     apiOk += ok;
+    const actions = actionsOf(candidate.kind);
     if (threw) {
-      failures.push({ control: candidate.kind, label: candidate.label, error: threw });
+      failures.push({ control: candidate.kind, label: candidate.label, actions, error: threw });
     } else if (bad) {
-      failures.push({ control: candidate.kind, label: candidate.label, error: `API ${bad} non-2xx` });
+      failures.push({
+        control: candidate.kind,
+        label: candidate.label,
+        actions,
+        status: seen.find((status) => status >= 400),
+        error: `API non-2xx (${seen.join(", ")})`,
+      });
     } else {
-      exercised.push({ control: candidate.kind, label: candidate.label, api_calls: seen.length });
+      exercised.push({
+        control: candidate.kind,
+        label: candidate.label,
+        actions,
+        api_statuses: seen,
+        api_ok: ok,
+      });
     }
   }
   return { present, count: attempted.size, api_calls: apiCalls, api_ok: apiOk, exercised, failures };
@@ -179,6 +236,8 @@ async function signIn(page) {
         window.location.hash = hashKey;
       }, key);
       await page.waitForTimeout(1800);
+      // Clear any dialog the previous screen's controls left open before reading this screen.
+      await dismissDialogs(page);
       const body = await page.content();
       const ribbon = body.includes("v2-ribbon live")
         ? "live"
@@ -190,14 +249,31 @@ async function signIn(page) {
       const rows = (body.match(/<tr\b/g) || []).length;
       const snapshotPresent = await page.evaluate(() => window.CONVEYOR_SNAPSHOT != null);
       // A page that renders a published snapshot, not the live record, marks it visibly with
-      // `data-source="snapshot"`; the probe reads the declaration, never the prose.
-      const snapshotDeclared = await page.evaluate(
-        () => !!document.querySelector('[data-source="snapshot"]'),
-      );
+      // `data-source="snapshot"` AND names the snapshot revision it renders with
+      // `data-snapshot-revision`. Presence alone is not a proof: #2498's open question 1 requires
+      // a rendered declaration naming the revision, which the probe matches against the revision
+      // of the snapshot actually served. The probe reads the machine-readable marks, never the
+      // prose; a page with no revision declaration cannot be proven from a snapshot.
+      const snapshot = await page.evaluate(() => {
+        const served = window.CONVEYOR_SNAPSHOT;
+        const servedRevision =
+          served && typeof served === "object"
+            ? String(served.git_sha || served.revision || served.payload_sha256 || served.generated_at || "")
+            : "";
+        const el = document.querySelector('[data-source="snapshot"]');
+        const declared =
+          el && el.getAttribute("data-snapshot-revision")
+            ? String(el.getAttribute("data-snapshot-revision"))
+            : "";
+        return { declared: !!el, revision: declared, served_revision: servedRevision };
+      });
+      const snapshotDeclared = snapshot.declared;
       const shot = path.join(OUT, `${key.replace(/[^\w.-]/g, "_")}.png`);
       await page.screenshot({ path: shot, fullPage: false });
       // The load evidence is captured above; the controls are exercised after it so the API
-      // count and rows describe the destination's own load, not the probe's clicks.
+      // count and rows describe the destination's own load, not the probe's clicks. Let the
+      // destination's async loads settle first so a control is not clicked mid re-render.
+      await page.waitForLoadState("networkidle", { timeout: 8000 }).catch(() => {});
       const controlsExercised = await exerciseControls(page);
       page.off("response", onResponse);
       page.off("pageerror", onError);
@@ -210,6 +286,8 @@ async function signIn(page) {
         ribbon,
         snapshot_present: snapshotPresent,
         snapshot_declared: snapshotDeclared,
+        snapshot_revision: snapshot.revision,
+        served_revision: snapshot.served_revision,
         controls_exercised: controlsExercised,
         errors,
         screenshot: shot,
@@ -224,6 +302,7 @@ async function signIn(page) {
   const evidence = {
     base: BASE,
     username: USERNAME,
+    lease_owner: LEASE_OWNER,
     signed_in: signedIn,
     probed_at: new Date().toISOString(),
     screens: records,

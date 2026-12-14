@@ -323,6 +323,7 @@ async fn the_snapshot_attributes_tokens_and_cost_by_project_and_card() {
                 error_class: None,
                 error_message: None,
                 resume_token: None,
+                input: None,
             },
         )
         .await

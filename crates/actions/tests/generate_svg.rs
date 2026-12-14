@@ -232,10 +232,10 @@ async fn a_render_without_an_endpoint_refuses() {
 }
 
 /// @verify=svg-toolkit-declared
-/// P2 — the toolkit is embedded and ships as a draft, so T14's live-receipt gate does not judge
-/// an action that is not deployed yet.
+/// P2 — the toolkit is embedded and declares the published state; its live probe and one recorded
+/// render are the receipts the T14 gate reads (`t14_live_receipts.rs`).
 #[test]
-fn the_toolkit_ships_as_a_draft() {
+fn the_toolkit_ships_published() {
     let manifests =
         conveyor_actions::toolkits::manifests().expect("the embedded toolkit manifests parse");
     let manifest = manifests
@@ -243,8 +243,8 @@ fn the_toolkit_ships_as_a_draft() {
         .find(|manifest| manifest.key == "unlimited_svg")
         .expect("the unlimited_svg toolkit is embedded");
     assert_eq!(
-        manifest.status, "draft",
-        "published only with its live receipt"
+        manifest.status, "published",
+        "published only with its live probe and one recorded render"
     );
     assert_eq!(manifest.service, "unlimited_svg");
 }
