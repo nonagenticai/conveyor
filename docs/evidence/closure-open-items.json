@@ -1150,38 +1150,6 @@
       ]
     },
     {
-      "review": "output-01a23fc1-81ed-7209-b807-bc6abbd006c8",
-      "title": "Closure Review — S05 Board",
-      "items": [
-        {
-          "text": "The k6 1k-card load run has no recorded receipt on the record. The script is checked in and the threshold is declared; the run is deferred to the release acceptance harness rather than claimed here.",
-          "carrier": "issue:2096",
-          "evidence": "issue #2096's Document References name output-01a23fc1-81ed-7209-b807-bc6abbd006c8"
-        },
-        {
-          "text": "The plan frontmatter still reads `status: planned` while the measured coverage and the live row read `built`; the measured record is authoritative and the frontmatter is stale.",
-          "carrier": "issue:2096",
-          "evidence": "issue #2096's Document References name output-01a23fc1-81ed-7209-b807-bc6abbd006c8"
-        }
-      ]
-    },
-    {
-      "review": "output-01a23fc4-e85f-70f1-8f11-9f6e3f1cfbd8",
-      "title": "Closure Review — S06 Control plane",
-      "items": [
-        {
-          "text": "The no-timers gate has no recorded run receipt. Measured at the 2026-12-04 head, the plan's literal command matches five `setInterval` calls under `apps/walk/`, a later application. The conveyor product crates and `apps/server` measure empty, so the control plane's property holds; the plan's gate line needs narrowing to the product crates before it can be a standing check.",
-          "carrier": "issue:2096",
-          "evidence": "issue #2096's Document References name output-01a23fc4-e85f-70f1-8f11-9f6e3f1cfbd8"
-        },
-        {
-          "text": "The plan frontmatter still reads `status: planned` while the live register carries zero open packages and the delivered code is present. The measured register is authoritative and the frontmatter is stale.",
-          "carrier": "issue:2096",
-          "evidence": "issue #2096's Document References name output-01a23fc4-e85f-70f1-8f11-9f6e3f1cfbd8"
-        }
-      ]
-    },
-    {
       "review": "output-01a23fc5-7def-7493-855f-39ca6f38a600",
       "title": "Closure Review — S14 Independent deployment",
       "items": [
@@ -1255,22 +1223,6 @@
       ]
     },
     {
-      "review": "output-01a23fc6-98ee-77f2-a3a2-56dce1e4a49a",
-      "title": "Closure Review — S19 Eval builder",
-      "items": [
-        {
-          "text": "The plan frontmatter still reads `status: planned` while the live register carries zero open packages and every gate item is delivered. The measured register is authoritative and the frontmatter is stale.",
-          "carrier": "issue:2096",
-          "evidence": "issue #2096's Document References name output-01a23fc6-98ee-77f2-a3a2-56dce1e4a49a"
-        },
-        {
-          "text": "The plan's gate commands are `rbuild` lines. `rbuild` was retired on 2026-11-20; the gate is met through its CI equivalents (fmt, clippy, the workspace suite and the served-spec lock), not by re-running the historical wrapper.",
-          "carrier": "issue:2096",
-          "evidence": "issue #2096's Document References name output-01a23fc6-98ee-77f2-a3a2-56dce1e4a49a"
-        }
-      ]
-    },
-    {
       "review": "output-01a23fc6-f560-708b-8e64-672e816ef1db",
       "title": "Closure Review — S21 Message construction (the compiled prompt)",
       "items": [
@@ -1288,27 +1240,6 @@
           "text": "`v1-p66-1`'s lane-refusal clause needs a delivery-card marker that does not exist. The receipt records it as a residual outside this slice's scope; it is not counted here as met.",
           "carrier": "issue:2094",
           "evidence": "issue #2094's table References name output-01a23fc6-f560-708b-8e64-672e816ef1db"
-        }
-      ]
-    },
-    {
-      "review": "output-01a23fc7-92b6-72d5-89f8-b1e1b5f6909d",
-      "title": "Closure Review — T18 The real V2 UI",
-      "items": [
-        {
-          "text": "The plan's four-state assertion (empty, error, happy, one refusal) is not uniform across the ten destination specs. The spec test names carry the missing empty-state cases for Organisation, Procedures, Authoring and Improve; the states that are present run in CI. The missing states are not claimed as met.",
-          "carrier": "issue:2096",
-          "evidence": "issue #2096's Document References name output-01a23fc7-92b6-72d5-89f8-b1e1b5f6909d"
-        },
-        {
-          "text": "The no-production-fixture condition is asserted by the portfolio, programme and ADM specs, not by a destination-generic check. The plan's sentence is a design rule; the coverage instrument does not test it.",
-          "carrier": "issue:2096",
-          "evidence": "issue #2096's Document References name output-01a23fc7-92b6-72d5-89f8-b1e1b5f6909d"
-        },
-        {
-          "text": "The checked-in programme snapshot records T18's measured status as `proposed` while the five units are merged and the coverage record is green. The live register is authoritative and the snapshot is stale.",
-          "carrier": "issue:2096",
-          "evidence": "issue #2096's Document References name output-01a23fc7-92b6-72d5-89f8-b1e1b5f6909d"
         }
       ]
     },
