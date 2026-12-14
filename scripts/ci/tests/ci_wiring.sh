@@ -112,10 +112,11 @@ staging_gaps() {
     || out+="checks-shard does not need policy; "
   checks_shard="$(job_block checks-shard "$wf")"
   grep -q 'needs.policy.result' <<<"$checks_shard" || out+="checks-shard does not read policy; "
-  # The merge gate is the expensive one (~50 min cold). Gating it on `policy` is the same
-  # fast-stop the shard has: a DCO/lint refusal in a queued entry must not pay the compile.
-  grep -q 'needs: \[classify, policy\]' <<<"$(job_block checks-merge "$wf")" \
-    || out+="checks-merge does not need policy (a policy-red queue entry pays the whole gate); "
+  # The queue's shards are expensive (a full package group compile). Gating the queue aggregate
+  # on `policy` keeps the same fast-stop the shard has: a DCO/lint refusal in a queued entry
+  # must not pay the compile. #2575: the aggregate also needs the four shards it reports on.
+  grep -q 'needs: \[classify, policy, checks-shard\]' <<<"$(job_block checks-merge "$wf")" \
+    || out+="checks-merge does not need policy and checks-shard (a policy-red queue entry pays the whole gate); "
   grep -q 'needs.classify.outputs.design_needed' <<<"$(job_block design-pack "$wf")" \
     || out+="design-pack carries no design_needed gate; "
   grep -q 'needs.classify.outputs.lean_needed' <<<"$(job_block lean-model "$wf")" \
@@ -154,7 +155,7 @@ fi
 # Mutation (h): the merge gate loses its policy need -> the fast-stop case must fail.
 awk '
   /^  checks-merge:$/ {in_job=1; print; next}
-  in_job && /^    needs: \[classify, policy\]$/ {print "    needs: classify"; next}
+  in_job && /^    needs: \[classify, policy, checks-shard\]$/ {print "    needs: classify"; next}
   in_job && /^  [A-Za-z0-9_-]+:$/ {in_job=0}
   {print}
 ' "$workflow" > "$tmpd/no-merge-gate.yml"
