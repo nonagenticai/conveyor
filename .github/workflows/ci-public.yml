@@ -415,6 +415,9 @@ jobs:
       - name: checks-shard reclaims the runner disk (ENOSPC class)
         run: bash scripts/ci/tests/checks_shard_disk_reclaim.sh
 
+      - name: the shard compile is partitioned by package (ENOSPC class)
+        run: bash scripts/ci/tests/shard_package_split.sh
+
       - name: BPMN process census fixtures
         run: bash scripts/ci/tests/bpmn_census.sh
 
@@ -1008,14 +1011,15 @@ jobs:
     # were at most 50 s.
     runs-on: ubuntu-latest
     timeout-minutes: 120
-    # FOUR SHARDS (#1268). The shard wall is compile + tests: every shard compiles the whole
-    # workspace (a fixed cost it cannot avoid — rust-cache restores dependencies, not the
-    # workspace's own crates) and `--partition count:N/4` divides the test cases evenly. Measured
-    # 2026-12-02: a two-shard job was 24.3 min = 10.9 min compile + 12.2 min tests (run
-    # 46828299402), so a fourth of the tests buys ~9 min. The shards run on GitHub-hosted runners
-    # in parallel; the required `checks` context is the aggregator below, deliberately independent
-    # of the shard count. The static checks (fmt, clippy, doctests, the audit, the contract
-    # fixtures) live in `checks-fast`.
+    # FOUR SHARDS, PARTITIONED BY PACKAGE (#1268, changed by #2546). The shard wall is compile +
+    # tests, and until #2546 every shard compiled the whole workspace: `--partition count:N/4`
+    # divided the test CASES, not the binaries, so all four built the same ~826 test executables
+    # (~117 GB against ~114 GB free on the 145 GB runner) and died ENOSPC (measured 2026-12-14,
+    # run 49219288642). Each shard now builds and runs only its package group
+    # (`scripts/ci/shard_packages.py`), so the compile is divided too. The groups are disjoint and
+    # cover every workspace member (`scripts/ci/tests/shard_package_split.sh`). The required
+    # `checks` context is the aggregator below, deliberately independent of the shard count. The
+    # static checks (fmt, clippy, doctests, the audit, the contract fixtures) live in `checks-fast`.
     strategy:
       fail-fast: false
       matrix:
@@ -1200,12 +1204,19 @@ jobs:
             "https://github.com/nextest-rs/nextest/releases/download/cargo-nextest-0.9.150/cargo-nextest-0.9.150-x86_64-unknown-linux-gnu.tar.gz"
           echo "b0959bc64232974224cf9fb22c915845398c0e8668fa7831eb5b43fb1eef781f  $RUNNER_TEMP/nextest.tgz" | sha256sum -c -
           tar -xzf "$RUNNER_TEMP/nextest.tgz" -C "$RUNNER_TEMP" cargo-nextest
-          # `count:M/N` partitions by TEST CASE, so every shard does real work; `--no-tests=fail`
-          # keeps a shard that selected nothing visible as a red rather than a silent pass.
-          # `--profile ci` adds the JUnit file the scenario attestation reads (#2472); it
-          # inherits `default`, so the serial test groups apply unchanged.
+          # #2546: build and run only this shard's packages. The workspace has ~826 test
+          # executables (each `tests/*.rs` is its own binary), ~117 GB of build output against
+          # ~114 GB free; a TEST-CASE partition (`--partition count:N/4`) partitions which tests
+          # run, not which binaries compile, so every shard still built the whole set and the
+          # disk died (measured 2026-12-14, run 49219288642). The split is a pure function of
+          # `cargo metadata`, identical on every shard, and `scripts/ci/tests/shard_package_split.sh`
+          # proves its four groups are disjoint and cover the workspace.
+          # `--no-tests=fail` keeps a shard that selected nothing visible as a red rather than a
+          # silent pass. `--profile ci` adds the JUnit file the scenario attestation reads
+          # (#2472); it inherits `default`, so the serial test groups apply unchanged.
+          read -r -a package_args <<< "$(python3 -I scripts/ci/shard_packages.py --shard "$SHARD" --of 4)"
           "$RUNNER_TEMP/cargo-nextest" nextest run --profile ci --no-tests=fail --color never --locked \
-            --partition "count:${SHARD}/4"
+            "${package_args[@]}"
 
       # The scenario attestation (#2472) proves each DoD row's `@verify` id against the test that
       # actually ran. Each shard publishes its own file; the attestation job merges them.

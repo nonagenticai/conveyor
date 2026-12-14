@@ -104,6 +104,7 @@ async fn an_verify_id_citation_verifies_the_scenario() {
 /// `crates/store/tests/snapshot_scope.rs::the_public_dod_row_states_the_evidence_source`; this
 /// action read is the application projection, not the served record.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+/// @verify=P11.2.3
 async fn evidence_is_derived_from_the_steps_that_verified_the_scenarios() {
     let (pg, seeded) = fixture().await;
     seed_delivery_card_type(&pg, &seeded).await;
@@ -156,6 +157,7 @@ async fn evidence_is_derived_from_the_steps_that_verified_the_scenarios() {
 
 /// @verify=bdd-evidence-unmet — an unverified scenario blocks the close request by name.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+/// @verify=P11.2.3
 async fn an_unverified_scenario_blocks_the_request() {
     let (pg, seeded) = fixture().await;
     seed_delivery_card_type(&pg, &seeded).await;

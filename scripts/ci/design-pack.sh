@@ -35,6 +35,13 @@ DATA=(
   # statuses build-coverage publishes are taken from it, and a live/built row without proof is red.
   "python3 -I scripts/verify-claims.py --check"
   "python3 -I scripts/ci/tests/test_verify_claims.py"
+  # #2496: every non-PROVEN action row is proven or owned — the residual set is exact and every
+  # residual names a class, an owner and a review date. The self-test proves the pure rules (an
+  # unowned / PROVEN-as-residual / honest-empty-as-residual entry is refused) and the test proves
+  # the classifier, so the instrument cannot rot unnoticed.
+  "python3 -I scripts/claims/action-residuals.py --check"
+  "python3 -I scripts/claims/action-residuals.py --self-test"
+  "python3 -I scripts/ci/tests/test_action_residuals.py"
   "python3 scripts/build-coverage.py --check"
   "python3 scripts/build-v2-coverage.py --check"
   # #1221: the modelling instrument is CI-enforced — the harness self-test, the register's
@@ -308,6 +315,18 @@ DATA=(
   # API outcomes, the verifier proves only from one or a declared snapshot, the static
   # destinations are labelled, meetings reads the tenant, and the toast-only controls are gone.
   "bash scripts/ci/tests/screen_truth.sh"
+  # #2498: the screen-control inventory is derived from the manifest (read/write/client per
+  # control), an unmapped control is refused, and the recording rule holds on fixtures — a bare
+  # load is UNPROVEN with a remediation, an exercised read control or a declared snapshot is
+  # PROVEN, and a failing control is FALSE naming the control and its status. The live re-probe
+  # (`claim_screens_inventory.py --controls` on the deployed build's evidence) is deployment-gated.
+  "python3 -I scripts/ci/tests/claim_screens_inventory.py --inventory"
+  "python3 -I scripts/ci/tests/claim_screens_inventory.py --unmapped"
+  "python3 -I scripts/ci/tests/claim_screens_inventory.py --self-test"
+  # #2498: the recorded per-control evidence is well-shaped — every exercised control names its
+  # control, manifest action and API status; every failure names its control and status. A shape
+  # check, not coverage: an UNPROVEN screen is the measured truth, never a problem here.
+  "python3 -I scripts/ci/tests/claim_screens_inventory.py --controls"
   # #1234's P1 verify: the landing standard control, the Work-packages room and the four live links.
   "bash scripts/ci/tests/game_standard.sh"
   # #1291: the image job logs in before the buildx cache export; a cache failure is non-fatal.
