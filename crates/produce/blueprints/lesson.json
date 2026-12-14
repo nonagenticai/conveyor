@@ -3,7 +3,12 @@
   "title": "One narrated lesson",
   "family": "production",
   "phases": [
-    { "id": "script", "action": "produce.script", "params": {} },
+    {
+      "id": "script",
+      "action": "produce.script",
+      "params": {},
+      "procedure_key": "merqi.produce.authoring"
+    },
     { "id": "slides", "action": "decks.render", "params": {} },
     { "id": "stills", "action": "media.generate_image", "params": {} },
     { "id": "narration", "action": "produce.speech", "params": {} },

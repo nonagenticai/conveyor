@@ -1,9 +1,10 @@
 //! #2111 P4 — the slide stage consumes #1976's animation unit, never a second renderer.
 //!
 //! The blueprint phase list is the stage binding: `conveyor_produce::define::build` compiles
-//! each phase to exactly one action node, so the node's action is the action the stage invokes.
-//! An animated slide stage binds #1976's registered `decks.animate` (merged by #2062); a static
-//! slide stage binds `decks.render`, whose input requires no animation member.
+//! each phase to exactly one node — an `action` node unless the phase binds a published
+//! procedure — so an unbound stage node's action is the action the stage invokes. An animated
+//! slide stage binds #1976's registered `decks.animate` (merged by #2062); a static slide stage
+//! binds `decks.render`, whose input requires no animation member.
 //!
 //! The clip production itself is proven by `crates/actions/tests/deck_animate.rs` —
 //! `one_invocation_renders_stores_and_assembles_every_slide` records one `media.produce_video`

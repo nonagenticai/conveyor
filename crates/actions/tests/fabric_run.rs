@@ -5,10 +5,9 @@
 //! package relies on: a call step starts a published procedure under the parent's own step, and
 //! the tree refuses a fifth level with a typed refusal rather than a second scheduler.
 //!
-//! P11.3.2's blueprint-procedure-step form is BLOCKED on #2064's executor: the merged builder
-//! compiles a blueprint's phases into `action` nodes (`crates/produce/src/define.rs:153`), so no
-//! phase is a procedure step yet. That test is `#[ignore]`d with the block in its reason, so a
-//! green suite is never read as a pass for it.
+//! P11.3.2's blueprint-procedure-step form is live: a blueprint phase that binds a published
+//! procedure compiles to a `procedure` node carrying its key and caller input, while an unbound
+//! phase stays an `action` node (`crates/produce/src/define.rs`).
 
 mod support;
 
@@ -418,12 +417,6 @@ async fn a_call_step_starts_a_child_procedure_under_the_parent() {
 }
 
 /// @verify=P11.3.2
-///
-/// BLOCKED, not passed: the merged #2064 executor compiles a blueprint's phases into serial
-/// `action` nodes (`crates/produce/src/define.rs:153`), so no phase is a procedure step on this
-/// tree. The test states the scenario's intended shape; the day the executor emits procedure
-/// nodes, removing the `ignore` is the whole change.
-#[ignore = "#2064's executor emits action nodes (crates/produce/src/define.rs:153), so no blueprint phase is a procedure step yet"]
 #[test]
 fn a_blueprint_phase_runs_as_a_procedure_step() {
     use std::collections::BTreeMap;
@@ -447,9 +440,30 @@ fn a_blueprint_phase_runs_as_a_procedure_step() {
         }
     }
 
+    // The committed published procedure keys (the seed's procedures and stage procedures).
+    let root = env!("CARGO_MANIFEST_DIR");
+    let seed_path = format!("{root}/../../seed/content-produce-procedures.json");
+    let raw = std::fs::read_to_string(&seed_path)
+        .unwrap_or_else(|error| panic!("read {seed_path}: {error}"));
+    let seed: Value =
+        serde_json::from_str(&raw).unwrap_or_else(|error| panic!("parse {seed_path}: {error}"));
+    let mut published: BTreeSet<String> = BTreeSet::new();
+    for section in ["procedures", "stages"] {
+        for row in seed
+            .get(section)
+            .and_then(Value::as_array)
+            .unwrap_or_else(|| panic!("{seed_path}: {section} is not an array"))
+        {
+            if let Some(key) = row["key"].as_str() {
+                published.insert(key.to_owned());
+            }
+        }
+    }
+
     let names = conveyor_actions::registry().names();
     let loaded = manifest::load_all(&names).expect("the committed blueprints load");
-    let mut compiled = None;
+    let mut compiled = 0;
+    let mut bound = 0;
     for blueprint in loaded
         .blueprints
         .iter()
@@ -461,19 +475,95 @@ fn a_blueprint_phase_runs_as_a_procedure_step() {
             .filter(|phase| needs_caller_input(phase))
             .map(|phase| (phase.id.clone(), json!({})))
             .collect();
-        if let Ok(definition) = conveyor_produce::define::build(blueprint, &inputs) {
-            compiled = Some(definition);
-            break;
+        let definition = conveyor_produce::define::build(blueprint, &inputs)
+            .unwrap_or_else(|error| panic!("{}: {error}", blueprint.key));
+        compiled += 1;
+        assert_eq!(
+            definition.nodes.len(),
+            blueprint.phases.len(),
+            "{}",
+            blueprint.key
+        );
+        for (node, phase) in definition.nodes.iter().zip(&blueprint.phases) {
+            match &phase.procedure_key {
+                Some(key) => {
+                    bound += 1;
+                    assert_eq!(
+                        node.kind,
+                        NodeKindTag::Procedure,
+                        "phase {:?} binds {key:?} and runs as a procedure step, not an action node",
+                        node.id
+                    );
+                    assert_eq!(
+                        node.procedure_key.as_deref(),
+                        Some(key.as_str()),
+                        "phase {:?} carries its procedure key",
+                        node.id
+                    );
+                    assert!(
+                        published.contains(key),
+                        "phase {:?} binds {key:?}, which the seed does not publish",
+                        node.id
+                    );
+                    assert!(
+                        node.inputs.is_some(),
+                        "phase {:?} carries its caller input template",
+                        node.id
+                    );
+                    assert!(
+                        node.action.is_none(),
+                        "phase {:?} is a procedure step, not an action node",
+                        node.id
+                    );
+                }
+                None => {
+                    assert_eq!(
+                        node.kind,
+                        NodeKindTag::Action,
+                        "unbound phase {:?} stays an action node",
+                        node.id
+                    );
+                    assert_eq!(
+                        node.action.as_deref(),
+                        Some(phase.action.as_str()),
+                        "phase {:?} keeps its action",
+                        node.id
+                    );
+                    assert!(
+                        node.procedure_key.is_none(),
+                        "unbound phase {:?} names no procedure",
+                        node.id
+                    );
+                }
+            }
         }
     }
-    let definition = compiled.expect("a production blueprint compiles");
-    assert!(!definition.nodes.is_empty(), "a blueprint has phases");
-    for node in &definition.nodes {
-        assert_eq!(
-            node.kind,
-            NodeKindTag::Procedure,
-            "phase {:?} runs as a procedure step, not an action node",
-            node.id
-        );
-    }
+    assert!(compiled > 0, "a production blueprint compiles");
+    assert!(bound > 0, "a production phase binds a published procedure");
+
+    // BP7.1: the brief phase of the first production blueprint is a procedure step.
+    let action_reel = loaded
+        .blueprints
+        .iter()
+        .find(|blueprint| blueprint.key == "action_reel")
+        .expect("action_reel is one of the committed blueprints");
+    let inputs: BTreeMap<String, Value> = action_reel
+        .phases
+        .iter()
+        .filter(|phase| needs_caller_input(phase))
+        .map(|phase| (phase.id.clone(), json!({})))
+        .collect();
+    let definition =
+        conveyor_produce::define::build(action_reel, &inputs).expect("action_reel compiles");
+    let brief = definition
+        .nodes
+        .iter()
+        .find(|node| node.id == "brief")
+        .expect("action_reel has a brief phase");
+    assert_eq!(brief.kind, NodeKindTag::Procedure);
+    assert_eq!(
+        brief.procedure_key.as_deref(),
+        Some("merqi.produce.authoring")
+    );
+    assert!(brief.inputs.is_some());
 }
