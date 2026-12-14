@@ -4,6 +4,7 @@
 //! @verify=M3-LEAD-TENANT A lead never crosses a tenant boundary (cross-tenant read returns not-found)
 //!
 //! `cargo test -p conveyor-actions --test m3`.
+// @verify=MAIN-RED.2 the M3 sales tests use the real card contracts
 
 mod support;
 

@@ -6,6 +6,7 @@
 //! @verify=M4-MEASURE Campaign performance is measured against the benefit profile
 //!
 //! `cargo test -p conveyor-actions --test m4`.
+// @verify=MAIN-RED.5 the M-tier capability tests (m3/m4/m6/m7) prove their scenarios
 
 mod support;
 
