@@ -125,8 +125,19 @@ fn no_handler_calls_a_service_directly() {
     //     compositions no `HandlerRef::External` passthrough can express. The image and narration
     //     legs own their timeouts and redact the credential from any logged body; the video leg is
     //     `integrations/video.rs` itself. Added 2026-12-10.
+    //   * `run_gate.rs` — #2359 P4's per-step gate (`run.gate`). The tenant's gate destination is
+    //     DATA in `tenant.settings -> "run_gate" -> "destination"`, so no `HandlerRef::External`
+    //     (a compiled `&'static str` route) can carry it. The transport owns its own 2 s deadline,
+    //     fails closed with a typed `503 gate_unavailable` on any non-verdict answer, reads no
+    //     credential and is reachable only from the agent loop. Added 2026-12-12.
+    //   * `usage.rs` — #2443 P1's usage-ledger drain: it POSTs un-drained `usage_event` rows to the
+    //     billing shim (`/api/usage/rollup`, `CONVEYOR_EXTERNAL_BILLING_SHIM_URL`) and marks each
+    //     drained in the same `FOR UPDATE SKIP LOCKED` transaction. The send and the mark are local
+    //     ledger surgery no `HandlerRef::External` passthrough can express; a refused send rolls
+    //     the transaction back, so a failed call is retried with the row still un-drained.
+    //     Added 2026-12-13.
     // A new name here is a decision, not an accident: the list is compared exactly.
-    const ALLOWED: [&str; 19] = [
+    const ALLOWED: [&str; 21] = [
         "invoke.rs",
         "webhooks.rs",
         "channels.rs",
@@ -146,6 +157,8 @@ fn no_handler_calls_a_service_directly() {
         "captions.rs",
         "video.rs",
         "providers.rs",
+        "run_gate.rs",
+        "usage.rs",
     ];
 
     let mut offenders = Vec::new();
@@ -244,9 +257,10 @@ fn the_displays_are_read_only_and_carry_a_timeout() {
 /// S09 §5.5: every external action declares the path its service actually serves.
 ///
 /// The base URL is configuration and names the service **root** (`CONVEYOR_EXTERNAL_<SERVICE>_URL`), so
-/// a declared path missing the service's mount prefix is a 404 that no test could see: the stub accepts
-/// any path, and a real service answers 404, not an assertion. This table is the measured ground truth,
-/// not an assumption — the prefix is **per service**.
+/// a declared path missing the service's mount prefix is a 404 the real service answers, not an
+/// assertion here. This table is the measured ground truth, not an assumption — the prefix is
+/// **per service**. The exact declared path is asserted against the stub's committed route table
+/// by `crates/actions/tests/external_paths.rs` (#2594).
 ///
 /// It would have caught `retrieval.query` declaring `/query` against a service that serves `/api/query`.
 #[test]
@@ -312,7 +326,7 @@ fn every_external_action_declares_its_services_path_prefix() {
         assert!(
             prefix.is_empty() || path.starts_with(&format!("{prefix}/")),
             "{} declares {path}, but {service} serves under {prefix:?}: the base URL names the \
-             service root, so this path is a 404 in production and the stub accepts any path",
+             service root, so this path is a 404 in production",
             spec.name
         );
     }

@@ -36,6 +36,7 @@ fn one_completed_turn_serializes_to_the_golden_frames() {
         ],
         error: None,
         approval_id: None,
+        queue: None,
     };
 
     let frames = agui::frames(uuid("0197a0c0-7000-7000-8000-0000000000ff"), &meta);
@@ -86,6 +87,7 @@ fn every_frame_type_is_one_of_frs_eight() {
         }],
         error: None,
         approval_id: Some(uuid("0197a0c0-7000-7000-8000-000000000002")),
+        queue: None,
     };
     let failed = TurnMeta {
         status: TurnStatus::Failed,
@@ -97,6 +99,7 @@ fn every_frame_type_is_one_of_frs_eight() {
             detail: "no base URL is configured for service \"inference\"".to_owned(),
         }),
         approval_id: None,
+        queue: None,
     };
     let mut frames = agui::frames(Uuid::nil(), &proposed);
     let proposed_last = frames.last().cloned().expect("a frame");

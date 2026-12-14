@@ -14,6 +14,7 @@
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 
+use super::preview;
 use crate::common::CapabilityError;
 
 /// The one timebase (video-editor-design §4.1).
@@ -37,6 +38,24 @@ fn invalid(message: impl Into<String>) -> CapabilityError {
     CapabilityError::Invalid(message.into())
 }
 
+/// How the burn-in renders a caption cue (§4).
+///
+/// A word-timed transcription is a `cue` by default: one subtitle for the whole phrase, so the
+/// picture does not flicker one word at a time. Word timing is kept in the document and drives
+/// only an explicitly selected `word` render; karaoke highlighting is refused until #2437
+/// delivers it.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum CaptionMode {
+    /// One subtitle per caption cue, clipped and re-timed to the segment (the default).
+    #[default]
+    Cue,
+    /// One subtitle per word, in the word's spoken window.
+    Word,
+    /// Per-word highlighting; refused until #2437 delivers it.
+    Karaoke,
+}
+
 /// The project and encoder settings; part of every cache key.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -56,6 +75,10 @@ pub struct Settings {
     /// The output name of a final timeline render; `render.mp4` when absent.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub name: Option<String>,
+    /// How captions burn into the picture; `cue` when absent, so a plan written before the field
+    /// existed renders readable phrases rather than a failure.
+    #[serde(default)]
+    pub caption_mode: CaptionMode,
 }
 
 fn default_width() -> u32 {
@@ -79,6 +102,7 @@ impl Default for Settings {
             fps: DEFAULT_FPS,
             sample_rate: DEFAULT_SAMPLE_RATE,
             name: None,
+            caption_mode: CaptionMode::Cue,
         }
     }
 }
@@ -287,7 +311,7 @@ impl Edl {
                 TrackKind::Overlay | TrackKind::Audio | TrackKind::Music | TrackKind::Caption => {}
             }
             for clip in &track.clips {
-                clip.validate(index, sources)?;
+                clip.validate(index, track.kind, sources)?;
             }
         }
         if self
@@ -484,7 +508,12 @@ fn default_volume() -> f64 {
 }
 
 impl Clip {
-    fn validate(&self, index: u32, sources: &[&str]) -> Result<(), CapabilityError> {
+    fn validate(
+        &self,
+        index: u32,
+        kind: TrackKind,
+        sources: &[&str],
+    ) -> Result<(), CapabilityError> {
         if self.source.is_empty() {
             return Err(invalid(format!(
                 "segment {index}: a clip names no source input"
@@ -501,6 +530,17 @@ impl Clip {
         if let Some(out) = self.source_out_ticks
             && out <= self.source_in_ticks
         {
+            // A still image is held for its declared source window, so a zero window renders
+            // nothing at all. Refuse it by name rather than let the renderer silently drop it.
+            if preview::is_still(&self.source) {
+                return Err(CapabilityError::refused(
+                    "still_clip_duration_required",
+                    format!(
+                        "segment {index}: still image {:?} declares no visible duration; an image clip needs a positive source window",
+                        self.source
+                    ),
+                ));
+            }
             return Err(invalid(format!(
                 "segment {index}: clip {:?} has source_out_ticks at or before source_in_ticks",
                 self.source
@@ -544,6 +584,17 @@ impl Clip {
                     "segment {index}: clip {:?} transform.scale must be positive",
                     self.source
                 )));
+            }
+            if kind == TrackKind::Video && transform.rotation_deg != 0.0 {
+                // The final video-track compositor has no rotation pass; refuse it by name rather
+                // than render the unrotated source.
+                return Err(CapabilityError::refused(
+                    "video_rotation_unsupported",
+                    format!(
+                        "segment {index}: video clip {:?} declares a rotation; the final compositor may not silently drop it",
+                        self.source
+                    ),
+                ));
             }
         }
         if let Some(transition) = &self.transition_in {
@@ -609,7 +660,8 @@ pub struct Cue {
     pub start_ticks: u64,
     pub end_ticks: u64,
     pub text: String,
-    /// Word-level timing; when present it drives the burn-in's word-by-word cues.
+    /// Word-level timing; an explicit `caption_mode: word` burns these as per-word cues, while
+    /// the default `cue` mode burns the whole phrase and keeps these timings unused.
     #[serde(default)]
     pub words: Vec<Word>,
 }

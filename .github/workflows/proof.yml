@@ -19,9 +19,9 @@ on:
   workflow_dispatch:
   push:
     branches: ['issue/**', 'lane/**', 'slice/**']
-    paths: ['proof/**', 'crates/proof-core/**', 'crates/spec-ir/**', 'proof/features/**', 'proof/vocabulary.toml', 'scripts/proof/**', 'Cargo.toml', 'Cargo.lock', '.github/workflows/proof.yml']
+    paths: ['proof/**', 'proof/audit/**', 'proof/scripts/audit-witnesses.sh', 'crates/proof-core/**', 'crates/spec-ir/**', 'proof/features/**', 'proof/vocabulary.toml', 'scripts/proof/**', 'scripts/proof/conformance-*', 'scripts/proof/extraction-index.py', 'scripts/proof/tests/**', 'scripts/ci/tests/proof_audit.sh', 'Cargo.toml', 'Cargo.lock', '.github/workflows/proof.yml']
   pull_request:
-    paths: ['proof/**', 'crates/proof-core/**', 'crates/spec-ir/**', 'proof/features/**', 'proof/vocabulary.toml', 'scripts/proof/**', 'Cargo.toml', 'Cargo.lock', '.github/workflows/proof.yml']
+    paths: ['proof/**', 'proof/audit/**', 'proof/scripts/audit-witnesses.sh', 'crates/proof-core/**', 'crates/spec-ir/**', 'proof/features/**', 'proof/vocabulary.toml', 'scripts/proof/**', 'scripts/proof/conformance-*', 'scripts/proof/extraction-index.py', 'scripts/proof/tests/**', 'scripts/ci/tests/proof_audit.sh', 'Cargo.toml', 'Cargo.lock', '.github/workflows/proof.yml']
 
 permissions:
   contents: read
@@ -45,6 +45,27 @@ jobs:
       - name: the committed Lean and manifest must be re-derived, not hand edited
         run: cargo run --locked -p conveyor-spec-ir -- emit-lean --check
 
+      # #2423 P2: the extraction index is derived from the committed manifests and never authored.
+      # Generating it in the same environment as the check is the determinism the --check asserts.
+      - name: the extraction index is derived from the manifests
+        run: python3 scripts/proof/extraction-index.py
+
+      - name: the extraction index is current (a gap stays a gap, never a proof)
+        run: python3 scripts/proof/extraction-index.py --check
+
+      - name: the extraction index generator's own tests
+        run: python3 scripts/proof/tests/test_extraction_index.py
+
+      # #2581: the conformance audit corpus, verdicts and witnesses are derived and falsifiable.
+      - name: the conformance corpus is derived from the 14 service documents
+        run: python3 scripts/proof/conformance-corpus.py --check
+
+      - name: every audit witness fails as recorded and every absence reproduces
+        run: bash proof/scripts/audit-witnesses.sh
+
+      - name: the conformance audit tests
+        run: python3 scripts/proof/tests/test_conformance.py
+
       - name: a hand edit must leave proof/generated dirty
         run: git diff --exit-code proof/generated
 
@@ -53,6 +74,11 @@ jobs:
 
       - name: lake build the extracted definitions and the theorem
         run: bash proof/scripts/check.sh
+
+      # #2580: the trace model is pure core Lean; check.sh has populated proof/.elan on the host
+      # bind mount, so the trace schema and pilot controls run the kernel here.
+      - name: the traced-tier model and producer controls
+        run: bash proof/tests/test_trace.sh
 
       - name: the spec negative control must downgrade and break the build
         run: bash proof/scripts/spec-negative-control.sh

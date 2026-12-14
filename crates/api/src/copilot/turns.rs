@@ -15,18 +15,22 @@
 use std::time::Duration;
 
 use axum::Json;
-use axum::extract::{Path, State};
+use axum::extract::{Path, Query, State};
 use axum::http::StatusCode;
 use serde::Deserialize;
 use serde_json::{Value, json};
+use sqlx::PgPool;
 use uuid::Uuid;
 
 use conveyor_actions::agent_surface;
 use conveyor_actions::integrations::inference::{ChatMessage, CompletionIn};
 use conveyor_actions::spec::ActionSpec;
-use conveyor_actions::{ActionError, Authority, InvokeRequest, invoke, registry};
+use conveyor_actions::{
+    ActionError, Authority, InvokeRequest, enforce_usage_quota_for, invoke, registry,
+};
+use conveyor_auth::{ChannelAuthority, PrincipalKind, Role, ScopePolicy};
 use conveyor_domain::copilot::{
-    MAX_ROUNDS, ModelRun, ToolCallRecord, TurnError, TurnMeta, TurnStatus,
+    MAX_ROUNDS, ModelRun, QueuedTurn, ToolCallRecord, TurnError, TurnMeta, TurnStatus,
 };
 use conveyor_store::TenantId;
 use conveyor_store::copilot::{self, NewTurn};
@@ -58,16 +62,98 @@ pub struct TurnIn {
     pub body: String,
 }
 
+/// `?mode=async` — accept the turn, queue `copilot.turn.drain`, answer before the model runs.
+///
+/// The default (`mode` absent or `sync`) keeps the original contract: the request runs the turn
+/// and answers with its terminal state.
+#[derive(Clone, Debug, Default, Deserialize)]
+pub struct TurnMode {
+    /// `async` or `sync`; anything else is refused.
+    #[serde(default)]
+    pub mode: Option<String>,
+}
+
+impl TurnMode {
+    /// Whether this request asks for asynchronous acceptance.
+    fn is_async(&self) -> Result<bool, ApiError> {
+        match self.mode.as_deref() {
+            None | Some("sync") => Ok(false),
+            Some("async") => Ok(true),
+            Some(other) => Err(ApiError::bad_request(format!(
+                "mode: must be sync or async, not {other}"
+            ))),
+        }
+    }
+}
+
+/// Everything a turn needs that survives the request: the pool, the app key and the caller's
+/// authority.
+///
+/// The HTTP path builds it from a [`Caller`]; `copilot.turn.drain` rebuilds it from the turn's
+/// stored actor and the tenant's **current** policy and channel grants — an override that revoked
+/// a scope while the turn was queued takes effect, exactly as `proposal::execute` does.
+#[derive(Clone)]
+pub struct TurnContext {
+    /// The runtime pool.
+    pub pool: PgPool,
+    /// `APP_KEY` — the licence and the executor's action context.
+    pub app_key: String,
+    /// The tenant this turn acts in.
+    pub tenant: TenantId,
+    /// The acting user.
+    pub actor_id: Uuid,
+    /// Who the credential belongs to (`user | agent | service`).
+    pub actor_kind: PrincipalKind,
+    /// The role the caller held at acceptance.
+    pub role: Role,
+    /// The tenant's stored scope overrides, read at run time.
+    pub policy: ScopePolicy,
+    /// The machine connector, when the caller is one.
+    pub channel: Option<ChannelAuthority>,
+}
+
+impl TurnContext {
+    /// The context of the request that is about to run the turn inline.
+    pub fn from_caller(state: &AppState, caller: &Caller) -> Self {
+        Self {
+            pool: state.pool.clone(),
+            app_key: state.config.app_key.clone(),
+            tenant: caller.tenant,
+            actor_id: caller.principal.user_id.as_uuid(),
+            actor_kind: caller.principal.kind,
+            role: caller.role,
+            policy: caller.policy.clone(),
+            channel: caller.channel.clone(),
+        }
+    }
+
+    /// The authority the engine binds for every invocation this turn makes.
+    fn authority(&self) -> Authority {
+        match &self.channel {
+            Some(channel) => Authority::Channel(channel.clone()),
+            None => Authority::Role,
+        }
+    }
+}
+
 /// `POST /api/copilot/conversations/{id}/turns` — append a user turn and run the copilot's answer.
+///
+/// With `?mode=async` the turn is recorded and queued, and the route answers `202` before the
+/// model runs; `copilot.turn.drain` finishes it and publishes the terminal turn on the
+/// conversation topic.
 #[utoipa::path(
     post,
     path = "/api/copilot/conversations/{id}/turns",
     tag = "copilot",
-    params(("id" = Uuid, Path, description = "The conversation id")),
+    params(
+        ("id" = Uuid, Path, description = "The conversation id"),
+        ("mode" = Option<String>, Query, description = "`sync` (default) or `async`")
+    ),
     request_body = TurnIn,
     responses(
         (status = 201, description = "The assistant turn, terminal"),
-        (status = 400, description = "An empty body", body = crate::error::ProblemDetail),
+        (status = 202, description = "Accepted: `copilot.turn.drain` will run the turn"),
+        (status = 400, description = "An empty body or an unknown mode", body = crate::error::ProblemDetail),
         (status = 404, description = "No such conversation in this tenant", body = crate::error::ProblemDetail),
         (status = 409, description = "The conversation is archived", body = crate::error::ProblemDetail)
     )
@@ -77,15 +163,36 @@ pub async fn create(
     caller: Caller,
     _licence: RequireLicence,
     Path(conversation_id): Path<Uuid>,
+    Query(mode): Query<TurnMode>,
     Json(input): Json<TurnIn>,
 ) -> Result<(StatusCode, Json<Value>), ApiError> {
     if input.body.trim().is_empty() {
         return Err(ApiError::bad_request("body: must not be empty"));
     }
+    let queued = mode.is_async()?;
     let tenant = caller.tenant;
 
-    // One transaction: the user turn and the still-streaming assistant turn. A conversation is
-    // per user; another user's id is answered exactly like an absent one.
+    // #2443 P2: the tenant-wide `turn` cap must hold BEFORE `conversation_turn` append, which
+    // writes the turn row and its `usage_event` in its own transaction. Checking here refuses a
+    // turn at the cap with no row and no charge — the sync run and the `?mode=async` acceptance
+    // alike — instead of letting the later `invoke` gate refuse an already-charged turn.
+    if let Err(error) = enforce_usage_quota_for(
+        &state.pool,
+        tenant,
+        state.config.app_key.as_str(),
+        conveyor_store::usage::TURN,
+    )
+    .await
+    {
+        return Err(ApiError::new(
+            StatusCode::from_u16(error.status).unwrap_or(StatusCode::TOO_MANY_REQUESTS),
+            error.code,
+            error.detail,
+        ));
+    }
+
+    // One transaction: the user turn, the assistant turn and — in async mode — the drain job.
+    // A conversation is per user; another user's id is answered exactly like an absent one.
     let (turn_id, project_id) = {
         let mut tx = begin(&state, tenant).await?;
         let conversation = copilot::conversation(&mut tx, tenant, conversation_id)
@@ -107,6 +214,24 @@ pub async fn create(
             },
         )
         .await?;
+        // An async turn stores the actor it will run as, so the sweep can re-enqueue it without a
+        // second table. The authority itself is never stored: the drain re-reads the tenant's
+        // current policy and channel grants.
+        let meta = if queued {
+            TurnMeta {
+                status: TurnStatus::Streaming,
+                queue: Some(QueuedTurn {
+                    actor_id: caller.principal.user_id.as_uuid(),
+                    actor_kind: caller.principal.kind.as_str().to_owned(),
+                    role: caller.role.as_str().to_owned(),
+                    project_id: conversation.project_id,
+                    redriven: false,
+                }),
+                ..TurnMeta::default()
+            }
+        } else {
+            TurnMeta::streaming()
+        };
         let assistant = copilot::append_turn_tx(
             &mut tx,
             tenant,
@@ -114,18 +239,87 @@ pub async fn create(
                 conversation_id,
                 role: "assistant".to_owned(),
                 body: String::new(),
-                meta: TurnMeta::streaming().to_value(),
+                meta: meta.to_value(),
                 trace_id: None,
             },
         )
         .await?;
+        if queued {
+            conveyor_store::jobs::enqueue_tx(
+                &mut tx,
+                tenant,
+                "copilot.turn.drain",
+                &format!("copilot.turn:{}", assistant.id),
+                json!({
+                    "conversation_id": conversation_id,
+                    "turn_id": assistant.id,
+                    "project_id": conversation.project_id,
+                }),
+                None,
+                3,
+            )
+            .await
+            .map_err(|error| {
+                tracing::error!(%error, "enqueueing the copilot turn drain");
+                ApiError::internal("the turn could not be queued")
+            })?;
+        }
         tx.commit().await?;
         (assistant.id, conversation.project_id)
     };
 
-    let end = run(&state, &caller, conversation_id, turn_id, project_id).await;
+    if queued {
+        return Ok((
+            StatusCode::ACCEPTED,
+            Json(json!({
+                "conversation": conversation_id,
+                "turn_id": turn_id,
+                "status": TurnStatus::Streaming.as_str(),
+            })),
+        ));
+    }
+
+    let ctx = TurnContext::from_caller(&state, &caller);
+    let end = run(&ctx, conversation_id, turn_id, project_id).await;
+    let finished = finish_turn(&ctx, conversation_id, turn_id, project_id, end).await?;
     // A failed turn is durable AND reported: the row records the failure, and the response is the
     // RFC 9457 problem the same failure would produce anywhere else (S10 §7 f).
+    if let Some((code, status, detail)) = finished.failure {
+        let status = StatusCode::from_u16(status).unwrap_or(StatusCode::SERVICE_UNAVAILABLE);
+        return Err(ApiError::new(
+            status,
+            code,
+            format!("{detail} (turn {turn_id} recorded as failed)"),
+        ));
+    }
+    Ok((
+        StatusCode::CREATED,
+        Json(json!({
+            "conversation": conversation_id,
+            "turn": turn_out(&finished.turn),
+            "proposal_id": finished.proposal_id,
+        })),
+    ))
+}
+
+/// The terminal outcome of one turn, before it is reported.
+struct Finished {
+    turn: copilot::Turn,
+    proposal_id: Option<Uuid>,
+    failure: Option<(&'static str, u16, String)>,
+}
+
+/// Record a turn's terminal outcome: the terminal meta, the proposal (when there is one) and the
+/// `conversation_turn.created` event, in **one** transaction (S10-D4). A loser of the terminal
+/// write (a turn another writer already finished) publishes nothing.
+async fn finish_turn(
+    ctx: &TurnContext,
+    conversation_id: Uuid,
+    turn_id: Uuid,
+    project_id: Option<Uuid>,
+    end: End,
+) -> Result<Finished, ApiError> {
+    let tenant = ctx.tenant;
     let failure = match &end {
         End::Failed {
             code,
@@ -137,7 +331,7 @@ pub async fn create(
     };
 
     // One transaction: the terminal meta, the proposal (if any) and the event.
-    let mut tx = begin(&state, tenant).await?;
+    let mut tx = begin_with(&ctx.pool, tenant).await?;
     let (mut meta, body, draft) = end.into_terminal();
     let mut proposal_id = None;
     if let Some(draft) = draft {
@@ -151,9 +345,9 @@ pub async fn create(
                 spec: draft.spec,
                 input: draft.input,
                 summary: draft.summary,
-                proposer_id: caller.principal.user_id.as_uuid(),
-                proposer_kind: caller.principal.kind.as_actor_kind(),
-                proposer_role: caller.role,
+                proposer_id: ctx.actor_id,
+                proposer_kind: ctx.actor_kind.as_actor_kind(),
+                proposer_role: ctx.role,
                 // Approvals never expire (owner ruling 2026-11-09): a tenant that refuses to answer
                 // stalls its own project forever, and time must not silently kill a gate. Expiry
                 // survives only as an explicit opt-in by a caller or a process step.
@@ -199,22 +393,139 @@ pub async fn create(
     })?;
     tx.commit().await?;
 
-    if let Some((code, status, detail)) = failure {
-        let status = StatusCode::from_u16(status).unwrap_or(StatusCode::SERVICE_UNAVAILABLE);
-        return Err(ApiError::new(
-            status,
-            code,
-            format!("{detail} (turn {turn_id} recorded as failed)"),
+    Ok(Finished {
+        turn,
+        proposal_id,
+        failure,
+    })
+}
+
+/// A scoped transaction on a bare pool, for a turn that has no `AppState` (a drained job).
+async fn begin_with(pool: &PgPool, tenant: TenantId) -> Result<super::ScopedTx, ApiError> {
+    Ok(conveyor_store::begin_scoped(pool, tenant).await?)
+}
+
+/// `copilot.turn.drain` — run a turn accepted with `?mode=async` to its terminal state.
+///
+/// Idempotent on the stored status: a terminal turn is left alone with no model call, and
+/// `finish_turn_tx` is guarded to `streaming`, so a racing second drain loses the terminal write
+/// and publishes nothing (S10-D4).
+///
+/// The caller's authority is rebuilt here, not carried in the payload: the role and actor kind are
+/// what the turn was accepted as, while the policy and the channel grants are the tenant's
+/// **current** ones — an override that revoked a scope while the turn was queued takes effect,
+/// exactly as `proposal::execute` does.
+pub async fn drain(
+    pool: &PgPool,
+    app_key: &str,
+    tenant: TenantId,
+    payload: &Value,
+) -> Result<(), String> {
+    let turn_id = payload["turn_id"]
+        .as_str()
+        .and_then(|raw| Uuid::parse_str(raw).ok())
+        .ok_or_else(|| "copilot.turn.drain: payload needs turn_id".to_owned())?;
+    let conversation_id = payload["conversation_id"]
+        .as_str()
+        .and_then(|raw| Uuid::parse_str(raw).ok())
+        .ok_or_else(|| "copilot.turn.drain: payload needs conversation_id".to_owned())?;
+    let project_id = payload["project_id"]
+        .as_str()
+        .and_then(|raw| Uuid::parse_str(raw).ok());
+
+    let turn = {
+        let mut tx = conveyor_store::begin_scoped(pool, tenant)
+            .await
+            .map_err(|error| format!("begin: {error}"))?;
+        let turn = copilot::turn(&mut tx, tenant, turn_id)
+            .await
+            .map_err(|error| format!("turn: {error}"))?;
+        tx.commit()
+            .await
+            .map_err(|error| format!("commit: {error}"))?;
+        turn
+    };
+    let Some(turn) = turn else {
+        return Err(format!(
+            "copilot.turn.drain: no turn {turn_id} in this tenant"
         ));
+    };
+    let meta = TurnMeta::from_value(&turn.meta);
+    if meta.status != TurnStatus::Streaming {
+        return Ok(());
     }
-    Ok((
-        StatusCode::CREATED,
-        Json(json!({
-            "conversation": conversation_id,
-            "turn": turn_out(&turn),
-            "proposal_id": proposal_id,
-        })),
-    ))
+    let Some(queue) = meta.queue.clone() else {
+        return Err(format!(
+            "copilot.turn.drain: turn {turn_id} was not accepted asynchronously"
+        ));
+    };
+    let role = Role::parse(&queue.role)
+        .ok_or_else(|| format!("copilot.turn.drain: unknown role {}", queue.role))?;
+    let actor_kind = PrincipalKind::parse(&queue.actor_kind).ok_or_else(|| {
+        format!(
+            "copilot.turn.drain: unknown actor kind {}",
+            queue.actor_kind
+        )
+    })?;
+    let policy = ScopePolicy::new(
+        conveyor_store::rbac::policy_for(pool, tenant, role.as_str())
+            .await
+            .map_err(|error| format!("policy: {error}"))?,
+    );
+    let channel = if actor_kind.is_machine() {
+        let overrides =
+            conveyor_store::rbac::channel_policy_for(pool, tenant, conveyor_domain::channel::MCP)
+                .await
+                .map_err(|error| format!("channel policy: {error}"))?;
+        Some(ChannelAuthority::new(
+            conveyor_domain::channel::MCP,
+            None,
+            overrides,
+        ))
+    } else {
+        None
+    };
+    let ctx = TurnContext {
+        pool: pool.clone(),
+        app_key: app_key.to_owned(),
+        tenant,
+        actor_id: queue.actor_id,
+        actor_kind,
+        role,
+        policy,
+        channel,
+    };
+
+    let end = run(&ctx, conversation_id, turn_id, project_id).await;
+    match finish_turn(&ctx, conversation_id, turn_id, project_id, end).await {
+        Ok(finished) => {
+            if let Some((code, status, detail)) = finished.failure {
+                tracing::warn!(%turn_id, code, status, %detail, "copilot.turn.drain recorded a failed turn");
+            }
+            Ok(())
+        }
+        Err(error) => {
+            // A loser of the terminal write is not a failure: another drain finished the turn.
+            let terminal = {
+                let mut tx = conveyor_store::begin_scoped(pool, tenant)
+                    .await
+                    .map_err(|begin| format!("begin: {begin}"))?;
+                let now = copilot::turn(&mut tx, tenant, turn_id)
+                    .await
+                    .map_err(|read| format!("turn: {read}"))?;
+                tx.commit()
+                    .await
+                    .map_err(|commit| format!("commit: {commit}"))?;
+                now.is_some_and(|turn| {
+                    TurnMeta::from_value(&turn.meta).status != TurnStatus::Streaming
+                })
+            };
+            if terminal {
+                return Ok(());
+            }
+            Err(format!("finish: {error}"))
+        }
+    }
 }
 
 /// One round's answer from the router.
@@ -280,6 +591,7 @@ impl End {
                     tool_calls,
                     error: None,
                     approval_id: None,
+                    queue: None,
                 },
                 body,
                 None,
@@ -296,6 +608,7 @@ impl End {
                     tool_calls,
                     error: None,
                     approval_id: None,
+                    queue: None,
                 },
                 body,
                 Some(draft),
@@ -315,6 +628,7 @@ impl End {
                         detail: detail.clone(),
                     }),
                     approval_id: None,
+                    queue: None,
                 },
                 detail,
                 None,
@@ -336,6 +650,7 @@ impl End {
                         detail: detail.clone(),
                     }),
                     approval_id: None,
+                    queue: None,
                 },
                 detail,
                 None,
@@ -346,21 +661,16 @@ impl End {
 
 /// Run the model loop.
 async fn run(
-    state: &AppState,
-    caller: &Caller,
+    ctx: &TurnContext,
     conversation_id: Uuid,
     turn_id: Uuid,
     _project_id: Option<Uuid>,
 ) -> End {
-    let tenant = caller.tenant;
-    let surface = agent_surface::surface(
-        registry(),
-        caller.principal.kind,
-        caller.role,
-        caller.channel.as_ref(),
-    );
+    let tenant = ctx.tenant;
+    let surface =
+        agent_surface::surface(registry(), ctx.actor_kind, ctx.role, ctx.channel.as_ref());
     let history = {
-        let mut tx = match begin(state, tenant).await {
+        let mut tx = match begin_with(&ctx.pool, tenant).await {
             Ok(tx) => tx,
             Err(_) => {
                 return End::Failed {
@@ -394,7 +704,7 @@ async fn run(
     // that fails the turn before a model call with the typed refusal — never an empty system
     // message and never a generic 500 (S16 W7).
     let compiled = match conveyor_actions::prompt::compile_for_copilot(
-        &state.pool,
+        &ctx.pool,
         tenant,
         conversation_id,
         SYSTEM_PROMPT_REF,
@@ -442,19 +752,18 @@ async fn run(
     let mut last_model: Option<ModelRun> = None;
 
     for round in 0..MAX_ROUNDS {
-        let answer =
-            match call_model(state, caller, turn_id, round, &messages, &tools, &compiled).await {
-                Ok(answer) => answer,
-                Err(error) => {
-                    return End::Failed {
-                        code: error.code,
-                        status: error.status,
-                        detail: error.detail.clone(),
-                        model: last_model,
-                        tool_calls,
-                    };
-                }
-            };
+        let answer = match call_model(ctx, turn_id, round, &messages, &tools, &compiled).await {
+            Ok(answer) => answer,
+            Err(error) => {
+                return End::Failed {
+                    code: error.code,
+                    status: error.status,
+                    detail: error.detail.clone(),
+                    model: last_model,
+                    tool_calls,
+                };
+            }
+        };
         last_model = Some(answer.model.clone());
 
         if answer.tool_calls.is_empty() {
@@ -533,8 +842,7 @@ async fn run(
             }
             let key = call.id.clone().unwrap_or_else(|| format!("call-{index}"));
             match invoke_action(
-                state,
-                caller,
+                ctx,
                 turn_id,
                 spec,
                 &input,
@@ -590,8 +898,7 @@ async fn run(
 const MODEL_ATTEMPTS: u32 = 3;
 
 async fn call_model(
-    state: &AppState,
-    caller: &Caller,
+    ctx: &TurnContext,
     turn_id: Uuid,
     round: u8,
     messages: &[ChatMessage],
@@ -614,15 +921,15 @@ async fn call_model(
         precondition: None,
         idempotency_key: Some(format!("turn:{turn_id}:{round}")),
         approval_id: None,
-        actor_id: caller.principal.user_id.as_uuid(),
-        actor_kind: caller.principal.kind.as_actor_kind().to_owned(),
-        role: caller.role,
-        policy: caller.policy.clone(),
-        authority: Authority::of(caller),
+        actor_id: ctx.actor_id,
+        actor_kind: ctx.actor_kind.as_actor_kind().to_owned(),
+        role: ctx.role,
+        policy: ctx.policy.clone(),
+        authority: ctx.authority(),
         request_id: None,
         trace_id: None,
         depth: 0,
-        app_key: state.config.app_key.clone(),
+        app_key: ctx.app_key.clone(),
         usage: Some(conveyor_actions::UsageContext {
             caller_kind: conveyor_domain::inference::CallerKind::Copilot,
             run_id: None,
@@ -643,7 +950,7 @@ async fn call_model(
     // the final attempt, so a paid-for malformed reply is never re-bought.
     let mut attempt = 1;
     loop {
-        match invoke(&state.pool, registry(), caller.tenant, request.clone()).await {
+        match invoke(&ctx.pool, registry(), ctx.tenant, request.clone()).await {
             Ok(outcome) => return parse_answer(&outcome.body),
             Err(error)
                 if attempt < MODEL_ATTEMPTS
@@ -751,17 +1058,16 @@ fn parse_answer(body: &Value) -> Result<Answer, ActionError> {
 
 /// Invoke one action as the caller, returning its record and its output.
 async fn invoke_action(
-    state: &AppState,
-    caller: &Caller,
+    ctx: &TurnContext,
     turn_id: Uuid,
     spec: &ActionSpec,
     input: &Value,
     idempotency_key: &str,
 ) -> Result<(ToolCallRecord, Value), ActionError> {
     let outcome = invoke(
-        &state.pool,
+        &ctx.pool,
         registry(),
-        caller.tenant,
+        ctx.tenant,
         InvokeRequest {
             credential_alias: None,
             action: spec.name.to_string(),
@@ -769,15 +1075,15 @@ async fn invoke_action(
             precondition: None,
             idempotency_key: Some(idempotency_key.to_owned()),
             approval_id: None,
-            actor_id: caller.principal.user_id.as_uuid(),
-            actor_kind: caller.principal.kind.as_actor_kind().to_owned(),
-            role: caller.role,
-            policy: caller.policy.clone(),
-            authority: Authority::of(caller),
+            actor_id: ctx.actor_id,
+            actor_kind: ctx.actor_kind.as_actor_kind().to_owned(),
+            role: ctx.role,
+            policy: ctx.policy.clone(),
+            authority: ctx.authority(),
             request_id: None,
             trace_id: None,
             depth: 0,
-            app_key: state.config.app_key.clone(),
+            app_key: ctx.app_key.clone(),
             // A copilot tool call is a real invocation in the turn. The surface includes
             // model-capturing actions (`completions.create`), so an uncontexted tool call would
             // be a paid call with no ledger row (S16 W7).
@@ -836,6 +1142,31 @@ pub async fn reap(
     let mut tx = conveyor_store::begin_scoped(pool, tenant)
         .await
         .map_err(|error| format!("begin: {error}"))?;
+    // A queued turn with no live drain job is re-driven once before it can be interrupted: the
+    // job row is the durable queue, and this is the sweep that re-creates it if it was lost.
+    let claimed = copilot::claim_stale_queued_turns_tx(&mut tx, tenant, older_than_secs)
+        .await
+        .map_err(|error| format!("claim queued: {error}"))?;
+    for turn in &claimed {
+        let project_id = TurnMeta::from_value(&turn.meta)
+            .queue
+            .and_then(|queue| queue.project_id);
+        conveyor_store::jobs::enqueue_tx(
+            &mut tx,
+            tenant,
+            "copilot.turn.drain",
+            &format!("copilot.turn:{}", turn.id),
+            json!({
+                "conversation_id": turn.conversation_id,
+                "turn_id": turn.id,
+                "project_id": project_id,
+            }),
+            None,
+            3,
+        )
+        .await
+        .map_err(|error| format!("enqueue redrive: {error}"))?;
+    }
     let rows = copilot::reap_streaming_tx(&mut tx, tenant, older_than_secs)
         .await
         .map_err(|error| format!("reap: {error}"))?;
@@ -863,5 +1194,5 @@ pub async fn reap(
     tx.commit()
         .await
         .map_err(|error| format!("commit: {error}"))?;
-    Ok(rows.len() as u64)
+    Ok((rows.len() + claimed.len()) as u64)
 }

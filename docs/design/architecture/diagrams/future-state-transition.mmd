@@ -1,0 +1,129 @@
+%% Future-state transition - docs/plans/architecture/future-state.md sections 6-7
+%% As-is gaps (current-state.md section 6) -> the gap-closing project -> the target domain.
+%% v1 = as-is element or an already-registered work package; v2 = a project that closes a gap or a
+%% target-only step; ext = the target domain. Every edge endpoint is declared in a subgraph.
+flowchart LR
+  subgraph CUR["As-is gaps — current-state.md §6"]
+    G01["G-01 C-10/C-11 no service"]:::v1
+    G02["G-02 C-07 loop not standing"]:::v1
+    G03["G-03 T12 loop unproven"]:::v1
+    G04["G-04 zero-measured rows"]:::v1
+    G05["G-05 two process vocabularies"]:::v1
+    G06["G-06 component retention to measure"]:::v1
+    G07["G-07 tables without served family"]:::v1
+    G08["G-08 proposed aggregates unmeasured"]:::v1
+    G09["G-09 ops.host_* absent"]:::v1
+    G10["G-10 bucket lifecycle unowned"]:::v1
+    G11["G-11 website harness external"]:::v1
+    G12["G-12 backends owned outside"]:::v1
+    G13["G-13 proof-thin (49/70)"]:::v1
+  end
+
+  subgraph V2["Tranches 0–13 — V2 capability"]
+    P_T0["T0 model and contracts<br/>tranche 0"]:::v1
+    P_P0["P0 coverage instrument<br/>tranche 0 + every review"]:::v1
+    P_T1["T1 plan spine<br/>tranche 1"]:::v1
+    P_T7["T7 operations<br/>tranche 5"]:::v1
+    P_T9["T9 ADM capability<br/>tranche 4"]:::v1
+    P_T10["T10 cadence and tranches<br/>tranche 4"]:::v1
+    P_T13["T13 tool platform<br/>tranche 3"]:::v1
+    P_T14["T14 estate toolkits<br/>tranche 4"]:::v1
+    P_T19["T19 / T19F forums<br/>tranche 4 / 6"]:::v1
+    P_T20["T20 RACI and charts<br/>tranche 10"]:::v1
+    P_T12["T12 one-organisation loop<br/>tranche 13"]:::v1
+    P_T18["T18 real V2 UI<br/>tranche 4"]:::v1
+  end
+
+  subgraph T14["Tranche 14 — definition increment"]
+    M0["M0 definition"]:::v1
+    M1["M1 as-is audit"]:::v1
+    M2["M2 target design"]:::v1
+    W1["W1 web presence"]:::v1
+  end
+
+  subgraph T15["Tranche 15 — services and loop"]
+    M3["M3 sales (AS-33)"]:::v1
+    M4["M4 marketing (AS-31)"]:::v2
+    M5A["M5A content creation"]:::v1
+    M5B["M5B content analysis"]:::v1
+    M5C["M5C website review"]:::v1
+    M5T["M5T tool estate and licences"]:::v2
+    M5V["M5V video studio"]:::v1
+    C1["C1 CMMI-5 loop"]:::v2
+    BLOG["BLOG-PROGRAMME"]:::v1
+    ASSET["ASSET register"]:::v1
+  end
+
+  subgraph T16["Tranche 16 — retirement"]
+    M7["M7 w2v retirement"]:::v2
+  end
+
+  subgraph TGT["Target architecture"]
+    TGT_B["Business services<br/>BS-01…BS-17"]:::ext
+    TGT_A["Application services<br/>AS-01…AS-44<br/>one binary · one run path"]:::ext
+    TGT_D["Data aggregates<br/>SPEC_V2 §10.3 · no new table"]:::ext
+    TGT_T["Cross-cutting technology<br/>Postgres · Redis · Keycloak · K8s<br/>MinIO · router · laya · strata · licences"]:::ext
+  end
+
+  UNA["No delivering project named<br/>(future-state.md §6)"]:::v1
+
+  G01 --> M3
+  G01 --> M4
+  G02 --> C1
+  G03 --> P_T12
+  G04 --> P_P0
+  G05 --> P_T0
+  G06 --> P_T13
+  G06 -.-> UNA
+  G07 --> P_P0
+  G08 --> P_T1
+  G08 --> P_T9
+  G08 --> P_T19
+  G09 --> P_T7
+  G10 --> P_T13
+  G10 -.-> UNA
+  G11 --> W1
+  G12 --> P_T13
+  G12 --> P_T14
+  G13 -.-> UNA
+
+  M0 -.-> M1
+  M0 -.-> M2
+  M0 -.-> M5T
+  M1 -.-> M5A
+  M2 -.-> M3
+  M2 -.-> M4
+  M2 -.-> M5A
+  M3 --> M7
+  M4 --> M7
+  M5A --> M7
+  M5B --> M7
+  M5C --> M7
+
+  M3 --> TGT_B
+  M4 --> TGT_B
+  C1 --> TGT_B
+  P_T12 --> TGT_B
+  P_T10 --> TGT_B
+  P_T20 --> TGT_B
+  W1 --> TGT_B
+  P_P0 --> TGT_D
+  P_T1 --> TGT_D
+  P_T9 --> TGT_D
+  P_T19 --> TGT_D
+  P_T0 --> TGT_A
+  P_T13 --> TGT_A
+  P_T18 --> TGT_A
+  M5A --> TGT_A
+  M5B --> TGT_A
+  M5C --> TGT_A
+  M5V --> TGT_A
+  P_T7 --> TGT_T
+  P_T13 --> TGT_T
+  P_T14 --> TGT_T
+  M5T --> TGT_T
+  M7 --> TGT_T
+
+  classDef v1 fill:#eef3ef,stroke:#8aa596,color:#1f2a24
+  classDef v2 fill:#ffffff,stroke:#8aa596,stroke-dasharray:5 3,color:#1f2a24
+  classDef ext fill:#f4f1f8,stroke:#b9acce,color:#1f2a24

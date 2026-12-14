@@ -3318,8 +3318,26 @@ window.CONVEYOR_DELIVERY = (function () {
           `<div class="assess-tile${bad ? " not-measured" : ""}" data-tier="${esc(id)}"><span class="assess-label">${esc(label)}</span><strong class="assess-value">${esc(value)}</strong>${why ? `<small>${esc(why)}</small>` : ""}</div>`,
       )
       .join("");
-    // #2065: the verdict comes before the tiles. One sentence states what is proven, what is
-    // unproven and what the record cannot measure, and the plan line says no bar below is a plan.
+    // #2065/#2473: the verdict comes before the tiles. One sentence states what is proven,
+    // what is unproven and what the record cannot measure. The plan is the kanban model:
+    // effort, the longest dependency chain and the widest parallel layer; dates are not used.
+    const kanban = plan.kanban || {};
+    const kEffort = kanban.effort || {};
+    const kSequence = kanban.sequence || {};
+    const kParallel = kanban.parallel || {};
+    const kanbanMeasured =
+      kanban.state === "measured" &&
+      kEffort.state === "measured" &&
+      kSequence.state === "measured" &&
+      kSequence.chain_length != null &&
+      kParallel.state === "measured" &&
+      kParallel.width != null;
+    const kanbanReason =
+      kanban.reason ||
+      kEffort.reason ||
+      kSequence.reason ||
+      kParallel.reason ||
+      "the record carries no kanban plan block";
     const bit = (tier, label, missing) => {
       if (!tier || tier.state === "not_measured" || tier.count == null) return missing;
       return `${Number(tier.count)} ${label}`;
@@ -3337,11 +3355,13 @@ window.CONVEYOR_DELIVERY = (function () {
         ? `0 verified (NOT MEASURED: ${verified.reason || "the record carries no closure rows"})`
         : `${Number(verified.count || 0)} verified`,
     );
-    const planVerdict = plan.baseline
-      ? `A schedule baseline exists: ${plan.planned_rows == null ? "?" : Number(plan.planned_rows)} planned row(s).`
-      : `No planned dates exist: ${plan.dated_baselines == null ? "?" : Number(plan.dated_baselines)} of ${
-          plan.schedule_baseline_rows == null ? "?" : Number(plan.schedule_baseline_rows)
-        } schedule baselines are dated, so no bar below is a plan.`;
+    const planVerdict = kanbanMeasured
+      ? `Plan model (kanban): ${Number(kEffort.sized)} of ${Number(
+          kEffort.nodes,
+        )} WBS nodes sized (${Number(kEffort.points)} pts) · longest dependency chain ${Number(
+          kSequence.chain_length,
+        )} · widest parallel layer ${Number(kParallel.width)}; dates not used.`
+      : `Plan model (kanban) NOT MEASURED: ${kanbanReason}.`;
     const openBits = [
       bit(active, "active", "active NOT MEASURED"),
       bit(claimed, "claimed", "claimed NOT MEASURED"),
@@ -3375,7 +3395,16 @@ window.CONVEYOR_DELIVERY = (function () {
             ? `${Math.floor(seconds / 3600)} h`
             : `${Math.floor(seconds / 60)} m`;
     const provenance = `<div class="assess-provenance${controlStale ? " bad" : snapshotStale ? " warn" : ""}"><span><strong>Assessment</strong> ${esc(data.generated_at || "not recorded")}</span><span><strong>Pack</strong> ${esc((clocks.snapshot || {}).generated_at || "not recorded")} · ${esc(ageText(snapshotAge))}${snapshotStale ? " · STALE" : ""}</span><span><strong>Control</strong> ${esc((clocks.control || {}).measured_at || "not recorded")} · ${esc(ageText(controlAge))}${controlStale ? " · STALE" : ""}</span><span><strong>GitHub</strong> ${esc((data.sources || {}).github || "not measured")}</span></div>`;
-    const planHtml = `<div class="assess-plan ${plan.baseline ? "ok" : "bad"}"><strong>${plan.baseline ? "Schedule baseline present" : "No schedule baseline"}</strong><span>${esc(plan.note || "")} · ${esc(String(plan.planned_rows == null ? "?" : plan.planned_rows))} planned row(s); ${esc(String(plan.schedule_baseline_rows == null ? "?" : plan.schedule_baseline_rows))} schedule baseline(s), ${esc(String(plan.dated_baselines == null ? "?" : plan.dated_baselines))} dated.</span></div>`;
+    const planHtml = `<div class="assess-plan info"><strong>Plan model (kanban)</strong><span>${esc(
+      kanban.note ||
+        "kanban: work is done when it is done — effort, sequencing and parallel width are the plan; dates are not required",
+    )} · ${esc(
+      String(plan.planned_rows == null ? "?" : plan.planned_rows),
+    )} planned row(s); ${esc(
+      String(plan.schedule_baseline_rows == null ? "?" : plan.schedule_baseline_rows),
+    )} schedule baseline(s), ${esc(
+      String(plan.dated_baselines == null ? "?" : plan.dated_baselines),
+    )} dated — secondary information only.</span></div>`;
     const units = list(data.units);
     const unitRows = units
       .map((unit) => {
@@ -3581,11 +3610,270 @@ window.CONVEYOR_DELIVERY = (function () {
     }${totals ? `<div class="record-totals">${totals}</div>` : ""}${dupes}${driftLine}</div>`;
   }
 
+  /* ------------------------------------------------------------------ the state of the build
+     #2388: the studio landing's honest band. It composes the same published assessment the
+     Delivery page renders in full — the proof funnel, the record's coverage, the flag register
+     and the kanban plan model (effort, longest chain, widest layer; dates not used) — into one
+     measured instrument panel. Every number names its source; a fact the record cannot measure
+     is NOT MEASURED, never zero. The manifest line is coverage provenance, never a dead-link
+     claim (the manifest is a bundle index, not the page set). */
+
+  function stateOfBuild(assessment, coverage) {
+    const stampText = (value) => (value ? String(value) : "not recorded");
+    if (!assessment || assessment.schema !== "design-pack-assessment/v1") {
+      const why =
+        (assessment && assessment.reason) || "the published assessment is not loaded";
+      return `<section class="build-state build-state-empty" aria-label="The state of the build"><div class="build-state-head"><div><span class="eyebrow">Measured, not narrated</span><h2>The state of the build</h2></div><span class="build-state-stamp">measured from the published record</span></div><p class="build-state-not-measured"><strong>NOT MEASURED</strong> — ${esc(
+        why,
+      )}. The landing states no number it cannot read.</p></section>`;
+    }
+    const tiers = assessment.tiers || {};
+    const plan = assessment.plan || {};
+    const clocks = assessment.clocks || {};
+    const record = assessment.record || null;
+    const tier = (id) => tiers[id] || {};
+    const measured = (row) => Boolean(row) && row.state !== "not_measured";
+    const value = (row) =>
+      measured(row) && row.count != null ? Number(row.count) : null;
+    const num = (n) => Number(n).toLocaleString("en-US");
+    const merged = tier("merged");
+    const verified = tier("verified");
+    const active = tier("active");
+    const claimed = tier("claimed_only");
+    const blocked = tier("blocked");
+    const documented = tier("documented_only");
+    const openRows = [active, claimed, blocked, documented];
+    const openTotal = openRows.every(measured)
+      ? openRows.reduce((sum, row) => sum + Number(value(row) || 0), 0)
+      : null;
+    const families = record && Array.isArray(record.families) ? record.families : [];
+    const family = (id) => families.find((row) => row && row.id === id) || null;
+    const standards = family("standards");
+    const standardCount =
+      standards && standards.state === "measured" && standards.record != null
+        ? Number(standards.record)
+        : null;
+    const flag = (id) => list(assessment.flags).find((row) => row && row.id === id) || null;
+    const overCap = flag("over_cap");
+    const verdictBits = [];
+    if (merged.total != null) verdictBits.push(`${num(merged.total)} closed unit issues`);
+    if (measured(merged) && merged.count != null) {
+      verdictBits.push(
+        `${num(merged.count)} of ${
+          merged.sampled == null ? "?" : num(merged.sampled)
+        } sampled link a merged PR`,
+      );
+    }
+    if (merged.unproven != null) verdictBits.push(`${num(merged.unproven)} unproven`);
+    verdictBits.push(
+      measured(verified)
+        ? `${num(value(verified) || 0)} verified`
+        : "0 verified (NOT MEASURED: the record carries no unit closure rows)",
+    );
+    const kanban = plan.kanban || {};
+    const kEffort = kanban.effort || {};
+    const kSequence = kanban.sequence || {};
+    const kParallel = kanban.parallel || {};
+    const kanbanMeasured =
+      kanban.state === "measured" &&
+      kEffort.state === "measured" &&
+      kSequence.state === "measured" &&
+      kSequence.chain_length != null &&
+      kParallel.state === "measured" &&
+      kParallel.width != null;
+    const kanbanReason =
+      kanban.reason ||
+      kEffort.reason ||
+      kSequence.reason ||
+      kParallel.reason ||
+      "the record carries no kanban plan block";
+    const planLine = kanbanMeasured
+      ? `Plan model (kanban): ${num(kEffort.sized)} of ${num(
+          kEffort.nodes,
+        )} WBS nodes sized (${num(kEffort.points)} pts) · longest dependency chain ${num(
+          kSequence.chain_length,
+        )} · widest parallel layer ${num(kParallel.width)}; dates not used.`
+      : `Plan model (kanban) NOT MEASURED: ${kanbanReason}.`;
+    // The funnel bar: the closed units split by what the sample proved. Not-sampled is the
+    // arithmetic remainder, labelled as such; the verified stage is not scaled by a count the
+    // record cannot measure.
+    const total = merged.total != null ? Number(merged.total) : null;
+    const sampled = merged.sampled != null ? Number(merged.sampled) : null;
+    const linked = measured(merged) ? Number(merged.count || 0) : null;
+    const unproven = merged.unproven != null ? Number(merged.unproven) : null;
+    const notSampled = total != null && sampled != null ? Math.max(0, total - sampled) : null;
+    const pct = (n) => (total ? ((Number(n) / total) * 100).toFixed(3) : "0");
+    const funnel =
+      total != null && sampled != null && linked != null
+        ? `<div class="build-funnel" role="img" aria-label="${esc(
+            `${num(total)} closed unit issues; ${num(sampled)} sampled; ${num(
+              linked,
+            )} link a merged PR; ${num(unproven)} unproven`,
+          )}"><span class="build-funnel-part muted" style="width:${pct(
+            notSampled,
+          )}%"></span><span class="build-funnel-part linked" style="width:${pct(
+            linked,
+          )}%"></span><span class="build-funnel-part unproven" style="width:${pct(
+            unproven,
+          )}%"></span></div><ul class="build-funnel-legend"><li><i class="sw muted"></i>${num(
+            notSampled,
+          )} closed, not sampled</li><li><i class="sw linked"></i>${num(
+            linked,
+          )} sampled · linked PR</li><li><i class="sw unproven"></i>${num(
+            unproven,
+          )} sampled · unproven</li></ul>`
+        : `<p class="build-state-not-measured"><strong>NOT MEASURED</strong> — the merged tier carries no closed-unit total.</p>`;
+    const verifiedChip = `<div class="build-verified${
+      measured(verified) ? "" : " not-measured"
+    }"><span>Verified / live</span><strong>${
+      measured(verified) ? num(value(verified) || 0) : "NOT MEASURED"
+    }</strong><small>${esc(
+      measured(verified)
+        ? "closed units with a live receipt"
+        : verified.reason || "the record carries no unit closure rows",
+    )}</small></div>`;
+    const familyRow = (row) => {
+      if (!row) return "";
+      const ok = row.state === "measured";
+      const rec = ok && row.record != null ? Number(row.record) : null;
+      const pages = ok && row.pages != null ? Number(row.pages) : null;
+      const dead = ok && row.dead != null ? Number(row.dead) : null;
+      const orphans = ok && row.orphans != null ? Number(row.orphans) : null;
+      const fill = rec ? Math.min(100, Math.round(((pages || 0) / rec) * 100)) : 0;
+      const deadPct = rec && dead ? Math.min(100, Math.round((dead / rec) * 100)) : 0;
+      const counts = ok
+        ? `${num(rec)} in record · ${num(pages)} page(s)${
+            dead ? ` · <strong class="bad">${num(dead)} dead</strong>` : " · 0 dead"
+          }${orphans ? ` · ${num(orphans)} orphan page(s)` : ""}`
+        : `NOT MEASURED${row.reason ? ` — ${esc(row.reason)}` : ""}`;
+      return `<li class="build-record-row"><span class="build-record-label">${esc(
+        row.label || row.id,
+      )}<small>${esc(row.source || "")}</small></span><span class="build-record-bar"><i style="width:${fill}%"></i>${
+        deadPct ? `<b class="dead" style="width:${deadPct}%"></b>` : ""
+      }</span><span class="build-record-counts">${counts}</span></li>`;
+    };
+    const recordRows = families.map(familyRow).join("");
+    const totalsStrip = list(record && record.totals)
+      .map((row) => {
+        if (!row) return "";
+        const shown = row.state === "measured" && row.count != null ? num(row.count) : "NOT MEASURED";
+        const body = `<strong>${esc(shown)}</strong> ${esc(row.label || row.id)}`;
+        return row.route
+          ? `<a class="build-record-total" href="${esc(row.route)}">${body}</a>`
+          : `<span class="build-record-total">${body}</span>`;
+      })
+      .join("");
+    const toneRank = { bad: 0, warn: 1, info: 2, ok: 3 };
+    const flags = list(assessment.flags)
+      .slice()
+      .sort(
+        (left, right) =>
+          (toneRank[left && left.tone] == null ? 9 : toneRank[left.tone]) -
+          (toneRank[right && right.tone] == null ? 9 : toneRank[right.tone]),
+      )
+      .map(
+        (row) =>
+          `<li class="build-flag ${esc((row && row.tone) || "info")}"><strong>${esc(
+            (row && (row.label || row.id)) || "flag",
+          )}</strong><span>${esc((row && row.value) || "")}</span><small>${esc(
+            (row && row.source) || "",
+          )}</small></li>`,
+      )
+      .join("");
+    const coverageLine =
+      coverage && coverage.state === "measured"
+        ? `Package manifest lists ${num(coverage.listed)} of ${num(
+            coverage.indexed,
+          )} indexed output row(s) · manifest ${esc(
+            stampText(coverage.generated_at),
+          )} · page reachability is probed live, not inferred from this index`
+        : `Package manifest NOT MEASURED${
+            coverage && coverage.reason ? ` — ${esc(coverage.reason)}` : ""
+          }`;
+    const tiles = [
+      {
+        id: "delivered",
+        label: "Delivered",
+        value: merged.total != null ? num(merged.total) : "NOT MEASURED",
+        note: measured(merged)
+          ? `${num(merged.count)} of ${
+              merged.sampled == null ? "?" : num(merged.sampled)
+            } sampled link a merged PR${merged.unproven ? ` · ${num(merged.unproven)} unproven` : ""}`
+          : merged.reason || "",
+        tone: "",
+      },
+      {
+        id: "verified",
+        label: "Verified / live",
+        value: measured(verified) ? num(value(verified) || 0) : "NOT MEASURED",
+        note: measured(verified)
+          ? "closed units with a live receipt"
+          : verified.reason || "the record carries no unit closure rows",
+        tone: measured(verified) ? "" : "not-measured",
+      },
+      {
+        id: "open",
+        label: "In flight",
+        value: openTotal == null ? "NOT MEASURED" : num(openTotal),
+        note:
+          openTotal == null
+            ? "one or more open tiers are not measured"
+            : `${num(value(active))} active · ${num(value(claimed))} claimed · ${num(
+                value(blocked),
+              )} blocked${
+                documented && value(documented) ? ` · ${num(value(documented))} documented only` : ""
+              }${overCap ? ` · ${esc(overCap.value)}` : ""}`,
+        tone: overCap && overCap.tone === "bad" ? "bad" : "",
+      },
+      {
+        id: "plan",
+        label: "Plan",
+        value: kanbanMeasured ? `${num(kEffort.sized)} sized` : "NOT MEASURED",
+        note: kanbanMeasured
+          ? `${num(kEffort.points)} points · longest chain ${num(
+              kSequence.chain_length,
+            )} · widest layer ${num(kParallel.width)} · dates not used`
+          : kanbanReason,
+        tone: kanbanMeasured ? "" : "not-measured",
+      },
+    ];
+    const tilesHtml = tiles
+      .map(
+        (tile) =>
+          `<div class="build-tile${tile.tone ? ` ${tile.tone}` : ""}" data-build="${
+            tile.id
+          }"><span class="build-tile-label">${esc(tile.label)}</span><strong>${esc(
+            tile.value,
+          )}</strong><small>${esc(tile.note || "")}</small></div>`,
+      )
+      .join("");
+    return `<section class="build-state" aria-label="The state of the build" data-state="measured"><div class="build-state-head"><div><span class="eyebrow">Measured, not narrated</span><h2>The state of the build</h2></div><span class="build-state-stamp">assessment ${esc(
+      stampText(assessment.generated_at),
+    )} · pack ${esc(
+      stampText((clocks.snapshot || {}).generated_at),
+    )} · control ${esc(stampText((clocks.control || {}).measured_at))}</span></div><p class="build-verdict"><strong>${esc(
+      verdictBits.join(" · "),
+    )}.</strong> ${esc(planLine)}</p><div class="build-tiles">${tilesHtml}</div><div class="build-grid"><div class="build-block"><h3>Proof funnel</h3>${funnel}${verifiedChip}</div><div class="build-block"><h3>What the record holds</h3>${
+      recordRows
+        ? `<ul class="build-record">${recordRows}</ul>${
+            totalsStrip ? `<div class="build-record-totals">${totalsStrip}</div>` : ""
+          }`
+        : `<p class="build-state-not-measured"><strong>NOT MEASURED</strong> — the published assessment carries no record section.</p>`
+    }</div></div>${
+      flags ? `<ul class="build-flags">${flags}</ul>` : ""
+    }<div class="build-foot"><span>${esc(
+      coverageLine,
+    )}</span><span class="build-links"><a href="#delivery">Full assessment and the three-level gantt</a><a href="#standards">${
+      standardCount != null ? `All ${num(standardCount)} artefacts` : "The standards record"
+    }</a></span></div></section>`;
+  }
+
   return {
     activityIndex,
     assessmentPanel,
     recordCoverage,
     manifestCoverage,
+    stateOfBuild,
     artefactJoin,
     projectRows,
     projectDeliveryRows,
