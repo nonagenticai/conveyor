@@ -51,7 +51,9 @@ permissions:
 
 concurrency:
   group: delivery-${{ github.event.pull_request.number || github.run_id }}
-  cancel-in-progress: true
+  # Cancel a superseded pull-request run only. A push to main is a deliverable run (and its group
+  # is the unique run id, so it could never collide); a merge must never cancel it.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   # Clears open review requests on our own PRs unless `status:needs-human` asks for a human.

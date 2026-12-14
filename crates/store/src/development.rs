@@ -592,7 +592,7 @@ pub async fn auto_approve_tx(
 // ── proof_policy — the engine-derived unit certificate's policy (#837) ───────────────────
 
 const POLICY_COLUMNS: &str = "id, tenant_id, development_project_id, spec_name, spec_sha256, \
-                              required, version, created_at, updated_at";
+                              required, required_link_grade, version, created_at, updated_at";
 
 /// One `proof_policy` row: the specification a unit's certificate answers and whether the DoD
 /// gate is required. The specification pin is written at charter and never updated.
@@ -604,6 +604,8 @@ pub struct ProofPolicyRow {
     pub spec_name: String,
     pub spec_sha256: String,
     pub required: bool,
+    /// The weakest link grade a unit certificate may carry (`assumed`, `traced`, `extracted`).
+    pub required_link_grade: String,
     pub version: i64,
     pub created_at: DateTime<Utc>,
     pub updated_at: DateTime<Utc>,
@@ -615,6 +617,8 @@ pub struct NewProofPolicy {
     pub spec_name: String,
     pub spec_sha256: String,
     pub required: bool,
+    /// The weakest link grade a unit certificate may carry; absent binds `assumed`.
+    pub required_link_grade: Option<String>,
 }
 
 /// Write the policy at charter. One policy per development project; a replay returns the same
@@ -626,8 +630,8 @@ pub async fn insert_proof_policy_tx(
 ) -> Result<ProofPolicyRow, DevelopmentStoreError> {
     let sql = format!(
         "INSERT INTO proof_policy (tenant_id, development_project_id, spec_name, spec_sha256, \
-                                   required)
-         VALUES ($1, $2, $3, $4, $5)
+                                   required, required_link_grade)
+         VALUES ($1, $2, $3, $4, $5, COALESCE($6, 'assumed'))
          RETURNING {POLICY_COLUMNS}"
     );
     sqlx::query_as(sqlx::AssertSqlSafe(sql))
@@ -636,6 +640,7 @@ pub async fn insert_proof_policy_tx(
         .bind(&input.spec_name)
         .bind(&input.spec_sha256)
         .bind(input.required)
+        .bind(&input.required_link_grade)
         .fetch_one(&mut *conn)
         .await
         .map_err(|error| {

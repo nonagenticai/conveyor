@@ -1,0 +1,34 @@
+#!/usr/bin/env bash
+# commit-msg — refuse a commit whose message carries no `Signed-off-by:` trailer.
+#
+# conveyor's `dco` context is org-required and reads every non-merge commit on a pull request
+# (`.github/workflows/ci-public.yml`; measured 2026-12-12 on #2350/#2351, whose commits carried
+# no sign-off and red the PR). The Claude PreToolUse guard `block-unsigned-commit.py` covers a
+# `git commit` typed in a Claude session; this hook covers every git client on the machine.
+#
+# Install once per clone:   python3 scripts/install-hooks.sh
+# Sign a commit:            git commit -s -m "..."
+# The sanctioned writer:    ~/.claude/scripts/commit-with-retry.sh "..."   (signs off by default)
+#
+# ⛔ Do not bypass with `git commit --no-verify`: the trailer is required by CI, so the bypass
+# only moves the failure to the PR.
+set -euo pipefail
+
+msg_file="${1:-}"
+if [ -z "$msg_file" ] || [ ! -f "$msg_file" ]; then
+  # Fail open: a hook invoked without its argument must not block every commit.
+  exit 0
+fi
+
+if grep -qE '^Signed-off-by:[[:space:]]*[^[:space:]]' "$msg_file"; then
+  exit 0
+fi
+
+cat >&2 <<'EOF'
+commit-msg: refused — the message carries no `Signed-off-by:` trailer.
+Every commit on a conveyor pull request needs one; `dco` is a required CI context.
+  git commit -s -m "..."                         # add the trailer
+  ~/.claude/scripts/commit-with-retry.sh "..."    # signs off by default
+Never bypass with --no-verify: the PR reds anyway.
+EOF
+exit 1

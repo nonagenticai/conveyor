@@ -1,0 +1,60 @@
+{
+ "schema": "architecture-reissue-measurement/v1",
+ "date": "2026-12-12T12:02Z",
+ "issue": 2340,
+ "owner_decision": "owner direction 2026-12-12: Board-approved project-scoped re-issue",
+ "verifier": {
+  "verdict": "TRUE",
+  "edge": "v4 -> 01a227ab-d5d0-7615-8aa4-7cd30e0a57f6",
+  "kind": "derivation",
+  "justification": "AR1 derives from P6/P4/P5; AR2 from P2 via P1's registry; AR3 from P1+P2; AR4 from P7/P8"
+ },
+ "v4": {
+  "id": "01a26a20-e88e-71d6-87b4-8aaacace8015",
+  "status": "approved",
+  "project_id": "01a1d039-0d39-79ce-84b6-1173b94bc67f",
+  "artifact_version": 1,
+  "entries": 10,
+  "entries_axis": [
+   "P1",
+   "P2",
+   "P3",
+   "P4",
+   "P5",
+   "P6",
+   "P7",
+   "P8",
+   "P9",
+   "P10"
+  ],
+  "document_id": "01a1e9cf-f6c3-745f-8cfe-69a178d287b5",
+  "artifact_type_id": "01a1f2c1-1399-75fe-b9ec-33018daf4067"
+ },
+ "v3": {
+  "id": "01a2618d-3b2b-7f17-a5e9-71499e5278db",
+  "status": "superseded",
+  "superseded_by_id": "01a26a20-e88e-71d6-87b4-8aaacace8015",
+  "row_version": 4
+ },
+ "link": {
+  "id": "01a26a21-3a88-7a45-89e4-0b7dfd07df43",
+  "kind": "derivation",
+  "from": "01a26a20-e88e-71d6-87b4-8aaacace8015",
+  "to": "01a227ab-d5d0-7615-8aa4-7cd30e0a57f6"
+ },
+ "pre": {
+  "snapshot_generated_at": "2026-12-12T06:48:40.506471Z",
+  "open_togaf_packages": [
+   "std-togaf-architecture-artifact-instance-01a2618d-3b2b-7f17-a5e9-71499e5278db:PLATFORM"
+  ]
+ },
+ "post": {
+  "snapshot_generated_at": "2026-12-12T06:48:40.506471Z",
+  "manifest_sha256": "bc2d35dd09840431e423591db778ef92d245721860a74c728ccfbe814ded5c48",
+  "open_togaf_packages": [],
+  "open_msp_blueprint_packages": [
+   "std-msp-blueprint-01a1d039-0d24-7d16-ae52-4841e96ccfac:PLATFORM"
+  ],
+  "note": "the MSP-blueprint package is a different class and out of this unit's scope"
+ }
+}

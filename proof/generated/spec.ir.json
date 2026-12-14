@@ -1,0 +1,181 @@
+{
+  "ir_version": 2,
+  "sources": [
+    {
+      "path": "proof/features/proof-link.feature",
+      "sha256": "b953d2df74376e14f614b209a2dd965d79249158da4c22b0632afa93b39dbd33"
+    },
+    {
+      "path": "proof/features/proof-mutation.feature",
+      "sha256": "56442a50ab0bc795311351f7525a07fd5155b63aa3568f38338a43456794ff5c"
+    },
+    {
+      "path": "proof/features/proof-order.feature",
+      "sha256": "74cfcf84b67e3b09b2ebc678fdb607dcefdcaf45ca3f899a858b1e2c28ce1325"
+    },
+    {
+      "path": "proof/features/proof-toolchain.feature",
+      "sha256": "0be1df4a44d0159207c6bd8ba7be967888a19c64ef27a82e30a4a6e88a2f5072"
+    }
+  ],
+  "scenarios": [
+    {
+      "verify": "PROOF-LINK",
+      "key": "a-renamed-decision-function-breaks-the-proof-build",
+      "feature": "the proof is linked to the shipped function, not a copy of it",
+      "file": "proof/features/proof-link.feature",
+      "steps": [
+        {
+          "kind": "given",
+          "text": "the extracted definition and a #check ascription in proof/lean/Spec.lean",
+          "docstring": null,
+          "table": null,
+          "action": null,
+          "formal": false,
+          "reason": "no [[step]] in the vocabulary matches \"the extracted definition and a #check ascription in proof/lean/Spec.lean\""
+        },
+        {
+          "kind": "when",
+          "text": "the function is renamed in crates/proof-core",
+          "docstring": null,
+          "table": null,
+          "action": null,
+          "formal": false,
+          "reason": "no [[step]] in the vocabulary matches \"the function is renamed in crates/proof-core\""
+        },
+        {
+          "kind": "then",
+          "text": "lake build fails on the ascription instead of passing silently",
+          "docstring": null,
+          "table": null,
+          "action": null,
+          "formal": false,
+          "reason": "no [[step]] in the vocabulary matches \"lake build fails on the ascription instead of passing silently\""
+        }
+      ],
+      "formal": false,
+      "obligation": null
+    },
+    {
+      "verify": "PROOF-MUTATION",
+      "key": "a-removed-prerequisite-turns-the-proof-red",
+      "feature": "the proof is falsifiable by a change to the code",
+      "file": "proof/features/proof-mutation.feature",
+      "steps": [
+        {
+          "kind": "given",
+          "text": "Deploy requires Merge and RollbackPlan in the extracted code",
+          "docstring": null,
+          "table": null,
+          "action": null,
+          "formal": false,
+          "reason": "no [[step]] in the vocabulary matches \"Deploy requires Merge and RollbackPlan in the extracted code\""
+        },
+        {
+          "kind": "when",
+          "text": "proof/scripts/mutation-check.sh removes RollbackPlan and rebuilds",
+          "docstring": null,
+          "table": null,
+          "action": null,
+          "formal": false,
+          "reason": "no [[step]] in the vocabulary matches \"proof/scripts/mutation-check.sh removes RollbackPlan and rebuilds\""
+        },
+        {
+          "kind": "then",
+          "text": "the build fails, and restoring the source turns it green",
+          "docstring": null,
+          "table": null,
+          "action": null,
+          "formal": false,
+          "reason": "no [[step]] in the vocabulary matches \"the build fails, and restoring the source turns it green\""
+        }
+      ],
+      "formal": false,
+      "obligation": null
+    },
+    {
+      "verify": "PROOF-ORDER",
+      "key": "every-prerequisite-of-a-delivery-step-is-an-earlier-step",
+      "feature": "the delivery order the scenario asserts, proved over the code",
+      "file": "proof/features/proof-order.feature",
+      "steps": [
+        {
+          "kind": "given",
+          "text": "the eight steps of the delivery path in Step::ALL order",
+          "docstring": null,
+          "table": null,
+          "action": "delivery.step_enum",
+          "formal": true,
+          "reason": null
+        },
+        {
+          "kind": "when",
+          "text": "the theorem quantifies over every step and its extracted requires list",
+          "docstring": null,
+          "table": null,
+          "action": "delivery.requires_quantification",
+          "formal": true,
+          "reason": null
+        },
+        {
+          "kind": "then",
+          "text": "every prerequisite appears earlier in ALL and lake build exits 0",
+          "docstring": null,
+          "table": null,
+          "action": "delivery.precedes_build",
+          "formal": true,
+          "reason": null
+        }
+      ],
+      "formal": true,
+      "obligation": {
+        "verify": "PROOF-ORDER",
+        "statement": "∀ (s : Step) (sl : Slice Step), Step.requires s = Result.ok sl → ∀ p : Step, p ∈ sl.val → stepIndex p < stepIndex s\n",
+        "prologue": "/-- The delivery order as an index: `Branch` = 0 … `RollbackExercise` = 7.\n    This is the statement, not a model of `Step.requires`. -/\ndef stepIndex : Step → Nat\n  | Step.Branch => 0\n  | Step.PullRequest => 1\n  | Step.Ci => 2\n  | Step.Merge => 3\n  | Step.RollbackPlan => 4\n  | Step.Deploy => 5\n  | Step.LiveVerify => 6\n  | Step.RollbackExercise => 7\n",
+        "theorem": "proof_order",
+        "link": {
+          "backend": "extracted",
+          "name": "Step.requires",
+          "type": "Step → Result (Slice Step)"
+        }
+      }
+    },
+    {
+      "verify": "PROOF-TOOLCHAIN",
+      "key": "the-proof-workspace-builds-from-a-clean-checkout",
+      "feature": "a reproducible Rust-to-Lean extraction toolchain",
+      "file": "proof/features/proof-toolchain.feature",
+      "steps": [
+        {
+          "kind": "given",
+          "text": "a host with Docker and no Lean, OCaml or Aeneas installed",
+          "docstring": null,
+          "table": null,
+          "action": null,
+          "formal": false,
+          "reason": "no [[step]] in the vocabulary matches \"a host with Docker and no Lean, OCaml or Aeneas installed\""
+        },
+        {
+          "kind": "when",
+          "text": "proof/scripts/build.sh builds the pinned image and runs lake build",
+          "docstring": null,
+          "table": null,
+          "action": null,
+          "formal": false,
+          "reason": "no [[step]] in the vocabulary matches \"proof/scripts/build.sh builds the pinned image and runs lake build\""
+        },
+        {
+          "kind": "then",
+          "text": "the build exits 0 and prints the pinned Charon, Aeneas and Lean versions",
+          "docstring": null,
+          "table": null,
+          "action": null,
+          "formal": false,
+          "reason": "no [[step]] in the vocabulary matches \"the build exits 0 and prints the pinned Charon, Aeneas and Lean versions\""
+        }
+      ],
+      "formal": false,
+      "obligation": null
+    }
+  ]
+}

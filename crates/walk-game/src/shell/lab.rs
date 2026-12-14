@@ -226,6 +226,9 @@ fn spawn_widgets_tab(commands: &mut Commands, parent: Entity, tokens: &Tokens) {
         ],
         active: Some(0),
         height: 150.0,
+        // The UI lab's table carries no row actions: the cell and its callback are the
+        // destination tables' (#2352).
+        ..Default::default()
     };
     let (table_entity, table_rows) = table::spawn_table(commands, parent, tokens, &spec);
     list::key_rows(commands, &table_rows, "lab.table");

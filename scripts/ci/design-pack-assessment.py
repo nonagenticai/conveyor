@@ -97,6 +97,283 @@ def _load_snapshot(pack: Path):
         return None, f"data/snapshot.js does not parse: {error}"
 
 
+def _js_assignment(path: Path, marker: str):
+    """(value, None) or (None, reason) from a generated JS assignment (`window.X = {...};`).
+
+    The same parse as `scripts/ci/record-freshness.py:_js_assignment` (FRESH.3); repeated
+    here because `python3 -I` removes the script's directory from sys.path.
+    """
+    try:
+        text = path.read_text(encoding="utf-8")
+    except FileNotFoundError:
+        return None, f"{path.name} is absent"
+    except OSError as error:
+        return None, f"{path.name} is unreadable: {error}"
+    at = text.find(marker)
+    if at < 0:
+        return None, f"{path.name} carries no {marker} assignment"
+    equals = text.find("=", at)
+    if equals < 0:
+        return None, f"{path.name} carries no assignment"
+    body = text[equals + 1 :].strip()
+    end = body.rfind(";")
+    if end >= 0:
+        body = body[:end]
+    try:
+        return json.loads(body.strip()), None
+    except ValueError as error:
+        return None, f"{path.name} does not parse: {error}"
+
+
+def _normalise_pack_path(value) -> str:
+    """`../docs/x` and `docs/x` name the same page relative to the pack root."""
+    text = str(value or "").replace("\\", "/")
+    changed = True
+    while changed:
+        changed = False
+        for prefix in ("../", "./"):
+            if text.startswith(prefix):
+                text = text[len(prefix) :]
+                changed = True
+    return text
+
+
+def _family(family_id, label, source, rows, path_of, pages):
+    """One page-backed family: record rows, indexed rows, pages on disk, dead and orphans."""
+    page_set = set(pages)
+    indexed = 0
+    dead_rows = []
+    named: set[str] = set()
+    for row in rows:
+        raw = path_of(row)
+        norm = _normalise_pack_path(raw) if raw else ""
+        if raw:
+            indexed += 1
+            named.add(norm)
+        if not norm or norm not in page_set:
+            dead_rows.append(norm or "(no document path)")
+    orphans = [page for page in pages if page not in named]
+    return (
+        {
+            "id": family_id,
+            "label": label,
+            "source": source,
+            "record": len(rows),
+            "indexed": indexed,
+            "pages": len(pages),
+            "dead": len(dead_rows),
+            "orphans": len(orphans),
+            "state": "measured",
+            "reason": None,
+        },
+        dead_rows,
+        orphans,
+    )
+
+
+def _absent_family(family_id, label, source, reason):
+    return {
+        "id": family_id,
+        "label": label,
+        "source": source,
+        "record": None,
+        "indexed": None,
+        "pages": None,
+        "dead": None,
+        "orphans": None,
+        "state": "not_measured",
+        "reason": reason,
+    }
+
+
+RECORD_SAMPLE = 20
+RECORD_HASH_CAP = 400
+
+
+def _content_duplicates(pack: Path, entries):
+    """Title collisions are information; content-identical pages are the dedupe measure.
+
+    Hashing is bounded to duplicate-title candidates so the publish job's cost stays flat.
+    """
+    by_title: dict[str, list[str]] = {}
+    for entry in entries:
+        title = str(_dict(entry).get("title") or "").strip()
+        raw = _dict(entry).get("path")
+        if title and isinstance(raw, str) and raw:
+            by_title.setdefault(title, []).append(raw)
+    shared_titles = sum(1 for paths in by_title.values() if len(paths) > 1)
+    candidates = [
+        path
+        for paths in by_title.values()
+        if len(paths) > 1
+        for path in paths
+    ][:RECORD_HASH_CAP]
+    hashed: dict[str, list[str]] = {}
+    for raw in candidates:
+        try:
+            text = (pack / _normalise_pack_path(raw)).read_text(encoding="utf-8", errors="replace")
+        except OSError:
+            continue
+        body = re.sub(r"(?is)<(script|style)[^>]*>.*?</\1>", " ", text)
+        body = re.sub(r"(?s)<[^>]+>", " ", body)
+        body = re.sub(r"\s+", " ", body).strip().lower()
+        digest = hashlib.sha256(body.encode("utf-8")).hexdigest()
+        hashed.setdefault(digest, []).append(raw)
+    groups = [paths for paths in hashed.values() if len(paths) > 1]
+    return {
+        "shared_titles": shared_titles,
+        "rows": len(entries),
+        "content_groups": len(groups),
+        "sample": [paths[:3] for paths in groups[:5]],
+    }
+
+
+def _measure_record(pack: Path):
+    """The record's own coverage, measured from the materialised pack — no clock, no DB."""
+    data = pack / "data"
+    docs = pack / "docs"
+    manifest, _manifest_error = _load_json(data / "manifest.json")
+    generated_at = _dict(manifest).get("generated_at")
+    families: list[dict] = []
+    dead_all: list[str] = []
+    output_entries: list = []
+
+    def page_rel(pattern: str):
+        if not docs.is_dir():
+            return []
+        return sorted(
+            str(path.relative_to(pack)).replace("\\", "/")
+            for path in docs.glob(pattern)
+            if path.is_file()
+        )
+
+    # standards: data/standards.json ↔ docs/standards/*.html
+    standards, standards_error = _load_json(data / "standards.json")
+    if standards is None:
+        families.append(
+            _absent_family(
+                "standards",
+                "Standards artefacts",
+                "data/standards.json ↔ docs/standards/*.html",
+                f"the standards record is absent: {standards_error}",
+            )
+        )
+    else:
+        artefacts = _list(_dict(standards).get("artefacts"))
+        family, dead, _orphans = _family(
+            "standards",
+            "Standards artefacts",
+            "data/standards.json ↔ docs/standards/*.html",
+            artefacts,
+            lambda row: _dict(_dict(row).get("document")).get("path"),
+            page_rel("standards/*.html"),
+        )
+        families.append(family)
+        dead_all.extend(dead)
+
+    # outputs: the published-output index ↔ docs/output-*.html
+    outputs, outputs_error = _js_assignment(docs / "outputs.js", "window.CONVEYOR_OUTPUTS")
+    if outputs is None:
+        families.append(
+            _absent_family(
+                "outputs",
+                "Platform outputs",
+                "docs/outputs.js ↔ docs/output-*.html",
+                f"the published-output index is absent: {outputs_error}",
+            )
+        )
+    else:
+        output_entries = _list(_dict(outputs).get("outputs"))
+        family, dead, _orphans = _family(
+            "outputs",
+            "Platform outputs",
+            "docs/outputs.js ↔ docs/output-*.html",
+            output_entries,
+            lambda row: _dict(row).get("path"),
+            page_rel("output-*.html"),
+        )
+        families.append(family)
+        dead_all.extend(dead)
+
+    # documents: the tracked-document index ↔ its pages
+    documents, documents_error = _js_assignment(docs / "documents.js", "window.CONVEYOR_DOCUMENTS")
+    if documents is None:
+        families.append(
+            _absent_family(
+                "documents",
+                "Tracked documents",
+                "docs/documents.js ↔ docs/**",
+                f"the tracked-document index is absent: {documents_error}",
+            )
+        )
+    else:
+        entries = _list(_dict(documents).get("documents"))
+        # A tracked-document entry names its page; the family's page set is the entries that
+        # exist on disk, so `pages` is the reachable half of the index and `orphans` is zero
+        # by construction (the index is the only door to a tracked page).
+        on_disk = [
+            _normalise_pack_path(_dict(row).get("path"))
+            for row in entries
+            if _dict(row).get("path")
+            and (pack / _normalise_pack_path(_dict(row).get("path"))).is_file()
+        ]
+        family, dead, _orphans = _family(
+            "documents",
+            "Tracked documents",
+            "docs/documents.js ↔ docs/**",
+            entries,
+            lambda row: _dict(row).get("path"),
+            on_disk,
+        )
+        families.append(family)
+        dead_all.extend(dead)
+
+    totals = []
+    for total_id, label, source, relative, list_key, route in (
+        ("architecture", "Architecture artefacts", "data/architecture.json", "architecture.json", "artifacts", "#architecture"),
+        ("wbs", "WBS nodes", "data/msp.json", "msp.json", "wbs_nodes", "#plan"),
+        ("cards", "Work cards", "data/work.json", "work.json", "cards", "#execution"),
+        ("register", "Register items", "data/msp.json", "msp.json", "register_items", "#standards"),
+        ("evidence", "Evidence files", "data/evidence.json", "evidence.json", "files", "#documents"),
+    ):
+        payload, error = _load_json(data / relative)
+        rows = _list(_dict(payload).get(list_key))
+        if payload is None:
+            totals.append(
+                {
+                    "id": total_id,
+                    "label": label,
+                    "source": source,
+                    "count": None,
+                    "state": "not_measured",
+                    "reason": error,
+                    "route": route,
+                }
+            )
+        else:
+            totals.append(
+                {
+                    "id": total_id,
+                    "label": label,
+                    "source": source,
+                    "count": len(rows),
+                    "state": "measured",
+                    "reason": None,
+                    "route": route,
+                }
+            )
+
+    duplicates = _content_duplicates(pack, output_entries)
+    return {
+        "schema": "design-record/v1",
+        "generated_at": generated_at,
+        "families": families,
+        "totals": totals,
+        "dead_links": {"count": len(dead_all), "sample": dead_all[:RECORD_SAMPLE]},
+        "duplicates": duplicates,
+    }
+
+
 def _parse_ts(value):
     if not isinstance(value, str) or not ISO_RE.match(value.strip()):
         return None
@@ -626,6 +903,11 @@ def assess(pack: Path, repo: str, token: str | None, fixtures=None, no_github=Fa
         "not_measured": {"reasons": reasons},
     }
 
+    # #2372: the record's own coverage — the families the site indexes against the pages the
+    # pack actually carries. Measured from the materialised pack only, so it names the drift the
+    # served halves can develop between publishes.
+    record = _measure_record(pack)
+
     flags: list[dict] = []
     if control_wip:
         flags.append(
@@ -725,6 +1007,38 @@ def assess(pack: Path, repo: str, token: str | None, fixtures=None, no_github=Fa
                 "source": "control.merge_latency",
             }
         )
+    record_dead = record.get("dead_links", {}).get("count") or 0
+    if record_dead:
+        flags.append(
+            {
+                "id": "record_dead_links",
+                "label": "Record / page drift",
+                "value": f"{record_dead} indexed row(s) name no published page",
+                "tone": "bad",
+                "source": "data indexes vs docs pages",
+            }
+        )
+    duplicates = _dict(record.get("duplicates"))
+    if _num(duplicates.get("content_groups")):
+        flags.append(
+            {
+                "id": "record_duplicates",
+                "label": "Duplicate output pages",
+                "value": f"{duplicates.get('content_groups')} content-identical group(s)",
+                "tone": "warn",
+                "source": "published output pages",
+            }
+        )
+    elif _num(duplicates.get("shared_titles")):
+        flags.append(
+            {
+                "id": "record_duplicates",
+                "label": "Shared output titles",
+                "value": f"{duplicates.get('shared_titles')} title(s) shared by >1 output row",
+                "tone": "info",
+                "source": "docs/outputs.js",
+            }
+        )
 
     return {
         "schema": SCHEMA,
@@ -760,9 +1074,11 @@ def assess(pack: Path, repo: str, token: str | None, fixtures=None, no_github=Fa
         "units": units,
         "flags": flags,
         "plan": plan,
+        "record": record,
         "sources": {
             "snapshot": "data/snapshot.js",
             "control": "docs/control.json",
+            "record": "data/*.json + docs indexes and pages",
             "github": merged_measured.get("state") or "not_measured",
         },
     }

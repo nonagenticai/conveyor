@@ -61,6 +61,30 @@ def load(name: str, filename: str):
 
 commit_guard = load("block_shared_root_commit", "block-shared-root-commit.py")
 pr_guard = load("block_unissued_pr", "block-unissued-pr.py")
+
+# The four headings `scripts/ci/pr_contract.py` reads; a body with them satisfies the hook's
+# section rule. No apostrophes: these strings are embedded in single-quoted shell commands.
+COMPLETE_BODY = (
+    "Closes #39\n\n"
+    "## User story\n"
+    "As a delivery session, I want the gate to refuse, so that the queue stays green.\n\n"
+    "## Acceptance criteria\n"
+    "```gherkin\nFeature: a judged body\n```\n\n"
+    "## Definition of ready\n"
+    "- [ ] **Independent** - one file\n\n"
+    "## Definition of done\n"
+    "| Scenario | Evidence |\n|---|---|\n"
+)
+PARTIAL_BODY = (
+    "Closes #39\n\n"
+    "## User story\n"
+    "As a delivery session, I want the gate to refuse, so that the queue stays green.\n\n"
+    "## Acceptance criteria\n"
+    "```gherkin\nFeature: a judged body\n```\n\n"
+    "## Definition of ready\n"
+    "- [ ] **Independent** - one file\n"
+)
+SECTION_LABELS = ("User story", "Acceptance criteria", "Definition of ready", "Definition of done")
 lane_guard = load("block_over_cap_lane", "block-over-cap-lane.py")
 unsigned_guard = load("block_unsigned_commit", "block-unsigned-commit.py")
 thrash_guard = load("block_session_thrash", "block-session-thrash.py")
@@ -131,10 +155,11 @@ def make_push_repo(commits: list[tuple[str, bool]]) -> str:
 
 def main() -> int:
     wt, created = linked_worktree()
-    cases: list[tuple[str, object, str, str, bool]] = []
+    cases: list[tuple[str, object, str, str, bool, dict[str, str]]] = []
+    extras = 0
 
-    def add(name, mod, command, cwd, expect_allow):
-        cases.append((name, mod, command, cwd, expect_allow))
+    def add(name, mod, command, cwd, expect_allow, env=None):
+        cases.append((name, mod, command, cwd, expect_allow, env or {}))
 
     # ---- shared-root commit guard -------------------------------------------------------
     add("root-commit-deny", commit_guard, "git commit -m x", SHARED_ROOT,False)
@@ -187,14 +212,60 @@ def main() -> int:
     add("sob-merge-allow", unsigned_guard, "git merge origin/main", wt, True)
 
     # ---- unissued-PR guard --------------------------------------------------------------
+    # @verify=CIGUARD.1 a body without the four delivery headings is refused.
+    # @verify=CIGUARD.2 a complete body passes; the branch, closing and bypass rules still hold.
     add("pr-nonissue-deny", pr_guard, "gh pr create --head lane/x --body 'Closes #1'", SHARED_ROOT,False)
     add("pr-no-closes-deny", pr_guard, "gh pr create --head issue/39-x --body 'nothing'", SHARED_ROOT,False)
-    add("pr-ok-body-allow", pr_guard, "gh pr create --head issue/39-x --body 'Closes #39'", SHARED_ROOT,True)
-    add("pr-ok-fixes-allow", pr_guard, "gh pr create --head issue/39-x --body 'Fixes #39'", SHARED_ROOT,True)
+    add(
+        "pr-ok-body-allow",
+        pr_guard,
+        f"gh pr create --head issue/39-x --body '{COMPLETE_BODY}'",
+        SHARED_ROOT,
+        True,
+    )
+    add(
+        "pr-ok-fixes-allow",
+        pr_guard,
+        f"gh pr create --head issue/39-x --body '{COMPLETE_BODY.replace('Closes #39', 'Fixes #39', 1)}'",
+        SHARED_ROOT,
+        True,
+    )
     add(
         "pr-multi-closes-inline-allow",
         pr_guard,
-        "gh pr create --head issue/39-x --body 'Closes #39; Closes #40'",
+        f"gh pr create --head issue/39-x --body '{COMPLETE_BODY}\nCloses #40\n'",
+        SHARED_ROOT,
+        True,
+    )
+    add("pr-missing-sections-deny", pr_guard, "gh pr create --head issue/39-x --body 'Closes #39'", SHARED_ROOT, False)
+    add(
+        "pr-partial-sections-deny",
+        pr_guard,
+        f"gh pr create --head issue/39-x --body '{PARTIAL_BODY}'",
+        SHARED_ROOT,
+        False,
+    )
+    add(
+        "pr-bypass-env-allow",
+        pr_guard,
+        "gh pr create --head lane/x --body 'Closes #1'",
+        SHARED_ROOT,
+        True,
+        {"CONVEYOR_PR_GATE": "off"},
+    )
+    add("pr-edit-body-deny", pr_guard, "gh pr edit 39 --body 'Closes #39'", SHARED_ROOT, False)
+    add(
+        "pr-edit-complete-allow",
+        pr_guard,
+        f"gh pr edit 39 --body '{COMPLETE_BODY}'",
+        SHARED_ROOT,
+        True,
+    )
+    add("pr-edit-label-allow", pr_guard, "gh pr edit 39 --add-label bug", SHARED_ROOT, True)
+    add(
+        "pr-edit-other-repo-allow",
+        pr_guard,
+        "gh pr edit 39 -R other/repo --body 'x'",
         SHARED_ROOT,
         True,
     )
@@ -226,11 +297,11 @@ def main() -> int:
     add("pr-unparseable-allow", pr_guard, "gh pr create --head \"unterminated", SHARED_ROOT,True)
 
     with tempfile.NamedTemporaryFile("w", suffix=".md", delete=False) as fh:
-        fh.write("Closes #39\n")
+        fh.write(COMPLETE_BODY)
         body_file = fh.name
     # A delivery work package closes its parent and every absorbed unit (2026-12-01).
     with tempfile.NamedTemporaryFile("w", suffix=".md", delete=False) as fh:
-        fh.write("Closes #39\n\nCloses #40\n")
+        fh.write(COMPLETE_BODY + "\nCloses #40\n")
         package_body_file = fh.name
     try:
         add(
@@ -256,13 +327,50 @@ def main() -> int:
         )
 
         failures = 0
-        for name, mod, command, cwd, expect_allow in cases:
-            ok, reason = mod.decide(command, cwd)
+        for name, mod, command, cwd, expect_allow, env in cases:
+            saved = {key: os.environ.get(key) for key in env}
+            os.environ.update(env)
+            try:
+                ok, reason = mod.decide(command, cwd)
+            finally:
+                for key, value in saved.items():
+                    if value is None:
+                        os.environ.pop(key, None)
+                    else:
+                        os.environ[key] = value
             verdict = "PASS" if ok == expect_allow else "FAIL"
             if verdict == "FAIL":
                 failures += 1
             print(f"{verdict:4} {name:34} expected={'allow' if expect_allow else 'deny ':5} "
                   f"got={'allow' if ok else 'deny ':5} {reason}")
+
+        # @verify=CIGUARD.1 the refusal names every heading the body lacks
+        ok, reason = pr_guard.decide(
+            "gh pr create --head issue/39-x --body 'Closes #39'", SHARED_ROOT
+        )
+        named = (not ok) and all(f"`{label}`" in reason for label in SECTION_LABELS)
+        print(f"{'PASS' if named else 'FAIL':4} {'pr-refusal-names-all-gaps':34} "
+              f"named={named}")
+        extras += 1
+        if not named:
+            failures += 1
+
+        # @verify=CIGUARD.1 a partial body names only the heading it lacks
+        ok, reason = pr_guard.decide(
+            f"gh pr create --head issue/39-x --body '{PARTIAL_BODY}'", SHARED_ROOT
+        )
+        exact = (
+            not ok
+            and "`Definition of done`" in reason
+            and "`User story`" not in reason
+            and "`Acceptance criteria`" not in reason
+            and "`Definition of ready`" not in reason
+        )
+        print(f"{'PASS' if exact else 'FAIL':4} {'pr-refusal-names-only-gap':34} "
+              f"exact={exact}")
+        extras += 1
+        if not exact:
+            failures += 1
 
         # No admission cap (owner decision 2026-12-01, #1168, supersedes #1111/#1113). The
         # guard's surface must not carry the count read at all, so a later edit cannot quietly
@@ -817,7 +925,7 @@ def main() -> int:
     if not registered:
         failures += 1
 
-    total = len(cases) + len(lane_cases) + 31 + 6  # pings above: deny, override, unknown, cap-surface,
+    total = len(cases) + extras + len(lane_cases) + 31 + 6  # pings above: deny, override, unknown, cap-surface,
     # settings, cap-fallback, cap-documents, +4 thrash, +20 ungated-PR, +6 push guard
     print(f"\n{total - failures}/{total} cases passed")
     return 1 if failures else 0

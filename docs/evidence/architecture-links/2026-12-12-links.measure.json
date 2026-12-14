@@ -1,0 +1,134 @@
+{
+ "schema": "architecture-links-measurement/v1",
+ "date": "2026-12-12T12:20Z",
+ "issue": 2277,
+ "owners": [
+  "DESIGN-PUBLISH",
+  "P0",
+  "PLATFORM",
+  "S02",
+  "S04",
+  "SPEC-V2",
+  "T1",
+  "T10",
+  "T11"
+ ],
+ "live_pre": {
+  "source": "fresh live snapshot 2026-12-12T06:48:40Z",
+  "open_togaf_by_owner": {
+   "PLATFORM": [
+    "std-togaf-architecture-artifact-instance-01a2618d-3b2b-7f17-a5e9-71499e5278db:PLATFORM"
+   ]
+  }
+ },
+ "live_post": {
+  "source": "fresh live snapshot after #2340's re-issue, manifest bc2d35dd\u2026",
+  "open_togaf_by_owner": {}
+ },
+ "ref_pre": {
+  "source": "origin/design-pack-live generated_at 2026-12-10T19:55:38Z",
+  "open_togaf_by_owner": {
+   "DESIGN-PUBLISH": [
+    "std-togaf-architecture-artifact-instance-01a249be-51c9-7856-a334-571ce5ec8e2f:DESIGN-PUBLISH",
+    "std-togaf-architecture-artifact-instance-01a249bf-9224-7122-9586-c716a0b091ee:DESIGN-PUBLISH",
+    "std-togaf-architecture-artifact-instance-01a249c1-7163-7a88-a517-76af70766f28:DESIGN-PUBLISH",
+    "std-togaf-architecture-artifact-instance-01a249c4-3167-791a-ba77-e89e8a1817e3:DESIGN-PUBLISH",
+    "std-togaf-architecture-artifact-instance-01a249c5-7beb-7783-8b7a-c6b1e3065688:DESIGN-PUBLISH"
+   ],
+   "S02": [
+    "std-togaf-architecture-artifact-instance-01a249be-86b8-7199-8ff0-fed7e070044e:S02",
+    "std-togaf-architecture-artifact-instance-01a249bf-c648-721f-9eef-05bd9e250611:S02",
+    "std-togaf-architecture-artifact-instance-01a249c1-a5bc-7065-9607-b74ba5155a4e:S02",
+    "std-togaf-architecture-artifact-instance-01a249c2-e07c-744e-be7d-cb5aab9a458b:S02",
+    "std-togaf-architecture-artifact-instance-01a249c4-a37f-722a-8456-6acade27a2a4:S02"
+   ],
+   "P0": [
+    "std-togaf-architecture-artifact-instance-01a249be-bc3a-7c54-95e0-4222fc13b0c9:P0",
+    "std-togaf-architecture-artifact-instance-01a249c0-6673-7ee6-ac51-f46e49201a45:P0",
+    "std-togaf-architecture-artifact-instance-01a249c2-4835-736e-9b50-7946c0c4c161:P0",
+    "std-togaf-architecture-artifact-instance-01a249c3-c5f2-7c72-a89d-d2b43485d2db:P0",
+    "std-togaf-architecture-artifact-instance-01a249c5-46d3-7157-a315-831bba953c47:P0"
+   ],
+   "T1": [
+    "std-togaf-architecture-artifact-instance-01a249be-f025-79c1-be9d-ceb3b82a11f0:T1",
+    "std-togaf-architecture-artifact-instance-01a249bf-fb25-7edc-a4ed-9a0fbfcf201c:T1",
+    "std-togaf-architecture-artifact-instance-01a249c1-da96-792a-b2a2-cdc36d178a6b:T1",
+    "std-togaf-architecture-artifact-instance-01a249c3-541c-745b-9b67-5c634093d4b3:T1",
+    "std-togaf-architecture-artifact-instance-01a249c4-dc3d-737d-ae2d-a2a6e418809a:T1"
+   ],
+   "T11": [
+    "std-togaf-architecture-artifact-instance-01a249bf-24aa-7f94-932b-810032c7c4ef:T11",
+    "std-togaf-architecture-artifact-instance-01a249c0-3194-7d41-8700-3ff634e73f29:T11",
+    "std-togaf-architecture-artifact-instance-01a249c2-0f14-711a-9af3-9206c7f7a475:T11",
+    "std-togaf-architecture-artifact-instance-01a249c3-8c9e-787a-b15f-fb68651bb257:T11",
+    "std-togaf-architecture-artifact-instance-01a249c5-11c7-73b5-88e4-15fad93f61c1:T11"
+   ],
+   "S04": [
+    "std-togaf-architecture-artifact-instance-01a249c0-9a43-7917-9f87-11edb6544c29:S04",
+    "std-togaf-architecture-artifact-instance-01a249c0-ceed-734b-944b-d8799c2011ce:S04",
+    "std-togaf-architecture-artifact-instance-01a249c1-03cc-79d9-a46d-e58801f80b10:S04",
+    "std-togaf-architecture-artifact-instance-01a249c1-3910-7e1a-9ff8-0f3124a5da77:S04",
+    "std-togaf-architecture-artifact-instance-01a249c2-afa8-7299-a977-36b6a7ca6e8a:S04",
+    "std-togaf-architecture-artifact-instance-01a249c3-fb5a-7d2c-ba88-60172dc1ff89:S04",
+    "std-togaf-architecture-artifact-instance-01a249c4-69f5-7978-b218-3a5d7639a861:S04"
+   ],
+   "SPEC-V2": [
+    "std-togaf-architecture-artifact-instance-01a24d76-ea8e-7212-90fa-854be1fe7151:SPEC-V2",
+    "std-togaf-architecture-artifact-instance-01a2521f-56e0-70be-b0fe-51aff70e6c73:SPEC-V2",
+    "std-togaf-architecture-artifact-instance-01a25220-c225-734f-b320-ee4a43170ba5:SPEC-V2"
+   ],
+   "T10": [
+    "std-togaf-architecture-artifact-instance-01a24d82-d2e3-77ee-9a50-6552c9292e19:T10"
+   ],
+   "PLATFORM": [
+    "std-togaf-architecture-artifact-instance-01a2618d-3b2b-7f17-a5e9-71499e5278db:PLATFORM"
+   ]
+  }
+ },
+ "ref_post": {
+  "source": "origin/design-pack-live at 851bba333eab8765c319243c2b461e8cd0002064 (data_ref publish run 48972869880), unpacked from the verified bundle",
+  "generated_at": "2026-12-12T06:48:40.506471+00:00",
+  "open_togaf_by_owner": {},
+  "togaf_subject_verdict_agrees": true,
+  "artefact_standard_divergence": "PLATFORM: the live register reports std-msp-blueprint-01a1d039-0d24-7d16-ae52-4841e96ccfac open; the ref's derivation reports none. A register-input derivation difference on a different package class, recorded with both results; both halves report no open std-togaf package for the nine owners."
+ },
+ "link_rows": {
+  "written_2026_12_11": [
+   "01a264f5-ab0a-7b80-9a80-9242dec71d79",
+   "01a26565-cd10-7fa3-82dd-0f1125906e84",
+   "01a26565-d39b-7603-9c0f-a7382eae50e3",
+   "01a26565-d9f1-71b5-bde5-df3b5e39e095",
+   "01a26565-e132-7ab4-b1fd-9fd1f4ce29e0",
+   "01a26565-e7cd-7a9a-89a9-397c55a6965c",
+   "01a26565-ed64-7ff7-ba81-2e106e56bfe5",
+   "01a263b7-1768-7d12-8e45-33cc64596ee0",
+   "01a263b7-4a92-78a8-94cd-c3970f71c0af",
+   "01a263b7-3ee6-7941-ade4-b5e12fbb063a"
+  ],
+  "reissue_edge": "01a26a21-3a88-7a45-89e4-0b7dfd07df43",
+  "all_present_in_post_snapshot": true
+ },
+ "verifier_reviews": [
+  {
+   "pair": "v4 principles catalogue -> Architecture Requirement Catalog",
+   "kind": "derivation",
+   "verdict": "TRUE",
+   "justification": "AR1 derives from P6 (with P4/P5); AR2 from P2 via P1's registry; AR3 from P1+P2; AR4 from P7/P8"
+  },
+  {
+   "pair": "the 2026-12-11 S04/P0/T10 pairs",
+   "kind": "derivation/dependency",
+   "verdict": "REVIEWED",
+   "justification": "recorded per pair in the issue comments 2026-12-11 (historical generation edges; reciprocal duplicates rejected)"
+  }
+ ],
+ "residual_non_togaf": {
+  "PLATFORM": [
+   "std-msp-blueprint-01a1d039-0d24-7d16-ae52-4841e96ccfac:PLATFORM"
+  ],
+  "S04": [
+   "std-safe-epic-s04:S04"
+  ],
+  "note": "different package classes; out of this unit's scope and recorded"
+ }
+}

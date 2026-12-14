@@ -277,6 +277,33 @@ jobs:
       - name: board contract fixtures
         run: bash scripts/ci/tests/board.sh
 
+      # The CI package's own cases, types and lint (conveyor#2468). One runner replaces the
+      # per-script invocation pattern. The package targets Python 3.14.6+ (PEP 758
+      # `except A, B:`), which a hosted runner's system python3 predates, so uv supplies the
+      # interpreter and the version floor is asserted, never assumed. ruff and ty are pinned.
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        with:
+          enable-cache: false
+          python-version: "3.14.10"
+
+      - name: the CI package (self-test, types and lint)
+        run: |
+          set -euo pipefail
+          uv run --no-project --python 3.14.10 python -c 'import sys; assert sys.version_info >= (3, 14, 6), sys.version'
+          PYTHONPATH=scripts/ci uv run --no-project --python 3.14.10 python -m conveyor_ci selftest --all
+          uvx ruff==0.17.6 check scripts/ci/conveyor_ci scripts/ci/ci_timing.py scripts/ci/merge_verdict.py scripts/ci/gh_shards.py
+          uvx ruff==0.17.6 format --check scripts/ci/conveyor_ci
+          uvx ty==0.0.115 check scripts/ci/conveyor_ci
+          # Mutation control: a linter that cannot fail has gated nothing. An unused import must
+          # produce a non-zero ruff exit.
+          tmp="$(mktemp -d)"
+          trap 'rm -rf "${tmp}"' EXIT
+          printf 'import os\n' > "${tmp}/mutation.py"
+          if uvx ruff==0.17.6 check "${tmp}/mutation.py"; then
+            echo "::error::the lint gate did not catch an unused import"
+            exit 1
+          fi
+
       # The repo's own controls are source, so CI runs them (#2032): the skill/agent contract and
       # its set-level rules, and the guard fixtures that drive every PreToolUse hook. Both are
       # offline and seconds; before this they ran only inside a local gate a session can skip.
@@ -310,6 +337,9 @@ jobs:
 
       - name: PR contract fixtures
         run: bash scripts/ci/tests/pr_contract.sh
+
+      - name: checks-merge test profile carries no debug info
+        run: bash scripts/ci/tests/checks_merge_profile.sh
 
       # The closure record's own controls are source, so CI runs them: the carrier ledger and
       # the frozen reopen-debt list (#2088), T13's unit ledger (TOOL.6), the duplicate-group claim
@@ -758,7 +788,33 @@ jobs:
           DESIGN_PACK_PREBUILT: "1"
           # #1675: same report-all mode as the data step.
           DESIGN_PACK_REPORT_ALL: "1"
-        run: timeout --signal=TERM --kill-after=60 780 bash scripts/ci/design-pack.sh --surfaces
+          # #2378: Playwright creates its browser profile under os.tmpdir(), so pointing TMPDIR at
+          # the job's own RUNNER_TEMP scopes the final teardown's browser match to THIS job.
+          TMPDIR: ${{ runner.temp }}
+        # #2400: a detached chromium holds this step's stdout open, so the step stays in_progress
+        # until the job cap even after the driver printed its summary (job 150649880258: summary
+        # 13:39:27Z, step still in_progress at the 14:03:22Z cap) and the `if: always()` teardown
+        # below never runs because it waits on THIS step. So run the teardown in this step's own
+        # shell, unconditionally, before exiting with the driver's captured code. The `if: always()`
+        # step stays as the second backstop for a step that dies before reaching this line.
+        run: |
+          rc=0
+          timeout --signal=TERM --kill-after=60 780 bash scripts/ci/design-pack.sh --surfaces || rc=$?
+          bash scripts/ci/design-pack-teardown.sh || true
+          exit "$rc"
+      # The job's LAST step (#2378). #2344's worker-group reaper cannot reach Playwright's browser:
+      # `detached: true` puts chromium in its own session (setsid), and a checker killed by the
+      # 300 s deadline never runs `browser.close()`. The survivor holds the runner in "Complete
+      # job" until the cap (measured 2026-12-12: run 48963029646, exactly 35m00s on a head that
+      # carries #2344, then `checks-shard` skipped and `checks` red). The sweep kills only this
+      # job's `check-*.cjs` nodes and this job's browser profiles under RUNNER_TEMP; it exits 0
+      # with no match, so it can never red an otherwise green job.
+      - name: kill a surviving surface checker and its detached browser
+        if: always()
+        timeout-minutes: 2
+        env:
+          DESIGN_PACK_BROWSER_ROOT: ${{ runner.temp }}
+        run: bash scripts/ci/design-pack-teardown.sh
 
   # Code gates, copied step-for-step from the archetype's rust-library job and from the resolved
   # settings in the legacy `ci.yml` at the time of the public flip: fmt, clippy -D warnings, nextest
@@ -837,8 +893,11 @@ jobs:
       TEST_REDIS_PRIVATE_URL: redis://127.0.0.1:6380/
       # Public images, named once. A literal `name:tag` in a `docker` line trips the estate's
       # upstream-ref lint; a variable is the pattern the archetype itself uses.
-      PG_IMAGE: postgres:19
-      REDIS_IMAGE: library/redis:8.10.1-alpine
+      # Pulled through mirror.gcr.io (#2449): Docker Hub's anonymous pull limit is shared across a
+      # GitHub-hosted runner pool's egress IP and reddened the sibling repo's rust/sqlcheck jobs
+      # (`toomanyrequests`); the retry helper cannot outlast a quota window. Same images, no quota.
+      PG_IMAGE: mirror.gcr.io/library/postgres:19
+      REDIS_IMAGE: mirror.gcr.io/library/redis:8.10.1-alpine
       # The disk account (#1907): one script, invoked by a step before the suite and again by an
       # `if: failure()` step at the end of the job. Its job is to name the consumer of the disk
       # on the next `53100 ... No space left on device` (runner filesystem, Docker layers,
@@ -1025,13 +1084,26 @@ jobs:
     timeout-minutes: 120
     env:
       CARGO_PROFILE_DEV_DEBUG: "0"
+      # ⛔ The `test` profile does not inherit an env override aimed at `dev`: nextest builds every
+      # test binary with `[profile.dev] debug = 1` (Cargo.toml:251) unless this is set, and the
+      # gate's workspace-wide build then exhausted the runner disk — check-runs 150793238270 and
+      # 150748616309 both died `No space left on device`; `checks-shard` carried this pair since #1868.
+      CARGO_PROFILE_TEST_DEBUG: "0"
+      # ⛔ Incremental artefacts are a large share of a dev/test-profile target dir, and CI never
+      # reuses them: the queue gate builds the whole workspace's test binaries, so the cache buys
+      # nothing and costs disk. Run 49049277001 died after 38 minutes with the check-run annotation
+      # `System.IO.IOException: No space left on device` on the runner's Worker log (2026-12-13).
+      CARGO_INCREMENTAL: "0"
       CARGO_BUILD_JOBS: "4"
       TEST_DATABASE_URL: postgres://postgres:postgres@127.0.0.1:5432/postgres
       REDIS_URL: redis://127.0.0.1:6379/
       # The FLUSHALL rehearsal never shares the server: bus_delivery's private URL is this one.
       TEST_REDIS_PRIVATE_URL: redis://127.0.0.1:6380/
-      PG_IMAGE: postgres:19
-      REDIS_IMAGE: library/redis:8.10.1-alpine
+      # Pulled through mirror.gcr.io (#2449): Docker Hub's anonymous pull limit is shared across a
+      # GitHub-hosted runner pool's egress IP and reddened the sibling repo's rust/sqlcheck jobs
+      # (`toomanyrequests`); the retry helper cannot outlast a quota window. Same images, no quota.
+      PG_IMAGE: mirror.gcr.io/library/postgres:19
+      REDIS_IMAGE: mirror.gcr.io/library/redis:8.10.1-alpine
       # The disk account (#1907): the shard job's script, invoked before the gate and again by
       # the `if: failure()` step at the end of the job. Its job is to name the consumer of the
       # disk (runner filesystem, Docker layers, PGDATA/WAL, database count) instead of leaving a
@@ -1078,9 +1150,16 @@ jobs:
         run: |
           set -euo pipefail
           df -h /
+          du -sh /usr/share/dotnet /opt/ghc /usr/local/lib/android /opt/hostedtoolcache \
+            /usr/share/swift /usr/local/aws-cli /usr/local/share/boost /opt/az /opt/pipx \
+            /usr/share/miniconda /usr/local/aws || true
+          du -sh /opt/microsoft /usr/lib/mono /usr/local/lib/node_modules /opt/google \
+            /usr/share/az_* /usr/local/.ghcup /opt/hostedtoolcache/CodeQL || true
           sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/lib/android /opt/hostedtoolcache \
             /usr/share/swift /usr/local/aws-cli /usr/local/share/boost /opt/az /opt/pipx \
-            /usr/share/miniconda /usr/local/aws
+            /usr/share/miniconda /usr/local/aws /opt/microsoft /usr/lib/mono \
+            /usr/local/lib/node_modules /opt/google /usr/share/az_* /usr/local/.ghcup \
+            /opt/hostedtoolcache/CodeQL
           docker image prune -af || true
           df -h /
 
@@ -1894,6 +1973,17 @@ jobs:
           else
             docker run --rm "$IMG" --version
             docker run --rm "$IMG" --check-lock
+          fi
+          # #2348: the browser executor shells out to ffmpeg to encode captured frames, and the
+          # binary has no version flag, so prove the tool it drives is on PATH in the image that
+          # ships: `ffmpeg -version` exits 0 and prints a parseable version (a missing tool makes
+          # `docker run` exit 127 here, and the match fails on any non-version output).
+          if [ "$TOOLS" = "chromium" ]; then
+            version="$(docker run --rm --entrypoint ffmpeg "$IMG" -version 2>&1)"
+            case "$version" in
+              "ffmpeg version "[0-9]*.[0-9]*) ;;
+              *) echo "ffmpeg -version is not a parseable version: $version" >&2; exit 1 ;;
+            esac
           fi
 
       # Same tag shape as the server image: `sha-*` is the immutable rollback record, `main-*`

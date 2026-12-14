@@ -193,9 +193,12 @@ use serde_json::{Value, json};
 /// 904 actions, 867 internal + 37 external. **#2331 (U2) adds the nine §10.4 production,
 /// benefits and capabilities verbs** (`produce.asset|deck|publish_youtube|render`,
 /// `benefits.baseline|close|transition`, `capabilities.design|publish`) — eight internal and
-/// one external — at this merge. At the merged head: **913 actions, 875 internal + 38
-/// external**.
-const EXPECTED: [&str; 913] = [
+/// one external — at this merge. The union with #2276's seven internal cadence-cycle/MSP-track
+/// verbs, #2345's internal `speech.voices` catalogue and main's `decks.slide_preview|templates`
+/// additions at the 2026-12-12 merge, plus #2347's two internal `webdesign.redesign|refine`
+/// actions at the 2026-12-13 merge, plus the internal `site.plan` action: **926 actions,
+/// 888 internal + 38 external**.
+const EXPECTED: [&str; 926] = [
     "actions.available",
     "actions.describe",
     "actions.list",
@@ -309,7 +312,10 @@ const EXPECTED: [&str; 913] = [
     "benefits.list",
     "benefits.measure",
     "benefits.measurement_list",
+    "benefits.realization_plan",
+    "benefits.report",
     "benefits.retire",
+    "benefits.strategy",
     "benefits.transition",
     "benefits.transition_list",
     "benefits.transition_upsert",
@@ -361,8 +367,12 @@ const EXPECTED: [&str; 913] = [
     "cadences.credit_demo",
     "cadences.credit_list",
     "cadences.delete",
+    "cadences.demo",
     "cadences.list",
     "cadences.materialise",
+    "cadences.plan",
+    "cadences.refine",
+    "cadences.retro",
     "cadences.update",
     "capabilities.bind_knowledge",
     "capabilities.design",
@@ -440,6 +450,8 @@ const EXPECTED: [&str; 913] = [
     "decisions.update",
     "decks.animate",
     "decks.render",
+    "decks.slide_preview",
+    "decks.templates",
     "departments.create",
     "departments.list",
     "dev.implement",
@@ -958,6 +970,8 @@ const EXPECTED: [&str; 913] = [
     "service_endpoint.test",
     "sheets.export",
     "sheets.import",
+    "site.plan",
+    "speech.voices",
     "stakeholders.create",
     "stakeholders.delete",
     "stakeholders.get",
@@ -1081,6 +1095,8 @@ const EXPECTED: [&str; 913] = [
     "wbs.get",
     "wbs.list",
     "wbs.update",
+    "webdesign.redesign",
+    "webdesign.refine",
     "webhooks.create",
     "webhooks.delete",
     "webhooks.test",
@@ -1269,8 +1285,10 @@ fn the_registry_is_exactly_the_declared_set() {
     // architecture.types_create and architecture.artifacts_delete at the 2026-12-12 merge:
     // 867 internal + 37 external = 904. #2331 (U2) adds the nine §10.4 production, benefits
     // and capabilities verbs (eight internal, one external) at this merge: 875 internal + 38
-    // external = 913.
-    assert_eq!((internal, external), (875, 38));
+    // external = 913. #2276, #2345 and main's decks additions land together here:
+    // 885 internal + 38 external = 923. The site-authoring lane adds one internal action
+    // (`site.plan`): 887 -> 888 internal; external stays 38.
+    assert_eq!((internal, external), (888, 38));
     println!(
         "registry: {} actions ({} internal, {} external), all consistent",
         registry.len(),
@@ -2111,6 +2129,39 @@ fn analyse_content_schema_requires_at_least_one_page() {
         )
         .is_empty()
     );
+}
+
+// @verify=CAD.6 conveyor#2276: the seven cadence-cycle and MSP-track verbs are registered and
+// projected on both transports with the same input schema.
+#[test]
+fn the_seven_cadence_and_benefit_verbs_are_registered_and_projected() {
+    let registry = assert_registry_consistent().expect("the compiled registry is consistent");
+    for name in [
+        "cadences.plan",
+        "cadences.demo",
+        "cadences.retro",
+        "cadences.refine",
+        "benefits.strategy",
+        "benefits.realization_plan",
+        "benefits.report",
+    ] {
+        let spec = registry
+            .get(name)
+            .unwrap_or_else(|| panic!("{name} is registered"));
+        assert_eq!(spec.kind, ActionKind::Internal, "{name} is internal");
+        let operation = operation_json(spec);
+        let tool = conveyor_actions::mcp::tool_json(spec);
+        assert_eq!(
+            operation["requestBody"]["content"]["application/json"]["schema"]["properties"]["input"],
+            spec.input_schema(),
+            "{name}'s HTTP operation carries the spec's input schema"
+        );
+        assert_eq!(
+            tool["inputSchema"],
+            spec.input_schema(),
+            "{name}'s MCP tool carries the same input schema"
+        );
+    }
 }
 
 #[test]

@@ -81,6 +81,15 @@ DATA=(
   # multiset and unsupported[], every hash and count is recomputed from the committed XMIs, and
   # the live verifier runs when its operator transport env is present.
   "bash scripts/ci/tests/archi_roundtrip_evidence.sh"
+  # #2340: the principles catalogue re-issue — the committed receipt and measurement assert the
+  # v4's project, approval and ten entries, the retirement of the null-project row, the reviewed
+  # derivation edge, and the post-fix zero std-togaf packages; the two live rows are re-read when
+  # the operator transport env is present.
+  "bash scripts/ci/tests/architecture_reissue_evidence.sh"
+  # #2277: the Links packages — the committed receipt and measurement assert the eleven live rows,
+  # both halves' togaf verdicts and the per-pair justification; the last stranded package closed
+  # with #2340's project-scoped re-issue.
+  "bash scripts/ci/tests/architecture_links_evidence.sh"
   # #1724: a process-less SOP applies and verifies (the harness must not index an omitted process).
   "bash scripts/ci/tests/model_artefacts_processless_sop.sh"
   # #1828: the T20 local pack validates and the coverage matrix binds its two approved
@@ -246,6 +255,10 @@ DATA=(
   # #1656 P1 (redo of #1415): the 30-minute cap, the one pinned cache with both install paths
   # and the per-check elapsed output are asserted at the head, in this list.
   "bash scripts/ci/tests/design_pack_cap.sh"
+  # #2378: the job's final `if: always()` step kills a Playwright-detached browser that #2344's
+  # worker-group reaper cannot reach; the test proves a setsid survivor escapes the group kill,
+  # dies in the sweep, and that the workflow's last step is wired to run it.
+  "bash scripts/ci/tests/design_pack_teardown.sh"
   # #2343 (this unit): a failing surface check cannot leave a child alive past the launcher;
   # the two checkers that skipped cleanup on failure now close the browser/server there.
   "bash scripts/ci/tests/design_pack_surfaces.sh"
@@ -299,6 +312,9 @@ DATA=(
   "bash scripts/ci/tests/t0_project_brief.sh --receipt docs/evidence/closure-residuals/t0-project-brief.json"
   # #1656 P2 (#190): the two media executor rows, their TOOLS wiring and `--list` smoke.
   "bash scripts/ci/tests/media_images.sh"
+  # #2380: a live `media.record_browser` on the deployed runner writes proof.mp4 — a named SKIP
+  # without a deployment and a bearer, never a pass on an unexercised runner.
+  "bash scripts/ci/tests/live_record_browser.sh"
   # #2303: the publish matrix's concurrency key is unique per row. Three rows share the
   # `conveyor-research` package; a package-keyed group cancelled one of them and made run
   # 48864673091 read `cancelled` while three checks shards failed.

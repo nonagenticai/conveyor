@@ -562,10 +562,82 @@ test("@verify=W1970.P4.1 a background refetch does not reset the panel", async (
   expect(afterUi.values[`${form}.title`]).toBe("a draft that must survive the refetch");
   const identity = afterUi.nodes["dest.identity"];
   expect(identity, "the panel still renders its identity line").toBeDefined();
-  // The scroll-preservation clause is deferred to the follow-up unit: ten measured mechanism
-  // cycles on this lane (panel root surviving rebuilds, deferred rebuilds, a layout-tied
-  // offset tracker, a re-write-until-match restore) still lose the offset across the second
-  // refetch under Bevy 0.20's layout ordering, and Bevy 0.20.1 has no focus-driven scroll
-  // writer to fix. The typed-value and identity clauses above are this scenario's evidence at
-  // this head; the deferral is recorded in the issue's DoD row and the PR body, not waived.
+  // The scroll-preservation clause moved to G1970.P1.1 (#2147), the scenario below. The ten
+  // mechanism cycles were chasing the wrong loss: the measured trace shows the offset dying
+  // inside the click window, not the refetch — Refresh sits at the top of the scrolled
+  // content, so reaching it wheel-scrolled the panel back to the top first (34 -> 0). The
+  // header is pinned there now (IgnoreScroll), and the clause lives in its own scenario.
+});
+
+// G1970.P1.1 (#2147): the deferred scroll clause. A scheduled refetch rebuilds the panel; the
+// place the wheel left it must survive — offset and rendered rows alike. The header carries
+// IgnoreScroll, so the Refresh click needs no scroll of its own and the measurement is the
+// refetch's, not the helper's.
+test("@verify=G1970.P1.1 a scrolled panel keeps its offset across a scheduled refetch", async ({
+  page,
+}) => {
+  test.setTimeout(t(120_000));
+  await page.goto("/");
+  await signedIn(page);
+  const feedback = SCREENS.find((row) => row.path === "/feedback")!;
+  await openScreen(page, feedback);
+  await settle(page, feedback.reads?.length ?? 0);
+  // The screen must be fully settled — reads AND the write's describe — before the player's
+  // place is taken. settle() waits for the reads only; the write's describe is a separate async
+  // task, and a refetch clicked while it is still describing lets the describe's completion
+  // rebuild race the refetch's (measured: the offset died 85 -> 0 across the pair). Wait for it.
+  await page.waitForFunction(
+    () => window.__walkGame.destinations().write?.state === "ready",
+    undefined,
+    { timeout: t(15_000) },
+  );
+  const form = keyFor(feedback.path);
+  const readUi = () =>
+    page.evaluate(() => {
+      const game = window as unknown as {
+        __walkGame: {
+          ui: () => {
+            values: Record<string, string>;
+            nodes: Record<string, [number, number, number, number]>;
+            scrolls: Record<string, number>;
+          };
+        };
+      };
+      return game.__walkGame.ui();
+    });
+
+  // The player's place: a typed draft, then a wheel scroll away from the identity line.
+  await typeInto(page, `${form}.title`, "a draft that must survive the refetch");
+  const canvas = (await page.locator("#walk-game-canvas").boundingBox())!;
+  await page.mouse.move(canvas.x + canvas.width / 2, canvas.y + canvas.height / 2);
+  await page.mouse.wheel(0, 240);
+  await page.waitForTimeout(300);
+  const placed = await readUi();
+  // The wheel genuinely placed the panel — a zero offset would make the clause vacuous.
+  expect(placed.scrolls["dest.screen"] ?? 0, "the wheel scrolled the panel").toBeGreaterThan(0);
+  const placedY = placed.nodes["dest.identity"]![1];
+
+  // The scheduled refetch: the screen's own Refresh, then the reads cycle back to ready. The
+  // loading wait is what proves the refetch actually started — without it settle() can return on
+  // the *previous* ready state before the Refresh observer fires (measured: a run reds on
+  // "every read ready" because the refetch had not begun). It is observable here because the
+  // screen is fully settled above, exactly as W1970.P4.1 waits the same transient.
+  await clickKey(page, "dest.refresh");
+  await page.waitForFunction(
+    () => window.__walkGame.destinations().reads.some((read) => read.status === "loading"),
+    undefined,
+    { timeout: t(15_000) },
+  );
+  const after = await settle(page, feedback.reads?.length ?? 0);
+  expect(after.reads.every((read) => read.status === "ready")).toBe(true);
+
+  const afterUi = await readUi();
+  expect(afterUi.values[`${form}.title`]).toBe("a draft that must survive the refetch");
+  const identity = afterUi.nodes["dest.identity"];
+  expect(identity, "the panel still renders its identity line").toBeDefined();
+  expect(
+    Math.abs(identity[1] - placedY),
+    "the panel kept its scroll position across the refetch",
+  ).toBeLessThanOrEqual(4);
+  expect(afterUi.scrolls["dest.screen"] ?? 0, "the offset component survived").toBeGreaterThan(0);
 });

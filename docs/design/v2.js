@@ -5623,7 +5623,7 @@ window.installV2 = function (api, enterprise) {
       <div class="nav-group"><div class="nav-label">PORTFOLIO &amp; PLAN</div>${N("overview", "Programme control", "grid")}${N("portfolio", "Portfolio", "layers")}${N("delivery", "Delivery", "chart")}${N("programme", "Programme definition", "shield")}${N("projects", "Projects", "projects", projectCount)}${N("outputs", "Outputs", "file")}${N("contribute", "Contribute", "grid")}${N("plan", "Plan & WBS", "board")}${N("validation", "Validation", "check")}${N("execution", "Execution room", "run")}${N("meetings", "Meetings", "inbox")}${N("decisions", "Decision inbox", "inbox", pending())}${N("runs", "Run history", "clock")}</div>
       <div class="nav-group"><div class="nav-label">ORGANISATION</div>${N("organisation", "Organisation", "layers")}${N("jobs", "Jobs", "board", F.jobs.length)}${N("agents", "Agents", "agent")}${N("toolkits", "Tools", "tools")}${N("types", "Project types", "grid")}</div>
       <div class="nav-group"><div class="nav-label">PROCEDURES &amp; AUTHORING</div>${N("procedures", "Procedures", "flow")}${N("capabilities", "Capabilities", "layers")}${N("authoring", "Authoring", "book")}</div>
-      <div class="nav-group"><div class="nav-label">GOVERN &amp; DESIGN</div>${N("assurance", "Assurance &amp; baselines", "shield")}${N("constraints", "Flow &amp; constraints", "branch")}${N("requirements", "Requirements", "file")}${N("principles", "Principles", "book")}${N("models", "Architecture &amp; UML", "model")}${N("adm", "Architecture capability", "shield")}${N("architecture", "System architecture", "model")}${N("documents", "Documents", "file")}</div>
+      <div class="nav-group"><div class="nav-label">GOVERN &amp; DESIGN</div>${N("assurance", "Assurance &amp; baselines", "shield")}${N("constraints", "Flow &amp; constraints", "branch")}${N("requirements", "Requirements", "file")}${N("principles", "Principles", "book")}${N("models", "Architecture &amp; UML", "model")}${N("adm", "Architecture capability", "shield")}${N("architecture", "System architecture", "model")}${N("standards", "Standards", "check")}${N("documents", "Documents", "file")}</div>
       <div class="nav-group"><div class="nav-label">KNOWLEDGE &amp; MEMORY</div>${N("knowledge-design", "Knowledge design", "branch")}${N("knowledge", "Sources &amp; retrieval", "book")}${N("memory", "Memory explorer", "layers")}</div>
       <div class="nav-group"><div class="nav-label">MEASURE &amp; IMPROVE</div>${N("improve", "Improve", "chart")}${N("evals", "Evaluation studio", "shield")}${N("hillclimb", "Hillclimb lab", "branch")}${N("benchmarks", "Benchmark harness", "code")}${N("usage", "Inference &amp; prompt audit", "chart")}${N("metering", "Metering", "chart")}</div>
       <div class="nav-group"><div class="nav-label">OPERATIONS</div>${N("operations", "Operations", "run")}</div></nav><div class="sidebar-bottom"><b>Position → release → binding → run</b><div class="row"><i class="dot green"></i>SPEC_V2 design study</div></div>`;
@@ -5971,6 +5971,24 @@ window.installV2 = function (api, enterprise) {
   // Signed out, the portfolio is the snapshot's real programme — never the design fixture.
   function publicPortfolio() {
     ensureIssues();
+    // #2388: the landing states the build's measured state. Both reads are throttled and
+    // re-render on resolve, so an open tab picks up a newer assessment without a reload; a
+    // failed read renders NOT MEASURED, never zero. The manifest line is coverage provenance,
+    // never a dead-link claim.
+    const assessment = assessmentRecord();
+    if (!assessment) refreshAssessment();
+    refreshManifest();
+    const D = deliveryPack();
+    const coverage = D
+      ? D.manifestCoverage(
+          list((window.CONVEYOR_OUTPUTS || {}).outputs).map((row) => row && row.path),
+          manifestRecord(),
+        )
+      : null;
+    if (coverage && coverage.state !== "measured" && manifestError) {
+      coverage.reason = manifestError;
+    }
+    const band = D ? D.stateOfBuild(assessment, coverage) : "";
     const rows = snapshotProjects();
     const programme = list((live.programme || {}).programme)[0] || {};
     const wbsAll = list(mspSource().wbs);
@@ -6021,7 +6039,7 @@ window.installV2 = function (api, enterprise) {
     )}${consoleRibbon(
       `The published programme snapshot${programme.name ? ` · ${E(programme.name)}` : ""}: ${rows.length} projects and their dependency edges.`,
       rows.length > 0,
-    )}${deliveryTimeline()}${programmeQueue(rows, list((window.CONVEYOR_OUTPUTS || {}).outputs))}${panel(
+    )}${band}${deliveryTimeline()}${programmeQueue(rows, list((window.CONVEYOR_OUTPUTS || {}).outputs))}${panel(
       "Projects",
       `<p class="muted">Every row is a programme project in the published snapshot; its delivery state is computed from the issues labelled on its work packages.</p>${rollup}${table(
         ["Project", "Tranche", "Status", "Delivery", "Measured", "Units"],
@@ -6100,7 +6118,11 @@ window.installV2 = function (api, enterprise) {
     const clock = Date.parse(data.generated_at || "");
     const at = Number.isFinite(clock) ? clock : Date.now();
     const index = D.activityIndex(data.programme, data.work, data.measure, at);
-    const rows = D.trancheTimelineRows(data.programme, data.msp, index, at);
+    // #2372: the standards record joins each tranche row to its artefacts; an absent record is
+    // stated as NOT MEASURED by the row, never drawn as zero.
+    const standards = window.CONVEYOR_STANDARDS || null;
+    const rows = D.trancheTimelineRows(data.programme, data.msp, index, at, standards);
+    const artefactJoin = D.artefactJoin(standards, (data.programme || {}).projects);
     const projects = list((data.programme || {}).projects);
     const countStatus = (status) =>
       projects.filter(
@@ -6136,6 +6158,10 @@ window.installV2 = function (api, enterprise) {
     }${
       warned
         ? `<span><b>${warned}</b> record contradiction${warned === 1 ? "" : "s"}</span>`
+        : ""
+    }${
+      artefactJoin.state === "measured" && artefactJoin.unattributed
+        ? `<span><b>${artefactJoin.unattributed}</b> artefact(s) not attributed</span>`
         : ""
     }<span>${E(verifiedText)}</span></div>`;
     return panel(
@@ -6342,9 +6368,20 @@ window.installV2 = function (api, enterprise) {
     const data = deliveryData();
     const assessment = assessmentRecord();
     if (!assessment) refreshAssessment();
+    refreshManifest();
     const assessmentBody = D
       ? D.assessmentPanel(assessment)
       : note("The delivery module is not loaded; no assessment can be rendered.", "bad");
+    const recordBody = D
+      ? D.recordCoverage(assessment && assessment.record, (() => {
+          const drift = D.manifestCoverage(
+            list((window.CONVEYOR_OUTPUTS || {}).outputs).map((row) => row && row.path),
+            manifestRecord(),
+          );
+          if (drift && drift.state !== "measured" && manifestError) drift.reason = manifestError;
+          return drift;
+        })())
+      : "";
     const reading = !assessment
       ? note(
           assessmentLoading
@@ -6390,7 +6427,10 @@ window.installV2 = function (api, enterprise) {
       "What is verified, merged, active or only documented — and where no plan exists. Measured from the published pack, the control snapshot and GitHub; a fact the page cannot read is NOT MEASURED, never zero.",
       "",
       "PROGRAMME / DELIVERY",
-    )}${deliveryLevels(level)}${panel("What is proven", `${assessmentBody}${reading}`)}${picker}${body}</div>`;
+    )}${deliveryLevels(level)}${panel("What is proven", `${assessmentBody}${reading}`)}${panel(
+      "What exists · the record vs the served pages",
+      recordBody,
+    )}${picker}${body}</div>`;
   }
 
   // #2165 slice 3: signed out, Build control keeps the published `docs/control.json` snapshot the
@@ -9856,6 +9896,47 @@ git log origin/main --grep "#N"</pre><p class="muted">Then push <span class="mon
         assessmentLoading = false;
         assessmentError =
           error && error.message ? error.message : "the assessment could not be read";
+        render();
+      });
+  }
+
+  /* #2372: the published package manifest is the snapshot bundle's own index. The page reports
+     how many served output rows it accounts for — a coverage number, never a dead-link count:
+     output pages written outside the bundle are served without a manifest entry (measured
+     2026-12-12: all 49 unlisted rows returned 200). Reachability is probed live by the
+     deployment-gated test, never inferred from this index. A failed fetch is NOT MEASURED. */
+  const MANIFEST_REFRESH_MS = 5 * 60 * 1000;
+  let manifestRefreshedAt = 0;
+  let manifestError = null;
+
+  function manifestRecord() {
+    const record = window.CONVEYOR_PACK_MANIFEST;
+    return record && record.schema === "design-snapshot/v1" ? record : null;
+  }
+
+  function refreshManifest() {
+    if (qaNoSnapshot || typeof fetch !== "function") return;
+    const now = Date.now();
+    if (now - manifestRefreshedAt < MANIFEST_REFRESH_MS) return;
+    manifestRefreshedAt = now;
+    fetch("data/manifest.json", { cache: "no-store" })
+      .then((response) => {
+        if (!response.ok) {
+          throw new Error(`the manifest request returned ${response.status}`);
+        }
+        return response.json();
+      })
+      .then((record) => {
+        if (!record || !Array.isArray(record.files)) {
+          throw new Error("the manifest carries no files index");
+        }
+        manifestError = null;
+        window.CONVEYOR_PACK_MANIFEST = record;
+        render();
+      })
+      .catch((error) => {
+        manifestError =
+          error && error.message ? error.message : "the manifest could not be read";
         render();
       });
   }

@@ -1,0 +1,7 @@
+{
+  "total_count": 2,
+  "jobs": [
+    {"name": "classify", "conclusion": "success", "started_at": "2026-11-20T10:19:23Z"},
+    {"name": "checks-shard (1)", "conclusion": "success", "started_at": "2026-11-20T10:19:40Z"}
+  ]
+}

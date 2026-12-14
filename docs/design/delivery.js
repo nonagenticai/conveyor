@@ -1234,8 +1234,12 @@ window.CONVEYOR_DELIVERY = (function () {
   // to see. A bar is the observed activity envelope of the tranche's projects — never a plan — and
   // the governance events the record carries are markers on the same track. A tranche declared
   // closed while its projects are still active carries that contradiction as a warning.
-  function trancheTimelineRows(programme, msp, index, clock) {
+  function trancheTimelineRows(programme, msp, index, clock, standards) {
     const at = Number.isFinite(clock) ? clock : Date.now();
+    // #2372: when the caller passes the standards record, each row states its artefacts.
+    // A 4-argument call keeps the previous shape exactly (the existing fixtures rely on it).
+    const join = standards === undefined ? null : artefactJoin(standards, (programme || {}).projects);
+    const chips = (number) => (join === null ? "" : ` · ${artefactChips(join, number)}`);
     const tranches = list((msp || {}).tranches);
     if (!tranches.length) return [];
     const recon = new Map();
@@ -1342,11 +1346,12 @@ window.CONVEYOR_DELIVERY = (function () {
         return {
           id: `tranche-${number}`,
           name: `Tranche ${number}`,
-          sub: total
-            ? `${total} project${total === 1 ? "" : "s"} · ${decision}${
-                activeProjects ? ` · ${activeProjects} active` : ""
-              }`
-            : "no project",
+          sub:
+            (total
+              ? `${total} project${total === 1 ? "" : "s"} · ${decision}${
+                  activeProjects ? ` · ${activeProjects} active` : ""
+                }`
+              : "no project") + chips(number),
           status: declared,
           kind: "tranche",
           state: planned ? "planned" : stillOpen ? "in_progress" : "completed",
@@ -1391,6 +1396,10 @@ window.CONVEYOR_DELIVERY = (function () {
         name: "Unassigned · no MSP tranche",
         sub: `${unassigned.length} project${unassigned.length === 1 ? "" : "s"} · no tranche${
           listed ? ` · ${listed}` : ""
+        }${
+          join && join.state === "measured" && join.unattributed
+            ? ` · ${join.unattributed} artefact(s) not attributed`
+            : ""
         }`,
         status: "unassigned",
         kind: "tranche",
@@ -3391,9 +3400,436 @@ window.CONVEYOR_DELIVERY = (function () {
     return `<div class="assessment">${verdict}<div class="assess-tiles">${tilesHtml}</div>${flags ? `<ul class="assess-flags">${flags}</ul>` : ""}${planHtml}${provenance}${unitsHtml}</div>`;
   }
 
+  /* ------------------------------------------------------------------ record coverage
+     #2372: the record's own coverage, measured by the assessment producer from the materialised
+     pack, plus the served manifest's coverage of the published output index. An absent source is
+     NOT MEASURED with its reason; a measured zero stays a zero.
+
+     The package manifest is a snapshot bundle index, not the served page set: pages written
+     outside the bundle (the console publish's output pages) are served without a manifest entry.
+     So this measures coverage — how many indexed rows the same-generation manifest accounts
+     for — and never a dead-link count. Reachability is a live HTTP probe, not a manifest join
+     (measured 2026-12-12: every one of the 49 rows the manifest did not list returned 200). */
+
+  function manifestCoverage(indexPaths, manifest) {
+    if (!manifest || !Array.isArray(manifest.files)) {
+      return {
+        state: "not_measured",
+        reason: "the package manifest is not loaded",
+        indexed: null,
+        listed: null,
+        unlisted: null,
+        sample: [],
+      };
+    }
+    const norm = (value) =>
+      String(value == null ? "" : value)
+        .replace(/\\/g, "/")
+        .replace(/^(\.\.\/|\.\/)+/, "");
+    const pages = new Set();
+    list(manifest.files).forEach((file) => {
+      const path = typeof file === "string" ? file : file && file.path;
+      if (path) pages.add(norm(path));
+    });
+    const rows = list(indexPaths).map(norm).filter(Boolean);
+    const unlisted = rows.filter((path) => !pages.has(path));
+    return {
+      state: "measured",
+      reason: null,
+      indexed: rows.length,
+      listed: rows.length - unlisted.length,
+      unlisted: unlisted.length,
+      sample: unlisted.slice(0, 20),
+      generated_at: manifest.generated_at || null,
+    };
+  }
+
+  function artefactJoin(standards, projects) {
+    if (!standards || !Array.isArray(standards.artefacts)) {
+      return {
+        state: "not_measured",
+        reason: "the standards record is not loaded",
+        byTranche: {},
+        unattributed: null,
+        total: null,
+      };
+    }
+    const trancheOf = new Map();
+    list(projects).forEach((project) => {
+      if (!project || !project.key) return;
+      const tranche = ((project || {}).meta || {}).tranche;
+      if (tranche != null) trancheOf.set(String(project.key), Number(tranche));
+    });
+    const byTranche = {};
+    let unattributed = 0;
+    standards.artefacts.forEach((artefact) => {
+      const key = String((((artefact || {}).subject || {}).project_key) || "");
+      const tranche = key ? trancheOf.get(key) : undefined;
+      if (tranche == null) {
+        unattributed += 1;
+        return;
+      }
+      const bucket =
+        byTranche[tranche] || (byTranche[tranche] = { evidenced: 0, partial: 0, absent: 0, other: 0 });
+      const status = String((artefact || {}).status || "");
+      if (status === "evidenced" || status === "partial" || status === "absent") {
+        bucket[status] += 1;
+      } else {
+        bucket.other += 1;
+      }
+    });
+    return {
+      state: "measured",
+      reason: null,
+      byTranche,
+      unattributed,
+      total: standards.artefacts.length,
+    };
+  }
+
+  function artefactChips(join, tranche) {
+    if (!join || join.state !== "measured") {
+      return `artefacts NOT MEASURED${join && join.reason ? ` (${join.reason})` : ""}`;
+    }
+    const row = (join.byTranche || {})[Number(tranche)] || {
+      evidenced: 0,
+      partial: 0,
+      absent: 0,
+      other: 0,
+    };
+    const bits = [`${row.evidenced} evidenced`];
+    if (row.partial) bits.push(`${row.partial} partial`);
+    if (row.absent) bits.push(`${row.absent} absent`);
+    if (row.other) bits.push(`${row.other} other`);
+    return `artefacts ${bits.join(" · ")}`;
+  }
+
+  function recordCoverage(record, drift) {
+    if (!record || !Array.isArray(record.families) || !record.families.length) {
+      return `<div class="record-coverage record-empty"><strong>NOT MEASURED</strong><p>The record's coverage is not in the published assessment. The page renders no family rather than a zero it cannot read.</p></div>`;
+    }
+    const families = record.families;
+    const measured = (family) => Boolean(family) && family.state === "measured";
+    const cell = (family, value) =>
+      measured(family) && value != null ? String(value) : "NOT MEASURED";
+    const rows = families
+      .map((family) => {
+        const dead = measured(family) ? Number(family.dead || 0) : null;
+        const deadCell =
+          dead == null
+            ? `<span class="muted">NOT MEASURED</span><small>${esc(family.reason || "")}</small>`
+            : dead > 0
+              ? `<strong class="record-dead">${dead}</strong>`
+              : "0";
+        return `<tr class="${dead ? "record-dead-row" : ""}"><td>${esc(family.label || family.id)}<small class="mono">${esc(family.source || "")}</small></td><td>${esc(cell(family, family.record))}</td><td>${esc(cell(family, family.indexed))}</td><td>${esc(cell(family, family.pages))}</td><td>${deadCell}</td></tr>`;
+      })
+      .join("");
+    const deadInfo =
+      record.dead_links && Number(record.dead_links.count || 0) > 0 ? record.dead_links : null;
+    const deadList = deadInfo
+      ? `<details class="record-dead-links"><summary><strong>${Number(deadInfo.count)}</strong> indexed row(s) name no published page — showing ${Math.min(list(deadInfo.sample).length, Number(deadInfo.count))}</summary><ul>${list(deadInfo.sample)
+          .map((path) => `<li class="mono">${esc(path)}</li>`)
+          .join("")}</ul></details>`
+      : "";
+    const orphanBits = families
+      .filter((family) => measured(family) && Number(family.orphans || 0) > 0)
+      .map(
+        (family) =>
+          `${Number(family.orphans)} ${esc(String(family.label || family.id).toLowerCase())} page(s) are not in the index`,
+      );
+    const totals = list(record.totals)
+      .map((total) => {
+        const value =
+          total && total.state === "measured" && total.count != null
+            ? String(total.count)
+            : "NOT MEASURED";
+        const body = `<strong>${esc(value)}</strong> ${esc(
+          (total && (total.label || total.id)) || "record rows",
+        )}`;
+        return total && total.route
+          ? `<a class="record-total" href="${esc(total.route)}">${body}</a>`
+          : `<span class="record-total">${body}</span>`;
+      })
+      .join("");
+    const duplicates = record.duplicates || {};
+    const dupes =
+      Number(duplicates.shared_titles || 0) || Number(duplicates.content_groups || 0)
+        ? `<p class="record-dupes"><strong>${esc(
+            String(duplicates.shared_titles == null ? 0 : duplicates.shared_titles),
+          )}</strong> shared title(s) across ${esc(
+            String(duplicates.rows == null ? 0 : duplicates.rows),
+          )} output row(s); <strong>${esc(
+            String(duplicates.content_groups == null ? 0 : duplicates.content_groups),
+          )}</strong> whole-page duplicate group(s) (advisory).</p>`
+        : "";
+    const driftLine =
+      drift && drift.state === "measured"
+        ? `<div class="record-drift"><strong>Package manifest</strong> lists ${Number(drift.listed)} of ${Number(drift.indexed)} indexed output row(s)${
+            Number(drift.unlisted) > 0
+              ? ` — ${Number(drift.unlisted)} row(s) are served outside the bundle index`
+              : ""
+          } · manifest ${esc(drift.generated_at || "undated")} · page reachability is probed live, not inferred from this index</div>`
+        : `<div class="record-drift muted"><strong>Package manifest</strong> NOT MEASURED${
+            drift && drift.reason ? ` — ${esc(drift.reason)}` : ""
+          }</div>`;
+    return `<div class="record-coverage"><div class="record-head"><strong>The record · ${families.length} families</strong><span>assessment ${esc(
+      record.generated_at || "undated",
+    )}</span></div><div class="e-table-scroll"><table class="e-table record-matrix"><thead><tr><th>Family</th><th>In record</th><th>Indexed</th><th>Pages</th><th>Dead</th></tr></thead><tbody>${rows}</tbody></table></div>${deadList}${
+      orphanBits.length
+        ? `<p class="record-orphans muted">${orphanBits.join(" · ")}</p>`
+        : ""
+    }${totals ? `<div class="record-totals">${totals}</div>` : ""}${dupes}${driftLine}</div>`;
+  }
+
+  /* ------------------------------------------------------------------ the state of the build
+     #2388: the studio landing's honest band. It composes the same published assessment the
+     Delivery page renders in full — the proof funnel, the record's coverage, the flag register
+     and the plan gap — into one measured instrument panel. Every number names its source; a
+     fact the record cannot measure is NOT MEASURED, never zero. The manifest line is coverage
+     provenance, never a dead-link claim (the manifest is a bundle index, not the page set). */
+
+  function stateOfBuild(assessment, coverage) {
+    const stampText = (value) => (value ? String(value) : "not recorded");
+    if (!assessment || assessment.schema !== "design-pack-assessment/v1") {
+      const why =
+        (assessment && assessment.reason) || "the published assessment is not loaded";
+      return `<section class="build-state build-state-empty" aria-label="The state of the build"><div class="build-state-head"><div><span class="eyebrow">Measured, not narrated</span><h2>The state of the build</h2></div><span class="build-state-stamp">measured from the published record</span></div><p class="build-state-not-measured"><strong>NOT MEASURED</strong> — ${esc(
+        why,
+      )}. The landing states no number it cannot read.</p></section>`;
+    }
+    const tiers = assessment.tiers || {};
+    const plan = assessment.plan || {};
+    const clocks = assessment.clocks || {};
+    const record = assessment.record || null;
+    const tier = (id) => tiers[id] || {};
+    const measured = (row) => Boolean(row) && row.state !== "not_measured";
+    const value = (row) =>
+      measured(row) && row.count != null ? Number(row.count) : null;
+    const num = (n) => Number(n).toLocaleString("en-US");
+    const merged = tier("merged");
+    const verified = tier("verified");
+    const active = tier("active");
+    const claimed = tier("claimed_only");
+    const blocked = tier("blocked");
+    const documented = tier("documented_only");
+    const openRows = [active, claimed, blocked, documented];
+    const openTotal = openRows.every(measured)
+      ? openRows.reduce((sum, row) => sum + Number(value(row) || 0), 0)
+      : null;
+    const families = record && Array.isArray(record.families) ? record.families : [];
+    const family = (id) => families.find((row) => row && row.id === id) || null;
+    const standards = family("standards");
+    const standardCount =
+      standards && standards.state === "measured" && standards.record != null
+        ? Number(standards.record)
+        : null;
+    const flag = (id) => list(assessment.flags).find((row) => row && row.id === id) || null;
+    const overCap = flag("over_cap");
+    const verdictBits = [];
+    if (merged.total != null) verdictBits.push(`${num(merged.total)} closed unit issues`);
+    if (measured(merged) && merged.count != null) {
+      verdictBits.push(
+        `${num(merged.count)} of ${
+          merged.sampled == null ? "?" : num(merged.sampled)
+        } sampled link a merged PR`,
+      );
+    }
+    if (merged.unproven != null) verdictBits.push(`${num(merged.unproven)} unproven`);
+    verdictBits.push(
+      measured(verified)
+        ? `${num(value(verified) || 0)} verified`
+        : "0 verified (NOT MEASURED: the record carries no unit closure rows)",
+    );
+    const planLine = plan.baseline
+      ? `A schedule baseline exists: ${num(plan.planned_rows == null ? 0 : plan.planned_rows)} planned row(s).`
+      : `No schedule baseline: ${num(
+          plan.dated_baselines == null ? 0 : plan.dated_baselines,
+        )} of ${num(
+          plan.schedule_baseline_rows == null ? 0 : plan.schedule_baseline_rows,
+        )} schedule baseline(s) are dated, so no bar below is a plan.`;
+    // The funnel bar: the closed units split by what the sample proved. Not-sampled is the
+    // arithmetic remainder, labelled as such; the verified stage is not scaled by a count the
+    // record cannot measure.
+    const total = merged.total != null ? Number(merged.total) : null;
+    const sampled = merged.sampled != null ? Number(merged.sampled) : null;
+    const linked = measured(merged) ? Number(merged.count || 0) : null;
+    const unproven = merged.unproven != null ? Number(merged.unproven) : null;
+    const notSampled = total != null && sampled != null ? Math.max(0, total - sampled) : null;
+    const pct = (n) => (total ? ((Number(n) / total) * 100).toFixed(3) : "0");
+    const funnel =
+      total != null && sampled != null && linked != null
+        ? `<div class="build-funnel" role="img" aria-label="${esc(
+            `${num(total)} closed unit issues; ${num(sampled)} sampled; ${num(
+              linked,
+            )} link a merged PR; ${num(unproven)} unproven`,
+          )}"><span class="build-funnel-part muted" style="width:${pct(
+            notSampled,
+          )}%"></span><span class="build-funnel-part linked" style="width:${pct(
+            linked,
+          )}%"></span><span class="build-funnel-part unproven" style="width:${pct(
+            unproven,
+          )}%"></span></div><ul class="build-funnel-legend"><li><i class="sw muted"></i>${num(
+            notSampled,
+          )} closed, not sampled</li><li><i class="sw linked"></i>${num(
+            linked,
+          )} sampled · linked PR</li><li><i class="sw unproven"></i>${num(
+            unproven,
+          )} sampled · unproven</li></ul>`
+        : `<p class="build-state-not-measured"><strong>NOT MEASURED</strong> — the merged tier carries no closed-unit total.</p>`;
+    const verifiedChip = `<div class="build-verified${
+      measured(verified) ? "" : " not-measured"
+    }"><span>Verified / live</span><strong>${
+      measured(verified) ? num(value(verified) || 0) : "NOT MEASURED"
+    }</strong><small>${esc(
+      measured(verified)
+        ? "closed units with a live receipt"
+        : verified.reason || "the record carries no unit closure rows",
+    )}</small></div>`;
+    const familyRow = (row) => {
+      if (!row) return "";
+      const ok = row.state === "measured";
+      const rec = ok && row.record != null ? Number(row.record) : null;
+      const pages = ok && row.pages != null ? Number(row.pages) : null;
+      const dead = ok && row.dead != null ? Number(row.dead) : null;
+      const orphans = ok && row.orphans != null ? Number(row.orphans) : null;
+      const fill = rec ? Math.min(100, Math.round(((pages || 0) / rec) * 100)) : 0;
+      const deadPct = rec && dead ? Math.min(100, Math.round((dead / rec) * 100)) : 0;
+      const counts = ok
+        ? `${num(rec)} in record · ${num(pages)} page(s)${
+            dead ? ` · <strong class="bad">${num(dead)} dead</strong>` : " · 0 dead"
+          }${orphans ? ` · ${num(orphans)} orphan page(s)` : ""}`
+        : `NOT MEASURED${row.reason ? ` — ${esc(row.reason)}` : ""}`;
+      return `<li class="build-record-row"><span class="build-record-label">${esc(
+        row.label || row.id,
+      )}<small>${esc(row.source || "")}</small></span><span class="build-record-bar"><i style="width:${fill}%"></i>${
+        deadPct ? `<b class="dead" style="width:${deadPct}%"></b>` : ""
+      }</span><span class="build-record-counts">${counts}</span></li>`;
+    };
+    const recordRows = families.map(familyRow).join("");
+    const totalsStrip = list(record && record.totals)
+      .map((row) => {
+        if (!row) return "";
+        const shown = row.state === "measured" && row.count != null ? num(row.count) : "NOT MEASURED";
+        const body = `<strong>${esc(shown)}</strong> ${esc(row.label || row.id)}`;
+        return row.route
+          ? `<a class="build-record-total" href="${esc(row.route)}">${body}</a>`
+          : `<span class="build-record-total">${body}</span>`;
+      })
+      .join("");
+    const toneRank = { bad: 0, warn: 1, info: 2, ok: 3 };
+    const flags = list(assessment.flags)
+      .slice()
+      .sort(
+        (left, right) =>
+          (toneRank[left && left.tone] == null ? 9 : toneRank[left.tone]) -
+          (toneRank[right && right.tone] == null ? 9 : toneRank[right.tone]),
+      )
+      .map(
+        (row) =>
+          `<li class="build-flag ${esc((row && row.tone) || "info")}"><strong>${esc(
+            (row && (row.label || row.id)) || "flag",
+          )}</strong><span>${esc((row && row.value) || "")}</span><small>${esc(
+            (row && row.source) || "",
+          )}</small></li>`,
+      )
+      .join("");
+    const coverageLine =
+      coverage && coverage.state === "measured"
+        ? `Package manifest lists ${num(coverage.listed)} of ${num(
+            coverage.indexed,
+          )} indexed output row(s) · manifest ${esc(
+            stampText(coverage.generated_at),
+          )} · page reachability is probed live, not inferred from this index`
+        : `Package manifest NOT MEASURED${
+            coverage && coverage.reason ? ` — ${esc(coverage.reason)}` : ""
+          }`;
+    const tiles = [
+      {
+        id: "delivered",
+        label: "Delivered",
+        value: merged.total != null ? num(merged.total) : "NOT MEASURED",
+        note: measured(merged)
+          ? `${num(merged.count)} of ${
+              merged.sampled == null ? "?" : num(merged.sampled)
+            } sampled link a merged PR${merged.unproven ? ` · ${num(merged.unproven)} unproven` : ""}`
+          : merged.reason || "",
+        tone: "",
+      },
+      {
+        id: "verified",
+        label: "Verified / live",
+        value: measured(verified) ? num(value(verified) || 0) : "NOT MEASURED",
+        note: measured(verified)
+          ? "closed units with a live receipt"
+          : verified.reason || "the record carries no unit closure rows",
+        tone: measured(verified) ? "" : "not-measured",
+      },
+      {
+        id: "open",
+        label: "In flight",
+        value: openTotal == null ? "NOT MEASURED" : num(openTotal),
+        note:
+          openTotal == null
+            ? "one or more open tiers are not measured"
+            : `${num(value(active))} active · ${num(value(claimed))} claimed · ${num(
+                value(blocked),
+              )} blocked${
+                documented && value(documented) ? ` · ${num(value(documented))} documented only` : ""
+              }${overCap ? ` · ${esc(overCap.value)}` : ""}`,
+        tone: overCap && overCap.tone === "bad" ? "bad" : "",
+      },
+      {
+        id: "plan",
+        label: "Plan",
+        value: plan.baseline
+          ? `${num(plan.planned_rows == null ? 0 : plan.planned_rows)} planned`
+          : `${num(plan.dated_baselines == null ? 0 : plan.dated_baselines)} of ${num(
+              plan.schedule_baseline_rows == null ? 0 : plan.schedule_baseline_rows,
+            )}`,
+        note: plan.baseline
+          ? "planned rows exist in the record"
+          : "schedule baselines dated — no bar is a plan",
+        tone: plan.baseline ? "" : "bad",
+      },
+    ];
+    const tilesHtml = tiles
+      .map(
+        (tile) =>
+          `<div class="build-tile${tile.tone ? ` ${tile.tone}` : ""}" data-build="${
+            tile.id
+          }"><span class="build-tile-label">${esc(tile.label)}</span><strong>${esc(
+            tile.value,
+          )}</strong><small>${esc(tile.note || "")}</small></div>`,
+      )
+      .join("");
+    return `<section class="build-state" aria-label="The state of the build" data-state="measured"><div class="build-state-head"><div><span class="eyebrow">Measured, not narrated</span><h2>The state of the build</h2></div><span class="build-state-stamp">assessment ${esc(
+      stampText(assessment.generated_at),
+    )} · pack ${esc(
+      stampText((clocks.snapshot || {}).generated_at),
+    )} · control ${esc(stampText((clocks.control || {}).measured_at))}</span></div><p class="build-verdict"><strong>${esc(
+      verdictBits.join(" · "),
+    )}.</strong> ${esc(planLine)}</p><div class="build-tiles">${tilesHtml}</div><div class="build-grid"><div class="build-block"><h3>Proof funnel</h3>${funnel}${verifiedChip}</div><div class="build-block"><h3>What the record holds</h3>${
+      recordRows
+        ? `<ul class="build-record">${recordRows}</ul>${
+            totalsStrip ? `<div class="build-record-totals">${totalsStrip}</div>` : ""
+          }`
+        : `<p class="build-state-not-measured"><strong>NOT MEASURED</strong> — the published assessment carries no record section.</p>`
+    }</div></div>${
+      flags ? `<ul class="build-flags">${flags}</ul>` : ""
+    }<div class="build-foot"><span>${esc(
+      coverageLine,
+    )}</span><span class="build-links"><a href="#delivery">Full assessment and the three-level gantt</a><a href="#standards">${
+      standardCount != null ? `All ${num(standardCount)} artefacts` : "The standards record"
+    }</a></span></div></section>`;
+  }
+
   return {
     activityIndex,
     assessmentPanel,
+    recordCoverage,
+    manifestCoverage,
+    stateOfBuild,
+    artefactJoin,
     projectRows,
     projectDeliveryRows,
     trancheTimelineRows,
