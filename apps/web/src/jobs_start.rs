@@ -1,9 +1,11 @@
-//! The Jobs screen's Start run decision: which action and payload a binding starts with.
+//! The Jobs screen's Start run action: which action and payload a binding starts with.
 //!
 //! This module carries no DOM and no client: it compiles on the host target too, so the
-//! action choice and the notice are unit-tested without a browser (`cargo test -p conveyor-web
-//! --lib`). `screens/jobs.rs` renders the controls and calls these helpers.
+//! whole Start run path is exercised without a browser (`apps/web/tests/jobs_start.rs`).
+//! `screens/jobs.rs` renders the controls and calls [`start_run`] with its invoker.
 #![cfg_attr(not(target_arch = "wasm32"), allow(dead_code))]
+
+use std::future::Future;
 
 use serde_json::{Value, json};
 
@@ -68,65 +70,22 @@ pub fn start_notice(result: Result<Value, String>) -> String {
     }
 }
 
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    /// @verify=JB3.1 — a procedure binding starts through `process_runs.start` carrying the
-    /// card, the binding's process and the release hash, and names the returned run id.
-    #[test]
-    fn start_run_uses_process_runs_start() {
-        let binding = json!({
-            "id": "11111111-1111-1111-1111-111111111111",
-            "executor_kind": "procedure",
-            "process_id": "22222222-2222-2222-2222-222222222222",
-            "release_hash": "a".repeat(64),
-        });
-        let (action, input) = start_request(&binding, "card-1", "");
-        assert_eq!(action, "process_runs.start");
-        assert_eq!(input["card_id"], "card-1");
-        assert_eq!(
-            input["job_binding_id"],
-            "11111111-1111-1111-1111-111111111111"
-        );
-        assert_eq!(input["process_id"], "22222222-2222-2222-2222-222222222222");
-        assert_eq!(input["release_hash"], json!("a".repeat(64)));
-        let notice = start_notice(Ok(json!({ "id": "run-77" })));
-        assert_eq!(notice, "Run run-77 started.");
-    }
-
-    /// @verify=JB3.2 — a non-procedure binding still starts through `runs.create` with the
-    /// card and binding id.
-    #[test]
-    fn start_run_keeps_runs_create_for_plain_binding() {
-        let binding = json!({
-            "id": "33333333-3333-3333-3333-333333333333",
-            "executor_kind": "internal_agent",
-            "capability_agent_id": "44444444-4444-4444-4444-444444444444",
-            "release_hash": "b".repeat(64),
-        });
-        let (action, input) = start_request(&binding, "card-2", "");
-        assert_eq!(action, "runs.create");
-        assert_eq!(input["card_id"], "card-2");
-        assert_eq!(
-            input["job_binding_id"],
-            "33333333-3333-3333-3333-333333333333"
-        );
-        assert!(input.get("process_id").is_none());
-    }
-
-    /// @verify=JB3.3 — a 409 refusal from `process_runs.start` shows the server's detail and
-    /// never reports a run started.
-    #[test]
-    fn start_run_shows_refusal() {
-        let notice = start_notice(Err(
-            "conflict: the binding pins another release [job_binding_stale]".to_owned(),
-        ));
-        assert!(
-            notice.contains("the binding pins another release"),
-            "{notice}"
-        );
-        assert!(!notice.contains("started"), "{notice}");
-        assert!(!notice.starts_with("Run "), "{notice}");
+/// Run the Start run control's whole action: choose the action and payload, invoke it, and
+/// format the resulting notice. On success the notice names the returned run id; on refusal
+/// the server's detail is returned unchanged.
+pub async fn start_run<F, Fut>(
+    invoke: F,
+    card: &str,
+    binding: &Value,
+    expected_hash: &str,
+) -> Result<String, String>
+where
+    F: FnOnce(&'static str, Value) -> Fut,
+    Fut: Future<Output = Result<Value, String>>,
+{
+    let (action, input) = start_request(binding, card, expected_hash);
+    match invoke(action, input).await {
+        Ok(output) => Ok(start_notice(Ok(output))),
+        Err(error) => Err(start_notice(Err(error))),
     }
 }

@@ -9,7 +9,7 @@ use serde_json::{Value, json};
 
 use crate::api::{ApiError, InvokeOptions};
 use crate::components::{Empty, ErrorPanel, StatusPill, Tile, fmt_int};
-use crate::jobs_start::{start_notice, start_request};
+use crate::jobs_start::start_run;
 use crate::screens::v2_data::{int, read_rows, text};
 use crate::state::AppCtx;
 
@@ -296,14 +296,23 @@ fn JobDetailBody(detail: JobDetail, job_id: String, refresh: Callback<()>) -> im
         let ctx = ctx;
         let card = card_id.get();
         let hash = expected_hash.get();
-        let (action, input) = start_request(&binding, &card, &hash);
         leptos::task::spawn_local(async move {
-            let result = ctx
-                .invoke(action, input, InvokeOptions::default())
-                .await
-                .map(|invocation| invocation.output)
-                .map_err(|error| error.to_string());
-            notice.set(Some(start_notice(result)));
+            let outcome = start_run(
+                |action, input| async move {
+                    ctx.invoke(action, input, InvokeOptions::default())
+                        .await
+                        .map(|invocation| invocation.output)
+                        .map_err(|error| error.to_string())
+                },
+                &card,
+                &binding,
+                &hash,
+            )
+            .await;
+            let notice_text = match outcome {
+                Ok(notice) | Err(notice) => notice,
+            };
+            notice.set(Some(notice_text));
         });
     };
 
