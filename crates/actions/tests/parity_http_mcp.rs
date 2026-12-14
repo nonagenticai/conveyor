@@ -9591,7 +9591,7 @@ fn ladder_samples() -> Vec<Sample> {
             201,
         ),
         expecting(plain("laya_configs.list", json!({}), None), 200),
-        plain("lead.capture", json!({}), None),
+        expecting(plain("lead.capture", json!({}), None), 422),
         {
             // A read: it resolves the policy/config rows and returns the document and its
             // hash. Each round seeds its own policy (the kind embeds the row id), and the

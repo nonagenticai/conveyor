@@ -14,6 +14,7 @@
 
 pub mod actions;
 pub mod board;
+pub mod book_download;
 pub mod config;
 pub mod copilot;
 pub mod design;
@@ -167,7 +168,10 @@ pub fn app(state: AppState) -> Router {
         // endpoint over an engine record, not an action, and it is not in the registry.
         .route("/api/invocations/{id}", get(invocations::get))
         // T19 (#606): the calendar read of attendance; derived, read-only, not an action.
-        .route("/api/meetings/{id}/ics", get(meetings::ics));
+        .route("/api/meetings/{id}/ics", get(meetings::ics))
+        // #2377 U2: the signed short-lived book delivery stream (no bearer; the HMAC handle
+        // carries the tenant and expiry).
+        .route("/api/downloads/file", get(book_download::file));
 
     // One literal route per registered action. Static segments win over `{name}`, so the
     // fallback only ever sees a name that is not in the registry.

@@ -315,6 +315,30 @@ struct DeliveryHandle {
     kind: String,
     exp: i64,
     did: Uuid,
+    /// The tenant the handle was minted for; the public file route reads it before any query.
+    tid: Uuid,
+}
+
+/// Inspect a signed delivery handle without opening a transaction: returns the tenant id and
+/// the `exp` unix timestamp. The public `GET /api/downloads/file?h=` route uses this to resolve
+/// the tenant before invoking `book.delivery_read`; an invalid or expired handle is 410.
+pub fn inspect_delivery_handle(handle: &str) -> Result<(Uuid, i64), ActionError> {
+    let payload_bytes = verify_handle("delivery:", handle.trim(), "delivery_handle_invalid")?;
+    let payload: DeliveryHandle = serde_json::from_slice(&payload_bytes).map_err(|_| {
+        ActionError::new(
+            410,
+            "delivery_handle_invalid",
+            "the signed handle payload is unreadable",
+        )
+    })?;
+    if payload.exp < Utc::now().timestamp() {
+        return Err(ActionError::new(
+            410,
+            "delivery_handle_invalid",
+            "the signed handle has expired",
+        ));
+    }
+    Ok((payload.tid, payload.exp))
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
@@ -1817,6 +1841,7 @@ async fn book_downloads_consume(
         kind: "epub".to_owned(),
         exp: handle_exp,
         did: document_id,
+        tid: ctx.tenant.as_uuid(),
     };
     let payload_bytes = serde_json::to_vec(&payload).map_err(|_| ActionError::internal())?;
     let handle = sign_handle("delivery:", &payload_bytes)?;
@@ -2004,6 +2029,7 @@ async fn book_downloads_audio_mint(
         kind: "audio".to_owned(),
         exp: handle_exp,
         did: document_id,
+        tid: ctx.tenant.as_uuid(),
     };
     let payload_bytes = serde_json::to_vec(&payload).map_err(|_| ActionError::internal())?;
     let handle = sign_handle("delivery:", &payload_bytes)?;
@@ -2090,6 +2116,13 @@ async fn book_delivery_read(
             410,
             "delivery_handle_invalid",
             "the signed handle has expired",
+        ));
+    }
+    if payload.tid != ctx.tenant.as_uuid() {
+        return Err(ActionError::new(
+            410,
+            "delivery_handle_invalid",
+            "the signed handle names another tenant",
         ));
     }
     let language = require_lang(&payload.lang, "language")?.code.to_owned();
