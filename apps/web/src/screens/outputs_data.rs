@@ -219,6 +219,10 @@ pub struct Caps {
 #[derive(Clone, Debug, Default)]
 pub struct Register {
     pub rows: Vec<OutputRow>,
+    /// Every row this load produced before the scope filter. The hierarchy's counts are
+    /// tenant-true even when the table is scoped to one programme or project, so the two views
+    /// read one load rather than issuing a second.
+    pub all_rows: Vec<OutputRow>,
     pub projects: Vec<ProjectOut>,
     pub programmes: Vec<ProgrammeOut>,
     pub sources: Vec<SourceStatus>,
@@ -675,6 +679,9 @@ pub async fn load_register(
             .push(SourceStatus::absent("Work packages", "wbs.list"));
     }
 
+    // Every row the load produced, before the scope filter: the hierarchy counts from this, so a
+    // scoped table never zeroes the rest of the tenant.
+    register.all_rows = rows.clone();
     // Rows are scoped after the join so a programme read needs no per-project fetch.
     rows.retain(|row| row_in_scope(row, &register.projects, scope));
     rows.sort_by(|a, b| {
@@ -833,6 +840,241 @@ pub struct CoverageCount {
     pub present: usize,
     pub published: usize,
     pub missing: usize,
+}
+
+// ── the scope hierarchy ──────────────────────────────────────────────────────────────────────
+
+/// The counts one scope node carries: every output under it, how many are open, and how many
+/// expected categories the projects under it have not produced.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct ScopeCounts {
+    pub total: usize,
+    pub open: usize,
+    pub missing: usize,
+}
+
+impl ScopeCounts {
+    fn sum(children: &[TreeNode]) -> Self {
+        let mut counts = Self::default();
+        for child in children {
+            counts.total += child.counts.total;
+            counts.open += child.counts.open;
+            counts.missing += child.counts.missing;
+        }
+        counts
+    }
+}
+
+/// What one node in the hierarchy is.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum TreeNodeKind {
+    Tenant,
+    Programme,
+    Project,
+    WorkPackage,
+    /// Projects with no programme, or with one this view does not know.
+    Unassigned,
+}
+
+impl TreeNodeKind {
+    /// The stable attribute value the tree renders (`data-kind`).
+    pub fn key(self) -> &'static str {
+        match self {
+            Self::Tenant => "tenant",
+            Self::Programme => "programme",
+            Self::Project => "project",
+            Self::WorkPackage => "work-package",
+            Self::Unassigned => "unassigned",
+        }
+    }
+}
+
+/// One node in the output hierarchy. The root is the tenant; its children are the programmes,
+/// their projects and each project's loaded work packages.
+#[derive(Clone, Debug)]
+pub struct TreeNode {
+    /// The stable key the tree expands on (`programme:<id>`, `project:<id>`, `wp:<card>`).
+    pub key: String,
+    pub kind: TreeNodeKind,
+    pub label: String,
+    /// A second line: the project key/status, or the short card id on a work package.
+    pub sub: String,
+    pub counts: ScopeCounts,
+    /// Whether this project's WBS was read in this view. A project read without its WBS renders
+    /// no work-package child and says so; it never renders an invented zero.
+    pub wbs_loaded: bool,
+    /// The facets selecting this node sets. A work package carries its ancestors so one click
+    /// writes the complete path.
+    pub programme_id: Option<String>,
+    pub project_id: Option<String>,
+    pub wp_id: Option<String>,
+    pub children: Vec<TreeNode>,
+}
+
+/// Build the hierarchy from one register load. `rows` is the tenant-true set (the view passes
+/// its union of loaded rows, so a work package read earlier keeps its children). Nothing here
+/// issues a read: every count is a roll-up of rows the register already holds.
+pub fn tree(register: &Register, rows: &[OutputRow]) -> TreeNode {
+    let known = |id: &str| {
+        register
+            .programmes
+            .iter()
+            .any(|programme| programme.id == id)
+    };
+    let mut programmes: Vec<&ProgrammeOut> = register.programmes.iter().collect();
+    programmes.sort_by(|left, right| {
+        left.name
+            .to_lowercase()
+            .cmp(&right.name.to_lowercase())
+            .then_with(|| left.id.cmp(&right.id))
+    });
+
+    let mut children: Vec<TreeNode> = programmes
+        .into_iter()
+        .map(|programme| {
+            let projects: Vec<TreeNode> = register
+                .projects
+                .iter()
+                .filter(|project| project.programme_id.as_deref() == Some(programme.id.as_str()))
+                .map(|project| project_node(register, rows, project))
+                .collect();
+            TreeNode {
+                key: format!("programme:{}", programme.id),
+                kind: TreeNodeKind::Programme,
+                label: programme.name.clone(),
+                sub: programme.status.clone(),
+                counts: ScopeCounts::sum(&projects),
+                wbs_loaded: true,
+                programme_id: Some(programme.id.clone()),
+                project_id: None,
+                wp_id: None,
+                children: projects,
+            }
+        })
+        .collect();
+
+    // Projects with no programme — or one this view cannot see — stay reachable under their own
+    // node rather than disappearing from the hierarchy.
+    let mut orphans: Vec<TreeNode> = register
+        .projects
+        .iter()
+        .filter(|project| match project.programme_id.as_deref() {
+            None => true,
+            Some(id) => !known(id),
+        })
+        .map(|project| project_node(register, rows, project))
+        .collect();
+    if !orphans.is_empty() {
+        orphans.sort_by(|left, right| left.label.cmp(&right.label));
+        children.push(TreeNode {
+            key: "unassigned".to_owned(),
+            kind: TreeNodeKind::Unassigned,
+            label: "Unassigned projects".to_owned(),
+            sub: String::new(),
+            counts: ScopeCounts::sum(&orphans),
+            wbs_loaded: true,
+            programme_id: None,
+            project_id: None,
+            wp_id: None,
+            children: orphans,
+        });
+    }
+
+    let missing = coverage_counts(&register.projects, rows)
+        .into_iter()
+        .map(|(_, count)| count.missing)
+        .sum();
+    TreeNode {
+        key: "tenant".to_owned(),
+        kind: TreeNodeKind::Tenant,
+        label: "All outputs".to_owned(),
+        sub: format!("{} project(s)", register.projects.len()),
+        counts: ScopeCounts {
+            total: rows.len(),
+            open: rows.iter().filter(|row| row.open).count(),
+            missing,
+        },
+        wbs_loaded: true,
+        programme_id: None,
+        project_id: None,
+        wp_id: None,
+        children,
+    }
+}
+
+fn project_node(register: &Register, rows: &[OutputRow], project: &ProjectOut) -> TreeNode {
+    let own: Vec<&OutputRow> = rows
+        .iter()
+        .filter(|row| row.project_id.as_deref() == Some(project.id.as_str()))
+        .collect();
+    let missing = coverage(project, rows)
+        .iter()
+        .filter(|row| row.state == CoverageState::Missing)
+        .count();
+    let wbs_loaded = register
+        .wbs_loaded
+        .iter()
+        .any(|project_id| project_id == &project.id);
+    let children = if wbs_loaded {
+        work_package_nodes(project, rows)
+    } else {
+        Vec::new()
+    };
+    TreeNode {
+        key: format!("project:{}", project.id),
+        kind: TreeNodeKind::Project,
+        label: format!("{} · {}", project.key, project.name),
+        sub: project.status.clone(),
+        counts: ScopeCounts {
+            total: own.len(),
+            open: own.iter().filter(|row| row.open).count(),
+            missing,
+        },
+        wbs_loaded,
+        programme_id: project.programme_id.clone(),
+        project_id: Some(project.id.clone()),
+        wp_id: None,
+        children,
+    }
+}
+
+/// One node per work package whose spec row the register holds; its own documents are the rows
+/// carrying the same card id.
+fn work_package_nodes(project: &ProjectOut, rows: &[OutputRow]) -> Vec<TreeNode> {
+    let mut nodes: Vec<TreeNode> = Vec::new();
+    for row in rows.iter().filter(|row| {
+        row.kind == OutputKind::Bdd && row.project_id.as_deref() == Some(project.id.as_str())
+    }) {
+        let Some(card) = row.card_id.as_deref() else {
+            continue;
+        };
+        let key = format!("wp:{card}");
+        if nodes.iter().any(|node| node.key == key) {
+            continue;
+        }
+        let own: Vec<&OutputRow> = rows
+            .iter()
+            .filter(|row| row.card_id.as_deref() == Some(card))
+            .collect();
+        nodes.push(TreeNode {
+            key,
+            kind: TreeNodeKind::WorkPackage,
+            label: row.title.clone(),
+            sub: format!("card {}", short(card)),
+            counts: ScopeCounts {
+                total: own.len(),
+                open: own.iter().filter(|row| row.open).count(),
+                missing: 0,
+            },
+            wbs_loaded: true,
+            programme_id: project.programme_id.clone(),
+            project_id: Some(project.id.clone()),
+            wp_id: Some(card.to_owned()),
+            children: Vec::new(),
+        });
+    }
+    nodes.sort_by(|left, right| left.label.cmp(&right.label));
+    nodes
 }
 
 /// The coverage counts for every project with a recorded expected set.

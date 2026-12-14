@@ -5,6 +5,7 @@
 //! the programme owns its named meta keys and preserves every other key a later job wrote.
 //!
 //! `cargo test -p conveyor-store --test seed_programme`.
+// @verify=MAIN-RED.1 the seed programme suite parses the definition and seeds idempotently
 
 #[path = "support/mod.rs"]
 mod support;

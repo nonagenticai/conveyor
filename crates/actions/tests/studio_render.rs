@@ -17,7 +17,7 @@ use base64::Engine as _;
 use conveyor_actions::{Authority, InvokeRequest, invoke, registry};
 use conveyor_auth::Role;
 use conveyor_domain::TenantId;
-use conveyor_media::timeline::plan::Plan;
+use conveyor_media::timeline::plan::{CaptionMode, Plan};
 use conveyor_store::begin_scoped;
 use conveyor_store::runner::{ArtefactRow, Inserted, NewRun};
 use serde_json::{Value, json};
@@ -436,6 +436,40 @@ async fn the_export_half_starts_and_finalizes_a_final_render_idempotently() {
     assert_eq!(clips[0].source, "inputs/source-0.mp4");
     assert_eq!(clips[0].source_in_ticks, 0);
     assert_eq!(clips[0].source_out_ticks, Some(90_000));
+
+    // The caption mode is `cue` when the project card selects none, and the card's
+    // `studio.captions.mode` rides into a later plan's settings (§6.1).
+    assert_eq!(plan.settings.caption_mode, CaptionMode::Cue);
+    sqlx::query(
+        "UPDATE card SET meta = jsonb_set(meta, '{studio,captions,mode}', '\"word\"')
+         WHERE tenant_id = $1 AND id = $2",
+    )
+    .bind(fx.alice.tenant_id)
+    .bind(card_id)
+    .execute(&fx.pg.super_pool)
+    .await
+    .expect("select the word caption mode on the project card");
+    let worded = invoke_as(
+        &fx,
+        &fx.alice,
+        "studio.render_start",
+        json!({"document_id": timeline_id, "expected_version": timeline_version}),
+    )
+    .await
+    .expect("a render still starts with a caption mode on the project card");
+    let worded_plan_id = uuid_of(&worded.body, "plan_document_id");
+    let worded_plan = Plan::parse(&plan_bytes(&fx.pg, tenant, worded_plan_id).await)
+        .expect("the word-mode plan parses");
+    assert_eq!(worded_plan.settings.caption_mode, CaptionMode::Word);
+    // Restore the project's settings so the rest of the case sees the card it created.
+    sqlx::query(
+        "UPDATE card SET meta = meta #- '{studio,captions}' WHERE tenant_id = $1 AND id = $2",
+    )
+    .bind(fx.alice.tenant_id)
+    .bind(card_id)
+    .execute(&fx.pg.super_pool)
+    .await
+    .expect("restore the project card's settings");
 
     let (kind, status, payload) = job_row(&fx.pg, tenant, job_id).await;
     assert_eq!(kind, "media.render_timeline");
