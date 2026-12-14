@@ -664,3 +664,31 @@ operator UI.
 The **quality-manager** role certifies the gate run and the evidence pack; the **release-manager**
 proves the deployed identity and the live matrix; the **owner** signs the game UI's acceptance. No
 session records the owner's decision on their behalf.
+
+## 15. Parity scope for the capability-envelope destinations (#2450)
+
+The Capability scope destination (`/scope`) and the architecture-analysis surface inside
+`/architecture` join this plan's parity target **additively**: the census, the §9 matrix and the P6
+gate keep their existing rows and gain these two.
+
+**Where the content already appears.** The same content is in the building: the ten diagrams and the
+eight assessment documents in the `/architecture` room and the enterprise-architecture / knowledge
+rooms on Strategic 1; the capability domains and state by tranche in the Programme room on
+Tactical 1 (`/programme`); the outcome chain and product applications in the Strategy rooms on
+Strategic 2 (whose route is the honest gate today); and the CMMI-5 loop at the Kata Office on
+Tactical 2. `/scope` is a new census route; its home room is recorded in the building map at P6,
+placed beside `/architecture` on Strategic 1, and W0's frozen census is re-baselined by a signed
+commit to carry it.
+
+**Read-only rule.** Both destinations project the coverage record, the documents index and the
+architecture diagrams through the same registry reads `apps/web` uses: `projects.*` / `programmes.*`
+/ `tranches.*`, `capabilities.*` / `business_capabilities.*`, `documents.*`, and `architecture.*` /
+`models.*` / `model_elements.*`. The walk adds no write, table, action or fixture; a room whose
+backing read is absent renders the honest gate naming the action and the owning slice.
+
+**Parity evidence for P6.** A walk route `/scope` at the host root and the extended `/architecture`;
+one registry row each (walk path, app path, room, spec); a Playwright spec under `apps/walk/e2e/`
+asserting empty, error, happy and one refusal (a denied read) per destination; each recorded
+`verified` in `docs/evidence/walk-coverage.json`; and `build-walk-coverage.py --check
+--require-verified --gate=P6` green with no expired exemption. This is additive to the §9 parity
+list and the §14.1 completeness gate.

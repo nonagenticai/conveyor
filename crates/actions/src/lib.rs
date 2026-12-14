@@ -71,6 +71,8 @@ pub mod sheets;
 // T14 (#83): the estate import wave, its probe and the zero-use report — the toolkit catalogue
 // `tools.call` resolves against.
 pub mod toolkits;
+// #2443 P1: the usage-ledger drain to the billing shim (the ledger itself is `store::usage`).
+pub mod usage;
 // S16: the inference-ledger read surface.
 pub mod inference;
 pub mod ingest;
@@ -204,7 +206,7 @@ pub mod youtube;
 
 pub use invoke::{
     ActionError, Authority, HandlerCtx, InvokeOutcome, InvokeRequest, MAX_DEPTH, Precondition,
-    UsageContext, invoke, invoke_with_build, invoke_with_timeout,
+    UsageContext, enforce_usage_quota_for, invoke, invoke_with_build, invoke_with_timeout,
 };
 pub use registry::{
     ActionRegistration, Registry, RegistryError, assert_registry_consistent, registry,

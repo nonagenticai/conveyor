@@ -312,8 +312,22 @@ class Claims(unittest.TestCase):
         self.assertEqual(len(evidence["screens"]), 30, "the probe did not visit every screen")
         digest = sha256(SCREENS)
         rows = [row for row in ledger()["rows"] if row["kind"] == "screen"]
+        probed = {f"screen:{screen['key']}" for screen in evidence["screens"]}
+        # A destination the probe has not visited has no evidence: the ledger enumerates it from
+        # the page map, and the honest state is UNPROVEN with a named reason. Every row the probe
+        # did visit must cite that probe and no other file.
+        self.assertTrue({row["id"] for row in rows} >= probed, "a probed screen has no ledger row")
         for row in rows:
-            self.assertEqual(row["evidence"]["sha256"], digest, f"{row['id']} cites other evidence")
+            if row["id"] in probed:
+                self.assertEqual(
+                    (row.get("evidence") or {}).get("sha256"),
+                    digest,
+                    f"{row['id']} cites other evidence",
+                )
+            else:
+                self.assertIsNone(row.get("evidence"), f"{row['id']} has evidence but was not probed")
+                self.assertEqual(row["verdict"], "UNPROVEN", row["id"])
+                self.assertTrue(row["reason"], f"{row['id']} is unproven with no reason")
 
     # @verify=CLAIM.8
     def test_rows_from_neither_the_api_nor_the_record_are_false(self) -> None:
@@ -349,11 +363,14 @@ class Claims(unittest.TestCase):
     # @verify=CLAIM-P1.1 — one row per published output in every category (2,180 rows)
     def test_each_published_output_has_a_row(self) -> None:
         rows = [row for row in ledger()["rows"] if row["kind"] == "output"]
+        # Recorded by `verify-claims.py --build` against the whole published record.
         self.assertEqual(len(rows), 2180, "the published output set changed without a re-record")
+        # An output the publish path has not receipted carries no evidence: it is enumerated
+        # from the record and must be UNPROVEN with a reason. A receipted output carries the
+        # publish detail. The re-record above is what makes the two sets legitimate.
         for row in rows:
             evidence = row.get("evidence")
             if evidence is None:
-                # An output the probe has not reached is UNPROVEN with a reason, never blank.
                 self.assertEqual(row["verdict"], "UNPROVEN", row["id"])
                 self.assertTrue(row.get("reason"), row["id"])
                 continue

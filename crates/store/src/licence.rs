@@ -45,6 +45,21 @@ pub async fn get(
     Ok(row)
 }
 
+/// The tenant's per-kind usage cap from the synced entitlement, if the entitlement names one.
+///
+/// The licences service's active-licence body is recorded in [`LicenceRow::raw`]; a deployment
+/// that caps non-model usage adds `usage_caps: { "<kind>": <units per calendar month, UTC> }`.
+/// A missing kind, a missing `usage_caps` object or a negative value names no cap: the kind is
+/// **unlimited**, never a silent zero (conveyor#2443 P2). The ledger's kinds are `tool_call` and
+/// `turn` (`crate::usage`).
+pub fn usage_cap(row: &LicenceRow, kind: &str) -> Option<i64> {
+    row.raw
+        .get("usage_caps")
+        .and_then(|caps| caps.get(kind))
+        .and_then(Value::as_i64)
+        .filter(|cap| *cap >= 0)
+}
+
 /// What `licence.sync` writes.
 #[derive(Clone, Debug)]
 pub struct LicenceUpsert {

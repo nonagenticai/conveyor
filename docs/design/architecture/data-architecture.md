@@ -251,7 +251,7 @@ diagram changes only when the catalogue's core set or the migrations' foreign ke
 
 <!-- BEGIN GENERATED: physical-catalogue (scripts/check-data-architecture.py --write) -->
 
-235 tables in 13 bounded contexts; 28 core entities.
+236 tables in 13 bounded contexts; 28 core entities.
 
 | Table | Context | Tenancy | Lifecycle | Created in |
 |---|---|---|---|---|
@@ -385,12 +385,12 @@ diagram changes only when the catalogue's core set or the migrations' foreign ke
 | `knowledge_retrieval` | knowledge | force | append-only (created, never updated) | `0104_knowledge_retrieval_ledger.sql` |
 | `music_attachment` | knowledge | force | mutable (updated in place) | `0155_music_track.sql` |
 | `music_track` | knowledge | force | append-only (created, never updated) | `0155_music_track.sql` |
-| `narration_cast_pin` | knowledge | force | mutable (updated in place) | `0179_narration.sql` |
-| `narration_direction` | knowledge | force | mutable (updated in place) | `0179_narration.sql` |
-| `narration_lexicon` | knowledge | force | append-only (created, never updated) | `0179_narration.sql` |
-| `narration_phrase` | knowledge | force | mutable (updated in place) | `0179_narration.sql` |
-| `narration_phrase_event` | knowledge | force | append-only (created, never updated) | `0179_narration.sql` |
-| `narration_pronunciation_proposal` | knowledge | force | append-only (created, never updated) | `0179_narration.sql` |
+| `narration_cast_pin` | knowledge | force | mutable (updated in place) | `0180_narration.sql` |
+| `narration_direction` | knowledge | force | mutable (updated in place) | `0180_narration.sql` |
+| `narration_lexicon` | knowledge | force | append-only (created, never updated) | `0180_narration.sql` |
+| `narration_phrase` | knowledge | force | mutable (updated in place) | `0180_narration.sql` |
+| `narration_phrase_event` | knowledge | force | append-only (created, never updated) | `0180_narration.sql` |
+| `narration_pronunciation_proposal` | knowledge | force | append-only (created, never updated) | `0180_narration.sql` |
 | `procedure` | knowledge | force | mutable (updated in place) | `0035_process_tree.sql` |
 | `storyboard` | knowledge | force | mutable (updated in place) | `0154_storyboard.sql` |
 | `storyboard_asset` | knowledge | force | mutable (updated in place) | `0154_storyboard.sql` |
@@ -401,6 +401,7 @@ diagram changes only when the catalogue's core set or the migrations' foreign ke
 | `storyboard_vo_line` | knowledge | force | mutable (updated in place) | `0154_storyboard.sql` |
 | `app_licence` | licensing | force | mutable (updated in place) | `0001_platform.sql` |
 | `commercial_price` | licensing | none | mutable (updated in place) | `0045_commercial_price.sql` |
+| `usage_event` | licensing | force | mutable | `0179_usage_event.sql` |
 | `andon_state` | operations | force | mutable (updated in place) | `0002_domain.sql` |
 | `coach_interruption` | operations | force | mutable (updated in place) | `0057_coach.sql` |
 | `coach_remedy` | operations | force | append-only (created, never updated) | `0057_coach.sql` |

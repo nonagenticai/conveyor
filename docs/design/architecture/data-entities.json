@@ -2629,7 +2629,7 @@
     {
       "table": "narration_cast_pin",
       "context": "knowledge",
-      "created_in": "0179_narration.sql",
+      "created_in": "0180_narration.sql",
       "tenancy": "force",
       "lifecycle": "mutable (updated in place)",
       "core": false,
@@ -2639,7 +2639,7 @@
     {
       "table": "narration_direction",
       "context": "knowledge",
-      "created_in": "0179_narration.sql",
+      "created_in": "0180_narration.sql",
       "tenancy": "force",
       "lifecycle": "mutable (updated in place)",
       "core": false,
@@ -2649,7 +2649,7 @@
     {
       "table": "narration_lexicon",
       "context": "knowledge",
-      "created_in": "0179_narration.sql",
+      "created_in": "0180_narration.sql",
       "tenancy": "force",
       "lifecycle": "append-only (created, never updated)",
       "core": false,
@@ -2664,7 +2664,7 @@
     {
       "table": "narration_phrase",
       "context": "knowledge",
-      "created_in": "0179_narration.sql",
+      "created_in": "0180_narration.sql",
       "tenancy": "force",
       "lifecycle": "mutable (updated in place)",
       "core": false,
@@ -2674,7 +2674,7 @@
     {
       "table": "narration_phrase_event",
       "context": "knowledge",
-      "created_in": "0179_narration.sql",
+      "created_in": "0180_narration.sql",
       "tenancy": "force",
       "lifecycle": "append-only (created, never updated)",
       "core": false,
@@ -2689,7 +2689,7 @@
     {
       "table": "narration_pronunciation_proposal",
       "context": "knowledge",
-      "created_in": "0179_narration.sql",
+      "created_in": "0180_narration.sql",
       "tenancy": "force",
       "lifecycle": "append-only (created, never updated)",
       "core": false,
@@ -4329,6 +4329,21 @@
         },
         {
           "to": "team",
+          "kind": "foreign_key"
+        }
+      ]
+    },
+    {
+      "table": "usage_event",
+      "context": "licensing",
+      "created_in": "0179_usage_event.sql",
+      "tenancy": "force",
+      "lifecycle": "mutable",
+      "core": false,
+      "notes": "",
+      "relationships": [
+        {
+          "to": "tenant",
           "kind": "foreign_key"
         }
       ]

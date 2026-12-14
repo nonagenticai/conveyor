@@ -762,10 +762,13 @@ mod tests {
                 // conveyor#2359 P6: the agent loop's liveness beat, read by the run-level
                 // overdue sweep (0178_run_progress_overdue.sql; 0176 stays reserved for P7).
                 (178, "run progress overdue".to_owned()),
+                // conveyor#2443 P1: the usage ledger for non-model spend
+                // (0179_usage_event.sql).
+                (179, "usage event".to_owned()),
                 // conveyor#2416: project-scoped verbatim narration phrases, acting direction,
-                // pronunciation proposals and the accepted lexicon (0179_narration.sql;
-                // renumbered above main's 0178 at the 2026-12-13 merge).
-                (179, "narration".to_owned()),
+                // pronunciation proposals and the accepted lexicon (0180_narration.sql;
+                // renumbered above main's 0179_usage_event at this merge).
+                (180, "narration".to_owned()),
             ],
             "the embedded migration set is {embedded:?}; a wrong sqlx::migrate! path or a \
              file outside the set changes it"

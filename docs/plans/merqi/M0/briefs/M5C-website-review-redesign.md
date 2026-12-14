@@ -30,6 +30,12 @@ website stages; the evidence sources (`analyse.site`, `analyse.app`, `analyse.co
 publishing (D7); the content creation tools (M5A); the non-website analysis procedures (M5B); a new
 client or destination.
 
+> **Amended 2026-12-13 by D82 (SPEC_V2 §15.1).** The "never deploys" boundary is narrowed to what
+> this project owns: M5C still edits, deploys and cuts over nothing. Website **content** authoring
+> and publication are the web-presence project W1's, into a separate shared harness the conveyor
+> does not own. D7's video/render exclusion stands (D84); the publishing boundary moved, the
+> content scope did not.
+
 ## Reuse sources
 
 | Source | Question the analysis answers |

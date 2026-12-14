@@ -196,9 +196,10 @@ use serde_json::{Value, json};
 /// one external — at this merge. The union with #2276's seven internal cadence-cycle/MSP-track
 /// verbs, #2345's internal `speech.voices` catalogue and main's `decks.slide_preview|templates`
 /// additions at the 2026-12-12 merge, plus #2347's two internal `webdesign.redesign|refine`
-/// actions and the #2359 lane's internal `run.gate` and `tools.progress` actions at the
-/// 2026-12-13 merge: **933 actions, 895 internal + 38 external**.
-const EXPECTED: [&str; 933] = [
+/// actions, #2423's internal `proofs.catalogue`, the #2359 lane's internal `run.gate` and
+/// `tools.progress` actions, and #2416's narration and audiobook actions at this merge:
+/// **934 actions, 896 internal + 38 external**.
+const EXPECTED: [&str; 934] = [
     "actions.available",
     "actions.describe",
     "actions.list",
@@ -890,6 +891,7 @@ const EXPECTED: [&str; 933] = [
     "prompt_recipes.list",
     "prompt_recipes.retire",
     "proofs.attest",
+    "proofs.catalogue",
     "proofs.get",
     "proofs.list",
     "proofs.record",
@@ -1293,10 +1295,10 @@ fn the_registry_is_exactly_the_declared_set() {
     // 867 internal + 37 external = 904. #2331 (U2) adds the nine §10.4 production, benefits
     // and capabilities verbs (eight internal, one external) at this merge: 875 internal + 38
     // external = 913. #2276, #2345 and main's decks additions land together here, then #2347's
-    // two internal `webdesign.*` actions, the #2359 lane's internal run.gate and tools.progress
-    // actions and #2416's narration actions at the 2026-12-13 merge: 895 internal + 38 external
-    // = 933.
-    assert_eq!((internal, external), (895, 38));
+    // two internal `webdesign.*` actions, #2423's internal `proofs.catalogue`, the #2359
+    // lane's internal `run.gate` and `tools.progress` actions, and #2416's five narration
+    // actions at this merge: 896 internal + 38 external = 934.
+    assert_eq!((internal, external), (896, 38));
     println!(
         "registry: {} actions ({} internal, {} external), all consistent",
         registry.len(),
