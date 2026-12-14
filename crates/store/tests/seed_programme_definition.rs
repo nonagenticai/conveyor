@@ -11,6 +11,7 @@ mod support;
 
 use conveyor_store::seed_programme::seed_programme;
 
+// @verify=SEEDDEF-1.1
 #[tokio::test]
 async fn a_fresh_tenant_seeds_its_msp_definition() {
     let db = support::TestDb::fresh().await;
@@ -166,6 +167,7 @@ async fn a_fresh_tenant_seeds_its_msp_definition() {
     }
 }
 
+// @verify=SEEDDEF-1.2
 #[tokio::test]
 async fn a_repeated_seed_is_a_no_op_and_never_overwrites_a_published_row() {
     let db = support::TestDb::fresh().await;
