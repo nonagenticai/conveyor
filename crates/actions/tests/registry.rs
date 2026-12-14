@@ -196,13 +196,13 @@ use serde_json::{Value, json};
 /// one external — at this merge. The union with #2276's seven internal cadence-cycle/MSP-track
 /// verbs, #2345's internal `speech.voices` catalogue and main's `decks.slide_preview|templates`
 /// additions at the 2026-12-12 merge, plus #2347's two internal `webdesign.redesign|refine`
-/// actions at the 2026-12-13 merge, together with #2423's internal `proofs.catalogue`, the
-/// #2359 lane's internal `run.gate` and `tools.progress` actions, the #2418 lane's three
-/// internal per-clip studio operations
-/// (`studio.clip_regenerate|clip_renarrate|clip_voiceover`), and this lane's internal
-/// `media.inspect_app` action, then **#2434's four internal music library actions**
-/// (`music.upload|update|delete|content`): **936 actions, 898 internal + 38 external**.
-const EXPECTED: [&str; 936] = [
+/// actions, #2423's internal `proofs.catalogue`, the #2359 lane's internal `run.gate` and
+/// `tools.progress` actions, #2418's three internal per-clip studio operations
+/// (`studio.clip_regenerate|clip_renarrate|clip_voiceover`), #2416's narration and
+/// audiobook actions, #2409's internal `media.inspect_app` action, and #2434's four internal
+/// `music.upload|update|delete|content` actions at the 2026-12-14 merge: **942 actions,
+/// 904 internal + 38 external**.
+const EXPECTED: [&str; 942] = [
     "actions.available",
     "actions.describe",
     "actions.list",
@@ -277,6 +277,8 @@ const EXPECTED: [&str; 936] = [
     "architecture.types_create",
     "architecture.waivers_list",
     "artifacts.list",
+    "audiobook.direction",
+    "audiobook.reroll",
     "audit.list",
     "authoring.assets",
     "authoring.draft",
@@ -731,6 +733,10 @@ const EXPECTED: [&str; 936] = [
     "music.register",
     "music.update",
     "music.upload",
+    "narration.phrases_create",
+    "narration.phrases_list",
+    "narration.pronunciation_accept",
+    "narration.pronunciation_propose",
     "nonfunctional_requirements.create",
     "nonfunctional_requirements.get",
     "nonfunctional_requirements.list",
@@ -1302,11 +1308,11 @@ fn the_registry_is_exactly_the_declared_set() {
     // external = 913. #2276, #2345 and main's decks additions land together here, then #2347's
     // two internal `webdesign.*` actions, #2423's internal `proofs.catalogue`, the #2359 lane's
     // internal `run.gate` and `tools.progress` actions, the #2418 lane's three internal per-clip
-    // studio operations (`studio.clip_regenerate|clip_renarrate|clip_voiceover`), and this
-    // lane's internal `media.inspect_app` action at the 2026-12-13 merge: 894 internal + 38
-    // external = 932. #2434 adds four internal music library actions (`music.upload|update|
-    // delete|content`): 898 internal + 38 external = 936.
-    assert_eq!((internal, external), (898, 38));
+    // studio operations (`studio.clip_regenerate|clip_renarrate|clip_voiceover`), #2416's
+    // narration and audiobook actions, #2409's internal `media.inspect_app` action, and #2434's
+    // four internal `music.upload|update|delete|content` actions at the 2026-12-14 merge:
+    // 904 internal + 38 external = 942.
+    assert_eq!((internal, external), (904, 38));
     println!(
         "registry: {} actions ({} internal, {} external), all consistent",
         registry.len(),

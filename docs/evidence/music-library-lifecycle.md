@@ -15,7 +15,8 @@ description or limits, and `migrations/0155_music_track.sql` had none of those c
 
 ## The change
 
-- **`migrations/0181_music_library_lifecycle.sql`** (forward-only, expand-only) adds to
+- **`migrations/0182_music_library_lifecycle.sql`** (forward-only, expand-only; renumbered from
+  0181 at the merge over #2416's `0181_narration.sql`) adds to
   `music_track`: `sound_id`, `category` (default `music`, CHECK in the four w2v categories),
   `description` (≤500), `content_type`, `format`, `duration_s`, `byte_len`,
   `rights_attested_by`, `updated_at`, `retired_at`; a unique `(tenant_id, sound_id)` index (NULL
@@ -125,7 +126,7 @@ Measured at `HEAD_SHA_PLACEHOLDER`:
 - **`music.register` measures no duration.** It is the legacy attach-only entry over an
   already-stored document and keeps accepting a 44-byte header-only WAV (the existing
   `documents.create` test fixture) with `duration_s: 0.0`; the new `music.upload` path is the
-  measured one. Legacy rows backfilled by 0181 also keep `duration_s: 0` (no invented figure)
+  measured one. Legacy rows backfilled by 0182 also keep `duration_s: 0` (no invented figure)
   and any document-derived content type/byte length the document's meta carried.
 - **A retired row is kept, not purged.** w2v purges retired rows when no run is active; conveyor
   keeps the row so an attachment pinned to it keeps resolving, and `music.list` filters it out.

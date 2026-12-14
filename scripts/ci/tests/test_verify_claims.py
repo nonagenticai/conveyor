@@ -862,10 +862,12 @@ class WriteProofs(unittest.TestCase):
             # one write (`studio.clip_voiceover`) and two spend (`studio.clip_regenerate`,
             # `studio.clip_renarrate`) actions, each bound in scripts/claims/write-bindings.json
             # to its executing test in crates/actions/tests/studio_clip_ops.rs.
-            # Re-measured 2026-12-14 on the #2434 lane: music.upload, music.update and
-            # music.delete are three new writes, each bound in scripts/claims/write-bindings.json
-            # to its executing test in crates/actions/tests/music_library.rs.
-            {"write": 449, "destructive": 41, "spend": 14},
+            # Re-measured 2026-12-14 at the #2434 merge over #2416 (narration and audiobook
+            # actions): #2416's narration and audiobook writes join at 450 write + 15 spend, and
+            # music.upload, music.update and music.delete add three more writes, each bound in
+            # scripts/claims/write-bindings.json to its executing test in
+            # crates/actions/tests/music_library.rs.
+            {"write": 453, "destructive": 41, "spend": 15},
             "the measured write set changed without a re-measure",
         )
         # Two real bindings, so the fixture proves the measured set is covered by executions.
@@ -957,13 +959,13 @@ class WriteProofs(unittest.TestCase):
                 self.assertIn("not a #[test]", result.stderr)
 
         # The checked-in map is reproducible from the test tree, and every binding re-resolves.
-        # 469 bindings at the 2026-12-14 #2434 merge (466 + music.upload, music.update and
-        # music.delete).
+        # 472 bindings and 35 residuals at the 2026-12-14 merge (#2416 narration and audiobook
+        # actions + #2434 music.upload|update|delete|content).
         generated = run(
             sys.executable, "-I", "scripts/claims/generate-write-bindings.py", "--check"
         )
         self.assertEqual(generated.returncode, 0, generated.stdout + generated.stderr)
-        self.assertIn("469 bindings and 33 residuals reproduce", generated.stdout)
+        self.assertIn("472 bindings and 35 residuals reproduce", generated.stdout)
 
     # @verify=WRITE.3
     def test_a_passed_run_records_revision_test_and_run_id(self) -> None:
