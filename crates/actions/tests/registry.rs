@@ -200,8 +200,9 @@ use serde_json::{Value, json};
 /// #2359 lane's internal `run.gate` and `tools.progress` actions, plus the #2418 lane's three
 /// internal per-clip studio operations
 /// (`studio.clip_regenerate|clip_renarrate|clip_voiceover`): **931 actions, 893 internal + 38
-/// external**.
-const EXPECTED: [&str; 931] = [
+/// external**. **#2588 adds nine external `coding_workspaces.*` actions**: 940 actions, 893
+/// internal + 47 external.
+const EXPECTED: [&str; 940] = [
     "actions.available",
     "actions.describe",
     "actions.list",
