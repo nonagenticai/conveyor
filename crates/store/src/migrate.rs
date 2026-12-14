@@ -770,11 +770,12 @@ mod tests {
                 // redacted, capped input the agent sent (0180_tool_call_refused_input.sql;
                 // renumbered from 0179 at this merge over main's usage event).
                 (180, "tool call refused input".to_owned()),
-                // conveyor#2568 (owner plan U3): the external-source columns on `conversation` —
-                // external id, channel, customer reference and meta — plus the tenant partial
-                // unique index the upsert conflict target uses
-                // (0181_conversation_external.sql).
-                (181, "conversation external".to_owned()),
+                // conveyor#2416: project-scoped verbatim narration phrases, acting direction,
+                // pronunciation proposals and the accepted lexicon (0181_narration.sql).
+                (181, "narration".to_owned()),
+                // conveyor#2568 (owner plan U3): the external-source columns on `conversation`
+                // (0182_conversation_external.sql; renumbered from 0181 over narration).
+                (182, "conversation external".to_owned()),
             ],
             "the embedded migration set is {embedded:?}; a wrong sqlx::migrate! path or a \
              file outside the set changes it"

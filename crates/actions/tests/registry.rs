@@ -196,13 +196,11 @@ use serde_json::{Value, json};
 /// one external — at this merge. The union with #2276's seven internal cadence-cycle/MSP-track
 /// verbs, #2345's internal `speech.voices` catalogue and main's `decks.slide_preview|templates`
 /// additions at the 2026-12-12 merge, plus #2347's two internal `webdesign.redesign|refine`
-/// actions at the 2026-12-13 merge, together with #2423's internal `proofs.catalogue`, the
-/// #2359 lane's internal `run.gate` and `tools.progress` actions, the #2418 lane's three
-/// internal per-clip studio operations
 /// (`studio.clip_regenerate|clip_renarrate|clip_voiceover`), conveyor#2568's
-/// `conversations.import_turns|upsert`, and this lane's internal `media.inspect_app` action:
-/// **934 actions, 896 internal + 38 external**.
-const EXPECTED: [&str; 934] = [
+/// `conversations.import_turns|upsert`, #2416's narration and audiobook actions, and
+/// #2409's internal `media.inspect_app` action at the 2026-12-14 merge:
+/// **940 actions, 902 internal + 38 external**.
+const EXPECTED: [&str; 940] = [
     "actions.available",
     "actions.describe",
     "actions.list",
@@ -277,6 +275,8 @@ const EXPECTED: [&str; 934] = [
     "architecture.types_create",
     "architecture.waivers_list",
     "artifacts.list",
+    "audiobook.direction",
+    "audiobook.reroll",
     "audit.list",
     "authoring.assets",
     "authoring.draft",
@@ -729,6 +729,10 @@ const EXPECTED: [&str; 934] = [
     "music.attach",
     "music.list",
     "music.register",
+    "narration.phrases_create",
+    "narration.phrases_list",
+    "narration.pronunciation_accept",
+    "narration.pronunciation_propose",
     "nonfunctional_requirements.create",
     "nonfunctional_requirements.get",
     "nonfunctional_requirements.list",
@@ -1298,10 +1302,10 @@ fn the_registry_is_exactly_the_declared_set() {
     // 867 internal + 37 external = 904. #2331 (U2) adds the nine §10.4 production, benefits
     // and capabilities verbs (eight internal, one external) at this merge: 875 internal + 38
     // external = 913. #2276, #2345 and main's decks additions land together here, then #2347's
-    // internal `studio.clip_regenerate|clip_renarrate|clip_voiceover` operations at the
-    // 2026-12-13 merge: 893 internal + 38 external = 931; conveyor#2568 adds 2 internal
-    // conversation actions and this lane adds media.inspect_app: 896 internal + 38 external = 934.
-    assert_eq!((internal, external), (896, 38));
+    // internal `studio.clip_regenerate|clip_renarrate|clip_voiceover` operations, #2416's
+    // narration and audiobook actions, #2409's media.inspect_app, and conveyor#2568's two
+    // conversation actions at the 2026-12-14 merge: 902 internal + 38 external = 940.
+    assert_eq!((internal, external), (902, 38));
     println!(
         "registry: {} actions ({} internal, {} external), all consistent",
         registry.len(),

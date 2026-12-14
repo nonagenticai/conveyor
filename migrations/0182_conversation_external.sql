@@ -1,4 +1,4 @@
--- 0181_conversation_external.sql — conversations submitted by an external front end
+-- 0182_conversation_external.sql — conversations submitted by an external front end
 -- (the agent platform's website assistant; owner plan U3, conveyor#2568).
 --
 -- Additive/expand only (migrations/README.md): the existing copilot rows keep NULL
