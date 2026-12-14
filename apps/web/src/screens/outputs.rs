@@ -1457,6 +1457,7 @@ pub fn ProjectDeliverables(project_id: String) -> impl IntoView {
     let kind = RwSignal::new(String::new());
     let state = RwSignal::new(String::new());
     let resource_id = project_id.clone();
+    let project_id_for_rows = project_id.clone();
     let register = LocalResource::new(move || {
         let _tenant = ctx.tenant.get();
         let client = ctx.client();
@@ -1510,38 +1511,113 @@ pub fn ProjectDeliverables(project_id: String) -> impl IntoView {
                     None => view! { <p class="muted">"Reading the project's outputs…"</p> }.into_any(),
                     Some(Err(error)) => view! { <ErrorPanel error=error on_retry=retry/> }.into_any(),
                     Some(Ok(data)) => {
+                        let expected = expected_outputs_block(&project_id_for_rows, &data);
                         let rows: Vec<OutputRow> = data
                             .rows
                             .into_iter()
                             .filter(|row| kind.get().is_empty() || row.kind.key() == kind.get())
                             .filter(|row| state.get().is_empty() || row.bucket() == state.get())
                             .collect();
-                        if rows.is_empty() {
-                            return view! {
+                        let table = if rows.is_empty() {
+                            view! {
                                 <Empty message="No output of this project matches the filters.".to_owned()/>
-                            }.into_any();
-                        }
+                            }.into_any()
+                        } else {
+                            view! {
+                                <table class="table" data-testid="project-deliverables-table">
+                                    <thead>
+                                        <tr><th>"Output"</th><th>"Type"</th><th>"Detail"</th><th>"State"</th><th>"Updated"</th></tr>
+                                    </thead>
+                                    <tbody>
+                                        {rows.into_iter().map(|row| view! {
+                                            <tr data-kind=row.kind.key() data-open=row.open.to_string()>
+                                                <td><strong>{row.title.clone()}</strong></td>
+                                                <td><span class=format!("badge {}", row.kind.tone())>{row.kind.short()}</span></td>
+                                                <td><small class="muted">{row.detail.clone()}</small></td>
+                                                <td><StatusPill status=row.state.clone()/></td>
+                                                <td><small>{row.updated_at.clone().unwrap_or_else(|| "—".to_owned())}</small></td>
+                                            </tr>
+                                        }).collect_view()}
+                                    </tbody>
+                                </table>
+                            }.into_any()
+                        };
                         view! {
-                            <table class="table" data-testid="project-deliverables-table">
-                                <thead>
-                                    <tr><th>"Output"</th><th>"Type"</th><th>"Detail"</th><th>"State"</th><th>"Updated"</th></tr>
-                                </thead>
-                                <tbody>
-                                    {rows.into_iter().map(|row| view! {
-                                        <tr data-kind=row.kind.key() data-open=row.open.to_string()>
-                                            <td><strong>{row.title.clone()}</strong></td>
-                                            <td><span class=format!("badge {}", row.kind.tone())>{row.kind.short()}</span></td>
-                                            <td><small class="muted">{row.detail.clone()}</small></td>
-                                            <td><StatusPill status=row.state.clone()/></td>
-                                            <td><small>{row.updated_at.clone().unwrap_or_else(|| "—".to_owned())}</small></td>
-                                        </tr>
-                                    }).collect_view()}
-                                </tbody>
-                            </table>
+                            <div>
+                                {table}
+                                {expected}
+                            </div>
                         }.into_any()
                     }
                 }}
             </div>
         </section>
     }
+}
+
+/// The project's expected outputs, compared with what exists: the Deliverables tab names each
+/// expected category `published`/`present, private`/`missing`, or says the set is empty.
+fn expected_outputs_block(project_id: &str, data: &Register) -> AnyView {
+    let Some(project) = data
+        .projects
+        .iter()
+        .find(|project| project.id == project_id)
+    else {
+        return view! { <div></div> }.into_any();
+    };
+    let categories = coverage(project, &data.rows);
+    if categories.is_empty() {
+        return view! {
+            <div data-testid="project-expected-outputs">
+                <h3>"Expected outputs"</h3>
+                <p class="muted" data-testid="project-expected-none">
+                    "This project records no expected output: meta.expected_outputs and closure_outputs are both empty."
+                </p>
+            </div>
+        }
+        .into_any();
+    }
+    let count = coverage_counts(std::slice::from_ref(project), &data.rows)
+        .into_iter()
+        .find(|(id, _)| id == &project.id)
+        .map(|(_, count)| count);
+    let rows = categories
+        .iter()
+        .map(|row| {
+            let state = row.state.label();
+            let tone = row.state.tone();
+            let titles = if row.titles.is_empty() {
+                "—".to_owned()
+            } else {
+                row.titles.join(", ")
+            };
+            view! {
+                <tr data-testid="project-expected-row" data-category=row.category.clone() data-state=state>
+                    <td><strong>{row.category.clone()}</strong></td>
+                    <td><span class=format!("badge {tone}")>{state}</span></td>
+                    <td><small class="muted">{titles}</small></td>
+                </tr>
+            }
+        })
+        .collect_view();
+    view! {
+        <div data-testid="project-expected-outputs">
+            <h3>"Expected outputs"</h3>
+            {count.map(|count| view! {
+                <p class="muted" data-testid="project-expected-counts">
+                    {format!(
+                        "{} expected · {} present · {} published · {} missing",
+                        count.expected, count.present, count.published, count.missing
+                    )}
+                </p>
+            })}
+            <table class="table" data-testid="project-expected-table">
+                <thead>
+                    <tr><th>"Expected category"</th><th>"State"</th><th>"Present as"</th></tr>
+                </thead>
+                <tbody>{rows}</tbody>
+            </table>
+        </div>
+    }
+    .into_any()
 }

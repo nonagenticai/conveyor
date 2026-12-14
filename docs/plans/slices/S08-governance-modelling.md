@@ -104,14 +104,16 @@ All carry `tenant_id NOT NULL`, `FORCE` RLS, `created_at`/`updated_at`.
 
 ### 5.4 ArchiMate profile — `conveyor-archimate-3.2-v1` (30 element kinds, 11 relationship kinds)
 
-- **Business (6):** `business_actor`, `business_role`, `business_process`, `business_function`, `business_service`, `business_object`
-- **Application (4):** `application_component`, `application_service`, `application_interface`, `data_object`
-- **Technology (4):** `node`, `system_software`, `technology_service`, `artifact`
-- **Strategy (4):** `resource`, `capability`, `course_of_action`, `value_stream`
-- **Motivation (7):** `stakeholder`, `driver`, `assessment`, `goal`, `outcome`, `requirement`, `principle`
-- **Implementation & Migration (3):** `work_package`, `deliverable`, `gap`
-- **Composite (2):** `grouping`, `location`
-- **Relationships (11):** `composition`, `aggregation`, `assignment`, `realization`, `serving`, `access`, `influence`, `triggering`, `flow`, `specialization`, `association`
+| layer | kinds |
+|---|---|
+| Business (6) | `business_actor`, `business_role`, `business_process`, `business_function`, `business_service`, `business_object` |
+| Application (4) | `application_component`, `application_service`, `application_interface`, `data_object` |
+| Technology (4) | `node`, `system_software`, `technology_service`, `artifact` |
+| Strategy (4) | `resource`, `capability`, `course_of_action`, `value_stream` |
+| Motivation (7) | `stakeholder`, `driver`, `assessment`, `goal`, `outcome`, `requirement`, `principle` |
+| Implementation & Migration (3) | `work_package`, `deliverable`, `gap` |
+| Composite (2) | `grouping`, `location` |
+| Relationships (11) | `composition`, `aggregation`, `assignment`, `realization`, `serving`, `access`, `influence`, `triggering`, `flow`, `specialization`, `association` |
 
 **OUT:** physical layer (`equipment`, `facility`, `distribution_network`, `material`, `path`), collaborations, unused behaviour/event kinds (`business_interaction`, `application_process`, `technology_function`, `technology_interaction`, `communication_network`, …), `product`, `contract`, `representation`, `meaning`, `value`, `implementation_event`, `plateau`, junctions, and every 3.2 kind not listed.
 
@@ -121,9 +123,11 @@ Every non-zero kind is in-profile or deferred; step 9 extracts, §7.2 tabulates.
 
 ### 5.5 UML 2.5.1 subset — `conveyor-uml-2.5.1-v1` (10 element kinds, 9 relationship kinds)
 
-- **Elements:** `class`, `interface`, `enumeration`, `datatype`, `package`, `component`, `object`, `actor`, `use_case`, `lifeline`
-- **Relationships:** `association`, `aggregation`, `composition`, `generalization`, `realization`, `dependency`, `include`, `extend`, `message`
-- **Diagrams (5):** class, package, component, use-case, sequence
+| facet | kinds |
+|---|---|
+| Elements | `class`, `interface`, `enumeration`, `datatype`, `package`, `component`, `object`, `actor`, `use_case`, `lifeline` |
+| Relationships | `association`, `aggregation`, `composition`, `generalization`, `realization`, `dependency`, `include`, `extend`, `message` |
+| Diagrams (5) | class, package, component, use-case, sequence |
 
 **OUT:** activity/state-machine/deployment diagrams, combined fragments, multiplicity expressions, OCL, profiles/stereotypes beyond `meta.stereotype`.
 
@@ -273,16 +277,10 @@ Outbox rows, one per mutation, in its transaction (CONTRACT §7).
 
 ### 5.12 Retention producers (added in B2)
 
-§2.4's "model revisions keep the last 50" and §5.3's "`model_validation_run` kept 90 days" were rules with no
-producer — both tables grew without bound. B2 ships them as job kinds beside `event.prune`/`job.prune`:
-`model.prune` (`25 3 * * *`) and `validation.prune` (`35 3 * * *`), in `crates/store/src/prune.rs`, plus
-migration `0010` which re-creates `model_validation_run_revision_fk` as `ON DELETE SET NULL` — without it a
-revision prune fails the moment a validation run names a revision older than the 50th. `0009` is not edited:
-sqlx records a checksum per migration, so editing a shipped file breaks every migrated database.
-
-Three §6 rules elsewhere still have **no producer** (`action_invocation` 30 d, `run` + `run_step` 180 d,
-`delivery` 30 d) and are not S08's tables. They are named in `02-DATA-ARCHITECTURE §6` as the next maintenance
-lane — deliberately not absorbed here.
+| rule | producer | note |
+|---|---|---|
+| §2.4 "model revisions keep the last 50"; §5.3 "`model_validation_run` kept 90 days" | `model.prune` (`25 3 * * *`) and `validation.prune` (`35 3 * * *`), in `crates/store/src/prune.rs`, beside `event.prune`/`job.prune`; migration `0010` re-creates `model_validation_run_revision_fk` as `ON DELETE SET NULL` | Both were rules with no producer — both tables grew without bound. Without the `0010` FK change a revision prune fails the moment a validation run names a revision older than the 50th. `0009` is not edited: sqlx records a checksum per migration, so editing a shipped file breaks every migrated database. |
+| Three §6 rules elsewhere (`action_invocation` 30 d, `run` + `run_step` 180 d, `delivery` 30 d) | none — not S08's tables | Named in `02-DATA-ARCHITECTURE §6` as the next maintenance lane — deliberately not absorbed here. |
 
 ## 6. Build order
 
@@ -349,46 +347,43 @@ planning estimate.
 | fr `lib/components/conformance/palette.ts` | 2 element kinds (`application_component`, `artifact`) | 2 | none | 2026-11-08 |
 | n8n `requirements` node operations (`parity/surfaces/n8n.txt`) | 66 operation lines | n/a — actions, never elements | the modelling operations land as **actions**, not model kinds | 2026-11-08 |
 
-**Open question 1 closes on its own stated default.** Every RM modelling table holds zero rows, so the profile
-was derived from the registry, fr's render map and the standard — not from live data. No live RM query was
-needed and none was run.
-
-**Open question 2 closes.** fr renders architecture elements **dynamically** from
-`/api/assets/architecture/metamodel/concepts`; there is no kind→icon switch to extract (verified at both the
-current HEAD and the pinned SHA). The two static consumers are `archimate.ts` and `uml.ts`, both measured above.
-No fr kind falls outside the profile that is load-bearing there.
-
-**Frozen:** `conveyor-archimate-3.2-v1` (30 element kinds + 11 relationship kinds) and
-`conveyor-uml-2.5.1-v1` (10 + 9, plus the five diagram kinds carried in `model_view.meta.diagram_kind`).
-Adding a kind later is a profile data change with a `ruleset_version` bump only when a rule's *meaning* changes.
+| question | resolution |
+|---|---|
+| Open question 1 | **Closes on its own stated default.** Every RM modelling table holds zero rows, so the profile was derived from the registry, fr's render map and the standard — not from live data. No live RM query was needed and none was run. |
+| Open question 2 | **Closes.** fr renders architecture elements **dynamically** from `/api/assets/architecture/metamodel/concepts`; there is no kind→icon switch to extract (verified at both the current HEAD and the pinned SHA). The two static consumers are `archimate.ts` and `uml.ts`, both measured above. No fr kind falls outside the profile that is load-bearing there. |
+| Frozen | `conveyor-archimate-3.2-v1` (30 element kinds + 11 relationship kinds) and `conveyor-uml-2.5.1-v1` (10 + 9, plus the five diagram kinds carried in `model_view.meta.diagram_kind`). Adding a kind later is a profile data change with a `ruleset_version` bump only when a rule's *meaning* changes. |
 
 ## 8. Traps
 
-1. **RM's table sprawl.** `modeling_models`, `_model_revisions`, `_publications`, `_reviews`, `_change_sets`, `_validation_runs`, `_validation_findings`, `_trace_links` collapse to `model` + S03 `revision` + `model_validation_run(findings jsonb)` + S03 `trace_link`. Change set = one transaction; publication = `revision.status='published'`; review = S03 `approval`.
-2. **`entity_version_history` has no `tenant_id`.** Do not carry the table or its RLS carve-out; `revision` is tenant-scoped `NOT NULL`.
-3. **JSONB geometry, not hit-testing.** `view_object.bounds` is allowed (§5: read whole with the view), but nothing may `WHERE bounds->>…`; hit-testing, culling and overlap checks parse the rect in Rust. A measured hot predicate turns `bounds` into four generated numeric columns.
-4. **Fonts are a dependency.** An empty container renders tofu and a base-image change silently changes every golden PNG. Vendor the faces, never call `load_system_fonts()`, fail on a missing glyph.
-5. **SVG ids must be deterministic.** Map iteration or a counter renumbers per run and churns snapshots; ids derive from uuids, collections are ordered.
-6. **Validation inside the mutation transaction** holds the model lock for a full graph check and could roll back a legal edit. Post-commit job keyed on `(model_id, content_hash)`.
-7. **Do not trust an XMI file.** Disable DTD/external entities in `quick-xml`, cap size and depth; a duplicate `xmi:id` is `422`.
-8. **The registry is not the profile.** `registry.json` says what ArchiMate permits; the profile says what this app accepts. Using the registry as validator makes the gate vacuous.
-9. ⛔ **An XML id may not start with a digit, and a UUID usually does.** `xmi:id="<uuid>"` is not valid XMI — RM prefixes `_` and `id-` for exactly this reason. Every id is `e-`/`r-`/`v-`/`o-`/`c-` prefixed and stripped on import; a foreign id is mapped through UUID v5 so the file still imports deterministically.
-10. ⛔ **Deterministic bytes are not the same as a right picture.** The first golden render was byte-stable and drew a view connection as a plain arrow because the renderer never resolved `relationship_id` to its kind. A golden test cannot catch that class of defect; only looking at the image (or asserting the marker) can. Assert the *semantics* you can — the composition marker, the two-layer colour, the connector's kind — not only the hash.
-11. ⛔ **`svg2pdf` writes one document-info field and no date, but prove it.** The determinism claim rests on `pdf.document_info(id).producer(TextStr("svg2pdf"))` being the only thing it sets — verified in 0.13.0's source, and measured by rendering in two processes. If it ever gains a timestamp, the PDF must become *normalised* in the contract; hand-editing PDF bytes is not an option, because changing them shifts every xref offset.
-12. **`view_object.position` is `numeric → f64`.** Sort by `(position, id)` and never print it into the document: a float's printed form would become part of the byte contract.
+| # | trap | rule |
+|---|---|---|
+| 1 | **RM's table sprawl.** | `modeling_models`, `_model_revisions`, `_publications`, `_reviews`, `_change_sets`, `_validation_runs`, `_validation_findings`, `_trace_links` collapse to `model` + S03 `revision` + `model_validation_run(findings jsonb)` + S03 `trace_link`. Change set = one transaction; publication = `revision.status='published'`; review = S03 `approval`. |
+| 2 | **`entity_version_history` has no `tenant_id`.** | Do not carry the table or its RLS carve-out; `revision` is tenant-scoped `NOT NULL`. |
+| 3 | **JSONB geometry, not hit-testing.** | `view_object.bounds` is allowed (§5: read whole with the view), but nothing may `WHERE bounds->>…`; hit-testing, culling and overlap checks parse the rect in Rust. A measured hot predicate turns `bounds` into four generated numeric columns. |
+| 4 | **Fonts are a dependency.** | An empty container renders tofu and a base-image change silently changes every golden PNG. Vendor the faces, never call `load_system_fonts()`, fail on a missing glyph. |
+| 5 | **SVG ids must be deterministic.** | Map iteration or a counter renumbers per run and churns snapshots; ids derive from uuids, collections are ordered. |
+| 6 | **Validation inside the mutation transaction** | holds the model lock for a full graph check and could roll back a legal edit. Post-commit job keyed on `(model_id, content_hash)`. |
+| 7 | **Do not trust an XMI file.** | Disable DTD/external entities in `quick-xml`, cap size and depth; a duplicate `xmi:id` is `422`. |
+| 8 | **The registry is not the profile.** | `registry.json` says what ArchiMate permits; the profile says what this app accepts. Using the registry as validator makes the gate vacuous. |
+| 9 | ⛔ **An XML id may not start with a digit, and a UUID usually does.** | `xmi:id="<uuid>"` is not valid XMI — RM prefixes `_` and `id-` for exactly this reason. Every id is `e-`/`r-`/`v-`/`o-`/`c-` prefixed and stripped on import; a foreign id is mapped through UUID v5 so the file still imports deterministically. |
+| 10 | ⛔ **Deterministic bytes are not the same as a right picture.** | The first golden render was byte-stable and drew a view connection as a plain arrow because the renderer never resolved `relationship_id` to its kind. A golden test cannot catch that class of defect; only looking at the image (or asserting the marker) can. Assert the *semantics* you can — the composition marker, the two-layer colour, the connector's kind — not only the hash. |
+| 11 | ⛔ **`svg2pdf` writes one document-info field and no date, but prove it.** | The determinism claim rests on `pdf.document_info(id).producer(TextStr("svg2pdf"))` being the only thing it sets — verified in 0.13.0's source, and measured by rendering in two processes. If it ever gains a timestamp, the PDF must become *normalised* in the contract; hand-editing PDF bytes is not an option, because changing them shifts every xref offset. |
+| 12 | **`view_object.position` is `numeric → f64`.** | Sort by `(position, id)` and never print it into the document: a float's printed form would become part of the byte contract. |
 
 ## 9. Decisions closed here
 
-1. **One model shape, `language` discriminates**; no per-language tables.
-2. **Profiles are curated and versioned** — ArchiMate 30 + 11, UML 10 + 9 with five diagram kinds; `registry.json` supplies labels/icons/edge hints only.
-3. **Profile membership is decided by consumers**: live RM data > fr render map > the standard.
-4. **Principles/ADRs stay S07's**; S08 adds no action or table. A `principle`/`requirement` element carries `meta.governed_asset_id` — the asset owns the lifecycle, the element the drawing.
-5. **TOC tables stay S07's**; S08 ships actions only.
-6. **Publication is a revision status**; change sets are transactions; reviews reuse `approval`.
-7. **Rendering determinism is a contract** keyed on `(content_hash, view, format, renderer_version)`.
-8. **XMI is profile-scoped with stated guarantees**; unsupported constructs are reported, never a reason to widen the profile.
-9. **Portfolio registers are one table with `kind`**; deliverables and milestones one table with `kind_code`.
-10. **`architecture_containers` is dropped**; queue selection is S06's card-type×list.
+| # | decision |
+|---|---|
+| 1 | **One model shape, `language` discriminates**; no per-language tables. |
+| 2 | **Profiles are curated and versioned** — ArchiMate 30 + 11, UML 10 + 9 with five diagram kinds; `registry.json` supplies labels/icons/edge hints only. |
+| 3 | **Profile membership is decided by consumers**: live RM data > fr render map > the standard. |
+| 4 | **Principles/ADRs stay S07's**; S08 adds no action or table. A `principle`/`requirement` element carries `meta.governed_asset_id` — the asset owns the lifecycle, the element the drawing. |
+| 5 | **TOC tables stay S07's**; S08 ships actions only. |
+| 6 | **Publication is a revision status**; change sets are transactions; reviews reuse `approval`. |
+| 7 | **Rendering determinism is a contract** keyed on `(content_hash, view, format, renderer_version)`. |
+| 8 | **XMI is profile-scoped with stated guarantees**; unsupported constructs are reported, never a reason to widen the profile. |
+| 9 | **Portfolio registers are one table with `kind`**; deliverables and milestones one table with `kind_code`. |
+| 10 | **`architecture_containers` is dropped**; queue selection is S06's card-type×list. |
 
 ## 10. Open questions
 

@@ -185,72 +185,38 @@ Green when three `run_step` rows are `succeeded` with non-empty `input`/`output`
 
 ## 8. Traps
 
-- **PDL creeping back.** No condition/effect/assertion field. Input legality is the action's JSON Schema; state legality is the matrix; "what next" is step order.
-- **A template language with no escaping.** `\{{` is the only escape; unknown roots and bad indices refuse. No filters, `||` or truthiness.
-- **A step that invokes itself.** Publish refuses any step naming `process_runs.*` and any `steps.<n>` at or after its position. Sub-procedures (S13) need `run.parent_run_id` and a depth cap first.
-- **`run_step` outside the step's transaction.** Result, `action_invocation`, `audit_event` and event share one tx; the remote call cannot, so its `Idempotency-Key` derives from `(run_id, position, attempt)` and a crash retries into the same key. ⚠️ **As built (step 8), the internal composed call cannot share the record's tx**: `invoke` owns its own transaction (validation, idempotency claim, bookkeeping, handler, commit), so `action_invocation`/`audit_event` commit there and `run_step` + `run_step.changed` + the chain commit in a second transaction. The property is preserved by the replay rule instead: the resolved input is persisted at CLAIM, a crash re-invokes under the same Idempotency-Key, and the record is idempotent on `(run_id, position, attempt)`. Sharing one tx would require an `invoke_in_tx` engine entry point — deliberately not added here.
-- **Publishing without freezing.** Status flip, `revision` and retired-previous are one tx; `procedure_step` is immutable after publish. Never re-read the procedure at step time.
-- **A gate on a non-idempotent step.** A gate parks before execution so the step runs once per attempt, but `on_error='retry'` on a non-idempotent action is refused at publish — the retry has no second approval.
-- ⚠️ **Executor scoping (D22, CONTRACT §17) — S11 seams it, S15 fills it.** As built (2026-11-09): migration
-  **`0021_s11_run_capability`** adds the two forward-reference `run` columns (`capability_id`,
-  `capability_agent_id`; no FK — S15's `0020` adds the targets and constraints), and `process_runs.start` calls one
-  `resolve_start_context` + `ensure_start_ready` pair before anything is written. Today the resolver returns
-  `StartContext::Unresolved` (no capability schema exists), so the readiness arm does not apply — it is not skipped;
-  the enum makes that explicit. S15 fills the `Resolved` body (readiness, `409 capability_not_ready` with
-  `blocking[]`, `allowed_actions` passed into the invocation) and must not add a second start path.
-- **Who may author.** `procedures:write` is held by owner/admin/member (super-admin, tenant-admin, tenant-member)
-  and by the **`kata_executor`** role — now a real fifth role (George 2026-11-09, CCR 5): a synthetic
-  tenant-admin held only by a MACHINE principal (`app_user.kind` = `agent` | `service`; `members.set_role`
-  refuses a human). It holds every tenant scope an `admin` does, because its job is to create and update the
-  system's shared assets (procedures today; workflows S13, knowledge S15) and run project work. The step
-  executor runs as `actor_kind='service'`, `Role::KataExecutor`. A viewer may read but not author. The
-  publish-time invoke check (step 8) remains the control that stops a member from conferring an action they
-  lack.
+| trap | rule |
+|---|---|
+| **PDL creeping back.** | No condition/effect/assertion field. Input legality is the action's JSON Schema; state legality is the matrix; "what next" is step order. |
+| **A template language with no escaping.** | `\{{` is the only escape; unknown roots and bad indices refuse. No filters, `\|\|` or truthiness. |
+| **A step that invokes itself.** | Publish refuses any step naming `process_runs.*` and any `steps.<n>` at or after its position. Sub-procedures (S13) need `run.parent_run_id` and a depth cap first. |
+| **`run_step` outside the step's transaction.** | Result, `action_invocation`, `audit_event` and event share one tx; the remote call cannot, so its `Idempotency-Key` derives from `(run_id, position, attempt)` and a crash retries into the same key. ⚠️ **As built (step 8), the internal composed call cannot share the record's tx**: `invoke` owns its own transaction (validation, idempotency claim, bookkeeping, handler, commit), so `action_invocation`/`audit_event` commit there and `run_step` + `run_step.changed` + the chain commit in a second transaction. The property is preserved by the replay rule instead: the resolved input is persisted at CLAIM, a crash re-invokes under the same Idempotency-Key, and the record is idempotent on `(run_id, position, attempt)`. Sharing one tx would require an `invoke_in_tx` engine entry point — deliberately not added here. |
+| **Publishing without freezing.** | Status flip, `revision` and retired-previous are one tx; `procedure_step` is immutable after publish. Never re-read the procedure at step time. |
+| **A gate on a non-idempotent step.** | A gate parks before execution so the step runs once per attempt, but `on_error='retry'` on a non-idempotent action is refused at publish — the retry has no second approval. |
+| ⚠️ **Executor scoping (D22, CONTRACT §17) — S11 seams it, S15 fills it.** | As built (2026-11-09): migration **`0021_s11_run_capability`** adds the two forward-reference `run` columns (`capability_id`, `capability_agent_id`; no FK — S15's `0020` adds the targets and constraints), and `process_runs.start` calls one `resolve_start_context` + `ensure_start_ready` pair before anything is written. Today the resolver returns `StartContext::Unresolved` (no capability schema exists), so the readiness arm does not apply — it is not skipped; the enum makes that explicit. S15 fills the `Resolved` body (readiness, `409 capability_not_ready` with `blocking[]`, `allowed_actions` passed into the invocation) and must not add a second start path. |
+| **Who may author.** | `procedures:write` is held by owner/admin/member (super-admin, tenant-admin, tenant-member) and by the **`kata_executor`** role — now a real fifth role (George 2026-11-09, CCR 5): a synthetic tenant-admin held only by a MACHINE principal (`app_user.kind` = `agent` \| `service`; `members.set_role` refuses a human). It holds every tenant scope an `admin` does, because its job is to create and update the system's shared assets (procedures today; workflows S13, knowledge S15) and run project work. The step executor runs as `actor_kind='service'`, `Role::KataExecutor`. A viewer may read but not author. The publish-time invoke check (step 8) remains the control that stops a member from conferring an action they lack. |
 
 ## 9. Decisions closed here
 
-1. Three tables as §2.12; the §5.1 deltas are this slice's.
-2. `on_error = fail|continue|retry` + `max_attempts`; `continue` replaces §2.12's old `skip` label — the column value is `continue`.
-3. Gates are pre-step only; `gate_kind` names a `catalogue_entry(kind='gate')` row supplying `required_decisions` and `expires_at`.
-4. Publish validates against the live manifest; template resolution is one pure function in `crates/domain`.
-5. `run.inputs` lives on `run`; one published row per `(tenant_id, key)`; an edit forks v+1.
-6. **Publishing runs a prompt audit of the draft (S16, George 2026-11-09).** `procedures.publish` calls S16's
-   `prompt_audits.check` on the version it is publishing; a `high`-confidence finding refuses with
-   `422 process_audit_findings`, and `acknowledge_findings: true` overrides it with the override written to the
-   publish's `audit_event`. This is the one change S16 makes to a built action: a new optional input member, no new
-   state and no change to the publish rules themselves.
-7. **A procedure step is a prompt surface and a join target (S16).** `procedure_step.input` is what the prompt
-   audit inventories, and a step whose action is `completions.create` produces an `inference_call` row carrying
-   `run_step_id` and `caller_kind='procedure_step'`. Nothing in this slice changes to support it: the audit reads
-   `procedure`/`procedure_step` through the ordinary read actions, and the capture happens in the action engine
-   (CONTRACT §18), not in the step executor.
+| # | decision |
+|---|---|
+| 1 | Three tables as §2.12; the §5.1 deltas are this slice's. |
+| 2 | `on_error = fail\|continue\|retry` + `max_attempts`; `continue` replaces §2.12's old `skip` label — the column value is `continue`. |
+| 3 | Gates are pre-step only; `gate_kind` names a `catalogue_entry(kind='gate')` row supplying `required_decisions` and `expires_at`. |
+| 4 | Publish validates against the live manifest; template resolution is one pure function in `crates/domain`. |
+| 5 | `run.inputs` lives on `run`; one published row per `(tenant_id, key)`; an edit forks v+1. |
+| 6 | **Publishing runs a prompt audit of the draft (S16, George 2026-11-09).** `procedures.publish` calls S16's `prompt_audits.check` on the version it is publishing; a `high`-confidence finding refuses with `422 process_audit_findings`, and `acknowledge_findings: true` overrides it with the override written to the publish's `audit_event`. This is the one change S16 makes to a built action: a new optional input member, no new state and no change to the publish rules themselves. |
+| 7 | **A procedure step is a prompt surface and a join target (S16).** `procedure_step.input` is what the prompt audit inventories, and a step whose action is `completions.create` produces an `inference_call` row carrying `run_step_id` and `caller_kind='procedure_step'`. Nothing in this slice changes to support it: the audit reads `procedure`/`procedure_step` through the ordinary read actions, and the capture happens in the action engine (CONTRACT §18), not in the step executor. |
 
-**CONTRACT-CHANGE REQUEST 1 — APPROVED 2026-11-07**, `02-DATA-ARCHITECTURE §2.12` amended: `run_step` gains `attempt int nn d=1` and `uq (run_id, position, attempt)` — a retry must append or S13's diff trace is destroyed.
-**CONTRACT-CHANGE REQUEST 2 — APPROVED 2026-11-07**, §2.12 amended: `check(on_error in ('fail','continue','retry'))` plus `max_attempts int nn d=1 check(max_attempts >= 1)` (application cap 10, §5.1) — `retry(n)` was inexpressible.
-**CONTRACT-CHANGE REQUEST 3 — raised 2026-11-08 while building the store**, §2.12 amended: `procedure` gains
-`lock_version bigint nn d=1`, bumped by every mutation (migration `0017`). Reason: `procedure.version` is the
-FAMILY version — `uq (tenant_id, key, version)` and "an edit forks v+1" give it that job — so it never changes
-on an edit, and §5.2's `If-Match` had nothing to compare: a stale precondition would have passed. The two jobs
-cannot share one column.
-**Migration `0016`** adds `uq_procedure_draft` (`unique (tenant_id, key) where status='draft'`): the draft twin
-of `0015`'s published index, so §5.2's "second draft = 409" is the database's rule rather than a check two
-transactions can both pass. No contract change — §2.12's `procedure` already requires at most one draft.
-**CONTRACT-CHANGE REQUEST 4 — raised 2026-11-09 while building step 8 and approved in the same pass**, this
-file's front-matter and §5.2 amended: the step event is **`run_step.changed`**, not `run.step_changed`.
-CONTRACT §7 (`01-CONTRACT.md:146`) requires `<aggregate>.<verb>` with exactly one dot and
-`store::outbox::valid_event_type` enforces it, so the two-dot name would have made every emit roll its
-transaction back. Same adjudication as S10's `conversation.turn.created` → `conversation_turn.created`.
-Step 8 also records two interpretations taken while building: a gated step failed closed until step 9 built gates
-(**superseded 2026-11-09 by step 9's approval park (§6 step 9)**) — the code was never shipped — and
-`procedures.publish` refuses (403 `process.action_forbidden`) a step action the publisher's
-role cannot invoke, because the executor runs as an internal `service` principal with the `kata_executor`
-tenant-admin role (CCR 5) and `cards:write` is admin-only while `procedures:write` is member.
-
-**CONTRACT-CHANGE REQUEST 5 — raised 2026-11-09 and approved by George the same day**, 02-DATA-ARCHITECTURE
-§2.1 amended: `membership.role` gains **`kata_executor`** (migration `0022`). It is a synthetic tenant-admin:
-`admin`-equivalent in `Scope::granted_to`, held only by a machine principal (`members.set_role` refuses a
-human), and the principal the procedure step executor runs as. This supersedes the earlier "there is no fifth
-role" decision in §8; the board-level `board_membership.role` vocabulary is unchanged.
+| # | status | change | reason |
+|---|---|---|---|
+| CCR 1 | APPROVED 2026-11-07 | `02-DATA-ARCHITECTURE §2.12` amended: `run_step` gains `attempt int nn d=1` and `uq (run_id, position, attempt)`. | A retry must append or S13's diff trace is destroyed. |
+| CCR 2 | APPROVED 2026-11-07 | §2.12 amended: `check(on_error in ('fail','continue','retry'))` plus `max_attempts int nn d=1 check(max_attempts >= 1)` (application cap 10, §5.1). | `retry(n)` was inexpressible. |
+| CCR 3 | raised 2026-11-08 while building the store; §2.12 amended | `procedure` gains `lock_version bigint nn d=1`, bumped by every mutation (migration `0017`). | `procedure.version` is the FAMILY version — `uq (tenant_id, key, version)` and "an edit forks v+1" give it that job — so it never changes on an edit, and §5.2's `If-Match` had nothing to compare: a stale precondition would have passed. The two jobs cannot share one column. |
+| Migration 0016 | — | adds `uq_procedure_draft` (`unique (tenant_id, key) where status='draft'`): the draft twin of `0015`'s published index. | §5.2's "second draft = 409" is the database's rule rather than a check two transactions can both pass. No contract change — §2.12's `procedure` already requires at most one draft. |
+| CCR 4 | raised 2026-11-09 while building step 8, approved in the same pass | this file's front-matter and §5.2 amended: the step event is **`run_step.changed`**, not `run.step_changed`. | CONTRACT §7 (`01-CONTRACT.md:146`) requires `<aggregate>.<verb>` with exactly one dot and `store::outbox::valid_event_type` enforces it, so the two-dot name would have made every emit roll its transaction back. Same adjudication as S10's `conversation.turn.created` → `conversation_turn.created`. |
+| Step 8 interpretations | recorded while building | a gated step failed closed until step 9 built gates (**superseded 2026-11-09 by step 9's approval park (§6 step 9)**) — the code was never shipped; and `procedures.publish` refuses (403 `process.action_forbidden`) a step action the publisher's role cannot invoke. | The executor runs as an internal `service` principal with the `kata_executor` tenant-admin role (CCR 5) and `cards:write` is admin-only while `procedures:write` is member. |
+| CCR 5 | raised 2026-11-09, approved by George the same day | 02-DATA-ARCHITECTURE §2.1 amended: `membership.role` gains **`kata_executor`** (migration `0022`). It is a synthetic tenant-admin: `admin`-equivalent in `Scope::granted_to`, held only by a machine principal (`members.set_role` refuses a human), and the principal the procedure step executor runs as. | Supersedes the earlier "there is no fifth role" decision in §8; the board-level `board_membership.role` vocabulary is unchanged. |
 
 ## 10. Open questions
 

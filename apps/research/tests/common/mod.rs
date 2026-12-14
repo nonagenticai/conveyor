@@ -310,6 +310,8 @@ pub fn media_config() -> conveyor_research::media::Config {
         // No Openverse base: the reference capture ran with zero adapters, so the pinned
         // `search_sources` / `search_no_sources` goldens still replay their empty shapes.
         openverse_api_base: None,
+        // Same for Commons: no base means not registered, so the goldens keep their shapes.
+        commons_api_base: None,
     }
 }
 

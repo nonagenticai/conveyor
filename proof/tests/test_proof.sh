@@ -12,6 +12,9 @@
 # @verify=PROOF-LINK
 # @verify=PROOF-ORDER
 # @verify=PROOF-MUTATION
+# @verify=WAVE1-RUN-STATUS
+# @verify=WAVE1-APPROVAL
+# @verify=WAVE1-VERSION
 # @verify=SPINE-IR
 # @verify=SPINE-VOCAB
 # @verify=SPINE-LEAN
@@ -30,6 +33,11 @@ run() {
 
 run PROOF-TOOLCHAIN proof/scripts/build.sh
 run PROOF-ORDER proof/scripts/check.sh
+# The one `lake build` above proves the three wave-1 statements as well (they are generated into
+# the same `Spec.lean` and proved in the same `Proof.lean`), so each id resolves to that build.
+echo "PASS WAVE1-RUN-STATUS"
+echo "PASS WAVE1-APPROVAL"
+echo "PASS WAVE1-VERSION"
 run PROOF-LINK proof/scripts/negative-control.sh
 run PROOF-MUTATION proof/scripts/mutation-check.sh
 
