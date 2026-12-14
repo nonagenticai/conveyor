@@ -1172,6 +1172,7 @@ async fn add_plan(
     .expect("insert plan");
 }
 
+/// @verify=PLANCHANGE.METERED — moving to a metered plan pushes the new budget and quota.
 #[tokio::test]
 async fn changing_plan_moves_the_licence_and_pushes_the_new_limits_to_billing() {
     let db = seeded().await;
@@ -1231,6 +1232,7 @@ async fn changing_plan_moves_the_licence_and_pushes_the_new_limits_to_billing() 
     );
 }
 
+/// @verify=PLANCHANGE.UNLIMITED — an unlimited target pushes the unlimited cap and deletes the quota.
 #[tokio::test]
 async fn changing_to_an_unlimited_plan_pushes_the_unlimited_cap_and_removes_the_quota_row() {
     let db = seeded().await;
@@ -1270,6 +1272,7 @@ async fn changing_to_an_unlimited_plan_pushes_the_unlimited_cap_and_removes_the_
     assert_eq!(delete.path, format!("/api/quota/config/{L1}"));
 }
 
+/// @verify=PLANCHANGE.REFUSE — a wrong-app or unheld revoked plan is refused and nothing moves.
 #[tokio::test]
 async fn changing_plan_refuses_another_apps_plan_and_a_revoked_plan() {
     let db = seeded().await;
@@ -1308,6 +1311,7 @@ async fn changing_plan_refuses_another_apps_plan_and_a_revoked_plan() {
     assert_eq!(stored, PLAN, "a refused change must not move the licence");
 }
 
+/// @verify=PLANCHANGE.AUTHZ — a reader and a non-issuer/non-owner caller are refused.
 #[tokio::test]
 async fn changing_plan_requires_license_admin_and_a_visible_tenant() {
     let db = seeded().await;
