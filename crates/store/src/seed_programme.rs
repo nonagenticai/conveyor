@@ -167,11 +167,10 @@ pub struct TrancheDefinition {
 /// One project's ADM placement.
 #[derive(Debug, Deserialize)]
 pub struct ProjectDefinition {
-    /// The project's ADM phase. Absent while the phase is deferred to the install:
-    /// #2465 registered BLOG-PROGRAMME without one ("BLOG phase deferred to the
-    /// install"; `seed/programme.json` carries the matching `adm_phase_note`). The
-    /// conformance audit requires the live meta to declare every phase present in
-    /// this definition, so inventing one here before the install records a drift.
+    /// The ADM phase (`Preliminary`, `A`, `G`, …), or `None` when the phase is deliberately
+    /// deferred: the live record names the reason in `meta.adm_phase_note` and the phase is
+    /// assigned at the project's install (BLOG-PROGRAMME, #2465). The mirror records no phase
+    /// it has not been given; it never invents one.
     #[serde(default)]
     pub adm_phase: Option<String>,
     /// The programme stage (0138's `project.programme_stage`), not the artefact plateau.
@@ -758,4 +757,38 @@ fn merge_meta(existing: &Value, seed: &Value) -> Value {
         }
     }
     Value::Object(merged)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// A project whose ADM phase is deliberately deferred (assigned at its install) parses;
+    /// a project that names its phase still yields that phase.
+    #[test]
+    fn the_definition_accepts_a_deferred_phase() {
+        let deferred: ProjectDefinition = serde_json::from_str(r#"{"programme_stage":"delivery"}"#)
+            .expect("a deferred phase parses");
+        assert_eq!(deferred.adm_phase, None);
+        assert_eq!(deferred.programme_stage, "delivery");
+
+        let assigned: ProjectDefinition =
+            serde_json::from_str(r#"{"adm_phase":"G","programme_stage":"capability"}"#)
+                .expect("an assigned phase parses");
+        assert_eq!(assigned.adm_phase.as_deref(), Some("G"));
+    }
+
+    /// The committed definition is a build-time constant: a row that cannot satisfy the type
+    /// is a red `migrate --dev-seed` on every branch, so the parse is asserted here.
+    #[test]
+    fn the_embedded_definition_parses() {
+        let definition = definition_export().expect("the committed definition parses");
+        assert_eq!(definition.version, 1);
+        assert_eq!(definition.projects.len(), 70);
+        let blog = definition
+            .projects
+            .get("BLOG-PROGRAMME")
+            .expect("BLOG-PROGRAMME is a definition project");
+        assert_eq!(blog.adm_phase, None, "its phase is deferred to the install");
+    }
 }
