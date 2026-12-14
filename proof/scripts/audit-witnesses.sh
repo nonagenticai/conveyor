@@ -124,33 +124,43 @@ if expected_witnesses != actual_witnesses:
         f"extra={sorted(actual_witnesses - expected_witnesses)}"
     )
 
-def run_check(verify: str, spec: dict, label: str) -> None:
+def run_check(verify: str, spec: dict, label: str):
     command = spec["command"]
     expect_exit = int(spec.get("expect_exit", 0))
     marker = spec["expect_contains"]
     result = subprocess.run(command, shell=True, cwd=root, capture_output=True, text=True)
     output = (result.stdout or "") + (result.stderr or "")
     if result.returncode != expect_exit:
-        errors.append(
+        return None, (
             f"{verify}: {label} exited {result.returncode}, expected {expect_exit}\n"
             f"  command: {command}\n  output: {output.strip()[:400]}"
         )
-        return
     if marker not in output:
-        errors.append(
+        return None, (
             f"{verify}: {label} output lacks marker {marker!r}\n"
             f"  command: {command}\n  output: {output.strip()[:400]}"
         )
-        return
-    print(f"PASS {verify} {label} exit={result.returncode} marker={marker!r}")
+    return f"PASS {verify} {label} exit={result.returncode} marker={marker!r}", None
 
 if not errors:
+    jobs = []
     for verify in sorted(by_verify):
         verdict = by_verify[verify]
         if verdict["classification"] == "contradicted":
-            run_check(verify, verdict["witness"], "witness")
+            jobs.append((verify, verdict["witness"], "witness"))
         elif verdict["classification"] == "unimplemented":
-            run_check(verify, verdict["absence"], "absence")
+            jobs.append((verify, verdict["absence"], "absence"))
+    # Independent read-only checks run concurrently to keep the gate fast; results are reported
+    # in the deterministic sorted order above.
+    from concurrent.futures import ThreadPoolExecutor
+
+    with ThreadPoolExecutor(max_workers=8) as pool:
+        results = list(pool.map(lambda job: run_check(*job), jobs))
+    for line, error in results:
+        if error is not None:
+            errors.append(error)
+        else:
+            print(line)
 
 if errors:
     print("", file=sys.stderr)

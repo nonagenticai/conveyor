@@ -19,9 +19,9 @@ on:
   workflow_dispatch:
   push:
     branches: ['issue/**', 'lane/**', 'slice/**']
-    paths: ['proof/**', 'proof/audit/**', 'crates/proof-core/**', 'crates/spec-ir/**', 'proof/features/**', 'proof/vocabulary.toml', 'scripts/proof/**', 'scripts/proof/conformance-*', 'scripts/proof/extraction-index.py', 'scripts/proof/tests/**', 'Cargo.toml', 'Cargo.lock', '.github/workflows/proof.yml']
+    paths: ['proof/**', 'proof/audit/**', 'proof/scripts/audit-witnesses.sh', 'crates/proof-core/**', 'crates/spec-ir/**', 'proof/features/**', 'proof/vocabulary.toml', 'scripts/proof/**', 'scripts/proof/conformance-*', 'scripts/proof/extraction-index.py', 'scripts/proof/tests/**', 'scripts/ci/tests/proof_audit.sh', 'Cargo.toml', 'Cargo.lock', '.github/workflows/proof.yml']
   pull_request:
-    paths: ['proof/**', 'proof/audit/**', 'crates/proof-core/**', 'crates/spec-ir/**', 'proof/features/**', 'proof/vocabulary.toml', 'scripts/proof/**', 'scripts/proof/conformance-*', 'scripts/proof/extraction-index.py', 'scripts/proof/tests/**', 'Cargo.toml', 'Cargo.lock', '.github/workflows/proof.yml']
+    paths: ['proof/**', 'proof/audit/**', 'proof/scripts/audit-witnesses.sh', 'crates/proof-core/**', 'crates/spec-ir/**', 'proof/features/**', 'proof/vocabulary.toml', 'scripts/proof/**', 'scripts/proof/conformance-*', 'scripts/proof/extraction-index.py', 'scripts/proof/tests/**', 'scripts/ci/tests/proof_audit.sh', 'Cargo.toml', 'Cargo.lock', '.github/workflows/proof.yml']
 
 permissions:
   contents: read
