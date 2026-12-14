@@ -92,7 +92,7 @@ LEGACY_SCHEMA = "reauthor-receipt/v1"
 REAUTHOR_SCHEMAS = (SCHEMA, LEGACY_SCHEMA)
 WORKLIST_SCHEMA = "reauthor-worklist/v1"
 STANDARD_PATH = ROOT / "seed" / "output-standard.json"
-OWNERS_PATH = ROOT / "seed" / "reauthor-owners.json"
+OWNERS_PATH = ROOT / "scripts" / "reauthor-owners.json"
 # The self-test's label for the batch's principal. A live run's requester is the pod CLI's
 # service actor, recorded server-side on the approval and read back in `requested_by`.
 SERVICE = "service-actor"
@@ -199,7 +199,7 @@ def rules() -> dict:
 
 
 def load_owner_seed(path: pathlib.Path | None = None) -> dict:
-    """`seed/reauthor-owners.json`: the programme owner, per-category overrides and default.
+    """`scripts/reauthor-owners.json`: the programme owner, per-category overrides and default.
 
     An absent file is the recorded default (the programme owner the tenant exposes), never a
     fabricated member: resolution still validates against `members.list`.
@@ -329,7 +329,7 @@ def valid_owner(member: dict | None, seed: dict, rules_dict: dict) -> tuple[bool
     if role in NEVER_ROLES:
         return False, f"role {role!r}"
     if member_id in never or name in never:
-        return False, "named in seed/reauthor-owners.json never_owners"
+        return False, "named in scripts/reauthor-owners.json never_owners"
     return True, "valid"
 
 
