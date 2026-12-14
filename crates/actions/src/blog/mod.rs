@@ -19,6 +19,8 @@
 //! and prove the merged page retrievable by a second run pinned to the merge SHA. The publish run
 //! ends at the PR; verification is a separate run.
 
+use std::collections::BTreeMap;
+
 use base64::Engine as _;
 use chrono::NaiveDate;
 use sqlx::PgConnection;
@@ -473,6 +475,29 @@ async fn write_dossier(
         ActionError::internal()
     })?;
     Ok(id)
+}
+
+/// Render one sliced dossier to TOML, derive its content-addressed identity, and store it as its
+/// own `blog-dossier` document.
+///
+/// This is the one storage step for a slice: `blog.dossier_slice` and `blog.beat_slices` both use
+/// it, so the document kind, identity and content hash are never duplicated per action.
+async fn store_slice(
+    tx: &mut PgConnection,
+    ctx: &HandlerCtx,
+    dossier: &Dossier,
+    title: String,
+) -> Result<DossierOut, ActionError> {
+    let toml = dossier
+        .to_toml()
+        .map_err(|error| bad("dossier_render_failed", error.to_string()))?;
+    let (id, sha256) = dossier_identity(ctx.tenant, &toml);
+    write_dossier(&mut *tx, ctx, id, &title, &toml, &sha256).await?;
+    Ok(DossierOut {
+        document_id: id.to_string(),
+        sha256,
+        toml,
+    })
 }
 
 /// A captured source a research reference rests on.
@@ -1100,22 +1125,138 @@ async fn blog_dossier_slice(
             }
             conveyor_blog::slice::SliceError::Unknown(id) => bad("slice_unknown_claim", id),
         })?;
-    let toml = out
-        .dossier
-        .to_toml()
-        .map_err(|error| bad("dossier_render_failed", error.to_string()))?;
-    let (id, sha256) = dossier_identity(ctx.tenant, &toml);
     let title = input
         .title
         .unwrap_or_else(|| format!("dossier slice {}", out.dossier.meta.slug));
-    write_dossier(&mut *tx, &ctx, id, &title, &toml, &sha256).await?;
+    let dossier = store_slice(&mut *tx, &ctx, &out.dossier, title).await?;
     Ok(HandlerOutput::created(DossierSliceOut {
-        dossier: DossierOut {
-            document_id: id.to_string(),
-            sha256,
-            toml,
-        },
+        dossier,
         claim_ids: out.claim_ids,
+    }))
+}
+
+/// `blog.beat_slices` input.
+#[derive(Debug, Clone, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct BeatSlicesIn {
+    /// The merged dossier (it must carry stable ids).
+    pub dossier: DossierRef,
+    /// The outline agent's return: the object `{outline, beat_claims}` or the model's JSON text
+    /// for it. [`parse_object_or_text`] accepts both.
+    pub outline_result: Value,
+}
+
+/// The outline agent's return, decoded: the approved outline and the beat→claim-id map.
+#[derive(Debug, Clone, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct OutlineResult {
+    /// The approved outline text, echoed in the output.
+    outline: String,
+    /// The stable claim ids each beat may see.
+    beat_claims: BTreeMap<String, Vec<String>>,
+}
+
+/// `blog.beat_slices` output: one stored slice per beat, the map `blog.framings_plan` takes, the
+/// merged dossier and the outline as the research child's final hand-off.
+#[derive(Debug, Clone, Serialize, JsonSchema)]
+pub struct BeatSlicesOut {
+    /// One stored slice document id per beat, in deterministic (BTree) order.
+    pub beat_slices: BTreeMap<String, String>,
+    /// The claim ids each beat's slice carries, in deterministic (BTree) order.
+    pub claim_ids: BTreeMap<String, Vec<String>>,
+    /// The merged dossier the slices were drawn from.
+    pub dossier: DossierOut,
+    /// The approved outline, passed through untouched.
+    pub outline: String,
+}
+
+/// Slice a merged dossier once per beat from an explicit beat→claim-id map.
+///
+/// The core beats (`claim`, `transfer`, `mechanism`, `frontier`) are mandatory and must each name
+/// at least one claim id; an optional beat present with ids is sliced, and an optional beat with an
+/// empty list is skipped. Every beat must be one of [`conveyor_workflow::blog::DRAFT_BEATS`].
+///
+/// A beat slice is a strict subset of the dossier: [`conveyor_blog::slice::slice`] refuses a
+/// selection that covers every claim, so no writer is ever handed the whole dossier as its beat.
+///
+/// Refusals: `outline_unreadable` (the outline result is neither the object nor JSON text for it),
+/// `unknown_beat`, `missing_core_beat`, `slice_unknown_claim` and `slice_covers_whole_dossier`.
+#[crate::action(
+    name = "blog.beat_slices",
+    version = 1,
+    kind = "internal",
+    scopes = ["documents:read", "documents:write"],
+    idempotent = true,
+    timeout_ms = 30000,
+    effect = "write",
+    confirm = "none",
+    tenancy = "tenant"
+)]
+async fn blog_beat_slices(
+    tx: &mut PgConnection,
+    ctx: HandlerCtx,
+    input: BeatSlicesIn,
+) -> Result<HandlerOutput<BeatSlicesOut>, ActionError> {
+    // A post-agent action: the outline agent returns JSON text, a hand-fed caller an object.
+    let outline = parse_object_or_text::<OutlineResult>(&input.outline_result, "outline_result")
+        .map_err(|error| bad("outline_unreadable", error.detail))?;
+    for beat in outline.beat_claims.keys() {
+        if !conveyor_workflow::blog::DRAFT_BEATS.contains(&beat.as_str()) {
+            return Err(bad(
+                "unknown_beat",
+                format!(
+                    "beat {beat:?} is not one of {:?}",
+                    conveyor_workflow::blog::DRAFT_BEATS
+                ),
+            ));
+        }
+    }
+    for beat in conveyor_workflow::blog::CORE_BEATS {
+        match outline.beat_claims.get(beat) {
+            Some(ids) if !ids.is_empty() => {}
+            _ => {
+                return Err(bad(
+                    "missing_core_beat",
+                    format!("core beat {beat:?} needs at least one claim id"),
+                ));
+            }
+        }
+    }
+
+    // The bytes identify the merged dossier; the same content-addressed id and hash are echoed in
+    // the hand-off so the parent can carry the dossier the slices were drawn from.
+    let merged_toml = read_dossier_text(&mut *tx, &ctx, &input.dossier).await?;
+    let (dossier_id, dossier_sha256) = dossier_identity(ctx.tenant, &merged_toml);
+    let dossier = read_merged_dossier(&mut *tx, &ctx, &input.dossier).await?;
+
+    let mut beat_slices = BTreeMap::new();
+    let mut claim_ids = BTreeMap::new();
+    for (beat, ids) in &outline.beat_claims {
+        if ids.is_empty() {
+            // An optional beat with no claim ids is skipped; a core beat was refused above.
+            continue;
+        }
+        let sliced = slice(&dossier, ids, Some(beat)).map_err(|error| match error {
+            conveyor_blog::slice::SliceError::CoversWholeDossier => {
+                bad("slice_covers_whole_dossier", error.to_string())
+            }
+            conveyor_blog::slice::SliceError::Unknown(id) => bad("slice_unknown_claim", id),
+        })?;
+        let title = format!("dossier slice {} {beat}", sliced.dossier.meta.slug);
+        let stored = store_slice(&mut *tx, &ctx, &sliced.dossier, title).await?;
+        beat_slices.insert(beat.clone(), stored.document_id);
+        claim_ids.insert(beat.clone(), sliced.claim_ids);
+    }
+
+    Ok(HandlerOutput::created(BeatSlicesOut {
+        beat_slices,
+        claim_ids,
+        dossier: DossierOut {
+            document_id: dossier_id.to_string(),
+            sha256: dossier_sha256,
+            toml: merged_toml,
+        },
+        outline: outline.outline,
     }))
 }
 

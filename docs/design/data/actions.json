@@ -124,6 +124,7 @@
     "benefits.update",
     "billing.rollup",
     "billing.summary",
+    "blog.beat_slices",
     "blog.check",
     "blog.check_merge_plan",
     "blog.check_shape",
