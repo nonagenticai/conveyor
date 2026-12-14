@@ -1765,12 +1765,12 @@ async fn agent_step_scenario_key_closes_package() {
         .expect("run.execute");
 
     let card_id = Uuid::parse_str(&card).expect("the card id");
-    let (status, step_id, keys): (String, Uuid, Vec<String>) = {
+    let (status, run_plan, step_id, keys): (String, Vec<String>, Uuid, Vec<String>) = {
         let mut tx = conveyor_store::begin_scoped(&pg.runtime, seeded.tenant)
             .await
             .expect("scope");
-        let row: (String, Uuid, Vec<String>) = sqlx::query_as(
-            "SELECT r.status, s.id, s.scenario_keys
+        let row: (String, Vec<String>, Uuid, Vec<String>) = sqlx::query_as(
+            "SELECT r.status, r.scenario_keys, s.id, s.scenario_keys
                FROM run r
                JOIN run_step s ON s.tenant_id = r.tenant_id AND s.run_id = r.id
               WHERE r.tenant_id = $1 AND r.id = $2 AND s.position = 1 AND s.attempt = 1",
@@ -1784,6 +1784,11 @@ async fn agent_step_scenario_key_closes_package() {
         row
     };
     assert_eq!(status, "succeeded", "the bound agent run succeeds");
+    assert_eq!(
+        run_plan,
+        vec!["p1-1".to_owned()],
+        "the run records the explicit §5.8 plan snapshot it executes"
+    );
     assert_eq!(
         keys,
         vec!["p1-1".to_owned()],

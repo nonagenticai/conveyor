@@ -2663,7 +2663,7 @@ async fn agent_step_input_is_recorded() {
 async fn undeclared_agent_step_records_no_keys() {
     let _guard = STUBS.lock().await;
     let (pg, seeded, running) = fixture().await;
-    let (router, _models) = stub_router().await;
+    let (router, requests) = stub_router_capturing().await;
     support::set_env("CONVEYOR_EXTERNAL_INFERENCE_URL", &router);
     seed_delivery_card_type(&pg, &seeded).await;
     let (capability, agent) = seed_agent(&pg, &seeded, Some("agent@1"), "router/medium").await;
@@ -2680,6 +2680,29 @@ async fn undeclared_agent_step_records_no_keys() {
     let (board, lane) = board_and_lane(&running).await;
     let card = create_delivery_card(&running, &board, &lane).await;
     put_work_package_spec(&running, &card, AGENT_FEATURE).await;
+    // The card's spec really declares the `p1-1` scenario; only the run's plan is empty.
+    let (status, spec) = running
+        .invoke(
+            "cards.spec_get",
+            TOKEN,
+            json!({"card_id": card}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{spec}");
+    let spec_keys: Vec<String> = output(&spec)["scenarios"]
+        .as_array()
+        .expect("the spec's parsed scenarios")
+        .iter()
+        .filter_map(|scenario| scenario["key"].as_str().map(str::to_owned))
+        .collect();
+    assert_eq!(
+        spec_keys,
+        vec!["p1-1".to_owned()],
+        "the card's spec declares the scenario even though the run declares none: {spec}"
+    );
     // No `scenario_keys` on the run: the step declares nothing, even though the card's spec
     // has a scenario. The executor must not copy the spec's key onto the step.
     let run = start_agent_run(&running, &card, binding, None, json!({})).await;
@@ -2694,12 +2717,12 @@ async fn undeclared_agent_step_records_no_keys() {
     )
     .await;
     assert_eq!(status, "succeeded", "the bound step completes");
-    let (step_id, keys): (Uuid, Vec<String>) = {
+    let (step_id, keys, input): (Uuid, Vec<String>, Value) = {
         let mut tx = begin_scoped(&pg.runtime, seeded.tenant)
             .await
             .expect("scope");
-        let row: (Uuid, Vec<String>) = sqlx::query_as(
-            "SELECT id, scenario_keys FROM run_step
+        let row: (Uuid, Vec<String>, Value) = sqlx::query_as(
+            "SELECT id, scenario_keys, input FROM run_step
               WHERE tenant_id = $1 AND run_id = $2 AND position = 1 AND attempt = 1",
         )
         .bind(seeded.tenant.as_uuid())
@@ -2714,6 +2737,46 @@ async fn undeclared_agent_step_records_no_keys() {
         keys.is_empty(),
         "an undeclared step records no keys: {keys:?}"
     );
+    // The strengthened base-failing half: the step still carries the bound-step context with
+    // an empty declared plan (`work_package_spec_version` + `scenario_keys: []`), not `{}` and
+    // not the spec's key. Base recorded the old envelope and dispatched `{}`.
+    assert!(
+        !input
+            .as_object()
+            .expect("a recorded step input object")
+            .is_empty(),
+        "the recorded step input is non-empty: {input}"
+    );
+    assert_eq!(input["card_id"], json!(&card), "{input}");
+    assert_eq!(
+        input["work_package_spec_version"],
+        json!(1),
+        "the step input carries the card's pinned spec version: {input}"
+    );
+    assert_eq!(
+        input["scenario_keys"],
+        json!([]),
+        "the step input carries the empty declared plan: {input}"
+    );
+    assert_eq!(
+        input["inputs"],
+        json!({}),
+        "the step input carries the run's empty step inputs: {input}"
+    );
+    let captured = requests.lock().expect("requests");
+    assert_eq!(captured.len(), 1, "one model call");
+    let content = captured[0]["messages"]
+        .as_array()
+        .expect("messages")
+        .iter()
+        .find(|message| message["role"] == "user")
+        .and_then(|message| message["content"].as_str())
+        .expect("the agent loop received the bound-step context");
+    let context: Value = serde_json::from_str(content).expect("the context message is JSON");
+    assert_eq!(context["card_id"], json!(&card), "{context}");
+    assert_eq!(context["work_package_spec_version"], json!(1), "{context}");
+    assert_eq!(context["scenario_keys"], json!([]), "{context}");
+    assert_eq!(context["inputs"], json!({}), "{context}");
     let card_id = Uuid::parse_str(&card).expect("card id");
     let mut tx = begin_scoped(&pg.runtime, seeded.tenant)
         .await
