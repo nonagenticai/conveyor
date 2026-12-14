@@ -305,13 +305,37 @@ const MAX_ARTEFACT_BYTES: i64 = 256 * 1024 * 1024;
 ///
 /// A payload that declares `limits` must state every one of them, so a media envelope cannot
 /// declare only `max_output_bytes` and leave the rest at a zero the executor would read as
-/// "unbounded". These three mirror the dispatcher's defaults; only the output total is widened,
-/// to cover the whole declared artefact set.
+/// "unbounded". These three mirror the dispatcher's defaults and every non-heavy kind declares
+/// them; a heavy ffmpeg kind ([`heavy_kind`]) declares the `HEAVY_*` caps instead. The output
+/// total is widened in both cases, to cover the whole declared artefact set.
 const JOB_CPU_MILLIS: u32 = 500;
 /// `runner_dispatch::default_limits`' memory default, restated.
 const JOB_MEMORY_BYTES: i64 = 512 * 1024 * 1024;
 /// `runner_dispatch::default_limits`' wall-clock default, restated.
 const JOB_WALL_SECS: i64 = 900;
+
+/// The limits the ffmpeg render kinds declare instead of the dispatcher defaults.
+///
+/// Measured 2026-12-13 on the runner node: a render job was memcg-OOM-killed with `task=ffmpeg` and
+/// `anon-rss 517752 kB`, already past the 512 MiB `JOB_MEMORY_BYTES` default before the render
+/// finished. 2 GiB is the first cap with headroom for a 1080p two-segment render; the CPU and
+/// wall-clock caps rise with it so the runner does not kill a render the larger memory allows.
+const HEAVY_CPU_MILLIS: u32 = 2000;
+const HEAVY_MEMORY_BYTES: i64 = 2 * 1024 * 1024 * 1024;
+const HEAVY_WALL_SECS: i64 = 1800;
+
+/// The media kinds whose executor runs ffmpeg over whole segments and therefore needs `HEAVY_*`.
+///
+/// The runner's defaults cap every job at 512 MiB. A timeline render decodes and concatenates
+/// every segment, and a segment/compile/produce render re-encodes a whole stream; ffmpeg's frame
+/// buffers for that work do not fit the default (measured `anon-rss 517752 kB`, 2026-12-13).
+/// Probe, analysis and OCR kinds keep the dispatcher defaults.
+fn heavy_kind(kind: &str) -> bool {
+    kind == RENDER_TIMELINE
+        || kind == RENDER_SEGMENT
+        || kind == COMPILE_VIDEO
+        || kind == PRODUCE_VIDEO
+}
 
 /// The typed envelope the runner dispatch reads: the params, the inputs and the closed output set.
 ///
@@ -326,16 +350,21 @@ const JOB_WALL_SECS: i64 = 900;
 /// (`crates/domain/src/runner.rs`). With every artefact at `MAX_ARTEFACT_BYTES`, the total is the
 /// sum of the declared set — one artefact's worth when the set is empty, so an empty declaration
 /// still states the same ceiling it was built with.
-fn job_payload(params: Value, inputs: Vec<Input>, outputs: Vec<Output>) -> JobEnvelope {
+fn job_payload(kind: &str, params: Value, inputs: Vec<Input>, outputs: Vec<Output>) -> JobEnvelope {
     let max_output_bytes = MAX_ARTEFACT_BYTES.saturating_mul(outputs.len().max(1) as i64);
+    let (cpu_millis, memory_bytes, wall_secs) = if heavy_kind(kind) {
+        (HEAVY_CPU_MILLIS, HEAVY_MEMORY_BYTES, HEAVY_WALL_SECS)
+    } else {
+        (JOB_CPU_MILLIS, JOB_MEMORY_BYTES, JOB_WALL_SECS)
+    };
     JobEnvelope {
         params: Some(params),
         inputs,
         outputs,
         limits: Some(Limits {
-            cpu_millis: JOB_CPU_MILLIS,
-            memory_bytes: JOB_MEMORY_BYTES,
-            wall_secs: JOB_WALL_SECS,
+            cpu_millis,
+            memory_bytes,
+            wall_secs,
             max_output_bytes,
         }),
         correlation_id: None,
@@ -626,7 +655,8 @@ pub(crate) async fn enqueue_job(
             max_bytes: MAX_ARTEFACT_BYTES,
         })
         .collect();
-    let payload = serde_json::to_value(job_payload(params, inputs, outputs)).map_err(|error| {
+    let envelope = job_payload(kind, params, inputs, outputs);
+    let payload = serde_json::to_value(envelope).map_err(|error| {
         tracing::error!(%error, kind, "media: the job payload does not serialise");
         ActionError::internal()
     })?;
@@ -2496,7 +2526,7 @@ mod tests {
                 max_bytes: MAX_ARTEFACT_BYTES,
             },
         ];
-        let envelope = job_payload(json!({}), Vec::new(), outputs.clone());
+        let envelope = job_payload(RENDER_TIMELINE, json!({}), Vec::new(), outputs.clone());
         let max_output_bytes = envelope.limits.expect("limits declared").max_output_bytes;
         assert_eq!(max_output_bytes, 2 * MAX_ARTEFACT_BYTES);
         assert!(
@@ -2504,8 +2534,28 @@ mod tests {
             "the declared total must cover every artefact: {max_output_bytes}"
         );
 
-        let empty = job_payload(json!({}), Vec::new(), Vec::new());
+        let empty = job_payload(RENDER_TIMELINE, json!({}), Vec::new(), Vec::new());
         assert_eq!(empty.limits.unwrap().max_output_bytes, MAX_ARTEFACT_BYTES);
+    }
+
+    #[test]
+    // @verify=MEM.P1.1
+    fn the_render_kinds_declare_their_memory() {
+        let output = Output {
+            name: "render.mp4".to_owned(),
+            content_type: "video/mp4".to_owned(),
+            max_bytes: MAX_ARTEFACT_BYTES,
+        };
+        let render = job_payload(RENDER_TIMELINE, json!({}), Vec::new(), vec![output]);
+        let limits = render.limits.expect("limits declared");
+        assert_eq!(limits.memory_bytes, 2 * 1024 * 1024 * 1024);
+        assert_eq!(limits.wall_secs, 1800);
+        assert_eq!(limits.cpu_millis, 2000);
+
+        let light = job_payload(OCR, json!({}), Vec::new(), Vec::new());
+        let limits = light.limits.expect("limits declared");
+        assert_eq!(limits.memory_bytes, 512 * 1024 * 1024);
+        assert_eq!(limits.wall_secs, 900);
     }
 
     #[test]
