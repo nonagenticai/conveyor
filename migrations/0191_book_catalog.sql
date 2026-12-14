@@ -1,4 +1,4 @@
--- 0190_book_catalog.sql — the book campaign's catalogue: eight language editions per product and
+-- 0191_book_catalog.sql — the book campaign's catalogue: eight language editions per product and
 -- the idempotent asset import manifest (D12 ruling 24; #2377 U2).
 --
 -- Expand-only: two new tenant-scoped tables, RLS ENABLE/FORCE with the standard

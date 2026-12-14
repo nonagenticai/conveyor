@@ -1,4 +1,4 @@
--- 0188_email_suppression.sql — the server-side recipient suppression list (#2377 U3:
+-- 0189_email_suppression.sql — the server-side recipient suppression list (#2377 U3:
 -- `email.send`).
 --
 -- Expand-only. An address present here is refused before any transport call or usage row is

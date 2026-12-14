@@ -1,4 +1,4 @@
--- 0191_book_requests_downloads.sql — book requests, one-time download tokens, the non-consuming
+-- 0192_book_requests_downloads.sql — book requests, one-time download tokens, the non-consuming
 -- audiobook ledger, email-log rows and interview tokens (#2377 U2, Stage 8 parity rows).
 --
 -- Expand-only: five new tenant-scoped tables with the standard `tenant_isolation` policy. The

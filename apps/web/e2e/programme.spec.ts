@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "./fixture";
 
-import { authFor, invoke, isDevAuth } from "./helpers";
+import { authFor, getJson, invoke, isDevAuth } from "./helpers";
 
 const baseURL = process.env.BASE_URL ?? "http://127.0.0.1:8931";
 
@@ -134,8 +134,8 @@ test("a programme's benefits name their accountable seats", async ({ page, reque
   });
   await createBenefit(request, programme.id, `BEN-${tag}`);
 
-  await page.goto("/programme");
-  await page.getByRole("combobox", { name: "Programme" }).selectOption({ label: name });
+  await page.goto(`/programme?programme=${programme.id}`);
+  await page.getByTestId("programme-tab-benefits").click();
   await expect(page.getByTestId("programme-benefits")).toContainText(`BEN-${tag}`);
   await expect(page.getByTestId("programme-benefits")).toContainText(`Benefits seat ${tag}`);
 });
@@ -145,8 +145,8 @@ test("a benefit with no seat in its chain shows the server's refusal", async ({ 
   const name = `No seat programme ${tag}`;
   const programme = await invoke<{ id: string }>(request, "programmes.create", { name });
   await createBenefit(request, programme.id, `BEN-${tag}`);
-  await page.goto("/programme");
-  await page.getByRole("combobox", { name: "Programme" }).selectOption({ label: name });
+  await page.goto(`/programme?programme=${programme.id}`);
+  await page.getByTestId("programme-tab-benefits").click();
   await expect(page.getByTestId("programme-benefits")).toContainText("no_authority_in_chain");
 });
 
@@ -162,8 +162,8 @@ test("@verify=D1.1 a tranche renders, and its record sheet binds the review", as
   const programme = await invoke<{ id: string }>(request, "programmes.create", { name });
   await invoke(request, "tranches.create", { programme_id: programme.id, number: 1 });
 
-  await page.goto("/programme");
-  await page.getByRole("combobox", { name: "Programme" }).selectOption({ label: name });
+  await page.goto(`/programme?programme=${programme.id}`);
+  await page.getByTestId("programme-tab-tranches").click();
   const table = page.getByTestId("programme-tranches");
   await expect(table).toContainText("1");
   await table.getByRole("button", { name: "Open" }).first().click();
@@ -219,8 +219,8 @@ test("@verify=D1.2 the benefits map, transitions and measurements render", async
     evidence: { source: "e2e" },
   });
 
-  await page.goto("/programme");
-  await page.getByRole("combobox", { name: "Programme" }).selectOption({ label: name });
+  await page.goto(`/programme?programme=${programme.id}`);
+  await page.getByTestId("programme-tab-benefits").click();
   await expect(page.getByTestId("programme-benefits-map")).toContainText(
     `fewer handoffs ${tag}`,
   );
@@ -237,8 +237,8 @@ test("@verify=D1.3 a tranche review shows the server's gate verbatim", async ({
   const programme = await invoke<{ id: string }>(request, "programmes.create", { name });
   await invoke(request, "tranches.create", { programme_id: programme.id, number: 2 });
 
-  await page.goto("/programme");
-  await page.getByRole("combobox", { name: "Programme" }).selectOption({ label: name });
+  await page.goto(`/programme?programme=${programme.id}`);
+  await page.getByTestId("programme-tab-tranches").click();
   await page
     .getByTestId("programme-tranches")
     .getByRole("button", { name: "Open" })
@@ -274,8 +274,8 @@ test("@verify=D1.4 stakeholder profiles render with their sheet", async ({ page,
     engagement_target: "keep informed",
   });
 
-  await page.goto("/programme");
-  await page.getByRole("combobox", { name: "Programme" }).selectOption({ label: name });
+  await page.goto(`/programme?programme=${programme.id}`);
+  await page.getByTestId("programme-tab-stakeholders").click();
   const table = page.getByTestId("programme-stakeholders");
   await expect(table).toContainText(`Marina ${tag}`);
   await expect(table).toContainText("keep informed");
@@ -307,4 +307,283 @@ test("@verify=UI.10 the programme manifest result is read from the live response
   await expect(page.getByRole("heading", { name: "Programme", exact: true })).toBeVisible();
   // Rendered from that live manifest: the rows or the honest empty state, never a problem panel.
   await expect(page.locator(".problem")).toHaveCount(0);
+});
+
+// ── the programme workspace (#2444) ───────────────────────────────────────────────────────
+// The index opens one programme at `/programme?programme=<id>`; its tabs read the store's own
+// rows. Every fixture is created through the action API; no route is mocked except the one
+// manifest that proves an absent read.
+
+async function makeProgramme(
+  request: Parameters<typeof invoke>[0],
+  name: string,
+): Promise<{ id: string }> {
+  return invoke<{ id: string }>(request, "programmes.create", { name });
+}
+
+async function makeProject(
+  request: Parameters<typeof invoke>[0],
+  programmeId: string,
+  title: string,
+): Promise<{ id: string; key: string }> {
+  return invoke<{ id: string; key: string }>(request, "projects.create", {
+    title,
+    project_type_code: "delivery",
+    programme_id: programmeId,
+    test_row: true,
+  });
+}
+
+async function openWorkspace(page: Page, id: string): Promise<void> {
+  await page.goto(`/programme?programme=${id}`);
+  await expect(page.getByTestId("programme-workspace")).toBeVisible({ timeout: 40_000 });
+}
+
+test("@verify=programme-workspace-1 the workspace header names its path and its Outputs link carries the programme", async ({
+  page,
+  request,
+}) => {
+  const name = `Workspace header ${Date.now()}`;
+  const programme = await makeProgramme(request, name);
+  await openWorkspace(page, programme.id);
+  const header = page.getByTestId("scope-header");
+  await expect(header).toContainText(name);
+  await expect(header.getByRole("link", { name: "Portfolio" })).toBeVisible();
+  await expect(header.getByRole("link", { name: /Open in Outputs/ })).toHaveAttribute(
+    "href",
+    new RegExp(`/outputs\\?programme=${programme.id}`),
+  );
+});
+
+test("@verify=programme-workspace-2 a programme row opens that programme's workspace", async ({
+  page,
+  request,
+}) => {
+  const tag = Date.now();
+  const first = await makeProgramme(request, `Index first ${tag}`);
+  const second = await makeProgramme(request, `Index second ${tag}`);
+  const project = await makeProject(request, first.id, `Index first project ${tag}`);
+  await page.goto("/programme");
+  await page.getByRole("button", { name: `Index second ${tag}` }).click();
+  await expect(page).toHaveURL(new RegExp(`programme=${second.id}`));
+  const workspace = page.getByTestId("programme-workspace");
+  await expect(workspace).toBeVisible({ timeout: 40_000 });
+  await expect(page.getByTestId("scope-header")).toContainText(`Index second ${tag}`);
+  await expect(workspace).not.toContainText(`Index first project ${tag}`);
+  expect(project.id).not.toBe(second.id);
+});
+
+test("@verify=programme-workspace-3 each tab renders its rows or its named empty state", async ({
+  page,
+  request,
+}) => {
+  const programme = await makeProgramme(request, `Empty tabs ${Date.now()}`);
+  await openWorkspace(page, programme.id);
+  await page.getByTestId("programme-tab-benefits").click();
+  await expect(page.getByText("No benefits on this programme yet.")).toBeVisible();
+  await page.getByTestId("programme-tab-tranches").click();
+  await expect(page.getByText("No tranches on this programme yet.")).toBeVisible();
+  await page.getByTestId("programme-tab-stakeholders").click();
+  await expect(page.getByText("No stakeholder profile on this programme yet.")).toBeVisible();
+  await page.getByTestId("programme-tab-registers").click();
+  await expect(page.getByText("No risk is recorded for this programme.")).toBeVisible();
+  await page.getByTestId("programme-tab-overview").click();
+  await expect(page.getByTestId("programme-health")).toBeVisible();
+});
+
+test("@verify=programme-workspace-4 the overview renders the measured metrics projects and pending approvals", async ({
+  page,
+  request,
+}) => {
+  const tag = Date.now();
+  const programme = await makeProgramme(request, `Overview ${tag}`);
+  const project = await makeProject(request, programme.id, `Overview project ${tag}`);
+  await createBenefit(request, programme.id, `BEN-OV-${tag}`);
+  await invoke(request, "approvals.request", {
+    project_id: project.id,
+    gate: `overview gate ${tag}`,
+    kind: "human_approval",
+    description: "the overview spec",
+    required_decisions: 1,
+  });
+  await openWorkspace(page, programme.id);
+  // The tile is the server's realised/planned pair, never an authored percentage.
+  await expect(page.getByTestId("programme-metrics")).toContainText("0/1", {
+    timeout: 40_000,
+  });
+  await expect(page.getByTestId("programme-project-table")).toContainText(
+    `Overview project ${tag}`,
+  );
+  await expect(page.getByTestId("programme-approvals")).toContainText(
+    `overview gate ${tag}`,
+  );
+});
+
+test("@verify=programme-workspace-5 a programme without a definition-set project says so", async ({
+  page,
+  request,
+}) => {
+  const tag = Date.now();
+  const programme = await makeProgramme(request, `No P0 ${tag}`);
+  await makeProject(request, programme.id, `No P0 project ${tag}`);
+  await openWorkspace(page, programme.id);
+  await expect(page.getByTestId("programme-definition-set")).toContainText(
+    "No definition-set project (key P0) is recorded",
+    { timeout: 40_000 },
+  );
+});
+
+test("@verify=programme-workspace-6 a tranche and its reviews panel render in one tab", async ({
+  page,
+  request,
+}) => {
+  const tag = Date.now();
+  const programme = await makeProgramme(request, `Tranche tab ${tag}`);
+  await invoke(request, "tranches.create", { programme_id: programme.id, number: 1 });
+  await openWorkspace(page, programme.id);
+  await page.getByTestId("programme-tab-tranches").click();
+  await expect(page.getByTestId("programme-tranches")).toContainText("1");
+  // A programme with no review yet says so; the panel never invents a decision.
+  await expect(page.getByText("No tranche review recorded on this programme yet.")).toBeVisible();
+});
+
+test("@verify=programme-workspace-7 a benefit shows its target and latest measurement and a stakeholder its fields", async ({
+  page,
+  request,
+}) => {
+  const tag = Date.now();
+  const programme = await makeProgramme(request, `Benefit tab ${tag}`);
+  await createBenefit(request, programme.id, `BEN-TAB-${tag}`);
+  await invoke(request, "stakeholders.profile_create", {
+    programme_id: programme.id,
+    name: `Workspace stakeholder ${tag}`,
+    importance: "high",
+    influence: "high",
+    interest: "high",
+    exposure: "medium",
+    support_level: "supportive",
+    support_trend: "improving",
+    engagement_target: "keep informed",
+  });
+  await openWorkspace(page, programme.id);
+  await page.getByTestId("programme-tab-benefits").click();
+  await expect(page.getByTestId("programme-benefits")).toContainText(`BEN-TAB-${tag}`);
+  await page.getByTestId("programme-tab-stakeholders").click();
+  await expect(page.getByTestId("programme-stakeholders")).toContainText(
+    `Workspace stakeholder ${tag}`,
+  );
+  await expect(page.getByTestId("programme-stakeholders")).toContainText("keep informed");
+});
+
+test("@verify=programme-workspace-8 the outputs tab lists the programmes deliverables and its link carries the facet", async ({
+  page,
+  request,
+}) => {
+  const tag = Date.now();
+  const programme = await makeProgramme(request, `Outputs tab ${tag}`);
+  const project = await makeProject(request, programme.id, `Outputs project ${tag}`);
+  await invoke(request, "documents.compose", {
+    title: `Outputs doc ${tag}`,
+    project_id: project.id,
+    body: "# outputs tab",
+    category: "evidence",
+  });
+  await invoke(request, "models.create", {
+    title: `Outputs model ${tag}`,
+    language: "archimate",
+    language_version: "3.2",
+    project_id: project.id,
+  });
+  const other = await makeProgramme(request, `Outputs other ${tag}`);
+  const otherProject = await makeProject(request, other.id, `Outputs other project ${tag}`);
+  await invoke(request, "documents.compose", {
+    title: `Outputs other doc ${tag}`,
+    project_id: otherProject.id,
+    body: "# other",
+    category: "evidence",
+  });
+  await openWorkspace(page, programme.id);
+  await page.getByTestId("programme-tab-outputs").click();
+  const table = page.getByTestId("programme-deliverables-table");
+  await expect(table).toContainText(`Outputs doc ${tag}`, { timeout: 60_000 });
+  await expect(table).toContainText(`Outputs model ${tag}`);
+  await expect(table).not.toContainText(`Outputs other doc ${tag}`);
+  await expect(
+    page.getByTestId("scope-header").getByRole("link", { name: /Open in Outputs/ }),
+  ).toHaveAttribute("href", new RegExp(`/outputs\\?programme=${programme.id}`));
+});
+
+test("@verify=programme-workspace-9 programme-level and project register rows group by kind", async ({
+  page,
+  request,
+}) => {
+  const tag = Date.now();
+  const programme = await makeProgramme(request, `Registers ${tag}`);
+  const project = await makeProject(request, programme.id, `Registers project ${tag}`);
+  // A risk is probability, impact, owner, review date and a link (§8.4); the link is a card on
+  // the project's own board, which `projects.create` already made.
+  const view = await getJson<{ boards: { id: string }[] }>(
+    request,
+    `/api/projects/${project.id}`,
+  );
+  const board = await getJson<{
+    board: { id: string };
+    lists: { list: { id: string; kind: string } }[];
+  }>(request, `/api/boards/${view.boards[0].id}`);
+  const intake = board.lists.find((lane) => lane.list.kind === "intake")!.list;
+  const card = await invoke<{ id: string }>(request, "cards.create", {
+    board_id: board.board.id,
+    list_id: intake.id,
+    name: `Registers card ${tag}`,
+    card_type_code: "bug",
+  });
+  const risk = {
+    probability: "low",
+    impact: 2,
+    meta: { owner: "programme manager" },
+    links: { cards: [card.id], requirements: [], decisions: [] },
+    review_at: "2027-01-01",
+  };
+  await invoke(request, "registers.create", {
+    programme_id: programme.id,
+    kind: "risk",
+    code: `R-PRG-${tag}`,
+    title: `Programme risk ${tag}`,
+    ...risk,
+  });
+  await invoke(request, "registers.create", {
+    project_id: project.id,
+    kind: "risk",
+    code: `R-PRJ-${tag}`,
+    title: `Project risk ${tag}`,
+    ...risk,
+  });
+  await openWorkspace(page, programme.id);
+  await page.getByTestId("programme-tab-registers").click();
+  const group = page.getByTestId("programme-register-risk");
+  await expect(group).toContainText(`Programme risk ${tag}`, { timeout: 60_000 });
+  await expect(group).toContainText(`Project risk ${tag}`);
+  await expect(group).toContainText(project.key);
+});
+
+test("@verify=programme-workspace-10 an absent register read names itself", async ({
+  page,
+  request,
+  context,
+}) => {
+  const programme = await makeProgramme(request, `Absent registers ${Date.now()}`);
+  await context.route("**/api/actions", async (route) => {
+    const response = await route.fetch();
+    const body = (await response.json()) as { actions: { name: string }[] };
+    body.actions = body.actions.filter((action) => action.name !== "registers.list");
+    await route.fulfill({ response, json: body });
+  });
+  await openWorkspace(page, programme.id);
+  await page.getByTestId("programme-tab-registers").click();
+  await expect(
+    page.getByText(
+      "registers.list is not in this role's manifest, so the registers are unavailable to your role.",
+    ),
+  ).toBeVisible();
+  await expect(page.getByTestId("programme-register-table")).toHaveCount(0);
 });

@@ -1596,6 +1596,13 @@
    "reason": "site authoring is API-first (#2377 U3); the walk's studio destination adopts it when U5 lands",
    "signer": "conveyor#2377 delivery author",
    "expires": "2027-03-14"
+  },
+  {
+   "surface": "metrics.programme",
+   "disposition": "plan",
+   "reason": "web-only: the programme workspace's health tiles read metrics.programme; the walk's programme floor renders the same counts when wave 7 lands (#2395)",
+   "signer": "conveyor#2444 delivery author",
+   "expires": "2027-03-13"
   }
  ]
 }

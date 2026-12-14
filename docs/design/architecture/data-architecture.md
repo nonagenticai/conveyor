@@ -251,7 +251,7 @@ diagram changes only when the catalogue's core set or the migrations' foreign ke
 
 <!-- BEGIN GENERATED: physical-catalogue (scripts/check-data-architecture.py --write) -->
 
-247 tables in 13 bounded contexts; 28 core entities.
+253 tables in 13 bounded contexts; 28 core entities.
 
 | Table | Context | Tenancy | Lifecycle | Created in |
 |---|---|---|---|---|
@@ -347,8 +347,8 @@ diagram changes only when the catalogue's core set or the migrations' foreign ke
 | `eval_version` | eval | force | append-only (created, never updated) | `0026_s19_eval.sql` |
 | `capability` | inference | force | mutable (updated in place) | `0020_capability.sql` |
 | `capability_agent` | inference | force | mutable (updated in place) | `0020_capability.sql` |
-| `capability_autonomy` | inference | force | mutable (updated in place) | `0183_capability_autonomy.sql` |
-| `capability_domain` | inference | force | mutable (updated in place) | `0182_capability_domain_patterns.sql` |
+| `capability_autonomy` | inference | force | mutable (updated in place) | `0184_capability_autonomy.sql` |
+| `capability_domain` | inference | force | mutable (updated in place) | `0183_capability_domain_patterns.sql` |
 | `capability_knowledge` | inference | force | mutable (updated in place) | `0020_capability.sql` |
 | `capability_relation` | inference | force | append-only (created, never updated) | `0020_capability.sql` |
 | `inference_call` | inference | force | append-only (created, never updated) | `0024_s16_inference_audit.sql` |
@@ -387,8 +387,14 @@ diagram changes only when the catalogue's core set or the migrations' foreign ke
 | `knowledge_retrieval` | knowledge | force | append-only (created, never updated) | `0104_knowledge_retrieval_ledger.sql` |
 | `music_attachment` | knowledge | force | mutable (updated in place) | `0155_music_track.sql` |
 | `music_track` | knowledge | force | append-only (created, never updated) | `0155_music_track.sql` |
+| `narration_cast_pin` | knowledge | force | mutable (updated in place) | `0181_narration.sql` |
+| `narration_direction` | knowledge | force | mutable (updated in place) | `0181_narration.sql` |
+| `narration_lexicon` | knowledge | force | append-only (created, never updated) | `0181_narration.sql` |
+| `narration_phrase` | knowledge | force | mutable (updated in place) | `0181_narration.sql` |
+| `narration_phrase_event` | knowledge | force | append-only (created, never updated) | `0181_narration.sql` |
+| `narration_pronunciation_proposal` | knowledge | force | append-only (created, never updated) | `0181_narration.sql` |
 | `procedure` | knowledge | force | mutable (updated in place) | `0035_process_tree.sql` |
-| `site_publish` | knowledge | force | mutable (updated in place) | `0185_site_publish.sql` |
+| `site_publish` | knowledge | force | mutable (updated in place) | `0186_site_publish.sql` |
 | `storyboard` | knowledge | force | mutable (updated in place) | `0154_storyboard.sql` |
 | `storyboard_asset` | knowledge | force | mutable (updated in place) | `0154_storyboard.sql` |
 | `storyboard_branch` | knowledge | force | mutable (updated in place) | `0161_storyboard_branch.sql` |
@@ -447,9 +453,9 @@ diagram changes only when the catalogue's core set or the migrations' foreign ke
 | `decision_policy_refinement` | spine | force | mutable (updated in place) | `0040_organisation.sql` |
 | `delivery` | spine | force | mutable (updated in place) | `0005_control_plane.sql` |
 | `dependency_registry` | spine | none | mutable (updated in place) | `0152_dependency_registry.sql` |
-| `email_send` | spine | force | append-only (created, never updated) | `0189_email_send.sql` |
-| `email_sender` | spine | force | mutable (updated in place) | `0187_email_sender.sql` |
-| `email_suppression` | spine | force | append-only (created, never updated) | `0188_email_suppression.sql` |
+| `email_send` | spine | force | append-only (created, never updated) | `0190_email_send.sql` |
+| `email_sender` | spine | force | mutable (updated in place) | `0188_email_sender.sql` |
+| `email_suppression` | spine | force | append-only (created, never updated) | `0189_email_suppression.sql` |
 | `event` | spine | force | mutable (updated in place) | `0001_platform.sql` |
 | `gate_kind` | spine | none | append-only (created, never updated) | `0149_gate_kind.sql` |
 | `gate_refusal` | spine | force | append-only (created, never updated) | `0105_gate_refusal_ledger.sql` |
@@ -463,21 +469,21 @@ diagram changes only when the catalogue's core set or the migrations' foreign ke
 | `schedule` | spine | force | mutable (updated in place) | `0001_platform.sql` |
 | `secret` | spine | force | mutable (updated in place) | `0013_documents.sql` |
 | `tenant` | spine | none | mutable (updated in place) | `0001_platform.sql` |
-| `tenant_halt` | spine | force | mutable (updated in place) | `0184_tenant_halt.sql` |
+| `tenant_halt` | spine | force | mutable (updated in place) | `0185_tenant_halt.sql` |
 | `tenant_role_scope` | spine | force | mutable (updated in place) | `0028_rbac_provisioning.sql` |
 | `webhook_subscription` | spine | force | mutable (updated in place) | `0004_board.sql` |
 | `app_review` | work | force | mutable (updated in place) | `0165_app_review.sql` |
 | `board` | work | force | mutable (updated in place) | `0002_domain.sql` |
 | `board_membership` | work | force | mutable (updated in place) | `0004_board.sql` |
-| `book_asset_import` | work | force | mutable | `0190_book_catalog.sql` |
-| `book_audio_download` | work | force | mutable | `0191_book_requests_downloads.sql` |
-| `book_coaching_conversation` | work | force | append-only (created, never updated) | `0193_book_coaching.sql` |
-| `book_coaching_session` | work | force | mutable (updated in place) | `0193_book_coaching.sql` |
-| `book_download_token` | work | force | mutable (updated in place) | `0191_book_requests_downloads.sql` |
-| `book_edition` | work | force | mutable (updated in place) | `0190_book_catalog.sql` |
-| `book_email_log` | work | force | append-only (created, never updated) | `0191_book_requests_downloads.sql` |
-| `book_interview_token` | work | force | mutable | `0191_book_requests_downloads.sql` |
-| `book_request` | work | force | mutable (updated in place) | `0191_book_requests_downloads.sql` |
+| `book_asset_import` | work | force | mutable | `0191_book_catalog.sql` |
+| `book_audio_download` | work | force | mutable | `0192_book_requests_downloads.sql` |
+| `book_coaching_conversation` | work | force | append-only (created, never updated) | `0194_book_coaching.sql` |
+| `book_coaching_session` | work | force | mutable (updated in place) | `0194_book_coaching.sql` |
+| `book_download_token` | work | force | mutable (updated in place) | `0192_book_requests_downloads.sql` |
+| `book_edition` | work | force | mutable (updated in place) | `0191_book_catalog.sql` |
+| `book_email_log` | work | force | append-only (created, never updated) | `0192_book_requests_downloads.sql` |
+| `book_interview_token` | work | force | mutable | `0192_book_requests_downloads.sql` |
+| `book_request` | work | force | mutable (updated in place) | `0192_book_requests_downloads.sql` |
 | `card` | work | force | mutable (updated in place) | `0002_domain.sql` |
 | `card_label` | work | force | append-only (created, never updated) | `0004_board.sql` |
 | `card_ledger` | work | force | append-only (created, never updated) | `0053_card_ledger.sql` |
@@ -488,7 +494,7 @@ diagram changes only when the catalogue's core set or the migrations' foreign ke
 | `custom_field` | work | force | mutable (updated in place) | `0004_board.sql` |
 | `custom_field_value` | work | force | mutable (updated in place) | `0004_board.sql` |
 | `label` | work | force | mutable (updated in place) | `0004_board.sql` |
-| `lead_capture` | work | force | append-only (created, never updated) | `0186_lead_capture.sql` |
+| `lead_capture` | work | force | append-only (created, never updated) | `0187_lead_capture.sql` |
 | `list` | work | force | mutable (updated in place) | `0002_domain.sql` |
 | `process` | work | force | mutable (updated in place) | `0015_s11_procedure.sql` |
 | `process_map` | work | force | mutable (updated in place) | `0035_process_tree.sql` |

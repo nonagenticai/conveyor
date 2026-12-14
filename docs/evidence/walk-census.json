@@ -11,14 +11,14 @@
   },
   "counts": {
     "routes": 75,
-    "actions": 962,
-    "attrs": 916,
+    "actions": 968,
+    "attrs": 922,
     "manual": 46
   },
   "provenance": {
     "app_sha256": "cd9cdc7e4887169e57f4dec40373654b5703590b923cb2093ebec80485d61673",
-    "actions_sha256": "60462d128a1274014e864ea29cb09e430c5a821679509c5d6957d0a52ed66b78",
-    "actions_json_sha256": "b08f8948b52c0c31312a92cd67efce15f22d3f53538b9363b150835943eecab9",
+    "actions_sha256": "4b77724f62f09f6dec6f00f7bcd520a350ac633a75061288f12b98c6cc89dbd8",
+    "actions_json_sha256": "657d807b508f3254829d1819008cd41f2c00a8ec0e2a82859eb197c97a8b8f28",
     "scope_map_entries": 83
   },
   "routes": [
@@ -1803,6 +1803,36 @@
       "timeout_ms": 30000,
       "scopes": [
         "integrations:read"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "audiobook.direction",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "write",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
+      "timeout_ms": 30000,
+      "scopes": [
+        "capabilities:write"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "audiobook.reroll",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "write",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": false,
+      "timeout_ms": 60000,
+      "scopes": [
+        "capabilities:write"
       ],
       "metadata_complete": true,
       "status": "absent"
@@ -8927,6 +8957,66 @@
       "timeout_ms": 30000,
       "scopes": [
         "capabilities:write"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "narration.phrases_create",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "write",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": false,
+      "timeout_ms": 30000,
+      "scopes": [
+        "capabilities:write"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "narration.phrases_list",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "read",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
+      "timeout_ms": 30000,
+      "scopes": [
+        "capabilities:read"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "narration.pronunciation_accept",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "write",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
+      "timeout_ms": 30000,
+      "scopes": [
+        "capabilities:write"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "narration.pronunciation_propose",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "spend",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": false,
+      "timeout_ms": 120000,
+      "scopes": [
+        "model:write"
       ],
       "metadata_complete": true,
       "status": "absent"

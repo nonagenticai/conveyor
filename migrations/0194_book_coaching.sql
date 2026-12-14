@@ -1,4 +1,4 @@
--- 0193_book_coaching.sql — coaching over the existing conversation/chat channel (#2377 U2).
+-- 0194_book_coaching.sql — coaching over the existing conversation/chat channel (#2377 U2).
 --
 -- One conversation per reader: `book_coaching_conversation` maps (tenant, product, reader_ref)
 -- to exactly one `conversation` row, which already owns the `conversation_turn` chat channel.

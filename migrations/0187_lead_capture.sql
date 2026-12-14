@@ -1,4 +1,4 @@
--- 0186_lead_capture.sql — lead capture dedupe and caps (#2377 U3: `lead.capture`).
+-- 0187_lead_capture.sql — lead capture dedupe and caps (#2377 U3: `lead.capture`).
 --
 -- Expand-only. Every captured lead writes one card and one row here; the row carries the
 -- normalised address and source the 10-minute dedupe and the rolling 24-hour caps (3 per address,

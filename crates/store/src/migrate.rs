@@ -770,49 +770,54 @@ mod tests {
                 // redacted, capped input the agent sent (0180_tool_call_refused_input.sql;
                 // renumbered from 0179 at this merge over main's usage event).
                 (180, "tool call refused input".to_owned()),
+                // conveyor#2416: project-scoped verbatim narration phrases, acting direction,
+                // pronunciation proposals and the accepted lexicon (0181_narration.sql;
+                // renumbered from 0180 above main's 0180_tool_call_refused_input at the
+                // 2026-12-14 merge).
+                (181, "narration".to_owned()),
                 // conveyor#2377 (D12): one capability definition — portfolio, parent and domain on
                 // the aggregate, with every `business_capability` row copied in
-                // (0181_capability_merge.sql; renumbered above main's 0180 at the
+                // (0182_capability_merge.sql; renumbered above main's 0180 at the
                 // 2026-12-14 merge).
-                (181, "capability merge".to_owned()),
+                (182, "capability merge".to_owned()),
                 // conveyor#2377 (D12, P3): the nine per-tenant domains, a required `domain_id`
                 // and the action patterns a capability covers
-                // (0182_capability_domain_patterns.sql).
-                (182, "capability domain patterns".to_owned()),
+                // (0183_capability_domain_patterns.sql).
+                (183, "capability domain patterns".to_owned()),
                 // conveyor#2377 (D12, P4): the autonomy ceiling per capability with an optional
-                // programme override (0183_capability_autonomy.sql).
-                (183, "capability autonomy".to_owned()),
+                // programme override (0184_capability_autonomy.sql).
+                (184, "capability autonomy".to_owned()),
                 // conveyor#2377 (D12, P5): the tenant halt row the invoke boundary reads before
-                // any effect (0184_tenant_halt.sql).
-                (184, "tenant halt".to_owned()),
+                // any effect (0185_tenant_halt.sql).
+                (185, "tenant halt".to_owned()),
                 // conveyor#2377 (D12, U3): the site publish ledger (`site.publish` / `site.verify`)
-                // (0185_site_publish.sql).
-                (185, "site publish".to_owned()),
+                // (0186_site_publish.sql).
+                (186, "site publish".to_owned()),
                 // conveyor#2377 (D12, U3): lead capture dedupe and caps (`lead.capture`)
-                // (0186_lead_capture.sql).
-                (186, "lead capture".to_owned()),
+                // (0187_lead_capture.sql).
+                (187, "lead capture".to_owned()),
                 // conveyor#2377 (D12, U3): the governed Microsoft 365 sender config (`email.send`)
-                // (0187_email_sender.sql).
-                (187, "email sender".to_owned()),
+                // (0188_email_sender.sql).
+                (188, "email sender".to_owned()),
                 // conveyor#2377 (D12, U3): server-side recipient suppression (`email.send`)
-                // (0188_email_suppression.sql).
-                (188, "email suppression".to_owned()),
+                // (0189_email_suppression.sql).
+                (189, "email suppression".to_owned()),
                 // conveyor#2377 (D12, U3): the email send ledger, alignment record and the
-                // `email_send` usage kind (0189_email_send.sql).
-                (189, "email send".to_owned()),
+                // `email_send` usage kind (0190_email_send.sql).
+                (190, "email send".to_owned()),
                 // conveyor#2377 (D12, U2): the book campaign catalogue — eight language editions
                 // per product and the idempotent asset-import manifest
-                // (0190_book_catalog.sql).
-                (190, "book catalog".to_owned()),
+                // (0191_book_catalog.sql).
+                (191, "book catalog".to_owned()),
                 // conveyor#2377 (D12, U2): book requests, one-time download tokens, audiobook
-                // events, email log and interview tokens (0191_book_requests_downloads.sql).
-                (191, "book requests downloads".to_owned()),
+                // events, email log and interview tokens (0192_book_requests_downloads.sql).
+                (192, "book requests downloads".to_owned()),
                 // conveyor#2377 (D12, U2): `card.start_at`, the 40-day follow-up step's trigger
-                // (0192_book_followup.sql).
-                (192, "book followup".to_owned()),
+                // (0193_book_followup.sql).
+                (193, "book followup".to_owned()),
                 // conveyor#2377 (D12, U2): coaching conversations and sessions over the existing
-                // chat channel, plus the coaching turn flags (0193_book_coaching.sql).
-                (193, "book coaching".to_owned()),
+                // chat channel, plus the coaching turn flags (0194_book_coaching.sql).
+                (194, "book coaching".to_owned()),
             ],
             "the embedded migration set is {embedded:?}; a wrong sqlx::migrate! path or a \
              file outside the set changes it"

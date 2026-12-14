@@ -1,4 +1,4 @@
--- 0185_site_publish.sql — the site publish ledger (#2377 U3: `site.publish` / `site.verify`).
+-- 0186_site_publish.sql — the site publish ledger (#2377 U3: `site.publish` / `site.verify`).
 --
 -- Expand-only. One row per (tenant, site, plan_sha): it records the repository, base branch,
 -- head branch, PR and rendered files that carry one deterministic plan. A repeat publish of the
