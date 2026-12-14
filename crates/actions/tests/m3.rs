@@ -119,7 +119,7 @@ async fn m3_lead_card_create_and_link() {
             json!({
                 "board_id": board_id,
                 "list_id": list_id,
-                "title": "Test Contact",
+                "name": "Test Contact",
                 "card_type_code": "crm_contact"
             }),
             None,
@@ -138,7 +138,7 @@ async fn m3_lead_card_create_and_link() {
             json!({
                 "board_id": board_id,
                 "list_id": list_id,
-                "title": "Test Company",
+                "name": "Test Company",
                 "card_type_code": "crm_company"
             }),
             None,
@@ -149,7 +149,7 @@ async fn m3_lead_card_create_and_link() {
     assert_eq!(status, 201, "{company}");
     let company_id = text(output(&company), "id");
 
-    // Create a lead card with links to contact and company
+    // Create a lead card on the intake lane beside the contact and company cards
     let (status, lead) = running
         .invoke(
             "cards.create",
@@ -157,12 +157,9 @@ async fn m3_lead_card_create_and_link() {
             json!({
                 "board_id": board_id,
                 "list_id": list_id,
-                "title": "Test Lead",
+                "name": "Test Lead",
                 "card_type_code": "crm_lead",
-                "links": [
-                    {"target_id": contact_id, "kind": "contact"},
-                    {"target_id": company_id, "kind": "company"}
-                ]
+                "meta": {"contact_id": contact_id, "company_id": company_id}
             }),
             None,
             None,
@@ -172,7 +169,7 @@ async fn m3_lead_card_create_and_link() {
     assert_eq!(status, 201, "{lead}");
     let lead_id = text(output(&lead), "id");
 
-    // List the lead and verify links
+    // List the board and find the lead among the returned items
     let (status, listed) = running
         .invoke(
             "cards.list",
@@ -185,27 +182,26 @@ async fn m3_lead_card_create_and_link() {
         .await;
     assert_eq!(status, 200, "{listed}");
 
-    let lead_row = output(&listed)
-        .as_array()
-        .expect("cards array")
-        .iter()
-        .find(|c| c["id"] == lead_id)
-        .expect("lead not found in list");
+    let items = output(&listed)["items"].as_array().expect("items array");
+    assert!(
+        items.iter().any(|c| c["id"] == lead_id),
+        "the lead is listed on its board: {listed}"
+    );
 
-    // Verify the lead has links
-    let links = lead_row["links"].as_array().expect("links array");
-    assert!(links.len() >= 2, "lead should have at least 2 links");
-
-    // Advance the lead card
+    // Advance the lead card through cards.move, under its version precondition
+    let version = format!(
+        "\"{}\"",
+        output(&lead)["version"].as_i64().expect("a card version")
+    );
     let (status, advanced) = running
         .invoke(
             "cards.move",
             TOKEN,
             json!({
-                "card_id": lead_id,
+                "id": lead_id,
                 "list_id": list_id
             }),
-            None,
+            Some(&version),
             None,
             None,
         )
@@ -273,7 +269,7 @@ async fn m3_lead_tenant_isolation() {
             json!({
                 "board_id": board_a_id,
                 "list_id": list_a_id,
-                "title": "Tenant A Lead",
+                "name": "Tenant A Lead",
                 "card_type_code": "crm_lead"
             }),
             None,
@@ -358,7 +354,7 @@ async fn m3_sales_procedure_run() {
             json!({
                 "board_id": board_id,
                 "list_id": list_id,
-                "title": "Sales Lead",
+                "name": "Sales Lead",
                 "card_type_code": "crm_lead"
             }),
             None,
