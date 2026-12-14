@@ -1374,6 +1374,27 @@
    "expires": "2027-03-12"
   },
   {
+   "surface": "studio.clip_regenerate",
+   "disposition": "exempt",
+   "reason": "web-only: the M5V editor's per-clip regenerate (one revisioned replacement); the walk hosts no editing surface",
+   "signer": "conveyor#2418 delivery author",
+   "expires": "2027-03-13"
+  },
+  {
+   "surface": "studio.clip_renarrate",
+   "disposition": "exempt",
+   "reason": "web-only: the M5V editor's per-clip re-narrate (produce.speech through the tenant host); the walk hosts no editing surface",
+   "signer": "conveyor#2418 delivery author",
+   "expires": "2027-03-13"
+  },
+  {
+   "surface": "studio.clip_voiceover",
+   "disposition": "exempt",
+   "reason": "web-only: the M5V editor's per-clip uploaded voice-over (probed audio_seconds); the walk hosts no editing surface",
+   "signer": "conveyor#2418 delivery author",
+   "expires": "2027-03-13"
+  },
+  {
    "surface": "pm.get",
    "disposition": "exempt",
    "reason": "web-only: the operator console's project governance tab reads the charter, gate rail and baselines; the walk hosts no project governance surface (#2513)",
