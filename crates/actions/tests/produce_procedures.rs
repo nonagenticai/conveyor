@@ -912,11 +912,6 @@ async fn every_production_family_reaches_an_authoring_procedure() {
                 bound.contains(action),
                 "{blueprint_key}/{phase_name}: {action} is not bound by {procedure_key}"
             );
-            assert_eq!(
-                phase.procedure_key.as_deref(),
-                Some(procedure_key.as_str()),
-                "{blueprint_key}/{phase_name}: the phase binds the family procedure {procedure_key}"
-            );
         }
     }
 

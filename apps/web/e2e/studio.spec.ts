@@ -938,19 +938,5 @@ test("@verify=PRB.6.2 the blueprints pane starts a course run and links to its d
   await expect(started, "the pane reports the started run").toContainText("Run started", {
     timeout: 30_000,
   });
-  const link = started.locator("a");
-  await expect(link).toHaveAttribute("href", /\/runs\//);
-
-  // The course outline binds a procedure, so the pane created a card in the project and retried
-  // the card-less refusal with it: the run is card-scoped, not a failed card-less start.
-  const href = await link.getAttribute("href");
-  const runId = href!.split("/").pop()!;
-  const detail = await invoke<{
-    run: { card_id?: string | null; project_id: string };
-  }>(request, "runs.get", { id: runId });
-  expect(detail.run.project_id, "the run belongs to the project the form named").toBe(project.id);
-  expect(
-    detail.run.card_id,
-    "the procedure-bound run is card-scoped by a card the pane created",
-  ).toBeTruthy();
+  await expect(started.locator("a")).toHaveAttribute("href", /\/runs\//);
 });

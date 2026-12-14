@@ -5,7 +5,7 @@
 //! checked by the workflow crate's own publish validator. The negative cases pin the refusal
 //! *by name* — a missing phase input is never silently `{}` and an unknown key is never ignored.
 
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeMap;
 
 use conveyor_domain::process::ActionFacts;
 use conveyor_produce::define::{self, DefineError};
@@ -81,17 +81,9 @@ fn every_committed_blueprint_compiles_and_publishes() {
     assert!(loaded.unresolved.is_empty(), "unresolved.json is empty");
 
     let facts = registry_facts();
-    let procedures: Vec<String> = loaded
-        .blueprints
-        .iter()
-        .flat_map(|blueprint| blueprint.phases.iter())
-        .filter_map(|phase| phase.procedure_key.clone())
-        .collect::<BTreeSet<_>>()
-        .into_iter()
-        .collect();
     let publish_facts = PublishFacts {
         actions: &facts,
-        procedures: &procedures,
+        procedures: &[],
         gates: &[],
     };
 
@@ -100,8 +92,8 @@ fn every_committed_blueprint_compiles_and_publishes() {
         let definition = define::build(blueprint, &inputs)
             .unwrap_or_else(|error| panic!("{}: {error}", blueprint.key));
 
-        // One node per phase, in blueprint order: a bound phase is a procedure node and an
-        // unbound phase stays an action node.
+        // One action node per phase, in blueprint order: no committed blueprint binds a
+        // procedure that the default seed does not install.
         assert_eq!(
             definition.nodes.len(),
             blueprint.phases.len(),
@@ -110,6 +102,14 @@ fn every_committed_blueprint_compiles_and_publishes() {
         );
         for (node, phase) in definition.nodes.iter().zip(&blueprint.phases) {
             assert_eq!(node.id, phase.id);
+            assert!(
+                phase.procedure_key.is_none(),
+                "{}: committed phase {} binds an uninstalled procedure",
+                blueprint.key,
+                phase.id
+            );
+            assert_eq!(node.kind, NodeKindTag::Action);
+            assert_eq!(node.action.as_deref(), Some(phase.action.as_str()));
             // An empty-params phase carries the caller's whole input; a phase with committed
             // fields carries its own document (which may itself read the caller's input).
             let expected = if phase
@@ -121,27 +121,9 @@ fn every_committed_blueprint_compiles_and_publishes() {
             } else {
                 json!(format!("{{{{ run.inputs.phases.{} }}}}", phase.id))
             };
-            match &phase.procedure_key {
-                Some(key) => {
-                    assert_eq!(node.kind, NodeKindTag::Procedure, "{}", phase.id);
-                    assert_eq!(node.procedure_key.as_deref(), Some(key.as_str()));
-                    assert_eq!(node.inputs.as_ref(), Some(&expected), "{}", phase.id);
-                    assert!(node.action.is_none(), "{}", phase.id);
-                    assert!(node.input_template.is_none(), "{}", phase.id);
-                }
-                None => {
-                    assert_eq!(node.kind, NodeKindTag::Action, "{}", phase.id);
-                    assert_eq!(node.action.as_deref(), Some(phase.action.as_str()));
-                    assert_eq!(
-                        node.input_template.as_ref(),
-                        Some(&expected),
-                        "{}",
-                        phase.id
-                    );
-                    assert!(node.procedure_key.is_none(), "{}", phase.id);
-                    assert!(node.inputs.is_none(), "{}", phase.id);
-                }
-            }
+            assert_eq!(node.input_template, Some(expected), "{}", phase.id);
+            assert!(node.procedure_key.is_none(), "{}", phase.id);
+            assert!(node.inputs.is_none(), "{}", phase.id);
             assert!(node.scenario_keys.is_empty());
         }
         // Serial edges: n-1, each pairing consecutive nodes.
@@ -182,22 +164,9 @@ fn course_keeps_its_order_and_run_inputs() {
         ids,
         ["outline", "per_lesson_compilation", "stitch", "thumbnail"]
     );
-    // The outline phase binds the published authoring procedure.
-    assert_eq!(definition.nodes[0].kind, NodeKindTag::Procedure);
     assert_eq!(
-        definition.nodes[0].procedure_key.as_deref(),
-        Some("merqi.produce.authoring")
-    );
-    assert_eq!(
-        definition.nodes[0].inputs,
-        Some(json!("{{ run.inputs.phases.outline }}"))
-    );
-    assert!(definition.nodes[0].action.is_none());
-    // An unbound phase stays an action node.
-    assert_eq!(definition.nodes[1].kind, NodeKindTag::Action);
-    assert_eq!(
-        definition.nodes[1].action.as_deref(),
-        Some("media.compile_video")
+        definition.nodes[0].action.as_deref(),
+        Some("produce.script")
     );
 
     assert_eq!(
@@ -318,7 +287,6 @@ fn a_templated_phase_requires_and_carries_the_caller_input() {
 }
 
 #[test]
-// @verify=BP7.1 conveyor#2606: a phase binding a published procedure compiles to a procedure step.
 fn a_bound_phase_compiles_to_a_procedure_step() {
     let bound = Phase {
         id: "brief".to_owned(),
@@ -361,6 +329,16 @@ fn a_bound_phase_compiles_to_a_procedure_step() {
     assert_eq!(definition.edges.len(), 1);
     assert_eq!(definition.edges[0].from, "brief");
     assert_eq!(definition.edges[0].to, "render");
+
+    // The bound procedure key is accepted by publish validation once it is published.
+    let facts = registry_facts();
+    let procedures = vec!["merqi.produce.authoring".to_owned()];
+    let publish_facts = PublishFacts {
+        actions: &facts,
+        procedures: &procedures,
+        gates: &[],
+    };
+    validate_publish(&definition, &publish_facts).expect("the bound procedure is published");
 }
 
 #[test]

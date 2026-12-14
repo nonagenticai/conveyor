@@ -3,12 +3,7 @@
   "title": "A product demonstration",
   "family": "production",
   "phases": [
-    {
-      "id": "brief",
-      "action": "produce.brief",
-      "params": {},
-      "procedure_key": "merqi.produce.authoring"
-    },
+    { "id": "brief", "action": "produce.brief", "params": {} },
     {
       "id": "screen_capture",
       "action": "media.record_browser",

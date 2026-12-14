@@ -3,18 +3,8 @@
   "title": "A promotional clip",
   "family": "production",
   "phases": [
-    {
-      "id": "brief",
-      "action": "produce.brief",
-      "params": {},
-      "procedure_key": "merqi.produce.authoring"
-    },
-    {
-      "id": "script",
-      "action": "produce.script",
-      "params": {},
-      "procedure_key": "merqi.produce.authoring"
-    },
+    { "id": "brief", "action": "produce.brief", "params": {} },
+    { "id": "script", "action": "produce.script", "params": {} },
     { "id": "source_ingest", "action": "webscraper.scrape_bulk", "params": {} },
     { "id": "asset_search", "action": "media_discovery.search", "params": {} },
     { "id": "slides", "action": "decks.render", "params": {} },
