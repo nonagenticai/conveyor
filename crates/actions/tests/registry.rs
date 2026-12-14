@@ -1993,6 +1993,32 @@ fn journal_inputs_match_their_action_schemas() {
         if action == "wbs.update" && input.get("id").is_none() {
             input["id"] = json!("00000000-0000-0000-0000-000000000000");
         }
+        // projects.reopen gained the measured `cost` and `scope` fields (conveyor#2633). The
+        // journal keeps the recording-time input; the replay supplies the same labelled
+        // historical note for an older row (`scripts/promote-record.py`, `remap_payload`), so
+        // the schema is checked against every other field and the journal is never edited.
+        if action == "projects.reopen" {
+            let natural_key = entry
+                .get("natural_key")
+                .and_then(Value::as_str)
+                .unwrap_or("project:reopen:<project id>");
+            let blank = |input: &Value, field: &str| {
+                input
+                    .get(field)
+                    .and_then(Value::as_str)
+                    .map_or(true, |value| value.trim().is_empty())
+            };
+            if blank(&input, "cost") {
+                input["cost"] = json!(format!(
+                    "unmeasured: historical record replay of {natural_key}; the recorded reopen carried no measured cost"
+                ));
+            }
+            if blank(&input, "scope") {
+                input["scope"] = json!(format!(
+                    "historical record replay of {natural_key}; the recorded reopen carried no scope"
+                ));
+            }
+        }
         // The union renamed the lane's programme lessons register out of SPEC §D36's
         // `lessons.*` family; the journal keeps the recording-time name, and the schema the
         // replay actually sends is the merged action's (see `WIRE_ACTION` in
