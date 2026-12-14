@@ -288,11 +288,7 @@ pub fn analyse(evidence: &VideoEvidence) -> Report {
 
     let findings = dedupe(findings);
     let scorecard = scorecard(&findings);
-    Report {
-        url: evidence.url.clone(),
-        findings,
-        scorecard,
-    }
+    Report::new(evidence.url.clone(), findings, scorecard)
 }
 
 /// The rubric group a video finding belongs to: the second segment of `vid-<group>-<check>`.
