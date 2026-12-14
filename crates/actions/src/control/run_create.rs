@@ -318,7 +318,7 @@ pub(crate) async fn create_bound_run_tx(
 /// guard that a card moved or created on another project's board cannot start a run scoped to a
 /// project other than the one that owns the WBS node (issue #2601). A card with no
 /// `wbs_node_id` in its meta — or a link to a node that no longer exists — is untouched.
-async fn assert_card_wbs_project_tx(
+pub(crate) async fn assert_card_wbs_project_tx(
     conn: &mut PgConnection,
     tenant: conveyor_store::TenantId,
     card_id: Uuid,

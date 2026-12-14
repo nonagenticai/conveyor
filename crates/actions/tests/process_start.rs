@@ -1355,3 +1355,89 @@ async fn a_job_bindings_pinned_agent_is_the_agent_that_dispatches() {
         "the model ran under the binding's agent: {system}"
     );
 }
+
+/// Issue #2601: `process_runs.start` is a ROOT start seam, so a card carrying a WBS node of
+/// another project is refused `409 project_mismatch` before any run row, step or job.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_root_process_run_refuses_card_node_project_mismatch() {
+    let (pg, running, seeded) = fixture().await;
+    let sop = support::publish_sop(&running, "process-mismatch-sop").await;
+    let (_, process, _) = create_process(&running, "dev-mismatch", &sop, None, two_steps()).await;
+    publish(&running, &process).await;
+
+    let (_, _, board_a, lane_a) = board_lane_project(&running).await;
+    let (status, created) = running
+        .invoke(
+            "projects.create",
+            TOKEN,
+            json!({
+                "title": format!("Mismatch B {}", Uuid::now_v7().simple()),
+                "project_type_code": "delivery"
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 201, "{created}");
+    let project_b = text(output(&created), "id");
+
+    let (status, node) = running
+        .invoke(
+            "wbs.create",
+            TOKEN,
+            json!({
+                "project_id": project_b,
+                "kind": "deliverable",
+                "title": "Project B deliverable",
+                "business_value": 1,
+                "time_criticality": 0,
+                "risk_reduction": 0,
+                "job_size": 1,
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 201, "{node}");
+    let node_id = text(output(&node), "id");
+
+    let (status, card) = running
+        .invoke(
+            "cards.create",
+            TOKEN,
+            json!({
+                "board_id": board_a,
+                "list_id": lane_a,
+                "name": "Project B work on project A's board",
+                "card_type_code": "feature",
+                "meta": {"wbs_node_id": node_id},
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 201, "{card}");
+    let card_id = text(output(&card), "id");
+    let card_uuid = Uuid::parse_str(&card_id).expect("card uuid");
+
+    let (status, _, refused) = start(
+        &running,
+        json!({"card_id": card_id, "process_key": "dev-mismatch"}),
+        None,
+    )
+    .await;
+    assert_eq!(status, 409, "the mismatch is refused: {refused}");
+    assert_eq!(slug(&refused), "project_mismatch", "{refused}");
+
+    let runs: i64 =
+        sqlx::query_scalar("SELECT count(*) FROM run WHERE tenant_id = $1 AND card_id = $2")
+            .bind(seeded.tenant_id)
+            .bind(card_uuid)
+            .fetch_one(&pg.super_pool)
+            .await
+            .expect("count the card's runs");
+    assert_eq!(runs, 0, "the refusal writes no run row");
+}

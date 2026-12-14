@@ -820,3 +820,123 @@ async fn cross_project_selection_keeps_projects() {
 
     running.shutdown().await;
 }
+
+/// A deliverable whose owning project has no board is never carded on another project's board:
+/// materialisation refuses instead of falling back to the cadence's configured board.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn boardless_project_deliverable_is_never_carded_on_another_board() {
+    let (pg, running, seeded) = fixture().await;
+    let programme = create_programme(&running, "PI boardless").await;
+    let project_a = create_project(&running, "Boardless A", Some(&programme)).await;
+    let board_a = project_board_id(&pg, seeded.tenant_id, &project_a).await;
+    let cadence: Uuid = sqlx::query_scalar(
+        "INSERT INTO programme_cadence (tenant_id, programme_id, kind, period, meta)
+         VALUES ($1, $2, 'pi', 'PI 1', $3) RETURNING id",
+    )
+    .bind(seeded.tenant_id)
+    .bind(Uuid::parse_str(&programme).expect("the programme id"))
+    .bind(json!({
+        "board_id": board_a.to_string(),
+        "card_type_code": "feature",
+    }))
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("insert the PI cadence");
+    approve_plan(&pg, seeded.tenant, cadence).await;
+
+    // Project B is in the programme but has no board of its own.
+    let project_b: Uuid = sqlx::query_scalar(
+        "INSERT INTO project (tenant_id, key, name, programme_id)
+         VALUES ($1, $2, 'Boardless B', $3) RETURNING id",
+    )
+    .bind(seeded.tenant_id)
+    .bind(format!("BLESS-{}", Uuid::now_v7().simple()))
+    .bind(Uuid::parse_str(&programme).expect("the programme id"))
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("insert the boardless project");
+    let boardless_node = backlog(
+        &pg,
+        seeded.tenant_id,
+        &project_b.to_string(),
+        "boardless deliverable",
+        (9, 1, 1, 1),
+    )
+    .await;
+    let node_a = backlog(
+        &pg,
+        seeded.tenant_id,
+        &project_a,
+        "A deliverable",
+        (1, 0, 0, 1),
+    )
+    .await;
+
+    let (status, body) = running
+        .invoke(
+            "cadences.plan",
+            TOKEN,
+            json!({"cadence_id": cadence}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(
+        status, 404,
+        "a boardless owning project refuses the plan: {body}"
+    );
+    assert_eq!(body["type"], "not_found", "{body}");
+
+    // Nothing was committed to another project's board (or anywhere else on refusal).
+    let on_other_board: i64 = sqlx::query_scalar(
+        "SELECT count(*)
+           FROM card c
+           JOIN board b ON b.tenant_id = c.tenant_id AND b.id = c.board_id
+          WHERE c.tenant_id = $1 AND b.project_id = $2 AND c.meta ->> 'wbs_node_id' = $3",
+    )
+    .bind(seeded.tenant_id)
+    .bind(Uuid::parse_str(&project_a).expect("project A id"))
+    .bind(boardless_node.to_string())
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("count cards on project A's board for the boardless node");
+    assert_eq!(on_other_board, 0, "no card on project A's board");
+    let anywhere: i64 = sqlx::query_scalar(
+        "SELECT count(*) FROM card
+          WHERE tenant_id = $1 AND meta ->> 'wbs_node_id' = $2",
+    )
+    .bind(seeded.tenant_id)
+    .bind(boardless_node.to_string())
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("count cards for the boardless node");
+    assert_eq!(anywhere, 0, "no card for the boardless deliverable");
+    let linked: Option<Uuid> =
+        sqlx::query_scalar("SELECT card_id FROM wbs_node WHERE tenant_id = $1 AND id = $2")
+            .bind(seeded.tenant_id)
+            .bind(boardless_node)
+            .fetch_one(&pg.super_pool)
+            .await
+            .expect("read the boardless node's card link");
+    assert_eq!(linked, None, "the boardless deliverable stays uncarded");
+    let linked_a: Option<Uuid> =
+        sqlx::query_scalar("SELECT card_id FROM wbs_node WHERE tenant_id = $1 AND id = $2")
+            .bind(seeded.tenant_id)
+            .bind(node_a)
+            .fetch_one(&pg.super_pool)
+            .await
+            .expect("read project A's node card link");
+    assert_eq!(
+        linked_a, None,
+        "the refusal rolls the whole materialisation back"
+    );
+    let state: String = sqlx::query_scalar("SELECT state FROM programme_cadence WHERE id = $1")
+        .bind(cadence)
+        .fetch_one(&pg.super_pool)
+        .await
+        .expect("read the cadence state");
+    assert_eq!(state, "planned", "the cadence stays un-materialised");
+
+    running.shutdown().await;
+}

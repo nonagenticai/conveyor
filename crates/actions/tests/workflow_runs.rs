@@ -655,3 +655,129 @@ async fn a_project_scoped_workflow_run_is_not_gated_by_a_work_package() {
     assert_eq!(status, 201, "{body}");
     assert_eq!(output(&body)["status"], "running");
 }
+
+/// Issue #2601: `workflow_runs.start` is a ROOT start seam, so a card carrying a WBS node of
+/// another project is refused `409 project_mismatch` before any run row, trace step or tick.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_root_workflow_run_refuses_card_node_project_mismatch() {
+    let (pg, seeded, running) = fixture().await;
+    let workflow_id = published_workflow(&running).await;
+
+    let (status, created) = running
+        .invoke(
+            "projects.create",
+            "dev:alice",
+            json!({
+                "title": format!("Workflow mismatch A {}", Uuid::now_v7().simple()),
+                "project_type_code": "delivery"
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 201, "{created}");
+    let project_a = id_of(output(&created), "id");
+    let (status, created) = running
+        .invoke(
+            "projects.create",
+            "dev:alice",
+            json!({
+                "title": format!("Workflow mismatch B {}", Uuid::now_v7().simple()),
+                "project_type_code": "delivery"
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 201, "{created}");
+    let project_b = id_of(output(&created), "id");
+
+    let (status, node) = running
+        .invoke(
+            "wbs.create",
+            "dev:alice",
+            json!({
+                "project_id": project_b,
+                "kind": "deliverable",
+                "title": "Project B deliverable",
+                "business_value": 1,
+                "time_criticality": 0,
+                "risk_reduction": 0,
+                "job_size": 1,
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 201, "{node}");
+    let node_id = id_of(output(&node), "id");
+
+    let (status, view) = running
+        .invoke(
+            "projects.get",
+            "dev:alice",
+            json!({"id": project_a}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{view}");
+    let board_a = id_of(&output(&view)["boards"][0], "id");
+    let (status, board) = running
+        .invoke(
+            "boards.get",
+            "dev:alice",
+            json!({"id": board_a}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{board}");
+    let lane_a = id_of(&output(&board)["lists"][1]["list"], "id");
+    let (status, card) = running
+        .invoke(
+            "cards.create",
+            "dev:alice",
+            json!({
+                "board_id": board_a,
+                "list_id": lane_a,
+                "name": "Project B work on project A's board",
+                "card_type_code": "feature",
+                "meta": {"wbs_node_id": node_id},
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 201, "{card}");
+    let card_id = id_of(output(&card), "id");
+    let card_uuid = Uuid::parse_str(&card_id).expect("card uuid");
+
+    let (status, refused) = running
+        .invoke(
+            "workflow_runs.start",
+            "dev:alice",
+            json!({"workflow_id": workflow_id, "project_id": project_a, "card_id": card_id}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 409, "the mismatch is refused: {refused}");
+    assert_eq!(refused["type"], "project_mismatch", "{refused}");
+
+    let runs: i64 =
+        sqlx::query_scalar("SELECT count(*) FROM run WHERE tenant_id = $1 AND card_id = $2")
+            .bind(seeded.tenant_id)
+            .bind(card_uuid)
+            .fetch_one(&pg.super_pool)
+            .await
+            .expect("count the card's runs");
+    assert_eq!(runs, 0, "the refusal writes no run row");
+}

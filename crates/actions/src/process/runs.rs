@@ -365,6 +365,17 @@ pub(crate) async fn process_runs_start(
             input.card_id,
         )
         .await?;
+        // Issue #2601: a card carrying a WBS node runs only under the project that owns the
+        // node, whichever project's board it sits on. Same guard as `runs.create`, before any
+        // run row, step or job.
+        crate::control::run_create::assert_card_wbs_project_tx(
+            &mut *tx,
+            ctx.tenant,
+            input.card_id,
+            board.project_id,
+            ACTION,
+        )
+        .await?;
         // v1-p6-1: the coach's remedy was applied when it was recorded; the dispatch enforces
         // it. A block and a pending ask refuse the run.
         let refusal = store::coach::dispatch_refusal_tx(&mut *tx, ctx.tenant, input.card_id)

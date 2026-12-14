@@ -4647,11 +4647,12 @@ pub struct PiMaterialisation {
 /// The score is `(business_value + time_criticality + risk_reduction) / job_size`, computed in
 /// the ordering and never stored (D-T1-4). Each draft lands in the intake lane of the first
 /// board (by position) of the project that owns the WBS node, so a deliverable of project B is
-/// carded on project B's board; a project with no board falls back to the configured
-/// `meta.board_id`. The selection is bounded by the configured board's active lane's
-/// `wip_limit` minus the cards live there; the cadence then moves `planned → materialised` in
-/// the same transaction, so a second tick creates nothing. A tick with no free slot writes
-/// nothing and leaves the cadence un-materialised, so a later tick still drafts.
+/// carded on project B's board; a project with no board refuses the materialisation rather
+/// than carding its work on another project's board. The selection is bounded by the configured
+/// board's active lane's `wip_limit` minus the cards live there; the cadence then moves
+/// `planned → materialised` in the same transaction, so a second tick creates nothing. A tick
+/// with no free slot writes nothing and leaves the cadence un-materialised, so a later tick
+/// still drafts.
 pub async fn materialise_pi_tx(
     conn: &mut PgConnection,
     tenant: TenantId,
@@ -4796,8 +4797,8 @@ pub async fn materialise_pi_tx(
             job_size: *job_size,
         })?;
         // Each deliverable's card lives on its own project's board (the first board by
-        // position, the one `projects.create` creates). A project row with no board keeps the
-        // previous behaviour and falls back to the cadence's configured board.
+        // position, the one `projects.create` creates). A project with no board refuses the
+        // materialisation; its work is never carded on another project's board.
         let project_board: Option<Uuid> = sqlx::query_scalar(
             "SELECT id FROM board
               WHERE tenant_id = $1 AND project_id = $2
@@ -4808,7 +4809,11 @@ pub async fn materialise_pi_tx(
         .bind(*node_project)
         .fetch_optional(&mut *conn)
         .await?;
-        let target_board = project_board.unwrap_or(board_id);
+        let Some(target_board) = project_board else {
+            return Err(PlanStoreError::NotFound {
+                what: "project board",
+            });
+        };
         let target_intake: Uuid = if target_board == board_id {
             intake
         } else {
