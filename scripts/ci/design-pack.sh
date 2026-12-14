@@ -337,6 +337,16 @@ DATA=(
   # #1780/#2242: a closure review carries NO open item (owner ruling 2026-12-11). The eleven
   # record-only closures are listed as reopen debt, not as closures; the list may only shrink.
   "bash scripts/ci/tests/closure_reviews.sh"
+  # #2592: the package-C shell gates were scripts nobody ran. They are standing CI checks now.
+  "bash scripts/ci/tests/no_second_vector_store.sh"
+  "bash scripts/ci/tests/seed_workflows.sh"
+  "bash scripts/ci/tests/seed_workflows.sh --bus-proof"
+  "bash scripts/ci/tests/seed_workflows.sh --rls"
+  "bash scripts/ci/tests/seed_workflows.sh --retention"
+  "bash scripts/ci/tests/seed_workflows.sh --decisions"
+  "bash scripts/ci/tests/package_c_review.sh"
+  # #2592: T17's one reproducing gate command (the closure review's item 1).
+  "bash scripts/ci/tests/t17_gate.sh"
   # #2150: the T0 project brief carries the output standard's eight headings, its cited paths
   # resolve, and its committed live receipt shows the published row and the live output page.
   "bash scripts/ci/tests/t0_project_brief.sh --receipt docs/evidence/closure-residuals/t0-project-brief.json"

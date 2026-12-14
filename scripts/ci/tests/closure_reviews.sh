@@ -26,11 +26,12 @@ expected="S05 S06 S14 S15 S17 S18 S19 S21 T17 T18 T19F T4"
 # Reopen debt: closed under the old rule, not a closure under the 2026-12-11 ruling. This list is
 # an explicit literal ON PURPOSE: it must be decoupled from `expected`, or a review newly added to
 # `expected` would also be classified as debt and its open items would never red the gate.
-# It is FROZEN at the eleven keys of the ruling. A key in the debt list that is not in the frozen
+# It is FROZEN at the eleven keys of the ruling; #2284 shrank it to seven and #2592 to six (S17
+# cleared: its three items are delivered — see the review's evidence). A key in the debt list that is not in the frozen
 # set reds the gate, so the exemption cannot grow; a cleaned review must leave the list (and then
 # the debt-list hash below fails, which is the deliberate re-baseline prompt).
-DEBT_AT_RULING="S14 S15 S17 S18 S21 T17 T19F"
-DEBT_AT_RULING_SHA="4c84c83a64924fa2a76367051ed31cd6858f693409d2ee3e0e65457dd74713f1"
+DEBT_AT_RULING="S14 S15 S18 S21 T17 T19F"
+DEBT_AT_RULING_SHA="fd06dbf5c303b2b97a8e0606e8a7ca48d8fd8ab3868bca0cae27d5a7b9332850"
 UNCLOSED_LEGACY="$DEBT_AT_RULING"
 
 open_items() { # file — the body of '## Open items', blank lines and HTML comments removed
