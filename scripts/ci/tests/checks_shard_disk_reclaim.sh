@@ -4,6 +4,9 @@
 # @verify=CI-SHARD-DISK.1 — the shard reclaims the toolchains the Rust suite does not use, and prints `df -h /` before and after
 # @verify=CI-SHARD-DISK.2 — reclaiming node_modules is safe: the checks-shard job invokes no node/npm/npx
 # @verify=CI-SHARD-DISK.3 — the reclaim is pinned offline (this fixture) and wired into checks-fast
+# @verify=CI-SHARD-DISK.4 — the test profile is debug-free by manifest ([profile.test] debug = 0), not by env alone
+# @verify=CI-SHARD-DISK.5 — the shard cache identity carries both profile debug keys
+# @verify=CI-SHARD-DISK.6 — the disk account probes the largest build artefacts, so a failure names them
 #
 # Measured 2026-12-13: run 49156094128 job 151217728376 logged "0 GB free on / (threshold 8 GB)"
 # from the shard's disk account, and run 49161736466 shards 3 and 4 died `cc` link failure and
@@ -115,3 +118,58 @@ if fail:
     sys.exit(1)
 print("ok: `checks-shard` reclaims the runner disk and the fixture is wired into checks-fast")
 PY
+
+# ---- #2540: the debug-info control and the artefact probe --------------------------------------
+# The 2026-12-13 failures were a compile, not a test: ~116 GB of test binaries written into
+# `target` in ~16 minutes against ~113 GB free. `CARGO_PROFILE_TEST_DEBUG=0` is exported but
+# #2429 already recorded a disk death with it set, so the suppression must also exist in the
+# manifest, where cargo resolves it. These three cases pin that, plus the probe that names the
+# artefacts on the next failure.
+python3 - "$WORKFLOW" Cargo.toml <<'PY2'
+import re
+import sys
+
+workflow_path, cargo_path = sys.argv[1], sys.argv[2]
+workflow = open(workflow_path, encoding="utf-8").read()
+cargo = open(cargo_path, encoding="utf-8").read()
+
+
+def failures(wf, cg):
+    out = []
+    if not re.search(r"(?m)^\[profile\.test\]\s*\ndebug\s*=\s*0\s*$", cg):
+        out.append("Cargo.toml has no `[profile.test] debug = 0`")
+    cache = [
+        line
+        for line in wf.splitlines()
+        if "env-vars:" in line or line.strip() in ("CARGO_PROFILE_DEV_DEBUG", "CARGO_PROFILE_TEST_DEBUG")
+    ]
+    joined = "\n".join(cache)
+    if "CARGO_PROFILE_TEST_DEBUG" not in joined:
+        out.append("the rust-cache env-vars do not carry CARGO_PROFILE_TEST_DEBUG")
+    if "largest build artefacts (debug-info probe)" not in wf:
+        out.append("the disk account does not probe the largest build artefacts")
+    return out
+
+
+problems = failures(workflow, cargo)
+if problems:
+    for problem in problems:
+        print(f"FAIL: {problem}", file=sys.stderr)
+    sys.exit(1)
+print("ok: [profile.test] debug = 0, the cache carries both keys, and the account probes the artefacts")
+
+# Mutation controls: each mutant removes exactly what one case asserts.
+mutants = {
+    "no [profile.test] block": (workflow, cargo.replace("[profile.test]\ndebug = 0\n", "")),
+    "cache without the test key": (workflow.replace("            CARGO_PROFILE_TEST_DEBUG\n", ""), cargo),
+    "account without the probe": (
+        workflow.replace('echo "--- largest build artefacts (debug-info probe)"', 'echo "--- artifacts"'),
+        cargo,
+    ),
+}
+for name, (mutant_wf, mutant_cargo) in mutants.items():
+    if not failures(mutant_wf, mutant_cargo):
+        print(f"FAIL: mutation control '{name}' was not refused", file=sys.stderr)
+        sys.exit(1)
+print("ok: all three mutation controls refuse the removed assertion")
+PY2

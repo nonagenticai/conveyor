@@ -917,6 +917,11 @@ jobs:
         docker exec ci-pg psql -U postgres -tAc "select count(*), pg_size_pretty(sum(pg_database_size(datname))) from pg_database" || true
         echo "--- largest directories under the workspace"
         du -x -h -d 1 "$GITHUB_WORKSPACE" 2>/dev/null | sort -rh | head -10 || true
+        # #2540: name the build artefacts themselves, not just `target` as one lump. A
+        # debug-info build's test binaries are ~100+ MB each; a debug-free one is a fraction.
+        echo "--- largest build artefacts (debug-info probe)"
+        find "$GITHUB_WORKSPACE/target" -type f -size +200M -printf '%s %p\n' 2>/dev/null \
+          | sort -rn | head -8 | awk '{printf "%.0f MB  %s\n", $1/1048576, $2}' || true
         free_kb=$(df -Pk / | awk 'NR==2 {print $4}')
         if [ -n "$free_kb" ] && [ "$free_kb" -lt 8388608 ]; then
           echo "::warning title=Low runner disk::$((free_kb / 1048576)) GB free on / (threshold 8 GB) ${PHASE}"
@@ -976,7 +981,12 @@ jobs:
           # could never save the cache it depends on, and a cancelled push-to-main run saves
           # nothing — the queue could only ever starve its own cache. Let it save.
           save-if: ${{ github.ref == 'refs/heads/main' || github.event_name == 'merge_group' }}
-          env-vars: CARGO_PROFILE_DEV_DEBUG
+          # Both profile keys are part of the cache identity: the manifest pins the test profile
+          # debug-free (`Cargo.toml` `[profile.test] debug = 0`), and a cache entry built under a
+          # different debug setting must never be restored into this build.
+          env-vars: |
+            CARGO_PROFILE_DEV_DEBUG
+            CARGO_PROFILE_TEST_DEBUG
 
       - name: start Postgres 19 and Redis (the archetype's postgres_image / redis_image)
         run: |
@@ -1206,6 +1216,11 @@ jobs:
         docker exec ci-pg psql -U postgres -tAc "select count(*), pg_size_pretty(sum(pg_database_size(datname))) from pg_database" || true
         echo "--- largest directories under the workspace"
         du -x -h -d 1 "$GITHUB_WORKSPACE" 2>/dev/null | sort -rh | head -10 || true
+        # #2540: name the build artefacts themselves, not just `target` as one lump. A
+        # debug-info build's test binaries are ~100+ MB each; a debug-free one is a fraction.
+        echo "--- largest build artefacts (debug-info probe)"
+        find "$GITHUB_WORKSPACE/target" -type f -size +200M -printf '%s %p\n' 2>/dev/null \
+          | sort -rn | head -8 | awk '{printf "%.0f MB  %s\n", $1/1048576, $2}' || true
         free_kb=$(df -Pk / | awk 'NR==2 {print $4}')
         if [ -n "$free_kb" ] && [ "$free_kb" -lt 8388608 ]; then
           echo "::warning title=Low runner disk::$((free_kb / 1048576)) GB free on / (threshold 8 GB) ${PHASE}"
@@ -1263,7 +1278,12 @@ jobs:
           # never saved a cache entry, and today's cancelled main runs saved nothing — the queue
           # could only ever starve its own cache. Let a merge_group run save too.
           save-if: ${{ github.ref == 'refs/heads/main' || github.event_name == 'merge_group' }}
-          env-vars: CARGO_PROFILE_DEV_DEBUG
+          # Both profile keys are part of the cache identity: the manifest pins the test profile
+          # debug-free (`Cargo.toml` `[profile.test] debug = 0`), and a cache entry built under a
+          # different debug setting must never be restored into this build.
+          env-vars: |
+            CARGO_PROFILE_DEV_DEBUG
+            CARGO_PROFILE_TEST_DEBUG
 
       - name: start Postgres 19 and Redis (the archetype's postgres_image / redis_image)
         run: |
