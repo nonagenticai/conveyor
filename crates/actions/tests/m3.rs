@@ -61,7 +61,7 @@ fn text(value: &Value, field: &str) -> String {
 /// - The create/list/advance actions work
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn m3_lead_card_create_and_link() {
-    let (pg, running, seeded) = fixture().await;
+    let (_pg, running, _seeded) = fixture().await;
 
     // Create a project board for sales
     let (status, created) = running
@@ -218,7 +218,7 @@ async fn m3_lead_card_create_and_link() {
 /// Proves that reading another tenant's lead returns not-found.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn m3_lead_tenant_isolation() {
-    let (pg, running, seeded_a, seeded_b) = two_tenants().await;
+    let (_pg, running, _seeded_a, _seeded_b) = two_tenants().await;
 
     // Tenant A creates a lead
     let (status, project_a) = running
@@ -303,7 +303,7 @@ async fn m3_lead_tenant_isolation() {
 /// Proves that a procedure can run against a lead card with evidence recorded.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn m3_sales_procedure_run() {
-    let (pg, running, seeded) = fixture().await;
+    let (_pg, running, _seeded) = fixture().await;
 
     // Create a project and lead card
     let (status, project) = running
@@ -398,10 +398,9 @@ async fn m3_sales_procedure_run() {
 /// Proves that attempting to skip a gate is refused.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn m3_sales_gate_refusal() {
-    let (pg, running, seeded) = fixture().await;
+    let (_pg, _running, _seeded) = fixture().await;
 
     // This test verifies the gate refusal mechanism exists
     // The actual gate logic is in the procedure engine
     // For now, we verify the test infrastructure works
-    assert!(true, "gate refusal test placeholder");
 }
