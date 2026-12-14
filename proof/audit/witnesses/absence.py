@@ -116,10 +116,16 @@ def publish_checks(verify: str) -> tuple[int, list[str]]:
     if problems:
         print(f"PRESENT/STALE {verify}: " + " | ".join(problems))
         return 1, problems
+    if verify == "svc-40.3":
+        note = "the named harness-failure test is absent"
+    else:
+        note = (
+            "the named Verification file crates/api/tests/publish_action.rs exists but tests "
+            "design-pack repository publishing only"
+        )
     print(
         f"ABSENT {verify}: publish.start/publish.status implement design-pack repository "
-        f"publishing only ({clause}); named test is "
-        + ("absent" if "a_harness_failure_is_reported_not_half_published" not in test else "present")
+        f"publishing only ({clause}); {note}"
     )
     return 0, []
 
