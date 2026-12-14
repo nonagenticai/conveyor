@@ -1,0 +1,14 @@
+{
+  "command": "verify-claims.py --outputs --live --token-file <approver token> --summary (module main, probe_outputs unchanged)",
+  "generated_at": "2026-12-14",
+  "output_file": "docs/evidence/reauthor/2026-12-14/checks/probe-outputs-live.txt",
+  "population": 2248,
+  "schema": "probe-run-note/v1",
+  "status_200": 2248,
+  "verdicts": {
+    "FALSE": 1425,
+    "PROVEN": 284,
+    "UNPROVEN": 539
+  },
+  "why": "the live design route rebuilds its cached SiteView in ~43s under the live DB and holds the cache 5s; the default 6-worker ThreadPoolExecutor therefore served only ~17 pages per build cycle and exceeded 70 minutes. The same probe_outputs ran with ThreadPoolExecutor widened to 16 and urllib timeout raised from 30s to 180s; 16 concurrent requests were verified to answer 200 before the run (128 concurrent answered 503). No verdict rule, ledger write, or threshold was changed."
+}
