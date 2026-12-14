@@ -254,16 +254,63 @@ pub async fn execute_run(
         tracing::warn!(run = %run_id, "run.execute: the run no longer exists");
         return Ok(());
     };
-    if run.status != RunStatus::Queued {
-        tx.commit()
-            .await
-            .map_err(|error| ExecutorFailure::retryable(format!("database: {error}")))?;
+    let resume = match run.status {
+        RunStatus::Queued => false,
+        RunStatus::Running => true,
+        _ => {
+            tx.commit()
+                .await
+                .map_err(|error| ExecutorFailure::retryable(format!("database: {error}")))?;
+            tracing::info!(
+                run = %run_id,
+                status = run.status.as_str(),
+                "run.execute: the run already left queued; nothing to start"
+            );
+            return Ok(());
+        }
+    };
+    // A reclaimed (or retryable-failed) bound job finds its run `running` because the start
+    // transaction committed the transition before dispatch. Returning success here would strand
+    // the run with no job to drive it; resume dispatch under the same idempotency prefix instead,
+    // and once the job's attempts are spent fail it with a named cause.
+    if resume && run.job_binding_id.is_some() {
+        let (attempts, max_attempts): (i32, i32) = sqlx::query_as(
+            "SELECT attempts, max_attempts FROM job
+              WHERE tenant_id = $1 AND kind = $2 AND dedupe_key = $3
+              ORDER BY created_at DESC, id DESC LIMIT 1",
+        )
+        .bind(tenant.as_uuid())
+        .bind(store::run::RUN_EXECUTE_KIND)
+        .bind(store::run::run_execute_dedupe_key(run_id))
+        .fetch_optional(&mut *tx)
+        .await
+        .map_err(|error| ExecutorFailure::retryable(format!("database: {error}")))?
+        .unwrap_or((0, store::run::RUN_EXECUTE_MAX_ATTEMPTS));
+        if max_attempts > 0 && attempts >= max_attempts {
+            let detail = format!(
+                "the run.execute job was reclaimed with the run still running after {attempts} of \
+                 {max_attempts} attempts"
+            );
+            finish_failed(
+                &mut tx,
+                tenant,
+                app_key,
+                run_id,
+                "dispatch_reclaimed",
+                &detail,
+            )
+            .await?;
+            tx.commit()
+                .await
+                .map_err(|error| ExecutorFailure::retryable(format!("database: {error}")))?;
+            return Ok(());
+        }
         tracing::info!(
             run = %run_id,
-            status = run.status.as_str(),
-            "run.execute: the run already left queued; nothing to start"
+            attempts,
+            max_attempts,
+            "run.execute: resuming dispatch for a running run"
         );
-        return Ok(());
     }
 
     // The kind decides whether a binding is owed. A job run executes a card's work package and
@@ -287,25 +334,30 @@ pub async fn execute_run(
     }
 
     // The T0 start hook: a NON-JOB run with no organisation pin is a bare `queued → running`
-    // task, which is what `projects.execute` creates. It keeps working exactly as before.
+    // task, which is what `projects.execute` creates. It keeps working exactly as before; a
+    // reclaimed retry of an unbound run has already started and has no handler to resume.
     let Some(binding_id) = run.job_binding_id else {
-        let ctx = service_ctx(tenant, None, app_key, "run.execute");
-        match store::run::transition_run_tx(&mut tx, tenant, run_id, RunStatus::Running).await {
-            Ok(started) => {
-                emit_run_event(
-                    &mut tx,
-                    &ctx,
-                    run_id,
-                    "run.started",
-                    json!({ "run_id": run_id, "attempt": started.attempt }),
-                    serde_json::Value::Null,
-                )
-                .await
-                .map_err(|error| ExecutorFailure::retryable(error.detail))?;
-            }
-            Err(store::run::RunStoreError::Illegal(_) | store::run::RunStoreError::NotFound) => {}
-            Err(error) => {
-                return Err(ExecutorFailure::retryable(format!("database: {error}")));
+        if !resume {
+            let ctx = service_ctx(tenant, None, app_key, "run.execute");
+            match store::run::transition_run_tx(&mut tx, tenant, run_id, RunStatus::Running).await {
+                Ok(started) => {
+                    emit_run_event(
+                        &mut tx,
+                        &ctx,
+                        run_id,
+                        "run.started",
+                        json!({ "run_id": run_id, "attempt": started.attempt }),
+                        serde_json::Value::Null,
+                    )
+                    .await
+                    .map_err(|error| ExecutorFailure::retryable(error.detail))?;
+                }
+                Err(
+                    store::run::RunStoreError::Illegal(_) | store::run::RunStoreError::NotFound,
+                ) => {}
+                Err(error) => {
+                    return Err(ExecutorFailure::retryable(format!("database: {error}")));
+                }
             }
         }
         tx.commit()
@@ -504,29 +556,32 @@ pub async fn execute_run(
         return Ok(());
     }
 
-    // The run is valid: start it, then dispatch outside the resolution transaction.
-    let ctx = service_ctx(tenant, None, app_key, "run.execute");
-    match store::run::transition_run_tx(&mut tx, tenant, run_id, RunStatus::Running).await {
-        Ok(started) => {
-            emit_run_event(
-                &mut tx,
-                &ctx,
-                run_id,
-                "run.started",
-                json!({ "run_id": run_id, "attempt": started.attempt }),
-                serde_json::Value::Null,
-            )
-            .await
-            .map_err(|error| ExecutorFailure::retryable(error.detail))?;
-        }
-        Err(store::run::RunStoreError::Illegal(_) | store::run::RunStoreError::NotFound) => {
-            tx.commit()
+    // The run is valid: start it (unless this is a resume of an already-running run), then
+    // dispatch outside the resolution transaction.
+    if !resume {
+        let ctx = service_ctx(tenant, None, app_key, "run.execute");
+        match store::run::transition_run_tx(&mut tx, tenant, run_id, RunStatus::Running).await {
+            Ok(started) => {
+                emit_run_event(
+                    &mut tx,
+                    &ctx,
+                    run_id,
+                    "run.started",
+                    json!({ "run_id": run_id, "attempt": started.attempt }),
+                    serde_json::Value::Null,
+                )
                 .await
-                .map_err(|error| ExecutorFailure::retryable(format!("database: {error}")))?;
-            return Ok(());
-        }
-        Err(error) => {
-            return Err(ExecutorFailure::retryable(format!("database: {error}")));
+                .map_err(|error| ExecutorFailure::retryable(error.detail))?;
+            }
+            Err(store::run::RunStoreError::Illegal(_) | store::run::RunStoreError::NotFound) => {
+                tx.commit()
+                    .await
+                    .map_err(|error| ExecutorFailure::retryable(format!("database: {error}")))?;
+                return Ok(());
+            }
+            Err(error) => {
+                return Err(ExecutorFailure::retryable(format!("database: {error}")));
+            }
         }
     }
     tx.commit()

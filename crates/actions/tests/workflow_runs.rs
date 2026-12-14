@@ -655,3 +655,363 @@ async fn a_project_scoped_workflow_run_is_not_gated_by_a_work_package() {
     assert_eq!(status, 201, "{body}");
     assert_eq!(output(&body)["status"], "running");
 }
+
+// ── queue liveness: a poll tick that appends no step still gets a successor (conveyor#2600) ──
+
+const QL_TOKEN: &str = "dev:alice";
+
+/// A published procedure whose one step succeeds (`cards.get` on the card).
+async fn ql_sop(running: &support::Running, key: &str) -> String {
+    let (status, body) = running
+        .invoke(
+            "procedures.create",
+            QL_TOKEN,
+            json!({
+                "key": key,
+                "title": format!("SOP {key}"),
+                "acceptance_criteria": ["the step's output is complete"],
+                "inspection": {"kind": "checker", "rule": "always"},
+                "outputs": [],
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 201, "{body}");
+    let id = id_of(output(&body), "id");
+    let (status, body) = running
+        .invoke(
+            "procedures.publish",
+            QL_TOKEN,
+            json!({"procedure_id": id}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{body}");
+    id
+}
+
+async fn ql_create_process(running: &support::Running, key: &str, steps: Value) -> String {
+    let (status, body) = running
+        .invoke(
+            "processes.create",
+            QL_TOKEN,
+            json!({"key": key, "title": format!("Process {key}"), "steps": steps}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 201, "{body}");
+    id_of(output(&body), "id")
+}
+
+async fn ql_publish_process(running: &support::Running, id: &str) {
+    let (status, body) = running
+        .invoke(
+            "processes.publish",
+            QL_TOKEN,
+            json!({"process_id": id}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{body}");
+}
+
+/// A published child process whose one step succeeds (`cards.get` on the card).
+async fn ql_child_process(running: &support::Running, key: &str) -> String {
+    let sop = ql_sop(running, &format!("{key}.sop")).await;
+    let id = ql_create_process(
+        running,
+        key,
+        json!([{"action": "cards.get", "procedure_id": sop,
+                "input_template": {"id": "{{card.id}}"}}]),
+    )
+    .await;
+    ql_publish_process(running, &id).await;
+    id
+}
+
+/// A published one-node workflow whose node starts the child process named by `child`.
+async fn ql_procedure_workflow(running: &support::Running, key: &str, child: &str) -> String {
+    let (status, body) = running
+        .invoke(
+            "workflows.create",
+            QL_TOKEN,
+            json!({
+                "key": key,
+                "title": "Workflow procedure child",
+                "definition": {
+                    "schema": 1,
+                    "nodes": [{"id": "child", "kind": "procedure", "procedure_key": child}],
+                    "edges": [],
+                },
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 201, "{body}");
+    let id = id_of(output(&body), "workflow_id");
+    let (status, body) = running
+        .invoke(
+            "workflows.publish",
+            QL_TOKEN,
+            json!({"workflow_id": id}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{body}");
+    id
+}
+
+/// Claim the run's oldest pending `workflow.node` tick, as the worker's claim does.
+async fn ql_claim_tick(pg: &support::Pg, run_id: Uuid) -> (Uuid, String) {
+    sqlx::query_as(
+        "UPDATE job
+            SET status = 'running', lease_token = uuidv7(),
+                lease_until = now() + interval '1 minute', updated_at = now()
+          WHERE id = (
+                SELECT id FROM job
+                 WHERE kind = 'workflow.node' AND status = 'pending'
+                   AND dedupe_key LIKE $1
+                 ORDER BY created_at, id LIMIT 1)
+         RETURNING id, dedupe_key",
+    )
+    .bind(format!("{run_id}:tick:%"))
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("a pending workflow tick")
+}
+
+async fn ql_finish_tick(pg: &support::Pg, job_id: Uuid) {
+    sqlx::query(
+        "UPDATE job
+            SET status = 'succeeded', lease_token = NULL, lease_until = NULL, updated_at = now()
+          WHERE id = $1",
+    )
+    .bind(job_id)
+    .execute(&pg.super_pool)
+    .await
+    .expect("finish the tick job");
+}
+
+async fn ql_pending_ticks(pg: &support::Pg, run_id: Uuid) -> Vec<(Uuid, String)> {
+    sqlx::query_as(
+        "SELECT id, dedupe_key FROM job
+          WHERE kind = 'workflow.node' AND status = 'pending' AND dedupe_key LIKE $1
+          ORDER BY dedupe_key",
+    )
+    .bind(format!("{run_id}:tick:%"))
+    .fetch_all(&pg.super_pool)
+    .await
+    .expect("pending workflow ticks")
+}
+
+/// @verify=QL1.1 — a poll tick that appends no step enqueues a distinct next job.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn poll_rearm_enqueues_distinct_tick() {
+    let (pg, seeded, running) = fixture().await;
+    let (project_id, card_id) = project_and_card(&running).await;
+    ql_child_process(&running, "ql1-child").await;
+    let workflow_id = ql_procedure_workflow(&running, "ql1.flow", "ql1-child").await;
+
+    let (status, body) = running
+        .invoke(
+            "workflow_runs.start",
+            QL_TOKEN,
+            json!({"workflow_id": workflow_id, "project_id": project_id, "card_id": card_id}),
+            None,
+            None,
+            Some("rid-ql1"),
+        )
+        .await;
+    assert_eq!(status, 201, "{body}");
+    let run_id = Uuid::parse_str(&id_of(output(&body), "id")).expect("run id");
+
+    // Tick 0 starts the child and re-arms a distinct successor while its own job is running.
+    let (tick0, tick0_key) = ql_claim_tick(&pg, run_id).await;
+    conveyor_actions::workflow::node::execute_node(&pg.runtime, seeded.tenant, "conveyor", run_id)
+        .await
+        .unwrap_or_else(|failure| panic!("tick 0: {}", failure.message));
+    ql_finish_tick(&pg, tick0).await;
+    let pending = ql_pending_ticks(&pg, run_id).await;
+    assert_eq!(pending.len(), 1, "one successor tick: {pending:?}");
+    assert_ne!(pending[0].1, tick0_key, "the successor has a distinct key");
+    let tick1_key = pending[0].1.clone();
+
+    // Tick 1 polls the still-running child: it appends no `run_step` and must still re-arm a
+    // distinct successor rather than collide with its own running key.
+    let (tick1, claimed_key) = ql_claim_tick(&pg, run_id).await;
+    assert_eq!(claimed_key, tick1_key);
+    conveyor_actions::workflow::node::execute_node(&pg.runtime, seeded.tenant, "conveyor", run_id)
+        .await
+        .unwrap_or_else(|failure| panic!("tick 1: {}", failure.message));
+    ql_finish_tick(&pg, tick1).await;
+
+    let steps: i64 =
+        sqlx::query_scalar("SELECT count(*) FROM run_step WHERE tenant_id = $1 AND run_id = $2")
+            .bind(seeded.tenant_id)
+            .bind(run_id)
+            .fetch_one(&pg.super_pool)
+            .await
+            .expect("count steps");
+    assert_eq!(steps, 1, "the poll tick appended no run_step");
+    let pending = ql_pending_ticks(&pg, run_id).await;
+    assert_eq!(
+        pending.len(),
+        1,
+        "the poll tick re-armed a new pending successor: {pending:?}"
+    );
+    assert_ne!(
+        pending[0].1, claimed_key,
+        "the new tick's dedupe key differs from the running poll tick's"
+    );
+
+    // Finish the child; the next ticks see it succeeded and settle the run.
+    let child_id: Uuid = sqlx::query_scalar(
+        "SELECT id FROM run
+          WHERE tenant_id = $1 AND parent_run_id = $2
+          ORDER BY created_at, id LIMIT 1",
+    )
+    .bind(seeded.tenant_id)
+    .bind(run_id)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("the procedure child run");
+    conveyor_actions::process::step::execute_step(
+        &pg.runtime,
+        seeded.tenant,
+        "conveyor",
+        child_id,
+        1,
+        1,
+    )
+    .await
+    .unwrap_or_else(|failure| panic!("child step: {}", failure.message));
+
+    for pass in 0..2 {
+        let (tick, _) = ql_claim_tick(&pg, run_id).await;
+        conveyor_actions::workflow::node::execute_node(
+            &pg.runtime,
+            seeded.tenant,
+            "conveyor",
+            run_id,
+        )
+        .await
+        .unwrap_or_else(|failure| panic!("settling tick {pass}: {}", failure.message));
+        ql_finish_tick(&pg, tick).await;
+    }
+    let run_status: String = sqlx::query_scalar("SELECT status FROM run WHERE id = $1")
+        .bind(run_id)
+        .fetch_one(&pg.super_pool)
+        .await
+        .expect("run status");
+    assert_eq!(
+        run_status, "succeeded",
+        "the run advanced when the child finished"
+    );
+}
+
+/// @verify=QL1.2 — replaying the same enqueue still collapses onto the live job.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn duplicate_tick_enqueue_collapses() {
+    use conveyor_store::workflow::run::enqueue_workflow_node_tx;
+
+    let (pg, seeded, running) = fixture().await;
+    let (project_id, card_id) = project_and_card(&running).await;
+    let workflow_id = published_workflow(&running).await;
+    let (status, body) = running
+        .invoke(
+            "workflow_runs.start",
+            QL_TOKEN,
+            json!({"workflow_id": workflow_id, "project_id": project_id, "card_id": card_id}),
+            None,
+            None,
+            Some("rid-ql2"),
+        )
+        .await;
+    assert_eq!(status, 201, "{body}");
+    let run_id = Uuid::parse_str(&id_of(output(&body), "id")).expect("run id");
+
+    // Replaying an enqueue while the pending tick is live collapses onto it.
+    for attempt in 0..2 {
+        let mut tx = begin_scoped(&pg.runtime, seeded.tenant)
+            .await
+            .expect("scope");
+        let created = enqueue_workflow_node_tx(&mut tx, seeded.tenant, run_id, 0)
+            .await
+            .expect("enqueue a tick");
+        tx.commit().await.expect("commit");
+        assert!(
+            created.is_none(),
+            "replay {attempt} collapses onto the pending tick"
+        );
+    }
+    let total: i64 = sqlx::query_scalar(
+        "SELECT count(*) FROM job
+          WHERE tenant_id = $1 AND kind = 'workflow.node' AND dedupe_key LIKE $2",
+    )
+    .bind(seeded.tenant_id)
+    .bind(format!("{run_id}:tick:%"))
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("count ticks");
+    assert_eq!(total, 1, "one live tick row");
+
+    // While the caller's tick is running, the first enqueue makes a distinct successor and a
+    // replay of the same enqueue collapses onto that pending successor.
+    let (_tick, running_key) = ql_claim_tick(&pg, run_id).await;
+    let mut tx = begin_scoped(&pg.runtime, seeded.tenant)
+        .await
+        .expect("scope");
+    let first = enqueue_workflow_node_tx(&mut tx, seeded.tenant, run_id, 0)
+        .await
+        .expect("enqueue the successor");
+    tx.commit().await.expect("commit");
+    let first = first.expect("the running tick's enqueue inserts a distinct successor");
+    let first_key: String = sqlx::query_scalar("SELECT dedupe_key FROM job WHERE id = $1")
+        .bind(first)
+        .fetch_one(&pg.super_pool)
+        .await
+        .expect("successor key");
+    assert_ne!(first_key, running_key);
+
+    let mut tx = begin_scoped(&pg.runtime, seeded.tenant)
+        .await
+        .expect("scope");
+    let replay = enqueue_workflow_node_tx(&mut tx, seeded.tenant, run_id, 0)
+        .await
+        .expect("replay the enqueue");
+    tx.commit().await.expect("commit");
+    assert!(
+        replay.is_none(),
+        "the replay collapses onto the pending successor"
+    );
+
+    let pending = ql_pending_ticks(&pg, run_id).await;
+    assert_eq!(
+        pending.len(),
+        1,
+        "exactly one pending successor: {pending:?}"
+    );
+    assert_eq!(pending[0].1, first_key);
+    let total: i64 = sqlx::query_scalar(
+        "SELECT count(*) FROM job
+          WHERE tenant_id = $1 AND kind = 'workflow.node' AND dedupe_key LIKE $2",
+    )
+    .bind(seeded.tenant_id)
+    .bind(format!("{run_id}:tick:%"))
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("count ticks");
+    assert_eq!(total, 2, "the running tick and its one successor");
+}
