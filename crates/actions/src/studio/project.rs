@@ -62,6 +62,30 @@ pub struct ProjectSettings {
     /// The segment-length cap for the render plan.
     #[serde(default = "default_segment_max_ticks")]
     pub segment_max_ticks: u64,
+    /// The caption selection a render uses when the timeline plan does not override it.
+    #[serde(default)]
+    pub captions: ProjectCaptions,
+}
+
+/// The caption selection in a project card's studio meta (`studio.captions`).
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct ProjectCaptions {
+    /// `cue` (the default), `word`, or `karaoke`.
+    #[serde(default = "default_caption_mode")]
+    pub mode: String,
+}
+
+impl Default for ProjectCaptions {
+    fn default() -> Self {
+        Self {
+            mode: default_caption_mode(),
+        }
+    }
+}
+
+fn default_caption_mode() -> String {
+    "cue".to_owned()
 }
 
 fn default_schema() -> String {
@@ -104,6 +128,7 @@ impl Default for ProjectSettings {
             true_peak_db: default_true_peak(),
             default_transition: default_transition(),
             segment_max_ticks: default_segment_max_ticks(),
+            captions: ProjectCaptions::default(),
         }
     }
 }
