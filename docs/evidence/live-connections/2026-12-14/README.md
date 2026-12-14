@@ -57,3 +57,7 @@ no `credential` member (the tenant's sealed `<service>.token` is kept). Final
 `bash scripts/ci/tests/service_connections_live.sh` re-reads the rows and probes every service
 and asserts each answers a typed state. It needs `CONVEYOR_BASE_URL` and `CONVEYOR_TOKEN` and
 without them exits 77. It never writes a row and never makes a paid consumer call.
+
+## Post-deploy mint (this PR)
+
+The image_gen bearer is now mintable: `conveyor admin upstream-token --tenant nonagentic --service image_gen --mint` seals `image_gen.token` on the tenant's `conveyor` app licence (`UpstreamService::ImageGen`), and `upstream_token.refresh` re-mints it every 15 minutes. After the image rolls, `service_endpoint.set {"service":"image_gen","destination_url":"https://api.nonagentic.ai/image-gen/"}` moves the row to the tenant leg; the live `media.generate_image` 512x512 receipt is recorded on #2441.
