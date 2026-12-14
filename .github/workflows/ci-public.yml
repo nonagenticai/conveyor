@@ -1285,7 +1285,15 @@ jobs:
   # ⛔ THE RESIDUAL RISK IS DELIBERATE AND STATED: a semantic conflict between two PRs that no
   # affected test targets is caught by each PR's own suite, not by this merged-tree gate.
   checks-merge:
-    needs: classify
+    # `policy` is a need for the fast-stop, exactly as it is for `checks-shard`: the policy job
+    # costs ~1 minute on the queue (lint + dco; the design-pack steps are pull_request-only) and
+    # this gate costs ~50 minutes cold. Without the need, a DCO or lint refusal in a queued entry
+    # paid the whole compile before `checks` named it — measured 2026-12-13 (23:57Z run
+    # 49177484016: the aggregate red for `checks-shard`, whose fast-stop had the same argument).
+    # A `needs` failure skips this job; the aggregate reads `policy`'s own report and names every
+    # failing gate in one red, so the verdict is unchanged and arrives ~50 minutes earlier.
+    # This is not the #1910 deadlock: that was `pr-contract`, whose inputs only the shards produce.
+    needs: [classify, policy]
     if: ${{ !github.event.repository.private && github.event_name == 'merge_group' }}
     runs-on: ubuntu-latest
     # ⛔ 120, not 60. This is the ONLY test job the merge queue runs, and a cold dependency

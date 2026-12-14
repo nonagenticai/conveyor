@@ -111,6 +111,10 @@ staging_gaps() {
     || out+="checks-shard does not need policy; "
   checks_shard="$(job_block checks-shard "$wf")"
   grep -q 'needs.policy.result' <<<"$checks_shard" || out+="checks-shard does not read policy; "
+  # The merge gate is the expensive one (~50 min cold). Gating it on `policy` is the same
+  # fast-stop the shard has: a DCO/lint refusal in a queued entry must not pay the compile.
+  grep -q 'needs: \[classify, policy\]' <<<"$(job_block checks-merge "$wf")" \
+    || out+="checks-merge does not need policy (a policy-red queue entry pays the whole gate); "
   grep -q 'needs.classify.outputs.design_needed' <<<"$(job_block design-pack "$wf")" \
     || out+="design-pack carries no design_needed gate; "
   grep -q 'needs.classify.outputs.lean_needed' <<<"$(job_block lean-model "$wf")" \
@@ -141,10 +145,20 @@ sed '/name: "lint: perf budgets + platform evidence"/d' "$workflow" > "$tmpd/no-
 if staging_gaps "$tmpd/no-statics.yml" >/dev/null; then
   echo "FAIL: mutation control (d) was not refused"; fail=1
 fi
-# Mutation (e): the register carry dropped -> the flag case must fail.
+# Mutation (g): the register carry dropped -> the flag case must fail.
 sed 's/PACK_CARRY_REGISTER=1 docs/PACK_CARRY_REGISTER=0 docs/' "$workflow" > "$tmpd/no-carry.yml"
 if staging_gaps "$tmpd/no-carry.yml" >/dev/null; then
-  echo "FAIL: mutation control (e) was not refused"; fail=1
+  echo "FAIL: mutation control (g) was not refused"; fail=1
+fi
+# Mutation (h): the merge gate loses its policy need -> the fast-stop case must fail.
+awk '
+  /^  checks-merge:$/ {in_job=1; print; next}
+  in_job && /^    needs: \[classify, policy\]$/ {print "    needs: classify"; next}
+  in_job && /^  [A-Za-z0-9_-]+:$/ {in_job=0}
+  {print}
+' "$workflow" > "$tmpd/no-merge-gate.yml"
+if staging_gaps "$tmpd/no-merge-gate.yml" >/dev/null; then
+  echo "FAIL: mutation control (h) was not refused"; fail=1
 fi
 # Mutation (c): the stale required-set claim reintroduced -> the comment case must fail.
 sed 's/checks, image, no-private-refs, secret-scan, service-image, walk-gate and web-gate/ruleset 27178695 (active) requires lint/' \
