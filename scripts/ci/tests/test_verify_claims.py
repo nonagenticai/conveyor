@@ -19,6 +19,7 @@ import datetime as dt
 import hashlib
 import importlib.util
 import json
+import os
 import pathlib
 import shutil
 import subprocess
@@ -266,6 +267,7 @@ class Claims(unittest.TestCase):
                 self.assertEqual(project.get("proof"), "PROVEN", f"{project['key']} is built without proof")
 
     # @verify=CLAIM.4
+    # @verify=SCR.P4.2
     def test_the_gate_refuses_a_hand_typed_live(self) -> None:
         result = run("node", "docs/design/scripts/check-coverage.cjs", "--self-test")
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
@@ -424,6 +426,47 @@ class Claims(unittest.TestCase):
         pack = (ROOT / "scripts" / "ci" / "design-pack.sh").read_text(encoding="utf-8")
         self.assertIn("scripts/verify-claims.py --check", gate)
         self.assertIn("scripts/verify-claims.py --check", pack)
+
+
+class ScreenProbeLease(unittest.TestCase):
+    """#2498 — the screen probe never starts a second Chrome (SCR.P4.1).
+
+    The probe runs under the machine-wide browser lease. When the lease is unavailable it
+    refuses before the probe command is built, so no second Chrome starts and no evidence is
+    written — the refusal is the behaviour, not the message.
+    """
+
+    # @verify=SCR.P4.1
+    def test_the_probe_refuses_without_the_machine_wide_lease(self) -> None:
+        module = load_verify_claims()
+        ledger = {
+            "schema": "claims/v1",
+            "rows": [{"id": "screen:fixture", "kind": "screen", "subject": "fixture"}],
+        }
+        with tempfile.TemporaryDirectory() as tmp:
+            root = pathlib.Path(tmp)
+            out = root / "evidence"
+            previous = os.environ.get("BROWSER_LEASE")
+            os.environ["BROWSER_LEASE"] = str(root / "no-such-browser-lease.py")
+            try:
+                with self.assertRaises(module.ClaimError) as refused:
+                    module.probe_screens(
+                        ledger,
+                        ROOT,
+                        "https://example.invalid",
+                        root / "password",
+                        out,
+                    )
+            finally:
+                if previous is None:
+                    os.environ.pop("BROWSER_LEASE", None)
+                else:
+                    os.environ["BROWSER_LEASE"] = previous
+        message = str(refused.exception)
+        self.assertIn("browser-lease.py", message)
+        self.assertIn("refusing", message)
+        # The refusal precedes the probe command: no evidence file means no second Chrome ran.
+        self.assertFalse((out / "screens.json").exists())
 
 
 class Intake(unittest.TestCase):
