@@ -394,6 +394,7 @@ const controlStaleFixture = {
       "documents",
       "contribute",
       "architecture",
+      "scope",
     ])
       check(
         (await page.locator(`#sidebar [data-page="${id}"]`).count()) === 1,
@@ -435,6 +436,7 @@ const controlStaleFixture = {
       ["documents", "Documents"],
       ["contribute", "Contribute"],
       ["architecture", "System architecture"],
+      ["scope", "Capability scope"],
     ]) {
       await nav(id);
       check((await page.locator("h1").innerText()) === title, `${id} renders its title`);
@@ -1048,6 +1050,7 @@ const controlStaleFixture = {
       "documents",
       "contribute",
       "architecture",
+      "scope",
     ]) {
       await nav(id);
       const text = await content();

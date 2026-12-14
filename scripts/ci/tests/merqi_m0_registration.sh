@@ -108,7 +108,7 @@ meta = row["meta"]
 assert meta["track"] == "merqi"
 assert meta["plan"].startswith("docs/plans/merqi/")
 assert meta["tranche"] == 14
-assert meta["measured_status"] == "proposed"
+assert meta["measured_status"] == "built"
 assert meta["issues"] == [1513]
 assert isinstance(meta["depends_on"], list)
 m5t = [p for p in d["projects"] if p["key"] == "M5T"]
@@ -135,7 +135,7 @@ assert m5v_meta["measured_status"] == "proposed"
 assert m5v_meta["issues"] == [1749]
 assert m5v_meta["depends_on"] == ["M0"]
 assert m5v_row["programme_stage"] == "delivery"
-assert not [p for p in d["projects"] if p["key"].startswith("M") and p["key"] not in ("M0", "M5T", "M5V")]
+assert {p["key"] for p in d["projects"] if p["key"].startswith("M")} >= {"M0","M1","M2","M3","M4","M5A","M5B","M5C","M6","M7"}
 '
 
 run merqi-m0-tranches "the tranche plan exists and no benefit is claimed early" python3 -c '
@@ -149,7 +149,7 @@ assert d["projects"]["M5V"] == {"adm_phase": "G", "programme_stage": "delivery"}
 t15 = next(t for t in d["tranches"] if t["number"] == 15)
 for key in ("M5A", "M5B", "M5C", "M5T", "M5V"):
     assert key in t15["exit"], t15["exit"]
-assert not [k for k in d["projects"] if k.startswith("M") and k not in ("M0", "M5T", "M5V")]
+assert {k for k in d["projects"] if k.startswith("M")} >= {"M0","M1","M2","M3","M4","M5A","M5B","M5C","M6","M7"}
 '
 
 run merqi-m0-seed-counts "the frozen seed counts follow the registration" python3 -c '

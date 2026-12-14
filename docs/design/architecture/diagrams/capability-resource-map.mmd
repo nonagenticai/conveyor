@@ -1,0 +1,173 @@
+%% Capability → resource map — docs/plans/architecture/capability-model.md §2–§4
+%% Layers are subgraphs; an edge runs capability → enabling resource. Solid = realization/access;
+%% dotted = assignment or serving (human seats, technology nodes, external systems).
+%% Palette matches docs/design/architecture/diagrams/context.mmd:
+%%   v1 = mechanism present in the live framework, v2 = registered / in-flight target, ext = external.
+%% Status is the coverage record, never this diagram (SPEC_V2 §0.2, §0.7).
+flowchart LR
+  subgraph STR["Strategy — business capabilities (SPEC_V2 §0.2)"]
+    C01["C-01 Portfolio and programme"]:::v2
+    C02["C-02 Architecture management (ADM)"]:::v2
+    C03["C-03 Project delivery"]:::v2
+    C04["C-04 Work-package completion"]:::v2
+    C05["C-05 Decision forums"]:::v2
+    C06["C-06 Accountability assignment (RACI)"]:::v2
+    C07["C-07 Measurement and improvement"]:::v2
+    C08["C-08 Tool governance"]:::v2
+    C09["C-09 Software delivery"]:::v2
+    C10["C-10 Marketing"]:::v2
+    C11["C-11 Sales"]:::v2
+    C12["C-12 Content production"]:::v2
+    C13["C-13 Content analysis"]:::v2
+    C14["C-14 Website review and redesign"]:::v2
+    C15["C-15 Web presence"]:::v2
+    C16["C-16 Knowledge and memory"]:::v2
+    C17["C-17 Agent integration"]:::v2
+  end
+
+  subgraph BUS["Business — human seats and jobs"]
+    H_SRO["R-H01/02/03<br/>SRO · BCM · programme manager"]:::v1
+    H_ARCH["R-H04/05<br/>programme architect · PMO · quality"]:::v1
+    H_PM["R-H06<br/>project manager · PM job"]:::v1
+    H_COACH["R-H07/08<br/>kanban coach · kata owner"]:::v1
+    H_OPS["R-H09<br/>operations / SRE"]:::v1
+    H_SEAT["R-H10/11/12<br/>implementer · tenant · accountable seat"]:::v1
+  end
+
+  subgraph APP["Application — components (one binary, no new port)"]
+    A01["R-A01 apps/server"]:::v1
+    A02["R-A02 apps/web"]:::v2
+    A03["R-A03 apps/walk"]:::v2
+    A04["R-A04 apps/media"]:::v2
+    A05["R-A05 crates/actions"]:::v1
+    A06["R-A06 crates/bus"]:::v1
+  end
+
+  subgraph DATA["Application — data objects"]
+    D_ORG["R-D01/02<br/>organisation spine · job_binding"]:::v1
+    D_WORK["R-D03/04<br/>work rows · project/programme rows"]:::v1
+    D_BEN["R-D05<br/>benefit rows"]:::v1
+    D_GOV["R-D06<br/>governance · meeting rows"]:::v1
+    D_POS["R-D07<br/>position · authority · RACI"]:::v1
+    D_DEC["R-D08/09<br/>decision · procedure/capability"]:::v1
+    D_DOC["R-D10<br/>document + bytes"]:::v1
+    D_TOOL["R-D11/12<br/>tool estate · lesson"]:::v1
+  end
+
+  subgraph TECH["Technology — nodes and services"]
+    T01["R-T01 PostgreSQL 19"]:::ext
+    T02["R-T02 MinIO"]:::ext
+    T03["R-T03 Redis bus"]:::ext
+    T04["R-T04 inference-router"]:::ext
+    T05["R-T05 laya"]:::ext
+    T06["R-T06 strata"]:::ext
+    T07["R-T07 Keycloak"]:::ext
+    T08["R-T08 Kubernetes"]:::ext
+    T09["R-T09 licenses / billing_service"]:::ext
+  end
+
+  subgraph EXT["External systems"]
+    E01["R-E01 agent platform (MCP consumer)"]:::ext
+    E02["R-E02 shared website harness"]:::ext
+    E03["R-E03 coding fleet · tool backends"]:::ext
+    E04["R-E04 fleet reference input"]:::ext
+    E05["R-E05 product applications"]:::ext
+  end
+
+  C01 --> A01
+  C01 --> A05
+  C01 --> D_BEN
+  C01 --> D_WORK
+  C01 -.-> H_SRO
+  C01 -.-> T01
+  C01 -.-> T09
+  C02 --> A01
+  C02 --> A05
+  C02 --> D_GOV
+  C02 -.-> H_ARCH
+  C02 -.-> T01
+  C02 -.-> T02
+  C03 --> A01
+  C03 --> D_WORK
+  C03 -.-> H_PM
+  C03 -.-> T01
+  C04 --> A01
+  C04 --> D_WORK
+  C04 --> D_DEC
+  C04 -.-> A02
+  C04 -.-> A03
+  C04 -.-> H_SEAT
+  C04 -.-> T03
+  C05 --> A01
+  C05 --> D_GOV
+  C05 --> D_WORK
+  C05 -.-> A02
+  C05 -.-> H_SEAT
+  C05 -.-> T01
+  C06 --> A01
+  C06 --> D_POS
+  C06 -.-> A02
+  C06 -.-> H_SEAT
+  C06 -.-> T01
+  C07 --> A01
+  C07 --> D_DEC
+  C07 --> D_TOOL
+  C07 -.-> H_COACH
+  C07 -.-> T09
+  C08 --> A01
+  C08 --> D_TOOL
+  C08 -.-> E03
+  C08 -.-> T01
+  C08 -.-> T02
+  C09 --> A01
+  C09 --> D_WORK
+  C09 -.-> E03
+  C09 -.-> T08
+  C10 --> A01
+  C10 --> A04
+  C10 --> D_DOC
+  C10 -.-> E02
+  C10 -.-> E05
+  C10 -.-> T04
+  C11 --> A01
+  C11 --> D_WORK
+  C11 -.-> E01
+  C11 -.-> E05
+  C11 -.-> T01
+  C12 --> A01
+  C12 --> A04
+  C12 --> D_DOC
+  C12 -.-> E05
+  C12 -.-> T02
+  C12 -.-> T04
+  C13 --> A01
+  C13 --> A04
+  C13 --> D_DOC
+  C13 -.-> T04
+  C13 -.-> T06
+  C14 --> A01
+  C14 --> A02
+  C14 --> D_DOC
+  C14 -.-> E02
+  C14 -.-> T04
+  C15 --> A01
+  C15 --> D_DOC
+  C15 -.-> E02
+  C15 -.-> E05
+  C15 -.-> T02
+  C16 --> A01
+  C16 --> D_TOOL
+  C16 -.-> H_COACH
+  C16 -.-> T06
+  C17 --> A01
+  C17 --> D_ORG
+  C17 --> D_WORK
+  C17 -.-> E01
+  C17 -.-> T07
+  E04 -.-> C10
+  E04 -.-> C12
+  E04 -.-> C15
+
+  classDef v1 fill:#eef3ef,stroke:#8aa596,color:#1f2a24
+  classDef v2 fill:#ffffff,stroke:#8aa596,stroke-dasharray:5 3,color:#1f2a24
+  classDef ext fill:#f4f1f8,stroke:#b9acce,color:#1f2a24

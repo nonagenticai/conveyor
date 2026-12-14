@@ -120,6 +120,30 @@ pub struct ProofListIn {
     pub subject_id: Uuid,
 }
 
+/// `proofs.catalogue`'s input.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct ProofCatalogueIn {
+    /// How many certificates to return. Clamped to `1..=200` by both the handler and the store
+    /// query; a caller cannot ask for an unbounded read.
+    pub limit: u16,
+}
+
+/// `proofs.catalogue`'s output (#2423 P3).
+///
+/// Three recorded sources, never a computed verdict: the certificates are the tenant's `proof`
+/// rows newest-first, and `extractions`/`gaps` are read verbatim from the installed extraction
+/// index (each row carries the manifest it was derived from as `source`). An action that
+/// synthesised a row it did not read would make the catalogue a claim rather than a record.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct ProofCatalogueOut {
+    /// The tenant's certificates, newest first and bounded by the (clamped) limit.
+    pub certificates: Vec<ProofOut>,
+    /// The lake-verified extractions from the installed index, each labelled with its manifest.
+    pub extractions: Value,
+    /// The named gaps from the installed index. A gap is never rendered as a proof.
+    pub gaps: Value,
+}
+
 /// `proofs.render`'s input.
 #[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
 pub struct ProofRenderIn {
@@ -210,6 +234,11 @@ pub struct ProofOut {
     pub invocation_id: Option<String>,
     /// That invocation's idempotency key.
     pub idempotency_key: String,
+    /// How strongly this certificate's statement is linked to what it is about: `extracted`,
+    /// `traced` or `assumed` (#2335). Evidence metadata recorded by the producer path.
+    pub link_grade: String,
+    /// The evidence document the producer recorded for the link (`{}` when there is none).
+    pub link: Value,
     /// The digest of the canonical tuple.
     pub certificate_sha256: String,
     /// When it was written.
@@ -235,6 +264,8 @@ impl ProofOut {
             prover_identity: row.prover_identity.clone(),
             invocation_id: row.invocation_id.map(|id| id.to_string()),
             idempotency_key: row.idempotency_key.clone(),
+            link_grade: row.link_grade.clone(),
+            link: row.link.clone(),
             certificate_sha256: row.certificate_sha256.clone(),
             created_at: row.created_at,
         }
@@ -862,6 +893,102 @@ async fn proofs_list(
         .await
         .map_err(|error| store_failure(error, "proofs.list"))?;
     Ok(rows.iter().map(ProofOut::of).collect())
+}
+
+/// `proofs.catalogue` — every recorded certificate, the lake-verified extractions and the named
+/// gaps, in one bounded, tenant-scoped read (#2423 P3).
+///
+/// The certificates are the tenant's own rows, newest first. The extractions and gaps are read
+/// verbatim from the extraction index the design pack's build produces; nothing here re-derives
+/// them, and no row is synthesised from a manifest or a caller's claim. A missing or unreadable
+/// index is an empty extraction list plus one named gap — the absence is published honestly
+/// rather than hidden behind an error.
+#[crate::action(
+    name = "proofs.catalogue",
+    version = 1,
+    kind = "internal",
+    scopes = ["approvals:read"],
+    idempotent = true,
+    timeout_ms = 30000,
+    effect = "read",
+    confirm = "none",
+    tenancy = "tenant"
+)]
+async fn proofs_catalogue(
+    tx: &mut PgConnection,
+    ctx: HandlerCtx,
+    input: ProofCatalogueIn,
+) -> Result<HandlerOutput<ProofCatalogueOut>, ActionError> {
+    let rows = proof::list_for_tenant_tx(&mut *tx, ctx.tenant, input.limit)
+        .await
+        .map_err(|error| store_failure(error, "proofs.catalogue"))?;
+    let (extractions, gaps) = extraction_index_sections();
+    Ok(HandlerOutput::ok(ProofCatalogueOut {
+        certificates: rows.iter().map(ProofOut::of).collect(),
+        extractions,
+        gaps,
+    }))
+}
+
+/// The installed extraction index's path, resolved exactly as the server reads the pack's
+/// `design/data/issues.json` (`crates/api/src/web.rs::web_root`): `CONVEYOR_WEB_ROOT` when set,
+/// else `/srv/site` when the image carries it. `None` means no index is installed.
+fn extraction_index_path() -> Option<std::path::PathBuf> {
+    let root = std::env::var("CONVEYOR_WEB_ROOT")
+        .ok()
+        .map(|value| value.trim().to_owned())
+        .filter(|value| !value.is_empty())
+        .map(std::path::PathBuf::from)
+        .or_else(|| {
+            let default = std::path::PathBuf::from("/srv/site");
+            default.is_dir().then_some(default)
+        });
+    root.map(|root| root.join("design/data/extraction.json"))
+        .filter(|path| path.is_file())
+}
+
+/// The `(extractions, gaps)` arrays from the installed index. A missing or malformed index is an
+/// empty extraction list and one named gap, never an error that would hide the absence.
+fn extraction_index_sections() -> (Value, Value) {
+    let Some(path) = extraction_index_path() else {
+        return (
+            json!([]),
+            json!([extraction_index_gap(
+                "the installed extraction index is absent at design/data/extraction.json"
+            )]),
+        );
+    };
+    let parsed = std::fs::read_to_string(&path)
+        .ok()
+        .and_then(|text| serde_json::from_str::<Value>(&text).ok());
+    let Some(index) = parsed else {
+        return (
+            json!([]),
+            json!([extraction_index_gap(
+                "the installed extraction index does not parse"
+            )]),
+        );
+    };
+    let extractions = index
+        .get("extractions")
+        .and_then(Value::as_array)
+        .cloned()
+        .unwrap_or_default();
+    let gaps = index
+        .get("gaps")
+        .and_then(Value::as_array)
+        .cloned()
+        .unwrap_or_default();
+    (Value::Array(extractions), Value::Array(gaps))
+}
+
+/// The one named gap a missing or unreadable extraction index publishes.
+fn extraction_index_gap(reason: &str) -> Value {
+    json!({
+        "verify": "EXTRACTION-INDEX",
+        "reason": reason,
+        "source": "docs/design/data/extraction.json",
+    })
 }
 
 /// `proofs.render` — the renderer's public face.
