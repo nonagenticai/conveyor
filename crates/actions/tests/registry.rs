@@ -196,12 +196,13 @@ use serde_json::{Value, json};
 /// one external — at this merge. The union with #2276's seven internal cadence-cycle/MSP-track
 /// verbs, #2345's internal `speech.voices` catalogue and main's `decks.slide_preview|templates`
 /// additions at the 2026-12-12 merge, plus #2347's two internal `webdesign.redesign|refine`
-/// actions at the 2026-12-13 merge, together with #2423's internal `proofs.catalogue` and the
-/// #2359 lane's internal `run.gate` and `tools.progress` actions, plus the #2418 lane's three
+/// actions at the 2026-12-13 merge, together with #2423's internal `proofs.catalogue`, the
+/// #2359 lane's internal `run.gate` and `tools.progress` actions, the #2418 lane's three
 /// internal per-clip studio operations
-/// (`studio.clip_regenerate|clip_renarrate|clip_voiceover`): **931 actions, 893 internal + 38
-/// external**.
-const EXPECTED: [&str; 934] = [
+/// (`studio.clip_regenerate|clip_renarrate|clip_voiceover`), this lane's internal
+/// `media.inspect_app` action, and the internal `site.plan`, `site.publish` and `site.verify`
+/// actions: **935 actions, 897 internal + 38 external**.
+const EXPECTED: [&str; 935] = [
     "actions.available",
     "actions.describe",
     "actions.list",
@@ -642,6 +643,7 @@ const EXPECTED: [&str; 934] = [
     "media.generate_image",
     "media.generate_svg",
     "media.generate_video",
+    "media.inspect_app",
     "media.mux_video",
     "media.ocr",
     "media.probe_video",
@@ -1297,12 +1299,12 @@ fn the_registry_is_exactly_the_declared_set() {
     // 867 internal + 37 external = 904. #2331 (U2) adds the nine §10.4 production, benefits
     // and capabilities verbs (eight internal, one external) at this merge: 875 internal + 38
     // external = 913. #2276, #2345 and main's decks additions land together here, then #2347's
-    // two internal `webdesign.*` actions, #2423's internal `proofs.catalogue`, and the #2359
-    // lane's internal `run.gate` and `tools.progress` actions, plus the #2418 lane's three
-    // internal `studio.clip_regenerate|clip_renarrate|clip_voiceover` operations at the
-    // 2026-12-13 merge, plus the internal `site.plan`, `site.publish` and `site.verify`
-    // actions: 896 internal + 38 external = 934.
-    assert_eq!((internal, external), (896, 38));
+    // two internal `webdesign.*` actions, #2423's internal `proofs.catalogue`, the #2359 lane's
+    // internal `run.gate` and `tools.progress` actions, the #2418 lane's three internal per-clip
+    // studio operations (`studio.clip_regenerate|clip_renarrate|clip_voiceover`), this lane's
+    // internal `media.inspect_app` action, and the internal `site.plan`, `site.publish` and
+    // `site.verify` actions at the 2026-12-14 merge: 897 internal + 38 external = 935.
+    assert_eq!((internal, external), (897, 38));
     println!(
         "registry: {} actions ({} internal, {} external), all consistent",
         registry.len(),
