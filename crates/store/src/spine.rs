@@ -4692,6 +4692,9 @@ pub async fn set_pi_cadence_approval_state_tx(
 pub struct PiMaterialisation {
     /// The cards created, in WSJF order.
     pub cards: Vec<Uuid>,
+    /// The distinct projects whose boards received a drafted card, in draft order. Each is a
+    /// handoff point for the project-start seam (#2609).
+    pub projects: Vec<Uuid>,
     /// The backlog rows the WIP bound left untouched.
     pub backlog_left: i64,
 }
@@ -4845,6 +4848,7 @@ pub async fn materialise_pi_tx(
     .await?;
 
     let mut cards = Vec::with_capacity(rows.len());
+    let mut projects: Vec<Uuid> = Vec::new();
     for (
         index,
         (node_id, node_project, title, business_value, time_criticality, risk_reduction, job_size),
@@ -4924,6 +4928,9 @@ pub async fn materialise_pi_tx(
         .execute(&mut *conn)
         .await?;
         cards.push(card_id);
+        if !projects.contains(node_project) {
+            projects.push(*node_project);
+        }
     }
 
     sqlx::query(
@@ -4942,6 +4949,7 @@ pub async fn materialise_pi_tx(
     Ok(PiMaterialisation {
         backlog_left: backlog_total - i64::try_from(cards.len()).unwrap_or(i64::MAX),
         cards,
+        projects,
     })
 }
 

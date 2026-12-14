@@ -146,6 +146,11 @@ pub async fn wip_pull(
             }
         }
     }
+    // #2609: moving cards toward active is a handoff — call the one project-start seam. A
+    // project whose start was pending starts its start process once when the content is ready;
+    // otherwise the seam records the named prerequisite as a pending reason, so no card is left
+    // moved with neither a run nor a reason. A database failure is the job's problem (retry).
+    crate::board::projects::handoff_project_start(pool, app_key, tenant, board.project_id).await?;
     Ok(outcome)
 }
 

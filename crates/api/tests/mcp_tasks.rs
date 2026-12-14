@@ -121,6 +121,9 @@ async fn mcp_tasks_lifecycle_is_the_run_lifecycle() {
         .expect("catalogue seed");
     conveyor_actions::board::matrix::clear_cache();
     let running = support::Running::start(&pg).await;
+    // #2609: `projects.execute` dispatches the tenant's published start process.
+    support::publish_start_process(&running, "dev:alice").await;
+    support::publish_start_process(&running, "dev:bob").await;
 
     let (status, project) = running
         .invoke(
@@ -213,29 +216,19 @@ async fn mcp_tasks_lifecycle_is_the_run_lifecycle() {
     assert_eq!(task_get(&mut mcp, &task_id).await["status"], "working");
 
     // ── e/j. terminal mapping, and durability across a new session ───────────────────────
-    // No worker runs in this test: start the run explicitly, as `run.execute` would.
-    let (status, started) = running
-        .invoke(
-            "runs.start",
-            "dev:alice",
-            json!({"id": task_id}),
-            None,
-            None,
-            None,
-        )
-        .await;
-    assert_eq!(status, 200, "{started}");
-    let (status, finished) = running
-        .invoke(
-            "runs.finish",
-            "dev:alice",
-            json!({"id": task_id, "outcome": "succeeded"}),
-            None,
-            None,
-            None,
-        )
-        .await;
-    assert_eq!(status, 200, "{finished}");
+    // No worker runs in this test: execute the start process's one step, which succeeds the
+    // process run and maps the task to completed.
+    let run_uuid = Uuid::parse_str(&task_id).expect("the task id is the run id");
+    conveyor_actions::process::step::execute_step(
+        &pg.runtime,
+        seeded.tenant,
+        "conveyor",
+        run_uuid,
+        1,
+        1,
+    )
+    .await
+    .unwrap_or_else(|failure| panic!("step failed: {}", failure.message));
     let terminal = task_get(&mut mcp, &task_id).await;
     assert_eq!(terminal["status"], "completed", "{terminal}");
     assert_eq!(terminal["result"]["isError"], false, "{terminal}");
@@ -369,6 +362,8 @@ async fn mcp_tasks_answers_a_question_under_a_delegation() {
         .expect("catalogue seed");
     conveyor_actions::board::matrix::clear_cache();
     let running = support::Running::start(&pg).await;
+    // #2609: `projects.execute` dispatches the tenant's published start process.
+    support::publish_start_process(&running, "dev:alice").await;
 
     let (status, project) = running
         .invoke(

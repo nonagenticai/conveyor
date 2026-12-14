@@ -2,10 +2,11 @@
 //! `projects.create` · `.get` · `.close`.
 //!
 //! `create` is the one action that makes a project usable: it writes the project, its board,
-//! the template's five lanes and the **start card** in ONE transaction, and starts that card's
-//! **root run** when the tenant's start capability is ready (S5-D5 — there is no `boards.create`,
-//! and a board-less project is unusable; S13 §5.8 — a project nobody is analysing is no more
-//! usable than a board-less one). The wire
+//! the template's five lanes and the **start card** in ONE transaction, and hands the card to
+//! the one start seam: starts its **root run** when the tenant's published start process and
+//! capability are ready, otherwise records an explicit pending start with the named prerequisite
+//! reason (#2609; S5-D5 — there is no `boards.create`, and a board-less project is unusable;
+//! S13 §5.8 — a project nobody is analysing is no more usable than a board-less one). The wire
 //! vocabulary is fr's (`title`, `problem_statement`, `desired_outcome`);
 //! `project_type`/`repository_url` are the signed channel's names for
 //! `project_type_code`/`repo_url` and S06a maps them (S05 §5).
@@ -16,13 +17,13 @@ use conveyor_store::governance::NewAsset;
 use conveyor_store::project::{NewProject, ProjectPatch};
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
-use sqlx::PgConnection;
+use sqlx::{PgConnection, PgPool};
 use uuid::Uuid;
 
 use crate::board::views::{BoardOut, ProjectOut, ProjectView, board_out, project_out};
 use crate::board::{invalid, list_error, parent_error, store_error};
 use crate::control::run_error;
-use crate::control::runs::{emit_run_event, read_record, run_out};
+use crate::control::runs::{read_record, run_out};
 use crate::control::views::RunOut;
 use crate::invoke::{ActionError, HandlerCtx};
 use crate::process::views::ProcessRunStartIn;
@@ -46,6 +47,53 @@ const START_PROCESS_KEY: &str = "project_start_request_analysis.READY";
 /// What the start card is called. The name names the work, not the project: one project, one
 /// start card, and the reader should not have to open it to know what it is.
 const START_CARD_NAME: &str = "Project start request analysis";
+
+/// The project `meta` keys the engine owns for the start lifecycle (#2609): the card it binds,
+/// whether the start run began or awaits a prerequisite, the named reason/detail when pending,
+/// and the live/started run id.
+const START_META_STATE: &str = "start_state";
+const START_META_REASON: &str = "start_reason";
+const START_META_DETAIL: &str = "start_detail";
+const START_META_CARD_ID: &str = "start_card_id";
+const START_META_RUN_ID: &str = "start_run_id";
+const START_STATE_STARTED: &str = "started";
+const START_STATE_PENDING: &str = "pending";
+
+/// The start state keys a general `projects.update` must not overwrite.
+const START_META_KEYS: [&str; 5] = [
+    START_META_STATE,
+    START_META_REASON,
+    START_META_DETAIL,
+    START_META_CARD_ID,
+    START_META_RUN_ID,
+];
+
+fn is_start_meta(key: &str) -> bool {
+    START_META_KEYS.contains(&key)
+}
+
+/// Which caller is asking for the one project-start seam.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum StartProjectMode {
+    /// `projects.execute`: start or re-attach to the live start run, or refuse with 409 naming
+    /// the missing prerequisite.
+    Execute,
+    /// Creation, activation, cadence materialisation and `wip.pull`: start a pending start once,
+    /// or record the named prerequisite on the project instead of failing the handoff.
+    Handoff,
+}
+
+/// What one call of the project-start seam did.
+pub(crate) enum StartOutcome {
+    /// A new start-process run was created and started.
+    Started { run: RunOut, etag: Option<String> },
+    /// A live start-process run already existed and was returned.
+    Reattached { run: RunOut, etag: Option<String> },
+    /// Nothing to do: the project was already started, or has no start card to hand off.
+    AlreadyStarted,
+    /// A handoff could not start yet; the reason is recorded on the project's `meta`.
+    Pending { reason: String, detail: String },
+}
 
 /// A key is what a human types; it is short, uppercase and URL-shaped.
 fn validate_key(raw: &str) -> Result<String, ActionError> {
@@ -223,22 +271,28 @@ async fn projects_create(
     insert_board_from_template(&mut *tx, &ctx, project.id, None).await?;
 
     // S13 §5.8: the start card and its root run are part of CREATING the project, so they ride
-    // this transaction. Last, because `process_runs_start` consumes `ctx`.
-    insert_start_card_and_run(&mut *tx, ctx, project.id).await?;
+    // this transaction. The start seam records either the started run or the pending reason on
+    // the project's meta.
+    insert_start_card_and_run(&mut *tx, &ctx, project.id).await?;
+    let project = store::project::get_project_tx(&mut *tx, ctx.tenant, project.id)
+        .await
+        .map_err(|error| store_error(error, "projects.create"))?
+        .unwrap_or(project);
 
     Ok(HandlerOutput::created(project_out(&project)).with_etag(project.version.etag()))
 }
 
-/// Create the project's start card in the board's intake lane and start its root run (S13 §5.8).
+/// Create the project's start card in the board's intake lane and hand it to the one project
+/// start seam (#2609).
 ///
-/// The card and the run ride the caller's transaction, but the run is contingent on the tenant's
-/// content: an absent/not-published start process and a start capability that is not ready both
-/// leave a valid project, board and start card with no run — the card can be started later from
-/// the console. Every other refusal is fatal, so a fresh project is never created into a state
-/// the engine cannot act on. `ctx` is consumed because `process_runs_start` takes it by value.
+/// The card rides the caller's transaction. The start attempt is the same seam every handoff
+/// uses: when the start process and its capability are ready (and the project may start, #2604)
+/// the seam starts exactly one start-process run on the start card; otherwise the project records
+/// an explicit pending start with the named prerequisite reason instead of leaving an orphan card
+/// with no run and no explanation. Every database failure is fatal.
 pub(crate) async fn insert_start_card_and_run(
     tx: &mut PgConnection,
-    ctx: HandlerCtx,
+    ctx: &HandlerCtx,
     project_id: Uuid,
 ) -> Result<(), ActionError> {
     // The board `insert_board_from_template` just wrote: one board per project today, at
@@ -320,7 +374,7 @@ pub(crate) async fn insert_start_card_and_run(
         .ok_or_else(|| ActionError::resource_not_found("card"))?;
     crate::board::events::card_event(
         &mut *tx,
-        &ctx,
+        ctx,
         &record,
         crate::board::events::CARD_CREATED,
         serde_json::json!({
@@ -334,16 +388,117 @@ pub(crate) async fn insert_start_card_and_run(
     )
     .await?;
 
-    // The run is the point: without it the card sits in intake forever. `process_runs_start`
-    // answers a key with no published version as `404 not_found` (no row) or `409
-    // process.not_published` (drafts only); both mean "this tenant's seed lacks the process",
-    // so both are re-typed as the one `409` naming the key — never a `500`, and never a `404`
-    // for a row the caller never asked about.
-    if let Err(error) = crate::process::runs::process_runs_start(
+    // Record which card is the start card before handing off, so every later seam call
+    // (`projects.execute`, activation, cadence, `wip.pull`) finds the exact card.
+    store::project::set_project_start_meta_tx(
         &mut *tx,
-        ctx,
+        ctx.tenant,
+        project_id,
+        serde_json::json!({ "start_card_id": card.id.to_string() }),
+        false,
+    )
+    .await
+    .map_err(|error| store_error(error, "projects.create"))?;
+
+    // The one start seam: starts the start-process run when the tenant's content and the
+    // project's start authority allow it; otherwise records the named prerequisite as a pending
+    // start on the project rather than failing the creation or leaving a silent orphan card.
+    start_project_tx(
+        &mut *tx,
+        (*ctx).clone(),
+        project_id,
+        StartProjectMode::Handoff,
+    )
+    .await?;
+    Ok(())
+}
+
+/// Retry the start card's published start process for a project.
+///
+/// One handler shared by `projects.execute` and every automatic handoff: creation, activation,
+/// cadence materialisation and `wip.pull`. It locates the project's start card, re-attaches to
+/// its live root run when one exists, otherwise starts a run of the tenant's published
+/// `project_start_request_analysis.READY` process through `process_runs_start` — never a second
+/// start path. In `Execute` mode every refusal is returned (a missing/unready prerequisite is a
+/// `409` naming it); in `Handoff` mode a `4xx` refusal is recorded on the project's `meta` as a
+/// pending start with its reason, so the project reports what is missing and starts once when
+/// the content is ready. A `500`/database error is always returned.
+pub(crate) async fn start_project_tx(
+    tx: &mut PgConnection,
+    ctx: HandlerCtx,
+    project_id: Uuid,
+    mode: StartProjectMode,
+) -> Result<StartOutcome, ActionError> {
+    let action = "projects.start";
+    let project = load_project(tx, ctx.tenant, project_id).await?;
+    let state = project
+        .meta
+        .get(START_META_STATE)
+        .and_then(serde_json::Value::as_str);
+    let preferred = project
+        .meta
+        .get(START_META_CARD_ID)
+        .and_then(serde_json::Value::as_str)
+        .and_then(|raw| Uuid::parse_str(raw).ok());
+    let card_id = store::project::project_start_card_tx(
+        &mut *tx,
+        ctx.tenant,
+        project_id,
+        START_CARD_TYPE_CODE,
+        preferred,
+    )
+    .await
+    .map_err(|error| store_error(error, action))?;
+
+    let Some(card_id) = card_id else {
+        if mode == StartProjectMode::Execute {
+            return Err(ActionError::new(
+                409,
+                "start_card_missing",
+                format!(
+                    "project {} has no active {START_CARD_TYPE_CODE} start card; create the \
+                     project through projects.create or restore its start card",
+                    project.key
+                ),
+            ));
+        }
+        if state == Some(START_STATE_PENDING) {
+            let reason = "start_card_missing".to_owned();
+            let detail = format!(
+                "project {} has no active {START_CARD_TYPE_CODE} start card",
+                project.key
+            );
+            record_pending_start(tx, ctx.tenant, project_id, &reason, &detail, action).await?;
+            return Ok(StartOutcome::Pending { reason, detail });
+        }
+        return Ok(StartOutcome::AlreadyStarted);
+    };
+
+    // A handoff starts a pending start once: a project the seam already started needs no
+    // second automatic run. An explicit `projects.execute` still starts a new run when the
+    // prior one is terminal, or re-attaches when it is live.
+    if mode == StartProjectMode::Handoff && state == Some(START_STATE_STARTED) {
+        return Ok(StartOutcome::AlreadyStarted);
+    }
+
+    if let Some(live) = store::run::live_run_for_card_tx(&mut *tx, ctx.tenant, card_id)
+        .await
+        .map_err(|error| run_error(error, action))?
+    {
+        let record = read_record(&mut *tx, &ctx, live.id, action).await?;
+        let out = run_out(&record);
+        record_started_meta(tx, ctx.tenant, project_id, card_id, live.id, action).await?;
+        return Ok(StartOutcome::Reattached {
+            run: out,
+            etag: Some(live.version.etag()),
+        });
+    }
+
+    let started = crate::process::runs::process_runs_start(
+        &mut *tx,
+        ctx.clone(),
         ProcessRunStartIn {
-            card_id: card.id,
+            card_id,
             process_id: None,
             process_key: Some(START_PROCESS_KEY.to_owned()),
             inputs: serde_json::json!({}),
@@ -354,51 +509,142 @@ pub(crate) async fn insert_start_card_and_run(
             release_hash: None,
         },
     )
-    .await
-    {
-        match (error.status, error.code) {
-            // ⛔ There is NO universal start process. A tenant may run accounting, marketing,
-            // software development or human project management; which process (if any) starts a
-            // project is that tenant's content. An absent start process is therefore NOT an
-            // error: the project, board and start card exist, and a person or the tenant's own
-            // automation can start whatever process it wants on that card.
-            (404, "not_found") | (409, "process.not_published") => {
-                tracing::info!(
-                    process_key = START_PROCESS_KEY,
-                    "projects.create: the tenant has no published start process; the project and \
-                     its start card were created without a run"
-                );
-                return Ok(());
+    .await;
+    match started {
+        Ok(output) => {
+            let run_id = Uuid::parse_str(&output.value.id).map_err(|error| {
+                tracing::error!(%error, "projects.start: the started run carries no uuid");
+                ActionError::internal()
+            })?;
+            record_started_meta(tx, ctx.tenant, project_id, card_id, run_id, action).await?;
+            Ok(StartOutcome::Started {
+                run: output.value,
+                etag: output.etag,
+            })
+        }
+        Err(error) => {
+            // A key with no published version is `404 not_found` (no row) or `409
+            // process.not_published` (drafts only); both mean the tenant has no usable published
+            // start process, so both are surfaced as one `409` naming the missing prerequisite.
+            let error = map_start_prerequisite(error);
+            match mode {
+                StartProjectMode::Execute => Err(error),
+                StartProjectMode::Handoff => {
+                    if error.status >= 500 {
+                        return Err(error);
+                    }
+                    let reason = error.code.to_owned();
+                    let detail = error.detail.clone();
+                    record_pending_start(tx, ctx.tenant, project_id, &reason, &detail, action)
+                        .await?;
+                    tracing::info!(
+                        process_key = START_PROCESS_KEY,
+                        reason = %reason,
+                        "projects.start: pending start recorded; the project starts once the \
+                         prerequisite is ready"
+                    );
+                    Ok(StartOutcome::Pending { reason, detail })
+                }
             }
-            // A published start process whose capability is not ready (no active agent, an
-            // unregistered allowed action, a missing prompt pin) is the same observable state:
-            // the project, board and start card are valid, and a person starts the card when
-            // the content is ready. The refusal is logged; it is never silent.
-            (409, "capability_not_ready") => {
-                tracing::info!(
-                    process_key = START_PROCESS_KEY,
-                    "projects.create: the start capability is not ready; the project and its \
-                     start card were created without a run"
-                );
-                return Ok(());
-            }
-            // A programme project is born `draft` and its tranche review authorises the work;
-            // the run must not start ungoverned (v1-w2b-2, #2604). The project, board and start
-            // card are valid — the card starts once the project is activated and its tranche is
-            // authorised — so this is the same non-fatal state as an unready capability, never
-            // a failed create.
-            (409, "tranche_not_authorised") | (409, "project_not_active") => {
-                tracing::info!(
-                    process_key = START_PROCESS_KEY,
-                    error = error.code,
-                    "projects.create: the project cannot start yet (not active or its tranche is \
-                     not authorised); the project and its start card were created without a run"
-                );
-                return Ok(());
-            }
-            _ => return Err(error),
         }
     }
+}
+
+/// Handoff helper for callers that already hold a transaction (cadence materialisation).
+pub(crate) async fn start_project_for_handoff_tx(
+    tx: &mut PgConnection,
+    ctx: HandlerCtx,
+    project_id: Uuid,
+) -> Result<(), ActionError> {
+    start_project_tx(tx, ctx, project_id, StartProjectMode::Handoff)
+        .await
+        .map(|_| ())
+}
+
+/// Handoff entry point for a server-side caller that owns only the pool (the cadence tick).
+///
+/// Opens its own scoped transaction and runs the same seam `wip.pull` and `projects.execute`
+/// call. A pending prerequisite is recorded on the project and is not an error.
+pub async fn handoff_project_start(
+    pool: &PgPool,
+    app_key: &str,
+    tenant: conveyor_store::TenantId,
+    project_id: Uuid,
+) -> Result<(), ActionError> {
+    let mut tx = store::begin_scoped(pool, tenant).await.map_err(|error| {
+        tracing::error!(%error, "projects.start: open the handoff transaction");
+        ActionError::internal()
+    })?;
+    let ctx = crate::executor::service_ctx(tenant, None, app_key, "projects.start");
+    start_project_for_handoff_tx(&mut *tx, ctx, project_id).await?;
+    tx.commit().await.map_err(|error| {
+        tracing::error!(%error, "projects.start: commit the handoff");
+        ActionError::internal()
+    })?;
+    Ok(())
+}
+
+/// Re-type a missing/not-published start process as the one `409 start_process_missing` naming
+/// the key; any other refusal keeps its own typed answer.
+fn map_start_prerequisite(error: ActionError) -> ActionError {
+    match (error.status, error.code) {
+        (404, "not_found") | (409, "process.not_published") => ActionError::new(
+            409,
+            "start_process_missing",
+            format!(
+                "the tenant has no published start process `{START_PROCESS_KEY}`; publish it \
+                 before starting the project"
+            ),
+        ),
+        _ => error,
+    }
+}
+
+async fn record_pending_start(
+    tx: &mut PgConnection,
+    tenant: conveyor_store::TenantId,
+    project_id: Uuid,
+    reason: &str,
+    detail: &str,
+    action: &str,
+) -> Result<(), ActionError> {
+    store::project::set_project_start_meta_tx(
+        &mut *tx,
+        tenant,
+        project_id,
+        serde_json::json!({
+            "start_state": START_STATE_PENDING,
+            "start_reason": reason,
+            "start_detail": detail,
+        }),
+        false,
+    )
+    .await
+    .map_err(|error| store_error(error, action))?;
+    Ok(())
+}
+
+async fn record_started_meta(
+    tx: &mut PgConnection,
+    tenant: conveyor_store::TenantId,
+    project_id: Uuid,
+    card_id: Uuid,
+    run_id: Uuid,
+    action: &str,
+) -> Result<(), ActionError> {
+    store::project::set_project_start_meta_tx(
+        &mut *tx,
+        tenant,
+        project_id,
+        serde_json::json!({
+            "start_state": START_STATE_STARTED,
+            "start_card_id": card_id.to_string(),
+            "start_run_id": run_id.to_string(),
+        }),
+        true,
+    )
+    .await
+    .map_err(|error| store_error(error, action))?;
     Ok(())
 }
 
@@ -1017,7 +1263,7 @@ async fn projects_activate(
             store::spine::ProjectTrancheState::Standalone => {}
         }
     }
-    transition_project(
+    let _ = transition_project(
         tx,
         &ctx,
         input.id,
@@ -1025,7 +1271,16 @@ async fn projects_activate(
         "active",
         "projects.activate",
     )
-    .await
+    .await?;
+    // #2609: activation is a handoff — retry the pending start through the one seam. A missing
+    // start process or unready capability is recorded as a pending reason on the project, not
+    // a failed activation; the project starts once when the content is ready.
+    start_project_tx(&mut *tx, ctx.clone(), input.id, StartProjectMode::Handoff).await?;
+    let project = load_project(tx, ctx.tenant, input.id).await?;
+    let boards = store::board::list_boards_tx(&mut *tx, ctx.tenant, project.id)
+        .await
+        .map_err(|error| store_error(error, "projects.activate"))?;
+    Ok(project_view(&project, &boards))
 }
 
 /// Pause an active project. Pausing is reversible through `projects.activate`.
@@ -1113,6 +1368,17 @@ async fn projects_update(
             "meta",
             "meta_key_protected",
             format!("`{key}` is programme-owned and cannot be written through projects.update"),
+        ));
+    }
+    // The start lifecycle keys are engine-owned too: a general edit must not fake a started
+    // state or clear a pending reason (#2609).
+    if let Some(serde_json::Value::Object(extra)) = input.meta.as_ref()
+        && let Some(key) = extra.keys().find(|key| is_start_meta(key))
+    {
+        return Err(invalid(
+            "meta",
+            "meta_key_protected",
+            format!("`{key}` is start-owned and cannot be written through projects.update"),
         ));
     }
     let project = load_project(tx, ctx.tenant, input.id).await?;
@@ -1413,12 +1679,15 @@ async fn load_project(
         .ok_or_else(|| ActionError::resource_not_found("project"))
 }
 
-/// Start — or re-attach to — the project's durable execution task (S06c).
+/// Start — or re-attach to — the project's start process on its start card (S06c, #2609).
 ///
-/// The task id IS the run id. `create-or-return` is the whole concurrency story: the partial
-/// unique index `uq_run_project_live` (migration 0023) decides which caller created the run,
-/// and only that caller enqueues `run.execute` and announces `run.created`; the loser returns
-/// the same live run, so a retrying agent cannot start two executions.
+/// The task id IS the run id. `projects.execute` dispatches real work: it starts the tenant's
+/// published `project_start_request_analysis.READY` process on the project's start card through
+/// `process_runs_start` (materialised steps, first `process.step` job), or re-attaches to the
+/// live run. When the start process is missing/not published or its capability is not ready it
+/// returns `409` naming the prerequisite and creates no run; the project-start authority (#2604)
+/// still runs first, so blocked, inactive, unauthorised or inception-gated projects refuse with
+/// their own codes.
 #[crate::action(
     name = "projects.execute",
     version = 1,
@@ -1439,29 +1708,28 @@ async fn projects_execute(
     // The single project-start authority (#2604): active status, authorised tranche, typed
     // `blocks` dependencies and inception outputs, shared with every other launch path.
     crate::programme::assert_project_can_start(&mut *tx, ctx.tenant, input.project_id).await?;
-    let (run, created) =
-        store::run::create_project_execution_tx(&mut *tx, ctx.tenant, input.project_id)
-            .await
-            .map_err(|error| run_error(error, "projects.execute"))?;
-    if created {
-        store::run::enqueue_run_execute_tx(&mut *tx, ctx.tenant, run.id)
-            .await
-            .map_err(|error| store_error(error, "projects.execute"))?;
+    match start_project_tx(
+        &mut *tx,
+        ctx.clone(),
+        input.project_id,
+        StartProjectMode::Execute,
+    )
+    .await?
+    {
+        // Always 200: one representation whether this call created the start run or re-attached
+        // to the live one. The ETag is the run's version either way.
+        StartOutcome::Started { run, etag } | StartOutcome::Reattached { run, etag } => {
+            let mut output = HandlerOutput::ok(run);
+            output.etag = etag;
+            Ok(output)
+        }
+        // Unreachable in `Execute` mode: a missing start card is a refusal above, a live run is
+        // re-attached, and the already-started no-op belongs to handoffs only.
+        StartOutcome::AlreadyStarted => Err(ActionError::internal()),
+        StartOutcome::Pending { reason, detail } => Err(ActionError::new(
+            409,
+            "start_process_missing",
+            format!("{reason}: {detail}"),
+        )),
     }
-    let record = read_record(tx, &ctx, run.id, "projects.execute").await?;
-    let out = run_out(&record);
-    if created {
-        emit_run_event(
-            &mut *tx,
-            &ctx,
-            run.id,
-            "run.created",
-            serde_json::json!({ "run_id": run.id, "card_id": null, "attempt": run.attempt }),
-            serde_json::to_value(&out).unwrap_or(serde_json::Value::Null),
-        )
-        .await?;
-    }
-    // Always 200: `create-or-return` has one representation, whether this call created the
-    // run or re-attached to it. The ETag is the run's version either way.
-    Ok(HandlerOutput::ok(out).with_etag(run.version.etag()))
 }

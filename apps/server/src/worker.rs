@@ -329,7 +329,8 @@ impl Worker {
             // lane's WIP slots. It writes rows, never runs a job, so it is safe while the cord
             // is engaged — and it must run every pass, or a cadence created after startup would
             // wait for a restart.
-            if let Err(error) = crate::cadence::tick(&self.pool, tenant).await {
+            if let Err(error) = crate::cadence::tick(&self.pool, &self.config.app_key, tenant).await
+            {
                 tracing::warn!(%error, %tenant, "cadence tick failed");
             }
             // Read the cord before claiming, every tick: the state is a row, so a release

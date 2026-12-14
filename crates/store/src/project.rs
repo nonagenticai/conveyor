@@ -512,6 +512,89 @@ pub async fn update_project_tx(
     }
 }
 
+/// The project's start card: a live card of `card_type_code` on one of the project's boards.
+///
+/// `preferred` is the id the project's start meta recorded at creation. It is preferred only
+/// when it still resolves to a live card of the type on this project's board; otherwise the
+/// first such card by id answers. A project with no board or no start card returns `None`.
+pub async fn project_start_card_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    project_id: Uuid,
+    card_type_code: &str,
+    preferred: Option<Uuid>,
+) -> Result<Option<Uuid>, sqlx::Error> {
+    if let Some(preferred) = preferred {
+        let found: Option<Uuid> = sqlx::query_scalar(
+            "SELECT c.id
+               FROM card c
+               JOIN board b ON b.tenant_id = c.tenant_id AND b.id = c.board_id
+               JOIN card_type t ON t.tenant_id = c.tenant_id AND t.id = c.card_type_id
+              WHERE c.tenant_id = $1 AND b.project_id = $2 AND c.id = $3
+                AND t.code = $4 AND c.archived_at IS NULL",
+        )
+        .bind(tenant.as_uuid())
+        .bind(project_id)
+        .bind(preferred)
+        .bind(card_type_code)
+        .fetch_optional(&mut *conn)
+        .await?;
+        if found.is_some() {
+            return Ok(found);
+        }
+    }
+    let found: Option<Uuid> = sqlx::query_scalar(
+        "SELECT c.id
+           FROM card c
+           JOIN board b ON b.tenant_id = c.tenant_id AND b.id = c.board_id
+           JOIN card_type t ON t.tenant_id = c.tenant_id AND t.id = c.card_type_id
+          WHERE c.tenant_id = $1 AND b.project_id = $2 AND t.code = $3
+            AND c.archived_at IS NULL
+          ORDER BY c.id
+          LIMIT 1",
+    )
+    .bind(tenant.as_uuid())
+    .bind(project_id)
+    .bind(card_type_code)
+    .fetch_optional(&mut *conn)
+    .await?;
+    Ok(found)
+}
+
+/// Merge the engine-owned start fields into a project's `meta` without bumping its version.
+///
+/// The start state is a lifecycle fact written in the same transaction as the start card or
+/// run, not a user edit, so `projects.create` still answers version 1 after recording it. When
+/// `clear_reason` is true the pending reason fields are removed before `patch` is merged: a
+/// start that succeeded has no pending reason.
+pub async fn set_project_start_meta_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    id: Uuid,
+    patch: Value,
+    clear_reason: bool,
+) -> Result<(), sqlx::Error> {
+    sqlx::query(
+        "UPDATE project
+            SET meta = (
+                    CASE WHEN $4 THEN
+                        coalesce(meta, '{}'::jsonb) - 'start_reason' - 'start_detail'
+                    ELSE
+                        coalesce(meta, '{}'::jsonb)
+                    END
+                ) || $3::jsonb,
+                updated_at = now()
+          WHERE tenant_id = $1 AND id = $2",
+    )
+    .bind(tenant.as_uuid())
+    .bind(id)
+    .bind(patch)
+    .bind(clear_reason)
+    .execute(&mut *conn)
+    .await?;
+    Ok(())
+}
+
 // ── the S05 reads, the derived key and the close transition ─────────────────────────────
 
 /// One keyset page of projects, ordered by `(key, id)`.
