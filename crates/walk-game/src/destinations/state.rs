@@ -1154,7 +1154,6 @@ fn action_open_spec_with(spec: ActionSpec, explicit_if_match: Option<i64>) {
             input,
             if_match,
             form: action_form(&action),
-            if_match,
         });
         state.revision += 1;
     });
