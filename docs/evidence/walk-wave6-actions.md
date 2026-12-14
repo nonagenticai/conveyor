@@ -74,6 +74,11 @@ handlers say otherwise, and the issue body was corrected to the measured contrac
 
 ## Verification
 
+Merge note (2026-12-14): `origin/main` `33878a9c01` (wave 5, #2611) merged into the branch —
+`screens.json` auto-merged (both waves' blocks); `playwright.config.ts`'s interaction regex
+resolved to the union `wave5|wave6`; re-gated coverage (`routes 71 · actions 932 · gaps 0`), both
+harnesses, `cargo fmt --all -- --check` and `git diff --check`.
+
 Measured at `523627133e`:
 
 - `preflight.yml`
