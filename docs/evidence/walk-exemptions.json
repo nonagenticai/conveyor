@@ -1414,6 +1414,27 @@
    "reason": "agent/run machinery exercised by tests: tools.progress progress reporting is covered by the tool-progress suite and has no operator-console surface",
    "signer": "conveyor#2359 delivery author",
    "expires": "2027-03-12"
+  },
+  {
+   "surface": "boards.get",
+   "disposition": "exempt",
+   "reason": "app-only: the console's Blueprints pane creates a run card for a procedure-bound blueprint phase through projects.get -> boards.get -> card_types.list -> cards.create (#2606); the walk starts blueprints without a card",
+   "signer": "conveyor#2606 delivery author",
+   "expires": "2027-03-14"
+  },
+  {
+   "surface": "card_types.list",
+   "disposition": "exempt",
+   "reason": "app-only: the console's Blueprints pane creates a run card for a procedure-bound blueprint phase through projects.get -> boards.get -> card_types.list -> cards.create (#2606); the walk starts blueprints without a card",
+   "signer": "conveyor#2606 delivery author",
+   "expires": "2027-03-14"
+  },
+  {
+   "surface": "projects.get",
+   "disposition": "exempt",
+   "reason": "app-only: the console's Blueprints pane creates a run card for a procedure-bound blueprint phase through projects.get -> boards.get -> card_types.list -> cards.create (#2606); the walk starts blueprints without a card",
+   "signer": "conveyor#2606 delivery author",
+   "expires": "2027-03-14"
   }
  ]
 }

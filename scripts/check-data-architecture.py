@@ -127,6 +127,9 @@ CONTEXT_OVERRIDES = {
     # #2443: the tenant's metered consumption is a commercial record — it feeds the billing
     # rollup and the licence cap — not a `tool_`/`conversation_` child; no prefix rule sees it.
     "usage_event": "licensing",
+    # #2607: the worker's liveness heartbeat is a platform/process fact (like host_registry),
+    # not a work item; no prefix rule names it.
+    "worker_heartbeat": "spine",
 }
 
 # A table whose SQL carries no RLS statement at all. The reason is authored, and `--check`
@@ -139,6 +142,7 @@ TENANCY_REASONS = {
     "dependency_registry": "estate dependency registry; a platform fact, never tenant data",
     "commercial_price": "global commercial price list; shared by every tenant",
     "gate_kind": "global approval-gate vocabulary; shared by every tenant, like commercial_price",
+    "worker_heartbeat": "global worker liveness heartbeat; a process fact, never tenant data",
 }
 
 

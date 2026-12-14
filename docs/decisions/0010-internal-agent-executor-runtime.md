@@ -10,12 +10,8 @@ Status: Accepted · Date: 2026-11-22 · Issue: #581 · Resolves: S21 §14, SPEC_
    `conveyor_domain::executor::Registry` stays the kind/contract authority (it validates the
    binding at creation and at dispatch); the execution map lives in `conveyor_actions::executor`
    because domain must not depend on the store. Adding a kind is one `RunExecutor` implementation
-   plus one `register` call — the run loop never matches on a kind. A card-scoped run with no
-   binding keeps the T0 start hook (`queued → running`, no step). A card-less unbound run has no
-   card, process or binding that could materialise a step, so the hook never advances it
-   `queued → running`: it finishes it `failed` with `no_work_dispatched` (#2609).
-   `projects.execute` starts the project's published start process on its start card through
-   `process_runs_start`, never a card-less run.
+   plus one `register` call — the run loop never matches on a kind. A run with no binding keeps
+   the T0 start hook (`queued → running`, no step), which is what `projects.execute` uses.
 
 2. **A plain run on a `procedure` binding is refused, not started.** A procedure binding executes
    through `process_runs.start`, which owns the one process start path (readiness, materialised
