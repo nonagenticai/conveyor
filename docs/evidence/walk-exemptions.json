@@ -44,6 +44,13 @@
    "expires": "2027-03-04"
   },
   {
+   "surface": "annotations.apply",
+   "disposition": "exempt",
+   "reason": "web-only: the /review screen's annotation decision (conveyor#2122); the walk hosts no run-stage review surface",
+   "signer": "conveyor#2122 delivery author",
+   "expires": "2027-06-11"
+  },
+  {
    "surface": "annotations.create",
    "disposition": "exempt",
    "reason": "web-only: the studio video pane's run-stage annotation affordance (#1822 U4); the walk hosts no run-stage review surface",
@@ -149,6 +156,20 @@
    "expires": "2027-03-06"
   },
   {
+   "surface": "benefits.baseline",
+   "disposition": "exempt",
+   "reason": "server-side: \u00a710.4's name over benefits.measure's baseline leg (#2331); the /programme benefit surface invokes benefits.measure, so the alias has no separate surface",
+   "signer": "conveyor#2331 delivery author",
+   "expires": "2027-03-12"
+  },
+  {
+   "surface": "benefits.close",
+   "disposition": "exempt",
+   "reason": "server-side: the profile's terminal close (\u00a710.4; #2331); the /programme benefit surface ends a profile through benefits.update, so the close verb has no separate surface",
+   "signer": "conveyor#2331 delivery author",
+   "expires": "2027-03-12"
+  },
+  {
    "surface": "benefits.link",
    "disposition": "plan",
    "reason": "web-first: the studio's benefits-map and transition surface; the walk's portfolio wing adopts it with the programme destination",
@@ -198,6 +219,13 @@
    "expires": "2027-03-12"
   },
   {
+   "surface": "benefits.transition",
+   "disposition": "exempt",
+   "reason": "server-side: \u00a710.4's name over benefits.transition_upsert (#2331); the /programme benefit surface invokes the transition action, so the alias has no separate surface",
+   "signer": "conveyor#2331 delivery author",
+   "expires": "2027-03-12"
+  },
+  {
    "surface": "benefits.transition_list",
    "disposition": "plan",
    "reason": "web-first: the studio's benefits-map and transition surface; the walk's portfolio wing adopts it with the programme destination",
@@ -210,6 +238,55 @@
    "reason": "web-first: the studio's benefits-map and transition surface; the walk's portfolio wing adopts it with the programme destination",
    "signer": "conveyor#1702 delivery author",
    "expires": "2027-03-06"
+  },
+  {
+   "surface": "blog.claims_query",
+   "disposition": "exempt",
+   "reason": "agent-facing ledger read: cross-article claim query; no walk route",
+   "signer": "conveyor#1979 delivery author",
+   "expires": "2027-06-10"
+  },
+  {
+   "surface": "blog.cores_compose",
+   "disposition": "exempt",
+   "reason": "workflow-internal: composes the N framing cores for the judge",
+   "signer": "conveyor#1979 delivery author",
+   "expires": "2027-06-10"
+  },
+  {
+   "surface": "blog.research_compose",
+   "disposition": "exempt",
+   "reason": "workflow-internal: flattens the research loop's collected agent outputs",
+   "signer": "conveyor#1979 delivery author",
+   "expires": "2027-06-10"
+  },
+  {
+   "surface": "blog.research_plan",
+   "disposition": "exempt",
+   "reason": "workflow-internal: partitions a commission brief; no walk route or UI",
+   "signer": "conveyor#1979 delivery author",
+   "expires": "2027-06-10"
+  },
+  {
+   "surface": "blog.review_converge",
+   "disposition": "exempt",
+   "reason": "workflow-internal: reduces per-sentence verdicts",
+   "signer": "conveyor#1979 delivery author",
+   "expires": "2027-06-10"
+  },
+  {
+   "surface": "blog.review_plan",
+   "disposition": "exempt",
+   "reason": "workflow-internal: filters the claim map to unresolved sentences",
+   "signer": "conveyor#1979 delivery author",
+   "expires": "2027-06-10"
+  },
+  {
+   "surface": "blog.split_refuse",
+   "disposition": "exempt",
+   "reason": "workflow-internal: the terminal typed refusal for a split plan",
+   "signer": "conveyor#1979 delivery author",
+   "expires": "2027-06-10"
   },
   {
    "surface": "cadences.approve_plan",
@@ -296,6 +373,20 @@
    "expires": "2027-03-06"
   },
   {
+   "surface": "capabilities.design",
+   "disposition": "exempt",
+   "reason": "server-side: \u00a710.4's design verb over create_capability_tx, the draft procedures.ingest_sop writes (#2331); the walk hosts no capability-design surface",
+   "signer": "conveyor#2331 delivery author",
+   "expires": "2027-03-12"
+  },
+  {
+   "surface": "capabilities.publish",
+   "disposition": "exempt",
+   "reason": "server-side: the \u00a75.6 human-gated capability release (#2331); the walk hosts no capability-publication surface",
+   "signer": "conveyor#2331 delivery author",
+   "expires": "2027-03-12"
+  },
+  {
    "surface": "capability_agents.get",
    "disposition": "exempt",
    "reason": "web-only: the Jobs screen's role-wiring panel reads the executor agent's params.role for its prompt-readiness cell; the walk does not visit the wiring panel",
@@ -364,6 +455,20 @@
    "reason": "\u00a74.2 Portfolio wing has the /decisions room; the register read lands with the room, which today renders the ladder and the policies",
    "signer": "conveyor#1457 delivery author",
    "expires": "2027-03-04"
+  },
+  {
+   "surface": "decks.slide_preview",
+   "disposition": "exempt",
+   "reason": "agent-facing: renders one slide of a typed deck to a PNG for a caller's preview (#2346); no walk route or UI wires it yet",
+   "signer": "conveyor#2346 delivery author",
+   "expires": "2027-03-12"
+  },
+  {
+   "surface": "decks.templates",
+   "disposition": "exempt",
+   "reason": "agent-facing: the authoritative deck layout catalogue read (#2346); consumed by API/MCP callers, no walk route or UI",
+   "signer": "conveyor#2346 delivery author",
+   "expires": "2027-03-12"
   },
   {
    "surface": "documents.compose",
@@ -583,11 +688,32 @@
    "expires": "2027-03-09"
   },
   {
+   "surface": "jobs.create",
+   "disposition": "exempt",
+   "reason": "server-side: \u00a710.4's name over the catalogue store (job_catalogue.create, #2318); the walk's /jobs room invokes the catalogue action, so the alias has no separate surface",
+   "signer": "conveyor#2318 delivery author",
+   "expires": "2027-03-11"
+  },
+  {
    "surface": "jobs.list",
    "disposition": "plan",
    "reason": "\u00a74.2 Organisation names jobs.* as a read family; the /jobs room renders the catalogue, releases and bindings",
    "signer": "conveyor#1457 delivery author",
    "expires": "2027-03-04"
+  },
+  {
+   "surface": "jobs.release",
+   "disposition": "exempt",
+   "reason": "server-side: \u00a710.4's name over job_releases.publish (#2318); the walk's /jobs room invokes the catalogue action, so the alias has no separate surface",
+   "signer": "conveyor#2318 delivery author",
+   "expires": "2027-03-11"
+  },
+  {
+   "surface": "jobs.retire",
+   "disposition": "exempt",
+   "reason": "server-side: \u00a710.4's name over job_catalogue.retire (#2318); the walk's /jobs room invokes the catalogue action, so the alias has no separate surface",
+   "signer": "conveyor#2318 delivery author",
+   "expires": "2027-03-11"
   },
   {
    "surface": "jobs.retry",
@@ -597,11 +723,46 @@
    "expires": "2027-03-04"
   },
   {
+   "surface": "jobs.update",
+   "disposition": "exempt",
+   "reason": "server-side: \u00a710.4's name over job_catalogue.update (#2318); the walk's /jobs room invokes the catalogue action, so the alias has no separate surface",
+   "signer": "conveyor#2318 delivery author",
+   "expires": "2027-03-11"
+  },
+  {
+   "surface": "me.get",
+   "disposition": "exempt",
+   "reason": "web-only: the M5V editor reads the signed-in identity to attribute presence and proposal decisions (conveyor#1749 W8); the walk hosts no editing surface",
+   "signer": "conveyor#1749 delivery author",
+   "expires": "2027-03-10"
+  },
+  {
    "surface": "media.captions",
    "disposition": "plan",
    "reason": "web-first: the Studio Captions pane drives media.captions on a stored audio document (conveyor#1823); the walk's captions station names the action and its submit form remains the console's (conveyor#2064)",
    "signer": "conveyor#1823 delivery author",
    "expires": "2027-03-08"
+  },
+  {
+   "surface": "media.export_captions",
+   "disposition": "exempt",
+   "reason": "internal media executor kind: a sidecar job over a caption document; the studio's caption editor is a later M5V slice",
+   "signer": "conveyor#1749 delivery author",
+   "expires": "2027-03-10"
+  },
+  {
+   "surface": "media.render_segment",
+   "disposition": "exempt",
+   "reason": "internal media executor kind: rendered only as a segment of a plan (or a one-frame preview job); no walk screen calls it",
+   "signer": "conveyor#1749 delivery author",
+   "expires": "2027-03-10"
+  },
+  {
+   "surface": "media.render_timeline",
+   "disposition": "exempt",
+   "reason": "internal media executor kind: the timeline action layer enqueues it as a job from a render plan; it has no walk screen and the palette is not its caller",
+   "signer": "conveyor#1749 delivery author",
+   "expires": "2027-03-10"
   },
   {
    "surface": "messages.list",
@@ -637,6 +798,13 @@
    "reason": "web-only: metrics.flow is the console's live flow KPI; the walk reads programme metrics",
    "signer": "conveyor#1457 delivery author",
    "expires": "2027-03-04"
+  },
+  {
+   "surface": "metrics.programme",
+   "disposition": "plan",
+   "reason": "web-only: the programme workspace's health tiles read metrics.programme; the walk's programme floor renders the same counts when wave 7 lands (#2395)",
+   "signer": "conveyor#2444 delivery author",
+   "expires": "2027-03-13"
   },
   {
    "surface": "models.traceability",
@@ -702,6 +870,13 @@
    "expires": "2027-03-04"
   },
   {
+   "surface": "pm.get",
+   "disposition": "exempt",
+   "reason": "web-only: the operator console's project governance tab reads the charter, gate rail and baselines; the walk hosts no project governance surface (#2513)",
+   "signer": "conveyor#2513 delivery author",
+   "expires": "2027-03-13"
+  },
+  {
    "surface": "procedures.get",
    "disposition": "plan",
    "reason": "\u00a74.2 Procedures & authoring names procedures.* as a read family",
@@ -716,11 +891,39 @@
    "expires": "2027-03-04"
   },
   {
+   "surface": "produce.asset",
+   "disposition": "exempt",
+   "reason": "server-side: \u00a710.4's name over the asset-search transport (media_discovery.search POST /api/search; M5T's owner split of the assets phase, #2331); the walk hosts no production asset-search surface",
+   "signer": "conveyor#2331 delivery author",
+   "expires": "2027-03-12"
+  },
+  {
    "surface": "produce.blueprints",
    "disposition": "exempt",
    "reason": "app-only: the production catalogue is read by the console's Blueprints pane (apps/web/src/screens/studio/blueprints.rs) and listed by the game client's mirror; the action is driven by client code, not a walk corpus step",
    "signer": "conveyor#2064 delivery author",
    "expires": "2027-03-10"
+  },
+  {
+   "surface": "produce.deck",
+   "disposition": "exempt",
+   "reason": "server-side: \u00a710.4's name over decks.render (#2331); the walk's deck surface invokes decks.render, so the alias has no separate surface",
+   "signer": "conveyor#2331 delivery author",
+   "expires": "2027-03-12"
+  },
+  {
+   "surface": "produce.publish_youtube",
+   "disposition": "exempt",
+   "reason": "server-side: \u00a710.4's name over youtube.upload (#2331); the publish surface invokes youtube.upload, so the alias has no separate surface",
+   "signer": "conveyor#2331 delivery author",
+   "expires": "2027-03-12"
+  },
+  {
+   "surface": "produce.render",
+   "disposition": "exempt",
+   "reason": "server-side: \u00a710.4's name over media.compile_video's enqueue (#2331); the walk's media surfaces invoke the media.* kinds, so the render alias has no separate surface",
+   "signer": "conveyor#2331 delivery author",
+   "expires": "2027-03-12"
   },
   {
    "surface": "produce.run",
@@ -735,6 +938,20 @@
    "reason": "web-only: the storyboard review screen auditions a saved voice-over line; the walk does not synthesise",
    "signer": "conveyor#1804 delivery author",
    "expires": "2027-03-04"
+  },
+  {
+   "surface": "programme_config.get",
+   "disposition": "exempt",
+   "reason": "server-side: \u00a710.4's name over programmes.shared_config (#2318); the walk's /programme room reads the programme through programmes.get, so the alias has no separate surface",
+   "signer": "conveyor#2318 delivery author",
+   "expires": "2027-03-11"
+  },
+  {
+   "surface": "programme_config.set",
+   "disposition": "exempt",
+   "reason": "server-side: \u00a710.4's name over programmes.update's shared_config patch (#2318); the walk's /programme room writes through programmes.update, so the alias has no separate surface",
+   "signer": "conveyor#2318 delivery author",
+   "expires": "2027-03-11"
   },
   {
    "surface": "prompt_recipes.activate",
@@ -805,6 +1022,20 @@
    "reason": "web-only: the tenant review queue is the operator console's Studio Reviews pane; the walk's content-tool destination lists and runs actions, not review state",
    "signer": "conveyor#1821 delivery author",
    "expires": "2027-03-04"
+  },
+  {
+   "surface": "review.request",
+   "disposition": "exempt",
+   "reason": "web-only: the run-detail review pane (conveyor#2112) is the console's request surface; the walk's review destination is read-only (#2122)",
+   "signer": "conveyor#2112 delivery author",
+   "expires": "2027-06-11"
+  },
+  {
+   "surface": "run.gate",
+   "disposition": "exempt",
+   "reason": "agent/run machinery exercised by tests: run.gate is covered by the run-step gate suite and has no operator-console surface",
+   "signer": "conveyor#2359 delivery author",
+   "expires": "2027-03-12"
   },
   {
    "surface": "service_endpoint.delete",
@@ -940,6 +1171,174 @@
    "expires": "2027-03-04"
   },
   {
+   "surface": "studio.caption_transcribe",
+   "disposition": "exempt",
+   "reason": "web-only: the M5V editor's caption panel transcribes a stored media document through the tenant's ASR service (conveyor#1749 caption half); the walk hosts no editing surface",
+   "signer": "conveyor#1749 delivery author",
+   "expires": "2027-03-10"
+  },
+  {
+   "surface": "studio.caption_update",
+   "disposition": "exempt",
+   "reason": "web-only: the M5V editor's caption-track edit lands as one ordinary timeline revision (conveyor#1749 caption half); the walk hosts no editing surface",
+   "signer": "conveyor#1749 delivery author",
+   "expires": "2027-03-10"
+  },
+  {
+   "surface": "studio.clip_regenerate",
+   "disposition": "exempt",
+   "reason": "web-only: the M5V editor's per-clip regenerate (one revisioned replacement); the walk hosts no editing surface",
+   "signer": "conveyor#2418 delivery author",
+   "expires": "2027-03-13"
+  },
+  {
+   "surface": "studio.clip_renarrate",
+   "disposition": "exempt",
+   "reason": "web-only: the M5V editor's per-clip re-narrate (produce.speech through the tenant host); the walk hosts no editing surface",
+   "signer": "conveyor#2418 delivery author",
+   "expires": "2027-03-13"
+  },
+  {
+   "surface": "studio.clip_voiceover",
+   "disposition": "exempt",
+   "reason": "web-only: the M5V editor's per-clip uploaded voice-over (probed audio_seconds); the walk hosts no editing surface",
+   "signer": "conveyor#2418 delivery author",
+   "expires": "2027-03-13"
+  },
+  {
+   "surface": "studio.media_generate",
+   "disposition": "exempt",
+   "reason": "web-only: the M5V editor's media-bin generation over the tenant's registered service; the walk hosts no editing surface",
+   "signer": "conveyor#1749 delivery author",
+   "expires": "2027-03-10"
+  },
+  {
+   "surface": "studio.media_import",
+   "disposition": "exempt",
+   "reason": "web-only: the M5V editor's media-bin import (document or URL); the walk hosts no editing surface",
+   "signer": "conveyor#1749 delivery author",
+   "expires": "2027-03-10"
+  },
+  {
+   "surface": "studio.media_list",
+   "disposition": "exempt",
+   "reason": "web-only: the M5V editor's media-bin page read; the walk hosts no editing surface",
+   "signer": "conveyor#1749 delivery author",
+   "expires": "2027-03-10"
+  },
+  {
+   "surface": "studio.presence_list",
+   "disposition": "exempt",
+   "reason": "web-only: the M5V editor's presence roster (conveyor#1749 W8), read from the invocation heartbeats; the walk hosts no editing surface",
+   "signer": "conveyor#1749 delivery author",
+   "expires": "2027-03-10"
+  },
+  {
+   "surface": "studio.presence_report",
+   "disposition": "exempt",
+   "reason": "web-only: the M5V editor's 15-second presence heartbeat (conveyor#1749 W8); it exists only while the editor screen is open, and the walk hosts no editing surface",
+   "signer": "conveyor#1749 delivery author",
+   "expires": "2027-03-10"
+  },
+  {
+   "surface": "studio.preview_render",
+   "disposition": "exempt",
+   "reason": "web-only: the M5V editor's composed-preview panel (conveyor#1749 W6) enqueues a preview window from the playhead; the walk hosts no editing surface",
+   "signer": "conveyor#1749 delivery author",
+   "expires": "2027-03-10"
+  },
+  {
+   "surface": "studio.project_create",
+   "disposition": "exempt",
+   "reason": "web-only: the M5V video editor's project creation (conveyor#1749 W4); the walk hosts no editing surface",
+   "signer": "conveyor#1749 delivery author",
+   "expires": "2027-03-10"
+  },
+  {
+   "surface": "studio.project_get",
+   "disposition": "exempt",
+   "reason": "web-only: the M5V editor's project and media-bin read; the walk hosts no editing surface",
+   "signer": "conveyor#1749 delivery author",
+   "expires": "2027-03-10"
+  },
+  {
+   "surface": "studio.proposal_decide",
+   "disposition": "exempt",
+   "reason": "web-only: the M5V editor's human proposal decision; the walk hosts no editing surface",
+   "signer": "conveyor#1749 delivery author",
+   "expires": "2027-03-10"
+  },
+  {
+   "surface": "studio.propose",
+   "disposition": "exempt",
+   "reason": "web-only: the M5V editor's AI proposal request (machine scope studio:propose); the walk hosts no editing surface",
+   "signer": "conveyor#1749 delivery author",
+   "expires": "2027-03-10"
+  },
+  {
+   "surface": "studio.render_finalize",
+   "disposition": "exempt",
+   "reason": "web-only: the M5V editor's export half finalizes a succeeded render into its documents (conveyor#1749 W8); the walk hosts no editing surface",
+   "signer": "conveyor#1749 delivery author",
+   "expires": "2027-03-10"
+  },
+  {
+   "surface": "studio.render_start",
+   "disposition": "exempt",
+   "reason": "web-only: the M5V editor's export half enqueues the final render from the timeline (conveyor#1749 W8); the walk hosts no editing surface",
+   "signer": "conveyor#1749 delivery author",
+   "expires": "2027-03-10"
+  },
+  {
+   "surface": "studio.render_status",
+   "disposition": "exempt",
+   "reason": "web-only: the M5V editor's preview panel follows its job through the ledger (conveyor#1749 W6); the walk hosts no editing surface",
+   "signer": "conveyor#1749 delivery author",
+   "expires": "2027-03-10"
+  },
+  {
+   "surface": "studio.timeline_apply",
+   "disposition": "exempt",
+   "reason": "web-only: the M5V editor's one-revision patch apply; the walk hosts no editing surface",
+   "signer": "conveyor#1749 delivery author",
+   "expires": "2027-03-10"
+  },
+  {
+   "surface": "studio.timeline_create",
+   "disposition": "exempt",
+   "reason": "web-only: creates the M5V editor's one timeline document; the walk hosts no editing surface",
+   "signer": "conveyor#1749 delivery author",
+   "expires": "2027-03-10"
+  },
+  {
+   "surface": "studio.timeline_get",
+   "disposition": "exempt",
+   "reason": "web-only: the M5V editor's canonical timeline read; the walk hosts no editing surface",
+   "signer": "conveyor#1749 delivery author",
+   "expires": "2027-03-10"
+  },
+  {
+   "surface": "studio.timeline_restore",
+   "disposition": "exempt",
+   "reason": "web-only: the M5V editor's named-version restore; the walk hosts no editing surface",
+   "signer": "conveyor#1749 delivery author",
+   "expires": "2027-03-10"
+  },
+  {
+   "surface": "studio.timeline_revert",
+   "disposition": "exempt",
+   "reason": "web-only: the M5V editor's undo/redo revision; the walk hosts no editing surface",
+   "signer": "conveyor#1749 delivery author",
+   "expires": "2027-03-10"
+  },
+  {
+   "surface": "studio.timeline_revisions",
+   "disposition": "exempt",
+   "reason": "web-only: the M5V editor's history read; the walk hosts no editing surface",
+   "signer": "conveyor#1749 delivery author",
+   "expires": "2027-03-10"
+  },
+  {
    "surface": "tool_bindings.create",
    "disposition": "plan",
    "reason": "\u00a74.2 Organisation names tool_bindings.* as a write family",
@@ -952,6 +1351,13 @@
    "reason": "\u00a74.2 Organisation names tools.* as a read family",
    "signer": "conveyor#1457 delivery author",
    "expires": "2027-03-04"
+  },
+  {
+   "surface": "tools.progress",
+   "disposition": "exempt",
+   "reason": "agent/run machinery exercised by tests: tools.progress progress reporting is covered by the tool-progress suite and has no operator-console surface",
+   "signer": "conveyor#2359 delivery author",
+   "expires": "2027-03-12"
   },
   {
    "surface": "trace_links.create",
@@ -1043,405 +1449,6 @@
    "reason": "web-only: the runtime panel reads workers.leases; the full worker roster is the console's admin read",
    "signer": "conveyor#1457 delivery author",
    "expires": "2027-03-04"
-  },
-  {
-   "surface": "media.render_timeline",
-   "disposition": "exempt",
-   "reason": "internal media executor kind: the timeline action layer enqueues it as a job from a render plan; it has no walk screen and the palette is not its caller",
-   "signer": "conveyor#1749 delivery author",
-   "expires": "2027-03-10"
-  },
-  {
-   "surface": "media.render_segment",
-   "disposition": "exempt",
-   "reason": "internal media executor kind: rendered only as a segment of a plan (or a one-frame preview job); no walk screen calls it",
-   "signer": "conveyor#1749 delivery author",
-   "expires": "2027-03-10"
-  },
-  {
-   "surface": "media.export_captions",
-   "disposition": "exempt",
-   "reason": "internal media executor kind: a sidecar job over a caption document; the studio's caption editor is a later M5V slice",
-   "signer": "conveyor#1749 delivery author",
-   "expires": "2027-03-10"
-  },
-  {
-   "surface": "studio.caption_transcribe",
-   "disposition": "exempt",
-   "reason": "web-only: the M5V editor's caption panel transcribes a stored media document through the tenant's ASR service (conveyor#1749 caption half); the walk hosts no editing surface",
-   "signer": "conveyor#1749 delivery author",
-   "expires": "2027-03-10"
-  },
-  {
-   "surface": "studio.caption_update",
-   "disposition": "exempt",
-   "reason": "web-only: the M5V editor's caption-track edit lands as one ordinary timeline revision (conveyor#1749 caption half); the walk hosts no editing surface",
-   "signer": "conveyor#1749 delivery author",
-   "expires": "2027-03-10"
-  },
-  {
-   "surface": "studio.media_generate",
-   "disposition": "exempt",
-   "reason": "web-only: the M5V editor's media-bin generation over the tenant's registered service; the walk hosts no editing surface",
-   "signer": "conveyor#1749 delivery author",
-   "expires": "2027-03-10"
-  },
-  {
-   "surface": "studio.media_import",
-   "disposition": "exempt",
-   "reason": "web-only: the M5V editor's media-bin import (document or URL); the walk hosts no editing surface",
-   "signer": "conveyor#1749 delivery author",
-   "expires": "2027-03-10"
-  },
-  {
-   "surface": "studio.media_list",
-   "disposition": "exempt",
-   "reason": "web-only: the M5V editor's media-bin page read; the walk hosts no editing surface",
-   "signer": "conveyor#1749 delivery author",
-   "expires": "2027-03-10"
-  },
-  {
-   "surface": "studio.presence_list",
-   "disposition": "exempt",
-   "reason": "web-only: the M5V editor's presence roster (conveyor#1749 W8), read from the invocation heartbeats; the walk hosts no editing surface",
-   "signer": "conveyor#1749 delivery author",
-   "expires": "2027-03-10"
-  },
-  {
-   "surface": "studio.presence_report",
-   "disposition": "exempt",
-   "reason": "web-only: the M5V editor's 15-second presence heartbeat (conveyor#1749 W8); it exists only while the editor screen is open, and the walk hosts no editing surface",
-   "signer": "conveyor#1749 delivery author",
-   "expires": "2027-03-10"
-  },
-  {
-   "surface": "studio.project_create",
-   "disposition": "exempt",
-   "reason": "web-only: the M5V video editor's project creation (conveyor#1749 W4); the walk hosts no editing surface",
-   "signer": "conveyor#1749 delivery author",
-   "expires": "2027-03-10"
-  },
-  {
-   "surface": "studio.project_get",
-   "disposition": "exempt",
-   "reason": "web-only: the M5V editor's project and media-bin read; the walk hosts no editing surface",
-   "signer": "conveyor#1749 delivery author",
-   "expires": "2027-03-10"
-  },
-  {
-   "surface": "studio.timeline_create",
-   "disposition": "exempt",
-   "reason": "web-only: creates the M5V editor's one timeline document; the walk hosts no editing surface",
-   "signer": "conveyor#1749 delivery author",
-   "expires": "2027-03-10"
-  },
-  {
-   "surface": "studio.timeline_get",
-   "disposition": "exempt",
-   "reason": "web-only: the M5V editor's canonical timeline read; the walk hosts no editing surface",
-   "signer": "conveyor#1749 delivery author",
-   "expires": "2027-03-10"
-  },
-  {
-   "surface": "studio.timeline_apply",
-   "disposition": "exempt",
-   "reason": "web-only: the M5V editor's one-revision patch apply; the walk hosts no editing surface",
-   "signer": "conveyor#1749 delivery author",
-   "expires": "2027-03-10"
-  },
-  {
-   "surface": "studio.timeline_revert",
-   "disposition": "exempt",
-   "reason": "web-only: the M5V editor's undo/redo revision; the walk hosts no editing surface",
-   "signer": "conveyor#1749 delivery author",
-   "expires": "2027-03-10"
-  },
-  {
-   "surface": "studio.timeline_restore",
-   "disposition": "exempt",
-   "reason": "web-only: the M5V editor's named-version restore; the walk hosts no editing surface",
-   "signer": "conveyor#1749 delivery author",
-   "expires": "2027-03-10"
-  },
-  {
-   "surface": "studio.timeline_revisions",
-   "disposition": "exempt",
-   "reason": "web-only: the M5V editor's history read; the walk hosts no editing surface",
-   "signer": "conveyor#1749 delivery author",
-   "expires": "2027-03-10"
-  },
-  {
-   "surface": "studio.preview_render",
-   "disposition": "exempt",
-   "reason": "web-only: the M5V editor's composed-preview panel (conveyor#1749 W6) enqueues a preview window from the playhead; the walk hosts no editing surface",
-   "signer": "conveyor#1749 delivery author",
-   "expires": "2027-03-10"
-  },
-  {
-   "surface": "studio.proposal_decide",
-   "disposition": "exempt",
-   "reason": "web-only: the M5V editor's human proposal decision; the walk hosts no editing surface",
-   "signer": "conveyor#1749 delivery author",
-   "expires": "2027-03-10"
-  },
-  {
-   "surface": "studio.propose",
-   "disposition": "exempt",
-   "reason": "web-only: the M5V editor's AI proposal request (machine scope studio:propose); the walk hosts no editing surface",
-   "signer": "conveyor#1749 delivery author",
-   "expires": "2027-03-10"
-  },
-  {
-   "surface": "studio.render_finalize",
-   "disposition": "exempt",
-   "reason": "web-only: the M5V editor's export half finalizes a succeeded render into its documents (conveyor#1749 W8); the walk hosts no editing surface",
-   "signer": "conveyor#1749 delivery author",
-   "expires": "2027-03-10"
-  },
-  {
-   "surface": "studio.render_start",
-   "disposition": "exempt",
-   "reason": "web-only: the M5V editor's export half enqueues the final render from the timeline (conveyor#1749 W8); the walk hosts no editing surface",
-   "signer": "conveyor#1749 delivery author",
-   "expires": "2027-03-10"
-  },
-  {
-   "surface": "studio.render_status",
-   "disposition": "exempt",
-   "reason": "web-only: the M5V editor's preview panel follows its job through the ledger (conveyor#1749 W6); the walk hosts no editing surface",
-   "signer": "conveyor#1749 delivery author",
-   "expires": "2027-03-10"
-  },
-  {
-   "surface": "me.get",
-   "disposition": "exempt",
-   "reason": "web-only: the M5V editor reads the signed-in identity to attribute presence and proposal decisions (conveyor#1749 W8); the walk hosts no editing surface",
-   "signer": "conveyor#1749 delivery author",
-   "expires": "2027-03-10"
-  },
-  {
-   "surface": "blog.claims_query",
-   "disposition": "exempt",
-   "reason": "agent-facing ledger read: cross-article claim query; no walk route",
-   "signer": "conveyor#1979 delivery author",
-   "expires": "2027-06-10"
-  },
-  {
-   "surface": "blog.cores_compose",
-   "disposition": "exempt",
-   "reason": "workflow-internal: composes the N framing cores for the judge",
-   "signer": "conveyor#1979 delivery author",
-   "expires": "2027-06-10"
-  },
-  {
-   "surface": "blog.research_compose",
-   "disposition": "exempt",
-   "reason": "workflow-internal: flattens the research loop's collected agent outputs",
-   "signer": "conveyor#1979 delivery author",
-   "expires": "2027-06-10"
-  },
-  {
-   "surface": "blog.research_plan",
-   "disposition": "exempt",
-   "reason": "workflow-internal: partitions a commission brief; no walk route or UI",
-   "signer": "conveyor#1979 delivery author",
-   "expires": "2027-06-10"
-  },
-  {
-   "surface": "blog.review_converge",
-   "disposition": "exempt",
-   "reason": "workflow-internal: reduces per-sentence verdicts",
-   "signer": "conveyor#1979 delivery author",
-   "expires": "2027-06-10"
-  },
-  {
-   "surface": "blog.review_plan",
-   "disposition": "exempt",
-   "reason": "workflow-internal: filters the claim map to unresolved sentences",
-   "signer": "conveyor#1979 delivery author",
-   "expires": "2027-06-10"
-  },
-  {
-   "surface": "blog.split_refuse",
-   "disposition": "exempt",
-   "reason": "workflow-internal: the terminal typed refusal for a split plan",
-   "signer": "conveyor#1979 delivery author",
-   "expires": "2027-06-10"
-  },
-  {
-   "surface": "review.request",
-   "disposition": "exempt",
-   "reason": "web-only: the run-detail review pane (conveyor#2112) is the console's request surface; the walk's review destination is read-only (#2122)",
-   "signer": "conveyor#2112 delivery author",
-   "expires": "2027-06-11"
-  },
-  {
-   "surface": "annotations.apply",
-   "disposition": "exempt",
-   "reason": "web-only: the /review screen's annotation decision (conveyor#2122); the walk hosts no run-stage review surface",
-   "signer": "conveyor#2122 delivery author",
-   "expires": "2027-06-11"
-  },
-  {
-   "surface": "jobs.create",
-   "disposition": "exempt",
-   "reason": "server-side: \u00a710.4's name over the catalogue store (job_catalogue.create, #2318); the walk's /jobs room invokes the catalogue action, so the alias has no separate surface",
-   "signer": "conveyor#2318 delivery author",
-   "expires": "2027-03-11"
-  },
-  {
-   "surface": "jobs.update",
-   "disposition": "exempt",
-   "reason": "server-side: \u00a710.4's name over job_catalogue.update (#2318); the walk's /jobs room invokes the catalogue action, so the alias has no separate surface",
-   "signer": "conveyor#2318 delivery author",
-   "expires": "2027-03-11"
-  },
-  {
-   "surface": "jobs.release",
-   "disposition": "exempt",
-   "reason": "server-side: \u00a710.4's name over job_releases.publish (#2318); the walk's /jobs room invokes the catalogue action, so the alias has no separate surface",
-   "signer": "conveyor#2318 delivery author",
-   "expires": "2027-03-11"
-  },
-  {
-   "surface": "jobs.retire",
-   "disposition": "exempt",
-   "reason": "server-side: \u00a710.4's name over job_catalogue.retire (#2318); the walk's /jobs room invokes the catalogue action, so the alias has no separate surface",
-   "signer": "conveyor#2318 delivery author",
-   "expires": "2027-03-11"
-  },
-  {
-   "surface": "programme_config.get",
-   "disposition": "exempt",
-   "reason": "server-side: \u00a710.4's name over programmes.shared_config (#2318); the walk's /programme room reads the programme through programmes.get, so the alias has no separate surface",
-   "signer": "conveyor#2318 delivery author",
-   "expires": "2027-03-11"
-  },
-  {
-   "surface": "programme_config.set",
-   "disposition": "exempt",
-   "reason": "server-side: \u00a710.4's name over programmes.update's shared_config patch (#2318); the walk's /programme room writes through programmes.update, so the alias has no separate surface",
-   "signer": "conveyor#2318 delivery author",
-   "expires": "2027-03-11"
-  },
-  {
-   "surface": "decks.slide_preview",
-   "disposition": "exempt",
-   "reason": "agent-facing: renders one slide of a typed deck to a PNG for a caller's preview (#2346); no walk route or UI wires it yet",
-   "signer": "conveyor#2346 delivery author",
-   "expires": "2027-03-12"
-  },
-  {
-   "surface": "decks.templates",
-   "disposition": "exempt",
-   "reason": "agent-facing: the authoritative deck layout catalogue read (#2346); consumed by API/MCP callers, no walk route or UI",
-   "signer": "conveyor#2346 delivery author",
-   "expires": "2027-03-12"
-  },
-  {
-   "surface": "produce.asset",
-   "disposition": "exempt",
-   "reason": "server-side: \u00a710.4's name over the asset-search transport (media_discovery.search POST /api/search; M5T's owner split of the assets phase, #2331); the walk hosts no production asset-search surface",
-   "signer": "conveyor#2331 delivery author",
-   "expires": "2027-03-12"
-  },
-  {
-   "surface": "produce.render",
-   "disposition": "exempt",
-   "reason": "server-side: \u00a710.4's name over media.compile_video's enqueue (#2331); the walk's media surfaces invoke the media.* kinds, so the render alias has no separate surface",
-   "signer": "conveyor#2331 delivery author",
-   "expires": "2027-03-12"
-  },
-  {
-   "surface": "produce.deck",
-   "disposition": "exempt",
-   "reason": "server-side: \u00a710.4's name over decks.render (#2331); the walk's deck surface invokes decks.render, so the alias has no separate surface",
-   "signer": "conveyor#2331 delivery author",
-   "expires": "2027-03-12"
-  },
-  {
-   "surface": "produce.publish_youtube",
-   "disposition": "exempt",
-   "reason": "server-side: \u00a710.4's name over youtube.upload (#2331); the publish surface invokes youtube.upload, so the alias has no separate surface",
-   "signer": "conveyor#2331 delivery author",
-   "expires": "2027-03-12"
-  },
-  {
-   "surface": "benefits.baseline",
-   "disposition": "exempt",
-   "reason": "server-side: \u00a710.4's name over benefits.measure's baseline leg (#2331); the /programme benefit surface invokes benefits.measure, so the alias has no separate surface",
-   "signer": "conveyor#2331 delivery author",
-   "expires": "2027-03-12"
-  },
-  {
-   "surface": "benefits.transition",
-   "disposition": "exempt",
-   "reason": "server-side: \u00a710.4's name over benefits.transition_upsert (#2331); the /programme benefit surface invokes the transition action, so the alias has no separate surface",
-   "signer": "conveyor#2331 delivery author",
-   "expires": "2027-03-12"
-  },
-  {
-   "surface": "benefits.close",
-   "disposition": "exempt",
-   "reason": "server-side: the profile's terminal close (\u00a710.4; #2331); the /programme benefit surface ends a profile through benefits.update, so the close verb has no separate surface",
-   "signer": "conveyor#2331 delivery author",
-   "expires": "2027-03-12"
-  },
-  {
-   "surface": "capabilities.design",
-   "disposition": "exempt",
-   "reason": "server-side: \u00a710.4's design verb over create_capability_tx, the draft procedures.ingest_sop writes (#2331); the walk hosts no capability-design surface",
-   "signer": "conveyor#2331 delivery author",
-   "expires": "2027-03-12"
-  },
-  {
-   "surface": "capabilities.publish",
-   "disposition": "exempt",
-   "reason": "server-side: the \u00a75.6 human-gated capability release (#2331); the walk hosts no capability-publication surface",
-   "signer": "conveyor#2331 delivery author",
-   "expires": "2027-03-12"
-  },
-  {
-   "surface": "studio.clip_regenerate",
-   "disposition": "exempt",
-   "reason": "web-only: the M5V editor's per-clip regenerate (one revisioned replacement); the walk hosts no editing surface",
-   "signer": "conveyor#2418 delivery author",
-   "expires": "2027-03-13"
-  },
-  {
-   "surface": "studio.clip_renarrate",
-   "disposition": "exempt",
-   "reason": "web-only: the M5V editor's per-clip re-narrate (produce.speech through the tenant host); the walk hosts no editing surface",
-   "signer": "conveyor#2418 delivery author",
-   "expires": "2027-03-13"
-  },
-  {
-   "surface": "studio.clip_voiceover",
-   "disposition": "exempt",
-   "reason": "web-only: the M5V editor's per-clip uploaded voice-over (probed audio_seconds); the walk hosts no editing surface",
-   "signer": "conveyor#2418 delivery author",
-   "expires": "2027-03-13"
-  },
-  {
-   "surface": "pm.get",
-   "disposition": "exempt",
-   "reason": "web-only: the operator console's project governance tab reads the charter, gate rail and baselines; the walk hosts no project governance surface (#2513)",
-   "signer": "conveyor#2513 delivery author",
-   "expires": "2027-03-13"
-  },
-  {
-   "surface": "run.gate",
-   "disposition": "exempt",
-   "reason": "agent/run machinery exercised by tests: run.gate is covered by the run-step gate suite and has no operator-console surface",
-   "signer": "conveyor#2359 delivery author",
-   "expires": "2027-03-12"
-  },
-  {
-   "surface": "tools.progress",
-   "disposition": "exempt",
-   "reason": "agent/run machinery exercised by tests: tools.progress progress reporting is covered by the tool-progress suite and has no operator-console surface",
-   "signer": "conveyor#2359 delivery author",
-   "expires": "2027-03-12"
   }
  ]
 }
