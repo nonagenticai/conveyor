@@ -2719,7 +2719,7 @@ async fn undeclared_agent_step_records_no_keys() {
         .await
         .expect("scope");
     let steps = conveyor_store::work_package_spec::succeeded_steps_for_card_tx(
-        &mut *tx,
+        &mut tx,
         seeded.tenant,
         card_id,
     )
@@ -2734,7 +2734,7 @@ async fn undeclared_agent_step_records_no_keys() {
         .await
         .expect("scope");
     let verified = conveyor_store::work_package_spec::evidence_on_card_tx(
-        &mut *tx,
+        &mut tx,
         seeded.tenant,
         card_id,
         "p1-1",

@@ -1796,7 +1796,7 @@ async fn agent_step_scenario_key_closes_package() {
         .await
         .expect("scope");
     let steps = conveyor_store::work_package_spec::succeeded_steps_for_card_tx(
-        &mut *tx,
+        &mut tx,
         seeded.tenant,
         card_id,
     )
