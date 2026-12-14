@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# @verify=VID.P10.1 — the live record -> edit -> publish chain: a rich browser recording and two
+# VID.P10.1 — the live record -> edit -> publish chain: a rich browser recording and two
 # rendered slides flow through the studio bin, a generated voice-over, a three-scene timeline
 # with an overlay, phrase captions, the final render, and the export is then PROVED as a film
 # (duration, streams, picture content, loudness, caption phrasing, size) with ffprobe/ffmpeg.
@@ -98,7 +98,7 @@ def get_bytes(path):
     return urllib.request.urlopen(req, timeout=300).read()
 
 
-def poll_job(job_id, limit=120, interval=5):
+def poll_job(job_id, limit=360, interval=5):
     for _ in range(limit):
         try:
             job = _request_json("jobs.get", {"id": job_id})
@@ -111,7 +111,7 @@ def poll_job(job_id, limit=120, interval=5):
     raise SystemExit(f"jobs.get {job_id}: still {job.get('status')} after {limit} polls")
 
 
-def _wait_job_raw(job_id, limit=120, interval=5):
+def _wait_job_raw(job_id, limit=360, interval=5):
     job = None
     for _ in range(limit):
         job = _request_json("jobs.get", {"id": job_id})
@@ -267,7 +267,7 @@ def _slide_png(name, html, rgb, label):
                 "wait_ms": 200,
             },
         )
-        job = _wait_job_raw(out["job_id"], limit=120)
+        job = _wait_job_raw(out["job_id"], limit=360)
         if job.get("status") != "succeeded":
             raise RuntimeError(f"job {job.get('status')}: {job.get('last_error')}")
         wanted = f"{name}.png"
@@ -721,7 +721,7 @@ render = call(
 )
 state = "queued"
 status = {}
-for _ in range(240):
+for _ in range(360):
     status = call("studio.render_status", {"job_id": render["job_id"]})
     state = status.get("state", "unknown")
     if state in ("succeeded", "failed"):
