@@ -1039,16 +1039,21 @@ def rekey_map(receipts: list[dict], paths: list[pathlib.Path]) -> dict:
 
 
 def rekey_rows(ledger: dict, mapping: dict) -> tuple[int, list[str]]:
-    """Point each governance output row's subject at its re-authored successor.
+    """Point each output row at its re-authored successor: subject AND claim id.
 
-    The row id (the claim) is stable; only the subject — what the claim is asserted
-    about — moves to the new published version, and `reauth` records the original. An
-    output with no successor keeps its subject and is returned, so a run that misses a
-    row is reported, never silently half-done. Returns (rewritten, uncovered).
+    The claim id is `output:<subject>` (the ledger's own enumeration rule, enforced by
+    `missing_published_outputs`), so moving the subject to the new published version moves
+    the id with it; `reauth` records the original source and receipt. A row whose target id
+    already belongs to another row refuses (two rows for one document). An output with no
+    successor keeps its subject and is returned, never silently half-done.
     """
+    rows = ledger.get("rows", [])
+    id_owner = {
+        row.get("id"): row for row in rows if isinstance(row, dict) and row.get("id")
+    }
     rewritten = 0
     uncovered: list[str] = []
-    for row in ledger.get("rows", []):
+    for row in rows:
         if row.get("kind") != "output":
             continue
         # A re-run reads the ORIGINAL source from `reauth` when the row already moved, so
@@ -1061,6 +1066,18 @@ def rekey_rows(ledger: dict, mapping: dict) -> tuple[int, list[str]]:
             continue
         row["subject"] = entry["document_id"]
         row["reauth"] = {"source_document_id": source, "receipt": entry["receipt"]}
+        current = str(row.get("id") or "")
+        if current.startswith("output:"):
+            target = f"output:{entry['document_id']}"
+            owner = id_owner.get(target)
+            if owner is not None and owner is not row:
+                raise Refusal(
+                    f"{source}: successor {entry['document_id']} already owns row {target}"
+                )
+            if target != current:
+                id_owner.pop(current, None)
+                row["id"] = target
+                id_owner[target] = row
         rewritten += 1
     return rewritten, uncovered
 
@@ -2150,7 +2167,7 @@ def self_test() -> int:
     assert rewritten == 1, rewritten
     assert uncovered == ["doc-3"], uncovered
     rekeyed = ledger["rows"][0]
-    assert rekeyed["id"] == "output:doc-1" and rekeyed["subject"] == "new-1", rekeyed
+    assert rekeyed["id"] == "output:new-1" and rekeyed["subject"] == "new-1", rekeyed
     assert rekeyed["reauth"]["source_document_id"] == "doc-1", rekeyed
     assert ledger["rows"][2]["subject"] == "x", "a non-output row moved"
     again, again_uncovered = rekey_rows(ledger, mapping)

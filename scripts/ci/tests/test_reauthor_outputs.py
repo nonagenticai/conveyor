@@ -521,6 +521,7 @@ class LedgerTests(unittest.TestCase):
         )
         self.assertEqual((rewritten, uncovered), (1, ["d2"]))
         self.assertEqual(ledger["rows"][0]["subject"], "new-1")
+        self.assertEqual(ledger["rows"][0]["id"], "output:new-1")
         stamped, non_proven, remaining = RO.stamp_remediation(ledger, "2414")
         self.assertEqual(stamped, 2)
         self.assertEqual(non_proven, 2)
