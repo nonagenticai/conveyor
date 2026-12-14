@@ -70,11 +70,12 @@ export FAKE_SSH_RC="$RC_FILE" FAKE_SSH_UNREACHABLE="$UNREACH"
 export GATE_REMOTE_SSH="$BIN/ssh" GATE_REMOTE_URL="$REMOTE" GATE_REMOTE_QUEUE=1
 
 run_wrapper() {
-  ( cd "$REPO" && GATE_REMOTE_HOST=stubhost bash scripts/ci/gate-remote.sh "$@" )
+  ( cd "$REPO" && env -u BASE -u HEAD -u GATE_REMOTE_INNER -u GATE_AFFECTED_REMOTE \
+      GATE_REMOTE_HOST=stubhost bash scripts/ci/gate-remote.sh "$@" )
 }
 
 # 1. routing through gate-affected.sh, success: exit 0, remote refs pinned, stamp written.
-out="$(cd "$REPO" && GATE_REMOTE_HOST=stubhost GATE_AFFECTED_REMOTE=stubhost bash scripts/ci/gate-affected.sh 2>&1)" && rc=0 || rc=$?
+out="$(cd "$REPO" && env -u BASE -u HEAD -u GATE_REMOTE_INNER GATE_REMOTE_HOST=stubhost GATE_AFFECTED_REMOTE=stubhost bash scripts/ci/gate-affected.sh 2>&1)" && rc=0 || rc=$?
 [ "$rc" -eq 0 ] && ok "routed gate exits 0" || bad "routed gate exit $rc: $out"
 case "$out" in *"fake-remote-gate ran"*) ok "wrapper streamed remote output" ;; *) bad "missing remote output: $out" ;; esac
 [ "$(git --git-dir="$REMOTE" rev-parse refs/gate/head)" = "$HEAD_SHA" ] && ok "pushed exact HEAD" || bad "refs/gate/head mismatch"
@@ -112,14 +113,15 @@ case "$out" in *"cannot reach"*) ok "unreachable message names the host" ;; *) b
 rm -f "$UNREACH"
 
 # 5. --self-test stays local (never routed).
-out="$(cd "$REPO" && GATE_AFFECTED_REMOTE=stubhost GATE_REMOTE_SSH="$BIN/ssh" bash scripts/ci/gate-affected.sh --self-test 2>&1)" && rc=0 || rc=$?
+out="$(cd "$REPO" && env -u BASE -u HEAD -u GATE_REMOTE_INNER GATE_AFFECTED_REMOTE=stubhost GATE_REMOTE_SSH="$BIN/ssh" bash scripts/ci/gate-affected.sh --self-test 2>&1)" && rc=0 || rc=$?
 case "$out" in *"gate-affected self-test:"*) ok "--self-test stays local" ;; *) bad "self-test did not run locally: $out" ;; esac
 case "$out" in *"fake-remote-gate"*) bad "self-test was routed" ;; *) ok "self-test not routed" ;; esac
 
 # 6. the inner sentinel makes gate-affected run locally (no second route) and succeed.
 rm -f "$STAMP"
-out="$(cd "$REPO" && PATH="$BIN:$PATH" CARGO_GUARD=/nonexistent GATE_REMOTE_INNER=1 GATE_AFFECTED_REMOTE=stubhost \
-  GATE_REMOTE_SSH="$BIN/ssh" GATE_REMOTE_URL="$REMOTE" bash scripts/ci/gate-affected.sh --no-fetch 2>&1)" && rc=0 || rc=$?
+out="$(cd "$REPO" && env -u BASE -u HEAD PATH="$BIN:$PATH" CARGO_GUARD=/nonexistent GATE_REMOTE_INNER=1 \
+  GATE_AFFECTED_REMOTE=stubhost GATE_REMOTE_SSH="$BIN/ssh" GATE_REMOTE_URL="$REMOTE" \
+  bash scripts/ci/gate-affected.sh --no-fetch 2>&1)" && rc=0 || rc=$?
 [ "$rc" -eq 0 ] && ok "inner sentinel runs the gate locally (0)" || bad "inner sentinel exit $rc: $out"
 case "$out" in *"fake-remote-gate"*) bad "inner sentinel routed remotely" ;; *) ok "inner sentinel did not route" ;; esac
 case "$out" in *"gate-affected: OK"*) ok "inner sentinel reached the gate verdict" ;; *) bad "inner sentinel output: $out" ;; esac
