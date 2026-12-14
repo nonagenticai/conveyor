@@ -134,8 +134,8 @@ reviewed and changed by data PR; the live rows are the record after install:
   a slice plan**. It inventories the 5,450 lines of `scripts/audit-programme-conformance.py`,
   `scripts/generate-standards.py` and `scripts/governance-chain.py`, names one owner per invariant
   and stages the replacement (a `conformance`/`standards`/`rework` snapshot section plus
-  `snapshot --strict`, then the deletions). Its stages become separate units only after the
-  owner's decision on #783.
+  `snapshot --strict`, then the deletions). Its stages were delivered: #783 closed 2026-11-27, the
+  implementation merged as #881, and the rework closed as #1331 on 2026-12-03.
 - M0 — Programme registration for the merqi consolidation increment (`docs/plans/merqi/`, issue
   #1513): the definition set, the decision register (D1–D10; D1/D3 amended in part, D2 amended in
   part by D8), the reuse and dependency map, the as-is evidence register, the project briefs
@@ -284,13 +284,14 @@ S15's three knowledge/memory actions).
 **S00 signed (2026-11-08; recorded here 2026-11-09 from the inventory session's verified evidence):** the
 usage inventory is SIGNED — `parity/parity.yaml` sha256 `866acfc96fa2a608c98f13551243f7a75b47060bc3fa6b55751086f774d6ef25`,
 **1,300 surfaces (218 used / 295 rare / 543 unused / 244 dropped)**, gate G1–G7 + `check-jsonschema` green,
-and `parity/SUMMARY.md` is FINAL with the signed block (`signed_off: georgedekker 2026-11-08`). ⚠️ One OPEN
-design item it records and this line must not lose: the RM card ledger is `used` (29 + 20 active workflows,
+and `parity/SUMMARY.md` is FINAL with the signed block (`signed_off: georgedekker 2026-11-08`). ⚠️ One design
+item it records, since settled, and this line must not lose: the RM card ledger is `used` (29 + 20 active workflows,
 145 call sites; claim/fact rows with `source{list,node,execution_id}` + a laya verdict). SPEC §4 drops the
 `planka_card_id` KEY, not the capability, so a card-scoped claim/verdict store must exist at cutover re-keyed
 to the conveyor card id — likely S15 `work_package_memory` or an event-derived store. **Settled 2026-11-09 (owner
 ruling): S15 owns it** — no new slice. S15 builds the card-scoped ledger as `work_package_memory`'s card variant
-(or an event-derived store if that proves cheaper), inside its existing migration `0020`.
+(or an event-derived store if that proves cheaper), inside its existing migration `0020` (#295 closed; #345
+merged re-homed the per-card claim/fact ledger to the conveyor card id).
 
 - **`documents.ingest`** — reads the bytes through `fetch_bytes` (the same hash-verified path the download
   uses), opens the tenant's own **sealed secret `strata_ingest.token`**, pushes multipart to
@@ -372,13 +373,11 @@ concurrent session (machine auth, `_meta.operation`, agent allowlist); its `appr
 ⚠️ **The "489 tests / 95 binaries" this line carried for S07-1 does not reproduce** (`cargo test --workspace
 -- --list` counts **332** test names: 330 run + 2 ignored). It was a sum across that gate's several
 *separate* `cargo test` invocations, not a workspace count, so the two were never comparable; the measured
-workspace figure is 330/332. S00 day 1 produced `parity/parity.yaml` (1,299 surfaces, provisional); S00 day 2 is **done except for its
-second Loki sample**, which is **time-gated, not deferred** — ⚠️ corrected 2026-11-08: this line said "the
-Grafana stack is stood down", which the S00 session measured FALSE (Loki pod 1/1, restartCount 0 since
-2026-11-01, ingesting 43k lines/h). The sample is a 24 h-lookback instant query and cannot be taken before
-`2026-11-08T22:17:46Z` without overlapping sample 1. Day 2's 13 PENDING-S0 table verdicts are already recorded
-(`parity/evidence/02-day2-method.txt` §9 "PENDING-S0 — the 13 tables 02-DATA-ARCHITECTURE §9 assigns to S0") and 7 of them are executed by migration `0011`. S00 stays
-unsigned until the sample and its gate run; nothing else in the build reads it. See the per-slice statuses below.
+workspace figure is 330/332. S00 day 1 produced `parity/parity.yaml` (1,299 surfaces, provisional); S00 day 2 is
+**done**: the second Loki sample was taken at `2026-11-08T22:21:24Z` (epoch +86400, 1,241,610 control lines;
+`parity/SUMMARY.md:16-21`), S00 is signed 2026-11-08, and its gate ran. (Corrected 2026-12-14: this line still
+described the sample as not yet taken.) Day 2's 13 PENDING-S0 table verdicts are already recorded
+(`parity/evidence/02-day2-method.txt` §9 "PENDING-S0 — the 13 tables 02-DATA-ARCHITECTURE §9 assigns to S0") and 7 of them are executed by migration `0011`. Nothing else in the build reads the sample. See the per-slice statuses below.
 
 ## Tree lease — the bootstrap tree has one writer at a time
 
@@ -587,7 +586,7 @@ both S14 rehearsal checks are authenticated and typed, and every yq expression r
 given one. The seven minors (S14 missing a `cd` and a browser install, S12's fixed `sleep`, a stray action-name
 line in `R2-codes.txt`, a dev cookie attached unconditionally, two JSON placeholders) are fixed as well.
 **The set is finished.** ⚠️ This line used to end "— S00 is the next executable step", which was true when the
-plan set was written and is stale now: S00 day 1 is done (day 2 is time-gated), S01–S09 are built, and the live
+plan set was written and is stale now: S00 is signed (day 2 complete, 2026-11-08), S01–S09 are built, and the live
 "next executable" list is at the bottom of this file.
 
 **Final state (measured, not asserted):** 25 files, no `.git`; **67 tables · 225 actions · 66 events**, zero
@@ -959,11 +958,9 @@ S08 Part B1 corrections worth carrying (all measured, all fixed):
 2. **S11 — procedures.** The only remaining slice whose four dependencies (S03, S04, S06, S07) are all
    built and whose gate runs entirely on this machine; it is also what S12, S13 and S15 wait on.
    Migration **`0015`** (the plan said `0012`, which retention and documents took).
-3. **S00 day 2 — TIME-GATED, not deferred.** ⚠️ Corrected 2026-11-08: this said the Grafana/Loki stack was
-   stood down; it is live (pod 1/1, restartCount 0 since 2026-11-01, 43k lines/h). The remaining work is one
-   instant query that cannot precede `2026-11-08T22:17:46Z` (24 h lookback). Day 2's five A-hit contradictions
-   and the 13 PENDING-S0 verdicts are already resolved in `parity/`; S00 stays unsigned until that sample and
-   its gate run. It blocks S14, not the build.
+3. **S00 day 2 — DONE (corrected 2026-12-14).** The second sample was taken at `2026-11-08T22:21:24Z`
+   (1,241,610 control lines; `parity/SUMMARY.md:16-21`), and S00 is signed 2026-11-08; day 2's five A-hit
+   contradictions and the 13 PENDING-S0 verdicts are resolved in `parity/`. It no longer blocks S14.
 4. ~~**S06a is deferred** until the `nonagenticai_mcp_server`/`agent` work on the other machine settles: it
    edits those repos, which this lane does not own.~~ **S06a is superseded by S06b (SPEC D19, 2026-11-08).** The
    conveyor half of S06b is built; the agent half is a registration plus a licence credential.
