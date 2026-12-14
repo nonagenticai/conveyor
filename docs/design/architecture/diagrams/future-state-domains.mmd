@@ -1,0 +1,112 @@
+%% Future-state domain map - docs/plans/architecture/future-state.md sections 2-5
+%% Four target domains: business, application, data, technology.
+%% v1 = continues an as-is element (current-state.md sections 2-5); v2 = target element that closes
+%% an as-is gap or is a new target service; ext = external system at the envelope edge.
+%% Status is the coverage record, never this diagram. Every edge endpoint is declared in a subgraph.
+flowchart LR
+  subgraph BUS["Business domain (target)"]
+    B_OM["BS-01…BS-09 (C-01…C-09)<br/>portfolio · architecture · delivery<br/>work package · forums · RACI<br/>improvement · tools · software delivery"]:::v1
+    B_CONTENT["BS-12…BS-15 (C-12…C-15)<br/>content production · analysis<br/>website review · web presence"]:::v1
+    B_KNOW["BS-16/17 (C-16/C-17)<br/>knowledge and memory<br/>agent integration"]:::v1
+    B_MS["BS-10 Marketing · BS-11 Sales<br/>target: AS-31/AS-33 typed-card service<br/>(closes G-01)"]:::v2
+    B_SEAT["Target accountability<br/>R-H01–R-H12 · accountable seat R-H12<br/>per capability (P2-04 remedy)"]:::v2
+  end
+
+  subgraph APP["Application domain (target)"]
+    A_SERVER["apps/server — one binary :8930<br/>action registry · domain · broker<br/>instruments · one run path"]:::v1
+    A_WEB["apps/web — Leptos operator UI"]:::v1
+    A_WALK["apps/walk — Gemba Walk client"]:::v1
+    A_EXEC["executors<br/>procedure | internal_agent<br/>extensible executor_kind"]:::v1
+    A_LAD["decision ladder L0–L3<br/>L1 laya · L2 generation · L3 human"]:::v1
+    A_MS["AS-31 Marketing campaign/lead<br/>AS-33 Sales lead-to-order<br/>typed-card target contract"]:::v2
+    A_MCP["/mcp — task-level projects.execute<br/>agent platform is an MCP consumer"]:::v1
+    A_MEDIA["apps/media — media tool backend<br/>application component, TS-08 beneath"]:::v1
+  end
+
+  subgraph DATA["Data domain (target)"]
+    D_ORG["Organisation spine<br/>industry · department<br/>job_catalogue · job_release · job_binding"]:::v1
+    D_WORK["Work hierarchy<br/>portfolio · programme · project · wbs_node<br/>card · run · approval · approval_policy"]:::v1
+    D_GOV["Governance and ADM<br/>architecture_artifact(+entry/link)<br/>artifact_type · adm_profile · contract<br/>compliance review · waiver · governance_body"]:::v1
+    D_POS["Positions and authority<br/>position · position_authority<br/>position_delegation · raci_assignment"]:::v1
+    D_DEC["Decision ledger<br/>decision · decision_option · decision_policy<br/>decision_policy_refinement · laya_inference_config"]:::v1
+    D_PROC["Procedure and capability<br/>procedure · procedure_step<br/>capability · business_capability"]:::v1
+    D_FORUM["Decision forums<br/>meeting_type · meeting · meeting_agenda_item<br/>meeting_attendance · meeting_position"]:::v1
+    D_BEN["Programme and benefits<br/>programme_tranche · programme_cadence<br/>benefit_profile · benefit_link · benefit_transition"]:::v1
+    D_TOOL["Tool estate<br/>tool · toolkit · tool_binding · tool_call"]:::v1
+    D_DOC["Documents and bytes<br/>document + one MinIO object"]:::v1
+    D_LEDGER["Ledgers and instruments<br/>inference_call · action_invocation · event<br/>audit_event · lesson · eval* · benchmark*"]:::v1
+  end
+
+  subgraph TECH["Technology domain (target)"]
+    T_PG["PostgreSQL 19<br/>only system of record (TS-01)"]:::ext
+    T_REDIS["Redis<br/>event bus, a nudge (TS-03)"]:::ext
+    T_MINIO["MinIO<br/>tenant-prefixed objects (TS-02)"]:::ext
+    T_ROUTER["inference-router<br/>L2 generation (TS-04)"]:::ext
+    T_LAYA["laya<br/>System-1 L1 rung (TS-05)"]:::ext
+    T_STRATA["strata_rag / strata_ingest<br/>knowledge bytes and embeddings (TS-06)"]:::ext
+    T_KC["Keycloak<br/>identity (TS-07)"]:::ext
+    T_K8S["Kubernetes cluster<br/>workload and ops (TS-08)"]:::ext
+    T_BILL["licenses / billing_service<br/>entitlement and metering (TS-09)"]:::ext
+    T_TOOLS["Coding fleet and tool backends<br/>repo, tests, media, AHTAPol"]:::ext
+    T_AGENT["Agent platform<br/>MCP consumer (external)"]:::ext
+    T_HARNESS["Shared website harness<br/>external hosting"]:::ext
+  end
+
+  B_SEAT -.-> B_OM
+  B_OM --> A_SERVER
+  B_CONTENT --> A_SERVER
+  B_CONTENT --> A_MEDIA
+  B_KNOW --> A_SERVER
+  B_MS --> A_MS
+  A_MS --> A_SERVER
+  A_MS --> D_WORK
+
+  A_WEB --> A_SERVER
+  A_WALK --> A_SERVER
+  T_AGENT --> A_MCP
+  A_MCP --> A_SERVER
+  A_SERVER --> A_EXEC
+  A_EXEC --> A_LAD
+  A_SERVER --> A_MEDIA
+
+  A_SERVER --> D_ORG
+  A_SERVER --> D_WORK
+  A_SERVER --> D_GOV
+  A_SERVER --> D_POS
+  A_SERVER --> D_DEC
+  A_SERVER --> D_PROC
+  A_SERVER --> D_FORUM
+  A_SERVER --> D_BEN
+  A_SERVER --> D_TOOL
+  A_SERVER --> D_DOC
+  A_SERVER --> D_LEDGER
+
+  D_ORG --> T_PG
+  D_WORK --> T_PG
+  D_GOV --> T_PG
+  D_POS --> T_PG
+  D_DEC --> T_PG
+  D_PROC --> T_PG
+  D_FORUM --> T_PG
+  D_BEN --> T_PG
+  D_TOOL --> T_PG
+  D_LEDGER --> T_PG
+  D_DOC --> T_MINIO
+
+  A_SERVER --> T_REDIS
+  A_SERVER --> T_ROUTER
+  A_SERVER --> T_LAYA
+  A_SERVER --> T_STRATA
+  A_SERVER --> T_KC
+  A_SERVER --> T_BILL
+  A_SERVER --> T_K8S
+  A_SERVER --> T_TOOLS
+  A_SERVER --> T_MINIO
+  A_MEDIA --> T_TOOLS
+  A_MEDIA --> T_MINIO
+  A_MCP --> T_KC
+  A_SERVER -.-> T_HARNESS
+
+  classDef v1 fill:#eef3ef,stroke:#8aa596,color:#1f2a24
+  classDef v2 fill:#ffffff,stroke:#8aa596,stroke-dasharray:5 3,color:#1f2a24
+  classDef ext fill:#f4f1f8,stroke:#b9acce,color:#1f2a24

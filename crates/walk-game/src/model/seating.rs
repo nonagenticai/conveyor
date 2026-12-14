@@ -395,6 +395,38 @@ pub fn seat_family(seat: &PlayerSeat, offer: Option<(Vec2, String, String)>) -> 
     }
 }
 
+/// What the seat-control layer does this frame: the rebuild decision, extracted from the wasm
+/// shell (`world::input::sync_seat_controls`) so it is tested natively (#2387 G1970.N1.1). The
+/// shell matches this and keeps the despawn/spawn/insert; the decision of WHICH is made here.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum SeatLayerAction {
+    /// No layer, no control: nothing to do.
+    Skip,
+    /// The control went away: despawn the stale layer.
+    Despawn,
+    /// No layer, control wanted: spawn the wanted family.
+    Spawn(SeatFamily),
+    /// A stale family: despawn it and rebuild onto the wanted family.
+    Rebuild(SeatFamily),
+}
+
+/// The seat-control layer's rebuild decision, pure: the family the layer wears (`existing`)
+/// against the family this frame wants (`wanted`). The shell's cull — despawn a stale layer,
+/// skip an already-correct one, spawn a new one — is exactly this, so a defect in the cull is
+/// caught by `cargo test` instead of dying behind the wasm gate.
+pub fn seat_layer_action(
+    existing: Option<SeatFamily>,
+    wanted: Option<SeatFamily>,
+) -> SeatLayerAction {
+    match (existing, wanted) {
+        (None, None) => SeatLayerAction::Skip,
+        (Some(_), None) => SeatLayerAction::Despawn,
+        (None, Some(family)) => SeatLayerAction::Spawn(family),
+        (Some(current), Some(wanted)) if current == wanted => SeatLayerAction::Skip,
+        (Some(_), Some(wanted)) => SeatLayerAction::Rebuild(wanted),
+    }
+}
+
 /// The stations the seat control may offer on one floor, as (chair, room, role): a station
 /// whose room carries a role on the building's own data. Pure — the wasm shell hands over the
 /// station bodies' (x, z, room) and this decides which offer a seat. A room with no role

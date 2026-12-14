@@ -44,6 +44,13 @@ use crate::spec::{Effect, FieldError, HandlerOutput};
 /// The external action the loop calls for the model.
 pub const MODEL_ACTION: &str = "inference.chat";
 
+/// The action the loop asks once per step: the tenant's per-step fail-closed gate (conveyor#2359
+/// P4). The action is closed by default; a tenant opts in through its own settings.
+pub const STEP_GATE_ACTION: &str = "run.gate";
+
+/// The gate's answer budget. A gate that cannot decide within it fails the step closed.
+const STEP_GATE_TIMEOUT: Duration = Duration::from_secs(2);
+
 /// One message in the step input, in the shape the renderer and the loop share.
 #[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
 pub struct AgentMessage {
@@ -344,6 +351,62 @@ pub(crate) async fn resolve(
     Ok(config)
 }
 
+/// A one-line example of a call document, built from the schema the model is judged by.
+///
+/// The schema is the contract; an example that shows its **root** members is what tells a small
+/// model the arguments are the action's input document itself, not a wrapper and not a string.
+fn call_example(schema: &Value) -> String {
+    let properties = schema.get("properties").and_then(Value::as_object);
+    let required: Vec<&str> = schema
+        .get("required")
+        .and_then(Value::as_array)
+        .map(|keys| keys.iter().filter_map(Value::as_str).collect())
+        .unwrap_or_default();
+    let mut object = serde_json::Map::new();
+    if let Some(properties) = properties {
+        let mut members: Vec<(&String, &Value)> = required
+            .iter()
+            .filter_map(|key| properties.get_key_value(*key))
+            .collect();
+        if members.is_empty() {
+            members = properties.iter().take(1).collect();
+        }
+        for (key, member) in members {
+            object.insert(key.clone(), example_member(schema, member));
+        }
+    }
+    serde_json::to_string(&Value::Object(object)).unwrap_or_else(|_| "{}".to_owned())
+}
+
+/// The placeholder one schema member's example uses: a const when the schema names one (a kind),
+/// an empty object for a referenced document, otherwise a value of the declared type.
+fn example_member(schema: &Value, member: &Value) -> Value {
+    if let Some(reference) = member.get("$ref").and_then(Value::as_str) {
+        return schema
+            .pointer(reference.trim_start_matches('#'))
+            .and_then(|resolved| {
+                resolved
+                    .get("oneOf")
+                    .and_then(Value::as_array)
+                    .and_then(|options| options.first())
+                    .and_then(|option| option.get("const"))
+            })
+            .cloned()
+            .unwrap_or_else(|| serde_json::json!({}));
+    }
+    if let Some(value) = member.get("const") {
+        return value.clone();
+    }
+    match member.get("type").and_then(Value::as_str) {
+        Some("string") => serde_json::json!("<string>"),
+        Some("integer" | "number") => serde_json::json!(0),
+        Some("boolean") => serde_json::json!(false),
+        Some("array") => serde_json::json!([]),
+        Some("object") => serde_json::json!({}),
+        _ => serde_json::json!("<value>"),
+    }
+}
+
 /// The bound half of [`resolve`]: the row is the configuration; the step input may only narrow it.
 async fn resolve_bound(
     pool: &PgPool,
@@ -607,11 +670,17 @@ async fn resolve_bound(
                 ));
             }
             let parameters = tool.input_schema.clone();
+            let description = format!(
+                "{canonical}. The arguments ARE this action's input document: pass one JSON \
+                 object that matches `parameters`, with no wrapper and no string encoding. \
+                 Example: {}",
+                call_example(&parameters)
+            );
             tools.push(json!({
                 "type": "function",
                 "function": {
                     "name": wire,
-                    "description": format!("Bound tool {canonical}"),
+                    "description": description,
                     "parameters": parameters,
                 }
             }));
@@ -806,6 +875,15 @@ async fn read_boundary(
             tracing::error!(%error, run = %run_id, "agent.run: read the run boundary");
             ActionError::internal()
         })?;
+    // conveyor#2359 P6: the overdue sweep's liveness beat, written at the agent loop top. The
+    // UPDATE is a no-op for a run that is not `running` (and for a benchmark producer, whose
+    // id names no row), so it never resets a waiting or terminal run's sweep clock.
+    store::run::touch_run_progress_tx(&mut tx, tenant, run_id)
+        .await
+        .map_err(|error| {
+            tracing::error!(%error, run = %run_id, "agent.run: record the progress beat");
+            ActionError::internal()
+        })?;
     tx.commit().await.map_err(|error| {
         tracing::error!(%error, run = %run_id, "agent.run: commit the boundary read");
         ActionError::internal()
@@ -835,6 +913,87 @@ async fn mark_nudges_injected(
         ActionError::internal()
     })?;
     Ok(())
+}
+
+/// Ask the tenant's per-step gate once, before a live run takes its next model or tool call.
+///
+/// The action is closed by default (see [`crate::control::run_gate`]): a tenant that never opted in
+/// is answered `allow`. When it is on, its answer is honoured exactly — `allow` continues,
+/// `pending` defers (a retryable 5xx the step executors already map to `Deferred`), and `deny` is
+/// a `409 gate_denied`. A silent gate (a timeout, a 5xx, or a verdict this loop cannot read) fails
+/// closed as `503 gate_unavailable`: the step never runs on an unanswered gate.
+async fn ask_step_gate(
+    pool: &PgPool,
+    tenant: TenantId,
+    run: &RunTrace<'_>,
+    actor_id: Uuid,
+    actor_kind: &str,
+    position: u32,
+) -> Result<(), ActionError> {
+    let call = invoke(
+        pool,
+        registry(),
+        tenant,
+        InvokeRequest {
+            credential_alias: None,
+            action: STEP_GATE_ACTION.to_owned(),
+            input: json!({
+                "run_id": run.run_id,
+                "run_step_id": run.run_step_id,
+                "position": i32::try_from(position).unwrap_or(i32::MAX),
+            }),
+            precondition: None,
+            // Fresh every attempt: a step that deferred on a pending approval must see that
+            // approval land, so the ask is never replayed from a stored answer.
+            idempotency_key: None,
+            approval_id: None,
+            actor_id,
+            actor_kind: actor_kind.to_owned(),
+            role: Role::KataExecutor,
+            policy: Default::default(),
+            authority: Authority::Internal,
+            request_id: Some(format!("agent.run:{}:gate{position}", run.run_id)),
+            trace_id: Some(format!("run:{}", run.run_id)),
+            depth: run.depth.saturating_add(1),
+            app_key: run.app_key.to_owned(),
+            usage: None,
+        },
+    );
+    let outcome = tokio::time::timeout(STEP_GATE_TIMEOUT, call)
+        .await
+        .map_err(|_| gate_unavailable("the per-step gate did not answer within its budget"))?
+        .map_err(|error| {
+            if error.status >= 500 {
+                gate_unavailable(format!(
+                    "the per-step gate is unavailable: {}",
+                    error.detail
+                ))
+            } else {
+                error
+            }
+        })?;
+    let out = outcome.body.get("output").unwrap_or(&outcome.body);
+    match out.get("verdict").and_then(Value::as_str) {
+        Some("allow") => Ok(()),
+        Some("pending") => Err(ActionError::new(
+            503,
+            "gate_pending",
+            "the per-step gate answered pending; the step is deferred until it decides",
+        )),
+        Some("deny") => Err(ActionError::new(
+            409,
+            "gate_denied",
+            "the per-step gate denied this step",
+        )),
+        other => Err(gate_unavailable(format!(
+            "the per-step gate answered no recognised verdict ({other:?})"
+        ))),
+    }
+}
+
+/// The `503 gate_unavailable` a gate that could not answer produces — fail closed.
+fn gate_unavailable(detail: impl Into<String>) -> ActionError {
+    ActionError::new(503, "gate_unavailable", detail)
 }
 
 /// Drive one loop to its end. Every effect goes through [`invoke`], so each model call and tool
@@ -893,6 +1052,26 @@ pub(crate) async fn drive(
         "service"
     };
     let started = Instant::now();
+    // conveyor#2359 P4: the per-step gate is opt-in per tenant, default off. Read the switch
+    // once here so a tenant that never enabled it neither pays the per-step call nor sees a
+    // `run.gate` invocation in its trace. `run.gate` still answers `allow` for a direct caller.
+    let step_gate_enabled = {
+        let mut conn = pool.acquire().await.map_err(|error| {
+            tracing::error!(%error, "agent.run: acquire a connection to read the run-gate switch");
+            ActionError::internal()
+        })?;
+        let row = store::actions::tenant_get(&mut conn, tenant)
+            .await
+            .map_err(|error| {
+                tracing::error!(%error, "agent.run: read the run-gate switch");
+                ActionError::internal()
+            })?;
+        row.as_ref()
+            .and_then(|row| row.settings.get("run_gate"))
+            .and_then(|config| config.get("enabled"))
+            .and_then(Value::as_bool)
+            .unwrap_or(false)
+    };
     let cap_ms = agent.caps().timeout_ms;
     let allowed: Vec<String> = agent
         .tool_names()
@@ -906,8 +1085,11 @@ pub(crate) async fn drive(
     // input, not a delivered conversation (D78 §4), so it is kept beside the loop and appended
     // to every model call after it lands — it never enters the loop's canonical history.
     let mut steering: Vec<Message> = Vec::new();
+    // The step/turn ordinal the per-step gate is asked under (1-based, one per loop iteration).
+    let mut step: u32 = 0;
 
     loop {
+        step = step.saturating_add(1);
         // D78 §3–§4, the pause boundary: one store call reads the stop and any pending nudge
         // before the next Plan::CallModel/Plan::CallTool. An in-flight call is never interrupted;
         // the check only runs between calls, and a terminal run stops the loop before it spends.
@@ -915,7 +1097,8 @@ pub(crate) async fn drive(
         // An absent row is not a dead run: a benchmark producer or eval run names a
         // `benchmark_run`/eval row, so there is nothing here to stop or inject and the loop
         // continues. A steered run's stop is its row's terminal status, checked below.
-        if let Some(boundary) = read_boundary(pool, tenant, run.run_id).await? {
+        let boundary = read_boundary(pool, tenant, run.run_id).await?;
+        if let Some(boundary) = &boundary {
             if RunStatus::TERMINAL.contains(&boundary.status) {
                 return Err(ActionError::new(
                     409,
@@ -941,6 +1124,13 @@ pub(crate) async fn drive(
         let Some(remaining) = budget_remaining(started, cap_ms) else {
             return Err(budget_spent(started, cap_ms));
         };
+        // conveyor#2359 P4: ask the tenant's per-step gate once, before any model or tool call.
+        // Only a live run is gated — a benchmark producer has no run row, so its step is not a
+        // run's step and has no verdict to record. A tenant that never opted in is not asked at
+        // all; reading the switch once per run keeps the default-off path free of gate calls.
+        if boundary.is_some() && step_gate_enabled {
+            ask_step_gate(pool, tenant, run, actor_id, actor_kind, step).await?;
+        }
         match plan {
             Plan::CallModel {
                 model,
@@ -1084,17 +1274,26 @@ pub(crate) async fn drive(
                             invocation_id: outcome.invocation_id,
                         },
                         // A tool failure is the model's information, not the run's death: the
-                        // contract keeps the loop alive and records the refusal.
-                        Err(error) => ToolReply {
-                            id: call.id.clone(),
-                            content: json!({
+                        // contract keeps the loop alive and records the refusal. The broker's
+                        // field errors travel with it: a model that cannot see which member
+                        // failed can only guess, and a small model's repair turn needs the field
+                        // (SPEC_V2 §17).
+                        Err(error) => {
+                            let mut content = json!({
                                 "type": format!("/problems/{}", error.code),
                                 "detail": error.detail,
-                            })
-                            .to_string(),
-                            is_error: true,
-                            invocation_id: None,
-                        },
+                            });
+                            if !error.errors.is_empty() {
+                                content["errors"] =
+                                    serde_json::to_value(&error.errors).unwrap_or_default();
+                            }
+                            ToolReply {
+                                id: call.id.clone(),
+                                content: content.to_string(),
+                                is_error: true,
+                                invocation_id: None,
+                            }
+                        }
                     }
                 } else {
                     ToolReply {

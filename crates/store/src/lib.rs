@@ -93,6 +93,8 @@ pub mod coach;
 pub mod collaboration;
 pub mod comment;
 pub mod copilot;
+// T13 (#2359 P8): refusal counting and quarantine for a sealed credential alias.
+pub mod credential_health;
 pub mod custom_field;
 pub mod delivery;
 pub mod document;
@@ -210,6 +212,7 @@ pub mod record;
 // `organisation` snapshot section.
 pub mod organisation;
 pub mod run;
+pub mod run_step_gate;
 pub mod runner;
 pub mod schedule;
 pub mod scope;
@@ -226,6 +229,8 @@ pub mod storyboard;
 pub mod task;
 // T13 (SPEC_V2 §11.8): toolkit/tool/tool_binding resolution and the append-only tool_call ledger.
 pub mod tool;
+// #2443 P1: the usage ledger for non-model spend (a tool call or a turn), written in the caller's tx.
+pub mod usage;
 // T15 (#86, SPEC_V2 §11.3–§11.6, §11.8): the tool authoring drafts, the registered sources and
 // the immutable publication the broker's registered-destination dispatch resolves.
 pub mod tool_authoring;

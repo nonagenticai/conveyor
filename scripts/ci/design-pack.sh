@@ -35,6 +35,13 @@ DATA=(
   # statuses build-coverage publishes are taken from it, and a live/built row without proof is red.
   "python3 -I scripts/verify-claims.py --check"
   "python3 -I scripts/ci/tests/test_verify_claims.py"
+  # #2496: every non-PROVEN action row is proven or owned — the residual set is exact and every
+  # residual names a class, an owner and a review date. The self-test proves the pure rules (an
+  # unowned / PROVEN-as-residual / honest-empty-as-residual entry is refused) and the test proves
+  # the classifier, so the instrument cannot rot unnoticed.
+  "python3 -I scripts/claims/action-residuals.py --check"
+  "python3 -I scripts/claims/action-residuals.py --self-test"
+  "python3 -I scripts/ci/tests/test_action_residuals.py"
   "python3 scripts/build-coverage.py --check"
   # #2495: the coverage document's claim feed is held to the ledger and the open-unit registry.
   "python3 -I scripts/ci/check-claims-feed.py"
@@ -45,6 +52,10 @@ DATA=(
   # are witnessed failing on their fixtures in the same list that runs them green.
   "python3 -I scripts/model-artefacts.py --self-test"
   "python3 -I scripts/model-artefacts.py --coverage --check"
+  # #2503: ensure_all_links keys each artefact by authoring_key, not artifact_type_key, so every
+  # process flow of a repeated type receives its own derivation edge; the self-test's two-flow
+  # fixture and its fake Live pin both the two writes and the idempotent re-run.
+  "bash scripts/ci/tests/model_artefacts_link_key.sh"
   # #2056: SPEC-V2's UML use-case artefact — the offline check and the committed live read-back.
   "bash scripts/ci/tests/model_artefacts_spec_v2_uml.sh"
   # #2099: every SPEC-V2 §15.2 open question this slice decides (#6, #14, #15, #16, #18, #20,
@@ -196,6 +207,11 @@ DATA=(
   # #1950: every absent, due epic owes a published package; the register must carry them all.
   "bash scripts/ci/tests/epic_register_keys.sh --self-test"
   "bash scripts/ci/tests/epic_register_keys.sh"
+  # #2411: the live conformance view supplies the tracked record inputs, and the demo-credit
+  # check counts the same deliverable set the credit action does.
+  "python3 -I scripts/ci/tests/test_rework_register_inputs.py"
+  "python3 -I scripts/ci/tests/test_demo_credit_kind.py"
+  "bash scripts/ci/tests/rework_live_inputs_evidence.sh"
   # #1776 P2: the agreement check's fixtures. The live canonical-vs-export comparison is the
   # hourly record-agreement workflow, never this gate — no network here.
   "bash scripts/ci/check-record-agreement.sh --self-test"
@@ -209,6 +225,8 @@ DATA=(
   "bash scripts/ci/tests/record_ref.sh"
   "bash scripts/ci/tests/build_docs_preserve.sh"
   "bash scripts/ci/tests/walk_coverage.sh"
+  # conveyor#2506: the S15 record reports step 5 as proven, and stays that way.
+  "python3 -I scripts/ci/tests/s15_step5_record.py"
   # conveyor#2037: the walk-gate decision names the census, and the suite is never vetoed by it.
   "bash scripts/ci/tests/walk_gate_decision.sh"
   # conveyor#2038: the committed v2 coverage must be the generator's projection (COV.1).
@@ -299,6 +317,18 @@ DATA=(
   # API outcomes, the verifier proves only from one or a declared snapshot, the static
   # destinations are labelled, meetings reads the tenant, and the toast-only controls are gone.
   "bash scripts/ci/tests/screen_truth.sh"
+  # #2498: the screen-control inventory is derived from the manifest (read/write/client per
+  # control), an unmapped control is refused, and the recording rule holds on fixtures — a bare
+  # load is UNPROVEN with a remediation, an exercised read control or a declared snapshot is
+  # PROVEN, and a failing control is FALSE naming the control and its status. The live re-probe
+  # (`claim_screens_inventory.py --controls` on the deployed build's evidence) is deployment-gated.
+  "python3 -I scripts/ci/tests/claim_screens_inventory.py --inventory"
+  "python3 -I scripts/ci/tests/claim_screens_inventory.py --unmapped"
+  "python3 -I scripts/ci/tests/claim_screens_inventory.py --self-test"
+  # #2498: the recorded per-control evidence is well-shaped — every exercised control names its
+  # control, manifest action and API status; every failure names its control and status. A shape
+  # check, not coverage: an UNPROVEN screen is the measured truth, never a problem here.
+  "python3 -I scripts/ci/tests/claim_screens_inventory.py --controls"
   # #1234's P1 verify: the landing standard control, the Work-packages room and the four live links.
   "bash scripts/ci/tests/game_standard.sh"
   # #1291: the image job logs in before the buildx cache export; a cache failure is non-fatal.
@@ -378,6 +408,8 @@ DATA=(
   "bash scripts/ci/tests/programme_board.sh"
   # #1861: the portfolio view rolls its in-flight programmes' and solo projects' cards up.
   "bash scripts/ci/tests/portfolio_board.sh"
+  # conveyor#2505: the slice prose caps stay met and the registers name the delivered CCR.
+  "python3 -I scripts/ci/tests/slice_prose_caps.py"
 )
 
 SURFACES=(

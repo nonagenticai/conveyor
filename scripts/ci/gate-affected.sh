@@ -43,6 +43,7 @@ for arg in "$@"; do
   case "$arg" in
     --no-fetch) FETCH=0 ;;
     --self-test) MODE=self-test ;;
+    --check-report-selftest) MODE=check-report-selftest ;;
     --walk-check) MODE=walk-check ;;
     -h|--help) sed -n '2,20p' "$0"; exit 0 ;;
     *) echo "gate-affected: unknown argument: $arg" >&2; exit 2 ;;
@@ -176,6 +177,64 @@ is_behind() {
   git -C "$1" merge-base --is-ancestor "$2" "$3" 2>/dev/null && echo no || echo yes
 }
 
+# ── failing-check reporting ──────────────────────────────────────────────────────────────────
+# Every check runs through run_check so a red gate NAMES itself. The gate used to discard a
+# command's output and set `failed=1`, so a refused run (48587050396, 49108928993) ended with a
+# bare `check 5: ...` line and no way to know which check failed or why. Output is captured under
+# the checkout's .gate-tmp (a runner's /tmp is trusted for neither exec nor a sticky bit), the
+# last 20 lines are printed on failure, the full log is kept for inspection, and the name is
+# recorded for the one-line refusal. A failure is recorded, never propagated: `set -e` must reach
+# the refusal line.
+CHECK_TMP="$PWD/.gate-tmp"
+trap 'rm -rf "$CHECK_TMP"' EXIT
+CHECK_N=0
+CHECK_RC=0
+FAILED_CHECKS=""
+record_failure() {
+  case ",$FAILED_CHECKS," in
+    *",$1,"*) ;;
+    *) FAILED_CHECKS="${FAILED_CHECKS:+$FAILED_CHECKS, }$1" ;;
+  esac
+}
+# $1 = 1 re-emits a passing command's output (the checks that printed before); 0 swallows it
+# (the three that deliberately redirected to /dev/null). A failure always names the check and
+# prints the last 20 lines, and the capture is removed on exit so it never enters a diff.
+_run_check() {
+  local show="$1" name="$2"; shift 2
+  CHECK_N=$((CHECK_N + 1))
+  # NOT `log`: run_guarded and run_package_tests assign a global `log`, and bash's dynamic
+  # scoping would bind it to this local, deleting the capture before it is re-emitted.
+  local _check_log="$CHECK_TMP/check-${CHECK_N}.log"
+  mkdir -p "$CHECK_TMP"
+  if "$@" >"$_check_log" 2>&1; then
+    CHECK_RC=0
+    if [ "$show" -eq 1 ]; then cat "$_check_log"; fi
+    rm -f "$_check_log"
+    return 0
+  fi
+  CHECK_RC=1
+  echo "FAILED check: $name — last 20 lines of its output:"
+  tail -20 "$_check_log"
+  failed=1
+  record_failure "$name"
+  return 0
+}
+run_check() { _run_check 1 "$@"; }
+run_check_quiet() { _run_check 0 "$@"; }
+refusal_line() {
+  printf 'gate-affected: REFUSED — failing: %s\n' "${FAILED_CHECKS:-unknown}"
+}
+# The final decision, one source for the main flow and the self-test: 1 when any check was
+# recorded, 0 when the run is green.
+final_decision() {
+  if [ "$failed" -ne 0 ]; then
+    echo "gate-affected: REFUSED after $((SECONDS - START))s — one or more checks above failed"
+    refusal_line
+    return 1
+  fi
+  return 0
+}
+
 if [ "$MODE" = "self-test" ]; then
   pass=0; failed=0
   check() { if [ "$2" = "$3" ]; then pass=$((pass+1)); else failed=$((failed+1)); echo "FAIL [$1] want='$3' got='$2'"; fi; }
@@ -271,6 +330,36 @@ if [ "$MODE" = "self-test" ]; then
   echo "gate-affected self-test: passed=$pass failed=$failed"
   [ "$failed" -eq 0 ]
   exit $?
+fi
+
+# The `--check-report-selftest` seam proves the reporting machinery without git, cargo or the
+# network: a failing check is named with its tail and recorded, a passing check leaves the run
+# green, and the refusal line carries the name. scripts/ci/tests/gate_failure_names.sh drives it.
+if [ "$MODE" = "check-report-selftest" ]; then
+  _crt="$(mktemp -d "${TMPDIR:-/tmp}/gate-check-report.XXXXXX")"
+  CHECK_TMP="$_crt"; CHECK_N=0; FAILED_CHECKS=""; failed=0
+  named=1; green=1
+  run_check "fixture passes" true >"$_crt/pass.out" 2>&1
+  if [ "$failed" -ne 0 ] || [ -n "$FAILED_CHECKS" ]; then green=0; fi
+  run_check "fixture fails" bash -c 'echo deliberate-failure-marker; exit 7' >"$_crt/fail.out" 2>&1
+  if [ "$failed" -ne 1 ] || [ "$FAILED_CHECKS" != "fixture fails" ]; then named=0; fi
+  grep -q 'FAILED check: fixture fails' "$_crt/fail.out" || named=0
+  grep -q 'deliberate-failure-marker' "$_crt/fail.out" || named=0
+  refusal_line >"$_crt/refusal.out"
+  grep -q 'gate-affected: REFUSED — failing: fixture fails' "$_crt/refusal.out" || named=0
+  dec=0
+  ( final_decision ) >"$_crt/decision-fail.out" 2>&1 || dec=$?
+  [ "$dec" -eq 1 ] || named=0
+  grep -q 'gate-affected: REFUSED — failing: fixture fails' "$_crt/decision-fail.out" || named=0
+  failed=0; FAILED_CHECKS=""
+  dec=0
+  ( final_decision ) >/dev/null 2>&1 || dec=$?
+  [ "$dec" -eq 0 ] || green=0
+  cat "$_crt/fail.out"
+  cat "$_crt/refusal.out"
+  echo "gate-affected check-report self-test: named-failure=$named passing-green=$green"
+  rm -rf "$_crt"
+  if [ "$named" -eq 1 ] && [ "$green" -eq 1 ]; then exit 0; else exit 1; fi
 fi
 
 # ── 1d helpers (pure enough for the walk-check test seam) ───────────────────────────────────
@@ -371,6 +460,121 @@ export CARGO_GUARD_TIMEOUT="${CARGO_GUARD_TIMEOUT:-600}"
 
 failed=0
 
+# ── 5. the cheap invariants — FIRST, so a static failure refuses before the compile ─────────
+echo "check 5: cargo fmt"; cargo fmt --all -- --check || failed=1
+echo "check 5: cargo metadata --locked"; cargo metadata --locked --format-version 1 >/dev/null || failed=1
+echo "check 5: migration ledger"; python3 scripts/check-migration-ledger.py --check || failed=1
+# The CI speed budgets and platform evidence (#2097): the same ledger and gate-text check the
+# full gate runs, so a stale or unmeasured row cannot ride into a PR. Skipped in a fixture or
+# sandbox tree that does not carry the checker (`--self-test`, the selection fixtures).
+if [ -f scripts/ci/perf-budgets.py ]; then
+  echo "check 5: perf budgets + platform evidence"; python3 scripts/ci/perf-budgets.py --check --evidence docs/evidence/platform-perf.json || failed=1
+  echo "check 5: gate text"; bash scripts/ci/tests/gate_text.sh || failed=1
+else
+  echo "check 5: perf budgets + gate text — skipped (no scripts/ci/perf-budgets.py)"
+fi
+# The skill/agent set is source (#2017): a diff under `.claude/skills|agents` must pass the skill
+# contract check, or a skill could drift silently — the checker used to be wired to nothing, and
+# its first wired run found an installed skill with no Roles row.
+if bash scripts/ci/skill_diff.sh "$BASE" "$HEAD"; then
+  echo "check 5: check-skills"
+  python3 scripts/check-skills.py --check || failed=1
+else
+  echo "check 5: check-skills — skipped (no .claude/skills|agents change)"
+fi
+# DCO 1.1, locally, over the same range and flag as ci-public.yml's `dco` job — a required
+# context. Measured 2026-12-10: conveyor#2022 was unmergeable because its claim marker commit had
+# no trailer, and nothing said so until a runner had fired (#2017).
+# The repository's own guards are source too (#2032): a hook change must pass the fixtures that
+# drive it. Skipped in a sandbox that does not carry `.claude/` (the selection fixtures).
+if [ -f .claude/hooks/tests/test-guards.py ]; then
+  echo "check 5: guard fixtures"
+  guard_log="$(mktemp "${TMPDIR:-/tmp}/guard-fixtures.XXXXXX")"
+  if ! python3 .claude/hooks/tests/test-guards.py >"$guard_log" 2>&1; then
+    cat "$guard_log"; failed=1
+  fi
+  rm -f "$guard_log"
+else
+  echo "check 5: guard fixtures — skipped (no .claude/hooks)"
+fi
+# The instrument and the CI wiring are fixtures too (#2032); skipped in a sandbox without them.
+if [ -f scripts/ci/tests/session_review.sh ]; then
+  echo "check 5: review instrument"; bash scripts/ci/tests/session_review.sh || failed=1
+fi
+if [ -f scripts/ci/tests/ci_wiring.sh ]; then
+  echo "check 5: CI wiring"; bash scripts/ci/tests/ci_wiring.sh || failed=1
+fi
+if [ -f scripts/ci/tests/ci_aggregate.sh ]; then
+  echo "check 5: CI aggregate"; bash scripts/ci/tests/ci_aggregate.sh || failed=1
+fi
+if [ -f scripts/ci/tests/ci_report.sh ]; then
+  echo "check 5: CI report producer"; bash scripts/ci/tests/ci_report.sh || failed=1
+fi
+echo "check 5: signoff"; bash scripts/ci/check-signoff.sh "$BASE" "$HEAD" || failed=1
+echo "check 5: signoff (fixtures)"; bash scripts/ci/tests/signoff.sh || failed=1
+echo "check 5: git diff --check"; git diff --check "$BASE...$HEAD" || failed=1
+echo "check 5: check-docs"; node docs/design/scripts/check-docs.cjs || failed=1
+# The claim ledger: a delivered status exists only on a PROVEN row. The check is diff-scoped so
+# an unrelated diff pays nothing; a diff that moves a claim source or the ledger runs it.
+if printf '%s\n' "$CHANGED" | grep -Eq '^(scripts/verify-claims\.py|scripts/build-coverage\.py|docs/evidence/claims\.json|docs/design/scripts/check-coverage\.cjs|docs/design/v2\.js|scripts/claims/action-residuals\.(py|json)|scripts/claims/write-bindings\.json|scripts/claims/generate-write-bindings\.py|scripts/ci/tests/test_action_residuals\.py)$'; then
+  echo "check 5: claims ledger"; python3 -I scripts/verify-claims.py --check || failed=1
+  echo "check 5: claims ledger tests"; python3 -I scripts/ci/tests/test_verify_claims.py || failed=1
+  # #2496: every non-PROVEN action row is proven or owned — the residual set is exact, and each
+  # residual names a class, an owner and a review date. The self-test proves the pure rules (an
+  # unowned / PROVEN-as-residual / honest-empty-as-residual entry is refused) and the test drives
+  # the classifier, so neither can rot unnoticed.
+  echo "check 5: action residuals"; python3 -I scripts/claims/action-residuals.py --check || failed=1
+  echo "check 5: action residuals self-test"; python3 -I scripts/claims/action-residuals.py --self-test || failed=1
+  echo "check 5: action residuals tests"; python3 -I scripts/ci/tests/test_action_residuals.py || failed=1
+else
+  echo "check 5: claims ledger (no claim source in the diff)"
+fi
+echo "check 5: collect_units"; python3 scripts/proof/collect_units.py --self-test || failed=1
+echo "check 5: release-fetch retry"; python3 scripts/ci/check-release-fetch.py --self-test || failed=1
+echo "check 5: release-fetch retry (618)"; bash scripts/ci/tests/release_fetch_retry.sh || failed=1
+# A workflow that runs on a merge to main must queue, never cancel: the fixed-group record
+# publish was cut off mid-flight by the next merge (run 48971497084).
+if [ -f scripts/ci/tests/workflow_cancel_guard.sh ]; then
+  echo "check 5: workflow cancel guard"; bash scripts/ci/tests/workflow_cancel_guard.sh || failed=1
+fi
+
+# The queue's own mechanisms (#2101): the pinned toolchain, the retrying distribution install, the
+# failure classifier, the healer's closed table and the served-spec lock. Each is offline and
+# sub-second, and each fails on the code path it guards, so a regression in the queue's repair
+# machinery is caught by the same gate that guards everything else rather than by a live merge.
+if [ -f scripts/ci/tests/install-tool.sh ]; then
+  echo "check 5: pinned toolchain"; bash scripts/ci/tests/install-tool.sh >/dev/null 2>&1 || failed=1
+fi
+if [ -f scripts/ci/tests/apt-install.sh ]; then
+  echo "check 5: retrying apt install"; bash scripts/ci/tests/apt-install.sh >/dev/null 2>&1 || failed=1
+fi
+# ⛔ A failure here must name itself. These ran with their output discarded, and on run 48587050396
+# the gate refused with `check 5: served-spec-lock` as its last line and nothing to say which of the
+# three failed or why — the three pass in the identical tree locally, so the difference is the
+# runner's environment. `TMPDIR` is pointed inside the checkout because the runner's `/tmp` is
+# trusted for neither exec nor a sticky bit, and the tests write stub executables into it.
+tmp_for_tests="$PWD/.gate-tmp"
+mkdir -p "$tmp_for_tests"
+for t in queue-alarm queue-heal served-spec-lock; do
+  if [ -f "scripts/ci/tests/$t.py" ]; then
+    echo "check 5: $t"
+    if ! TMPDIR="$tmp_for_tests" python3 -I "scripts/ci/tests/$t.py" >"$tmp_for_tests/$t.log" 2>&1; then
+      echo "check 5: $t FAILED — last 20 lines of its output:"
+      tail -20 "$tmp_for_tests/$t.log"
+      failed=1
+    fi
+  fi
+done
+rm -rf "$tmp_for_tests"
+
+# A static failure refuses now: nothing below can change a static verdict, and running the
+# compile and the two suites before these 35 s of checks cost 72 minutes on run 49120702549
+# before a 0.045 s check refused (#2510). The same refusal, named the same way, in ~5 minutes.
+if [ "$failed" -ne 0 ]; then
+  echo "gate-affected: REFUSED after $((SECONDS - START))s — one or more checks above failed"
+  exit 1
+fi
+
 # ── 0b. invalidate the crates whose SOURCES this diff changes ────────────────────────────────
 # Touching EVERY clippy-scope package would rebuild the workspace even on a scripts-only diff
 # (measured 29 packages / 29.5 min, audit 2026-11-29). Touching only the changed sources is
@@ -459,10 +663,10 @@ if [ -n "$RUST_SURFACE" ]; then
     if [ -x "$GUARD" ]; then
       args=(); for p in $PKGS; do args+=(-p "$p"); done
       echo "check 1: clippy -p $PKGS"
-      run_guarded clippy "${args[@]}" --all-targets --locked -- -D warnings || failed=1
+      run_check "check 1: clippy -p $PKGS" run_guarded clippy "${args[@]}" --all-targets --locked -- -D warnings
     else
       echo "REFUSED check 1: cargo-guard.py is required for a local compile; install it or use gate.sh"
-      failed=1
+      failed=1; record_failure "check 1: clippy (cargo-guard missing)"
     fi
   else
     echo "check 1: no Rust package is affected"
@@ -486,11 +690,12 @@ if [ -n "$SPEC_SURFACE" ]; then
   echo "check 1c: served-spec lock — $(printf '%s' "$SPEC_SURFACE" | tr '\n' ' ')"
   if [ "${CARGO_RUN[0]}" != "$GUARD" ]; then
     echo "REFUSED check 1c: cargo-guard.py is required to build the lock writer; install it or use gate.sh"
-    failed=1
-  elif run_guarded build --locked -q -p conveyor-server --bin conveyor; then
-    bash scripts/ci/served-spec-lock.sh --binary "$TARGET/debug/conveyor" --check || failed=1
+    failed=1; record_failure "check 1c: served-spec lock (cargo-guard missing)"
   else
-    failed=1
+    run_check "check 1c: build conveyor-server" run_guarded build --locked -q -p conveyor-server --bin conveyor
+    if [ "$CHECK_RC" -eq 0 ]; then
+      run_check "check 1c: served-spec-lock" bash scripts/ci/served-spec-lock.sh --binary "$TARGET/debug/conveyor" --check
+    fi
   fi
 else
   echo "check 1c: skipped — the diff changes no served-spec source"
@@ -502,7 +707,13 @@ fi
 # `walk-grounding-check.py --routes --record`. A route or action added without its scenario or
 # re-frozen census reds `census`, `walk` and the required `walk-gate` only after the PR opens;
 # this runs the same commands first. No cargo, no server, and it skips a non-walk diff cleanly.
-if check_walk_coverage "$(walk_surface_of)"; then :; else failed=1; fi
+WALK_SURFACE="$(walk_surface_of)"
+if [ -n "$WALK_SURFACE" ]; then
+  echo "check 1d: walk coverage — $(printf '%s' "$WALK_SURFACE" | tr '\n' ' ')"
+else
+  echo "check 1d: skipped — the diff changes no walk route, action or coverage input"
+fi
+run_check "check 1d: walk coverage" check_walk_coverage "$WALK_SURFACE"
 
 # ── 2. a changed constant's old value still expected by a test ───────────────────────────────
 CONSTS="$(git diff "$BASE...$HEAD" --unified=0 -- 'crates/**/*.rs' 'apps/**/*.rs' | changed_consts)"
@@ -521,15 +732,15 @@ $files"
     printf '%s\n' "$MATCHES" | sed 's/^/    /'
     if [ -z "${TEST_DATABASE_URL:-}" ]; then
       echo "REFUSED check 2: these tests need the test Postgres; set TEST_DATABASE_URL (gate.sh starts one)"
-      failed=1
+      failed=1; record_failure "check 2: changed-constant tests (no TEST_DATABASE_URL)"
     else
       PKGS="$(bash scripts/ci/affected.sh --files "$(printf '%s' "$MATCHES" | tr '\n' ' ')" 2>/dev/null || true)"
       if [ -z "$PKGS" ]; then
         echo "REFUSED check 2: could not map the matching tests to a package"
-        failed=1
+        failed=1; record_failure "check 2: changed-constant tests (unmapped package)"
       else
         echo "check 2: the matching tests' packages: $PKGS"
-        run_package_tests "$PKGS" || failed=1
+        run_check "check 2: changed-constant tests" run_package_tests "$PKGS"
       fi
     fi
   else
@@ -555,10 +766,10 @@ if [ -n "$CHANGED" ]; then
       echo "check 2b: skipped — the diff changes no Rust source, manifest, build input, migration or nextest config; CI's checks-shard runs the full suite"
     elif [ -z "${TEST_DATABASE_URL:-}" ]; then
       echo "REFUSED check 2b: the affected packages' tests need the test Postgres; set TEST_DATABASE_URL (gate.sh starts one)"
-      failed=1
+      failed=1; record_failure "check 2b: affected tests (no TEST_DATABASE_URL)"
     else
       echo "check 2b: $TEST_PKGS; disk free $(df -Pk / | awk 'NR==2 {printf "%.1f GB", $4/1048576}')"
-      run_package_tests "$TEST_PKGS" || failed=1
+      run_check "check 2b: affected tests" run_package_tests "$TEST_PKGS"
     fi
   else
     echo "check 2b: no Rust package is affected"
@@ -576,7 +787,7 @@ MAIN_MIGS="$(git diff --name-only --diff-filter=A "$MB".."$BASE" -- migrations \
 COLL="$(migration_collisions "$BRANCH_MIGS" "$MAIN_MIGS")"
 if [ -n "$COLL" ]; then
   echo "REFUSED check 3: migration version(s) added on both $HEAD and $BASE: $COLL"
-  failed=1
+  failed=1; record_failure "check 3: migration collision"
 else
   echo "check 3: no migration collision (branch: ${BRANCH_MIGS:-none}; main: ${MAIN_MIGS:-none})"
 fi
@@ -606,7 +817,7 @@ if [ -n "$EDITED_MIGRATIONS" ]; then
     echo "  sqlx records each applied migration's checksum and refuses a changed one, so the built"
     echo "  image cannot start against the live ledger (#2070). Add a new migration instead, or"
     echo "  restore the file to its first-published bytes."
-    failed=1
+    failed=1; record_failure "check 3b: edited or deleted migration"
   else
     echo "check 3b: only first-published bytes restored; no novel migration edit"
   fi
@@ -614,105 +825,10 @@ else
   echo "check 3b: no applied migration edited or deleted"
 fi
 
-# ── 5. the cheap invariants ──────────────────────────────────────────────────────────────────
-echo "check 5: cargo fmt"; cargo fmt --all -- --check || failed=1
-echo "check 5: cargo metadata --locked"; cargo metadata --locked --format-version 1 >/dev/null || failed=1
-echo "check 5: migration ledger"; python3 scripts/check-migration-ledger.py --check || failed=1
-# The CI speed budgets and platform evidence (#2097): the same ledger and gate-text check the
-# full gate runs, so a stale or unmeasured row cannot ride into a PR. Skipped in a fixture or
-# sandbox tree that does not carry the checker (`--self-test`, the selection fixtures).
-if [ -f scripts/ci/perf-budgets.py ]; then
-  echo "check 5: perf budgets + platform evidence"; python3 scripts/ci/perf-budgets.py --check --evidence docs/evidence/platform-perf.json || failed=1
-  echo "check 5: gate text"; bash scripts/ci/tests/gate_text.sh || failed=1
-else
-  echo "check 5: perf budgets + gate text — skipped (no scripts/ci/perf-budgets.py)"
-fi
-# The skill/agent set is source (#2017): a diff under `.claude/skills|agents` must pass the skill
-# contract check, or a skill could drift silently — the checker used to be wired to nothing, and
-# its first wired run found an installed skill with no Roles row.
-if bash scripts/ci/skill_diff.sh "$BASE" "$HEAD"; then
-  echo "check 5: check-skills"
-  python3 scripts/check-skills.py --check || failed=1
-else
-  echo "check 5: check-skills — skipped (no .claude/skills|agents change)"
-fi
-# DCO 1.1, locally, over the same range and flag as ci-public.yml's `dco` job — a required
-# context. Measured 2026-12-10: conveyor#2022 was unmergeable because its claim marker commit had
-# no trailer, and nothing said so until a runner had fired (#2017).
-# The repository's own guards are source too (#2032): a hook change must pass the fixtures that
-# drive it. Skipped in a sandbox that does not carry `.claude/` (the selection fixtures).
-if [ -f .claude/hooks/tests/test-guards.py ]; then
-  echo "check 5: guard fixtures"
-  guard_log="$(mktemp "${TMPDIR:-/tmp}/guard-fixtures.XXXXXX")"
-  if ! python3 .claude/hooks/tests/test-guards.py >"$guard_log" 2>&1; then
-    cat "$guard_log"; failed=1
-  fi
-  rm -f "$guard_log"
-else
-  echo "check 5: guard fixtures — skipped (no .claude/hooks)"
-fi
-# The instrument and the CI wiring are fixtures too (#2032); skipped in a sandbox without them.
-if [ -f scripts/ci/tests/session_review.sh ]; then
-  echo "check 5: review instrument"; bash scripts/ci/tests/session_review.sh || failed=1
-fi
-if [ -f scripts/ci/tests/ci_wiring.sh ]; then
-  echo "check 5: CI wiring"; bash scripts/ci/tests/ci_wiring.sh || failed=1
-fi
-echo "check 5: signoff"; bash scripts/ci/check-signoff.sh "$BASE" "$HEAD" || failed=1
-echo "check 5: signoff (fixtures)"; bash scripts/ci/tests/signoff.sh || failed=1
-echo "check 5: git diff --check"; git diff --check "$BASE...$HEAD" || failed=1
-echo "check 5: check-docs"; node docs/design/scripts/check-docs.cjs || failed=1
-# The claim ledger: a delivered status exists only on a PROVEN row. The check is diff-scoped so
-# an unrelated diff pays nothing; a diff that moves a claim source or the ledger runs it.
-if printf '%s\n' "$CHANGED" | grep -Eq '^(scripts/verify-claims\.py|scripts/build-coverage\.py|docs/evidence/claims\.json|docs/design/scripts/check-coverage\.cjs|docs/design/v2\.js|scripts/claims/remediation-map\.json|scripts/ci/check-claims-feed\.py|docs/design/data/coverage\.json|docs/design/data/coverage\.js)$'; then
-  echo "check 5: claims ledger"; python3 -I scripts/verify-claims.py --check || failed=1
-  echo "check 5: claims ledger tests"; python3 -I scripts/ci/tests/test_verify_claims.py || failed=1
-  # #2495: the published coverage document's claim feed is held to the ledger and the registry.
-  echo "check 5: claims feed"; python3 -I scripts/ci/check-claims-feed.py || failed=1
-else
-  echo "check 5: claims ledger (no claim source in the diff)"
-fi
-echo "check 5: collect_units"; python3 scripts/proof/collect_units.py --self-test || failed=1
-echo "check 5: release-fetch retry"; python3 scripts/ci/check-release-fetch.py --self-test || failed=1
-echo "check 5: release-fetch retry (618)"; bash scripts/ci/tests/release_fetch_retry.sh || failed=1
-# A workflow that runs on a merge to main must queue, never cancel: the fixed-group record
-# publish was cut off mid-flight by the next merge (run 48971497084).
-if [ -f scripts/ci/tests/workflow_cancel_guard.sh ]; then
-  echo "check 5: workflow cancel guard"; bash scripts/ci/tests/workflow_cancel_guard.sh || failed=1
-fi
 
-# The queue's own mechanisms (#2101): the pinned toolchain, the retrying distribution install, the
-# failure classifier, the healer's closed table and the served-spec lock. Each is offline and
-# sub-second, and each fails on the code path it guards, so a regression in the queue's repair
-# machinery is caught by the same gate that guards everything else rather than by a live merge.
-if [ -f scripts/ci/tests/install-tool.sh ]; then
-  echo "check 5: pinned toolchain"; bash scripts/ci/tests/install-tool.sh >/dev/null 2>&1 || failed=1
-fi
-if [ -f scripts/ci/tests/apt-install.sh ]; then
-  echo "check 5: retrying apt install"; bash scripts/ci/tests/apt-install.sh >/dev/null 2>&1 || failed=1
-fi
-# ⛔ A failure here must name itself. These ran with their output discarded, and on run 48587050396
-# the gate refused with `check 5: served-spec-lock` as its last line and nothing to say which of the
-# three failed or why — the three pass in the identical tree locally, so the difference is the
-# runner's environment. `TMPDIR` is pointed inside the checkout because the runner's `/tmp` is
-# trusted for neither exec nor a sticky bit, and the tests write stub executables into it.
-tmp_for_tests="$PWD/.gate-tmp"
-mkdir -p "$tmp_for_tests"
-for t in queue-alarm queue-heal served-spec-lock; do
-  if [ -f "scripts/ci/tests/$t.py" ]; then
-    echo "check 5: $t"
-    if ! TMPDIR="$tmp_for_tests" python3 -I "scripts/ci/tests/$t.py" >"$tmp_for_tests/$t.log" 2>&1; then
-      echo "check 5: $t FAILED — last 20 lines of its output:"
-      tail -20 "$tmp_for_tests/$t.log"
-      failed=1
-    fi
-  fi
-done
-rm -rf "$tmp_for_tests"
-
-if [ "$failed" -ne 0 ]; then
-  echo "gate-affected: REFUSED after $((SECONDS - START))s — one or more checks above failed"
+if ! final_decision; then
   exit 1
 fi
+rm -rf "$CHECK_TMP"
 bash scripts/ci/gate-stamp.sh
 echo "gate-affected: OK — the PR may open ($((SECONDS - START))s)"

@@ -91,6 +91,11 @@ target.write_text(
 )
 PY
 
+# 4b. The proof extraction index (#2423 P2): a build output derived from the committed
+#     `proof/generated/**/manifest.json` files, written BEFORE the final manifest rehash so the
+#     rehash names it. It depends on no database and no clock: two runs are byte-identical.
+python3 -I scripts/proof/extraction-index.py >/dev/null
+
 # 5. The standards record, its pages and the register global; its manifest rehash is the last
 #    write, so the index names every data file's final bytes. CONVEYOR_BIN is deliberately unset:
 #    the build path never requires a compiled binary (repin-manifest.py attests the same bytes).

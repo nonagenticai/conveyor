@@ -3187,12 +3187,13 @@
         "issues": [
           1513
         ],
-        "measured_status": "proposed",
+        "measured_status": "built",
         "plan": "docs/plans/merqi/M0-programme-registration.md",
-        "plan_status": "active",
+        "plan_status": "closed",
         "status_source": "github issue state > measured coverage > plan frontmatter",
         "track": "merqi",
-        "tranche": 14
+        "tranche": 14,
+        "proof_status": "unproven \u2014 the coverage proof rule needs a live probe inside the window"
       },
       "name": "Programme registration \u2014 merqi consolidation increment",
       "programme_stage": "definition",
@@ -3254,7 +3255,8 @@
         "plan": "docs/plans/merqi/M0/briefs/M5V-video-editing-studio.md",
         "track": "merqi",
         "issues": [
-          1749
+          1749,
+          2418
         ],
         "depends_on": [
           "M0"
@@ -3295,11 +3297,105 @@
       "meta": {
         "adm_phase": "A",
         "closure_outputs": [
-          "evidence",
           "closure-review"
         ],
         "depends_on": [
           "M0"
+        ],
+        "expected_outputs": [
+          "project-brief",
+          "evidence",
+          "inception-analysis",
+          "architecture-analysis",
+          "architecture-design",
+          "architecture-artifact",
+          "statement-of-architecture-work",
+          "delivery-contract",
+          "compliance-review",
+          "project-wbs",
+          "project-baseline",
+          "project-registers",
+          "change-control",
+          "user-stories",
+          "acceptance-criteria",
+          "definition-of-ready",
+          "definition-of-done"
+        ],
+        "gate": "the design pack, the typed artefacts and a live delivery contract are validated by fresh agents; the owner records the D6 implementation decision",
+        "issues": [
+          2104
+        ],
+        "measured_status": "built",
+        "plan": "docs/plans/merqi/M0/briefs/M2-target-architecture.md",
+        "plan_status": "closed",
+        "status_source": "github issue state > measured coverage > plan frontmatter",
+        "track": "merqi",
+        "tranche": 14,
+        "proof_status": "unproven \u2014 the coverage proof rule needs a live probe inside the window"
+      },
+      "name": "Full capability design \u2014 content workspace and fabric orchestration",
+      "programme_stage": "definition",
+      "repo_url": "https://github.com/nonagenticai/conveyor",
+      "status": "paused"
+    },
+    {
+      "description": "Analysis project (plan: docs/plans/merqi/M1/)",
+      "key": "M1",
+      "meta": {
+        "adm_phase": "A",
+        "closure_outputs": [
+          "closure-review"
+        ],
+        "depends_on": [
+          "M0"
+        ],
+        "expected_outputs": [
+          "project-brief",
+          "evidence",
+          "inception-analysis",
+          "architecture-analysis",
+          "architecture-design",
+          "architecture-artifact",
+          "statement-of-architecture-work",
+          "delivery-contract",
+          "compliance-review",
+          "project-wbs",
+          "project-baseline",
+          "project-registers",
+          "change-control",
+          "user-stories",
+          "acceptance-criteria",
+          "definition-of-ready",
+          "definition-of-done"
+        ],
+        "gate": "the inventory, dispositions, drops and baselines are published and adopted at the tranche-14 review",
+        "issues": [
+          2079
+        ],
+        "measured_status": "built",
+        "plan": "docs/plans/merqi/M1/capability-inventory.md",
+        "plan_status": "closed",
+        "status_source": "github issue state > measured coverage > plan frontmatter",
+        "track": "merqi",
+        "tranche": 14,
+        "proof_status": "unproven \u2014 the coverage proof rule needs a live probe inside the window"
+      },
+      "name": "As-is audit of the merqi applications",
+      "programme_stage": "definition",
+      "repo_url": "https://github.com/nonagenticai/conveyor",
+      "status": "closed"
+    },
+    {
+      "description": "Delivery project (plan: docs/plans/merqi/M0/briefs/M3-sales-capability.md)",
+      "key": "M3",
+      "meta": {
+        "adm_phase": "A",
+        "closure_outputs": [
+          "evidence",
+          "closure-review"
+        ],
+        "depends_on": [
+          "M2"
         ],
         "expected_outputs": [
           "project-brief",
@@ -3319,21 +3415,550 @@
           "definition-of-ready",
           "definition-of-done"
         ],
-        "gate": "the design pack, the typed artefacts and a live delivery contract are validated by fresh agents; the owner records the D6 implementation decision",
+        "gate": "a lead is a typed card with linked contact/company cards and a sales procedure runs end to end",
         "issues": [
-          2104
+          2453
         ],
         "measured_status": "proposed",
-        "plan": "docs/plans/merqi/M0/briefs/M2-target-architecture.md",
+        "plan": "docs/plans/merqi/M0/briefs/M3-sales-capability.md",
+        "plan_status": "planned",
+        "status_source": "github issue state > measured coverage > plan frontmatter",
+        "track": "merqi",
+        "tranche": 15
+      },
+      "name": "Sales capability",
+      "programme_stage": "delivery",
+      "repo_url": "https://github.com/nonagenticai/conveyor",
+      "status": "active"
+    },
+    {
+      "description": "Delivery project (plan: docs/plans/merqi/M0/briefs/M4-marketing-capability.md)",
+      "key": "M4",
+      "meta": {
+        "adm_phase": "A",
+        "closure_outputs": [
+          "evidence",
+          "closure-review"
+        ],
+        "depends_on": [
+          "M2"
+        ],
+        "expected_outputs": [
+          "project-brief",
+          "inception-analysis",
+          "architecture-design",
+          "architecture-analysis",
+          "architecture-artifact",
+          "statement-of-architecture-work",
+          "delivery-contract",
+          "compliance-review",
+          "project-wbs",
+          "project-baseline",
+          "project-registers",
+          "change-control",
+          "user-stories",
+          "acceptance-criteria",
+          "definition-of-ready",
+          "definition-of-done"
+        ],
+        "gate": "a campaign runs as an MSP programme with SAFe projects and measured pull-based content",
+        "issues": [
+          2454
+        ],
+        "measured_status": "proposed",
+        "plan": "docs/plans/merqi/M0/briefs/M4-marketing-capability.md",
+        "plan_status": "planned",
+        "status_source": "github issue state > measured coverage > plan frontmatter",
+        "track": "merqi",
+        "tranche": 15
+      },
+      "name": "Marketing capability",
+      "programme_stage": "delivery",
+      "repo_url": "https://github.com/nonagenticai/conveyor",
+      "status": "active"
+    },
+    {
+      "description": "Delivery project (plan: docs/plans/merqi/M0/briefs/M5A-content-creation.md)",
+      "key": "M5A",
+      "meta": {
+        "adm_phase": "A",
+        "closure_outputs": [
+          "evidence",
+          "closure-review"
+        ],
+        "depends_on": [
+          "M1",
+          "M2"
+        ],
+        "expected_outputs": [
+          "project-brief",
+          "inception-analysis",
+          "architecture-design",
+          "architecture-analysis",
+          "architecture-artifact",
+          "statement-of-architecture-work",
+          "delivery-contract",
+          "compliance-review",
+          "project-wbs",
+          "project-baseline",
+          "project-registers",
+          "change-control",
+          "user-stories",
+          "acceptance-criteria",
+          "definition-of-ready",
+          "definition-of-done"
+        ],
+        "gate": "text, stills and audio content is authored through governed produce actions with review gates",
+        "issues": [
+          2415,
+          2416,
+          2417,
+          2433,
+          2434,
+          2437,
+          2438,
+          2442,
+          2445,
+          2117,
+          2118
+        ],
+        "measured_status": "proposed",
+        "plan": "docs/plans/merqi/M0/briefs/M5A-content-creation.md",
         "plan_status": "active",
         "status_source": "github issue state > measured coverage > plan frontmatter",
         "track": "merqi",
-        "tranche": 14
+        "tranche": 15
       },
-      "name": "Full capability design \u2014 content workspace and fabric orchestration",
-      "programme_stage": "definition",
+      "name": "Content creation",
+      "programme_stage": "delivery",
+      "repo_url": "https://github.com/nonagenticai/conveyor",
+      "status": "active"
+    },
+    {
+      "description": "Delivery project (plan: docs/plans/merqi/M0/briefs/M5B-content-analysis.md)",
+      "key": "M5B",
+      "meta": {
+        "adm_phase": "A",
+        "closure_outputs": [
+          "evidence",
+          "closure-review"
+        ],
+        "depends_on": [
+          "M1",
+          "M2"
+        ],
+        "expected_outputs": [
+          "project-brief",
+          "inception-analysis",
+          "architecture-design",
+          "architecture-analysis",
+          "architecture-artifact",
+          "statement-of-architecture-work",
+          "delivery-contract",
+          "compliance-review",
+          "project-wbs",
+          "project-baseline",
+          "project-registers",
+          "change-control",
+          "user-stories",
+          "acceptance-criteria",
+          "definition-of-ready",
+          "definition-of-done"
+        ],
+        "gate": "production QC, campaign performance and market/audience analysis report as governed documents",
+        "issues": [
+          2435,
+          2436,
+          2119,
+          2121
+        ],
+        "measured_status": "proposed",
+        "plan": "docs/plans/merqi/M0/briefs/M5B-content-analysis.md",
+        "plan_status": "active",
+        "status_source": "github issue state > measured coverage > plan frontmatter",
+        "track": "merqi",
+        "tranche": 15
+      },
+      "name": "Content analysis",
+      "programme_stage": "delivery",
+      "repo_url": "https://github.com/nonagenticai/conveyor",
+      "status": "active"
+    },
+    {
+      "description": "Delivery project (plan: docs/plans/merqi/M0/briefs/M5C-website-review-redesign.md)",
+      "key": "M5C",
+      "meta": {
+        "adm_phase": "A",
+        "closure_outputs": [
+          "evidence",
+          "closure-review"
+        ],
+        "depends_on": [
+          "M1",
+          "M2"
+        ],
+        "expected_outputs": [
+          "project-brief",
+          "inception-analysis",
+          "architecture-design",
+          "architecture-analysis",
+          "architecture-artifact",
+          "statement-of-architecture-work",
+          "delivery-contract",
+          "compliance-review",
+          "project-wbs",
+          "project-baseline",
+          "project-registers",
+          "change-control",
+          "user-stories",
+          "acceptance-criteria",
+          "definition-of-ready",
+          "definition-of-done"
+        ],
+        "gate": "a review report and a redesign specification/mockup are produced as documents; nothing is deployed (D82)",
+        "issues": [
+          2409,
+          2120
+        ],
+        "measured_status": "proposed",
+        "plan": "docs/plans/merqi/M0/briefs/M5C-website-review-redesign.md",
+        "plan_status": "active",
+        "status_source": "github issue state > measured coverage > plan frontmatter",
+        "track": "merqi",
+        "tranche": 15
+      },
+      "name": "Website review and redesign",
+      "programme_stage": "delivery",
+      "repo_url": "https://github.com/nonagenticai/conveyor",
+      "status": "active"
+    },
+    {
+      "description": "Delivery project (plan: docs/plans/merqi/M0/briefs/M6-growth-and-twenty.md)",
+      "key": "M6",
+      "meta": {
+        "adm_phase": "A",
+        "closure_outputs": [
+          "evidence",
+          "closure-review"
+        ],
+        "depends_on": [
+          "M3",
+          "M4"
+        ],
+        "expected_outputs": [
+          "project-brief",
+          "inception-analysis",
+          "architecture-design",
+          "architecture-analysis",
+          "architecture-artifact",
+          "statement-of-architecture-work",
+          "delivery-contract",
+          "compliance-review",
+          "project-wbs",
+          "project-baseline",
+          "project-registers",
+          "change-control",
+          "user-stories",
+          "acceptance-criteria",
+          "definition-of-ready",
+          "definition-of-done"
+        ],
+        "gate": "reopened only on a measured M1 case; no default port of Twenty or growth (D4)",
+        "issues": [
+          2455
+        ],
+        "measured_status": "proposed",
+        "plan": "docs/plans/merqi/M0/briefs/M6-growth-and-twenty.md",
+        "plan_status": "planned",
+        "status_source": "github issue state > measured coverage > plan frontmatter",
+        "track": "merqi",
+        "tranche": 15
+      },
+      "name": "Growth and Twenty",
+      "programme_stage": "delivery",
       "repo_url": "https://github.com/nonagenticai/conveyor",
       "status": "paused"
+    },
+    {
+      "description": "Delivery project (plan: docs/plans/merqi/M0/briefs/M7-cutover-decommission.md)",
+      "key": "M7",
+      "meta": {
+        "adm_phase": "G",
+        "closure_outputs": [
+          "evidence",
+          "closure-review"
+        ],
+        "depends_on": [
+          "M3",
+          "M4",
+          "M5A",
+          "M5B",
+          "M5C"
+        ],
+        "expected_outputs": [
+          "project-brief",
+          "inception-analysis",
+          "architecture-design",
+          "architecture-analysis",
+          "architecture-artifact",
+          "statement-of-architecture-work",
+          "delivery-contract",
+          "compliance-review",
+          "project-wbs",
+          "project-baseline",
+          "project-registers",
+          "change-control",
+          "user-stories",
+          "acceptance-criteria",
+          "definition-of-ready",
+          "definition-of-done"
+        ],
+        "gate": "the old applications are retired and the drop register is signed with live probes passing",
+        "issues": [
+          2456
+        ],
+        "measured_status": "proposed",
+        "plan": "docs/plans/merqi/M0/briefs/M7-cutover-decommission.md",
+        "plan_status": "planned",
+        "status_source": "github issue state > measured coverage > plan frontmatter",
+        "track": "merqi",
+        "tranche": 16
+      },
+      "name": "w2v cutover and decommission",
+      "programme_stage": "delivery",
+      "repo_url": "https://github.com/nonagenticai/conveyor",
+      "status": "draft"
+    },
+    {
+      "description": "Delivery project (plan: docs/plans/web-presence.md)",
+      "key": "W1",
+      "meta": {
+        "adm_phase": "A",
+        "closure_outputs": [
+          "evidence",
+          "closure-review"
+        ],
+        "depends_on": [
+          "M2",
+          "T17"
+        ],
+        "expected_outputs": [
+          "project-brief",
+          "inception-analysis",
+          "architecture-design",
+          "architecture-analysis",
+          "architecture-artifact",
+          "statement-of-architecture-work",
+          "delivery-contract",
+          "compliance-review",
+          "project-wbs",
+          "project-baseline",
+          "project-registers",
+          "change-control",
+          "user-stories",
+          "acceptance-criteria",
+          "definition-of-ready",
+          "definition-of-done"
+        ],
+        "gate": "a tenant brief becomes a reviewed page spec and a publish the shared harness serves; the conveyor owns no harness or hosting",
+        "issues": [
+          2383,
+          2457
+        ],
+        "measured_status": "proposed",
+        "plan": "docs/plans/web-presence.md",
+        "plan_status": "active",
+        "status_source": "github issue state > measured coverage > plan frontmatter",
+        "track": "web",
+        "tranche": 14
+      },
+      "name": "Web presence",
+      "programme_stage": "delivery",
+      "repo_url": "https://github.com/nonagenticai/conveyor",
+      "status": "active"
+    },
+    {
+      "description": "Standing project (plan: docs/plans/maturity/C1-measurement-and-improvement.md)",
+      "key": "C1",
+      "meta": {
+        "adm_phase": "G",
+        "closure_outputs": [
+          "evidence",
+          "closure-review"
+        ],
+        "depends_on": [
+          "T11"
+        ],
+        "expected_outputs": [
+          "project-brief",
+          "inception-analysis",
+          "architecture-design",
+          "architecture-analysis",
+          "architecture-artifact",
+          "statement-of-architecture-work",
+          "delivery-contract",
+          "compliance-review",
+          "project-wbs",
+          "project-baseline",
+          "project-registers",
+          "change-control",
+          "user-stories",
+          "acceptance-criteria",
+          "definition-of-ready",
+          "definition-of-done"
+        ],
+        "gate": "a configuration change names its instrument, held-out case and noise band; adoption is a decision with before/after evidence",
+        "issues": [
+          2458
+        ],
+        "measured_status": "proposed",
+        "plan": "docs/plans/maturity/C1-measurement-and-improvement.md",
+        "plan_status": "active",
+        "status_source": "github issue state > measured coverage > plan frontmatter",
+        "track": "maturity",
+        "tranche": 15
+      },
+      "name": "Measurement and improvement (the CMMI-5 loop)",
+      "programme_stage": "capability",
+      "repo_url": "https://github.com/nonagenticai/conveyor",
+      "status": "active"
+    },
+    {
+      "description": "Capability record (plan: docs/plans/inception/agent-layer/2026-12-08-agent-layer-state.md)",
+      "key": "A1",
+      "meta": {
+        "adm_phase": "G",
+        "closure_outputs": [
+          "closure-review"
+        ],
+        "depends_on": [
+          "T13"
+        ],
+        "expected_outputs": [
+          "project-brief",
+          "evidence",
+          "inception-analysis",
+          "architecture-analysis",
+          "architecture-design",
+          "architecture-artifact",
+          "statement-of-architecture-work",
+          "delivery-contract",
+          "compliance-review",
+          "project-wbs",
+          "project-baseline",
+          "project-registers",
+          "change-control",
+          "user-stories",
+          "acceptance-criteria",
+          "definition-of-ready",
+          "definition-of-done"
+        ],
+        "gate": "role prompts, the first tool grant and the wiring report are delivered and measured",
+        "issues": [
+          1921
+        ],
+        "measured_status": "built",
+        "plan": "docs/plans/inception/agent-layer/2026-12-08-agent-layer-state.md",
+        "plan_status": "closed",
+        "status_source": "github issue state > measured coverage > plan frontmatter",
+        "track": "agent",
+        "tranche": 13,
+        "proof_status": "unproven \u2014 the coverage proof rule needs a live probe inside the window"
+      },
+      "name": "Agent layer capability record",
+      "programme_stage": "capability",
+      "repo_url": "https://github.com/nonagenticai/conveyor",
+      "status": "closed"
+    },
+    {
+      "description": "Programme-track project (plan: docs/plans/blog/00-INDEX.md)",
+      "key": "BLOG-PROGRAMME",
+      "meta": {
+        "closure_outputs": [
+          "closure-review"
+        ],
+        "depends_on": [],
+        "expected_outputs": [
+          "project-brief",
+          "evidence",
+          "inception-analysis",
+          "architecture-analysis",
+          "architecture-design",
+          "architecture-artifact",
+          "statement-of-architecture-work",
+          "delivery-contract",
+          "compliance-review",
+          "project-wbs",
+          "project-baseline",
+          "project-registers",
+          "change-control",
+          "user-stories",
+          "acceptance-criteria",
+          "definition-of-ready",
+          "definition-of-done"
+        ],
+        "gate": "the blog production seam publishes a commissioned article end to end",
+        "issues": [
+          1940
+        ],
+        "measured_status": "proposed",
+        "plan": "docs/plans/blog/00-INDEX.md",
+        "plan_status": "active",
+        "status_source": "github issue state > measured coverage > plan frontmatter",
+        "track": "programme",
+        "tranche": 15,
+        "adm_phase_note": "assigned at the install; absent from the pre-install live record"
+      },
+      "name": "Blog programme",
+      "programme_stage": "delivery",
+      "repo_url": "https://github.com/nonagenticai/conveyor",
+      "status": "draft"
+    },
+    {
+      "description": "Programme-track project (plan: docs/plans/asset-authoring.md)",
+      "key": "ASSET",
+      "meta": {
+        "adm_phase": "G",
+        "closure_outputs": [
+          "closure-review"
+        ],
+        "depends_on": [
+          "T17"
+        ],
+        "expected_outputs": [
+          "project-brief",
+          "evidence",
+          "inception-analysis",
+          "architecture-analysis",
+          "architecture-design",
+          "architecture-artifact",
+          "statement-of-architecture-work",
+          "delivery-contract",
+          "compliance-review",
+          "project-wbs",
+          "project-baseline",
+          "project-registers",
+          "change-control",
+          "user-stories",
+          "acceptance-criteria",
+          "definition-of-ready",
+          "definition-of-done"
+        ],
+        "gate": "every register row resolves to governed outputs and no asset publishes itself",
+        "issues": [
+          1289
+        ],
+        "measured_status": "proposed",
+        "plan": "docs/plans/asset-authoring-synthesis.md",
+        "plan_status": "active",
+        "status_source": "github issue state > measured coverage > plan frontmatter",
+        "track": "programme",
+        "tranche": 15
+      },
+      "name": "Asset-authoring register",
+      "programme_stage": "delivery",
+      "repo_url": "https://github.com/nonagenticai/conveyor",
+      "status": "active"
     }
   ],
   "version": 1
