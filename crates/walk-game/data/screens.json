@@ -244,6 +244,13 @@
       "title": "Authoring",
       "lede": "An intake is the brief a source arrives in; the assets drafted from it are reviewed against an approval and published into the procedure, standards or knowledge families.",
       "level": 3,
+      "actions": [
+        {
+          "action": "authoring.intake",
+          "label": "New intake",
+          "input": {}
+        }
+      ],
       "reads": [
         {
           "action": "authoring.intakes",
@@ -267,6 +274,16 @@
             {
               "label": "Created",
               "key": "created_at"
+            }
+          ],
+          "row_actions": [
+            {
+              "action": "authoring.draft",
+              "label": "Draft",
+              "field": "id",
+              "key": "intake_id",
+              "input": {},
+              "destructive": false
             }
           ]
         },
@@ -292,6 +309,24 @@
             {
               "label": "Version",
               "key": "version"
+            }
+          ],
+          "row_actions": [
+            {
+              "action": "authoring.review",
+              "label": "Send for review",
+              "field": "id",
+              "key": "asset_id",
+              "input": {},
+              "destructive": false
+            },
+            {
+              "action": "authoring.publish",
+              "label": "Publish",
+              "field": "id",
+              "key": "asset_id",
+              "input": {},
+              "destructive": false
             }
           ]
         }
@@ -449,6 +484,13 @@
       "title": "Process map",
       "lede": "Every process map a card type can run, its ordered steps, and its draft/published state.",
       "level": 3,
+      "actions": [
+        {
+          "action": "process_maps.create",
+          "label": "New map",
+          "input": {}
+        }
+      ],
       "reads": [
         {
           "action": "process_maps.list",
@@ -489,6 +531,23 @@
       "title": "Process map",
       "lede": "The process a card type runs, drawn as its ordered steps.",
       "level": 3,
+      "actions": [
+        {
+          "action": "process_maps.update",
+          "label": "Edit",
+          "if_match_key": "lock_version",
+          "input": {
+            "map_id": "$map_id"
+          }
+        },
+        {
+          "action": "process_maps.publish",
+          "label": "Publish",
+          "input": {
+            "map_id": "$map_id"
+          }
+        }
+      ],
       "reads": [
         {
           "action": "process_maps.get",
@@ -523,6 +582,13 @@
       "title": "Processes",
       "lede": "The process definitions a card type runs, their drafts and published versions, and the run each one starts.",
       "level": 3,
+      "actions": [
+        {
+          "action": "processes.create",
+          "label": "New process",
+          "input": {}
+        }
+      ],
       "reads": [
         {
           "action": "processes.list",
@@ -547,6 +613,24 @@
               "label": "Version",
               "key": "version"
             }
+          ],
+          "row_actions": [
+            {
+              "action": "processes.publish",
+              "label": "Publish",
+              "field": "id",
+              "key": "process_id",
+              "input": {},
+              "destructive": false
+            },
+            {
+              "action": "processes.retire",
+              "label": "Retire",
+              "field": "id",
+              "key": "process_id",
+              "input": {},
+              "destructive": true
+            }
           ]
         }
       ],
@@ -560,6 +644,23 @@
       "path": "/build/processes/:process_id",
       "title": "Process",
       "level": 3,
+      "actions": [
+        {
+          "action": "process_runs.start",
+          "label": "Start a run",
+          "input": {
+            "process_id": "$process_id"
+          }
+        },
+        {
+          "action": "processes.update",
+          "label": "Edit",
+          "if_match_key": "lock_version",
+          "input": {
+            "process_id": "$process_id"
+          }
+        }
+      ],
       "reads": [
         {
           "action": "processes.get",
@@ -2972,6 +3073,28 @@
       "title": "Procedures",
       "lede": "The procedure families, their drafts and published versions, the capabilities they bind, the gates they wait on, and the ingest paths that convert an existing source into a draft.",
       "level": 3,
+      "actions": [
+        {
+          "action": "procedures.create",
+          "label": "New procedure",
+          "input": {}
+        },
+        {
+          "action": "procedures.ingest_sop",
+          "label": "Ingest SOP",
+          "input": {}
+        },
+        {
+          "action": "procedures.ingest_process",
+          "label": "Ingest process",
+          "input": {}
+        },
+        {
+          "action": "procedures.ingest_rdf",
+          "label": "Ingest RDF",
+          "input": {}
+        }
+      ],
       "reads": [
         {
           "action": "procedures.list",
@@ -2996,6 +3119,33 @@
               "label": "Version",
               "key": "version"
             }
+          ],
+          "row_actions": [
+            {
+              "action": "procedures.update",
+              "label": "Edit",
+              "field": "id",
+              "key": "procedure_id",
+              "if_match_key": "lock_version",
+              "input": {},
+              "destructive": false
+            },
+            {
+              "action": "procedures.publish",
+              "label": "Publish",
+              "field": "id",
+              "key": "procedure_id",
+              "input": {},
+              "destructive": false
+            },
+            {
+              "action": "procedures.retire",
+              "label": "Retire",
+              "field": "id",
+              "key": "procedure_id",
+              "input": {},
+              "destructive": true
+            }
           ]
         },
         {
@@ -3017,6 +3167,16 @@
               "label": "Status",
               "key": "status"
             }
+          ],
+          "row_actions": [
+            {
+              "action": "procedures.validate",
+              "label": "Validate",
+              "field": "id",
+              "key": "process_id",
+              "input": {},
+              "destructive": false
+            }
           ]
         },
         {
@@ -3033,6 +3193,27 @@
             {
               "label": "Name",
               "key": "name"
+            },
+            {
+              "label": "Status",
+              "key": "status"
+            }
+          ]
+        },
+        {
+          "action": "approvals.list",
+          "input": {
+            "limit": 50
+          },
+          "title": "Approvals",
+          "columns": [
+            {
+              "label": "Gate",
+              "key": "gate"
+            },
+            {
+              "label": "Kind",
+              "key": "kind"
             },
             {
               "label": "Status",

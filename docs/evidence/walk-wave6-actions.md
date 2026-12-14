@@ -1,0 +1,89 @@
+# Wave 6 — the procedural floors author, publish and govern — unit #2394 evidence
+
+Head of record: `issue/2394-wave6-actions` (to fill at close). Baseline
+`origin/main@fe5fea6bd5`. Scenario ids `W6.1`–`W6.4` in the unit issue. Parity:
+`apps/walk/src/destinations/{authoring,process-map,processes,procedures}.js` at `origin/main`.
+
+## The gap, measured
+
+The authoring, process-map, process and procedure routes carried no action surface: an intake
+could not be drafted, reviewed or published from its row; a process map could not be created
+or edited; a process could not be published or retired from its row or edited on its detail
+page; a procedure could not be ingested, validated, published, retired or edited. The
+`/procedures` screen also lacked the `approvals.list` read its parity client shows.
+
+## The change
+
+- **`data/screens.json`** —
+  - `/authoring`: action `authoring.intake`; row actions `authoring.draft` on `authoring.intakes`
+    (key `intake_id`), `authoring.review` and `authoring.publish` on `authoring.assets`
+    (key `asset_id`).
+  - `/build/process-map`: action `process_maps.create`.
+    `/build/process-map/:map_id`: actions `process_maps.update` (Edit, `if_match_key:
+    "lock_version"`) then `process_maps.publish`, both prefilled with `$map_id`.
+  - `/build/processes`: action `processes.create`; row actions `processes.publish` and
+    `processes.retire` (destructive) on `processes.list` (key `process_id`), no If-Match.
+    `/build/processes/:process_id`: actions `process_runs.start` then `processes.update` (Edit,
+    `if_match_key: "lock_version"`), prefilled with `$process_id`.
+  - `/procedures`: `approvals.list` read at index 3 (Gate/kind/status); actions
+    `procedures.create`, `procedures.ingest_sop`, `procedures.ingest_process`,
+    `procedures.ingest_rdf`; row actions on `procedures.list` — `procedures.update` (Edit,
+    `if_match_key: "lock_version"`), `procedures.publish`, `procedures.retire` (destructive);
+    and `procedures.validate` on the **processes read (index 1)** keyed `process_id`.
+  - `/studio` and `/studio/:tool` stay action-less (their `planned` entries are copy).
+- **`tests/wave6_catalog.rs`** — five tests pinning the surfaces, read indices, labels,
+  row-action keys and the three `if_match_key: "lock_version"` declarations (W6.1).
+- **`e2e/wave6.spec.ts`** — W6.2–W6.4; `playwright.config.ts`'s interaction regex includes
+  `wave6`.
+
+## The server contract measured at `origin/main` (issue correction recorded 2026-12-14)
+
+The file's W6.1/W6.2 said `processes.publish` sends `If-Match: 5` from the row's `version`. The
+handlers say otherwise, and the issue body was corrected to the measured contract:
+
+- `processes.update` (`crates/actions/src/process/processes.rs:395`), `procedures.update`
+  (`crates/actions/src/procedure/procedures.rs:201`) and `process_maps.update`
+  (`crates/actions/src/process_map/maps.rs:215`) call `require_precondition_with` — they require
+  `If-Match` compared to **`lock_version`**; `ProcessOut`/`ProcedureOut`/`MapOut` carry both the
+  family `version` and the concurrency counter `lock_version`.
+- `processes.publish`/`retire`, `procedures.publish`/`retire`/`validate`, `process_maps.publish`,
+  `authoring.*` are status-guarded transitions and take no precondition.
+- `procedures.validate`'s input is `ValidateIn { process_id }` with `deny_unknown_fields`
+  (`crates/actions/src/procedure/ingest.rs:310-316`); parity's procedure-row attachment with
+  `procedure_id` (`procedures.js:113`) always 422s. The catalog offers the control on the
+  processes read (index 1, `processes.list`) keyed `process_id` — the row the action's contract
+  names and what the web console sends (`apps/web/src/screens/procedures.rs:424`).
+
+## Verification
+
+(to fill: head, run ids, per-scenario results)
+
+| Scenario | Result |
+|---|---|
+| W6.1 | to fill |
+| W6.2 | to fill |
+| W6.3 | to fill |
+| W6.4 | to fill |
+
+## Known boundaries (recorded, not hidden)
+
+- **`authoring.review` cannot be submitted from the walk action sheet.** Its input requires
+  `approval_id` (`crates/actions/src/authoring/mod.rs:218-223`), while `state::action_submit`
+  lifts any `approval_id` field out of the input and sends it as the invocation envelope's
+  `approval_id`; the server treats the top-level field as the call's gate only
+  (`crates/api/src/actions.rs:161-197`). The row action is catalogued per parity and the issue;
+  a submit succeeds only once the shell's approval-id channel learns to keep an input field
+  named `approval_id`. Follow-up unit.
+- **`destructive: true` on `processes.retire` / `procedures.retire` makes the walk shell demand
+  an approval id** although the server declares `confirm = "none"` (`effect = "write"`); the
+  flag follows the drafted catalog and wave 3's "destructive per the draft until the manifest's
+  effect word says otherwise".
+- **No `row_route` was added** to the process or process-map lists: neither issue names it, and
+  `/build/processes` would put a row-click observer beside its row-action buttons.
+
+## Non-compiling local gates
+
+`cargo fmt --all -- --check` 0 · `cargo metadata --locked` 0 · `bash
+scripts/ci/tests/walk_game_e2e.sh` 0 · `git diff --check` 0 ·
+`python3 scripts/build-walk-coverage.py --check --game` `routes 71 · actions 931 · gaps 0` ·
+`cargo test -p walk-game --test wave6_catalog` (through cargo-guard).
