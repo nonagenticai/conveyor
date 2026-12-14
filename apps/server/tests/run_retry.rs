@@ -678,7 +678,7 @@ async fn seed_agent_binding(fixture: &Fixture) -> Uuid {
         &mut tx,
         fixture.tenant,
         &NewJob {
-            job_key: format!("dispatch-{}", Uuid::now_v7().simple()),
+            job_key: format!("dispatch_{}", Uuid::now_v7().simple()),
             industry_id: industry.id,
             family: "engineering".to_owned(),
             title: "Dispatch job".to_owned(),
