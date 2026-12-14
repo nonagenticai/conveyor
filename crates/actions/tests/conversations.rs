@@ -548,7 +548,7 @@ async fn tenant_isolation_is_enforced_by_rls_and_the_actions() {
         &running,
         BOB,
         json!({"conversation_id": conv_a_id}),
-        json!([{"seq": 2, "role": "assistant", "body": "cross-tenant"}],),
+        json!([{"seq": 2, "role": "assistant", "body": "cross-tenant"}]),
     )
     .await;
     assert_eq!(status, 404, "B cannot import into A's conversation: {body}");
@@ -610,11 +610,22 @@ async fn actions_are_registered_and_exposed_over_mcp() {
         json!("conversations.import_turns")
     );
 
-    // The agent licence bearer sees exactly the default allowlist; both actions must be in it.
+    // Both actions are in the agent MCP default allowlist and pass the machine-channel floor
+    // for the default authority. (The exact licence-bearer -> default-list equality is asserted
+    // in crates/api/tests/mcp_agent.rs and machine_login.rs.)
+    let authority =
+        conveyor_auth::ChannelAuthority::new("mcp", None, std::collections::BTreeMap::new());
     for action in ["conversations.upsert", "conversations.import_turns"] {
         assert!(
             conveyor_actions::channel::MCP_DEFAULT_ACTIONS.contains(&action),
             "{action} is missing from the agent MCP default allowlist"
+        );
+        let spec = conveyor_actions::registry()
+            .get(action)
+            .unwrap_or_else(|| panic!("{action} is not registered"));
+        assert!(
+            spec.permits_channel(&authority),
+            "{action} must be permitted to the default mcp channel authority"
         );
     }
 

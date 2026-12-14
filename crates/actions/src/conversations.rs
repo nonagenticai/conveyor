@@ -14,7 +14,10 @@
 //!   by ascending `seq`.
 //!
 //! Every query is in `crates/store/src/copilot.rs` (CONTRACT §1). Tenant scoping is the action
-//! transaction's `begin_scoped` plus the tables' ENABLE/FORCE RLS policy.
+//! transaction's `begin_scoped` plus the tables' ENABLE/FORCE RLS policy. Both actions declare
+//! `documents:write`, the repository's tenant content-authoring scope (the same precedence as
+//! storyboards, blog outputs and job storage); the machine `/mcp` surface is governed by the
+//! channel allowlist, not the human role scope.
 
 use chrono::{DateTime, Utc};
 use conveyor_store as store;

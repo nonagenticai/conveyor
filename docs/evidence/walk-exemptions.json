@@ -1414,6 +1414,21 @@
    "reason": "agent/run machinery exercised by tests: tools.progress progress reporting is covered by the tool-progress suite and has no operator-console surface",
    "signer": "conveyor#2359 delivery author",
    "expires": "2027-03-12"
+  },
+  {
+   "surface": "conversations.import_turns",
+   "disposition": "exempt",
+   "reason": "server-side: the platform transcript store (#2568) — the agent platform writes turns over MCP/ConveyorClient; the walk hosts no conversation surface",
+   "signer": "conveyor#2568 delivery author",
+   "expires": "2027-03-14"
+  },
+  {
+   "surface": "conversations.upsert",
+   "disposition": "exempt",
+   "reason": "server-side: the platform transcript store (#2568) — the agent platform upserts conversations over MCP/ConveyorClient; the walk hosts no conversation surface",
+   "signer": "conveyor#2568 delivery author",
+   "expires": "2027-03-14"
   }
+
  ]
 }

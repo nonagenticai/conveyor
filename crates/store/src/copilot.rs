@@ -230,44 +230,65 @@ pub async fn insert_conversation_tx(
 
 /// Create or update an externally sourced conversation by `(tenant_id, external_id)`.
 ///
-/// An identical replay is a no-op: the row's fields and `updated_at` stay unchanged, and the same
-/// conversation id is returned. `title`, `external_customer_ref` and `meta` update only when
-/// supplied; `channel` is always set from the call. The partial unique index
-/// `conversation_tenant_external_id_key` is the conflict target, so concurrent upserts serialize
-/// on the one row instead of creating duplicates.
+/// An identical replay is a true no-op: the guarded `DO UPDATE ... WHERE` changes nothing, so the
+/// CTE's fallback SELECT returns the existing row with its fields and `updated_at` unchanged and
+/// the same id. `title`, `external_customer_ref` and `meta` update only when supplied; `channel`
+/// is always set from the call. The partial unique index `conversation_tenant_external_id_key` is
+/// the conflict target, so concurrent upserts serialize on the one row instead of creating
+/// duplicates.
 pub async fn upsert_external_conversation_tx(
     conn: &mut PgConnection,
     tenant: TenantId,
     input: &UpsertExternalConversation,
 ) -> Result<Conversation, CopilotStoreError> {
     let sql = format!(
-        "INSERT INTO conversation
-             (tenant_id, external_id, title, channel, external_customer_ref, meta)
-         VALUES ($1, $2, COALESCE($3::text, ''), $4, $5::text, COALESCE($6::jsonb, '{{}}'::jsonb))
-         ON CONFLICT (tenant_id, external_id) WHERE external_id IS NOT NULL
-         DO UPDATE SET
-             title = COALESCE($3::text, conversation.title),
-             channel = $4,
-             external_customer_ref = COALESCE($5::text, conversation.external_customer_ref),
-             meta = COALESCE($6::jsonb, conversation.meta),
-             updated_at = CASE
-                 WHEN conversation.title IS DISTINCT FROM COALESCE($3::text, conversation.title)
-                   OR conversation.channel IS DISTINCT FROM $4
-                   OR conversation.external_customer_ref IS DISTINCT FROM
-                      COALESCE($5::text, conversation.external_customer_ref)
-                   OR conversation.meta IS DISTINCT FROM COALESCE($6::jsonb, conversation.meta)
-                 THEN now()
-                 ELSE conversation.updated_at
-             END
-         RETURNING {CONVERSATION_COLUMNS}"
+        "WITH upserted AS (
+             INSERT INTO conversation
+                 (tenant_id, external_id, title, channel, external_customer_ref, meta)
+             VALUES ($1, $2, COALESCE($3::text, ''), $4, $5::text,
+                     COALESCE($6::jsonb, '{{}}'::jsonb))
+             ON CONFLICT (tenant_id, external_id) WHERE external_id IS NOT NULL
+             DO UPDATE SET
+                 title = COALESCE($3::text, conversation.title),
+                 channel = $4,
+                 external_customer_ref = COALESCE($5::text, conversation.external_customer_ref),
+                 meta = COALESCE($6::jsonb, conversation.meta),
+                 updated_at = now()
+             WHERE conversation.title IS DISTINCT FROM COALESCE($3::text, conversation.title)
+                OR conversation.channel IS DISTINCT FROM $4
+                OR conversation.external_customer_ref IS DISTINCT FROM
+                   COALESCE($5::text, conversation.external_customer_ref)
+                OR conversation.meta IS DISTINCT FROM COALESCE($6::jsonb, conversation.meta)
+             RETURNING {CONVERSATION_COLUMNS}
+         )
+         SELECT {CONVERSATION_COLUMNS} FROM upserted
+         UNION ALL
+         SELECT {CONVERSATION_COLUMNS} FROM conversation
+          WHERE tenant_id = $1 AND external_id = $2
+            AND NOT EXISTS (SELECT 1 FROM upserted)
+         LIMIT 1"
     );
-    let row: Conversation = sqlx::query_as(sqlx::AssertSqlSafe(sql))
+    let row: Option<Conversation> = sqlx::query_as(sqlx::AssertSqlSafe(sql))
         .bind(tenant.as_uuid())
         .bind(&input.external_id)
         .bind(input.title.as_deref())
         .bind(&input.channel)
         .bind(input.external_customer_ref.as_deref())
         .bind(input.meta.as_ref())
+        .fetch_optional(&mut *conn)
+        .await?;
+    if let Some(row) = row {
+        return Ok(row);
+    }
+    // The guarded conflict update skipped a concurrent identical insert that was not in this
+    // statement's snapshot; a fresh statement sees the committed row.
+    let select_sql = format!(
+        "SELECT {CONVERSATION_COLUMNS} FROM conversation
+          WHERE tenant_id = $1 AND external_id = $2"
+    );
+    let row: Conversation = sqlx::query_as(sqlx::AssertSqlSafe(select_sql))
+        .bind(tenant.as_uuid())
+        .bind(&input.external_id)
         .fetch_one(&mut *conn)
         .await?;
     Ok(row)

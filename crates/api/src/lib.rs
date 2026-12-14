@@ -488,7 +488,7 @@ mod tests {
         // 2026-12-13 merge, with #2423's `proofs.catalogue`, the #2359 lane's `run.gate` and
         // `tools.progress`, and #2418's three internal per-clip studio operations
         // (`studio.clip_regenerate|clip_renarrate|clip_voiceover`): 893 internal + 38 external
-        // = 931.
+        // = 931; conveyor#2568 adds conversations.import_turns|upsert: 895 + 38 = 933.
         assert_eq!(
             registry.len(),
             933,
