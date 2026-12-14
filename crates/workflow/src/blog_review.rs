@@ -412,7 +412,13 @@ pub fn review_definition() -> Definition {
                 "vocabulary": "{{run.inputs.vocabulary}}",
                 "article": {
                     "slug": "{{run.inputs.slug}}",
-                    "source": format!("{{{{nodes.{render}.output.html}}}}")
+                    "source": format!("{{{{nodes.{render}.output.html}}}}"),
+                    // The OG cards the article declares and whether its named dossier exists are
+                    // the caller's facts (the same ones the initial `check` node receives on
+                    // `run.inputs.article`); the real checker needs them to judge `og-slug` and
+                    // `research:`.
+                    "og_cards": "{{run.inputs.article.og_cards}}",
+                    "dossier_present": "{{run.inputs.article.dossier_present}}"
                 }
             }),
         )

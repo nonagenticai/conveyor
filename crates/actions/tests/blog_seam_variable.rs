@@ -762,15 +762,31 @@ fn seeded_review_definition() -> conveyor_workflow::Definition {
         .definition
 }
 
+/// The repeating filler sentence (7 words) that keeps the rendered review fixture inside the
+/// pinned `research` series word band (1000–1800) on every attempt: the fixer replaces only the
+/// `transfer` beat, so the other six beats carry the padding.
+const FILLER: &str = "The queue bounds the work in flight.";
+
+/// The citation the simulated fixer adds to the passing attempt; it is the one source the review
+/// contract declares (`sources: msp-5`).
+const REVIEW_CITE_SUFFIX: &str = " It cites {{cite:msp-5, ch. 4, pp. 1-2}}.";
+
+fn review_fill(times: usize) -> String {
+    std::iter::repeat_n(FILLER, times)
+        .collect::<Vec<_>>()
+        .join(" ")
+}
+
 /// The review article's initial sections: the claim equals the contract claim and the seven
-/// beats are in order. Only `transfer` changes during the fix loop.
+/// beats are in order. Only `transfer` changes during the fix loop, and the padding keeps the
+/// rendered visible word count inside the pinned research band at every attempt.
 fn review_sections() -> ArticleSections {
     let mut beats = std::collections::BTreeMap::new();
     for beat in DRAFT_BEATS {
-        let text = if beat == "claim" {
-            CLAIM.to_owned()
-        } else {
-            format!("the {beat} beat")
+        let text = match beat {
+            "claim" => format!("{CLAIM} {}", review_fill(30)),
+            "transfer" => "the transfer beat".to_owned(),
+            _ => review_fill(31),
         };
         beats.insert(beat.to_owned(), text);
     }
@@ -778,6 +794,18 @@ fn review_sections() -> ArticleSections {
         order: DRAFT_BEATS.iter().map(|beat| (*beat).to_owned()).collect(),
         beats,
     }
+}
+
+/// The `blog.render` draft for an `ArticleSections` value and the fixture's questions.
+fn review_draft(sections: &ArticleSections) -> Value {
+    json!({
+        "sections": sections
+            .order
+            .iter()
+            .map(|id| json!({"id": id, "text": sections.beats.get(id).cloned().unwrap_or_default()}))
+            .collect::<Vec<_>>(),
+        "questions": review_questions(),
+    })
 }
 
 fn review_questions() -> Value {
@@ -788,50 +816,64 @@ fn review_questions() -> Value {
     ])
 }
 
-/// A production-shaped vocabulary value (the check node is a recorded fixture here; the real
-/// `blog.review_recheck` consumes the derived CheckReport).
+const HOMEPAGE_TAXONOMY: &str = include_str!(concat!(
+    env!("CARGO_MANIFEST_DIR"),
+    "/../../docs/blog/fixtures/homepage/taxonomy-pinned.json"
+));
+const HOMEPAGE_ROLE_MAP: &str = include_str!(concat!(
+    env!("CARGO_MANIFEST_DIR"),
+    "/../../docs/blog/fixtures/homepage/role-map.md"
+));
+const HOMEPAGE_RESEARCH_QUESTIONS: &str = include_str!(concat!(
+    env!("CARGO_MANIFEST_DIR"),
+    "/../../docs/blog/fixtures/homepage/research-questions.md"
+));
+const HOMEPAGE_SOURCES: &str = include_str!(concat!(
+    env!("CARGO_MANIFEST_DIR"),
+    "/../../docs/blog/fixtures/homepage/sources.toml"
+));
+const HOMEPAGE_BUILD_PY: &str = include_str!(concat!(
+    env!("CARGO_MANIFEST_DIR"),
+    "/../../docs/blog/fixtures/homepage/build.py"
+));
+
+/// The pinned homepage vocabulary the real `blog.check` judges the rendered fixture against; no
+/// synthetic id sets — the checker's own taxonomy, role map, RQ register and source registry.
 fn review_vocabulary() -> Value {
-    json!({
-        "content_ref": "test-pin",
-        "digests": {},
-        "taxonomy": {
-            "beats": DRAFT_BEATS,
-            "series": {},
-            "audience": [],
-            "evidence": [],
-            "stance": [],
-            "relevance": [],
-            "topics": []
-        },
-        "roles": [],
-        "rqs": {},
-        "sources": [],
-        "i18n_basenames": []
-    })
+    let input = conveyor_blog::VocabularyInput {
+        content_ref: "e181075b3bc3b1cce6c9fdb9193610d8a51f4afd".to_owned(),
+        taxonomy_json: HOMEPAGE_TAXONOMY.to_owned(),
+        role_map_md: HOMEPAGE_ROLE_MAP.to_owned(),
+        research_questions_md: HOMEPAGE_RESEARCH_QUESTIONS.to_owned(),
+        sources_toml: HOMEPAGE_SOURCES.to_owned(),
+        build_py: HOMEPAGE_BUILD_PY.to_owned(),
+    };
+    serde_json::to_value(
+        conveyor_blog::load_vocabulary(&input).expect("the pinned vocabulary loads"),
+    )
+    .expect("the vocabulary serialises")
 }
 
-fn review_check_report(ok: bool, finding: Option<&str>) -> Value {
-    let findings = match finding {
-        Some(message) => json!([{
-            "rule": "transfer.boundary",
-            "level": "error",
-            "slug": "seeded-review",
-            "message": message
-        }]),
-        None => json!([]),
-    };
+/// The render contract for the seeded review fixture, valid against the pinned vocabulary for
+/// slug `seeded-review`: series `research` (word band 1000–1800), one declared source (`msp-5`),
+/// the article's own dossier path and the declared OG card `blog-seeded-review`.
+fn review_contract() -> Value {
     json!({
-        "slug": "seeded-review",
-        "ok": ok,
-        "findings": findings,
-        "evidence": {
-            "words": 40,
-            "sections": DRAFT_BEATS,
-            "first_40_words": "The bounded queue sets the pace of the whole line.",
-            "beats_present": DRAFT_BEATS,
-            "claim": CLAIM,
-            "generated": false
-        }
+        "title": "The Bounded Queue",
+        "description": "x".repeat(120),
+        "claim": CLAIM,
+        "series": "research",
+        "audience": "leader",
+        "roles": "principal-admin:primary",
+        "topics": "throughput, determinism",
+        "rqs": "RQ-1:supports",
+        "evidence": "measured",
+        "sources": "msp-5",
+        "research": "research/seeded-review.toml",
+        "published": "2026-12-09",
+        "updated": "2026-12-09",
+        "og_slug": "blog-seeded-review",
+        "share_text": "A bounded queue sets the pace of the whole line and bounds the work in flight. #throughput"
     })
 }
 
@@ -846,10 +888,12 @@ struct SeededReviewRun {
     recheck_inputs: std::collections::BTreeMap<String, Value>,
 }
 
-/// Drive the **seeded** `blog.review` graph through the engine. `blog.review_recheck` and
-/// `blog.split_refuse` are the real actions; `blog.render` and `blog.review_fix` are real actions;
-/// the agents are a fake inference returning production-shaped JSON text; `blog.check` on each
-/// re-render is a typed fixture whose `ok` is `check_ok_at == Some(attempt)`.
+/// Drive the **seeded** `blog.review` graph through the engine. `blog.review_recheck`,
+/// `blog.split_refuse`, `blog.render`, `blog.review_fix` and `blog.check` are the real actions;
+/// the agents are a fake inference returning production-shaped JSON text. The simulated fixer
+/// adds the one declared citation only to the attempt named by `check_ok_at`, so the **real**
+/// checker passes there (`Attempt::Passed`) and fails on the other attempts (`StillFailing`,
+/// driving the bounded re-check loop).
 async fn drive_seeded_review(
     pg: &support::Pg,
     seeded: &support::Seeded,
@@ -859,17 +903,39 @@ async fn drive_seeded_review(
     let definition = seeded_review_definition();
     let run_id = Uuid::now_v7();
     let writer_run = Uuid::now_v7().to_string();
+    let initial_sections = review_sections();
+    // The initial article the review starts from is a real render of the fixture sections; its
+    // `blog.check` run is real too.
+    let initial = invoke_action(
+        pg,
+        seeded,
+        "blog.render",
+        json!({
+            "contract": review_contract(),
+            "draft": review_draft(&initial_sections),
+        }),
+    )
+    .await;
+    let initial_html = initial["html"]
+        .as_str()
+        .expect("the initial render carries html")
+        .to_owned();
     let inputs = json!({
         "vocabulary": review_vocabulary(),
-        "article": {"slug": "seeded-review", "source": "The bounded queue sets the pace."},
+        "article": {
+            "slug": "seeded-review",
+            "source": initial_html,
+            "og_cards": ["blog-seeded-review"],
+            "dossier_present": true
+        },
         "slug": "seeded-review",
         "body": "The bounded queue sets the pace of the whole line.",
         "dossier_toml": REVIEW_DOSSIER,
         "writer_run": writer_run,
         "failing_beat": "transfer",
         "dossier_slice": "the sliced dossier",
-        "sections": review_sections(),
-        "contract": authoring_contract(),
+        "sections": initial_sections,
+        "contract": review_contract(),
         "questions": review_questions(),
     });
 
@@ -907,7 +973,9 @@ async fn drive_seeded_review(
             Plan::Execute(request) => {
                 emitted.push(request.node_id.clone());
                 let result = match request.node_id.as_str() {
-                    "check" => HostResult::succeeded(review_check_report(true, None)),
+                    "check" => HostResult::succeeded(
+                        invoke_action(pg, seeded, "blog.check", request.input.clone()).await,
+                    ),
                     "claim_map" => HostResult::succeeded(claim_map_value.clone()),
                     "review_plan" => HostResult::succeeded(
                         invoke_action(pg, seeded, "blog.review_plan", request.input.clone()).await,
@@ -949,9 +1017,19 @@ async fn drive_seeded_review(
                     })),
                     id if id.starts_with("fix") => {
                         let attempt = id.trim_start_matches("fix");
+                        let attempt_number: u32 = attempt.parse().expect("fixN names its attempt");
+                        // The simulated fixer adds the one citation the contract's `sources:`
+                        // declares only on the attempt under test; every other attempt leaves the
+                        // article citing nothing, so the real checker fails it with
+                        // `sources.declared_not_cited` and the re-check loop must continue.
+                        let mut replacement =
+                            format!("The transfer beat fixed at attempt {attempt}.");
+                        if check_ok_at == Some(attempt_number) {
+                            replacement.push_str(REVIEW_CITE_SUFFIX);
+                        }
                         let fixer = FixerRequest {
                             failing_beat: "transfer".to_owned(),
-                            replacement: format!("The transfer beat fixed at attempt {attempt}."),
+                            replacement,
                             slice_claim_ids: vec!["c000000000001".to_owned()],
                         };
                         HostResult::succeeded(json!({
@@ -972,14 +1050,9 @@ async fn drive_seeded_review(
                     }
                     id if id.starts_with("check") => {
                         check_inputs.insert(id.to_owned(), request.input.clone());
-                        let attempt: u32 = id
-                            .trim_start_matches("check")
-                            .parse()
-                            .expect("checkN names its attempt");
-                        let ok = check_ok_at == Some(attempt);
-                        let finding = (!ok)
-                            .then(|| format!("the transfer beat still fails on attempt {attempt}"));
-                        HostResult::succeeded(review_check_report(ok, finding.as_deref()))
+                        HostResult::succeeded(
+                            invoke_action(pg, seeded, "blog.check", request.input.clone()).await,
+                        )
                     }
                     id if id.starts_with("recheck") => {
                         recheck_inputs.insert(id.to_owned(), request.input.clone());
@@ -1096,7 +1169,7 @@ async fn seeded_review_first_recheck_passed_renders_terminal_output() {
         run.recheck_inputs["recheck1"]["verdict"]
     );
 
-    // check1 checked the rendered corrected HTML with the vocabulary.
+    // check1 checked the rendered corrected HTML with the real checker and the pinned vocabulary.
     let check1 = &run.check_inputs["check1"];
     assert_eq!(check1["vocabulary"], review_vocabulary());
     assert_eq!(check1["article"]["slug"], json!("seeded-review"));
@@ -1104,9 +1177,30 @@ async fn seeded_review_first_recheck_passed_renders_terminal_output() {
         check1["article"]["source"], run.render_outputs["render1"]["html"],
         "check1 checks the HTML render1 produced"
     );
+    assert_eq!(check1["article"]["og_cards"], json!(["blog-seeded-review"]));
+    assert_eq!(check1["article"]["dossier_present"], json!(true));
+    let check1_row = run
+        .rows
+        .iter()
+        .find(|row| row.node_id == "check1")
+        .expect("check1 ran");
+    assert_eq!(
+        check1_row.output["ok"],
+        json!(true),
+        "the real blog.check passes the rendered attempt: {}",
+        check1_row.output
+    );
+    assert_eq!(
+        check1_row.output["findings"],
+        json!([]),
+        "the rendered article carries no finding: {}",
+        check1_row.output
+    );
     assert_eq!(
         run.render_inputs["render1"]["draft"]["sections"][2]["text"],
-        json!("The transfer beat fixed at attempt 1."),
+        json!(format!(
+            "The transfer beat fixed at attempt 1.{REVIEW_CITE_SUFFIX}"
+        )),
         "render1 rendered the corrected sections"
     );
 
@@ -1187,13 +1281,48 @@ async fn seeded_review_failing_fix_rechecks_then_continues_to_the_next_fix() {
     assert_eq!(recheck2.output["decision"], json!("Passed"));
     assert_eq!(recheck2.output["state"]["attempts"], json!(2));
 
+    // The real checker failed attempt 1 (no citation) and passed attempt 2 (the fixer added it).
+    let check1_row = run
+        .rows
+        .iter()
+        .find(|row| row.node_id == "check1")
+        .expect("check1 ran");
+    assert_eq!(
+        check1_row.output["ok"],
+        json!(false),
+        "attempt 1 fails the real checker: {}",
+        check1_row.output
+    );
+    assert!(
+        check1_row.output["findings"]
+            .as_array()
+            .is_some_and(|findings| findings
+                .iter()
+                .any(|finding| finding["rule"] == "sources.declared_not_cited")),
+        "the failing rule is the declared source never cited: {}",
+        check1_row.output
+    );
+    let check2_row = run
+        .rows
+        .iter()
+        .find(|row| row.node_id == "check2")
+        .expect("check2 ran");
+    assert_eq!(
+        check2_row.output["ok"],
+        json!(true),
+        "attempt 2 passes the real checker: {}",
+        check2_row.output
+    );
+
     assert_eq!(
         run.check_inputs["check2"]["article"]["source"],
         run.render_outputs["render2"]["html"]
     );
     assert_eq!(
         run.render_inputs["render_final2"]["draft"]["sections"][2]["text"],
-        json!("The transfer beat fixed at attempt 2.")
+        json!(format!(
+            "The transfer beat fixed at attempt 2.{REVIEW_CITE_SUFFIX}"
+        ))
     );
     let last = run.rows.last().expect("rows exist");
     assert_eq!(last.node_id, "render_final2");
@@ -1253,6 +1382,31 @@ async fn seeded_review_three_failing_attempts_refuse_with_the_last_verdict() {
     );
     assert_eq!(recheck3.output["state"]["attempts"], json!(3));
 
+    // Every attempt failed the real checker on the same declared-but-uncited source.
+    for attempt in 1..=3 {
+        let node_id = format!("check{attempt}");
+        let row = run
+            .rows
+            .iter()
+            .find(|row| row.node_id == node_id)
+            .unwrap_or_else(|| panic!("{node_id} ran"));
+        assert_eq!(
+            row.output["ok"],
+            json!(false),
+            "{node_id} fails the real checker: {}",
+            row.output
+        );
+        assert!(
+            row.output["findings"]
+                .as_array()
+                .is_some_and(|findings| findings
+                    .iter()
+                    .any(|finding| finding["rule"] == "sources.declared_not_cited")),
+            "{node_id} carries the real finding: {}",
+            row.output
+        );
+    }
+
     let refusal = run.refusal.expect("the terminal refusal failed the run");
     assert_eq!(refusal.status, 422, "{}", refusal.detail);
     assert_eq!(
@@ -1302,6 +1456,7 @@ fn authoring_contract() -> Value {
         "rqs": "rq1:supports",
         "evidence": "measurement",
         "sources": SOURCE_ID,
+        "research": format!("research/{SLUG}.toml"),
         "published": "2026-12-09",
         "updated": "2026-12-09",
         "og_slug": SLUG,

@@ -2002,9 +2002,14 @@ processes:
         input_template:
           limits: "{{run.inputs.limits}}"
           vocabulary: "{{steps.2.output}}"
+          # The real `blog.check` input: the rendered HTML plus the two facts the checker needs
+          # from its caller — the OG card the article declares (`og-slug: blog-<slug>`) and that
+          # the dossier `research/<slug>.toml` exists (it was merged by the research child).
           article:
             slug: "{{run.inputs.slug}}"
             source: "{{steps.4.output.child_output.html}}"
+            og_cards: ["blog-{{run.inputs.slug}}"]
+            dossier_present: true
           slug: "{{run.inputs.slug}}"
           body: "{{steps.4.output.child_output.body}}"
           dossier_toml: "{{steps.1.output.child_output.dossier.toml}}"

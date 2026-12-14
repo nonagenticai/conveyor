@@ -18,6 +18,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
 use std::sync::atomic::{AtomicU8, Ordering};
 
+use base64::Engine as _;
 use conveyor_actions::process::step::execute_step;
 use conveyor_actions::workflow::node::execute_node;
 use conveyor_actions::{ActionError, invoke, invoke_with_build, registry};
@@ -1379,8 +1380,16 @@ async fn contract_build_validates_and_emits_the_render_contract() {
     assert_eq!(contract["rqs"], json!("RQ-1:supports, RQ-2:complicates"));
     assert_eq!(contract["sources"], json!("goldratt-goal, msp-5"));
     assert_eq!(contract["og_slug"], json!("blog-bounded-queue"));
+    assert_eq!(contract["research"], json!("research/bounded-queue.toml"));
     assert_eq!(contract["published"], json!("2026-12-09"));
     assert_eq!(contract["roles"], json!("principal-admin:primary"));
+    assert_eq!(
+        contract["robots"],
+        json!("<meta name=\"robots\" content=\"index,follow\">")
+    );
+    assert_eq!(contract["theme"], json!("#1C1E19"));
+    assert_eq!(contract["scripts"], json!("blog-filter.js"));
+    assert_eq!(contract["mode"], json!("standard"));
 
     // A role outside the role map is refused, naming the field and the vocabulary rule.
     let mut bad = input;
@@ -1401,6 +1410,345 @@ async fn contract_build_validates_and_emits_the_render_contract() {
             .any(|error| error.field == "manifest.roles" && error.code == "vocab_unknown_role"),
         "{refused:?}"
     );
+}
+
+/// Invoke an action that must refuse; return the typed error after asserting its 422 status and
+/// that `code` is named (either as the error code or a field error code).
+async fn expect_refusal(
+    pg: &support::Pg,
+    seeded: &support::Seeded,
+    action: &str,
+    input: Value,
+    code: &str,
+) -> ActionError {
+    let error = match invoke(
+        &pg.runtime,
+        registry(),
+        seeded.tenant,
+        blog_support::request(action, seeded.user_id, input),
+    )
+    .await
+    {
+        Ok(outcome) => panic!(
+            "{action} answered {} instead of refusing {code}: {}",
+            outcome.status, outcome.body
+        ),
+        Err(error) => error,
+    };
+    assert_eq!(error.status, 422, "{error:?}");
+    assert!(
+        error.code == code || error.errors.iter().any(|field| field.code == code),
+        "{action}: expected refusal code {code}, got {error:?}"
+    );
+    error
+}
+
+/// A valid brief + manifest + vocabulary builds a contract whose rendered article passes the
+/// real `blog.check` AND the real `blog.contract_check`; each refusal (bad description, missing
+/// research, out-of-range title, unknown topic, unknown role) is caught with its code by
+/// contract_build / render / the real checker.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn rendered_contract_passes_the_real_checkers() {
+    let _guard = PIPELINE_SERIAL.lock().await;
+    let fixture = pipeline_fixture("chain").await;
+    let slug = "bounded-queue-pace";
+    let vocabulary = invoke_with_build(
+        &fixture.pg.runtime,
+        registry(),
+        fixture.seeded.tenant,
+        blog_support::request(
+            "blog.vocabulary_fetch",
+            fixture.seeded.user_id,
+            json!({"repo": "nonagenticai/nonagentic_homepage", "reference": PIPELINE_SOURCE_REF}),
+        ),
+        Default::default(),
+        fixture.stub.sources(),
+    )
+    .await
+    .expect("vocabulary fetch")
+    .body["output"]
+        .clone();
+
+    let description = "A measured note on how a bounded queue sets the pace across the whole line and names the local efficiencies that do not transfer.";
+    let manifest = json!({
+        "title": "A bounded queue sets the pace",
+        "description": description,
+        "roles": "principal-admin:primary",
+        "topics": "throughput, determinism",
+        "evidence": "measured",
+        "share_text": "A bounded queue sets the pace of the whole line and bounds the work in flight. #throughput"
+    });
+    let build_input = json!({
+        "vocabulary": vocabulary.clone(),
+        "manifest": manifest.clone(),
+        "slug": slug,
+        "claim": PIPELINE_CLAIM,
+        "series": "research",
+        "audience": "leader",
+        "rqs": ["RQ-1:supports"],
+        "sources": ["goldratt-goal"],
+        "published": PIPELINE_PUBLISHED,
+        "updated": PIPELINE_PUBLISHED,
+    });
+    let outcome = invoke(
+        &fixture.pg.runtime,
+        registry(),
+        fixture.seeded.tenant,
+        blog_support::request(
+            "blog.contract_build",
+            fixture.seeded.user_id,
+            build_input.clone(),
+        ),
+    )
+    .await
+    .unwrap_or_else(|error| panic!("contract_build refused: {} — {}", error.code, error.detail));
+    assert_eq!(outcome.status, 200, "{}", outcome.body);
+    let contract = outcome.body["output"].clone();
+    assert_eq!(contract["research"], json!(format!("research/{slug}.toml")));
+    assert_eq!(contract["og_slug"], json!(format!("blog-{slug}")));
+
+    // The fixture draft sits inside the pinned research word band (1000–1800 visible words) and
+    // cites the one declared source with the exact span the checker reads.
+    let filler = "The queue bounds the work in flight.";
+    let padded = |prefix: &str, times: usize| -> String {
+        let mut out = prefix.to_string();
+        for _ in 0..times {
+            if !out.is_empty() {
+                out.push(' ');
+            }
+            out.push_str(filler);
+        }
+        out
+    };
+    let questions = json!([
+        {"question": "Why a queue?", "answer": "It bounds the work in flight."},
+        {"question": "What breaks it?", "answer": "An unbounded producer."},
+        {"question": "How is it measured?", "answer": "By queue depth and wait time."}
+    ]);
+    let draft = json!({
+        "sections": [
+            {"id": "claim", "text": padded(PIPELINE_CLAIM, 29)},
+            {"id": "classical", "text": padded("", 31)},
+            {"id": "transfer", "text": padded("", 31)},
+            {"id": "mechanism", "text": padded("", 31)},
+            {"id": "evidence", "text": format!("It cites {{{{cite:goldratt-goal, ch. 4, pp. 1-2}}}}. {}", padded("It", 30))},
+            {"id": "frontier", "text": padded("", 31)},
+            {"id": "action", "text": padded("", 31)},
+        ],
+        "questions": questions,
+    });
+    let rendered = invoke(
+        &fixture.pg.runtime,
+        registry(),
+        fixture.seeded.tenant,
+        blog_support::request(
+            "blog.render",
+            fixture.seeded.user_id,
+            json!({"contract": contract.clone(), "draft": draft.clone()}),
+        ),
+    )
+    .await
+    .unwrap_or_else(|error| panic!("blog.render refused: {} — {}", error.code, error.detail));
+    assert_eq!(rendered.status, 201, "{}", rendered.body);
+    let html = rendered.body["output"]["html"]
+        .as_str()
+        .expect("the rendered html")
+        .to_owned();
+    assert!(
+        html.contains(&format!("research: research/{slug}.toml")),
+        "the rendered manifest names its dossier"
+    );
+    assert!(
+        html.contains(&format!(
+            "desc: <meta name=\"description\" content=\"{description}\">"
+        )),
+        "the rendered manifest carries the full desc meta tag"
+    );
+
+    let check_input = |source: &str| {
+        json!({
+            "vocabulary": vocabulary.clone(),
+            "article": {
+                "slug": slug,
+                "source": source,
+                "og_cards": [format!("blog-{slug}")],
+                "dossier_present": true
+            }
+        })
+    };
+    let report = invoke(
+        &fixture.pg.runtime,
+        registry(),
+        fixture.seeded.tenant,
+        blog_support::request("blog.check", fixture.seeded.user_id, check_input(&html)),
+    )
+    .await
+    .unwrap_or_else(|error| panic!("blog.check refused: {} — {}", error.code, error.detail))
+    .body["output"]
+        .clone();
+    assert_eq!(
+        report["ok"],
+        json!(true),
+        "the real blog.check passes: {report}"
+    );
+    assert_eq!(
+        report["findings"],
+        json!([]),
+        "the rendered article carries no finding: {report}"
+    );
+
+    // `blog.contract_check` (the richer §11 contract) over the same rendered bytes with the
+    // declared 1200×630 OG card: only the PNG signature + IHDR dimensions are probed.
+    let mut png = vec![0x89, b'P', b'N', b'G', 0x0d, 0x0a, 0x1a, 0x0a];
+    png.extend_from_slice(&[0, 0, 0, 13]);
+    png.extend_from_slice(b"IHDR");
+    png.extend_from_slice(&1200u32.to_be_bytes());
+    png.extend_from_slice(&630u32.to_be_bytes());
+    let corpus = invoke(
+        &fixture.pg.runtime,
+        registry(),
+        fixture.seeded.tenant,
+        blog_support::request(
+            "blog.contract_check",
+            fixture.seeded.user_id,
+            json!({
+                "vocabulary": vocabulary.clone(),
+                "articles": [{
+                    "slug": slug,
+                    "source": html.clone(),
+                    "og_card_png_base64": base64::engine::general_purpose::STANDARD.encode(&png)
+                }]
+            }),
+        ),
+    )
+    .await
+    .unwrap_or_else(|error| {
+        panic!(
+            "blog.contract_check refused: {} — {}",
+            error.code, error.detail
+        )
+    })
+    .body["output"]
+        .clone();
+    assert_eq!(
+        corpus["articles"][0]["findings"],
+        json!([]),
+        "the rendered article passes the contract check: {corpus}"
+    );
+
+    // -- contract_build refuses the invalid brief/manifest inputs with their own codes ---------
+    let mut bad_description = build_input.clone();
+    bad_description["manifest"]["description"] = json!("too short");
+    expect_refusal(
+        &fixture.pg,
+        &fixture.seeded,
+        "blog.contract_build",
+        bad_description,
+        "description_out_of_range",
+    )
+    .await;
+    let mut bad_title = build_input.clone();
+    bad_title["manifest"]["title"] = json!("Tiny");
+    expect_refusal(
+        &fixture.pg,
+        &fixture.seeded,
+        "blog.contract_build",
+        bad_title,
+        "title_out_of_range",
+    )
+    .await;
+    let mut bad_topic = build_input.clone();
+    bad_topic["manifest"]["topics"] = json!("throughput, invented-topic");
+    expect_refusal(
+        &fixture.pg,
+        &fixture.seeded,
+        "blog.contract_build",
+        bad_topic,
+        "vocab_unknown_topic",
+    )
+    .await;
+    let mut bad_role = build_input.clone();
+    bad_role["manifest"]["roles"] = json!("invented-role:primary");
+    expect_refusal(
+        &fixture.pg,
+        &fixture.seeded,
+        "blog.contract_build",
+        bad_role,
+        "vocab_unknown_role",
+    )
+    .await;
+
+    // -- render refuses a contract with missing research ---------------------------------------
+    let mut missing_research = contract.clone();
+    missing_research["research"] = json!("");
+    expect_refusal(
+        &fixture.pg,
+        &fixture.seeded,
+        "blog.render",
+        json!({"contract": missing_research, "draft": draft}),
+        "research_invalid",
+    )
+    .await;
+
+    // -- the real checker catches each defect on tampered HTML with its rule id ----------------
+    let cases: Vec<(String, &str)> = vec![
+        (
+            html.replace(
+                &format!("desc: <meta name=\"description\" content=\"{description}\">\n"),
+                "desc: plain text\n",
+            ),
+            "desc.tag",
+        ),
+        (
+            html.replace(
+                &format!("desc: <meta name=\"description\" content=\"{description}\">\n"),
+                "desc: <meta name=\"description\" content=\"too short\">\n",
+            ),
+            "desc.range",
+        ),
+        (
+            html.replace(&format!("research: research/{slug}.toml\n"), ""),
+            "research.required",
+        ),
+        (
+            html.replace("title: A bounded queue sets the pace\n", "title: Tiny\n"),
+            "title.range",
+        ),
+        (
+            html.replace(
+                "topics: throughput, determinism\n",
+                "topics: throughput, invented-topic\n",
+            ),
+            "vocab.unknown_topic",
+        ),
+        (
+            html.replace(
+                "roles: principal-admin:primary\n",
+                "roles: invented-role:primary\n",
+            ),
+            "vocab.unknown_role",
+        ),
+    ];
+    for (tampered, rule) in cases {
+        assert_ne!(tampered, html, "the tamper changed the html for {rule}");
+        let report = invoke(
+            &fixture.pg.runtime,
+            registry(),
+            fixture.seeded.tenant,
+            blog_support::request("blog.check", fixture.seeded.user_id, check_input(&tampered)),
+        )
+        .await
+        .unwrap_or_else(|error| panic!("blog.check refused: {} — {}", error.code, error.detail))
+        .body["output"]
+            .clone();
+        assert_eq!(report["ok"], json!(false), "{rule}: {report}");
+        assert!(
+            report["findings"]
+                .as_array()
+                .is_some_and(|findings| findings.iter().any(|finding| finding["rule"] == rule)),
+            "the real checker catches {rule}: {report}"
+        );
+    }
 }
 
 // ── deliverable 5: the P4 scenarios through the process and workflow engines ────────────────
@@ -1493,15 +1841,35 @@ async fn research_produces_one_slice_per_beat() {
     assert_eq!(status, "succeeded", "{error:?}");
 
     let research_output = last_workflow_output(&fixture.pg, &fixture.seeded, research).await;
+    // The outline planner mapped all seven beats (the four core beats plus the three optional
+    // beats with ids); every mapped beat has its own stored slice.
+    let mapped_beats: BTreeSet<&str> = [
+        "claim",
+        "classical",
+        "transfer",
+        "mechanism",
+        "evidence",
+        "frontier",
+        "action",
+    ]
+    .into_iter()
+    .collect();
     let beat_slices = research_output["beat_slices"]
         .as_object()
         .expect("the research hand-off carries beat_slices");
-    for beat in ["claim", "transfer", "mechanism", "frontier"] {
-        assert!(
-            beat_slices.get(beat).and_then(Value::as_str).is_some(),
-            "the {beat} slice is present: {research_output}"
-        );
-    }
+    let sliced_beats: BTreeSet<&str> = beat_slices.keys().map(String::as_str).collect();
+    assert_eq!(
+        sliced_beats, mapped_beats,
+        "one slice per beat the outline maps (core + optional beats with ids): {research_output}"
+    );
+    let carried_claims = research_output["claim_ids"]
+        .as_object()
+        .expect("the hand-off carries the beat→claim map");
+    let carried_beats: BTreeSet<&str> = carried_claims.keys().map(String::as_str).collect();
+    assert_eq!(
+        carried_beats, mapped_beats,
+        "the beat→claim map names every mapped beat"
+    );
     assert!(
         research_output["dossier"]["toml"].is_string(),
         "the hand-off carries the merged dossier: {research_output}"
@@ -1511,7 +1879,7 @@ async fn research_produces_one_slice_per_beat() {
         "the hand-off carries the outline: {research_output}"
     );
     let mut slice_ids: Vec<Uuid> = Vec::new();
-    for id in beat_slices.values() {
+    for (beat, id) in beat_slices {
         let uuid = Uuid::parse_str(id.as_str().expect("a slice document id")).expect("slice uuid");
         let exists: bool = sqlx::query_scalar(
             "SELECT EXISTS (SELECT 1 FROM document WHERE tenant_id = $1 AND id = $2)",
@@ -1521,14 +1889,14 @@ async fn research_produces_one_slice_per_beat() {
         .fetch_one(&fixture.pg.super_pool)
         .await
         .expect("slice document lookup");
-        assert!(exists, "slice document {uuid} exists");
+        assert!(exists, "the {beat} slice document {uuid} exists");
         slice_ids.push(uuid);
     }
-    assert!(
-        slice_ids.len() >= 4,
-        "one stored slice per core beat at least: {slice_ids:?}"
+    assert_eq!(
+        slice_ids.len(),
+        mapped_beats.len(),
+        "one stored slice per mapped beat: {slice_ids:?}"
     );
-
     // Step 2 fetches the vocabulary, step 3 builds the validated contract, step 4 starts the
     // authoring child with the research slices.
     execute_process_step(&fixture.pg, &fixture.seeded, run, 2).await;
@@ -1709,6 +2077,16 @@ async fn review_sees_the_authored_draft() {
         "article is the authored HTML: {inputs}"
     );
     assert_eq!(inputs["article"]["slug"], json!(slug));
+    assert_eq!(
+        inputs["article"]["og_cards"],
+        json!([format!("blog-{slug}")]),
+        "the review check input names the OG card the article declares: {inputs}"
+    );
+    assert_eq!(
+        inputs["article"]["dossier_present"],
+        json!(true),
+        "the review check input says the named dossier exists: {inputs}"
+    );
     assert_eq!(inputs["body"], json!(rendered_body));
     assert_eq!(inputs["dossier_toml"], json!(dossier_toml));
     assert_eq!(inputs["vocabulary"], vocabulary);

@@ -76,6 +76,7 @@ fn contract() -> Value {
         "rqs": "rq1:supports",
         "evidence": "measurement",
         "sources": "msp-5",
+        "research": "research/handoff-review.toml",
         "published": "2026-12-09",
         "updated": "2026-12-09",
         "og_slug": "bounded-queue",
@@ -634,7 +635,12 @@ fn drive_review_sentences(
     let initial_sections = article_sections();
     let inputs = json!({
         "vocabulary": {},
-        "article": {},
+        "article": {
+            "slug": "handoff-review",
+            "source": "unused by the host",
+            "og_cards": ["blog-handoff-review"],
+            "dossier_present": true
+        },
         "slug": "handoff-review",
         "body": "The bounded queue sets the pace.",
         "dossier_toml": "unused by the host",

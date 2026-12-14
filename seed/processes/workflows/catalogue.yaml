@@ -635,6 +635,8 @@ workflows:
             article:
               slug: "{{run.inputs.slug}}"
               source: "{{nodes.render1.output.html}}"
+              og_cards: "{{run.inputs.article.og_cards}}"
+              dossier_present: "{{run.inputs.article.dossier_present}}"
         - id: recheck1
           kind: action
           action: blog.review_recheck
@@ -697,6 +699,8 @@ workflows:
             article:
               slug: "{{run.inputs.slug}}"
               source: "{{nodes.render2.output.html}}"
+              og_cards: "{{run.inputs.article.og_cards}}"
+              dossier_present: "{{run.inputs.article.dossier_present}}"
         - id: recheck2
           kind: action
           action: blog.review_recheck
@@ -759,6 +763,8 @@ workflows:
             article:
               slug: "{{run.inputs.slug}}"
               source: "{{nodes.render3.output.html}}"
+              og_cards: "{{run.inputs.article.og_cards}}"
+              dossier_present: "{{run.inputs.article.dossier_present}}"
         - id: recheck3
           kind: action
           action: blog.review_recheck

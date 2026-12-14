@@ -199,7 +199,7 @@ fn judgement(selected: &str) -> Judgement {
 
 /// @verify=B05.1
 #[test]
-fn three_framings_core_only() {
+fn framings_write_only_the_core() {
     let plan = match framings_plan(&input(3)) {
         FramingsPlanResult::Plan { plan } => plan,
         other => panic!("a three-framing commission must produce a plan: {other:?}"),
@@ -300,7 +300,7 @@ fn three_framings_core_only() {
 /// @verify=R06.2 — a commission above the frame cap (six requested, five allowed) is a typed
 /// split: NEEDS-SPLIT carrying requested and cap, and no writer/judge/synthesiser starts.
 #[test]
-fn fourth_framing_returns_needs_split() {
+fn above_cap_framing_returns_needs_split() {
     // R06 lifted the cap to five; above five is still a terminal split, never a partial batch.
     let result = framings_plan(&input(6));
     assert!(result.is_needs_split());

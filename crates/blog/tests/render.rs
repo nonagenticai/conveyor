@@ -2,7 +2,10 @@
 //! the `@verify=R01.x` tags arrive in the next slice.
 
 use conveyor_blog::render::{SplicedFigure, render_with_figures};
-use conveyor_blog::{Beat, Draft, Question, RenderContract, render, sha256_hex};
+use conveyor_blog::{
+    BLOG_KEYS, Beat, Draft, Question, RenderContract, SITE_KEYS, manifest_parse, parse_manifest,
+    render, sha256_hex,
+};
 
 const CLAIM: &str = "The site consumes one deterministic article shape.";
 
@@ -18,10 +21,12 @@ fn contract() -> RenderContract {
         rqs: "rq-1:supports".to_string(),
         evidence: "demonstrated".to_string(),
         sources: "msp-5".to_string(),
+        research: "research/rendering-prose.toml".to_string(),
         published: "2026-12-01".to_string(),
         updated: "2026-12-09".to_string(),
         og_slug: "blog-rendering-prose".to_string(),
         share_text: "A deterministic renderer turns prose into the article shape.".to_string(),
+        ..RenderContract::default()
     }
 }
 
@@ -281,6 +286,146 @@ fn empty_prose_is_refused() {
     assert_eq!(
         code(render(&contract(), &draft).unwrap_err()),
         "empty_prose"
+    );
+}
+
+// ── the manifest contract (`scripts/blog_check.py`) ───────────────────────────────────
+
+#[test]
+fn rendered_manifest_carries_every_required_key_in_checker_form() {
+    let contract = contract();
+    let html = render(&contract, &draft()).expect("a valid render");
+    let parsed = parse_manifest(&html).expect("the rendered article carries a manifest block");
+
+    for key in SITE_KEYS.iter().chain(BLOG_KEYS.iter()) {
+        assert!(
+            parsed.fields.contains_key(*key),
+            "the rendered manifest misses the known key {key:?}"
+        );
+    }
+    assert_eq!(
+        parsed.fields["desc"],
+        format!(
+            r#"<meta name="description" content="{}">"#,
+            contract.description
+        ),
+        "desc is emitted as the full meta tag the checker requires"
+    );
+    assert_eq!(
+        parsed.fields["research"], "research/rendering-prose.toml",
+        "research names the article's dossier path"
+    );
+    assert_eq!(parsed.fields["og-slug"], "blog-rendering-prose");
+    assert_eq!(
+        parsed.fields["robots"],
+        conveyor_blog::render::DEFAULT_ROBOTS
+    );
+    assert_eq!(parsed.fields["mode"], "standard");
+
+    let report = manifest_parse("rendering-prose", &html);
+    assert!(
+        report.findings.is_empty(),
+        "the rendered manifest has no unknown or missing key: {:?}",
+        report.findings
+    );
+}
+
+#[test]
+fn missing_research_is_refused() {
+    let mut contract = contract();
+    contract.research = String::new();
+    assert_eq!(
+        code(render(&contract, &draft()).unwrap_err()),
+        "research_invalid"
+    );
+
+    let mut outside = contract;
+    outside.research = "docs/blog/research/rendering-prose.toml".to_string();
+    assert_eq!(
+        code(render(&outside, &draft()).unwrap_err()),
+        "research_invalid"
+    );
+}
+
+#[test]
+fn short_title_is_refused() {
+    let mut contract = contract();
+    contract.title = "Too".to_string();
+    assert_eq!(
+        code(render(&contract, &draft()).unwrap_err()),
+        "title_too_short"
+    );
+}
+
+#[test]
+fn description_with_a_quote_or_newline_is_refused() {
+    let mut quoted = contract();
+    quoted.description = format!("{} \"q\" {}", "x".repeat(55), "y".repeat(55));
+    assert_eq!(
+        code(render(&quoted, &draft()).unwrap_err()),
+        "description_invalid"
+    );
+
+    let mut newline = contract();
+    newline.description = format!("{}\n{}", "x".repeat(60), "y".repeat(60));
+    assert_eq!(
+        code(render(&newline, &draft()).unwrap_err()),
+        "description_invalid"
+    );
+}
+
+#[test]
+fn invalid_share_text_is_refused() {
+    let mut long = contract();
+    long.share_text = "x".repeat(201);
+    assert_eq!(
+        code(render(&long, &draft()).unwrap_err()),
+        "share_text_too_long"
+    );
+
+    let mut tags = contract();
+    tags.share_text = "One #two #three #four".to_string();
+    assert_eq!(
+        code(render(&tags, &draft()).unwrap_err()),
+        "share_text_hashtags"
+    );
+
+    let mut selfref = contract();
+    selfref.share_text = "This article explains the renderer.".to_string();
+    assert_eq!(
+        code(render(&selfref, &draft()).unwrap_err()),
+        "share_text_self_reference"
+    );
+}
+
+#[test]
+fn invalid_claim_shape_is_refused() {
+    let mut long = contract();
+    long.claim = format!("{} end.", "word ".repeat(40));
+    let mut long_draft = draft();
+    long_draft.beats[0].prose = format!("{} Extra.", long.claim);
+    assert_eq!(
+        code(render(&long, &long_draft).unwrap_err()),
+        "claim_too_long"
+    );
+
+    let mut two = contract();
+    two.claim = "The first sentence. The second sentence.".to_string();
+    let mut two_draft = draft();
+    two_draft.beats[0].prose = two.claim.clone();
+    assert_eq!(
+        code(render(&two, &two_draft).unwrap_err()),
+        "claim_sentences"
+    );
+}
+
+#[test]
+fn invalid_script_basename_is_refused() {
+    let mut contract = contract();
+    contract.scripts = "/assets/js/blog-filter.js".to_string();
+    assert_eq!(
+        code(render(&contract, &draft()).unwrap_err()),
+        "scripts_invalid"
     );
 }
 

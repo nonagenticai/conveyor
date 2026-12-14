@@ -1603,7 +1603,7 @@ async fn blog_dossier_export(
 }
 // ── B05 (#1717): the divergent-authoring tools ─────────────────────────────────────────────
 
-/// `blog.framings_plan`: the three fixed framings and the beat-to-slice map, or NEEDS-SPLIT.
+/// `blog.framings_plan`: one to five framings and the beat-to-slice map, or NEEDS-SPLIT.
 #[crate::action(
     name = "blog.framings_plan",
     version = 1,
@@ -2259,7 +2259,7 @@ pub struct SplitRefuseIn {
 /// `blog.split_refuse` never succeeds: it is a terminal typed refusal.
 #[derive(Clone, Debug, serde::Serialize, schemars::JsonSchema)]
 pub struct SplitRefuseOut {
-    /// Always `true`; the handler returns `needs_split` instead of this value.
+    /// Never returned: the handler answers with the named typed refusal error instead.
     pub refused: bool,
 }
 
@@ -3411,10 +3411,12 @@ fn colon_pairs(raw: &str, field: &str) -> Result<Vec<(String, String)>, ActionEr
 /// fetches the vocabulary at the pinned ref (`blog.vocabulary_fetch`), and this deterministic
 /// builtin validates every field against the taxonomy, role map, research-question register and
 /// sources registry before emitting the `RenderContract`. The claim, series, audience, rqs and
-/// sources come from the brief; `og_slug` is `blog-<slug>`; `published`/`updated` are explicit
-/// inputs frozen into the run by `blog.start` (this action never reads the clock). The result is stored durably in
-/// the parent step's output and passed to the authoring and review children through their run
-/// inputs.
+/// sources come from the brief; `og_slug` is `blog-<slug>`, `research` is `research/<slug>.toml`,
+/// and the site keys carry their deterministic defaults; `published`/`updated` are explicit
+/// inputs frozen into the run by `blog.start` (this action never reads the clock). A valid
+/// contract renders an article whose manifest satisfies the pinned `blog.check` and
+/// `blog.contract_check` field rules. The result is stored durably in the parent step's output and
+/// passed to the authoring and review children through their run inputs.
 #[crate::action(
     name = "blog.contract_build",
     version = 1,
@@ -3448,11 +3450,47 @@ async fn blog_contract_build(
             "the brief carries no claim",
         ));
     }
-    if input.slug.trim().is_empty() {
+    let claim_chars = claim.chars().count();
+    if claim_chars > 200 {
+        return Err(contract_error(
+            "claim",
+            "claim_too_long",
+            format!("claim is {claim_chars} characters; the cap is 200"),
+        ));
+    }
+    if conveyor_blog::contract::sentence_count(&claim) != 1 {
+        return Err(contract_error(
+            "claim",
+            "claim_sentences",
+            "claim must be exactly one sentence",
+        ));
+    }
+    let slug = input.slug.trim();
+    if slug.is_empty() {
         return Err(contract_error(
             "slug",
             "slug_empty",
             "the article slug is empty",
+        ));
+    }
+    let kebab = !slug.starts_with('-')
+        && !slug.ends_with('-')
+        && slug
+            .bytes()
+            .all(|byte| byte.is_ascii_lowercase() || byte.is_ascii_digit() || byte == b'-');
+    if !kebab {
+        return Err(contract_error(
+            "slug",
+            "slug_kebab",
+            format!("slug {slug:?} is not kebab-case"),
+        ));
+    }
+    let slug_words = slug.split('-').count();
+    if slug_words > 6 {
+        return Err(contract_error(
+            "slug",
+            "slug_words",
+            format!("slug is {slug_words} words; the cap is 6"),
         ));
     }
 
@@ -3479,6 +3517,13 @@ async fn blog_contract_build(
             "manifest.description",
             "description_out_of_range",
             format!("description is {desc_chars} chars; expected 110–160"),
+        ));
+    }
+    if description.contains('"') || description.contains('\n') || description.contains('\r') {
+        return Err(contract_error(
+            "manifest.description",
+            "description_invalid",
+            "description must be one line and carry no double quote",
         ));
     }
     let share = manifest.share_text.trim();
@@ -3642,6 +3687,13 @@ async fn blog_contract_build(
             ));
         }
     }
+    if series == "origins" && sources.is_empty() {
+        return Err(contract_error(
+            "sources",
+            "sources_origins_empty",
+            "an origins article must cite at least one source",
+        ));
+    }
     let sources_text = if sources.is_empty() {
         "none".to_owned()
     } else {
@@ -3690,10 +3742,12 @@ async fn blog_contract_build(
         rqs: join_pairs(&rq_pairs),
         evidence: evidence.to_owned(),
         sources: sources_text,
+        research: format!("research/{slug}.toml"),
         published: published.format("%Y-%m-%d").to_string(),
         updated: updated.format("%Y-%m-%d").to_string(),
-        og_slug: format!("blog-{}", input.slug.trim()),
+        og_slug: format!("blog-{slug}"),
         share_text: share.to_owned(),
+        ..conveyor_blog::render::RenderContract::default()
     })
 }
 

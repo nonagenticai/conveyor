@@ -298,8 +298,8 @@ Feature: Divergent authoring produces one article from one to five framings
     And if one slice alone overruns the budget the run fails with prompt_over_budget and produces no prose
   Verify: fixture b05-slice-context asserts four slice ids and no dossier-wide reference in the rendered prompt; the over-budget variant returns the typed refusal, not a shortened prompt.
 ```
-Verify B05.1: crates/workflow/tests/blog_divergent.rs::three_framings_core_only (to create)
-Verify B05.2: crates/workflow/tests/blog_divergent.rs::fourth_framing_returns_needs_split (to create)
+Verify B05.1: crates/workflow/tests/blog_divergent.rs::framings_write_only_the_core (to create)
+Verify B05.2: crates/workflow/tests/blog_divergent.rs::above_cap_framing_returns_needs_split (to create)
 Verify B05.3: crates/workflow/tests/blog_divergent.rs::fresh_judge_ranks_cores (to create)
 Verify B05.4: crates/workflow/tests/blog_divergent.rs::synthesiser_writes_fixed_section_order (to create)
 Verify B05.5: crates/workflow/tests/blog_divergent.rs::transfer_boundary_missing_rejected (to create)
@@ -330,14 +330,15 @@ Verify B05.7: crates/workflow/tests/blog_divergent.rs::writer_slice_context_and_
 
 ## Open questions
 
-1. **Short series.** `development` is 600–1000 words; three framings plus a judge may cost more
-   than the piece is worth. Does the commission carry a `framings` selector (3 for `origins`,
-   `progress`, `research`; 1 for `development`), or does B05 always pay the three-framing cost?
+1. **Short series.** `development` is 600–1000 words; several framings (up to the five-framing
+   cap) plus a judge may cost more than the piece is worth. Does the commission carry a
+   `framings` selector (1..=5; e.g. 3 for `origins`/`progress`/`research`, 1 for `development`),
+   or does B05 always pay the commissioned framing cost?
 2. **Judge independence.** With a local-model-only runtime, is a fresh same-family judge enough, or
    must B06's fresh editor be the only scoring authority before publication?
 3. **Merge-plan granularity.** Is beat-level provenance ("beat 4 from slot A") sufficient for the
    B06 reviewer, or does the plan need paragraph-level provenance?
 4. **Slice budget.** What character budget per slice can B04 guarantee, so `blog-argument-writer`
    can be sized against the narrow profile instead of discovering the refusal at run time?
-5. **Exhausted framings.** If all three cores are disqualified, is one re-commission (B02) the end
+5. **Exhausted framings.** If every core is disqualified, is one re-commission (B02) the end
    of the lane, or does the card allow a second round of framings on the same outline?

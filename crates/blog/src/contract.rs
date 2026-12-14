@@ -1049,7 +1049,8 @@ fn visible_text(fragment: &str) -> String {
         .to_string()
 }
 
-fn sentence_count(text: &str) -> usize {
+/// The pinned checker's sentence count: `[.!?]` followed by whitespace or end of text.
+pub fn sentence_count(text: &str) -> usize {
     sentence_regex().find_iter(text.trim()).count()
 }
 
@@ -1065,7 +1066,9 @@ fn parse_date(value: &str) -> Option<NaiveDate> {
     NaiveDate::parse_from_str(value, "%Y-%m-%d").ok()
 }
 
-fn valid_research_path(value: &str) -> bool {
+/// The checker's `research:` path rule: a relative path under `research/`, ending `.toml`, with
+/// no parent-directory traversal.
+pub fn valid_research_path(value: &str) -> bool {
     if value.starts_with('/') {
         return false;
     }

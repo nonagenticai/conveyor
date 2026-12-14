@@ -199,8 +199,9 @@ use serde_json::{Value, json};
 /// actions at the 2026-12-13 merge, together with #2423's internal `proofs.catalogue` and the
 /// #2359 lane's internal `run.gate` and `tools.progress` actions, plus the #2418 lane's three
 /// internal per-clip studio operations
-/// (`studio.clip_regenerate|clip_renarrate|clip_voiceover`): **931 actions, 893 internal + 38
-/// external**.
+/// (`studio.clip_regenerate|clip_renarrate|clip_voiceover`): 931 actions, 893 internal + 38
+/// external. **#2574 adds the three internal `blog.beat_slices`, `blog.contract_build` and
+/// `blog.vocabulary_fetch` actions: 934 actions, 896 internal + 38 external**.
 const EXPECTED: [&str; 934] = [
     "actions.available",
     "actions.describe",
@@ -1300,7 +1301,9 @@ fn the_registry_is_exactly_the_declared_set() {
     // two internal `webdesign.*` actions, #2423's internal `proofs.catalogue`, and the #2359
     // lane's internal `run.gate` and `tools.progress` actions, plus the #2418 lane's three
     // internal `studio.clip_regenerate|clip_renarrate|clip_voiceover` operations at the
-    // 2026-12-13 merge: 893 internal + 38 external = 931.
+    // 2026-12-13 merge: 893 internal + 38 external = 931. #2574 adds the three internal
+    // `blog.beat_slices`, `blog.contract_build` and `blog.vocabulary_fetch` actions:
+    // 896 internal + 38 external = 934.
     assert_eq!((internal, external), (896, 38));
     println!(
         "registry: {} actions ({} internal, {} external), all consistent",

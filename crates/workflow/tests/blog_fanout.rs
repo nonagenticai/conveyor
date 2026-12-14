@@ -119,7 +119,12 @@ fn one_verifier_per_sentence() {
         .collect();
     let inputs = json!({
         "vocabulary": {},
-        "article": {},
+        "article": {
+            "slug": "r08",
+            "source": "unused by the host",
+            "og_cards": ["blog-r08"],
+            "dossier_present": true
+        },
         "slug": "r08",
         "body": "the article body",
         "dossier_toml": "unused by the host",
