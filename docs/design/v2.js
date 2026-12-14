@@ -10688,9 +10688,26 @@ git log origin/main --grep "#N"</pre><p class="muted">Then push <span class="mon
         return `<tr><td class="mono">${E(row.gate || "—")}</td><td><strong>${E(approvalWhat(row) || "—")}</strong></td><td class="mono">${E(approvalTarget(row) || "—")}</td><td>${B(state, tone)}</td><td><small>${E(short(row.created_at || "", 19) || "—")}</small></td><td>${history}</td></tr>`;
       }),
     );
+  const approvalLatestAt = (row, byApproval) => {
+    const times = approvalDecisions(row, byApproval)
+      .map((decision) => String((decision && (decision.decided_at || decision.created_at)) || ""))
+      .filter(Boolean);
+    if (times.length) return times.reduce((latest, at) => (at > latest ? at : latest), "");
+    return String((row && (row.updated_at || row.created_at)) || "");
+  };
   const approvalsPanels = (rows, byApproval, decideOf) => {
     const pending = rows.filter((row) => row.status === "pending");
-    const history = rows.filter((row) => row.status !== "pending");
+    const history = rows
+      .filter((row) => row.status !== "pending")
+      .map((row, index) => ({ row, index, at: approvalLatestAt(row, byApproval) }))
+      .sort((a, b) => {
+        if (a.at !== b.at) return a.at < b.at ? 1 : -1;
+        const aId = String((a.row && a.row.id) || "");
+        const bId = String((b.row && b.row.id) || "");
+        if (aId !== bId) return aId < bId ? 1 : -1;
+        return a.index - b.index;
+      })
+      .map((entry) => entry.row);
     const shownHistory = history.slice(0, 100);
     return `${panel(
       "Needs your judgment",

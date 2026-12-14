@@ -2216,8 +2216,8 @@ const controlStaleFixture = {
     check(
       badProject.includes("Unknown project") &&
         badProject.includes(UNKNOWN) &&
-        !badProject.includes(`Showing ${UNKNOWN}`),
-      "an unknown project id appears only in the honest Unknown project note",
+        badProject.split(UNKNOWN).length - 1 === 1,
+      "the unknown project id appears only in the Unknown project note",
     );
     check(
       (await page.locator("#main h2").filter({ hasText: UNKNOWN }).count()) === 0,
@@ -3541,6 +3541,74 @@ const controlStaleFixture = {
           check(
             pageErrors.length === 0,
             "no page error on the empty Decision inbox: " + pageErrors.join(" | "),
+          );
+        } finally {
+          await context.close();
+        }
+      }
+
+      // Scale: 101 decided gates, emitted oldest-first like the snapshot's ORDER BY. The note
+      // promises "the latest 100", so the newest must render and the oldest must drop.
+      {
+        const scaleAt = (minute) => {
+          const d = new Date(Date.UTC(2026, 11, 1, 0, minute, 0));
+          return d.toISOString().replace(".000Z", "Z");
+        };
+        const scaleSnapshot = JSON.parse(JSON.stringify(decisionsSnapshot));
+        const scaleApprovals = [];
+        const scaleDecisions = [];
+        for (let i = 1; i <= 101; i += 1) {
+          const tag = String(i).padStart(3, "0");
+          const approvalId = `ap-scale-${tag}`;
+          scaleApprovals.push({
+            id: approvalId,
+            project_id: "p-scale",
+            gate: "change",
+            kind: "pm",
+            status: "approved",
+            required_decisions: 1,
+            meta: {
+              target: `change/s-${i}`,
+              description: `Scale gate ${tag}`,
+            },
+            created_at: scaleAt(i),
+            updated_at: scaleAt(i),
+          });
+          scaleDecisions.push({
+            id: `ad-scale-${tag}`,
+            approval_id: approvalId,
+            approver_name: "Scale Reviewer",
+            decision: "approve",
+            decided_by_kind: "human",
+            via: { channel: "web" },
+            created_at: scaleAt(i + 60),
+          });
+        }
+        scaleSnapshot.work.approvals = scaleApprovals;
+        scaleSnapshot.work.approval_decisions = scaleDecisions;
+        const { context, page, pageErrors } = await openDecisions(scaleSnapshot);
+        try {
+          await page.goto(`${base}?design=1#decisions`);
+          await page.waitForSelector("h1");
+          await page.waitForFunction(() =>
+            (document.querySelector("#main")?.innerText || "").includes("Decision history"),
+          );
+          const text = await page.locator("#main").innerText();
+          check(
+            text.includes("Scale gate 101"),
+            "the 101-gate history keeps the newest decided gate",
+          );
+          check(
+            !text.includes("Scale gate 001"),
+            "the 101-gate history drops the oldest decided gate, not the newest",
+          );
+          check(
+            text.includes("Showing the latest 100 of 101 decided gates."),
+            "the 101-gate history states it shows the latest 100 of 101",
+          );
+          check(
+            pageErrors.length === 0,
+            "no page error on the 101-gate Decision history: " + pageErrors.join(" | "),
           );
         } finally {
           await context.close();
