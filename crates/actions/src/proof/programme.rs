@@ -55,7 +55,7 @@ use super::render;
 /// #2418, whose §10.4 studio row lists the three per-clip operations; merged with main's
 /// #2099 amendment, #2423 and #2359: the model is unchanged, so this is a spec re-pin, not a
 /// model edit.
-pub const SPEC_V2_SHA256: &str = "e380bc006da7a96c9f13293af5fcfb534520183780ec80bed2e0eb660fb983bd";
+pub const SPEC_V2_SHA256: &str = "90867ccf83fcfbe07f9b032e7474edae61bbe0af6c03170a6d78e2fbef372a55";
 
 /// The slices the programme is delivered as, per `docs/SPEC_V2.md` §12.
 ///
