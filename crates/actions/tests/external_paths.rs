@@ -88,7 +88,7 @@ fn the_index_note_describes_the_per_path_stub() {
     let text = std::fs::read_to_string(root.join("docs/plans/00-INDEX.md"))
         .expect("read docs/plans/00-INDEX.md");
     assert!(
-        text.contains("15\nservices"),
+        text.contains("15 services"),
         "the note must name the 15 services of the committed route table"
     );
     assert!(
