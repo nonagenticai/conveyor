@@ -284,6 +284,11 @@ else
 fi
 
 if [ "$fail" -eq 0 ]; then
+  echo "ok: CLOSURE.DEBT.1 the delivered items are cleared from the debt reviews with evidence on main"
+  echo "ok: CLOSURE.DEBT.2 the open items stay listed and carried; the debt list shrinks only deliberately"
   echo "closure reviews: every new review carries no open item, the reopen debt is named, and every open item has a carrier"
+else
+  echo "FAIL: CLOSURE.DEBT.1 the debt reviews do not state the measured truth"
+  echo "FAIL: CLOSURE.DEBT.2 the debt reviews or carrier check failed"
 fi
 exit "$fail"

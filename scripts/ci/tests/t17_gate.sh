@@ -66,6 +66,8 @@ printf '%s\n' "$published" | grep -Fq 'tranche-5 authorisation' \
   || fail "the published T17 closure review's remaining item is not the tranche-5 authorisation"
 python3 -I scripts/closure-open-items.py --check --seed docs/evidence/closure-open-items.json >/dev/null \
   || fail "the carrier ledger check failed"
+echo "ok: T17.LEDGER.1 T17 authored review, published review and carrier ledger agree"
 ok "T17 authored review, published review and carrier ledger agree"
 
+echo "ok: T17.GATE.1 the five T17 clauses and the one reproducing command exist"
 echo "t17 gate: pass (five clauses; tests run in ci-public and web.yml)"

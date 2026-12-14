@@ -46,7 +46,13 @@ python3 -I scripts/seed-adr-register.py --check >/dev/null
 python3 scripts/ci/record-freshness.py --check-plans
 
 if [ "$fail" -ne 0 ]; then
+  echo "FAIL: DOC.TRUTH.6 the stale 00-INDEX statements are not all corrected"
+  echo "FAIL: DOC.TRUTH.7 the S15/T17 stale sentences are not corrected"
+  echo "FAIL: DOC.TRUTH.8 an ADR register check failed"
   echo "record-truth: FAILED" >&2
   exit 1
 fi
+echo "ok: DOC.TRUTH.6 the stale 00-INDEX statements are corrected and guarded"
+echo "ok: DOC.TRUTH.7 the S15 TODO and T17 publish-time sentences are corrected"
+echo "ok: DOC.TRUTH.8 the ADR register sees each live ADR (0029-0031) once"
 echo "record-truth: OK"

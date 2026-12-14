@@ -111,7 +111,7 @@ def check_sandbox() -> None:
             fail("SANDBOX-GAP is claimed met but apps/server/tests/sandbox_live.rs is absent")
         if not receipt.is_file() or "Live run — compute-1" not in receipt.read_text():
             fail("SANDBOX-GAP is claimed met but the S17-CORE live-run receipt is absent")
-        print("SEED.9 sandbox proof recorded: docs/evidence/S17-CORE.md live run compute-1 (2026-11-22)")
+        print("ok: S17.RECONCILE.1 SEED.9 sandbox proof recorded: docs/evidence/S17-CORE.md live run compute-1 (2026-11-22)")
         return
     if not (d.get("tracked_issue") or d.get("decision")):
         fail("SANDBOX-GAP carries neither a tracked issue nor a decision")

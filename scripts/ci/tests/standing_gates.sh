@@ -29,4 +29,5 @@ for command in "${commands[@]}"; do
   fi
 done
 [ "$fail" -eq 0 ] || exit 1
+echo "ok: GATE.WIRE.1 all ${#commands[@]} package-C checks are wired in design-pack.sh and pass"
 echo "standing gates: all ${#commands[@]} package-C checks are wired and pass"
