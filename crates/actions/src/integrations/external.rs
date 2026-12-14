@@ -742,30 +742,6 @@ struct CodingWorkspaceSymbolsIn {
     exclude: Option<Vec<String>>,
 }
 
-/// Build the spec for a `coding_workspaces.*` action: a static-path POST whose body is the
-/// coding service's own workspace request document, passed through verbatim.
-fn coding_workspaces_action(
-    name: &'static str,
-    path: &'static str,
-    scopes: &'static [Scope],
-    effect: Effect,
-    idempotent: bool,
-    input: fn() -> Schema,
-) -> ActionSpec {
-    let mut action = spec(Target {
-        name,
-        service: "coding",
-        method: "POST",
-        path,
-        scopes,
-        timeout_ms: 30_000,
-        effect,
-        idempotent,
-    });
-    action.input = SchemaRef::Compiled(input);
-    action
-}
-
 fn coding_workspace_create_input() -> Schema {
     schemars::schema_for!(CodingWorkspaceCreateIn)
 }
@@ -795,110 +771,146 @@ fn coding_workspace_symbols_input() -> Schema {
 }
 
 fn coding_workspaces_create() -> ActionSpec {
-    coding_workspaces_action(
-        "coding_workspaces.create",
-        "/api/workspaces",
-        WRITE,
-        Effect::Write,
-        false,
-        coding_workspace_create_input,
-    )
+    let mut action = spec(Target {
+        name: "coding_workspaces.create",
+        service: "coding",
+        method: "POST",
+        path: "/api/workspaces",
+        scopes: WRITE,
+        timeout_ms: 30_000,
+        effect: Effect::Write,
+        idempotent: false,
+    });
+    action.input = SchemaRef::Compiled(coding_workspace_create_input);
+    action
 }
 inventory::submit! { ActionRegistration::new(coding_workspaces_create) }
 
 fn coding_workspaces_status() -> ActionSpec {
-    coding_workspaces_action(
-        "coding_workspaces.status",
-        "/api/workspaces/status",
-        READ,
-        Effect::Read,
-        true,
-        coding_workspace_id_input,
-    )
+    let mut action = spec(Target {
+        name: "coding_workspaces.status",
+        service: "coding",
+        method: "POST",
+        path: "/api/workspaces/status",
+        scopes: READ,
+        timeout_ms: 30_000,
+        effect: Effect::Read,
+        idempotent: true,
+    });
+    action.input = SchemaRef::Compiled(coding_workspace_id_input);
+    action
 }
 inventory::submit! { ActionRegistration::new(coding_workspaces_status) }
 
 fn coding_workspaces_tree() -> ActionSpec {
-    coding_workspaces_action(
-        "coding_workspaces.tree",
-        "/api/workspaces/tree",
-        READ,
-        Effect::Read,
-        true,
-        coding_workspace_tree_input,
-    )
+    let mut action = spec(Target {
+        name: "coding_workspaces.tree",
+        service: "coding",
+        method: "POST",
+        path: "/api/workspaces/tree",
+        scopes: READ,
+        timeout_ms: 30_000,
+        effect: Effect::Read,
+        idempotent: true,
+    });
+    action.input = SchemaRef::Compiled(coding_workspace_tree_input);
+    action
 }
 inventory::submit! { ActionRegistration::new(coding_workspaces_tree) }
 
 fn coding_workspaces_read() -> ActionSpec {
-    coding_workspaces_action(
-        "coding_workspaces.read",
-        "/api/workspaces/read",
-        READ,
-        Effect::Read,
-        true,
-        coding_workspace_read_input,
-    )
+    let mut action = spec(Target {
+        name: "coding_workspaces.read",
+        service: "coding",
+        method: "POST",
+        path: "/api/workspaces/read",
+        scopes: READ,
+        timeout_ms: 30_000,
+        effect: Effect::Read,
+        idempotent: true,
+    });
+    action.input = SchemaRef::Compiled(coding_workspace_read_input);
+    action
 }
 inventory::submit! { ActionRegistration::new(coding_workspaces_read) }
 
 fn coding_workspaces_search() -> ActionSpec {
-    coding_workspaces_action(
-        "coding_workspaces.search",
-        "/api/workspaces/search",
-        READ,
-        Effect::Read,
-        true,
-        coding_workspace_search_input,
-    )
+    let mut action = spec(Target {
+        name: "coding_workspaces.search",
+        service: "coding",
+        method: "POST",
+        path: "/api/workspaces/search",
+        scopes: READ,
+        timeout_ms: 30_000,
+        effect: Effect::Read,
+        idempotent: true,
+    });
+    action.input = SchemaRef::Compiled(coding_workspace_search_input);
+    action
 }
 inventory::submit! { ActionRegistration::new(coding_workspaces_search) }
 
 fn coding_workspaces_apply() -> ActionSpec {
-    coding_workspaces_action(
-        "coding_workspaces.apply",
-        "/api/workspaces/apply",
-        WRITE,
-        Effect::Write,
-        false,
-        coding_workspace_apply_input,
-    )
+    let mut action = spec(Target {
+        name: "coding_workspaces.apply",
+        service: "coding",
+        method: "POST",
+        path: "/api/workspaces/apply",
+        scopes: WRITE,
+        timeout_ms: 30_000,
+        effect: Effect::Write,
+        idempotent: false,
+    });
+    action.input = SchemaRef::Compiled(coding_workspace_apply_input);
+    action
 }
 inventory::submit! { ActionRegistration::new(coding_workspaces_apply) }
 
 fn coding_workspaces_import() -> ActionSpec {
-    coding_workspaces_action(
-        "coding_workspaces.import",
-        "/api/workspaces/import",
-        WRITE,
-        Effect::Write,
-        false,
-        coding_workspace_import_input,
-    )
+    let mut action = spec(Target {
+        name: "coding_workspaces.import",
+        service: "coding",
+        method: "POST",
+        path: "/api/workspaces/import",
+        scopes: WRITE,
+        timeout_ms: 30_000,
+        effect: Effect::Write,
+        idempotent: false,
+    });
+    action.input = SchemaRef::Compiled(coding_workspace_import_input);
+    action
 }
 inventory::submit! { ActionRegistration::new(coding_workspaces_import) }
 
 fn coding_workspaces_diff() -> ActionSpec {
-    coding_workspaces_action(
-        "coding_workspaces.diff",
-        "/api/workspaces/diff",
-        READ,
-        Effect::Read,
-        true,
-        coding_workspace_diff_input,
-    )
+    let mut action = spec(Target {
+        name: "coding_workspaces.diff",
+        service: "coding",
+        method: "POST",
+        path: "/api/workspaces/diff",
+        scopes: READ,
+        timeout_ms: 30_000,
+        effect: Effect::Read,
+        idempotent: true,
+    });
+    action.input = SchemaRef::Compiled(coding_workspace_diff_input);
+    action
 }
 inventory::submit! { ActionRegistration::new(coding_workspaces_diff) }
 
 fn coding_workspaces_symbols() -> ActionSpec {
-    coding_workspaces_action(
-        "coding_workspaces.symbols",
-        "/api/workspaces/symbols",
-        READ,
-        Effect::Read,
-        true,
-        coding_workspace_symbols_input,
-    )
+    let mut action = spec(Target {
+        name: "coding_workspaces.symbols",
+        service: "coding",
+        method: "POST",
+        path: "/api/workspaces/symbols",
+        scopes: READ,
+        timeout_ms: 30_000,
+        effect: Effect::Read,
+        idempotent: true,
+    });
+    action.input = SchemaRef::Compiled(coding_workspace_symbols_input);
+    action
 }
 inventory::submit! { ActionRegistration::new(coding_workspaces_symbols) }
 
