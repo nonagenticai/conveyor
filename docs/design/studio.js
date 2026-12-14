@@ -1636,6 +1636,10 @@ Effect: no changes applied automatically</div>${btn("Inspect agent context", "op
       status.dataset.mode = liveSite ? "snapshot" : "sandbox";
     }
   }
+  // #2557 C2: the pack is installed at boot (below), after this declaration; a page renderer
+  // may consult it for the destinations the legacy map still names. It is null until boot, so
+  // a render that somehow precedes installation falls back to the legacy page.
+  let v2Pack = null;
   function render() {
     paintMode();
     renderSidebar();
@@ -1672,7 +1676,10 @@ Effect: no changes applied automatically</div>${btn("Inspect agent context", "op
           project: projectPage,
           tools: toolPage,
           models: modelsPage,
-          decisions: decisionsPage,
+          // #2557 C2: the Decision inbox reads the tenant's approvals signed in, the published
+          // snapshot on a live pack, and only the labelled study fixture offline.
+          decisions: () =>
+            v2Pack && v2Pack.renderDecisions ? v2Pack.renderDecisions(decisionsPage) : decisionsPage(),
           runs: runsPage,
           evals: evalPage,
           usage: usagePage,
@@ -3511,7 +3518,7 @@ Effect: no changes applied automatically</div>${btn("Inspect agent context", "op
   Object.assign(enterprise.titles, learning.titles);
   // SPEC_V2 pack: owns the sidebar and the organisation, plan, authoring, operations,
   // tools and metering destinations. It composes the existing editors instead of forking them.
-  const v2Pack = window.installV2 ? window.installV2(studioApi, enterprise) : null;
+  v2Pack = window.installV2 ? window.installV2(studioApi, enterprise) : null;
   if (v2Pack) {
     const legacyPages = Object.keys(enterprise.pages);
     Object.assign(enterprise.pages, v2Pack.pages);

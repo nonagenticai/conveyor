@@ -222,6 +222,17 @@ window.installV2 = function (api, enterprise) {
     entries: {},
     links: {},
   });
+  // #2557 C2: the Decision inbox reads the tenant's approvals and their decisions. `loaded`
+  // and `error` keep a refused read distinct from an empty tenant, and `actionError` is a
+  // decision refusal the page names without blanking the gates it could read.
+  const consoleApprovalsState = () => ({
+    items: [],
+    loaded: false,
+    loading: false,
+    error: null,
+    actionError: null,
+    next_cursor: null,
+  });
   const cs = {
     loaded: false,
     loading: false,
@@ -248,6 +259,8 @@ window.installV2 = function (api, enterprise) {
     adm: consoleAdmState(),
     proc: null,
     meetings: { items: [], loaded: false, loading: false, error: null, detail: {}, detailLoading: null },
+    // #2557 C2: the Decision inbox's approvals page and its loaded decisions.
+    approvals: consoleApprovalsState(),
     // #2165 slice 2: the delivery destination reads the tenant's own development units and the
     // programme's metrics. `error` is kept so the page can say the live read was refused rather
     // than render an empty tenant.
@@ -282,6 +295,13 @@ window.installV2 = function (api, enterprise) {
     card.issue != null ? card.issue : card.meta ? card.meta.issue : null;
   const consoleError = (error) =>
     (error && (error.detail || error.message)) || "The request failed.";
+  // #2557 C2: a refusal a reader can act on — the status and the problem title, then the
+  // detail. A page that says only "failed" hides whether the role lacks the capability (403)
+  // or the session ended (401).
+  const consoleRefusal = (error) => {
+    const head = [error && error.status, error && error.title].filter(Boolean).join(" ");
+    return head ? head + " · " + consoleError(error) : consoleError(error);
+  };
   const consoleRank = (key) =>
     /^S/.test(String(key)) ? 0 : /^T/.test(String(key)) ? 1 : 2;
   // #2165 slice 3: one read's outcome — its output as `{ out }` or its refusal as `{ error }`.
@@ -327,6 +347,7 @@ window.installV2 = function (api, enterprise) {
     cs.loadingAll = false;
     cs.adm = consoleAdmState();
     cs.proc = null;
+    cs.approvals = consoleApprovalsState();
     cs.delivery = { units: [], metrics: null, loaded: false, loading: false, error: null };
     cs.control = {
       leases: null,
@@ -2484,6 +2505,39 @@ window.installV2 = function (api, enterprise) {
     }
   }
 
+  // #2557 C2: the Decision inbox reads the tenant's approval gates. The page's pagination is
+  // the top-level `limit`/`cursor` the action's schema exposes (never a nested `page`), and an
+  // absent `approvals.list` capability settles as an honest empty page, not a refused read.
+  async function consoleLoadApprovals(more = false) {
+    const a = cs.approvals;
+    if (!consoleOn() || a.loading) return;
+    if (a.loaded && !more) return;
+    if (!C.manifest()) return;
+    if (!C.can("approvals.list")) {
+      a.loaded = true;
+      a.error = null;
+      render();
+      return;
+    }
+    a.loading = true;
+    try {
+      const page = await C.action("approvals.list", {
+        limit: 200,
+        ...(more && a.next_cursor ? { cursor: a.next_cursor } : {}),
+      });
+      const items = list(page.items);
+      a.items = more ? [...a.items, ...items] : items;
+      a.next_cursor = page.next_cursor || null;
+      a.loaded = true;
+      a.error = null;
+    } catch (error) {
+      a.error = error;
+    } finally {
+      a.loading = false;
+      render();
+    }
+  }
+
   // The admin's review queue: every draft whose author asked for publication. It is a
   // tenant-wide query, not the register's loaded page, so its count is honest at any size.
   async function consoleLoadRequests(more = false) {
@@ -2695,6 +2749,47 @@ window.installV2 = function (api, enterprise) {
     } catch (error) {
       cs.lastError = error;
       toast("Decision refused · " + consoleError(error));
+      render();
+    }
+  }
+
+  // #2557 C2: the Decision inbox decides through its own dialog and cache. The run detail's
+  // handlers above refresh a trace; this pair refreshes the inbox it was invoked from, and a
+  // refusal is named on the page rather than only in the toast.
+  function consoleInboxDecideDialog(approvalId, decision) {
+    const label = decision === "approve" ? "Approve gate" : "Reject gate";
+    const body = `<div class="dialog-body console-dialog-body"><p class="muted">The decision is recorded against the gate, with this role as its actor. A gate that needs two decisions stays pending until its quorum is met.</p><label class="field full"><span>Note</span><textarea id="inbox-approval-note" rows="3" placeholder="Why you decided this"></textarea></label></div>`;
+    openDialog(
+      label,
+      body,
+      `${button(label, "inbox-approval-save", `data-id="${E(approvalId)}" data-decision="${E(decision)}"`, "primary", "shield")}${btn("Close", "close-dialog")}`,
+      true,
+    );
+  }
+
+  async function consoleInboxDecideSave(approvalId, decision) {
+    if (!consoleOn() || !C.can("approvals.decide")) {
+      toast("approvals.decide is not in this role's manifest");
+      return;
+    }
+    const note = (document.getElementById("inbox-approval-note") || {}).value || "";
+    try {
+      await C.action("approvals.decide", {
+        approval_id: approvalId,
+        decision,
+        note: note.trim() || null,
+      });
+      closeWorkspaceDialog();
+      toast(decision === "approve" ? "Gate approved" : "Gate rejected");
+      cs.approvals.loaded = false;
+      cs.approvals.items = [];
+      cs.approvals.next_cursor = null;
+      cs.approvals.error = null;
+      cs.approvals.actionError = null;
+      consoleLoadApprovals();
+    } catch (error) {
+      cs.approvals.actionError = error;
+      toast("Decision refused · " + consoleRefusal(error));
       render();
     }
   }
@@ -5633,7 +5728,26 @@ window.installV2 = function (api, enterprise) {
   const binding = () => F.bindings.find((b) => b.id === v.binding) || F.bindings[0];
   const toolkit = () => F.toolkits.find((t) => t.key === v.toolkit) || F.toolkits[0];
   const decision = () => F.decisionPolicies.find((d) => d.id === v.decision) || F.decisionPolicies[0];
-  const pending = () => db.decisions.filter((d) => d.state === "Pending").length;
+  // #2557 C2: the sidebar's count is the same source the inbox reads. Signed in it appears only
+  // once this role's own approvals page has loaded cleanly; on a snapshot only when the pack
+  // publishes approvals; in the study it counts the fixture. No source, no badge — never a zero.
+  const decisionBadge = () => {
+    if (consoleOn()) {
+      if (!C || !C.manifest() || !C.can("approvals.list")) return "";
+      const a = cs.approvals;
+      if (!a.loaded || a.error) return "";
+      const n = a.items.filter((row) => row.status === "pending").length;
+      return n > 0 ? String(n) : "";
+    }
+    if (live) {
+      const rows = list((live.work || {}).approvals);
+      if (!rows.length) return "";
+      const n = rows.filter((row) => row.status === "pending").length;
+      return n > 0 ? String(n) : "";
+    }
+    const n = db.decisions.filter((d) => d.state === "Pending").length;
+    return n > 0 ? String(n) : "";
+  };
   const wsjf = (b) =>
     ((b.value + b.criticality + b.risk) / b.size).toFixed(1);
 
@@ -5690,8 +5804,19 @@ window.installV2 = function (api, enterprise) {
         : live
           ? snapshotProjects().length
           : db.projects.length;
+    // #2557 C2: populate the inbox badge without making the reader visit the page. The loader
+    // owns the once-only guard (`loaded`/`loading`/`error`); this only asks for the first read.
+    if (
+      consoleOn() &&
+      C.manifest() &&
+      C.can("approvals.list") &&
+      !cs.approvals.loaded &&
+      !cs.approvals.loading &&
+      !cs.approvals.error
+    )
+      consoleLoadApprovals();
     return `<div class="brand"><span class="brand-mark">${I("layers")}</span><div><div class="brand-word">conveyor</div><div class="brand-sub">THE OPERATING SYSTEM FOR WORK</div></div></div><div class="tenant-switch"><span class="tenant-mark">N</span><span class="grow">Non-Agentic AI<small>Organisation workspace</small></span><span>⌄</span></div><nav>
-      <div class="nav-group"><div class="nav-label">PORTFOLIO &amp; PLAN</div>${N("overview", "Programme control", "grid")}${N("portfolio", "Portfolio", "layers")}${N("scope", "Capability scope", "layers")}${N("delivery", "Delivery", "chart")}${N("programme", "Programme definition", "shield")}${N("projects", "Projects", "projects", projectCount)}${N("outputs", "Outputs", "file")}${N("contribute", "Contribute", "grid")}${N("plan", "Plan & WBS", "board")}${N("validation", "Validation", "check")}${N("execution", "Execution room", "run")}${N("meetings", "Meetings", "inbox")}${N("decisions", "Decision inbox", "inbox", pending())}${N("runs", "Run history", "clock")}</div>
+      <div class="nav-group"><div class="nav-label">PORTFOLIO &amp; PLAN</div>${N("overview", "Programme control", "grid")}${N("portfolio", "Portfolio", "layers")}${N("scope", "Capability scope", "layers")}${N("delivery", "Delivery", "chart")}${N("programme", "Programme definition", "shield")}${N("projects", "Projects", "projects", projectCount)}${N("outputs", "Outputs", "file")}${N("contribute", "Contribute", "grid")}${N("plan", "Plan & WBS", "board")}${N("validation", "Validation", "check")}${N("execution", "Execution room", "run")}${N("meetings", "Meetings", "inbox")}${N("decisions", "Decision inbox", "inbox", decisionBadge())}${N("runs", "Run history", "clock")}</div>
       <div class="nav-group"><div class="nav-label">ORGANISATION</div>${N("organisation", "Organisation", "layers")}${N("jobs", "Jobs", "board", F.jobs.length)}${N("agents", "Agents", "agent")}${N("toolkits", "Tools", "tools")}${N("types", "Project types", "grid")}</div>
       <div class="nav-group"><div class="nav-label">PROCEDURES &amp; AUTHORING</div>${N("procedures", "Procedures", "flow")}${N("capabilities", "Capabilities", "layers")}${N("authoring", "Authoring", "book")}</div>
       <div class="nav-group"><div class="nav-label">GOVERN &amp; DESIGN</div>${N("assurance", "Assurance &amp; baselines", "shield")}${N("constraints", "Flow &amp; constraints", "branch")}${N("requirements", "Requirements", "file")}${N("principles", "Principles", "book")}${N("models", "Architecture &amp; UML", "model")}${N("adm", "Architecture capability", "shield")}${N("architecture", "System architecture", "model")}${N("standards", "Standards", "check")}${N("documents", "Documents", "file")}</div>
@@ -10206,6 +10331,166 @@ git log origin/main --grep "#N"</pre><p class="muted">Then push <span class="mon
       }</div>`;
   }
 
+  /* --------------------------------------------------------- decision inbox (#2557 C2) */
+  // The Decision inbox is the destination the sidebar's count points at. Signed in it reads the
+  // tenant's own `approvals.list` rows and decides a pending gate through `approvals.decide`; on
+  // the published snapshot it joins `work.approvals` to `work.approval_decisions` and is
+  // read-only; only the offline study keeps the fixture. An absent capability, a refused read or
+  // an empty tenant is a named sentence — never a zero, never a fixture row.
+  const approvalTarget = (row) =>
+    String((row && row.meta && row.meta.target) || (row && row.target) || "");
+  const approvalWhat = (row) =>
+    String((row && row.meta && row.meta.description) || (row && row.description) || "");
+  const approvalDecisions = (row, byApproval) => {
+    const embedded = list(row && row.decisions);
+    if (embedded.length) return embedded;
+    return byApproval ? list(byApproval.get(String((row && row.id) || ""))) : [];
+  };
+  // One recorded decision: what was decided, by whom, in what capacity, through which channel,
+  // when, and the note it carried. The snapshot's decision rows use `approver_name` and
+  // `created_at`; the console's embedded decisions use `approver` and `decided_at`.
+  const approvalDecisionLine = (row) => {
+    const via = (row && row.via) || {};
+    const channel = (via && via.channel) || "";
+    const note = (row && row.note) || (via && via.note) || "";
+    const when = short((row && (row.decided_at || row.created_at)) || "", 19);
+    const approver = (row && (row.approver || row.approver_name)) || "—";
+    const kind = (row && row.decided_by_kind) || "—";
+    return `<small><strong>${E((row && row.decision) || "—")}</strong> · ${E(approver)} · ${E(kind)} · ${E(channel || "—")} · ${E(when || "—")}${note ? " · " + E(note) : ""}</small>`;
+  };
+  const approvalRecorded = (row, byApproval) =>
+    row.approvals != null ? row.approvals : approvalDecisions(row, byApproval).length;
+  const approvalCells = (row, byApproval) =>
+    `<td class="mono">${E(row.gate || "—")}</td><td><strong>${E(approvalWhat(row) || "—")}</strong></td><td class="mono">${E(approvalTarget(row) || "—")}</td><td>${E(row.kind || "—")}</td><td>${row.required_decisions == null ? "—" : E(row.required_decisions) + " required"}</td><td>${E(approvalRecorded(row, byApproval))}</td><td><small>${E(short(row.created_at || "", 19) || "—")}</small></td>`;
+  const approvalsPendingTable = (rows, byApproval, decideOf) =>
+    table(
+      ["Gate", "What", "Target", "Kind", "Quorum", "Recorded", "Created", "Decide"],
+      rows.map((row) => `<tr>${approvalCells(row, byApproval)}<td>${decideOf(row)}</td></tr>`),
+    );
+  const approvalsHistoryTable = (rows, byApproval) =>
+    table(
+      ["Gate", "What", "Target", "Status", "Created", "Decision history"],
+      rows.map((row) => {
+        const decisions = approvalDecisions(row, byApproval);
+        const history = decisions.length
+          ? decisions.map((decision) => `<div>${approvalDecisionLine(decision)}</div>`).join("")
+          : "<small>No decision row is published for this gate.</small>";
+        const state = row.status || "—";
+        const tone =
+          state === "approved" ? "green" : state === "rejected" ? "bad" : state === "pending" ? "amber" : "";
+        return `<tr><td class="mono">${E(row.gate || "—")}</td><td><strong>${E(approvalWhat(row) || "—")}</strong></td><td class="mono">${E(approvalTarget(row) || "—")}</td><td>${B(state, tone)}</td><td><small>${E(short(row.created_at || "", 19) || "—")}</small></td><td>${history}</td></tr>`;
+      }),
+    );
+  const approvalsPanels = (rows, byApproval, decideOf) => {
+    const pending = rows.filter((row) => row.status === "pending");
+    const history = rows.filter((row) => row.status !== "pending");
+    return `${panel(
+      "Needs your judgment",
+      pending.length
+        ? approvalsPendingTable(pending, byApproval, decideOf)
+        : note("No gate is waiting."),
+      pending.length ? B(`${pending.length} waiting`, "amber") : "",
+    )}${panel(
+      "Decision history",
+      history.length
+        ? approvalsHistoryTable(history, byApproval)
+        : note("No gate has been decided yet."),
+      B("Person / agent + channel"),
+    )}`;
+  };
+  const ladderDecisionsLink = () =>
+    `<div class="row" style="margin-top:16px"><a class="btn" href="/decisions">Ladder decisions ↗</a></div>`;
+  // The published snapshot's half: `live.work.approvals` joined by `approval_id` to
+  // `live.work.approval_decisions`. It is a published record, not a live API read.
+  function decisionsSnapshotPage() {
+    const work = (live && live.work) || {};
+    const approvals = list(work.approvals);
+    const byApproval = new Map();
+    for (const decision of list(work.approval_decisions)) {
+      if (!decision || decision.approval_id == null) continue;
+      const key = String(decision.approval_id);
+      byApproval.set(key, [...(byApproval.get(key) || []), decision]);
+    }
+    const readOnly = () => '<span class="muted">Read-only</span>';
+    return `<div class="page enterprise">${heading(
+      "Decisions",
+      "One inbox for the gates the published work waits on: every pending question and every recorded decision.",
+      "",
+      "PORTFOLIO & PLAN",
+    )}${consoleRibbon(
+      "Approvals and their decisions read from the published snapshot; read-only.",
+      true,
+    )}${
+      approvals.length
+        ? approvalsPanels(approvals, byApproval, readOnly)
+        : note("NOT MEASURED · No approvals are published on this pack.")
+    }${ladderDecisionsLink()}</div>`;
+  }
+  // The signed-in half: the tenant's own `approvals.list` rows, decided through
+  // `approvals.decide` only when this role's manifest holds it.
+  function decisionsConsolePage() {
+    const a = cs.approvals;
+    if (!a.loaded && !a.loading && !a.error) consoleLoadApprovals();
+    const head = `${heading(
+      "Decisions",
+      "One inbox for the gates this tenant's work waits on: every pending question and every recorded decision.",
+      "",
+      "PORTFOLIO & PLAN",
+    )}${consoleRibbon(
+      "Approvals and their decisions read from the platform's own rows; a decision is an approvals.decide action when this role holds approvals:write.",
+      true,
+    )}`;
+    const ladder = ladderDecisionsLink();
+    const manifest = C && C.manifest();
+    if (!manifest) {
+      return `<div class="page enterprise">${head}${note("The action manifest has not loaded; no gate is shown here.")}${ladder}</div>`;
+    }
+    if (!C.can("approvals.list")) {
+      return `<div class="page enterprise">${head}${note("approvals.list is not in this role's manifest; no gate is shown here.")}${ladder}</div>`;
+    }
+    const notices = `${a.error ? note(`<strong>Read refused</strong> · ${E(consoleRefusal(a.error))}`, "bad") : ""}${a.actionError ? note(`<strong>Decision refused</strong> · ${E(consoleRefusal(a.actionError))}`, "bad") : ""}`;
+    const canDecide = !!C.can("approvals.decide");
+    const capabilityNote = canDecide
+      ? ""
+      : note(
+          "approvals.decide is not in this role's manifest; this role can read the gates but not decide them.",
+        );
+    const decideOf = canDecide
+      ? (row) =>
+          `<div class="console-actions">${button("Approve", "inbox-approval-approve", `data-id="${E(row.id)}"`, "small", "shield")}${button("Reject", "inbox-approval-reject", `data-id="${E(row.id)}"`, "small", "archive")}</div>`
+      : () => '<span class="muted">Read-only</span>';
+    let body;
+    if (a.loading && !a.loaded) body = note("Loading the tenant's approvals…");
+    else if (a.error) body = "";
+    else if (!a.items.length) body = note("No approval gate is in this tenant's records.");
+    else
+      body = `${capabilityNote}${approvalsPanels(a.items, null, decideOf)}${
+        a.next_cursor
+          ? `<div class="row" style="margin-top:12px">${button("Load more gates", "approvals-more", "", "small", "replay")}</div>`
+          : ""
+      }`;
+    return `<div class="page enterprise">${head}${notices}${body}${ladder}</div>`;
+  }
+  // The destination's one entry: signed out it is the design study's sign-in gate; signed in
+  // the console's own rows; on a published pack the snapshot; offline the labelled study
+  // fixture, with the real app route linked rather than a second fixture of the ladder.
+  function renderDecisions(fixturePage) {
+    if (!studyOn()) return signInGate("Decisions");
+    if (consoleOn()) return decisionsConsolePage();
+    if (live) return decisionsSnapshotPage();
+    const html = typeof fixturePage === "function" ? fixturePage() : "";
+    const banner = ribbon(
+      "Decision inbox: pending gates and decision history from the local study fixtures; not the tenant's record.",
+      false,
+    );
+    const anchored = html.includes('<div class="page">')
+      ? html.replace('<div class="page">', `<div class="page">${banner}`)
+      : `${banner}${html}`;
+    return anchored.endsWith("</div>")
+      ? anchored.slice(0, -"</div>".length) + ladderDecisionsLink() + "</div>"
+      : anchored + ladderDecisionsLink();
+  }
+
   const pages = {
     portfolio,
     // #782 P2: one delivery unit's real evidence, read from the snapshot's `delivery` section.
@@ -10488,6 +10773,19 @@ git log origin/main --grep "#N"</pre><p class="muted">Then push <span class="mon
         break;
       case "approval-save":
         consoleApprovalSave(d.id, d.decision);
+        break;
+      /* #2557 C2: the Decision inbox's own decide pair and its cursor */
+      case "inbox-approval-approve":
+        consoleInboxDecideDialog(d.id, "approve");
+        break;
+      case "inbox-approval-reject":
+        consoleInboxDecideDialog(d.id, "reject");
+        break;
+      case "inbox-approval-save":
+        consoleInboxDecideSave(d.id, d.decision);
+        break;
+      case "approvals-more":
+        consoleLoadApprovals(true);
         break;
       case "output-card":
         consoleOutputNew(d.project, d.id);
@@ -11118,6 +11416,9 @@ git log origin/main --grep "#N"</pre><p class="muted">Then push <span class="mon
     modeState,
     titles,
     pages,
+    // #2557 C2: the Decision inbox destination the legacy page map reached as a fixture. The
+    // renderer chooses the signed-in console, the published snapshot or the labelled study.
+    renderDecisions,
     // The public/design boundary, exported so `studio.js` can gate the legacy pages it
     // merges into the same table (they predate this pack and are not in `pages`).
     publicPages: PUBLIC_PAGES,

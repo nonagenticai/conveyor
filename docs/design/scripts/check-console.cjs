@@ -655,6 +655,91 @@ function freshState() {
         required_decisions: 1,
       },
     ],
+    // #2557 C2: the Decision inbox's own approvals. `ap-console-1` is a two-decision gate with
+    // one recorded approval; `ap-console-2` is approved; `ap-console-3` is page two's rejected
+    // gate. The embedded `decisions` rows are the action's own shape (`approver`, `decided_at`).
+    inboxApprovals: [
+      {
+        id: "ap-console-1",
+        run_id: null,
+        card_id: null,
+        project_id: "p-s02",
+        gate: "change",
+        kind: "release",
+        status: "pending",
+        required_decisions: 2,
+        approvals: 1,
+        target: "change/snap-42",
+        description: "Console gate: approve the change request",
+        created_at: "2026-12-01T09:00:00Z",
+        decisions: [
+          {
+            approver_id: "u-2",
+            approver: "Earlier Approver",
+            decision: "approve",
+            note: "",
+            decided_by_kind: "human",
+            via: { channel: "web" },
+            decided_at: "2026-12-01T09:10:00Z",
+          },
+        ],
+      },
+      {
+        id: "ap-console-2",
+        run_id: null,
+        card_id: null,
+        project_id: "p-s02",
+        gate: "baseline",
+        kind: "workflow",
+        status: "approved",
+        required_decisions: 1,
+        approvals: 1,
+        target: "baseline/snap-1",
+        description: "Console gate: take the baseline",
+        created_at: "2026-12-01T08:00:00Z",
+        decisions: [
+          {
+            approver_id: "u-3",
+            approver: "Console Approver",
+            decision: "approve",
+            note: "evidence attached",
+            decided_by_kind: "human",
+            via: { channel: "web" },
+            decided_at: "2026-12-01T08:10:00Z",
+          },
+        ],
+      },
+    ],
+    inboxPage2: [
+      {
+        id: "ap-console-3",
+        run_id: null,
+        card_id: null,
+        project_id: "p-s02",
+        gate: "closure",
+        kind: "release",
+        status: "rejected",
+        required_decisions: 1,
+        approvals: 1,
+        target: "project/p-s02",
+        description: "Console gate: sign the closure",
+        created_at: "2026-12-01T07:00:00Z",
+        decisions: [
+          {
+            approver_id: null,
+            approver: "Console Rule",
+            decision: "reject",
+            note: "",
+            decided_by_kind: "rule",
+            via: { channel: "internal" },
+            decided_at: "2026-12-01T07:30:00Z",
+          },
+        ],
+      },
+    ],
+    inboxNextCursor: "inbox-cursor-2",
+    approvalsListInputs: [],
+    approvalDecideInputs: [],
     // T16 — a converted SOP's draft judge and draft executable, shaped exactly as the actions
     // return them (the page is tested against the contract, not a simplified fixture).
     procedures: [
@@ -737,6 +822,11 @@ function freshState() {
     failProjects: 0,
     failMove: 0,
     failDocument: 0,
+    // #2557 C2: the Decision inbox's capability filter and refusal switches. Every scenario
+    // that sets one resets it.
+    omitActions: [],
+    failApprovalsList: 0,
+    failApprovalsDecide: 0,
   };
 }
 
@@ -2324,15 +2414,19 @@ function startServer({ config, state, snapshot, outputs, standards, rework }) {
         ];
         const answer = () =>
           json(res, 200, {
-            actions: names.map((name) => ({
-              name,
-              version: 1,
-              kind: "internal",
-              spec_hash: "0".repeat(64),
-              scopes: ["cards:write"],
-              idempotent: false,
-              timeout_ms: 30000,
-            })),
+            // #2557 C2: `state.omitActions` holds a capability out of this role's manifest so
+            // the page must say the capability is absent instead of drawing rows it cannot use.
+            actions: names
+              .filter((name) => !(state.omitActions || []).includes(name))
+              .map((name) => ({
+                name,
+                version: 1,
+                kind: "internal",
+                spec_hash: "0".repeat(64),
+                scopes: ["cards:write"],
+                idempotent: false,
+                timeout_ms: 30000,
+              })),
             generated_at: "2026-11-13T00:00:00Z",
           });
         if (state.manifestGate) {
@@ -2554,11 +2648,36 @@ function startServer({ config, state, snapshot, outputs, standards, rework }) {
       }
       if (pathname === "/api/actions/approvals.list/invocations") {
         return readBody(req, (body) => {
-          const status = (body.input || {}).status;
-          json(res, 200, {
-            items: state.procGates.filter((row) => row.status === status),
-            next_cursor: null,
-          });
+          const input = body.input || {};
+          if (state.failApprovalsList)
+            return json(res, state.failApprovalsList, {
+              title: state.failApprovalsList === 403 ? "Forbidden" : "Unauthorized",
+              detail: "approvals:read is not granted",
+            });
+          // The process page reads its gates with a status filter inside the pagination envelope.
+          if (input.page) {
+            const status = input.status;
+            json(res, 200, {
+              items: state.procGates.filter((row) => row.status === status),
+              next_cursor: null,
+            });
+            return;
+          }
+          // #2557 C2: the Decision inbox sends the top-level `limit`/`cursor` the action's schema
+          // exposes, never a nested `page`. Its cursor round-trips to the page-two gate.
+          state.approvalsListInputs.push(input);
+          assert.equal(input.limit, 200, "the inbox approvals.list sends a top-level limit");
+          assert.ok(!("page" in input), "the inbox approvals.list carries no nested page");
+          if (input.cursor) {
+            assert.equal(
+              input.cursor,
+              state.inboxNextCursor,
+              "the inbox follows the cursor the first page returned",
+            );
+            json(res, 200, { items: state.inboxPage2, next_cursor: null });
+            return;
+          }
+          json(res, 200, { items: state.inboxApprovals, next_cursor: state.inboxNextCursor });
         });
         return;
       }
@@ -3111,12 +3230,23 @@ function startServer({ config, state, snapshot, outputs, standards, rework }) {
       if (pathname === "/api/actions/approvals.decide/invocations") {
         return readBody(req, (body) => {
           const input = body.input || {};
+          if (state.failApprovalsDecide)
+            return json(res, state.failApprovalsDecide, {
+              title: "Forbidden",
+              detail: "approvals:write is not granted",
+            });
           const approval =
             state.approvals.find((row) => row.id === input.approval_id) ||
+            state.inboxApprovals.find((row) => row.id === input.approval_id) ||
+            state.inboxPage2.find((row) => row.id === input.approval_id) ||
             state.procGates.find((row) => row.id === input.approval_id);
           assert.ok(approval, "approvals.decide names a real gate");
           assert.ok(["approve", "reject"].includes(input.decision), "a valid decision");
-          assert.ok(input.note, "the decision carries a note");
+          // #2557 C2: the inbox's dialog records exactly what it sent; the run-detail dialog
+          // still requires its note, which the execution-room assertions rely on.
+          const isInbox = [...state.inboxApprovals, ...state.inboxPage2].includes(approval);
+          if (isInbox) state.approvalDecideInputs.push(input);
+          else assert.ok(input.note, "the decision carries a note");
           approval.status = input.decision === "approve" ? "approved" : "rejected";
           if (approval.status === "approved") approval.approvals = 1;
           json(res, 200, approval);
@@ -6223,6 +6353,237 @@ function readBody(req, done) {
         "the signed-out footer no longer says signed in",
       );
       assert.deepEqual(errors, [], "no page error on the mode repaint: " + errors.join("; "));
+      await page.close();
+    }
+
+    /* C2 — the signed-in Decision inbox lists the tenant's approvals and decides a gate. */
+    {
+      // @verify=STUDIOF.4 — the signed-in Decision inbox lists and decides tenant approvals honestly
+      const page = await browser.newPage();
+      const errors = [];
+      page.on("pageerror", (error) => errors.push(String(error)));
+      consoleState.omitActions = [];
+      consoleState.failApprovalsList = 0;
+      consoleState.failApprovalsDecide = 0;
+      const inboxInputs = () => consoleState.approvalsListInputs;
+      const before = inboxInputs().length;
+      await page.goto(`http://127.0.0.1:${signedIn.port}/studio.html#decisions`);
+      await page.waitForSelector('#console-chip[data-state="in"]');
+      await page.waitForSelector('[data-v2="inbox-approval-approve"][data-id="ap-console-1"]');
+      let text = await page.locator("#main").innerText();
+      assert.match(
+        text,
+        /Console gate: approve the change request/,
+        "the inbox lists the tenant's pending gate",
+      );
+      assert.match(text, /change\/snap-42/, "the pending gate names its target");
+      assert.match(text, /LIVE/, "the signed-in inbox carries the LIVE ribbon");
+      assert.match(text, /API · no snapshot/, "the ribbon says the rows come from the API");
+      assert.match(text, /Console gate: take the baseline/, "the decided gate renders in the history");
+      assert.match(
+        text,
+        /approve · Console Approver · human · web/,
+        "the history joins the decision's approver, kind and channel",
+      );
+      assert.equal(
+        await page.locator('#sidebar .nav-link[data-page="decisions"] .nav-count').innerText(),
+        "1",
+        "the sidebar badge counts the one pending gate",
+      );
+      assert.equal(inboxInputs().length - before, 1, "the inbox makes one approvals.list read");
+      assert.deepEqual(inboxInputs().at(-1), { limit: 200 }, "the read sends the top-level limit only");
+      assert.doesNotMatch(text, /Review workspace invitations/, "no study fixture decision leaks in");
+      assert.doesNotMatch(
+        text,
+        /Confirm service-account delegation/,
+        "no study fixture question leaks in",
+      );
+      assert.ok(
+        (await page.locator('#main a[href="/decisions"]').count()) >= 1,
+        "the inbox links the app's ladder route",
+      );
+      assert.equal(
+        await page.locator('[data-v2="inbox-approval-reject"][data-id="ap-console-1"]').count(),
+        1,
+        "a pending gate offers both decide controls",
+      );
+
+      // A re-render (the sidebar's own destination link) must not refetch a loaded page.
+      const loadedCount = inboxInputs().length;
+      await page.click('#sidebar .nav-link[data-page="decisions"]');
+      await page.waitForTimeout(150);
+      assert.equal(inboxInputs().length, loadedCount, "a re-render does not refetch the approvals");
+
+      // Load more follows the cursor and appends the second page.
+      await page.click('[data-v2="approvals-more"]');
+      await page.waitForFunction(() =>
+        (document.querySelector("#main")?.innerText || "").includes("Console Rule"),
+      );
+      assert.deepEqual(
+        inboxInputs().at(-1),
+        { limit: 200, cursor: "inbox-cursor-2" },
+        "Load more follows the returned cursor",
+      );
+      text = await page.locator("#main").innerText();
+      assert.match(text, /Console gate: sign the closure/, "the second page's gate renders");
+      assert.match(text, /Console Rule/, "the second page's rule decision renders");
+      assert.equal(
+        await page.locator('[data-v2="approvals-more"]').count(),
+        0,
+        "the last page removes Load more",
+      );
+
+      // Decide: the dialog's note and decision go on the wire, and the gate leaves pending.
+      await page.click('[data-v2="inbox-approval-approve"][data-id="ap-console-1"]');
+      await page.waitForSelector("#inbox-approval-note");
+      await page.fill("#inbox-approval-note", "reviewed the evidence");
+      await page.click(
+        '[data-v2="inbox-approval-save"][data-id="ap-console-1"][data-decision="approve"]',
+      );
+      await page.waitForSelector("text=Gate approved");
+      assert.deepEqual(
+        consoleState.approvalDecideInputs.at(-1),
+        { approval_id: "ap-console-1", decision: "approve", note: "reviewed the evidence" },
+        "the inbox sends the gate, the decision and the note",
+      );
+      assert.equal(
+        consoleState.inboxApprovals.find((row) => row.id === "ap-console-1").status,
+        "approved",
+        "the decision crossed the wire",
+      );
+      await page.waitForFunction(
+        () => !document.querySelector('[data-v2="inbox-approval-approve"][data-id="ap-console-1"]'),
+      );
+      assert.equal(
+        await page.locator('#sidebar .nav-link[data-page="decisions"] .nav-count').count(),
+        0,
+        "no pending gate is left, so no badge is drawn",
+      );
+
+      // The manifest without approvals.decide: readable gates, no decide control, named note.
+      consoleState.omitActions = ["approvals.decide"];
+      await page.reload();
+      await page.waitForSelector('#console-chip[data-state="in"]');
+      await page.waitForFunction(() =>
+        (document.querySelector("#main")?.innerText || "").includes(
+          "this role can read the gates but not decide them",
+        ),
+      );
+      assert.match(
+        await page.locator("#main").innerText(),
+        /approvals\.decide is not in this role's manifest; this role can read the gates but not decide them\./,
+        "an absent decide capability is named",
+      );
+      assert.equal(
+        await page
+          .locator('[data-v2="inbox-approval-approve"], [data-v2="inbox-approval-reject"]')
+          .count(),
+        0,
+        "no decide control renders without the capability",
+      );
+      consoleState.omitActions = [];
+
+      // The manifest without approvals.list: no request, no rows, no badge, a named sentence.
+      consoleState.omitActions = ["approvals.list"];
+      const absentBefore = inboxInputs().length;
+      await page.reload();
+      await page.waitForSelector('#console-chip[data-state="in"]');
+      await page.waitForFunction(() =>
+        (document.querySelector("#main")?.innerText || "").includes(
+          "approvals.list is not in this role's manifest",
+        ),
+      );
+      text = await page.locator("#main").innerText();
+      assert.match(text, /approvals\.list is not in this role's manifest; no gate is shown here\./);
+      assert.equal(
+        inboxInputs().length,
+        absentBefore,
+        "no approvals.list request without the capability",
+      );
+      assert.equal(
+        await page.locator('#sidebar .nav-link[data-page="decisions"] .nav-count').count(),
+        0,
+        "no badge without a source",
+      );
+      assert.doesNotMatch(
+        text,
+        /Console gate: approve the change request/,
+        "no stub row without the capability",
+      );
+      assert.doesNotMatch(
+        text,
+        /Review workspace invitations/,
+        "no fixture row without the capability",
+      );
+      consoleState.omitActions = [];
+
+      // A refused read is named with its status, never shown as an empty tenant.
+      consoleState.failApprovalsList = 403;
+      await page.reload();
+      await page.waitForSelector('#console-chip[data-state="in"]');
+      await page.waitForFunction(() =>
+        (document.querySelector("#main")?.innerText || "").includes("Read refused"),
+      );
+      text = await page.locator("#main").innerText();
+      assert.match(text, /Read refused/, "a refused read is named");
+      assert.match(text, /403/, "the refusal states the status");
+      assert.match(text, /Forbidden/, "the refusal states the problem title");
+      assert.match(text, /approvals:read is not granted/, "the refusal carries the detail");
+      assert.doesNotMatch(
+        text,
+        /Console gate: approve the change request/,
+        "a refusal draws no row",
+      );
+      assert.doesNotMatch(
+        text,
+        /No approval gate is in this tenant's records/,
+        "a refusal is not an empty tenant",
+      );
+      consoleState.failApprovalsList = 0;
+
+      // 401: the session ends; the page falls back to the sign-in gate, never fixtures or zeros.
+      consoleState.failApprovalsList = 401;
+      await page.reload();
+      await page.waitForSelector('#console-chip[data-state="out"]');
+      await page.waitForFunction(() =>
+        (document.querySelector("#main")?.innerText || "").includes(
+          "part of the conveyor design study",
+        ),
+      );
+      text = await page.locator("#main").innerText();
+      assert.doesNotMatch(
+        text,
+        /Console gate: approve the change request/,
+        "a dead session draws no row",
+      );
+      assert.equal(
+        await page.locator('#sidebar .nav-link[data-page="decisions"] .nav-count').count(),
+        0,
+        "a dead session draws no badge",
+      );
+      consoleState.failApprovalsList = 0;
+
+      // A refused decision is named on the page as well as in the toast.
+      consoleState.inboxApprovals.find((row) => row.id === "ap-console-1").status = "pending";
+      consoleState.failApprovalsDecide = 403;
+      await page.reload();
+      await page.waitForSelector('#console-chip[data-state="in"]');
+      await page.waitForSelector('[data-v2="inbox-approval-approve"][data-id="ap-console-1"]');
+      await page.click('[data-v2="inbox-approval-approve"][data-id="ap-console-1"]');
+      await page.waitForSelector("#inbox-approval-note");
+      await page.click(
+        '[data-v2="inbox-approval-save"][data-id="ap-console-1"][data-decision="approve"]',
+      );
+      await page.waitForFunction(() =>
+        (document.querySelector("#main")?.innerText || "").includes("Decision refused"),
+      );
+      text = await page.locator("#main").innerText();
+      assert.match(text, /Decision refused/, "a refused decision is named on the page");
+      assert.match(text, /403 Forbidden/, "the decide refusal states its status and title");
+      assert.match(text, /approvals:write is not granted/, "the decide refusal carries the detail");
+      consoleState.failApprovalsDecide = 0;
+
+      assert.deepEqual(errors, [], "no page error on the Decision inbox: " + errors.join("; "));
       await page.close();
     }
 

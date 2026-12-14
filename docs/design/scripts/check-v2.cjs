@@ -3208,6 +3208,323 @@ const controlStaleFixture = {
       }
     }
 
+    // @verify=STUDIOF.3 — the Decision inbox reads the tenant's approvals instead of fixtures
+    {
+      // The snapshot shape the inbox joins: four approvals (two pending, one approved, one
+      // rejected) and the two decision rows that prove the join. `meta.target` / `meta.description`
+      // are the store's own approval columns; `via.channel` is the transport the writer recorded.
+      const decisionsSnapshot = {
+        schema: "design-snapshot/v1",
+        tenant: "nonagentic",
+        generated_at: "2026-11-16T00:00:00Z",
+        git_sha: "a".repeat(40),
+        deployed_at: "2026-11-16T06:00:00Z",
+        payload_sha256: "b".repeat(64),
+        programme: { projects: [], feedback: [] },
+        work: {
+          boards: [],
+          lists: [],
+          cards: [],
+          approvals: [
+            {
+              id: "ap-snap-1",
+              project_id: "p-snap",
+              gate: "merge",
+              kind: "release",
+              status: "pending",
+              required_decisions: 2,
+              meta: {
+                target: "change/snap-42",
+                description: "Snapshot gate: approve the change request",
+              },
+              created_at: "2026-12-01T09:00:00Z",
+            },
+            {
+              id: "ap-snap-2",
+              project_id: "p-snap",
+              gate: "cards.publish",
+              kind: "workflow",
+              status: "pending",
+              required_decisions: 2,
+              meta: {
+                target: "board/snap-1",
+                description: "Snapshot gate: publish the board's cards",
+              },
+              created_at: "2026-12-01T09:05:00Z",
+            },
+            {
+              id: "ap-snap-3",
+              project_id: "p-snap",
+              gate: "project.close",
+              kind: "release",
+              status: "approved",
+              required_decisions: 1,
+              meta: {
+                target: "project/snap-7",
+                description: "Snapshot gate: close the project",
+              },
+              created_at: "2026-12-01T08:00:00Z",
+            },
+            {
+              id: "ap-snap-4",
+              project_id: "p-snap",
+              gate: "tool.publish",
+              kind: "workflow",
+              status: "rejected",
+              required_decisions: 1,
+              meta: {
+                target: "tool/snap-3",
+                description: "Snapshot gate: publish the toolkit",
+              },
+              created_at: "2026-12-01T08:30:00Z",
+            },
+          ],
+          approval_decisions: [
+            {
+              id: "ad-snap-1",
+              approval_id: "ap-snap-3",
+              approver_name: "Snapshot Reviewer",
+              decision: "approve",
+              decided_by_kind: "human",
+              via: { channel: "web" },
+              created_at: "2026-12-01T08:15:00Z",
+            },
+            {
+              id: "ad-snap-2",
+              approval_id: "ap-snap-4",
+              approver_name: "Snapshot Rule",
+              decision: "reject",
+              decided_by_kind: "rule",
+              via: { channel: "internal" },
+              created_at: "2026-12-01T08:45:00Z",
+            },
+          ],
+        },
+        organisation: {},
+        measure: {},
+      };
+      const fixtureSentinels = [
+        "Review workspace invitations",
+        "Confirm service-account delegation",
+        "Sign off contract-parity grading",
+        "Implementation review",
+        "Scope question",
+        "Eval grading",
+        "waiting 12 min",
+        "waiting 26 min",
+        "waiting 41 min",
+      ];
+      const openDecisions = async (snapshot) => {
+        const context = await browser.newContext({ viewport: { width: 1440, height: 1060 } });
+        const page = await context.newPage();
+        const pageErrors = [];
+        const pageExternal = [];
+        page.on("pageerror", (error) => pageErrors.push(error.message));
+        page.on("request", (request) => {
+          if (!/^(file:|data:|blob:)/.test(request.url())) pageExternal.push(request.url());
+        });
+        if (snapshot) {
+          await page.addInitScript((payload) => {
+            window.CONVEYOR_QA_NO_SNAPSHOT = false;
+            Object.defineProperty(window, "CONVEYOR_SNAPSHOT", {
+              configurable: true,
+              set() {},
+              get() {
+                return payload;
+              },
+            });
+          }, snapshot);
+        } else {
+          await page.addInitScript(() => {
+            window.CONVEYOR_QA_NO_SNAPSHOT = true;
+          });
+        }
+        return { context, page, pageErrors, pageExternal };
+      };
+
+      // The public boundary: #decisions is a design-study destination, so signed out it is the
+      // same sign-in gate every other study hash gets — no fixture decision leaks through it.
+      {
+        const { context, page, pageErrors, pageExternal } = await openDecisions(null);
+        try {
+          await page.goto(`${base}#decisions`);
+          await page.waitForSelector("h1");
+          const gateText = await page.locator("#main").innerText();
+          check(
+            gateText.includes("part of the conveyor design study"),
+            "the public Decision inbox is the design-study sign-in gate",
+          );
+          check(
+            gateText.includes("available after sign-in"),
+            "the public gate names the sign-in boundary",
+          );
+          check(
+            !gateText.includes("Review workspace invitations"),
+            "the public gate renders no fixture decision",
+          );
+          check(
+            pageErrors.length === 0,
+            "no page error on the public Decision gate: " + pageErrors.join(" | "),
+          );
+          check(
+            pageExternal.length === 0,
+            "no external request on the public Decision gate: " + pageExternal.join(" | "),
+          );
+        } finally {
+          await context.close();
+        }
+      }
+
+      // The reviewer's study mode: the local fixture remains, labelled as one, and the real
+      // ladder route is linked instead of drawing a second fixture of it.
+      {
+        const { context, page, pageErrors } = await openDecisions(null);
+        try {
+          await page.goto(`${base}?design=1#decisions`);
+          await page.waitForSelector("h1");
+          const studyText = await page.locator("#main").innerText();
+          check(
+            studyText.includes("Review workspace invitations"),
+            "?design=1 keeps the labelled study fixture on the Decision inbox",
+          );
+          check(
+            studyText.includes("SPEC_V2 draft · local fixture"),
+            "the study inbox carries the fixture ribbon",
+          );
+          check(
+            studyText.includes(
+              "Decision inbox: pending gates and decision history from the local study fixtures",
+            ),
+            "the study ribbon says the inbox is the study's fixture, not the tenant's record",
+          );
+          check(
+            (await page.locator('#main a[href="/decisions"]').count()) >= 1,
+            "the study inbox links the app's ladder route",
+          );
+          check(
+            pageErrors.length === 0,
+            "no page error in the study Decision inbox: " + pageErrors.join(" | "),
+          );
+        } finally {
+          await context.close();
+        }
+      }
+
+      // The published snapshot: the inbox is the pack's own approvals, joined to their decisions,
+      // and is read-only. Every fixture row and every fabricated wait is absent.
+      {
+        const { context, page, pageErrors, pageExternal } = await openDecisions(decisionsSnapshot);
+        try {
+          await page.goto(`${base}?design=1#decisions`);
+          await page.waitForSelector("h1");
+          check(
+            (await page.locator("h1").innerText()) === "Decisions",
+            "the snapshot Decision inbox heading is Decisions",
+          );
+          const text = await page.locator("#main").innerText();
+          check(text.includes("LIVE"), "the snapshot inbox carries the LIVE ribbon");
+          check(
+            text.includes("published snapshot"),
+            "the ribbon states the source is the published snapshot",
+          );
+          check(
+            text.includes("Needs your judgment") &&
+              text.includes("Snapshot gate: approve the change request") &&
+              text.includes("change/snap-42"),
+            "a pending gate renders with its description and target",
+          );
+          check(
+            text.includes("board/snap-1") && text.includes("2 required"),
+            "the second pending gate renders its target and the quorum",
+          );
+          check(text.includes("Decision history"), "the decided gates render their history panel");
+          check(
+            text.includes("approve · Snapshot Reviewer · human · web"),
+            "the approved gate joins its decision row: approver, channel and decision",
+          );
+          check(
+            text.includes("reject · Snapshot Rule · rule · internal"),
+            "the rejected gate joins its rule decision: approver, channel and decision",
+          );
+          check(
+            (await page
+              .locator('[data-v2="inbox-approval-approve"], [data-v2="inbox-approval-reject"]')
+              .count()) === 0,
+            "the published snapshot is read-only: no decide control",
+          );
+          const badge = page.locator(
+            '#sidebar .nav-link[data-page="decisions"] .nav-count',
+          );
+          check(
+            (await badge.count()) === 1 && (await badge.innerText()) === "2",
+            "the sidebar badge counts the snapshot's two pending gates",
+          );
+          check(
+            (await page.locator('#main a[href="/decisions"]').innerText()).includes(
+              "Ladder decisions",
+            ),
+            "the snapshot inbox links the app's ladder route",
+          );
+          for (const sentinel of fixtureSentinels)
+            check(
+              !text.includes(sentinel),
+              `the snapshot inbox carries no study fixture: ${sentinel}`,
+            );
+          check(
+            pageErrors.length === 0,
+            "no page error in the snapshot Decision inbox: " + pageErrors.join(" | "),
+          );
+          check(
+            pageExternal.length === 0,
+            "no external request in the snapshot Decision inbox: " + pageExternal.join(" | "),
+          );
+        } finally {
+          await context.close();
+        }
+      }
+
+      // A pack that publishes no approval at all: the inbox says NOT MEASURED, shows no zero and
+      // no badge, and still names its heading and the ladder route.
+      {
+        const emptySnapshot = JSON.parse(JSON.stringify(decisionsSnapshot));
+        emptySnapshot.work = { boards: [], lists: [], cards: [] };
+        const { context, page, pageErrors } = await openDecisions(emptySnapshot);
+        try {
+          await page.goto(`${base}?design=1#decisions`);
+          await page.waitForSelector("h1");
+          const text = await page.locator("#main").innerText();
+          check(
+            text.includes("NOT MEASURED") &&
+              text.includes("No approvals are published on this pack"),
+            "an empty pack says NOT MEASURED instead of drawing an empty inbox",
+          );
+          check(
+            !text.includes("Needs your judgment") && !text.includes("Decision history"),
+            "an empty pack draws no pending or history panel",
+          );
+          check(
+            !/\b0 waiting\b/.test(text) && !/\b0 pending\b/.test(text),
+            "an empty pack fabricates no zero count",
+          );
+          check(
+            (await page.locator('#sidebar .nav-link[data-page="decisions"] .nav-count').count()) === 0,
+            "an empty pack renders no Decision inbox badge",
+          );
+          check(
+            (await page.locator("h1").innerText()) === "Decisions" &&
+              (await page.locator('#main a[href="/decisions"]').count()) >= 1,
+            "an empty pack keeps the heading and the ladder route",
+          );
+          check(
+            pageErrors.length === 0,
+            "no page error on the empty Decision inbox: " + pageErrors.join(" | "),
+          );
+        } finally {
+          await context.close();
+        }
+      }
+    }
+
     check(errors.length === 0, "no browser runtime errors: " + errors.join(" | "));
     check(failed.length === 0, "no failed assets: " + failed.join(" | "));
     check(external.length === 0, "no external network dependencies: " + external.join(" | "));
