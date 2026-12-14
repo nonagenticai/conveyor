@@ -37,9 +37,8 @@ use crate::tenants;
 /// The checked-in programme document.
 pub const PROGRAMME_EXPORT: &str = include_str!("../../../seed/programme.json");
 
-/// The buildout's own MSP definition: the twelve benefit profiles, their map, the seventeen
-/// tranches and every project's ADM phase/programme stage (`scripts/check-programme-definition.py`
-/// validates it).
+/// The buildout's own MSP definition: the twelve benefit profiles, their map, the seventeen tranches
+/// and every project's ADM phase/programme stage (`scripts/check-programme-definition.py` validates it).
 pub const PROGRAMME_DEFINITION_EXPORT: &str =
     include_str!("../../../seed/programme-definition.json");
 
