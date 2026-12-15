@@ -118,10 +118,10 @@ mod tests {
     fn the_largest_floor_lays_out_every_room() {
         let building = Building::load();
         let rooms = building.rooms_on(5);
-        assert_eq!(rooms.len(), 16);
+        assert_eq!(rooms.len(), 17);
         let layout = map_floor(&rooms);
         assert_eq!(layout.bands.len(), 2, "ops and change");
-        assert_eq!(layout.points.len(), 16);
+        assert_eq!(layout.points.len(), 17);
         assert_eq!(layout.bands[0].zone, "ops");
         assert_eq!(layout.bands[1].zone, "change");
         for point in &layout.points {
