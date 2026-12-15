@@ -164,7 +164,9 @@ const claimsFixture = {
   // #2495 audit fix: `proven` lists the PROVEN ids; an id in neither list is never PROVEN.
   proven: [{ id: "output:o-2", kind: "output" }],
   rows: [
-    { id: "output-cat:1", kind: "output-category", verdict: "UNPROVEN", reason: "the category's sample is not all proven", issue: "#2408", title: "Case study", category: "Case study", project_id: null, sample: { size: 5, proven: 2 } },
+    // A category claiming PROVEN beyond its sample must render UNPROVEN (the guard in
+    // `claimVerdict`); this row exercises that downgrade instead of assuming it.
+    { id: "output-cat:1", kind: "output-category", verdict: "PROVEN", reason: "the category's sample is not all proven", issue: "#2408", title: "Case study", category: "Case study", project_id: null, sample: { size: 5, proven: 2 } },
     // #2495 audit fix: no recorded sample — the row must say so, never 0/0.
     { id: "output-cat:2", kind: "output-category", verdict: "UNPROVEN", reason: "no sample recorded", issue: "#2408", title: "Process map", category: "Process map", project_id: null, sample: null },
     { id: "output:o-1", kind: "output", verdict: "FALSE", reason: "the pages it claims are absent", issue: "#2414", title: "Published note", category: "Note", project_id: "p-1", sample: null },
@@ -306,16 +308,8 @@ const controlStaleFixture = {
     // This page asserts the design fixtures (no-snapshot shape, #468), so the live payload is
     // parsed and thrown away on every navigation; serve an empty script instead so the check
     // stays inside its 300s surface deadline. A clean checkout has no snapshot.js anyway.
-    let needStandards = false;
     await page.route("**/data/snapshot.js", (route) =>
       route.fulfill({ status: 200, contentType: "application/javascript", body: "" }),
-    );
-    // The live standards record is 14 MB; only the Standards and Documents surfaces read it.
-    // Serve an empty script for the other ~120 fixtures so the check stays inside its deadline.
-    await page.route("**/data/standards.js", (route) =>
-      needStandards
-        ? route.continue()
-        : route.fulfill({ status: 200, contentType: "application/javascript", body: "" }),
     );
     // #1568: serve the control snapshot to the page. Registered before the Standards stub so a
     // later wrapper delegates to this one; a test can replace the payload by setting
@@ -371,7 +365,6 @@ const controlStaleFixture = {
     };
     let navSeq = 0;
     const nav = async (name, query = "") => {
-      needStandards = /^(standards|documents)(\/|$)/.test(name);
       // A unique query makes goto a full document load. A hash-only goto is a same-document
       // navigation, and the extra reload loaded the pack twice per nav (110 loads here).
       navSeq += 1;
@@ -590,7 +583,6 @@ const controlStaleFixture = {
     const rowsAt = async (href) => {
       // #2495: navigate through the SPA hashchange route the chip itself uses instead of
       // reloading the 14 MB standards record for each of the 70 chip destinations.
-      needStandards = true;
       const rendered = await page.evaluate(
         (target) =>
           new Promise((resolve) => {
@@ -1181,9 +1173,23 @@ const controlStaleFixture = {
       !unfinishedText.includes("sample of 0") && !unfinishedText.includes("sample proven 0"),
       "P2.3 a null sample never renders 0/0",
     );
+    const caseVerdict = await page
+      .locator("#validation-unfinished tbody tr", { hasText: "Case study" })
+      .first()
+      .locator("td")
+      .nth(2)
+      .innerText();
     check(
-      unfinishedText.includes("UNPROVEN"),
-      "P2.3 the category is rendered at the verdict of its sample, never above it",
+      caseVerdict.trim() === "UNPROVEN",
+      `P2.3 a category claiming PROVEN beyond its sample renders UNPROVEN (got ${caseVerdict.trim()})`,
+    );
+    const caseRowText = await page
+      .locator("#validation-unfinished tbody tr", { hasText: "Case study" })
+      .first()
+      .innerText();
+    check(
+      caseRowText.includes("sample of 5") && caseRowText.includes("sample proven 2"),
+      "P2.3 the case-study row shows its sample alongside the downgraded verdict",
     );
     // #2495 audit fix: an overridden issue keeps its recorded trace beside the live anchor.
     check(
@@ -2452,7 +2458,6 @@ const controlStaleFixture = {
     // linked-issues readiness cell opens that page. The older summary shape keeps its one line.
     // The unit route carries no h1, so it waits for the readiness panel itself.
     const unitNav = async (number) => {
-      needStandards = false;
       navSeq += 1;
       await page.goto(`${base}?__nav=${navSeq}#delivery/${number}`);
       await page.waitForFunction(() =>
