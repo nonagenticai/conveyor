@@ -1064,7 +1064,7 @@ fn resolve_if_match(key: Option<&str>, reads: &[ReadStatus]) -> Option<i64> {
     for read in reads {
         if let ReadStatus::Ready(value) = read {
             for row in screens::rows(value) {
-                if let Some(version) = row.get(key).and_then(Value::as_i64) {
+                if let Some(version) = screens::row_value(row, key).and_then(Value::as_i64) {
                     return Some(version);
                 }
             }
@@ -1225,7 +1225,7 @@ pub fn row_action_open(read_index: usize, row_index: usize, action_index: usize)
     let if_match = row_spec
         .if_match_key
         .as_deref()
-        .and_then(|key| row.get(key))
+        .and_then(|key| screens::row_value(&row, key))
         .and_then(Value::as_i64);
     let Some(row_value) = row
         .get(row_spec.field.as_str())
@@ -1296,19 +1296,25 @@ pub fn action_submit(mut object: Value) {
     }
     // The approval gate, exactly as the write path has it: a destructive action refuses an
     // empty approval id with the shell's own words before anything is sent, and the id rides
-    // the invocation as `approval_id`, never inside the input.
-    let approval = object
-        .as_object_mut()
-        .and_then(|map| map.remove("approval_id"))
-        .and_then(|value| value.as_str().map(str::to_string))
-        .unwrap_or_default();
-    if action_state.form.destructive && approval.trim().is_empty() {
-        set_action_outcome(Some(
-            crate::ui::render::widgets::confirm::APPROVAL_REQUIRED.to_string(),
-        ));
-        return;
-    }
-    let approval = (!approval.trim().is_empty()).then_some(approval);
+    // the invocation as `approval_id`, never inside the input. Only a destructive action's
+    // `approval_id` is the gate's: a non-destructive action may name its own input field
+    // `approval_id` (approvals.decide names the approval it decides), and it stays in the input.
+    let approval: Option<String> = if action_state.form.destructive {
+        let approval = object
+            .as_object_mut()
+            .and_then(|map| map.remove("approval_id"))
+            .and_then(|value| value.as_str().map(str::to_string))
+            .unwrap_or_default();
+        if approval.trim().is_empty() {
+            set_action_outcome(Some(
+                crate::ui::render::widgets::confirm::APPROVAL_REQUIRED.to_string(),
+            ));
+            return;
+        }
+        Some(approval)
+    } else {
+        None
+    };
     with(|state| {
         if let Some(action_state) = state.action.as_mut() {
             action_state.form.attempts += 1;
