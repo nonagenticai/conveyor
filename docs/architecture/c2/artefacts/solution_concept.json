@@ -1,0 +1,23 @@
+{
+  "schema": "model-artefacts/v1",
+  "project_key": "C2",
+  "artifact_type_key": "solution_concept",
+  "authoring_key": "c2-solution-concept-v1",
+  "model": "models/c_hld.archimate.json",
+  "view": "view-solution-concept",
+  "title": "C2 — Solution concept: data governance and management",
+  "purpose": "The C2 data-governance and data-management capability at a glance: the conveyor operator and the governance process, the Data governance destination and its four views, the served data.* action family, and the catalogue, glossary, governance, quality, incident, master-entity, crosswalk and lineage data objects.",
+  "scope": "C2 — Data governance and management (maturity track, tranche 15, D87): Phase C / HLD solution concept over the record's data scope; the data entity catalogue docs/design/architecture/data-entities.json remains the single owner of the data family.",
+  "stakeholders": [
+    "Conveyor operator",
+    "Programme office (C2 owner)",
+    "Architecture board"
+  ],
+  "building_block": "ArchiMate 3.2",
+  "viewpoint": "Solution Concept",
+  "metamodel": "ArchiMate 3.2",
+  "notation": "ArchiMate 3.2",
+  "ruleset": "conveyor-archimate-3.2-v1",
+  "format": "svg",
+  "links": []
+}

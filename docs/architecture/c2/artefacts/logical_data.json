@@ -1,0 +1,28 @@
+{
+  "schema": "model-artefacts/v1",
+  "project_key": "C2",
+  "artifact_type_key": "logical_data",
+  "authoring_key": "c2-logical-data-v1",
+  "model": "models/c_hld.archimate.json",
+  "view": "view-logical-data",
+  "title": "C2 — Logical data (derived from the data entity catalogue)",
+  "purpose": "The logical data of the C2 capability: the data family contexts, catalogue tables and columns, glossary terms, governance rows and quality rules, incidents, master entities, identity crosswalk rows and lineage edges, derived from the data entity catalogue.",
+  "scope": "Derived from docs/design/architecture/data-entities.json, the ArchiMate data_entity_catalog and the single owner of the data family (docs/design/architecture/data-architecture.md §1.1); this artefact is derived from the catalogue and never authors a second owner of the data family.",
+  "stakeholders": [
+    "Conveyor operator",
+    "Programme office (C2 owner)",
+    "Data architecture owner"
+  ],
+  "building_block": "ArchiMate 3.2",
+  "viewpoint": "Data",
+  "metamodel": "ArchiMate 3.2",
+  "notation": "ArchiMate 3.2",
+  "ruleset": "conveyor-archimate-3.2-v1",
+  "format": "svg",
+  "links": [
+    {
+      "to": "solution_concept",
+      "kind": "derivation"
+    }
+  ]
+}
