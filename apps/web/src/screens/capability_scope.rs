@@ -134,12 +134,18 @@ async fn load() -> Result<ScopeData, ScopeError> {
     Ok(ScopeData { scope, coverage })
 }
 
+/// A layer or domain project entry: the scope record names each project by its key string;
+/// an object row with `key`/`project` is accepted too.
 fn key_of(row: &Value) -> String {
-    row.get("key")
-        .or_else(|| row.get("project"))
-        .and_then(Value::as_str)
-        .unwrap_or_default()
-        .to_owned()
+    match row {
+        Value::String(key) => key.clone(),
+        _ => row
+            .get("key")
+            .or_else(|| row.get("project"))
+            .and_then(Value::as_str)
+            .unwrap_or_default()
+            .to_owned(),
+    }
 }
 
 fn list<'a>(scope: &'a Value, key: &str) -> &'a [Value] {
