@@ -190,12 +190,12 @@ pub fn plan_speech(input: &SpeechIn) -> Result<SpeechPlan, ActionError> {
             });
         }
     };
-    let Some(canonical) = conveyor_produce::speech::canonical_language(requested) else {
-        return Err(voice_language_unsupported(requested, None));
-    };
     if let Some(voice) = input.voice.as_deref() {
         let row = conveyor_produce::speech::voice(voice);
-        if !conveyor_produce::speech::language_matches_voice(&row.language_code, requested) {
+        let canonical = conveyor_produce::speech::canonical_language(requested);
+        if canonical.is_none()
+            || !conveyor_produce::speech::language_matches_voice(&row.language_code, requested)
+        {
             return Err(voice_language_unsupported(
                 requested,
                 Some((voice, row.language_code.clone())),
@@ -206,6 +206,9 @@ pub fn plan_speech(input: &SpeechIn) -> Result<SpeechPlan, ActionError> {
             language: Some(row.language_code),
         });
     }
+    let Some(canonical) = conveyor_produce::speech::canonical_language(requested) else {
+        return Err(voice_language_unsupported(requested, None));
+    };
     match conveyor_produce::speech::voice_for_language(canonical) {
         Some(voice) => Ok(SpeechPlan {
             voice: Some(voice.to_owned()),

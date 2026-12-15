@@ -87,6 +87,7 @@ fn api_router() -> OpenApiRouter<AppState> {
         .routes(routes!(routes::health::health))
         .routes(routes!(routes::health::live))
         .routes(routes!(routes::health::ready))
+        .routes(routes!(routes::version::version))
         .routes(routes!(routes::me::me))
         // U1 (#998): the live issue registry; the same cache serves the pack's
         // `/design/data/issues.json`.
@@ -412,6 +413,7 @@ mod tests {
             "/health",
             "/health/live",
             "/health/ready",
+            "/version",
             "/api/projects",
             "/api/projects/{id}",
             "/api/boards/{id}",
