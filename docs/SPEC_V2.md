@@ -937,7 +937,7 @@ dependency repositories.
 | **Triggers** | a user request (PM), a kata candidate, a security/eval finding, a dependency upgrade |
 | **Scope** | one repo and one lane per PR; scope is written into the charter before any branch |
 | **Procedure** | design note (structural changes only) → lane branch → implement via coding jobs → CI green (fmt, clippy `-D warnings`, tests, betterleaks) → independent review → merge gate → deploy → live verify → close |
-| **Tools** | the coding fleet's actions (`coding_jobs.create/get/cancel/events` and `coding_workspaces.*`), git/PR/CI status, the conveyor's own eval/benchmark actions |
+| **Tools** | the coding fleet's actions (`coding_jobs.create/get/list/files/cancel/events` and `coding_workspaces.*` including revisions/checkpoint/blob), git/PR/CI status, the conveyor's own eval/benchmark actions |
 | **Gates** | design (if architecture/contract change), merge, deploy; rollback plan required |
 | **Never** | modify its own gates, approval policy, or the eval/benchmark instrument that measures it; force-push; merge with red CI; deploy without a live check |
 | **Earned autonomy** | auto-merge is an `approval_policy` row with `approver_kind='auto'` and typed `conditions` — consecutive green runs, revert count, path scope, independent-reviewer requirement, expiry; every value is tenant configuration, never code; the policy is itself a gated change and defaults to off |
@@ -2025,7 +2025,7 @@ bound.
 memory rungs are not tools: the compiled prompt's `knowledge.query` and the per-card `memory.consolidate` (§7.6) stay
 where they are. A job that explicitly searches — rather than the executor grounding its prompt — uses the retrieval
 toolkit like any other tool. (V1's twelve external actions — S09 Part B added eight, including
-`coding_jobs.create|get/cancel/events`, `coding_workspaces.*`, `retrieval.query`, `artifacts.list`, `billing.summary` — are the seed of this registry and
+`coding_jobs.create|get|list|files|cancel|events`, `coding_workspaces.*`, `retrieval.query`, `artifacts.list`, `billing.summary` — are the seed of this registry and
 migrate in T13: the backend operations onto toolkit operations, `artifacts.list` onto the storage adapter (§11.10).
 They do not run beside it as a second path. **Settled by #450 (2026-11-19):** `artifacts.list` reads the document
 catalogue, `billing.summary` reads the ledger (#46), `workers.list`/`providers.list` read the durable queue and the

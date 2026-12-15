@@ -35,7 +35,12 @@
         "workspace_symbols",
         "workspace_list",
         "workspace_delete",
-        "workspace_restore"
+        "workspace_restore",
+        "jobs_list",
+        "jobs_files",
+        "workspace_blob",
+        "workspace_revisions",
+        "workspace_checkpoint"
       ],
       "credential_alias": null,
       "namespace": null
@@ -60,7 +65,12 @@
         "workspace_symbols",
         "workspace_list",
         "workspace_delete",
-        "workspace_restore"
+        "workspace_restore",
+        "jobs_list",
+        "jobs_files",
+        "workspace_blob",
+        "workspace_revisions",
+        "workspace_checkpoint"
       ],
       "credential_alias": null,
       "namespace": null
@@ -85,7 +95,12 @@
         "workspace_symbols",
         "workspace_list",
         "workspace_delete",
-        "workspace_restore"
+        "workspace_restore",
+        "jobs_list",
+        "jobs_files",
+        "workspace_blob",
+        "workspace_revisions",
+        "workspace_checkpoint"
       ],
       "credential_alias": null,
       "namespace": null
@@ -110,7 +125,12 @@
         "workspace_symbols",
         "workspace_list",
         "workspace_delete",
-        "workspace_restore"
+        "workspace_restore",
+        "jobs_list",
+        "jobs_files",
+        "workspace_blob",
+        "workspace_revisions",
+        "workspace_checkpoint"
       ],
       "credential_alias": null,
       "namespace": null
@@ -135,7 +155,12 @@
         "workspace_symbols",
         "workspace_list",
         "workspace_delete",
-        "workspace_restore"
+        "workspace_restore",
+        "jobs_list",
+        "jobs_files",
+        "workspace_blob",
+        "workspace_revisions",
+        "workspace_checkpoint"
       ],
       "credential_alias": null,
       "namespace": null
@@ -160,7 +185,12 @@
         "workspace_symbols",
         "workspace_list",
         "workspace_delete",
-        "workspace_restore"
+        "workspace_restore",
+        "jobs_list",
+        "jobs_files",
+        "workspace_blob",
+        "workspace_revisions",
+        "workspace_checkpoint"
       ],
       "credential_alias": null,
       "namespace": null
@@ -185,7 +215,12 @@
         "workspace_symbols",
         "workspace_list",
         "workspace_delete",
-        "workspace_restore"
+        "workspace_restore",
+        "jobs_list",
+        "jobs_files",
+        "workspace_blob",
+        "workspace_revisions",
+        "workspace_checkpoint"
       ],
       "credential_alias": null,
       "namespace": null
@@ -210,7 +245,12 @@
         "workspace_symbols",
         "workspace_list",
         "workspace_delete",
-        "workspace_restore"
+        "workspace_restore",
+        "jobs_list",
+        "jobs_files",
+        "workspace_blob",
+        "workspace_revisions",
+        "workspace_checkpoint"
       ],
       "credential_alias": null,
       "namespace": null
@@ -235,7 +275,12 @@
         "workspace_symbols",
         "workspace_list",
         "workspace_delete",
-        "workspace_restore"
+        "workspace_restore",
+        "jobs_list",
+        "jobs_files",
+        "workspace_blob",
+        "workspace_revisions",
+        "workspace_checkpoint"
       ],
       "credential_alias": null,
       "namespace": null
@@ -260,7 +305,12 @@
         "workspace_symbols",
         "workspace_list",
         "workspace_delete",
-        "workspace_restore"
+        "workspace_restore",
+        "jobs_list",
+        "jobs_files",
+        "workspace_blob",
+        "workspace_revisions",
+        "workspace_checkpoint"
       ],
       "credential_alias": null,
       "namespace": null
@@ -285,7 +335,12 @@
         "workspace_symbols",
         "workspace_list",
         "workspace_delete",
-        "workspace_restore"
+        "workspace_restore",
+        "jobs_list",
+        "jobs_files",
+        "workspace_blob",
+        "workspace_revisions",
+        "workspace_checkpoint"
       ],
       "credential_alias": null,
       "namespace": null
@@ -310,7 +365,12 @@
         "workspace_symbols",
         "workspace_list",
         "workspace_delete",
-        "workspace_restore"
+        "workspace_restore",
+        "jobs_list",
+        "jobs_files",
+        "workspace_blob",
+        "workspace_revisions",
+        "workspace_checkpoint"
       ],
       "credential_alias": null,
       "namespace": null
@@ -335,7 +395,12 @@
         "workspace_symbols",
         "workspace_list",
         "workspace_delete",
-        "workspace_restore"
+        "workspace_restore",
+        "jobs_list",
+        "jobs_files",
+        "workspace_blob",
+        "workspace_revisions",
+        "workspace_checkpoint"
       ],
       "credential_alias": null,
       "namespace": null
@@ -360,7 +425,12 @@
         "workspace_symbols",
         "workspace_list",
         "workspace_delete",
-        "workspace_restore"
+        "workspace_restore",
+        "jobs_list",
+        "jobs_files",
+        "workspace_blob",
+        "workspace_revisions",
+        "workspace_checkpoint"
       ],
       "credential_alias": null,
       "namespace": null
@@ -385,7 +455,12 @@
         "workspace_symbols",
         "workspace_list",
         "workspace_delete",
-        "workspace_restore"
+        "workspace_restore",
+        "jobs_list",
+        "jobs_files",
+        "workspace_blob",
+        "workspace_revisions",
+        "workspace_checkpoint"
       ],
       "credential_alias": null,
       "namespace": null
@@ -410,7 +485,12 @@
         "workspace_symbols",
         "workspace_list",
         "workspace_delete",
-        "workspace_restore"
+        "workspace_restore",
+        "jobs_list",
+        "jobs_files",
+        "workspace_blob",
+        "workspace_revisions",
+        "workspace_checkpoint"
       ],
       "credential_alias": null,
       "namespace": null
@@ -435,7 +515,12 @@
         "workspace_symbols",
         "workspace_list",
         "workspace_delete",
-        "workspace_restore"
+        "workspace_restore",
+        "jobs_list",
+        "jobs_files",
+        "workspace_blob",
+        "workspace_revisions",
+        "workspace_checkpoint"
       ],
       "credential_alias": null,
       "namespace": null
@@ -460,7 +545,12 @@
         "workspace_symbols",
         "workspace_list",
         "workspace_delete",
-        "workspace_restore"
+        "workspace_restore",
+        "jobs_list",
+        "jobs_files",
+        "workspace_blob",
+        "workspace_revisions",
+        "workspace_checkpoint"
       ],
       "credential_alias": null,
       "namespace": null
@@ -485,7 +575,12 @@
         "workspace_symbols",
         "workspace_list",
         "workspace_delete",
-        "workspace_restore"
+        "workspace_restore",
+        "jobs_list",
+        "jobs_files",
+        "workspace_blob",
+        "workspace_revisions",
+        "workspace_checkpoint"
       ],
       "credential_alias": null,
       "namespace": null
@@ -510,7 +605,12 @@
         "workspace_symbols",
         "workspace_list",
         "workspace_delete",
-        "workspace_restore"
+        "workspace_restore",
+        "jobs_list",
+        "jobs_files",
+        "workspace_blob",
+        "workspace_revisions",
+        "workspace_checkpoint"
       ],
       "credential_alias": null,
       "namespace": null
@@ -535,7 +635,12 @@
         "workspace_symbols",
         "workspace_list",
         "workspace_delete",
-        "workspace_restore"
+        "workspace_restore",
+        "jobs_list",
+        "jobs_files",
+        "workspace_blob",
+        "workspace_revisions",
+        "workspace_checkpoint"
       ],
       "credential_alias": null,
       "namespace": null
@@ -560,7 +665,12 @@
         "workspace_symbols",
         "workspace_list",
         "workspace_delete",
-        "workspace_restore"
+        "workspace_restore",
+        "jobs_list",
+        "jobs_files",
+        "workspace_blob",
+        "workspace_revisions",
+        "workspace_checkpoint"
       ],
       "credential_alias": null,
       "namespace": null
@@ -585,7 +695,12 @@
         "workspace_symbols",
         "workspace_list",
         "workspace_delete",
-        "workspace_restore"
+        "workspace_restore",
+        "jobs_list",
+        "jobs_files",
+        "workspace_blob",
+        "workspace_revisions",
+        "workspace_checkpoint"
       ],
       "credential_alias": null,
       "namespace": null
@@ -610,7 +725,12 @@
         "workspace_symbols",
         "workspace_list",
         "workspace_delete",
-        "workspace_restore"
+        "workspace_restore",
+        "jobs_list",
+        "jobs_files",
+        "workspace_blob",
+        "workspace_revisions",
+        "workspace_checkpoint"
       ],
       "credential_alias": null,
       "namespace": null
@@ -635,7 +755,12 @@
         "workspace_symbols",
         "workspace_list",
         "workspace_delete",
-        "workspace_restore"
+        "workspace_restore",
+        "jobs_list",
+        "jobs_files",
+        "workspace_blob",
+        "workspace_revisions",
+        "workspace_checkpoint"
       ],
       "credential_alias": null,
       "namespace": null
@@ -660,7 +785,12 @@
         "workspace_symbols",
         "workspace_list",
         "workspace_delete",
-        "workspace_restore"
+        "workspace_restore",
+        "jobs_list",
+        "jobs_files",
+        "workspace_blob",
+        "workspace_revisions",
+        "workspace_checkpoint"
       ],
       "credential_alias": null,
       "namespace": null
@@ -685,7 +815,12 @@
         "workspace_symbols",
         "workspace_list",
         "workspace_delete",
-        "workspace_restore"
+        "workspace_restore",
+        "jobs_list",
+        "jobs_files",
+        "workspace_blob",
+        "workspace_revisions",
+        "workspace_checkpoint"
       ],
       "credential_alias": null,
       "namespace": null
@@ -710,7 +845,12 @@
         "workspace_symbols",
         "workspace_list",
         "workspace_delete",
-        "workspace_restore"
+        "workspace_restore",
+        "jobs_list",
+        "jobs_files",
+        "workspace_blob",
+        "workspace_revisions",
+        "workspace_checkpoint"
       ],
       "credential_alias": null,
       "namespace": null
@@ -735,7 +875,12 @@
         "workspace_symbols",
         "workspace_list",
         "workspace_delete",
-        "workspace_restore"
+        "workspace_restore",
+        "jobs_list",
+        "jobs_files",
+        "workspace_blob",
+        "workspace_revisions",
+        "workspace_checkpoint"
       ],
       "credential_alias": null,
       "namespace": null
@@ -760,7 +905,12 @@
         "workspace_symbols",
         "workspace_list",
         "workspace_delete",
-        "workspace_restore"
+        "workspace_restore",
+        "jobs_list",
+        "jobs_files",
+        "workspace_blob",
+        "workspace_revisions",
+        "workspace_checkpoint"
       ],
       "credential_alias": null,
       "namespace": null
@@ -785,7 +935,12 @@
         "workspace_symbols",
         "workspace_list",
         "workspace_delete",
-        "workspace_restore"
+        "workspace_restore",
+        "jobs_list",
+        "jobs_files",
+        "workspace_blob",
+        "workspace_revisions",
+        "workspace_checkpoint"
       ],
       "credential_alias": null,
       "namespace": null
@@ -810,7 +965,12 @@
         "workspace_symbols",
         "workspace_list",
         "workspace_delete",
-        "workspace_restore"
+        "workspace_restore",
+        "jobs_list",
+        "jobs_files",
+        "workspace_blob",
+        "workspace_revisions",
+        "workspace_checkpoint"
       ],
       "credential_alias": null,
       "namespace": null
@@ -835,7 +995,12 @@
         "workspace_symbols",
         "workspace_list",
         "workspace_delete",
-        "workspace_restore"
+        "workspace_restore",
+        "jobs_list",
+        "jobs_files",
+        "workspace_blob",
+        "workspace_revisions",
+        "workspace_checkpoint"
       ],
       "credential_alias": null,
       "namespace": null
@@ -860,7 +1025,12 @@
         "workspace_symbols",
         "workspace_list",
         "workspace_delete",
-        "workspace_restore"
+        "workspace_restore",
+        "jobs_list",
+        "jobs_files",
+        "workspace_blob",
+        "workspace_revisions",
+        "workspace_checkpoint"
       ],
       "credential_alias": null,
       "namespace": null
@@ -885,7 +1055,12 @@
         "workspace_symbols",
         "workspace_list",
         "workspace_delete",
-        "workspace_restore"
+        "workspace_restore",
+        "jobs_list",
+        "jobs_files",
+        "workspace_blob",
+        "workspace_revisions",
+        "workspace_checkpoint"
       ],
       "credential_alias": null,
       "namespace": null
@@ -910,7 +1085,12 @@
         "workspace_symbols",
         "workspace_list",
         "workspace_delete",
-        "workspace_restore"
+        "workspace_restore",
+        "jobs_list",
+        "jobs_files",
+        "workspace_blob",
+        "workspace_revisions",
+        "workspace_checkpoint"
       ],
       "credential_alias": null,
       "namespace": null
@@ -935,7 +1115,12 @@
         "workspace_symbols",
         "workspace_list",
         "workspace_delete",
-        "workspace_restore"
+        "workspace_restore",
+        "jobs_list",
+        "jobs_files",
+        "workspace_blob",
+        "workspace_revisions",
+        "workspace_checkpoint"
       ],
       "credential_alias": null,
       "namespace": null
@@ -960,7 +1145,12 @@
         "workspace_symbols",
         "workspace_list",
         "workspace_delete",
-        "workspace_restore"
+        "workspace_restore",
+        "jobs_list",
+        "jobs_files",
+        "workspace_blob",
+        "workspace_revisions",
+        "workspace_checkpoint"
       ],
       "credential_alias": null,
       "namespace": null

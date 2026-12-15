@@ -751,6 +751,49 @@ fn the_coding_toolkit_declares_the_workspace_tools() {
         "workspace_list",
         "workspace_delete",
         "workspace_restore",
+        "jobs_list",
+        "jobs_files",
+        "workspace_blob",
+        "workspace_revisions",
+        "workspace_checkpoint",
+    ] {
+        assert!(
+            keys.contains(&expected),
+            "coding toolkit lacks {expected}: {keys:?}"
+        );
+    }
+    let actions = conveyor_actions::registry::registry();
+    for tool in &coding.tools {
+        let spec = actions
+            .get(tool.action.as_str())
+            .expect("tool action registered");
+        if spec.effect == conveyor_actions::spec::Effect::Write {
+            assert_eq!(
+                tool.idempotency.as_deref(),
+                Some("required"),
+                "{}",
+                tool.key
+            );
+            assert!(tool.verify.is_some(), "{} declares verification", tool.key);
+        }
+    }
+}
+
+/// @verify=CR3-P2.1 — the coding toolkit publishes the round-3 action set and validates.
+#[test]
+fn coding_toolkit_round3() {
+    let manifests = conveyor_actions::toolkits::manifest::manifests().expect("manifests validate");
+    let coding = manifests
+        .iter()
+        .find(|manifest| manifest.key == "coding")
+        .expect("coding toolkit");
+    let keys: Vec<&str> = coding.tools.iter().map(|tool| tool.key.as_str()).collect();
+    for expected in [
+        "jobs_list",
+        "jobs_files",
+        "workspace_blob",
+        "workspace_revisions",
+        "workspace_checkpoint",
     ] {
         assert!(
             keys.contains(&expected),
