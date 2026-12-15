@@ -332,6 +332,39 @@ async fn an_approved_plan_materialises_exactly_once() {
     assert_eq!(approver, reviewer);
 }
 
+/// A person's MCP session is a human decision, not a machine connector: the PI plan gate accepts
+/// it and records `via.channel = mcp`.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_person_approves_the_plan_through_the_mcp_surface() {
+    let (pg, seeded, f) = tenant_fixture().await;
+    let approval = request_approval(&pg, &seeded, &f).await;
+    let running = support::Running::start(&pg).await;
+    let mut mcp = support::Mcp::connect(&running, support::REVIEWER).await;
+    let result = mcp
+        .call(
+            "cadences_approve_plan",
+            json!({"cadence_id": f.cadence, "decision": "approve"}),
+            None,
+        )
+        .await;
+    assert_ne!(
+        result.get("isError").and_then(Value::as_bool),
+        Some(true),
+        "a human MCP session is a person's decision: {result}"
+    );
+    assert_eq!(approval_status(&pg, approval).await, "approved");
+    let (kind, channel): (String, Option<String>) = sqlx::query_as(
+        "SELECT decided_by_kind, via->>'channel' FROM approval_decision WHERE approval_id = $1",
+    )
+    .bind(approval)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("the decision row");
+    assert_eq!(kind, "human");
+    assert_eq!(channel.as_deref(), Some("mcp"));
+    running.shutdown().await;
+}
+
 /// A published decision document under a governance project: the owner's standing delegation (R1).
 async fn published_delegation_in(
     pg: &support::Pg,

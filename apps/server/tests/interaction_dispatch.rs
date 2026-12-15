@@ -421,3 +421,165 @@ async fn one_approval_is_multicast_then_the_losers_are_closed() {
     })
     .await;
 }
+
+/// A pending `card_done` gate is only offered to web recipients who may decide it: the
+/// requester, the card's builder (assignee) and an excluded work-package role holder are
+/// skipped even though each holds `approvals:write`.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn card_done_dispatch_skips_ineligible_web_recipients() {
+    let db = common::TestDb::fresh().await;
+    set_kek();
+    let tenant_id: Uuid = sqlx::query_scalar(
+        "INSERT INTO tenant (slug, name) VALUES ('card-done', 'Card Done') RETURNING id",
+    )
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("tenant");
+
+    let mut users = Vec::new();
+    for name in ["requester", "builder", "qa", "eligible"] {
+        let user: Uuid = sqlx::query_scalar(
+            "INSERT INTO app_user (display_name, kind) VALUES ($1, 'human') RETURNING id",
+        )
+        .bind(name)
+        .fetch_one(&db.super_pool)
+        .await
+        .expect("user");
+        sqlx::query("INSERT INTO membership (tenant_id, user_id, role) VALUES ($1, $2, 'member')")
+            .bind(tenant_id)
+            .bind(user)
+            .execute(&db.super_pool)
+            .await
+            .expect("membership");
+        users.push(user);
+    }
+    let [requester, builder, qa, eligible] = [users[0], users[1], users[2], users[3]];
+
+    let project: Uuid = sqlx::query_scalar(
+        "INSERT INTO project (tenant_id, key, name) VALUES ($1, 'dispatch', 'Dispatch') RETURNING id",
+    )
+    .bind(tenant_id)
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("project");
+    let board: Uuid = sqlx::query_scalar(
+        "INSERT INTO board (tenant_id, project_id, name) VALUES ($1, $2, 'Board') RETURNING id",
+    )
+    .bind(tenant_id)
+    .bind(project)
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("board");
+    let lane: Uuid = sqlx::query_scalar(
+        "INSERT INTO list (tenant_id, board_id, name, position, kind)
+         VALUES ($1, $2, 'Active', 1, 'active') RETURNING id",
+    )
+    .bind(tenant_id)
+    .bind(board)
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("lane");
+    let card_type: Uuid = sqlx::query_scalar(
+        "INSERT INTO card_type (tenant_id, code, label)
+         VALUES ($1, 'feature', 'Feature') RETURNING id",
+    )
+    .bind(tenant_id)
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("card type");
+    let card: Uuid = sqlx::query_scalar(
+        "INSERT INTO card (tenant_id, board_id, list_id, card_type_id, name, position, assignee_id)
+         VALUES ($1, $2, $3, $4, 'Close card', 1, $5) RETURNING id",
+    )
+    .bind(tenant_id)
+    .bind(board)
+    .bind(lane)
+    .bind(card_type)
+    .bind(builder)
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("card");
+
+    // Give the QA member an active position whose authoritative job key is excluded.
+    let industry: Uuid = sqlx::query_scalar(
+        "INSERT INTO industry (tenant_id, key, name)
+         VALUES ($1, 'delivery', 'Delivery') RETURNING id",
+    )
+    .bind(tenant_id)
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("industry");
+    let job: Uuid = sqlx::query_scalar(
+        "INSERT INTO job_catalogue
+             (tenant_id, job_key, industry_id, family, title, status, definition)
+         VALUES ($1, 'qa_engineer', $2, 'delivery', 'QA Engineer', 'active', '{}'::jsonb)
+         RETURNING id",
+    )
+    .bind(tenant_id)
+    .bind(industry)
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("job");
+    sqlx::query(
+        "INSERT INTO position
+             (tenant_id, chain, scope_kind, job_id, holder_user_id, title, status)
+         VALUES ($1, 'line', 'tenant', $2, $3, 'QA seat', 'active')",
+    )
+    .bind(tenant_id)
+    .bind(job)
+    .bind(qa)
+    .execute(&db.super_pool)
+    .await
+    .expect("position");
+
+    sqlx::query(
+        "INSERT INTO approval (tenant_id, card_id, gate, kind, status, requested_by, meta)
+         VALUES ($1, $2, 'card_done', 'card_dod', 'pending', $3, $4)",
+    )
+    .bind(tenant_id)
+    .bind(card)
+    .bind(requester)
+    .bind(json!({"description": "Please close the card"}))
+    .execute(&db.super_pool)
+    .await
+    .expect("approval");
+
+    let _worker = spawn_worker(&db);
+    tick(&db, tenant_id, "interaction.dispatch", "dispatch-card-done").await;
+    wait_for("the eligible web dispatch", || async {
+        let count: i64 =
+            sqlx::query_scalar("SELECT count(*) FROM interaction_dispatch WHERE tenant_id = $1")
+                .bind(tenant_id)
+                .fetch_one(&db.super_pool)
+                .await
+                .unwrap_or(0);
+        count >= 1
+    })
+    .await;
+
+    let recipients: Vec<(String, String)> = sqlx::query_as(
+        "SELECT channel_kind, recipient_ref FROM interaction_dispatch
+          WHERE tenant_id = $1 ORDER BY channel_kind, recipient_ref",
+    )
+    .bind(tenant_id)
+    .fetch_all(&db.super_pool)
+    .await
+    .expect("dispatches");
+    assert_eq!(
+        recipients,
+        vec![("web".to_owned(), eligible.to_string())],
+        "only the eligible human is offered the card_done gate"
+    );
+    for (label, user) in [
+        ("requester", requester),
+        ("builder", builder),
+        ("excluded role", qa),
+    ] {
+        assert!(
+            !recipients
+                .iter()
+                .any(|(_, recipient)| recipient == &user.to_string()),
+            "the {label} is not offered the gate: {recipients:?}"
+        );
+    }
+}

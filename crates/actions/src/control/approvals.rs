@@ -30,7 +30,7 @@ use uuid::Uuid;
 
 use crate::board::CARD_DONE_GATE;
 use crate::board::events::{self, RawEvent};
-use crate::invoke::{ActionError, HandlerCtx};
+use crate::invoke::{ActionError, Authority, HandlerCtx, InvokeRequest};
 use crate::views::{EmptyIn, Page};
 
 use super::views::{
@@ -132,9 +132,10 @@ async fn approvals_decide(
     };
     // The transport is DERIVED from the authenticated authority, never from the input
     // (S06 decision 8, extended by S06d). `ctx.channel` is `Some` only for a machine connector;
-    // a human session records `web`, and the engine records `internal`. The sender reference is
-    // audit evidence (which chat member pressed approve), never an authorization input.
-    let via = match &ctx.channel {
+    // a human session's named surface (MCP/Telegram) rides `ctx.surface`, while a plain web
+    // session records `web` and the engine records `internal`. The sender reference is audit
+    // evidence (which chat member pressed approve), never an authorization input.
+    let via = match ctx.channel.as_ref().or(ctx.surface.as_ref()) {
         Some(channel) => {
             let mut via = serde_json::json!({ "channel": channel.kind() });
             if let Some(sender) = channel.sender_ref() {
@@ -172,10 +173,15 @@ async fn approvals_decide(
     };
 
     // The eval gate's second door (W1): a human may decide it only with `evals:approve`.
-    // The store writer enforces this for every path, including this one.
+    // The store writer enforces this for every path, including this one. A human session on
+    // the `/mcp` surface is not a machine channel (`ctx.channel` is None), so role authorization
+    // applies unchanged.
     let eval_authorized = ctx.channel.is_none()
         && ctx.actor_kind == "user"
         && ctx.holds_scope(crate::spec::Scope::EvalsApprove);
+    // The work-package close chain's laya rung is evaluated over the stored BDD spec and the
+    // gate's evidence through the real three-call ladder path, before the decision is written.
+    ensure_card_done_laya_evaluated(&mut *tx, &ctx, input.approval_id).await?;
     let approval = store::approval::record_decision_tx(
         &mut *tx,
         ctx.tenant,
@@ -519,6 +525,7 @@ async fn approvals_request(
     if kind.is_empty() {
         return Err(invalid("kind", "missing", "a gate kind is required"));
     }
+    let card_id = input.card_id;
     // The tenant's policy row is the quorum FLOOR (SPEC_V2 §5.4, §6.7). `pm::open_gate` applies
     // the same rule to the project gates; `approvals.request` is the other door that opens a
     // named gate, and it must not become the way the stored floor is bypassed. An unreadable row
@@ -771,7 +778,7 @@ async fn approvals_request(
 
     let new = store::approval::NewApproval {
         run_id: input.run_id,
-        card_id: input.card_id,
+        card_id,
         project_id: input.project_id,
         gate: gate.to_owned(),
         kind: kind.to_owned(),
@@ -795,7 +802,474 @@ async fn approvals_request(
             tracing::error!(approval = %approval.id, "the gate just inserted is absent");
             ActionError::internal()
         })?;
+    // The work-package close chain's human request is multicast to every eligible surface and
+    // the laya rung is evaluated over the stored BDD spec and evidence through the real ladder
+    // path. One human approval state exists — this approval row; each channel gets a message +
+    // delivery ledger row (and its interaction_dispatch idempotency key), never a second
+    // approval.
+    if gate == CARD_DONE_GATE
+        && let Some(card_id) = card_id
+        && store::work_package_spec::is_work_package_card_tx(&mut *tx, ctx.tenant, card_id)
+            .await
+            .map_err(|error| store_error(error, "approvals.request"))?
+    {
+        multicast_card_done_request_tx(&mut *tx, ctx.tenant, &record).await?;
+        ensure_card_done_laya_evaluated(&mut *tx, &ctx, approval.id).await?;
+    }
     Ok(approval_out(&record))
+}
+
+/// The message kind the interaction dispatcher uses for one human request.
+const INTERACTION_REQUESTED_KIND: &str = "interaction-requested";
+
+/// The decision kind and question a work-package close's laya rung asks.
+const CARD_DONE_LAYA_KIND: &str = "card_done";
+const CARD_DONE_LAYA_QUESTION: &str =
+    "Does this work package satisfy its BDD specification and evidence?";
+
+/// Evaluate the work-package `card_done` gate's laya rung over its stored BDD spec and evidence
+/// through the real three-call ladder path (`ladder.prepare` -> `laya.classify` ->
+/// `ladder.evaluate`). The digest binds the decision to the approval/spec/evidence document.
+///
+/// No evaluation is attempted when the gate is not a work-package `card_done`, has no spec, is
+/// not pending, already carries a bound laya decision, or the tenant has no `card_done` policy
+/// with a laya config. An unavailable laya call leaves the decision missing, which the close
+/// chain refuses; it does not make the request or decision handler succeed as if accepted.
+async fn ensure_card_done_laya_evaluated(
+    tx: &mut PgConnection,
+    ctx: &HandlerCtx,
+    approval_id: Uuid,
+) -> Result<(), ActionError> {
+    let Some(record) = store::approval::get_approval_tx(&mut *tx, ctx.tenant, approval_id)
+        .await
+        .map_err(|error| approval_error(error, "approvals.laya"))?
+    else {
+        return Ok(());
+    };
+    if record.approval.gate != CARD_DONE_GATE || record.approval.status != ApprovalStatus::Pending {
+        return Ok(());
+    }
+    let Some(card_id) = record.approval.card_id else {
+        return Ok(());
+    };
+    if !store::work_package_spec::is_work_package_card_tx(&mut *tx, ctx.tenant, card_id)
+        .await
+        .map_err(|error| store_error(error, "approvals.laya"))?
+    {
+        return Ok(());
+    }
+    let Some(basis) = store::approval::card_done_laya_basis_tx(&mut *tx, ctx.tenant, approval_id)
+        .await
+        .map_err(|error| store_error(error, "approvals.laya"))?
+    else {
+        return Ok(());
+    };
+    if store::approval::card_done_laya_decided_tx(&mut *tx, ctx.tenant, approval_id)
+        .await
+        .map_err(|error| store_error(error, "approvals.laya"))?
+    {
+        return Ok(());
+    }
+    let policy = store::ladder::effective_policy_tx(
+        &mut *tx,
+        ctx.tenant,
+        CARD_DONE_LAYA_KIND,
+        Some(CARD_DONE_GATE),
+    )
+    .await
+    .map_err(|error| match error {
+        store::ladder::LadderStoreError::Database(error) => store_error(error, "approvals.laya"),
+        other => {
+            tracing::warn!(%other, "approvals: card_done laya policy unreadable");
+            ActionError::internal()
+        }
+    })?;
+    let Some(policy) = policy else {
+        return Ok(());
+    };
+    let Some(laya_config) = policy.laya_config.as_ref() else {
+        return Ok(());
+    };
+    let timeout_ms = u64::try_from(laya_config.timeout_ms).ok();
+    let Some(pool) = ctx.pool.as_ref() else {
+        return Ok(());
+    };
+    let request_input = json!({
+        "kind": CARD_DONE_LAYA_KIND,
+        "gate": CARD_DONE_GATE,
+        "question": CARD_DONE_LAYA_QUESTION,
+        "input": basis.facts.clone(),
+    });
+    let prepared = crate::invoke::invoke(
+        pool,
+        crate::registry::registry(),
+        ctx.tenant,
+        InvokeRequest {
+            credential_alias: None,
+            action: "ladder.prepare".to_owned(),
+            input: request_input,
+            precondition: None,
+            idempotency_key: None,
+            approval_id: None,
+            actor_id: ctx.actor_id,
+            actor_kind: "service".to_owned(),
+            role: conveyor_auth::Role::KataExecutor,
+            policy: Default::default(),
+            authority: Authority::Internal,
+            request_id: Some(format!("approvals.laya:{approval_id}:prepare")),
+            trace_id: None,
+            depth: ctx.depth.saturating_add(1),
+            app_key: ctx.app_key.clone(),
+            usage: None,
+        },
+    )
+    .await;
+    let (request, request_hash) = match prepared {
+        Ok(outcome) if (200..300).contains(&outcome.status) => {
+            let output = outcome.body.get("output").cloned().unwrap_or(Value::Null);
+            let request = output.get("request").cloned();
+            let hash = output
+                .get("request_hash")
+                .and_then(Value::as_str)
+                .map(str::to_owned);
+            match (request, hash) {
+                (Some(request), Some(hash)) => (request, hash),
+                _ => {
+                    tracing::warn!("approvals: ladder.prepare returned no card_done wire document");
+                    return Ok(());
+                }
+            }
+        }
+        Ok(outcome) => {
+            tracing::warn!(
+                status = outcome.status,
+                "approvals: ladder.prepare refused card_done"
+            );
+            return Ok(());
+        }
+        Err(error) => {
+            tracing::warn!(code = %error.code, "approvals: ladder.prepare failed for card_done");
+            return Ok(());
+        }
+    };
+    let classify_key = format!("card_done:{approval_id}:classify:{request_hash}");
+    let classify_request = InvokeRequest {
+        credential_alias: None,
+        action: "laya.classify".to_owned(),
+        input: request,
+        precondition: None,
+        idempotency_key: Some(classify_key.clone()),
+        approval_id: None,
+        actor_id: ctx.actor_id,
+        actor_kind: "service".to_owned(),
+        role: conveyor_auth::Role::KataExecutor,
+        policy: Default::default(),
+        authority: Authority::Internal,
+        request_id: Some(format!("approvals.laya:{approval_id}:classify")),
+        trace_id: None,
+        depth: ctx.depth.saturating_add(1),
+        app_key: ctx.app_key.clone(),
+        usage: None,
+    };
+    match crate::invoke::invoke_with_timeout(
+        pool,
+        crate::registry::registry(),
+        ctx.tenant,
+        classify_request,
+        timeout_ms,
+        ctx.build.clone(),
+        ctx.sources.clone(),
+    )
+    .await
+    {
+        Ok(outcome) if (200..300).contains(&outcome.status) => {}
+        Ok(outcome) => {
+            tracing::warn!(
+                status = outcome.status,
+                "approvals: laya.classify refused card_done"
+            );
+            return Ok(());
+        }
+        Err(error) => {
+            tracing::warn!(code = %error.code, status = error.status, "approvals: laya.classify unavailable for card_done");
+            return Ok(());
+        }
+    }
+    let evaluate_request = InvokeRequest {
+        credential_alias: None,
+        action: "ladder.evaluate".to_owned(),
+        input: json!({
+            "kind": CARD_DONE_LAYA_KIND,
+            "gate": CARD_DONE_GATE,
+            "card_id": card_id,
+            "question": CARD_DONE_LAYA_QUESTION,
+            "input": basis.facts.clone(),
+            "input_hash": basis.digest.clone(),
+            "laya_key": classify_key,
+            "meta": {
+                "approval_id": approval_id,
+                "gate": CARD_DONE_GATE,
+                "card_id": card_id,
+            },
+        }),
+        precondition: None,
+        idempotency_key: None,
+        approval_id: None,
+        actor_id: ctx.actor_id,
+        actor_kind: "service".to_owned(),
+        role: conveyor_auth::Role::KataExecutor,
+        policy: Default::default(),
+        authority: Authority::Internal,
+        request_id: Some(format!("approvals.laya:{approval_id}:evaluate")),
+        trace_id: None,
+        depth: ctx.depth.saturating_add(1),
+        app_key: ctx.app_key.clone(),
+        usage: None,
+    };
+    match crate::invoke::invoke(
+        pool,
+        crate::registry::registry(),
+        ctx.tenant,
+        evaluate_request,
+    )
+    .await
+    {
+        Ok(outcome) if (200..300).contains(&outcome.status) => {}
+        Ok(outcome) => {
+            tracing::warn!(
+                status = outcome.status,
+                "approvals: ladder.evaluate refused card_done"
+            );
+        }
+        Err(error) => {
+            tracing::warn!(code = %error.code, status = error.status, "approvals: ladder.evaluate failed for card_done");
+        }
+    }
+    Ok(())
+}
+
+/// Multicast one pending work-package `card_done` gate to every eligible surface.
+///
+/// Reuses the S06d dispatcher's eligibility rules: machine connectors that can send and whose
+/// tenant grant set still permits `approvals.decide` get active bindings; human members whose
+/// role/policy holds `approvals:write` get their web inbox. A human who cannot decide this gate
+/// (the requester, the card's builder, or an excluded role holder) is skipped, and MCP is not
+/// pushed because its connector is sendless — card-scoped gates reach MCP through `tasks/get`.
+async fn multicast_card_done_request_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    record: &store::approval::ApprovalRecord,
+) -> Result<(), ActionError> {
+    let approval = &record.approval;
+    let requires_answer = record
+        .meta
+        .get("requires_answer")
+        .is_some_and(|value| value.as_bool() == Some(true) || value.as_str() == Some("true"));
+    let pending = store::interaction::PendingApproval {
+        id: approval.id,
+        gate: approval.gate.clone(),
+        kind: approval.kind.clone(),
+        eval_id: record.eval_id,
+        card_id: approval.card_id,
+        requested_by: record.requested_by,
+        description: record
+            .meta
+            .get("description")
+            .or_else(|| record.meta.get("ask"))
+            .and_then(Value::as_str)
+            .map(str::to_owned),
+        proposed_answer: record
+            .meta
+            .get("proposed_answer")
+            .and_then(Value::as_str)
+            .map(str::to_owned),
+        requires_answer,
+    };
+    let body = store::interaction::interaction_text(&pending);
+    let bindings = store::channel::list_bindings_tx(&mut *conn, tenant)
+        .await
+        .map_err(|error| store_error(error, "approvals.request"))?;
+    let already: std::collections::HashSet<(String, String)> =
+        store::interaction::dispatched_recipients_tx(&mut *conn, tenant, approval.id)
+            .await
+            .map_err(|error| store_error(error, "approvals.request"))?
+            .into_iter()
+            .collect();
+    // Machine connectors: exactly the dispatcher's eligibility — can_send, an active binding,
+    // and a grant set whose `approvals:decide` is still permitted.
+    for spec in crate::channel::connectors::machine_kinds() {
+        if !spec.capabilities.can_send {
+            continue;
+        }
+        let overrides = store::rbac::channel_policy_tx(&mut *conn, tenant, spec.kind)
+            .await
+            .map_err(|error| store_error(error, "approvals.request"))?;
+        let authority = conveyor_auth::ChannelAuthority::new(spec.kind, None, overrides);
+        if !crate::registry::registry()
+            .get("approvals.decide")
+            .is_some_and(|decide| decide.permits_channel(&authority))
+        {
+            continue;
+        }
+        for binding in bindings
+            .iter()
+            .filter(|binding| binding.active && binding.channel_kind == spec.kind)
+        {
+            let recipient = format!("binding:{}", binding.id);
+            if already.contains(&(spec.kind.to_owned(), recipient.clone())) {
+                continue;
+            }
+            offer_card_done_request_tx(
+                &mut *conn,
+                tenant,
+                &pending,
+                &body,
+                spec.kind,
+                &recipient,
+                Some(binding.id),
+            )
+            .await?;
+        }
+    }
+    // Human web inboxes: active human members whose role/policy holds approvals:write, who
+    // are eligible to decide this card's gate.
+    let Some(card_id) = approval.card_id else {
+        return Ok(());
+    };
+    let web = store::interaction::web_recipients_tx(&mut *conn, tenant)
+        .await
+        .map_err(|error| store_error(error, "approvals.request"))?;
+    let role_policy: std::collections::HashMap<(String, String), bool> =
+        store::interaction::role_policy_tx(&mut *conn, tenant)
+            .await
+            .map_err(|error| store_error(error, "approvals.request"))?
+            .into_iter()
+            .map(|(role, scope, allowed)| ((role, scope), allowed))
+            .collect();
+    for user in web {
+        let Some(role) = conveyor_auth::Role::parse(&user.role) else {
+            continue;
+        };
+        let allowed = role_policy
+            .get(&(
+                role.as_str().to_owned(),
+                crate::spec::Scope::ApprovalsWrite.as_str().to_owned(),
+            ))
+            .copied()
+            .unwrap_or_else(|| crate::spec::Scope::ApprovalsWrite.granted_to(role));
+        if !allowed {
+            continue;
+        }
+        if !store::approval::card_done_human_eligible_tx(
+            &mut *conn,
+            tenant,
+            card_id,
+            user.user_id,
+            record.requested_by,
+        )
+        .await
+        .map_err(|error| store_error(error, "approvals.request"))?
+        {
+            continue;
+        }
+        let recipient = user.user_id.to_string();
+        if already.contains(&("web".to_owned(), recipient.clone())) {
+            continue;
+        }
+        offer_card_done_request_tx(&mut *conn, tenant, &pending, &body, "web", &recipient, None)
+            .await?;
+    }
+    Ok(())
+}
+
+/// Insert one channel offer's message, delivery, drain job and dispatch ledger row.
+///
+/// The offer runs under a savepoint: when `insert_dispatch_tx` reports the recipient was
+/// already dispatched (`false`), the message, delivery and job are rolled back so a losing
+/// racer leaves no orphan rows.
+#[allow(clippy::too_many_arguments)]
+pub async fn offer_card_done_request_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    pending: &store::interaction::PendingApproval,
+    body: &str,
+    channel_kind: &str,
+    recipient_ref: &str,
+    binding_id: Option<Uuid>,
+) -> Result<(), ActionError> {
+    let action = "approvals.request";
+    sqlx::query("SAVEPOINT conveyor_card_done_offer")
+        .execute(&mut *conn)
+        .await
+        .map_err(|error| store_error(error, action))?;
+    let message = store::delivery::insert_message_tx(
+        &mut *conn,
+        tenant,
+        &store::delivery::NewMessage {
+            channel_kind: channel_kind.to_owned(),
+            sender_id: None,
+            kind: INTERACTION_REQUESTED_KIND.to_owned(),
+            body: body.to_owned(),
+            meta: json!({
+                "approval_id": pending.id,
+                "gate": pending.gate,
+                "kind": pending.kind,
+                "binding_id": binding_id,
+            }),
+            correlation_id: Some(pending.id),
+        },
+    )
+    .await
+    .map_err(|error| request_delivery_error(error, action))?;
+    let inserted = store::delivery::insert_delivery_tx(
+        &mut *conn,
+        tenant,
+        &store::delivery::NewDelivery::new(message.id, channel_kind, recipient_ref),
+    )
+    .await
+    .map_err(|error| request_delivery_error(error, action))?;
+    store::delivery::enqueue_delivery_send_tx(&mut *conn, tenant, inserted.delivery.id, None)
+        .await
+        .map_err(|error| store_error(error, action))?;
+    let inserted_dispatch = store::interaction::insert_dispatch_tx(
+        &mut *conn,
+        tenant,
+        pending.id,
+        channel_kind,
+        recipient_ref,
+        binding_id,
+        message.id,
+    )
+    .await
+    .map_err(|error| store_error(error, action))?;
+    if inserted_dispatch {
+        sqlx::query("RELEASE SAVEPOINT conveyor_card_done_offer")
+            .execute(&mut *conn)
+            .await
+            .map_err(|error| store_error(error, action))?;
+    } else {
+        sqlx::query("ROLLBACK TO SAVEPOINT conveyor_card_done_offer")
+            .execute(&mut *conn)
+            .await
+            .map_err(|error| store_error(error, action))?;
+        sqlx::query("RELEASE SAVEPOINT conveyor_card_done_offer")
+            .execute(&mut *conn)
+            .await
+            .map_err(|error| store_error(error, action))?;
+    }
+    Ok(())
+}
+
+/// Map a delivery-store failure on the multicast path.
+fn request_delivery_error(error: store::DeliveryStoreError, action: &str) -> ActionError {
+    match error {
+        store::DeliveryStoreError::Database(error) => store_error(error, action),
+        store::DeliveryStoreError::Parent(parent) => super::parent_error(parent, action),
+        other => {
+            tracing::error!(%other, action, "delivery store failure");
+            ActionError::internal()
+        }
+    }
 }
 
 /// Resolve `approvals.request`'s per-scenario evidence into the done gate's `meta.evidence` shape.

@@ -1096,3 +1096,41 @@ async fn a_channel_publisher_can_only_freeze_steps_it_could_invoke() {
     .expect("a legal draft publishes");
     assert_eq!(published.status, 200);
 }
+
+/// A human session on the `/mcp` surface publishes through its tenant role, never through the
+/// machine connector's channel grants: revoking every MCP channel grant still lets the person
+/// publish a legal draft.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_human_mcp_publisher_uses_the_role_lane_not_machine_grants() {
+    let (pg, running, seeded) = fixture().await;
+    let sop = support::publish_sop(&running, "human-mcp-sop").await;
+    let id = create_ok(&running, "human-mcp-publish", &sop).await;
+
+    // Revoke the machine MCP channel's grant for publishing. A human on /mcp is not that channel.
+    let mut tx = begin_scoped(&pg.runtime, seeded.tenant)
+        .await
+        .expect("scope the channel policy");
+    conveyor_store::rbac::set_channel_policy_tx(
+        &mut tx,
+        seeded.tenant,
+        "mcp",
+        &[("processes.publish", false)],
+    )
+    .await
+    .expect("revoke processes.publish for the machine mcp channel");
+    tx.commit().await.expect("commit the channel policy");
+
+    let mut mcp = support::Mcp::connect(&running, "dev:alice").await;
+    let published = mcp
+        .call("processes_publish", json!({"process_id": id}), None)
+        .await;
+    assert_ne!(
+        published.get("isError").and_then(Value::as_bool),
+        Some(true),
+        "a human MCP session publishes through its role: {published}"
+    );
+    assert_eq!(
+        published["structuredContent"]["output"]["status"], "published",
+        "{published}"
+    );
+}

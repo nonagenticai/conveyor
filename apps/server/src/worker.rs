@@ -2342,6 +2342,25 @@ async fn interaction_dispatch(pool: &PgPool, tenant: TenantId) -> Result<(), Job
             if !allowed {
                 continue;
             }
+            // A `card_done` gate is only offered to humans eligible to decide it: never its
+            // requester, the card's builder (assignee/creator), or an excluded-role holder.
+            if approval.gate == store::approval::CARD_DONE_GATE {
+                let Some(card_id) = approval.card_id else {
+                    continue;
+                };
+                if !store::approval::card_done_human_eligible_tx(
+                    &mut tx,
+                    tenant,
+                    card_id,
+                    user.user_id,
+                    approval.requested_by,
+                )
+                .await
+                .map_err(retryable)?
+                {
+                    continue;
+                }
+            }
             // The web inbox's key is the bare `app_user.id` (`notifications.list` compares
             // `recipient_ref` to the caller id); a `user:` prefix would never match it.
             let recipient = user.user_id.to_string();

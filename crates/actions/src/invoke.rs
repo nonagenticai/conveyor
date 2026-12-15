@@ -131,6 +131,11 @@ pub enum Authority {
     Role,
     /// A machine connector acting through the tenant's grant set for its kind.
     Channel(conveyor_auth::ChannelAuthority),
+    /// A human session acting through its tenant role on a named surface (the MCP endpoint,
+    /// or a connector that maps the sender to a tenant principal). Authorization is the role
+    /// lane; the surface rides `HandlerCtx.surface` only so `via.channel` records which
+    /// transport the person used (`mcp`, `telegram`, `web`).
+    Surface(conveyor_auth::ChannelAuthority),
     /// The engine invoking on a run's behalf (procedure step, workflow node, eval runner).
     /// Never a credential; it carries the run's role and an empty tenant policy.
     Internal,
@@ -143,6 +148,20 @@ impl Authority {
         match &session.channel {
             Some(channel) => Authority::Channel(channel.clone()),
             None => Authority::Role,
+        }
+    }
+
+    /// The authority for the `/mcp` transport: a machine credential keeps its channel grants,
+    /// while a human MCP session acts through its tenant role with the surface recorded as
+    /// `mcp` (so `approvals.decide`'s `via.channel` names the surface the person used).
+    pub fn of_mcp(session: &conveyor_auth::Session) -> Self {
+        match &session.channel {
+            Some(channel) => Authority::Channel(channel.clone()),
+            None => Authority::Surface(conveyor_auth::ChannelAuthority::new(
+                conveyor_domain::channel::MCP,
+                None,
+                std::collections::BTreeMap::new(),
+            )),
         }
     }
 }
@@ -324,8 +343,18 @@ pub struct HandlerCtx {
     pub policy: ScopePolicy,
     /// The connector authority when this call came from a machine channel; `None` for a human
     /// session or the engine. Handlers use it for attribution (the `via` document), never for
-    /// authorization — [`crate::invoke::invoke`] already decided that.
+    /// authorization — [`crate::invoke::invoke`] already decided that. A human session on a
+    /// named surface (MCP, Telegram) is NOT a machine channel: its surface is carried in
+    /// [`Self::surface`] so machine-only checks never treat a person as a connector.
     pub channel: Option<conveyor_auth::ChannelAuthority>,
+    /// The human transport surface this call arrived on (`mcp`, `telegram`, `web`), carried
+    /// separately from the machine [`Self::channel`] authority. It is attribution only: the
+    /// call is authorized through the caller's role/policy.
+    pub surface: Option<conveyor_auth::ChannelAuthority>,
+    /// The serving pool, when the invocation came through the engine. A handler that must run
+    /// another action through the real engine (a pre-commit side evaluation) uses this seam;
+    /// direct/manual handler contexts carry `None`.
+    pub pool: Option<sqlx::PgPool>,
     /// The request id.
     pub request_id: Option<String>,
     /// The invocation depth this call arrived at (S04 trap 6). A handler that dispatches another
@@ -1390,7 +1419,7 @@ pub async fn precheck(
         Authority::Channel(authority) => {
             !spec.machine_forbidden() && crate::channel::allows(authority, &spec.name)
         }
-        Authority::Role => {
+        Authority::Role | Authority::Surface(_) => {
             request.actor_kind == "user" && spec.permits_with(request.role, &request.policy)
         }
         Authority::Internal => spec.permits_with(request.role, &request.policy),
@@ -1811,8 +1840,13 @@ pub async fn invoke_with_timeout(
         policy: request.policy.clone(),
         channel: match &request.authority {
             Authority::Channel(authority) => Some(authority.clone()),
-            Authority::Role | Authority::Internal => None,
+            Authority::Role | Authority::Surface(_) | Authority::Internal => None,
         },
+        surface: match &request.authority {
+            Authority::Surface(authority) => Some(authority.clone()),
+            Authority::Role | Authority::Channel(_) | Authority::Internal => None,
+        },
+        pool: Some(pool.clone()),
         request_id: request.request_id.clone(),
         depth: request.depth,
         version,

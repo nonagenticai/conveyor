@@ -86,11 +86,10 @@ async fn assert_card_done_tx(
     } else {
         None
     };
-    let meta =
-        store::approval::approved_card_gate_meta_tx(&mut *conn, tenant, card.id, CARD_DONE_GATE)
-            .await
-            .map_err(|error| store_error(error, "cards.move"))?;
-    let Some(meta) = meta else {
+    let gate = store::approval::approved_card_gate_tx(&mut *conn, tenant, card.id, CARD_DONE_GATE)
+        .await
+        .map_err(|error| store_error(error, "cards.move"))?;
+    let Some(gate) = gate else {
         let detail = if work_package {
             "a work package enters done only with an approved card_done gate carrying \
              per-scenario evidence"
@@ -100,6 +99,11 @@ async fn assert_card_done_tx(
         };
         return Err(ActionError::new(422, "card_done_criteria_unmet", detail));
     };
+    let store::approval::ApprovedCardGate {
+        id: gate_id,
+        required_decisions: gate_required,
+        meta,
+    } = gate;
     let evidence = meta
         .get("evidence")
         .and_then(serde_json::Value::as_array)
@@ -122,9 +126,83 @@ async fn assert_card_done_tx(
             Ok(())
         }
         Some(scenarios) => {
-            assert_work_package_done_tx(conn, tenant, card, &scenarios, &evidence, waiver).await
+            assert_work_package_done_tx(conn, tenant, card, &scenarios, &evidence, waiver).await?;
+            // The owner-mandated work-package chain: laya accepted, an independent reviewer
+            // agent approved, and a human approved with quorum. Checked on the move as well as
+            // on the decision path, so a stored approved row cannot outrun a laya refusal.
+            assert_card_done_chain_tx(conn, tenant, card.id, gate_id, gate_required).await
         }
     }
+}
+
+/// The work-package close chain read from the existing `decision` and `approval_decision`
+/// tables: laya accepted -> an independent reviewer agent approved -> a human approved with
+/// quorum. A human approval can never override a laya refusal.
+async fn assert_card_done_chain_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    card_id: Uuid,
+    approval_id: Uuid,
+    required_decisions: u16,
+) -> Result<(), ActionError> {
+    let chain = store::approval::card_done_chain_tx(
+        &mut *conn,
+        tenant,
+        Some(card_id),
+        approval_id,
+        required_decisions,
+    )
+    .await
+    .map_err(|error| store_error(error, "cards.move"))?;
+    match &chain.laya {
+        store::approval::LayaGate::Accepted => {}
+        store::approval::LayaGate::Refused => {
+            return Err(ActionError::new(
+                422,
+                "card_done_laya_refused",
+                "the work package's laya gate refused this close; a human approval cannot \
+                 override a laya refusal",
+            ));
+        }
+        store::approval::LayaGate::Missing => {
+            return Err(ActionError::new(
+                422,
+                "card_done_laya_not_accepted",
+                "the work package's laya gate has not accepted this close; no accepted laya \
+                 decision exists for the card",
+            ));
+        }
+        store::approval::LayaGate::NotAccepted(outcome) => {
+            return Err(ActionError::new(
+                422,
+                "card_done_laya_not_accepted",
+                format!(
+                    "the work package's laya gate has not accepted this close (outcome \
+                     {outcome}); only an accepted laya decision closes the card"
+                ),
+            ));
+        }
+    }
+    if !chain.reviewer_approved {
+        return Err(ActionError::new(
+            422,
+            "card_done_reviewer_missing",
+            "the work package's card_done gate carries no independent reviewer agent's approve \
+             decision",
+        ));
+    }
+    if chain.human_approvals == 0 || chain.human_approvals < chain.required_human {
+        return Err(ActionError::new(
+            422,
+            "card_done_human_missing",
+            format!(
+                "the work package's card_done gate needs {} independent human approve \
+                 decision(s) to close; it has {}",
+                chain.required_human, chain.human_approvals
+            ),
+        ));
+    }
+    Ok(())
 }
 
 /// A work package's acceptance scenarios, re-parsed from its stored spec.
