@@ -18,6 +18,7 @@ use crate::components::{
 };
 use crate::models::{InferenceCall, UsageReport, UsageRow};
 use crate::screens::billing::BillingPanel;
+use crate::screens::walk_reads::WalkReads;
 use crate::state::AppCtx;
 
 const WINDOWS: [(i64, &str); 3] = [
@@ -286,6 +287,7 @@ pub fn Usage() -> impl IntoView {
                 }
                 .into_any()
             }}
+        <WalkReads title="Usage".to_owned() actions=vec!["metrics.usage", "billing.summary"]/>
         </section>
     }
 }
