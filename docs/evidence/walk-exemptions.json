@@ -1561,6 +1561,13 @@
    "reason": "app-only: the console's meetings screen and idempotency manifest list name meetings.schedule; the walk has no operator meeting-scheduling surface yet",
    "signer": "conveyor#2723 delivery author",
    "expires": "2027-03-15"
+  },
+  {
+   "surface": "metrics.maturity",
+   "disposition": "exempt",
+   "reason": "app-only: the console's metering screen references metrics.maturity; the walk has no operator maturity-surface yet",
+   "signer": "conveyor#2768 delivery author",
+   "expires": "2027-03-15"
   }
  ]
 }
