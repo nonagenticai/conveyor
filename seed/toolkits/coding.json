@@ -15,6 +15,33 @@
       "verification": "jobs_get",
       "verify": { "read_back": "jobs_get" }
     },
-    { "key": "jobs_get", "action": "coding_jobs.get" }
+    { "key": "jobs_get", "action": "coding_jobs.get" },
+    {
+      "key": "workspace_create",
+      "action": "coding_workspaces.create",
+      "idempotency": "required",
+      "verification": "workspace_status",
+      "verify": { "read_back": "workspace_status" }
+    },
+    { "key": "workspace_status", "action": "coding_workspaces.status" },
+    { "key": "workspace_tree", "action": "coding_workspaces.tree" },
+    { "key": "workspace_read", "action": "coding_workspaces.read" },
+    { "key": "workspace_search", "action": "coding_workspaces.search" },
+    {
+      "key": "workspace_apply",
+      "action": "coding_workspaces.apply",
+      "idempotency": "required",
+      "verification": "workspace_status",
+      "verify": { "read_back": "workspace_status" }
+    },
+    {
+      "key": "workspace_import",
+      "action": "coding_workspaces.import",
+      "idempotency": "required",
+      "verification": "workspace_status",
+      "verify": { "read_back": "workspace_status" }
+    },
+    { "key": "workspace_diff", "action": "coding_workspaces.diff" },
+    { "key": "workspace_symbols", "action": "coding_workspaces.symbols" }
   ]
 }

@@ -58,7 +58,10 @@ permissions:
 
 jobs:
   publish:
-    if: ${{ !github.event.repository.private && (github.event_name != 'push' || github.ref == 'refs/heads/main') }}
+    # #2636: one writer, main only. A workflow_dispatch on a branch (run 49321056864, branch
+    # issue/2414-reauthor-population) force-updated refs/heads/design-pack-live; every event's
+    # ref must be refs/heads/main before this job may build and push the shared pack.
+    if: ${{ !github.event.repository.private && github.ref == 'refs/heads/main' }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     permissions:

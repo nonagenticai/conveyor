@@ -110,6 +110,38 @@ SCENARIO_RE = re.compile(r"^\s*Scenario(?: Outline)?:\s*(.+?)\s*$", re.M | re.I)
 # The tag that ties a scenario to its test or the issue's `Verify:` line. The id never contains a
 # space, so the line rule above remains the only place the command itself appears.
 VERIFY_TAG_RE = re.compile(r"@verify[=:]\s*([A-Za-z0-9._:/-]+)", re.I)
+# A scenario tag is its own line; a mention inside prose or a command is not a second scenario.
+TAG_LINE_RE = re.compile(r"^\s*(?:[-*+]\s+)?`?@verify[=:]\s*([A-Za-z0-9._:/-]+)`?\s*$", re.I)
+
+# The route rule (conveyor#2512, owner assignment 2026-12-13): a scenario's `Verify:` must name a
+# repository artifact the pipeline can execute and read at the head. Forward-only from the day
+# after the rule's own merge, so no unit already in flight is reddened retroactively.
+ROUTE_SINCE = dt.date(2026, 12, 15)
+# The `Verify:` line's command binding. The template puts the tag above the scenario and the
+# `Verify:` line below its steps; both the DoR gate and the attestation read this one parser.
+VERIFY_LINE_RE = re.compile(r"^\s*[*_`]*verify\s*:\s*(.+?)\s*$", re.IGNORECASE)
+BACKTICKED = re.compile(r"`([^`]+)`")
+# A `path::test` target (`crates/x/tests/a.rs::test_name`), as the issue template writes it.
+TEST_TARGET_RE = re.compile(
+    r"^(?P<path>[A-Za-z0-9_./-]+\.(?:rs|py|js|cjs|ts|sh|cpp))::"
+    r"(?P<name>[A-Za-z0-9_:<>,.\[\]-]+)$"
+)
+HARNESS_RE = re.compile(
+    r"^bash\s+scripts/ci/tests/(?P<file>[A-Za-z0-9_.-]+\.sh)(?:\s+(?P<filter>\S+))?$"
+)
+# `cargo test -p X --test name [filter]` and the local wrapper of the same call. The route is the
+# JUnit corpus either way: the command names a test target, not a shell to run.
+CARGO_TEST_RE = re.compile(r"^(?:\S*/)?cargo-guard\.py\s+test\b|^cargo\s+test\b")
+# A repository script the attestation may execute: a named artifact under scripts/ (or the design
+# pack's scripts), never inline code. `python3 -c`, `bash -c` and a heredoc are refused by design.
+SCRIPT_RE = re.compile(
+    r"^(?:python3?(?:\s+-I)?\s+(?:scripts|docs/design/scripts)/\S+"
+    r"|node\s+docs/design/scripts/\S+"
+    r"|bash\s+scripts/\S+"
+    r"|(?:\./)?scripts/\S+)"
+)
+# A live/lean outcome proven by a job at the head, declared rather than executed here.
+PRODUCED_RE = re.compile(r"^(?:live\s*:|produced\s*:)", re.IGNORECASE)
 
 # The public readiness summary's schema (SPEC_V2 §5.8, D69): fixed vocabulary counts, never body
 # text. `scripts/fetch-issues.sh` writes one per `unit` row; the design view renders it.
@@ -367,6 +399,25 @@ def story_gaps(body: str) -> list[str]:
     return []
 
 
+def _tag_locations(text: str) -> list[tuple[int, str]]:
+    """(offset, id) for every scenario tag — a whole line, never a mention inside prose.
+
+    The tag is its own line above `Scenario:` (template and standard both say so), so `@verify=X`
+    inside a sentence (`tests carrying `@verify=X``) or inside a `Verify:` command
+    (`path::@verify=X`) is a reference, not a second scenario. Counting those as tags made one
+    scenario look duplicated and demanded a DoD row for a scenario nobody wrote (measured on
+    #2387 and #2381, 2026-12-13).
+    """
+    out: list[tuple[int, str]] = []
+    offset = 0
+    for line in text.splitlines(keepends=True):
+        match = TAG_LINE_RE.match(line.rstrip("\n"))
+        if match:
+            out.append((offset + match.start(1), match.group(1)))
+        offset += len(line)
+    return out
+
+
 def _part_blocks(body: str) -> list[tuple[str, str]]:
     """(P<n>, block text) for every part in `Parts and acceptance criteria`, in order.
 
@@ -397,7 +448,7 @@ def scenario_gaps(body: str) -> list[str]:
     gaps: list[str] = []
     for part, block in _part_blocks(body):
         scenarios = list(SCENARIO_RE.finditer(block))
-        tags = len(VERIFY_TAG_RE.findall(block))
+        tags = len(_tag_locations(block))
         if not scenarios or tags < len(scenarios):
             gaps.append(f"the {part} part has no Gherkin scenario with @verify")
             continue
@@ -420,10 +471,140 @@ def scenario_verify_ids(body: str) -> list[str]:
     """The distinct `@verify` ids of the parts' scenarios, in body order."""
     ids: list[str] = []
     for _part, block in _part_blocks(body):
-        for value in VERIFY_TAG_RE.findall(block):
+        for _pos, value in _tag_locations(block):
             if value not in ids:
                 ids.append(value)
     return ids
+
+
+def _command_of(raw: str) -> str:
+    """The command a `Verify:` line carries: the first backticked span, else the leading clause.
+
+    The template appends commentary after the command (`— CIIMG.1 and CIIMG.2 are tagged in that
+    file`), so a repair that echoed the whole line would put prose into the evidence cell.
+    """
+    hits = BACKTICKED.findall(raw)
+    if hits:
+        return hits[0].strip()
+    return re.split(r"\s+—\s+|\s+\(\s*", raw)[0].strip().strip("`").strip()
+
+
+def scenario_verify_commands(body: str) -> dict[str, str]:
+    """Each `@verify` id mapped to the `Verify:` command that proves it.
+
+    The template puts every tag above its scenario and every `Verify:` line after the part's
+    block, so the tags and the lines share one order: a line binds the earliest tag that has no
+    command yet. A line that names one of the unassigned ids — a `— FACT.2` suffix, or the id as
+    the command's own argument (`bash scripts/ci/tests/x.sh FACT.2`) — binds that id instead, so a
+    reordered part is still read correctly. One parser: the DoR's route gate, the repair report and
+    the attestation all read this binding.
+
+    The earlier "most recent tag" rule bound every line of a two-scenario part to its last tag and
+    left the first scenario with no proof at all (measured against the template's own shape,
+    2026-12-13); the DoR's route gate then refused a body the template teaches.
+    """
+    commands: dict[str, str] = {}
+    order: list[str] = []
+    for line in body.splitlines():
+        # A `Verify:` line is read before any tag on it: the command often embeds the id
+        # (`crates/x/e2e/y.spec.ts::@verify=W1.2`), and treating that line as a tag swallowed
+        # the very command it carried (measured on #2381, 2026-12-13).
+        verify = VERIFY_LINE_RE.match(line)
+        if not verify:
+            tag = TAG_LINE_RE.match(line.rstrip("\n"))
+            if tag and tag.group(1) not in order:
+                order.append(tag.group(1))
+            continue
+        raw = verify.group(1)
+        unassigned = [value for value in order if value not in commands]
+        named = next((value for value in unassigned if _cell_names(raw, value)), None)
+        target = named or (unassigned[0] if unassigned else None)
+        if target is not None:
+            commands[target] = _command_of(raw)
+    return commands
+
+
+def verify_route(command: str) -> tuple[str, str]:
+    """(route, detail) for one `Verify:` command — the single classifier every consumer reads.
+
+    The routes are the proof a command can carry at the head: `test:rust` (a nextest node in the
+    shard JUnit), `test:web` (a Playwright test in the web job's JUnit), `harness` (a
+    `scripts/ci/tests/*.sh` run that prints `ok: <id>`), `script` (a repository script executed
+    and read by its exit code) and `produced` (a live/lean record produced by a job at the head).
+    Anything else is `refused` with the exact repair: an acceptance must be a repository artifact.
+    """
+    cmd = (command or "").strip().strip("`").strip()
+    if not cmd:
+        return ("refused", "no `Verify:` command on the scenario")
+    if PRODUCED_RE.match(cmd):
+        return ("produced", cmd)
+    target = TEST_TARGET_RE.match(cmd)
+    if target:
+        ext = target.group("path").rsplit(".", 1)[-1].lower()
+        if ext == "rs":
+            return ("test:rust", cmd)
+        if ext in {"ts", "js"}:
+            return ("test:web", cmd)
+        return (
+            "refused",
+            f"`{cmd}` names a `.`{ext}` target the pipeline has no executed corpus for; cite a "
+            "`scripts/ci/tests/*.sh` harness instead",
+        )
+    if HARNESS_RE.match(cmd):
+        return ("harness", cmd)
+    if CARGO_TEST_RE.match(cmd):
+        # The JUnit corpus proves the scenario, not a shell run — and only a named target can be
+        # bound to it. A bare `cargo test -p <crate>` runs the crate's whole suite with nothing a
+        # scenario can be matched to, so the DoR refused it only after the merge gate already
+        # could not prove it (measured 2026-12-13).
+        if not re.search(r"(?:^|\s)--test[\s=]\S+", cmd):
+            return (
+                "refused",
+                f"`{cmd}` names no test target, so no executed node can prove the scenario; add "
+                "`--test <target>` or cite `path::test`",
+            )
+        return ("test:rust", cmd)
+    if SCRIPT_RE.match(cmd):
+        return ("script", cmd)
+    return (
+        "refused",
+        f"`{cmd}` is inline code or prose, not a repository artifact; move the acceptance into a "
+        "`scripts/ci/tests/*.sh` harness that prints `ok: <id>` and cite that",
+    )
+
+
+def duplicate_verify_ids(body: str) -> list[str]:
+    """Every `@verify` id two scenarios share, in body order.
+
+    `scenario_verify_ids` de-duplicates because the DoD has one row per id; this is the other
+    half: two scenarios behind one id leaves the second with no row of its own, so the gate names
+    it instead of silently losing it.
+    """
+    seen: list[str] = []
+    duplicates: list[str] = []
+    for _part, block in _part_blocks(body):
+        for _pos, value in _tag_locations(block):
+            if value in seen and value not in duplicates:
+                duplicates.append(value)
+            else:
+                seen.append(value)
+    return duplicates
+
+
+def acceptance_gaps(body: str) -> list[str]:
+    """Every scenario whose acceptance is unprovable or shares its id (empty = pass).
+
+    This is the DoR half of conveyor#2512: an acceptance that no route can prove is not a
+    Definition of Ready, however confidently its INVEST row asserts "Testable". Forward-only via
+    `ROUTE_SINCE`.
+    """
+    gaps = [f"the `@verify` id `{dup}` is shared by more than one scenario" for dup in duplicate_verify_ids(body)]
+    commands = scenario_verify_commands(body)
+    for verify_id in scenario_verify_ids(body):
+        route, detail = verify_route(commands.get(verify_id, ""))
+        if route == "refused":
+            gaps.append(f"the scenario `{verify_id}` has no provable acceptance: {detail}")
+    return gaps
 
 
 def _cell_names(cell: str, value: str) -> bool:
@@ -521,7 +702,7 @@ def readiness_summary(body: str) -> dict:
     for _part, block in _part_blocks(body):
         count = len(SCENARIO_RE.findall(block))
         scenarios += count
-        verified += min(count, len(VERIFY_TAG_RE.findall(block)))
+        verified += min(count, len(_tag_locations(block)))
     return {
         "schema": READINESS_SCHEMA,
         "story": not story_gaps(body),
@@ -568,14 +749,14 @@ def _scenario_detail(body: str) -> list[dict]:
     scenarios: list[dict] = []
     for part, block in _part_blocks(body):
         headings = list(SCENARIO_RE.finditer(block))
-        tags = list(VERIFY_TAG_RE.finditer(block))
+        tags = _tag_locations(block)
         for index, match in enumerate(headings):
             end = headings[index + 1].start() if index + 1 < len(headings) else len(block)
             key = ""
-            for tag in tags:
-                if tag.start() > match.start():
+            for pos, value in tags:
+                if pos > match.start():
                     break
-                key = tag.group(1)
+                key = value
             scenarios.append(
                 {
                     "key": key,
@@ -612,13 +793,19 @@ def _scenario_cell(cell: str) -> str:
 
 
 def _dod_detail(body: str) -> list[dict]:
-    """The DoD table's rows: the scenario id, its evidence cell, and whether it is filled."""
+    """The DoD table's rows: the scenario id, its evidence cell, its `Verify` cell, and whether
+    the evidence is filled.
+
+    The `Verify` cell is what the merge gate compares with the issue's own `Verify:` line: the
+    command cannot be weakened between the issue and the pull request (conveyor#2512).
+    """
     content = section_lines(body, "Definition of done")
     if content is None:
         return []
     rows: list[dict] = []
     header = True
     evidence_index = 1
+    verify_index = 2
     for line in content:
         stripped = line.strip()
         if not stripped.startswith("|"):
@@ -632,14 +819,20 @@ def _dod_detail(body: str) -> list[dict]:
             evidence_index = next(
                 (index for index, cell in enumerate(cells) if "evidence" in cell.lower()), 1
             )
+            verify_index = next(
+                (index for index, cell in enumerate(cells) if "verify" in cell.lower()),
+                evidence_index + 1,
+            )
             continue
         value = cells[evidence_index] if evidence_index < len(cells) else ""
+        verify = cells[verify_index] if verify_index < len(cells) else ""
         normalised = _normalise_evidence(value)
         rows.append(
             {
                 "scenario": _scenario_cell(cells[0] if cells else ""),
                 "evidence": value,
                 "evidenced": bool(normalised) and normalised not in UNDONE_DOD_CELLS,
+                "verify": _command_of(verify) if verify else "",
             }
         )
     return rows
@@ -662,6 +855,22 @@ def dod_evidence_gaps(body: str) -> list[str]:
     return gaps
 
 
+def _route_detail(body: str) -> list[dict]:
+    """Per scenario: its id, the route its `Verify:` maps to, and the command when refused.
+
+    Public vocabulary only — a route name and the id; the body's prose never enters the record.
+    """
+    commands = scenario_verify_commands(body)
+    rows: list[dict] = []
+    for verify_id in scenario_verify_ids(body):
+        route, detail = verify_route(commands.get(verify_id, ""))
+        row = {"id": verify_id, "route": route}
+        if route == "refused":
+            row["reason"] = detail
+        rows.append(row)
+    return rows
+
+
 def readiness_detail(body: str) -> dict:
     """The unit's four typed artefacts, safe to publish (SPEC_V2 §5.8, D69).
 
@@ -676,6 +885,9 @@ def readiness_detail(body: str) -> dict:
         "scenarios": _scenario_detail(body),
         "invest": _invest_detail(body),
         "dod": _dod_detail(body),
+        # The proof route each scenario's `Verify:` maps to (conveyor#2512): the panel states
+        # whether the acceptance is executable, not only that it was written.
+        "routes": _route_detail(body),
     }
 
 
@@ -684,12 +896,14 @@ def contract_gaps(
     require_invest: bool = False,
     require_story: bool = False,
     require_evidence: bool = False,
+    require_routes: bool = False,
 ) -> list[str]:
     """Every section or field the issue content contract requires and this body lacks.
 
     A gap names the missing thing, not a rule number: the report is posted on the issue, where a
-    reader has the body in front of them. `require_invest` and `require_story` are the
-    forward-only switches; the CLI derives both from the issue's creation date.
+    reader has the body in front of them. `require_invest`, `require_story`, `require_evidence`
+    and `require_routes` are the forward-only switches; the CLI derives each from the issue's
+    creation date.
     """
     gaps: list[str] = []
     for name in CONTRACT_SECTIONS:
@@ -723,6 +937,8 @@ def contract_gaps(
         gaps.extend(dod_gaps(body))
     if require_evidence:
         gaps.extend(dod_evidence_gaps(body))
+    if require_routes:
+        gaps.extend(acceptance_gaps(body))
     if require_story:
         gaps.extend(story_gaps(body))
         gaps.extend(scenario_gaps(body))

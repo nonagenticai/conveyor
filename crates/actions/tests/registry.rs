@@ -201,7 +201,7 @@ use serde_json::{Value, json};
 /// (`studio.clip_regenerate|clip_renarrate|clip_voiceover`), #2416's narration and
 /// audiobook actions, and #2409's internal `media.inspect_app` action at the 2026-12-14
 /// merge: **938 actions, 900 internal + 38 external**.
-const EXPECTED: [&str; 938] = [
+const EXPECTED: [&str; 951] = [
     "actions.available",
     "actions.describe",
     "actions.list",
@@ -429,6 +429,15 @@ const EXPECTED: [&str; 938] = [
     "coach.triage",
     "coding_jobs.create",
     "coding_jobs.get",
+    "coding_workspaces.apply",
+    "coding_workspaces.create",
+    "coding_workspaces.diff",
+    "coding_workspaces.import",
+    "coding_workspaces.read",
+    "coding_workspaces.search",
+    "coding_workspaces.status",
+    "coding_workspaces.symbols",
+    "coding_workspaces.tree",
     "collaboration.answer",
     "collaboration.list",
     "collaboration.request",
@@ -1062,9 +1071,13 @@ const EXPECTED: [&str; 938] = [
     "toolkits.list",
     "toolkits.publish",
     "toolkits.register_mcp",
+    "tools.absence_probe",
     "tools.call",
+    "tools.caller_matrix",
     "tools.contract_check",
     "tools.dispatch",
+    "tools.drop_register",
+    "tools.drop_sign",
     "tools.get",
     "tools.list",
     "tools.probe",
@@ -1304,9 +1317,10 @@ fn the_registry_is_exactly_the_declared_set() {
     // two internal `webdesign.*` actions, #2423's internal `proofs.catalogue`, the #2359 lane's
     // internal `run.gate` and `tools.progress` actions, the #2418 lane's three internal per-clip
     // studio operations (`studio.clip_regenerate|clip_renarrate|clip_voiceover`), #2416's
-    // narration and audiobook actions, and #2409's internal `media.inspect_app` action at the
-    // 2026-12-14 merge: 900 internal + 38 external = 938.
-    assert_eq!((internal, external), (900, 38));
+    // narration and audiobook actions, #2409's internal `media.inspect_app` action at the
+    // 2026-12-14 merge, and #2588's nine external `coding_workspaces.*` actions:
+    // 900 internal + 47 external = 947.
+    assert_eq!((internal, external), (904, 47));
     println!(
         "registry: {} actions ({} internal, {} external), all consistent",
         registry.len(),
@@ -1998,6 +2012,32 @@ fn journal_inputs_match_their_action_schemas() {
         // replay would resolve, so the schema is still checked against every other field.
         if action == "wbs.update" && input.get("id").is_none() {
             input["id"] = json!("00000000-0000-0000-0000-000000000000");
+        }
+        // projects.reopen gained the measured `cost` and `scope` fields (conveyor#2633). The
+        // journal keeps the recording-time input; the replay supplies the same labelled
+        // historical note for an older row (`scripts/promote-record.py`, `remap_payload`), so
+        // the schema is checked against every other field and the journal is never edited.
+        if action == "projects.reopen" {
+            let natural_key = entry
+                .get("natural_key")
+                .and_then(Value::as_str)
+                .unwrap_or("project:reopen:<project id>");
+            let blank = |input: &Value, field: &str| {
+                input
+                    .get(field)
+                    .and_then(Value::as_str)
+                    .is_none_or(|value| value.trim().is_empty())
+            };
+            if blank(&input, "cost") {
+                input["cost"] = json!(format!(
+                    "unmeasured: historical record replay of {natural_key}; the recorded reopen carried no measured cost"
+                ));
+            }
+            if blank(&input, "scope") {
+                input["scope"] = json!(format!(
+                    "historical record replay of {natural_key}; the recorded reopen carried no scope"
+                ));
+            }
         }
         // The union renamed the lane's programme lessons register out of SPEC §D36's
         // `lessons.*` family; the journal keeps the recording-time name, and the schema the

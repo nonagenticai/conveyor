@@ -178,6 +178,16 @@ pub enum Predicate {
     },
 }
 
+impl Predicate {
+    /// Validate a predicate against the publish rules: `and`/`or` needs at least one child and
+    /// every operand template must use the legal root vocabulary. `owner` names the node or phase
+    /// in the error. Behaviour and error text are the same rules [`validate_publish`] applies to a
+    /// `condition` node's predicate.
+    pub fn validate(&self, owner: &str) -> Result<(), PublishError> {
+        validate_predicate_at(owner, self)
+    }
+}
+
 /// One node. Kind-specific fields are optional here and required by the validator for that kind — an
 /// `action` node without `action` is refused by name, not silently accepted.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -975,25 +985,33 @@ fn require<'a>(
 /// against a static position here; a genuinely forward reference fails typed at run time. S11's
 /// positional check applies to `procedure_step`, which has a fixed order.
 fn validate_template(node: &Node, template: &Value) -> Result<(), PublishError> {
+    validate_template_at(&node.id, template)
+}
+
+fn validate_template_at(owner: &str, template: &Value) -> Result<(), PublishError> {
     template::validate_template(template, usize::MAX).map_err(|source| PublishError::Template {
-        node: node.id.clone(),
+        node: owner.to_owned(),
         source,
     })
 }
 
 fn validate_predicate(node: &Node, predicate: &Predicate) -> Result<(), PublishError> {
+    validate_predicate_at(&node.id, predicate)
+}
+
+fn validate_predicate_at(owner: &str, predicate: &Predicate) -> Result<(), PublishError> {
     match predicate {
         Predicate::And { of } | Predicate::Or { of } => {
             if of.is_empty() {
                 return Err(PublishError::EmptyPredicate {
-                    node: node.id.clone(),
+                    node: owner.to_owned(),
                 });
             }
             for child in of {
-                validate_predicate(node, child)?;
+                validate_predicate_at(owner, child)?;
             }
         }
-        Predicate::Not { of } => validate_predicate(node, of)?,
+        Predicate::Not { of } => validate_predicate_at(owner, of)?,
         Predicate::Eq { left, right }
         | Predicate::Ne { left, right }
         | Predicate::Lt { left, right }
@@ -1001,10 +1019,12 @@ fn validate_predicate(node: &Node, predicate: &Predicate) -> Result<(), PublishE
         | Predicate::Gt { left, right }
         | Predicate::Ge { left, right }
         | Predicate::In { left, right } => {
-            validate_template(node, left)?;
-            validate_template(node, right)?;
+            validate_template_at(owner, left)?;
+            validate_template_at(owner, right)?;
         }
-        Predicate::Empty { left } | Predicate::Exists { left } => validate_template(node, left)?,
+        Predicate::Empty { left } | Predicate::Exists { left } => {
+            validate_template_at(owner, left)?;
+        }
     }
     Ok(())
 }

@@ -85,7 +85,8 @@ fn every_committed_formal_scenario_has_an_obligation_and_its_link() {
     )
     .expect("build the IR");
     // The committed formal set: the #2335 spine scenario plus the three wave-1 decisions
-    // (#2422). A scenario moves into this list only with an obligation and an extracted link.
+    // (#2422) and the three wave-2 decisions (#2579). A scenario moves into this list only with
+    // an obligation and an extracted link.
     let mut formal: Vec<&str> = ir
         .scenarios
         .iter()
@@ -99,7 +100,10 @@ fn every_committed_formal_scenario_has_an_obligation_and_its_link() {
             "PROOF-ORDER",
             "WAVE1-APPROVAL",
             "WAVE1-RUN-STATUS",
-            "WAVE1-VERSION"
+            "WAVE1-VERSION",
+            "WAVE2-EFFECT",
+            "WAVE2-SCOPE",
+            "WAVE2-WIP"
         ],
         "the formal set is exactly the committed obligations"
     );
@@ -128,6 +132,122 @@ fn every_committed_formal_scenario_has_an_obligation_and_its_link() {
             scenario.verify
         );
     }
+}
+
+fn read_committed(relative: &str) -> String {
+    let path = repo_root().join(relative);
+    fs::read_to_string(&path).unwrap_or_else(|error| panic!("read {}: {error}", path.display()))
+}
+
+/// Assert the committed vocabulary, generated Lean/manifest, hand theorem and extracted
+/// definitions for one wave-2 scenario.
+fn assert_wave2_obligation(
+    verify: &str,
+    theorem: &str,
+    lean_def: &str,
+    link_symbol: &str,
+    extracted_declarations: &[&str],
+) {
+    let root = repo_root();
+
+    let known: BTreeSet<String> = fresh_ir()
+        .scenarios
+        .into_iter()
+        .map(|scenario| scenario.verify)
+        .collect();
+    let vocabulary = load_vocabulary(&root.join("proof/vocabulary.toml"), &known)
+        .expect("load the committed vocabulary");
+    let obligation = vocabulary
+        .obligation_for(verify)
+        .unwrap_or_else(|| panic!("{verify} must have a vocabulary obligation"));
+    assert_eq!(
+        obligation.theorem.as_deref(),
+        Some(theorem),
+        "{verify} names its hand theorem"
+    );
+    assert_eq!(
+        obligation.link.backend, "extracted",
+        "{verify} links extracted code"
+    );
+    assert_eq!(
+        obligation.link.name, link_symbol,
+        "{verify} links its symbol"
+    );
+
+    let spec = read_committed("proof/generated/Spec.lean");
+    assert!(
+        spec.contains(&format!("def {lean_def} : Prop")),
+        "Spec.lean must define {lean_def}"
+    );
+    assert!(
+        spec.contains(&format!("#check ({link_symbol} :")),
+        "Spec.lean must pin #check for {link_symbol}"
+    );
+
+    let manifest: serde_json::Value =
+        serde_json::from_str(&read_committed("proof/generated/manifest.json"))
+            .expect("manifest is JSON");
+    let entry = manifest["scenarios"]
+        .as_array()
+        .expect("manifest scenarios")
+        .iter()
+        .find(|entry| entry["verify"] == verify)
+        .unwrap_or_else(|| panic!("{verify} must appear in the manifest"));
+    assert_eq!(entry["grade"], "extracted", "{verify} is extracted grade");
+    assert_eq!(entry["theorem"], theorem, "{verify} manifest theorem");
+
+    let proof = read_committed("proof/Proof.lean");
+    assert!(
+        proof.contains(&format!("theorem {theorem} : {lean_def}")),
+        "Proof.lean must declare theorem {theorem} : {lean_def}"
+    );
+
+    let extracted = read_committed("proof/extracted/ProofCore.lean");
+    for declaration in extracted_declarations {
+        assert!(
+            extracted.contains(declaration),
+            "ProofCore.lean must contain {declaration}"
+        );
+    }
+    for banned in ["axiom", "opaque", "sorry"] {
+        assert!(
+            !extracted.contains(banned),
+            "ProofCore.lean must not contain {banned}"
+        );
+    }
+}
+
+#[test]
+fn wave2_effect_obligation_is_pinned_and_extracted() {
+    assert_wave2_obligation(
+        "WAVE2-EFFECT",
+        "wave2_effect",
+        "Wave2Effect",
+        "conveyor_proof_core.ceiling_permits",
+        &["inductive Effect", "def Effect.rank", "def ceiling_permits"],
+    );
+}
+
+#[test]
+fn wave2_scope_obligation_is_pinned_and_extracted() {
+    assert_wave2_obligation(
+        "WAVE2-SCOPE",
+        "wave2_scope",
+        "Wave2Scope",
+        "Scope.granted_to",
+        &["inductive Role", "inductive Scope", "def Scope.granted_to"],
+    );
+}
+
+#[test]
+fn wave2_wip_obligation_is_pinned_and_extracted() {
+    assert_wave2_obligation(
+        "WAVE2-WIP",
+        "wave2_wip",
+        "Wave2Wip",
+        "conveyor_proof_core.wip_slots",
+        &["inductive WipLimit", "inductive WipSlots", "def wip_slots"],
+    );
 }
 
 #[test]
@@ -297,8 +417,8 @@ fn an_informal_scenario_is_only_a_gap_comment_and_a_manifest_gap() {
     let entries = manifest["scenarios"].as_array().expect("entries");
     assert_eq!(
         entries.len(),
-        4,
-        "the three wave-1 decisions join the #2335 spine as formal entries"
+        7,
+        "the wave-1 and wave-2 decisions join the #2335 spine as formal entries"
     );
     let order = entries
         .iter()

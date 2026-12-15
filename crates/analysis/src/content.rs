@@ -19,11 +19,7 @@ pub fn analyse(document: &Document) -> Report {
     findings.extend(marketing::scan(document));
     let findings = dedupe(findings);
     let scorecard = scorecard(&findings);
-    Report {
-        url: document.url.clone(),
-        findings,
-        scorecard,
-    }
+    Report::new(document.url.clone(), findings, scorecard)
 }
 
 /// The same, plus the heading, source and filler checks.
@@ -36,11 +32,7 @@ pub fn analyse_quality(document: &Document) -> Report {
     // The two sets have disjoint check ids, and each quality finding is a distinct item; dedupe
     // would collapse several filler phrases into one.
     let scorecard = scorecard(&findings);
-    Report {
-        url: document.url.clone(),
-        findings,
-        scorecard,
-    }
+    Report::new(document.url.clone(), findings, scorecard)
 }
 
 /// The content scorecard: each present category scored by the decay law and weighted equally.

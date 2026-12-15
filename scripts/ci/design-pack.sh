@@ -35,6 +35,11 @@ DATA=(
   # statuses build-coverage publishes are taken from it, and a live/built row without proof is red.
   "python3 -I scripts/verify-claims.py --check"
   "python3 -I scripts/ci/tests/test_verify_claims.py"
+  # #2414: the output record's re-authoring batch, decision driver and publish driver —
+  # classification buckets, owner resolution, worklist seal/validate, refusal mutations.
+  "python3 -I scripts/ci/tests/test_reauthor_outputs.py"
+  "python3 -I scripts/ci/tests/test_decide_gates.py"
+  "python3 -I scripts/ci/tests/test_publish_reauth.py"
   # #2496: every non-PROVEN action row is proven or owned — the residual set is exact and every
   # residual names a class, an owner and a review date. The self-test proves the pure rules (an
   # unowned / PROVEN-as-residual / honest-empty-as-residual entry is refused) and the test proves
@@ -250,6 +255,9 @@ DATA=(
   "bash scripts/ci/tests/gate_affected.sh"
   # #1678: the changed packages' own tests run in the local gate, and the #1596 shape reds it.
   "bash scripts/ci/tests/gate_affected_scope.sh"
+  # #2586: the remote (m1) gate route — pinned-commit push, exact exit-code propagation, dirty
+  # refusal, unreachable-host fail-closed, self-test locality and the inner sentinel.
+  "bash scripts/ci/tests/gate_remote.sh"
   # #1708: the study freshness checker's parity/drift fixture, run beside the other gate fixtures.
   "bash scripts/ci/tests/check_study_freshness.sh"
   # #1755: the study re-measure acceptance — the three sections against the newest evidence and the page.
@@ -337,6 +345,17 @@ DATA=(
   # #1780/#2242: a closure review carries NO open item (owner ruling 2026-12-11). The eleven
   # record-only closures are listed as reopen debt, not as closures; the list may only shrink.
   "bash scripts/ci/tests/closure_reviews.sh"
+  # #2592: the package-C shell gates were scripts nobody ran. They are standing CI checks now.
+  "bash scripts/ci/tests/no_second_vector_store.sh"
+  "bash scripts/ci/tests/seed_workflows.sh"
+  "bash scripts/ci/tests/seed_workflows.sh --bus-proof"
+  "bash scripts/ci/tests/seed_workflows.sh --rls"
+  "bash scripts/ci/tests/seed_workflows.sh --retention"
+  "bash scripts/ci/tests/seed_workflows.sh --decisions"
+  "bash scripts/ci/tests/package_c_review.sh"
+  # #2592: T17's one reproducing gate command (the closure review's item 1).
+  "bash scripts/ci/tests/t17_gate.sh"
+  "bash scripts/ci/tests/standing_gates.sh"
   # #2150: the T0 project brief carries the output standard's eight headings, its cited paths
   # resolve, and its committed live receipt shows the published row and the live output page.
   "bash scripts/ci/tests/t0_project_brief.sh --receipt docs/evidence/closure-residuals/t0-project-brief.json"

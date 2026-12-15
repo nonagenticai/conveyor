@@ -55,19 +55,11 @@ async fn gate_fixture(db: &common::TestDb) -> Gate {
         .execute(&db.super_pool)
         .await
         .expect("membership");
-    let programme: Uuid = sqlx::query_scalar(
-        "INSERT INTO programme (tenant_id, name) VALUES ($1, 'Gate programme') RETURNING id",
-    )
-    .bind(tenant_id)
-    .fetch_one(&db.super_pool)
-    .await
-    .expect("programme");
     let project: Uuid = sqlx::query_scalar(
-        "INSERT INTO project (tenant_id, key, name, programme_id)
-         VALUES ($1, 'GATE', 'Gate project', $2) RETURNING id",
+        "INSERT INTO project (tenant_id, key, name)
+         VALUES ($1, 'GATE', 'Gate project') RETURNING id",
     )
     .bind(tenant_id)
-    .bind(programme)
     .fetch_one(&db.super_pool)
     .await
     .expect("project");
