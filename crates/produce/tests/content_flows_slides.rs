@@ -337,7 +337,8 @@ fn a_slide_phase_binds_decks_render_with_its_params() {
             }
             render_phases += 1;
             let params = phase_params(&blueprint.key, phase);
-            for key in SLIDE_PHASE_KEYS {
+            // Every slide phase carries the action's own input bindings.
+            for key in ["deck", "format", "base"] {
                 let expected = format!("{{{{ run.inputs.phases.{}.{key} }}}}", phase.id);
                 assert_eq!(
                     params.get(key).and_then(Value::as_str),
@@ -373,13 +374,26 @@ fn a_slide_phase_binds_decks_render_with_its_params() {
             slides.action, "decks.render",
             "{key}: slides bind decks.render"
         );
-        assert!(
-            slides
-                .params
-                .as_object()
-                .is_some_and(|params| !params.is_empty()),
-            "{key}: the slides phase carries its params"
-        );
+        let params = phase_params(key, slides);
+        for action_key in ["deck", "format", "base"] {
+            let expected = format!("{{{{ run.inputs.phases.slides.{action_key} }}}}");
+            assert_eq!(
+                params.get(action_key).and_then(Value::as_str),
+                Some(expected.as_str()),
+                "{key}: slides.{action_key} must read the caller's authored value"
+            );
+        }
+        // The video-family slide phases carry the deck's authored parameters too.
+        if matches!(key, "demo_video" | "lesson" | "promo") {
+            for authored_key in SLIDE_PHASE_KEYS {
+                let expected = format!("{{{{ run.inputs.phases.slides.{authored_key} }}}}");
+                assert_eq!(
+                    params.get(authored_key).and_then(Value::as_str),
+                    Some(expected.as_str()),
+                    "{key}: slides.{authored_key} must read the caller's authored value"
+                );
+            }
+        }
     }
 
     // Resolve the lesson slides template against a caller input: the deck, theme, aspect,
@@ -565,28 +579,31 @@ fn motion_and_title_card_parameters_reach_the_phase() {
         );
     }
 
-    // Every slide phase carries the title-card/Ken Burns/timing params too.
-    for blueprint in &loaded.blueprints {
-        for phase in &blueprint.phases {
-            if phase.action != "decks.render" {
-                continue;
-            }
-            let params = phase_params(&blueprint.key, phase);
-            for key in [
-                "title_card",
-                "ken_burns",
-                "slide_durations_ms",
-                "title_card_duration_ms",
-            ] {
-                let expected = format!("{{{{ run.inputs.phases.{}.{key} }}}}", phase.id);
-                assert_eq!(
-                    params.get(key).and_then(Value::as_str),
-                    Some(expected.as_str()),
-                    "{}/{}: params.{key} must read the caller's authored value",
-                    blueprint.key,
-                    phase.id
-                );
-            }
+    // The video-family slide phases carry the title-card/Ken Burns/timing params too.
+    for key in ["demo_video", "lesson", "promo"] {
+        let blueprint = loaded
+            .blueprints
+            .iter()
+            .find(|blueprint| blueprint.key == key)
+            .unwrap_or_else(|| panic!("{key}: committed blueprint"));
+        let slides = blueprint
+            .phases
+            .iter()
+            .find(|phase| phase.id == "slides")
+            .unwrap_or_else(|| panic!("{key}: a slides phase"));
+        let params = phase_params(key, slides);
+        for field in [
+            "title_card",
+            "ken_burns",
+            "slide_durations_ms",
+            "title_card_duration_ms",
+        ] {
+            let expected = format!("{{{{ run.inputs.phases.slides.{field} }}}}");
+            assert_eq!(
+                params.get(field).and_then(Value::as_str),
+                Some(expected.as_str()),
+                "{key}/slides: params.{field} must read the caller's authored value"
+            );
         }
     }
 

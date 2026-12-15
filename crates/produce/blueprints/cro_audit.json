@@ -20,7 +20,7 @@
     {
       "id": "slides",
       "action": "decks.render",
-      "params": {"deck": "{{ run.inputs.phases.slides.deck }}", "format": "{{ run.inputs.phases.slides.format }}", "base": "{{ run.inputs.phases.slides.base }}", "theme": "{{ run.inputs.phases.slides.theme }}", "aspect": "{{ run.inputs.phases.slides.aspect }}", "presenter_notes": "{{ run.inputs.phases.slides.presenter_notes }}", "captions_policy": "{{ run.inputs.phases.slides.captions_policy }}", "source": "{{ run.inputs.phases.slides.source }}", "title_card": "{{ run.inputs.phases.slides.title_card }}", "ken_burns": "{{ run.inputs.phases.slides.ken_burns }}", "slide_durations_ms": "{{ run.inputs.phases.slides.slide_durations_ms }}", "title_card_duration_ms": "{{ run.inputs.phases.slides.title_card_duration_ms }}"},
+      "params": {"deck": "{{ run.inputs.phases.slides.deck }}", "format": "{{ run.inputs.phases.slides.format }}", "base": "{{ run.inputs.phases.slides.base }}"},
       "when": {
         "op": "eq",
         "left": "{{ run.inputs.phases.crawl.generate_video }}",
