@@ -134,7 +134,7 @@ impl WindowError {
     /// The input field that failed to parse.
     pub fn field(&self) -> &'static str {
         match self {
-            Self::InvalidTimestamp { field } => field,
+            Self::InvalidTimestamp { field } => *field,
         }
     }
 }

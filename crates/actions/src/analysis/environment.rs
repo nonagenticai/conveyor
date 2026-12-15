@@ -566,7 +566,7 @@ async fn run(
         None
     };
 
-    let documents_generated_at = if let Some(documents) = &input.documents {
+    let mut documents_generated_at = if let Some(documents) = &input.documents {
         for (field, value) in [
             ("documents.package", documents.package.trim()),
             ("documents.version", documents.version.trim()),
@@ -796,9 +796,7 @@ async fn run(
     // Render and scan the environment documents in memory; nothing is stored until the scan
     // passes, so a fixture with an injected credential or private hostname writes no row.
     let prepared_documents = if let Some(documents) = &input.documents {
-        let generated_at = documents_generated_at
-            .clone()
-            .unwrap_or_else(|| now.clone());
+        let generated_at = documents_generated_at.take().unwrap_or_else(|| now.clone());
         let package = PackageFields {
             package: documents.package.trim().to_owned(),
             version: documents.version.trim().to_owned(),
@@ -1014,12 +1012,12 @@ async fn run(
         );
         let id = stable_id("environment", &combined);
         Some(DocumentsOut {
-            package: prepared.package.package.clone(),
-            version: prepared.package.version.clone(),
-            target_url: prepared.package.target_url.clone(),
-            deployed_sha: prepared.package.deployed_sha.clone(),
-            environment: prepared.package.environment.clone(),
-            generated_at: prepared.generated_at.clone(),
+            package: prepared.package.package,
+            version: prepared.package.version,
+            target_url: prepared.package.target_url,
+            deployed_sha: prepared.package.deployed_sha,
+            environment: prepared.package.environment,
+            generated_at: prepared.generated_at,
             id,
             content_hash: combined,
             descriptor,
