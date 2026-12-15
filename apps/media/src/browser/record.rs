@@ -586,7 +586,7 @@ async fn record_screens(
                         &clip,
                     )
                     .await?;
-                    capture["clip"] = json!(clip_name);
+                    capture["clip"] = json!(clip_name.clone());
                     clips.push(clip_name);
                 }
                 captures.push(capture);
@@ -1038,19 +1038,19 @@ impl Plan {
             }
         }
 
-        if let Some(value) = map.get("scripts_dir").filter(|value| !value.is_null()) {
-            if value.as_str().is_none_or(|path| path.is_empty()) {
-                return Err(CapabilityError::Invalid(
-                    "scripts_dir must be a non-empty string".to_string(),
-                ));
-            }
+        if let Some(value) = map.get("scripts_dir").filter(|value| !value.is_null())
+            && value.as_str().is_none_or(|path| path.is_empty())
+        {
+            return Err(CapabilityError::Invalid(
+                "scripts_dir must be a non-empty string".to_string(),
+            ));
         }
-        if let Some(value) = map.get("part_type").filter(|value| !value.is_null()) {
-            if !value.is_string() {
-                return Err(CapabilityError::Invalid(
-                    "part_type must be a string".to_string(),
-                ));
-            }
+        if let Some(value) = map.get("part_type").filter(|value| !value.is_null())
+            && !value.is_string()
+        {
+            return Err(CapabilityError::Invalid(
+                "part_type must be a string".to_string(),
+            ));
         }
 
         let allow_network = bool_field(map, "allow_network", false)?;
@@ -1859,7 +1859,7 @@ impl Session {
             return Err(malformed("the session document carries no cookies"));
         }
         let cookies = cookies
-            .iter()
+            .into_iter()
             .enumerate()
             .map(|(index, cookie)| SessionCookie::parse(index, cookie))
             .collect::<Result<Vec<_>, _>>()?;

@@ -1786,7 +1786,7 @@ async fn produce_shot_list(
         });
         if let Some(fields) = shot_fields(shot) {
             for (key, value) in fields {
-                entry[key] = value;
+                entry[key.as_str()] = value;
             }
         }
         timeline.push(entry);
@@ -2578,7 +2578,7 @@ impl Theme {
             let entry = Catalogue::entry(catalogue, "themes", "theme.theme_name", name)?;
             let mut cleaned = entry.clone();
             if let Some(object) = cleaned.as_object_mut() {
-                object.remove("theme_name");
+                let _ = object.remove("theme_name");
             }
             theme = Self::parse_with(&cleaned, theme, work_dir, catalogue)?;
             theme.theme_name = Some(name.to_string());

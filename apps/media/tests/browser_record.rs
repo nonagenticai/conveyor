@@ -3,6 +3,7 @@
 //! @verify=MB.P3.3 — session origins seed localStorage before the recording.
 //! @verify=MB.P3.4 — capture options apply to the capture.
 //! @verify=MB.P3.5 — recording output options (non-mp4 and webhook) apply.
+//! @verify=MB.P4.1 — inline auth is refused with auth_not_supported and the sealed-session reason.
 //! @verify=MB.P4.2 — the kept inline-auth refusal carries no secret.
 
 use std::path::{Path, PathBuf};
@@ -257,12 +258,12 @@ async fn scripted_steps_record_the_named_clips() {
     for name in ["before.png", "after.png", "before.mp4", "after.mp4"] {
         assert!(config.out_dir.join(name).is_file(), "{name} must exist");
     }
-    let (r, g, b) = pixel_at(&config.out_dir.join("before.mp4"), 0.1).await;
+    let (r, g, b) = pixel_at(&config.out_dir.join("before.mp4"), 0.05).await;
     assert!(
         r > 180 && g < 70 && b < 70,
         "before clip is {r},{g},{b}, not red"
     );
-    let (r, g, b) = pixel_at(&config.out_dir.join("after.mp4"), 0.3).await;
+    let (r, g, b) = pixel_at(&config.out_dir.join("after.mp4"), 0.2).await;
     assert!(
         g > 180 && r < 70 && b < 70,
         "after clip is {r},{g},{b}, not green"
