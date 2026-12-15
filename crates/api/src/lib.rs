@@ -132,6 +132,7 @@ fn api_router() -> OpenApiRouter<AppState> {
         // is a tenant-admin-or-super-admin projection with no invocation semantics.
         .routes(routes!(routes::platform::list))
         .routes(routes!(routes::platform::detail))
+        .routes(routes!(routes::platform::readiness))
         .routes(routes!(routes::platform::create))
         .routes(routes!(routes::platform::invite_admin))
         .routes(routes!(routes::platform::retry))
