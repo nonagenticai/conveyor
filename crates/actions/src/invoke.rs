@@ -3421,6 +3421,24 @@ async fn invoke_external(
                 latency_ms: elapsed,
             }
         });
+    // conveyor#2591 §5.3: a coding job dispatched inside a run is recorded on that run's
+    // `external_ref`. Capture the id before the envelope moves `output`; only a non-empty string
+    // id from a successful coding_jobs.create with a run-scoped usage context qualifies.
+    let coding_job_ref = if call.name == "coding_jobs.create" {
+        request
+            .usage
+            .as_ref()
+            .and_then(|usage| usage.run_id)
+            .and_then(|run_id| {
+                output
+                    .get("id")
+                    .and_then(Value::as_str)
+                    .filter(|id| !id.is_empty())
+                    .map(|id| (run_id, id.to_owned()))
+            })
+    } else {
+        None
+    };
     let response = InvocationResponse::new(output, request.request_id.clone(), elapsed as u64);
     let body = serde_json::to_value(&response).map_err(ActionError::serialize)?;
     let mut tx = store::begin_scoped(pool, ctx.tenant)
@@ -3453,6 +3471,28 @@ async fn invoke_external(
             return Err(error);
         }
     };
+    if let Some((run_id, id)) = &coding_job_ref {
+        match store::run::set_external_ref_tx(&mut tx, ctx.tenant, *run_id, id).await {
+            Ok(true) => {}
+            Ok(false) => {
+                tracing::warn!(
+                    action = call.name,
+                    run = %run_id,
+                    "the usage context names no run in this tenant; coding job id not recorded"
+                );
+            }
+            Err(error) => {
+                tracing::error!(
+                    %error,
+                    action = call.name,
+                    run = %run_id,
+                    "record the coding job id on the run"
+                );
+                let _ = tx.rollback().await;
+                return Err(ActionError::internal());
+            }
+        }
+    }
     tx.commit().await.map_err(|_| ActionError::internal())?;
     // The response is saved: the row is now a replay, not a claim.
     if let Some(settled) = &claim_settled {
