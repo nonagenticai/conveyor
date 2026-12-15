@@ -5,6 +5,8 @@
 //! action and gated by the caller's manifest, never a second fetch path. The map is an overlay
 //! over the same table the sidebar renders, so the two cannot drift; it adds no route.
 
+use std::collections::BTreeSet;
+
 use leptos::prelude::*;
 use leptos_router::components::A;
 use leptos_router::hooks::use_location;
@@ -824,6 +826,367 @@ pub fn DestinationMap() -> impl IntoView {
                 </div>
             </div>
         })}
+    }
+}
+
+// ── the notifications inbox and role view preset (#2737) ────────────────────────────────────
+//
+// The walk's HUD carries the inbox (`notifications.list`, unread over the polled deliveries)
+// and a role preset assumed from the tenant's configured roles. The console shell carries the
+// same two surfaces through the existing manifest-gated reads: the inbox is one overlay over
+// the principal's own delivery rows, and the role preset is a view preference — it never
+// changes the authority role or the manifest.
+
+/// One configured role preset: the key the picker stores and the title the shell shows.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct RolePreset {
+    pub key: String,
+    pub title: String,
+}
+
+fn push_preset(presets: &mut Vec<RolePreset>, seen: &mut BTreeSet<String>, key: &str, title: &str) {
+    let key = key.trim();
+    let title = title.trim();
+    if key.is_empty() || title.is_empty() {
+        return;
+    }
+    if seen.insert(key.to_owned()) {
+        presets.push(RolePreset {
+            key: key.to_owned(),
+            title: title.to_owned(),
+        });
+    }
+}
+
+/// The tenant's configured roles, from the manifest-gated organisation reads.
+///
+/// GEMBA-WALK-SPEC §3: the catalogue is the tenant's own configuration of departments and
+/// roles (`positions.*`, `departments.list` where the manifest exposes them). A seat's title
+/// (or its `meta.role`) and a department's name are the presets; reading the manifest never
+/// grants anything.
+async fn read_role_presets(ctx: AppCtx) -> Result<Vec<RolePreset>, String> {
+    let client = ctx.client();
+    let mut presets = Vec::new();
+    let mut seen = BTreeSet::new();
+    let mut errors = Vec::new();
+    if ctx.has_action("positions.list") {
+        match client
+            .invoke("positions.list", json!({}), InvokeOptions::default())
+            .await
+        {
+            Ok(invocation) => {
+                for row in crate::screens::v2_data::rows(&invocation.output) {
+                    if row.get("status").and_then(Value::as_str) == Some("closed") {
+                        continue;
+                    }
+                    let title = row
+                        .get("title")
+                        .and_then(Value::as_str)
+                        .unwrap_or_default()
+                        .to_owned();
+                    let role = row
+                        .get("meta")
+                        .and_then(|meta| meta.get("role"))
+                        .and_then(Value::as_str)
+                        .unwrap_or_default()
+                        .to_owned();
+                    let label = if title.is_empty() {
+                        role.clone()
+                    } else {
+                        title
+                    };
+                    let key = if role.is_empty() { label.clone() } else { role };
+                    push_preset(&mut presets, &mut seen, &key, &label);
+                }
+            }
+            Err(error) => errors.push(format!("positions.list: {error}")),
+        }
+    }
+    if ctx.has_action("departments.list") {
+        match client
+            .invoke("departments.list", json!({}), InvokeOptions::default())
+            .await
+        {
+            Ok(invocation) => {
+                for row in crate::screens::v2_data::rows(&invocation.output) {
+                    let name = row
+                        .get("name")
+                        .and_then(Value::as_str)
+                        .unwrap_or_default()
+                        .to_owned();
+                    push_preset(&mut presets, &mut seen, &name, &name);
+                }
+            }
+            Err(error) => errors.push(format!("departments.list: {error}")),
+        }
+    }
+    if presets.is_empty() && !errors.is_empty() {
+        return Err(errors.join("; "));
+    }
+    Ok(presets)
+}
+
+/// The caller's own notifications, every page, as `notifications.list` answers them.
+async fn read_notifications(ctx: AppCtx) -> Result<Vec<Value>, String> {
+    let client = ctx.client();
+    let mut items = Vec::new();
+    let mut cursor = None::<String>;
+    let mut seen = BTreeSet::new();
+    loop {
+        let input = match &cursor {
+            Some(cursor) => json!({ "limit": 100, "cursor": cursor }),
+            None => json!({ "limit": 100 }),
+        };
+        let invocation = client
+            .invoke("notifications.list", input, InvokeOptions::default())
+            .await
+            .map_err(|error| error.to_string())?;
+        let next = invocation
+            .output
+            .get("next_cursor")
+            .and_then(Value::as_str)
+            .map(str::to_owned);
+        items.extend(crate::screens::v2_data::rows(&invocation.output));
+        let Some(next) = next else {
+            return Ok(items);
+        };
+        if !seen.insert(next.clone()) {
+            return Err("The notification list repeated a page.".to_owned());
+        }
+        cursor = Some(next);
+    }
+}
+
+/// The shell's manifest-gated inbox control: a delivery this role cannot read is never offered.
+#[component]
+pub fn InboxButton() -> impl IntoView {
+    let ctx = expect_context::<AppCtx>();
+    view! {
+        {move || ctx.has_action("notifications.list").then(|| view! {
+            <button
+                class="icon-button"
+                data-testid="inbox-open"
+                aria-label="Open the notifications inbox"
+                on:click=move |_| ctx.inbox_open.set(true)
+            >
+                "Inbox"
+            </button>
+        })}
+    }
+}
+
+/// The notifications inbox overlay: `notifications.list` rows rendered verbatim, no fixture.
+#[component]
+pub fn ShellInbox() -> impl IntoView {
+    let ctx = expect_context::<AppCtx>();
+    let data = LocalResource::new(move || {
+        let open = ctx.inbox_open.get();
+        let _tenant = ctx.tenant.get();
+        let granted = ctx.has_action("notifications.list");
+        async move {
+            if !open || !granted {
+                return Ok(Vec::new());
+            }
+            read_notifications(ctx).await
+        }
+    });
+
+    let keydown =
+        Closure::<dyn FnMut(web_sys::KeyboardEvent)>::new(move |event: web_sys::KeyboardEvent| {
+            if event.key() == "Escape" && ctx.inbox_open.get_untracked() {
+                event.prevent_default();
+                ctx.inbox_open.set(false);
+            }
+        });
+    if let Some(window) = web_sys::window() {
+        let _ =
+            window.add_event_listener_with_callback("keydown", keydown.as_ref().unchecked_ref());
+    }
+    keydown.forget();
+
+    let close = move |_| ctx.inbox_open.set(false);
+    view! {
+        {move || (ctx.inbox_open.get() && ctx.has_action("notifications.list")).then(|| view! {
+            <div class="palette-backdrop" data-testid="inbox-backdrop" on:click=close>
+                <div
+                    class="palette"
+                    role="dialog"
+                    aria-label="Notifications inbox"
+                    data-testid="inbox-panel"
+                    on:click=move |event| event.stop_propagation()
+                >
+                    <div class="filterbar">
+                        <span class="ph">
+                            <span>"Notifications"</span>
+                            <span class="muted">"Your deliveries from notifications.list"</span>
+                        </span>
+                        <button class="btn" data-testid="inbox-close" on:click=close>"Close"</button>
+                    </div>
+                    {move || match data.get() {
+                        None => view! {
+                            <p class="muted" data-testid="inbox-loading">"Loading notifications…"</p>
+                        }.into_any(),
+                        Some(Err(error)) => view! {
+                            <div class="panel problem" role="alert" data-testid="inbox-error">
+                                <p>{error}</p>
+                            </div>
+                        }.into_any(),
+                        Some(Ok(items)) if items.is_empty() => view! {
+                            <p class="empty" data-testid="inbox-empty">
+                                "No notifications for your principal."
+                            </p>
+                        }.into_any(),
+                        Some(Ok(items)) => view! {
+                            <ul class="palette-list" data-testid="inbox-list">
+                                {items.into_iter().map(|row| {
+                                    let id = row
+                                        .get("id")
+                                        .and_then(Value::as_str)
+                                        .unwrap_or_default()
+                                        .to_owned();
+                                    let state = row
+                                        .get("state")
+                                        .and_then(Value::as_str)
+                                        .unwrap_or("unknown")
+                                        .to_owned();
+                                    let channel = row
+                                        .get("channel_kind")
+                                        .and_then(Value::as_str)
+                                        .unwrap_or("—")
+                                        .to_owned();
+                                    let created = row
+                                        .get("created_at")
+                                        .and_then(Value::as_str)
+                                        .unwrap_or("—")
+                                        .to_owned();
+                                    let last_error = row
+                                        .get("last_error")
+                                        .and_then(Value::as_str)
+                                        .unwrap_or_default()
+                                        .to_owned();
+                                    let short = crate::components::short_id(Some(id.as_str()));
+                                    view! {
+                                        <li
+                                            class="palette-item"
+                                            data-testid="inbox-row"
+                                            data-id=id.clone()
+                                            data-state=state.clone()
+                                            data-channel=channel.clone()
+                                        >
+                                            <span class="mono">{short}</span>
+                                            <span>
+                                                {format!("{channel} · {}", state.replace('_', " "))}
+                                            </span>
+                                            <span class="muted mono">{created}</span>
+                                            {(!last_error.is_empty()).then(|| view! {
+                                                <span class="rail-refusal">{last_error.clone()}</span>
+                                            })}
+                                        </li>
+                                    }
+                                }).collect_view()}
+                            </ul>
+                        }.into_any(),
+                    }}
+                </div>
+            </div>
+        })}
+    }
+}
+
+/// The role view preset picker: the tenant's configured roles, chosen as a view only.
+///
+/// Selecting a preset stores a per-viewer preference and sets the shell's `data-view-role`
+/// attribute; it emits no action and never modifies the manifest, the tenant or `ctx.role()`.
+#[component]
+pub fn RolePresetPicker() -> impl IntoView {
+    let ctx = expect_context::<AppCtx>();
+    let presets = LocalResource::new(move || {
+        let _tenant = ctx.tenant.get();
+        let _me = ctx.me.get();
+        let _manifest = ctx.manifest.get();
+        async move { read_role_presets(ctx).await }
+    });
+
+    // The preset's visible view change: one root attribute, the same shape as `data-theme`.
+    Effect::new(move |_| {
+        let root = web_sys::window()
+            .and_then(|window| window.document())
+            .and_then(|document| document.document_element());
+        let Some(root) = root else {
+            return;
+        };
+        match ctx.view_role.get() {
+            Some(role) => {
+                let _ = root.set_attribute("data-view-role", &role);
+            }
+            None => {
+                let _ = root.remove_attribute("data-view-role");
+            }
+        }
+    });
+
+    let on_change = move |event: web_sys::Event| {
+        let value = event
+            .target()
+            .and_then(|target| target.dyn_into::<web_sys::HtmlSelectElement>().ok())
+            .map(|select| select.value())
+            .unwrap_or_default();
+        if value.is_empty() {
+            ctx.clear_view_role();
+        } else {
+            ctx.assume_role(value);
+        }
+    };
+
+    view! {
+        <div
+            class="role-preset"
+            data-testid="role-preset-control"
+            style="display:flex;flex-direction:column;gap:4px;margin-bottom:10px"
+        >
+            <label for="role-preset-select" class="muted mono">"view role"</label>
+            <select
+                id="role-preset-select"
+                data-testid="role-preset"
+                aria-label="Role view preset"
+                on:change=on_change
+                style="width:100%"
+            >
+                <option value="" selected=move || ctx.assumed_role().is_none()>
+                    "No preset"
+                </option>
+                {move || match presets.get() {
+                    None => view! {
+                        <option value="" disabled=move || true>"Loading roles…"</option>
+                    }.into_any(),
+                    Some(Err(error)) => view! {
+                        <option value="" disabled=move || true>
+                            {format!("Roles unavailable: {error}")}
+                        </option>
+                    }.into_any(),
+                    Some(Ok(items)) => items.into_iter().map(|preset| {
+                        let key = preset.key;
+                        let title = preset.title;
+                        let selected_key = key.clone();
+                        view! {
+                            <option
+                                value=key
+                                selected=move || {
+                                    ctx.assumed_role().as_deref() == Some(selected_key.as_str())
+                                }
+                            >
+                                {title}
+                            </option>
+                        }
+                    }).collect_view().into_any(),
+                }}
+            </select>
+            {move || ctx.assumed_role().map(|role| view! {
+                <span class="muted mono" data-testid="assumed-role">
+                    {format!("view: {role}")}
+                </span>
+            })}
+        </div>
     }
 }
 

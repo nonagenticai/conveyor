@@ -15,6 +15,8 @@ use crate::sse::StreamState;
 pub const ADVANCED_KEY: &str = "conveyor.advanced";
 pub const TENANT_KEY: &str = "conveyor.active_tenant";
 pub const THEME_KEY: &str = "conveyor.theme";
+/// The assumed role view preset (GEMBA-WALK-SPEC §3): a per-viewer preference, never a privilege.
+pub const VIEW_ROLE_KEY: &str = "conveyor.view_role";
 
 #[derive(Clone, Copy)]
 pub struct AppCtx {
@@ -32,6 +34,10 @@ pub struct AppCtx {
     pub map_open: RwSignal<bool>,
     /// The Records inspector overlay (#1641 P2), available to every principal.
     pub records_open: RwSignal<bool>,
+    /// The notifications inbox overlay's open state (#2737).
+    pub inbox_open: RwSignal<bool>,
+    /// The assumed role view preset (#2737). It changes the view, never the authority in `role()`.
+    pub view_role: RwSignal<Option<String>>,
     pub toast: RwSignal<Option<String>>,
 }
 
@@ -53,6 +59,10 @@ impl AppCtx {
             stream: RwSignal::new(StreamState::Connecting),
             map_open: RwSignal::new(false),
             records_open: RwSignal::new(false),
+            inbox_open: RwSignal::new(false),
+            view_role: RwSignal::new(
+                local_get(VIEW_ROLE_KEY).filter(|role| !role.trim().is_empty()),
+            ),
             toast: RwSignal::new(None),
         }
     }
@@ -81,6 +91,29 @@ impl AppCtx {
 
     pub fn role(&self) -> Option<String> {
         self.active_tenant().map(|tenant| tenant.role)
+    }
+
+    /// The assumed role view preset, if one is selected. It is a view preference only; the
+    /// authority role is [`AppCtx::role`] and the manifest still gates every control.
+    pub fn assumed_role(&self) -> Option<String> {
+        self.view_role.get()
+    }
+
+    /// Assume a role view preset. A session preference persisted in `localStorage`: no action is
+    /// emitted and the manifest, tenant and authority role are untouched.
+    pub fn assume_role(&self, role: String) {
+        let role = role.trim().to_owned();
+        if role.is_empty() {
+            self.clear_view_role();
+            return;
+        }
+        local_set(VIEW_ROLE_KEY, &role);
+        self.view_role.set(Some(role));
+    }
+
+    pub fn clear_view_role(&self) {
+        local_remove(VIEW_ROLE_KEY);
+        self.view_role.set(None);
     }
 
     pub fn is_super_admin(&self) -> bool {
