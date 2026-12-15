@@ -1,5 +1,7 @@
 import ProofCore
 import Spec
+import Conveyor.Domain.Board
+import Conveyor.Scenarios
 
 /-!
 # PROOF-ORDER: the ordering invariant of the extracted `Step.requires`
@@ -141,3 +143,74 @@ theorem wave2_wip : Wave2Wip := by
     · exact sat_sub_val cap busy
     · rw [sat_sub_val cap busy]
       exact Nat.sub_le _ _
+
+/-! ## S1 (#2665): `svc-10.2` over the extracted `cards.move` decision kernel
+
+The Board domain theory (`Conveyor.Domain.Board`) is normative and mentions no implementation.
+The bridge below maps the Aeneas-extracted `conveyor_proof_core.board.decide_move` onto the
+theory's four-question decision and proves the refinement for every input. The generated
+`svc_10_2_semantics` obligation is then discharged for the extracted kernel, so a mutation to
+the kernel, the theory or the compiled contract breaks the build.
+
+`#check conveyor_proof_core.board.decide_move` is the compiler-enforced link: a rename or a
+signature change in `crates/proof-core/src/board.rs` stops this file elaborating after
+re-extraction (see `proof/scripts/negative-control.sh`). -/
+
+#check conveyor_proof_core.board.decide_move
+
+/-- Map the extracted kernel's outcome onto the normative decision. -/
+private def kernelDecision (result : Result conveyor_proof_core.board.MoveDecision) :
+    Conveyor.Domain.Board.Decision :=
+  match result.match with
+  | .ok conveyor_proof_core.board.MoveDecision.Allowed => .allowed
+  | .ok conveyor_proof_core.board.MoveDecision.Archived => .refused .archived
+  | .ok conveyor_proof_core.board.MoveDecision.UnknownCardType => .refused .unknownCardType
+  | .ok conveyor_proof_core.board.MoveDecision.NoEntry => .refused .noEntry
+  | .ok conveyor_proof_core.board.MoveDecision.NotAllowed => .refused .notAllowed
+  | .vis _ _ => .refused .notAllowed
+  | .div => .refused .notAllowed
+
+/-- The implementation decision as the theory's `Facts → Decision` function. -/
+private def implDecide (f : Conveyor.Domain.Board.Facts) : Conveyor.Domain.Board.Decision :=
+  kernelDecision (conveyor_proof_core.board.decide_move
+    f.archived f.cardTypeMatches f.rowPresent f.destinationListed)
+
+/-- The extracted kernel refines the normative Board decision on every input. -/
+theorem board_decide_refines (f : Conveyor.Domain.Board.Facts) :
+    implDecide f = Conveyor.Domain.Board.decide f := by
+  unfold implDecide kernelDecision
+  cases f with
+  | mk archived cardTypeMatches rowPresent destinationListed =>
+    cases archived <;> cases cardTypeMatches <;> cases rowPresent <;> cases destinationListed <;>
+      simp [conveyor_proof_core.board.decide_move, Conveyor.Domain.Board.decide]
+
+/-- The normative Board acceptance holds for the normative decision. -/
+theorem board_acceptance_normative (a : Conveyor.Domain.Board.Acceptance)
+    (hreq : a.requiresUnmovable = true) (hstatus : a.refusedStatus = 409) :
+    Conveyor.Domain.Board.Acceptance.HoldsWith Conveyor.Domain.Board.decide a := by
+  unfold Conveyor.Domain.Board.Acceptance.HoldsWith
+  intro _ s target f hnot
+  exact Conveyor.Domain.Board.holdsWith_refuse Conveyor.Domain.Board.decide
+    (by
+      intro g hg
+      cases hdec : Conveyor.Domain.Board.decide g with
+      | allowed => exact absurd hdec hg
+      | refused reason => exact ⟨reason, rfl⟩)
+    a hreq hstatus s target f hnot
+
+/-- SVC-10.2: an illegal `cards.move` is refused `409 card-move-not-allowed` and the card keeps
+    its state — proved for the extracted decision kernel. -/
+theorem svc_10_2_holds :
+    Conveyor.Scenarios.svc_10_2_semantics implDecide := by
+  unfold Conveyor.Scenarios.svc_10_2_semantics Conveyor.Domain.Board.Acceptance.HoldsWith
+  have hreq : Conveyor.Scenarios.svc_10_2_boardAcceptance.requiresUnmovable = true := by decide
+  have hstatus : Conveyor.Scenarios.svc_10_2_boardAcceptance.refusedStatus = 409 := by decide
+  have hnorm := board_acceptance_normative Conveyor.Scenarios.svc_10_2_boardAcceptance hreq hstatus
+  intro _ s target f hnot
+  have hnorm_not : Conveyor.Domain.Board.decide f ≠ Conveyor.Domain.Board.Decision.allowed := by
+    intro hdec
+    apply hnot
+    rw [board_decide_refines]
+    exact hdec
+  have h := hnorm hreq s target f hnorm_not
+  simpa [Conveyor.Domain.Board.moveWith, board_decide_refines f] using h

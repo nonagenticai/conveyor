@@ -1443,7 +1443,7 @@ async fn seed_eval(
 /// One seat per agent room in the game's building, in `building.json` order.
 /// The ids and names mirror `crates/walk-game/data/building.json` (its room ids are
 /// stable slugs); the game joins a figure to its seat by `meta.station`, never by name.
-const GAME_SEATS: [(&str, &str, &str); 71] = [
+const GAME_SEATS: [(&str, &str, &str); 72] = [
     ("ceo", "Ada Chen", "CEO"),
     ("bmc", "Jonas Beck", "Chief strategy officer"),
     ("om", "Mira Shah", "Chief operating officer"),
@@ -1525,6 +1525,7 @@ const GAME_SEATS: [(&str, &str, &str); 71] = [
     ("op7", "Tess May", "Standards review agent"),
     ("op8", "Jae Hill", "Domain modelling agent"),
     ("op9", "Lily Banks", "Solution design agent"),
+    ("customer", "Cora Lane", "Customer"),
     ("team0", "Nico Moss", "Research team coordinator"),
     ("team1", "Finn Birch", "Media & analysis team coordinator"),
     ("team2", "Rae Cruz", "Engineering team coordinator"),
@@ -2129,4 +2130,31 @@ pub async fn seed_catalogue(
         ));
     }
     Ok(results)
+}
+
+/// Install the built-in catalogue for one tenant: the catalogue vocabulary (card types,
+/// catalogue entries, capabilities, relations), the built-in prompt catalogue, and the default
+/// process catalogue.
+///
+/// This is the one helper `conveyor admin install` and HTTP provisioning (`create` and `retry`)
+/// call, so a tenant born by either path owns the rows its first job needs: published processes
+/// and the active prompts their agents pin (`agent@1`). Without it a freshly provisioned tenant
+/// owns schedules but zero processes and zero prompts, so its first job cannot run while every
+/// health check is green (#2692).
+///
+/// Idempotent: [`seed_catalogue`] and [`crate::process_seed::apply_all`] are look-up-first, so a
+/// retry converges and creates nothing. Returns the default process catalogue's counts.
+pub async fn install_tenant_catalogue(
+    pool: &PgPool,
+    tenant: TenantId,
+) -> Result<crate::process_seed::SeedCounts, SeedError> {
+    let slug: Option<String> = sqlx::query_scalar("SELECT slug FROM tenant WHERE id = $1")
+        .bind(tenant.as_uuid())
+        .fetch_optional(pool)
+        .await?;
+    let slug = slug.ok_or_else(|| SeedError::UnknownTenant(tenant.as_uuid().to_string()))?;
+    seed_catalogue(pool, Some(&slug)).await?;
+    crate::process_seed::apply_all(pool, tenant)
+        .await
+        .map_err(|error| SeedError::Catalogue(format!("seed/processes: {error}")))
 }
