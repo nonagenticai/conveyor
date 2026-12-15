@@ -256,6 +256,7 @@ async fn a_dead_database_still_yields_the_typed_503() {
 }
 
 /// @verify=WR9.1
+/// @verify=TR.4
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn fresh_worker_heartbeat_is_ready() {
     let pg = support::Pg::fresh().await;

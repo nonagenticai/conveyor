@@ -502,6 +502,15 @@ gh pr create --base main --head issue/N-<slug> \
 - **2 full pipeline runs per issue**: the PR run and the merge run, plus at most one fix run after
   a red; preflight dispatches are the compile loop and are not counted. Every run is a verdict,
   never a probe.
+- **One validation per merged tree (#2684).** On a push to `main`, `classify` runs
+  `scripts/ci/merge_proven.py` for that exact SHA (fail-closed: only a successful `merge_group`
+  `ci` run at the SHA with `checks`/`checks-merge`/shards, `policy`, `secret-scan`,
+  `no-private-refs` and `checks-fast` green (skipped only on the generated-only queue path),
+  and `design-pack`/`design-precheck` green or path-skipped). `merge_proven=true` skips `checks-fast`, `policy`, `design-pack`,
+  `design-precheck`, `secret-scan` and `no-private-refs` on that push; `merge-verdict` remains
+  the independent second opinion and `checks` names it. An unproven or direct push runs every
+  gate; `lean-model` is never skipped by `merge_proven`. `checks-fast` also runs on
+  `merge_group`, so the queue proves the static gate once.
 - **The live required set is nine contexts.** Classic branch protection on `main` requires
   no-private-refs, image, secret-scan, service-image, walk-gate, web-gate, design-pack, checks-fast and checks
   (measured 2026-12-14; ruleset 27178695 contributes only the merge queue). The workflow comment, this list and
@@ -531,14 +540,16 @@ gh pr create --base main --head issue/N-<slug> \
   the whole suite back.
 - **One issue is one branch and exactly one PR.** A live `issue/<n>-*` branch or an open PR from
   one is the work in flight; a claimed issue with neither is a reservation.
-  **At most thirty active lanes at claim time (owner decision 2026-12-13; twenty-four on 2026-12-10; eight on 2026-12-08).**
+  **At most fifty active lanes at claim time (owner decision 2026-12-15; thirty on 2026-12-13; twenty-four on 2026-12-10; eight on 2026-12-08).**
   The owner withdrew the four-lane limit on 2026-11-29 because he had not asked for it; on
   2026-12-07 he asked for a WIP cap, on 2026-12-08 he set it at eight, on 2026-12-10 he raised it
-  to twenty-four, and on 2026-12-13 he raised it to thirty (the measured live queue plus headroom),
+  to twenty-four, on 2026-12-13 he raised it to thirty (the measured live queue plus headroom),
+  and on 2026-12-15 he raised it to fifty (the measured live queue of 34 active lanes at cap
+  thirty plus 14 ready units and headroom),
   so it returns deliberately and is checked by an instrument, not by prose. Before a claim,
   run `python3 scripts/ci/board.py --repo nonagenticai/conveyor --claim-check <n>`: exit 0 admits
-  the claim, exit 1 refuses it while thirty or more lanes are active. Existing claims are honoured —
-  the cap closes nothing — and a new claim waits until the count is below thirty. An over-cap claim
+  the claim, exit 1 refuses it while fifty or more lanes are active. Existing claims are honoured —
+  the cap closes nothing — and a new claim waits until the count is below fifty. An over-cap claim
   proceeds only with an audited reason, `--override-reason "<why this lane is admitted>"`, which
   the claim comment records verbatim.
   **Idle ladder, as a report:** a lane with no push and no comment for 12 h is named by the board
@@ -583,10 +594,10 @@ gh issue list --state open --label unit --json number,title,labels \
 # claimed (label, because the App token cannot assign)
 gh issue list --state open --label status:claimed
 
-# open unit PRs and the active-lane count against the cap of thirty
+# open unit PRs and the active-lane count against the cap of fifty
 gh pr list --state open --json number,headRefName,title
 
-# the WIP gate: thirty active lanes at claim time, audited override
+# the WIP gate: fifty active lanes at claim time, audited override
 python3 scripts/ci/board.py --repo nonagenticai/conveyor --claim-check <n>
 ```
 

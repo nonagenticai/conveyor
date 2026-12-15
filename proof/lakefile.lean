@@ -39,4 +39,4 @@ lean_lib «Spec» where
 @[default_target]
 lean_lib «Conveyor» where
   srcDir := "lean"
-  roots := #[`Conveyor.Contract, `Conveyor.Scenarios]
+  roots := #[`Conveyor.Contract, `Conveyor.Domain.Board, `Conveyor.Scenarios]
