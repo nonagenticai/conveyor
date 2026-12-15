@@ -262,6 +262,9 @@ DATA=(
   # #2610: the full-gate remote wrapper/runner, native-services mode in gate.sh, required
   # betterleaks 1.10.1 and the offline parity checks in gate-affected check 5.
   "bash scripts/ci/tests/gate_remote_full.sh"
+  # #2755: the gate host pool — comma-separated host lists, a busy host falls through to the
+  # next free lock, a verdict is not retried, 75 at pool exhaustion, 69 when none is reachable.
+  "bash scripts/ci/tests/gate_remote_pool.sh"
   # #1708: the study freshness checker's parity/drift fixture, run beside the other gate fixtures.
   "bash scripts/ci/tests/check_study_freshness.sh"
   # #1755: the study re-measure acceptance — the three sections against the newest evidence and the page.
