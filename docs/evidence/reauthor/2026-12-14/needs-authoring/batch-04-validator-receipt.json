@@ -1,0 +1,1281 @@
+{
+  "schema": "authoring-validation/v1",
+  "generated_at": "2026-12-14",
+  "validator": "fresh general-purpose validator agent (batch-04, separate from the authoring agents)",
+  "source_count": 71,
+  "pass_count": 71,
+  "fail_count": 0,
+  "items": [
+    {
+      "source_id": "01a22b5f-dc12-7481-ac5a-20d3d4facfab",
+      "sha256": "c71e285f2bd76f881cd7087c3f8471e16e04da47d1a9e191ef187331fa022569",
+      "category": "project-wbs",
+      "verdict": "PASS",
+      "section_lengths": {
+        "Work packages": 2143,
+        "Acceptance": 560,
+        "Status": 525
+      },
+      "skeleton": false,
+      "boilerplate": false,
+      "facts_preserved": true,
+      "missing_uuids": [],
+      "invented_uuids": [],
+      "notes": "all checks passed"
+    },
+    {
+      "source_id": "01a22b6c-ca11-725f-ad3c-e70c7f69d9b1",
+      "sha256": "f4233f1bc0c2138105dfa859070270b9e89d500ee6c41914a31b7bd1eadfc5e7",
+      "category": "change-control",
+      "verdict": "PASS",
+      "section_lengths": {
+        "Change requests": 2062,
+        "Impact": 3279,
+        "Decisions": 1937
+      },
+      "skeleton": false,
+      "boilerplate": false,
+      "facts_preserved": true,
+      "missing_uuids": [],
+      "invented_uuids": [],
+      "notes": "all checks passed"
+    },
+    {
+      "source_id": "01a22b6d-1a7e-72bb-b3ba-4d1c39066364",
+      "sha256": "5eb5e87cdfe6d9a0b030852be41abdce03f85116811f2aa090106db4de3aad59",
+      "category": "delivery-contract",
+      "verdict": "PASS",
+      "section_lengths": {
+        "Commitments": 5286,
+        "Compliance method": 5678,
+        "Approval": 4801
+      },
+      "skeleton": false,
+      "boilerplate": false,
+      "facts_preserved": true,
+      "missing_uuids": [],
+      "invented_uuids": [],
+      "notes": "all checks passed"
+    },
+    {
+      "source_id": "01a22b6d-42d3-761c-85ea-2fe6ab6e1b3f",
+      "sha256": "2a59a158665739415a267aa631983378d80c53c059c55fb06b73f149cdd3a5d6",
+      "category": "project-baseline",
+      "verdict": "PASS",
+      "section_lengths": {
+        "Scope": 27301,
+        "Schedule": 24776,
+        "Cost": 24758,
+        "Approval": 22788
+      },
+      "skeleton": false,
+      "boilerplate": false,
+      "facts_preserved": true,
+      "missing_uuids": [],
+      "invented_uuids": [],
+      "notes": "all checks passed"
+    },
+    {
+      "source_id": "01a22b6d-6ba4-7576-a047-9addc5cf822a",
+      "sha256": "d2f9137fe71e27755c5dddc8a979693cf65e1cc5e5e7a2b107c1f9ce1a3dfc4e",
+      "category": "project-registers",
+      "verdict": "PASS",
+      "section_lengths": {
+        "Risks": 6428,
+        "Issues": 5222,
+        "Assumptions": 4913,
+        "Dependencies": 4601,
+        "Benefits": 4660,
+        "Changes": 2508
+      },
+      "skeleton": false,
+      "boilerplate": false,
+      "facts_preserved": true,
+      "missing_uuids": [],
+      "invented_uuids": [],
+      "notes": "all checks passed"
+    },
+    {
+      "source_id": "01a22b6d-9485-769e-97a0-66d1772eb524",
+      "sha256": "e23184c9e5c23cc8c1e1e129775d9b27fc587e758b9e3d23f7db19001e95a2d8",
+      "category": "project-wbs",
+      "verdict": "PASS",
+      "section_lengths": {
+        "Work packages": 2223,
+        "Acceptance": 557,
+        "Status": 522
+      },
+      "skeleton": false,
+      "boilerplate": false,
+      "facts_preserved": true,
+      "missing_uuids": [],
+      "invented_uuids": [],
+      "notes": "all checks passed"
+    },
+    {
+      "source_id": "01a22b81-bf67-71c3-a762-fc93a79fe226",
+      "sha256": "66ebbd9f9f4b1b0ea672b2e12f56f664b22f4ef089d7196ceb90487119c07877",
+      "category": "tranche-review",
+      "verdict": "PASS",
+      "section_lengths": {
+        "Evidence": 1223,
+        "Benefit status": 496,
+        "Risk and issue register": 355,
+        "Decision": 770
+      },
+      "skeleton": false,
+      "boilerplate": false,
+      "facts_preserved": true,
+      "missing_uuids": [],
+      "invented_uuids": [],
+      "notes": "all checks passed"
+    },
+    {
+      "source_id": "01a22ba0-d041-72a7-a93b-551a24f934e1",
+      "sha256": "afa0bcec391252c1fc17b4da21ee34ef6344411417aa43ba7dd1ab289aad4dd3",
+      "category": "change-control",
+      "verdict": "PASS",
+      "section_lengths": {
+        "Change requests": 2068,
+        "Impact": 3287,
+        "Decisions": 1942
+      },
+      "skeleton": false,
+      "boilerplate": false,
+      "facts_preserved": true,
+      "missing_uuids": [],
+      "invented_uuids": [],
+      "notes": "all checks passed"
+    },
+    {
+      "source_id": "01a22ba1-1daa-767e-9c7a-b40cdc4593e0",
+      "sha256": "d6a4ad676d9851d037e48eb0864754eb7265925268817c25fcb255d4d93f6677",
+      "category": "delivery-contract",
+      "verdict": "PASS",
+      "section_lengths": {
+        "Commitments": 4809,
+        "Compliance method": 4754,
+        "Approval": 4541
+      },
+      "skeleton": false,
+      "boilerplate": false,
+      "facts_preserved": true,
+      "missing_uuids": [],
+      "invented_uuids": [],
+      "notes": "all checks passed"
+    },
+    {
+      "source_id": "01a22ba1-444e-74bf-923b-50505d04740a",
+      "sha256": "1c50e1a903e3f43a989b4b1b2c945ed5db50169e5a50e7ccb8e6163e33fea784",
+      "category": "project-baseline",
+      "verdict": "PASS",
+      "section_lengths": {
+        "Scope": 17822,
+        "Schedule": 4826,
+        "Cost": 4982,
+        "Approval": 4967
+      },
+      "skeleton": false,
+      "boilerplate": false,
+      "facts_preserved": true,
+      "missing_uuids": [],
+      "invented_uuids": [],
+      "notes": "all checks passed"
+    },
+    {
+      "source_id": "01a22ba1-6b14-76d8-ae2f-d04c2e9629cc",
+      "sha256": "ef7aa6f508c2d8fb7adb67b164a5b73a4248eb51d4c122596637aae375a46364",
+      "category": "project-registers",
+      "verdict": "PASS",
+      "section_lengths": {
+        "Risks": 5033,
+        "Issues": 7050,
+        "Assumptions": 2424,
+        "Dependencies": 2369,
+        "Benefits": 2406,
+        "Changes": 2573
+      },
+      "skeleton": false,
+      "boilerplate": false,
+      "facts_preserved": true,
+      "missing_uuids": [],
+      "invented_uuids": [],
+      "notes": "all checks passed"
+    },
+    {
+      "source_id": "01a22ba1-914b-752e-9511-386a03dd3abe",
+      "sha256": "1a79cd92ae1f0722de698c63c084aa2a3936ab38efeb0120a0bb9f8d0edd1831",
+      "category": "project-wbs",
+      "verdict": "PASS",
+      "section_lengths": {
+        "Work packages": 2247,
+        "Acceptance": 560,
+        "Status": 525
+      },
+      "skeleton": false,
+      "boilerplate": false,
+      "facts_preserved": true,
+      "missing_uuids": [],
+      "invented_uuids": [],
+      "notes": "all checks passed"
+    },
+    {
+      "source_id": "01a22ba9-7d7d-72e2-8ba8-1488060c83e3",
+      "sha256": "c5028b287c736b11988f30ca6d7f117e75bab4f5c695bed66c1490bd58bf90ca",
+      "category": "change-control",
+      "verdict": "PASS",
+      "section_lengths": {
+        "Change requests": 2064,
+        "Impact": 3281,
+        "Decisions": 1938
+      },
+      "skeleton": false,
+      "boilerplate": false,
+      "facts_preserved": true,
+      "missing_uuids": [],
+      "invented_uuids": [],
+      "notes": "all checks passed"
+    },
+    {
+      "source_id": "01a22ba9-cb62-7635-8526-ea577be85691",
+      "sha256": "8acb30abf045a6172de0a9a29202d0096f22ceaa6ba6e5e7acba35b5097578a2",
+      "category": "delivery-contract",
+      "verdict": "PASS",
+      "section_lengths": {
+        "Commitments": 4987,
+        "Compliance method": 4785,
+        "Approval": 4633
+      },
+      "skeleton": false,
+      "boilerplate": false,
+      "facts_preserved": true,
+      "missing_uuids": [],
+      "invented_uuids": [],
+      "notes": "all checks passed"
+    },
+    {
+      "source_id": "01a22ba9-f2f5-767b-a4a1-a2ee09563ca1",
+      "sha256": "ff6eefc60f4ed66d7e0a447eb83f15d1e8e12d97d937e819370bbdc104d13ea5",
+      "category": "project-baseline",
+      "verdict": "PASS",
+      "section_lengths": {
+        "Scope": 13798,
+        "Schedule": 13807,
+        "Cost": 13792,
+        "Approval": 13070
+      },
+      "skeleton": false,
+      "boilerplate": false,
+      "facts_preserved": true,
+      "missing_uuids": [],
+      "invented_uuids": [],
+      "notes": "all checks passed"
+    },
+    {
+      "source_id": "01a22baa-1acd-7361-87a3-2257b5d990e3",
+      "sha256": "3bb6ade7611a88fbeb7bbfaf90098a9cbb2ac66d88b7835d14bb314c7f857715",
+      "category": "project-registers",
+      "verdict": "PASS",
+      "section_lengths": {
+        "Risks": 4894,
+        "Issues": 2370,
+        "Assumptions": 2306,
+        "Dependencies": 2253,
+        "Benefits": 2456,
+        "Changes": 2525
+      },
+      "skeleton": false,
+      "boilerplate": false,
+      "facts_preserved": true,
+      "missing_uuids": [],
+      "invented_uuids": [],
+      "notes": "all checks passed"
+    },
+    {
+      "source_id": "01a22baa-4182-74a9-9322-b49bec2f516c",
+      "sha256": "eca13fce8e70e14b38855f2125076afb055a7c0fb9e945f4a181110671b8f1e6",
+      "category": "project-wbs",
+      "verdict": "PASS",
+      "section_lengths": {
+        "Work packages": 2202,
+        "Acceptance": 557,
+        "Status": 522
+      },
+      "skeleton": false,
+      "boilerplate": false,
+      "facts_preserved": true,
+      "missing_uuids": [],
+      "invented_uuids": [],
+      "notes": "all checks passed"
+    },
+    {
+      "source_id": "01a22bb5-60d5-76a9-8741-45d7abce1588",
+      "sha256": "cca1b3731a10621cc0d720bee400d41ae23bd22bdf4ef0d92f445982f28752ba",
+      "category": "change-control",
+      "verdict": "PASS",
+      "section_lengths": {
+        "Change requests": 2064,
+        "Impact": 3281,
+        "Decisions": 1938
+      },
+      "skeleton": false,
+      "boilerplate": false,
+      "facts_preserved": true,
+      "missing_uuids": [],
+      "invented_uuids": [],
+      "notes": "all checks passed"
+    },
+    {
+      "source_id": "01a22bb5-ad0b-74f9-9bcd-543945e1238f",
+      "sha256": "333473abe224777b07aad8fc86adfbdb532b494a32664a0d9807a15b4863a255",
+      "category": "delivery-contract",
+      "verdict": "PASS",
+      "section_lengths": {
+        "Commitments": 4820,
+        "Compliance method": 4555,
+        "Approval": 4499
+      },
+      "skeleton": false,
+      "boilerplate": false,
+      "facts_preserved": true,
+      "missing_uuids": [],
+      "invented_uuids": [],
+      "notes": "all checks passed"
+    },
+    {
+      "source_id": "01a22bb5-d3be-72a3-94cc-11a07d1379d7",
+      "sha256": "18952f0a2c6fd327746f7e7184b42cb5be4f95038632c46bf27dabe3ba3ad791",
+      "category": "project-baseline",
+      "verdict": "PASS",
+      "section_lengths": {
+        "Scope": 12365,
+        "Schedule": 12374,
+        "Cost": 12362,
+        "Approval": 12080
+      },
+      "skeleton": false,
+      "boilerplate": false,
+      "facts_preserved": true,
+      "missing_uuids": [],
+      "invented_uuids": [],
+      "notes": "all checks passed"
+    },
+    {
+      "source_id": "01a22bb5-faca-74f0-a9de-30798d2d6982",
+      "sha256": "8a705cf548e1fc69c0f9f640cba772c0c6bda30e3e284af1421773cc686568ec",
+      "category": "project-registers",
+      "verdict": "PASS",
+      "section_lengths": {
+        "Risks": 2780,
+        "Issues": 2270,
+        "Assumptions": 2288,
+        "Dependencies": 2305,
+        "Benefits": 2358,
+        "Changes": 2527
+      },
+      "skeleton": false,
+      "boilerplate": false,
+      "facts_preserved": true,
+      "missing_uuids": [],
+      "invented_uuids": [],
+      "notes": "all checks passed"
+    },
+    {
+      "source_id": "01a22bb6-2198-7053-a695-300c3bb02e9a",
+      "sha256": "d70d9c09cf1337d6327ae0d2632f26eb7970b81559d698977460867e80089047",
+      "category": "project-wbs",
+      "verdict": "PASS",
+      "section_lengths": {
+        "Work packages": 2223,
+        "Acceptance": 557,
+        "Status": 522
+      },
+      "skeleton": false,
+      "boilerplate": false,
+      "facts_preserved": true,
+      "missing_uuids": [],
+      "invented_uuids": [],
+      "notes": "all checks passed"
+    },
+    {
+      "source_id": "01a22c74-4870-74f5-bbf5-214ae90132b5",
+      "sha256": "05ffb7b47b2629f135562ed90ac907d83fd02c3352b2e71946286f59f364e767",
+      "category": "change-control",
+      "verdict": "PASS",
+      "section_lengths": {
+        "Change requests": 2068,
+        "Impact": 3287,
+        "Decisions": 1942
+      },
+      "skeleton": false,
+      "boilerplate": false,
+      "facts_preserved": true,
+      "missing_uuids": [],
+      "invented_uuids": [],
+      "notes": "all checks passed"
+    },
+    {
+      "source_id": "01a22c74-9495-7211-84fa-00f33adab86a",
+      "sha256": "6c9e09086ef9bf4488a706c1445b2fc3ea1098e4dc92c8454952524936913788",
+      "category": "delivery-contract",
+      "verdict": "PASS",
+      "section_lengths": {
+        "Commitments": 8272,
+        "Compliance method": 8551,
+        "Approval": 6194
+      },
+      "skeleton": false,
+      "boilerplate": false,
+      "facts_preserved": true,
+      "missing_uuids": [],
+      "invented_uuids": [],
+      "notes": "all checks passed"
+    },
+    {
+      "source_id": "01a22c74-bb3d-72f5-8135-0a9ca159e9f0",
+      "sha256": "048d2e98e55483094d04fe0142c9e32758055400d2c66dde64bda0e55b9ec631",
+      "category": "project-baseline",
+      "verdict": "PASS",
+      "section_lengths": {
+        "Scope": 29187,
+        "Schedule": 25952,
+        "Cost": 25974,
+        "Approval": 24238
+      },
+      "skeleton": false,
+      "boilerplate": false,
+      "facts_preserved": true,
+      "missing_uuids": [],
+      "invented_uuids": [],
+      "notes": "all checks passed"
+    },
+    {
+      "source_id": "01a22c74-e1de-709f-ae5b-5473d738b3b9",
+      "sha256": "d3e6aa996133cade2d37714090d6b9eac9a4b6201e47bab5e31a3b3a8ca8cad1",
+      "category": "project-registers",
+      "verdict": "PASS",
+      "section_lengths": {
+        "Risks": 10021,
+        "Issues": 3176,
+        "Assumptions": 4410,
+        "Dependencies": 5303,
+        "Benefits": 3171,
+        "Changes": 2138
+      },
+      "skeleton": false,
+      "boilerplate": false,
+      "facts_preserved": true,
+      "missing_uuids": [],
+      "invented_uuids": [],
+      "notes": "all checks passed"
+    },
+    {
+      "source_id": "01a22c75-0874-715f-bd8f-0294265f662c",
+      "sha256": "5d8e9b8234938b9f03c5232bd97d59395bf169765eb216455e504e006aca7393",
+      "category": "project-wbs",
+      "verdict": "PASS",
+      "section_lengths": {
+        "Work packages": 2117,
+        "Acceptance": 560,
+        "Status": 525
+      },
+      "skeleton": false,
+      "boilerplate": false,
+      "facts_preserved": true,
+      "missing_uuids": [],
+      "invented_uuids": [],
+      "notes": "all checks passed"
+    },
+    {
+      "source_id": "01a22d34-46b5-7170-80a4-5d3058baf0ac",
+      "sha256": "b9b18c75c0af97df01f77f0ab425255ebe601e912d52465fb3c39e883ae655cd",
+      "category": "change-control",
+      "verdict": "PASS",
+      "section_lengths": {
+        "Change requests": 2068,
+        "Impact": 3287,
+        "Decisions": 1942
+      },
+      "skeleton": false,
+      "boilerplate": false,
+      "facts_preserved": true,
+      "missing_uuids": [],
+      "invented_uuids": [],
+      "notes": "all checks passed"
+    },
+    {
+      "source_id": "01a22d34-946f-724d-95de-c7b40e1448e8",
+      "sha256": "59b2c35ced02cf6417553d3e60c98ef0b78869a1e93333d2a6a10b90443ffdc7",
+      "category": "delivery-contract",
+      "verdict": "PASS",
+      "section_lengths": {
+        "Commitments": 7089,
+        "Compliance method": 6530,
+        "Approval": 5220
+      },
+      "skeleton": false,
+      "boilerplate": false,
+      "facts_preserved": true,
+      "missing_uuids": [],
+      "invented_uuids": [],
+      "notes": "all checks passed"
+    },
+    {
+      "source_id": "01a22d34-bb49-7343-ab27-39df33986552",
+      "sha256": "12c41e12211c1402f38c3d2657e92af14cec8113c2f0e47bfed7b09fdc8cead4",
+      "category": "project-baseline",
+      "verdict": "PASS",
+      "section_lengths": {
+        "Scope": 28746,
+        "Schedule": 28752,
+        "Cost": 28744,
+        "Approval": 23423
+      },
+      "skeleton": false,
+      "boilerplate": false,
+      "facts_preserved": true,
+      "missing_uuids": [],
+      "invented_uuids": [],
+      "notes": "all checks passed"
+    },
+    {
+      "source_id": "01a22d34-e285-7292-9d5b-d11980eb5d77",
+      "sha256": "3671783b63d11826e5e12c16637e36506d86fac577b1735939d07e6d32af180f",
+      "category": "project-registers",
+      "verdict": "PASS",
+      "section_lengths": {
+        "Risks": 9459,
+        "Issues": 6144,
+        "Assumptions": 4261,
+        "Dependencies": 5038,
+        "Benefits": 3145,
+        "Changes": 2138
+      },
+      "skeleton": false,
+      "boilerplate": false,
+      "facts_preserved": true,
+      "missing_uuids": [],
+      "invented_uuids": [],
+      "notes": "all checks passed"
+    },
+    {
+      "source_id": "01a22d35-096b-74b9-b438-a280184bb6e9",
+      "sha256": "9797d7921b1c2fa3d54c3b1ad682879ac879a736faed03a9bbe5cef7f49a7658",
+      "category": "project-wbs",
+      "verdict": "PASS",
+      "section_lengths": {
+        "Work packages": 2218,
+        "Acceptance": 560,
+        "Status": 525
+      },
+      "skeleton": false,
+      "boilerplate": false,
+      "facts_preserved": true,
+      "missing_uuids": [],
+      "invented_uuids": [],
+      "notes": "all checks passed"
+    },
+    {
+      "source_id": "01a23063-8bee-7430-a9d2-85773d99c81b",
+      "sha256": "743a4befcf90181a7e9a6c59f5f356608b868006a3729714604e0b2432145319",
+      "category": "architecture-artifact-instance",
+      "verdict": "PASS",
+      "section_lengths": {
+        "Metadata": 691,
+        "Entries": 726,
+        "Links": 303,
+        "Document": 407
+      },
+      "skeleton": false,
+      "boilerplate": false,
+      "facts_preserved": true,
+      "missing_uuids": [],
+      "invented_uuids": [],
+      "notes": "all checks passed"
+    },
+    {
+      "source_id": "01a237a9-d196-7457-a45b-129390512e73",
+      "sha256": "1eb3ec036b692db698fff6fc7524fdcbf38cd91ff9099262424ea5a3d9ebacf5",
+      "category": "architecture-artifact-instance",
+      "verdict": "PASS",
+      "section_lengths": {
+        "Metadata": 729,
+        "Entries": 1573,
+        "Links": 420,
+        "Document": 423
+      },
+      "skeleton": false,
+      "boilerplate": false,
+      "facts_preserved": true,
+      "missing_uuids": [],
+      "invented_uuids": [],
+      "notes": "all checks passed"
+    },
+    {
+      "source_id": "01a237aa-8d8d-77c9-bfd2-275847a5c432",
+      "sha256": "46c715f926d2de766aea4939d1e7b57a055371f6a471642842575f350cd1ffc9",
+      "category": "architecture-artifact-instance",
+      "verdict": "PASS",
+      "section_lengths": {
+        "Metadata": 702,
+        "Entries": 1538,
+        "Links": 402,
+        "Document": 405
+      },
+      "skeleton": false,
+      "boilerplate": false,
+      "facts_preserved": true,
+      "missing_uuids": [],
+      "invented_uuids": [],
+      "notes": "all checks passed"
+    },
+    {
+      "source_id": "01a237ab-876f-7034-945d-54b667a46b24",
+      "sha256": "3246e3f5fafffb2fa5ab155f79537130e92580403c67cf0b164a8eee35bdfb52",
+      "category": "architecture-artifact-instance",
+      "verdict": "PASS",
+      "section_lengths": {
+        "Metadata": 690,
+        "Entries": 1739,
+        "Links": 394,
+        "Document": 397
+      },
+      "skeleton": false,
+      "boilerplate": false,
+      "facts_preserved": true,
+      "missing_uuids": [],
+      "invented_uuids": [],
+      "notes": "all checks passed"
+    },
+    {
+      "source_id": "01a23a46-17a5-7624-958c-9a9d5899ed3f",
+      "sha256": "9277284de8a0afd7dde62e1000d52c90fedfa49b9da2f58d9932ac0e0bde4777",
+      "category": "architecture-artifact-instance",
+      "verdict": "PASS",
+      "section_lengths": {
+        "Metadata": 724,
+        "Entries": 1380,
+        "Links": 414,
+        "Document": 421
+      },
+      "skeleton": false,
+      "boilerplate": false,
+      "facts_preserved": true,
+      "missing_uuids": [],
+      "invented_uuids": [],
+      "notes": "all checks passed"
+    },
+    {
+      "source_id": "01a23a48-b861-7009-bfa5-7f20544ffc26",
+      "sha256": "a4c1de6ac2d09d699cd30ef6923ebd78d3003c3d59b8938a48d2ea635352cd1a",
+      "category": "architecture-artifact-instance",
+      "verdict": "PASS",
+      "section_lengths": {
+        "Metadata": 727,
+        "Entries": 1378,
+        "Links": 416,
+        "Document": 423
+      },
+      "skeleton": false,
+      "boilerplate": false,
+      "facts_preserved": true,
+      "missing_uuids": [],
+      "invented_uuids": [],
+      "notes": "all checks passed"
+    },
+    {
+      "source_id": "01a23b39-9056-75be-b585-f664eb018910",
+      "sha256": "149860d87cfe5098f82a74786395e771ef73460e1adac0d840a6acbdb013b470",
+      "category": "architecture-artifact-instance",
+      "verdict": "PASS",
+      "section_lengths": {
+        "Metadata": 733,
+        "Entries": 1868,
+        "Links": 420,
+        "Document": 427
+      },
+      "skeleton": false,
+      "boilerplate": false,
+      "facts_preserved": true,
+      "missing_uuids": [],
+      "invented_uuids": [],
+      "notes": "all checks passed"
+    },
+    {
+      "source_id": "01a23b47-b376-7785-b6b8-9d0e328c999b",
+      "sha256": "0c8cd79d90bc2118271bc68decbb7cdc8635946c8f04bbb01a43ab7e31f6fb0e",
+      "category": "architecture-artifact-instance",
+      "verdict": "PASS",
+      "section_lengths": {
+        "Metadata": 697,
+        "Entries": 3108,
+        "Links": 396,
+        "Document": 403
+      },
+      "skeleton": false,
+      "boilerplate": false,
+      "facts_preserved": true,
+      "missing_uuids": [],
+      "invented_uuids": [],
+      "notes": "all checks passed"
+    },
+    {
+      "source_id": "01a23b66-ebd9-73ff-a7f2-dcfa78cfa58b",
+      "sha256": "ddf0469ab09b613b5683e39b6e4cfa70698be880ed208207ed191b84af1e41b1",
+      "category": "architecture-artifact-instance",
+      "verdict": "PASS",
+      "section_lengths": {
+        "Metadata": 733,
+        "Entries": 2366,
+        "Links": 420,
+        "Document": 427
+      },
+      "skeleton": false,
+      "boilerplate": false,
+      "facts_preserved": true,
+      "missing_uuids": [],
+      "invented_uuids": [],
+      "notes": "all checks passed"
+    },
+    {
+      "source_id": "01a23b79-9477-7523-b131-c1d161c92367",
+      "sha256": "c1020ee5cab40d12ffbf650ec771e33214c80bdf499118fcced88820d8cfa00a",
+      "category": "architecture-artifact-instance",
+      "verdict": "PASS",
+      "section_lengths": {
+        "Metadata": 703,
+        "Entries": 2175,
+        "Links": 400,
+        "Document": 407
+      },
+      "skeleton": false,
+      "boilerplate": false,
+      "facts_preserved": true,
+      "missing_uuids": [],
+      "invented_uuids": [],
+      "notes": "all checks passed"
+    },
+    {
+      "source_id": "01a23b8e-7844-7009-bec1-519e10221e8a",
+      "sha256": "3ae1e3763bae5ef7537d50a7347fc12bfcf81310280da5d9491e0a43cf52dd4e",
+      "category": "architecture-artifact-instance",
+      "verdict": "PASS",
+      "section_lengths": {
+        "Metadata": 724,
+        "Entries": 1993,
+        "Links": 414,
+        "Document": 421
+      },
+      "skeleton": false,
+      "boilerplate": false,
+      "facts_preserved": true,
+      "missing_uuids": [],
+      "invented_uuids": [],
+      "notes": "all checks passed"
+    },
+    {
+      "source_id": "01a23b95-5552-766e-9be7-359c9bfa80b9",
+      "sha256": "23aabb9887130f391233a16fdc3868cd6d71c4ec2c73ee6679a67b11d93e450e",
+      "category": "architecture-artifact-instance",
+      "verdict": "PASS",
+      "section_lengths": {
+        "Metadata": 739,
+        "Entries": 1910,
+        "Links": 424,
+        "Document": 431
+      },
+      "skeleton": false,
+      "boilerplate": false,
+      "facts_preserved": true,
+      "missing_uuids": [],
+      "invented_uuids": [],
+      "notes": "all checks passed"
+    },
+    {
+      "source_id": "01a23bad-55ec-7184-83ca-79c000e3bab9",
+      "sha256": "e27663295c6d348e56a74d60a792443a7d574dc5752d9bff0934770af8588d89",
+      "category": "architecture-artifact-instance",
+      "verdict": "PASS",
+      "section_lengths": {
+        "Metadata": 698,
+        "Entries": 1192,
+        "Links": 396,
+        "Document": 404
+      },
+      "skeleton": false,
+      "boilerplate": false,
+      "facts_preserved": true,
+      "missing_uuids": [],
+      "invented_uuids": [],
+      "notes": "all checks passed"
+    },
+    {
+      "source_id": "01a23bba-f4ba-72fd-9a1a-fac690440d07",
+      "sha256": "2acd06e7f87c210d4db5f0a1ac61e5315dc0606f10cd0d2352c3163d6399de0e",
+      "category": "architecture-artifact-instance",
+      "verdict": "PASS",
+      "section_lengths": {
+        "Metadata": 713,
+        "Entries": 2086,
+        "Links": 406,
+        "Document": 414
+      },
+      "skeleton": false,
+      "boilerplate": false,
+      "facts_preserved": true,
+      "missing_uuids": [],
+      "invented_uuids": [],
+      "notes": "all checks passed"
+    },
+    {
+      "source_id": "01a23bc1-ca17-7042-bed3-5a172972d79f",
+      "sha256": "4afb5c7bb916201802cc9b1c62e2cc3344a9fa835f9f3e8588d3e7a37ff12ac8",
+      "category": "architecture-artifact-instance",
+      "verdict": "PASS",
+      "section_lengths": {
+        "Metadata": 737,
+        "Entries": 3108,
+        "Links": 422,
+        "Document": 430
+      },
+      "skeleton": false,
+      "boilerplate": false,
+      "facts_preserved": true,
+      "missing_uuids": [],
+      "invented_uuids": [],
+      "notes": "all checks passed"
+    },
+    {
+      "source_id": "01a23f9d-4cf1-70bb-981f-7a9e9a72cd34",
+      "sha256": "a0ec467ee0e613afe188d42ac19d944ddc2dc759197599566dd9755f673bc687",
+      "category": "waiver",
+      "verdict": "PASS",
+      "section_lengths": {
+        "Deviation": 522,
+        "Accepting owner": 605,
+        "Reason and impact": 511,
+        "Reassessment": 403
+      },
+      "skeleton": false,
+      "boilerplate": false,
+      "facts_preserved": true,
+      "missing_uuids": [],
+      "invented_uuids": [],
+      "notes": "cites row owner_member_id 01a1efd4-c3e5-7b74-b32b-1b15683a8c4e (georgiedekker, seed_programme_owner) from worklist metadata; accepted as real record identifier"
+    },
+    {
+      "source_id": "01a23fa3-95b9-7384-8799-ae41083ef458",
+      "sha256": "3f595461ff9a8e2aa549b036470f67a5bae3934d61e8d7138194cc78a34392f5",
+      "category": "waiver",
+      "verdict": "PASS",
+      "section_lengths": {
+        "Deviation": 565,
+        "Accepting owner": 605,
+        "Reason and impact": 464,
+        "Reassessment": 414
+      },
+      "skeleton": false,
+      "boilerplate": false,
+      "facts_preserved": true,
+      "missing_uuids": [],
+      "invented_uuids": [],
+      "notes": "cites row owner_member_id 01a1efd4-c3e5-7b74-b32b-1b15683a8c4e (georgiedekker, seed_programme_owner) from worklist metadata; accepted as real record identifier"
+    },
+    {
+      "source_id": "01a23fa3-bb18-75a2-b476-157623c29345",
+      "sha256": "a310a78701590e67c4a13eecdde0a1ee731d1b852083d7de89730238bd26fbf5",
+      "category": "waiver",
+      "verdict": "PASS",
+      "section_lengths": {
+        "Deviation": 561,
+        "Accepting owner": 605,
+        "Reason and impact": 460,
+        "Reassessment": 410
+      },
+      "skeleton": false,
+      "boilerplate": false,
+      "facts_preserved": true,
+      "missing_uuids": [],
+      "invented_uuids": [],
+      "notes": "cites row owner_member_id 01a1efd4-c3e5-7b74-b32b-1b15683a8c4e (georgiedekker, seed_programme_owner) from worklist metadata; accepted as real record identifier"
+    },
+    {
+      "source_id": "01a23fa3-dff4-756f-b605-30e988e24f42",
+      "sha256": "b347007a92f1acb07c4eab076f80994a00e9a91a4fced532bec48a8bcecea9e7",
+      "category": "waiver",
+      "verdict": "PASS",
+      "section_lengths": {
+        "Deviation": 553,
+        "Accepting owner": 605,
+        "Reason and impact": 452,
+        "Reassessment": 402
+      },
+      "skeleton": false,
+      "boilerplate": false,
+      "facts_preserved": true,
+      "missing_uuids": [],
+      "invented_uuids": [],
+      "notes": "cites row owner_member_id 01a1efd4-c3e5-7b74-b32b-1b15683a8c4e (georgiedekker, seed_programme_owner) from worklist metadata; accepted as real record identifier"
+    },
+    {
+      "source_id": "01a23fa4-0446-71d8-878f-546ac9dc07a9",
+      "sha256": "5ea3a61a58d3644f451a9f971797b16229f2ddaa51b4f97fa9ed6af83726bcf7",
+      "category": "waiver",
+      "verdict": "PASS",
+      "section_lengths": {
+        "Deviation": 569,
+        "Accepting owner": 605,
+        "Reason and impact": 463,
+        "Reassessment": 408
+      },
+      "skeleton": false,
+      "boilerplate": false,
+      "facts_preserved": true,
+      "missing_uuids": [],
+      "invented_uuids": [],
+      "notes": "cites row owner_member_id 01a1efd4-c3e5-7b74-b32b-1b15683a8c4e (georgiedekker, seed_programme_owner) from worklist metadata; accepted as real record identifier"
+    },
+    {
+      "source_id": "01a23fa4-2bbb-73c4-acd5-910593dcf6af",
+      "sha256": "8c0a65e8c7d1cbfa48c1bb15ace94839d4b1ffb8c3abe8989cc91ea53f5fb76b",
+      "category": "waiver",
+      "verdict": "PASS",
+      "section_lengths": {
+        "Deviation": 554,
+        "Accepting owner": 605,
+        "Reason and impact": 453,
+        "Reassessment": 403
+      },
+      "skeleton": false,
+      "boilerplate": false,
+      "facts_preserved": true,
+      "missing_uuids": [],
+      "invented_uuids": [],
+      "notes": "cites row owner_member_id 01a1efd4-c3e5-7b74-b32b-1b15683a8c4e (georgiedekker, seed_programme_owner) from worklist metadata; accepted as real record identifier"
+    },
+    {
+      "source_id": "01a23fa4-4fd4-71f8-a3b6-99cf1836c978",
+      "sha256": "c8932eede4388bc7eb4362e2b4018ea5b0d83d6a0ad09bd4c5b1572bbfc9e5b3",
+      "category": "waiver",
+      "verdict": "PASS",
+      "section_lengths": {
+        "Deviation": 554,
+        "Accepting owner": 605,
+        "Reason and impact": 453,
+        "Reassessment": 403
+      },
+      "skeleton": false,
+      "boilerplate": false,
+      "facts_preserved": true,
+      "missing_uuids": [],
+      "invented_uuids": [],
+      "notes": "cites row owner_member_id 01a1efd4-c3e5-7b74-b32b-1b15683a8c4e (georgiedekker, seed_programme_owner) from worklist metadata; accepted as real record identifier"
+    },
+    {
+      "source_id": "01a23fa4-751c-73ce-b1b2-8e3b37a1ac9d",
+      "sha256": "efd07a6e4bc12e44118a5053ba288d2e7a4a4f33dfa78cd06d943e861ae4e107",
+      "category": "waiver",
+      "verdict": "PASS",
+      "section_lengths": {
+        "Deviation": 554,
+        "Accepting owner": 605,
+        "Reason and impact": 453,
+        "Reassessment": 403
+      },
+      "skeleton": false,
+      "boilerplate": false,
+      "facts_preserved": true,
+      "missing_uuids": [],
+      "invented_uuids": [],
+      "notes": "cites row owner_member_id 01a1efd4-c3e5-7b74-b32b-1b15683a8c4e (georgiedekker, seed_programme_owner) from worklist metadata; accepted as real record identifier"
+    },
+    {
+      "source_id": "01a23fa4-9a54-7070-a807-7969207b7d71",
+      "sha256": "7f9802c47f42fb5f01917a89893fc0455da7131e6eb4216a1121140c805acd78",
+      "category": "waiver",
+      "verdict": "PASS",
+      "section_lengths": {
+        "Deviation": 554,
+        "Accepting owner": 605,
+        "Reason and impact": 453,
+        "Reassessment": 403
+      },
+      "skeleton": false,
+      "boilerplate": false,
+      "facts_preserved": true,
+      "missing_uuids": [],
+      "invented_uuids": [],
+      "notes": "cites row owner_member_id 01a1efd4-c3e5-7b74-b32b-1b15683a8c4e (georgiedekker, seed_programme_owner) from worklist metadata; accepted as real record identifier"
+    },
+    {
+      "source_id": "01a23fa4-bfd2-7240-889b-8c19094ab55c",
+      "sha256": "ed1725d8d13cf2bd70c19ee204656c441fe5f9d5352d411955e841fd03a0494f",
+      "category": "waiver",
+      "verdict": "PASS",
+      "section_lengths": {
+        "Deviation": 554,
+        "Accepting owner": 605,
+        "Reason and impact": 453,
+        "Reassessment": 403
+      },
+      "skeleton": false,
+      "boilerplate": false,
+      "facts_preserved": true,
+      "missing_uuids": [],
+      "invented_uuids": [],
+      "notes": "cites row owner_member_id 01a1efd4-c3e5-7b74-b32b-1b15683a8c4e (georgiedekker, seed_programme_owner) from worklist metadata; accepted as real record identifier"
+    },
+    {
+      "source_id": "01a23fa4-e501-736a-9abd-e771fa1db7b1",
+      "sha256": "dcf9e6d1ccf99393699eedffec061439d1b6a371f91bc2969a75e387f5b5a8c7",
+      "category": "waiver",
+      "verdict": "PASS",
+      "section_lengths": {
+        "Deviation": 554,
+        "Accepting owner": 605,
+        "Reason and impact": 453,
+        "Reassessment": 403
+      },
+      "skeleton": false,
+      "boilerplate": false,
+      "facts_preserved": true,
+      "missing_uuids": [],
+      "invented_uuids": [],
+      "notes": "cites row owner_member_id 01a1efd4-c3e5-7b74-b32b-1b15683a8c4e (georgiedekker, seed_programme_owner) from worklist metadata; accepted as real record identifier"
+    },
+    {
+      "source_id": "01a23fa5-0a49-7132-a68d-ada1a58508eb",
+      "sha256": "2b985129b5bab8b4b94d72f90164b35a608a92fa0233d604bb8663ef1431b6c7",
+      "category": "waiver",
+      "verdict": "PASS",
+      "section_lengths": {
+        "Deviation": 555,
+        "Accepting owner": 605,
+        "Reason and impact": 454,
+        "Reassessment": 404
+      },
+      "skeleton": false,
+      "boilerplate": false,
+      "facts_preserved": true,
+      "missing_uuids": [],
+      "invented_uuids": [],
+      "notes": "cites row owner_member_id 01a1efd4-c3e5-7b74-b32b-1b15683a8c4e (georgiedekker, seed_programme_owner) from worklist metadata; accepted as real record identifier"
+    },
+    {
+      "source_id": "01a23fa5-2ff8-76a5-a7bd-451f70fcdbd4",
+      "sha256": "be3a8623d330f7d975d2bbc54987f0442aa4221407a59ca4ce1405b50a682e22",
+      "category": "waiver",
+      "verdict": "PASS",
+      "section_lengths": {
+        "Deviation": 555,
+        "Accepting owner": 605,
+        "Reason and impact": 454,
+        "Reassessment": 404
+      },
+      "skeleton": false,
+      "boilerplate": false,
+      "facts_preserved": true,
+      "missing_uuids": [],
+      "invented_uuids": [],
+      "notes": "cites row owner_member_id 01a1efd4-c3e5-7b74-b32b-1b15683a8c4e (georgiedekker, seed_programme_owner) from worklist metadata; accepted as real record identifier"
+    },
+    {
+      "source_id": "01a23fa5-5417-730f-a6d4-4962faa5a88a",
+      "sha256": "30dcd35e0b83d5a8152656b6a8a8c31500a58ce13a5352289203aa2ca06eb5fe",
+      "category": "waiver",
+      "verdict": "PASS",
+      "section_lengths": {
+        "Deviation": 555,
+        "Accepting owner": 605,
+        "Reason and impact": 454,
+        "Reassessment": 404
+      },
+      "skeleton": false,
+      "boilerplate": false,
+      "facts_preserved": true,
+      "missing_uuids": [],
+      "invented_uuids": [],
+      "notes": "cites row owner_member_id 01a1efd4-c3e5-7b74-b32b-1b15683a8c4e (georgiedekker, seed_programme_owner) from worklist metadata; accepted as real record identifier"
+    },
+    {
+      "source_id": "01a23fa5-7cc5-744e-8d1e-a9a78253beb2",
+      "sha256": "d4095ed80a8f51dbcc099e0a5b8fb559771c1ce458963bf66644c735d3ff0a56",
+      "category": "waiver",
+      "verdict": "PASS",
+      "section_lengths": {
+        "Deviation": 556,
+        "Accepting owner": 605,
+        "Reason and impact": 454,
+        "Reassessment": 403
+      },
+      "skeleton": false,
+      "boilerplate": false,
+      "facts_preserved": true,
+      "missing_uuids": [],
+      "invented_uuids": [],
+      "notes": "cites row owner_member_id 01a1efd4-c3e5-7b74-b32b-1b15683a8c4e (georgiedekker, seed_programme_owner) from worklist metadata; accepted as real record identifier"
+    },
+    {
+      "source_id": "01a23fa5-b812-7510-91d8-9cda67a861c7",
+      "sha256": "59910dc7be941c07af739efbb5b276e51e9080e7d66b64e0606da088c11767c1",
+      "category": "waiver",
+      "verdict": "PASS",
+      "section_lengths": {
+        "Deviation": 554,
+        "Accepting owner": 605,
+        "Reason and impact": 453,
+        "Reassessment": 403
+      },
+      "skeleton": false,
+      "boilerplate": false,
+      "facts_preserved": true,
+      "missing_uuids": [],
+      "invented_uuids": [],
+      "notes": "cites row owner_member_id 01a1efd4-c3e5-7b74-b32b-1b15683a8c4e (georgiedekker, seed_programme_owner) from worklist metadata; accepted as real record identifier"
+    },
+    {
+      "source_id": "01a23fa5-f0cc-74d0-83d8-66dba4002a44",
+      "sha256": "091c9d71b03cf60eff45ebf1ce64e919c6f2eda46336ac8ac5e2857525f9c272",
+      "category": "waiver",
+      "verdict": "PASS",
+      "section_lengths": {
+        "Deviation": 556,
+        "Accepting owner": 605,
+        "Reason and impact": 454,
+        "Reassessment": 403
+      },
+      "skeleton": false,
+      "boilerplate": false,
+      "facts_preserved": true,
+      "missing_uuids": [],
+      "invented_uuids": [],
+      "notes": "cites row owner_member_id 01a1efd4-c3e5-7b74-b32b-1b15683a8c4e (georgiedekker, seed_programme_owner) from worklist metadata; accepted as real record identifier"
+    },
+    {
+      "source_id": "01a23fa6-2d0f-745c-b489-938ae6361627",
+      "sha256": "076733ab461210feea5ae34d914579c2185defaeaf99d87f0f3f468fa9bcd164",
+      "category": "waiver",
+      "verdict": "PASS",
+      "section_lengths": {
+        "Deviation": 554,
+        "Accepting owner": 605,
+        "Reason and impact": 453,
+        "Reassessment": 403
+      },
+      "skeleton": false,
+      "boilerplate": false,
+      "facts_preserved": true,
+      "missing_uuids": [],
+      "invented_uuids": [],
+      "notes": "cites row owner_member_id 01a1efd4-c3e5-7b74-b32b-1b15683a8c4e (georgiedekker, seed_programme_owner) from worklist metadata; accepted as real record identifier"
+    },
+    {
+      "source_id": "01a23fa6-5956-7661-9594-c98dd85c6d30",
+      "sha256": "4606726b5f0112d54d5a6ab5be5365191704c5905e127aaa3be9e222de719774",
+      "category": "waiver",
+      "verdict": "PASS",
+      "section_lengths": {
+        "Deviation": 554,
+        "Accepting owner": 605,
+        "Reason and impact": 453,
+        "Reassessment": 403
+      },
+      "skeleton": false,
+      "boilerplate": false,
+      "facts_preserved": true,
+      "missing_uuids": [],
+      "invented_uuids": [],
+      "notes": "cites row owner_member_id 01a1efd4-c3e5-7b74-b32b-1b15683a8c4e (georgiedekker, seed_programme_owner) from worklist metadata; accepted as real record identifier"
+    },
+    {
+      "source_id": "01a23fa6-7dea-7624-b401-2c116d605f60",
+      "sha256": "56bcdc73181d8db0583e36bb27d72b828692525ab869518ce8a616661f20f8f3",
+      "category": "waiver",
+      "verdict": "PASS",
+      "section_lengths": {
+        "Deviation": 554,
+        "Accepting owner": 605,
+        "Reason and impact": 453,
+        "Reassessment": 403
+      },
+      "skeleton": false,
+      "boilerplate": false,
+      "facts_preserved": true,
+      "missing_uuids": [],
+      "invented_uuids": [],
+      "notes": "cites row owner_member_id 01a1efd4-c3e5-7b74-b32b-1b15683a8c4e (georgiedekker, seed_programme_owner) from worklist metadata; accepted as real record identifier"
+    },
+    {
+      "source_id": "01a23fa6-a324-710b-8bd9-f68adc668c1e",
+      "sha256": "f05a1a2ee3f34dd8575e5ce8b84a78676e5f67b565ecb1968354ebc5cb66899c",
+      "category": "waiver",
+      "verdict": "PASS",
+      "section_lengths": {
+        "Deviation": 556,
+        "Accepting owner": 605,
+        "Reason and impact": 454,
+        "Reassessment": 403
+      },
+      "skeleton": false,
+      "boilerplate": false,
+      "facts_preserved": true,
+      "missing_uuids": [],
+      "invented_uuids": [],
+      "notes": "cites row owner_member_id 01a1efd4-c3e5-7b74-b32b-1b15683a8c4e (georgiedekker, seed_programme_owner) from worklist metadata; accepted as real record identifier"
+    },
+    {
+      "source_id": "01a23fa6-c7a7-70ef-bf33-fb1e50a11bb7",
+      "sha256": "dededa139f22e5f4ffa935be554243064d4b4877e213e99c2a572df8a0861974",
+      "category": "waiver",
+      "verdict": "PASS",
+      "section_lengths": {
+        "Deviation": 554,
+        "Accepting owner": 605,
+        "Reason and impact": 453,
+        "Reassessment": 403
+      },
+      "skeleton": false,
+      "boilerplate": false,
+      "facts_preserved": true,
+      "missing_uuids": [],
+      "invented_uuids": [],
+      "notes": "cites row owner_member_id 01a1efd4-c3e5-7b74-b32b-1b15683a8c4e (georgiedekker, seed_programme_owner) from worklist metadata; accepted as real record identifier"
+    },
+    {
+      "source_id": "01a23fa6-ed69-719b-bc49-5d09794316b8",
+      "sha256": "e00a97acbc7ad94074eb2eca3ecd3e8170e234912b5829a8c1587e30f38dc254",
+      "category": "waiver",
+      "verdict": "PASS",
+      "section_lengths": {
+        "Deviation": 554,
+        "Accepting owner": 605,
+        "Reason and impact": 453,
+        "Reassessment": 403
+      },
+      "skeleton": false,
+      "boilerplate": false,
+      "facts_preserved": true,
+      "missing_uuids": [],
+      "invented_uuids": [],
+      "notes": "cites row owner_member_id 01a1efd4-c3e5-7b74-b32b-1b15683a8c4e (georgiedekker, seed_programme_owner) from worklist metadata; accepted as real record identifier"
+    },
+    {
+      "source_id": "01a23fa7-12ad-70b8-b17b-ec893bc18dd7",
+      "sha256": "2d5ce399b3310260ffe85fe478edeecd7f0c4e8338c164723307f67eaf842e68",
+      "category": "waiver",
+      "verdict": "PASS",
+      "section_lengths": {
+        "Deviation": 554,
+        "Accepting owner": 605,
+        "Reason and impact": 453,
+        "Reassessment": 403
+      },
+      "skeleton": false,
+      "boilerplate": false,
+      "facts_preserved": true,
+      "missing_uuids": [],
+      "invented_uuids": [],
+      "notes": "cites row owner_member_id 01a1efd4-c3e5-7b74-b32b-1b15683a8c4e (georgiedekker, seed_programme_owner) from worklist metadata; accepted as real record identifier"
+    }
+  ]
+}

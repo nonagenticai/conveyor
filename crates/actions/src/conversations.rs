@@ -2,7 +2,7 @@
 //! (owner plan U3, conveyor#2568).
 //!
 //! The agent platform owns the conversation runtime, but its transcripts belong in the conveyor's
-//! tenant store (the tables `0018_copilot.sql` created, extended by `0182_conversation_external.sql`)
+//! tenant store (the tables `0018_copilot.sql` created, extended by `0186_conversation_external.sql`)
 //! so future merqi history does not live in another service's database. Two actions are enough:
 //!
 //! * `conversations.upsert` creates or updates a conversation by the caller's `external_id`

@@ -4,7 +4,8 @@
 //! the committed blueprint data: the six render rows bind `decks.render` and the
 //! website-review slide-plan row binds `analyse.assess`. The blueprint phase is the stage's
 //! binding — the manifest is the measurement source (M2 §4) and `conveyor_produce::define`
-//! compiles each phase to exactly one action node.
+//! compiles each unbound phase to exactly one action node (a procedure-bound phase compiles to
+//! a procedure node).
 //!
 //! `PR-P132` (`showcase_slides`) is carried by `demo_video`: issue #2111's open question 1
 //! settles the showcase project on `demo_video`, with no second blueprint.

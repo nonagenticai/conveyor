@@ -145,6 +145,12 @@ class Runner:
     def reopen_reason(self) -> str:
         return f"the retrospective MSP/TOGAF/SAFe rework of {self.tranche_label} (#526)"
 
+    def reopen_cost(self) -> str:
+        return f"the measured retrospective rework cost of {self.tranche_label} (#526)"
+
+    def reopen_scope(self) -> str:
+        return f"the record acts of the retrospective rework of {self.tranche_label} (#526)"
+
     def close_reason(self) -> str:
         return f"the retrospective rework of {self.tranche_label} (#526)"
 
@@ -635,6 +641,8 @@ class Runner:
                     "id": self.project_id,
                     "reason": self.reopen_reason(),
                     "decision_ref": self.delegation,
+                    "cost": self.reopen_cost(),
+                    "scope": self.reopen_scope(),
                 },
             )
         else:
@@ -2356,7 +2364,12 @@ def self_test() -> None:
         acts_path=ROOT / "docs" / "evidence" / "rework" / "tranche-1" / "acts.md",
         today="2026-11-22",
     )
-    for text in (second.reopen_reason(), second.close_reason()):
+    for text in (
+        second.reopen_reason(),
+        second.reopen_cost(),
+        second.reopen_scope(),
+        second.close_reason(),
+    ):
         if "tranche 0" in text or "tranche 1" not in text:
             raise SystemExit(f"self-test: {text!r} names the wrong tranche")
     if second.acts_ref() != "docs/evidence/rework/tranche-1/acts.md":

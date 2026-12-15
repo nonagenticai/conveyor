@@ -660,7 +660,7 @@ async fn pm_charter(
             })?;
     }
     insert_board_from_template(&mut *tx, &ctx, project.id, None).await?;
-    insert_start_card_and_run(&mut *tx, ctx.clone(), project.id).await?;
+    insert_start_card_and_run(&mut *tx, &ctx, project.id).await?;
 
     let mut charter = NewAsset::new(
         AssetKind::Charter,

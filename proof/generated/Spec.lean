@@ -69,10 +69,206 @@ def documentedTolerated : AppliedVersionCase → Bool
 
 def Wave1Version : Prop := ∀ c : AppliedVersionCase, conveyor_proof_core.tolerated c = Result.ok (documentedTolerated c)
 
+/-- The four effect classes (read / write / destructive / spend) and "a binding's ceiling
+    narrows only" are documented in SPEC_V2 §11.4 and D45; the strict rank order
+    `read < write < spend < destructive` and the ceiling permitting exactly the requests at
+    or below its rank are documented on `Effect::rank`. This is the statement, not the
+    implementation. -/
+def documentedEffectRank : Effect → Nat
+  | Effect.Read => 0
+  | Effect.Write => 1
+  | Effect.Spend => 2
+  | Effect.Destructive => 3
+
+def documentedRankU8 : Effect → U8
+  | Effect.Read => 0#u8
+  | Effect.Write => 1#u8
+  | Effect.Spend => 2#u8
+  | Effect.Destructive => 3#u8
+
+def documentedCeilingPermits (ceiling requested : Effect) : Bool :=
+  documentedEffectRank requested ≤ documentedEffectRank ceiling
+
+def Wave2Effect : Prop := (∀ (e : Effect), Effect.rank e = Result.ok (documentedRankU8 e))
+  ∧ (∀ (ceiling requested : Effect),
+      conveyor_proof_core.ceiling_permits ceiling requested
+        = Result.ok (documentedCeilingPermits ceiling requested))
+
+/-- The documented role→scope rule, from the `Scope::granted_to` doc comment and the
+    per-variant comments in `crates/proof-core/src/lib.rs` (with CONTRACT §20 for the
+    `evals:approve` sign-off exception, M5V §9.1 for `studio:write`/`studio:propose`, and D36
+    for `lessons:review`): reads are open to viewer, member, admin and kata_executor; work
+    writes are member/admin/kata_executor; platform-configuration writes are
+    admin/kata_executor (`kata_executor` is the synthetic admin-equivalent); and the literal
+    exceptions are `evals:approve` = Admin only, `studio:write` = Admin|Member,
+    `studio:propose` = KataExecutor, `lessons:review` = Admin|Member. This is the statement,
+    not a copy of the match arms. -/
+inductive DocumentedScopeClass where
+  | openRead : DocumentedScopeClass
+  | workWrite : DocumentedScopeClass
+  | platformWrite : DocumentedScopeClass
+  | evalsApprove : DocumentedScopeClass
+  | studioWrite : DocumentedScopeClass
+  | studioPropose : DocumentedScopeClass
+  | lessonsReview : DocumentedScopeClass
+
+def documentedScopeClass : Scope → DocumentedScopeClass
+  | Scope.ActionsRead => .openRead
+  | Scope.MeRead => .openRead
+  | Scope.TenantsRead => .openRead
+  | Scope.MembersRead => .openRead
+  | Scope.DepartmentsRead => .openRead
+  | Scope.AuditRead => .openRead
+  | Scope.JobsRead => .openRead
+  | Scope.SchedulesRead => .openRead
+  | Scope.EventsRead => .openRead
+  | Scope.LicencesRead => .openRead
+  | Scope.ProjectsRead => .openRead
+  | Scope.BoardsRead => .openRead
+  | Scope.ListsRead => .openRead
+  | Scope.CardsRead => .openRead
+  | Scope.RunsRead => .openRead
+  | Scope.ApprovalsRead => .openRead
+  | Scope.AndonRead => .openRead
+  | Scope.NotificationsRead => .openRead
+  | Scope.GovernanceRead => .openRead
+  | Scope.CataloguesRead => .openRead
+  | Scope.RequestsRead => .openRead
+  | Scope.SearchRead => .openRead
+  | Scope.PortfolioRead => .openRead
+  | Scope.ModelRead => .openRead
+  | Scope.DocumentsRead => .openRead
+  | Scope.FeedbackRead => .openRead
+  | Scope.SecretsRead => .openRead
+  | Scope.ProcessesRead => .openRead
+  | Scope.PromptsRead => .openRead
+  | Scope.BenchmarksRead => .openRead
+  | Scope.InferenceRead => .openRead
+  | Scope.IntegrationsRead => .openRead
+  | Scope.WorkflowsRead => .openRead
+  | Scope.CapabilitiesRead => .openRead
+  | Scope.ToolsRead => .openRead
+  | Scope.OrganisationRead => .openRead
+  | Scope.CoachRead => .openRead
+  | Scope.LessonsRead => .openRead
+  | Scope.KataRead => .openRead
+  | Scope.OpsRead => .openRead
+  | Scope.StudioRead => .openRead
+  | Scope.RunsWrite => .workWrite
+  | Scope.ApprovalsWrite => .workWrite
+  | Scope.AndonWrite => .workWrite
+  | Scope.MessagesWrite => .workWrite
+  | Scope.NotificationsWrite => .workWrite
+  | Scope.GovernanceWrite => .workWrite
+  | Scope.RequestsWrite => .workWrite
+  | Scope.PortfolioWrite => .workWrite
+  | Scope.ModelWrite => .workWrite
+  | Scope.DocumentsWrite => .workWrite
+  | Scope.FeedbackWrite => .workWrite
+  | Scope.SecretsWrite => .workWrite
+  | Scope.ProcessesWrite => .workWrite
+  | Scope.BenchmarksWrite => .workWrite
+  | Scope.InferenceWrite => .workWrite
+  | Scope.IntegrationsWrite => .workWrite
+  | Scope.EvalsRead => .workWrite
+  | Scope.EvalsWrite => .workWrite
+  | Scope.WorkflowsWrite => .workWrite
+  | Scope.CapabilitiesWrite => .workWrite
+  | Scope.KataWrite => .workWrite
+  | Scope.LessonsWrite => .workWrite
+  | Scope.ChannelsWrite => .platformWrite
+  | Scope.CataloguesWrite => .platformWrite
+  | Scope.ActionsWrite => .platformWrite
+  | Scope.TenantsWrite => .platformWrite
+  | Scope.MembersWrite => .platformWrite
+  | Scope.DepartmentsWrite => .platformWrite
+  | Scope.JobsWrite => .platformWrite
+  | Scope.SchedulesWrite => .platformWrite
+  | Scope.ProjectsWrite => .platformWrite
+  | Scope.BoardsWrite => .platformWrite
+  | Scope.ListsWrite => .platformWrite
+  | Scope.CardsWrite => .platformWrite
+  | Scope.OrganisationWrite => .platformWrite
+  | Scope.ToolsWrite => .platformWrite
+  | Scope.PromptsWrite => .platformWrite
+  | Scope.OpsWrite => .platformWrite
+  | Scope.EvalsApprove => .evalsApprove
+  | Scope.StudioWrite => .studioWrite
+  | Scope.StudioPropose => .studioPropose
+  | Scope.LessonsReview => .lessonsReview
+
+def documentedRoleAllows (cls : DocumentedScopeClass) (role : Role) : Bool :=
+  match cls with
+  | DocumentedScopeClass.openRead => true
+  | DocumentedScopeClass.workWrite =>
+    match role with
+    | Role.Admin => true
+    | Role.Member => true
+    | Role.KataExecutor => true
+    | Role.Viewer => false
+  | DocumentedScopeClass.platformWrite =>
+    match role with
+    | Role.Admin => true
+    | Role.KataExecutor => true
+    | Role.Member => false
+    | Role.Viewer => false
+  | DocumentedScopeClass.evalsApprove =>
+    match role with
+    | Role.Admin => true
+    | Role.Member => false
+    | Role.Viewer => false
+    | Role.KataExecutor => false
+  | DocumentedScopeClass.studioWrite =>
+    match role with
+    | Role.Admin => true
+    | Role.Member => true
+    | Role.Viewer => false
+    | Role.KataExecutor => false
+  | DocumentedScopeClass.studioPropose =>
+    match role with
+    | Role.KataExecutor => true
+    | Role.Admin => false
+    | Role.Member => false
+    | Role.Viewer => false
+  | DocumentedScopeClass.lessonsReview =>
+    match role with
+    | Role.Admin => true
+    | Role.Member => true
+    | Role.Viewer => false
+    | Role.KataExecutor => false
+
+def documentedGrant (scope : Scope) (role : Role) : Bool :=
+  documentedRoleAllows (documentedScopeClass scope) role
+
+def Wave2Scope : Prop := (∀ (scope : Scope) (role : Role),
+  Scope.granted_to scope role = Result.ok (documentedGrant scope role))
+
+/-- The documented WIP admission rule: the `wip.pull` module doc in
+    `crates/actions/src/board/pull.rs` states the intake lane's live cards are selected up to
+    `wip_limit − active_count`, and the `wip_slots` doc comment in
+    `crates/proof-core/src/lib.rs` states an uncapped lane is unlimited while a capped lane
+    admits `max(0, cap - busy)` slots (Nat subtraction is truncated at zero) and never more
+    than its cap. This is the statement, not a copy of the implementation. -/
+def documentedWipSlots (limit : WipLimit) (busy : U32) (slots : WipSlots) : Prop :=
+  match slots with
+  | WipSlots.Unlimited => limit = WipLimit.Unlimited
+  | WipSlots.Remaining n =>
+    match limit with
+    | WipLimit.Unlimited => False
+    | WipLimit.Capped cap =>
+      n.val = cap.val - busy.val ∧ n.val ≤ cap.val
+
+def Wave2Wip : Prop := (∀ (limit : WipLimit) (busy : U32) (slots : WipSlots),
+  conveyor_proof_core.wip_slots limit busy = Result.ok slots →
+    documentedWipSlots limit busy slots)
+
 #check (Step.requires : Step → Result (Slice Step))
 #check (conveyor_proof_core.decide : ApprovalStatus → DecisionKind → U16 → U16 → Result (core.result.Result (ApprovalStatus × U16) DecideRefusal))
 #check (RunStatus.may_transition_to : RunStatus → RunStatus → Result Bool)
 #check (conveyor_proof_core.tolerated : AppliedVersionCase → Result Bool)
+#check (conveyor_proof_core.ceiling_permits : Effect → Effect → Result Bool)
+#check (Scope.granted_to : Scope → Role → Result Bool)
+#check (conveyor_proof_core.wip_slots : WipLimit → U32 → Result WipSlots)
 
 -- GAP PROOF-LINK: no [[step]] in the vocabulary matches "the extracted definition and a #check ascription in proof/lean/Spec.lean"
 -- GAP PROOF-MUTATION: no [[step]] in the vocabulary matches "Deploy requires Merge and RollbackPlan in the extracted code"

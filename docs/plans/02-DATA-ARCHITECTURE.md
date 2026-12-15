@@ -1715,6 +1715,10 @@ RETURNING *;
 
 A handler must present `lease_token` on completion; a stale token writes nothing. `schedule` materialisation
 runs under `pg_advisory_xact_lock(hashtext('conveyor:schedule'))` so two pods cannot double-materialise.
+A schedule is identified by `(tenant_id, kind, name)` and carries a stored `catch_up_policy`: `catch_up`
+(default for `workflow.start`) materialises every missed occurrence from `next_run_at` through `now`
+(one job each, capped at 100 per tick), while `skip_backlog` (maintenance kinds) fires once and skips the
+backlog (conveyor#2603).
 
 **SSE replay.** `pg_notify('conveyor_event', seq::text)` fires in the mutation transaction. A subscriber
 reads `SELECT … FROM event WHERE topic = ANY($topics) AND seq > $last ORDER BY seq LIMIT 500`, using the

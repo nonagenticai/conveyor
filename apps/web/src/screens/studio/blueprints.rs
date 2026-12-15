@@ -8,6 +8,13 @@
 //! the blueprint's, and the caller supplies only the input. The project is a required UUID
 //! because a run belongs to a project and there is no `projects.list` action to pick one from —
 //! pasting an id is honest, inventing a selector is not. Every server refusal is shown verbatim.
+//!
+//! **Procedure-bound phases need a card.** A blueprint phase bound to a published procedure runs
+//! as a procedure node, which starts its child procedure under the run and therefore needs a
+//! card-scoped run; a card-less `produce.run` answers `produce.procedure_requires_card`. When the
+//! pane gets that refusal it creates a card in the project's live lane through the existing
+//! actions (`projects.get` → `boards.get` → `card_types.list` → `cards.create`) and retries the
+//! same `produce.run` with `card_id`. Unbound blueprints keep the card-less path unchanged.
 
 use std::collections::BTreeMap;
 
@@ -90,6 +97,102 @@ fn parse_inputs(text: &str) -> Result<BTreeMap<String, Value>, String> {
         .collect())
 }
 
+/// Whether `produce.run` refused the call because a bound procedure phase needs a card-scoped run.
+fn needs_card(error: &ApiError) -> bool {
+    matches!(
+        error,
+        ApiError::Invalid { errors, .. }
+            if errors
+                .iter()
+                .any(|field| field.code == "produce.procedure_requires_card")
+    )
+}
+
+/// Create a card in the project's live lane and return its id, through existing actions only.
+///
+/// Prefers the board's active lane (else any live lane) and the `feature` card type when the
+/// tenant has it, otherwise the first active type it lists.
+async fn create_run_card(ctx: &AppCtx, project: &str, blueprint: &str) -> Result<String, ApiError> {
+    let view = ctx
+        .invoke(
+            "projects.get",
+            json!({ "id": project }),
+            InvokeOptions::default(),
+        )
+        .await?;
+    let board_id = view
+        .output
+        .get("boards")
+        .and_then(Value::as_array)
+        .and_then(|boards| boards.first())
+        .and_then(|board| board.get("id"))
+        .and_then(Value::as_str)
+        .ok_or_else(|| {
+            ApiError::Network("the project has no board to create a run card on".to_owned())
+        })?
+        .to_owned();
+    let board = ctx
+        .invoke(
+            "boards.get",
+            json!({ "id": board_id }),
+            InvokeOptions::default(),
+        )
+        .await?;
+    let lists = board
+        .output
+        .get("lists")
+        .and_then(Value::as_array)
+        .ok_or_else(|| ApiError::Network("boards.get returned no lanes".to_owned()))?;
+    let list_id = lists
+        .iter()
+        .find(|row| row["list"]["kind"] == "active")
+        .or_else(|| {
+            lists
+                .iter()
+                .find(|row| row["list"]["kind"] != "archive" && row["list"]["kind"] != "done")
+        })
+        .and_then(|row| row["list"]["id"].as_str())
+        .ok_or_else(|| {
+            ApiError::Network("the project's board has no live lane for a run card".to_owned())
+        })?
+        .to_owned();
+    let card_types = ctx
+        .invoke("card_types.list", json!({}), InvokeOptions::default())
+        .await?;
+    let items = card_types
+        .output
+        .get("items")
+        .and_then(Value::as_array)
+        .ok_or_else(|| ApiError::Network("card_types.list returned no items".to_owned()))?;
+    let card_type_code = items
+        .iter()
+        .find(|row| row["code"] == "feature")
+        .or_else(|| items.first())
+        .and_then(|row| row["code"].as_str())
+        .ok_or_else(|| {
+            ApiError::Network("the tenant has no active card type for a run card".to_owned())
+        })?
+        .to_owned();
+    let created = ctx
+        .invoke(
+            "cards.create",
+            json!({
+                "board_id": board_id,
+                "list_id": list_id,
+                "name": format!("Blueprint run: {blueprint}"),
+                "card_type_code": card_type_code,
+            }),
+            InvokeOptions::default(),
+        )
+        .await?;
+    created
+        .output
+        .get("id")
+        .and_then(Value::as_str)
+        .map(str::to_owned)
+        .ok_or_else(|| ApiError::Network("cards.create returned no card id".to_owned()))
+}
+
 #[component]
 pub fn BlueprintsPane() -> impl IntoView {
     let ctx = expect_context::<AppCtx>();
@@ -146,17 +249,26 @@ pub fn BlueprintsPane() -> impl IntoView {
         let blueprint_key = blueprint.key.clone();
         let ctx = ctx;
         leptos::task::spawn_local(async move {
-            let result = ctx
-                .invoke(
-                    "produce.run",
-                    json!({
-                        "blueprint": blueprint_key,
-                        "project_id": project_value,
-                        "phases": phases,
-                    }),
-                    InvokeOptions::default(),
-                )
+            let mut payload = json!({
+                "blueprint": blueprint_key.clone(),
+                "project_id": project_value.clone(),
+                "phases": phases,
+            });
+            let mut result = ctx
+                .invoke("produce.run", payload.clone(), InvokeOptions::default())
                 .await;
+            let refused_for_card = matches!(&result, Err(error) if needs_card(error));
+            if refused_for_card {
+                match create_run_card(&ctx, &project_value, &blueprint_key).await {
+                    Ok(card_id) => {
+                        payload["card_id"] = json!(card_id);
+                        result = ctx
+                            .invoke("produce.run", payload, InvokeOptions::default())
+                            .await;
+                    }
+                    Err(card_error) => result = Err(card_error),
+                }
+            }
             busy.set(None);
             match result {
                 Ok(invocation) => match invocation.output.get("id").and_then(|id| id.as_str()) {
@@ -186,7 +298,7 @@ pub fn BlueprintsPane() -> impl IntoView {
                     <section class="panel" data-testid="studio-blueprints">
                         <h2>"Production blueprints"</h2>
                         <p class="muted">
-                            "The sixteen committed blueprints, in phase order. A run compiles one into a published workflow; you supply each phase's input."
+                            "The sixteen committed blueprints, in phase order. A run compiles one into a published workflow; you supply each phase's input. A procedure-bound blueprint runs on a card in the project; the pane creates one when needed."
                         </p>
                         <label class="field">
                             <span>"Project id (required)"</span>
