@@ -27,6 +27,16 @@ fn token() -> &'static str {
 }
 const TENANT: Uuid = Uuid::from_u128(0x0197_a0c0_0000_7000_8000_0000_0000_00a1);
 
+/// `CONVEYOR_STRATA_RAG_TENANT` overrides the compose profile's test tenant (a deployed
+/// instance's platform-owner token is pinned to its own tenant, and platform packs are only
+/// manageable by the platform owner).
+fn tenant_uuid() -> Uuid {
+    std::env::var("CONVEYOR_STRATA_RAG_TENANT")
+        .ok()
+        .and_then(|value| Uuid::parse_str(value.trim()).ok())
+        .unwrap_or(TENANT)
+}
+
 #[tokio::test]
 #[ignore = "needs a reachable strata_rag (CONVEYOR_STRATA_RAG_URL)"]
 async fn a_document_is_ingested_queried_and_pruned_for_one_source() {
@@ -36,7 +46,7 @@ async fn a_document_is_ingested_queried_and_pruned_for_one_source() {
         std::env::set_var("CONVEYOR_STRATA_RAG_URL", url);
     }
     let client = Strata::from_env().expect("strata configured");
-    let tenant = TenantId::from_uuid(TENANT).expect("non-nil tenant");
+    let tenant = TenantId::from_uuid(tenant_uuid()).expect("non-nil tenant");
 
     let name = format!("s15-live-{}", Uuid::now_v7().simple());
     let store = client
@@ -154,7 +164,7 @@ async fn owner_call(
     let mut request = client
         .request(method, format!("{url}{path}"))
         .bearer_auth(token())
-        .header("x-tenant-id", TENANT.to_string())
+        .header("x-tenant-id", tenant_uuid().to_string())
         .header("accept", "application/json");
     if let Some(body) = &body {
         request = request.json(body);
@@ -244,7 +254,7 @@ async fn pinned_version_does_not_change_pinned_hits() {
         std::env::set_var("CONVEYOR_STRATA_RAG_URL", &url);
     }
     let client = Strata::from_env().expect("strata configured");
-    let tenant = TenantId::from_uuid(TENANT).expect("non-nil tenant");
+    let tenant = TenantId::from_uuid(tenant_uuid()).expect("non-nil tenant");
     let owner = reqwest::Client::new();
     let key = format!("s15-pinned-{}", Uuid::now_v7().simple());
 
@@ -313,7 +323,7 @@ async fn two_cards_yield_two_documents() {
         std::env::set_var("CONVEYOR_STRATA_RAG_URL", &url);
     }
     let client = Strata::from_env().expect("strata configured");
-    let tenant = TenantId::from_uuid(TENANT).expect("non-nil tenant");
+    let tenant = TenantId::from_uuid(tenant_uuid()).expect("non-nil tenant");
     let store = client
         .create_root_store(
             token(),
@@ -368,8 +378,10 @@ async fn two_cards_yield_two_documents() {
     );
 
     // Pruning one card's source must not delete the other card's shared body.
+    // `except_run` is the run being kept; pruning card A's source with a later run deletes
+    // its older document (the run-1 ingest) while card B's distinct source is untouched.
     let pruned = client
-        .prune_source(token(), tenant, &format!("conveyor:work:{card_a}"), "run-1")
+        .prune_source(token(), tenant, &format!("conveyor:work:{card_a}"), "run-2")
         .await
         .expect("prune card A");
     assert_eq!(pruned["deleted"], json!(1), "{pruned}");
