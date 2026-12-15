@@ -338,6 +338,29 @@ async fn mean_volume(path: &Path) -> f64 {
         .expect("a mean_volume line")
 }
 
+async fn stream_tag(path: &Path, tag: &str) -> String {
+    let out = path.display().to_string();
+    let entries = format!("stream_tags={tag}");
+    let finished = process::run(
+        "ffprobe",
+        &args(&[
+            "-v",
+            "error",
+            "-select_streams",
+            "v:0",
+            "-show_entries",
+            &entries,
+            "-of",
+            "default=noprint_wrappers=1:nokey=1",
+            &out,
+        ]),
+    )
+    .await
+    .expect("ffprobe starts");
+    assert!(finished.ok(), "probe {path:?}: {}", finished.tail());
+    String::from_utf8_lossy(&finished.stdout).trim().to_string()
+}
+
 async fn stream_field(path: &Path, field: &str) -> String {
     let out = path.display().to_string();
     let entries = format!("stream={field}");
@@ -1150,7 +1173,12 @@ async fn non_mp4_and_transparent_outputs_encode() {
     assert_eq!(alpha["output_format"], json!("webm"));
     assert_eq!(alpha["transparent"], json!(true));
     let alpha_path = config.out_dir.join("alpha.webm");
-    assert_eq!(stream_field(&alpha_path, "pix_fmt").await, "yuva420p");
+    assert_eq!(stream_field(&alpha_path, "codec_name").await, "vp9");
+    assert_eq!(
+        stream_tag(&alpha_path, "alpha_mode").await,
+        "1",
+        "the transparent webm must carry an alpha plane"
+    );
 
     let invalid = produce(
         &json!({
