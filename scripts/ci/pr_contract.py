@@ -368,6 +368,28 @@ def verify_bindings(tree: Path) -> dict[str, tuple[str, ...]]:
     return {verify_id: tuple(sorted(paths)) for verify_id, paths in bindings.items()}
 
 
+def _issue_state_lookup(repo: str):
+    """Memoised `gh api` issue-state lookup for the produced-acceptance gate (conveyor#2539).
+
+    Returns "open", "closed" or "unknown"; a lookup that cannot complete is never evidence that
+    the gate is open.
+    """
+    cache: dict[int, str] = {}
+
+    def state(number: int) -> str:
+        if number not in cache:
+            command = [
+                "gh", "api", f"repos/{repo}/issues/{number}", "--jq", ".state"
+            ]
+            result = subprocess.run(command, capture_output=True, text=True, check=False)
+            cache[number] = (
+                result.stdout.strip().lower() if result.returncode == 0 else "unknown"
+            )
+        return cache[number]
+
+    return state
+
+
 def _live_run_conclusion(repo: str, run_id: str) -> str:
     command = ["gh", "api", f"repos/{repo}/actions/runs/{run_id}", "--jq", ".conclusion"]
     result = subprocess.run(command, capture_output=True, text=True, check=False)
@@ -846,10 +868,17 @@ def main(argv: list[str] | None = None) -> int:
     # date, so a lane in flight when the rule lands is never reddened by it.
     dor_gaps: list[str] = []
     if created >= DOR_GATE_SINCE:
+        produced_state = (
+            _issue_state_lookup(repo) if created >= contract.PRODUCED_GATE_SINCE else None
+        )
         dor_gaps = [
             f"`unit_dor_unmet`: {gap}"
             for gap in contract.contract_gaps(
-                issue_body, require_invest=True, require_story=True
+                issue_body,
+                require_invest=True,
+                require_story=True,
+                require_produced_gates=created >= contract.PRODUCED_GATE_SINCE,
+                issue_state=produced_state,
             )
         ]
     gaps = dor_gaps + contract_gaps(

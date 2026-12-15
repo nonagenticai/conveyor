@@ -34,6 +34,8 @@ permissions:
   contents: read
   checks: read
   actions: read
+  issues: read
+  pull-requests: read
 
 jobs:
   acceptance:
@@ -137,6 +139,25 @@ jobs:
       # never an edited baseline. One public HTTPS fetch; no extra permission.
       - name: the study figures are fresh
         run: python3 scripts/ci/check-study-freshness.py --live
+
+      # conveyor#2539 P4: close the deferred DoD rows at main's sha. For every unit merged at this
+      # sha that carries `acceptance-blocked-by #N`, write the `acceptance` producer row at this
+      # sha (a closed named gate closes the row; otherwise it stays deferred and is named). A row
+      # still deferred after its named gate ran is named by the board report — never permanent.
+      - name: close the deferred acceptance rows at this sha
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python3 scripts/ci/acceptance_producer.py \
+            --repo "${{ github.repository }}" \
+            --sha "${{ github.sha }}" \
+            --out "$RUNNER_TEMP/acceptance-records"
+      - name: upload the acceptance producer records
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: acceptance-records-${{ github.sha }}
+          path: ${{ runner.temp }}/acceptance-records/
+          if-no-files-found: ignore
 
       # The Release flow (#1155). A dispatch with `project` assembles that project's closure
       # package — the exact payload `governed_assets.compose` accepts for kind "closure" — from

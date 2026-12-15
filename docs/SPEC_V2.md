@@ -822,7 +822,17 @@ command and the word `pass` prove nothing, and neither does a hand-written recor
 (conveyor#2512)**: the same classifier is a DoR criterion — a scenario whose `Verify:` routes to nothing (inline
 shell, a prose sentence, a path outside the repository) is not ready, and two scenarios may not share an `@verify`
 id. A `live` outcome cannot be proven before the merge: a unit that declares `acceptance-blocked-by` carries that
-row as `deferred` — counted, never passed — and the acceptance gate proves it after the merge. **G3c, the accepted
+row as `deferred` — counted, never passed — and the acceptance gate proves it after the merge. A
+`produced:`/`live:` scenario is ready only when its Dependencies table names an open
+`acceptance-blocked-by #N` (conveyor#2539). The producer contract: a `unit-verification/v1` record
+carries `producer`, `head_sha` and one row per scenario, and only the allow-listed producers —
+`scenario-attest`, `lean-model`, `web`, `acceptance`, `release` — may write one; the
+`scenario-attest` job uploads its record as `unit-verification-<head sha>`; a `test:web` row is
+proven by the web job's Playwright JUnit for the same head (absent or unfinished → `deferred`,
+never passed); after the merge the acceptance gate writes the `acceptance` producer row at main's
+sha for every unit carrying `acceptance-blocked-by`, and a row still deferred after its named gate
+ran is named by the board — deferral is never permanent. The unit panel renders each produced
+row's producer, the sha it was produced at and its deferred age. **G3c, the accepted
 command**: the PR's DoD row must carry the issue's own `Verify` for that id (`unit_scenario_rewritten`), so a lane
 cannot substitute a trivially passing command at the head. **G4, the repair**: `ready_repair.py` derives what the body's
 own facts determine (the baseline, path resolution, the Tranche, the per-scenario DoD skeleton with its `Verify:`

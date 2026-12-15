@@ -78,6 +78,51 @@ def attest_test(name: str, cases: dict[str, list[dict]]) -> tuple[bool, str]:
     return True, "passed"
 
 
+def _web_matches(case_name: str, target: str) -> bool:
+    """Whether one Playwright JUnit testcase proves the `path::target` web scenario.
+
+    A Playwright title carries the `@verify` tag at its start (`@verify=UI.13 every …`), so a
+    target that is the tag itself matches any title naming that tag; a plain target matches the
+    case name exactly or as a callable node suffix.
+    """
+    if not case_name:
+        return False
+    if target.startswith("@verify"):
+        return re.search(rf"(?<![A-Za-z0-9._:-]){re.escape(target)}(?![A-Za-z0-9._:-])", case_name) is not None
+    return _matches(case_name, target) or target in case_name
+
+
+def attest_web(
+    command: str, head_sha: str, web_cases: dict[str, list[dict]], web_head_sha: str
+) -> tuple[bool, bool, str]:
+    """(passed, deferred, detail) for one `test:web` target (conveyor#2539).
+
+    The route is proven by `web.yml`'s Playwright JUnit for the same head; an absent or
+    unfinished web run is `deferred` with the missing run named, never a pass.
+    """
+    target = command.split("::", 1)[1] if "::" in command else command
+    if not web_cases or not web_head_sha or web_head_sha != head_sha:
+        reason = (
+            f"the web run's JUnit is for {web_head_sha}, not the head {head_sha}"
+            if web_cases and web_head_sha and web_head_sha != head_sha
+            else f"the missing web run at {head_sha or 'no head sha'}: no Playwright JUnit was supplied"
+        )
+        return False, True, f"deferred to the web job — {reason}"
+    found = [
+        case
+        for node, hits in web_cases.items()
+        if _web_matches(node, target)
+        for case in hits
+    ]
+    if not found:
+        return False, False, f"absent from the web JUnit at {head_sha} (the Playwright test did not run)"
+    if any(case["failed"] for case in found):
+        return False, False, "failed in the web run at this head"
+    if any(case["skipped"] for case in found):
+        return False, False, "skipped in the web run at this head (a skipped scenario proves nothing)"
+    return True, False, f"passed in the web run's JUnit at {head_sha}"
+
+
 def _harness_id_matches(line_id: str, verify_id: str) -> bool:
     """A harness row names `verify_id` exactly, or as one of its lettered sub-cases.
 
@@ -265,6 +310,9 @@ def attest(
     results: list[Path],
     run_exec: bool = False,
     timeout: int = 300,
+    web_junit: list[Path] | None = None,
+    web_head_sha: str = "",
+    producer: str = "scenario-attest",
 ) -> dict:
     """The `unit-verification/v1` record: one row per scenario id the issue declares.
 
@@ -272,11 +320,12 @@ def attest(
     admitted is exactly a scenario this can prove. `test:rust` and `test:web` read JUnit;
     `harness` and `script` execute when `run_exec`; `produced` needs a record from this head
     produced by an allow-listed job, and is `deferred` (not passed) only when the issue declares
-    `acceptance-blocked-by`.
+    `acceptance-blocked-by`. The record names its own `producer` (conveyor#2539).
     """
     ids = contract.scenario_verify_ids(issue_body)
     commands = contract.scenario_verify_commands(issue_body)
     cases = junit_cases(junit) if junit else {}
+    web_cases = junit_cases(web_junit) if web_junit else {}
     produced, produced_notes = produced_results(results, head_sha)
     acceptance_blocker = declares_acceptance_blocked(issue_body)
     # A scenario with no row in the PR's own DoD table has nowhere to carry its evidence; the row
@@ -329,10 +378,10 @@ def attest(
             row.update(passed=passed, detail=detail)
         elif route == "test:web":
             row["kind"] = "test:web"
-            row["detail"] = (
-                "the web suite's JUnit was not supplied to this job; cite the web job's artifact "
-                "or route the acceptance as `produced:web`"
+            passed, deferred, detail = attest_web(
+                command, head_sha, web_cases, web_head_sha or head_sha
             )
+            row.update(passed=passed, deferred=deferred, detail=detail)
         elif route in {"harness", "script"} and run_exec:
             if route == "harness":
                 verdict = run_harness(command, [verify_id], timeout).get(verify_id)
@@ -347,11 +396,13 @@ def attest(
             row["detail"] = f"run with --run-exec to execute the `{route}` route"
         else:
             row["detail"] = route_detail
+        row["evidence"] = row["detail"] or ("passed" if row["passed"] else "not proven")
         rows.append(row)
     passed = sum(1 for row in rows if row["passed"])
     deferred = sum(1 for row in rows if row["deferred"])
     return {
         "schema": SCHEMA,
+        "producer": producer,
         "head_sha": head_sha,
         "scenarios": rows,
         "passed": passed,
@@ -494,6 +545,18 @@ def main() -> int:
     parser.add_argument("--junit", action="append", default=[], metavar="PATH")
     parser.add_argument("--result", action="append", default=[], metavar="PATH")
     parser.add_argument(
+        "--web-junit", action="append", default=[], metavar="PATH",
+        help="the web job's Playwright JUnit for `test:web` scenarios",
+    )
+    parser.add_argument(
+        "--web-head-sha", default="",
+        help="the head sha the web JUnit was produced at (defaults to --head-sha)",
+    )
+    parser.add_argument(
+        "--out", metavar="PATH",
+        help="write the computed unit-verification/v1 record to PATH (the pipeline's own output)",
+    )
+    parser.add_argument(
         "--run-exec",
         action="store_true",
         help="execute the harness and script routes bounded (the proof, not a report)",
@@ -524,7 +587,12 @@ def main() -> int:
         [Path(path) for path in args.result],
         run_exec=args.run_exec or args.run_harness,
         timeout=args.timeout,
+        web_junit=[Path(path) for path in args.web_junit],
+        web_head_sha=args.web_head_sha or args.head_sha,
     )
+    if args.out:
+        Path(args.out).parent.mkdir(parents=True, exist_ok=True)
+        Path(args.out).write_text(json.dumps(record, indent=2) + "\n", encoding="utf-8")
     gaps = gaps_of(record)
     if args.json:
         print(json.dumps({**record, "gaps": gaps}))

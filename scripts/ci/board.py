@@ -934,11 +934,22 @@ def readiness_verdict(
             f"#{number}: created {created}, before {PROGRAMME_SINCE}; exempt (forward-only)."
         )
     body = raw.get("body") or ""
+    require_produced_gates = created >= contract.PRODUCED_GATE_SINCE
+    cached_states = None
+
+    def acceptance_state(blocker: int) -> str:
+        nonlocal cached_states
+        if cached_states is None:
+            cached_states = blocker_states(repo)
+        return cached_states(blocker)
+
     gaps = contract_gaps(
         body,
         require_invest=created >= INVEST_SINCE,
         require_story=story_required(created, number),
         require_routes=created >= ROUTE_SINCE,
+        require_produced_gates=require_produced_gates,
+        issue_state=acceptance_state if require_produced_gates else None,
     )
     if gaps:
         return 1, gaps, f"#{number}: not ready — {', '.join(gaps)}"
@@ -2322,7 +2333,11 @@ def main() -> int:
                 # The DoD evidence cell is deliberately not required here: it is filled at the PR
                 # head, and `pr_contract.py` refuses it unfilled where it can be judged (#2472).
                 gaps = contract_gaps(
-                    handle.read(), require_invest=True, require_story=True, require_routes=True
+                    handle.read(),
+                    require_invest=True,
+                    require_story=True,
+                    require_routes=True,
+                    require_produced_gates=True,
                 )
         except OSError as error:
             print(f"board: {error}", file=sys.stderr)

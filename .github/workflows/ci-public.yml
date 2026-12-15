@@ -373,6 +373,11 @@ jobs:
       - name: acceptance route fixtures
         run: bash scripts/ci/tests/acceptance_routes.sh
 
+      # The produced-acceptance proof tier (#2539): the produced gate at claim, the web JUnit
+      # route, the attestation's own record, the post-merge acceptance closure and the panel.
+      - name: produced-route fixtures
+        run: bash scripts/ci/tests/produced_route.sh
+
       - name: checks-merge test profile carries no debug info
         run: bash scripts/ci/tests/checks_merge_profile.sh
 
@@ -1334,6 +1339,29 @@ jobs:
         with:
           pattern: junit-*
           path: ${{ runner.temp }}/junit
+      # conveyor#2539 P2: the web suite's Playwright JUnit is the `test:web` proof route. It is
+      # written by web.yml as an artifact named with the head sha; a bounded wait (<=120 s) then
+      # an absent artifact leaves the web rows deferred (naming the missing web run), never passed.
+      - name: fetch the web run's JUnit for the head
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          WORK: ${{ runner.temp }}
+        run: |
+          set -euo pipefail
+          mkdir -p "$WORK/web-junit"
+          for _ in $(seq 1 12); do
+            id=$(gh api "repos/$REPO/actions/artifacts?name=web-junit-$HEAD_SHA&per_page=10" \
+              --jq '[.artifacts[] | select(.expired == false)][0].id // empty' 2>/dev/null || true)
+            if [ -n "$id" ]; then
+              gh api "repos/$REPO/actions/artifacts/$id/zip" > "$WORK/web-junit.zip"
+              unzip -q -o "$WORK/web-junit.zip" -d "$WORK/web-junit"
+              break
+            fi
+            sleep 10
+          done
+          find "$WORK/web-junit" -name '*.xml' -print || true
       - name: prove every DoD row against the executed tests
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -1363,7 +1391,24 @@ jobs:
               args+=(--junit "$file")
             fi
           done
+          # P2 (conveyor#2539): a `test:web` scenario is proven only by the web job's JUnit at
+          # this head; the fetched artifact names the head sha it was produced for.
+          for file in "$WORK"/web-junit/*.xml "$WORK"/web-junit/*/*.xml; do
+            if [ -e "$file" ]; then
+              args+=(--web-junit "$file" --web-head-sha "$HEAD_SHA")
+            fi
+          done
+          # P3: the record the attestation computed is written out and uploaded as an artifact
+          # named with the head sha (producer: scenario-attest).
+          args+=(--out "$WORK/unit-verification.json")
           python3 scripts/ci/scenario_attest.py "${args[@]}"
+      - name: upload the unit-verification record for this head
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: unit-verification-${{ github.event.pull_request.head.sha }}
+          path: ${{ runner.temp }}/unit-verification.json
+          if-no-files-found: ignore
 
   # THE QUEUE'S GATE (#1885, re-scoped #2575). A queued PR's merged tree is proven by the SAME
   # four package-partitioned shards the PR runs (`checks-shard`, #2546): each builds and runs its

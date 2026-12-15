@@ -149,7 +149,14 @@ a second baseline.
     repository script executed bounded, and a produced `unit-verification/v1` row for the Lean and
     live kinds — and never becomes a scenario engine. The route is a DoR criterion too: a scenario
     whose `Verify:` names no executable repository artifact is not ready, and the PR may not rewrite
-    the accepted command.
+    the accepted command. A produced acceptance is a pipeline output, not a typed row: only the
+    allow-listed producers (`scenario-attest`, `lean-model`, `web`, `acceptance`, `release`) may
+    write a `unit-verification/v1` record at the head, `scenario-attest` uploads its record named
+    with the head sha, a `test:web` row is proven by the web job's Playwright JUnit for the same
+    head (absent or unfinished → deferred, never passed), and the post-merge acceptance gate
+    writes the `acceptance` producer row at main's sha and names any row still deferred after its
+    named gate ran (#2539). A produced/live scenario is ready only with an open
+    `acceptance-blocked-by #N` gate in its Dependencies table.
 
 ## Units
 

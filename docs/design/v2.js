@@ -9,7 +9,7 @@
 // proof state its DoD row records, then the Gherkin steps. Defined outside the pack because the
 // acceptance matrix asserts the rendered row (AROUTE.12, conveyor#2512) without a browser; the
 // page calls the same function with the same typed record.
-window.v2ScenarioRow = function (scenario, route, dod) {
+window.v2ScenarioRow = function (scenario, route, dod, now) {
   const esc = (value) =>
     String(value == null ? "" : value).replace(
       /[&<>"]/g,
@@ -21,6 +21,13 @@ window.v2ScenarioRow = function (scenario, route, dod) {
       items.length ? items.join("; ") : "—",
     )}</p>`;
   };
+  const deferredAge = (since) => {
+    const start = Date.parse(String(since) + "T00:00:00Z");
+    if (!Number.isFinite(start)) return "—";
+    const nowMs = now != null ? new Date(now).getTime() : Date.now();
+    const days = Math.max(0, Math.floor((nowMs - start) / 86400000));
+    return `${days}d`;
+  };
   const routeName = route && route.route ? route.route : "—";
   const proof =
     !route || route.route === "refused"
@@ -31,11 +38,23 @@ window.v2ScenarioRow = function (scenario, route, dod) {
   const reason = route && route.reason
     ? `<p class="readiness-line"><span class="mono">reason</span> ${esc(route.reason)}</p>`
     : "";
+  // A produced row carries the pipeline producer that wrote its unit-verification record, the
+  // sha it was produced at and the age of its deferral (conveyor#2539 P5).
+  const produced =
+    route && route.route === "produced"
+      ? line("producer", [route.producer || "—"]) +
+        line("produced at", [route.produced_at || "—"]) +
+        line("deferred", [
+          route.deferred_since
+            ? `${deferredAge(route.deferred_since)} since ${route.deferred_since}`
+            : "not deferred",
+        ])
+      : "";
   return `<div class="readiness-scenario" data-route="${esc(routeName)}" data-proof="${esc(proof)}"><p><strong>Scenario: ${esc(
     scenario.name,
   )}</strong> <span class="mono muted">@verify=${esc(
     scenario.key,
-  )}</span></p>${line("route", [routeName])}${line("proof", [proof])}${reason}${line(
+  )}</span></p>${line("route", [routeName])}${line("proof", [proof])}${produced}${reason}${line(
     "Given",
     scenario.given,
   )}${line("When", scenario.when)}${line("Then", scenario.then)}</div>`;
