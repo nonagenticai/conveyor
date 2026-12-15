@@ -13,11 +13,14 @@ set -euo pipefail
 
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 SRC="${REPO_ROOT}/crates/proof-core/src/lib.rs"
+BOARD_SRC="${REPO_ROOT}/crates/proof-core/src/board.rs"
 PROOF="${REPO_ROOT}/proof"
 IMAGE="${IMAGE:-conveyor-proof:local}"
 LOG="$(mktemp -t proof-negative-control.XXXXXX)"
 BACKUP="$(mktemp -t proof-core-lib.XXXXXX)"
+BOARD_BACKUP="$(mktemp -t proof-core-board.XXXXXX)"
 cp -p "${SRC}" "${BACKUP}"
+cp -p "${BOARD_SRC}" "${BOARD_BACKUP}"
 
 lake_build() {
   docker run --rm \
@@ -30,12 +33,14 @@ lake_build() {
 restore() {
   local rc=$?
   trap - EXIT INT TERM
-  if ! cmp -s "${SRC}" "${BACKUP}"; then
-    cp -p "${BACKUP}" "${SRC}"
+  local changed=0
+  if ! cmp -s "${SRC}" "${BACKUP}"; then cp -p "${BACKUP}" "${SRC}"; changed=1; fi
+  if ! cmp -s "${BOARD_SRC}" "${BOARD_BACKUP}"; then cp -p "${BOARD_BACKUP}" "${BOARD_SRC}"; changed=1; fi
+  if [ "${changed}" -eq 1 ]; then
     # Regenerate the committed translation from the restored source.
     bash "${PROOF}/scripts/extract.sh" >/dev/null 2>&1 || true
   fi
-  rm -f "${BACKUP}" "${LOG}"
+  rm -f "${BACKUP}" "${BOARD_BACKUP}" "${LOG}"
   exit "${rc}"
 }
 trap restore EXIT INT TERM
@@ -70,4 +75,33 @@ lake_build
 
 echo "== the shipped source must be byte-identical to the branch"
 git -C "${REPO_ROOT}" diff --exit-code -- crates/proof-core
-echo "PASS: the rename broke the link, and the source was restored byte-for-byte."
+
+echo "== negative control: rename 'pub fn decide_move' to 'pub fn decide_move_renamed'"
+perl -0pi -e 's/pub fn decide_move\b/pub fn decide_move_renamed/' "${BOARD_SRC}"
+if ! grep -q 'pub fn decide_move_renamed' "${BOARD_SRC}"; then
+  echo "FAIL: the board rename did not apply to ${BOARD_SRC}"
+  exit 1
+fi
+echo "== re-extracting the renamed board kernel"
+bash "${PROOF}/scripts/extract.sh"
+echo "== lake build must FAIL: the svc-10.2 refinement link is gone"
+if lake_build >"${LOG}" 2>&1; then
+  echo "FAIL: lake build succeeded after the board rename; the scenario proof is not linked to the kernel"
+  echo "---- build tail ----"
+  tail -20 "${LOG}"
+  exit 1
+fi
+echo "control fired: the build failed as required."
+echo "---- first error line ----"
+grep -m1 -E "^(error|Error)" "${LOG}" || tail -5 "${LOG}"
+
+echo "== restoring the shipped board kernel and re-extracting"
+cp -p "${BOARD_BACKUP}" "${BOARD_SRC}"
+bash "${PROOF}/scripts/extract.sh"
+
+echo "== lake build must be green again"
+lake_build
+
+echo "== the shipped source must be byte-identical to the branch"
+git -C "${REPO_ROOT}" diff --exit-code -- crates/proof-core
+echo "PASS: both renames broke the link, and the source was restored byte-for-byte."
