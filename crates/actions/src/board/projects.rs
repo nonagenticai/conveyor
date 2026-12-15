@@ -1603,11 +1603,165 @@ async fn projects_update(
     Ok(HandlerOutput::ok(project_view(&updated, &boards)).with_etag(etag))
 }
 
+/// The tranche number a `meta.tranche` value names: a JSON integer or a string of digits.
+fn programme_tranche_number(value: &serde_json::Value) -> Option<i32> {
+    match value {
+        serde_json::Value::Number(number) => number.as_i64().and_then(|n| i32::try_from(n).ok()),
+        serde_json::Value::String(raw) => raw.trim().parse::<i32>().ok(),
+        _ => None,
+    }
+}
+
+/// Resolve the `tranche_id` column a `projects.programme_meta` `meta.tranche` write assigns.
+///
+/// The start gate (`project_tranche_state_tx`) prefers the `tranche_id` column over the legacy
+/// `meta.tranche`, so the column follows the edit. `null` clears the assignment. When the
+/// project belongs to a programme and the number names a row of that programme's plan, the
+/// column points at that row; a number with no row, or a standalone project, writes no
+/// `tranche_id` (NULL), so the gate reads `meta.tranche` and fails closed (`Missing`) instead
+/// of silently keeping an earlier tranche.
+async fn resolve_programme_meta_tranche(
+    tx: &mut PgConnection,
+    ctx: &HandlerCtx,
+    action: &str,
+    programme_id: Option<Uuid>,
+    raw: &serde_json::Value,
+) -> Result<Option<Uuid>, ActionError> {
+    if raw.is_null() {
+        return Ok(None);
+    }
+    let number = programme_tranche_number(raw).ok_or_else(|| {
+        invalid(
+            "tranche",
+            "invalid_value",
+            "meta.tranche must be a tranche number",
+        )
+    })?;
+    let Some(programme_id) = programme_id else {
+        // A standalone project has no tranche assignment; the gate ignores `meta.tranche`.
+        return Ok(None);
+    };
+    let tranches = store::spine::list_tranches_tx(&mut *tx, ctx.tenant, programme_id, true)
+        .await
+        .map_err(|error| crate::spine::spine_error(error, action))?;
+    Ok(tranches
+        .into_iter()
+        .find(|tranche| tranche.number == number)
+        .map(|tranche| tranche.id))
+}
+
+/// The project key one `meta.depends_on` entry names: a bare key string, or the `to`/`project`
+/// field of an object (the shapes the 0183 backfill reads).
+fn depends_on_key(item: &serde_json::Value) -> Option<String> {
+    let raw = match item {
+        serde_json::Value::String(key) => key.trim().to_owned(),
+        serde_json::Value::Object(object) => object
+            .get("to")
+            .and_then(serde_json::Value::as_str)
+            .or_else(|| object.get("project").and_then(serde_json::Value::as_str))
+            .map(str::trim)
+            .unwrap_or_default()
+            .to_owned(),
+        _ => String::new(),
+    };
+    (!raw.is_empty()).then_some(raw)
+}
+
+/// Replace the typed `blocks` edges a project's `meta.depends_on` declares.
+///
+/// The edges are the dependency authority every start gate reads (`assert_dependencies_met`),
+/// so a `projects.programme_meta` write of `meta.depends_on` must maintain them, not just the
+/// meta key. The declared list replaces the project's earlier `meta.depends_on`-derived `blocks`
+/// edges (source `meta.depends_on`); edges from any other source are left intact. Each entry
+/// resolves to a project in this tenant — a bare key or `{to|project}` — and an unknown key,
+/// self-reference or cycle is refused by name rather than silently dropped.
+async fn replace_meta_depends_on_blocks_tx(
+    tx: &mut PgConnection,
+    ctx: &HandlerCtx,
+    action: &str,
+    project_id: Uuid,
+    programme_id: Option<Uuid>,
+    raw: &serde_json::Value,
+) -> Result<(), ActionError> {
+    let items = raw.as_array().ok_or_else(|| {
+        invalid(
+            "depends_on",
+            "invalid_value",
+            "meta.depends_on must be an array of project keys or {to|project} objects",
+        )
+    })?;
+    let mut blockers: Vec<Uuid> = Vec::new();
+    for item in items {
+        let key = depends_on_key(item).ok_or_else(|| {
+            invalid(
+                "depends_on",
+                "invalid_value",
+                "each depends_on entry must be a project key string or an object with `to`/`project`",
+            )
+        })?;
+        let blocker = store::project::get_project_by_key_tx(&mut *tx, ctx.tenant, &key)
+            .await
+            .map_err(|error| store_error(error, action))?
+            .ok_or_else(|| {
+                invalid(
+                    "depends_on",
+                    "unknown_project",
+                    format!("depends_on names unknown project key `{key}`"),
+                )
+            })?;
+        if blocker.id == project_id {
+            return Err(invalid(
+                "depends_on",
+                "self_dependency",
+                "a project cannot depend on itself",
+            ));
+        }
+        if !blockers.contains(&blocker.id) {
+            blockers.push(blocker.id);
+        }
+    }
+    store::spine::delete_meta_depends_on_blocks_tx(&mut *tx, ctx.tenant, project_id)
+        .await
+        .map_err(|error| crate::spine::spine_error(error, action))?;
+    // An edge from another source may already name the same blocker; keep it and do not
+    // insert a duplicate (the edge key would refuse it).
+    let existing: Vec<Uuid> = store::spine::list_dependencies_tx(&mut *tx, ctx.tenant, project_id)
+        .await
+        .map_err(|error| crate::spine::spine_error(error, action))?
+        .into_iter()
+        .filter(|edge| edge.kind == "blocks" && edge.to_project == project_id)
+        .map(|edge| edge.from_project)
+        .collect();
+    for blocker_id in blockers {
+        if existing.contains(&blocker_id) {
+            continue;
+        }
+        store::spine::insert_dependency_tx(
+            &mut *tx,
+            ctx.tenant,
+            programme_id,
+            blocker_id,
+            project_id,
+            "blocks",
+            &serde_json::json!({"source": "meta.depends_on"}),
+        )
+        .await
+        .map_err(|error| crate::spine::spine_error(error, action))?;
+    }
+    Ok(())
+}
+
 /// `projects.programme_meta` — the programme's own write path for the keys it owns.
 ///
 /// `projects.update` refuses these keys; the seed and this action are the two writers. The
 /// console uses it to set a project's class, tranche and plan path under the programme's
 /// `portfolio:write` authority.
+///
+/// Two programme-owned keys feed gates, so the write maintains the typed rows those gates read:
+/// `meta.depends_on` replaces the project's `meta.depends_on`-derived `blocks` edges with the
+/// supplied list (edges from other sources stay), and `meta.tranche` writes the `tranche_id`
+/// column to the programme's tranche row of that number (or NULL when no row matches) while
+/// keeping the meta key for display.
 #[crate::action(
     name = "projects.programme_meta",
     version = 1,
@@ -1691,9 +1845,25 @@ async fn projects_programme_meta(
     } else {
         None
     };
+    // The programme whose tranche plan the gate reads: a placement names it, otherwise the
+    // project's existing programme.
+    let effective_programme = placement
+        .as_ref()
+        .map(|programme| programme.id)
+        .or(project.programme_id);
+    let tranche_change = match meta_extra.and_then(|extra| extra.get("tranche")) {
+        Some(raw) => Some(
+            resolve_programme_meta_tranche(&mut *tx, &ctx, action, effective_programme, raw)
+                .await?,
+        ),
+        None => None,
+    };
     let mut changed = Vec::new();
     if meta.is_some() {
         changed.push("meta");
+    }
+    if tranche_change.is_some() {
+        changed.push("tranche_id");
     }
     if placement.is_some() {
         changed.push("programme_id");
@@ -1728,6 +1898,24 @@ async fn projects_programme_meta(
             ActionError::internal()
         }
     })?;
+    if let Some(tranche_id) = tranche_change {
+        store::project::set_project_tranche_tx(&mut *tx, ctx.tenant, updated.id, tranche_id)
+            .await
+            .map_err(|error| store_error(error, action))?;
+    }
+    if let Some(extra) = meta_extra
+        && let Some(raw) = extra.get("depends_on")
+    {
+        replace_meta_depends_on_blocks_tx(
+            &mut *tx,
+            &ctx,
+            action,
+            updated.id,
+            effective_programme,
+            raw,
+        )
+        .await?;
+    }
     let boards = store::board::list_boards_tx(&mut *tx, ctx.tenant, updated.id)
         .await
         .map_err(|error| store_error(error, action))?;
