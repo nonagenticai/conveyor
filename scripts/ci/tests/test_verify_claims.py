@@ -858,16 +858,12 @@ class WriteProofs(unittest.TestCase):
             # deployed manifest (deploy lag, #2128), so Tier A carries both MISSING — not in this
             # measured set; produce.run stays named in the bindings file and bound to
             # crates/actions/tests/produce_run.rs.
-            # Re-measured 2026-12-13 on the #2418 lane: the three per-clip studio operations add
-            # one write (`studio.clip_voiceover`) and two spend (`studio.clip_regenerate`,
-            # `studio.clip_renarrate`) actions, each bound in scripts/claims/write-bindings.json
-            # to its executing test in crates/actions/tests/studio_clip_ops.rs.
-            # Re-measured 2026-12-14 at the #2434 merge over #2416 (narration and audiobook
-            # actions): #2416's narration and audiobook writes join at 450 write + 15 spend, and
-            # music.upload, music.update and music.delete add three more writes, each bound in
+            # Re-measured 2026-12-15 at the #2434 merge: #2416 narration/audiobook and #2418
+            # studio per-clip ops, conveyor#2568's two conversation writes, and #2434's three
+            # music writes (`music.upload`, `music.update`, `music.delete`, each bound in
             # scripts/claims/write-bindings.json to its executing test in
-            # crates/actions/tests/music_library.rs.
-            {"write": 453, "destructive": 41, "spend": 15},
+            # crates/actions/tests/music_library.rs).
+            {"write": 455, "destructive": 41, "spend": 15},
             "the measured write set changed without a re-measure",
         )
         # Two real bindings, so the fixture proves the measured set is covered by executions.
@@ -959,13 +955,13 @@ class WriteProofs(unittest.TestCase):
                 self.assertIn("not a #[test]", result.stderr)
 
         # The checked-in map is reproducible from the test tree, and every binding re-resolves.
-        # 472 bindings and 35 residuals at the 2026-12-14 merge (#2416 narration and audiobook
-        # actions + #2434 music.upload|update|delete|content).
+        # 474 bindings and 35 residuals at the 2026-12-15 merge (#2416 narration and audiobook,
+        # #2572 conversation writes and #2434 music.upload|update|delete|content).
         generated = run(
             sys.executable, "-I", "scripts/claims/generate-write-bindings.py", "--check"
         )
         self.assertEqual(generated.returncode, 0, generated.stdout + generated.stderr)
-        self.assertIn("472 bindings and 35 residuals reproduce", generated.stdout)
+        self.assertIn("474 bindings and 35 residuals reproduce", generated.stdout)
 
     # @verify=WRITE.3
     def test_a_passed_run_records_revision_test_and_run_id(self) -> None:

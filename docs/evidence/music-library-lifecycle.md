@@ -16,9 +16,10 @@ description or limits, and `migrations/0155_music_track.sql` had none of those c
 
 ## The change
 
-- **`migrations/0186_music_library_lifecycle.sql`** (forward-only, expand-only; renumbered from
-  0181 over #2416's `0181_narration.sql` at the 2026-12-14 merge and from 0182 over main's
-  `0182_schedule_identity.sql`–`0185_tool_retirement.sql` at the 2026-12-15 merge) adds to
+- **`migrations/0187_music_library_lifecycle.sql`** (forward-only, expand-only; renumbered from
+  0181 over #2416's `0181_narration.sql` at the 2026-12-14 merge, from 0182 over main's
+  `0182_schedule_identity.sql`–`0185_tool_retirement.sql` and from 0186 over main's
+  `0186_conversation_external.sql` at the 2026-12-15 merges) adds to
   `music_track`: `sound_id`, `category` (default `music`, CHECK in the four w2v categories),
   `description` (≤500), `content_type`, `format`, `duration_s`, `byte_len`,
   `rights_attested_by`, `updated_at`, `retired_at`; a unique `(tenant_id, sound_id)` index (NULL
@@ -72,7 +73,7 @@ description or limits, and `migrations/0155_music_track.sql` had none of those c
 - **`crates/store/src/migrate.rs`** — the embedded-migration ledger carries `(181, "narration")`
   and the merged main entries `(182, "schedule identity")`, `(183, "project dependency
   backfill")`, `(184, "worker heartbeat")`, `(185, "tool retirement")` plus `(186, "music
-  library lifecycle")` (renumbered from 0182 at the 2026-12-15 merge, header updated).
+  library lifecycle")` (renumbered from 0182 and 0186 at the 2026-12-15 merges, header updated).
 
 ## Acceptance routes (scenario attestation)
 
@@ -134,7 +135,7 @@ Measured at `bfb65740f6` (the merged head; the lock is regenerated from the bina
 - **`music.register` measures no duration.** It is the legacy attach-only entry over an
   already-stored document and keeps accepting a 44-byte header-only WAV (the existing
   `documents.create` test fixture) with `duration_s: 0.0`; the new `music.upload` path is the
-  measured one. Legacy rows backfilled by 0186 also keep `duration_s: 0` (no invented figure)
+  measured one. Legacy rows backfilled by 0187 also keep `duration_s: 0` (no invented figure)
   and any document-derived content type/byte length the document's meta carried.
 - **A retired row is kept, not purged.** w2v purges retired rows when no run is active; conveyor
   keeps the row so an attachment pinned to it keeps resolving, and `music.list` filters it out.

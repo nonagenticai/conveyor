@@ -1,4 +1,4 @@
--- 0186_music_library_lifecycle.sql (renumbered from 0181 over #2416's 0181_narration.sql at the 2026-12-14 merge, and from 0182 over main's 0182_schedule_identity.sql–0185_tool_retirement.sql at the 2026-12-15 merge) — conveyor#2434: the tenant music library's whole lifecycle
+-- 0187_music_library_lifecycle.sql (renumbered from 0181 over #2416's 0181_narration.sql at the 2026-12-14 merge, from 0182 over main's 0182_schedule_identity.sql–0185_tool_retirement.sql and from 0186 over main's 0186_conversation_external.sql at the 2026-12-15 merges) — conveyor#2434: the tenant music library's whole lifecycle
 -- (M5A: attested upload, update, retire, audition and the categorized manifest;
 -- `docs/plans/w2v-gap/issues/U2-music-library.md` P1–P3; the behaviour source is
 -- `w2v_orchestrator@7826376` `src/api/routes/tenancy/music.py` and
