@@ -1466,15 +1466,15 @@
   },
   {
    "surface": "meetings.schedule",
-   "disposition": "exempt",
-   "reason": "web-only: the console's non-idempotent write named in the idempotency manifest (#2723); the walk hosts no meeting scheduling surface",
+   "disposition": "plan",
+   "reason": "web-first: the console's Meetings surface schedules a meeting from its type through meetings.schedule and #2723 names the action in the console's manifest-driven idempotency rule; the walk's Meetings destination lists meetings and runs the room but carries no schedule control yet",
    "signer": "conveyor#2723 delivery author",
    "expires": "2027-03-15"
   },
   {
    "surface": "metrics.maturity",
-   "disposition": "exempt",
-   "reason": "web-only: the console's metering page metrics-and-maturity view (#2734); the walk hosts no metering surface",
+   "disposition": "plan",
+   "reason": "web-only: the console's Metrics & maturity tab reads metrics.maturity (conveyor#2734); the walk's Measure wing has no maturity view yet",
    "signer": "conveyor#2734 delivery author",
    "expires": "2027-03-15"
   }
