@@ -858,15 +858,16 @@ class WriteProofs(unittest.TestCase):
             # deployed manifest (deploy lag, #2128), so Tier A carries both MISSING — not in this
             # measured set; produce.run stays named in the bindings file and bound to
             # crates/actions/tests/produce_run.rs.
-            # Re-measured 2026-12-13 on the #2418 lane: the three per-clip studio operations add
-            # one write (`studio.clip_voiceover`) and two spend (`studio.clip_regenerate`,
-            # `studio.clip_renarrate`) actions, each bound in scripts/claims/write-bindings.json
-            # to its executing test in crates/actions/tests/studio_clip_ops.rs.
-            # Stacked re-measure 2026-12-14: #2433's storyboard authoring family adds eight write
-            # actions (storyboards.draft, panel_rewrite, asset_create, asset_update, asset_delete,
-            # snapshot_create, snapshot_delete, snapshot_restore) and one spend action
-            # (storyboards.panel_image): write 446 -> 454, spend 14 -> 15; destructive stays 41.
-            {"write": 454, "destructive": 41, "spend": 15},
+            # Re-measured 2026-12-13 on the merge of #2416 (narration and audiobook actions) and
+            # the #2418 lane's three per-clip studio operations (one write
+            # `studio.clip_voiceover`, two spend `studio.clip_regenerate|clip_renarrate`), each
+            # bound in scripts/claims/write-bindings.json to its executing test.
+            # Combined re-measure 2026-12-15: #2433's storyboard authoring family adds eight
+            # write actions (storyboards.draft, panel_rewrite, asset_create, asset_update,
+            # asset_delete, snapshot_create, snapshot_delete, snapshot_restore) and one spend
+            # action (storyboards.panel_image): write 450 -> 458, spend 15 -> 16; destructive
+            # stays 41.
+            {"write": 458, "destructive": 41, "spend": 16},
             "the measured write set changed without a re-measure",
         )
         # Two real bindings, so the fixture proves the measured set is covered by executions.
@@ -958,13 +959,13 @@ class WriteProofs(unittest.TestCase):
                 self.assertIn("not a #[test]", result.stderr)
 
         # The checked-in map is reproducible from the test tree, and every binding re-resolves.
-        # 475 bindings at the 2026-12-14 merge (466 + #2433's storyboard write bindings and
-        # main's media.inspect_app binding).
+        # Bindings and residuals at the 2026-12-15 merge (main + #2433's storyboard bindings).
+
         generated = run(
             sys.executable, "-I", "scripts/claims/generate-write-bindings.py", "--check"
         )
         self.assertEqual(generated.returncode, 0, generated.stdout + generated.stderr)
-        self.assertIn("475 bindings and 33 residuals reproduce", generated.stdout)
+        self.assertIn("478 bindings and 35 residuals reproduce", generated.stdout)
 
     # @verify=WRITE.3
     def test_a_passed_run_records_revision_test_and_run_id(self) -> None:

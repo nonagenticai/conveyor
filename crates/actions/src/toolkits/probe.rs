@@ -34,6 +34,74 @@ const PROBE_TIMEOUT: Duration = Duration::from_secs(2);
 /// The most toolkits one probe call walks (the action's 60 s deadline bounds the product).
 const MAX_TARGETS: usize = 24;
 
+/// What one bounded health request observed on a destination.
+#[derive(Clone, Debug)]
+pub(crate) struct HealthAnswer {
+    /// `live` when the destination answered 2xx, `unreachable` otherwise.
+    pub outcome: &'static str,
+    /// The destination's HTTP status, when it answered at all (`None` = transport failure).
+    pub http_status: Option<i32>,
+    /// Wall-clock time the request took.
+    pub latency_ms: Option<i64>,
+    /// Why the probe is not `live`.
+    pub detail: Option<String>,
+}
+
+/// The HTTP client every bounded health probe uses (2 s budget per request).
+pub(crate) fn probe_client() -> Result<reqwest::Client, ActionError> {
+    reqwest::Client::builder()
+        .timeout(PROBE_TIMEOUT)
+        .build()
+        .map_err(|error| {
+            tracing::error!(%error, "probe: build the HTTP client");
+            ActionError::internal()
+        })
+}
+
+/// One bounded GET to `base + path`: the one HTTP leg shared by `tools.probe`,
+/// `tools.caller_matrix` and `tools.absence_probe`, so `reqwest::` stays in this allowlisted
+/// transport file.
+pub(crate) async fn probe_health(
+    client: &reqwest::Client,
+    base: &str,
+    health_path: &str,
+) -> HealthAnswer {
+    let path = if health_path.starts_with('/') {
+        health_path.to_owned()
+    } else {
+        format!("/{health_path}")
+    };
+    let url = format!("{}{}", base.trim_end_matches('/'), path);
+    let started = Instant::now();
+    match client.get(&url).send().await {
+        Ok(response) => {
+            let status = response.status();
+            let latency_ms = Some(i64::try_from(started.elapsed().as_millis()).unwrap_or(i64::MAX));
+            if status.is_success() {
+                HealthAnswer {
+                    outcome: "live",
+                    http_status: Some(i32::from(status.as_u16())),
+                    latency_ms,
+                    detail: None,
+                }
+            } else {
+                HealthAnswer {
+                    outcome: "unreachable",
+                    http_status: Some(i32::from(status.as_u16())),
+                    latency_ms,
+                    detail: Some(format!("{url} answered {status}")),
+                }
+            }
+        }
+        Err(error) => HealthAnswer {
+            outcome: "unreachable",
+            http_status: None,
+            latency_ms: Some(i64::try_from(started.elapsed().as_millis()).unwrap_or(i64::MAX)),
+            detail: Some(format!("{url}: {error}")),
+        },
+    }
+}
+
 /// `tools.probe`'s input.
 #[derive(Clone, Debug, Deserialize, schemars::JsonSchema)]
 pub struct ToolsProbeIn {
@@ -99,8 +167,8 @@ async fn tools_probe(
     let dry_run = input.dry_run.unwrap_or(false);
     let targets = match input.toolkit.as_deref() {
         Some(key) => match store::tool::latest_toolkit(&mut *tx, ctx.tenant, key).await {
-            Ok(Some(row)) => vec![row],
-            Ok(None) => {
+            Ok(Some(row)) if row.status != "retired" => vec![row],
+            Ok(Some(_)) | Ok(None) => {
                 return Err(ActionError::invalid_input(vec![crate::spec::FieldError {
                     field: "toolkit".to_owned(),
                     code: "unknown".to_owned(),
@@ -130,17 +198,34 @@ async fn tools_probe(
         }]));
     }
 
-    let client = reqwest::Client::builder()
-        .timeout(PROBE_TIMEOUT)
-        .build()
-        .map_err(|error| {
-            tracing::error!(%error, "probe: build the HTTP client");
-            ActionError::internal()
-        })?;
+    let client = probe_client()?;
 
     let mut out = Vec::with_capacity(targets.len());
-    for target in targets {
-        out.push(probe_one(&mut *tx, ctx.clone(), &client, &target, dry_run).await?);
+    for target in &targets {
+        let row = probe_one(&mut *tx, ctx.clone(), &client, target, dry_run).await?;
+        if !dry_run {
+            // M7 (#2634): a real probe leaves its durable result for the signed drop register to
+            // rest on; a report-only probe (`dry_run`) writes nothing.
+            store::tool_retirement::record_probe(
+                &mut *tx,
+                ctx.tenant,
+                &store::tool_retirement::NewToolkitProbe {
+                    toolkit_id: target.id,
+                    toolkit_key: &target.key,
+                    toolkit_version: target.toolkit_version,
+                    probe: &row.probe,
+                    http_status: row.http_status,
+                    latency_ms: row.latency_ms,
+                    detail: row.detail.as_deref(),
+                },
+            )
+            .await
+            .map_err(|error| {
+                tracing::error!(%error, toolkit = %target.key, "probe: record the probe result");
+                ActionError::internal()
+            })?;
+        }
+        out.push(row);
     }
     Ok(ToolsProbeOut {
         dry_run,
@@ -203,55 +288,31 @@ async fn probe_one(
             }
         }
         Some(base) => {
-            let url = format!("{}{}", base.trim_end_matches('/'), health_path);
-            let started = Instant::now();
-            match client.get(&url).send().await {
-                Ok(response) => {
-                    let status = response.status();
-                    row.latency_ms =
-                        Some(i64::try_from(started.elapsed().as_millis()).unwrap_or(i64::MAX));
-                    row.http_status = Some(i32::from(status.as_u16()));
-                    if status.is_success() {
-                        row.probe = "live".to_owned();
-                        if !dry_run {
-                            row.bindings_restored = store::tool::reenable_probe_disabled(
-                                &mut *tx, ctx.tenant, target.id,
-                            )
+            let answer = probe_health(client, &base, &health_path).await;
+            row.latency_ms = answer.latency_ms;
+            row.http_status = answer.http_status;
+            if answer.outcome == "live" {
+                row.probe = "live".to_owned();
+                if !dry_run {
+                    row.bindings_restored =
+                        store::tool::reenable_probe_disabled(&mut *tx, ctx.tenant, target.id)
                             .await
                             .map_err(|error| {
                                 tracing::error!(%error, toolkit = %target.key, "probe: rebind");
                                 ActionError::internal()
                             })?;
-                        }
-                    } else {
-                        row.probe = "unreachable".to_owned();
-                        row.detail = Some(format!("{url} answered {status}"));
-                        if !dry_run {
-                            row.bindings_disabled = store::tool::disable_bindings(
-                                &mut *tx, ctx.tenant, target.id,
-                            )
+                }
+            } else {
+                row.probe = "unreachable".to_owned();
+                row.detail = answer.detail;
+                if !dry_run {
+                    row.bindings_disabled =
+                        store::tool::disable_bindings(&mut *tx, ctx.tenant, target.id)
                             .await
                             .map_err(|error| {
                                 tracing::error!(%error, toolkit = %target.key, "probe: unbind");
                                 ActionError::internal()
                             })?;
-                        }
-                    }
-                }
-                Err(error) => {
-                    row.latency_ms =
-                        Some(i64::try_from(started.elapsed().as_millis()).unwrap_or(i64::MAX));
-                    row.probe = "unreachable".to_owned();
-                    row.detail = Some(format!("{url}: {error}"));
-                    if !dry_run {
-                        row.bindings_disabled =
-                            store::tool::disable_bindings(&mut *tx, ctx.tenant, target.id)
-                                .await
-                                .map_err(|error| {
-                                    tracing::error!(%error, toolkit = %target.key, "probe: unbind");
-                                    ActionError::internal()
-                                })?;
-                    }
                 }
             }
         }

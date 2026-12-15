@@ -7,6 +7,7 @@
 //! given the same one.
 
 pub mod seo;
+pub mod sitemap;
 
 use chrono::{DateTime, Utc};
 
@@ -37,9 +38,5 @@ impl AnalyseOptions {
 pub fn analyse(document: &Document, options: &AnalyseOptions) -> Report {
     let findings = crate::rubric::dedupe(seo::scan_audit(document, &options.as_of));
     let scorecard = seo::scorecard(&findings);
-    Report {
-        url: document.url.clone(),
-        findings,
-        scorecard,
-    }
+    Report::new(document.url.clone(), findings, scorecard)
 }

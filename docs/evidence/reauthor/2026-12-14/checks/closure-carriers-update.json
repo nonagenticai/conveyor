@@ -1,0 +1,14 @@
+{
+  "change": "docs/evidence/closure-open-items.json: added 6 carrier rows for the re-authored closure-review successors (S00, T16, S05, S06, S19, T18). Their authored Open items sections carry the original historical item text plus explanatory review prose; the new pages have new document ids, so the carrier ledger needed a row per page (the old rows stay for history).",
+  "check": "python3 -I scripts/closure-open-items.py --check --seed docs/evidence/closure-open-items.json -> exit 0 (131 seeded reviews, 369 items, 0 unclassified)",
+  "generated_at": "2026-12-14",
+  "issue": 2414,
+  "reviews": [
+    "output-01a275a9-f0c1-770e-9ac3-ecdc8a489491",
+    "output-01a275aa-ea6e-7400-8b57-d2c609ee08f2",
+    "output-01a275b1-ff4c-766e-94e1-4b3211ca1da2",
+    "output-01a275b2-000a-704a-b3a8-d8ad281a92e8",
+    "output-01a275b2-005c-743c-9a8b-d7b45842416d",
+    "output-01a275b2-050d-7440-90fa-798c3126adaa"
+  ]
+}

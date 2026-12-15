@@ -1,0 +1,3 @@
+reauthor-outputs: validate 01a1ff58-b79a-70dc-a429-20345ad49214 (decision) sha256 7c65d787bfe6 ok
+reauthor-outputs: validate 01a26649-76dc-741f-802e-0426b974265e (decision) sha256 7c65d787bfe6 ok
+reauthor-outputs: validated 2 authored bod(ies); all conform

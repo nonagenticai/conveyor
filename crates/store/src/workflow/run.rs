@@ -26,10 +26,11 @@ pub const WORKFLOW_NODE_MAX_ATTEMPTS: i32 = 5;
 /// live, and a tick's own job row is `running` while its handler enqueues the successor — so a
 /// constant key collides with the caller itself, the insert is a no-op, and the run executes
 /// exactly one node and stalls. Measured 2026-11-09 on the §7 gate5 harness: one `run_step`, one
-/// succeeded `workflow.node` job, nothing pending. The ordinal is the number of `run_step` rows
-/// the run has recorded in this transaction: it advances on every executed step, including the
-/// attempt row a retry appends, so consecutive ticks never share a key while a replay of the
-/// *same* enqueue still collapses onto the live job.
+/// succeeded `workflow.node` job, nothing pending. A poll tick that waits on a child appends no
+/// `run_step`, so the ordinal cannot be the `run_step` count: it is one past the highest tick
+/// ordinal the run has ever enqueued, which advances on every tick (step-appending or not) while
+/// a replay of the same enqueue still collapses onto the pending successor instead of forking a
+/// second tick.
 pub fn workflow_node_dedupe_key(run_id: Uuid, ordinal: i64) -> String {
     format!("{run_id}:tick:{ordinal}")
 }
@@ -44,14 +45,28 @@ pub async fn enqueue_workflow_node_tx(
     run_id: Uuid,
     delay_secs: i32,
 ) -> Result<Option<Uuid>, sqlx::Error> {
-    // Read in the caller's transaction, so a step row written a moment ago is counted and the
-    // next tick's key differs from the running job's.
-    let ordinal: i64 =
-        sqlx::query_scalar("SELECT count(*) FROM run_step WHERE tenant_id = $1 AND run_id = $2")
-            .bind(tenant.as_uuid())
-            .bind(run_id)
-            .fetch_one(&mut *conn)
-            .await?;
+    let prefix = format!("{run_id}:tick:%");
+    // A pending successor already exists: replaying the same enqueue collapses onto it. A
+    // running tick is never a successor to collapse onto — it is a tick whose own successor must
+    // still be inserted — and overlapping running ticks (one finishing while the next is
+    // claimed) must not suppress the successor either. Pending and highest-ordinal are read in
+    // one statement so a concurrent commit cannot slip between the two reads and admit two
+    // pending successors with different keys; the monotonic key plus the live-dedupe unique
+    // index collapse two simultaneous re-arms onto the one pending row.
+    let (pending, next): (i64, i64) = sqlx::query_as(
+        "SELECT count(*) FILTER (WHERE status = 'pending'),
+                coalesce(max(split_part(dedupe_key, ':', 3)::bigint), -1) + 1
+           FROM job
+          WHERE tenant_id = $1 AND kind = $2 AND dedupe_key LIKE $3",
+    )
+    .bind(tenant.as_uuid())
+    .bind(WORKFLOW_NODE_KIND)
+    .bind(&prefix)
+    .fetch_one(&mut *conn)
+    .await?;
+    if pending > 0 {
+        return Ok(None);
+    }
     let payload = json!({ "run_id": run_id });
     let row: Option<(Uuid,)> = sqlx::query_as(
         "INSERT INTO job (tenant_id, kind, dedupe_key, payload, max_attempts, run_after)
@@ -62,7 +77,7 @@ pub async fn enqueue_workflow_node_tx(
     )
     .bind(tenant.as_uuid())
     .bind(WORKFLOW_NODE_KIND)
-    .bind(workflow_node_dedupe_key(run_id, ordinal))
+    .bind(workflow_node_dedupe_key(run_id, next))
     .bind(payload)
     .bind(WORKFLOW_NODE_MAX_ATTEMPTS)
     .bind(delay_secs)

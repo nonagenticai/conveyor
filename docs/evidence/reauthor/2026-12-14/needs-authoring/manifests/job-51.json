@@ -1,0 +1,50 @@
+{
+  "01a223a6-b55d-776a-9262-91854ea3fcc8": {
+    "body_file": "docs/evidence/reauthor/2026-12-14/needs-authoring/bodies/01a223a6-b55d-776a-9262-91854ea3fcc8.md",
+    "category": "project-registers",
+    "sha256": "d324135d5215e25b3e6a76c147d4941d85077f026f907d65f98f7eb96fee5736",
+    "source_id": "01a223a6-b55d-776a-9262-91854ea3fcc8"
+  },
+  "01a223ef-2958-71e5-acf2-e4f061ef343c": {
+    "body_file": "docs/evidence/reauthor/2026-12-14/needs-authoring/bodies/01a223ef-2958-71e5-acf2-e4f061ef343c.md",
+    "category": "project-registers",
+    "sha256": "20512b5814dfd3420fc1a67a31bf245bdc86201f734e6e59e546d5f06c6f0106",
+    "source_id": "01a223ef-2958-71e5-acf2-e4f061ef343c"
+  },
+  "01a223f4-e50a-7754-ad14-81e0a259f813": {
+    "body_file": "docs/evidence/reauthor/2026-12-14/needs-authoring/bodies/01a223f4-e50a-7754-ad14-81e0a259f813.md",
+    "category": "project-registers",
+    "sha256": "5453e0eb3101ee9daff37b16dfcf8d0274ae3cc3df751ac5f52a49b558052ce9",
+    "source_id": "01a223f4-e50a-7754-ad14-81e0a259f813"
+  },
+  "01a2240c-24d9-7320-93a1-cf13dbfc509d": {
+    "body_file": "docs/evidence/reauthor/2026-12-14/needs-authoring/bodies/01a2240c-24d9-7320-93a1-cf13dbfc509d.md",
+    "category": "project-registers",
+    "sha256": "237e469090cc6905f9eaba3c0bcd4cd7b44b70a0f615a49aea5353c31db36657",
+    "source_id": "01a2240c-24d9-7320-93a1-cf13dbfc509d"
+  },
+  "01a22915-92d7-758e-91af-09cde0eb14d2": {
+    "body_file": "docs/evidence/reauthor/2026-12-14/needs-authoring/bodies/01a22915-92d7-758e-91af-09cde0eb14d2.md",
+    "category": "project-registers",
+    "sha256": "8d8b7904b958bd4bf0bbc1342272c83b01b937a7ef0ff87c75829cb99a2517b6",
+    "source_id": "01a22915-92d7-758e-91af-09cde0eb14d2"
+  },
+  "01a22933-0bba-7737-8e8e-ea346efd0523": {
+    "body_file": "docs/evidence/reauthor/2026-12-14/needs-authoring/bodies/01a22933-0bba-7737-8e8e-ea346efd0523.md",
+    "category": "project-registers",
+    "sha256": "2e58ff73bc1fb0d2717f57f61b6a5d9f60a6564b66a1d4313cb63db84cf0c654",
+    "source_id": "01a22933-0bba-7737-8e8e-ea346efd0523"
+  },
+  "01a22c74-e1de-709f-ae5b-5473d738b3b9": {
+    "body_file": "docs/evidence/reauthor/2026-12-14/needs-authoring/bodies/01a22c74-e1de-709f-ae5b-5473d738b3b9.md",
+    "category": "project-registers",
+    "sha256": "d3e6aa996133cade2d37714090d6b9eac9a4b6201e47bab5e31a3b3a8ca8cad1",
+    "source_id": "01a22c74-e1de-709f-ae5b-5473d738b3b9"
+  },
+  "01a22d34-e285-7292-9d5b-d11980eb5d77": {
+    "body_file": "docs/evidence/reauthor/2026-12-14/needs-authoring/bodies/01a22d34-e285-7292-9d5b-d11980eb5d77.md",
+    "category": "project-registers",
+    "sha256": "3671783b63d11826e5e12c16637e36506d86fac577b1735939d07e6d32af180f",
+    "source_id": "01a22d34-e285-7292-9d5b-d11980eb5d77"
+  }
+}

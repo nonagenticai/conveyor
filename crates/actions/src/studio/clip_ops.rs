@@ -752,6 +752,8 @@ async fn studio_clip_regenerate(
                     text: text.to_owned(),
                     voice: params.voice,
                     speed: params.speed,
+                    voice_acting: None,
+                    lexicon: None,
                 },
             )
             .await?;
@@ -886,6 +888,8 @@ async fn studio_clip_renarrate(
             text: text.to_owned(),
             voice: input.voice.clone(),
             speed: input.speed,
+            voice_acting: None,
+            lexicon: None,
         },
     )
     .await?;

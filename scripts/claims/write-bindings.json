@@ -129,6 +129,10 @@
       "class": "write",
       "target": "crates/api/tests/architecture_capability.rs::a_skills_assessment_names_its_role"
     },
+    "audiobook.direction": {
+      "class": "write",
+      "target": "crates/actions/tests/narration.rs::direction_and_cast_pin_round_trip"
+    },
     "authoring.draft": {
       "class": "write",
       "target": "crates/actions/tests/asset_review.rs::an_asset_never_widens_a_tool_grant"
@@ -1065,6 +1069,14 @@
       "class": "write",
       "target": "crates/actions/tests/music_library.rs::register_requires_attestation"
     },
+    "narration.phrases_create": {
+      "class": "write",
+      "target": "crates/actions/tests/narration.rs::phrase_rows_round_trip"
+    },
+    "narration.pronunciation_accept": {
+      "class": "write",
+      "target": "crates/actions/tests/narration.rs::proposal_is_inert_until_accepted"
+    },
     "nonfunctional_requirements.create": {
       "class": "write",
       "target": "crates/actions/tests/runway.rs::nfr_profile_roundtrip"
@@ -1927,6 +1939,12 @@
       "owner": "solution-architect",
       "review_at": "2027-01-12"
     },
+    "audiobook.reroll": {
+      "class": "write",
+      "reason": "the splice is proven by narration.rs::surgical_reroll_changes_only_the_span; the handler only composes the shared fetch_bytes/create_from_bytes document path, whose live round trip waits for the scratch-tenant probe (#2084)",
+      "owner": "solution-architect",
+      "review_at": "2027-01-12"
+    },
     "benchmark_runs.cancel": {
       "class": "write",
       "reason": "parity sample only (status unasserted); no dedicated execution test",
@@ -1985,6 +2003,12 @@
       "class": "write",
       "reason": "parity sample only (status unasserted); no dedicated execution test",
       "owner": "solution-architect",
+      "review_at": "2027-01-12"
+    },
+    "narration.pronunciation_propose": {
+      "class": "spend",
+      "reason": "the proposal action spends on the inference router; the shared compose transport cannot run in a unit test, so the store half (proposals stored pending and inert) is proven by narration.rs::proposal_is_inert_until_accepted, and the live model round trip waits for the scratch-tenant probe (#2084)",
+      "owner": "programme owner",
       "review_at": "2027-01-12"
     },
     "ops.flag_flip": {

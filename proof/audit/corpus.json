@@ -1,0 +1,1630 @@
+{
+  "scenario_count": 57,
+  "scenarios": [
+    {
+      "feature": "Portfolio and in-flight read",
+      "scenario": "a portfolio is created once",
+      "service": "AS-01",
+      "source": "docs/plans/architecture/services/AS-01-portfolio-and-in-flight.md",
+      "source_sha256": "40a5edf4d8e5db0a8c30c3802b2d3eda5677e59ceb5373e994973fc0ca46a363",
+      "steps": [
+        {
+          "kind": "Given",
+          "text": "an authorised programme manager in a tenant scope"
+        },
+        {
+          "kind": "When",
+          "text": "portfolios.create is invoked with a valid name and owner"
+        },
+        {
+          "kind": "Then",
+          "text": "exactly one portfolio row is written"
+        },
+        {
+          "kind": "And",
+          "text": "exactly one event is recorded for the creation"
+        }
+      ],
+      "verification": "cargo test -p conveyor-actions --test portfolio",
+      "verify": "svc-01.1"
+    },
+    {
+      "feature": "Portfolio and in-flight read",
+      "scenario": "a duplicate portfolio is refused",
+      "service": "AS-01",
+      "source": "docs/plans/architecture/services/AS-01-portfolio-and-in-flight.md",
+      "source_sha256": "40a5edf4d8e5db0a8c30c3802b2d3eda5677e59ceb5373e994973fc0ca46a363",
+      "steps": [
+        {
+          "kind": "Given",
+          "text": "a portfolio already exists in the tenant scope"
+        },
+        {
+          "kind": "When",
+          "text": "portfolios.create is invoked with the same key"
+        },
+        {
+          "kind": "Then",
+          "text": "the call is refused with a 409"
+        },
+        {
+          "kind": "And",
+          "text": "no second row is written"
+        }
+      ],
+      "verification": "cargo test -p conveyor-actions --test portfolio",
+      "verify": "svc-01.2"
+    },
+    {
+      "feature": "Portfolio and in-flight read",
+      "scenario": "an update without its precondition is refused",
+      "service": "AS-01",
+      "source": "docs/plans/architecture/services/AS-01-portfolio-and-in-flight.md",
+      "source_sha256": "40a5edf4d8e5db0a8c30c3802b2d3eda5677e59ceb5373e994973fc0ca46a363",
+      "steps": [
+        {
+          "kind": "Given",
+          "text": "an existing portfolio with version 3"
+        },
+        {
+          "kind": "When",
+          "text": "portfolios.update is invoked without a matching If-Match"
+        },
+        {
+          "kind": "Then",
+          "text": "the call is refused with a 409"
+        },
+        {
+          "kind": "And",
+          "text": "the stored row keeps version 3"
+        }
+      ],
+      "verification": "cargo test -p conveyor-actions --test portfolio",
+      "verify": "svc-01.3"
+    },
+    {
+      "feature": "Portfolio and in-flight read",
+      "scenario": "the in-flight set is one scoped read",
+      "service": "AS-01",
+      "source": "docs/plans/architecture/services/AS-01-portfolio-and-in-flight.md",
+      "source_sha256": "40a5edf4d8e5db0a8c30c3802b2d3eda5677e59ceb5373e994973fc0ca46a363",
+      "steps": [
+        {
+          "kind": "Given",
+          "text": "one portfolio with two programmes and one solo project"
+        },
+        {
+          "kind": "When",
+          "text": "portfolio.in_flight is invoked for that portfolio"
+        },
+        {
+          "kind": "Then",
+          "text": "the response names both programmes and the solo project"
+        },
+        {
+          "kind": "And",
+          "text": "no row is copied; each item carries its pinned id"
+        }
+      ],
+      "verification": "cargo test -p conveyor-actions --test portfolio",
+      "verify": "svc-01.4"
+    },
+    {
+      "feature": "Portfolio and in-flight read",
+      "scenario": "a cross-tenant read is refused",
+      "service": "AS-01",
+      "source": "docs/plans/architecture/services/AS-01-portfolio-and-in-flight.md",
+      "source_sha256": "40a5edf4d8e5db0a8c30c3802b2d3eda5677e59ceb5373e994973fc0ca46a363",
+      "steps": [
+        {
+          "kind": "Given",
+          "text": "a caller scoped to tenant B"
+        },
+        {
+          "kind": "When",
+          "text": "the caller reads a portfolio that belongs to tenant A"
+        },
+        {
+          "kind": "Then",
+          "text": "the call is refused and returns no row"
+        }
+      ],
+      "verification": "cargo test -p conveyor-store --test portfolio",
+      "verify": "svc-01.5"
+    },
+    {
+      "feature": "Architecture repository and ADM",
+      "scenario": "an artefact is created with its type and approved",
+      "service": "AS-06",
+      "source": "docs/plans/architecture/services/AS-06-architecture-repository-and-adm.md",
+      "source_sha256": "284f22ccf2cc366ecc217e188bef06bded83a8a031444e875e3f8854e07e3e5f",
+      "steps": [
+        {
+          "kind": "Given",
+          "text": "an authorised programme architect in a tenant scope"
+        },
+        {
+          "kind": "When",
+          "text": "architecture.artifacts_create is invoked with a profile-legal type and metadata"
+        },
+        {
+          "kind": "And",
+          "text": "architecture.artifacts_approve is invoked for it"
+        },
+        {
+          "kind": "Then",
+          "text": "exactly one artefact row is written"
+        },
+        {
+          "kind": "And",
+          "text": "its status records the approval"
+        }
+      ],
+      "verification": "cargo test -p conveyor-actions --test architecture_artifacts",
+      "verify": "svc-06.1"
+    },
+    {
+      "feature": "Architecture repository and ADM",
+      "scenario": "a phase advance missing a mandatory artefact is refused",
+      "service": "AS-06",
+      "source": "docs/plans/architecture/services/AS-06-architecture-repository-and-adm.md",
+      "source_sha256": "284f22ccf2cc366ecc217e188bef06bded83a8a031444e875e3f8854e07e3e5f",
+      "steps": [
+        {
+          "kind": "Given",
+          "text": "the tailored ADM profile names a mandatory artefact for the phase"
+        },
+        {
+          "kind": "When",
+          "text": "architecture.phases_advance is invoked without that artefact"
+        },
+        {
+          "kind": "Then",
+          "text": "the call is refused with a 409"
+        },
+        {
+          "kind": "And",
+          "text": "the phase row is not advanced"
+        }
+      ],
+      "verification": "cargo test -p conveyor-actions --test togaf_phase_g",
+      "verify": "svc-06.2"
+    },
+    {
+      "feature": "Architecture repository and ADM",
+      "scenario": "a contract with incomplete metadata is refused",
+      "service": "AS-06",
+      "source": "docs/plans/architecture/services/AS-06-architecture-repository-and-adm.md",
+      "source_sha256": "284f22ccf2cc366ecc217e188bef06bded83a8a031444e875e3f8854e07e3e5f",
+      "steps": [
+        {
+          "kind": "Given",
+          "text": "a contract request missing its purpose, scope or review date"
+        },
+        {
+          "kind": "When",
+          "text": "architecture.contracts_request is invoked"
+        },
+        {
+          "kind": "Then",
+          "text": "the call is refused with a 422"
+        },
+        {
+          "kind": "And",
+          "text": "no contract row is written"
+        }
+      ],
+      "verification": "cargo test -p conveyor-actions --test architecture_contracts",
+      "verify": "svc-06.3"
+    },
+    {
+      "feature": "Architecture repository and ADM",
+      "scenario": "a superseded artefact keeps its identity",
+      "service": "AS-06",
+      "source": "docs/plans/architecture/services/AS-06-architecture-repository-and-adm.md",
+      "source_sha256": "284f22ccf2cc366ecc217e188bef06bded83a8a031444e875e3f8854e07e3e5f",
+      "steps": [
+        {
+          "kind": "Given",
+          "text": "an approved artefact at version 1"
+        },
+        {
+          "kind": "When",
+          "text": "a successor artefact supersedes it"
+        },
+        {
+          "kind": "Then",
+          "text": "the successor links to the predecessor by pinned id"
+        },
+        {
+          "kind": "And",
+          "text": "the predecessor row and version are unchanged"
+        }
+      ],
+      "verification": "cargo test -p conveyor-actions --test architecture_supersede_entries",
+      "verify": "svc-06.4"
+    },
+    {
+      "feature": "Project lifecycle and PM",
+      "scenario": "a project is chartered once",
+      "service": "AS-08",
+      "source": "docs/plans/architecture/services/AS-08-project-lifecycle-and-pm.md",
+      "source_sha256": "42a85fa6e9ea59b70424b1df8a26405199b93d4b73b86fbd7845a31cda34982e",
+      "steps": [
+        {
+          "kind": "Given",
+          "text": "an authorised project manager in a tenant scope"
+        },
+        {
+          "kind": "When",
+          "text": "pm.charter is invoked with a valid request and sponsor seat"
+        },
+        {
+          "kind": "Then",
+          "text": "exactly one project row is written"
+        },
+        {
+          "kind": "And",
+          "text": "its charter artefact is linked by pinned id"
+        }
+      ],
+      "verification": "cargo test -p conveyor-actions --test project_types",
+      "verify": "svc-08.1"
+    },
+    {
+      "feature": "Project lifecycle and PM",
+      "scenario": "the executor cannot approve its own gate",
+      "service": "AS-08",
+      "source": "docs/plans/architecture/services/AS-08-project-lifecycle-and-pm.md",
+      "source_sha256": "42a85fa6e9ea59b70424b1df8a26405199b93d4b73b86fbd7845a31cda34982e",
+      "steps": [
+        {
+          "kind": "Given",
+          "text": "a PM job that produced the plan for a gate"
+        },
+        {
+          "kind": "When",
+          "text": "that same job attempts to approve the gate"
+        },
+        {
+          "kind": "Then",
+          "text": "the call is refused with a 403 or 409"
+        },
+        {
+          "kind": "And",
+          "text": "no approval row is written"
+        }
+      ],
+      "verification": "cargo test -p conveyor-actions --test pm_gate_proof",
+      "verify": "svc-08.2"
+    },
+    {
+      "feature": "Project lifecycle and PM",
+      "scenario": "a baseline change needs a change request",
+      "service": "AS-08",
+      "source": "docs/plans/architecture/services/AS-08-project-lifecycle-and-pm.md",
+      "source_sha256": "42a85fa6e9ea59b70424b1df8a26405199b93d4b73b86fbd7845a31cda34982e",
+      "steps": [
+        {
+          "kind": "Given",
+          "text": "an approved project baseline"
+        },
+        {
+          "kind": "When",
+          "text": "a baseline change is attempted without a change request"
+        },
+        {
+          "kind": "Then",
+          "text": "the call is refused with a 409"
+        },
+        {
+          "kind": "And",
+          "text": "the baseline row is unchanged"
+        }
+      ],
+      "verification": "cargo test -p conveyor-actions --test pm_gate_unit_proof",
+      "verify": "svc-08.3"
+    },
+    {
+      "feature": "Project lifecycle and PM",
+      "scenario": "closure with an open item is refused",
+      "service": "AS-08",
+      "source": "docs/plans/architecture/services/AS-08-project-lifecycle-and-pm.md",
+      "source_sha256": "42a85fa6e9ea59b70424b1df8a26405199b93d4b73b86fbd7845a31cda34982e",
+      "steps": [
+        {
+          "kind": "Given",
+          "text": "a project whose closure review records an open item"
+        },
+        {
+          "kind": "When",
+          "text": "projects.close is invoked"
+        },
+        {
+          "kind": "Then",
+          "text": "the call is refused with 409 closure_open_items_present"
+        },
+        {
+          "kind": "And",
+          "text": "the project stays open"
+        }
+      ],
+      "verification": "cargo test -p conveyor-actions --test close_gate",
+      "verify": "svc-08.4"
+    },
+    {
+      "feature": "Board and card",
+      "scenario": "a card is created in a board",
+      "service": "AS-10",
+      "source": "docs/plans/architecture/services/AS-10-board-and-card.md",
+      "source_sha256": "6d894bff59d75d568f6a73cad07782b0252efd0b50e6eb2b31f90e33d450cb15",
+      "steps": [
+        {
+          "kind": "Given",
+          "text": "an authorised seat on a board in a tenant scope"
+        },
+        {
+          "kind": "When",
+          "text": "cards.create is invoked with a card type and an owner"
+        },
+        {
+          "kind": "Then",
+          "text": "exactly one card row is written"
+        },
+        {
+          "kind": "And",
+          "text": "exactly one event records the creation"
+        }
+      ],
+      "verification": "cargo test -p conveyor-actions --test board",
+      "verify": "svc-10.1"
+    },
+    {
+      "feature": "Board and card",
+      "scenario": "an invalid transition is refused",
+      "service": "AS-10",
+      "source": "docs/plans/architecture/services/AS-10-board-and-card.md",
+      "source_sha256": "6d894bff59d75d568f6a73cad07782b0252efd0b50e6eb2b31f90e33d450cb15",
+      "steps": [
+        {
+          "kind": "Given",
+          "text": "a card in a state that cannot move to the requested state"
+        },
+        {
+          "kind": "When",
+          "text": "cards.move is invoked"
+        },
+        {
+          "kind": "Then",
+          "text": "the call is refused with a 409"
+        },
+        {
+          "kind": "And",
+          "text": "the card keeps its state"
+        }
+      ],
+      "verification": "cargo test -p conveyor-actions --test board",
+      "verify": "svc-10.2"
+    },
+    {
+      "feature": "Board and card",
+      "scenario": "a spec missing the delivery-item shape is refused",
+      "service": "AS-10",
+      "source": "docs/plans/architecture/services/AS-10-board-and-card.md",
+      "source_sha256": "6d894bff59d75d568f6a73cad07782b0252efd0b50e6eb2b31f90e33d450cb15",
+      "steps": [
+        {
+          "kind": "Given",
+          "text": "a spec with no user story or no scenario carrying @verify"
+        },
+        {
+          "kind": "When",
+          "text": "cards.spec_put is invoked"
+        },
+        {
+          "kind": "Then",
+          "text": "the call is refused with a 422"
+        },
+        {
+          "kind": "And",
+          "text": "the stored spec is unchanged"
+        }
+      ],
+      "verification": "cargo test -p conveyor-server --test card_spec_refusal",
+      "verify": "svc-10.3"
+    },
+    {
+      "feature": "Board and card",
+      "scenario": "completion without evidence is refused",
+      "service": "AS-10",
+      "source": "docs/plans/architecture/services/AS-10-board-and-card.md",
+      "source_sha256": "6d894bff59d75d568f6a73cad07782b0252efd0b50e6eb2b31f90e33d450cb15",
+      "steps": [
+        {
+          "kind": "Given",
+          "text": "a card whose completion requires a proof"
+        },
+        {
+          "kind": "When",
+          "text": "the card is moved to its done state with no evidence linked"
+        },
+        {
+          "kind": "Then",
+          "text": "the call is refused with a 409"
+        },
+        {
+          "kind": "And",
+          "text": "the card is not marked done"
+        }
+      ],
+      "verification": "cargo test -p conveyor-actions --test card_done_gate",
+      "verify": "svc-10.4"
+    },
+    {
+      "feature": "Meeting",
+      "scenario": "a qualifying item is decided by the meeting's rule",
+      "service": "AS-14",
+      "source": "docs/plans/architecture/services/AS-14-meeting.md",
+      "source_sha256": "3098a0e22363c687a46046b235b61ee92be2f53056bda6c53b92ba6ca35f3337",
+      "steps": [
+        {
+          "kind": "Given",
+          "text": "an open meeting of a type with a quorum and a decision rule"
+        },
+        {
+          "kind": "And",
+          "text": "the qualifying seats have responded"
+        },
+        {
+          "kind": "When",
+          "text": "meetings.close_item is invoked for an agenda item"
+        },
+        {
+          "kind": "Then",
+          "text": "one decision row is written per qualifying seat"
+        },
+        {
+          "kind": "And",
+          "text": "the item outcome is derived by the type's rule"
+        }
+      ],
+      "verification": "cargo test -p conveyor-api --test meetings_decision",
+      "verify": "svc-14.1"
+    },
+    {
+      "feature": "Meeting",
+      "scenario": "an item missing a required department is deferred",
+      "service": "AS-14",
+      "source": "docs/plans/architecture/services/AS-14-meeting.md",
+      "source_sha256": "3098a0e22363c687a46046b235b61ee92be2f53056bda6c53b92ba6ca35f3337",
+      "steps": [
+        {
+          "kind": "Given",
+          "text": "a meeting type that requires a department that is absent"
+        },
+        {
+          "kind": "When",
+          "text": "meetings.close_item is invoked"
+        },
+        {
+          "kind": "Then",
+          "text": "the item is deferred as inquorate"
+        },
+        {
+          "kind": "And",
+          "text": "no decision row is written"
+        }
+      ],
+      "verification": "cargo test -p conveyor-api --test meetings_attendance",
+      "verify": "svc-14.2"
+    },
+    {
+      "feature": "Meeting",
+      "scenario": "a meeting cannot lower a linked approval's control",
+      "service": "AS-14",
+      "source": "docs/plans/architecture/services/AS-14-meeting.md",
+      "source_sha256": "3098a0e22363c687a46046b235b61ee92be2f53056bda6c53b92ba6ca35f3337",
+      "steps": [
+        {
+          "kind": "Given",
+          "text": "an agenda item linked to an approval with dual control and evidence"
+        },
+        {
+          "kind": "When",
+          "text": "meetings.close_item is invoked to waive that evidence"
+        },
+        {
+          "kind": "Then",
+          "text": "the call is refused"
+        },
+        {
+          "kind": "And",
+          "text": "the approval's policy is unchanged"
+        }
+      ],
+      "verification": "cargo test -p conveyor-api --test meetings_policy",
+      "verify": "svc-14.3"
+    },
+    {
+      "feature": "Meeting",
+      "scenario": "an asynchronous seat decision is recorded as the meeting's",
+      "service": "AS-14",
+      "source": "docs/plans/architecture/services/AS-14-meeting.md",
+      "source_sha256": "3098a0e22363c687a46046b235b61ee92be2f53056bda6c53b92ba6ca35f3337",
+      "steps": [
+        {
+          "kind": "Given",
+          "text": "an invited seat acting over MCP instead of the web room"
+        },
+        {
+          "kind": "When",
+          "text": "that seat responds to the item"
+        },
+        {
+          "kind": "Then",
+          "text": "the decision row records via='meeting'"
+        },
+        {
+          "kind": "And",
+          "text": "the item's arithmetic is recomputed"
+        }
+      ],
+      "verification": "cargo test -p conveyor-api --test meetings_human_seat",
+      "verify": "svc-14.4"
+    },
+    {
+      "feature": "Position and authority",
+      "scenario": "a position is created and charted once",
+      "service": "AS-16",
+      "source": "docs/plans/architecture/services/AS-16-position-and-authority.md",
+      "source_sha256": "ce4416f4165847af512c1181fb4b2d3cad6ac42a1b8af63a0d178f800f7b3d8c",
+      "steps": [
+        {
+          "kind": "Given",
+          "text": "an authorised administrator in a tenant scope"
+        },
+        {
+          "kind": "When",
+          "text": "positions.create is invoked with a title and a parent"
+        },
+        {
+          "kind": "Then",
+          "text": "exactly one position row is written"
+        },
+        {
+          "kind": "And",
+          "text": "positions.chart returns it in the graph at that scope"
+        }
+      ],
+      "verification": "cargo test -p conveyor-actions --test positions",
+      "verify": "svc-16.1"
+    },
+    {
+      "feature": "Position and authority",
+      "scenario": "an escalation with no holder in the chain is refused",
+      "service": "AS-16",
+      "source": "docs/plans/architecture/services/AS-16-position-and-authority.md",
+      "source_sha256": "ce4416f4165847af512c1181fb4b2d3cad6ac42a1b8af63a0d178f800f7b3d8c",
+      "steps": [
+        {
+          "kind": "Given",
+          "text": "a decision class held by no ancestor of the seat"
+        },
+        {
+          "kind": "When",
+          "text": "positions.escalate_for is invoked"
+        },
+        {
+          "kind": "Then",
+          "text": "the call is refused with 409 no_authority_in_chain"
+        },
+        {
+          "kind": "And",
+          "text": "no delegation or approval row is written"
+        }
+      ],
+      "verification": "cargo test -p conveyor-actions --test positions",
+      "verify": "svc-16.2"
+    },
+    {
+      "feature": "Position and authority",
+      "scenario": "a lapsed delegation stops resolving on its date",
+      "service": "AS-16",
+      "source": "docs/plans/architecture/services/AS-16-position-and-authority.md",
+      "source_sha256": "ce4416f4165847af512c1181fb4b2d3cad6ac42a1b8af63a0d178f800f7b3d8c",
+      "steps": [
+        {
+          "kind": "Given",
+          "text": "a delegation that expires today"
+        },
+        {
+          "kind": "When",
+          "text": "authority.resolve is invoked after its expiry"
+        },
+        {
+          "kind": "Then",
+          "text": "the delegate no longer resolves for that decision class"
+        },
+        {
+          "kind": "And",
+          "text": "the expiry is not silently extended"
+        }
+      ],
+      "verification": "cargo test -p conveyor-actions --test job_authority",
+      "verify": "svc-16.3"
+    },
+    {
+      "feature": "Position and authority",
+      "scenario": "authority resolves to the lowest ancestor holding it",
+      "service": "AS-16",
+      "source": "docs/plans/architecture/services/AS-16-position-and-authority.md",
+      "source_sha256": "ce4416f4165847af512c1181fb4b2d3cad6ac42a1b8af63a0d178f800f7b3d8c",
+      "steps": [
+        {
+          "kind": "Given",
+          "text": "two ancestors that both hold a decision class"
+        },
+        {
+          "kind": "When",
+          "text": "positions.escalate_for is invoked for a descendant"
+        },
+        {
+          "kind": "Then",
+          "text": "the lower holder is returned"
+        },
+        {
+          "kind": "And",
+          "text": "no copy of the authority is written"
+        }
+      ],
+      "verification": "cargo test -p conveyor-actions --test positions",
+      "verify": "svc-16.4"
+    },
+    {
+      "feature": "Metrics and metering",
+      "scenario": "a flow metric recomputes from rows",
+      "service": "AS-20",
+      "source": "docs/plans/architecture/services/AS-20-metrics-and-metering.md",
+      "source_sha256": "c52a73333ce1b7662b271bd6037dc1ee741cbcf4627dd615a0ca227d09c7a81a",
+      "steps": [
+        {
+          "kind": "Given",
+          "text": "a set of cards, runs and approvals in a tenant scope"
+        },
+        {
+          "kind": "When",
+          "text": "metrics.flow is invoked for the period"
+        },
+        {
+          "kind": "Then",
+          "text": "the returned figures equal a fresh computation over those rows"
+        },
+        {
+          "kind": "And",
+          "text": "no aggregate row is written"
+        }
+      ],
+      "verification": "cargo test -p conveyor-actions --test metrics",
+      "verify": "svc-20.1"
+    },
+    {
+      "feature": "Metrics and metering",
+      "scenario": "a threshold change without measured evidence is refused",
+      "service": "AS-20",
+      "source": "docs/plans/architecture/services/AS-20-metrics-and-metering.md",
+      "source_sha256": "c52a73333ce1b7662b271bd6037dc1ee741cbcf4627dd615a0ca227d09c7a81a",
+      "steps": [
+        {
+          "kind": "Given",
+          "text": "a C0–C5 threshold with no crossing measurement"
+        },
+        {
+          "kind": "When",
+          "text": "metrics.threshold_update is invoked to change the level"
+        },
+        {
+          "kind": "Then",
+          "text": "the call is refused"
+        },
+        {
+          "kind": "And",
+          "text": "the stored threshold is unchanged"
+        }
+      ],
+      "verification": "cargo test -p conveyor-actions --test metrics",
+      "verify": "svc-20.2"
+    },
+    {
+      "feature": "Metrics and metering",
+      "scenario": "a billing mismatch opens an incident",
+      "service": "AS-20",
+      "source": "docs/plans/architecture/services/AS-20-metrics-and-metering.md",
+      "source_sha256": "c52a73333ce1b7662b271bd6037dc1ee741cbcf4627dd615a0ca227d09c7a81a",
+      "steps": [
+        {
+          "kind": "Given",
+          "text": "a metering total that differs from the billing service's total"
+        },
+        {
+          "kind": "When",
+          "text": "metrics.reconcile is invoked"
+        },
+        {
+          "kind": "Then",
+          "text": "the mismatch is reported as non-exact"
+        },
+        {
+          "kind": "And",
+          "text": "an incident is opened rather than silently adjusted"
+        }
+      ],
+      "verification": "cargo test -p conveyor-actions --test metrics",
+      "verify": "svc-20.3"
+    },
+    {
+      "feature": "Metrics and metering",
+      "scenario": "a usage read is tenant-scoped",
+      "service": "AS-20",
+      "source": "docs/plans/architecture/services/AS-20-metrics-and-metering.md",
+      "source_sha256": "c52a73333ce1b7662b271bd6037dc1ee741cbcf4627dd615a0ca227d09c7a81a",
+      "steps": [
+        {
+          "kind": "Given",
+          "text": "metering rows for two tenants"
+        },
+        {
+          "kind": "When",
+          "text": "a caller scoped to one tenant reads metrics.usage"
+        },
+        {
+          "kind": "Then",
+          "text": "only that tenant's rows are counted"
+        }
+      ],
+      "verification": "cargo test -p conveyor-store --test metrics_",
+      "verify": "svc-20.4"
+    },
+    {
+      "feature": "Tool estate and broker",
+      "scenario": "a governed call resolves, validates and is ledgered",
+      "service": "AS-25",
+      "source": "docs/plans/architecture/services/AS-25-tool-estate-and-broker.md",
+      "source_sha256": "8e749455870c36a5f9f05817ae4e7b1db82edd5e25d77101a2a11c87e159c9a6",
+      "steps": [
+        {
+          "kind": "Given",
+          "text": "a published toolkit with a pinned binding and a closed input schema"
+        },
+        {
+          "kind": "When",
+          "text": "tools.call is invoked with valid input by an authorised run"
+        },
+        {
+          "kind": "Then",
+          "text": "the backend alias is called once"
+        },
+        {
+          "kind": "And",
+          "text": "exactly one tool_call row and one event are recorded"
+        }
+      ],
+      "verification": "cargo test -p conveyor-actions --test tool_platform",
+      "verify": "svc-25.1"
+    },
+    {
+      "feature": "Tool estate and broker",
+      "scenario": "schema-invalid input is refused before the backend",
+      "service": "AS-25",
+      "source": "docs/plans/architecture/services/AS-25-tool-estate-and-broker.md",
+      "source_sha256": "8e749455870c36a5f9f05817ae4e7b1db82edd5e25d77101a2a11c87e159c9a6",
+      "steps": [
+        {
+          "kind": "Given",
+          "text": "a call whose input violates the closed schema"
+        },
+        {
+          "kind": "When",
+          "text": "tools.call is invoked"
+        },
+        {
+          "kind": "Then",
+          "text": "the call is refused with a 422"
+        },
+        {
+          "kind": "And",
+          "text": "no backend call and no tool_call row occur"
+        }
+      ],
+      "verification": "cargo test -p conveyor-actions --test tool_input_schema",
+      "verify": "svc-25.2"
+    },
+    {
+      "feature": "Tool estate and broker",
+      "scenario": "a destructive call without approval is refused",
+      "service": "AS-25",
+      "source": "docs/plans/architecture/services/AS-25-tool-estate-and-broker.md",
+      "source_sha256": "8e749455870c36a5f9f05817ae4e7b1db82edd5e25d77101a2a11c87e159c9a6",
+      "steps": [
+        {
+          "kind": "Given",
+          "text": "a tool whose effect class is destructive"
+        },
+        {
+          "kind": "And",
+          "text": "no matching approval exists"
+        },
+        {
+          "kind": "When",
+          "text": "tools.call is invoked"
+        },
+        {
+          "kind": "Then",
+          "text": "the call is refused"
+        },
+        {
+          "kind": "And",
+          "text": "no backend call is made"
+        }
+      ],
+      "verification": "cargo test -p conveyor-actions --test tool_execution_destructive",
+      "verify": "svc-25.3"
+    },
+    {
+      "feature": "Tool estate and broker",
+      "scenario": "a missing credential alias fails closed",
+      "service": "AS-25",
+      "source": "docs/plans/architecture/services/AS-25-tool-estate-and-broker.md",
+      "source_sha256": "8e749455870c36a5f9f05817ae4e7b1db82edd5e25d77101a2a11c87e159c9a6",
+      "steps": [
+        {
+          "kind": "Given",
+          "text": "a binding whose credential alias is not configured"
+        },
+        {
+          "kind": "When",
+          "text": "tools.call is invoked"
+        },
+        {
+          "kind": "Then",
+          "text": "the call fails before any backend call"
+        },
+        {
+          "kind": "And",
+          "text": "the error names the missing alias"
+        }
+      ],
+      "verification": "cargo test -p conveyor-actions --test tool_credentials",
+      "verify": "svc-25.4"
+    },
+    {
+      "feature": "Development execution",
+      "scenario": "a unit is merged only after its gate is green",
+      "service": "AS-29",
+      "source": "docs/plans/architecture/services/AS-29-development-execution.md",
+      "source_sha256": "d81c1be955eca383c437263b057756dc7788e34f29ce44d7529767f55fc0d30a",
+      "steps": [
+        {
+          "kind": "Given",
+          "text": "a claimed unit on a pushed lane"
+        },
+        {
+          "kind": "When",
+          "text": "dev.verify records a green verdict at the lane head"
+        },
+        {
+          "kind": "And",
+          "text": "dev.merge is invoked"
+        },
+        {
+          "kind": "Then",
+          "text": "the merge is recorded against that exact head"
+        },
+        {
+          "kind": "And",
+          "text": "the unit's evidence names the verdict"
+        }
+      ],
+      "verification": "cargo test -p conveyor-actions --test dev_family",
+      "verify": "svc-29.1"
+    },
+    {
+      "feature": "Development execution",
+      "scenario": "a merge before a green verdict is refused",
+      "service": "AS-29",
+      "source": "docs/plans/architecture/services/AS-29-development-execution.md",
+      "source_sha256": "d81c1be955eca383c437263b057756dc7788e34f29ce44d7529767f55fc0d30a",
+      "steps": [
+        {
+          "kind": "Given",
+          "text": "a lane with no passing verdict at its head"
+        },
+        {
+          "kind": "When",
+          "text": "dev.merge is invoked"
+        },
+        {
+          "kind": "Then",
+          "text": "the call is refused with a 409"
+        },
+        {
+          "kind": "And",
+          "text": "no merge row is written"
+        }
+      ],
+      "verification": "cargo test -p conveyor-actions --test dev_family",
+      "verify": "svc-29.2"
+    },
+    {
+      "feature": "Development execution",
+      "scenario": "a failed deploy is rolled back",
+      "service": "AS-29",
+      "source": "docs/plans/architecture/services/AS-29-development-execution.md",
+      "source_sha256": "d81c1be955eca383c437263b057756dc7788e34f29ce44d7529767f55fc0d30a",
+      "steps": [
+        {
+          "kind": "Given",
+          "text": "a release that fails its live probe"
+        },
+        {
+          "kind": "When",
+          "text": "dev.rollback is invoked"
+        },
+        {
+          "kind": "Then",
+          "text": "the previous revision is restored"
+        },
+        {
+          "kind": "And",
+          "text": "the failed revision is recorded, not erased"
+        }
+      ],
+      "verification": "bash scripts/ci/tests/rollback_drill.sh",
+      "verify": "svc-29.3"
+    },
+    {
+      "feature": "Development execution",
+      "scenario": "opening a lane without a claimed unit is refused",
+      "service": "AS-29",
+      "source": "docs/plans/architecture/services/AS-29-development-execution.md",
+      "source_sha256": "d81c1be955eca383c437263b057756dc7788e34f29ce44d7529767f55fc0d30a",
+      "steps": [
+        {
+          "kind": "Given",
+          "text": "no claimed issue and no pushed lane"
+        },
+        {
+          "kind": "When",
+          "text": "dev.open is invoked"
+        },
+        {
+          "kind": "Then",
+          "text": "the call is refused"
+        },
+        {
+          "kind": "And",
+          "text": "no lane or claim row is written"
+        }
+      ],
+      "verification": "cargo test -p conveyor-actions --test dev_family",
+      "verify": "svc-29.4"
+    },
+    {
+      "feature": "Marketing campaign and lead intake",
+      "scenario": "a brief becomes one campaign and one typed lead",
+      "service": "AS-31",
+      "source": "docs/plans/architecture/services/AS-31-marketing-campaign-and-lead-intake.md",
+      "source_sha256": "9607a529dea59b25dc2e359c509d6122da4ecebe72fe90d025626956733d98e5",
+      "steps": [
+        {
+          "kind": "Given",
+          "text": "an authorised marketing seat and a reviewed campaign brief"
+        },
+        {
+          "kind": "When",
+          "text": "the target campaign create is invoked with the brief and its accountable seat"
+        },
+        {
+          "kind": "Then",
+          "text": "exactly one campaign row is written"
+        },
+        {
+          "kind": "And",
+          "text": "the lead is written as one typed card with its custom fields"
+        }
+      ],
+      "verification": "to create at `crates/actions/tests/campaign_lead.rs::a_brief_writes_one_campaign_and_one_typed_lead`",
+      "verify": "svc-31.1"
+    },
+    {
+      "feature": "Marketing campaign and lead intake",
+      "scenario": "a lead without a recorded consent or owner is refused",
+      "service": "AS-31",
+      "source": "docs/plans/architecture/services/AS-31-marketing-campaign-and-lead-intake.md",
+      "source_sha256": "9607a529dea59b25dc2e359c509d6122da4ecebe72fe90d025626956733d98e5",
+      "steps": [
+        {
+          "kind": "Given",
+          "text": "a lead with no consent record or no accountable seat"
+        },
+        {
+          "kind": "When",
+          "text": "the target lead intake is invoked"
+        },
+        {
+          "kind": "Then",
+          "text": "the call is refused with a 422"
+        },
+        {
+          "kind": "And",
+          "text": "no campaign or lead row is written"
+        }
+      ],
+      "verification": "to create at `crates/actions/tests/campaign_lead.rs::a_lead_without_consent_or_owner_is_refused`",
+      "verify": "svc-31.2"
+    },
+    {
+      "feature": "Marketing campaign and lead intake",
+      "scenario": "a campaign with no contract fails closed",
+      "service": "AS-31",
+      "source": "docs/plans/architecture/services/AS-31-marketing-campaign-and-lead-intake.md",
+      "source_sha256": "9607a529dea59b25dc2e359c509d6122da4ecebe72fe90d025626956733d98e5",
+      "steps": [
+        {
+          "kind": "Given",
+          "text": "no published campaign contract for the tenant"
+        },
+        {
+          "kind": "When",
+          "text": "the target campaign create is invoked"
+        },
+        {
+          "kind": "Then",
+          "text": "the call fails before any model call"
+        },
+        {
+          "kind": "And",
+          "text": "the error names the missing contract"
+        }
+      ],
+      "verification": "to create at `crates/actions/tests/campaign_lead.rs::a_missing_campaign_contract_fails_closed`",
+      "verify": "svc-31.3"
+    },
+    {
+      "feature": "Marketing campaign and lead intake",
+      "scenario": "intake is pull-based",
+      "service": "AS-31",
+      "source": "docs/plans/architecture/services/AS-31-marketing-campaign-and-lead-intake.md",
+      "source_sha256": "9607a529dea59b25dc2e359c509d6122da4ecebe72fe90d025626956733d98e5",
+      "steps": [
+        {
+          "kind": "Given",
+          "text": "a lead that has not consented to contact"
+        },
+        {
+          "kind": "When",
+          "text": "any outbound step is requested"
+        },
+        {
+          "kind": "Then",
+          "text": "the step is refused"
+        },
+        {
+          "kind": "And",
+          "text": "no message is sent"
+        }
+      ],
+      "verification": "to create at `crates/actions/tests/campaign_lead.rs::an_unconsented_outbound_step_is_refused`",
+      "verify": "svc-31.4"
+    },
+    {
+      "feature": "Sales lead-to-order",
+      "scenario": "a qualified lead advances to an order",
+      "service": "AS-33",
+      "source": "docs/plans/architecture/services/AS-33-sales-lead-to-order.md",
+      "source_sha256": "e48b401eea2d0651f0cb448cac9c934a28125d37ab9512fdf029c3ae2ad23f97",
+      "steps": [
+        {
+          "kind": "Given",
+          "text": "a qualified lead card with its accountable seat"
+        },
+        {
+          "kind": "And",
+          "text": "a published sales procedure for the tenant"
+        },
+        {
+          "kind": "When",
+          "text": "the target sales advance is invoked for the next procedure step"
+        },
+        {
+          "kind": "Then",
+          "text": "the lead card moves to that step's state"
+        },
+        {
+          "kind": "And",
+          "text": "the transition records the procedure step and its evidence"
+        }
+      ],
+      "verification": "to create at `crates/actions/tests/sales_lead_order.rs::a_qualified_lead_advances_to_an_order`",
+      "verify": "svc-33.1"
+    },
+    {
+      "feature": "Sales lead-to-order",
+      "scenario": "an unqualified lead cannot become an order",
+      "service": "AS-33",
+      "source": "docs/plans/architecture/services/AS-33-sales-lead-to-order.md",
+      "source_sha256": "e48b401eea2d0651f0cb448cac9c934a28125d37ab9512fdf029c3ae2ad23f97",
+      "steps": [
+        {
+          "kind": "Given",
+          "text": "a lead card that fails the qualification fields"
+        },
+        {
+          "kind": "When",
+          "text": "the target sales advance is invoked to the order step"
+        },
+        {
+          "kind": "Then",
+          "text": "the call is refused"
+        },
+        {
+          "kind": "And",
+          "text": "the lead card keeps its state"
+        }
+      ],
+      "verification": "to create at `crates/actions/tests/sales_lead_order.rs::an_unqualified_lead_cannot_reach_the_order_step`",
+      "verify": "svc-33.2"
+    },
+    {
+      "feature": "Sales lead-to-order",
+      "scenario": "the executor cannot approve its own sale",
+      "service": "AS-33",
+      "source": "docs/plans/architecture/services/AS-33-sales-lead-to-order.md",
+      "source_sha256": "e48b401eea2d0651f0cb448cac9c934a28125d37ab9512fdf029c3ae2ad23f97",
+      "steps": [
+        {
+          "kind": "Given",
+          "text": "a sales card carried by a bound job"
+        },
+        {
+          "kind": "When",
+          "text": "that same job requests the approval that closes the sale"
+        },
+        {
+          "kind": "Then",
+          "text": "the call is refused"
+        },
+        {
+          "kind": "And",
+          "text": "no approval row is written"
+        }
+      ],
+      "verification": "to create at `crates/actions/tests/sales_lead_order.rs::a_job_cannot_approve_its_own_sale`",
+      "verify": "svc-33.3"
+    },
+    {
+      "feature": "Sales lead-to-order",
+      "scenario": "a missing sales procedure fails closed",
+      "service": "AS-33",
+      "source": "docs/plans/architecture/services/AS-33-sales-lead-to-order.md",
+      "source_sha256": "e48b401eea2d0651f0cb448cac9c934a28125d37ab9512fdf029c3ae2ad23f97",
+      "steps": [
+        {
+          "kind": "Given",
+          "text": "no published sales procedure for the tenant"
+        },
+        {
+          "kind": "When",
+          "text": "the target sales advance is invoked"
+        },
+        {
+          "kind": "Then",
+          "text": "the call fails before any transition"
+        },
+        {
+          "kind": "And",
+          "text": "the error names the missing procedure"
+        }
+      ],
+      "verification": "to create at `crates/actions/tests/sales_lead_order.rs::a_missing_sales_procedure_fails_closed`",
+      "verify": "svc-33.4"
+    },
+    {
+      "feature": "Publication seam",
+      "scenario": "a reviewed page spec publishes as a new version",
+      "service": "AS-40",
+      "source": "docs/plans/architecture/services/AS-40-publication-seam.md",
+      "source_sha256": "9bfab3b136b79308dd2198236367d5b1ddd8c3063b8892308dec7743eceeacde",
+      "steps": [
+        {
+          "kind": "Given",
+          "text": "a page spec that has passed its review gate"
+        },
+        {
+          "kind": "When",
+          "text": "publish.start is invoked by an authorised owner"
+        },
+        {
+          "kind": "Then",
+          "text": "a publish is started with its own version"
+        },
+        {
+          "kind": "And",
+          "text": "publish.status reports the served revision"
+        }
+      ],
+      "verification": "cargo test -p conveyor-api --test publish_action",
+      "verify": "svc-40.1"
+    },
+    {
+      "feature": "Publication seam",
+      "scenario": "an unreviewed page spec is refused",
+      "service": "AS-40",
+      "source": "docs/plans/architecture/services/AS-40-publication-seam.md",
+      "source_sha256": "9bfab3b136b79308dd2198236367d5b1ddd8c3063b8892308dec7743eceeacde",
+      "steps": [
+        {
+          "kind": "Given",
+          "text": "a page spec with no review approval"
+        },
+        {
+          "kind": "When",
+          "text": "publish.start is invoked"
+        },
+        {
+          "kind": "Then",
+          "text": "the call is refused with a 409"
+        },
+        {
+          "kind": "And",
+          "text": "no publish is started"
+        }
+      ],
+      "verification": "cargo test -p conveyor-api --test publish_action",
+      "verify": "svc-40.2"
+    },
+    {
+      "feature": "Publication seam",
+      "scenario": "a harness failure is reported, not half-published",
+      "service": "AS-40",
+      "source": "docs/plans/architecture/services/AS-40-publication-seam.md",
+      "source_sha256": "9bfab3b136b79308dd2198236367d5b1ddd8c3063b8892308dec7743eceeacde",
+      "steps": [
+        {
+          "kind": "Given",
+          "text": "the shared harness is unreachable"
+        },
+        {
+          "kind": "When",
+          "text": "publish.start is invoked"
+        },
+        {
+          "kind": "Then",
+          "text": "the publish reports failure through publish.status"
+        },
+        {
+          "kind": "And",
+          "text": "no partial revision is reported as served"
+        }
+      ],
+      "verification": "to create at `crates/api/tests/publish_action.rs::a_harness_failure_is_reported_not_half_published`",
+      "verify": "svc-40.3"
+    },
+    {
+      "feature": "Publication seam",
+      "scenario": "republishing keeps the prior version",
+      "service": "AS-40",
+      "source": "docs/plans/architecture/services/AS-40-publication-seam.md",
+      "source_sha256": "9bfab3b136b79308dd2198236367d5b1ddd8c3063b8892308dec7743eceeacde",
+      "steps": [
+        {
+          "kind": "Given",
+          "text": "a page that already has a served version"
+        },
+        {
+          "kind": "When",
+          "text": "a corrected spec is published"
+        },
+        {
+          "kind": "Then",
+          "text": "a new version is served"
+        },
+        {
+          "kind": "And",
+          "text": "the prior version remains retrievable"
+        }
+      ],
+      "verification": "cargo test -p conveyor-api --test publish_action",
+      "verify": "svc-40.4"
+    },
+    {
+      "feature": "Knowledge query",
+      "scenario": "a bound capability returns a hit carrying its pack and layer",
+      "service": "AS-41",
+      "source": "docs/plans/architecture/services/AS-41-knowledge-query.md",
+      "source_sha256": "9bee47d8e63a166a5ae79e297c7754c13fc3981ca2bab71883375ea0933e7408",
+      "steps": [
+        {
+          "kind": "Given",
+          "text": "a capability bound to a published knowledge pack"
+        },
+        {
+          "kind": "When",
+          "text": "knowledge.query is invoked for that capability"
+        },
+        {
+          "kind": "Then",
+          "text": "the hit carries the pack and layer metadata"
+        },
+        {
+          "kind": "And",
+          "text": "the upstream hit is returned unchanged"
+        }
+      ],
+      "verification": "cargo test -p conveyor-actions --test knowledge_binding",
+      "verify": "svc-41.1"
+    },
+    {
+      "feature": "Knowledge query",
+      "scenario": "an unbound capability is refused",
+      "service": "AS-41",
+      "source": "docs/plans/architecture/services/AS-41-knowledge-query.md",
+      "source_sha256": "9bee47d8e63a166a5ae79e297c7754c13fc3981ca2bab71883375ea0933e7408",
+      "steps": [
+        {
+          "kind": "Given",
+          "text": "a capability with no published pack binding"
+        },
+        {
+          "kind": "When",
+          "text": "knowledge.query is invoked"
+        },
+        {
+          "kind": "Then",
+          "text": "the call is refused"
+        },
+        {
+          "kind": "And",
+          "text": "no query reaches the knowledge service"
+        }
+      ],
+      "verification": "cargo test -p conveyor-actions --test knowledge_binding",
+      "verify": "svc-41.2"
+    },
+    {
+      "feature": "Knowledge query",
+      "scenario": "an unavailable knowledge service fails closed",
+      "service": "AS-41",
+      "source": "docs/plans/architecture/services/AS-41-knowledge-query.md",
+      "source_sha256": "9bee47d8e63a166a5ae79e297c7754c13fc3981ca2bab71883375ea0933e7408",
+      "steps": [
+        {
+          "kind": "Given",
+          "text": "strata is unreachable or its credential alias is missing"
+        },
+        {
+          "kind": "When",
+          "text": "knowledge.query is invoked"
+        },
+        {
+          "kind": "Then",
+          "text": "the call fails before returning a hit"
+        },
+        {
+          "kind": "And",
+          "text": "the error names the missing endpoint or credential"
+        }
+      ],
+      "verification": "cargo test -p conveyor-actions --test strata_live_action",
+      "verify": "svc-41.3"
+    },
+    {
+      "feature": "Knowledge query",
+      "scenario": "another tenant's pack is not reachable",
+      "service": "AS-41",
+      "source": "docs/plans/architecture/services/AS-41-knowledge-query.md",
+      "source_sha256": "9bee47d8e63a166a5ae79e297c7754c13fc3981ca2bab71883375ea0933e7408",
+      "steps": [
+        {
+          "kind": "Given",
+          "text": "a pack owned by a different tenant"
+        },
+        {
+          "kind": "When",
+          "text": "a caller in this tenant queries it"
+        },
+        {
+          "kind": "Then",
+          "text": "the call is refused"
+        },
+        {
+          "kind": "And",
+          "text": "no bytes from that pack are returned"
+        }
+      ],
+      "verification": "cargo test -p conveyor-store --test capability",
+      "verify": "svc-41.4"
+    },
+    {
+      "feature": "MCP task surface",
+      "scenario": "a task request runs on the shared run path",
+      "service": "AS-43",
+      "source": "docs/plans/architecture/services/AS-43-mcp-task-surface.md",
+      "source_sha256": "4bc6ebcc8818dc755440c84a054419093c373a4c9155b5bee73083bdbbc505b2",
+      "steps": [
+        {
+          "kind": "Given",
+          "text": "an MCP caller holding the task scope in a tenant"
+        },
+        {
+          "kind": "When",
+          "text": "projects.execute is invoked with a valid task request"
+        },
+        {
+          "kind": "Then",
+          "text": "one task/run is created on the same run path as a card-run"
+        },
+        {
+          "kind": "And",
+          "text": "its progress is reported as task updates"
+        }
+      ],
+      "verification": "cargo test -p conveyor-actions --test mcp_tasks_contract",
+      "verify": "svc-43.1"
+    },
+    {
+      "feature": "MCP task surface",
+      "scenario": "a gate surfaces as a task input request",
+      "service": "AS-43",
+      "source": "docs/plans/architecture/services/AS-43-mcp-task-surface.md",
+      "source_sha256": "4bc6ebcc8818dc755440c84a054419093c373a4c9155b5bee73083bdbbc505b2",
+      "steps": [
+        {
+          "kind": "Given",
+          "text": "a task request whose next step needs a human approval"
+        },
+        {
+          "kind": "When",
+          "text": "the run reaches that gate"
+        },
+        {
+          "kind": "Then",
+          "text": "the gate is returned as a task input request"
+        },
+        {
+          "kind": "And",
+          "text": "the decision is recorded as one approval row"
+        }
+      ],
+      "verification": "cargo test -p conveyor-actions --test agent_run_resolved",
+      "verify": "svc-43.2"
+    },
+    {
+      "feature": "MCP task surface",
+      "scenario": "a caller without the task scope is refused",
+      "service": "AS-43",
+      "source": "docs/plans/architecture/services/AS-43-mcp-task-surface.md",
+      "source_sha256": "4bc6ebcc8818dc755440c84a054419093c373a4c9155b5bee73083bdbbc505b2",
+      "steps": [
+        {
+          "kind": "Given",
+          "text": "an MCP caller with no task scope"
+        },
+        {
+          "kind": "When",
+          "text": "projects.execute is invoked"
+        },
+        {
+          "kind": "Then",
+          "text": "the call is refused"
+        },
+        {
+          "kind": "And",
+          "text": "no run is created"
+        }
+      ],
+      "verification": "cargo test -p conveyor-actions --test mcp_meta",
+      "verify": "svc-43.3"
+    },
+    {
+      "feature": "MCP task surface",
+      "scenario": "an unauthenticated caller fails closed",
+      "service": "AS-43",
+      "source": "docs/plans/architecture/services/AS-43-mcp-task-surface.md",
+      "source_sha256": "4bc6ebcc8818dc755440c84a054419093c373a4c9155b5bee73083bdbbc505b2",
+      "steps": [
+        {
+          "kind": "Given",
+          "text": "a request with no valid session or expired token"
+        },
+        {
+          "kind": "When",
+          "text": "projects.execute is invoked"
+        },
+        {
+          "kind": "Then",
+          "text": "the call fails before any task is created"
+        },
+        {
+          "kind": "And",
+          "text": "the error names the identity failure"
+        }
+      ],
+      "verification": "cargo test -p conveyor-actions --test parity_http_mcp",
+      "verify": "svc-43.4"
+    }
+  ],
+  "schema": "conveyor-conformance-corpus/v1",
+  "source_count": 14,
+  "sources": [
+    {
+      "path": "docs/plans/architecture/services/AS-01-portfolio-and-in-flight.md",
+      "scenarios": 5,
+      "sha256": "40a5edf4d8e5db0a8c30c3802b2d3eda5677e59ceb5373e994973fc0ca46a363"
+    },
+    {
+      "path": "docs/plans/architecture/services/AS-06-architecture-repository-and-adm.md",
+      "scenarios": 4,
+      "sha256": "284f22ccf2cc366ecc217e188bef06bded83a8a031444e875e3f8854e07e3e5f"
+    },
+    {
+      "path": "docs/plans/architecture/services/AS-08-project-lifecycle-and-pm.md",
+      "scenarios": 4,
+      "sha256": "42a85fa6e9ea59b70424b1df8a26405199b93d4b73b86fbd7845a31cda34982e"
+    },
+    {
+      "path": "docs/plans/architecture/services/AS-10-board-and-card.md",
+      "scenarios": 4,
+      "sha256": "6d894bff59d75d568f6a73cad07782b0252efd0b50e6eb2b31f90e33d450cb15"
+    },
+    {
+      "path": "docs/plans/architecture/services/AS-14-meeting.md",
+      "scenarios": 4,
+      "sha256": "3098a0e22363c687a46046b235b61ee92be2f53056bda6c53b92ba6ca35f3337"
+    },
+    {
+      "path": "docs/plans/architecture/services/AS-16-position-and-authority.md",
+      "scenarios": 4,
+      "sha256": "ce4416f4165847af512c1181fb4b2d3cad6ac42a1b8af63a0d178f800f7b3d8c"
+    },
+    {
+      "path": "docs/plans/architecture/services/AS-20-metrics-and-metering.md",
+      "scenarios": 4,
+      "sha256": "c52a73333ce1b7662b271bd6037dc1ee741cbcf4627dd615a0ca227d09c7a81a"
+    },
+    {
+      "path": "docs/plans/architecture/services/AS-25-tool-estate-and-broker.md",
+      "scenarios": 4,
+      "sha256": "8e749455870c36a5f9f05817ae4e7b1db82edd5e25d77101a2a11c87e159c9a6"
+    },
+    {
+      "path": "docs/plans/architecture/services/AS-29-development-execution.md",
+      "scenarios": 4,
+      "sha256": "d81c1be955eca383c437263b057756dc7788e34f29ce44d7529767f55fc0d30a"
+    },
+    {
+      "path": "docs/plans/architecture/services/AS-31-marketing-campaign-and-lead-intake.md",
+      "scenarios": 4,
+      "sha256": "9607a529dea59b25dc2e359c509d6122da4ecebe72fe90d025626956733d98e5"
+    },
+    {
+      "path": "docs/plans/architecture/services/AS-33-sales-lead-to-order.md",
+      "scenarios": 4,
+      "sha256": "e48b401eea2d0651f0cb448cac9c934a28125d37ab9512fdf029c3ae2ad23f97"
+    },
+    {
+      "path": "docs/plans/architecture/services/AS-40-publication-seam.md",
+      "scenarios": 4,
+      "sha256": "9bfab3b136b79308dd2198236367d5b1ddd8c3063b8892308dec7743eceeacde"
+    },
+    {
+      "path": "docs/plans/architecture/services/AS-41-knowledge-query.md",
+      "scenarios": 4,
+      "sha256": "9bee47d8e63a166a5ae79e297c7754c13fc3981ca2bab71883375ea0933e7408"
+    },
+    {
+      "path": "docs/plans/architecture/services/AS-43-mcp-task-surface.md",
+      "scenarios": 4,
+      "sha256": "4bc6ebcc8818dc755440c84a054419093c373a4c9155b5bee73083bdbbc505b2"
+    }
+  ]
+}
