@@ -23,6 +23,7 @@ use crate::api::{ApiError, InvokeOptions};
 use crate::components::{Empty, ErrorPanel, StatusPill, age};
 use crate::models::{PlatformCreated, PlatformTenant, PlatformTenantDetail};
 use crate::screens::billing::BillingPanel;
+use crate::screens::walk_reads::WalkReads;
 use crate::state::AppCtx;
 
 fn load_tenants(
@@ -796,6 +797,7 @@ pub fn Platform() -> impl IntoView {
                     }}
                 </Suspense>
             })}
+        <WalkReads title="Platform".to_owned() actions=vec!["ops.deployments"]/>
         </section>
     }
     .into_any()
