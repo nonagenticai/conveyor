@@ -118,6 +118,7 @@ ALLOW: dict[str, str] = {
     "apps/inference-router/src/provider/openai.rs": "service client: inference-router",
     "apps/licenses/src/billing/metering.rs": "service client: licenses",
     "apps/media/src/common/runner.rs": "service client: media",
+    "apps/media/src/browser/mod.rs": "service client: media browser crawl",
     "apps/research/src/fetch.rs": "service client: research",
     # The discovery service's vendor clients: nine published scholarly APIs, every call
     # through one shared client with a per-source token-bucket rate limit and circuit
