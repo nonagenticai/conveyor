@@ -164,9 +164,10 @@ pub fn MemoryScreen() -> impl IntoView {
         let _tenant = ctx.tenant.get();
         let filter = records_applied.get();
         let _ = record_refresh.get();
+        let enabled = ctx.has_action("memory.records_list");
         let client = ctx.client();
         async move {
-            if !ctx.has_action("memory.records_list") {
+            if !enabled {
                 return Ok(Vec::new());
             }
             let mut input = json!({ "limit": 100 });
@@ -182,12 +183,13 @@ pub fn MemoryScreen() -> impl IntoView {
         let record = selected_record.get();
         let _tenant = ctx.tenant.get();
         let _ = record_refresh.get();
+        let enabled = ctx.has_action("memory.record_get");
         let client = ctx.client();
         async move {
             let Some(record) = record else {
                 return Ok::<Value, ApiError>(Value::Null);
             };
-            if !ctx.has_action("memory.record_get") {
+            if !enabled {
                 return Ok::<Value, ApiError>(Value::Null);
             }
             let invocation = client
@@ -507,7 +509,7 @@ pub fn MemoryScreen() -> impl IntoView {
                                     Some(Ok(rows)) => view! {
                                         <div class="tablewrap">
                                             <table class="table" data-testid="memory-records-table">
-                                                <thead><tr><th>"Record"</th><th>"Kind"</th><th>"Taxonomy"</th><th>"Status"</th><th>"Body"</th><th>""</th></tr></thead>
+                                                <thead><tr><th>"Record"</th><th>"Kind"</th><th>"Taxonomy"</th><th>"Status"</th><th>"Body"</th><th>"Action"</th></tr></thead>
                                                 <tbody>
                                                     {rows.into_iter().map(|row| {
                                                         let id = text(&row, "id");

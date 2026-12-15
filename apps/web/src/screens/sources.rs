@@ -105,9 +105,10 @@ pub fn SourcesScreen() -> impl IntoView {
     let sources = LocalResource::new(move || {
         let _tenant = ctx.tenant.get();
         let _ = refresh.get();
+        let enabled = ctx.has_action("sources.list");
         let client = ctx.client();
         async move {
-            if !ctx.has_action("sources.list") {
+            if !enabled {
                 return Ok(Vec::new());
             }
             read_rows(&client, "sources.list", serde_json::json!({})).await
@@ -514,7 +515,7 @@ pub fn SourcesScreen() -> impl IntoView {
                                 view! {
                                     <div class="tablewrap">
                                         <table class="table" data-testid="source-list">
-                                            <thead><tr><th>"Key"</th><th>"Title"</th><th>"Kind"</th><th>"Extraction"</th><th class="num">"Passages"</th><th>""</th></tr></thead>
+                                            <thead><tr><th>"Key"</th><th>"Title"</th><th>"Kind"</th><th>"Extraction"</th><th class="num">"Passages"</th><th>"Action"</th></tr></thead>
                                             <tbody>{list_rows}</tbody>
                                         </table>
                                     </div>

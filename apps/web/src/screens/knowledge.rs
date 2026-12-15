@@ -240,9 +240,10 @@ pub fn KnowledgeScreen() -> impl IntoView {
     let capabilities = LocalResource::new(move || {
         let _tenant = ctx.tenant.get();
         let _ = refresh.get();
+        let enabled = ctx.has_action("capabilities.list");
         let client = ctx.client();
         async move {
-            if !ctx.has_action("capabilities.list") {
+            if !enabled {
                 return Ok(Vec::new());
             }
             read_rows(
@@ -271,12 +272,13 @@ pub fn KnowledgeScreen() -> impl IntoView {
         let capability = selected_capability.get();
         let _tenant = ctx.tenant.get();
         let _ = refresh.get();
+        let enabled = ctx.has_action("capabilities.get");
         let client = ctx.client();
         async move {
             let Some(capability) = capability else {
                 return Ok::<Value, ApiError>(Value::Null);
             };
-            if !ctx.has_action("capabilities.get") {
+            if !enabled {
                 return Ok::<Value, ApiError>(Value::Null);
             }
             let invocation = client
