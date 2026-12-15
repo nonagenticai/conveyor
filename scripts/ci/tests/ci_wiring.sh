@@ -170,6 +170,11 @@ proven_gaps() { # <workflow> -> missing parts, one per line
     || out+="classify has no merge_proven output"$'\n'
   grep -q 'checks-fast finished .* on the merge queue' "$wf" \
     || out+="checks does not require checks-fast on merge_group"$'\n'
+  # A proven push skips the policy job, so its artifact does not exist; the download step in
+  # `checks` must not fail the run on the missing artifact (measured live 2026-12-15 on push
+  # run 49582535858: checks failed at download-artifact before the aggregate could fold the skip).
+  grep -q 'continue-on-error: true' <<<"$(job_block checks "$wf")" \
+    || out+="checks download of the policy report fails when policy is skipped"$'\n'
   for g in checks-fast policy design-pack design-precheck secret-scan no-private-refs; do
     grep -q "^    if:.*merge_proven == 'true'" <<<"$(job_block "$g" "$wf")" \
       || out+="$g has no merge-proven push skip"$'\n'
@@ -189,6 +194,11 @@ sed "s/ && !(github.event_name == 'push' && github.ref == 'refs\/heads\/main' &&
 [ -n "$(proven_gaps "$pmut/no-proven-skip.yml")" ] \
   || { echo "FAIL: mutation control: a missing merge-proven skip was not refused"; fail=1; }
 rm -rf "$pmut"
+pmut2="$(mktemp -d)"
+sed '/continue-on-error: true/d' "$workflow" > "$pmut2/no-coe.yml"
+grep -q 'fails when policy is skipped' <<<"$(proven_gaps "$pmut2/no-coe.yml")" \
+  || { echo "FAIL: mutation control: a missing policy-report tolerance was not refused"; fail=1; }
+rm -rf "$pmut2"
 
 if staging_gaps "$workflow"; then
   echo "ok: ci-flow.queue-batch.6 image and service-image skip at job level on merge_group"
