@@ -246,7 +246,7 @@ impl Cron {
                     0
                 };
                 for minute in minute_from..60 {
-                    if !bit(self.minute, minute) {
+                    if bit(self.minute, minute) {
                         return Utc
                             .with_ymd_and_hms(
                                 date.year(),
