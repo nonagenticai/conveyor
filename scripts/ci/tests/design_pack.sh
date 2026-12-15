@@ -127,7 +127,7 @@ shim="$(mktemp -d)"
 printf '#!/usr/bin/env bash\nexit 1\n' >"$shim/node"
 chmod +x "$shim/node"
 pre_bad_rc=0
-pre_bad="$(PATH="$shim:$PATH" DESIGN_PACK_PREBUILT=1 bash scripts/ci/design-pack.sh --precheck 2>&1)" || pre_bad_rc=$?
+pre_bad="$(PATH="$shim:$PATH" DESIGN_PACK_PREBUILT=1 DESIGN_PACK_REPORT_ALL=0 bash scripts/ci/design-pack.sh --precheck 2>&1)" || pre_bad_rc=$?
 rm -rf "$shim"
 chk "ci-flow.precheck.4 a failing precheck command exits non-zero" \
   "$([ "$pre_bad_rc" -ne 0 ] && echo yes || echo no)" "yes"
