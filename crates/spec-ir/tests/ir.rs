@@ -417,8 +417,8 @@ fn an_informal_scenario_is_only_a_gap_comment_and_a_manifest_gap() {
     let entries = manifest["scenarios"].as_array().expect("entries");
     assert_eq!(
         entries.len(),
-        7,
-        "the wave-1 and wave-2 decisions join the #2335 spine as formal entries"
+        8,
+        "the wave-1, wave-2 and coding-surface decisions join the #2335 spine as formal entries"
     );
     let order = entries
         .iter()
