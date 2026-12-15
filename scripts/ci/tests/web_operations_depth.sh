@@ -104,7 +104,7 @@ need "$SCREEN" 'action registry declares every verb' 'the registry rule'
 if [ ! -f "$SPEC" ]; then
   bad "$SPEC is missing (the exercising Playwright spec)"
 else
-  need "$SPEC" '@verify=OPS1.1' 'the scenario tag binding OPS1.1'
+  need "$SPEC" "@verify=${WANT:-OPS1.1}" 'the scenario tag binding OPS1.1'
   need "$SPEC" '/operations?tab=postmortems' 'the scenario opens the postmortems deep link'
   need "$SPEC" 'operations-postmortems' 'the scenario asserts the postmortem view'
   need "$SPEC" 'postmortem-table' 'the scenario asserts the postmortem rows'
