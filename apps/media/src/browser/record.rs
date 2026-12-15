@@ -802,14 +802,16 @@ fn inject_record_script(html: &str, plan: &Plan, time_ms: f64) -> String {
          var tx=(els[i].textContent||'').trim();if(tx===t||tx.indexOf(t)>=0)return els[i];}}return null;}}\
          return document.querySelector(s);}}catch(e){{return null;}}}}\
          function apply(){{var t=cfg.t;var delay=cfg.post_load_delay_ms||0;\
-         if(cfg.steps&&cfg.steps.length){{var offset=delay;for(var i=0;i<cfg.steps.length;i++){{\
+         if(cfg.steps&&cfg.steps.length){{var offset=delay;var sy=0;for(var i=0;i<cfg.steps.length;i++){{\
          var st=cfg.steps[i];if(t<offset)break;if(st.action==='click'&&st.selector){{var el=q(st.selector);\
-         if(el&&typeof el.click==='function'){{el.click();}}}}else if(st.action==='scroll'){{window.scrollBy(0,st.pixels||0);}}\
+         if(el&&typeof el.click==='function'){{el.click();}}}}else if(st.action==='scroll'){{\
+         sy=Math.max(0,sy+(st.pixels||0));document.documentElement.style.transform='translateY(-'+sy+'px)';}}\
          offset+=(st.hold_ms!==undefined?st.hold_ms:2500)+(cfg.slow_mo_ms||0);}}}}\
          else if(cfg.scroll&&cfg.scroll.enabled){{var start=delay+cfg.scroll.start_delay_ms;\
          if(t>start){{var max=Math.max(0,Math.max(document.documentElement?document.documentElement.scrollHeight:0,\
          document.body?document.body.scrollHeight:0)-window.innerHeight);\
-         var y=(t-start)/1000*cfg.scroll.speed;window.scrollTo(0,Math.min(y,max));}}}}\
+         var y=(t-start)/1000*cfg.scroll.speed;\
+         document.documentElement.style.transform='translateY(-'+Math.min(y,max)+'px)';}}}}\
          window.__conveyorFrameApplied=t;}}\
          if(document.readyState==='loading'){{document.addEventListener('DOMContentLoaded',apply);}}else{{apply();}}\
          }})();</script>",
