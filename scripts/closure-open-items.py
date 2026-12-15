@@ -58,6 +58,17 @@ CARRIER_RE = re.compile(
 # -> the short reason taken from the review's own text.  These are used only when the item text
 # names no issue.  A review that is neither named by an issue nor listed here refuses to seed.
 HISTORICAL = {
+    # Reviews landed in the current design-pack-live snapshot whose open items are recorded by
+    # the review itself as unmet follow-ups outside the closed slice; no dedicated carrier issue
+    # is cited in the review.
+    "output-01a2662b-b828-705b-9c74-a630c85adbf6": "The S06 review records missing receipts and live proofs as unmet follow-ups outside the closed slice (review Open items).",
+    "output-01a2662b-e3e3-7381-b141-436a1c82c81d": "The S14 review records two test-target gaps as follow-ups outside the closed slice (review Open items).",
+    "output-01a2662c-68c7-756b-95b1-a32ca4ca2e29": "The S19 review records the two live proofs as blocked on a caller licence and not claimed (review Open items).",
+    "output-01a26631-7fba-77fe-bc4f-71bd67b96f4b": "The choice-analysis review records the S18 follow-ups as programme backlog (review Open items).",
+    "output-01a2759a-84de-767d-97b7-3fbac0b46b5b": "The T19F architecture-design review records the same follow-ups outside the closed slice (review Open items).",
+    "output-01a2759a-8757-77dc-b5a4-4f5f4be7f08f": "The T11 architecture-design review records the same follow-ups outside the closed slice (review Open items).",
+    "output-01a2759a-8979-76ce-ade5-330b653ed9b1": "The T2 architecture-design review records the same follow-ups outside the closed slice (review Open items).",
+    "output-01a2759b-5c1a-7043-9a77-914359297daa": "The T20 architecture-artifact review records the same follow-ups outside the closed slice (review Open items).",
     "output-01a1ff31-9ce6-76cb-8bfc-1812a99646e3": (
         "Metrics 5-7 are not recoverable: metric 5 was captured once for CSR and never for SSR, "
         "metric 6 was skipped by the time-box, and metric 7's SSR set is stated, not averaged; "
