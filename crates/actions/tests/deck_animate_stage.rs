@@ -11,10 +11,10 @@
 //! job per slide, stores the clip documents in slide order and assembles them. This file proves
 //! the *stage* dispatches that action and not `decks.render`.
 
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeSet;
 
 use conveyor_produce::{define, manifest};
-use serde_json::{Value, json};
+use serde_json::json;
 
 /// The phase order the compiled definition carries: `(phase id, action)` per node.
 fn nodes(manifest: &manifest::Manifest, key: &str) -> Vec<(String, Option<String>)> {
@@ -23,31 +23,9 @@ fn nodes(manifest: &manifest::Manifest, key: &str) -> Vec<(String, Option<String
         .iter()
         .find(|blueprint| blueprint.key == key)
         .unwrap_or_else(|| panic!("blueprint `{key}` is committed"));
-    // Only a phase whose committed params are empty or read its own caller input takes one; a
-    // self-contained phase (e.g. `website_review`'s `store`, composed from run/step references)
-    // refuses a caller key, exactly as `define::build` documents.
-    let inputs: BTreeMap<String, Value> = blueprint
-        .phases
-        .iter()
-        .filter(|phase| {
-            let own = format!("run.inputs.phases.{}", phase.id);
-            fn has_own(value: &Value, own: &str) -> bool {
-                match value {
-                    Value::String(text) => text.contains(own),
-                    Value::Array(items) => items.iter().any(|item| has_own(item, own)),
-                    Value::Object(map) => map.values().any(|item| has_own(item, own)),
-                    _ => false,
-                }
-            }
-            match &phase.params {
-                Value::Object(map) => map.is_empty() || has_own(&phase.params, &own),
-                _ => false,
-            }
-        })
-        .map(|phase| (phase.id.clone(), json!({})))
-        .collect();
-    let definition =
-        define::build(blueprint, &inputs).unwrap_or_else(|error| panic!("{key}: {error}"));
+    // `build_all` compiles every committed phase regardless of its compile-time `when` guard:
+    // this check pins the stage binding each phase declares, not the variant a caller selects.
+    let definition = define::build_all(blueprint).unwrap_or_else(|error| panic!("{key}: {error}"));
     definition
         .nodes
         .into_iter()

@@ -14,6 +14,7 @@
 
 use std::collections::BTreeSet;
 
+use conveyor_workflow::definition::Predicate;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
@@ -37,6 +38,10 @@ pub struct Phase {
     pub action: String,
     /// The action's input, verbatim. The manifest never interprets it.
     pub params: Value,
+    /// Optional compile-time guard: the phase runs only when this predicate holds over the run's
+    /// phase inputs (`run.inputs.phases.<phase>.<knob>`). Absent means the phase always runs.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub when: Option<Predicate>,
     /// Optional published procedure key this phase binds. When present, the compiler emits a
     /// `procedure` node carrying this key and the phase's input; absent, the phase stays an
     /// `action` node.
