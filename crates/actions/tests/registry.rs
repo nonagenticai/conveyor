@@ -201,7 +201,7 @@ use serde_json::{Value, json};
 /// (`studio.clip_regenerate|clip_renarrate|clip_voiceover`), #2416's narration and
 /// audiobook actions, and #2409's internal `media.inspect_app` action at the 2026-12-14
 /// merge: **938 actions, 900 internal + 38 external**.
-const EXPECTED: [&str; 951] = [
+const EXPECTED: [&str; 953] = [
     "actions.available",
     "actions.describe",
     "actions.list",
@@ -212,9 +212,11 @@ const EXPECTED: [&str; 951] = [
     "analyse.content",
     "analyse.extract_frames",
     "analyse.inspect",
+    "analyse.ocr",
     "analyse.report",
     "analyse.site",
     "analyse.video",
+    "analyse.vision",
     "andon.engage",
     "andon.history",
     "andon.release",
@@ -1318,9 +1320,9 @@ fn the_registry_is_exactly_the_declared_set() {
     // internal `run.gate` and `tools.progress` actions, the #2418 lane's three internal per-clip
     // studio operations (`studio.clip_regenerate|clip_renarrate|clip_voiceover`), #2416's
     // narration and audiobook actions, #2409's internal `media.inspect_app` action at the
-    // 2026-12-14 merge, and #2588's nine external `coding_workspaces.*` actions:
-    // 900 internal + 47 external = 947.
-    assert_eq!((internal, external), (904, 47));
+    // 2026-12-14 merge, #2588's nine external `coding_workspaces.*` actions, and #2484's two
+    // external `analyse.vision` / `analyse.ocr` actions: 904 internal + 49 external = 953.
+    assert_eq!((internal, external), (904, 49));
     println!(
         "registry: {} actions ({} internal, {} external), all consistent",
         registry.len(),
@@ -1331,7 +1333,7 @@ fn the_registry_is_exactly_the_declared_set() {
 
 // @verify=ANA.P1.2
 #[test]
-fn the_analysis_family_is_the_nine_declared_verbs() {
+fn the_analysis_family_is_the_eleven_declared_verbs() {
     let registry = assert_registry_consistent().expect("the compiled registry is consistent");
     let mut names: Vec<&str> = registry
         .names()
@@ -1348,11 +1350,13 @@ fn the_analysis_family_is_the_nine_declared_verbs() {
             "analyse.content",
             "analyse.extract_frames",
             "analyse.inspect",
+            "analyse.ocr",
             "analyse.report",
             "analyse.site",
             "analyse.video",
+            "analyse.vision",
         ],
-        "SPEC_V2 §10.4's six verbs plus the three S11 analysis actions"
+        "SPEC_V2 §10.4's six verbs plus the three S11 actions and #2484's vision/ocr pair"
     );
 }
 

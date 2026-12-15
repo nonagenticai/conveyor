@@ -5092,6 +5092,28 @@ fn samples(ctx: &Ctx) -> Vec<Sample> {
             ),
             200,
         ),
+        // #2484: no tenant vlm/ocr row and no CONVEYOR_EXTERNAL_VLM_URL / OCR_URL in the parity
+        // environment, so both transports answer the SAME typed unconfigured 503 naming the
+        // service — the declared-external parity property, never a guessed default host.
+        expecting(
+            plain(
+                "analyse.vision",
+                json!({
+                    "document_id": "0192f5b0-0000-7000-8000-000000000000",
+                    "prompt": "parity"
+                }),
+                None,
+            ),
+            503,
+        ),
+        expecting(
+            plain(
+                "analyse.ocr",
+                json!({"document_id": "0192f5b0-0000-7000-8000-000000000000"}),
+                None,
+            ),
+            503,
+        ),
         // The three S11 actions read a document prepared for THIS round, so the compared bodies
         // are one execution rather than a canned refusal.
         Sample {

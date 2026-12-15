@@ -20,5 +20,7 @@ pub mod brand;
 pub mod content;
 pub mod frames;
 pub mod inspect;
+pub mod ocr;
 pub mod report;
 pub mod video;
+pub mod vision;
