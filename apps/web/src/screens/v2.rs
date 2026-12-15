@@ -26,6 +26,7 @@ use crate::screens::org_chart::{refusal, select_value};
 use crate::screens::outputs::ProgrammeDeliverables;
 use crate::screens::scope::ScopeHeader;
 use crate::screens::v2_data::{int, read_rows, text};
+use crate::screens::walk_reads::WalkReads;
 use crate::sheet::{ActionSheet, RecordBinding, RecordSheet, manifest_actions};
 use crate::state::AppCtx;
 
@@ -514,6 +515,7 @@ pub fn PortfolioScreen() -> impl IntoView {
                     }.into_any()
                 }
             }}
+        <WalkReads title="Portfolio (programme)".to_owned() actions=vec!["programmes.get"]/>
         </section>
     }
 }
