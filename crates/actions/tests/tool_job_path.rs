@@ -1,10 +1,10 @@
 //! TOOL.17 — the job-path decision is recorded and the code matches it (package B, #2124).
 //!
 //! The owner decision of 2026-12-10 is ADR 0030 decision 5: the broker (`tools.call`) is the only
-//! way a conveyor-internal run reaches a job backend, and the twelve V1 external actions migrate
-//! onto toolkit operations. The test reads the decision row and asserts the code carries the
-//! chosen path: the broker action is registered, and the migrated `retrieval.query` is a toolkit
-//! operation rather than a second engine path.
+//! way a conveyor-internal run reaches a job backend, and the measured V1 external set is eight
+//! product actions and four test doubles (amended 2026-12-15, #2293). The test reads the decision
+//! row and asserts the code carries the chosen path: the broker action is registered, and the
+//! migrated `retrieval.query` is a toolkit operation rather than a second engine path.
 //!
 //! @verify=TOOL.17
 
@@ -19,8 +19,7 @@ const ADR: &str = include_str!(concat!(
 #[test]
 fn the_job_path_decision_is_recorded() {
     // The ADR wraps at 88 columns, so a phrase can span lines; compare against the unwrapped
-    // decision text. The source file itself is not edited: its registered content hash is
-    // refreshed by the design-pack DB half, not by a whitespace change.
+    // decision text. Its registered content hash is refreshed by the design-pack DB half.
     let decision = ADR.split_whitespace().collect::<Vec<_>>().join(" ");
     assert!(
         decision.contains("**The broker is the only job path.**"),
@@ -33,8 +32,28 @@ fn the_job_path_decision_is_recorded() {
         "the decision row does not name the chosen path"
     );
     assert!(
-        decision.contains("the twelve V1 external actions migrate onto toolkit operations"),
-        "the decision row does not record the V1 migration"
+        decision.contains("eight product actions and four test doubles"),
+        "the decision row does not record the measured V1 external set"
+    );
+    assert!(
+        decision.contains(
+            "`workers.list`, `providers.list`, `artifacts.list` and `billing.summary` are internal since #450"
+        ),
+        "the decision row does not name the internal V1 actions"
+    );
+    assert!(
+        decision.contains("`graphs.list` is retired"),
+        "the decision row does not record the retired V1 action"
+    );
+    assert!(
+        decision.contains(
+            "`coding_jobs.create|get` and `retrieval.query` are the External destinations"
+        ),
+        "the decision row does not name the External destinations"
+    );
+    assert!(
+        decision.contains("`fixtures.echo|slow|fail|timeout` are test doubles"),
+        "the decision row does not name the fixture test doubles"
     );
 
     assert!(
