@@ -74,6 +74,11 @@ async fn a_document_is_ingested_queried_and_pruned_for_one_source() {
                     "source_id": source,
                     "source_run": run,
                     "metadata": {"capability": "design"},
+                    "provenance": {
+                        "source_url": "https://example.invalid/conveyor/s15-live",
+                        "license": "CC-BY-4.0",
+                        "retrieved_at": "2026-12-10T00:00:00Z",
+                    },
                 }),
             )
             .await
@@ -348,6 +353,11 @@ async fn two_cards_yield_two_documents() {
                     "source_id": format!("conveyor:work:{card}"),
                     "source_run": "run-1",
                     "metadata": {"capability": "dedupe"},
+                    "provenance": {
+                        "source_url": "https://example.invalid/conveyor/s15-dedupe",
+                        "license": "CC-BY-4.0",
+                        "retrieved_at": "2026-12-10T00:00:00Z",
+                    },
                 }),
             )
             .await
@@ -377,27 +387,63 @@ async fn two_cards_yield_two_documents() {
         "each card its own source_id: {results}"
     );
 
-    // Pruning one card's source must not delete the other card's shared body.
-    // `except_run` is the run being kept; pruning card A's source with a later run deletes
-    // its older document (the run-1 ingest) while card B's distinct source is untouched.
+    // Pruning one card's source must not delete the other card's shared body. The prune
+    // contract keeps `except_run`; `strata-rag` refuses an empty sync run (`empty_sync_run`),
+    // so card A's run-2 digest is ingested before pruning its older run-1 document. Card B is
+    // a distinct source and must be untouched by card A's prune.
+    client
+        .ingest_document(
+            token(),
+            tenant,
+            store,
+            &json!({
+                "text": format!("work-package: {card_a}\n{body} (run 2)"),
+                "source": "conveyor",
+                "source_id": format!("conveyor:work:{card_a}"),
+                "source_run": "run-2",
+                "metadata": {"capability": "dedupe"},
+                "provenance": {
+                    "source_url": "https://example.invalid/conveyor/s15-dedupe",
+                    "license": "CC-BY-4.0",
+                    "retrieved_at": "2026-12-10T00:00:00Z",
+                },
+            }),
+        )
+        .await
+        .expect("ingest card A run 2");
     let pruned = client
         .prune_source(token(), tenant, &format!("conveyor:work:{card_a}"), "run-2")
         .await
         .expect("prune card A");
     assert_eq!(pruned["deleted"], json!(1), "{pruned}");
+    assert_eq!(pruned["kept"], json!(1), "{pruned}");
     let after = client
         .query(token(), tenant, &query)
         .await
         .expect("query after prune");
     let remaining = after.as_array().expect("results array");
-    assert_eq!(remaining.len(), 1, "card B's document survives: {after}");
     assert_eq!(
-        remaining[0]["source_id"],
-        json!(format!("conveyor:work:{card_b}"))
+        remaining.len(),
+        2,
+        "one document per card survives: {after}"
     );
+    let survivors: std::collections::BTreeSet<&str> = remaining
+        .iter()
+        .filter_map(|hit| hit["source_id"].as_str())
+        .collect();
+    assert_eq!(survivors.len(), 2, "each card keeps its source_id: {after}");
+    assert!(survivors.contains(format!("conveyor:work:{card_a}").as_str()));
+    assert!(survivors.contains(format!("conveyor:work:{card_b}").as_str()));
 
     println!(
         "STRATA.2 receipt {}",
-        json!({"documents": 2, "source_ids": 2, "merged": false, "survivor": format!("conveyor:work:{card_b}")})
+        json!({
+            "documents": 2,
+            "source_ids": 2,
+            "merged": false,
+            "after_prune": 2,
+            "card_a_survived": true,
+            "card_b_survived": true
+        })
     );
 }

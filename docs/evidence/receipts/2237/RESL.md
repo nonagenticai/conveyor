@@ -204,3 +204,23 @@ Measured 2026-12-15T04:20–04:50Z at `CONVEYOR_GIT_SHA` `fa3f6da2fb350f00c7049e
   `docs/evidence/receipts/2237/programme-live-readback.md`: tranche-5 authorisation set by review
   `01a2241f-e3dd-7079-b4c6-40cbed252f8b`; tranche 2→4 chain reviews `01a1ffa9`, `01a20227`,
   `01a22231`; T19F `closed`; B7 post measurement `1.0` (`01a2426b-4fcb-7bfc-ac2c-7378bf1e14c2`).
+
+## Measured 2026-12-15 — S15 live strata proofs (`STRATA.1`, `STRATA.2`, `STRATA.5`, `STRATA.6`)
+
+Measured 2026-12-15 against the deployed `strata-rag` service over a local port-forward, at
+deployed revision `fa3f6da2fb350f00c7049eccaa9f2069f14ff692`.
+
+- Command: `CONVEYOR_STRATA_RAG_URL=… CONVEYOR_STRATA_RAG_TOKEN="$(cat <owner token>)"`
+  `CONVEYOR_STRATA_RAG_TENANT=<owner tenant> ~/.claude/scripts/cargo-guard.py test -p
+  conveyor-actions --test strata_live -- --ignored --nocapture` (owner token and tenant supplied
+  from the deployed credential; never printed or committed).
+- Output: `test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out`.
+- `STRATA.1` — `pinned_version_does_not_change_pinned_hits` passed; receipt
+  `{"hit_count":1,"leaf_count":1,"pack":"s15-pinned-…@1","pinned_hits_unchanged":true}`.
+- `STRATA.2`, `STRATA.5` — `two_cards_yield_two_documents` passed: two cards with the same body
+  yielded two documents and two distinct `source_id`s; after card A's run-2 ingest, pruning card
+  A's source (`deleted: 1, kept: 1`) left both card headers and card B's shared body untouched.
+- `STRATA.5`, `STRATA.6` — `a_document_is_ingested_queried_and_pruned_for_one_source` passed and
+  `deployed_registry_serves_documents_ingest` passed (the deployed registry lists
+  `documents.ingest`).
+- These rows supersede the P8 GATED rows above for the S15 strata properties.
