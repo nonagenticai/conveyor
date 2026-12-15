@@ -18,6 +18,7 @@ pub mod app;
 pub mod assess;
 pub mod brand;
 pub mod content;
+pub mod environment;
 pub mod frames;
 pub mod inspect;
 pub mod report;

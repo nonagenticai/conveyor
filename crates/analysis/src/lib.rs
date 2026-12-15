@@ -36,6 +36,7 @@
 pub mod app;
 pub mod brand;
 pub mod content;
+pub mod environment;
 pub mod industry;
 pub mod model;
 pub mod providers;

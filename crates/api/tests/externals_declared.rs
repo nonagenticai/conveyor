@@ -136,8 +136,14 @@ fn no_handler_calls_a_service_directly() {
     //     ledger surgery no `HandlerRef::External` passthrough can express; a refused send rolls
     //     the transaction back, so a failed call is retried with the row still un-drained.
     //     Added 2026-12-13.
+    //   * `environment.rs` — #2747's `analyse.environment`: the target base URL, the identity
+    //     realm/client/user paths, the Mailpit API and the private-network opt-in are all caller
+    //     DATA, so no compiled `HandlerRef::External` path can carry them; the probe also composes
+    //     the observed checks with pure window arithmetic, a secret/private scan and stored
+    //     documents. The transport owns its 15 s timeout, sends sealed credentials only as a
+    //     bearer header, never echoes a secret and performs GET only. Added 2026-12-15.
     // A new name here is a decision, not an accident: the list is compared exactly.
-    const ALLOWED: [&str; 21] = [
+    const ALLOWED: [&str; 22] = [
         "invoke.rs",
         "webhooks.rs",
         "channels.rs",
@@ -159,6 +165,7 @@ fn no_handler_calls_a_service_directly() {
         "providers.rs",
         "run_gate.rs",
         "usage.rs",
+        "environment.rs",
     ];
 
     let mut offenders = Vec::new();
