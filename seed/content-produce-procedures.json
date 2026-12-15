@@ -1840,7 +1840,8 @@
       "title": "Demo Video \u2014 claim finish",
       "description": "the claim-softening loop before publish.",
       "serves": [
-        "PR-P60"
+        "PR-P60",
+        "PR-P126"
       ],
       "steps": [
         {
@@ -1872,7 +1873,8 @@
       "title": "Demo Video \u2014 retention plan",
       "description": "the hook/retention evaluator and its knowledge.",
       "serves": [
-        "PR-P61"
+        "PR-P61",
+        "PR-P127"
       ],
       "steps": [
         {
@@ -1904,7 +1906,8 @@
       "title": "Demo Video \u2014 reconcile timeline",
       "description": "the timeline reconciliation between script, narration and footage.",
       "serves": [
-        "PR-P62"
+        "PR-P62",
+        "PR-P128"
       ],
       "steps": [
         {
@@ -1936,7 +1939,8 @@
       "title": "Demo Video \u2014 demo video footage direction",
       "description": "the footage direction brief.",
       "serves": [
-        "PR-P66"
+        "PR-P66",
+        "PR-P134"
       ],
       "steps": [
         {

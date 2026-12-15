@@ -3,18 +3,12 @@
   "title": "A promotional clip",
   "family": "production",
   "phases": [
-    {"id": "promo_analyze", "action": "analyse.content", "params": {"source_refs": "{{ run.inputs.phases.promo_analyze.source_refs }}", "language": "{{ run.inputs.phases.promo_analyze.language }}", "pacing": "{{ run.inputs.phases.promo_analyze.pacing }}", "opt_in": "{{ run.inputs.phases.promo_analyze.opt_in }}"}},
-    {"id": "brief", "action": "produce.brief", "params": {"topic": "{{ run.inputs.phases.brief.topic }}", "tone": "{{ run.inputs.phases.brief.tone }}", "target_duration_ms": "{{ run.inputs.phases.brief.target_duration_ms }}", "audience": "{{ run.inputs.phases.brief.audience }}", "source_refs": "{{ run.inputs.phases.brief.source_refs }}", "language": "{{ run.inputs.phases.brief.language }}", "pacing": "{{ run.inputs.phases.brief.pacing }}", "opt_in": "{{ run.inputs.phases.brief.opt_in }}", "value_proposition": "{{ run.inputs.phases.brief.value_proposition }}", "cta": "{{ run.inputs.phases.brief.cta }}", "link": "{{ run.inputs.phases.brief.link }}", "instructions": "{{ run.inputs.phases.brief.instructions }}"}},
-    {"id": "script", "action": "produce.script", "params": {"topic": "{{ run.inputs.phases.script.topic }}", "tone": "{{ run.inputs.phases.script.tone }}", "target_duration_ms": "{{ run.inputs.phases.script.target_duration_ms }}", "audience": "{{ run.inputs.phases.script.audience }}", "source_refs": "{{ run.inputs.phases.script.source_refs }}", "language": "{{ run.inputs.phases.script.language }}", "pacing": "{{ run.inputs.phases.script.pacing }}", "opt_in": "{{ run.inputs.phases.script.opt_in }}"}},
-    {"id": "promo_image_prompts", "action": "media.generate_image", "params": {"tone": "{{ run.inputs.phases.promo_image_prompts.tone }}", "pacing": "{{ run.inputs.phases.promo_image_prompts.pacing }}", "language": "{{ run.inputs.phases.promo_image_prompts.language }}", "source_refs": "{{ run.inputs.phases.promo_image_prompts.source_refs }}", "opt_in": "{{ run.inputs.phases.promo_image_prompts.opt_in }}"}},
-    {"id": "promo_visual_director", "action": "produce.script", "params": {"tone": "{{ run.inputs.phases.promo_visual_director.tone }}", "pacing": "{{ run.inputs.phases.promo_visual_director.pacing }}", "language": "{{ run.inputs.phases.promo_visual_director.language }}", "source_refs": "{{ run.inputs.phases.promo_visual_director.source_refs }}", "opt_in": "{{ run.inputs.phases.promo_visual_director.opt_in }}"}, "procedure_key": "merqi.promo.promo_visual_director"},
-    {"id": "promo_footage_direction", "action": "produce.script", "params": {"tone": "{{ run.inputs.phases.promo_footage_direction.tone }}", "pacing": "{{ run.inputs.phases.promo_footage_direction.pacing }}", "language": "{{ run.inputs.phases.promo_footage_direction.language }}", "source_refs": "{{ run.inputs.phases.promo_footage_direction.source_refs }}", "opt_in": "{{ run.inputs.phases.promo_footage_direction.opt_in }}"}, "procedure_key": "merqi.promo.promo_footage_direction"},
-    {"id": "promo_sound_director", "action": "produce.script", "params": {"tone": "{{ run.inputs.phases.promo_sound_director.tone }}", "pacing": "{{ run.inputs.phases.promo_sound_director.pacing }}", "language": "{{ run.inputs.phases.promo_sound_director.language }}", "source_refs": "{{ run.inputs.phases.promo_sound_director.source_refs }}", "opt_in": "{{ run.inputs.phases.promo_sound_director.opt_in }}"}, "procedure_key": "merqi.promo.promo_sound_director"},
-    {"id": "promo_motion_brief", "action": "media.record_browser", "params": {"tone": "{{ run.inputs.phases.promo_motion_brief.tone }}", "pacing": "{{ run.inputs.phases.promo_motion_brief.pacing }}", "language": "{{ run.inputs.phases.promo_motion_brief.language }}", "source_refs": "{{ run.inputs.phases.promo_motion_brief.source_refs }}", "opt_in": "{{ run.inputs.phases.promo_motion_brief.opt_in }}"}},
-    {"id": "source_ingest", "action": "webscraper.scrape_bulk", "params": {}},
-    {"id": "asset_search", "action": "media_discovery.search", "params": {}},
-    {"id": "slides", "action": "decks.render", "params": {}},
-    {"id": "render", "action": "media.compile_video", "params": {}}
+    { "id": "brief", "action": "produce.brief", "params": {} },
+    { "id": "script", "action": "produce.script", "params": {} },
+    { "id": "source_ingest", "action": "webscraper.scrape_bulk", "params": {} },
+    { "id": "asset_search", "action": "media_discovery.search", "params": {} },
+    { "id": "slides", "action": "decks.render", "params": {} },
+    { "id": "render", "action": "media.compile_video", "params": {} }
   ],
   "unresolved": []
 }
