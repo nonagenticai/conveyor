@@ -26,6 +26,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import re
 import subprocess
 import sys
@@ -37,6 +38,12 @@ from pathlib import Path
 from typing import Callable
 
 DEFAULT_MANIFEST = Path(__file__).resolve().parent.parent / "acceptance" / "native.toml"
+# The job's `github.token` cannot read classic branch protection (403 "Resource not accessible
+# by integration"; measured 2026-12-15 on run 49442792667 after the required contexts moved from
+# the ruleset to classic protection). The workflow mints the ci-bot App token scoped to
+# `administration: read` and passes it under this name for the authority reads only; check-run
+# reads keep the job token. Unset locally, the default gh credentials are used unchanged.
+AUTHORITY_TOKEN_ENV = "ACCEPTANCE_AUTHORITY_TOKEN"
 
 
 def fail(message: str) -> None:
@@ -57,12 +64,16 @@ def load_manifest(path: Path) -> dict:
     return manifest
 
 
-def run(command: list[str], *, timeout: int = 120) -> subprocess.CompletedProcess:
-    return subprocess.run(command, capture_output=True, text=True, timeout=timeout)
+def run(
+    command: list[str], *, timeout: int = 120, env: dict[str, str] | None = None
+) -> subprocess.CompletedProcess:
+    return subprocess.run(command, capture_output=True, text=True, timeout=timeout, env=env)
 
 
-def gh_json(path: str) -> dict | list:
-    result = run(["gh", "api", path])
+def gh_json(path: str, *, token: str | None = None) -> dict | list:
+    """One GitHub API read; `token` overrides GH_TOKEN for this call only (env untouched)."""
+    env = {**os.environ, "GH_TOKEN": token} if token else None
+    result = run(["gh", "api", path], env=env)
     if result.returncode != 0:
         raise RuntimeError(result.stderr.strip() or f"gh api {path} failed")
     return json.loads(result.stdout)
@@ -98,11 +109,18 @@ def commit_check_runs(repo: str, sha: str) -> list[dict]:
         lambda page: gh_json(f"repos/{repo}/commits/{sha}/check-runs?per_page=100&page={page}"))
 
 
-def required_contexts(repo: str, branch: str) -> set[str]:
-    """The repository's own required-check authority: rulesets first, then branch protection."""
+def required_contexts(repo: str, branch: str, *, token: str | None = None) -> set[str]:
+    """The repository's own required-check authority: rulesets first, then branch protection.
+
+    `token` is the scoped authority token (AUTHORITY_TOKEN_ENV) for the rulesets and protection
+    reads; when omitted the environment's ACCEPTANCE_AUTHORITY_TOKEN is used, and with neither
+    the default gh credentials (GH_TOKEN) are used unchanged.
+    """
+    if token is None:
+        token = os.environ.get(AUTHORITY_TOKEN_ENV) or None
     names: set[str] = set()
     try:
-        rulesets = gh_json(f"repos/{repo}/rulesets")
+        rulesets = gh_json(f"repos/{repo}/rulesets", token=token)
     except (RuntimeError, json.JSONDecodeError):
         rulesets = []
     if isinstance(rulesets, list):
@@ -110,7 +128,7 @@ def required_contexts(repo: str, branch: str) -> set[str]:
             if summary.get("target") not in (None, "branch"):
                 continue
             try:
-                detail = gh_json(f"repos/{repo}/rulesets/{summary['id']}")
+                detail = gh_json(f"repos/{repo}/rulesets/{summary['id']}", token=token)
             except (RuntimeError, json.JSONDecodeError):
                 continue
             ref_name = ((detail.get("conditions") or {}).get("ref_name") or {}).get("include") or []
@@ -127,10 +145,12 @@ def required_contexts(repo: str, branch: str) -> set[str]:
     if names:
         return names
     try:
-        protection = gh_json(f"repos/{repo}/branches/{branch}/protection")
+        protection = gh_json(f"repos/{repo}/branches/{branch}/protection", token=token)
     except (RuntimeError, json.JSONDecodeError) as error:
+        hint = "" if token else f"; set {AUTHORITY_TOKEN_ENV} to a token with administration: read"
         raise RuntimeError(
-            f"no required-check authority is readable (rulesets and branch protection both refused): {error}"
+            "no required-check authority is readable (rulesets and branch protection both refused)"
+            f"{hint}: {error}"
         ) from error
     for check in ((protection.get("required_status_checks") or {}).get("contexts") or []):
         names.add(check)
