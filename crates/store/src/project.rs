@@ -796,16 +796,19 @@ pub async fn transition_project_status_tx(
 /// Reopen a closed project — the retrospective rework's one backward transition.
 ///
 /// Status-guarded exactly like [`close_project_tx`]: `None` means the project is absent or not
-/// `closed`. The reason and the decision reference are recorded under `meta.reopen_reason` and
-/// `meta.reopen_decision_ref`; the action that calls this refuses a project whose
-/// `meta.viability` is not `rework`, so the transition cannot be used to un-close a project that
-/// merely changed its mind.
+/// `closed`. The reason, the decision reference, the measured cost and the scope are recorded
+/// under `meta.reopen_reason`, `meta.reopen_decision_ref`, `meta.reopen_cost` and
+/// `meta.reopen_scope`; the action that calls this refuses a project whose `meta.viability` is
+/// not `rework`, so the transition cannot be used to un-close a project that merely changed its
+/// mind.
 pub async fn reopen_project_tx(
     conn: &mut PgConnection,
     tenant: TenantId,
     id: Uuid,
     reason: &str,
     decision_ref: &str,
+    cost: &str,
+    scope: &str,
 ) -> Result<Option<Project>, sqlx::Error> {
     let row: Option<ProjectRow> = sqlx::query_as(
         "UPDATE project
@@ -813,6 +816,8 @@ pub async fn reopen_project_tx(
                 meta = meta || jsonb_build_object(
                     'reopen_reason', $3::text,
                     'reopen_decision_ref', $4::text,
+                    'reopen_cost', $5::text,
+                    'reopen_scope', $6::text,
                     'reopened_at', now()
                 ),
                 version = version + 1,
@@ -825,6 +830,8 @@ pub async fn reopen_project_tx(
     .bind(id)
     .bind(reason)
     .bind(decision_ref)
+    .bind(cost)
+    .bind(scope)
     .fetch_optional(&mut *conn)
     .await?;
     Ok(row.map(Into::into))

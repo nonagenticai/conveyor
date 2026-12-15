@@ -393,9 +393,9 @@ pub(crate) async fn assert_project_can_start(
 
 /// The project's reopen timestamp, when the retrospective rework reopened it.
 ///
-/// `projects.reopen` writes this with the reason and the decision reference. The closure gate is
-/// per lifecycle: a gate created before the reopen cannot authorise the new close, so the close
-/// gate reads only the gates created after this instant.
+/// `projects.reopen` writes this with the reason, the decision reference, the measured cost and
+/// the scope. The closure gate is per lifecycle: a gate created before the reopen cannot
+/// authorise the new close, so the close gate reads only the gates created after this instant.
 pub(crate) fn reopened_at(project: &Project) -> Option<chrono::DateTime<chrono::Utc>> {
     project
         .meta
