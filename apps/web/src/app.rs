@@ -358,6 +358,9 @@ fn TopBar(nav_open: RwSignal<bool>) -> impl IntoView {
                 <span>{move || destination_label(&pathname.get())}</span>
             </div>
             <div class="top-actions">
+                {move || ctx.config.get().and_then(|c| c.game_url).filter(|url| !url.trim().is_empty()).map(|url| view! {
+                    <a class="search-button" href=url target="_blank" rel="noopener" data-testid="game-link">"Gemba Walk"</a>
+                })}
                 <button
                     class="search-button"
                     aria-label="Search screens, objects and actions"

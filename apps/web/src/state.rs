@@ -68,9 +68,14 @@ impl AppCtx {
     }
 
     pub fn client(&self) -> Client {
+        let manifest = self.manifest.get_untracked();
         Client {
             token: self.token.get_untracked(),
             tenant: self.tenant.get_untracked(),
+            idempotency: manifest
+                .as_ref()
+                .map(Manifest::idempotency_entries)
+                .unwrap_or_default(),
         }
     }
 
