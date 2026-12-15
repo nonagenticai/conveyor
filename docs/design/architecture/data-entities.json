@@ -21,7 +21,9 @@
     "dependency_registry": "estate dependency registry; a platform fact, never tenant data",
     "gate_kind": "global approval-gate vocabulary; shared by every tenant, like commercial_price",
     "host_registry": "estate host registry; operator documentation, never tenant data",
+    "master_entity": "global master entity register; platform master-data metadata, never tenant data",
     "platform_admin": "platform operator grant; deliberately not tenant-scoped",
+    "source_of_truth_matrix": "global source-of-truth matrix; platform ownership metadata, never tenant data",
     "tenant": "the tenant root itself: its id is the scoping key, not a scoped row",
     "worker_heartbeat": "global worker liveness heartbeat; a process fact, never tenant data"
   },
@@ -1845,6 +1847,25 @@
       "relationships": []
     },
     {
+      "table": "identity_crosswalk",
+      "context": "spine",
+      "created_in": "0187_master_data.sql",
+      "tenancy": "force",
+      "lifecycle": "mutable (updated in place)",
+      "core": false,
+      "notes": "",
+      "relationships": [
+        {
+          "to": "master_entity",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "tenant",
+          "kind": "foreign_key"
+        }
+      ]
+    },
+    {
       "table": "industry",
       "context": "organisation",
       "created_in": "0040_organisation.sql",
@@ -2275,6 +2296,16 @@
           "kind": "foreign_key"
         }
       ]
+    },
+    {
+      "table": "master_entity",
+      "context": "spine",
+      "created_in": "0187_master_data.sql",
+      "tenancy": "none",
+      "lifecycle": "mutable (updated in place)",
+      "core": false,
+      "notes": "",
+      "relationships": []
     },
     {
       "table": "meeting",
@@ -3905,6 +3936,21 @@
       "core": false,
       "notes": "",
       "relationships": []
+    },
+    {
+      "table": "source_of_truth_matrix",
+      "context": "spine",
+      "created_in": "0187_master_data.sql",
+      "tenancy": "none",
+      "lifecycle": "mutable (updated in place)",
+      "core": false,
+      "notes": "",
+      "relationships": [
+        {
+          "to": "master_entity",
+          "kind": "foreign_key"
+        }
+      ]
     },
     {
       "table": "stakeholder_profile",

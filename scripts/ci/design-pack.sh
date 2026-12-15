@@ -182,6 +182,9 @@ DATA=(
   # the `delivery-governance` job; this list is the one local/design-pack command list).
   "python3 scripts/check-data-architecture.py --self-test"
   "python3 scripts/check-data-architecture.py --check"
+  # conveyor#2784 (C2/H2): the master entity register, source-of-truth matrix and identity
+  # crosswalk — one system of record per entity, deterministic lookup, no copied row or merge.
+  "bash scripts/ci/tests/master_data.sh"
   "python3 scripts/check-output-standard.py --self-test"
   "python3 scripts/check-output-standard.py"
   "python3 scripts/generate-standards.py --self-test"
@@ -446,6 +449,7 @@ PRECHECK=(
   "python3 -I scripts/verify-claims.py --check"
   "python3 -I scripts/claims/action-residuals.py --check"
   "python3 scripts/check-data-architecture.py --check"
+  "bash scripts/ci/tests/master_data.sh"
   "node docs/design/scripts/check-delivery.cjs"
   "node docs/design/scripts/check-outputs.cjs"
   "node docs/design/scripts/check-vocabulary.cjs"

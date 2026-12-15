@@ -794,6 +794,10 @@ mod tests {
                 // (0186_conversation_external.sql; renumbered from 0182 over main's
                 // 0182_schedule_identity .. 0185_tool_retirement at this merge).
                 (186, "conversation external".to_owned()),
+                // conveyor#2784 (C2 data governance and management, H2-D1/H2-D2): the master
+                // entity register, source-of-truth matrix and tenant-scoped identity crosswalk
+                // (0187_master_data.sql).
+                (187, "master data".to_owned()),
             ],
             "the embedded migration set is {embedded:?}; a wrong sqlx::migrate! path or a \
              file outside the set changes it"
