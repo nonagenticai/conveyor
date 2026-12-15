@@ -294,15 +294,10 @@ impl Health {
     }
 }
 
-/// One readiness component's state in a 200 `/health/ready` answer.
-///
-/// Only `ok` is ever emitted here: a 200 is produced only when every component — Postgres, the
-/// action-registry surface and the worker heartbeat — is healthy. A stale or absent worker
-/// heartbeat (or any other failing dependency) is a 503 ProblemDetail naming the failure, with
-/// no component document, so `stale`/`absent` are never component statuses on the wire.
+/// One readiness component's state.
 #[derive(Debug, Serialize, ToSchema)]
 pub struct ComponentHealth {
-    /// Always `ok` in the 200 document.
+    /// `ok`, `stale` or `absent`.
     pub status: String,
 }
 
@@ -315,14 +310,14 @@ pub struct ReadyHealth {
     pub components: ReadyComponents,
 }
 
-/// The three components `/health/ready` checks; all report `ok` in the 200 document.
+/// The three components `/health/ready` checks.
 #[derive(Debug, Serialize, ToSchema)]
 pub struct ReadyComponents {
     /// Postgres through the runtime pool.
     pub database: ComponentHealth,
     /// Every active tenant's approved action surface.
     pub action_registry: ComponentHealth,
-    /// The worker heartbeat freshness (fresh = `ok`; stale/absent is a 503 ProblemDetail).
+    /// The worker heartbeat freshness.
     pub worker: ComponentHealth,
 }
 

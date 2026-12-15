@@ -730,8 +730,8 @@ async fn start_card_non_start_run_is_not_a_project_task() {
     let mut tx = begin_scoped(&pg.owner, seeded.tenant)
         .await
         .expect("scoped tx");
-    let (run_card, process_id): (Option<Uuid>, Option<Uuid>) =
-        sqlx::query_as("SELECT card_id, process_id FROM run WHERE id = $1::uuid")
+    let (run_card, run_project, process_id): (Option<Uuid>, Uuid, Option<Uuid>) =
+        sqlx::query_as("SELECT card_id, project_id, process_id FROM run WHERE id = $1::uuid")
             .bind(&card_run_id)
             .fetch_one(&mut *tx)
             .await
@@ -740,6 +740,11 @@ async fn start_card_non_start_run_is_not_a_project_task() {
         run_card,
         Some(Uuid::parse_str(&start_card).expect("start card id")),
         "the run is scoped to the project's start card"
+    );
+    assert_eq!(
+        run_project,
+        Uuid::parse_str(&project_id).expect("project id"),
+        "the run is scoped to the project"
     );
     assert_eq!(process_id, None, "the run is not the start-process run");
 

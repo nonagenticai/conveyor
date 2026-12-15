@@ -27,7 +27,7 @@ use serde_json::{Value, json};
 use sqlx::PgPool;
 use uuid::Uuid;
 
-use crate::invoke::{ActionError, Authority, InvokeRequest, invoke};
+use crate::invoke::{ActionError, Authority, HandlerCtx, InvokeRequest, invoke};
 use crate::registry::registry;
 
 use super::{list_error, store_error};
@@ -103,7 +103,7 @@ pub async fn wip_pull(
         .map_err(|error| store_error(error, action))?;
         selected = page
             .into_iter()
-            .map(|record| (record.card.id, record.card.version.get()))
+            .map(|record| (record.card.id, record.card.version.get(), record.position))
             .collect::<Vec<_>>();
     }
     tx.commit().await.map_err(|error| {
@@ -116,18 +116,14 @@ pub async fn wip_pull(
         limit,
         ..PullOutcome::default()
     };
-    // #2654 P2: moving cards toward active is a handoff — call the one project-start seam once
-    // BEFORE moving any card. The seam may refuse with a non-pending error (for example a start
-    // process bound to the wrong card type, an open dependency or an engaged andon cord); run
-    // first, that refusal leaves no card moved into Active without a run or a pending reason,
-    // and surfaces to the caller. A pull that selected nothing (empty intake or no WIP slots)
-    // does not invoke the seam at all, and a pending prerequisite is recorded on the project by
-    // the seam itself rather than failing the pull.
-    if !selected.is_empty() {
-        crate::board::projects::handoff_project_start(pool, app_key, tenant, board.project_id)
-            .await?;
-    }
-    for (card_id, version) in selected {
+    let restore_lane = RestoreLane {
+        board_id,
+        active_list_id: active.list.id,
+        intake_list_id: intake.list.id,
+        intake_wip_limit: intake.list.wip_limit,
+    };
+    let mut moved = Vec::new();
+    for (card_id, version, original_position) in selected {
         let request = InvokeRequest {
             credential_alias: None,
             action: "cards.move".to_owned(),
@@ -151,12 +147,19 @@ pub async fn wip_pull(
             usage: None,
         };
         match invoke(pool, registry(), tenant, request).await {
-            Ok(_) => outcome.moved += 1,
+            Ok(_) => {
+                outcome.moved += 1;
+                moved.push((card_id, original_position));
+            }
             Err(error) => {
                 // A matrix refusal is a real answer about that card (e.g. a phase gate);
                 // skipping it is correct. A transport failure is the job's problem and the
-                // worker maps the status.
+                // worker maps the status; any cards already moved this pull are put back so a
+                // failed pull strands nothing in Active.
                 if error.status >= 500 {
+                    if !moved.is_empty() {
+                        restore_moved_cards(pool, app_key, tenant, &restore_lane, &moved).await;
+                    }
                     return Err(error);
                 }
                 tracing::warn!(%error, %card_id, "wip.pull: the move was refused");
@@ -164,7 +167,151 @@ pub async fn wip_pull(
             }
         }
     }
+    // #2609: moving cards toward active is a handoff — call the one project-start seam once
+    // this pull actually moved a card. A project whose start was pending starts its start
+    // process once when the content is ready; otherwise the seam records the named pending
+    // prerequisite. A refusal other than a pending prerequisite is surfaced; because the seam
+    // runs after the moves, the moved cards are put back in intake first (#2654 P2), so a
+    // refusal never leaves a card in Active with neither a live run nor a pending reason.
+    if outcome.moved > 0 {
+        if let Err(error) =
+            crate::board::projects::handoff_project_start(pool, app_key, tenant, board.project_id)
+                .await
+        {
+            restore_moved_cards(pool, app_key, tenant, &restore_lane, &moved).await;
+            return Err(error);
+        }
+    }
     Ok(outcome)
+}
+
+/// The lanes a rejected handoff's moved cards are returned to.
+struct RestoreLane {
+    board_id: Uuid,
+    active_list_id: Uuid,
+    intake_list_id: Uuid,
+    intake_wip_limit: Option<i32>,
+}
+
+/// Put the cards a rejected handoff moved back into the intake lane.
+///
+/// One tenant-scoped transaction under the board's advisory lock (the same lock `cards.move`
+/// takes). Each card that is still in the active lane is moved back to its original intake
+/// position through [`store::card::move_card_tx`] — the same store writer `cards.move` uses, so
+/// the version bump and `prev_list_id` match — and a `card.moved` event plus the flow inputs
+/// are recorded exactly as a `cards.move` reversal would. A card that changed lane meanwhile is
+/// left alone and a per-card failure is logged without stopping the others; the caller still
+/// returns the original handoff refusal.
+async fn restore_moved_cards(
+    pool: &PgPool,
+    app_key: &str,
+    tenant: TenantId,
+    lane: &RestoreLane,
+    moved: &[(Uuid, rust_decimal::Decimal)],
+) {
+    let action = "wip.pull";
+    let mut tx = match store::begin_scoped(pool, tenant).await {
+        Ok(tx) => tx,
+        Err(error) => {
+            tracing::error!(%error, "wip.pull: open the compensation transaction");
+            return;
+        }
+    };
+    if let Err(error) = store::position::lock_board_tx(&mut *tx, tenant, lane.board_id).await {
+        tracing::error!(%error, "wip.pull: lock the board for the compensation");
+        return;
+    }
+    let ctx = crate::executor::service_ctx(tenant, None, app_key, action);
+    for (card_id, original_position) in moved {
+        match restore_one_moved_card(&mut tx, &ctx, tenant, lane, *card_id, *original_position)
+            .await
+        {
+            Ok(true) => {}
+            Ok(false) => {
+                tracing::info!(
+                    %card_id,
+                    "wip.pull: the moved card changed lane; not restoring it"
+                );
+            }
+            Err(error) => {
+                tracing::error!(%error, %card_id, "wip.pull: restore the moved card");
+            }
+        }
+    }
+    if let Err(error) = tx.commit().await {
+        tracing::error!(%error, "wip.pull: commit the compensation");
+    }
+}
+
+/// Move one card back from the active lane to its original intake position, or `Ok(false)` when
+/// it is no longer in the active lane.
+async fn restore_one_moved_card(
+    conn: &mut sqlx::PgConnection,
+    ctx: &HandlerCtx,
+    tenant: TenantId,
+    lane: &RestoreLane,
+    card_id: Uuid,
+    original_position: rust_decimal::Decimal,
+) -> Result<bool, ActionError> {
+    let action = "wip.pull";
+    for attempt in 0..2 {
+        let before = store::card::get_card_record_tx(&mut *conn, tenant, card_id)
+            .await
+            .map_err(|error| store_error(error, action))?
+            .ok_or_else(|| ActionError::resource_not_found("card"))?;
+        if before.card.list_id != lane.active_list_id || before.card.archived_at.is_some() {
+            return Ok(false);
+        }
+        match store::card::move_card_tx(
+            &mut *conn,
+            tenant,
+            card_id,
+            lane.intake_list_id,
+            original_position,
+            before.card.version,
+        )
+        .await
+        .map_err(|error| crate::board::cards::card_store_error(error, action))?
+        {
+            Some(_) => {
+                let after = store::card::get_card_record_tx(&mut *conn, tenant, card_id)
+                    .await
+                    .map_err(|error| store_error(error, action))?
+                    .ok_or_else(|| ActionError::resource_not_found("card"))?;
+                crate::board::events::card_event(
+                    &mut *conn,
+                    ctx,
+                    &after,
+                    crate::board::events::CARD_MOVED,
+                    json!({
+                        "card_id": after.card.id,
+                        "from_list_id": lane.active_list_id,
+                        "to_list_id": after.card.list_id,
+                        "position": crate::board::views::position_f64(after.position),
+                    }),
+                    crate::board::cards::card_json(&after),
+                    crate::board::cards::card_json(&before),
+                )
+                .await?;
+                crate::coach::flow_inputs_after_move(
+                    &mut *conn,
+                    ctx.clone(),
+                    after.card.id,
+                    ListKind::Active,
+                    ListKind::Intake,
+                    lane.intake_wip_limit,
+                    lane.intake_list_id,
+                )
+                .await;
+                return Ok(true);
+            }
+            // A concurrent edit bumped the version between the read and the conditional UPDATE;
+            // re-read once and retry. A second miss leaves the card as another writer set it.
+            None if attempt == 0 => continue,
+            None => return Ok(false),
+        }
+    }
+    Ok(false)
 }
 
 /// The process `err.card` starts on the failed run's card (S13 §5.8).

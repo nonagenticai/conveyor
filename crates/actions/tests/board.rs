@@ -2263,8 +2263,8 @@ async fn wip_pull_non_pending_refusal_strands_no_card() {
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn wip_pull_zero_moved_skips_start_seam() {
     let (pg, running, seeded) = fixture().await;
-    // Born with no start process: the project records a pending start and holds its start card
-    // in intake.
+    // Both projects are born before the start process exists, so each records a pending start
+    // and holds its start card in intake.
     let (status, created) = running
         .invoke(
             "projects.create",
@@ -2280,6 +2280,26 @@ async fn wip_pull_zero_moved_skips_start_seam() {
         .await;
     assert_eq!(status, 201, "{created}");
     let project_id = id_of(output(&created), "id");
+    let (status, refused_created) = running
+        .invoke(
+            "projects.create",
+            "dev:alice",
+            json!({
+                "title": format!("WIP pull refused moves {}", Uuid::now_v7().simple()),
+                "project_type_code": "delivery",
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 201, "{refused_created}");
+    let refused_project_id = id_of(output(&refused_created), "id");
+
+    // Publish the start process: if either pull invoked the seam, the pending start would begin.
+    publish_start_process(&running).await;
+
+    // ── empty selection: the active lane's WIP cap is met ─────────────────────────────────
     let (status, view) = running
         .invoke(
             "projects.get",
@@ -2293,10 +2313,6 @@ async fn wip_pull_zero_moved_skips_start_seam() {
     assert_eq!(status, 200, "{view}");
     let board_id = id_of(&output(&view)["boards"][0], "id");
     let (active_id, _) = lane_by_kind(&running, &board_id, "active").await;
-
-    // Publish the start process: if the pull invoked the seam, the pending start would begin.
-    publish_start_process(&running).await;
-    // Fill the active lane's WIP cap so the pull selects nothing while intake is non-empty.
     sqlx::query("UPDATE list SET wip_limit = 1 WHERE tenant_id = $1 AND id = $2")
         .bind(seeded.tenant_id)
         .bind(Uuid::parse_str(&active_id).expect("active lane id"))
@@ -2331,6 +2347,7 @@ async fn wip_pull_zero_moved_skips_start_seam() {
     assert_eq!(outcome.moved, 0, "no card moved: {outcome:?}");
     assert_eq!(outcome.busy, 1, "the active lane is full: {outcome:?}");
     assert_eq!(outcome.limit, Some(1), "the active lane cap: {outcome:?}");
+    assert_eq!(outcome.skipped, 0, "nothing was selected: {outcome:?}");
 
     let (status, after) = running
         .invoke(
@@ -2362,6 +2379,96 @@ async fn wip_pull_zero_moved_skips_start_seam() {
         card_lane(&pg, seeded.tenant_id, start_card).await,
         "intake",
         "the start card stays in intake"
+    );
+
+    // ── selected but every move refused: empty the delivery matrix so no move is legal ───
+    let (status, refused_view) = running
+        .invoke(
+            "projects.get",
+            "dev:alice",
+            json!({"id": &refused_project_id}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{refused_view}");
+    let refused_board_id = id_of(&output(&refused_view)["boards"][0], "id");
+    let (refused_intake_id, _) = lane_by_kind(&running, &refused_board_id, "intake").await;
+    let (status, extra) = running
+        .invoke(
+            "cards.create",
+            "dev:alice",
+            json!({
+                "board_id": &refused_board_id,
+                "list_id": &refused_intake_id,
+                "name": "Unmovable intake card",
+                "card_type_code": "feature",
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 201, "{extra}");
+    sqlx::query(
+        "UPDATE catalogue_entry
+            SET meta = jsonb_set(meta, '{matrix}', '{}'::jsonb, true)
+          WHERE tenant_id = $1 AND kind = 'project_type' AND code = 'delivery'",
+    )
+    .bind(seeded.tenant_id)
+    .execute(&pg.super_pool)
+    .await
+    .expect("empty the delivery matrix");
+    matrix::clear_cache_for(seeded.tenant);
+
+    let refused_outcome = conveyor_actions::board::pull::wip_pull(
+        &pg.runtime,
+        "conveyor",
+        seeded.tenant,
+        Uuid::parse_str(&refused_board_id).expect("board id"),
+    )
+    .await
+    .expect("wip.pull");
+    assert_eq!(
+        refused_outcome.moved, 0,
+        "every selected card was refused: {refused_outcome:?}"
+    );
+    assert_eq!(
+        refused_outcome.skipped, 2,
+        "the start card and the feature card were both refused: {refused_outcome:?}"
+    );
+
+    let (status, refused_after) = running
+        .invoke(
+            "projects.get",
+            "dev:alice",
+            json!({"id": &refused_project_id}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{refused_after}");
+    let refused_meta = &output(&refused_after)["project"]["meta"];
+    assert_eq!(
+        refused_meta["start_state"], "pending",
+        "selected-but-all-refused does not invoke the start seam: {refused_after}"
+    );
+    assert_eq!(
+        refused_meta["start_reason"], "start_process_missing",
+        "no pending state was rewritten: {refused_after}"
+    );
+    assert_eq!(
+        project_run_count(&pg, seeded.tenant_id, &refused_project_id).await,
+        0,
+        "no start run is written when every move was refused"
+    );
+    let refused_start_card = start_card_of(&pg, seeded.tenant_id, &refused_project_id).await;
+    assert_eq!(
+        card_lane(&pg, seeded.tenant_id, refused_start_card).await,
+        "intake",
+        "the refused start card stays in intake"
     );
     running.shutdown().await;
 }
