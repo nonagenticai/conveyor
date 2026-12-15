@@ -537,48 +537,6 @@
       ]
     },
     {
-      "review": "output-01a2121b-930f-7634-b3a6-2344a165371a",
-      "title": "T17 — Tenant asset authoring: closure review",
-      "items": [
-        {
-          "text": "The dependency order is refused at the draft attempt (`v2-coverage.md`), not at publish — this review does not claim a publish-time check.",
-          "carrier": "issue:2100",
-          "evidence": "issue #2100's table References name output-01a2121b-930f-7634-b3a6-2344a165371a"
-        },
-        {
-          "text": "The intake brief's readability before #655 is corrected by #655/PR #687; this review cites the corrected record.",
-          "carrier": "issue:2100",
-          "evidence": "issue #2100's table References name output-01a2121b-930f-7634-b3a6-2344a165371a"
-        },
-        {
-          "text": "The tranche-5 authorisation is not claimed here; it is the #526 programme chain's act.",
-          "carrier": "issue:2100",
-          "evidence": "issue #2100's table References name output-01a2121b-930f-7634-b3a6-2344a165371a"
-        }
-      ]
-    },
-    {
-      "review": "output-01a2121c-2155-7444-a8b9-842dff28cf56",
-      "title": "T19F — Forum bindings: closure review",
-      "items": [
-        {
-          "text": "The tranche-6 review owns the closure row and the benefit B7's incremental realisation.",
-          "carrier": "historical:Project closure is deferred to the tranche-6 review; this review closes the rework project, not the programme row (review Decision).",
-          "evidence": "the review text records no actionable carrier"
-        },
-        {
-          "text": "The strict conformance publish is the follow-on conformance unit (#726): it reconciles the programme-wide ledger and the declared records, and this review does not claim it.",
-          "carrier": "issue:726",
-          "evidence": "the item text cites issue #726"
-        },
-        {
-          "text": "The tranche 2→4 authorisation chain is #526's unit; T19F adds no ledger entry of its own.",
-          "carrier": "issue:526",
-          "evidence": "the item text cites issue #526"
-        }
-      ]
-    },
-    {
       "review": "output-01a219fb-d3d1-771a-b03c-345e9e6e8ebe",
       "title": "T3 — Closure review (record completed, 2026-11-22)",
       "items": [
@@ -1436,48 +1394,6 @@
         },
         {
           "text": "The tranche-12 authorisation is not claimed here; it is the #526 programme chain's act.",
-          "carrier": "issue:526",
-          "evidence": "the item text cites issue #526"
-        }
-      ]
-    },
-    {
-      "review": "output-01a26611-b188-755e-b1ca-03c57b426c15",
-      "title": "T17 — Tenant asset authoring: closure review",
-      "items": [
-        {
-          "text": "The dependency order is refused at the draft attempt (`v2-coverage.md`), not at publish — this review does not claim a publish-time check.",
-          "carrier": "issue:2100",
-          "evidence": "the review's item texts match committed ledger row output-01a2121b-930f-7634-b3a6-2344a165371a; carrier reused (issue #2100's table References name output-01a2121b-930f-7634-b3a6-2344a165371a)"
-        },
-        {
-          "text": "The intake brief's readability before #655 is corrected by #655/PR #687; this review cites the corrected record.",
-          "carrier": "issue:655",
-          "evidence": "the item text cites issue #655"
-        },
-        {
-          "text": "The tranche-5 authorisation is not claimed here; it is the #526 programme chain's act.",
-          "carrier": "issue:526",
-          "evidence": "the item text cites issue #526"
-        }
-      ]
-    },
-    {
-      "review": "output-01a26612-1065-70bf-944f-310ca764b220",
-      "title": "T19F — Forum bindings: closure review",
-      "items": [
-        {
-          "text": "The tranche-6 review owns the closure row and the benefit B7's incremental realisation.",
-          "carrier": "historical:Project closure is deferred to the tranche-6 review; this review closes the rework project, not the programme row (review Decision).",
-          "evidence": "the review's item texts match committed ledger row output-01a2121c-2155-7444-a8b9-842dff28cf56; carrier reused (the review text records no actionable carrier)"
-        },
-        {
-          "text": "The strict conformance publish is the follow-on conformance unit (#726): it reconciles the programme-wide ledger and the declared records, and this review does not claim it.",
-          "carrier": "issue:726",
-          "evidence": "the item text cites issue #726"
-        },
-        {
-          "text": "The tranche 2→4 authorisation chain is #526's unit; T19F adds no ledger entry of its own.",
           "carrier": "issue:526",
           "evidence": "the item text cites issue #526"
         }
