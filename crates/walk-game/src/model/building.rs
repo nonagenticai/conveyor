@@ -117,6 +117,26 @@ impl Building {
             .collect()
     }
 
+    /// The role a caller holds when none is named: a customer.
+    pub const DEFAULT_ROLE: &'static str = "customer";
+
+    /// The caller's home room: the room whose role matches theirs (case-insensitive); a caller
+    /// with no role, or a role with no room, lands in the customer home room.
+    pub fn home_room_for(&self, role: Option<&str>) -> Option<&Room> {
+        let role = role
+            .map(str::trim)
+            .filter(|value| !value.is_empty())
+            .unwrap_or(Self::DEFAULT_ROLE);
+        self.rooms
+            .iter()
+            .find(|room| room.role.eq_ignore_ascii_case(role))
+            .or_else(|| {
+                self.rooms
+                    .iter()
+                    .find(|room| room.role.eq_ignore_ascii_case(Self::DEFAULT_ROLE))
+            })
+    }
+
     /// Structural checks the scene and the tests rely on.
     pub fn validate(&self) -> Result<(), String> {
         if self.schema != 1 {
@@ -404,10 +424,35 @@ mod tests {
         let per_level: Vec<usize> = (0..LEVELS)
             .map(|level| building.rooms_on(level).len())
             .collect();
-        // The mock's makeState() seed: 5, 3, 15, 10, 10, 16 (13 + 3 work-package cells),
-        // 4, 4, 4.
-        assert_eq!(per_level, vec![5, 3, 15, 10, 10, 16, 4, 4, 4]);
-        assert_eq!(building.rooms.len(), 71);
+        // The mock's makeState() seed plus the customer home room on O1: 5, 3, 15, 10, 10,
+        // 17 (13 + 3 work-package cells + the customer home room), 4, 4, 4.
+        assert_eq!(per_level, vec![5, 3, 15, 10, 10, 17, 4, 4, 4]);
+        assert_eq!(building.rooms.len(), 72);
+    }
+
+    #[test]
+    fn the_home_room_follows_the_role_and_defaults_to_customer() {
+        let building = Building::load();
+        let customer = building
+            .home_room_for(None)
+            .expect("the customer home room exists");
+        assert_eq!(customer.role, "Customer");
+        assert_eq!(customer.id, "customer");
+        assert_eq!(
+            customer.level, 5,
+            "the customer arrives on the O1 lobby floor"
+        );
+        assert_eq!(building.home_room_for(Some("  ")).unwrap().id, "customer");
+        assert_eq!(
+            building.home_room_for(Some("CEO")).unwrap().id,
+            "ceo",
+            "a named role lands in its own room"
+        );
+        assert_eq!(
+            building.home_room_for(Some("nobody")).unwrap().id,
+            "customer",
+            "an unknown role falls back to the customer home room"
+        );
     }
 
     #[test]

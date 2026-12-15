@@ -19,6 +19,22 @@ type UsageRow = {
 
 type Usage = { level: string; rows: UsageRow[] };
 
+type BillingSummary = {
+  from: string;
+  to: string;
+  total_usd: number;
+  inference_calls: number;
+  tool_calls: number;
+  unpriced_calls: number;
+};
+
+type Maturity = {
+  level: string | null;
+  threshold_version: number | null;
+  evidence: Record<string, number>;
+  levels: Array<{ level: string; version: number; met: boolean; unmet: string[] }>;
+};
+
 /** The 7-day window the screen defaults to, as the action takes it. */
 function weekWindow() {
   const until = new Date();
@@ -156,14 +172,88 @@ test("the roll-ups drill to the call", async ({ page, request }) => {
   }
 });
 
-test("the metering screen has no horizontal page scroll at 1280 and 390", async ({ page }) => {
-  await page.goto("/metering");
+test("@verify=MET1.1 the metering tabs render attribution and maturity", async ({
+  page,
+  request,
+}) => {
+  // Given metering rows and a billing summary: both reads answer for the live tenant.
+  const rows = (await usage(request, "tenant")).rows;
+  const billing = await invoke<BillingSummary>(request, "billing.summary", {
+    window_days: 7,
+  });
+  const maturity = await invoke<Maturity>(request, "metrics.maturity", {});
+  expect(rows.length).toBeGreaterThanOrEqual(0);
+  expect(billing.total_usd).toBeGreaterThanOrEqual(0);
+
+  // The screen itself asks for the maturity ladder and the billing summary when it mounts.
+  const maturityRead = page.waitForResponse((response) =>
+    response.url().includes("/api/actions/metrics.maturity/invocations"),
+  );
+  const billingRead = page.waitForResponse((response) =>
+    response.url().includes("/api/actions/billing.summary/invocations"),
+  );
+
+  // When the operator opens /metering?tab=attribution ...
+  await page.goto("/metering?tab=attribution");
   await expect(page.getByRole("heading", { name: "Metering" })).toBeVisible();
-  for (const width of [1280, 390]) {
-    await page.setViewportSize({ width, height: 900 });
-    const overflow = await page.evaluate(
-      () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+
+  // Then the attribution rules render.
+  const attribution = page.getByTestId("metering-attribution");
+  await expect(attribution).toBeVisible();
+  await expect(attribution).toContainText("Attribution rules");
+  await expect(attribution).toContainText(
+    "Call → run → card → project → programme → tenant",
+  );
+  await expect(attribution).toContainText("Job attribution");
+  await expect(attribution).toContainText("Unattributed call");
+  await expect(page.getByRole("tab", { name: "Attribution", exact: true })).toHaveAttribute(
+    "aria-selected",
+    "true",
+  );
+  expect((await maturityRead).ok()).toBeTruthy();
+  expect((await billingRead).ok()).toBeTruthy();
+
+  // And the maturity view reads metrics.maturity or names its gate.
+  await page.getByRole("tab", { name: "Metrics & maturity", exact: true }).click();
+  await expect(page).toHaveURL(/[?&]tab=maturity\b/);
+  const maturityPanel = page.getByTestId("metering-maturity-panel");
+  await expect(maturityPanel).toBeVisible();
+  await expect
+    .poll(async () => {
+      if (await page.getByTestId("metering-maturity-level").count()) return "level";
+      if (await page.getByTestId("metering-maturity-gate").count()) return "gate";
+      return "loading";
+    })
+    .not.toBe("loading");
+  if (await page.getByTestId("metering-maturity-gate").count()) {
+    await expect(page.getByTestId("metering-maturity-gate")).toContainText(
+      "metrics.maturity",
     );
-    expect(overflow, `width ${width}`).toBeLessThanOrEqual(0);
+  } else {
+    await expect(page.getByTestId("metering-maturity-level")).toHaveText(
+      maturity.level ?? "—",
+    );
+    await expect(maturityPanel).toContainText("Metrics and maturity");
+  }
+
+  // The billing summary and reconciliation render with the metering rows.
+  await expect(page.getByTestId("metering-reconciliation-panel")).toContainText(
+    "Reconciliation",
+  );
+  await expect(page.getByTestId("metering-reconciliation")).toBeVisible();
+  await expect(page.getByTestId("metering-billing-total")).toContainText("$");
+});
+
+test("the metering screen has no horizontal page scroll at 1280 and 390", async ({ page }) => {
+  for (const facet of ["", "?tab=attribution", "?tab=maturity"]) {
+    await page.goto(`/metering${facet}`);
+    await expect(page.getByRole("heading", { name: "Metering" })).toBeVisible();
+    for (const width of [1280, 390]) {
+      await page.setViewportSize({ width, height: 900 });
+      const overflow = await page.evaluate(
+        () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+      );
+      expect(overflow, `width ${width}${facet}`).toBeLessThanOrEqual(0);
+    }
   }
 });
