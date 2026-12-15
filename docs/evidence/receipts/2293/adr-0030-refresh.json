@@ -1,0 +1,83 @@
+{
+  "schema": "adr-refresh-receipt/v1",
+  "issue": 2293,
+  "adr": "adr-0030",
+  "source": "docs/decisions/0030-package-b-governance-contracts.md",
+  "content_sha256": "56edd4de73b0b0c88a74e80e84445e3ba6333a819422736ca7186dde57a61627",
+  "owner_decision": {
+    "date": "2026-12-15",
+    "decider": "the programme owner",
+    "quote": "Approve; Claude runs script"
+  },
+  "governed_asset_row": {
+    "acceptance": [],
+    "body": "# 0030 — Package B governance contracts: the absorbed review decisions\n\nStatus: Accepted · Date: 2026-12-10 · Owner decisions: 2026-12-10 · Review:\n`docs/reviews/2026-12-10-package-b-design-review.md` · Unit: #2124 (work package B, P0) ·\nAbsorbs: #2089, #2090, #2091, #2092 · Spec: `docs/SPEC_V2.md` §7, §8.2–§8.3, §11 ·\nRelated: ADR 0012 (no deferrals), ADR 0028\n\n## Context\n\nWork package B absorbs four units whose closure reviews record findings that are still carried\nrather than settled: the T9 architecture findings (#2089), the T10/T2/S20/T16 governance and\nbenefits findings (#2090), the T4/S03/S10/S06d/T7/T8 agent-layer findings (#2091), and the\nT13/T14/T15 toolkit-catalogue findings (#2092). P0 requires a recorded design review of each\nsubject and a disposition for every gap before the build absorbs them.\n\nThe design review (`docs/reviews/2026-12-10-package-b-design-review.md`) measured the live state\nat `main@f823ff9baa` with the commands it cites. The findings that matter for the decision:\n\n- no `architecture.*` action creates an `artifact_type`, and the four claimed lifecycle literals\n  have no emission site;\n- `programme_cadence` and `cadences.create|update|delete|list|approve_plan|materialise|\n  credit_demo|credit_list` exist, but `cadences.plan|demo|retro|refine` and\n  `benefits.strategy|realization_plan|report` do not, and `wbs_node.planned_cadence_id` is\n  absent;\n- `coach_remedy` (`crates/actions/src/coach.rs:1398`) and\n  `uq_coach_interruption_open` (`migrations/0057_coach.sql:70`) exist, but the T4-AM-01 matrix is\n  not enforced cell-by-cell and the lease race is unproven for 32 distinct users;\n- eight `tools.*` actions exist, none authors, promotes or binds a toolkit; `tool_binding` has\n  no production writer; the four draft toolkits (`worker_management`, `billing`, `artifacts`,\n  `retrieval`) are covered natively elsewhere in the conveyor.\n\n## Decision\n\n1. **Tranche 9 is authorised.** The sponsoring group authorised tranche 9 on 2026-12-10; the S20\n   closure review's `project_in_unauthorised_tranche:S20` P0 clears on that authorisation. This\n   is a programme act, not a code change.\n\n2. **The T16 delivery-contract request is raised and signed.** The request is recorded against\n   T16 and its Board approval is signed on 2026-12-10. The 2026-11-23 claim of a live contract\n   and compliant Phase-G is marked superseded and stands as unedited history.\n\n3. **The cadence execution actions are built from this review.** The registry gains\n   `cadences.plan`, `cadences.demo`, `cadences.retro`, `cadences.refine`, `benefits.strategy`,\n   `benefits.realization_plan` and `benefits.report`, each an `ActionSpec` over the existing\n   `programme_cadence`/programme/WBS rows, and `wbs_node.planned_cadence_id` is added so a later\n   PI does not re-select a planned item. The cadence design is recorded in the review's\n   \"#2090 cadence design\" subsection.\n\n4. **The designed approval row is the demo record, not `programme_demo_credit`.** The\n   `cadences.demo` action and the credit read use the designed approval row. The\n   `programme_demo_credit` table's use as the demo record is retired and the existing\n   `cadences.credit_demo`/`credit_list` verbs are reconciled at the build.\n\n5. **The broker is the only job path.** `tools.call` (§11.3) is the only way a conveyor-internal\n   run reaches a job backend. External actions do not run beside it as a second path. The measured\n   V1 external set is eight product actions and four test doubles: `workers.list`,\n   `providers.list`, `artifacts.list` and `billing.summary` are internal since #450;\n   `graphs.list` is retired; `coding_jobs.create|get` and `retrieval.query` are the External\n   destinations; and `fixtures.echo|slow|fail|timeout` are test doubles.\n\n6. **The four draft toolkits' dispositions.** All four are covered natively and are kept drafts\n   outside the published gate:\n\n   | Draft | Native coverage | Disposition |\n   |---|---|---|\n   | `worker_management` | conveyor durable queue (`crates/store/src/jobs.rs:126 claim`, `crates/actions/src/workers.rs:75 workers_list`); §11.2 says it is legacy and not bound | accepted — keep draft, no promotion |\n   | `billing` | `crates/actions/src/metrics/mod.rs:1144 billing_summary` over the ledger (#46, D52); `billing_service` remains the charging system | accepted — keep draft, no promotion |\n   | `artifacts` | `crates/actions/src/documents/artifacts.rs:52 artifacts_list` + §11.10 direct-MinIO adapter (D57) | accepted — keep draft, no promotion |\n   | `retrieval` | `crates/actions/src/integrations/external.rs:252 retrieval.query` and `crates/actions/src/knowledge/query.rs:58 knowledge_query` | accepted — keep draft, no promotion |\n\n   No draft has \"no native coverage\"; none is promoted. The reason is recorded here and in the\n   review table, so none sits unclassified.\n\n7. **BYO publication works end to end for commercial tenants.** BYO toolkits publish end to end\n   under v1-w4a-6 for commercial tenants. Development and owner tenants — `fr-test` plus one\n   execution tenant — use the local GPU services instead of a commercial BYO endpoint. This is\n   the tenant split the BYO publication test and the spend/binding tests assume.\n\n8. **S06b-R2 mitigation.** The licences service's availability risk and the token-hash cache's\n   blast radius remain registered as `S06b-R2`. The mitigation is: licence checks fail closed\n   for a new tenant binding while a cached, hash-only token record keeps an already-authorised\n   tenant running; the cache carries no plaintext token and is bounded to the tenant's own\n   scope; an availability failure opens an incident rather than widening the cache. **Review\n   date: 2027-03-10.**\n\n9. **The absorbed gaps are built, not deferred.** Every `refined` disposition in the review is\n   carried into work package B: the type-create action and tenancy refusals (#2089); the typed\n   benefit/tranche/closure gates, the cadence actions and the T16 record (#2090); the coach\n   matrix, lease race, kata handoff and copilot quorum (#2091); the catalogue actions,\n   production binding writer, no-endpoint refusal and estate-toolkit probes (#2092). The\n   `accepted` dispositions are the owner decisions above or recorded risks; none is a silent\n   deferral (ADR 0012).\n\n## Consequences\n\n- The T9/T10/T4/T13 closure records stop carrying items with no owner: each is either a build\n  item on this package or an owner decision dated 2026-12-10.\n- The cadence and demo record move to the designed approval row; the `programme_demo_credit`\n  table is no longer the record, and its remaining readers are reconciled rather than duplicated.\n- The broker-only decision keeps one call path; the four drafts stay visible as drafts with a\n  stated reason, not as an unclassified surface.\n- The S06b-R2 mitigation is time-boxed; its 2027-03-10 review either renews it or replaces the\n  cache with a licence-availability design.\n- The P0 slice is a review and decision record; the code changes it authorises are delivered by\n  the remainder of work package B under the normal issue/PR rules.\n",
+    "created_at": "2026-12-10T17:34:52.758161Z",
+    "id": "01a26105-b24a-7f89-92b1-36d2c921f470",
+    "key": "adr-0030",
+    "kind": "adr",
+    "lens": {},
+    "links": {},
+    "meta": {
+      "adr_number": 30,
+      "content_sha256": "56edd4de73b0b0c88a74e80e84445e3ba6333a819422736ca7186dde57a61627",
+      "date": "2026-12-10",
+      "decided_at": "2026-12-10",
+      "deciders": [
+        "the programme owner"
+      ],
+      "source": "docs/decisions/0030-package-b-governance-contracts.md",
+      "spec_decision": [
+        "D52",
+        "D57"
+      ],
+      "status_line": "Status: Accepted · Date: 2026-12-10 · Owner decisions: 2026-12-10 · Review: `docs/reviews/2026-12-10-package-b-design-review.md` · Unit: #2124 (work package B, P0) · Absorbs: #2089, #2090, #2091, #2092 · Spec: `docs/SPEC_V2.md` §7, §8.2–§8.3, §11 · Related: ADR 0012 (no deferrals), ADR 0028"
+    },
+    "owner_user_id": null,
+    "phase_code": null,
+    "project_id": null,
+    "status": "approved",
+    "superseded_by_id": null,
+    "supersedes_id": null,
+    "title": "Package B governance contracts: the absorbed review decisions",
+    "updated_at": "2026-12-15T15:34:06.259827Z",
+    "version": 10
+  },
+  "live_update": {
+    "action": "decisions.update",
+    "id": "01a26105-b24a-7f89-92b1-36d2c921f470",
+    "version_before": 9,
+    "version_after": 10,
+    "status": "approved",
+    "updated_at": "2026-12-15T15:34:06.259827Z",
+    "decided_at": "2026-12-10",
+    "deciders": [
+      "the programme owner"
+    ]
+  },
+  "publish_data": {
+    "script": "docs/design/scripts/publish-data.sh --data-only",
+    "mode": "--data-only",
+    "bundle_commit": "1503830b26c69768d5c106556355ba2dffad984f",
+    "manifest_sha256": "14852c77ee2ebee67f15809ab0c7c3946105c8d43c21759468ac915d43d56ba0",
+    "generated_at": "2026-12-15T10:55:20.249029+00:00",
+    "git_sha": "cb09be41de0a73be9d3f9c8f1aaa238dee33b496"
+  },
+  "check_registers": {
+    "command": "python3 -I scripts/check-registers.py --snapshot docs/design/data --out /tmp/regs.json",
+    "exit": 0,
+    "adr_content_mismatch": 0,
+    "summary": {
+      "findings": 6,
+      "P0": 0,
+      "P1": 6,
+      "P2": 0,
+      "risks": 154,
+      "issues": 134,
+      "open_issues": 93,
+      "adr_rows": 111,
+      "benefit_profiles": 9,
+      "benefit_measurements": 27
+    }
+  }
+}
