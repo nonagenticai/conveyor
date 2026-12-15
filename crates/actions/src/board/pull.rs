@@ -338,8 +338,31 @@ pub struct ErrCardOutcome {
     /// started, or the one that was already there (then `coach_skipped` is true).
     pub coach_run_id: Option<Uuid>,
     /// True when no coach was started: a live root run already held the card, or the recursion
-    /// guard refused (a coach about a coach, a closed project, the chain cap).
+    /// guard refused (a coach about a coach, a closed project, the chain cap), or the project's
+    /// start authority refused the coach root run.
     pub coach_skipped: bool,
+    /// The named reason `coach_skipped` is true: a project-start authority refusal code
+    /// (`project_not_active`, `blocked_by`, `inception_missing`, `tranche_not_authorised`) or the
+    /// recursion guard's own name for the skip. `None` when a coach was started or the start was
+    /// not refused by name (for example a repeat signature escalated to a human).
+    pub coach_skip_reason: Option<&'static str>,
+}
+
+/// The project-start authority refusals `err.card` accepts as a skipped coach.
+///
+/// These are the `409` codes `assert_project_can_start` (and the root `process_runs.start` gate
+/// that calls it) returns: the project is paused/not active, its tranche is unauthorised, a
+/// typed `blocks` dependency is open, or its inception outputs are not published. They are a
+/// real answer about starting work, not a transport failure: the failure card still blocks and
+/// comments, and only the coach root run is skipped. Every other error — including a 5xx, a
+/// transport failure and a different 4xx — is returned so the job retries or fails as before.
+fn project_start_refusal_code(error: &ActionError) -> Option<&'static str> {
+    (error.status == 409
+        && matches!(
+            error.code,
+            "project_not_active" | "tranche_not_authorised" | "blocked_by" | "inception_missing"
+        ))
+    .then_some(error.code)
 }
 
 /// Run the `err.card` computed handler for one failed run.
@@ -484,34 +507,60 @@ pub async fn err_card(
             tracing::error!(error = %error, "err.card: read the card type");
             ActionError::internal()
         })?;
-    let coach_refusal = if is_coach_card {
-        Some("the card is a coach card")
+    let mut coach_refusal: Option<&'static str> = None;
+    let mut coach_skip_reason: Option<&'static str> = None;
+    if is_coach_card {
+        coach_refusal = Some("the card is a coach card");
+        coach_skip_reason = Some("coach_card");
     } else if failed_process_key
         .as_deref()
         .is_some_and(|key| key.starts_with(store::run::COACH_PROCESS_FAMILY))
     {
-        Some("no coach about a coach")
+        coach_refusal = Some("no coach about a coach");
+        coach_skip_reason = Some("about_a_coach");
     } else if project_status
         .as_deref()
         .is_some_and(|status| matches!(status, "closed" | "archived"))
     {
-        Some("the card's project is closed")
+        coach_refusal = Some("the card's project is closed");
+        coach_skip_reason = Some("project_closed");
     } else {
-        None
-    };
+        // #2654 P7: the coach is a root `process_runs.start`, gated by the project-start
+        // authority. A paused, dependency-blocked, tranche-unauthorised or inception-gated
+        // project is a named answer, not an `err.card` job failure: record the skip and still
+        // move and comment on the card. Any other error from the authority is a real failure
+        // and propagates.
+        match crate::programme::assert_project_can_start(&mut tx, tenant, board.project_id).await {
+            Ok(()) => {}
+            Err(error) => match project_start_refusal_code(&error) {
+                Some(code) => {
+                    coach_refusal = Some("the card's project may not start");
+                    coach_skip_reason = Some(code);
+                }
+                None => return Err(error),
+            },
+        }
+    }
     tx.commit().await.map_err(|error| {
         tracing::error!(%error, "err.card: close the read transaction");
         ActionError::internal()
     })?;
 
     if let Some(reason) = coach_refusal {
-        tracing::info!(%run_id, %card_id, reason, "err.card: the coach is refused");
+        tracing::info!(
+            %run_id,
+            %card_id,
+            reason,
+            skip = coach_skip_reason,
+            "err.card: the coach is refused"
+        );
     }
 
     let mut outcome = ErrCardOutcome {
         card_id: Some(card_id),
         coach_run_id: live.as_ref().map(|run| run.id),
         coach_skipped: coach_refusal.is_some(),
+        coach_skip_reason,
         ..ErrCardOutcome::default()
     };
 
@@ -583,7 +632,29 @@ pub async fn err_card(
             json!({ "run_id": run_id }),
             format!("err.card:coach:{run_id}"),
         );
-        let started = invoke(pool, registry(), tenant, request).await?;
+        let started = match invoke(pool, registry(), tenant, request).await {
+            Ok(started) => started,
+            // The project-start authority can refuse between the read above and the coach root
+            // start inside `coach.interrupt` (a project paused or blocked concurrently). That
+            // refusal is the same clean skip as the read-side check, not a permanent job error;
+            // `coach.interrupt`'s transaction rolled back, so no coach card or interruption
+            // remains. A real transport/5xx failure still propagates.
+            Err(error) => match project_start_refusal_code(&error) {
+                Some(code) => {
+                    outcome.coach_skipped = true;
+                    outcome.coach_skip_reason = Some(code);
+                    tracing::info!(
+                        %run_id,
+                        %card_id,
+                        reason = code,
+                        detail = %error.detail,
+                        "err.card: the coach start is refused by the project-start authority"
+                    );
+                    return Ok(outcome);
+                }
+                None => return Err(error),
+            },
+        };
         let output = started.body.get("output").cloned().unwrap_or(Value::Null);
         // A repeat signature is a legitimate answer with NO run: the interruption escalated to a
         // human instead of starting a second coach. T4 P2.
