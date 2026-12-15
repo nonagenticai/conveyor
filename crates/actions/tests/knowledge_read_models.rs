@@ -299,10 +299,12 @@ async fn stub_router() -> (String, Arc<Mutex<Vec<String>>>) {
             async move {
                 if let Some(messages) = body.get("messages").and_then(Value::as_array) {
                     for message in messages {
-                        if message.get("role").and_then(Value::as_str) == Some("system") {
-                            if let Some(content) = message.get("content").and_then(Value::as_str) {
-                                state.lock().expect("prompts").push(content.to_owned());
-                            }
+                        let role = message.get("role").and_then(Value::as_str);
+                        let content = message.get("content").and_then(Value::as_str);
+                        if role == Some("system")
+                            && let Some(content) = content
+                        {
+                            state.lock().expect("prompts").push(content.to_owned());
                         }
                     }
                 }

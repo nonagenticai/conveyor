@@ -354,7 +354,7 @@ pub async fn compile_for_run_with_manifest(
             "gate": &anatomy.gate,
             "grants": anatomy.grants.len(),
         })),
-        "model_ref": facts.capability.as_ref().map(|capability| capability.model_ref.clone()),
+        "model_ref": facts.capability.as_ref().map(|capability| capability.model_ref.as_str()),
         "capability_id": facts.capability.as_ref().map(|capability| capability.id),
     });
     let mut budget = json!({

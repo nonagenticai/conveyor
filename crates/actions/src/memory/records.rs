@@ -485,6 +485,11 @@ async fn memory_record_supersede(
     )
     .await
     .map_err(|error| memory_error(error, ACTION))?;
+    let inserted_id = inserted.id;
+    let kind_label = inserted.kind.as_str().to_owned();
+    let source_label = inserted.source.as_str().to_owned();
+    let data =
+        serde_json::to_value(crate::memory::MemoryOut::from(inserted)).unwrap_or(Value::Null);
     append_raw_event(
         &mut *tx,
         &ctx,
@@ -492,22 +497,22 @@ async fn memory_record_supersede(
             topic: format!("card:{card_id}"),
             board_id: None,
             aggregate_type: "work_package_memory",
-            aggregate_id: inserted.id,
+            aggregate_id: inserted_id,
             event_type: MEMORY_RECORDED,
             payload: json!({
-                "memory_id": inserted.id,
+                "memory_id": inserted_id,
                 "card_id": card_id,
-                "kind": inserted.kind.as_str(),
-                "source": inserted.source.as_str(),
+                "kind": kind_label,
+                "source": source_label,
                 "supersedes_id": input.record_id,
                 "reason": input.reason.trim(),
             }),
-            data: serde_json::to_value(&inserted).unwrap_or(Value::Null),
+            data,
             prev_data: Value::Null,
         },
     )
     .await?;
-    let view = get_record_tx(&mut *tx, ctx.tenant, inserted.id)
+    let view = get_record_tx(&mut *tx, ctx.tenant, inserted_id)
         .await
         .map_err(|error| {
             tracing::error!(%error, ACTION, "read the successor record");
