@@ -47,6 +47,7 @@ fn software_job<'a>(organisation: &'a Value, key: &str) -> &'a Value {
 /// The six role keys resolve as declared role agents with role text, capability, served model,
 /// registered allowed actions, bound disposition and a complete active organisation definition.
 #[test]
+// @verify=WPROLES.1
 fn six_role_agents_are_declared_with_role_text_capability_model_and_actions() {
     let role_agents = parse(ROLE_AGENTS, "seed/role-agents.json");
     let capabilities = parse(CAPABILITIES, "seed/capability.json");
@@ -222,6 +223,7 @@ fn six_role_agents_are_declared_with_role_text_capability_model_and_actions() {
 /// The work-package project manager is a new internal-agent role, distinct from the active
 /// procedure-backed `pm` job (`proc-pm`) and its `cap.project_management.select_type` role text.
 #[test]
+// @verify=WPROLES.2
 fn work_package_pm_is_distinct_from_proc_pm() {
     let role_agents = parse(ROLE_AGENTS, "seed/role-agents.json");
     let organisation = parse(ORGANISATION, "seed/organisation.json");

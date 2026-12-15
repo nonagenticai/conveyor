@@ -161,6 +161,7 @@ fn required_fields(op: &str) -> &'static [&'static str] {
 /// declare their idempotency and read-back sibling, and every action points at the coding
 /// gateway's one route with no credential of its own.
 #[test]
+// @verify=WPGH.1
 fn the_github_toolkit_seed_binds_all_37_gateway_ops() {
     let manifests = manifest::manifests().expect("the embedded manifests validate");
     let github = manifests
@@ -560,6 +561,7 @@ impl Fixture {
 /// `POST /api/github` with no credential header, the local schema refuses a mismatched op before
 /// the backend, and the gateway's 403/404/5xx refusals map to the engine's typed errors.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+// @verify=WPGH.2
 async fn the_gateway_passes_through_and_maps_refusals_without_a_credential() {
     let _serial = SERIAL.lock().await;
     let fixture = Fixture::new().await;

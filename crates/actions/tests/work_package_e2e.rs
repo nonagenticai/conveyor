@@ -369,6 +369,7 @@ async fn seed_artifact(pg: &support::Pg, seeded: &support::Seeded) -> Uuid {
 
 /// @verify=WPE2E.T1 — six work_package seats, six role bindings, RACI and co-assignment.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+// @verify=WPTEAM.1
 async fn six_role_team_binds_seats_raci_and_co_assignment() {
     let (pg, seeded) = fixture().await;
     seed_delivery_card_type(&pg, &seeded).await;
@@ -516,6 +517,7 @@ async fn six_role_team_binds_seats_raci_and_co_assignment() {
 
 /// @verify=WPE2E.T2 — project-scoped authoring before DoR, card-run refusal, handoff after DoR.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+// @verify=WPTEAM.2
 async fn project_workflow_authors_before_dor_and_handoff_works_after_ready() {
     let (pg, seeded) = fixture().await;
     seed_delivery_card_type(&pg, &seeded).await;
@@ -736,6 +738,7 @@ async fn project_workflow_authors_before_dor_and_handoff_works_after_ready() {
 
 /// @verify=WPE2E.T3 — typed task owner, status and blocker, with owner scope validation.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+// @verify=WPTEAM.3
 async fn typed_task_owner_status_and_blocker_round_trip() {
     let (pg, seeded) = fixture().await;
     seed_delivery_card_type(&pg, &seeded).await;

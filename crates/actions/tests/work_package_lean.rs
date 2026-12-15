@@ -39,6 +39,7 @@ fn is_lean_identifier(name: &str) -> bool {
 }
 
 #[test]
+// @verify=WPLEAN.1
 fn a_work_package_scenario_compiles_to_a_lean_obligation() {
     let feature = format!(
         "{FEATURE}\n  @verify=WP-board-move-1\n  Scenario: another invalid transition is refused\n    Given a card in a state that cannot move to the requested state\n    When cards.move is invoked\n    Then the call is refused with a 409\n    And the card keeps its state\n"
@@ -218,6 +219,7 @@ async fn record_card_proof(
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+// @verify=WPLEAN.2
 async fn a_stub_lean4_check_records_proof_evidence_and_spec_get_shows_it_verified() {
     let (pg, seeded) = proof_fixture().await;
     wp::seed_delivery_card_type(&pg, &seeded).await;
@@ -550,6 +552,7 @@ fn run_verifier(source: &str, lean_output: &str, lean_exit: i32) -> (bool, Value
 }
 
 #[test]
+// @verify=WPLEAN.3
 fn the_lean_verifier_refuses_sorry_and_nonstandard_axioms() {
     let clean = "theorem scenario_contract_ok : True := by trivial\n";
     let (success, verdict) = run_verifier(

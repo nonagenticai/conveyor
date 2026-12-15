@@ -349,6 +349,7 @@ async fn laya_decisions(
 
 /// @verify=WPE2E.P2.3 — laya accepts -> independent reviewer agent -> human approves -> done.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+// @verify=WPGATE.1
 async fn laya_accept_reviewer_agent_human_approve_reaches_done() {
     let _env = support::LAYA_ENV.lock().await;
     let wp = work_package().await;
@@ -444,6 +445,7 @@ async fn laya_accept_reviewer_agent_human_approve_reaches_done() {
 
 /// @verify=WPE2E.P3.2 — a laya refusal blocks the close even with a human approval recorded.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+// @verify=WPGATE.2
 async fn laya_refused_blocks_even_with_human_approval() {
     let _env = support::LAYA_ENV.lock().await;
     let wp = work_package().await;
@@ -568,6 +570,7 @@ async fn laya_decision_must_be_kind_card_done_and_digest_bound() {
 
 /// @verify=WPE2E.P3.2 — the developer/builder cannot approve the card_done gate.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+// @verify=WPGATE.3
 async fn builder_and_developer_approval_are_refused() {
     let _env = support::LAYA_ENV.lock().await;
     let wp = work_package().await;
@@ -697,6 +700,7 @@ async fn reviewer_agent_reject_is_advisory() {
 /// the human web inboxes that may decide, never the requester, never sendless MCP (MCP reads
 /// card-scoped gates through `tasks/get`).
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+// @verify=WPGATE.4
 async fn multicast_records_eligible_telegram_and_web_deliveries() {
     let wp = work_package().await;
     let _web = bind_channel(&wp.pg, &wp.seeded, "web").await;
