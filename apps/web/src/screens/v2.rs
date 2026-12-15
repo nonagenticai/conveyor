@@ -21,6 +21,7 @@ use crate::components::{Empty, ErrorPanel, StatusPill, Tile, age, fmt_int};
 use crate::models::{
     BoardView, CardOut, PortfolioOut, ProgrammeOut, ProjectOut, ProjectView, UsageReport,
 };
+use crate::screens::capability_scope::CapabilityScopeTab;
 use crate::screens::org_chart::{refusal, select_value};
 use crate::screens::outputs::ProgrammeDeliverables;
 use crate::screens::scope::ScopeHeader;
@@ -1796,8 +1797,9 @@ fn row_binding(row: &Value, alias: &str) -> Option<RecordBinding> {
 
 /// The workspace tabs: the MSP surface plus the two registers a programme manager reads first
 /// (its outputs and its RAID rows). `tab=` is the URL facet; an unknown value is `overview`.
-const PROGRAMME_TABS: [(&str, &str); 6] = [
+const PROGRAMME_TABS: [(&str, &str); 7] = [
     ("overview", "Overview"),
+    ("scope", "Capability scope"),
     ("tranches", "Tranches & reviews"),
     ("benefits", "Benefits"),
     ("stakeholders", "Stakeholders"),
@@ -2043,6 +2045,7 @@ fn ProgrammeWorkspace(
                     .collect_view()}
             </nav>
             {move || match tab.get().as_str() {
+                "scope" => view! { <CapabilityScopeTab/> }.into_any(),
                 "tranches" => view! {
                     <ProgrammeTranches programme_id=tranches_id.clone()/>
                 }.into_any(),
