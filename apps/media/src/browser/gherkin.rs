@@ -1999,6 +1999,7 @@ fn write_trace(output: &Path, result: &ScenarioResult) -> Result<(), String> {
 }
 
 /// A failed scenario is re-run `retries` more times; the final attempt is the reported verdict.
+#[allow(clippy::too_many_arguments)]
 async fn run_with_retries(
     scenario: &Scenario,
     background: &[Step],

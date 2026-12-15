@@ -327,7 +327,7 @@ pub async fn poll_http(
             break;
         }
         let per_attempt = if remaining.is_zero() {
-            Duration::from_millis(request.timeout_ms.min(1000).max(1))
+            Duration::from_millis(request.timeout_ms.clamp(1, 1000))
         } else {
             remaining
         };
@@ -356,7 +356,7 @@ pub async fn poll_http(
                         }
                         let body = String::from_utf8_lossy(&bytes).into_owned();
                         if (200..300).contains(&status) {
-                            let text_ok = until_text.map_or(true, |text| body.contains(text));
+                            let text_ok = until_text.is_none_or(|text| body.contains(text));
                             let json_ok = match &jsonpath {
                                 Some(expression) => match serde_json::from_str::<Value>(&body) {
                                     Ok(value) => expression.matches(&value),
@@ -586,7 +586,10 @@ fn value_matches(value: &Value, expected: &str) -> bool {
         Value::Bool(flag) => unquoted == if *flag { "true" } else { "false" },
         Value::Number(number) => number.to_string() == unquoted,
         Value::Null => unquoted == "null",
-        other => other.to_string() == unquoted,
+        other => {
+            let rendered = other.to_string();
+            rendered.as_str() == unquoted
+        }
     }
 }
 
@@ -1114,6 +1117,7 @@ fn apply_repeat(
     out
 }
 
+#[allow(clippy::type_complexity)]
 fn regex_find(
     pattern: &str,
     text: &str,

@@ -592,7 +592,7 @@ async fn narration_subtitles_and_marks_align() {
     for (index, (chapter, key, at)) in expected_marks.iter().enumerate() {
         assert_eq!(marks[index]["chapter"], json!(chapter));
         assert_eq!(marks[index]["key"], json!(*key));
-        assert_close(marks[index]["at_seconds"].as_f64().unwrap(), *at, *key);
+        assert_close(marks[index]["at_seconds"].as_f64().unwrap(), *at, key);
     }
     let marks_document_id = output["marks_document_id"]
         .as_str()
@@ -965,7 +965,7 @@ async fn trim_between_marks_removes_the_idle_span() {
     for (index, (chapter, key, at)) in expected_marks.iter().enumerate() {
         assert_eq!(marks[index]["chapter"], json!(chapter));
         assert_eq!(marks[index]["key"], json!(*key));
-        assert_close(marks[index]["at_seconds"].as_f64().unwrap(), *at, *key);
+        assert_close(marks[index]["at_seconds"].as_f64().unwrap(), *at, key);
     }
     let marks_document_id = output["marks_document_id"]
         .as_str()

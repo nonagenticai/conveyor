@@ -2022,6 +2022,7 @@ fn hmac_sha1(key: &[u8], message: &[u8]) -> [u8; 20] {
 }
 
 /// SHA-1 (`FIPS 180-4`) over `data`.
+#[allow(clippy::chunks_exact_to_as_chunks)]
 fn sha1(data: &[u8]) -> [u8; 20] {
     let mut state: [u32; 5] = [
         0x6745_2301,
@@ -2595,7 +2596,7 @@ fn parse_record_options<'a>(
             CapabilityError::Invalid("crf must be an integer in [0, 51]".to_string())
         })? as u32),
     };
-    let crf = explicit_crf.unwrap_or_else(|| match quality_preset.as_deref() {
+    let crf = explicit_crf.unwrap_or(match quality_preset.as_deref() {
         Some("preview") => 28,
         Some("high_quality") => 18,
         Some("2k") => 20,

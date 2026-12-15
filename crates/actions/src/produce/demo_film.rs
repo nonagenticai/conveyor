@@ -1905,7 +1905,7 @@ async fn load_document(
         tracing::error!(%error, "demo_film: scope a document read");
         ActionError::internal()
     })?;
-    let record = store::document::get_document_tx(&mut *tx, tenant, document_id)
+    let record = store::document::get_document_tx(&mut tx, tenant, document_id)
         .await
         .map_err(|error| {
             tracing::error!(%error, %document_id, "demo_film: read a document");
@@ -1953,7 +1953,7 @@ async fn wav_duration(
         ActionError::internal()
     })?;
     let loaded =
-        crate::documents::actions::fetch_bytes(&mut *tx, tenant, document_id, ACTION).await?;
+        crate::documents::actions::fetch_bytes(&mut tx, tenant, document_id, ACTION).await?;
     let _ = tx.rollback().await;
     Ok(crate::integrations::audio::wav_duration_secs(&loaded.bytes)
         .and_then(|duration| duration.to_string().parse::<f64>().ok())
@@ -1975,7 +1975,7 @@ async fn store_bytes_document(
             ActionError::internal()
         })?;
     let (document, _size) = crate::documents::actions::create_from_bytes(
-        &mut *tx,
+        &mut tx,
         &ctx.call(),
         crate::documents::actions::NewBytesDocument {
             action: ACTION,
