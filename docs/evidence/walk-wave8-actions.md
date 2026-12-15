@@ -1,7 +1,8 @@
 # Wave 8 — the execution and settings floors act on their records — unit #2396 evidence
 
-Code head of record: `issue/2396-wave8-actions@38ee372ea7` (the contract-correction commit
-`9da5abaff2` merged with `origin/main@a956e1c3cc`; the evidence commit follows it). Baseline
+Code head of record: `issue/2396-wave8-actions@ae95a1831e` (the renderer fix `39373fede7` and
+the contract corrections `9da5abaff2`, merged through `origin/main@cd8a5c8fe4` — including wave
+7 `#2395`'s routes and `#2572`'s conversations actions; the evidence commit follows it). Baseline
 `origin/main@08a4d91c1a`. Scenario ids `W8.1`–`W8.4` in the unit issue. Parity:
 `apps/walk/src/destinations/{execution,meetings,runs,approvals,settings,programme,validation,platform,search}.js`
 at `origin/main`.
@@ -137,7 +138,7 @@ Measured at `38ee372ea7`:
 
 | Scenario | Result |
 |---|---|
-| W8.1 | PASS — `wave8_catalog` 9 tests in the native job of run 49399821245 and of 49457906032; coverage `routes 71 · actions 938 · gaps 0` |
+| W8.1 | PASS — `wave8_catalog` 9 tests in the native job of run 49399821245 and of 49457906032, and at the merged head in the PR-head native job; coverage at the merged head `routes 71 · actions 953 · gaps 0` |
 | W8.2 | PASS 2.7 m — the `runs.cancel` row action sent the run row's `id`, drew no approval-id field and sent no `If-Match` and no `approval_id` |
 | W8.3 | PASS 1.3 m — the withheld `invites.revoke` drew no control and issued nothing; exactly the granted screen actions drew |
 | W8.4 | PASS 25.1 s — the signed-out demo drew no execution control and made zero `/api` requests |
@@ -191,8 +192,8 @@ PR is enqueued.
 
 `cargo fmt --all -- --check` 0 · `cargo metadata --locked` 0 · `bash
 scripts/ci/tests/walk_game_e2e.sh` 0 · `bash scripts/ci/tests/walk_wave8_e2e.sh` 0 · `git diff
---check` 0 · `python3 scripts/build-walk-coverage.py --check --game` `routes 71 · actions 938 ·
-gaps 0` · `python3 -I scripts/ci/walk-grounding-check.py --routes --record
+--check` 0 · `python3 scripts/build-walk-coverage.py --check --game` `routes 71 · actions 953 ·
+gaps 0` at the merged head · `python3 -I scripts/ci/walk-grounding-check.py --routes --record
 docs/evidence/walk-census.json` 71 routes grounded · `bash scripts/ci/tests/walk_grounding.sh`
 and `bash scripts/ci/tests/walk_coverage.sh` 0 · `wave8_catalog` 9 passed in the native job of
 run 49399821245 (local compile through cargo-guard not repeated after the merge; the GitHub
