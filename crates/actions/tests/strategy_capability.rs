@@ -1,0 +1,759 @@
+//! M8 — the strategy + brand capability (#2779 P3).
+//!
+//! A strategy set carries positioning, ICP, personas and messaging as a governed conveyor
+//! document; every claim cites an active, published tenant document and is approved by a person
+//! before it can be used or published; the brand identity is grounded in brand facts with their
+//! provenance and approved by a person.
+
+mod support;
+
+use conveyor_actions::{ActionError, Authority, InvokeRequest, invoke, registry};
+use conveyor_auth::Role;
+use conveyor_domain::TenantId;
+use conveyor_store as store;
+use serde_json::{Value, json};
+use uuid::Uuid;
+
+const TOKEN: &str = "dev:alice";
+
+fn output(body: &Value) -> &Value {
+    body.get("output").unwrap_or(body)
+}
+
+async fn create_set(running: &support::Running, token: &str, subject: &str, title: &str) -> Value {
+    let (status, body) = running
+        .invoke(
+            "strategy.set_create",
+            token,
+            json!({"subject": subject, "title": title}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 201, "strategy.set_create: {body}");
+    output(&body).clone()
+}
+
+async fn compose_draft(running: &support::Running, title: &str) -> String {
+    let (status, body) = running
+        .invoke(
+            "documents.compose",
+            TOKEN,
+            json!({"title": title, "body": format!("# {title}\n\nA governed page.\n")}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 201, "documents.compose: {body}");
+    output(&body)["id"]
+        .as_str()
+        .expect("the composed document id")
+        .to_owned()
+}
+
+/// Compose, approve and publish a source page through the real document actions.
+async fn publish_source(running: &support::Running, title: &str) -> String {
+    let (status, body) = running
+        .invoke(
+            "documents.compose",
+            TOKEN,
+            json!({"title": title, "body": format!("# {title}\n\nPublished evidence.\n")}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 201, "compose source page: {body}");
+    let out = output(&body);
+    let id = out["id"].as_str().expect("source document id").to_owned();
+    let version = out["version"].as_i64().expect("source document version");
+    support::approve_publish(running, TOKEN, &id).await;
+    let (status, published) = running
+        .invoke(
+            "documents.publish",
+            TOKEN,
+            json!({"id": id, "publish": true}),
+            Some(&format!("\"{version}\"")),
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "publish source page: {published}");
+    id
+}
+
+async fn request_gate(running: &support::Running, gate: &str, target: String) -> Uuid {
+    let (status, body) = running
+        .invoke(
+            "approvals.request",
+            TOKEN,
+            json!({
+                "gate": gate,
+                "kind": "gate",
+                "description": format!("Approve {gate}"),
+                "target": target,
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "approvals.request {gate}: {body}");
+    Uuid::parse_str(
+        output(&body)["id"]
+            .as_str()
+            .unwrap_or_else(|| panic!("no approval id in {body}")),
+    )
+    .expect("approval uuid")
+}
+
+async fn decide_as_person(running: &support::Running, approval_id: Uuid) {
+    let (status, body) = running
+        .invoke(
+            "approvals.decide",
+            support::REVIEWER,
+            json!({"approval_id": approval_id, "decision": "approve"}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "approvals.decide: {body}");
+}
+
+async fn decide_as_agent(
+    pg: &support::Pg,
+    tenant: TenantId,
+    actor_id: Uuid,
+    approval_id: Uuid,
+) -> ActionError {
+    invoke(
+        &pg.runtime,
+        registry(),
+        tenant,
+        InvokeRequest {
+            credential_alias: None,
+            action: "approvals.decide".to_owned(),
+            input: json!({"approval_id": approval_id, "decision": "approve"}),
+            precondition: None,
+            idempotency_key: None,
+            approval_id: None,
+            actor_id,
+            actor_kind: "agent".to_owned(),
+            role: Role::Admin,
+            policy: Default::default(),
+            authority: Authority::Internal,
+            request_id: Some("rid-strategy-agent".to_owned()),
+            trace_id: Some("trace-strategy-agent".to_owned()),
+            depth: 0,
+            app_key: "conveyor-test".to_owned(),
+            usage: None::<conveyor_actions::UsageContext>,
+        },
+    )
+    .await
+    .expect_err("an agent cannot decide a strategy gate")
+}
+
+/// @verify=M8-SET
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn strategy_set_carries_elements() {
+    let pg = support::Pg::fresh().await;
+    let _seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    let running = support::Running::start(&pg).await;
+
+    let positioning = json!({"statement": "Conveyor governs the work, not the toil"});
+    let icp = json!({"segment": "owner-led product companies"});
+    let personas = json!([{"name": "Owner", "goal": "ship governed work"}]);
+    let messaging = json!({"headline": "Governed delivery"});
+    let (status, created) = running
+        .invoke(
+            "strategy.set_create",
+            TOKEN,
+            json!({
+                "subject": "conveyor",
+                "title": "Conveyor strategy",
+                "positioning": positioning,
+                "icp": icp,
+                "personas": personas,
+                "messaging": messaging,
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 201, "strategy.set_create: {created}");
+    let out = output(&created);
+    let set_id = out["id"].as_str().expect("strategy set id").to_owned();
+    let document_id = out["document_id"].as_str().expect("document id").to_owned();
+    assert_eq!(out["subject"], json!("conveyor"));
+    assert_eq!(out["title"], json!("Conveyor strategy"));
+    assert_eq!(out["positioning"], positioning);
+    assert_eq!(out["icp"], icp);
+    assert_eq!(out["personas"], personas);
+    assert_eq!(out["messaging"], messaging);
+    assert_eq!(out["claims"], json!([]));
+    assert!(out["brand_identity"].is_null(), "{out}");
+    assert_eq!(out["version"], json!(1));
+
+    // The governed document exists and is readable through documents.get.
+    let (status, document) = running
+        .invoke(
+            "documents.get",
+            TOKEN,
+            json!({"id": document_id}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "documents.get: {document}");
+    assert_eq!(output(&document)["id"], json!(document_id));
+    assert_eq!(
+        output(&document)["meta"]["strategy_set_id"],
+        json!(set_id),
+        "{document}"
+    );
+
+    // Reading the set back returns the same elements.
+    let (status, read) = running
+        .invoke(
+            "strategy.set_get",
+            TOKEN,
+            json!({"strategy_set_id": set_id}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "strategy.set_get: {read}");
+    let read_out = output(&read);
+    assert_eq!(read_out["id"], json!(set_id));
+    assert_eq!(read_out["positioning"], positioning);
+    assert_eq!(read_out["icp"], icp);
+    assert_eq!(read_out["personas"], personas);
+    assert_eq!(read_out["messaging"], messaging);
+    assert_eq!(read_out["document_id"], json!(document_id));
+    assert!(read_out["document_version"].as_i64().unwrap_or(0) >= 1);
+    assert_eq!(read_out["claims"], json!([]));
+    assert!(read_out["brand_identity"].is_null(), "{read_out}");
+
+    // A provisioned tenant resolves every registered strategy.* action to the marketing
+    // capability (not ungoverned).
+    let provisioned = store::provisioning::provision(
+        &pg.runtime,
+        &store::provisioning::TenantProvision {
+            slug: "merqi",
+            name: "Merqi",
+            site_slug: "merqi",
+            admin_email: "merqi-admin@example.test",
+            admin_name: "Merqi Admin",
+            tenant_id: None,
+            licence_token: None,
+            request_id: Some("test.provision"),
+        },
+        "conveyor",
+    )
+    .await
+    .expect("provision the tenant");
+    let tenant = TenantId::from_uuid(provisioned.tenant_id).expect("a non-nil tenant id");
+    let strategy_actions: Vec<String> = registry()
+        .iter()
+        .filter(|spec| spec.name.starts_with("strategy."))
+        .map(|spec| spec.name.as_ref().to_owned())
+        .collect();
+    assert_eq!(
+        strategy_actions.len(),
+        5,
+        "five strategy actions are registered"
+    );
+    let mut tx = store::begin_scoped(&pg.runtime, tenant)
+        .await
+        .expect("scoped transaction");
+    for action in &strategy_actions {
+        let resolved = store::capability::resolve_action_tx(&mut tx, tenant, action)
+            .await
+            .expect("resolve_action_tx");
+        let (_id, code, _pattern) =
+            resolved.unwrap_or_else(|| panic!("{action} resolves to no capability"));
+        assert_eq!(
+            code, "marketing",
+            "{action} must resolve to the marketing capability"
+        );
+    }
+    tx.rollback().await.expect("roll back the read");
+}
+
+/// @verify=M8-CLAIM-EVIDENCE
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn claim_requires_cited_source() {
+    let pg = support::Pg::fresh().await;
+    let _seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    let running = support::Running::start(&pg).await;
+    let set = create_set(&running, TOKEN, "conveyor", "Conveyor strategy").await;
+    let set_id = set["id"].as_str().expect("set id").to_owned();
+
+    // No source at all: 422 naming the missing source.
+    let (status, refused) = running
+        .invoke(
+            "strategy.claim_add",
+            TOKEN,
+            json!({"strategy_set_id": set_id, "text": "Customers value speed"}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 422, "{refused}");
+    assert_eq!(refused["errors"][0]["field"], "source_id", "{refused}");
+    assert_eq!(refused["errors"][0]["code"], "source_missing", "{refused}");
+
+    // A draft (unpublished) document is not an approved source.
+    let draft_id = compose_draft(&running, "Draft evidence").await;
+    let (status, refused) = running
+        .invoke(
+            "strategy.claim_add",
+            TOKEN,
+            json!({
+                "strategy_set_id": set_id,
+                "text": "Customers value speed",
+                "source_id": draft_id,
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 422, "{refused}");
+    assert_eq!(
+        refused["errors"][0]["code"], "source_unapproved",
+        "{refused}"
+    );
+    assert!(
+        refused["errors"][0]["detail"]
+            .as_str()
+            .unwrap_or_default()
+            .contains(&draft_id),
+        "the refusal names the unapproved source id: {refused}"
+    );
+
+    // An approved and published document resolves as the claim's source.
+    let source_id = publish_source(&running, "Approved evidence").await;
+    let (status, created) = running
+        .invoke(
+            "strategy.claim_add",
+            TOKEN,
+            json!({
+                "strategy_set_id": set_id,
+                "text": "Customers value speed",
+                "source_id": source_id,
+                "source_ref": "section 1",
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 201, "strategy.claim_add: {created}");
+    let out = output(&created);
+    assert_eq!(out["status"], json!("draft"));
+    assert_eq!(out["version"], json!(1));
+    assert_eq!(out["source_ref"], json!("section 1"));
+    assert_eq!(out["source"]["document_id"], json!(source_id));
+    assert_eq!(out["source"]["title"], json!("Approved evidence"));
+    assert!(
+        !out["source"]["published_at"].is_null(),
+        "the source resolves its publication instant: {out}"
+    );
+    assert!(
+        out["source"]["content_hash"]
+            .as_str()
+            .is_some_and(|hash| !hash.is_empty()),
+        "{out}"
+    );
+}
+
+/// @verify=M8-CLAIM-APPROVAL
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn claim_person_approval_gates_use() {
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    let running = support::Running::start(&pg).await;
+    let reviewer = support::reviewer_id(&pg).await;
+    let source_id = publish_source(&running, "Claim evidence").await;
+
+    let set = create_set(&running, TOKEN, "conveyor", "Conveyor strategy").await;
+    let set_id = set["id"].as_str().expect("set id").to_owned();
+    let set_doc_id = set["document_id"]
+        .as_str()
+        .expect("set document id")
+        .to_owned();
+    let set_doc_version = set["document_version"]
+        .as_i64()
+        .expect("set document version");
+
+    let (status, created) = running
+        .invoke(
+            "strategy.claim_add",
+            TOKEN,
+            json!({
+                "strategy_set_id": set_id,
+                "text": "Customers value speed",
+                "source_id": source_id,
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 201, "strategy.claim_add: {created}");
+    let claim_id = output(&created)["id"]
+        .as_str()
+        .expect("claim id")
+        .to_owned();
+
+    // An unapproved claim cannot be used.
+    let (status, refused) = running
+        .invoke(
+            "strategy.claim_use",
+            TOKEN,
+            json!({"claim_id": claim_id}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 409, "{refused}");
+    assert_eq!(refused["type"], "claim_unapproved", "{refused}");
+    assert!(
+        refused["detail"]
+            .as_str()
+            .unwrap_or_default()
+            .contains(&claim_id),
+        "the refusal names the claim: {refused}"
+    );
+
+    // Publishing the strategy set's document is refused while the claim is unapproved, even
+    // when the document's own publish gate is approved.
+    support::approve_publish(&running, TOKEN, &set_doc_id).await;
+    let (status, refused) = running
+        .invoke(
+            "documents.publish",
+            TOKEN,
+            json!({"id": set_doc_id, "publish": true}),
+            Some(&format!("\"{set_doc_version}\"")),
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 409, "{refused}");
+    assert_eq!(refused["type"], "claim_unapproved", "{refused}");
+    assert!(
+        refused["detail"]
+            .as_str()
+            .unwrap_or_default()
+            .contains(&claim_id),
+        "the refusal names the claim: {refused}"
+    );
+
+    // A person's approval records the approver, the version and the timestamp.
+    let approval_id = request_gate(
+        &running,
+        "strategy.claim.approve",
+        format!("strategy_claim/{claim_id}"),
+    )
+    .await;
+    decide_as_person(&running, approval_id).await;
+    let (status, used) = running
+        .invoke(
+            "strategy.claim_use",
+            TOKEN,
+            json!({"claim_id": claim_id}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "strategy.claim_use: {used}");
+    let used_out = output(&used);
+    assert_eq!(used_out["status"], json!("approved"));
+    assert_eq!(used_out["approval_id"], json!(approval_id.to_string()));
+    assert_eq!(used_out["approved_by"], json!(reviewer.to_string()));
+    assert_eq!(used_out["approved_version"], json!(1));
+    assert!(!used_out["approved_at"].is_null(), "{used_out}");
+
+    // An agent cannot self-approve a claim: 403 human_only_gate and no decision row.
+    let (status, created) = running
+        .invoke(
+            "strategy.claim_add",
+            TOKEN,
+            json!({
+                "strategy_set_id": set_id,
+                "text": "A second claim",
+                "source_id": source_id,
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 201, "second strategy.claim_add: {created}");
+    let claim_two = output(&created)["id"]
+        .as_str()
+        .expect("second claim id")
+        .to_owned();
+    let approval_two = request_gate(
+        &running,
+        "strategy.claim.approve",
+        format!("strategy_claim/{claim_two}"),
+    )
+    .await;
+    let refused = decide_as_agent(&pg, seeded.tenant, reviewer, approval_two).await;
+    assert_eq!(refused.status, 403, "{}", refused.detail);
+    assert_eq!(refused.code, "human_only_gate", "{}", refused.detail);
+    let decisions: i64 = sqlx::query_scalar(
+        "SELECT count(*)::bigint FROM approval_decision WHERE tenant_id = $1 AND approval_id = $2",
+    )
+    .bind(seeded.tenant_id)
+    .bind(approval_two)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("count the decision rows");
+    assert_eq!(decisions, 0, "a refused agent decision writes no row");
+}
+
+/// @verify=M8-BRAND-IDENTITY
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn brand_identity_grounded_and_approved() {
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    let running = support::Running::start(&pg).await;
+    let reviewer = support::reviewer_id(&pg).await;
+    let set = create_set(&running, TOKEN, "conveyor", "Conveyor strategy").await;
+    let set_id = set["id"].as_str().expect("set id").to_owned();
+    let page_id = compose_draft(&running, "Conveyor home page").await;
+
+    let brand_facts = json!({
+        "palette": ["#0b3d2e", "#f4f1e8"],
+        "typography": ["Inter"],
+        "voice": {
+            "required_terms": ["evidence"],
+            "forbidden_terms": ["hype"]
+        }
+    });
+    let (status, created) = running
+        .invoke(
+            "strategy.brand_identity_set",
+            TOKEN,
+            json!({
+                "strategy_set_id": set_id,
+                "name": "Conveyor",
+                "voice": {"tone": "direct"},
+                "visuals": {"logo": "conveyor-mark"},
+                "narrative": "Governed delivery for owner-led product companies.",
+                "perceived_value_index": {"candidate": true, "score": 0.72},
+                "brand_facts": brand_facts,
+                "brand_facts_provenance": {
+                    "source": "analyse.brand",
+                    "document_id": page_id,
+                    "note": "extracted from the home page"
+                }
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 201, "strategy.brand_identity_set: {created}");
+    let out = output(&created);
+    let identity_id = out["id"].as_str().expect("identity id").to_owned();
+    let identity_doc_id = out["document_id"]
+        .as_str()
+        .expect("identity document id")
+        .to_owned();
+    assert_eq!(out["brand_facts"], brand_facts, "{out}");
+    assert_eq!(out["provenance"]["source"], json!("analyse.brand"));
+    assert_eq!(out["provenance"]["document_id"], json!(page_id));
+    assert_eq!(
+        out["provenance"]["note"],
+        json!("extracted from the home page")
+    );
+    assert_eq!(
+        out["provenance"]["recorded_by"],
+        json!(seeded.user_id.to_string()),
+        "{out}"
+    );
+    assert!(!out["provenance"]["recorded_at"].is_null(), "{out}");
+    assert_eq!(out["status"], json!("draft"));
+    assert_eq!(out["version"], json!(1));
+    assert_eq!(out["name"], json!("Conveyor"));
+    assert_eq!(out["perceived_value_index"]["candidate"], json!(true));
+
+    // The identity document's meta carries the brand facts.
+    let (status, document) = running
+        .invoke(
+            "documents.get",
+            TOKEN,
+            json!({"id": identity_doc_id}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "documents.get identity: {document}");
+    assert_eq!(
+        output(&document)["meta"]["brand_facts"],
+        brand_facts,
+        "{document}"
+    );
+
+    let facts_rows: i64 = sqlx::query_scalar(
+        "SELECT count(*)::bigint FROM strategy_brand_fact WHERE tenant_id = $1 AND strategy_set_id = $2",
+    )
+    .bind(seeded.tenant_id)
+    .bind(Uuid::parse_str(&set_id).expect("set uuid"))
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("count brand fact rows");
+    assert_eq!(facts_rows, 1, "one append-only brand fact row");
+
+    // An agent cannot self-approve the identity.
+    let approval_id = request_gate(
+        &running,
+        "strategy.brand_identity.approve",
+        format!("strategy_brand_identity/{identity_id}"),
+    )
+    .await;
+    let refused = decide_as_agent(&pg, seeded.tenant, reviewer, approval_id).await;
+    assert_eq!(refused.status, 403, "{}", refused.detail);
+    assert_eq!(refused.code, "human_only_gate", "{}", refused.detail);
+
+    // A person approves the identity.
+    decide_as_person(&running, approval_id).await;
+    let (status, read) = running
+        .invoke(
+            "strategy.set_get",
+            TOKEN,
+            json!({"strategy_set_id": set_id}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "strategy.set_get: {read}");
+    let identity = &output(&read)["brand_identity"];
+    assert_eq!(identity["status"], json!("approved"), "{read}");
+    assert_eq!(identity["approved_by"], json!(reviewer.to_string()));
+    assert_eq!(identity["approved_version"], json!(1));
+    assert!(!identity["approved_at"].is_null(), "{identity}");
+
+    // Updating the identity resets it to draft, bumps the version and clears the approval.
+    let (status, updated) = running
+        .invoke(
+            "strategy.brand_identity_set",
+            TOKEN,
+            json!({
+                "strategy_set_id": set_id,
+                "name": "Conveyor updated",
+                "voice": {"tone": "direct"},
+                "visuals": {"logo": "conveyor-mark"},
+                "narrative": "Updated narrative.",
+                "perceived_value_index": {"candidate": true, "score": 0.8},
+                "brand_facts": brand_facts,
+                "brand_facts_provenance": {"source": "caller", "note": "recorded by the caller"}
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "strategy.brand_identity_set update: {updated}");
+    let updated_out = output(&updated);
+    assert_eq!(updated_out["status"], json!("draft"));
+    assert_eq!(updated_out["version"], json!(2));
+    assert!(
+        updated_out["approval_id"].is_null(),
+        "an update clears the approval: {updated_out}"
+    );
+    assert!(updated_out["approved_by"].is_null(), "{updated_out}");
+    assert_eq!(updated_out["provenance"]["source"], json!("caller"));
+}
+
+/// @verify=M8-TENANT
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn strategy_tenant_isolation() {
+    let pg = support::Pg::fresh().await;
+    let seeded_a = support::seed(&pg, "conveyor", "alice", "Alice").await;
+    let seeded_c = support::seed(&pg, "commonpractice", "carol", "Carol").await;
+    let running = support::Running::start(&pg).await;
+
+    let set_a = create_set(&running, "dev:alice", "conveyor", "Conveyor strategy").await;
+    let set_c = create_set(
+        &running,
+        "dev:carol",
+        "commonpractice",
+        "Common Practice strategy",
+    )
+    .await;
+    let set_a_id = set_a["id"].as_str().expect("conveyor set id").to_owned();
+    let set_c_id = set_c["id"]
+        .as_str()
+        .expect("commonpractice set id")
+        .to_owned();
+    let doc_c_id = set_c["document_id"]
+        .as_str()
+        .expect("commonpractice set document id")
+        .to_owned();
+
+    // Tenant A cannot read tenant C's strategy set.
+    let (status, refused) = running
+        .invoke(
+            "strategy.set_get",
+            "dev:alice",
+            json!({"strategy_set_id": set_c_id}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 404, "cross-tenant set read: {refused}");
+
+    // Tenant A cannot read tenant C's governed document either.
+    let (status, refused) = running
+        .invoke(
+            "documents.get",
+            "dev:alice",
+            json!({"id": doc_c_id}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 404, "cross-tenant document read: {refused}");
+
+    // Tenant A reads its own set.
+    let (status, own) = running
+        .invoke(
+            "strategy.set_get",
+            "dev:alice",
+            json!({"strategy_set_id": set_a_id}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "own set read: {own}");
+    assert_eq!(output(&own)["subject"], json!("conveyor"));
+
+    // Both rows exist: RLS is isolation, not absence.
+    let rows: i64 =
+        sqlx::query_scalar("SELECT count(*)::bigint FROM strategy_set WHERE tenant_id IN ($1, $2)")
+            .bind(seeded_a.tenant_id)
+            .bind(seeded_c.tenant_id)
+            .fetch_one(&pg.super_pool)
+            .await
+            .expect("count strategy sets as superuser");
+    assert_eq!(rows, 2, "both tenants' strategy sets exist");
+}

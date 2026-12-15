@@ -101,6 +101,10 @@ CONTEXT_RULES: list[tuple[str, str]] = [
     # pronunciation proposal queue are authored content for a produced script, the same bounded
     # context as the document, storyboard and music families (conveyor#2416).
     (r"^narration_", "knowledge"),
+    # The M8 strategy + brand capability's sets, claims, brand facts and brand identity are
+    # authored content, the same bounded context as the governed documents they write
+    # (conveyor#2779 P3).
+    (r"^strategy_", "knowledge"),
     (r"^document$|^authoring_|^knowledge_retrieval$|^procedure$", "knowledge"),
     (r"^tenant$|^tenant_|^app_user$|^platform_admin$|^invite$|^membership$|^secret$|"
      r"^host_registry$|^audit_event$|^event$|^message$|^delivery$|^idempotency_key$|"
