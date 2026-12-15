@@ -252,7 +252,7 @@
     "POST /api/actions/coach.list/invocations": "95b6eecd974ca0ec002dbbb162b7de4b341359164838e5e87498b0a61e37c8c5",
     "POST /api/actions/coach.remedy/invocations": "32a3b6e42baee545f8d77592f45fc1b06763e3b198ebac519f2d8cb9ad048275",
     "POST /api/actions/coach.triage/invocations": "03b460efcbecb7e532ce4888e4e4e575c8ea8ba0da6769acd7cef15cccd15841",
-    "POST /api/actions/coding_github.call/invocations": "619aabfa7cb820db45c9d80fd78e75becbdd5b4ed5cd0af9f00461cd04106e2b",
+    "POST /api/actions/coding_github.call/invocations": "7efdba8fe8f80336b3aeae02396e8f71b984c011c02ec2c4b0b7c4d77483e877",
     "POST /api/actions/coding_jobs.cancel/invocations": "5c01ba1d217c6caecc1858602085ef2112a886f6512a7172828e2bf722163895",
     "POST /api/actions/coding_jobs.create/invocations": "4feaf0b7fae9cfa0b8983a05ae0f1e85c9fcb958a127ee710e0109dd399abd40",
     "POST /api/actions/coding_jobs.events/invocations": "66c379aee48dc5dee2ff40abf27bb46569d533c30b2e4c0aae4638362205327d",
