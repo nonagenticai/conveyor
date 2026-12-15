@@ -171,7 +171,7 @@ fn status_cell(coverage: Option<&Coverage>, key: &str) -> AnyView {
 }
 
 /// One project row under a layer or a domain: key, resolved name, measured status.
-fn project_row(coverage: Option<&Coverage>, key: &str) -> impl IntoView {
+fn project_row(coverage: Option<&Coverage>, key: &str) -> AnyView {
     let name = coverage
         .map(|record| record.name(key))
         .unwrap_or_else(|| key.to_owned());
@@ -183,9 +183,10 @@ fn project_row(coverage: Option<&Coverage>, key: &str) -> impl IntoView {
             <td>{status}</td>
         </tr>
     }
+    .into_any()
 }
 
-fn project_table(coverage: Option<&Coverage>, keys: &[Value]) -> impl IntoView {
+fn project_table(coverage: Option<&Coverage>, keys: &[Value]) -> AnyView {
     if keys.is_empty() {
         return view! { <p class="muted">"No project in this group."</p> }.into_any();
     }
