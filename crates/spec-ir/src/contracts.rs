@@ -1194,6 +1194,7 @@ fn convert_emit(
 
 // ── Contract compilation ─────────────────────────────────────────────────────────────────────
 
+#[allow(clippy::large_enum_variant)] // a compiled Contract is the common outcome; rounding stays flat
 enum ScenarioOutcome {
     Contract(Contract),
     Gap(String),
