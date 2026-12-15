@@ -604,6 +604,68 @@ async fn seed_project(pg: &support::Pg, ctx: &Ctx) -> Uuid {
     .await
 }
 
+/// A project prepared for `projects.execute` (#2609): its board, the intake/active lanes and
+/// the `project_start_request_analysis` start card the seam starts the tenant's published start
+/// process on.
+async fn seed_execute_project(pg: &support::Pg, ctx: &Ctx) -> Uuid {
+    let key = format!("PX-{}", Uuid::now_v7().simple());
+    scoped(pg, ctx, async |conn| {
+        let project: Uuid = sqlx::query_scalar(
+            "INSERT INTO project (tenant_id, key, name) VALUES ($1, $2, 'Prepared execute') \
+             RETURNING id",
+        )
+        .bind(ctx.tenant_id)
+        .bind(key)
+        .fetch_one(&mut *conn)
+        .await
+        .expect("prepared execute project");
+        let board: Uuid = sqlx::query_scalar(
+            "INSERT INTO board (tenant_id, project_id, name, position)
+             VALUES ($1, $2, 'Board', 0) RETURNING id",
+        )
+        .bind(ctx.tenant_id)
+        .bind(project)
+        .fetch_one(&mut *conn)
+        .await
+        .expect("prepared execute board");
+        let intake: Uuid = sqlx::query_scalar(
+            "INSERT INTO list (tenant_id, board_id, name, position, kind)
+             VALUES ($1, $2, 'Intake', 0, 'intake') RETURNING id",
+        )
+        .bind(ctx.tenant_id)
+        .bind(board)
+        .fetch_one(&mut *conn)
+        .await
+        .expect("prepared execute intake");
+        sqlx::query(
+            "INSERT INTO list (tenant_id, board_id, name, position, kind)
+             VALUES ($1, $2, 'Active', 1, 'active')",
+        )
+        .bind(ctx.tenant_id)
+        .bind(board)
+        .execute(&mut *conn)
+        .await
+        .expect("prepared execute active");
+        sqlx::query(
+            "INSERT INTO card (tenant_id, board_id, list_id, card_type_id, name, description,
+                               position, meta)
+             SELECT $1, l.board_id, l.id, t.id, 'Project start request analysis', '', 0,
+                    '{}'::jsonb
+               FROM list l
+               JOIN card_type t ON t.tenant_id = l.tenant_id
+              WHERE l.tenant_id = $1 AND l.id = $2
+                AND t.code = 'project_start_request_analysis'",
+        )
+        .bind(ctx.tenant_id)
+        .bind(intake)
+        .execute(&mut *conn)
+        .await
+        .expect("prepared execute start card");
+        project
+    })
+    .await
+}
+
 /// A chartered development project for the `development_projects.*` samples (T6, #80).
 ///
 /// Each round gets its own project + charter, and the implementer is the fixture's alice (a
@@ -3640,7 +3702,11 @@ async fn prepare(sample: &Sample, pg: &support::Pg, ctx: &Ctx) {
                 ctx.push(sample.name, finding_id);
             }
         }
-        "projects.close" | "projects.execute" | "projects.update" => {
+        "projects.execute" => {
+            let id = seed_execute_project(pg, ctx).await;
+            ctx.push(sample.name, id);
+        }
+        "projects.close" | "projects.update" => {
             let id = seed_project(pg, ctx).await;
             ctx.push(sample.name, id);
         }
@@ -5698,6 +5764,8 @@ fn samples(ctx: &Ctx) -> Vec<Sample> {
                     "id": ctx.pop("projects.reopen"),
                     "reason": "the retrospective found the delivery must be redone",
                     "decision_ref": "PARITY-REWORK-1",
+                    "cost": "the measured cost of the parity rework",
+                    "scope": "the parity rework project",
                 })
             });
             expecting(sample, 200)
@@ -6791,6 +6859,15 @@ fn samples(ctx: &Ctx) -> Vec<Sample> {
         plain("billing.summary", json!({}), None),
         plain("coding_jobs.create", json!({}), None),
         plain("coding_jobs.get", json!({}), None),
+        plain("coding_workspaces.apply", json!({}), None),
+        plain("coding_workspaces.create", json!({}), None),
+        plain("coding_workspaces.diff", json!({}), None),
+        plain("coding_workspaces.import", json!({}), None),
+        plain("coding_workspaces.read", json!({}), None),
+        plain("coding_workspaces.search", json!({}), None),
+        plain("coding_workspaces.status", json!({}), None),
+        plain("coding_workspaces.symbols", json!({}), None),
+        plain("coding_workspaces.tree", json!({}), None),
         plain("retrieval.query", json!({}), None),
         // T14 (#560): the scientific reads. An empty body is refused by the closed input schema on
         // both transports (422 / `isError`), which is the parity property a declared external has
@@ -8393,6 +8470,29 @@ fn samples(ctx: &Ctx) -> Vec<Sample> {
         expecting(plain("toolkits.publish", json!({}), None), 200),
         expecting(plain("tools.probe", json!({"dry_run": true}), None), 200),
         expecting(plain("tools.usage", json!({"window_days": 30}), None), 200),
+        // #2634 M7: the caller matrix, the drop register, and the typed refusals of the signed
+        // drop entry and the live absence probe (their happy paths are `m7.rs`'s fixture).
+        expecting(plain("tools.caller_matrix", json!({}), None), 200),
+        expecting(plain("tools.drop_register", json!({}), None), 200),
+        expecting(
+            plain(
+                "tools.drop_sign",
+                json!({
+                    "toolkit_key": "parity_unknown",
+                    "decision_ref": "018f3f7c-0000-7000-8000-0000000000ff",
+                }),
+                None,
+            ),
+            422,
+        ),
+        expecting(
+            plain(
+                "tools.absence_probe",
+                json!({"toolkit_key": "parity_unknown"}),
+                None,
+            ),
+            404,
+        ),
         // ── the job-storage path and the tool-grant writer ────────────────────────────────
         // `storage.put` is a real round trip on the in-memory backend (`CONVEYOR_S3_BACKEND`,
         // set before the server starts); `storage.get` samples the typed miss, because the
@@ -10729,6 +10829,9 @@ fn every_registered_action_returns_the_same_body_over_http_and_mcp() {
     .await;
 
     let (project_id, board_id, lanes, anchor_card) = board_fixture(&running, &pg).await;
+    // #2609: `projects.execute` starts the tenant's published start process; give the tenant
+    // one so the task-capable sample exercises a real start on both transports.
+    support::publish_start_process(&running, "dev:alice").await;
 
     // S08's portfolio actions validate codes against the tenant's catalogue: a
     // `deliverable_kind`, a `milestone_kind` and a `capability`. `seed::catalogue` seeds the

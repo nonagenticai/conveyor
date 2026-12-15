@@ -2,18 +2,22 @@
 //!
 //! The platform wizard creates tenants through the HTTP provisioning route, authenticated as a
 //! super-admin. This command is the operator's repeatable path: it creates (or converges) the
-//! same local rows through `store::platform::create`, imports the catalogue and the default
-//! process catalogue, and installs the tenant-scoped bindings and schedules named by a
-//! manifest — through the **same action engine** a caller gets, never raw SQL for content.
+//! same local rows through `store::platform::create`, installs the tenant's `DEFAULT_SCHEDULES`,
+//! imports the catalogue and the default process catalogue, and installs the tenant-scoped
+//! bindings and schedules named by a manifest — through the **same action engine** a caller
+//! gets, never raw SQL for content.
 //!
 //! Idempotent: the tenant id is resolved by slug first, `platform::create` converges on the id,
-//! `seed_catalogue`/`process_seed::apply_all` create nothing on a second run, and a schedule is
-//! upserted by kind. A second `install` is therefore a no-op that reports what exists.
+//! default schedule seeding and `seed_catalogue`/`process_seed::apply_all` create nothing on a
+//! second run, and a schedule is upserted by `(kind, name)`. A second `install` is therefore a
+//! no-op that reports what exists; every run verifies that each `DEFAULT_SCHEDULES` row is
+//! present and fails naming the missing kind otherwise (#2608).
 
 use std::path::{Path, PathBuf};
 
 use conveyor_domain::TenantId;
 use conveyor_store as store;
+use conveyor_store::schedule::DEFAULT_SCHEDULES;
 use serde::Deserialize;
 use serde_json::{Value, json};
 use sqlx::PgPool;
@@ -66,7 +70,9 @@ pub struct InstallReport {
     pub maps: usize,
     /// Capabilities whose knowledge binding the manifest installed (or converged).
     pub knowledge: Vec<String>,
-    /// Schedule kinds upserted.
+    /// Default schedule kinds installed and verified for the tenant (`DEFAULT_SCHEDULES`).
+    pub default_schedules: Vec<String>,
+    /// Schedule kinds upserted from the manifest.
     pub schedules: Vec<String>,
 }
 
@@ -86,6 +92,7 @@ impl InstallReport {
                 "maps": self.maps,
             },
             "knowledge": self.knowledge,
+            "default_schedules": self.default_schedules,
             "schedules": self.schedules,
         })
     }
@@ -123,6 +130,12 @@ pub enum InstallError {
     /// The tenant id is not a valid non-nil id.
     #[error("tenant id: {0}")]
     Tenant(String),
+    /// One or more `DEFAULT_SCHEDULES` rows are absent after install.
+    #[error("missing default schedule(s): {kinds:?}")]
+    MissingSchedules {
+        /// The missing kinds, in `DEFAULT_SCHEDULES` order.
+        kinds: Vec<&'static str>,
+    },
 }
 
 /// The manifest: what a fresh tenant is born with beyond the catalogue and the process
@@ -215,6 +228,10 @@ pub async fn run(
     )
     .await?;
 
+    // Install the tenant's default recovery schedules (#2608). Idempotent: a fresh tenant
+    // receives them here (and during `platform::create`), a converging run fills any gap.
+    store::schedule::seed_defaults_for_tenant(pool, tenant).await?;
+
     // Catalogue + the default process catalogue: card types, capabilities, agents, SOPs,
     // processes and maps. Idempotent on a second run (`apply_all` creates nothing).
     let counts = crate::seed::seed_process_catalogue(pool, Some(slug))
@@ -271,6 +288,14 @@ pub async fn run(
         schedules.push(schedule.kind.clone());
     }
 
+    // Every default schedule must exist after install; a gap fails naming the missing kind.
+    verify_default_schedules(pool, tenant).await?;
+
+    let default_schedules: Vec<String> = DEFAULT_SCHEDULES
+        .iter()
+        .map(|(kind, _)| (*kind).to_owned())
+        .collect();
+
     Ok(InstallReport {
         tenant_id,
         slug: slug.to_owned(),
@@ -282,8 +307,22 @@ pub async fn run(
         processes: counts.processes,
         maps: counts.maps,
         knowledge,
+        default_schedules,
         schedules,
     })
+}
+
+/// Verify that `tenant` owns every `DEFAULT_SCHEDULES` row.
+///
+/// Returns [`InstallError::MissingSchedules`] naming every missing kind. `run` calls this
+/// after seeding and upserting; a test or operator can also run it on an existing tenant.
+pub async fn verify_default_schedules(pool: &PgPool, tenant: TenantId) -> Result<(), InstallError> {
+    let missing = store::schedule::missing_default_schedules(pool, tenant).await?;
+    if missing.is_empty() {
+        Ok(())
+    } else {
+        Err(InstallError::MissingSchedules { kinds: missing })
+    }
 }
 
 fn read_manifest(path: &Path) -> Result<InstallManifest, InstallError> {

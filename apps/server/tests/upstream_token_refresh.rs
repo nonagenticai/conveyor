@@ -159,6 +159,7 @@ async fn minted_tokens_are_rotated_and_byo_rows_are_untouched() {
     let db = common::TestDb::fresh().await;
     let tenant = a_tenant(&db).await;
     seed_secret(&db, tenant, "lean4.token", &minted_envelope()).await;
+    seed_secret(&db, tenant, "image_gen.token", &minted_envelope()).await;
     seed_secret(&db, tenant, "inference.token", "byo-raw-token").await;
 
     let stub = Stub::start(false).await;
@@ -166,8 +167,18 @@ async fn minted_tokens_are_rotated_and_byo_rows_are_untouched() {
 
     let report = refresh_minted_tokens(&db.runtime, &minter, tenant).await;
 
-    assert_eq!(report.refreshed.len(), 1, "{report:?}");
-    assert_eq!(report.refreshed[0].secret, "lean4.token");
+    assert_eq!(report.refreshed.len(), 2, "{report:?}");
+    assert!(
+        report.refreshed.iter().any(|f| f.secret == "lean4.token"),
+        "{report:?}"
+    );
+    assert!(
+        report
+            .refreshed
+            .iter()
+            .any(|f| f.secret == "image_gen.token"),
+        "the image_gen row is in the refresh walk: {report:?}"
+    );
     assert_eq!(report.skipped, vec!["inference.token"]);
     assert!(report.failed.is_empty(), "{report:?}");
 
@@ -180,6 +191,15 @@ async fn minted_tokens_are_rotated_and_byo_rows_are_untouched() {
     assert_eq!(after["token"], "fresh-token");
     assert_eq!(after["source"], "licences");
     assert_eq!(after["expires_at"], "2030-01-01T00:00:00Z");
+
+    let image_after: Value = serde_json::from_slice(
+        &open_secret(&db, tenant, "image_gen.token")
+            .await
+            .expect("the image_gen row"),
+    )
+    .expect("a JSON envelope");
+    assert_eq!(image_after["token"], "fresh-token");
+    assert_eq!(image_after["source"], "licences");
 
     assert_eq!(
         open_secret(&db, tenant, "inference.token").await,
@@ -197,6 +217,12 @@ async fn minted_tokens_are_rotated_and_byo_rows_are_untouched() {
             .iter()
             .any(|uri| uri.contains("/bundle-token") && uri.contains("app=lean4-prover")),
         "the mint used the lean4 app: {calls:?}"
+    );
+    assert!(
+        calls
+            .iter()
+            .any(|uri| uri.contains("/bundle-token") && uri.contains("app=conveyor")),
+        "the image_gen mint presents the conveyor app: {calls:?}"
     );
     assert!(
         !calls.iter().any(|uri| uri.contains("app=inference-router")),

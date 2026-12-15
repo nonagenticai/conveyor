@@ -1,11 +1,14 @@
 #!/usr/bin/env bash
-# P4 mutation control: each extracted decision is non-vacuous (#2422 wave 1).
+# P4 mutation control: each extracted decision is non-vacuous (#2422 wave 1, #2579 wave 2).
 #
-# Three mutations, one per new decision function, each flipping the comparison or the verdict
-# the generated theorem is about:
+# One mutation per new decision function, each flipping the comparison or the verdict the
+# generated theorem is about:
 #   run      : `RunStatus::may_transition_to`'s wildcard `=> false` becomes `=> true`
 #   approval : `decide`'s `approvals >= required` becomes `approvals > required`
 #   version  : `tolerated`'s `EmbeddedChecksumChanged => false` becomes `=> true`
+#   effect   : `ceiling_permits`'s `<=` becomes `<`
+#   scope    : `EvalsApprove`'s literal `Role::Admin => true` becomes `=> false`
+#   wip      : `wip_slots`'s capped `Remaining(cap.saturating_sub(busy))` becomes `Remaining(cap)`
 #
 # For each: mutate the shipped source, re-extract (Charon → Aeneas) and run `lake build`; the
 # build MUST FAIL, because the corresponding generated statement is now false. The `step` control
@@ -59,6 +62,9 @@ MUTATIONS=(
   "approval: decide >= becomes >|s/if approvals >= required \{/if approvals > required {/|if approvals > required {"
   "version: tolerated EmbeddedChecksumChanged := true|s/AppliedVersionCase::EmbeddedChecksumChanged => false,/AppliedVersionCase::EmbeddedChecksumChanged => true,/|AppliedVersionCase::EmbeddedChecksumChanged => true,"
   "order: Ci requires Merge|s/Self::Ci => &\[Self::PullRequest\]/Self::Ci => &[Self::Merge]/|Self::Ci => &[Self::Merge]"
+  "effect: ceiling_permits drops equality|s/requested\.rank\(\) <= ceiling\.rank\(\)/requested.rank() < ceiling.rank()/|requested.rank() < ceiling.rank()"
+  "scope: granted_to evals:approve denies Admin|s/(Self::EvalsApprove => match role \{\s*)Role::Admin => true,/\$1Role::Admin => false,/|Role::Admin => false,"
+  "wip: wip_slots capped returns cap|s/WipSlots::Remaining\(cap\.saturating_sub\(busy\)\)/WipSlots::Remaining(cap)/|WipSlots::Remaining(cap)"
 )
 
 for entry in "${MUTATIONS[@]}"; do

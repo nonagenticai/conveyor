@@ -8,6 +8,13 @@ its self-test); both are shims that delegate here. The contract is unchanged:
     aggregate; a failed, cancelled or skipped shard is red and is named with its run
     exit 0 green, 1 red, 2 unreadable input
 
+Since #2635 a push to main skips `checks-shard` (the merge queue already proved the same four
+shards on the merged commit). With `--push-main-skip`, an absent or all-skipped push-run shard is
+not treated as green by itself: the verdict then requires the `merge_group` `ci` run at the same
+head SHA, with the queue's `checks-merge` aggregate successful and either all four shards
+successful or all skipped (the generated-only path the aggregate accepts). A failed shard in the
+push run stays red, a partial skip stays red, and a missing merge-queue verdict is red.
+
 `flatten_jobs` accepts the jobs API's `{"total_count": N, "jobs": [...]}` page wrapper, a slurped
 list of pages, a bare page and a bare job dict — the first live verdict reded an all-green run
 because only plain lists were flattened.
@@ -29,6 +36,7 @@ __all__ = [
     "SCHEMA",
     "evaluate",
     "flatten_jobs",
+    "load_merge_group_run",
     "load_run",
     "main",
     "select_shards",
@@ -52,7 +60,7 @@ def flatten_jobs(payload: Any) -> list[dict]:
     """The job records of a `/actions/runs/{id}/jobs` answer, whatever page shape it arrived in."""
     if payload is None:
         return []
-    pages = payload if isinstance(payload, (list, tuple)) else [payload]
+    pages = payload if isinstance(payload, list | tuple) else [payload]
     jobs: list[dict] = []
     for page in pages:
         if isinstance(page, list):
@@ -69,16 +77,68 @@ def select_shards(jobs) -> list[dict]:
     return [job for job in jobs if SHARD_RE.match(str(job.get("name", "")).strip())]
 
 
+def _evaluate_merge_queue(merge_queue: dict | None, head_sha: str) -> tuple[list[dict], list[str]]:
+    """The merge-queue verdict at the push head SHA: shards and reasons (empty = green)."""
+    if merge_queue is None:
+        at = head_sha or "?"
+        return [], [
+            f"checks-shard was skipped on the push and no merge-queue verdict exists at {at}"
+        ]
+    mq_shards = select_shards(merge_queue["jobs"])
+    mq_origin = (
+        f"merge-queue run {merge_queue.get('id', '?')} "
+        f"at {merge_queue.get('head_sha') or head_sha or '?'}"
+    )
+    reasons: list[str] = []
+    mq_sha = merge_queue.get("head_sha") or ""
+    if head_sha and mq_sha and mq_sha != head_sha:
+        reasons.append(f"merge-queue run {merge_queue.get('id')} is at {mq_sha}, not {head_sha}")
+    merge_job = next(
+        (job for job in merge_queue["jobs"] if str(job.get("name", "")).strip() == "checks-merge"),
+        None,
+    )
+    if merge_job is None:
+        reasons.append(f"no checks-merge job in {mq_origin}: the queue aggregate did not run")
+    elif merge_job["conclusion"] != REQUIRED_CONCLUSION:
+        reasons.append(f"checks-merge finished {merge_job['conclusion']!r} in {mq_origin}")
+    if mq_shards:
+        # The generated-only queue path skips all four shards; checks-merge itself proves the
+        # generated-only classification before exiting 0. Otherwise every shard must be success.
+        if not all(shard["conclusion"] == "skipped" for shard in mq_shards):
+            for shard in mq_shards:
+                if shard["conclusion"] != REQUIRED_CONCLUSION:
+                    reasons.append(
+                        f"{shard['name']} finished {shard['conclusion']!r} in {mq_origin}"
+                    )
+    elif merge_job is None or merge_job["conclusion"] != REQUIRED_CONCLUSION:
+        reasons.append(f"no checks-shard job in {mq_origin}: the merged tree was not tested")
+    return mq_shards, reasons
+
+
 def evaluate(
-    jobs, *, run: Any, head_sha: str, docs_only: bool = False
+    jobs,
+    *,
+    run: Any,
+    head_sha: str,
+    docs_only: bool = False,
+    push_main_skip: bool = False,
+    merge_queue: dict | None = None,
 ) -> tuple[list[dict], list[str]]:
     """The shard list and every reason the run is not green (no reasons = green)."""
     shards = select_shards(jobs)
     origin = f"run {run} at {head_sha or '?'}"
     reasons: list[str] = []
-    if not docs_only and not shards:
+    if docs_only:
+        allowed = DOCS_ONLY_CONCLUSIONS
+        for shard in shards:
+            if shard["conclusion"] not in allowed:
+                reasons.append(f"{shard['name']} finished {shard['conclusion']!r} in {origin}")
+        return shards, reasons
+    if push_main_skip and (not shards or all(shard["conclusion"] == "skipped" for shard in shards)):
+        return _evaluate_merge_queue(merge_queue, head_sha)
+    if not shards:
         reasons.append(f"no checks-shard job in {origin}: the test job did not run")
-    allowed = DOCS_ONLY_CONCLUSIONS if docs_only else frozenset({REQUIRED_CONCLUSION})
+    allowed = frozenset({REQUIRED_CONCLUSION})
     for shard in shards:
         if shard["conclusion"] not in allowed:
             reasons.append(f"{shard['name']} finished {shard['conclusion']!r} in {origin}")
@@ -186,18 +246,22 @@ def shards_main(argv: list[str] | None = None) -> int:
     return shards_self_test()
 
 
+def _load_run_json(run_json: Path) -> dict:
+    try:
+        data = json.loads(run_json.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError) as error:
+        raise SystemExit(f"merge_verdict: {run_json}: {error}") from error
+    return {
+        "id": data.get("id", "recorded"),
+        "head_sha": data.get("head_sha") or "",
+        "jobs": flatten_jobs(data.get("jobs") or []),
+    }
+
+
 def load_run(repo: str, run_id: str | None, commit: str | None, run_json: Path | None) -> dict:
     """A run record: {"id", "head_sha", "jobs": [{"name", "conclusion"}]}."""
     if run_json is not None:
-        try:
-            data = json.loads(run_json.read_text(encoding="utf-8"))
-        except (OSError, json.JSONDecodeError) as error:
-            raise SystemExit(f"merge_verdict: {run_json}: {error}") from error
-        return {
-            "id": data.get("id", "recorded"),
-            "head_sha": data.get("head_sha") or "",
-            "jobs": flatten_jobs(data.get("jobs") or []),
-        }
+        return _load_run_json(run_json)
     if commit:
         listing = ghx.gh_json(
             ["api", f"repos/{repo}/actions/runs?head_sha={commit}&event=push&per_page=10"]
@@ -215,14 +279,59 @@ def load_run(repo: str, run_id: str | None, commit: str | None, run_json: Path |
     return {"id": run.get("id", run_id), "head_sha": run.get("head_sha") or "", "jobs": jobs}
 
 
+def load_merge_group_run(repo: str, head_sha: str) -> dict | None:
+    """The `ci` merge_group run at `head_sha`, with its jobs; None when the queue never ran it."""
+    if not head_sha:
+        return None
+    listing = ghx.gh_json(
+        [
+            "api",
+            f"repos/{repo}/actions/runs?head_sha={head_sha}&event=merge_group&per_page=20",
+        ]
+    )
+    runs = [
+        run
+        for run in (listing.get("workflow_runs") or [])
+        if isinstance(run, dict) and run.get("name") == "ci" and run.get("id") is not None
+    ]
+    if not runs:
+        return None
+    run = runs[0]
+    run_id = run["id"]
+    jobs = flatten_jobs(
+        ghx.gh_json(["api", f"repos/{repo}/actions/runs/{run_id}/jobs", "--paginate", "--slurp"])
+    )
+    return {
+        "id": run.get("id", run_id),
+        "head_sha": run.get("head_sha") or head_sha,
+        "jobs": jobs,
+    }
+
+
+def _push_uses_merge_queue(run_record: dict, docs_only: bool, push_main_skip: bool) -> bool:
+    if not push_main_skip or docs_only:
+        return False
+    push_shards = select_shards(run_record["jobs"])
+    return not push_shards or all(shard["conclusion"] == "skipped" for shard in push_shards)
+
+
 def verdict(
-    repo: str, run_record: dict, label: str | None = None, docs_only: bool = False
+    repo: str,
+    run_record: dict,
+    label: str | None = None,
+    docs_only: bool = False,
+    *,
+    push_main_skip: bool = False,
+    merge_queue_record: dict | None = None,
 ) -> tuple[dict, int]:
+    uses_merge_queue = _push_uses_merge_queue(run_record, docs_only, push_main_skip)
     shards, reasons = evaluate(
         run_record["jobs"],
         run=run_record["id"],
         head_sha=run_record["head_sha"],
         docs_only=docs_only,
+        push_main_skip=push_main_skip,
+        merge_queue=merge_queue_record if uses_merge_queue else None,
     )
     record = {
         "schema": SCHEMA,
@@ -231,7 +340,23 @@ def verdict(
         "head_sha": run_record["head_sha"],
         "label": label or "",
         "docs_only": docs_only,
+        "push_main_skip": push_main_skip,
+        "source": "merge_queue" if uses_merge_queue else "push",
         "shards": [{"name": shard["name"], "conclusion": shard["conclusion"]} for shard in shards],
+        "merge_queue": (
+            {
+                "run": merge_queue_record.get("id") if merge_queue_record else None,
+                "head_sha": merge_queue_record.get("head_sha") if merge_queue_record else None,
+                "shards": [
+                    {"name": shard["name"], "conclusion": shard["conclusion"]}
+                    for shard in select_shards(merge_queue_record["jobs"])
+                ]
+                if merge_queue_record
+                else [],
+            }
+            if uses_merge_queue
+            else None
+        ),
         "verdict": "red" if reasons else "green",
         "reasons": reasons,
     }
@@ -251,7 +376,18 @@ def main(argv: list[str] | None = None) -> int:
         default="false",
         help="the run's classify verdict: a docs-only push legitimately skips the test job",
     )
+    parser.add_argument(
+        "--push-main-skip",
+        action="store_true",
+        help="a push to main skips checks-shard; verify the merge_group run at the same head SHA",
+    )
+    parser.add_argument(
+        "--merge-group-run-json",
+        metavar="PATH",
+        help="offline: the merge_group run record used to verify a push-main skip",
+    )
     args = parser.parse_args(argv)
+    docs_only = args.docs_only == "true"
     try:
         run_record = load_run(
             args.repo,
@@ -259,9 +395,22 @@ def main(argv: list[str] | None = None) -> int:
             args.commit,
             Path(args.run_json) if args.run_json else None,
         )
+        merge_queue_record: dict | None = None
+        if _push_uses_merge_queue(run_record, docs_only, args.push_main_skip):
+            if args.merge_group_run_json:
+                merge_queue_record = _load_run_json(Path(args.merge_group_run_json))
+            elif args.run_json is None:
+                merge_queue_record = load_merge_group_run(args.repo, run_record["head_sha"])
     except ghx.GhError as exc:
         raise SystemExit(f"merge_verdict: {exc}") from exc
-    record, code = verdict(args.repo, run_record, args.label, docs_only=args.docs_only == "true")
+    record, code = verdict(
+        args.repo,
+        run_record,
+        args.label,
+        docs_only=docs_only,
+        push_main_skip=args.push_main_skip,
+        merge_queue_record=merge_queue_record,
+    )
     if args.json_out:
         path = Path(args.json_out)
         path.parent.mkdir(parents=True, exist_ok=True)
@@ -269,9 +418,14 @@ def main(argv: list[str] | None = None) -> int:
     shards = (
         ", ".join(f"{shard['name']} {shard['conclusion']}" for shard in record["shards"]) or "none"
     )
+    via = (
+        f" via merge queue run {record['merge_queue']['run']}"
+        if record.get("merge_queue") and record["merge_queue"].get("run") is not None
+        else ""
+    )
     print(
         f"merge verdict: {record['verdict'].upper()} — run {record['run']} "
-        f"at {record['head_sha'] or '?'}: {shards}"
+        f"at {record['head_sha'] or '?'}{via}: {shards}"
     )
     for reason in record["reasons"]:
         print(f"not green: {reason}")
