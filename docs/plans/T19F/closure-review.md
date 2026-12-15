@@ -55,11 +55,18 @@ Whether the project delivered its acceptance, on its evidence, and the decision 
 
 ## Open items
 
-- The tranche-6 review owns the closure row and the benefit B7's incremental realisation.
-- The tranche 2→4 authorisation chain is #526's unit; T19F adds no ledger entry of its own.
+None.
 
 (Recorded 2026-12-14, #2592: the strict conformance publish is delivered — #726 ran the strict
 publish and the strict audit is OK at 2026-11-25T09:52Z; PR #731 `cf82a8fe`.)
+
+(Recorded 2026-12-15, #2237: the tranche-6 closure and B7 realisation are recorded live — T19F
+`01a210ba-b6cb-76cc-82a3-a2b45cfb498f` reads `status: closed`; B7
+`01a20c80-c0c3-7788-9cc2-bb18a102a2f7` baseline 0.0 → post measurement 1.0
+(`01a2426b-4fcb-7bfc-ac2c-7378bf1e14c2`, 2026-12-04); the tranche 2→4 chain is recorded — tranches
+2/3/4 authorised 2026-11-21/22/28 by reviews `01a1ffa9-c06f-7921-9d6b-611d871ce6cc`,
+`01a20227-ca12-708d-b844-8ad4c08076bb`, `01a22231-474d-7ce9-bc57-8bb7c99c2dbb`. Read-back:
+`docs/evidence/receipts/2237/programme-live-readback.md`.)
 
 ## Decision
 

@@ -38,11 +38,16 @@ Whether the project delivered its acceptance, on its evidence, and the decision 
 
 ## Open items
 
-- The tranche-5 authorisation is **not** claimed here; it is the #526 programme chain's act.
+None.
 
 (Recorded 2026-12-14, #2592: the earlier bullets are delivered — the publish-time dependency check
 is `crates/store/src/authoring.rs::asset_publish_tx` + `scripts/check-claims.py --publish-order`;
 #655/PR #687 is cited; the T17 gate command is `bash scripts/ci/tests/t17_gate.sh`.)
+
+(Recorded 2026-12-15, #2237: the tranche-5 authorisation is recorded live — tranche 5 row
+`01a1e9e0-fe45-77e0-993a-d571fecc5ec1` authorised `2026-11-28T21:46:39Z` by the tranche-4 `continue`
+review `01a2241f-e3dd-7079-b4c6-40cbed252f8b`; T17 reads `status: closed`. Read-back:
+`docs/evidence/receipts/2237/programme-live-readback.md`.)
 
 ## Decision
 
