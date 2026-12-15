@@ -967,9 +967,10 @@ pub fn InboxButton() -> impl IntoView {
                 class="icon-button"
                 data-testid="inbox-open"
                 aria-label="Open the notifications inbox"
+                title="Notifications inbox"
                 on:click=move |_| ctx.inbox_open.set(true)
             >
-                "Inbox"
+                "✉"
             </button>
         })}
     }
