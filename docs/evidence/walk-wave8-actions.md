@@ -1,8 +1,9 @@
 # Wave 8 — the execution and settings floors act on their records — unit #2396 evidence
 
-Code head of record: `issue/2396-wave8-actions@ae95a1831e` (the renderer fix `39373fede7` and
-the contract corrections `9da5abaff2`, merged through `origin/main@cd8a5c8fe4` — including wave
-7 `#2395`'s routes and `#2572`'s conversations actions; the evidence commit follows it). Baseline
+Code head of record: `issue/2396-wave8-actions@5f913942f3` (the renderer fix `39373fede7` and
+the contract corrections `9da5abaff2`, refreshed evidence `b7e66007d8`, and two generated-ledger
+repairs for the main red — output claim ids `9cef0cb6e6` and closure carrier rows `fb4634a086` —
+merged through `origin/main` up to `3c9d19bc7a`; the evidence commit follows it). Baseline
 `origin/main@08a4d91c1a`. Scenario ids `W8.1`–`W8.4` in the unit issue. Parity:
 `apps/walk/src/destinations/{execution,meetings,runs,approvals,settings,programme,validation,platform,search}.js`
 at `origin/main`.
@@ -117,31 +118,30 @@ handlers say otherwise, and the issue body was corrected to the measured contrac
 
 ## Verification
 
-Measured at `38ee372ea7`:
+Measured at the code heads through `5f913942f3`:
 
 - `preflight.yml`
-  [49399783806](https://github.com/nonagenticai/conveyor/actions/runs/49399783806)
-  **success** (fmt + clippy `--all-targets -D warnings`).
+  [49591562238](https://github.com/nonagenticai/conveyor/actions/runs/49591562238)
+  **success** at `433e966d3e` (fmt + clippy `--all-targets -D warnings`); earlier heads
+  `df812ced92` (49560457860), `7aa9e6d5d2` (49544131846), `edc2ec2034` (49512302307) and
+  `b7e66007d8` (49496328950) also passed.
 - Push run (`bevy.yml`)
-  [49399782827](https://github.com/nonagenticai/conveyor/actions/runs/49399782827): **native
-  success · wasm success · e2e success**.
+  [49496328513](https://github.com/nonagenticai/conveyor/actions/runs/49496328513) at
+  `b7e66007d8`: **native success · wasm success · e2e success**.
 - Interaction dispatch
-  [49399821245](https://github.com/nonagenticai/conveyor/actions/runs/49399821245)
-  (`bevy.yml`, `e2e_profile=full`, `e2e_project=interaction`, `e2e_grep=@verify=W8`):
-  **native success · wasm success · e2e success — 3 passed (6.3 m)**.
-- At the evidence-only head `63de745d54`: preflight
-  [49457907776](https://github.com/nonagenticai/conveyor/actions/runs/49457907776) **success**;
-  interaction dispatch
-  [49457906032](https://github.com/nonagenticai/conveyor/actions/runs/49457906032): **native
-  success (wave8_catalog 9 passed) · wasm success · e2e success — 3 passed (4.5 m: W8.2 2.7 m,
-  W8.3 1.3 m, W8.4 25.1 s)**.
+  [49504439961](https://github.com/nonagenticai/conveyor/actions/runs/49504439961) at
+  `0e255135ad` (`bevy.yml`, `e2e_profile=full`, `e2e_project=interaction`,
+  `e2e_grep=@verify=W8`): **success**; the same dispatch on `b7e66007d8`
+  ([49496379683](https://github.com/nonagenticai/conveyor/actions/runs/49496379683)) passed
+  **3 scenarios in 7.8 m (W8.2 4.6 m, W8.3 2.4 m, W8.4 43.3 s)**.
+- The PR's own run at the final head is the merge gate; at this writing no PR is open.
 
 | Scenario | Result |
 |---|---|
-| W8.1 | PASS — `wave8_catalog` 9 tests in the native job of run 49399821245 and of 49457906032, and at the merged head in the PR-head native job; coverage at the merged head `routes 71 · actions 953 · gaps 0` |
-| W8.2 | PASS 2.7 m — the `runs.cancel` row action sent the run row's `id`, drew no approval-id field and sent no `If-Match` and no `approval_id` |
-| W8.3 | PASS 1.3 m — the withheld `invites.revoke` drew no control and issued nothing; exactly the granted screen actions drew |
-| W8.4 | PASS 25.1 s — the signed-out demo drew no execution control and made zero `/api` requests |
+| W8.1 | PASS — `wave8_catalog` 9 tests in the native jobs of runs 49399821245, 49457906032 and 49496379683; coverage at the merged head `routes 71 · actions 956 · gaps 0` |
+| W8.2 | PASS — the `runs.cancel` row action sent the run row's `id`, drew no approval-id field and sent no `If-Match` and no `approval_id` |
+| W8.3 | PASS — the withheld `invites.revoke` drew no control and issued nothing; exactly the granted screen actions drew |
+| W8.4 | PASS — the signed-out demo drew no execution control and made zero `/api` requests |
 
 ## Known boundaries (recorded, not hidden)
 
@@ -183,18 +183,20 @@ Measured at `38ee372ea7`:
 The first fresh `validator-deep` pass returned NO on the pre-correction head `f1542e78f3`
 (two findings: the twelve destructive flags contradicted the handlers' `effect = "write"` and
 the parity rule, and the `service_endpoint.test` row action was dead over the `{services}`
-wrapper). Both were corrected at `9da5abaff2`. A second fresh pass at `38ee372ea7` confirmed
-the corrections and the contract, and returned NO only on this file's then-stale counts and
-W8.2 line (fixed in the evidence commit). A third fresh pass checks the final head before the
-PR is enqueued.
+wrapper). Both were corrected at `9da5abaff2`. A fresh pass at `b7e66007d8` returned YES.
+The two generated-ledger repairs (`9cef0cb6e6`, `fb4634a086`) are verified by
+`verify-claims.py --check` (3376 observations, all evidenced) and `closure_reviews.sh` (125
+seeded reviews, 355 items, 0 unclassified); the PR's CI run is the final gate at the PR head.
 
 ## Non-compiling local gates
 
 `cargo fmt --all -- --check` 0 · `cargo metadata --locked` 0 · `bash
 scripts/ci/tests/walk_game_e2e.sh` 0 · `bash scripts/ci/tests/walk_wave8_e2e.sh` 0 · `git diff
---check` 0 · `python3 scripts/build-walk-coverage.py --check --game` `routes 71 · actions 953 ·
+--check` 0 · `python3 scripts/build-walk-coverage.py --check --game` `routes 71 · actions 956 ·
 gaps 0` at the merged head · `python3 -I scripts/ci/walk-grounding-check.py --routes --record
 docs/evidence/walk-census.json` 71 routes grounded · `bash scripts/ci/tests/walk_grounding.sh`
-and `bash scripts/ci/tests/walk_coverage.sh` 0 · `wave8_catalog` 9 passed in the native job of
-run 49399821245 (local compile through cargo-guard not repeated after the merge; the GitHub
-preflight and native job are the compile verdict).
+and `bash scripts/ci/tests/walk_coverage.sh` 0 · `python3 -I scripts/verify-claims.py --check`
+and `bash scripts/ci/tests/closure_reviews.sh` 0 after the ledger repairs · `wave8_catalog` 9
+passed in the native jobs of runs 49399821245, 49457906032 and 49496379683 (local compile
+through cargo-guard not repeated after the merges; the GitHub preflight and native jobs are the
+compile verdict).
