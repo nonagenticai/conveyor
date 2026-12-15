@@ -612,7 +612,7 @@ fn parse_measure(fix: &Value, name: &str) -> Option<Measure> {
     let raw = fix.get(name)?;
     if let Some(value) = raw.as_f64() {
         let source = fix
-            .get(&format!("{name}_source"))
+            .get(format!("{name}_source"))
             .and_then(Value::as_str)
             .map(str::trim)
             .filter(|source| !source.is_empty())?;
@@ -641,7 +641,7 @@ fn partial_measure(fix: &Value, name: &str) -> (Option<f64>, Option<String>) {
     };
     if let Some(value) = raw.as_f64() {
         let source = fix
-            .get(&format!("{name}_source"))
+            .get(format!("{name}_source"))
             .and_then(Value::as_str)
             .map(str::trim)
             .filter(|source| !source.is_empty())
@@ -686,7 +686,7 @@ fn round_2dp(value: f64) -> f64 {
 
 /// Rank the fixes a stored critique records. `Ok` is a measured fix; `Err` is an `unmeasured`
 /// row and its reason.
-fn assess_fix(fix: &Value, index: usize) -> Result<MeasuredFix, UnmeasuredFix> {
+fn assess_fix(fix: &Value, index: usize) -> Result<MeasuredFix, Box<UnmeasuredFix>> {
     let id = fix_id(fix, index);
     let title = fix_title(fix);
     let (impact_value, impact_source) = partial_measure(fix, "impact");
@@ -701,19 +701,19 @@ fn assess_fix(fix: &Value, index: usize) -> Result<MeasuredFix, UnmeasuredFix> {
         reason: reason.to_owned(),
     };
     if impact_value.is_none() {
-        return Err(unmeasured("missing impact measure"));
+        return Err(Box::new(unmeasured("missing impact measure")));
     }
     let Some(impact) = parse_measure(fix, "impact") else {
-        return Err(unmeasured("missing impact source"));
+        return Err(Box::new(unmeasured("missing impact source")));
     };
     if cost_value.is_none() {
-        return Err(unmeasured("missing cost measure"));
+        return Err(Box::new(unmeasured("missing cost measure")));
     }
     let Some(cost) = parse_measure(fix, "cost") else {
-        return Err(unmeasured("missing cost source"));
+        return Err(Box::new(unmeasured("missing cost source")));
     };
     if cost.value <= 0.0 {
-        return Err(unmeasured("cost measure is not positive"));
+        return Err(Box::new(unmeasured("cost measure is not positive")));
     }
     let ratio = impact.value / cost.value;
     Ok(MeasuredFix {
@@ -746,7 +746,7 @@ fn rank_fixes(fixes: &[Value]) -> (Vec<RankedFix>, Vec<UnmeasuredFix>) {
     for (index, fix) in fixes.iter().enumerate() {
         match assess_fix(fix, index) {
             Ok(row) => measured.push(row),
-            Err(row) => unmeasured.push(row),
+            Err(row) => unmeasured.push(*row),
         }
     }
     measured.sort_by(|left, right| {
