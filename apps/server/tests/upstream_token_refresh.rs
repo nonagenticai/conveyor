@@ -181,6 +181,7 @@ fn minted_envelope() -> String {
 }
 
 /// @verify=token-refresh-minted
+/// @verify=IMG.P2.1
 #[tokio::test]
 async fn minted_tokens_are_rotated_and_byo_rows_are_untouched() {
     set_kek();
@@ -277,6 +278,8 @@ async fn minted_tokens_are_rotated_and_byo_rows_are_untouched() {
     );
 }
 
+/// @verify=IMG.P2.2 — a fresh image_gen envelope is left byte-identical on the next tick.
+///
 /// A minted licence-token envelope that is still well within its day is left byte-identical:
 /// the 15-minute walk must not re-mint ~96 one-day tokens per tenant per day.
 #[tokio::test]

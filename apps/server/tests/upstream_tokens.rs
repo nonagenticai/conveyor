@@ -147,6 +147,8 @@ async fn licences_stub() -> (String, std::sync::Arc<std::sync::Mutex<Vec<String>
     (base, seen)
 }
 
+/// @verify=IMG.P1.3 — a bundle-held app keeps the bundle-token mint and never reads the active
+/// standalone licence.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn a_minted_token_is_sealed_as_the_envelope() {
     init_env();
@@ -188,6 +190,9 @@ async fn a_minted_token_is_sealed_as_the_envelope() {
     );
 }
 
+/// @verify=IMG.P1.1 — the image_gen mint reads the tenant's active conveyor licence and mints on
+/// it through the session client, never through bundle-token.
+///
 /// The image host's public `/image-gen/` gate admits only the `conveyor` app, which is a
 /// standalone provisioned licence (not a bundle member). Its mint reads the active licence as
 /// the session client and mints on it (`POST /licenses/{id}/tokens`), never on bundle-token; the
@@ -275,7 +280,8 @@ async fn the_image_gen_token_mints_on_the_conveyor_app_and_seals_under_its_own_n
     assert!(!report.contains("minted-image-token"), "{report}");
 }
 
-/// A tenant without an active `conveyor` licence is refused in type and no row is written.
+/// @verify=IMG.P1.2 — a tenant without an active `conveyor` licence is refused in type and no
+/// row is written.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn an_image_gen_mint_without_an_active_conveyor_licence_is_refused_and_writes_nothing() {
     init_env();
