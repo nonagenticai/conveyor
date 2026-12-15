@@ -382,6 +382,11 @@ jobs:
       - name: closure-review carrier and reopen-debt gate
         run: bash scripts/ci/tests/closure_reviews.sh
 
+      # #2237: every closure-reopen-debt scenario id is bound to its executed live receipt, so
+      # the cleaned closure reviews cannot outlive their proof.
+      - name: closure live receipts
+        run: bash scripts/ci/tests/test_closure_live_receipts.sh
+
       - name: T13 open-item ledger
         run: python3 -I scripts/ci/tests/t13_open_items.py --check
 
