@@ -7,6 +7,9 @@
 //!
 //! `cargo test -p conveyor-actions --test speech_voices`.
 
+use conveyor_actions::integrations::audio::{
+    SpeechIn, VOICE_LANGUAGE_UNSUPPORTED, plan_speech, speech_request_body,
+};
 use conveyor_actions::produce::VoicesIn;
 use conveyor_actions::registry;
 use conveyor_produce::speech;
@@ -131,4 +134,149 @@ fn voices_rejects_unknown() {
         json!(false),
         "the input schema closes the object"
     );
+}
+
+fn speech_in(text: &str, voice: Option<&str>, language: Option<&str>) -> SpeechIn {
+    SpeechIn {
+        text: text.to_owned(),
+        voice: voice.map(str::to_owned),
+        speed: None,
+        voice_acting: None,
+        lexicon: None,
+        language: language.map(str::to_owned),
+    }
+}
+
+/// DF-U4.1 — every voice carries its BCP-47 language code; a supported language selects a voice
+/// for it and an unsupported language (Dutch on the English Kokoro catalogue) is refused
+/// `voice_language_unsupported` before any synthesis call.
+/// @verify=DF-U4.1
+#[test]
+fn language_selects_a_voice_and_refuses_unsupported() {
+    // speech.voices exposes the language: every catalogue row carries a BCP-47 code, and the
+    // action's served output schema carries the language field.
+    let catalogue = speech::catalogue();
+    for row in &catalogue {
+        assert!(
+            !row.language_code.is_empty() && row.language_code.contains('-'),
+            "{} carries a BCP-47 language code: {:?}",
+            row.id,
+            row.language_code
+        );
+    }
+    let codes = speech::language_codes();
+    assert_eq!(
+        codes,
+        [
+            "en-GB", "en-US", "es-ES", "fr-FR", "hi-IN", "it-IT", "ja-JP", "pt-BR", "zh-CN",
+        ],
+        "nine language codes, sorted"
+    );
+    let voices_out = registry()
+        .get("speech.voices")
+        .expect("speech.voices is registered")
+        .output_schema()
+        .to_string();
+    assert!(
+        voices_out.contains("\"language_code\""),
+        "speech.voices exposes each voice's language_code: {voices_out}"
+    );
+    assert!(
+        voices_out.contains("\"languages\""),
+        "speech.voices exposes the supported language list: {voices_out}"
+    );
+    let us = catalogue
+        .iter()
+        .find(|row| row.id == "af_heart")
+        .expect("af_heart is in the catalogue");
+    assert_eq!(us.language_code, "en-US");
+
+    // A supported language selects a voice for it and passes the canonical language through.
+    let plan = plan_speech(&speech_in("Good morning", None, Some("en-GB")))
+        .expect("en-GB is in the Kokoro catalogue");
+    assert_eq!(plan.language.as_deref(), Some("en-GB"));
+    assert!(
+        plan.voice
+            .as_deref()
+            .is_some_and(|voice| voice.starts_with("bf_")),
+        "en-GB selects a British voice: {plan:?}"
+    );
+    let body = speech_request_body(&speech_in("Good morning", None, Some("en-GB")))
+        .expect("the supported request is prepared");
+    assert_eq!(body["language"], json!("en-GB"));
+    assert!(
+        body["voice"]
+            .as_str()
+            .is_some_and(|voice| voice.starts_with("bf_")),
+        "the prepared body names the selected voice: {body}"
+    );
+
+    // A bare primary subtag resolves to the default voice's language.
+    let plan = plan_speech(&speech_in("Good morning", None, Some("en"))).expect("en is supported");
+    assert_eq!(plan.language.as_deref(), Some("en-US"));
+    assert_eq!(plan.voice.as_deref(), Some("af_heart"));
+
+    // An unsupported language fails fast as voice_language_unsupported — no synthesis is called.
+    for language in ["nl-NL", "nl", "de-DE"] {
+        let error = plan_speech(&speech_in("Goedemorgen", None, Some(language)))
+            .expect_err("the Kokoro catalogue speaks no Dutch or German");
+        assert_eq!(error.status, 422, "{error:?}");
+        assert_eq!(error.code, VOICE_LANGUAGE_UNSUPPORTED, "{error:?}");
+        assert!(
+            error.detail.contains("voice_language_unsupported"),
+            "the detail names the refusal: {}",
+            error.detail
+        );
+        assert!(
+            error.detail.contains(language),
+            "the detail names the requested language: {}",
+            error.detail
+        );
+        assert!(
+            error.detail.contains("supported languages: en-GB, en-US"),
+            "the detail names the supported languages: {}",
+            error.detail
+        );
+        assert!(
+            speech_request_body(&speech_in("Goedemorgen", None, Some(language))).is_err(),
+            "no request body is prepared for an unsupported language"
+        );
+    }
+
+    // An explicit voice that does not speak the requested language is refused the same way.
+    let error = plan_speech(&speech_in("Goedemorgen", Some("af_heart"), Some("nl-NL")))
+        .expect_err("af_heart speaks English, not Dutch");
+    assert_eq!(error.code, VOICE_LANGUAGE_UNSUPPORTED);
+    assert!(error.detail.contains("af_heart"), "{}", error.detail);
+
+    // The matching explicit voice is kept; an absent language keeps the caller's fields.
+    let plan = plan_speech(&speech_in("Good morning", Some("af_heart"), Some("en-US")))
+        .expect("af_heart speaks en-US");
+    assert_eq!(plan.voice.as_deref(), Some("af_heart"));
+    assert_eq!(plan.language.as_deref(), Some("en-US"));
+    let plan = plan_speech(&speech_in("Good morning", Some("af_heart"), None))
+        .expect("no language keeps the existing behaviour");
+    assert_eq!(plan.voice.as_deref(), Some("af_heart"));
+    assert_eq!(plan.language, None);
+
+    // The action schema admits the optional language member and keeps it optional.
+    let spec = registry()
+        .get("produce.speech")
+        .expect("produce.speech is registered");
+    let schema = spec.input_schema();
+    assert_eq!(
+        schema["properties"]["language"]["type"],
+        json!("string"),
+        "the served schema declares language: {schema}"
+    );
+    assert_eq!(
+        schema["required"],
+        json!(["text"]),
+        "language stays optional and text stays required"
+    );
+    let parsed = serde_json::from_value::<SpeechIn>(json!({
+        "text": "Good morning",
+        "language": "en-GB"
+    }));
+    assert!(parsed.is_ok(), "SpeechIn accepts language: {parsed:?}");
 }

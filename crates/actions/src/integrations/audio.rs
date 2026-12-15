@@ -35,8 +35,10 @@
 
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
+use serde_json::Value;
 use std::borrow::Cow;
 
+use crate::invoke::ActionError;
 use crate::registry::ActionRegistration;
 use crate::spec::{
     ActionKind, ActionSpec, AgentHints, AgentTier, Artefact, ArtefactEncoding, Confirm, Effect,
@@ -56,6 +58,9 @@ pub const TRANSCRIBE_SERVICE: &str = "asr";
 /// tenant seals its own under this name (the licences API mints the JSON envelope that
 /// `bearer_from_secret` unwraps); there is no platform token.
 pub const LICENCE_TOKEN_SECRET: &str = "licence.token";
+
+/// The typed refusal code for a language the configured voice/provider cannot speak (#2711 P4).
+pub const VOICE_LANGUAGE_UNSUPPORTED: &str = "voice_language_unsupported";
 
 /// The envelope member the narration route puts the WAV bytes in, base64.
 const SPEECH_ARTEFACT_FIELD: &str = "audio_base64";
@@ -145,6 +150,105 @@ pub struct SpeechIn {
     /// The project's accepted pronunciation entries.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub lexicon: Option<Vec<Pronunciation>>,
+    /// The language to speak, as a BCP-47 tag (e.g. `en-US`, `en-GB`, `nl-NL`). Absent keeps the
+    /// voice's own language. An unsupported language fails fast as `voice_language_unsupported`
+    /// before any synthesis call (#2711 P4).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub language: Option<String>,
+}
+
+/// The voice and canonical language one speech request resolves to (#2711 P4).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct SpeechPlan {
+    /// The voice id the request should send (the caller's own when named, otherwise the
+    /// catalogue's default for the requested language; `None` only when no language was asked).
+    pub voice: Option<String>,
+    /// The catalogue's canonical BCP-47 language code, when a language was requested.
+    pub language: Option<String>,
+}
+
+/// Validate a requested `language` against the voice catalogue and choose a voice when the
+/// caller named none (#2711 P4).
+///
+/// A request without `language` resolves to the caller's own voice fields unchanged — existing
+/// callers keep their behaviour. A requested language that no catalogue voice speaks (for
+/// example `nl-NL` / `nl` on the English Kokoro catalogue) is the typed `422`
+/// [`VOICE_LANGUAGE_UNSUPPORTED`]; a named voice that does not speak the requested language is
+/// the same refusal. Pure: no I/O and no HTTP call.
+pub fn plan_speech(input: &SpeechIn) -> Result<SpeechPlan, ActionError> {
+    let requested = match input
+        .language
+        .as_deref()
+        .map(str::trim)
+        .filter(|language| !language.is_empty())
+    {
+        Some(language) => language,
+        None => {
+            return Ok(SpeechPlan {
+                voice: input.voice.clone(),
+                language: None,
+            });
+        }
+    };
+    let Some(canonical) = conveyor_produce::speech::canonical_language(requested) else {
+        return Err(voice_language_unsupported(requested, None));
+    };
+    if let Some(voice) = input.voice.as_deref() {
+        let row = conveyor_produce::speech::voice(voice);
+        if !conveyor_produce::speech::language_matches_voice(&row.language_code, requested) {
+            return Err(voice_language_unsupported(
+                requested,
+                Some((voice, row.language_code.clone())),
+            ));
+        }
+        return Ok(SpeechPlan {
+            voice: Some(voice.to_owned()),
+            language: Some(row.language_code),
+        });
+    }
+    match conveyor_produce::speech::voice_for_language(canonical) {
+        Some(voice) => Ok(SpeechPlan {
+            voice: Some(voice.to_owned()),
+            language: Some(canonical.to_owned()),
+        }),
+        None => Err(voice_language_unsupported(requested, None)),
+    }
+}
+
+/// The typed `voice_language_unsupported` refusal, naming the requested language and — when an
+/// explicit voice disagreed — that voice's own language.
+fn voice_language_unsupported(requested: &str, voice: Option<(&str, String)>) -> ActionError {
+    let supported = conveyor_produce::speech::language_codes().join(", ");
+    let detail = match voice {
+        Some((voice, voice_language)) => format!(
+            "voice_language_unsupported: voice {voice:?} speaks {voice_language}, not {requested:?}; \
+             supported languages: {supported}"
+        ),
+        None => format!(
+            "voice_language_unsupported: the configured speech provider does not support \
+             {requested:?}; supported languages: {supported}"
+        ),
+    };
+    ActionError::new(422, VOICE_LANGUAGE_UNSUPPORTED, detail)
+}
+
+/// Plan, validate and serialise a `produce.speech` request body (#2711 P4).
+///
+/// The body is the caller's input with the validated canonical `language` and the selected
+/// `voice` filled in. Callers that invoke `produce.speech` with a `language` should post this
+/// body, so an unsupported language is refused before any synthesis HTTP call is made.
+pub fn speech_request_body(input: &SpeechIn) -> Result<Value, ActionError> {
+    let plan = plan_speech(input)?;
+    let mut body = serde_json::to_value(input).map_err(ActionError::serialize)?;
+    if let Some(object) = body.as_object_mut() {
+        if let Some(voice) = plan.voice {
+            object.insert("voice".to_owned(), Value::String(voice));
+        }
+        if let Some(language) = plan.language {
+            object.insert("language".to_owned(), Value::String(language));
+        }
+    }
+    Ok(body)
 }
 
 /// `media.transcribe`: one stored audio document in, a transcript document out.
@@ -196,6 +300,10 @@ fn speech_input() -> Schema {
                         "pronunciation": {"type": "string"}
                     }
                 }
+            },
+            "language": {
+                "type": "string",
+                "description": "The language to speak as a BCP-47 tag (e.g. en-US, en-GB, nl-NL). An unsupported language fails fast with voice_language_unsupported before synthesis."
             }
         }
     })

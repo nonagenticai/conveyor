@@ -31,10 +31,11 @@
 //! 4. invoke the registered `media.compile_video` action with that clip as its one `documents`
 //!    entry and poll the same way;
 //! 5. derive the compiled `video/mp4` document;
-//! 6. when `narration` is present, invoke the registered `produce.speech` action with that text,
-//!    then invoke the registered `media.mux_video` action with the compiled video and the spoken
-//!    audio as its two documents, and poll the mux job the same way — the muxed document replaces
-//!    the compiled one as the deliverable;
+//! 6. when `narration` is present, either invoke the registered `produce.speech` action with its
+//!    text or use the caller's supplied `audio_document` (no synthesis), then invoke the
+//!    registered `media.mux_video` action with the compiled video and the narration audio as its
+//!    two documents, and poll the mux job the same way — the muxed document replaces the compiled
+//!    one as the deliverable;
 //! 7. when `publish` is present, invoke the registered `youtube.upload` action through the engine
 //!    — the one upload path, with its own validation and dedupe — and return its job id.
 //!
@@ -237,18 +238,28 @@ pub struct RecordIn {
     pub height: Option<u32>,
 }
 
-/// The narration leg's knobs — `produce.speech`'s own fields.
+/// The narration leg's knobs — `produce.speech`'s own fields, or a supplied WAV document.
 #[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct NarrationIn {
-    /// What the narration says. The speech route caps it at 10 000 characters.
-    pub text: String,
+    /// What the narration says. The speech route caps it at 10 000 characters. Pass exactly one
+    /// of `text` and `audio_document`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub text: Option<String>,
+    /// A stored `audio/wav` document to mux as the narration instead of synthesising speech.
+    /// Pass exactly one of `text` and `audio_document`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub audio_document: Option<Uuid>,
     /// A voice pack of the served checkpoint; absent means the service's default.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub voice: Option<String>,
     /// Speaking rate in `[0.5, 2.0]`; absent means the service's default.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub speed: Option<f64>,
+    /// The language to speak as a BCP-47 tag (e.g. `en-US`, `nl-NL`); absent means the voice's
+    /// own language.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub language: Option<String>,
 }
 
 /// The publish leg's metadata — `youtube.upload`'s own fields.
@@ -308,11 +319,13 @@ struct OtpGate {
     parent: GateParent,
 }
 
-/// The validated narration request.
+/// The validated narration request: either text to synthesise or a supplied audio document.
 struct Narration {
-    text: String,
+    text: Option<String>,
+    audio_document: Option<Uuid>,
     voice: Option<String>,
     speed: Option<f64>,
+    language: Option<String>,
 }
 
 /// The validated publish request.
@@ -477,41 +490,66 @@ impl Plan {
 
         let narration = match input.narration {
             None => None,
-            Some(narration) => {
-                let text = narration.text.trim();
-                if text.is_empty() {
+            Some(narration) => match (narration.text.as_deref(), narration.audio_document) {
+                (Some(text), None) => {
+                    let text = text.trim();
+                    if text.is_empty() {
+                        return Err(invalid(
+                            "narration.text",
+                            "too_short",
+                            "a narration needs at least 1 character",
+                        ));
+                    }
+                    if text.chars().count() > NARRATION_MAX_CHARS {
+                        return Err(invalid(
+                            "narration.text",
+                            "too_long",
+                            format!("a narration is capped at {NARRATION_MAX_CHARS} characters"),
+                        ));
+                    }
+                    if let Some(speed) = narration.speed
+                        && !SPEECH_SPEEDS.contains(&speed)
+                    {
+                        return Err(invalid(
+                            "narration.speed",
+                            "invalid_value",
+                            format!(
+                                "must be in [{}, {}]",
+                                SPEECH_SPEEDS.start(),
+                                SPEECH_SPEEDS.end()
+                            ),
+                        ));
+                    }
+                    Some(Narration {
+                        text: Some(text.to_owned()),
+                        audio_document: None,
+                        voice: narration.voice,
+                        speed: narration.speed,
+                        language: narration.language,
+                    })
+                }
+                (None, Some(audio_document)) => Some(Narration {
+                    text: None,
+                    audio_document: Some(audio_document),
+                    voice: None,
+                    speed: None,
+                    language: None,
+                }),
+                (Some(_), Some(_)) => {
+                    return Err(invalid(
+                        "narration.audio_document",
+                        "one_of",
+                        "pass exactly one of narration.text or narration.audio_document, not both",
+                    ));
+                }
+                (None, None) => {
                     return Err(invalid(
                         "narration.text",
-                        "too_short",
-                        "a narration needs at least 1 character",
+                        "one_of",
+                        "pass exactly one of narration.text or narration.audio_document",
                     ));
                 }
-                if text.chars().count() > NARRATION_MAX_CHARS {
-                    return Err(invalid(
-                        "narration.text",
-                        "too_long",
-                        format!("a narration is capped at {NARRATION_MAX_CHARS} characters"),
-                    ));
-                }
-                if let Some(speed) = narration.speed
-                    && !SPEECH_SPEEDS.contains(&speed)
-                {
-                    return Err(invalid(
-                        "narration.speed",
-                        "invalid_value",
-                        format!(
-                            "must be in [{}, {}]",
-                            SPEECH_SPEEDS.start(),
-                            SPEECH_SPEEDS.end()
-                        ),
-                    ));
-                }
-                Some(Narration {
-                    text: text.to_owned(),
-                    voice: narration.voice,
-                    speed: narration.speed,
-                })
-            }
+            },
         };
 
         let publish = match input.publish {
@@ -633,8 +671,13 @@ async fn compose(
     let video = match &plan.narration {
         None => video,
         Some(narration) => {
-            let narration_deadline = step_deadline(deadline, NARRATION_BUDGET_MS);
-            let audio = enqueue_narration(pool, ctx, narration, narration_deadline).await?;
+            let audio = match narration.audio_document {
+                Some(audio_document) => audio_document,
+                None => {
+                    let narration_deadline = step_deadline(deadline, NARRATION_BUDGET_MS);
+                    enqueue_narration(pool, ctx, narration, narration_deadline).await?
+                }
+            };
             let mux_job = enqueue_mux(pool, ctx, &video, audio).await?;
             let mux_deadline = step_deadline(deadline, MUX_BUDGET_MS);
             wait_for(
@@ -762,12 +805,18 @@ async fn enqueue_narration(
     deadline: Instant,
 ) -> Result<Uuid, ActionError> {
     let mut input = serde_json::Map::new();
-    input.insert("text".to_owned(), json!(narration.text));
+    input.insert(
+        "text".to_owned(),
+        json!(narration.text.as_deref().unwrap_or_default()),
+    );
     if let Some(voice) = &narration.voice {
         input.insert("voice".to_owned(), json!(voice));
     }
     if let Some(speed) = narration.speed {
         input.insert("speed".to_owned(), json!(speed));
+    }
+    if let Some(language) = &narration.language {
+        input.insert("language".to_owned(), json!(language));
     }
     let output = invoke_step_before(
         pool,

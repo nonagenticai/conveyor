@@ -77,25 +77,27 @@ pub const VOICE_IDS: [&str; 54] = [
     "zm_yunyang",
 ];
 
-/// id prefix → (language group, gender). Mirrors `_PREFIX_META` / `PREFIX_META`.
-const PREFIX_META: [(&str, &str, &str); 17] = [
-    ("af", "American English", "F"),
-    ("am", "American English", "M"),
-    ("bf", "British English", "F"),
-    ("bm", "British English", "M"),
-    ("ef", "Spanish", "F"),
-    ("em", "Spanish", "M"),
-    ("ff", "French", "F"),
-    ("hf", "Hindi", "F"),
-    ("hm", "Hindi", "M"),
-    ("if", "Italian", "F"),
-    ("im", "Italian", "M"),
-    ("jf", "Japanese", "F"),
-    ("jm", "Japanese", "M"),
-    ("pf", "Portuguese", "F"),
-    ("pm", "Portuguese", "M"),
-    ("zf", "Mandarin Chinese", "F"),
-    ("zm", "Mandarin Chinese", "M"),
+/// id prefix → (language group, BCP-47 language code, gender). Mirrors `_PREFIX_META` /
+/// `PREFIX_META`; the language code is the discovery half `produce.speech`'s `language` input
+/// matches (#2711 P4).
+const PREFIX_META: [(&str, &str, &str, &str); 17] = [
+    ("af", "American English", "en-US", "F"),
+    ("am", "American English", "en-US", "M"),
+    ("bf", "British English", "en-GB", "F"),
+    ("bm", "British English", "en-GB", "M"),
+    ("ef", "Spanish", "es-ES", "F"),
+    ("em", "Spanish", "es-ES", "M"),
+    ("ff", "French", "fr-FR", "F"),
+    ("hf", "Hindi", "hi-IN", "F"),
+    ("hm", "Hindi", "hi-IN", "M"),
+    ("if", "Italian", "it-IT", "F"),
+    ("im", "Italian", "it-IT", "M"),
+    ("jf", "Japanese", "ja-JP", "F"),
+    ("jm", "Japanese", "ja-JP", "M"),
+    ("pf", "Portuguese", "pt-BR", "F"),
+    ("pm", "Portuguese", "pt-BR", "M"),
+    ("zf", "Mandarin Chinese", "zh-CN", "F"),
+    ("zm", "Mandarin Chinese", "zh-CN", "M"),
 ];
 
 /// One catalogue row: the id the backend accepts, and the display facts a picker shows.
@@ -107,6 +109,8 @@ pub struct Voice {
     pub name: String,
     /// The language group, e.g. `American English`.
     pub language: String,
+    /// The BCP-47 language code, e.g. `en-US`.
+    pub language_code: String,
     /// `F` or `M`, from the id prefix.
     pub gender: String,
     /// Whether this is the one default narrator voice (`af_heart`).
@@ -122,14 +126,94 @@ pub fn catalogue() -> Vec<Voice> {
 /// fallback is `Other`/`F`, matching the frontend), but callers validate against [`VOICE_IDS`]
 /// before using one.
 pub fn voice(id: &str) -> Voice {
-    let (language, gender) = prefix_meta(id);
+    let (language, language_code, gender) = prefix_meta(id);
     Voice {
         id: id.to_owned(),
         name: name_of(id),
         language: language.to_owned(),
+        language_code: language_code.to_owned(),
         gender: gender.to_owned(),
         default: id == DEFAULT_VOICE,
     }
+}
+
+/// Every BCP-47 language code the catalogue speaks, sorted and unique (`en-US`, `en-GB`, …).
+pub fn language_codes() -> Vec<&'static str> {
+    let mut codes: Vec<&'static str> = PREFIX_META.iter().map(|&(_, _, code, _)| code).collect();
+    codes.sort_unstable();
+    codes.dedup();
+    codes
+}
+
+/// Normalise a language tag: trimmed, `_` folded to `-`, lower case.
+fn normalise_language(raw: &str) -> String {
+    raw.trim().replace('_', "-").to_ascii_lowercase()
+}
+
+/// The catalogue's canonical code for a requested tag: an exact match wins; a bare primary
+/// subtag matches the default voice's language when possible (`en` → `en-US`), then the first
+/// catalogue language with that subtag. `None` is an unsupported language (`nl-NL`, `nl`).
+pub fn canonical_language(requested: &str) -> Option<&'static str> {
+    let wanted = normalise_language(requested);
+    if wanted.is_empty() {
+        return None;
+    }
+    for &(_, _, code, _) in &PREFIX_META {
+        if normalise_language(code) == wanted {
+            return Some(code);
+        }
+    }
+    let primary = wanted.split('-').next().unwrap_or("");
+    if primary.is_empty() {
+        return None;
+    }
+    let default_code = PREFIX_META
+        .iter()
+        .find(|&&(prefix, _, _, _)| Some(prefix) == DEFAULT_VOICE.get(..2))
+        .map(|&(_, _, code, _)| code);
+    if let Some(code) = default_code
+        && normalise_language(code).split('-').next() == Some(primary)
+    {
+        return Some(code);
+    }
+    PREFIX_META
+        .iter()
+        .find(|&&(_, _, code, _)| normalise_language(code).split('-').next() == Some(primary))
+        .map(|&(_, _, code, _)| code)
+}
+
+/// The default voice id for a requested language tag, or `None` when no catalogue voice speaks
+/// it. `en` selects `af_heart` (the default); `en-GB` selects a British voice in id order.
+pub fn voice_for_language(requested: &str) -> Option<&'static str> {
+    let canonical = canonical_language(requested)?;
+    let prefix = PREFIX_META
+        .iter()
+        .find(|&&(_, _, code, _)| code == canonical)
+        .map(|&(prefix, _, _, _)| prefix)?;
+    if DEFAULT_VOICE.get(..2) == Some(prefix) {
+        return Some(DEFAULT_VOICE);
+    }
+    VOICE_IDS
+        .iter()
+        .copied()
+        .find(|id| id.get(..2) == Some(prefix))
+}
+
+/// Whether a voice's own language code can serve the requested tag: an exact tag match, or a
+/// bare primary subtag (`en`) matching the voice's primary subtag.
+pub fn language_matches_voice(voice_code: &str, requested: &str) -> bool {
+    let requested = normalise_language(requested);
+    if requested.is_empty() {
+        return false;
+    }
+    let voice_code = normalise_language(voice_code);
+    if voice_code == requested {
+        return true;
+    }
+    if requested.contains('-') {
+        return false;
+    }
+    voice_code.split('-').next() == Some(requested.as_str())
 }
 
 /// The display name: the id suffix with `_` as a space, each word capitalised
@@ -149,15 +233,16 @@ pub fn name_of(id: &str) -> String {
         .join(" ")
 }
 
-/// The (language, gender) pair for an id's two-letter prefix, with the frontend's fallback.
-fn prefix_meta(id: &str) -> (&'static str, &'static str) {
+/// The (language, language code, gender) triple for an id's two-letter prefix, with the
+/// frontend's fallback.
+fn prefix_meta(id: &str) -> (&'static str, &'static str, &'static str) {
     let prefix = id.get(..2).unwrap_or(id);
-    for &(candidate, language, gender) in &PREFIX_META {
+    for &(candidate, language, language_code, gender) in &PREFIX_META {
         if candidate == prefix {
-            return (language, gender);
+            return (language, language_code, gender);
         }
     }
-    ("Other", "F")
+    ("Other", "und", "F")
 }
 
 #[cfg(test)]
