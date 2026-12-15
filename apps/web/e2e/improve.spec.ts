@@ -464,12 +464,25 @@ test("the adoption controls are gated by the manifest: without kata.adopt no ado
   page,
   request,
 }) => {
-  await page.route(/\/api\/actions$/, async (route) => {
-    const response = await route.fetch();
-    const body = (await response.json()) as { actions?: { name: string }[] };
-    body.actions = (body.actions ?? []).filter((entry) => entry.name !== "kata.adopt");
-    await route.fulfill({ response, body: JSON.stringify(body) });
+  // Read the kata tenant's real manifest once and serve the filtered copy synchronously: a
+  // `route.fetch()` here can still be in flight when the test ends (the page closes first) and
+  // its rejected promise surfaces as a failure on the next test in the worker.
+  const members = await memberships(request);
+  const kata = members.find((membership) => membership.slug === "kata");
+  expect(kata, "the dev seed gives fr-test the kata tenant").toBeTruthy();
+  const manifestResponse = await request.get("/api/actions", {
+    headers: { ...authFor("fr-test"), "x-active-tenant": kata!.tenant_id },
   });
+  expect(manifestResponse.ok(), await manifestResponse.text()).toBeTruthy();
+  const body = (await manifestResponse.json()) as { actions?: { name: string }[] };
+  body.actions = (body.actions ?? []).filter((entry) => entry.name !== "kata.adopt");
+  await page.route(/\/api\/actions$/, (route) =>
+    route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify(body),
+    }),
+  );
   await page.route("**/api/actions/kata.list/invocations", (route) =>
     route.fulfill({
       status: 200,

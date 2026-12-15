@@ -270,6 +270,21 @@ fn selected_kata_id(kata: RwSignal<Option<Value>>) -> String {
         .to_owned()
 }
 
+/// The kata the Six Gets and Adoption tabs act on: an explicitly selected one, or the first
+/// row `kata.list` returned. The Kata queue keeps `kata` empty until the operator opens or
+/// reads one, so a refused open never leaves a `kata-view` behind.
+fn effective_kata_id(kata: RwSignal<Option<Value>>, katas: RwSignal<Vec<Value>>) -> String {
+    let explicit = selected_kata_id(kata);
+    if !explicit.is_empty() {
+        return explicit;
+    }
+    katas.get().first().map(kata_id).unwrap_or_default()
+}
+
+fn effective_kata(kata: RwSignal<Option<Value>>, katas: RwSignal<Vec<Value>>) -> Option<Value> {
+    kata.get().or_else(|| katas.get().into_iter().next())
+}
+
 /// Write a kata view back to the tab's selected kata and its list row (inserting when the
 /// list has not seen it yet). Every kata write returns the whole `KataView`.
 fn apply_kata(katas: RwSignal<Vec<Value>>, kata: RwSignal<Option<Value>>, output: Value) {
@@ -396,11 +411,6 @@ pub fn Improve() -> impl IntoView {
                             .cloned()
                             .unwrap_or_default(),
                     };
-                    if let Some(first) = items.first().cloned()
-                        && kata.get_untracked().is_none()
-                    {
-                        kata.set(Some(first));
-                    }
                     katas.set(items);
                     kata_list_error.set(None);
                 }
@@ -1104,7 +1114,7 @@ fn six_gets_panel(
         });
     };
     let observe = move |_event: web_sys::MouseEvent| {
-        let id = selected_kata_id(kata);
+        let id = effective_kata_id(kata, katas);
         let observation = form.observation.get().trim().to_owned();
         if id.is_empty() || observation.is_empty() {
             notice.set(Some(
@@ -1122,7 +1132,7 @@ fn six_gets_panel(
         );
     };
     let analyse = move |_event: web_sys::MouseEvent| {
-        let id = selected_kata_id(kata);
+        let id = effective_kata_id(kata, katas);
         let problem_statement = form.problem_statement.get().trim().to_owned();
         if id.is_empty() || problem_statement.is_empty() {
             notice.set(Some(
@@ -1140,7 +1150,7 @@ fn six_gets_panel(
         );
     };
     let hypothesise = move |_event: web_sys::MouseEvent| {
-        let id = selected_kata_id(kata);
+        let id = effective_kata_id(kata, katas);
         let prediction = form.hypothesis_prediction.get().trim().to_owned();
         if id.is_empty() || prediction.is_empty() {
             notice.set(Some(
@@ -1164,7 +1174,7 @@ fn six_gets_panel(
         );
     };
     let propose = move |_event: web_sys::MouseEvent| {
-        let id = selected_kata_id(kata);
+        let id = effective_kata_id(kata, katas);
         let candidate_ref = form.candidate_ref.get().trim().to_owned();
         if id.is_empty() || candidate_ref.is_empty() {
             notice.set(Some(
@@ -1188,7 +1198,7 @@ fn six_gets_panel(
         );
     };
     let measure = move |_event: web_sys::MouseEvent| {
-        let id = selected_kata_id(kata);
+        let id = effective_kata_id(kata, katas);
         let candidate_run_id = form.candidate_run_id.get().trim().to_owned();
         let baseline_run_id = form.baseline_run_id.get().trim().to_owned();
         if id.is_empty() || candidate_run_id.is_empty() || baseline_run_id.is_empty() {
@@ -1214,7 +1224,7 @@ fn six_gets_panel(
         );
     };
     let standardise = move |_event: web_sys::MouseEvent| {
-        let id = selected_kata_id(kata);
+        let id = effective_kata_id(kata, katas);
         let standard_ref = form.standard_ref.get().trim().to_owned();
         if id.is_empty() || standard_ref.is_empty() {
             notice.set(Some(
@@ -1234,7 +1244,7 @@ fn six_gets_panel(
         );
     };
     let sustain = move |_event: web_sys::MouseEvent| {
-        let id = selected_kata_id(kata);
+        let id = effective_kata_id(kata, katas);
         let monitoring = form.monitoring.get().trim().to_owned();
         let regression_guard = form.regression_guard.get().trim().to_owned();
         if id.is_empty() || monitoring.is_empty() || regression_guard.is_empty() {
@@ -1258,7 +1268,7 @@ fn six_gets_panel(
         );
     };
     let stretch = move |_event: web_sys::MouseEvent| {
-        let id = selected_kata_id(kata);
+        let id = effective_kata_id(kata, katas);
         let targets: Vec<String> = form
             .stretch_targets
             .get()
@@ -1291,7 +1301,7 @@ fn six_gets_panel(
                     <p class="notice" role="alert">{error}</p>
                 })}
                 <label class="field"><span>"Kata"</span>
-                    <select aria-label="Kata" prop:value=move || selected_kata_id(kata) on:change=select_kata>
+                    <select aria-label="Kata" prop:value=move || effective_kata_id(kata, katas) on:change=select_kata>
                         {move || {
                             let mut rows = katas.get();
                             if let Some(one) = kata.get()
@@ -1323,7 +1333,7 @@ fn six_gets_panel(
                             on:input=move |event| form.kata_id.set(input_value(&event))/></label>
                     <div class="field"><span>" "</span><button class="btn small" on:click=lookup>"Read the kata"</button></div>
                 </div>
-                {move || match kata.get() {
+                {move || match effective_kata(kata, katas) {
                     None => view! {
                         <Empty message="Select a kata to see its six Gets.".to_owned()/>
                     }.into_any(),
@@ -1487,7 +1497,7 @@ fn adoption_panel(
     let adopt = move |_event: web_sys::MouseEvent| {
         let mut id = form.kata_id.get().trim().to_owned();
         if id.is_empty() {
-            id = selected_kata_id(kata);
+            id = effective_kata_id(kata, katas);
         }
         if id.is_empty() {
             notice.set(Some("Name the kata to adopt".to_owned()));
@@ -1567,7 +1577,7 @@ fn adoption_panel(
             <section class="panel">
                 <div class="ph"><span>"Adoption decision"</span><span class="muted">"kata.adopt"</span></div>
                 <label class="field"><span>"Kata"</span>
-                    <select aria-label="Adoption kata" prop:value=move || selected_kata_id(kata) on:change=select_kata>
+                    <select aria-label="Adoption kata" prop:value=move || effective_kata_id(kata, katas) on:change=select_kata>
                         <option value="">"Selected kata"</option>
                         {move || katas.get().into_iter().map(|row| {
                             let id = kata_id(&row);
