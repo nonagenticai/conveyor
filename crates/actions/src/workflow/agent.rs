@@ -149,6 +149,7 @@ impl AgentRunIn {
                 .collect(),
             tools: self.tools,
             broker_tools: BTreeMap::new(),
+            broker_schemas: BTreeMap::new(),
             max_turns: self.max_turns,
             max_tool_calls: self.max_tool_calls,
             timeout_ms: self.timeout_ms,
@@ -407,6 +408,98 @@ fn example_member(schema: &Value, member: &Value) -> Value {
     }
 }
 
+/// Decode exactly one JSON-string layer for members the tool's schema types as an object or an
+/// array.
+///
+/// Small models stringify a nested object although the schema asks for an object: measured live
+/// 2026-12-14, the recorded input of `coding.jobs_create` was
+/// `{"kind":"check","input":"{\"kind\":\"git\",…}"}` — the inner content exactly right, the
+/// member a string. The tool's own schema decides: only a member whose resolved type is an
+/// object or an array is decoded, only one layer, and only when the string parses to a JSON
+/// object or array. Everything else — a string-typed member, a non-JSON string, a scalar — is
+/// left exactly as the model sent it, so the broker's refusal still names the field.
+fn decode_stringified_arguments(schema: &Value, arguments: &Value) -> Value {
+    decode_stringified_value(schema, schema, arguments)
+}
+
+fn decode_stringified_value(root: &Value, schema: &Value, value: &Value) -> Value {
+    let resolved = deref_schema(root, schema);
+    match value {
+        Value::String(text) => {
+            let (object, array) = container_types(root, resolved);
+            if (object || array)
+                && let Ok(parsed @ (Value::Object(_) | Value::Array(_))) =
+                    serde_json::from_str::<Value>(text)
+            {
+                let fits = matches!(&parsed, Value::Object(_) if object)
+                    || matches!(&parsed, Value::Array(_) if array);
+                if fits {
+                    return decode_stringified_value(root, resolved, &parsed);
+                }
+            }
+            value.clone()
+        }
+        Value::Object(members) => {
+            let properties = resolved.get("properties").and_then(Value::as_object);
+            let mut out = serde_json::Map::new();
+            for (key, member) in members {
+                let decoded = match properties.and_then(|properties| properties.get(key)) {
+                    Some(member_schema) => decode_stringified_value(root, member_schema, member),
+                    None => member.clone(),
+                };
+                out.insert(key.clone(), decoded);
+            }
+            Value::Object(out)
+        }
+        Value::Array(items) => {
+            let items_schema = resolved.get("items");
+            Value::Array(
+                items
+                    .iter()
+                    .map(|item| match items_schema {
+                        Some(schema) => decode_stringified_value(root, schema, item),
+                        None => item.clone(),
+                    })
+                    .collect(),
+            )
+        }
+        other => other.clone(),
+    }
+}
+
+/// The schema a `$ref` (`#/$defs/X`) points at inside the same document.
+fn deref_schema<'a>(root: &'a Value, schema: &'a Value) -> &'a Value {
+    let mut current = schema;
+    for _ in 0..8 {
+        match current.get("$ref").and_then(Value::as_str) {
+            Some(reference) => match root.pointer(reference.trim_start_matches('#')) {
+                Some(target) => current = target,
+                None => return schema,
+            },
+            None => return current,
+        }
+    }
+    schema
+}
+
+/// Whether a schema can hold a JSON object or array, through `$ref` or `anyOf`/`oneOf`.
+fn container_types(root: &Value, schema: &Value) -> (bool, bool) {
+    let resolved = deref_schema(root, schema);
+    let kind = resolved.get("type").and_then(Value::as_str);
+    let mut object = kind == Some("object") || resolved.get("properties").is_some();
+    let mut array = kind == Some("array");
+    for selector in ["anyOf", "oneOf"] {
+        if let Some(options) = resolved.get(selector).and_then(Value::as_array) {
+            for option in options {
+                let (inner_object, inner_array) = container_types(root, option);
+                object |= inner_object;
+                array |= inner_array;
+            }
+        }
+    }
+    (object, array)
+}
+
 /// The bound half of [`resolve`]: the row is the configuration; the step input may only narrow it.
 async fn resolve_bound(
     pool: &PgPool,
@@ -597,6 +690,7 @@ async fn resolve_bound(
     // (CONTRACT §17: the row remains the allowlist); the binding pins which tools exist. The set
     // is resolved once, here, and pinned for the step — a mid-run binding change is a new step.
     let mut broker_tools = BTreeMap::new();
+    let mut broker_schemas = BTreeMap::new();
     if record
         .allowed_actions
         .iter()
@@ -670,6 +764,7 @@ async fn resolve_bound(
                 ));
             }
             let parameters = tool.input_schema.clone();
+            broker_schemas.insert(wire.clone(), parameters.clone());
             let description = format!(
                 "{canonical}. The arguments ARE this action's input document: pass one JSON \
                  object that matches `parameters`, with no wrapper and no string encoding. \
@@ -784,6 +879,7 @@ async fn resolve_bound(
     };
     let mut config = input.into_config();
     config.broker_tools = broker_tools;
+    config.broker_schemas = broker_schemas;
     if let Some((version, sha256)) = compiled_identity {
         config.prompt_version = Some(version);
         config.prompt_sha256 = Some(sha256);
@@ -1211,6 +1307,15 @@ pub(crate) async fn drive(
                     // registry action keeps its own name. The map was resolved once, before the
                     // loop, so the step's tool surface cannot widen mid-run.
                     let broker = agent.broker_tool(&call.name).map(str::to_owned);
+                    // A bound tool's arguments pass through the one schema-guided decode: a
+                    // member the schema types as object/array and the model sent as a JSON string
+                    // is decoded one layer before the broker validates it (#2585).
+                    let arguments = match (&broker, agent.broker_schema(&call.name)) {
+                        (Some(_), Some(schema)) => {
+                            decode_stringified_arguments(schema, &call.arguments)
+                        }
+                        _ => call.arguments.clone(),
+                    };
                     let (action, tool_input) = match broker {
                         Some(canonical) => (
                             crate::tools::TOOLS_CALL.to_owned(),
@@ -1218,7 +1323,7 @@ pub(crate) async fn drive(
                                 "run_id": run.run_id,
                                 "step_id": run.run_step_id,
                                 "tool": canonical,
-                                "input": call.arguments.clone(),
+                                "input": arguments,
                             }),
                         ),
                         None => (call.name.clone(), call.arguments.clone()),

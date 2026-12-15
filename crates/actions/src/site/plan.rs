@@ -27,7 +27,7 @@ use sqlx::PgConnection;
 use crate::invoke::{ActionError, HandlerCtx};
 use crate::spec::{FieldError, HandlerOutput};
 
-pub(crate) fn invalid(field: &str, code: &str, detail: impl Into<String>) -> ActionError {
+fn invalid(field: &str, code: &str, detail: impl Into<String>) -> ActionError {
     ActionError::invalid_input(vec![FieldError {
         field: field.to_owned(),
         code: code.to_owned(),
@@ -90,7 +90,7 @@ pub struct LocaleRowIn {
 }
 
 /// One page of the snapshot.
-#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+#[derive(Clone, Debug, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct PageIn {
     /// The canonical route: always starts with `/`, no empty, `.` or `..` segment and no
@@ -103,7 +103,7 @@ pub struct PageIn {
 }
 
 /// `site.plan` input: the canonical snapshot.
-#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+#[derive(Clone, Debug, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct SitePlanIn {
     /// The site id (a path segment: letters, digits, `-` and `_`).
@@ -113,7 +113,7 @@ pub struct SitePlanIn {
 }
 
 /// One output target a later publish writes.
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, JsonSchema)]
 pub struct PlannedTarget {
     /// The locale row the target renders.
     pub locale: String,
@@ -123,7 +123,7 @@ pub struct PlannedTarget {
 }
 
 /// One planned page.
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, JsonSchema)]
 pub struct PlannedPage {
     /// The canonical route.
     pub path: String,
@@ -134,7 +134,7 @@ pub struct PlannedPage {
 }
 
 /// `site.plan` output: the deterministic plan.
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, JsonSchema)]
 pub struct SitePlanOut {
     /// The site id the plan was built for.
     pub site: String,
@@ -160,12 +160,8 @@ struct CanonicalPlan<'a> {
     pages: Vec<CanonicalPage<'a>>,
 }
 
-pub(crate) fn valid_segment(value: &str) -> bool {
+fn valid_segment(value: &str) -> bool {
     !value.is_empty()
-        && value
-            .chars()
-            .next()
-            .is_some_and(|ch| ch.is_ascii_alphanumeric())
         && value
             .chars()
             .all(|ch| ch.is_ascii_alphanumeric() || matches!(ch, '-' | '_'))
@@ -203,7 +199,7 @@ fn valid_prop_key(key: &str) -> bool {
 }
 
 /// The deterministic target for a route in a locale.
-pub(crate) fn target_path(route: &str, locale: &str) -> String {
+fn target_path(route: &str, locale: &str) -> String {
     let route = route.trim_start_matches('/');
     if route.is_empty() {
         format!("{locale}/index.html")

@@ -1,69 +1,60 @@
 #![forbid(unsafe_code)]
-//! `site.publish` — render a planned snapshot into exactly one branch, one commit and one pull
-//! request, and adopt that PR on a second publish of the same plan.
+//! `site.publish` — render a site snapshot from its deterministic plan into exactly one branch,
+//! one commit and one pull request, and adopt that PR on a second publish of the same plan.
 //!
-//! The render is deterministic: pages sorted by route, locales sorted by tag, sections in
-//! authored order, props in key order. Every rendered page carries
-//! `<meta name="conveyor-site-plan" content="<plan_sha>">`, the marker `site.verify` reads back.
+//! The snapshot is the one `site.plan` folds: the plan fixes the page order, the authored section
+//! order and the output target of every page and locale row, and `plan_sha` is the canonical
+//! snapshot hash. This action renders those targets as deterministic HTML carrying stable markers
+//! (a `conveyor-plan-sha` meta tag, the route and locale, one `<section data-kind=…>` per section)
+//! so a later `site.verify` can assert them on the live page.
 //!
-//! The branch is `site/<site>`, and the adoption key is `plan_sha` carried in the PR body: an
-//! open PR on the branch with the same plan is adopted; a different plan is refused rather than
-//! opening a second PR or rewriting a stale one. **It never merges** — the PR is the human gate.
+//! It composes the existing Git Data transport (`crates/actions/src/integrations/github.rs`) once
+//! and **never merges**: the PR is the human gate. The branch is deterministic per site
+//! (`site/<site>`), so a re-publish either adopts the open PR carrying the same `plan_sha` or
+//! refuses a changed plan rather than opening a second PR for the same site.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
-use conveyor_domain::TenantId;
-use conveyor_store as store;
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 use sqlx::PgConnection;
 use uuid::Uuid;
 
+use conveyor_store as store;
+
 use crate::integrations::github::{GitHub, GitHubError, RepoRef, TreeChange, git_blob_sha};
 use crate::invoke::{ActionError, HandlerCtx};
-use crate::spec::HandlerOutput;
+use crate::spec::{FieldError, HandlerOutput};
 
-use super::plan::{
-    LocaleRowIn, PageIn, PropValue, SectionIn, SitePlanIn, invalid, plan, target_path,
-};
+use super::plan::{PageIn, PropValue, SectionIn, SitePlanIn, SitePlanOut, plan};
 
-/// The meta tag name every rendered page carries so `site.verify` can prove the plan.
-pub const PLAN_MARKER_NAME: &str = "conveyor-site-plan";
-
-/// The exact marker tag a rendered page carries for `plan_sha`.
-pub fn marker_tag(plan_sha: &str) -> String {
-    format!(
-        "<meta name=\"{}\" content=\"{plan_sha}\">",
-        PLAN_MARKER_NAME
-    )
+fn invalid(field: &str, code: &str, detail: impl Into<String>) -> ActionError {
+    ActionError::invalid_input(vec![FieldError {
+        field: field.to_owned(),
+        code: code.to_owned(),
+        detail: detail.into(),
+    }])
 }
 
-/// Whether `html` carries the exact marker for `plan_sha`.
-pub fn marker_present(html: &str, plan_sha: &str) -> bool {
-    html.contains(&marker_tag(plan_sha))
+fn conflict(code: &'static str, detail: impl Into<String>) -> ActionError {
+    ActionError::new(409, code, detail)
 }
 
-/// `site.publish` input: the publish target plus the same canonical snapshot `site.plan` reads.
-#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+/// `site.publish` input: the repository, the base branch and the canonical snapshot.
+#[derive(Clone, Debug, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct SitePublishIn {
-    /// The `repository` row naming the target GitHub repository and its write credential.
+    /// The `repository` row naming the site repository and its write credential.
     pub repository_id: Uuid,
     /// The base branch the PR targets (e.g. `main`).
     pub base: String,
-    /// The site id; the branch is `site/<site>` and one site has one open PR.
-    pub site: String,
-    /// The pages. Order is not semantic: the plan sorts them by route.
-    pub pages: Vec<PageIn>,
+    /// The canonical snapshot `site.plan` folds.
+    pub snapshot: SitePlanIn,
 }
 
 /// `site.publish` output.
-#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+#[derive(Clone, Debug, Serialize, JsonSchema)]
 pub struct SitePublishOut {
-    /// The site id the plan was built for.
-    pub site: String,
-    /// SHA-256 over the key-sorted canonical JSON of the normalised snapshot.
-    pub plan_sha: String,
     /// The head branch (`site/<site>`).
     pub branch: String,
     /// The head commit SHA.
@@ -74,147 +65,173 @@ pub struct SitePublishOut {
     pub pr_url: String,
     /// `true` when an open PR for this plan was adopted rather than created.
     pub adopted: bool,
-    /// The repository paths the PR carries (the plan's deterministic targets).
+    /// The repository paths the PR carries, in plan order.
     pub files: Vec<String>,
+    /// The canonical plan SHA carried in the PR body and the rendered markers.
+    pub plan_sha: String,
 }
 
-fn escape_html(raw: &str) -> String {
-    let mut out = String::with_capacity(raw.len());
-    for ch in raw.chars() {
+/// One rendered target file ready for the tree.
+pub(crate) struct RenderedFile {
+    pub(crate) repo_path: String,
+    pub(crate) bytes: Vec<u8>,
+}
+
+/// Escape the five HTML-significant characters.
+fn escape_html(text: &str) -> String {
+    let mut out = String::with_capacity(text.len());
+    for ch in text.chars() {
         match ch {
             '&' => out.push_str("&amp;"),
             '<' => out.push_str("&lt;"),
             '>' => out.push_str("&gt;"),
             '"' => out.push_str("&quot;"),
             '\'' => out.push_str("&#39;"),
-            other => out.push(other),
+            _ => out.push(ch),
         }
     }
     out
 }
 
-fn render_section(section: &SectionIn, out: &mut String) {
-    out.push_str("<section data-kind=\"");
-    out.push_str(&escape_html(&section.kind));
-    out.push_str("\">");
-    for (key, value) in &section.props {
-        out.push_str("<div data-prop=\"");
-        out.push_str(&escape_html(key));
-        let (kind, rendered) = match value {
-            PropValue::Text { value } => ("text", escape_html(value)),
-            PropValue::Integer { value } => ("integer", value.to_string()),
-            PropValue::Bool { value } => ("bool", value.to_string()),
-        };
-        out.push_str("\" data-type=\"");
-        out.push_str(kind);
-        out.push_str("\">");
-        out.push_str(&rendered);
-        out.push_str("</div>");
+/// The rendered text and marker type of one typed prop value.
+fn prop_value(value: &PropValue) -> (String, &'static str) {
+    match value {
+        PropValue::Text { value } => (escape_html(value), "text"),
+        PropValue::Integer { value } => (value.to_string(), "integer"),
+        PropValue::Bool { value } => (value.to_string(), "bool"),
     }
-    out.push_str("</section>");
 }
 
-/// One rendered page for one locale row.
-pub(crate) fn render_page(
+/// Render one page target as deterministic HTML with its verification markers.
+///
+/// The markers are literal and stable: `conveyor-site`, `conveyor-plan-sha`, `conveyor-route`
+/// and `conveyor-locale` meta tags plus matching `<main>` data attributes, and one
+/// `<section data-kind="…">` per section in authored order.
+fn render_target(
     site: &str,
-    page: &PageIn,
-    locale: &LocaleRowIn,
     plan_sha: &str,
+    route: &str,
+    locale: &str,
+    title: &str,
+    sections: &[SectionIn],
 ) -> String {
-    let mut html = String::new();
-    html.push_str("<!doctype html>\n<html lang=\"");
-    html.push_str(&escape_html(&locale.locale));
-    html.push_str("\">\n<head>\n<meta charset=\"utf-8\">\n");
-    html.push_str(&marker_tag(plan_sha));
-    html.push_str("\n<title>");
-    html.push_str(&escape_html(&locale.title));
-    html.push_str("</title>\n</head>\n<body data-site=\"");
-    html.push_str(&escape_html(site));
-    html.push_str("\" data-plan=\"");
-    html.push_str(plan_sha);
-    html.push_str("\">\n<main>\n");
-    for section in &page.sections {
-        render_section(section, &mut html);
-        html.push('\n');
+    let site_attr = escape_html(site);
+    let sha_attr = escape_html(plan_sha);
+    let route_attr = escape_html(route);
+    let locale_attr = escape_html(locale);
+    let title_text = escape_html(title);
+
+    let mut out = String::new();
+    out.push_str("<!doctype html>\n");
+    out.push_str(&format!("<html lang=\"{locale_attr}\">\n"));
+    out.push_str("<head>\n");
+    out.push_str("<meta charset=\"utf-8\">\n");
+    out.push_str(&format!("<title>{title_text}</title>\n"));
+    out.push_str(&format!(
+        "<meta name=\"conveyor-site\" content=\"{site_attr}\">\n"
+    ));
+    out.push_str(&format!(
+        "<meta name=\"conveyor-plan-sha\" content=\"{sha_attr}\">\n"
+    ));
+    out.push_str(&format!(
+        "<meta name=\"conveyor-route\" content=\"{route_attr}\">\n"
+    ));
+    out.push_str(&format!(
+        "<meta name=\"conveyor-locale\" content=\"{locale_attr}\">\n"
+    ));
+    out.push_str("</head>\n");
+    out.push_str("<body>\n");
+    out.push_str(&format!(
+        "<main data-site=\"{site_attr}\" data-plan-sha=\"{sha_attr}\" data-route=\"{route_attr}\" data-locale=\"{locale_attr}\">\n"
+    ));
+    out.push_str(&format!("<header><h1>{title_text}</h1></header>\n"));
+    for (index, section) in sections.iter().enumerate() {
+        let kind_attr = escape_html(&section.kind);
+        out.push_str(&format!(
+            "<section data-kind=\"{kind_attr}\" data-index=\"{index}\">\n"
+        ));
+        // `props` is a BTreeMap, so iteration is key-sorted and deterministic.
+        for (key, value) in &section.props {
+            let (text, kind) = prop_value(value);
+            let key_attr = escape_html(key);
+            out.push_str(&format!(
+                "<p data-prop=\"{key_attr}\" data-prop-type=\"{kind}\">{text}</p>\n"
+            ));
+        }
+        out.push_str("</section>\n");
     }
-    html.push_str("</main>\n</body>\n</html>\n");
-    html
+    out.push_str("</main>\n");
+    out.push_str("</body>\n");
+    out.push_str("</html>\n");
+    out
 }
 
-/// Every file the plan renders, keyed by deterministic target path.
-pub(crate) fn render_site(
-    site: &str,
-    pages: &[PageIn],
-    plan_sha: &str,
-) -> BTreeMap<String, Vec<u8>> {
-    let mut ordered: Vec<&PageIn> = pages.iter().collect();
-    ordered.sort_by(|a, b| a.path.cmp(&b.path));
-    let mut files = BTreeMap::new();
-    for page in ordered {
-        let mut locales = page.locales.clone();
-        locales.sort_by(|a, b| a.locale.cmp(&b.locale));
-        for locale in &locales {
-            let html = render_page(site, page, locale, plan_sha);
-            files.insert(target_path(&page.path, &locale.locale), html.into_bytes());
+/// Render every planned target from the snapshot and the plan's target paths.
+///
+/// Rendering never re-derives order or paths: it walks the plan's pages and targets, looks up the
+/// page's authored sections and the locale row's title, and returns one file per planned target.
+pub(crate) fn render_plan(
+    snapshot: &SitePlanIn,
+    planned: &SitePlanOut,
+) -> Result<Vec<RenderedFile>, ActionError> {
+    let by_route: BTreeMap<&str, &PageIn> = snapshot
+        .pages
+        .iter()
+        .map(|page| (page.path.as_str(), page))
+        .collect();
+    let mut seen: BTreeSet<&str> = BTreeSet::new();
+    let mut files = Vec::new();
+    for page in &planned.pages {
+        let source = by_route
+            .get(page.path.as_str())
+            .ok_or_else(ActionError::internal)?;
+        let titles: BTreeMap<&str, &str> = source
+            .locales
+            .iter()
+            .map(|row| (row.locale.as_str(), row.title.as_str()))
+            .collect();
+        for target in &page.targets {
+            let title = *titles
+                .get(target.locale.as_str())
+                .ok_or_else(ActionError::internal)?;
+            if !seen.insert(target.path.as_str()) {
+                return Err(ActionError::internal());
+            }
+            let html = render_target(
+                &snapshot.site,
+                &planned.plan_sha,
+                &page.path,
+                &target.locale,
+                title,
+                &source.sections,
+            );
+            files.push(RenderedFile {
+                repo_path: target.path.clone(),
+                bytes: html.into_bytes(),
+            });
         }
     }
-    files
+    Ok(files)
 }
 
+/// The PR body carries the adoption key: the canonical plan SHA (#1158 shape).
 fn body_names_plan(body: Option<&str>, plan_sha: &str) -> bool {
     body.is_some_and(|body| body.contains(&format!("plan: `{plan_sha}`")))
 }
 
-#[allow(clippy::too_many_arguments)]
-async fn record_publish(
-    tx: &mut PgConnection,
-    tenant: TenantId,
-    input: &SitePublishIn,
-    plan_sha: &str,
-    branch: &str,
-    commit_sha: &str,
-    pr_number: u64,
-    pr_url: &str,
-    files: &[String],
-    adopted: bool,
-) -> Result<(), ActionError> {
-    sqlx::query(
-        "INSERT INTO site_publish
-             (tenant_id, site, plan_sha, repository_id, base, branch, commit_sha,
-              pr_number, pr_url, files, adopted)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
-         ON CONFLICT (tenant_id, site, plan_sha) DO UPDATE SET
-             repository_id = EXCLUDED.repository_id,
-             base = EXCLUDED.base,
-             branch = EXCLUDED.branch,
-             commit_sha = EXCLUDED.commit_sha,
-             pr_number = EXCLUDED.pr_number,
-             pr_url = EXCLUDED.pr_url,
-             files = EXCLUDED.files,
-             adopted = EXCLUDED.adopted,
-             updated_at = now()",
-    )
-    .bind(tenant.as_uuid())
-    .bind(&input.site)
-    .bind(plan_sha)
-    .bind(input.repository_id)
-    .bind(&input.base)
-    .bind(branch)
-    .bind(commit_sha)
-    .bind(i64::try_from(pr_number).unwrap_or(i64::MAX))
-    .bind(pr_url)
-    .bind(files)
-    .bind(adopted)
-    .execute(&mut *tx)
-    .await
-    .map_err(|error| {
-        tracing::error!(%error, "site.publish: record the publish");
-        ActionError::internal()
-    })?;
+/// Validate the publish request before any transport call.
+fn check_request(input: &SitePublishIn) -> Result<(), ActionError> {
+    if input.base.trim().is_empty() || input.base.contains('/') {
+        return Err(invalid(
+            "base",
+            "invalid_branch",
+            "the base is a branch name",
+        ));
+    }
     Ok(())
 }
 
-/// Publish a site snapshot into one pull request; adopt the open PR for the same plan.
+/// Run the publish: plan the snapshot, render its targets and open at most one PR.
 #[crate::action(
     name = "site.publish",
     version = 1,
@@ -222,7 +239,7 @@ async fn record_publish(
     scopes = ["projects:write"],
     idempotent = false,
     timeout_ms = 120000,
-    effect = "publish",
+    effect = "write",
     confirm = "none",
     tenancy = "tenant"
 )]
@@ -232,25 +249,18 @@ async fn site_publish(
     input: SitePublishIn,
 ) -> Result<HandlerOutput<SitePublishOut>, ActionError> {
     let action = "site.publish";
-    if input.base.trim().is_empty() || input.base.contains('/') {
-        return Err(invalid(
-            "base",
-            "invalid_branch",
-            "the base is a branch name",
-        ));
-    }
-    let plan_sha = plan(&SitePlanIn {
-        site: input.site.clone(),
-        pages: input.pages.clone(),
-    })?
-    .plan_sha;
-    let branch = format!("site/{}", input.site);
+    // Validate the request and fold the snapshot before any repository read or transport call.
+    check_request(&input)?;
+    let planned = plan(&input.snapshot)?;
+    let rendered = render_plan(&input.snapshot, &planned)?;
+    let branch = format!("site/{}", input.snapshot.site);
 
+    // The write credential is the target repository's sealed secret; it never appears in input.
     let repository =
         store::repository::get_repository_tx(&mut *tx, ctx.tenant, input.repository_id)
             .await
             .map_err(|error| {
-                tracing::error!(%error, action, "read repository");
+                tracing::error!(%error, action, "site.publish: read repository");
                 ActionError::internal()
             })?
             .ok_or_else(|| ActionError::resource_not_found("such repository"))?;
@@ -291,50 +301,37 @@ async fn site_publish(
     let github = GitHub::with_api(token, &ctx.sources.github_api_base)
         .map_err(|error| crate::blog::github_failure(action, error))?;
 
-    let rendered = render_site(&input.site, &input.pages, &plan_sha);
-    let files: Vec<String> = rendered.keys().cloned().collect();
+    let plan_sha = planned.plan_sha.clone();
+    let files: Vec<String> = rendered.iter().map(|file| file.repo_path.clone()).collect();
 
-    // Adoption: same branch + same plan adopts; a changed plan is refused.
+    // Adoption: an open PR on this site's branch either carries this plan (adopt it) or a
+    // different one (refuse — the transport has no ref-update, and a stale PR must not be reused).
     let open = github
         .list_pulls(&repo)
         .await
         .map_err(|error| crate::blog::github_failure(action, error))?;
     if let Some(pull) = open.iter().find(|pull| pull.head.ref_name == branch) {
         if body_names_plan(pull.body.as_deref(), &plan_sha) {
-            record_publish(
-                &mut *tx,
-                ctx.tenant,
-                &input,
-                &plan_sha,
-                &branch,
-                &pull.head.sha,
-                pull.number,
-                &pull.html_url,
-                &files,
-                true,
-            )
-            .await?;
             return Ok(HandlerOutput::ok(SitePublishOut {
-                site: input.site.clone(),
-                plan_sha,
                 branch,
                 commit_sha: pull.head.sha.clone(),
                 pr_number: pull.number,
                 pr_url: pull.html_url.clone(),
                 adopted: true,
                 files,
+                plan_sha,
             }));
         }
-        return Err(ActionError::new(
-            409,
-            "site_plan_changed",
+        return Err(conflict(
+            "adopted_plan_changed",
             format!(
-                "PR #{} already covers {branch} with a different plan; close it or publish the same plan",
+                "PR #{} already covers {branch} with a different plan; the transport has no ref-update, so close it or publish the same snapshot",
                 pull.number
             ),
         ));
     }
 
+    // The base commit and its tree.
     let head = github
         .branch_head(&repo, &input.base)
         .await
@@ -352,26 +349,26 @@ async fn site_publish(
         .map(|entry| (entry.path.as_str(), entry.sha.as_str()))
         .collect();
 
+    // One blob per changed file; an unchanged file is skipped.
     let mut changes: Vec<TreeChange> = Vec::new();
-    for (path, bytes) in &rendered {
-        let git_sha = git_blob_sha(bytes);
-        if remote_by_path.get(path.as_str()) == Some(&git_sha.as_str()) {
+    for file in &rendered {
+        let git_sha = git_blob_sha(&file.bytes);
+        if remote_by_path.get(file.repo_path.as_str()) == Some(&git_sha.as_str()) {
             continue;
         }
         let blob_sha = github
-            .create_blob(&repo, bytes)
+            .create_blob(&repo, &file.bytes)
             .await
             .map_err(|error| crate::blog::github_failure(action, error))?;
         changes.push(TreeChange {
-            path: path.clone(),
+            path: file.repo_path.clone(),
             sha: Some(blob_sha),
         });
     }
     if changes.is_empty() {
-        return Err(ActionError::new(
-            409,
+        return Err(conflict(
             "nothing_to_publish",
-            "every rendered file is already byte-identical on the base branch",
+            "every target in the plan is already byte-identical on the base branch",
         ));
     }
     let tree = github
@@ -384,7 +381,7 @@ async fn site_publish(
         .map_err(|error| crate::blog::github_failure(action, error))?;
     let message = format!(
         "site: publish {site}\n\nplan: {plan_sha}\nfiles: {count}\n\nSigned-off-by: {login} <{id}+{login}@users.noreply.github.com>",
-        site = input.site,
+        site = input.snapshot.site,
         count = changes.len()
     );
     let commit = github
@@ -395,54 +392,187 @@ async fn site_publish(
         .create_ref(&repo, &branch, &commit)
         .await
         .map_err(|error| match error {
-            GitHubError::Validation { .. } => ActionError::new(
-                409,
+            GitHubError::Validation { .. } => conflict(
                 "branch_exists",
                 format!("{branch} already exists; refusing to open a second PR for this site"),
             ),
             other => crate::blog::github_failure(action, other),
         })?;
     let body = format!(
-        "Automated publish of site `{site}`.\n\n\
+        "Automated publish of the `{site}` site snapshot.\n\n\
          - plan: `{plan_sha}`\n\
          - files changed: {count}\n\n\
-         This PR is the human gate. Conveyor never merges it.\n",
-        site = input.site,
+         This PR is the human gate. Conveyor never merges it; verify the served page with \
+         `site.verify`.\n",
+        site = input.snapshot.site,
         count = changes.len()
     );
     let pull = github
         .open_pull(
             &repo,
-            &format!("site: publish {}", input.site),
+            &format!("site: publish {}", input.snapshot.site),
             &body,
             &branch,
             &input.base,
         )
         .await
         .map_err(|error| crate::blog::github_failure(action, error))?;
-
-    record_publish(
-        &mut *tx,
-        ctx.tenant,
-        &input,
-        &plan_sha,
-        &branch,
-        &commit,
-        pull.number,
-        &pull.html_url,
-        &files,
-        false,
-    )
-    .await?;
-
     Ok(HandlerOutput::created(SitePublishOut {
-        site: input.site.clone(),
-        plan_sha,
         branch,
         commit_sha: commit,
         pr_number: pull.number,
         pr_url: pull.html_url,
         adopted: false,
         files,
+        plan_sha,
     }))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::site::plan::LocaleRowIn;
+
+    fn snapshot() -> SitePlanIn {
+        SitePlanIn {
+            site: "care-bus".to_owned(),
+            pages: vec![
+                PageIn {
+                    path: "/".to_owned(),
+                    sections: vec![
+                        SectionIn {
+                            kind: "hero".to_owned(),
+                            props: BTreeMap::from([(
+                                "headline".to_owned(),
+                                PropValue::Text {
+                                    value: "Care, <connected> & safe.".to_owned(),
+                                },
+                            )]),
+                        },
+                        SectionIn {
+                            kind: "faq".to_owned(),
+                            props: BTreeMap::from([
+                                ("count".to_owned(), PropValue::Integer { value: 3 }),
+                                ("live".to_owned(), PropValue::Bool { value: true }),
+                            ]),
+                        },
+                    ],
+                    locales: vec![
+                        LocaleRowIn {
+                            locale: "en".to_owned(),
+                            title: "Home".to_owned(),
+                        },
+                        LocaleRowIn {
+                            locale: "nl".to_owned(),
+                            title: "Start".to_owned(),
+                        },
+                    ],
+                },
+                PageIn {
+                    path: "/about".to_owned(),
+                    sections: vec![SectionIn {
+                        kind: "prose".to_owned(),
+                        props: BTreeMap::new(),
+                    }],
+                    locales: vec![LocaleRowIn {
+                        locale: "en".to_owned(),
+                        title: "About".to_owned(),
+                    }],
+                },
+            ],
+        }
+    }
+
+    #[test]
+    fn rendering_uses_the_plan_paths_and_is_deterministic() {
+        let input = snapshot();
+        let planned = plan(&input).expect("plan");
+        let first = render_plan(&input, &planned).expect("render");
+        let second = render_plan(&input, &planned).expect("render");
+        let paths: Vec<&str> = first.iter().map(|f| f.repo_path.as_str()).collect();
+        assert_eq!(
+            paths,
+            vec!["en/index.html", "nl/index.html", "en/about/index.html"]
+        );
+        assert_eq!(
+            first.iter().map(|f| &f.bytes).collect::<Vec<_>>(),
+            second.iter().map(|f| &f.bytes).collect::<Vec<_>>()
+        );
+    }
+
+    #[test]
+    fn a_rendered_page_carries_its_markers_and_escaped_content() {
+        let input = snapshot();
+        let planned = plan(&input).expect("plan");
+        let rendered = render_plan(&input, &planned).expect("render");
+        let html = std::str::from_utf8(&rendered[0].bytes).expect("utf8");
+        assert!(html.contains(&format!(
+            "<meta name=\"conveyor-plan-sha\" content=\"{}\">",
+            planned.plan_sha
+        )));
+        assert!(html.contains("<meta name=\"conveyor-site\" content=\"care-bus\">"));
+        assert!(html.contains("<meta name=\"conveyor-route\" content=\"/\">"));
+        assert!(html.contains("<meta name=\"conveyor-locale\" content=\"en\">"));
+        assert!(html.contains("<title>Home</title>"));
+        assert!(html.contains("<section data-kind=\"hero\" data-index=\"0\">"));
+        assert!(html.contains("<section data-kind=\"faq\" data-index=\"1\">"));
+        assert!(html.contains("Care, &lt;connected&gt; &amp; safe."));
+        assert!(html.contains("<p data-prop=\"count\" data-prop-type=\"integer\">3</p>"));
+        assert!(html.contains("<p data-prop=\"live\" data-prop-type=\"bool\">true</p>"));
+        // The locale row's own title is used for the second target.
+        let nl = std::str::from_utf8(&rendered[1].bytes).expect("utf8");
+        assert!(nl.contains("<title>Start</title>"));
+    }
+
+    #[test]
+    fn a_changed_snapshot_changes_the_rendered_marker() {
+        let base = snapshot();
+        let base_plan = plan(&base).expect("plan");
+        let base_html = String::from_utf8(render_plan(&base, &base_plan).unwrap()[0].bytes.clone())
+            .expect("utf8");
+        let mut changed = snapshot();
+        changed.pages[0].sections[0].props.insert(
+            "headline".to_owned(),
+            PropValue::Text {
+                value: "Care, reconnected.".to_owned(),
+            },
+        );
+        let changed_plan = plan(&changed).expect("plan");
+        let changed_html = String::from_utf8(
+            render_plan(&changed, &changed_plan).unwrap()[0]
+                .bytes
+                .clone(),
+        )
+        .expect("utf8");
+        assert_ne!(base_plan.plan_sha, changed_plan.plan_sha);
+        assert!(base_html.contains(&base_plan.plan_sha));
+        assert!(changed_html.contains(&changed_plan.plan_sha));
+        assert!(!changed_html.contains(&base_plan.plan_sha));
+    }
+
+    #[test]
+    fn the_pr_body_names_the_plan_only_when_it_matches() {
+        assert!(body_names_plan(Some("plan: `abc123`\nfiles: 3"), "abc123"));
+        assert!(!body_names_plan(Some("plan: `xyz987`\nfiles: 3"), "abc123"));
+        assert!(!body_names_plan(None, "abc123"));
+    }
+
+    #[test]
+    fn an_invalid_snapshot_is_refused_by_the_plan() {
+        let mut input = snapshot();
+        input.pages[1].path = "/".to_owned();
+        let error = plan(&input).expect_err("a duplicate route is refused");
+        assert_eq!(error.code, "action-invalid-input");
+    }
+
+    #[test]
+    fn the_plan_validation_refuses_an_empty_snapshot() {
+        let input = SitePlanIn {
+            site: "care-bus".to_owned(),
+            pages: Vec::new(),
+        };
+        let error = plan(&input).expect_err("an empty snapshot is refused");
+        assert_eq!(error.code, "action-invalid-input");
+        assert_eq!(error.errors[0].field, "pages");
+    }
 }

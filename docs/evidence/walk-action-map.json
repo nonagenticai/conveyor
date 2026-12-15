@@ -2235,14 +2235,17 @@
     {
       "scenario": "apps/walk/features/portfolio.feature::/ mounts its destination",
       "step": "I click \".button\"",
-      "why": "the shell palette lists every served action from GET /api/actions and opens its schema sheet; this step opens the palette",
+      "why": "the shell palette lists every served action from GET /api/actions and opens its schema sheet; this step opens the palette, including the narration/audiobook actions and the three site tools with no dedicated destination sheet yet",
       "actions": [
         "audiobook.direction",
         "audiobook.reroll",
         "narration.phrases_create",
         "narration.phrases_list",
         "narration.pronunciation_accept",
-        "narration.pronunciation_propose"
+        "narration.pronunciation_propose",
+        "site.plan",
+        "site.publish",
+        "site.verify"
       ]
     }
   ]

@@ -85,6 +85,11 @@ ALLOW: dict[str, str] = {
         "declared transport: blog verification reads the tenant's sealed credential and the "
         "read-only GitHub client"
     ),
+    # U6's `site.verify` fetches the public live URL once per call under its own 20 s timeout,
+    # caps the body at 4 MiB and sends no credential, so it is a declared read transport.
+    "crates/actions/src/site/verify.rs": (
+        "declared transport: site verification fetches the live URL with a bounded body"
+    ),
     # Identity-provider and licence calls: Keycloak discovery/JWKS, machine tokens, licence
     # introspection. These are authentication, not product egress through the engine.
     "crates/auth/src/jwks.rs": "declared transport: identity provider",

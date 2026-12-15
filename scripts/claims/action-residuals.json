@@ -1030,21 +1030,15 @@
       "review_at": "2027-01-12"
     },
     "site.plan": {
-      "class": "unclassified",
-      "reason": "no probe recorded",
-      "owner": "operations",
-      "review_at": "2027-01-12"
-    },
-    "site.publish": {
-      "class": "unclassified",
-      "reason": "no probe recorded",
-      "owner": "operations",
+      "class": "intake",
+      "reason": "not served by the deployed manifest the last sweep measured; its branch unit tests in crates/actions/src/site/plan.rs are the recorded proof, awaiting a run at a served revision",
+      "owner": "release-manager",
       "review_at": "2027-01-12"
     },
     "site.verify": {
-      "class": "unclassified",
-      "reason": "no probe recorded",
-      "owner": "operations",
+      "class": "intake",
+      "reason": "not served by the deployed manifest the last sweep measured; its branch unit and integration tests in crates/actions/src/site/verify.rs and crates/actions/tests/site_actions.rs are the recorded proof, awaiting a run at a served revision",
+      "owner": "release-manager",
       "review_at": "2027-01-12"
     },
     "speech.voices": {

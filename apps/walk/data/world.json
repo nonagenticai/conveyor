@@ -2,7 +2,7 @@
   "schema": 1,
   "baseline": {
     "date": "2026-12-15",
-    "git_sha": "HEAD",
+    "git_sha": "0a76832a1e099006c172a0d92decbe2508967146",
     "prior": {
       "routes": 52,
       "actions": 597,
@@ -71,13 +71,6 @@
       "room": "governance",
       "view": "SystemArchitectureScreen",
       "owner": "S2"
-    },
-    {
-      "route": "/audit",
-      "walk": "/audit",
-      "room": "governance",
-      "view": "AuditScreen",
-      "owner": "U2"
     },
     {
       "route": "/authoring",
@@ -248,13 +241,6 @@
       "owner": "S3"
     },
     {
-      "route": "/halt",
-      "walk": "/halt",
-      "room": "operations",
-      "view": "HaltScreen",
-      "owner": "U2"
-    },
-    {
       "route": "/improve",
       "walk": "/improve",
       "room": "measure",
@@ -330,13 +316,6 @@
       "room": "measure",
       "view": "Metering",
       "owner": "S3"
-    },
-    {
-      "route": "/modes",
-      "walk": "/modes",
-      "room": "governance",
-      "view": "ModesScreen",
-      "owner": "U2"
     },
     {
       "route": "/operations",
@@ -512,13 +491,6 @@
       "room": "utilities",
       "view": "Services",
       "owner": "S3"
-    },
-    {
-      "route": "/spend",
-      "walk": "/spend",
-      "room": "measure",
-      "view": "SpendScreen",
-      "owner": "U2"
     },
     {
       "route": "/storyboards",
