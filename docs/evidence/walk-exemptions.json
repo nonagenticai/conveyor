@@ -1694,6 +1694,55 @@
    "reason": "M8 strategy capability (#2779) has no walk destination: the strategy set is a governed document that appears in studio Documents, and a dedicated strategy console screen is a later unit; the integration proof is crates/actions/tests/strategy_capability.rs (brand_identity_grounded_and_approved)",
    "signer": "conveyor#2779 delivery author",
    "expires": "2027-03-04"
+  },
+  {
+   "surface": "kata.list",
+   "disposition": "plan",
+   "reason": "web-first: the console's Improve screen lists the Six Gets' kata programmes through kata.list (#2728); the walk renders no Improve wing yet",
+   "signer": "conveyor#2728 delivery author",
+   "expires": "2027-03-15"
+  },
+  {
+   "surface": "projects.update",
+   "disposition": "plan",
+   "reason": "web-first: the console's projects index carries the project update lifecycle control (#2726); the walk's Projects destination does not carry those controls yet",
+   "signer": "conveyor#2726 delivery author",
+   "expires": "2027-03-15"
+  },
+  {
+   "surface": "projects.activate",
+   "disposition": "plan",
+   "reason": "web-first: the console's projects index carries the project activate lifecycle control (#2726); the walk's Projects destination does not carry those controls yet",
+   "signer": "conveyor#2726 delivery author",
+   "expires": "2027-03-15"
+  },
+  {
+   "surface": "projects.pause",
+   "disposition": "plan",
+   "reason": "web-first: the console's projects index carries the project pause lifecycle control (#2726); the walk's Projects destination does not carry those controls yet",
+   "signer": "conveyor#2726 delivery author",
+   "expires": "2027-03-15"
+  },
+  {
+   "surface": "projects.archive",
+   "disposition": "plan",
+   "reason": "web-first: the console's projects index carries the project archive lifecycle control (#2726); the walk's Projects destination does not carry those controls yet",
+   "signer": "conveyor#2726 delivery author",
+   "expires": "2027-03-15"
+  },
+  {
+   "surface": "projects.close",
+   "disposition": "plan",
+   "reason": "web-first: the console's projects index carries the project close lifecycle control (#2726); the walk's Projects destination does not carry those controls yet",
+   "signer": "conveyor#2726 delivery author",
+   "expires": "2027-03-15"
+  },
+  {
+   "surface": "secrets.list",
+   "disposition": "plan",
+   "reason": "web-first: the console's tools page carries the BYO storage and credential-profile views reading secrets.list (#2733); the walk's tools destination does not carry the profile view yet",
+   "signer": "conveyor#2733 delivery author",
+   "expires": "2027-03-15"
   }
  ]
 }
