@@ -288,8 +288,10 @@ test("@verify=U2.1 every destination has exactly one home room in the building d
   await page.getByTestId("destination-map-building").click();
   const building = page.getByTestId("building-directory");
   await expect(building).toBeVisible();
+  // Only the room rows count as home-room anchors; the home-room banner above the floors
+  // links to the same destination a second time and is not itself a room.
   const hrefs = await building
-    .locator("a[href]")
+    .locator("li a[href]")
     .evaluateAll((els) => els.map((el) => el.getAttribute("href") ?? ""));
   expect(hrefs.length).toBe(new Set(hrefs).size);
   const sidebar = await page
