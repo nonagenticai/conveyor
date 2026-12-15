@@ -187,6 +187,7 @@ async fn procedure_statuses(
     rows
 }
 
+/// @verify=C1-BASELINE — an opened configuration change names its instrument, split digest and band.
 #[tokio::test]
 async fn c1_baseline_names_instrument_and_band() {
     let pg = support::Pg::fresh().await;
@@ -332,6 +333,7 @@ async fn c1_baseline_names_instrument_and_band() {
     running.shutdown().await;
 }
 
+/// @verify=C1-REFUSAL — an unmeasured change is refused; a versioned change pins and reverts.
 #[tokio::test]
 async fn c1_versioned_change_is_held_out() {
     let pg = support::Pg::fresh().await;
@@ -602,6 +604,7 @@ async fn c1_versioned_change_is_held_out() {
     running.shutdown().await;
 }
 
+/// @verify=C1-CAUSE — a measured deviation opens a causal analysis naming cause and signal.
 #[tokio::test]
 async fn c1_deviation_opens_causal_analysis() {
     let pg = support::Pg::fresh().await;
@@ -816,6 +819,7 @@ async fn c1_deviation_opens_causal_analysis() {
     running.shutdown().await;
 }
 
+/// @verify=C1-ADOPT — adoption is a different-human decision carrying before/after evidence.
 #[tokio::test]
 async fn c1_adoption_has_before_after_and_gate() {
     let pg = support::Pg::fresh().await;
