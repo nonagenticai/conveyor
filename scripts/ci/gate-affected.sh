@@ -819,8 +819,9 @@ run_guarded() {
     cat "$log"
   fi
   if [ -n "$art" ]; then
-    echo "STALE-ARTIFACT: a missing or foreign artifact for '$art'; invalidating it and retrying once"
-    invalidate_stale_packages "$art"
+    retry_pkgs="$(stale_retry_packages "$art" < "$log" | tr '\n' ' ')"
+    echo "STALE-ARTIFACT: a missing or foreign artifact for '$art'; invalidating ${retry_pkgs% } and retrying once"
+    invalidate_stale_packages $retry_pkgs
     if "${CARGO_RUN[@]}" "$@" >"$log" 2>&1; then
       echo "STALE-ARTIFACT: the retry passed"
       tail -3 "$log"; rm -f "$log"; return 0
