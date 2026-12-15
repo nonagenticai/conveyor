@@ -241,6 +241,11 @@ def entries_from_compare(ref_pr: int, base_sha: str, payload: dict) -> list[Grou
     parent = base_sha
     for commit in commits:
         sha = str(commit.get("sha") or "")
+        parents = commit.get("parents") or []
+        if isinstance(parents, list) and parents and isinstance(parents[0], dict):
+            listed = str(parents[0].get("sha") or "")
+            if listed:
+                parent = listed
         message = ((commit.get("commit") or {}).get("message") or "")
         subject = message.split("\n", 1)[0]
         n = pr_number_from_subject(subject)
@@ -251,24 +256,49 @@ def entries_from_compare(ref_pr: int, base_sha: str, payload: dict) -> list[Grou
     return entries
 
 
-def resolve_group(repo: str, ref_pr: int, base_sha: str, head_sha: str) -> Group:
-    """Resolve every PR in a merge group; fall back to the ref's PR when the API is unreadable.
-
-    The queue builds one squash commit per entry on top of `base_sha` (HEADGREEN, SQUASH); each
-    commit's subject ends `(#<pr>)`. `compare(base...head)` therefore lists the entries in
-    order. Any failure returns the ref PR only with source `ref-fallback`, which callers treat
-    as un-attributable (comment only, never label or heal)."""
-    fallback = Group((GroupEntry(ref_pr),), "ref-fallback", base_sha)
-    if not base_sha or not head_sha:
-        return fallback
-    cp = sh(["gh", "api", f"repos/{repo}/compare/{base_sha}...{head_sha}"], timeout=120)
+def _compare(repo: str, base: str, head: str) -> dict | None:
+    cp = sh(["gh", "api", f"repos/{repo}/compare/{base}...{head}"], timeout=120)
     if cp.returncode != 0:
-        return fallback
+        return None
     try:
         payload = json.loads(cp.stdout or "{}")
     except json.JSONDecodeError:
+        return None
+    return payload if isinstance(payload, dict) else None
+
+
+def resolve_group(repo: str, ref_pr: int, base_sha: str, head_sha: str,
+                  base_branch: str = "") -> Group:
+    """Resolve every PR in a merge group; fall back to the ref's PR when the API is unreadable.
+
+    GitHub HEADGREEN chains the queue commits: each entry is one squash commit whose parent is
+    the previous entry's commit, so the ref's trailing sha (the run's `base_sha`) is only the
+    PREVIOUS entry for a multi-entry group. `compare(base_sha...head)` would therefore see
+    just the last entry (measured live 2026-12-15 on the 5-entry group 04a8025540). The whole
+    group is `compare(<base branch>...head)`: every commit after the base branch merge-base,
+    each subject ending `(#<pr>)`. Fall back to `compare(base_sha...head)` only when the base
+    branch is unknown or unreadable (legacy single-entry shape). Any failure returns the ref PR
+    only with source `ref-fallback`, which callers treat as un-attributable (comment only,
+    never label or heal)."""
+    fallback = Group((GroupEntry(ref_pr),), "ref-fallback", base_sha)
+    if not head_sha:
         return fallback
-    entries = entries_from_compare(ref_pr, base_sha, payload)
+    payload: dict | None = None
+    start = base_sha
+    if base_branch:
+        payload = _compare(repo, base_branch, head_sha)
+        if payload is not None:
+            start = str((payload.get("merge_base_commit") or {}).get("sha") or base_sha)
+            if not (payload.get("commits") or []):
+                payload = None
+    if payload is None:
+        if not base_sha:
+            return fallback
+        payload = _compare(repo, base_sha, head_sha)
+        if payload is None:
+            return fallback
+        start = base_sha
+    entries = entries_from_compare(ref_pr, start, payload)
     if not entries:
         return fallback
     source = "compare+title"
@@ -376,20 +406,23 @@ def base_changed_files(repo: str, base_sha: str, pr_head: str) -> set[str] | Non
             if isinstance(f, dict) and f.get("filename")}
 
 
-def entry_head_match(repo: str, base_sha: str, entry: GroupEntry, pr_head: str,
+def entry_head_match(repo: str, entry: GroupEntry, pr_head: str,
                      changed: dict[str, str] | None,
                      extra_changed: set[str] | None = None) -> bool | None:
     """Whether the PR's current head still matches the queued content for this entry.
 
-    `extra_changed` holds files modified by EARLIER entries of the same group: the entry's
-    squash commit sits on their result, so those blobs are merge results too and their sha
-    cannot be compared with the PR head blob."""
-    if not entry.commit or not entry.parent or not base_sha or not pr_head or changed is None:
+    The entry's own parent is the commit the queue built it on (main plus every earlier entry).
+    Comparing the PR's merge base against the entry's parent — not against the run's ref base,
+    which for an earlier entry is its own or a later commit — finds exactly the files the PR
+    inherited different content for. `extra_changed` adds files modified by EARLIER entries of
+    the same group (the squash commit sits on their result, so those blobs are merge results
+    too and their sha cannot be compared with the PR head blob)."""
+    if not entry.commit or not entry.parent or not pr_head or changed is None:
         return None
     entry_blobs = entry_file_blobs(repo, entry)
     if entry_blobs is None or set(entry_blobs) != set(changed):
         return None if entry_blobs is None else False
-    base_changed = base_changed_files(repo, base_sha, pr_head)
+    base_changed = base_changed_files(repo, entry.parent, pr_head)
     if base_changed is None:
         return None
     return head_matches_blobs(entry_blobs, changed,
@@ -753,12 +786,13 @@ def main(argv: list[str]) -> int:
         return 1
     ref_pr = int(m.group("n"))
     base_sha = m.group("sha")
+    base_branch = m.group("base")
     head_sha = run.get("headSha") or ""
     if conclusion == "success" and attempt <= 1:
         # An ordinary green queue build: nothing to do, and no extra gh reads.
         print(f"run {args.run}: green (attempt {attempt}); no pending infra action")
         return 0
-    group = resolve_group(args.repo, ref_pr, base_sha, head_sha)
+    group = resolve_group(args.repo, ref_pr, base_sha, head_sha, base_branch=base_branch)
 
     states: dict[int, dict] = {}
     unreadable: list[tuple[int, str]] = []
@@ -798,13 +832,12 @@ def main(argv: list[str]) -> int:
             print(f"run {args.run}: green (attempt {attempt}); no pending infra action")
             return 0
         ref_changed = pr_file_blobs(args.repo, ref_entry.pr)
-        ref_head_match = entry_head_match(args.repo, base_sha, ref_entry, ref_current,
-                                          ref_changed)
+        ref_head_match = entry_head_match(args.repo, ref_entry, ref_current, ref_changed)
         return infra_green(args, run, ref_entry.pr, ref_state, ref_current, ref_current,
                            head_match=ref_head_match, group_size=len(group.entries))
 
     ref_changed = pr_file_blobs(args.repo, ref_entry.pr)
-    ref_head_match = entry_head_match(args.repo, base_sha, ref_entry, ref_current, ref_changed)
+    ref_head_match = entry_head_match(args.repo, ref_entry, ref_current, ref_changed)
     ref_stale = ref_head_match is False
 
     failed_jobs = [j.get("name") or "" for j in run.get("jobs") or []
@@ -838,7 +871,7 @@ def main(argv: list[str]) -> int:
     for e in group.entries:
         changed = changed_by_pr.get(e.pr)
         head_matches[e.pr] = entry_head_match(
-            args.repo, base_sha, e, (states[e.pr].get("headRefOid") or "").lower(),
+            args.repo, e, (states[e.pr].get("headRefOid") or "").lower(),
             changed, extra_changed=earlier_changed)
         if changed:
             earlier_changed |= set(changed)

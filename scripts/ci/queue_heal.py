@@ -336,8 +336,10 @@ def derive_from_run(repo: str, run_id: str) -> tuple[int, str, str, str, str] | 
         return None
     ref_pr = int(m.group("n"))
     base_sha = m.group("sha")
+    base_branch = m.group("base")
     head_sha = (data.get("head_sha") or "").lower()
-    group = queue_alarm.resolve_group(repo, ref_pr, base_sha, head_sha)
+    group = queue_alarm.resolve_group(repo, ref_pr, base_sha, head_sha,
+                                      base_branch=base_branch)
     cp = sh(["gh", "run", "view", str(run_id), "-R", repo, "--log-failed"], timeout=300)
     log_text = cp.stdout or ""
     cls, step, _reason = queue_alarm.classify(log_text)
@@ -353,7 +355,7 @@ def derive_from_run(repo: str, run_id: str) -> tuple[int, str, str, str, str] | 
                 "the entry's queued commit could not be resolved; refusing to heal")
         changed = queue_alarm.pr_file_blobs(repo, entry.pr)
         pr_head = pr_head_sha(repo, entry.pr) or ""
-        match = queue_alarm.entry_head_match(repo, base_sha, entry, pr_head, changed)
+        match = queue_alarm.entry_head_match(repo, entry, pr_head, changed)
         if match is not True:
             return entry.pr, "", step, cls, (
                 "the PR's current head does not match the queued commit (or could not be "
@@ -366,7 +368,7 @@ def derive_from_run(repo: str, run_id: str) -> tuple[int, str, str, str, str] | 
     for e in group.entries:
         changed = changed_by_pr.get(e.pr)
         head_matches[e.pr] = queue_alarm.entry_head_match(
-            repo, base_sha, e, pr_head_sha(repo, e.pr) or "", changed,
+            repo, e, pr_head_sha(repo, e.pr) or "", changed,
             extra_changed=earlier_changed)
         if changed:
             earlier_changed |= set(changed)

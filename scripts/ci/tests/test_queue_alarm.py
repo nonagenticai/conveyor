@@ -139,12 +139,26 @@ C2 = "2" * 40
 
 
 def two_pr_compare():
-    """The captured batch shape: two squash commits on base, oldest first, ref names the last."""
+    """The batch shape: two squash commits on base, oldest first, ref names the last."""
     return {
         "commits": [
             {"sha": C1, "commit": {"message": "foo: first entry (#998)\n"}},
             {"sha": C2, "commit": {"message": "bar: second entry (#999)\n"}},
         ]
+    }
+
+
+def chained_two_pr_compare():
+    """The live HEADGREEN shape (measured 2026-12-15, run 49507344634): each entry commit has
+    the previous entry commit as its first parent, and the base branch merge-base is BASE."""
+    return {
+        "merge_base_commit": {"sha": BASE},
+        "commits": [
+            {"sha": C1, "parents": [{"sha": BASE}],
+             "commit": {"message": "foo: first entry (#998)\n"}},
+            {"sha": C2, "parents": [{"sha": C1}],
+             "commit": {"message": "bar: second entry (#999)\n"}},
+        ],
     }
 
 
@@ -253,12 +267,53 @@ class HeadMatchBaseModified(unittest.TestCase):
         blobs = {"shared.txt": "merged-blob", "only2.rs": "x"}
         changed = {"shared.txt": "pr2-blob", "only2.rs": "x"}
         with mock.patch.object(qa, "entry_file_blobs", return_value=blobs), \
-                mock.patch.object(qa, "base_changed_files", return_value=set()):
-            self.assertTrue(qa.entry_head_match("test/repo", BASE, entry, "e" * 40,
+                mock.patch.object(qa, "base_changed_files", return_value=set()) as bcf:
+            self.assertTrue(qa.entry_head_match("test/repo", entry, "e" * 40,
                                                 changed, extra_changed={"shared.txt"}))
+            # The base for the inherited-content diff is the entry's own parent commit, not the
+            # run's ref suffix (which for an earlier entry is its own or a later commit).
+            bcf.assert_called_with("test/repo", entry.parent, "e" * 40)
             # Mutation control: without the earlier-entry file set the same input is stale.
-            self.assertFalse(qa.entry_head_match("test/repo", BASE, entry, "e" * 40,
+            self.assertFalse(qa.entry_head_match("test/repo", entry, "e" * 40,
                                                  changed, extra_changed=None))
+
+
+class ChainedGroup(unittest.TestCase):
+    """Live HEADGREEN chains each entry commit on the previous one. The ref suffix (run base_sha)
+    is the PREVIOUS entry's commit, so compare(base_sha...head) sees only the last entry; the
+    group must be resolved against the base branch."""
+
+    def test_a_chained_group_resolves_every_entry_from_the_base_branch(self):
+        ok = subprocess.CompletedProcess(["gh"], 0, __import__("json").dumps(
+            chained_two_pr_compare()), "")
+        with mock.patch.object(qa, "sh", return_value=ok) as fake:
+            group = qa.resolve_group("test/repo", 999, C1, C2, base_branch="main")
+        self.assertEqual(group.source, "compare+title")
+        self.assertEqual([e.pr for e in group.entries], [998, 999])
+        self.assertEqual(group.entries[0].parent, BASE)
+        self.assertEqual(group.entries[1].parent, C1)
+        calls = [" ".join(c.args[0]) for c in fake.call_args_list]
+        self.assertTrue(any(f"compare/main...{C2}" in c for c in calls), calls)
+        # Mutation control: without the base branch the resolver asked only base_sha...head.
+        with mock.patch.object(qa, "sh", return_value=subprocess.CompletedProcess(
+                ["gh"], 0, __import__("json").dumps({
+                    "commits": [{"sha": C2, "parents": [{"sha": C1}],
+                                 "commit": {"message": "bar: second entry (#999)\n"}}]}), "")) as fake2:
+            single = qa.resolve_group("test/repo", 999, C1, C2)
+        self.assertEqual([e.pr for e in single.entries], [999])
+        self.assertTrue(any(f"compare/{C1}...{C2}" in " ".join(c.args[0])
+                            for c in fake2.call_args_list))
+
+    def test_a_base_branch_failure_falls_back_to_the_ref_base_compare(self):
+        payload = __import__("json").dumps(chained_two_pr_compare())
+        def fake_sh(args, timeout=180):
+            cmd = " ".join(args)
+            if "compare/main..." in cmd:
+                return subprocess.CompletedProcess(args, 1, "", "boom")
+            return subprocess.CompletedProcess(args, 0, payload, "")
+        with mock.patch.object(qa, "sh", side_effect=fake_sh):
+            group = qa.resolve_group("test/repo", 999, BASE, C2, base_branch="main")
+        self.assertEqual([e.pr for e in group.entries], [998, 999])
 
 
 if __name__ == "__main__":

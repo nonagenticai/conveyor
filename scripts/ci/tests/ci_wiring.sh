@@ -231,6 +231,97 @@ if staging_gaps "$tmpd/no-queue-skip.yml" >/dev/null; then
   echo "FAIL: mutation control (k) was not refused"; fail=1
 fi
 
+# ---- #2674: the merge_group classify diff covers the whole HEADGREEN stack, not one entry ----
+# Live 2026-12-15 (run 49507344634): HEADGREEN chains the queue commits, so merge_group.base_sha
+# is only the PREVIOUS entry's commit. `base_sha..head` saw just the last entry; a 5-entry group
+# whose top PR touched only generated paths was classified generated_only. The classify step must
+# diff from the base branch merge-base instead, and fall back to the fail-safe defaults when the
+# base branch cannot be resolved.
+grep -qF 'MQ_BASE_REF: ${{ github.event.merge_group.base_ref }}' "$workflow" \
+  || { echo "FAIL: classify does not read merge_group.base_ref"; fail=1; }
+grep -qF 'git merge-base "origin/$mq_base" "$MQ_HEAD"' "$workflow" \
+  || { echo "FAIL: classify merge_group diff is not taken from the base branch merge-base"; fail=1; }
+grep -qF 'merge_group)  diff_range="${MQ_BASE}..${MQ_HEAD}"' "$workflow" \
+  && { echo "FAIL: classify still diffs base_sha..head on merge_group"; fail=1; }
+
+classify_script() { # <workflow> <outfile> -> the id: classify run block, dedented
+  python3 - "$1" "$2" <<'PYCLASSIFY'
+import sys
+from pathlib import Path
+lines = Path(sys.argv[1]).read_text().splitlines()
+starts = [i for i, l in enumerate(lines) if l.strip() == "- id: classify"]
+if len(starts) != 1:
+    raise SystemExit(f"expected one classify step, found {len(starts)}")
+j = starts[0]
+while j < len(lines) and lines[j].strip() != "run: |":
+    j += 1
+if j >= len(lines):
+    raise SystemExit("classify step has no run: | block")
+indent = len(lines[j]) - len(lines[j].lstrip())
+k = j + 1
+body = []
+while k < len(lines) and (lines[k].strip() == "" or len(lines[k]) - len(lines[k].lstrip()) > indent):
+    body.append(lines[k][indent + 2 :] if lines[k].strip() else "")
+    k += 1
+Path(sys.argv[2]).write_text("\n".join(body) + "\n")
+PYCLASSIFY
+}
+
+classify_fixture() { # <workflow> <dir> -> the GITHUB_OUTPUT lines for a chained two-entry stack
+  local wf="$1" dir="$2"
+  mkdir -p "$dir"
+  classify_script "$wf" "$dir/classify.sh" || return 1
+  rm -rf "$dir/repo"
+  mkdir -p "$dir/repo/scripts/ci"
+  cp scripts/ci/classify_paths.py scripts/ci/service-images-affected.py "$dir/repo/scripts/ci/"
+  (
+    cd "$dir/repo"
+    git init -q
+    git config user.email t@example.invalid
+    git config user.name t
+    mkdir -p docs/design/data
+    echo main > docs/readme.md
+    git add -A && git commit -qm "main"
+    M="$(git rev-parse HEAD)"
+    mkdir -p crates/foo
+    echo code > crates/foo/src.rs
+    git add -A && git commit -qm "first entry (#100)"
+    C1="$(git rev-parse HEAD)"
+    echo '{}' > docs/design/data/x.json
+    git add -A && git commit -qm "second entry (#101)"
+    C2="$(git rev-parse HEAD)"
+    git update-ref refs/remotes/origin/main "$M"
+    : > "$dir/out.txt"
+    env -i PATH="$PATH" HOME="$HOME" EVENT_NAME=merge_group MQ_BASE="$C1" MQ_HEAD="$C2" \
+      MQ_BASE_REF=refs/heads/main GITHUB_OUTPUT="$dir/out.txt" \
+      bash "$dir/classify.sh"
+  ) || return 1
+  cat "$dir/out.txt"
+}
+
+c_real="$(classify_fixture "$workflow" "$tmpd/classify-real")" || { echo "FAIL: classify fixture did not run"; fail=1; }
+grep -qx 'generated_only=false' <<<"$c_real" \
+  || { echo "FAIL: a chained merge_group stack classified as generated-only (the last entry leaked into classify): $c_real"; fail=1; }
+grep -qx 'design_needed=true' <<<"$c_real" \
+  || { echo "FAIL: chained stack lost design_needed: $c_real"; fail=1; }
+grep -qx 'image_needed=false' <<<"$c_real" \
+  || { echo "FAIL: chained stack mis-set image_needed: $c_real"; fail=1; }
+# Mutation control: restore the old base_sha..head range -> the same chained stack becomes
+# generated_only=true and the case must detect it.
+python3 - "$workflow" "$tmpd/old-mq-range.yml" <<'PYMUT'
+import sys
+from pathlib import Path
+text = Path(sys.argv[1]).read_text()
+old = 'mb="$(git merge-base "origin/$mq_base" "$MQ_HEAD" 2>/dev/null)"'
+if old not in text:
+    raise SystemExit("mutation anchor not found")
+Path(sys.argv[2]).write_text(text.replace(old, 'mb="$MQ_BASE"', 1))
+PYMUT
+c_mut="$(classify_fixture "$tmpd/old-mq-range.yml" "$tmpd/classify-mut")" || { echo "FAIL: mutant classify fixture did not run"; fail=1; }
+grep -qx 'generated_only=true' <<<"$c_mut" \
+  || { echo "FAIL: mutation control did not reproduce the old single-entry classification: $c_mut"; fail=1; }
+echo "ok: ci-flow.queue-batch.6 merge_group classify diffs the whole HEADGREEN stack from the base branch"
+
 # ---- #2510 follow-up: the cheap invariants refuse before the compile and the two suites -------
 # A 0.045 s static check refused `checks-merge` at minute 73 (run 49120702549) because the block
 # ran last. The order is the gate: a static failure must refuse before the compile, and the early

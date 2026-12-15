@@ -508,15 +508,19 @@ gh pr create --base main --head issue/N-<slug> \
   `scripts/ci/tests/ci_wiring.sh` name the same set; `pr_state.py` reads classic protection and
   the ruleset together.
 - **The merge queue batches entries.** Ruleset 27178695 (HEADGREEN, SQUASH) groups ready PRs:
-  pilot `min_entries_to_merge: 2`, `min_entries_to_merge_wait_minutes: 5` (2026-12-15), then
-  `min_entries_to_merge: 3`, wait 10, so one `merge_group` build validates several PRs (#2674).
-  The queue ref `gh-readonly-queue/<base>/pr-<n>-<sha>` names only the LAST entry and the group's
-  base commit; `queue_alarm.py` resolves every entry from the squash chain
-  (`compare(base...head)` subjects `(#<pr>)`) and labels `queue-red` only on the single
-  implicated PR whose current head matches the queued content; ambiguous or unreadable groups
-  comment without a label, and `queue_heal.py` refuses to push unless exactly one entry is
-  implicated and verified. `image` and `service-image` skip at job level on `merge_group` (their
-  required contexts report skipped, like `design-pack` on non-design queue diffs).
+  pilot `min_entries_to_merge: 2`, `min_entries_to_merge_wait_minutes: 5` (2026-12-15),
+  then `min_entries_to_merge: 3`, wait 10 (#2674). GitHub dispatches one `merge_group` build per
+  queued entry and chains each entry's synthetic commit on the previous entry's (measured
+  2026-12-15: a 5-entry queue produced four cumulative builds); the merge limits batch the
+  landings, not the builds. The queue ref `gh-readonly-queue/<base>/pr-<n>-<sha>` names only the
+  LAST entry and `sha` is the PREVIOUS entry's commit, so the whole group is
+  `compare(<base branch>...head)` and `classify` diffs from the base branch merge-base — never
+  `base_sha..head`, which sees only the last entry. `queue_alarm.py` resolves every entry from
+  that chain (subjects `(#<pr>)`) and labels `queue-red` only on the single implicated PR whose
+  current head matches the queued content; ambiguous or unreadable groups comment without a
+  label, and `queue_heal.py` refuses to push unless exactly one entry is implicated and verified.
+  `image` and `service-image` skip at job level on `merge_group` (their required contexts report
+  skipped, like `design-pack` on non-design queue diffs).
 - **A docs-only PR skips the checks and the build.** When every changed path is documentation
   (`docs/**`, any `*.md`, `.claude/**`), the public CI's `classify` job marks the change as
   non-code and `checks`, `image` and `service-image` are **created and skipped** — a job-level

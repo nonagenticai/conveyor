@@ -97,6 +97,7 @@ jobs:
           PUSH_BEFORE: ${{ github.event.before }}
           PUSH_HEAD: ${{ github.sha }}
           MQ_BASE: ${{ github.event.merge_group.base_sha }}
+          MQ_BASE_REF: ${{ github.event.merge_group.base_ref }}
           MQ_HEAD: ${{ github.event.merge_group.head_sha }}
         run: |
           set -euo pipefail
@@ -117,7 +118,19 @@ jobs:
           case "$EVENT_NAME" in
             pull_request) diff_range="${PR_BASE}...${PR_HEAD}" ;;
             push)         diff_range="${PUSH_BEFORE}..${PUSH_HEAD}" ;;
-            merge_group)  diff_range="${MQ_BASE}..${MQ_HEAD}" ;;
+            # #2674: HEADGREEN chains the queue commits (each entry is a squash commit on the
+            # previous entry), so `base_sha` is only the previous entry's commit and
+            # `base_sha..head` would see just the last entry of a multi-entry group. The whole
+            # group is everything since the base branch merge-base. If that cannot be read,
+            # leave the range empty so the fail-safe defaults (every heavy job runs) apply.
+            merge_group)
+              mq_base="${MQ_BASE_REF#refs/heads/}"
+              if [ -n "$mq_base" ] && mb="$(git merge-base "origin/$mq_base" "$MQ_HEAD" 2>/dev/null)"; then
+                diff_range="${mb}..${MQ_HEAD}"
+              else
+                diff_range=""
+              fi
+              ;;
             *)            diff_range="" ;;
           esac
           if [ -z "${diff_range}" ] || [[ "${diff_range}" == ".."* ]]; then

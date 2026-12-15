@@ -27,13 +27,13 @@ pushes = json.loads((fix / "push_runs.json").read_text())["workflow_runs"]
 m = qa.REF_RE.search(run["head_branch"])
 assert m, "the ref does not parse"
 assert int(m.group("n")) == 101, "the ref names the last entry"
-assert m.group("sha") == run["base_sha"], "the ref suffix is the group base sha"
+assert m.group("sha") == run["base_sha"], "the ref suffix is the previous entry's commit"
 qa.sh = lambda *a, **k: subprocess.CompletedProcess(a, 0, json.dumps(compare), "")
-group = qa.resolve_group("test/repo", 101, run["base_sha"], run["head_sha"])
+group = qa.resolve_group("test/repo", 101, run["base_sha"], run["head_sha"], base_branch="main")
 assert [e.pr for e in group.entries] == [100, 101], group.entries
 assert group.source == "compare+title", group.source
 assert group.entries[0].commit == compare["commits"][0]["sha"]
-assert group.entries[0].parent == run["base_sha"]
+assert group.entries[0].parent == compare["merge_base_commit"]["sha"]
 assert group.entries[1].parent == compare["commits"][0]["sha"]
 push_heads = [p["head_sha"] for p in pushes]
 assert push_heads == [run["head_sha"]], f"expected one push at the group head: {push_heads}"
@@ -81,6 +81,7 @@ case "${1:-}" in
     esac ;;
   api)
     case "${2:-}" in
+      *compare/main...$FAKE_HEAD) cat "$FAKE_STATE/compare.json" ;;
       *compare/$FAKE_BASE...$FAKE_HEAD) cat "$FAKE_STATE/compare.json" ;;
       *compare/$FAKE_BASE...$FAKE_C1) cat "$FAKE_STATE/e100.json" ;;
       *compare/$FAKE_C1...$FAKE_HEAD) cat "$FAKE_STATE/e101.json" ;;
@@ -108,8 +109,9 @@ setup() {  # $1 = second PR file path
  "jobs":[{"name":"checks-shard (2)","conclusion":"failure"}]}
 EOF
   cat > "$STATE/compare.json" <<EOF
-{"commits":[{"sha":"$C1","commit":{"message":"first: entry (#100)"}},
-            {"sha":"$HEAD","commit":{"message":"second: entry (#101)"}}]}
+{"merge_base_commit":{"sha":"$BASE"},
+ "commits":[{"sha":"$C1","parents":[{"sha":"$BASE"}],"commit":{"message":"first: entry (#100)"}},
+            {"sha":"$HEAD","parents":[{"sha":"$C1"}],"commit":{"message":"second: entry (#101)"}}]}
 EOF
   printf '{"files":[{"filename":"crates/foo/src.rs","sha":"blob1"}]}' > "$STATE/e100.json"
   printf '{"files":[{"filename":"%s","sha":"blob2"}]}' "$second" > "$STATE/e101.json"

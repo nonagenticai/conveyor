@@ -3,7 +3,7 @@
  "event": "merge_group",
  "conclusion": "failure",
  "head_sha": "cccccccccccccccccccccccccccccccccccccccc",
- "head_branch": "gh-readonly-queue/main/pr-101-bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
- "base_sha": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
- "source": "shape recorded from live singleton runs 2026-12-15 (PR 2612, 2564); replaced by the two-PR pilot capture"
+ "head_branch": "gh-readonly-queue/main/pr-101-1111111111111111111111111111111111111111",
+ "base_sha": "1111111111111111111111111111111111111111",
+ "source": "HEADGREEN chained shape measured live 2026-12-15 (run 49507344634, five-entry group 04a8025540): the ref names the last entry, its suffix is the PREVIOUS entry's commit, and compare main...head lists the whole stack; replaced by the two-entry pilot capture"
 }

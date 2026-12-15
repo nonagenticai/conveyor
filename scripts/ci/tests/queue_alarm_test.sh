@@ -61,6 +61,7 @@ case "${1:-}" in
     esac ;;
   api)
     case "${2:-}" in
+      *compare/main...$FAKE_M) cat "$FAKE_STATE/compare.json" ;;
       *compare/$FAKE_BASE...$FAKE_M) cat "$FAKE_STATE/compare.json" ;;
       *compare/*) printf '{"merge_base_commit":{"sha":"%s"},"files":[]}' "$FAKE_BASE" ;;
       *pulls/*/files) cat "$FAKE_STATE/files.json" ;;
@@ -93,7 +94,8 @@ set_state() {  # $1 = the PR's current head, $2 = labels JSON, $3 = comments JSO
  "jobs":[{"name":"checks-shard (2)","conclusion":"failure"}]}
 EOF
   cat > "$STATE/compare.json" <<EOF
-{"commits":[{"sha":"$M","commit":{"message":"fix: the failing thing (#999)"}}],
+{"merge_base_commit":{"sha":"$BASE"},
+ "commits":[{"sha":"$M","parents":[{"sha":"$BASE"}],"commit":{"message":"fix: the failing thing (#999)"}}],
  "files":[{"filename":"crates/foo/src.rs","sha":"blobA"}]}
 EOF
   printf '[[{"filename":"crates/foo/src.rs","sha":"%s"}]]' "$blob" > "$STATE/files.json"
