@@ -509,7 +509,7 @@ pub struct CastPinIn {
     pub scope: NarrationScope,
     #[serde(default)]
     pub scope_key: String,
-    /// A Kokoro voice pack id, e.g. `af_heart`.
+    /// A Qwen3-TTS speaker id (the `speech.voices` catalogue), e.g. `aiden`.
     pub voice: String,
 }
 
