@@ -183,11 +183,11 @@ pub async fn get_deliverable_tx(
     id: Uuid,
 ) -> Result<Option<DeliverableRecord>, sqlx::Error> {
     let sql = format!("SELECT {COLUMNS} FROM project_deliverable WHERE tenant_id = $1 AND id = $2");
-    Ok(sqlx::query_as(sqlx::AssertSqlSafe(sql))
+    sqlx::query_as(sqlx::AssertSqlSafe(sql))
         .bind(tenant.as_uuid())
         .bind(id)
         .fetch_optional(&mut *conn)
-        .await?)
+        .await
 }
 
 /// Edit a deliverable at the caller's version.

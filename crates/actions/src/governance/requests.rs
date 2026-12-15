@@ -93,6 +93,14 @@ fn project_error(error: store::project::ProjectStoreError, action: &str) -> Acti
             "invalid_value",
             "the tranche is not a tranche of the named programme",
         ),
+        store::project::ProjectStoreError::ParentCycle => ActionError::new(
+            409,
+            "parent_cycle",
+            "the parent assignment would form a cycle among projects",
+        ),
+        store::project::ProjectStoreError::ChildSetMismatch(detail) => {
+            invalid("child_ids", "invalid_value", detail)
+        }
         store::project::ProjectStoreError::Database(error) => store_error(error, action),
     }
 }
