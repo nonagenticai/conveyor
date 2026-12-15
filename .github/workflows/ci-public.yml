@@ -846,6 +846,30 @@ jobs:
   # design-pack-publish's 30, and ONE pinned cache carries both install paths so a warm run pays
   # seconds for setup. `scripts/ci/tests/design_pack_cap.sh` asserts the cap, the single cache
   # step and the per-check timing at the head; it runs in the data list below.
+  # The admission-control precheck (#2657): a fast, path-gated subset of the design-pack data list
+  # (scripts/ci/design-pack.sh --precheck) that gates the four package shards, so a design change
+  # starts them at minute ~2 instead of after the ~12-minute full pack. It materialises only the
+  # database-derived snapshot (fetch + install; no source-derived rebuild, no playwright) and runs
+  # the ~8 s tree/schema/claims checks. The full `design-pack` job below still runs in parallel,
+  # remains a required context, and its failure still reds `checks`.
+  design-precheck:
+    needs: classify
+    if: ${{ !github.event.repository.private && needs.classify.outputs.design_needed == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - name: the pack's fast schema and claims precheck
+        timeout-minutes: 3
+        env:
+          # The same database-derived bundle the design-pack data step validates against (#2414).
+          PACK_DATA_REF: refs/heads/design-pack-data
+        run: bash scripts/ci/design-pack.sh --precheck
+
   design-pack:
     needs: classify
     # Runs when a design input changed, and on the merge queue so the pack is checked on the
@@ -1006,7 +1030,7 @@ jobs:
     # passing result ... for db-guard.1 / db-guard.2" while `checks-shard` was `skipping` on the
     # same run. The contract still gates merge: the `checks` aggregate below requires it on
     # `pull_request`; only the shard's ordering changed.
-    needs: [classify, policy, no-private-refs, design-pack]
+    needs: [classify, policy, no-private-refs, design-precheck]
     # THE PR AND QUEUE SUITE (#1152, extended to the PR by #1489, narrowed by #1885,
     # re-scoped onto the queue by #2575, stopped re-running on push-to-main by #2635). It runs on
     # `pull_request` (the PR's required verdict), a manual dispatch, and `merge_group` — the merge
@@ -1018,8 +1042,10 @@ jobs:
     # generated-only pull request.
     # Admission control (#2101): 22 of the 35 open PRs are red on design-pack from one base
     # defect; 4 shards each is ~88 job-slots spent on runs that cannot merge, and `checks` is
-    # already red for those PRs because design-pack is a required check.
-    if: ${{ always() && needs.classify.result == 'success' && !github.event.repository.private && github.event_name != 'push' && needs.classify.outputs.docs_only != 'true' && needs.classify.outputs.generated_only != 'true' && (needs.policy.result == 'success' || needs.policy.result == 'skipped') && (needs.no-private-refs.result == 'success' || needs.no-private-refs.result == 'skipped') && (needs.design-pack.result == 'success' || needs.design-pack.result == 'skipped') }}
+    # already red for those PRs because design-pack is a required check. Since #2657 the gate is
+    # the fast `design-precheck` (subset of the data list, ~1 min with snapshot materialisation),
+    # not the full `design-pack`: the pack runs in parallel and no longer delays shard start.
+    if: ${{ always() && needs.classify.result == 'success' && !github.event.repository.private && github.event_name != 'push' && needs.classify.outputs.docs_only != 'true' && needs.classify.outputs.generated_only != 'true' && (needs.policy.result == 'success' || needs.policy.result == 'skipped') && (needs.no-private-refs.result == 'success' || needs.no-private-refs.result == 'skipped') && (needs.design-precheck.result == 'success' || needs.design-precheck.result == 'skipped') }}
     # GitHub-hosted only. The 2026-11-30 estate-pool routing was reverted 2026-12-01 on
     # measurement (#1152): the single max=1 estate runner was 1.8x slower per shard (2930 s vs
     # 1656 s for the same work) and queued concurrent jobs 5-17 min, while GitHub-hosted starts
@@ -1528,7 +1554,7 @@ jobs:
   checks:
     # #2470 consolidates the retired evidence-ratchet/delivery-governance/lint jobs into `policy`;
     # scenario-attest and policy are both existing jobs in this file. No source conflict lost.
-    needs: [classify, checks-fast, checks-shard, scenario-attest, checks-merge, policy, design-pack, pr-contract, lean-model, no-private-refs]
+    needs: [classify, checks-fast, checks-shard, scenario-attest, checks-merge, policy, design-precheck, design-pack, pr-contract, lean-model, no-private-refs]
     if: ${{ always() && !github.event.repository.private }}
     # Only a push to main, or a PR headed in this repository, runs the trusted pool. NOT merge_group:
     # its ref carries the pull request's own workflow file, and a fork can edit `runs-on` inside it,
@@ -1568,6 +1594,7 @@ jobs:
           PR_CONTRACT_RESULT: ${{ needs.pr-contract.result }}
           LEAN_RESULT: ${{ needs.lean-model.result }}
           NO_PRIVATE_REFS_RESULT: ${{ needs.no-private-refs.result }}
+          DESIGN_PRECHECK_RESULT: ${{ needs.design-precheck.result }}
           DESIGN_PACK_RESULT: ${{ needs.design-pack.result }}
           DOCS_ONLY: ${{ needs.classify.outputs.docs_only }}
           GENERATED_ONLY: ${{ needs.classify.outputs.generated_only }}
@@ -1615,6 +1642,12 @@ jobs:
           # are skipped by design and no other job would carry the failure (#789/#2101).
           if [ "${DESIGN_PACK_RESULT}" != "success" ] && [ "${DESIGN_PACK_RESULT}" != "skipped" ] && [ "${DESIGN_PACK_RESULT}" != "cancelled" ]; then
             echo "::error::design-pack finished '${DESIGN_PACK_RESULT}', not 'success'"
+            exit 1
+          fi
+          # The fast admission-control precheck is path-gated (`design_needed`), so `skipped` is
+          # legitimate; a failure reds `checks` and names itself rather than a bare skipped shard.
+          if [ "${DESIGN_PRECHECK_RESULT}" != "success" ] && [ "${DESIGN_PRECHECK_RESULT}" != "skipped" ] && [ "${DESIGN_PRECHECK_RESULT}" != "cancelled" ]; then
+            echo "::error::design-precheck finished '${DESIGN_PRECHECK_RESULT}', not 'success'"
             exit 1
           fi
           # The PR contract is read before the docs-only/generated short-circuit on purpose: a
@@ -1685,7 +1718,7 @@ jobs:
               # data-architecture gate) and `no-private-refs`; `pr-contract` is deliberately NOT a
               # need (#1910, the PR #1909 deadlock) and is read on its own above. Name the gate
               # that failed rather than reporting a bare skip.
-              echo "::error::checks-shard did not run: an upstream gate finished (policy=${POLICY_RESULT}, no-private-refs=${NO_PRIVATE_REFS_RESULT})"
+              echo "::error::checks-shard did not run: an upstream gate finished (policy=${POLICY_RESULT}, no-private-refs=${NO_PRIVATE_REFS_RESULT}, design-precheck=${DESIGN_PRECHECK_RESULT})"
               exit 1
             fi
             if [ "${SHARD_RESULT}" != "success" ] && [ "${SHARD_RESULT}" != "cancelled" ]; then
