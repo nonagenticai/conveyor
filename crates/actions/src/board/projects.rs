@@ -2305,10 +2305,10 @@ async fn projects_deliverable_update(
         }
         None => None,
     };
-    let description = input.description.map(|value| {
+    if input.description.is_some() {
         changed.push("description");
-        value
-    });
+    }
+    let description = input.description;
     let meta = match input.meta {
         Some(extra) => {
             if !extra.is_object() {
