@@ -250,13 +250,16 @@ async fn install_verifies_missing_catalogue() {
         .await
         .expect("a complete install verifies its catalogue");
 
-    // Remove the published process catalogue, as an operator edit or a failed step might leave it.
-    let removed = sqlx::query("DELETE FROM process WHERE tenant_id = $1 AND status = 'published'")
-        .bind(tenant.as_uuid())
-        .execute(pool)
-        .await
-        .expect("remove the published processes")
-        .rows_affected();
+    // Remove the published process catalogue, as an operator edit or a failed step might leave
+    // it: retire every published process (a delete would trip the process_step foreign key).
+    let removed = sqlx::query(
+        "UPDATE process SET status = 'retired' WHERE tenant_id = $1 AND status = 'published'",
+    )
+    .bind(tenant.as_uuid())
+    .execute(pool)
+    .await
+    .expect("remove the published processes")
+    .rows_affected();
     assert!(
         removed > 0,
         "the installed tenant had published processes to remove"
