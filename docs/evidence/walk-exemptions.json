@@ -1491,6 +1491,20 @@
    "reason": "server-side: the AS-31/AS-33 marketing and sales acceptance surfaces (conveyor#2719) are invoked over the API/MCP; the walk hosts no campaign or sales authoring destination",
    "signer": "conveyor#2719 delivery author",
    "expires": "2027-03-15"
+  },
+  {
+   "surface": "meetings.schedule",
+   "disposition": "plan",
+   "reason": "web-first: the console's Meetings surface schedules a meeting from its type through meetings.schedule and #2723 names the action in the console's manifest-driven idempotency rule; the walk's Meetings destination lists meetings and runs the room but carries no schedule control yet",
+   "signer": "conveyor#2723 delivery author",
+   "expires": "2027-03-15"
+  },
+  {
+   "surface": "metrics.maturity",
+   "disposition": "plan",
+   "reason": "web-first: the console's Metering page renders attribution and metrics maturity through metrics.maturity (#2734); the walk's Metering destination carries billing and usage panels but no maturity panel yet",
+   "signer": "conveyor#2734 delivery author",
+   "expires": "2027-03-15"
   }
  ]
 }

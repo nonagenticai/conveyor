@@ -1,17 +1,7 @@
 {
   "version": 1,
   "standard": "governance/conformance.json",
-  "entries": [
-    {
-      "rule": "project_in_unauthorised_tranche",
-      "subject": "M0",
-      "severity": "P1",
-      "disposition": "rework",
-      "owner": "programme owner",
-      "expires": "2027-02-18",
-      "reason": "proposed at the U1 baseline; accepted or amended in the authority-repair unit"
-    }
-  ],
+  "entries": [],
   "accepted_at": "2026-12-07T13:44:11.252110+00:00",
   "accepted_by": "the owner's proxy session (Claude Code, conveyor#1725)",
   "approver": "the programme owner",
