@@ -25,7 +25,7 @@ Branch: `issue/2711-demo-film` · Worktree: `.worktrees/issue-2711` · Plan: [PL
 | F6 #2744 prepare_image crop/split/downscale | A | — | done | agent F6 | eddd1ee9db | IMG-PREP.1.1..3.2 tests added; preflight 49531641091 success; STORED_KINDS updated |
 | F8 #2746 scene plan/readiness | A | — | done | agent F8 | c4bd3ff7db | SPL.1..6 tests added; preflight 49532128815 queued (verdict pending) |
 | F10 #2748 package manifest/ZIP | A | — | done | agent F10 | ca358cf9ec | PKG.1..8 tests added; preflight 49534593762 success |
-| F4 #2742 deck theme/.thmx/.potx/persisted | B | U3 | claimed | agent F4 | 2bb9178ab4 | preflight pending |
+| F4 #2742 deck theme/.thmx/.potx/persisted | B | U3 | done | agent F4 | d516ae5179 | DECK-TH.1.1..4.2 tests added (+DECK-TH.5.1 INT2); preflight 49545261410 success |
 | F7 #2745 selector verification | B | U5 | done | agent F7 | 4b42c5366e | SEL.1..6 tests added; preflight 49543365298 success; F3/F8 clippy fixes carried |
 | F9 #2747 environment probe | B | F3 | claimed | agent F9 | 66061aec89 | preflight pending |
 | F5 #2743 design tokens theme profile | C | F4 | todo | — | — | — |
