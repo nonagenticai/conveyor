@@ -1,5 +1,7 @@
 //! `POST /api/search`: the non-contract web-search extension, against a local
 //! fixture server standing in for DuckDuckGo's HTML endpoint.
+//!
+//! @verify=A2UIV6-SEARCH-1
 
 use std::sync::Arc;
 use std::sync::atomic::{AtomicUsize, Ordering};
