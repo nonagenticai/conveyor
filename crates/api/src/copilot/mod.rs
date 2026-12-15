@@ -44,6 +44,9 @@ impl From<CopilotStoreError> for ApiError {
             CopilotStoreError::Archived(_) => {
                 ApiError::conflict("the conversation is archived; no turn may be appended")
             }
+            CopilotStoreError::TurnConflict { seq } => ApiError::conflict(format!(
+                "turn seq {seq} already exists with different content"
+            )),
             CopilotStoreError::Vocabulary { what, value } => {
                 tracing::error!(what, value, "a stored copilot value does not parse");
                 ApiError::internal("the request could not be completed")

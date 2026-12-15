@@ -113,10 +113,14 @@ staging_gaps() {
   # conflict hunk, so no conflict was raised.
   grep -q 'PACK_CARRY_REGISTER=1 docs/design/scripts/publish-standards.sh' <<<"$policy" \
     || out+="the policy design-pack step lost PACK_CARRY_REGISTER=1 (#2005); "
-  grep -q 'needs: \[classify, policy, no-private-refs, design-pack\]' "$wf" \
-    || out+="checks-shard does not need policy; "
+  grep -q 'needs: \[classify, policy, no-private-refs, design-precheck\]' "$wf" \
+    || out+="checks-shard does not need design-precheck; "
   checks_shard="$(job_block checks-shard "$wf")"
   grep -q 'needs.policy.result' <<<"$checks_shard" || out+="checks-shard does not read policy; "
+  grep -q 'needs.design-precheck.result' <<<"$checks_shard" || out+="checks-shard does not read design-precheck; "
+  grep -q 'needs.design-pack.result' <<<"$checks_shard" && out+="checks-shard still waits on the full design-pack (#2657); "
+  grep -q 'needs.classify.outputs.design_needed' <<<"$(job_block design-precheck "$wf")" \
+    || out+="design-precheck carries no design_needed gate; "
   # The queue's shards are expensive (a full package group compile). Gating the queue aggregate
   # on `policy` keeps the same fast-stop the shard has: a DCO/lint refusal in a queued entry
   # must not pay the compile. #2575: the aggregate also needs the four shards it reports on.
@@ -208,6 +212,17 @@ sed 's/no-private-refs, image, secret-scan, service-image, walk-gate, web-gate, 
   docs/plans/03-DELIVERY.md > "$tmpd/doc-old-seven.md"
 if staging_gaps "$workflow" "$tmpd/doc-old-seven.md" >/dev/null; then
   echo "FAIL: mutation control (j) was not refused"; fail=1
+fi
+# Mutation (k): the old serial pack need restored -> refused (#2657).
+sed 's/needs: \[classify, policy, no-private-refs, design-precheck\]/needs: [classify, policy, no-private-refs, design-pack]/' \
+  "$workflow" > "$tmpd/old-serial-need.yml"
+if staging_gaps "$tmpd/old-serial-need.yml" >/dev/null; then
+  echo "FAIL: mutation control (k) was not refused"; fail=1
+fi
+# #2657 @verify=ci-flow.precheck.5 — the wiring fixture refuses the restored serial design-pack
+# need and a missing design-precheck gate.
+if [ "$fail" -eq 0 ]; then
+  echo "ok: ci-flow.precheck.5 the wiring fixture refuses checks-shard needing design-pack and a missing precheck gate"
 fi
 
 # Mutation (k): image/service-image lose the merge_group job skip -> the queue-job case fails.
