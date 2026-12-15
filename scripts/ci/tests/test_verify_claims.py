@@ -416,7 +416,7 @@ class Claims(unittest.TestCase):
         module = load_verify_claims()
         complete = {
             "outputs": [
-                {"id": row["subject"]}
+                {"id": row["subject"], "category": row["category"]}
                 for row in ledger()["rows"]
                 if row["kind"] == "output"
             ]
