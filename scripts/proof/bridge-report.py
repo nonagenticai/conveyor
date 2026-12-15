@@ -21,9 +21,6 @@ import sys
 from collections import Counter
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parent))
-import certificate as certificate_mod  # noqa: E402
-
 SCHEMA = "conveyor.classification/v1"
 EVIDENCE_SCHEMA = "conveyor.classification-evidence/v1"
 STATUSES = (
@@ -72,7 +69,15 @@ def build_classification(root: Path) -> tuple[dict, list[str]]:
     cert_dir = root / "proof/certificates"
     verified_certs: dict[str, dict] = {}
     if cert_dir.is_dir():
-        for cert_path in sorted(cert_dir.glob("*.json")):
+        # The acceptance-certificate checker is supplied by the vertical-slice unit (#2665);
+        # a certificate may only be accepted when that checker is present and verifies it.
+        sys.path.insert(0, str(Path(__file__).resolve().parent))
+        try:
+            import certificate as certificate_mod  # noqa: E402
+        except ImportError:
+            errors.append("proof/certificates exists but scripts/proof/certificate.py is missing")
+            certificate_mod = None
+        for cert_path in (sorted(cert_dir.glob("*.json")) if certificate_mod else []):
             cert = load_json(cert_path)
             verify_id = cert.get("verify")
             if not verify_id:
