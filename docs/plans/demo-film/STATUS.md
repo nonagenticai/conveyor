@@ -22,7 +22,7 @@ Branch: `issue/2711-demo-film` · Worktree: `.worktrees/issue-2711` · Plan: [PL
 | F1 #2738 film storyboards/timelines/plan | A | — | todo | — | — | — |
 | F2 #2739 VO pack timing | A | U4 | done | agent F2 | 3c37bd5180 | VOP-1.1..3.2 tests added; preflight 49531231059 success |
 | F3 #2740 static-insert capture/render | A | — | done | agent F3 | cb89b5d6c7 | INS-1.1..2.2 tests added; preflight 49531026032 queued (verdict pending) |
-| F6 #2744 prepare_image crop/split/downscale | A | — | todo | — | — | — |
+| F6 #2744 prepare_image crop/split/downscale | A | — | done | agent F6 | eddd1ee9db | IMG-PREP.1.1..3.2 tests added; preflight 49531641091 success; STORED_KINDS updated |
 | F8 #2746 scene plan/readiness | A | — | done | agent F8 | c4bd3ff7db | SPL.1..6 tests added; preflight 49532128815 queued (verdict pending) |
 | F10 #2748 package manifest/ZIP | A | — | todo | — | — | — |
 | F4 #2742 deck theme/.thmx/.potx/persisted | B | U3 | claimed | agent F4 | 2bb9178ab4 | preflight pending |

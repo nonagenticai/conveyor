@@ -259,7 +259,12 @@ pub const WRITE_KINDS: [&str; 12] = [
 ///
 /// [`DIRECT_KINDS`] are the direct kinds that call an external model host and therefore spend;
 /// these write alone. Both are listed by the probe because it reads the registry, not [`KINDS`].
-pub const STORED_KINDS: [&str; 1] = [crate::deck::GENERATE_DECK];
+pub const STORED_KINDS: [&str; 4] = [
+    crate::deck::GENERATE_DECK,
+    crate::media_image::PREPARE_IMAGE,
+    crate::produce::static_insert::CAPTURE_ACTION,
+    crate::produce::static_insert::RENDER_ACTION,
+];
 
 /// `produce.demo_film` — the detached composed demo-film action (#2711 U2/P2). It spends the
 /// tenant's money (narration synthesis and media jobs), and the media probe advertises it beside
