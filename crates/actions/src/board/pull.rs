@@ -173,14 +173,13 @@ pub async fn wip_pull(
     // prerequisite. A refusal other than a pending prerequisite is surfaced; because the seam
     // runs after the moves, the moved cards are put back in intake first (#2654 P2), so a
     // refusal never leaves a card in Active with neither a live run nor a pending reason.
-    if outcome.moved > 0 {
-        if let Err(error) =
+    if outcome.moved > 0
+        && let Err(error) =
             crate::board::projects::handoff_project_start(pool, app_key, tenant, board.project_id)
                 .await
-        {
-            restore_moved_cards(pool, app_key, tenant, &restore_lane, &moved).await;
-            return Err(error);
-        }
+    {
+        restore_moved_cards(pool, app_key, tenant, &restore_lane, &moved).await;
+        return Err(error);
     }
     Ok(outcome)
 }
@@ -217,7 +216,7 @@ async fn restore_moved_cards(
             return;
         }
     };
-    if let Err(error) = store::position::lock_board_tx(&mut *tx, tenant, lane.board_id).await {
+    if let Err(error) = store::position::lock_board_tx(&mut tx, tenant, lane.board_id).await {
         tracing::error!(%error, "wip.pull: lock the board for the compensation");
         return;
     }
