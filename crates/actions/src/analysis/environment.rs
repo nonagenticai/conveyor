@@ -1932,9 +1932,10 @@ async fn probe_mailpit(
             "mailpit",
             CheckState::Pending,
             evidence,
-            Some(format!(
+            Some(
                 "Send the confirmation email to the run address and re-run the probe (owner-gated)"
-            )),
+                    .to_string(),
+            ),
         );
         return Ok(MailpitProbe {
             out: MailpitOut {
@@ -1990,9 +1991,10 @@ async fn probe_mailpit(
             "mailpit",
             CheckState::Pending,
             ctx.redact(format!("message {message_id} carries no HTML body")),
-            Some(format!(
+            Some(
                 "Wait for a confirmation message with an HTML body and re-run the probe (owner-gated)"
-            )),
+                    .to_string(),
+            ),
         );
         return Ok(MailpitProbe {
             out: MailpitOut {
