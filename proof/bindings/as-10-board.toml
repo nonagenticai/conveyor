@@ -1,0 +1,131 @@
+# AS-10 Board and card — acceptance step bindings for the contract compiler (#2649).
+# Patterns are anchored to the whole trimmed step text; `{name}` captures non-empty text.
+# The contract compiler refuses an undeclared placeholder, an unparsable parameter and an
+# ambiguous match between two bindings.
+
+[[step]]
+kind = "given"
+pattern = "an authorised seat on a board in a tenant scope"
+[step.emit]
+kind = "precondition"
+name = "authorised_seat"
+[step.emit.args]
+role = "seat"
+scope = "board"
+tenancy = "tenant"
+
+[[step]]
+kind = "when"
+pattern = "{action} is invoked with a card type and an owner"
+[step.params]
+action = "action"
+[step.emit]
+kind = "when"
+action = "{action}"
+[step.emit.input]
+card_type = "any"
+owner = "any"
+
+[[step]]
+kind = "then"
+pattern = "exactly one {entity} row is written"
+[step.params]
+entity = "entity"
+[step.emit]
+kind = "clause"
+name = "row_count"
+[step.emit.args]
+entity = "{entity}"
+count = 1
+
+[[step]]
+kind = "then"
+pattern = "exactly one event records the creation"
+[step.emit]
+kind = "clause"
+name = "event_count"
+[step.emit.args]
+event = "creation"
+count = 1
+
+[[step]]
+kind = "given"
+pattern = "a card in a state that cannot move to the requested state"
+[step.emit]
+kind = "precondition"
+name = "card_unmovable"
+[step.emit.args]
+target = "requested"
+
+[[step]]
+kind = "when"
+pattern = "{action} is invoked"
+[step.params]
+action = "action"
+[step.emit]
+kind = "when"
+action = "{action}"
+
+[[step]]
+kind = "then"
+pattern = "the call is refused with a {status}"
+[step.params]
+status = "int"
+[step.emit]
+kind = "clause"
+name = "refused"
+[step.emit.args]
+status = "{status}"
+
+[[step]]
+kind = "then"
+pattern = "the card keeps its state"
+[step.emit]
+kind = "clause"
+name = "row_unchanged"
+[step.emit.args]
+entity = "card"
+
+[[step]]
+kind = "given"
+pattern = "a spec with no user story or no scenario carrying @verify"
+[step.emit]
+kind = "precondition"
+name = "spec_missing_shape"
+
+[[step]]
+kind = "then"
+pattern = "the stored spec is unchanged"
+[step.emit]
+kind = "clause"
+name = "row_unchanged"
+[step.emit.args]
+entity = "spec"
+
+[[step]]
+kind = "given"
+pattern = "a card whose completion requires a proof"
+[step.emit]
+kind = "precondition"
+name = "completion_requires_proof"
+[step.emit.args]
+entity = "card"
+
+[[step]]
+kind = "when"
+pattern = "the card is moved to its done state with no evidence linked"
+[step.emit]
+kind = "when"
+action = "cards.move"
+[step.emit.input]
+to = "done"
+evidence = "none"
+
+[[step]]
+kind = "then"
+pattern = "the card is not marked done"
+[step.emit]
+kind = "clause"
+name = "not_marked_done"
+[step.emit.args]
+entity = "card"
