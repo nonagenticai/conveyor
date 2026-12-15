@@ -2,7 +2,7 @@
   "schema": 1,
   "baseline": {
     "date": "2026-12-15",
-    "git_sha": "c406d46854a98824d764e4c3dc6fe31bf829d2f1",
+    "git_sha": "ad49cdaae78457c6b7d867b963bfa9f1b377285b",
     "prior": {
       "routes": 52,
       "actions": 597,
@@ -11,14 +11,14 @@
   },
   "counts": {
     "routes": 71,
-    "actions": 953,
-    "attrs": 898,
+    "actions": 955,
+    "attrs": 900,
     "manual": 55
   },
   "provenance": {
     "app_sha256": "089675ece0c7a3f320e549bac2dc0da0ca9162031d22ec76b1dd9d5d80b95c77",
-    "actions_sha256": "f9274accd9fe07cbf5acd1b1991980b5e57ad63f8e289d895d7665f1e094541a",
-    "actions_json_sha256": "72d1dc94c44556417f873274573cad08e53126a576122348b479669e486d59c0",
+    "actions_sha256": "ee8977788fc449e57fa452401f6a039ddd35034f50c6abba19a265d17ee044ed",
+    "actions_json_sha256": "9347a0cbece6d22c544467a9095bf1906554329f8bae014f3f1f43a1386769fb",
     "scope_map_entries": 83
   },
   "routes": [
@@ -4289,6 +4289,36 @@
       "timeout_ms": null,
       "scopes": null,
       "metadata_complete": false,
+      "status": "absent"
+    },
+    {
+      "name": "conversations.import_turns",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "write",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
+      "timeout_ms": 30000,
+      "scopes": [
+        "documents:write"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "conversations.upsert",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "write",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
+      "timeout_ms": 30000,
+      "scopes": [
+        "documents:write"
+      ],
+      "metadata_complete": true,
       "status": "absent"
     },
     {

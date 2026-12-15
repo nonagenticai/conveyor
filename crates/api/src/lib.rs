@@ -486,11 +486,10 @@ mod tests {
         // catalogue; main adds `decks.slide_preview` and `decks.templates` at the 2026-12-12
         // merge; #2347 adds the two internal `webdesign.redesign|refine` actions at the
         // 2026-12-13 merge, with #2423's `proofs.catalogue`, the #2359 lane's `run.gate` and
-        // `tools.progress`, #2418's three internal per-clip studio operations
         // (`studio.clip_regenerate|clip_renarrate|clip_voiceover`), #2416's narration and
-        // audiobook actions, and #2409's internal `media.inspect_app` action:
-        // 900 internal + 38 external = 938; #2588 adds nine external `coding_workspaces.*`
-        // actions: 900 internal + 47 external = 947.
+        // audiobook actions, #2409's internal `media.inspect_app` action, #2588's nine
+        // external `coding_workspaces.*` actions, and conveyor#2568's
+        // conversations.import_turns|upsert: 906 internal + 47 external = 953.
         assert_eq!(
             registry.len(),
             953,
