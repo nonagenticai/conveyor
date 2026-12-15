@@ -76,6 +76,27 @@ async fn approvals_decide(
             "a delegate decision must name the published decision document it acts under",
         ));
     }
+    // A change request is decided with a rationale: the gate's decision note is the rationale,
+    // and a decision without one is refused with the same stable code the request path uses, so
+    // the change control cannot be approved or returned on a bare click.
+    if input
+        .note
+        .as_deref()
+        .map(str::trim)
+        .unwrap_or_default()
+        .is_empty()
+        && let Some(record) =
+            store::approval::get_approval_tx(&mut *tx, ctx.tenant, input.approval_id)
+                .await
+                .map_err(|error| decide_error(error, "approvals.decide"))?
+        && record.approval.gate == "change"
+    {
+        return Err(ActionError::new(
+            422,
+            "change_rationale_required",
+            "a change decision needs a rationale in `note`",
+        ));
+    }
     // #2181 P1: only a process gate has a re-run edge. A workflow gate has none, and settling
     // its run would make the offered rework a silent rejection; the gate's kind is fixed at
     // open, so this read cannot disagree with the writer below.
