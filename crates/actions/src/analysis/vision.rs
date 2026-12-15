@@ -5,7 +5,7 @@
 //! resolution (the tenant's `vlm` row → `CONVEYOR_EXTERNAL_VLM_URL` → a typed `unconfigured`
 //! 503, never a default host), the bearer (the run's `credential_alias`, then the tenant's
 //! sealed `vlm.token`, then the action's declared `auth`), the timeout, the breaker, the audit
-//! row and the usage ledger. A `reqwest::` call here would bypass all of them and fails
+//! row and the usage ledger. A direct `reqwest` call here would bypass all of them and fails
 //! `crates/api/tests/externals_declared.rs`.
 //!
 //! **The destination is the tenant's own provider.** No platform host is verified for `vlm`
