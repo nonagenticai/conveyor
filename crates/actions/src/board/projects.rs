@@ -658,6 +658,117 @@ pub async fn handoff_project_start(
     Ok(())
 }
 
+/// Retry every active project in `tenant` whose start is still pending (#2654 P9, UF9.1).
+///
+/// `projects.create`, activation, cadence materialisation and `wip.pull` record a pending start
+/// when a prerequisite is not ready yet and claim the project "starts once the prerequisite is
+/// ready". This is the unattended half of that claim: the worker tick scans the tenant's active
+/// pending projects and calls the same handoff seam once per project. A prerequisite that is
+/// still missing stays pending (the seam rewrites the named reason); a ready one starts exactly
+/// one run (or re-attaches to a live one) and the existing `record_started_meta` clears the
+/// pending state. Returns the run ids of the starts this pass created.
+///
+/// The listing runs in a tenant-scoped transaction because `project` is FORCE-RLS. A failure on
+/// one project rolls that project back and is logged; the remaining projects are still retried.
+pub async fn retry_pending_project_starts(
+    pool: &PgPool,
+    app_key: &str,
+    tenant: conveyor_store::TenantId,
+) -> Result<Vec<Uuid>, ActionError> {
+    let pending: Vec<Uuid> = {
+        let mut listing = store::begin_scoped(pool, tenant).await.map_err(|error| {
+            tracing::error!(%error, "projects.start: open the pending-start scan");
+            ActionError::internal()
+        })?;
+        let rows: Vec<Uuid> = sqlx::query_scalar(
+            "SELECT id FROM project
+              WHERE tenant_id = $1 AND status = 'active' AND meta->>'start_state' = $2
+              ORDER BY created_at, id",
+        )
+        .bind(tenant.as_uuid())
+        .bind(START_STATE_PENDING)
+        .fetch_all(&mut *listing)
+        .await
+        .map_err(|error| {
+            tracing::error!(%error, "projects.start: list pending-start projects");
+            ActionError::internal()
+        })?;
+        listing.commit().await.map_err(|error| {
+            tracing::error!(%error, "projects.start: close the pending-start scan");
+            ActionError::internal()
+        })?;
+        rows
+    };
+
+    let mut started = Vec::new();
+    for project_id in pending {
+        let mut tx = match store::begin_scoped(pool, tenant).await {
+            Ok(tx) => tx,
+            Err(error) => {
+                tracing::warn!(%error, %project_id, "projects.start: open the retry transaction");
+                continue;
+            }
+        };
+        let ctx = crate::executor::service_ctx(tenant, None, app_key, "projects.start");
+        match start_project_tx(&mut tx, ctx, project_id, StartProjectMode::Handoff).await {
+            Ok(StartOutcome::Started { run, .. }) => match Uuid::parse_str(&run.id) {
+                Ok(run_id) => {
+                    if let Err(error) = tx.commit().await {
+                        tracing::warn!(%error, %project_id, "projects.start: commit the retried start");
+                        continue;
+                    }
+                    started.push(run_id);
+                }
+                Err(error) => {
+                    tracing::error!(
+                        %error,
+                        %project_id,
+                        "projects.start: the retried run carries no uuid"
+                    );
+                    if let Err(rollback) = tx.rollback().await {
+                        tracing::warn!(
+                            %rollback,
+                            %project_id,
+                            "projects.start: roll back the retried start"
+                        );
+                    }
+                }
+            },
+            Ok(StartOutcome::Reattached { .. }) => {
+                // A live start run already existed; the seam recorded the started state and
+                // cleared the pending reason, so commit that transition.
+                if let Err(error) = tx.commit().await {
+                    tracing::warn!(
+                        %error,
+                        %project_id,
+                        "projects.start: commit the re-attached start"
+                    );
+                }
+            }
+            Ok(StartOutcome::AlreadyStarted) | Ok(StartOutcome::Pending { .. }) => {
+                if let Err(error) = tx.commit().await {
+                    tracing::warn!(
+                        %error,
+                        %project_id,
+                        "projects.start: commit the pending start retry"
+                    );
+                }
+            }
+            Err(error) => {
+                tracing::warn!(%error, %project_id, "projects.start: pending start retry failed");
+                if let Err(rollback) = tx.rollback().await {
+                    tracing::warn!(
+                        %rollback,
+                        %project_id,
+                        "projects.start: roll back the failed retry"
+                    );
+                }
+            }
+        }
+    }
+    Ok(started)
+}
+
 /// Re-type a missing/not-published start process as the one `409 start_process_missing` naming
 /// the key; any other refusal keeps its own typed answer.
 fn map_start_prerequisite(error: ActionError) -> ActionError {
