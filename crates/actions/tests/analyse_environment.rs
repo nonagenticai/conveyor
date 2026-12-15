@@ -862,7 +862,7 @@ async fn booking_and_queue_windows_derive_without_writes() {
         "{windows}"
     );
     assert_eq!(
-        windows["queue_window_end"], "2026-12-30T09:30:00Z",
+        windows["queue_window_end"], "2026-12-30T09:00:00Z",
         "{windows}"
     );
     assert_eq!(

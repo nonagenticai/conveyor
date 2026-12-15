@@ -227,7 +227,8 @@ pub fn window_owner_actions() -> Vec<OwnerAction> {
 ///
 /// The arithmetic is reported verbatim so the readiness plan can be audited: the earliest
 /// bookable instant is `now + booking_notice`, the latest is `now + horizon`, the queue window is
-/// `[queue_visible_from .. now + horizon]`, and the candidate slot must sit inside
+/// `[queue_visible_from .. queue_visible_from + horizon]` (so an evaluated instant can fall
+/// before it, inside it or after it), and the candidate slot must sit inside
 /// `[earliest .. latest]`.
 pub fn evaluate_windows(
     config: &WindowConfig,
@@ -243,7 +244,7 @@ pub fn evaluate_windows(
     let earliest = now_dt + notice;
     let latest = now_dt + horizon;
     let queue_start = visible_from;
-    let queue_end = latest;
+    let queue_end = visible_from + horizon;
 
     let slot_verdict = if candidate < earliest {
         "before_booking_notice"
@@ -288,9 +289,10 @@ pub fn evaluate_windows(
             format_time(latest)
         ),
         format!(
-            "queue_window = [{} .. {}] (queue_visible_from .. latest_bookable)",
+            "queue_window = [{} .. {}] (queue_visible_from .. queue_visible_from + horizon({}d))",
             format_time(queue_start),
-            format_time(queue_end)
+            format_time(queue_end),
+            config.horizon_days
         ),
         format!(
             "confirmation_required = {} ({})",
