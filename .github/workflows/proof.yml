@@ -48,6 +48,9 @@ jobs:
       - name: the acceptance contracts and generated Lean scenarios are derived, not hand edited
         run: cargo run --locked -p conveyor-spec-ir -- contracts --check
 
+      - name: the contract compiler's own tests
+        run: cargo test --locked -p conveyor-spec-ir --test contracts
+
       # #2423 P2: the extraction index is derived from the committed manifests and never authored.
       # Generating it in the same environment as the check is the determinism the --check asserts.
       - name: the extraction index is derived from the manifests
