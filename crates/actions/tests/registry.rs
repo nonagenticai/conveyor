@@ -202,7 +202,7 @@ use serde_json::{Value, json};
 /// audiobook actions, #2409's internal `media.inspect_app` action, #2588's nine external
 /// `coding_workspaces.*` actions, and conveyor#2568's `conversations.import_turns|upsert`
 /// at the 2026-12-15 merge: **953 actions, 906 internal + 47 external**.
-const EXPECTED: [&str; 954] = [
+const EXPECTED: [&str; 966] = [
     "actions.available",
     "actions.describe",
     "actions.list",
@@ -211,6 +211,8 @@ const EXPECTED: [&str; 954] = [
     "analyse.assess",
     "analyse.brand",
     "analyse.content",
+    "analyse.design_tokens",
+    "analyse.environment",
     "analyse.extract_frames",
     "analyse.inspect",
     "analyse.report",
@@ -649,6 +651,7 @@ const EXPECTED: [&str; 954] = [
     "media.analyze_video",
     "media.capabilities",
     "media.captions",
+    "media.capture_static_insert",
     "media.compile_video",
     "media.concat_audio",
     "media.export_captions",
@@ -659,15 +662,18 @@ const EXPECTED: [&str; 954] = [
     "media.inspect_app",
     "media.mux_video",
     "media.ocr",
+    "media.prepare_image",
     "media.probe_video",
     "media.produce_video",
     "media.record_browser",
     "media.render_html",
     "media.render_segment",
+    "media.render_static_insert",
     "media.render_timeline",
     "media.run_gherkin",
     "media.thumbnail",
     "media.transcribe",
+    "media.verify_selectors",
     "media_discovery.collection_create",
     "media_discovery.collections",
     "media_discovery.score",
@@ -844,15 +850,21 @@ const EXPECTED: [&str; 954] = [
     "produce.deck",
     "produce.deliver",
     "produce.demo_film",
+    "produce.film_plan",
+    "produce.film_storyboard",
+    "produce.film_timeline",
+    "produce.package",
     "produce.publish_youtube",
     "produce.qc",
     "produce.redesign",
     "produce.render",
     "produce.run",
+    "produce.scene_plan",
     "produce.script",
     "produce.speech",
     "produce.still",
     "produce.storyboard",
+    "produce.vo_pack",
     "produce.walkthrough",
     "programme_config.get",
     "programme_config.set",
@@ -1324,7 +1336,7 @@ fn the_registry_is_exactly_the_declared_set() {
     // narration and audiobook actions, #2409's internal `media.inspect_app` action, #2588's nine
     // external `coding_workspaces.*` actions, and conveyor#2568's two internal conversation
     // actions at the 2026-12-15 merge: 906 internal + 47 external = 953.
-    assert_eq!((internal, external), (907, 47));
+    assert_eq!((internal, external), (919, 47));
     println!(
         "registry: {} actions ({} internal, {} external), all consistent",
         registry.len(),
