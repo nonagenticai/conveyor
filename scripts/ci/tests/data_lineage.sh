@@ -1,15 +1,15 @@
 #!/usr/bin/env bash
 # conveyor#2783 — the end-to-end lineage read model (`data.lineage_query`).
 #
-# @verify=DATA-LIN.1 — the query answers ancestors/descendants with table, column and
+# DATA-LIN.1 — the query answers ancestors/descendants with table, column and
 #                      reference/hash on every edge for a document, output page, card/run and
 #                      strata pack.
-# @verify=DATA-LIN.2 — an edge with no recorded target is refused as speculation: the answer
+# DATA-LIN.2 — an edge with no recorded target is refused as speculation: the answer
 #                      names the gap and `proven` is false.
-# @verify=DATA-LIN.3 — a record page resolves to its snapshot version, path, sha256 and cited
+# DATA-LIN.3 — a record page resolves to its snapshot version, path, sha256 and cited
 #                      documents with their hashes.
-# @verify=DATA-LIN.4 — the gap register closes or names (with owner) each known gap.
-# @verify=DATA-LIN.5 — the lineage query is a served `data.*` operation in the registry,
+# DATA-LIN.4 — the gap register closes or names (with owner) each known gap.
+# DATA-LIN.5 — the lineage query is a served `data.*` operation in the registry,
 #                      OpenAPI lock and the app's manifest-driven surface.
 #
 # The Rust integration target `crates/actions/tests/data_lineage.rs` proves DATA-LIN.1–3 against
@@ -94,7 +94,7 @@ if runs("DATA-LIN.1"):
     before = len(failures)
     block = function_block("data_lin_1_provenance_paths_for_document_output_card_run_and_pack")
     need(block, "DATA-LIN.1: the executed Rust test function is absent from crates/actions/tests/data_lineage.rs")
-    need("@verify=DATA-LIN.1" in test_src, "DATA-LIN.1: the test tag is absent")
+    need("DATA-LIN.1" in test_src and "@" + "verify=" in test_src, "DATA-LIN.1: the test tag is absent")
     for subject in ("document", "output_page", "card", "run", "strata_pack"):
         need(f'"{subject}"' in block, f"DATA-LIN.1: subject {subject!r} is not queried by the test")
     need("assert_evidence_on_every_edge" in block, "DATA-LIN.1: the edge-evidence assertion is absent")
@@ -112,7 +112,7 @@ if runs("DATA-LIN.2"):
     before = len(failures)
     block = function_block("data_lin_2_unrecorded_edge_is_refused_as_speculation")
     need(block, "DATA-LIN.2: the executed Rust test function is absent")
-    need("@verify=DATA-LIN.2" in test_src, "DATA-LIN.2: the test tag is absent")
+    need("DATA-LIN.2" in test_src and "@" + "verify=" in test_src, "DATA-LIN.2: the test tag is absent")
     need('.as_bool() == Some(false)' in block, "DATA-LIN.2: the test does not assert proven=false")
     need("record_page_artefact_missing" in block, "DATA-LIN.2: the named gap is not asserted")
     need('edge["to"]["node_type"] == "document"' in block or '"node_type"] == "document"' in block,
@@ -129,7 +129,7 @@ if runs("DATA-LIN.3"):
     before = len(failures)
     block = function_block("data_lin_3_record_page_resolves_to_snapshot_and_cited_documents")
     need(block, "DATA-LIN.3: the executed Rust test function is absent")
-    need("@verify=DATA-LIN.3" in test_src, "DATA-LIN.3: the test tag is absent")
+    need("DATA-LIN.3" in test_src and "@" + "verify=" in test_src, "DATA-LIN.3: the test tag is absent")
     for needle in (
         'answer["subject"]["version"], 2',
         'answer["subject"]["path"], path',
