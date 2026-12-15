@@ -770,6 +770,13 @@ jobs:
         run: |
           set -euo pipefail
           bash scripts/ci/fetch-design-pack.sh
+          # #2414: the rolling design-pack-live ref can lag the live record while a record PR is
+          # in flight. The design-precheck and design-pack jobs materialise the database-derived
+          # bundle (refs/heads/design-pack-data) so the registers and the ledger compare against
+          # the live snapshot, not a stale shared snapshot; policy must read the same bundle or
+          # a new register row (ADR, decision) fails gov_registers here until the live ref is
+          # republished, which itself requires the row's source on main.
+          bash scripts/ci/install-design-pack-data.sh refs/heads/design-pack-data
           # PACK_CARRY_REGISTER=1 matches the design-pack builder (#2005): a register-advancing
           # branch (a new SPEC decision with no seeded row yet) derives packages the fetched ref,
           # which only a prior publish can advance, cannot carry — the strict write guard deadlocks
