@@ -11,6 +11,7 @@
 | U2 data governance | #2782 | `python3 -I scripts/ci/board.py --repo nonagenticai/conveyor --dor 2782` | exit 0 — ready (status:blocked, blocker #2781 open) |
 | U3 data lineage | #2783 | `python3 -I scripts/ci/board.py --repo nonagenticai/conveyor --dor 2783` | exit 0 — ready |
 | U4 master data management | #2784 | `python3 -I scripts/ci/board.py --repo nonagenticai/conveyor --dor 2784` | exit 0 — ready |
+| U5 application surface | #2796 | `python3 -I scripts/ci/board.py --repo nonagenticai/conveyor --dor 2796` | exit 0 — ready (acceptance-blocked by #2781–#2784) |
 
 Notes: the T15 milestone does not exist in the repository's milestone list (milestones run T0–T14), so
 no milestone was set and none was created; the T15 rollup #2415 carries no `T15` label (its title is

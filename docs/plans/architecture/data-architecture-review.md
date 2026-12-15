@@ -223,6 +223,31 @@ One system of record per fact; exchange by typed action or outbox event, never b
 
 Every roadmap level is computed from rows: catalogue coverage (columns described / total), governance coverage (owners, classification, retention classes assigned / total), lineage completeness (queryable edges / declared required edges), quality measures against thresholds, and the data maturity level per dimension. No metric is stored as an opinion (D37). Targets and the maturity scale are in [`data-maturity-roadmap.md`](data-maturity-roadmap.md) §2.
 
+### 3.10 Relation to the programme's architecture artefacts and the application
+
+- **ArchiMate.** `docs/design/architecture/data-entities.json` is the ArchiMate `data_entity_catalog`
+  and the one owner of the data family (`docs/design/architecture/data-architecture.md` §1.1); the
+  capability model (`docs/plans/architecture/capability-model.md`, ArchiMate 3.2) realizes the data
+  capability under C-07 Measurement and improvement with C1 and C2; the programme architecture
+  (`docs/plans/architecture/programme-architecture.md`) carries the data layer; the canonical and
+  generated ERDs are drawn from the catalogue. C2 extends this catalogue rather than adding a
+  second.
+- **UML.** The catalogue's UML `logical_data` form is derived from the catalogue and not authored
+  independently (`data-architecture.md` §1.1); the column dictionary and glossary the roadmap adds
+  complete that derived model, and the typed models under `docs/architecture/*/manifest.json` cite
+  the catalogue and this review.
+- **BPMN.** The delivery-unit process (`bpmn-delivery` and SPEC_V2 §5.6–§5.7) is the process every
+  unit follows; the governance procedures the roadmap names (quality remediation, retention
+  enforcement, identity-merge approval) are authored as procedure/BPMN drafts behind the human
+  review gate, with the lineage read model as their evidence chain.
+- **BDD Gherkin.** SPEC_V2 §5.8 and `docs/plans/07-BDD-DELIVERY.md` govern every unit; the four
+  roadmap units carry `@verify` Gherkin scenarios (`DATA-META.*`, `DATA-GOV.*`, `DATA-LIN.*`,
+  `DATA-MDM.*`) and the application-surface unit carries `DATA-APP.*` with a Playwright spec.
+- **The application.** The capability is a feature of the conveyor application, not only rows and
+  documents: the Data governance destination in `apps/web` (#2796, C2-D5) renders the Catalogue,
+  Governance, Lineage and Master data views from the served `data.*` actions, with empty, error,
+  happy and refusal states, a UI-map row and BDD Playwright scenarios.
+
 ## 4. Findings register
 
 Every finding is a measured gap against the target, not a runtime defect unless stated. IDs are stable across the roadmap and the filed issues.
