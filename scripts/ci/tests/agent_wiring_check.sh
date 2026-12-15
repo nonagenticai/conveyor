@@ -9,7 +9,8 @@
 # disposition, and the recorded grant subject agrees with the shipped grant),
 # @verify=AGWIRE.4.1 (the check is red on each forbidden state and green on this tree), and
 # @verify=CG-1.1 (every repository-touching process agent declares tools.call and carries the coding
-# grant whose expected_tools equal the published coding toolkit manifest keys, conveyor#2591/#2658).
+# grant whose expected_tools equal the published coding toolkit manifest keys, conveyor#2591/#2658),
+# @verify=CSURF.3 (the round-4 coding github gateway tool is granted to every repo-touching agent).
 #
 # The check body is scripts/check-agent-wiring.py; this wrapper is its one entry in
 # scripts/ci/design-pack.sh, so scripts/ci/gate.sh and scripts/ci/gate-affected.sh run the same

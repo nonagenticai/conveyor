@@ -202,9 +202,9 @@ use serde_json::{Value, json};
 /// audiobook actions, #2409's internal `media.inspect_app` action, #2588's nine external
 /// `coding_workspaces.*` actions, conveyor#2568's `conversations.import_turns|upsert`,
 /// #2658/#2715's external coding control actions, and this lane's internal `site.plan`,
-/// `site.publish` and `site.verify` actions at the 2026-12-15 merge: **966 actions, 909
-/// internal + 57 external**.
-const EXPECTED: [&str; 966] = [
+/// `site.publish` and `site.verify` actions at the 2026-12-15 merge, and #2780's
+/// `coding_github.call`: **967 actions, 909 internal + 58 external**.
+const EXPECTED: [&str; 967] = [
     "actions.available",
     "actions.describe",
     "actions.list",
@@ -430,6 +430,7 @@ const EXPECTED: [&str; 966] = [
     "coach.list",
     "coach.remedy",
     "coach.triage",
+    "coding_github.call",
     "coding_jobs.cancel",
     "coding_jobs.create",
     "coding_jobs.events",
@@ -1339,8 +1340,8 @@ fn the_registry_is_exactly_the_declared_set() {
     // external `coding_workspaces.*` actions, conveyor#2568's two internal conversation actions
     // (`conversations.import_turns|upsert`), #2658/#2715's external coding actions, and this
     // lane's internal `site.plan`, `site.publish` and `site.verify` actions at the 2026-12-15
-    // merge: 909 internal + 57 external = 966.
-    assert_eq!((internal, external), (909, 57));
+    // merge, plus #2780's `coding_github.call`: 909 internal + 58 external = 967.
+    assert_eq!((internal, external), (909, 58));
     println!(
         "registry: {} actions ({} internal, {} external), all consistent",
         registry.len(),

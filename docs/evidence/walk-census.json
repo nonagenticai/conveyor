@@ -11,14 +11,14 @@
   },
   "counts": {
     "routes": 71,
-    "actions": 966,
+    "actions": 967,
     "attrs": 901,
-    "manual": 65
+    "manual": 66
   },
   "provenance": {
     "app_sha256": "089675ece0c7a3f320e549bac2dc0da0ca9162031d22ec76b1dd9d5d80b95c77",
-    "actions_sha256": "c1a2e163bb6791cf1424e05d8fd8ca9b265852e61f0e8ed5a1ee27f0c19116b1",
-    "actions_json_sha256": "9226010d331be323f60da0c00ea5800c2e816aca279c295291747ea8ce4ac3db",
+    "actions_sha256": "1b844936768f1a6b6b2fbac3736077c5c850489dee37e80b6a9aeb08cb82eea6",
+    "actions_json_sha256": "2a7c1d08bf72b3a95e6071d3b38c80bb192ca7046f2e7aaf24554a555950f70b",
     "scope_map_entries": 83
   },
   "routes": [
@@ -4034,6 +4034,21 @@
       "timeout_ms": 30000,
       "scopes": [
         "runs:write"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "coding_github.call",
+      "source": "manual",
+      "kind": "external",
+      "effect": "write",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": false,
+      "timeout_ms": 60000,
+      "scopes": [
+        "integrations:write"
       ],
       "metadata_complete": true,
       "status": "absent"

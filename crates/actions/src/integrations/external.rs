@@ -885,6 +885,10 @@ struct CodingWorkspaceCreateIn {
     /// The source tree to seed the workspace with.
     #[serde(rename = "from")]
     from: CodingWorkspaceFrom,
+    /// Mark the workspace's whole-tree root `""` read-only: mutations under it are refused
+    /// `path_protected`.
+    #[serde(default)]
+    read_only: Option<bool>,
 }
 
 /// A request naming one workspace by id.
@@ -1011,6 +1015,10 @@ struct CodingWorkspaceImportIn {
     /// When supplied, the import only succeeds if the workspace is still at this revision.
     #[serde(default)]
     expected_revision: Option<i64>,
+    /// Mark the imported root read-only: mutations and later imports under it are refused
+    /// `path_protected`.
+    #[serde(default)]
+    read_only: Option<bool>,
 }
 
 /// `coding_workspaces.diff` — unified diff against the workspace's base snapshot.
@@ -1044,6 +1052,272 @@ struct CodingWorkspaceSymbolsIn {
     exclude: Option<Vec<String>>,
 }
 
+/// The closed set of `POST /api/github` operations (mirrors `coding/src/github_gateway.rs`).
+#[derive(schemars::JsonSchema)]
+#[serde(rename_all = "snake_case")]
+#[allow(dead_code)]
+enum CodingGithubOp {
+    /// Create an issue.
+    IssuesCreate,
+    /// Read one issue.
+    IssuesGet,
+    /// List issues (excluding pull requests).
+    IssuesList,
+    /// Update an issue.
+    IssuesUpdate,
+    /// Comment on an issue or pull request.
+    IssuesComment,
+    /// Close an issue.
+    IssuesClose,
+    /// Add labels to an issue.
+    IssuesLabelsAdd,
+    /// Remove labels from an issue.
+    IssuesLabelsRemove,
+    /// Add assignees to an issue.
+    IssuesAssigneesAdd,
+    /// Remove assignees from an issue.
+    IssuesAssigneesRemove,
+    /// List milestones.
+    IssuesMilestonesList,
+    /// Create a milestone.
+    IssuesMilestonesCreate,
+    /// List branches.
+    BranchesList,
+    /// Read one branch.
+    BranchesGet,
+    /// Create a branch.
+    BranchesCreate,
+    /// Delete a non-default branch.
+    BranchesDelete,
+    /// Read one commit.
+    CommitsGet,
+    /// Compare two refs or commits.
+    CommitsCompare,
+    /// Create or update files in one commit on a non-default branch.
+    CommitsCreateFileChanges,
+    /// Open a pull request.
+    PullsCreate,
+    /// Read one pull request.
+    PullsGet,
+    /// List pull requests.
+    PullsList,
+    /// List a pull request's files.
+    PullsListFiles,
+    /// Update a pull request.
+    PullsUpdate,
+    /// Submit a review.
+    PullsReview,
+    /// Comment on a pull request.
+    PullsComment,
+    /// Read checks and combined status with a three-valued verdict.
+    PullsChecks,
+    /// Merge a pull request.
+    PullsMerge,
+    /// List Actions workflow runs.
+    ActionsRunsList,
+    /// Read one Actions run with its jobs.
+    ActionsRunsGet,
+    /// Read an Actions run's log archive.
+    ActionsRunsLogs,
+    /// Re-run a workflow run.
+    ActionsRunsRerun,
+    /// Cancel a workflow run.
+    ActionsRunsCancel,
+    /// List Actions workflows.
+    WorkflowsList,
+    /// Dispatch a workflow on a ref.
+    WorkflowsDispatch,
+    /// Enable a workflow.
+    WorkflowsEnable,
+    /// Disable a workflow.
+    WorkflowsDisable,
+}
+
+/// Issue/PR/milestone state filter.
+#[derive(schemars::JsonSchema)]
+#[serde(rename_all = "snake_case")]
+#[allow(dead_code)]
+enum CodingGithubState {
+    /// Open items.
+    Open,
+    /// Closed items.
+    Closed,
+    /// All items.
+    All,
+}
+
+/// Review action submitted by `pulls_review`.
+#[derive(schemars::JsonSchema)]
+#[serde(rename_all = "snake_case")]
+#[allow(dead_code)]
+enum CodingReviewEvent {
+    /// Approve.
+    Approve,
+    /// Request changes.
+    RequestChanges,
+    /// Comment only.
+    Comment,
+}
+
+/// Merge method for `pulls_merge`.
+#[derive(schemars::JsonSchema)]
+#[serde(rename_all = "snake_case")]
+#[allow(dead_code)]
+enum CodingMergeMethod {
+    /// Merge commit.
+    Merge,
+    /// Squash.
+    Squash,
+    /// Rebase.
+    Rebase,
+}
+
+/// Encoding of one file change's content.
+#[derive(schemars::JsonSchema)]
+#[serde(rename_all = "snake_case")]
+#[allow(dead_code)]
+enum CodingFileEncoding {
+    /// UTF-8 text.
+    Utf8,
+    /// Base64 bytes.
+    Base64,
+}
+
+/// One file change in `commits_create_file_changes`.
+#[derive(schemars::JsonSchema)]
+#[serde(deny_unknown_fields)]
+#[allow(dead_code)]
+struct CodingFileChangeIn {
+    /// Repository-relative path.
+    path: String,
+    /// Content (empty for a deletion).
+    #[serde(default)]
+    content: Option<String>,
+    /// Content encoding.
+    #[serde(default)]
+    encoding: Option<CodingFileEncoding>,
+    /// Delete the path instead of writing it.
+    #[serde(default)]
+    delete: Option<bool>,
+}
+
+/// `coding_github.call` — the typed `POST /api/github` gateway request (mirrors coding
+/// `GithubRequest`; coding validates the fields and enforces its repository allowlists).
+#[derive(schemars::JsonSchema)]
+#[serde(deny_unknown_fields)]
+#[allow(dead_code)]
+struct CodingGithubCallIn {
+    /// Which closed GitHub operation to run.
+    op: CodingGithubOp,
+    /// Target repository, `owner/name`.
+    repo: String,
+    /// Issue number.
+    #[serde(default)]
+    issue_number: Option<u32>,
+    /// Pull request number.
+    #[serde(default)]
+    pull_number: Option<u32>,
+    /// Milestone number.
+    #[serde(default)]
+    milestone_number: Option<u32>,
+    /// Actions run id.
+    #[serde(default)]
+    run_id: Option<u64>,
+    /// Actions workflow id or filename.
+    #[serde(default)]
+    workflow_id: Option<String>,
+    /// Title for an issue, pull request or milestone.
+    #[serde(default)]
+    title: Option<String>,
+    /// Body text for a comment, issue, pull request or review.
+    #[serde(default)]
+    body: Option<String>,
+    /// Milestone description.
+    #[serde(default)]
+    description: Option<String>,
+    /// Milestone due date.
+    #[serde(default)]
+    due_on: Option<String>,
+    /// Commit message for `commits_create_file_changes`.
+    #[serde(default)]
+    message: Option<String>,
+    /// Merge commit title.
+    #[serde(default)]
+    commit_title: Option<String>,
+    /// Merge commit message.
+    #[serde(default)]
+    commit_message: Option<String>,
+    /// State filter or new state.
+    #[serde(default)]
+    state: Option<CodingGithubState>,
+    /// Label names.
+    #[serde(default)]
+    labels: Option<Vec<String>>,
+    /// Assignee logins.
+    #[serde(default)]
+    assignees: Option<Vec<String>>,
+    /// Single assignee filter for `issues_list`.
+    #[serde(default)]
+    assignee: Option<String>,
+    /// Clear the issue milestone.
+    #[serde(default)]
+    clear_milestone: Option<bool>,
+    /// Branch name.
+    #[serde(default)]
+    branch: Option<String>,
+    /// Base ref.
+    #[serde(default)]
+    base: Option<String>,
+    /// Head ref.
+    #[serde(default)]
+    head: Option<String>,
+    /// Commit sha or ref.
+    #[serde(default)]
+    sha: Option<String>,
+    /// Ref for workflow dispatch.
+    #[serde(default, rename = "ref")]
+    git_ref: Option<String>,
+    /// Commit sha filter for `actions_runs_list`.
+    #[serde(default)]
+    head_sha: Option<String>,
+    /// One-based page number.
+    #[serde(default)]
+    page: Option<u32>,
+    /// Page size (1..=100).
+    #[serde(default)]
+    per_page: Option<u32>,
+    /// Actions run status filter.
+    #[serde(default)]
+    status: Option<String>,
+    /// Actions run event filter.
+    #[serde(default)]
+    event: Option<String>,
+    /// Open a draft pull request.
+    #[serde(default)]
+    draft: Option<bool>,
+    /// Review action for `pulls_review`.
+    #[serde(default)]
+    review_event: Option<CodingReviewEvent>,
+    /// Merge method for `pulls_merge`.
+    #[serde(default)]
+    merge_method: Option<CodingMergeMethod>,
+    /// Minimum successful check count for `pulls_checks`.
+    #[serde(default)]
+    expected_checks: Option<u32>,
+    /// Check names that must each succeed for `pulls_checks`.
+    #[serde(default)]
+    required_checks: Option<Vec<String>>,
+    /// File changes for `commits_create_file_changes`.
+    #[serde(default)]
+    changes: Option<Vec<CodingFileChangeIn>>,
+    /// Workflow dispatch inputs.
+    #[serde(default)]
+    inputs: Option<std::collections::BTreeMap<String, String>>,
+    /// Enable debug logging on a workflow rerun.
+    #[serde(default)]
+    enable_debug_logging: Option<bool>,
+}
+
 fn coding_workspace_create_input() -> Schema {
     schemars::schema_for!(CodingWorkspaceCreateIn)
 }
@@ -1070,6 +1344,9 @@ fn coding_workspace_diff_input() -> Schema {
 }
 fn coding_workspace_symbols_input() -> Schema {
     schemars::schema_for!(CodingWorkspaceSymbolsIn)
+}
+fn coding_github_call_input() -> Schema {
+    schemars::schema_for!(CodingGithubCallIn)
 }
 
 fn coding_workspaces_create() -> ActionSpec {
@@ -1522,3 +1799,22 @@ mod tests {
         assert!(properties.contains_key("top_k"), "{schema}");
     }
 }
+
+/// `coding_github.call` — one typed `POST /api/github` operation; the path and method come from
+/// the proof-core coding surface table (#2780).
+fn coding_github_call() -> ActionSpec {
+    let route = conveyor_proof_core::CodingAction::GithubCall;
+    let mut action = spec(Target {
+        name: "coding_github.call",
+        service: "coding",
+        method: route.method(),
+        path: route.path(),
+        scopes: WRITE,
+        timeout_ms: 60_000,
+        effect: Effect::Write,
+        idempotent: false,
+    });
+    action.input = SchemaRef::Compiled(coding_github_call_input);
+    action
+}
+inventory::submit! { ActionRegistration::new(coding_github_call) }

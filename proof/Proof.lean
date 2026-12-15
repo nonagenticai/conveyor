@@ -141,3 +141,19 @@ theorem wave2_wip : Wave2Wip := by
     · exact sat_sub_val cap busy
     · rw [sat_sub_val cap busy]
       exact Nat.sub_le _ _
+
+/-! ## CODING-SURFACE (#2780): the coding action surface
+
+The statement is generated into `generated/Spec.lean` (`CodingSurface`) from
+`proof/vocabulary.toml` and `#check`-pinned to the Aeneas translation in
+`extracted/ProofCore.lean`. This theorem discharges it; nothing here restates the Rust. -/
+
+/-- CODING-SURFACE: every coding action is a POST on its documented `/api` route and its write
+    class equals the documented set. -/
+theorem coding_surface : CodingSurface := by
+  intro a
+  refine ⟨?_, ?_, ?_⟩
+  · simp [CodingAction.method]
+  · cases a <;> simp [CodingAction.path, documentedCodingPath]
+  · intro w h
+    cases a <;> simp [CodingAction.is_write, documentedCodingWrite] at h ⊢

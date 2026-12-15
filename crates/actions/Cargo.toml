@@ -19,6 +19,9 @@ conveyor-motion = { path = "../motion" }
 # #366: `sheets.export` and `sheets.import` — the workbook model, its writer and its reader.
 conveyor-sheets = { path = "../sheets" }
 conveyor-domain = { path = "../domain" }
+# #2780: the pure coding action table (`CodingAction`) the `coding_github.call` spec and its
+# registry test read; proof-core has no dependencies, so the edge is the same one-way leaf.
+conveyor-proof-core = { path = "../proof-core" }
 # #172 (T7): the bare-metal host client behind `ops.host_*` — the forced-command agent session
 # and the pinned host key live there, not in this crate.
 conveyor-host = { path = "../host" }

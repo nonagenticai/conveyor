@@ -40,7 +40,8 @@
         "jobs_files",
         "workspace_blob",
         "workspace_revisions",
-        "workspace_checkpoint"
+        "workspace_checkpoint",
+        "github_call"
       ],
       "credential_alias": null,
       "namespace": null
@@ -70,7 +71,8 @@
         "jobs_files",
         "workspace_blob",
         "workspace_revisions",
-        "workspace_checkpoint"
+        "workspace_checkpoint",
+        "github_call"
       ],
       "credential_alias": null,
       "namespace": null
@@ -100,7 +102,8 @@
         "jobs_files",
         "workspace_blob",
         "workspace_revisions",
-        "workspace_checkpoint"
+        "workspace_checkpoint",
+        "github_call"
       ],
       "credential_alias": null,
       "namespace": null
@@ -130,7 +133,8 @@
         "jobs_files",
         "workspace_blob",
         "workspace_revisions",
-        "workspace_checkpoint"
+        "workspace_checkpoint",
+        "github_call"
       ],
       "credential_alias": null,
       "namespace": null
@@ -160,7 +164,8 @@
         "jobs_files",
         "workspace_blob",
         "workspace_revisions",
-        "workspace_checkpoint"
+        "workspace_checkpoint",
+        "github_call"
       ],
       "credential_alias": null,
       "namespace": null
@@ -190,7 +195,8 @@
         "jobs_files",
         "workspace_blob",
         "workspace_revisions",
-        "workspace_checkpoint"
+        "workspace_checkpoint",
+        "github_call"
       ],
       "credential_alias": null,
       "namespace": null
@@ -220,7 +226,8 @@
         "jobs_files",
         "workspace_blob",
         "workspace_revisions",
-        "workspace_checkpoint"
+        "workspace_checkpoint",
+        "github_call"
       ],
       "credential_alias": null,
       "namespace": null
@@ -250,7 +257,8 @@
         "jobs_files",
         "workspace_blob",
         "workspace_revisions",
-        "workspace_checkpoint"
+        "workspace_checkpoint",
+        "github_call"
       ],
       "credential_alias": null,
       "namespace": null
@@ -280,7 +288,8 @@
         "jobs_files",
         "workspace_blob",
         "workspace_revisions",
-        "workspace_checkpoint"
+        "workspace_checkpoint",
+        "github_call"
       ],
       "credential_alias": null,
       "namespace": null
@@ -310,7 +319,8 @@
         "jobs_files",
         "workspace_blob",
         "workspace_revisions",
-        "workspace_checkpoint"
+        "workspace_checkpoint",
+        "github_call"
       ],
       "credential_alias": null,
       "namespace": null
@@ -340,7 +350,8 @@
         "jobs_files",
         "workspace_blob",
         "workspace_revisions",
-        "workspace_checkpoint"
+        "workspace_checkpoint",
+        "github_call"
       ],
       "credential_alias": null,
       "namespace": null
@@ -370,7 +381,8 @@
         "jobs_files",
         "workspace_blob",
         "workspace_revisions",
-        "workspace_checkpoint"
+        "workspace_checkpoint",
+        "github_call"
       ],
       "credential_alias": null,
       "namespace": null
@@ -400,7 +412,8 @@
         "jobs_files",
         "workspace_blob",
         "workspace_revisions",
-        "workspace_checkpoint"
+        "workspace_checkpoint",
+        "github_call"
       ],
       "credential_alias": null,
       "namespace": null
@@ -430,7 +443,8 @@
         "jobs_files",
         "workspace_blob",
         "workspace_revisions",
-        "workspace_checkpoint"
+        "workspace_checkpoint",
+        "github_call"
       ],
       "credential_alias": null,
       "namespace": null
@@ -460,7 +474,8 @@
         "jobs_files",
         "workspace_blob",
         "workspace_revisions",
-        "workspace_checkpoint"
+        "workspace_checkpoint",
+        "github_call"
       ],
       "credential_alias": null,
       "namespace": null
@@ -490,7 +505,8 @@
         "jobs_files",
         "workspace_blob",
         "workspace_revisions",
-        "workspace_checkpoint"
+        "workspace_checkpoint",
+        "github_call"
       ],
       "credential_alias": null,
       "namespace": null
@@ -520,7 +536,8 @@
         "jobs_files",
         "workspace_blob",
         "workspace_revisions",
-        "workspace_checkpoint"
+        "workspace_checkpoint",
+        "github_call"
       ],
       "credential_alias": null,
       "namespace": null
@@ -550,7 +567,8 @@
         "jobs_files",
         "workspace_blob",
         "workspace_revisions",
-        "workspace_checkpoint"
+        "workspace_checkpoint",
+        "github_call"
       ],
       "credential_alias": null,
       "namespace": null
@@ -580,7 +598,8 @@
         "jobs_files",
         "workspace_blob",
         "workspace_revisions",
-        "workspace_checkpoint"
+        "workspace_checkpoint",
+        "github_call"
       ],
       "credential_alias": null,
       "namespace": null
@@ -610,7 +629,8 @@
         "jobs_files",
         "workspace_blob",
         "workspace_revisions",
-        "workspace_checkpoint"
+        "workspace_checkpoint",
+        "github_call"
       ],
       "credential_alias": null,
       "namespace": null
@@ -640,7 +660,8 @@
         "jobs_files",
         "workspace_blob",
         "workspace_revisions",
-        "workspace_checkpoint"
+        "workspace_checkpoint",
+        "github_call"
       ],
       "credential_alias": null,
       "namespace": null
@@ -670,7 +691,8 @@
         "jobs_files",
         "workspace_blob",
         "workspace_revisions",
-        "workspace_checkpoint"
+        "workspace_checkpoint",
+        "github_call"
       ],
       "credential_alias": null,
       "namespace": null
@@ -700,7 +722,8 @@
         "jobs_files",
         "workspace_blob",
         "workspace_revisions",
-        "workspace_checkpoint"
+        "workspace_checkpoint",
+        "github_call"
       ],
       "credential_alias": null,
       "namespace": null
@@ -730,7 +753,8 @@
         "jobs_files",
         "workspace_blob",
         "workspace_revisions",
-        "workspace_checkpoint"
+        "workspace_checkpoint",
+        "github_call"
       ],
       "credential_alias": null,
       "namespace": null
@@ -760,7 +784,8 @@
         "jobs_files",
         "workspace_blob",
         "workspace_revisions",
-        "workspace_checkpoint"
+        "workspace_checkpoint",
+        "github_call"
       ],
       "credential_alias": null,
       "namespace": null
@@ -790,7 +815,8 @@
         "jobs_files",
         "workspace_blob",
         "workspace_revisions",
-        "workspace_checkpoint"
+        "workspace_checkpoint",
+        "github_call"
       ],
       "credential_alias": null,
       "namespace": null
@@ -820,7 +846,8 @@
         "jobs_files",
         "workspace_blob",
         "workspace_revisions",
-        "workspace_checkpoint"
+        "workspace_checkpoint",
+        "github_call"
       ],
       "credential_alias": null,
       "namespace": null
@@ -850,7 +877,8 @@
         "jobs_files",
         "workspace_blob",
         "workspace_revisions",
-        "workspace_checkpoint"
+        "workspace_checkpoint",
+        "github_call"
       ],
       "credential_alias": null,
       "namespace": null
@@ -880,7 +908,8 @@
         "jobs_files",
         "workspace_blob",
         "workspace_revisions",
-        "workspace_checkpoint"
+        "workspace_checkpoint",
+        "github_call"
       ],
       "credential_alias": null,
       "namespace": null
@@ -910,7 +939,8 @@
         "jobs_files",
         "workspace_blob",
         "workspace_revisions",
-        "workspace_checkpoint"
+        "workspace_checkpoint",
+        "github_call"
       ],
       "credential_alias": null,
       "namespace": null
@@ -940,7 +970,8 @@
         "jobs_files",
         "workspace_blob",
         "workspace_revisions",
-        "workspace_checkpoint"
+        "workspace_checkpoint",
+        "github_call"
       ],
       "credential_alias": null,
       "namespace": null
@@ -970,7 +1001,8 @@
         "jobs_files",
         "workspace_blob",
         "workspace_revisions",
-        "workspace_checkpoint"
+        "workspace_checkpoint",
+        "github_call"
       ],
       "credential_alias": null,
       "namespace": null
@@ -1000,7 +1032,8 @@
         "jobs_files",
         "workspace_blob",
         "workspace_revisions",
-        "workspace_checkpoint"
+        "workspace_checkpoint",
+        "github_call"
       ],
       "credential_alias": null,
       "namespace": null
@@ -1030,7 +1063,8 @@
         "jobs_files",
         "workspace_blob",
         "workspace_revisions",
-        "workspace_checkpoint"
+        "workspace_checkpoint",
+        "github_call"
       ],
       "credential_alias": null,
       "namespace": null
@@ -1060,7 +1094,8 @@
         "jobs_files",
         "workspace_blob",
         "workspace_revisions",
-        "workspace_checkpoint"
+        "workspace_checkpoint",
+        "github_call"
       ],
       "credential_alias": null,
       "namespace": null
@@ -1090,7 +1125,8 @@
         "jobs_files",
         "workspace_blob",
         "workspace_revisions",
-        "workspace_checkpoint"
+        "workspace_checkpoint",
+        "github_call"
       ],
       "credential_alias": null,
       "namespace": null
@@ -1120,7 +1156,8 @@
         "jobs_files",
         "workspace_blob",
         "workspace_revisions",
-        "workspace_checkpoint"
+        "workspace_checkpoint",
+        "github_call"
       ],
       "credential_alias": null,
       "namespace": null
@@ -1150,7 +1187,8 @@
         "jobs_files",
         "workspace_blob",
         "workspace_revisions",
-        "workspace_checkpoint"
+        "workspace_checkpoint",
+        "github_call"
       ],
       "credential_alias": null,
       "namespace": null
