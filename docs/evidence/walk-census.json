@@ -11,14 +11,14 @@
   },
   "counts": {
     "routes": 75,
-    "actions": 981,
-    "attrs": 926,
+    "actions": 983,
+    "attrs": 928,
     "manual": 55
   },
   "provenance": {
     "app_sha256": "cd9cdc7e4887169e57f4dec40373654b5703590b923cb2093ebec80485d61673",
-    "actions_sha256": "745987193b68017609ae2f455c350857c2efa205354f5958c2c1d7c7f1189e23",
-    "actions_json_sha256": "178d035c05242ec97a4e6bb4892ebf481b520c49a6029b9944dbef68913c31a9",
+    "actions_sha256": "652eeac341c9713620110ce92d1579d0b9c6b044580d7c93ea1840ad29788041",
+    "actions_json_sha256": "24121347764433efec27fef0da94746d8960a4a49869067e0b289b27f8b34585",
     "scope_map_entries": 83
   },
   "routes": [
@@ -4701,6 +4701,36 @@
       "timeout_ms": null,
       "scopes": null,
       "metadata_complete": false,
+      "status": "absent"
+    },
+    {
+      "name": "conversations.import_turns",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "write",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
+      "timeout_ms": 30000,
+      "scopes": [
+        "documents:write"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "conversations.upsert",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "write",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
+      "timeout_ms": 30000,
+      "scopes": [
+        "documents:write"
+      ],
+      "metadata_complete": true,
       "status": "absent"
     },
     {

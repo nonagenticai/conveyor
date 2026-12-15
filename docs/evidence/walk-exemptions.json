@@ -359,6 +359,20 @@
    "expires": "2027-03-04"
   },
   {
+   "surface": "conversations.import_turns",
+   "disposition": "exempt",
+   "reason": "server-side: the platform transcript store (#2568) \u2014 the agent platform writes turns over MCP/ConveyorClient; the walk hosts no conversation surface",
+   "signer": "conveyor#2568 delivery author",
+   "expires": "2027-03-14"
+  },
+  {
+   "surface": "conversations.upsert",
+   "disposition": "exempt",
+   "reason": "server-side: the platform transcript store (#2568) \u2014 the agent platform upserts conversations over MCP/ConveyorClient; the walk hosts no conversation surface",
+   "signer": "conveyor#2568 delivery author",
+   "expires": "2027-03-14"
+  },
+  {
    "surface": "decisions.list",
    "disposition": "plan",
    "reason": "\u00a74.2 Portfolio wing has the /decisions room; the register read lands with the room, which today renders the ladder and the policies",

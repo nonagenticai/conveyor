@@ -1,4 +1,4 @@
--- 0187_capability_domain_patterns.sql — capabilities carry a domain and their action coverage
+-- 0188_capability_domain_patterns.sql — capabilities carry a domain and their action coverage
 -- (#2377 P3a).
 --
 -- `capability.domain_id` was added nullable by 0174. This migration gives it a vocabulary: nine

@@ -1,4 +1,4 @@
--- 0192_email_sender.sql — the governed Microsoft 365 sender configuration (#2377 U3:
+-- 0193_email_sender.sql — the governed Microsoft 365 sender configuration (#2377 U3:
 -- `email.send`; D12 ruling 11).
 --
 -- Expand-only. A sender row is the configuration reference `email.send` reads: the provider

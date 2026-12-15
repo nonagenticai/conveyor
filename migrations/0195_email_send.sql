@@ -1,4 +1,4 @@
--- 0194_email_send.sql — the governed email send ledger and its one usage row (#2377 U3:
+-- 0195_email_send.sql — the governed email send ledger and its one usage row (#2377 U3:
 -- `email.send`).
 --
 -- Expand-only. One `email_send` row records every sent message: the sender config it used, the

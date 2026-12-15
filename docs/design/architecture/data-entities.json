@@ -826,7 +826,7 @@
     {
       "table": "book_asset_import",
       "context": "work",
-      "created_in": "0195_book_catalog.sql",
+      "created_in": "0196_book_catalog.sql",
       "tenancy": "force",
       "lifecycle": "mutable",
       "core": false,
@@ -841,7 +841,7 @@
     {
       "table": "book_audio_download",
       "context": "work",
-      "created_in": "0196_book_requests_downloads.sql",
+      "created_in": "0197_book_requests_downloads.sql",
       "tenancy": "force",
       "lifecycle": "mutable",
       "core": false,
@@ -856,7 +856,7 @@
     {
       "table": "book_coaching_conversation",
       "context": "work",
-      "created_in": "0198_book_coaching.sql",
+      "created_in": "0199_book_coaching.sql",
       "tenancy": "force",
       "lifecycle": "append-only (created, never updated)",
       "core": false,
@@ -871,7 +871,7 @@
     {
       "table": "book_coaching_session",
       "context": "work",
-      "created_in": "0198_book_coaching.sql",
+      "created_in": "0199_book_coaching.sql",
       "tenancy": "force",
       "lifecycle": "mutable (updated in place)",
       "core": false,
@@ -894,7 +894,7 @@
     {
       "table": "book_download_token",
       "context": "work",
-      "created_in": "0196_book_requests_downloads.sql",
+      "created_in": "0197_book_requests_downloads.sql",
       "tenancy": "force",
       "lifecycle": "mutable (updated in place)",
       "core": false,
@@ -909,7 +909,7 @@
     {
       "table": "book_edition",
       "context": "work",
-      "created_in": "0195_book_catalog.sql",
+      "created_in": "0196_book_catalog.sql",
       "tenancy": "force",
       "lifecycle": "mutable (updated in place)",
       "core": false,
@@ -924,7 +924,7 @@
     {
       "table": "book_email_log",
       "context": "work",
-      "created_in": "0196_book_requests_downloads.sql",
+      "created_in": "0197_book_requests_downloads.sql",
       "tenancy": "force",
       "lifecycle": "append-only (created, never updated)",
       "core": false,
@@ -939,7 +939,7 @@
     {
       "table": "book_interview_token",
       "context": "work",
-      "created_in": "0196_book_requests_downloads.sql",
+      "created_in": "0197_book_requests_downloads.sql",
       "tenancy": "force",
       "lifecycle": "mutable",
       "core": false,
@@ -954,7 +954,7 @@
     {
       "table": "book_request",
       "context": "work",
-      "created_in": "0196_book_requests_downloads.sql",
+      "created_in": "0197_book_requests_downloads.sql",
       "tenancy": "force",
       "lifecycle": "mutable (updated in place)",
       "core": false,
@@ -1021,7 +1021,7 @@
     {
       "table": "capability_autonomy",
       "context": "inference",
-      "created_in": "0188_capability_autonomy.sql",
+      "created_in": "0189_capability_autonomy.sql",
       "tenancy": "force",
       "lifecycle": "mutable (updated in place)",
       "core": false,
@@ -1040,7 +1040,7 @@
     {
       "table": "capability_domain",
       "context": "inference",
-      "created_in": "0187_capability_domain_patterns.sql",
+      "created_in": "0188_capability_domain_patterns.sql",
       "tenancy": "force",
       "lifecycle": "mutable (updated in place)",
       "core": false,
@@ -1682,7 +1682,7 @@
     {
       "table": "email_send",
       "context": "spine",
-      "created_in": "0194_email_send.sql",
+      "created_in": "0195_email_send.sql",
       "tenancy": "force",
       "lifecycle": "append-only (created, never updated)",
       "core": false,
@@ -1701,7 +1701,7 @@
     {
       "table": "email_sender",
       "context": "spine",
-      "created_in": "0192_email_sender.sql",
+      "created_in": "0193_email_sender.sql",
       "tenancy": "force",
       "lifecycle": "mutable (updated in place)",
       "core": false,
@@ -1720,7 +1720,7 @@
     {
       "table": "email_suppression",
       "context": "spine",
-      "created_in": "0193_email_suppression.sql",
+      "created_in": "0194_email_suppression.sql",
       "tenancy": "force",
       "lifecycle": "append-only (created, never updated)",
       "core": false,
@@ -2466,7 +2466,7 @@
     {
       "table": "lead_capture",
       "context": "work",
-      "created_in": "0191_lead_capture.sql",
+      "created_in": "0192_lead_capture.sql",
       "tenancy": "force",
       "lifecycle": "append-only (created, never updated)",
       "core": false,
@@ -4161,7 +4161,7 @@
     {
       "table": "site_publish",
       "context": "knowledge",
-      "created_in": "0190_site_publish.sql",
+      "created_in": "0191_site_publish.sql",
       "tenancy": "force",
       "lifecycle": "mutable (updated in place)",
       "core": false,
@@ -4384,7 +4384,7 @@
     {
       "table": "tenant_halt",
       "context": "spine",
-      "created_in": "0189_tenant_halt.sql",
+      "created_in": "0190_tenant_halt.sql",
       "tenancy": "force",
       "lifecycle": "mutable (updated in place)",
       "core": false,

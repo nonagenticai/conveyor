@@ -56,6 +56,9 @@ pub mod coach;
 // message threads and the three computed queues.
 pub mod collaboration;
 pub mod control;
+// conveyor#2568 (owner plan U3): the platform transcript store — external conversation upsert
+// and idempotent turn import over the S10 conversation tables.
+pub mod conversations;
 // #161 P3: the deck toolkit — one action rendering the model to .pptx, PDF or PNG.
 pub mod deck;
 // #1976 DS4: `decks.animate` — the detached composer that turns a deck into timed clips and a
