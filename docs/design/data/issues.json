@@ -7,6 +7,890 @@
   },
   "issues": [
     {
+      "number": 2796,
+      "title": "web: data governance is a feature of the conveyor application \u2014 catalogue, governance, lineage and master data",
+      "state": "OPEN",
+      "url": "https://github.com/nonagenticai/conveyor/issues/2796",
+      "updatedAt": "2026-12-15T16:06:14Z",
+      "labels": [
+        {
+          "name": "unit",
+          "color": "1D76DB"
+        },
+        {
+          "name": "status:ready",
+          "color": "0E8A16"
+        },
+        {
+          "name": "C2",
+          "color": "0E8A16"
+        }
+      ],
+      "readiness": {
+        "schema": "unit-readiness-detail/v1",
+        "story": "As a conveyor operator, I want a Data governance destination in the web application showing the metadata catalogue, governance coverage, lineage and master data from the real record, so that the data architecture and data management are product features I can inspect and act on, not only rows and documents.",
+        "scenarios": [
+          {
+            "key": "DATA-APP.1",
+            "name": "the data operations are served and the app reads them through the registry",
+            "part": "P1",
+            "given": [
+              "the served spec lock and the action registry at the PR head"
+            ],
+            "when": [
+              "the data surface operations are listed"
+            ],
+            "then": [
+              "the catalogue, glossary, governance, lineage, master and crosswalk reads are served operations resolving to their data.* actions"
+            ]
+          },
+          {
+            "key": "DATA-APP.2",
+            "name": "the four data views render from the served actions with their states",
+            "part": "P2",
+            "given": [
+              "a tenant with a catalogued, governed record and a data lineage result"
+            ],
+            "when": [
+              "the operator opens the Data governance destination and each view"
+            ],
+            "then": [
+              "the Catalogue, Governance, Lineage and Master data views render their real rows with empty, error and happy states"
+            ]
+          },
+          {
+            "key": "DATA-APP.3",
+            "name": "a refusal on the data surface is shown honestly and the screen reads no fixture",
+            "part": "P2",
+            "given": [
+              "a data read refused by the server with a named code"
+            ],
+            "when": [
+              "the operator opens the affected view"
+            ],
+            "then": [
+              "the screen shows the refusal code and message and never falls back to fixture rows"
+            ]
+          },
+          {
+            "key": "DATA-APP.4",
+            "name": "the Playwright spec runs the data views and the screen names its architecture artefacts",
+            "part": "P3",
+            "given": [
+              "the built web application and a seeded tenant"
+            ],
+            "when": [
+              "the Playwright data-governance spec runs"
+            ],
+            "then": [
+              "the catalogue, governance, lineage and master flows pass with their empty, error, happy and refusal states, and the screen links the ArchiMate catalogue, the UML logical model, the BPMN process and the unit BDD scenarios"
+            ]
+          }
+        ],
+        "invest": [
+          {
+            "criterion": "Independent",
+            "evidence": "owns the web destination, its screens, the Playwright spec, the UI map row and `scripts/ci/tests/data_app_surface.sh`; the server actions are the four units' contracts; an acceptance-blocked-by never freezes construction.",
+            "met": true
+          },
+          {
+            "criterion": "Negotiable",
+            "evidence": "outcome fixed (a Data governance destination with four named views and truthful states); route, layout and component structure settled at delivery.",
+            "met": true
+          },
+          {
+            "criterion": "Valuable",
+            "evidence": "the user's directive that the data architecture, data management and data lineage be features of the conveyor application; today the operator has no data surface.",
+            "met": true
+          },
+          {
+            "criterion": "Estimable",
+            "evidence": "baseline `main@cb09be41de`; files: `apps/web/src/app.rs` (route/sidebar), a new screen module, `apps/web/e2e/data-governance.spec.ts`, `apps/web/src/screens/system_architecture.rs` UI map, a new harness, and the served-spec lock when the actions land.",
+            "met": true
+          },
+          {
+            "criterion": "Small",
+            "evidence": "one issue, one branch, one PR: the destination, its BDD spec and the UI map; the data actions themselves are #2781\u2013#2784.",
+            "met": true
+          },
+          {
+            "criterion": "Testable",
+            "evidence": "four `@verify` scenarios each route to `bash scripts/ci/tests/data_app_surface.sh`; the required web-gate runs the Playwright spec.",
+            "met": true
+          }
+        ],
+        "dod": [
+          {
+            "scenario": "DATA-APP.1",
+            "evidence": "to fill",
+            "evidenced": false,
+            "verify": "bash scripts/ci/tests/data_app_surface.sh"
+          },
+          {
+            "scenario": "DATA-APP.2",
+            "evidence": "to fill",
+            "evidenced": false,
+            "verify": "bash scripts/ci/tests/data_app_surface.sh"
+          },
+          {
+            "scenario": "DATA-APP.3",
+            "evidence": "to fill",
+            "evidenced": false,
+            "verify": "bash scripts/ci/tests/data_app_surface.sh"
+          },
+          {
+            "scenario": "DATA-APP.4",
+            "evidence": "to fill",
+            "evidenced": false,
+            "verify": "bash scripts/ci/tests/data_app_surface.sh"
+          }
+        ],
+        "routes": [
+          {
+            "id": "DATA-APP.1",
+            "route": "harness"
+          },
+          {
+            "id": "DATA-APP.2",
+            "route": "harness"
+          },
+          {
+            "id": "DATA-APP.3",
+            "route": "harness"
+          },
+          {
+            "id": "DATA-APP.4",
+            "route": "harness"
+          }
+        ]
+      },
+      "verdict": {
+        "ready": false,
+        "gaps": [
+          "the DoD row for `DATA-APP.1` has no evidence",
+          "the DoD row for `DATA-APP.2` has no evidence",
+          "the DoD row for `DATA-APP.3` has no evidence",
+          "the DoD row for `DATA-APP.4` has no evidence"
+        ]
+      }
+    },
+    {
+      "number": 2784,
+      "title": "data: the master entities and their cross-system identity map are defined and enforced",
+      "state": "OPEN",
+      "url": "https://github.com/nonagenticai/conveyor/issues/2784",
+      "updatedAt": "2026-12-15T15:47:16Z",
+      "labels": [
+        {
+          "name": "unit",
+          "color": "1D76DB"
+        },
+        {
+          "name": "status:ready",
+          "color": "0E8A16"
+        },
+        {
+          "name": "T9",
+          "color": "6E7781"
+        },
+        {
+          "name": "C2",
+          "color": "0E8A16"
+        }
+      ],
+      "readiness": {
+        "schema": "unit-readiness-detail/v1",
+        "story": "As the conveyor programme owner, I want the master entities of the record and their cross-system identities to be a register with a source-of-truth matrix and a deterministic, approved crosswalk, so that one canonical key and one system of record apply across every system that joins by pinned reference.",
+        "scenarios": [
+          {
+            "key": "DATA-MDM.1",
+            "name": "every master entity resolves in the register and the matrix names one system of record",
+            "part": "P1",
+            "given": [
+              "the register and matrix at the PR head"
+            ],
+            "when": [
+              "the master-data read model is computed"
+            ],
+            "then": [
+              "every master entity (tenant, app_user, organisation, portfolio/programme/project, capability, tool, document) resolves with its canonical key, natural key and one system of record"
+            ]
+          },
+          {
+            "key": "DATA-MDM.2",
+            "name": "an entity declared with two systems of record is refused",
+            "part": "P1",
+            "given": [
+              "a fixture master entity naming two systems of record"
+            ],
+            "when": [
+              "the master-data check runs"
+            ],
+            "then": [
+              "it exits non-zero naming the entity and both systems"
+            ]
+          },
+          {
+            "key": "DATA-MDM.3",
+            "name": "a crosswalk lookup returns the external identity with its source and approval",
+            "part": "P2",
+            "given": [
+              "a record entity mapped to a strata pack key or a GitHub issue ref in the fixture"
+            ],
+            "when": [
+              "the crosswalk lookup runs"
+            ],
+            "then": [
+              "it returns the system, the external id, the source and the approval state"
+            ]
+          },
+          {
+            "key": "DATA-MDM.4",
+            "name": "a duplicate unresolved identity is reported, never silently merged, and no copy is stored",
+            "part": "P2",
+            "given": [
+              "two record refs claiming one external identity without an approved merge"
+            ],
+            "when": [
+              "the crosswalk reconciliation runs"
+            ],
+            "then": [
+              "it reports the unresolved duplicate by name and stores no copy of the external row"
+            ]
+          }
+        ],
+        "invest": [
+          {
+            "criterion": "Independent",
+            "evidence": "owns the master entity register, source-of-truth matrix, crosswalk and `scripts/ci/tests/master_data.sh`; related to U1/U2, not blocked by them; file-disjoint from U3.",
+            "met": true
+          },
+          {
+            "criterion": "Negotiable",
+            "evidence": "outcome fixed (register, matrix, crosswalk, no-copy rule); row names and action names settled at delivery by the composition proof.",
+            "met": true
+          },
+          {
+            "criterion": "Valuable",
+            "evidence": "removes `DA-R04`: no register, matrix or crosswalk exists; external references are ad hoc per table.",
+            "met": true
+          },
+          {
+            "criterion": "Estimable",
+            "evidence": "baseline `main@cb09be41de`; files: a new migration (forward-only, numbered from `ls migrations/`), store/domain/action modules or read seam, the registry mirrors, `scripts/ci/design-pack.sh`, `scripts/ci/tests/master_data.sh`.",
+            "met": true
+          },
+          {
+            "criterion": "Small",
+            "evidence": "one issue, one branch, one PR: the register, matrix and crosswalk; no lineage graph or governance policy rows.",
+            "met": true
+          },
+          {
+            "criterion": "Testable",
+            "evidence": "four `@verify` scenarios each route to `bash scripts/ci/tests/master_data.sh`, added with the unit.",
+            "met": true
+          }
+        ],
+        "dod": [
+          {
+            "scenario": "DATA-MDM.1",
+            "evidence": "to fill",
+            "evidenced": false,
+            "verify": "bash scripts/ci/tests/master_data.sh"
+          },
+          {
+            "scenario": "DATA-MDM.2",
+            "evidence": "to fill",
+            "evidenced": false,
+            "verify": "bash scripts/ci/tests/master_data.sh"
+          },
+          {
+            "scenario": "DATA-MDM.3",
+            "evidence": "to fill",
+            "evidenced": false,
+            "verify": "bash scripts/ci/tests/master_data.sh"
+          },
+          {
+            "scenario": "DATA-MDM.4",
+            "evidence": "to fill",
+            "evidenced": false,
+            "verify": "bash scripts/ci/tests/master_data.sh"
+          }
+        ],
+        "routes": [
+          {
+            "id": "DATA-MDM.1",
+            "route": "harness"
+          },
+          {
+            "id": "DATA-MDM.2",
+            "route": "harness"
+          },
+          {
+            "id": "DATA-MDM.3",
+            "route": "harness"
+          },
+          {
+            "id": "DATA-MDM.4",
+            "route": "harness"
+          }
+        ]
+      },
+      "verdict": {
+        "ready": false,
+        "gaps": [
+          "the DoD row for `DATA-MDM.1` has no evidence",
+          "the DoD row for `DATA-MDM.2` has no evidence",
+          "the DoD row for `DATA-MDM.3` has no evidence",
+          "the DoD row for `DATA-MDM.4` has no evidence"
+        ]
+      }
+    },
+    {
+      "number": 2783,
+      "title": "data: an end-to-end lineage read model answers the provenance of rows, outputs and objects",
+      "state": "OPEN",
+      "url": "https://github.com/nonagenticai/conveyor/issues/2783",
+      "updatedAt": "2026-12-15T15:47:14Z",
+      "labels": [
+        {
+          "name": "unit",
+          "color": "1D76DB"
+        },
+        {
+          "name": "status:ready",
+          "color": "0E8A16"
+        },
+        {
+          "name": "T9",
+          "color": "6E7781"
+        },
+        {
+          "name": "C2",
+          "color": "0E8A16"
+        }
+      ],
+      "readiness": {
+        "schema": "unit-readiness-detail/v1",
+        "story": "As the conveyor programme owner, I want an end-to-end lineage read model and provenance query over the record's ledgers, references and hashes, with every edge citing its evidence and every missing link named, so that any row, document, output page or knowledge pack can be traced to its sources and consumers without hand-written joins.",
+        "scenarios": [
+          {
+            "key": "DATA-LIN.1",
+            "name": "the query returns the provenance path for a document, an output page and a card/run",
+            "part": "P1",
+            "given": [
+              "a document row, its output page and a card with a run in the fixture"
+            ],
+            "when": [
+              "the lineage query runs for each subject"
+            ],
+            "then": [
+              "each answer lists the ancestors and descendants with the table, column and reference or hash on every edge"
+            ]
+          },
+          {
+            "key": "DATA-LIN.2",
+            "name": "an edge with no recorded reference is refused as speculation",
+            "part": "P1",
+            "given": [
+              "a subject with a declared but unrecorded edge"
+            ],
+            "when": [
+              "the lineage query runs"
+            ],
+            "then": [
+              "the answer reports the missing edge as a named gap and does not claim the path as proven"
+            ]
+          },
+          {
+            "key": "DATA-LIN.3",
+            "name": "a record page resolves to its cited documents, hashes and snapshot version",
+            "part": "P2",
+            "given": [
+              "a record page at a snapshot version in the fixture"
+            ],
+            "when": [
+              "the lineage query runs for the page"
+            ],
+            "then": [
+              "it returns the snapshot version, the page path and sha256, and the cited document ids and hashes from the record sources"
+            ]
+          },
+          {
+            "key": "DATA-LIN.4",
+            "name": "the known missing links are reported, not hidden",
+            "part": "P2",
+            "given": [
+              "the lineage gaps report at the PR head"
+            ],
+            "when": [
+              "it is read"
+            ],
+            "then": [
+              "each of the record-page-to-document link, output-page-to-source-rows, loose ledger references and fetched-not-persisted leaf ids is closed by evidence or named as an open gap with its owner"
+            ]
+          }
+        ],
+        "invest": [
+          {
+            "criterion": "Independent",
+            "evidence": "owns the lineage read model/query, its action or read seam, the provenance link and `scripts/ci/tests/data_lineage.sh`; related to U1, not blocked by it; file-disjoint from U2 and U4.",
+            "met": true
+          },
+          {
+            "criterion": "Negotiable",
+            "evidence": "outcome fixed (paths with evidence and named gaps for the five subjects); the edge representation and query shape are settled at delivery.",
+            "met": true
+          },
+          {
+            "criterion": "Valuable",
+            "evidence": "removes `DA-R02` and `DA-R09`: provenance today needs hand-written joins across the ledgers and reference tables and the record-page link is indirect.",
+            "met": true
+          },
+          {
+            "criterion": "Estimable",
+            "evidence": "baseline `main@cb09be41de`; files: a new store/domain read model and action (or read seam) over existing tables, the registry mirrors, `scripts/ci/design-pack.sh`, `scripts/ci/tests/data_lineage.sh`; no table unless composition is proven insufficient.",
+            "met": true
+          },
+          {
+            "criterion": "Small",
+            "evidence": "one issue, one branch, one PR: the lineage read model and query; no governance policy rows or master-data crosswalk.",
+            "met": true
+          },
+          {
+            "criterion": "Testable",
+            "evidence": "four `@verify` scenarios each route to `bash scripts/ci/tests/data_lineage.sh`, added with the unit.",
+            "met": true
+          }
+        ],
+        "dod": [
+          {
+            "scenario": "DATA-LIN.1",
+            "evidence": "to fill",
+            "evidenced": false,
+            "verify": "bash scripts/ci/tests/data_lineage.sh"
+          },
+          {
+            "scenario": "DATA-LIN.2",
+            "evidence": "to fill",
+            "evidenced": false,
+            "verify": "bash scripts/ci/tests/data_lineage.sh"
+          },
+          {
+            "scenario": "DATA-LIN.3",
+            "evidence": "to fill",
+            "evidenced": false,
+            "verify": "bash scripts/ci/tests/data_lineage.sh"
+          },
+          {
+            "scenario": "DATA-LIN.4",
+            "evidence": "to fill",
+            "evidenced": false,
+            "verify": "bash scripts/ci/tests/data_lineage.sh"
+          }
+        ],
+        "routes": [
+          {
+            "id": "DATA-LIN.1",
+            "route": "harness"
+          },
+          {
+            "id": "DATA-LIN.2",
+            "route": "harness"
+          },
+          {
+            "id": "DATA-LIN.3",
+            "route": "harness"
+          },
+          {
+            "id": "DATA-LIN.4",
+            "route": "harness"
+          }
+        ]
+      },
+      "verdict": {
+        "ready": false,
+        "gaps": [
+          "the DoD row for `DATA-LIN.1` has no evidence",
+          "the DoD row for `DATA-LIN.2` has no evidence",
+          "the DoD row for `DATA-LIN.3` has no evidence",
+          "the DoD row for `DATA-LIN.4` has no evidence"
+        ]
+      }
+    },
+    {
+      "number": 2782,
+      "title": "data: ownership, classification, retention and quality measures are governed rows with a gate",
+      "state": "OPEN",
+      "url": "https://github.com/nonagenticai/conveyor/issues/2782",
+      "updatedAt": "2026-12-15T15:47:12Z",
+      "labels": [
+        {
+          "name": "unit",
+          "color": "1D76DB"
+        },
+        {
+          "name": "status:blocked",
+          "color": "D93F0B"
+        },
+        {
+          "name": "T9",
+          "color": "6E7781"
+        },
+        {
+          "name": "C2",
+          "color": "0E8A16"
+        }
+      ],
+      "readiness": {
+        "schema": "unit-readiness-detail/v1",
+        "story": "As the conveyor programme owner, I want data ownership, classification, retention classes and quality rules to be governed rows with a gate and read-time measures, so that every data asset has an accountable owner, a data class, a retention rule and a measurable quality signal.",
+        "scenarios": [
+          {
+            "key": "DATA-GOV.1",
+            "name": "ownership, classification and retention resolve for every catalogued table",
+            "part": "P1",
+            "given": [
+              "the catalogued tables and the governance rows at the PR head"
+            ],
+            "when": [
+              "the governance coverage read model is computed"
+            ],
+            "then": [
+              "every table with a recorded owner, classification and retention class is counted and any table missing one is named"
+            ]
+          },
+          {
+            "key": "DATA-GOV.2",
+            "name": "a retention class without an enforcing path is refused",
+            "part": "P1",
+            "given": [
+              "a retention policy row naming a class with no implementing deletion or prune path"
+            ],
+            "when": [
+              "the governance gate runs"
+            ],
+            "then": [
+              "it exits non-zero naming the policy and the missing enforcing path"
+            ]
+          },
+          {
+            "key": "DATA-GOV.3",
+            "name": "a quality rule is measured read time and a breach names the incident",
+            "part": "P2",
+            "given": [
+              "a seeded quality rule whose threshold is breached"
+            ],
+            "when": [
+              "the quality measure is read"
+            ],
+            "then": [
+              "the value is computed from rows with no stored metric table and the breach names a recorded data incident"
+            ]
+          },
+          {
+            "key": "DATA-GOV.4",
+            "name": "a systemic breach links a kata and no second metrics store exists",
+            "part": "P2",
+            "given": [
+              "a breached quality rule marked systemic"
+            ],
+            "when": [
+              "the incident is resolved through the improvement path"
+            ],
+            "then": [
+              "it links a kata and the catalogue of tables contains no metric table added by this unit"
+            ]
+          },
+          {
+            "key": "DATA-GOV.5",
+            "name": "the governance gate refuses an ungoverned table and passes a governed one",
+            "part": "P3",
+            "given": [
+              "a catalogued table with no owner, classification or retention class"
+            ],
+            "when": [
+              "the governance gate runs over the fixture"
+            ],
+            "then": [
+              "it exits non-zero naming the table",
+              "a fixture table with all three resolves and passes"
+            ]
+          }
+        ],
+        "invest": [
+          {
+            "criterion": "Independent",
+            "evidence": "owns the governance rows, actions, read-time measures, gate and `scripts/ci/tests/data_governance.sh`; sequenced after U1 by `blocked-by #2781`; file-disjoint from U3 and U4.",
+            "met": true
+          },
+          {
+            "criterion": "Negotiable",
+            "evidence": "outcome fixed (ownership, classification, retention, quality measures and incidents as rows with a gate); row names and action names settled at delivery by the composition proof.",
+            "met": true
+          },
+          {
+            "criterion": "Valuable",
+            "evidence": "removes `DA-R03`, `DA-R08` (retention) and `DA-R10`: no data asset has a recorded owner, class, retention rule or quality signal today.",
+            "met": true
+          },
+          {
+            "criterion": "Estimable",
+            "evidence": "baseline `main@cb09be41de`; files: a new migration (forward-only, numbered from `ls migrations/`), store/domain/action modules, the registry mirrors, `scripts/ci/design-pack.sh`, `scripts/ci/tests/data_governance.sh`.",
+            "met": true
+          },
+          {
+            "criterion": "Small",
+            "evidence": "one issue, one branch, one PR: the governance policy rows, measures and gate; no lineage graph or crosswalk.",
+            "met": true
+          },
+          {
+            "criterion": "Testable",
+            "evidence": "five `@verify` scenarios each route to `bash scripts/ci/tests/data_governance.sh`, added with the unit.",
+            "met": true
+          }
+        ],
+        "dod": [
+          {
+            "scenario": "DATA-GOV.1",
+            "evidence": "to fill",
+            "evidenced": false,
+            "verify": "bash scripts/ci/tests/data_governance.sh"
+          },
+          {
+            "scenario": "DATA-GOV.2",
+            "evidence": "to fill",
+            "evidenced": false,
+            "verify": "bash scripts/ci/tests/data_governance.sh"
+          },
+          {
+            "scenario": "DATA-GOV.3",
+            "evidence": "to fill",
+            "evidenced": false,
+            "verify": "bash scripts/ci/tests/data_governance.sh"
+          },
+          {
+            "scenario": "DATA-GOV.4",
+            "evidence": "to fill",
+            "evidenced": false,
+            "verify": "bash scripts/ci/tests/data_governance.sh"
+          },
+          {
+            "scenario": "DATA-GOV.5",
+            "evidence": "to fill",
+            "evidenced": false,
+            "verify": "bash scripts/ci/tests/data_governance.sh"
+          }
+        ],
+        "routes": [
+          {
+            "id": "DATA-GOV.1",
+            "route": "harness"
+          },
+          {
+            "id": "DATA-GOV.2",
+            "route": "harness"
+          },
+          {
+            "id": "DATA-GOV.3",
+            "route": "harness"
+          },
+          {
+            "id": "DATA-GOV.4",
+            "route": "harness"
+          },
+          {
+            "id": "DATA-GOV.5",
+            "route": "harness"
+          }
+        ]
+      },
+      "verdict": {
+        "ready": false,
+        "gaps": [
+          "the DoD row for `DATA-GOV.1` has no evidence",
+          "the DoD row for `DATA-GOV.2` has no evidence",
+          "the DoD row for `DATA-GOV.3` has no evidence",
+          "the DoD row for `DATA-GOV.4` has no evidence",
+          "the DoD row for `DATA-GOV.5` has no evidence"
+        ]
+      }
+    },
+    {
+      "number": 2781,
+      "title": "data: the metadata catalogue records every column's definition, lifecycle class, owner, classification and retention with a drift gate",
+      "state": "OPEN",
+      "url": "https://github.com/nonagenticai/conveyor/issues/2781",
+      "updatedAt": "2026-12-15T15:47:10Z",
+      "labels": [
+        {
+          "name": "unit",
+          "color": "1D76DB"
+        },
+        {
+          "name": "status:ready",
+          "color": "0E8A16"
+        },
+        {
+          "name": "T9",
+          "color": "6E7781"
+        },
+        {
+          "name": "C2",
+          "color": "0E8A16"
+        }
+      ],
+      "readiness": {
+        "schema": "unit-readiness-detail/v1",
+        "story": "As the conveyor programme owner, I want every table and column in the record catalogue to carry its derived physical facts and authored definition, lifecycle class, owner, classification and retention class with the glossary and external-store inventory, so that no field can be used, published or retained without a recorded meaning and accountable owner.",
+        "scenarios": [
+          {
+            "key": "DATA-META.1",
+            "name": "a column added without a definition is refused by the catalogue check",
+            "part": "P1",
+            "given": [
+              "a fixture migration adds a column with no definition entry"
+            ],
+            "when": [
+              "check-data-architecture.py --check runs over the fixture"
+            ],
+            "then": [
+              "it exits non-zero naming the undescribed table and column"
+            ]
+          },
+          {
+            "key": "DATA-META.2",
+            "name": "the glossary carries one definition per term and preserves authored definitions across --write",
+            "part": "P1",
+            "given": [
+              "a catalogue with an authored definition and glossary term for every column"
+            ],
+            "when": [
+              "--write runs twice"
+            ],
+            "then": [
+              "the authored fields are byte-identical and a duplicate glossary term is refused by name"
+            ]
+          },
+          {
+            "key": "DATA-META.3",
+            "name": "a declared lifecycle class that contradicts the columns is refused",
+            "part": "P2",
+            "given": [
+              "a fixture table declared append-only that carries updated_at"
+            ],
+            "when": [
+              "check-data-architecture.py --check runs over the fixture"
+            ],
+            "then": [
+              "it exits non-zero naming the table and the contradicting columns",
+              "the outbox and evidence ledgers carry their declared append-only classes"
+            ]
+          },
+          {
+            "key": "DATA-META.4",
+            "name": "the inventory names every external store with an owner and access path",
+            "part": "P3",
+            "given": [
+              "the catalogue at the PR head"
+            ],
+            "when": [
+              "the external-store inventory is read and checked"
+            ],
+            "then": [
+              "the four service stores, strata, MinIO and the served record each carry owner, boundary, retention class and access path",
+              "a store entry missing its owner is refused by name"
+            ]
+          }
+        ],
+        "invest": [
+          {
+            "criterion": "Independent",
+            "evidence": "owns `docs/design/architecture/data-entities.json`, `scripts/check-data-architecture.py` and its fixtures/tests; U2 is blocked on it, U3/U4 are related; lands without another unit's files.",
+            "met": true
+          },
+          {
+            "criterion": "Negotiable",
+            "evidence": "outcome fixed (catalogue v2 with columns, definitions, glossary, lifecycle class and inventory, with a drift gate); schema details and fixture layout settled at delivery.",
+            "met": true
+          },
+          {
+            "criterion": "Valuable",
+            "evidence": "removes `DA-R01`, `DA-R08` and `DA-R05`: no field in the 239-table catalogue has a recorded meaning, owner, classification or verified lifecycle class today.",
+            "met": true
+          },
+          {
+            "criterion": "Estimable",
+            "evidence": "baseline `main@cb09be41de`; files: `data-entities.json`, `scripts/check-data-architecture.py`, `docs/design/architecture/data-architecture.md` (generated block via `--write`), new harness `scripts/ci/tests/data_metadata_management.sh`, and the design-pack list.",
+            "met": true
+          },
+          {
+            "criterion": "Small",
+            "evidence": "one issue, one branch, one PR: the catalogue schema, its replay/check and the inventory, no governance rows or lineage read model.",
+            "met": true
+          },
+          {
+            "criterion": "Testable",
+            "evidence": "four `@verify` scenarios each route to `bash scripts/ci/tests/data_metadata_management.sh`, added with the unit.",
+            "met": true
+          }
+        ],
+        "dod": [
+          {
+            "scenario": "DATA-META.1",
+            "evidence": "to fill",
+            "evidenced": false,
+            "verify": "bash scripts/ci/tests/data_metadata_management.sh"
+          },
+          {
+            "scenario": "DATA-META.2",
+            "evidence": "to fill",
+            "evidenced": false,
+            "verify": "bash scripts/ci/tests/data_metadata_management.sh"
+          },
+          {
+            "scenario": "DATA-META.3",
+            "evidence": "to fill",
+            "evidenced": false,
+            "verify": "bash scripts/ci/tests/data_metadata_management.sh"
+          },
+          {
+            "scenario": "DATA-META.4",
+            "evidence": "to fill",
+            "evidenced": false,
+            "verify": "bash scripts/ci/tests/data_metadata_management.sh"
+          }
+        ],
+        "routes": [
+          {
+            "id": "DATA-META.1",
+            "route": "harness"
+          },
+          {
+            "id": "DATA-META.2",
+            "route": "harness"
+          },
+          {
+            "id": "DATA-META.3",
+            "route": "harness"
+          },
+          {
+            "id": "DATA-META.4",
+            "route": "harness"
+          }
+        ]
+      },
+      "verdict": {
+        "ready": false,
+        "gaps": [
+          "the DoD row for `DATA-META.1` has no evidence",
+          "the DoD row for `DATA-META.2` has no evidence",
+          "the DoD row for `DATA-META.3` has no evidence",
+          "the DoD row for `DATA-META.4` has no evidence"
+        ]
+      }
+    },
+    {
       "number": 2458,
       "title": "C1 \u2014 first governed unit: C1 capability has a first governed unit in the queue with its scope, its two acceptance blocks and its evidence path.",
       "state": "OPEN",

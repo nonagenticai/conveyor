@@ -12,7 +12,7 @@ category: projects-dossier
 
 ## 1. The envelope, the register and how a section is read
 
-This dossier is the single definition of the sixteen projects the capability programme adds or
+This dossier is the single definition of the seventeen projects the capability programme adds or
 re-scopes. The envelope is `docs/SPEC_V2.md` §0 (D80–D86): one multi-agent framework that carries
 strategy to completed work for the conveyor's own estate and the tenant product applications it
 serves, with text/documents, stills, audio and website content in scope and video/render deferred
@@ -30,8 +30,8 @@ shows a delivered row `unproven` (`HONEST-EMPTY` or `UNPROVEN`) until a live pro
 window. This dossier's word "delivered" therefore means the unit closed; the coverage record's word
 is the measured state.
 
-Three rows — W1 (track `web`), C1 (track `maturity`) and A1 (track `agent`) — match no class in
-`seed/output-standard.json`; that is a register gap, not a reading of the standard. Their sections
+Four rows — W1 (track `web`), C1 and C2 (track `maturity`) and A1 (track `agent`) — match no class
+in `seed/output-standard.json`; that is a register gap, not a reading of the standard. Their sections
 test the seeded `meta.expected_outputs` set and say so. Where a brief or plan declares a dependency
 the seed row does not, the section states the seed `depends_on` set as authoritative and notes the
 extra edge; it never substitutes it.
@@ -619,7 +619,57 @@ architecture work also exist in `docs/plans/merqi/M5T/` (`registers.md`, `change
   T5 and T12; those are not seed edges.
 - **Open units:** #2458 (`unit`, `status:ready`). **Next unit:** #2458.
 
-## 15. A1 — Agent layer capability record
+## 15. C2 — Data governance and management (the data maturity roadmap)
+
+- **Key / track / tranche:** C2 / maturity / 15.
+- **Class:** none — no `when` in `seed/output-standard.json` matches track `maturity` (register
+  gap). The table tests the seeded `meta.expected_outputs` set.
+- **Measured state (2026-12-15):** seed `status=active`, `measured_status=proposed`; coverage
+  `planned` (proof `NONE`). Standing project; registered 2026-12-15 (D87, #2787), not built.
+- **Outcome:** the conveyor's data — the record DB, the external service stores, `strata`, MinIO,
+  the served record and the execution references — is catalogued, governed, traceable,
+  identity-resolved and measured (`docs/plans/architecture/data-architecture-review.md`;
+  `docs/plans/architecture/data-maturity-roadmap.md`).
+
+**Artefact completeness.**
+
+| Set | State | Path |
+|---|---|---|
+| Brief | EXISTS | `docs/plans/inception/C2/00-project-brief.md`; `docs/plans/maturity/C2-data-governance-and-management.md` |
+| Inception analysis | EXISTS | `docs/plans/inception/C2/01-inception-analysis.md` |
+| Architecture design | EXISTS | `docs/plans/inception/C2/02-architecture-design.md` |
+| WBS / baseline | NOT YET DUE | set per deliverable unit; the project is standing, not a single build |
+| Acceptance criteria | EXISTS | the C2-D1–D4 acceptance lines in `docs/plans/maturity/C2-data-governance-and-management.md` §4 |
+| Story / DoR / DoD | EXISTS | units #2781–#2784 in the queue |
+
+- **In scope:** metadata management (column dictionary, glossary, annotations, declared lifecycle,
+  external-store inventory); data governance (ownership, classification, retention classes,
+  quality rules and read-time measures, incidents); data lineage (an end-to-end read model and
+  provenance query over the recorded ledgers and pinned references); master data (master entity
+  register, source-of-truth matrix, cross-system identity crosswalk); the standing measured loop
+  (H3, proposed).
+- **Out of scope:** a second metrics store, decision store or shadow history (D37); a new runtime,
+  model vendor or executor; CMMI or DAMA appraisal or certification; video and render production
+  (D7); copies of external systems' rows (SPEC_V2 §10.1).
+
+**Deliverables.**
+
+| ID | Deliverable | Acceptance evidence it leaves | Plan source |
+|---|---|---|---|
+| D1 | Metadata management (`data-entities/v2`, glossary, annotations, declared lifecycle, store inventory) | a column without a definition is refused by `check-data-architecture.py --check`; a lifecycle class contradicting the columns is refused; a glossary duplicate is refused | `docs/plans/maturity/C2-data-governance-and-management.md` §4 |
+| D2 | Data governance (ownership, classification, retention, quality rules, incidents) | every catalogued table resolves to owner, classification and retention class or is refused; a retention class without an enforcing path is refused; a breached threshold records an incident; no stored metric | same plan, §4 |
+| D3 | Data lineage (end-to-end read model and provenance query) | a document, output page, record page, card/run or strata pack resolves its path with recorded evidence or names the missing edge; an unrecorded edge is refused as speculation | same plan, §4 |
+| D4 | Master data (register, source-of-truth matrix, cross-system identity crosswalk) | every master entity resolves with one system of record; a duplicate unresolved identity is reported, never merged; no copy stored | same plan, §4 |
+| D5 | Application surface (the Data governance destination in `apps/web`: Catalogue, Governance, Lineage, Master data views; UI map; BDD Playwright spec) | the four views render empty/error/happy and a refusal from the served data actions; the Playwright spec passes in the web-gate; the screen links the ArchiMate catalogue, the UML logical model, the BPMN process and the unit BDD scenarios | same plan, §4, §10 |
+
+- **Dependencies (seed `depends_on`):** T9, T11. The plan also names C1 for the systemic-improvement
+  path; that is not a seed edge.
+- **Open units:** #2781 (`unit`, `status:ready`, `C2`), #2782 (`unit`, `status:blocked` on #2781,
+  `C2`), #2783 (`unit`, `status:ready`, `C2`), #2784 (`unit`, `status:ready`, `C2`) and #2796
+  (`unit`, `status:ready`, `C2` — the application surface C2-D5, acceptance-blocked by the four).
+  **Next unit:** #2781.
+
+## 16. A1 — Agent layer capability record
 
 - **Key / track / tranche:** A1 / agent / 13.
 - **Class:** none — no `when` in `seed/output-standard.json` matches track `agent` (register gap).
@@ -659,7 +709,7 @@ architecture work also exist in `docs/plans/merqi/M5T/` (`registers.md`, `change
 - **Dependencies (seed `depends_on`):** T13.
 - **Open units:** none (`unit` #1921 closed). **Next unit:** none; the coverage gap is a live probe.
 
-## 16. BLOG-PROGRAMME — Blog programme
+## 17. BLOG-PROGRAMME — Blog programme
 
 - **Key / track / tranche:** BLOG-PROGRAMME / programme / 15.
 - **Class:** `programme`.
@@ -704,7 +754,7 @@ their own acceptance sets.
   **Next unit:** none open; the next unit is opened from #1940's remaining seam and is not yet a
   labelled issue.
 
-## 17. ASSET — Asset-authoring register
+## 18. ASSET — Asset-authoring register
 
 - **Key / track / tranche:** ASSET / programme / 15.
 - **Class:** `programme`.
@@ -745,7 +795,7 @@ their own acceptance sets.
 - **Open units:** rollup #1289 (open); retrofit unit #1327 closed. **Next unit:** none open; the next
   per-project unit is opened from #1289 and is not yet a labelled issue.
 
-## 18. How the dossier is kept true
+## 19. How the dossier is kept true
 
 - **The seed is the register.** `seed/programme.json` is the one authority for a project's key,
   track, tranche, dependency set and issue set; a project that is not a row does not exist, and this

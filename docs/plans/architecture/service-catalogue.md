@@ -6,7 +6,7 @@ owner: programme-architect
 reviewer: Board
 review_date: 2027-01-15
 category: architecture-design
-related_project: T9, T20, C1
+related_project: T9, T20, C1, C2
 rationale: a service-oriented catalogue derived from the capability model's layered service map, with a contract per service, composition rules and the delivery mapping, so each application service can be delivered as a BDD unit.
 ---
 
