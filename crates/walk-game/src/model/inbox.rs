@@ -23,11 +23,22 @@ pub(crate) struct Approval {
 }
 
 impl Approval {
+    /// The decisions this request offers, in submission order.
+    ///
+    /// A request with no `allowed_decisions` row — or an empty one — offers the default
+    /// approve/reject pair. A request that names decisions offers exactly those, so the panel
+    /// presents every decision the stage authorises (#2147, G1970.P3.1).
+    pub fn offered_decisions(&self) -> Vec<String> {
+        match self.allowed_decisions.as_deref() {
+            None | Some([]) => vec!["approve".to_owned(), "reject".to_owned()],
+            Some(allowed) => allowed.to_vec(),
+        }
+    }
+
     pub fn allows(&self, decision: &str) -> bool {
-        matches!(decision, "approve" | "reject")
-            && self.allowed_decisions.as_ref().is_none_or(|allowed| {
-                allowed.is_empty() || allowed.iter().any(|value| value == decision)
-            })
+        self.offered_decisions()
+            .iter()
+            .any(|value| value == decision)
     }
 
     pub fn answer(&self, decision: &str, body: &str) -> Result<Value, &'static str> {
@@ -231,6 +242,40 @@ mod tests {
             approval.answer("approve", "  Use the second  ").unwrap(),
             json!({"approval_id":"question", "decision":"approve", "note":"Use the second"})
         );
+    }
+
+    #[test]
+    fn the_stage_allowed_set_drives_the_offered_decisions_and_binds_rework() {
+        // #2147 G1970.P3.1: a request whose stage-2 job allows rework and delegate offers the
+        // stage's whole set, and choosing rework submits a rework decision bound to the
+        // request's id.
+        let approval: Approval = serde_json::from_value(json!({
+            "id": "gate-2147", "gate": "Stage-2 sign-off",
+            "allowed_decisions": ["approve", "reject", "rework", "delegate"]
+        }))
+        .unwrap();
+        let approval_offered = approval.offered_decisions();
+        let offered: Vec<&str> = approval_offered.iter().map(String::as_str).collect();
+        assert_eq!(offered, ["approve", "reject", "rework", "delegate"]);
+        assert!(approval.allows("rework") && approval.allows("delegate"));
+        assert!(!approval.allows("escalate"));
+        assert_eq!(
+            approval
+                .answer("rework", "  Re-run the floor build  ")
+                .unwrap(),
+            json!({
+                "approval_id": "gate-2147", "decision": "rework",
+                "note": "Re-run the floor build"
+            })
+        );
+        // A request with no allowed_decisions row keeps the default approve/reject pair.
+        let default: Approval =
+            serde_json::from_value(json!({"id": "plain", "gate": "Plain approval"})).unwrap();
+        let default_offered = default.offered_decisions();
+        let offered: Vec<&str> = default_offered.iter().map(String::as_str).collect();
+        assert_eq!(offered, ["approve", "reject"]);
+        assert!(!default.allows("rework"));
+        assert!(default.answer("rework", "no").is_err());
     }
 
     #[test]

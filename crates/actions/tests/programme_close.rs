@@ -705,7 +705,6 @@ async fn close_request_refuses_a_decision_from_another_project() {
                 "project_id": other,
                 "body": decision_body,
                 "category": "decision",
-                "publishable": true,
             }),
             None,
             None,
@@ -715,6 +714,9 @@ async fn close_request_refuses_a_decision_from_another_project() {
     assert_eq!(status, 201, "{body}");
     let document = text(output(&body), "id");
     let version = output(&body)["version"].as_i64().expect("a version");
+    // #2083: creation is never publication; this decision publishes to prove the delegation's
+    // PROJECT, not its existence, under its approving gate.
+    support::publish_gate(&pg, seeded.tenant, &document).await;
     let (status, body) = running
         .invoke(
             "documents.publish",
@@ -822,4 +824,115 @@ async fn reviews_get_reads_the_review_with_its_delegation() {
         .await;
     assert_eq!(status, 404, "{body}");
     assert_eq!(body["type"], "not_found", "{body}");
+}
+
+/// @verify=OPEN.1 — the owner ruling (2026-12-11): a closure review carrying ANY open item is not
+/// a closure. A published review with one blocks the close even though every other gate is met.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn close_refuses_open_item() {
+    let (pg, running, seeded) = fixture().await;
+    let project = closable_project(&pg, &running, &seeded).await;
+    publish_closure_review(
+        &pg,
+        seeded.tenant,
+        &running,
+        &project,
+        "1. the sandbox proof has no receipt",
+    )
+    .await;
+
+    let (status, body) = close(&pg, &running, &seeded, &project).await;
+    assert_eq!(status, 409, "{body}");
+    assert_eq!(body["type"], "closure_open_items_present", "{body}");
+    assert_eq!(project_status(&running, &project).await, "active");
+}
+
+/// @verify=OPEN.2 — the closed set passes: an explicit "No open items." beside the fixture's own
+/// "None." review refuses nothing.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn closure_review_with_no_open_items_passes() {
+    let (pg, running, seeded) = fixture().await;
+    let project = closable_project(&pg, &running, &seeded).await;
+    publish_closure_review(&pg, seeded.tenant, &running, &project, "No open items.").await;
+
+    let (status, body) = close(&pg, &running, &seeded, &project).await;
+    assert_eq!(status, 200, "{body}");
+    assert_eq!(output(&body)["project"]["status"], "closed", "{body}");
+}
+
+/// @verify=OPEN.3 — fail fast: the closure request refuses while the review carries an open item,
+/// and it writes nothing (no closure gate, no draft closure asset).
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn close_request_refuses_open_item() {
+    let (pg, running, seeded) = fixture().await;
+    let delegation = support::delegation_ref(&running, TOKEN).await;
+    let project = programme_project(&pg, &running, &seeded).await;
+    charter(&running, &project).await;
+    baseline(&running, &project).await;
+    let contract = contract(&pg, &running, &seeded, &project, &delegation).await;
+    review(&running, &project, &contract, &delegation).await;
+    satisfy_mandatory_set(&pg, &running, &seeded, &project, Some("closure-review")).await;
+    satisfy_closure_completeness(&pg, &seeded, &project).await;
+    publish_closure_review(
+        &pg,
+        seeded.tenant,
+        &running,
+        &project,
+        "1. the seed row is stale",
+    )
+    .await;
+
+    let (status, body) = running
+        .invoke(
+            "projects.close_request",
+            TOKEN,
+            json!({
+                "id": project,
+                "closure": "The project delivered its scope; the closure evidence is published.",
+                "delegation_ref": delegation,
+                "evidence": {"manifest": "acceptance/programme/T.toml"},
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 409, "{body}");
+    assert_eq!(body["type"], "closure_open_items_present", "{body}");
+
+    let project_id: Uuid = project.parse().expect("the project uuid");
+    let gates: i64 = sqlx::query_scalar(
+        "SELECT count(*) FROM approval
+          WHERE tenant_id = $1 AND project_id = $2 AND kind = 'closure'",
+    )
+    .bind(seeded.tenant_id)
+    .bind(project_id)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("count the closure gates");
+    assert_eq!(gates, 0, "a refused request opens no closure gate");
+}
+
+/// @verify=OPEN.4 — this gate is about open items only: a project with no published closure review
+/// is not refused by it (the existing published-output and artefact checks still decide).
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn close_without_closure_review_is_unaffected() {
+    let (pg, running, seeded) = fixture().await;
+    let project = closable_project(&pg, &running, &seeded).await;
+    let project_id: Uuid = project.parse().expect("the project uuid");
+    sqlx::query(
+        "DELETE FROM document
+          WHERE tenant_id = $1 AND project_id = $2 AND category = 'closure-review'",
+    )
+    .bind(seeded.tenant_id)
+    .bind(project_id)
+    .execute(&pg.super_pool)
+    .await
+    .expect("remove the closure reviews");
+
+    let (_status, body) = close(&pg, &running, &seeded, &project).await;
+    assert_ne!(
+        body["type"], "closure_open_items_present",
+        "no review means no open-items refusal: {body}"
+    );
 }

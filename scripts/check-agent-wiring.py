@@ -2,7 +2,7 @@
 """conveyor#1921 P4 — the agent-layer wiring report and its repository gate.
 
 AGWIRE.4.1: this check is red on each forbidden state and green on the unit's tree. The rules
-are the issue's four plus the two invariants the P1 decision recorded:
+are the issue's four plus the wiring invariants the P1 and #2591 decisions recorded:
 
   R1 dispositions — every `status: active` job in `seed/organisation.json` and every programme
      governance job in `seed/programme-definition.json` carries exactly one disposition in
@@ -10,7 +10,8 @@ are the issue's four plus the two invariants the P1 decision recorded:
      3 bound / 4 governance-only / 19 standby counts hold; `grant_subject` agrees with
      `seed/agent-grants.json`; and every bound role has a `bound_roles` entry.
   R2 grants — every agent that declares `tools.call` (an `agents[]` entry of
-     `seed/role-agents.json`, or an agent line of `seed/processes/named.yaml`) has a grant in
+     `seed/role-agents.json`, an agent line of `seed/processes/named.yaml`, or the top-level
+     `agent:` block of a `seed/processes/types/*.yaml` file) has a grant in
      `seed/agent-grants.json`.
   R3 grant targets — every grant names a declared agent, a seeded toolkit whose `status` is
      `published`, a known effect ceiling, and expected tool keys that exist in that toolkit's
@@ -19,6 +20,12 @@ are the issue's four plus the two invariants the P1 decision recorded:
   R5 models — every declared agent names a non-empty model/model_ref and not the alias #1704
      proved the router does not serve (`claude-sonnet-5-5`). This is an offline check: it cannot
      enumerate the router's served set, and it states that limit rather than pretending.
+  R6 coding grant — the eight engineering process agents (`rewrite_slice`,
+     `rewrite_parity_qa`, `rewrite_plan`, `rewrite_cutover_readiness`,
+     `development_feature_new`, `development_feature_update`, `development_bug_fix`,
+     `development_chore`) each declare `tools.call` and carry a `coding` grant at ceiling `write`
+     whose `expected_tools` equal the published coding toolkit manifest's tool keys
+     (`seed/toolkits/coding.json`, status `published`) (CG-1.1, conveyor#2591).
 
 `--self-test` proves each rule red on its own fixture and the real tree green.
 Exit 0 = wired; 1 = a rule failed (each line names the rule and the subject).
@@ -41,6 +48,16 @@ ROOT = Path(__file__).resolve().parents[1]
 EFFECTS = ("read", "write", "spend", "destructive")
 DISPOSITIONS = ("bound", "governance-only", "standby")
 RECORDED_COUNTS = {"bound": 3, "governance-only": 4, "standby": 19}
+CODING_AGENTS = (
+    "rewrite_slice",
+    "rewrite_parity_qa",
+    "rewrite_plan",
+    "rewrite_cutover_readiness",
+    "development_feature_new",
+    "development_feature_update",
+    "development_bug_fix",
+    "development_chore",
+)
 UNSERVED_MODELS = {
     # #1704: the router does not serve this alias.
     "claude-sonnet-5-5",
@@ -87,6 +104,64 @@ def named_agents(root: Path) -> list[dict]:
     return agents
 
 
+def _parse_scalar(value: str) -> str:
+    return value.strip().strip("'\"")
+
+
+def _parse_flow_list(value: str) -> list[str]:
+    value = value.strip()
+    if not (value.startswith("[") and value.endswith("]")):
+        return []
+    inner = value[1:-1].strip()
+    if not inner:
+        return []
+    return [
+        item.strip().strip("'\"")
+        for item in inner.split(",")
+        if item.strip().strip("'\"")
+    ]
+
+
+def process_agents(root: Path) -> list[dict]:
+    """The top-level `agent:` block of each seed/processes/types/*.yaml, as declarations."""
+    agents: list[dict] = []
+    for path in sorted((root / "seed" / "processes" / "types").glob("*.yaml")):
+        inside = False
+        key = None
+        model = None
+        allowed: list[str] = []
+        for raw in path.read_text(encoding="utf-8").splitlines():
+            if not inside:
+                if raw.strip() == "agent:" and not raw[:1].isspace():
+                    inside = True
+                continue
+            stripped = raw.strip()
+            if not stripped or stripped.startswith("#"):
+                continue
+            if not raw[:1].isspace():
+                inside = False
+                continue
+            name, _, value = stripped.partition(":")
+            if name == "key":
+                key = _parse_scalar(value)
+            elif name == "model":
+                model = _parse_scalar(value)
+            elif name == "allowed_actions":
+                allowed = _parse_flow_list(value)
+        if key is None:
+            continue
+        agents.append(
+            {
+                "key": key,
+                "model": model,
+                "allowed_actions": allowed,
+                "tools_call": "tools.call" in allowed,
+                "source": f"seed/processes/types/{path.name}",
+            }
+        )
+    return agents
+
+
 def declared_agents(root: Path) -> dict[str, dict]:
     declared: dict[str, dict] = {}
     roles = load_json(root / "seed" / "role-agents.json")
@@ -97,6 +172,8 @@ def declared_agents(root: Path) -> dict[str, dict]:
             "source": "seed/role-agents.json",
         }
     for agent in named_agents(root):
+        declared.setdefault(agent["key"], agent)
+    for agent in process_agents(root):
         declared.setdefault(agent["key"], agent)
     return declared
 
@@ -217,6 +294,51 @@ def check(root: Path) -> list[str]:
                 f"R5 model: {key} names {model}, which #1704 proved the router does not serve"
             )
 
+    # R6 — the engineering process agents hold the published coding toolkit.
+    coding = toolkits.get("coding")
+    coding_keys: list[str] = []
+    if coding is None:
+        errors.append("R6 coding grant: seed/toolkits/coding.json is missing")
+    else:
+        if coding.get("status") != "published":
+            errors.append(
+                f"R6 coding grant: coding toolkit manifest is {coding.get('status')!r}, "
+                "not published"
+            )
+        coding_keys = sorted(
+            tool["key"] for tool in coding.get("tools", []) if tool.get("key")
+        )
+    for key in CODING_AGENTS:
+        agent = declared.get(key)
+        if agent is None:
+            errors.append(f"R6 coding grant: process agent {key} is not declared")
+            continue
+        if not agent.get("tools_call"):
+            errors.append(
+                f"R6 coding grant: {key} does not declare tools.call ({agent.get('source')})"
+            )
+        grant = grants.get(key)
+        if grant is None:
+            errors.append(f"R6 coding grant: {key} has no seed/agent-grants.json grant")
+            continue
+        if grant.get("toolkit_key") != "coding":
+            errors.append(
+                f"R6 coding grant: {key} grant names toolkit "
+                f"{grant.get('toolkit_key')!r}, not coding"
+            )
+        if grant.get("effect_ceiling") != "write":
+            errors.append(
+                f"R6 coding grant: {key} grant ceiling is "
+                f"{grant.get('effect_ceiling')!r}, not write"
+            )
+        if coding is not None:
+            declared_tools = sorted(grant.get("expected_tools") or [])
+            if declared_tools != coding_keys:
+                errors.append(
+                    f"R6 coding grant: {key} expects {declared_tools}, the coding manifest "
+                    f"publishes {coding_keys}"
+                )
+
     return errors
 
 
@@ -234,21 +356,29 @@ def fixture(root: Path) -> Path:
     ):
         shutil.copyfile(ROOT / "seed" / name, copy / name)
     shutil.copyfile(ROOT / "seed" / "processes" / "named.yaml", copy / "processes" / "named.yaml")
+    shutil.copytree(ROOT / "seed" / "processes" / "types", copy / "processes" / "types")
     for path in sorted((ROOT / "seed" / "toolkits").glob("*.json")):
         shutil.copyfile(path, copy / "toolkits" / path.name)
     return root
 
 
 def self_test() -> int:
+    plain = (
+        "allowed_actions: [documents.compose, documents.get, documents.list, "
+        "cards.get, cards.comment]"
+    )
+    with_tools = plain[:-1] + ", tools.call]"
     cases = [
         (
             "R1 disposition",
             "role-dispositions.json",
+            "json",
             lambda doc: doc["roles"].pop("pm"),
         ),
         (
             "R2 grant",
             "role-agents.json",
+            "json",
             lambda doc: doc["agents"].append(
                 {
                     "key": "pm_agent",
@@ -259,19 +389,50 @@ def self_test() -> int:
             ),
         ),
         (
+            "R2 grant",
+            "processes/types/architecture_baseline_harvest.yaml",
+            "text",
+            lambda text: text.replace(plain, with_tools, 1),
+        ),
+        (
             "R3 grant",
             "toolkits/ops.json",
+            "json",
             lambda doc: doc.update({"status": "draft"}),
         ),
         (
             "R4 role text",
             "role-agents.json",
+            "json",
             lambda doc: doc["role_text"].pop("cap.kanban_coach.handle_error.v2"),
         ),
         (
             "R5 model",
             "role-agents.json",
+            "json",
             lambda doc: doc["agents"][0].update({"model_ref": "claude-sonnet-5-5"}),
+        ),
+        (
+            "R6 coding grant",
+            "processes/types/development_bug_fix.yaml",
+            "text",
+            lambda text: text.replace(with_tools, plain, 1),
+        ),
+        (
+            "R6 coding grant",
+            "agent-grants.json",
+            "json",
+            lambda doc: next(
+                grant for grant in doc["grants"] if grant["agent_key"] == "rewrite_slice"
+            ).update({"effect_ceiling": "read"}),
+        ),
+        (
+            "R6 coding grant",
+            "agent-grants.json",
+            "json",
+            lambda doc: next(
+                grant for grant in doc["grants"] if grant["agent_key"] == "rewrite_slice"
+            ).update({"expected_tools": ["jobs_create"]}),
         ),
     ]
     failures: list[str] = []
@@ -280,13 +441,23 @@ def self_test() -> int:
         green = check(base)
         if green:
             failures.append(f"self-test: the fixture tree is red: {green}")
-        for rule, name, mutate in cases:
-            case_root = Path(tmp) / f"case-{rule.split()[0].lower()}"
+        for index, (rule, name, kind, mutate) in enumerate(cases):
+            case_root = Path(tmp) / f"case-{index}-{rule.split()[0].lower()}"
             shutil.copytree(base, case_root)
             path = case_root / "seed" / name
-            doc = load_json(path)
-            mutate(doc)
-            path.write_text(json.dumps(doc, indent=2) + "\n", encoding="utf-8")
+            if kind == "json":
+                doc = load_json(path)
+                mutate(doc)
+                path.write_text(json.dumps(doc, indent=2) + "\n", encoding="utf-8")
+            else:
+                original = path.read_text(encoding="utf-8")
+                changed = mutate(original)
+                if changed == original:
+                    failures.append(
+                        f"self-test: {rule} fixture mutation changed nothing in {name}"
+                    )
+                    continue
+                path.write_text(changed, encoding="utf-8")
             red = check(case_root)
             if not any(error.startswith(rule) for error in red):
                 failures.append(f"self-test: {rule} stayed green on its forbidden fixture: {red}")
@@ -294,7 +465,7 @@ def self_test() -> int:
         for failure in failures:
             print(f"FAIL: {failure}", file=sys.stderr)
         return 1
-    print(f"OK: self-test — {len(cases)} rules red on their fixtures, the tree green")
+    print(f"OK: self-test — {len(cases)} forbidden fixtures red, the tree green")
     return 0
 
 

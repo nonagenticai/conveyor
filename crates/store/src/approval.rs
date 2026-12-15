@@ -916,6 +916,75 @@ pub async fn get_approval_tx(
     row.map(ApprovalRecordRow::into_record).transpose()
 }
 
+/// The one demo record a `(cadence, deliverable)` pair names, if a demo recorded it.
+///
+/// ADR 0030 §4 makes the designed approval row the demo record, not `programme_demo_credit`.
+/// The row is raised at gate `cadences.demo` with `meta.cadence_id` and `meta.deliverable_id`;
+/// this is the read that makes the record exactly one row per pair (conveyor#2276 CAD.2/CAD.5).
+pub async fn find_demo_approval_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    cadence_id: Uuid,
+    deliverable_id: Uuid,
+) -> Result<Option<ApprovalRecord>, ApprovalStoreError> {
+    let row: Option<ApprovalRecordRow> = sqlx::query_as(
+        "SELECT a.id, a.run_id, a.card_id, a.project_id, a.eval_id, a.gate, a.kind, a.status,
+                a.required_decisions, a.expires_at, a.callback_url, a.version, a.created_at,
+                a.requested_by, a.meta,
+                COALESCE(NULLIF(BTRIM(u.display_name), ''), u.email) AS requested_by_label,
+                (SELECT count(*) FROM approval_decision d
+                  WHERE d.tenant_id = a.tenant_id AND d.approval_id = a.id
+                    AND d.decision = 'approve') AS approvals
+           FROM approval a
+           LEFT JOIN app_user u ON u.id = a.requested_by
+          WHERE a.tenant_id = $1
+            AND a.gate = 'cadences.demo'
+            AND a.meta->>'cadence_id' = $2
+            AND a.meta->>'deliverable_id' = $3
+          ORDER BY a.created_at, a.id
+          LIMIT 1",
+    )
+    .bind(tenant.as_uuid())
+    .bind(cadence_id.to_string())
+    .bind(deliverable_id.to_string())
+    .fetch_optional(&mut *conn)
+    .await?;
+    row.map(ApprovalRecordRow::into_record).transpose()
+}
+
+/// Every demo record a demo cadence holds, oldest first.
+///
+/// The credit read projects these rows; the superseded `programme_demo_credit` table is no
+/// longer the record's path (ADR 0030 §4; conveyor#2276 CAD.5).
+pub async fn list_demo_approvals_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    cadence_id: Uuid,
+) -> Result<Vec<ApprovalRecord>, ApprovalStoreError> {
+    let rows: Vec<ApprovalRecordRow> = sqlx::query_as(
+        "SELECT a.id, a.run_id, a.card_id, a.project_id, a.eval_id, a.gate, a.kind, a.status,
+                a.required_decisions, a.expires_at, a.callback_url, a.version, a.created_at,
+                a.requested_by, a.meta,
+                COALESCE(NULLIF(BTRIM(u.display_name), ''), u.email) AS requested_by_label,
+                (SELECT count(*) FROM approval_decision d
+                  WHERE d.tenant_id = a.tenant_id AND d.approval_id = a.id
+                    AND d.decision = 'approve') AS approvals
+           FROM approval a
+           LEFT JOIN app_user u ON u.id = a.requested_by
+          WHERE a.tenant_id = $1
+            AND a.gate = 'cadences.demo'
+            AND a.meta->>'cadence_id' = $2
+          ORDER BY a.created_at, a.id",
+    )
+    .bind(tenant.as_uuid())
+    .bind(cadence_id.to_string())
+    .fetch_all(&mut *conn)
+    .await?;
+    rows.into_iter()
+        .map(ApprovalRecordRow::into_record)
+        .collect()
+}
+
 /// The `meta` document of one approval row, exactly as written at request time.
 ///
 /// The read projection carries `meta` too (the approvals screen renders it per row, #285); this
@@ -954,6 +1023,46 @@ pub async fn approved_card_gate_meta_tx(
     .bind(tenant.as_uuid())
     .bind(card_id)
     .bind(gate)
+    .fetch_optional(&mut *conn)
+    .await
+}
+
+/// The latest approved gate named `gate` whose `meta.target` is exactly `target`, with at least
+/// one approving decision: the decision that authorises a transition on the object `target` names.
+///
+/// `not_before` is the gated row's last write (`document.updated_at`): a decision opened before
+/// that version judged older content and authorises nothing, so an edit after the approval — or
+/// an unpublish followed by a republish — cannot reuse a stale decision. A tie accepts: an
+/// approval opened at the same instant as the write is not older than it.
+///
+/// `documents.publish` and the `documents.update` transition into public read this before they
+/// flip the public bit: the approval is the decision, and its id is what the public row records
+/// as `meta.gate` (the pack renders it as the output's Gate). A gate that is pending, rejected or
+/// expired — or one approved with no approving decision — authorises nothing.
+pub async fn approved_for_target_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    gate: &str,
+    target: &str,
+    not_before: DateTime<Utc>,
+) -> Result<Option<Uuid>, sqlx::Error> {
+    sqlx::query_scalar(
+        "SELECT a.id
+           FROM approval a
+          WHERE a.tenant_id = $1 AND a.gate = $2 AND a.status = 'approved'
+            AND a.meta->>'target' = $3
+            AND a.created_at >= $4
+            AND EXISTS (
+                SELECT 1 FROM approval_decision d
+                 WHERE d.tenant_id = a.tenant_id AND d.approval_id = a.id
+                   AND d.decision = 'approve')
+          ORDER BY a.created_at DESC, a.id DESC
+          LIMIT 1",
+    )
+    .bind(tenant.as_uuid())
+    .bind(gate)
+    .bind(target)
+    .bind(not_before)
     .fetch_optional(&mut *conn)
     .await
 }

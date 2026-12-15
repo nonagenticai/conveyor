@@ -249,6 +249,7 @@ async fn create_update_publish_and_retire_over_http() {
     assert_eq!(slug(&body), "procedure.not_published");
 }
 
+// @verify=FAB.P5.2
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn publish_refuses_a_draft_with_no_judge() {
     let (_pg, running, _seeded) = fixture().await;
@@ -351,17 +352,19 @@ async fn get_wants_exactly_one_selector_and_list_pages() {
     let (_pg, running, _seeded) = fixture().await;
     let first = create_ok(&running, "sop.a").await;
 
-    // Neither selector, both selectors, and a version with an id are each a `422`.
-    for (input, field) in [
-        (json!({}), "procedure_id"),
-        (json!({"procedure_id": first, "key": "sop.a"}), "key"),
-        (json!({"procedure_id": first, "version": 1}), "version"),
+    // Neither selector, both selectors, and a version with an id are each a `422` — the
+    // input schema states the handler's rule, so the gate refuses them against the body
+    // before the handler's own field-naming check can report.
+    for input in [
+        json!({}),
+        json!({"procedure_id": first, "key": "sop.a"}),
+        json!({"procedure_id": first, "version": 1}),
     ] {
         let (status, body) = running
             .invoke("procedures.get", TOKEN, input, None, None, None)
             .await;
         assert_eq!(status, 422, "{body}");
-        assert!(error_fields(&body).contains(&field.to_owned()), "{body}");
+        assert_eq!(error_fields(&body), vec!["body".to_owned()], "{body}");
     }
 
     // A missing row is the family's `404` (a key that has never been published resolves to nothing).

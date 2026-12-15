@@ -720,6 +720,76 @@ mod tests {
                 // from 0165 above main's 0165_app_review and 0166_tools_publish_gate at the
                 // 2026-12-11 merge).
                 (167, "blog evidence".to_owned()),
+                // conveyor#2014: the UML class and sequence diagram types, non-mandatory at
+                // C/HLD, backfilled for every existing tenant (0168_uml_class_sequence_artifacts.sql).
+                (168, "uml class sequence artifacts".to_owned()),
+                // conveyor#2312: a published tool version may carry the action's 1,200 s budget;
+                // 0055's CHECK capped it at 300 and refused a default-step image_gen call
+                // (0169_tool_timeout_bound.sql).
+                (169, "tool timeout bound".to_owned()),
+                // conveyor#2090 (LIFE.2): the transition's own typed baseline/post values,
+                // written from the measurement readings (0170_benefit_transition_typed_values.sql;
+                // renumbered from 0169 above main's 0169_tool_timeout_bound.sql at the
+                // 2026-12-12 merge).
+                (170, "benefit transition typed values".to_owned()),
+                // conveyor#2090 (LIFE.12): the cadence that planned a WBS item, so a later PI
+                // does not re-select it (0171_wbs_node_planned_cadence.sql; renumbered above the
+                // same 0169-0170 set).
+                (171, "wbs node planned cadence".to_owned()),
+                // conveyor#2092 (TOOL.8): a published toolkit version is immutable — the
+                // database refuses a rewrite of its defining columns, so a changed manifest is
+                // a new `toolkit_version`, never an edit (0172_toolkit_publication_immutable.sql;
+                // renumbered above the same 0169-0171 set).
+                (172, "toolkit publication immutable".to_owned()),
+                // conveyor#2335 C5: a certificate records how its statement links to the thing
+                // it is about, and a gate can require stronger evidence than `assumed`
+                // (0173_proof_link_grade.sql; renumbered above main's 0170-0172 at the
+                // 2026-12-12 merge).
+                (173, "proof link grade".to_owned()),
+                // conveyor#2359 P4: the per-step fail-closed gate's `run_step_gate` verdict table
+                // (0174_run_step_gate.sql; renumbered from 0173 above main's 0173_proof_link_grade
+                // at the 2026-12-13 merge).
+                (174, "run step gate".to_owned()),
+                // conveyor#2359 P5: a tool declares a timeout class resolved into the existing
+                // `timeout_secs` column at publish (0175_tool_timeout_class.sql).
+                (175, "tool timeout class".to_owned()),
+                // conveyor#2359 P7: a tool's declared scope echo is verified before redaction
+                // (0176_tool_scope_echo.sql).
+                (176, "tool scope echo".to_owned()),
+                // conveyor#2359 P8: a repeatedly refused credential alias is quarantined
+                // (0177_tool_credential_health.sql).
+                (177, "tool credential health".to_owned()),
+                // conveyor#2359 P6: the agent loop's liveness beat, read by the run-level
+                // overdue sweep (0178_run_progress_overdue.sql; 0176 stays reserved for P7).
+                (178, "run progress overdue".to_owned()),
+                // #2443 P1: the usage ledger for non-model spend
+                // (0179_usage_event.sql; renumbered from 0174 above main's
+                // 0174_run_step_gate at the 2026-12-13 merge).
+                (179, "usage event".to_owned()),
+                // conveyor#2412: a schema-refused tool call leaves one ledger row carrying the
+                // redacted, capped input the agent sent (0180_tool_call_refused_input.sql;
+                // renumbered from 0179 at this merge over main's usage event).
+                (180, "tool call refused input".to_owned()),
+                // conveyor#2416: project-scoped verbatim narration phrases, acting direction,
+                // pronunciation proposals and the accepted lexicon (0181_narration.sql;
+                // renumbered from 0180 above main's 0180_tool_call_refused_input at the
+                // 2026-12-14 merge).
+                (181, "narration".to_owned()),
+                // conveyor#2603: a schedule is identified by (tenant_id, kind, name) and carries
+                // a stored catch-up policy (0182_schedule_identity.sql; renumbered above main's
+                // 0181_narration at the 2026-12-14 merge).
+                (182, "schedule identity".to_owned()),
+                // conveyor#2604: legacy `meta.depends_on` is backfilled to typed `blocks`
+                // `project_dependency` edges (0183_project_dependency_backfill.sql).
+                (183, "project dependency backfill".to_owned()),
+                // conveyor#2607: the worker's liveness heartbeat row, read by `/health/ready`
+                // (0184_worker_heartbeat.sql).
+                (184, "worker heartbeat".to_owned()),
+                // conveyor#2634 (merqi M7): recorded toolkit probes and the separate signed
+                // drop-register entry the live absence probe closes
+                // (0185_tool_retirement.sql; renumbered from 0181 at this merge over main's
+                // 0182–0184).
+                (185, "tool retirement".to_owned()),
             ],
             "the embedded migration set is {embedded:?}; a wrong sqlx::migrate! path or a \
              file outside the set changes it"

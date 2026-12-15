@@ -236,12 +236,18 @@ pub async fn list_records_with_counts_tx(
         updated_at: DateTime<Utc>,
         card_count: i64,
     }
+    // D-T4-3: flow/WIP counts delivery cards, not coach cards. A coach card is the coach's own
+    // record of an interruption (SPEC_V2 §6.2); it must never consume WIP capacity, so it is
+    // excluded from the lane count `boards.get` returns.
     let rows: Vec<CountedRow> = sqlx::query_as(
         "SELECT l.id, l.board_id, l.name, l.kind, l.position, l.color, l.wip_limit,
                 l.version, l.created_at, l.updated_at,
-                count(c.id) FILTER (WHERE c.archived_at IS NULL) AS card_count
+                count(c.id) FILTER (WHERE c.archived_at IS NULL AND ct.code <> 'coach')
+                  AS card_count
            FROM list l
            LEFT JOIN card c ON c.tenant_id = l.tenant_id AND c.list_id = l.id
+           LEFT JOIN card_type ct
+                  ON ct.tenant_id = c.tenant_id AND ct.id = c.card_type_id
           WHERE l.tenant_id = $1 AND l.board_id = $2
           GROUP BY l.id
           ORDER BY l.position, l.id",

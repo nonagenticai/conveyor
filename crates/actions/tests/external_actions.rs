@@ -5,7 +5,7 @@
 mod support;
 
 use conveyor_actions::ingest;
-use serde_json::json;
+use serde_json::{Value, json};
 
 const FIXTURE_SPEC: &[u8] = include_bytes!("fixtures/external/openapi.json");
 
@@ -203,6 +203,13 @@ fn the_six_measured_read_actions_send_no_credential() {
 /// The two coding actions are the only externals that submit a job rather than read a display:
 /// their bodies are the coding service's own documents. The schema is what an agent or a flow
 /// reads to know what to send.
+///
+/// @verify=CODET.1 (#2334): `input` is typed. It was `serde_json::Value`, which served an
+/// untyped schema; the broker validated nothing, the model sent `input` as a quoted JSON string,
+/// and the coding service answered 422.
+///
+/// @verify=CODET.6 (#2410): the served schema types `read` as the destination's closed
+/// `ReadSpec` (repo, ref, path, prefix, limit) and the kind enum names the two read kinds.
 #[test]
 fn the_coding_actions_document_the_body_a_caller_sends() {
     let registry = conveyor_actions::registry::registry();
@@ -212,14 +219,7 @@ fn the_coding_actions_document_the_body_a_caller_sends() {
     let properties = schema["properties"]
         .as_object()
         .unwrap_or_else(|| panic!("no properties in {schema}"));
-    for field in [
-        "kind",
-        "input",
-        "workspace_id",
-        "workspace",
-        "idempotency_key",
-        "timeout_seconds",
-    ] {
+    for field in ["kind", "input", "idempotency_key", "timeout_seconds"] {
         assert!(
             properties.contains_key(field),
             "{field} missing from {schema}"
@@ -235,11 +235,232 @@ fn the_coding_actions_document_the_body_a_caller_sends() {
         required.contains(&"kind") && required.contains(&"input"),
         "kind and input are required: {schema}"
     );
+    assert!(
+        !properties.contains_key("workspace_id") && !properties.contains_key("workspace"),
+        "the dropped workspace fields are gone: {schema}"
+    );
+
+    // CODET.1: `kind` names the coding service's kinds, and `input` is an object naming the
+    // source discriminator rather than an unconstrained value.
+    let kind = deref(&schema, &schema["properties"]["kind"]);
+    let kinds = enum_values(kind);
+    assert!(
+        kinds.iter().any(|kind| kind == "check") && kinds.iter().any(|kind| kind == "github_op"),
+        "kind is the coding service's JobKind: {kind}"
+    );
+    // CODET.6: the read kinds are part of the enum the model sees.
+    for read_kind in ["repo_tree", "repo_file"] {
+        assert!(
+            kinds.iter().any(|kind| kind == read_kind),
+            "kind names the read kind {read_kind}: {kind}"
+        );
+    }
+
+    let input = deref(&schema, &schema["properties"]["input"]);
+    assert_eq!(
+        input["type"], "object",
+        "input is a typed object, not any value: {input}"
+    );
+    for field in ["profile", "source", "sources", "output", "parity", "read"] {
+        assert!(
+            input["properties"].get(field).is_some(),
+            "input.{field} is documented: {input}"
+        );
+    }
+    let source = non_null(&schema, &input["properties"]["source"]);
+    let mut kinds: Vec<String> = source["oneOf"]
+        .as_array()
+        .unwrap_or_else(|| panic!("source is not a oneOf in {source}"))
+        .iter()
+        .filter_map(|variant| {
+            let variant = non_null(&schema, variant);
+            let kind = &variant["properties"]["kind"];
+            kind["const"]
+                .as_str()
+                .or_else(|| kind["enum"].as_array()?.first()?.as_str())
+                .map(str::to_owned)
+        })
+        .collect();
+    kinds.sort();
+    assert_eq!(
+        kinds,
+        vec!["git", "inline", "upload", "workspace"],
+        "source is discriminated by kind: {source}"
+    );
+
+    // CODET.6: `read` mirrors the destination's `ReadSpec` — a closed object the broker can
+    // validate — rather than an unconstrained value.
+    let read = non_null(&schema, &input["properties"]["read"]);
+    assert_eq!(read["type"], "object", "read is a typed object: {read}");
+    for field in ["repo", "ref", "path", "prefix", "limit"] {
+        assert!(
+            read["properties"].get(field).is_some(),
+            "read.{field} is documented: {read}"
+        );
+    }
+    assert_eq!(
+        read["additionalProperties"],
+        json!(false),
+        "read is closed, as the destination's deny_unknown_fields is: {read}"
+    );
+    let read_required: Vec<&str> = read["required"]
+        .as_array()
+        .expect("read required")
+        .iter()
+        .filter_map(Value::as_str)
+        .collect();
+    assert!(
+        read_required.contains(&"repo") && read_required.contains(&"ref"),
+        "read requires repo and ref: {read}"
+    );
 
     let get = registry.get("coding_jobs.get").expect("declared");
     let get_schema = get.input_schema();
     assert!(
         get_schema["properties"]["id"].is_object(),
         "coding_jobs.get documents the id: {get_schema}"
+    );
+}
+
+/// The string values of a unit enum's schema (`enum`, or a `oneOf` of consts, whichever
+/// schemars emits for the shape).
+fn enum_values(schema: &Value) -> Vec<String> {
+    if let Some(values) = schema["enum"].as_array() {
+        return values
+            .iter()
+            .filter_map(Value::as_str)
+            .map(str::to_owned)
+            .collect();
+    }
+    schema["oneOf"]
+        .as_array()
+        .map(|variants| {
+            variants
+                .iter()
+                .filter_map(|variant| variant["const"].as_str())
+                .map(str::to_owned)
+                .collect()
+        })
+        .unwrap_or_default()
+}
+
+/// Follow one `$ref` into the document's `$defs`; schemars inlines nothing it must name.
+fn deref<'a>(root: &'a Value, schema: &'a Value) -> &'a Value {
+    let Some(reference) = schema.get("$ref").and_then(Value::as_str) else {
+        return schema;
+    };
+    let path = reference
+        .strip_prefix("#/")
+        .unwrap_or_else(|| panic!("not a local ref: {reference}"));
+    let mut current = root;
+    for segment in path.split('/') {
+        let segment = segment.replace("~1", "/").replace("~0", "~");
+        current = current
+            .get(&segment)
+            .unwrap_or_else(|| panic!("unresolved ref {reference}"));
+    }
+    current
+}
+
+/// Resolve a ref and strip the `null` branch an `Option<T>` field adds (`anyOf: [T, null]`).
+fn non_null<'a>(root: &'a Value, schema: &'a Value) -> &'a Value {
+    let schema = deref(root, schema);
+    if let Some(variants) = schema["anyOf"].as_array() {
+        for variant in variants {
+            if variant["type"] != "null" {
+                return non_null(root, variant);
+            }
+        }
+    }
+    schema
+}
+
+/// @verify=CODET.2 (#2334): the failure the ladder measured. A model sent `input` as a quoted
+/// JSON string; the untyped schema accepted it and the coding service answered 422. The typed
+/// schema must refuse it at the broker, before any destination call.
+#[test]
+fn a_string_coding_input_is_refused_before_the_destination() {
+    let registry = conveyor_actions::registry::registry();
+    let schema = registry
+        .get("coding_jobs.create")
+        .expect("declared")
+        .input_schema();
+    let body = json!({
+        "kind": "check",
+        "input": "{\"source\": {\"kind\": \"git\", \"url\": \"https://github.com/a/b\"}}",
+    });
+    let errors = conveyor_actions::spec::validate_input(&schema, &body);
+    assert!(
+        errors.iter().any(|error| error.field == "input"),
+        "the string input is refused at input: {errors:?}"
+    );
+}
+
+/// @verify=CODET.3 (#2334): the body the agent must be able to send validates unchanged.
+#[test]
+fn an_object_coding_input_with_a_git_source_validates() {
+    let registry = conveyor_actions::registry::registry();
+    let schema = registry
+        .get("coding_jobs.create")
+        .expect("declared")
+        .input_schema();
+    let body = json!({
+        "kind": "check",
+        "input": {
+            "source": {
+                "kind": "git",
+                "url": "https://github.com/nonagenticai/template-rust-service",
+                "ref": "main"
+            }
+        }
+    });
+    let errors = conveyor_actions::spec::validate_input(&schema, &body);
+    assert!(
+        errors.is_empty(),
+        "the git-source body validates: {errors:?}"
+    );
+
+    // The destination's closed contract is copied: an unknown input field is refused here too.
+    let mut unknown = body.clone();
+    unknown["input"]["unexpected"] = json!(true);
+    let errors = conveyor_actions::spec::validate_input(&schema, &unknown);
+    assert!(
+        !errors.is_empty(),
+        "an unknown input field is refused by the copied deny_unknown_fields"
+    );
+}
+
+/// @verify=CODET.7 (#2410): the repo read body validates at the broker, and a typo inside `read`
+/// is refused there — before any coding call — because the copied `ReadSpec` is closed.
+#[test]
+fn a_repo_read_body_validates_and_a_typo_is_refused() {
+    let registry = conveyor_actions::registry::registry();
+    let schema = registry
+        .get("coding_jobs.create")
+        .expect("declared")
+        .input_schema();
+    let body = json!({
+        "kind": "repo_tree",
+        "input": {
+            "read": {
+                "repo": "nonagenticai/conveyor",
+                "ref": "main"
+            }
+        }
+    });
+    let errors = conveyor_actions::spec::validate_input(&schema, &body);
+    assert!(
+        errors.is_empty(),
+        "the repo_tree read body validates: {errors:?}"
+    );
+
+    // The destination refuses an unknown member inside `read`; the broker must too, at the same
+    // boundary, so a mis-shaped read never reaches the service.
+    let mut typo = body.clone();
+    typo["input"]["read"]["typo"] = json!(true);
+    let errors = conveyor_actions::spec::validate_input(&schema, &typo);
+    assert!(
+        errors.iter().any(|error| error.field == "input.read"),
+        "the unknown read field is refused at input.read: {errors:?}"
     );
 }

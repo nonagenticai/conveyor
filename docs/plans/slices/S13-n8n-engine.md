@@ -278,17 +278,25 @@ is the claim.
     `conveyor admin upstream-token --tenant … --service … --mint|--token-stdin` fills/rotates the row.
     `apps/server/tests/upstream_tokens.rs`.
 
-**Outstanding:**
+**Closed 2026-12-11 — the measured state of the two former outstanding items:**
 
-13. `seed/processes/workflows/` — the reusable tool sequences. **Not blocked, not shipped.** The
-    earlier note here claimed no `coding_jobs`/`workspaces` action existed; measured 2026-11-10 that
-    is false (`coding_jobs.create|get` and the board/requirements/documents/artifacts families are
-    registered). What is missing is the authoring, and the owner audit of 2026-11-10 excludes
-    re-authoring the old flows. The `call` step's workflow limb is proved by `call_step.rs`.
-14. The historical n8n trace fixtures. **They are in this repo** (`fixtures/{a,b,c}.old.jsonl`,
-    `*.workflow.json`, `executions.json`, `SHA256SUMS`, exercised by `crates/workflow/tests/`). The
-    earlier "not in this repo" note was wrong; the gate over `run_step` (`process_trace.rs`) is the
-    process-side trace, and the old recordings drive the workflow-side diff.
+13. ✅ `seed/processes/workflows/catalogue.yaml` — the reusable tool sequences are delivered: four
+    typed flows (`flow.card-brief`, `flow.card-note`, `flow.document-revise`,
+    `blog.divergent_authoring`), each a `{schema: 1, nodes, edges}` document published as a
+    `workflow` row a process `call` step resolves (process-first, workflow-second). The old
+    missing-action objection was already measured false on 2026-11-10 (`coding_jobs.create|get`
+    and the board/requirements/documents/artifacts families are registered); the authoring now
+    exists. The `call` step's workflow limb is proved by `call_step.rs`.
+14. ✅ The historical n8n trace fixtures — **retired, not rebuilt.** The effect-path harness is
+    `crates/workflow/src/expect.rs` with `crates/workflow/tests/trace_expect.rs` (6/6 green, one
+    ignored helper; `docs/evidence/S13-TRACE-EXPECT.md`), comparing each re-authored flow to its
+    reviewed `fixtures/{a,b,c}.expected.json` effect path. The 348-row disposition ledger
+    `parity/flow-dispositions.tsv` is the close-out of the old flows, tested by
+    `crates/actions/tests/flow_migration.rs`. Re-authoring all 348 flows and comparing old/new
+    traces are not launch work: the owner's 2026-11-10 audit removed them
+    (`docs/evidence/2026-11-10-plan-audit.md` line 17), repeated at `seed/processes/README.md`
+    line 39; the recordings themselves were retired at the 2026-11-12 public flip because the
+    old flows never ran successfully (`docs/evidence/S13-ENGINE.md` line 3).
 
 ⚠️ The **bus test is CI-only in this environment**: it needs a Redis reachable from the build host,
 which has neither docker nor a Redis and cannot reach the dev box. It fails closed; it never skips.

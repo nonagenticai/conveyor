@@ -12,6 +12,7 @@
 use leptos::prelude::*;
 use leptos_router::components::A;
 use leptos_router::hooks::use_params_map;
+use serde::Deserialize;
 use serde_json::{Value, json};
 
 use crate::api::{ApiError, InvokeOptions, Page};
@@ -20,6 +21,47 @@ use crate::models::{CardView, PresenceItem, RunGet};
 use crate::sheet::{RecordBinding, RecordSheet, manifest_actions};
 use crate::sse;
 use crate::state::AppCtx;
+
+/// One open review item, as `review.inbox` returns it (the store's `review_item` columns,
+/// crates/store/src/review.rs): `id` is what `review.dismiss` takes as `item_id`, `run_id` is
+/// the run identity the item names, `requested_by` is the principal that queued it, and `state`
+/// is the item's own state word. The screen filters to its own run and shows these fields as the
+/// server returns them.
+#[derive(Clone, Debug, Default, Deserialize)]
+struct RunReviewItem {
+    #[serde(default)]
+    id: String,
+    #[serde(default)]
+    run_id: String,
+    #[serde(default)]
+    requested_by: String,
+    #[serde(default)]
+    state: String,
+}
+
+/// `review.inbox` answers `{ "items": [...] }` (the shared `Page` envelope); a bare array is
+/// accepted too, so a leaner handler does not blank the panel.
+fn review_items_from_output(output: Value) -> Result<Vec<RunReviewItem>, ApiError> {
+    let items = if output.is_array() {
+        output
+    } else {
+        output
+            .get("items")
+            .cloned()
+            .unwrap_or(Value::Array(Vec::new()))
+    };
+    serde_json::from_value(items)
+        .map_err(|error| ApiError::Network(format!("review inbox: {error}")))
+}
+
+fn or_dash(value: &str) -> String {
+    let trimmed = value.trim();
+    if trimmed.is_empty() {
+        "—".to_owned()
+    } else {
+        trimmed.to_owned()
+    }
+}
 
 #[derive(Clone, Debug)]
 struct Detail {
@@ -248,6 +290,35 @@ fn RunBody(data: Detail, refresh: Callback<()>, notice: RwSignal<Option<String>>
     let scenario_plan = run.scenario_keys.clone();
     let spec_version = run.work_package_spec_version;
 
+    // Review (P4.2, conveyor#2112): the run's own review state. `review.inbox` is tenant-wide,
+    // so this screen filters to its own run. The request and dismiss controls are the existing
+    // actions; a role without one is told which action it lacks, never shown a fixture row.
+    // The run id is a `StoredValue` so the render closures below capture a `Copy` handle.
+    let review_run = StoredValue::new(run.id.clone());
+    let review_reason = RwSignal::new(String::new());
+    let review_notice = RwSignal::new(Option::<String>::None);
+    let review_busy = RwSignal::new(false);
+    let review = LocalResource::new(move || {
+        // Every reactive input is read before the first await.
+        let _tenant = ctx.tenant.get();
+        let client = ctx.client();
+        let granted = ctx.has_action("review.inbox");
+        let id = review_run.get_value();
+        async move {
+            if !granted {
+                return Ok(Vec::<RunReviewItem>::new());
+            }
+            let invocation = client
+                .invoke("review.inbox", json!({}), InvokeOptions::default())
+                .await?;
+            Ok(review_items_from_output(invocation.output)?
+                .into_iter()
+                .filter(|item| item.run_id == id)
+                .collect::<Vec<_>>())
+        }
+    });
+    let review_retry = Callback::new(move |_| review.refetch());
+
     // One block per position, coloured by its latest attempt: a retry appends rows, and the
     // strip must show where the run is, not every attempt it survived.
     let mut positions: Vec<(i32, String, String)> = Vec::new();
@@ -395,6 +466,198 @@ fn RunBody(data: Detail, refresh: Callback<()>, notice: RwSignal<Option<String>>
         </div>
 
         {presence_view}
+
+        {move || {
+            if !ctx.has_action("review.inbox") {
+                return view! {
+                    <section class="panel" style="margin-top:12px" data-testid="run-review">
+                        <div class="ph"><span>"Review"</span></div>
+                        <p class="muted" data-testid="run-review-permission">
+                            "review.inbox is not in this role's manifest; this run's review state cannot be read."
+                        </p>
+                    </section>
+                }
+                .into_any();
+            }
+            view! {
+                <section class="panel" style="margin-top:12px" data-testid="run-review">
+                    <div class="ph">
+                        <span>"Review"</span>
+                        <span class="muted">"review.request · review.dismiss"</span>
+                    </div>
+                    {move || review_notice.get().map(|message| view! {
+                        <p class="notice" role="alert" data-testid="run-review-notice">{message}</p>
+                    })}
+                    {move || {
+                        let can_request = ctx.has_action("review.request");
+                        let can_dismiss = ctx.has_action("review.dismiss");
+                        let request_id = review_run.get_value();
+                        let on_request = {
+                            let ctx = ctx;
+                            move |_| {
+                                if review_busy.get_untracked() {
+                                    return;
+                                }
+                                let id = request_id.clone();
+                                review_busy.set(true);
+                                review_notice.set(None);
+                                leptos::task::spawn_local(async move {
+                                    match ctx
+                                        .invoke(
+                                            "review.request",
+                                            json!({ "run_id": id }),
+                                            InvokeOptions::default(),
+                                        )
+                                        .await
+                                    {
+                                        Ok(_) => {
+                                            review_notice.set(Some(
+                                                "Review requested. This run is in the tenant review queue."
+                                                    .to_owned(),
+                                            ));
+                                            review.refetch();
+                                        }
+                                        Err(error) => review_notice.set(Some(error.to_string())),
+                                    }
+                                    review_busy.set(false);
+                                });
+                            }
+                        };
+                        match review.get() {
+                            None => view! {
+                                <p class="muted">"Reading this run's review state…"</p>
+                            }
+                            .into_any(),
+                            Some(Err(error)) => view! {
+                                <ErrorPanel error=error on_retry=review_retry/>
+                            }
+                            .into_any(),
+                            Some(Ok(items)) => match items.into_iter().next() {
+                                None => view! {
+                                    <p class="muted" data-testid="run-review-empty">
+                                        "No review requested for this run."
+                                    </p>
+                                    {if can_request {
+                                        view! {
+                                            <button
+                                                class="btn small"
+                                                data-testid="run-review-request"
+                                                disabled=move || review_busy.get()
+                                                on:click=on_request
+                                            >
+                                                "Request review"
+                                            </button>
+                                        }
+                                        .into_any()
+                                    } else {
+                                        view! {
+                                            <p class="muted" data-testid="run-review-permission">
+                                                "review.request is not in this role's manifest; this run cannot request a review."
+                                            </p>
+                                        }
+                                        .into_any()
+                                    }}
+                                }
+                                .into_any(),
+                                Some(item) => {
+                                    let state_label = or_dash(&item.state);
+                                    let requester = or_dash(&item.requested_by);
+                                    let item_id = item.id.clone();
+                                    let on_dismiss = {
+                                        let ctx = ctx;
+                                        move |_| {
+                                            if review_busy.get_untracked() {
+                                                return;
+                                            }
+                                            let reason_text =
+                                                review_reason.get_untracked().trim().to_owned();
+                                            if reason_text.is_empty() {
+                                                review_notice.set(Some(
+                                                    "A reason is required to dismiss a review item."
+                                                        .to_owned(),
+                                                ));
+                                                return;
+                                            }
+                                            let id = item_id.clone();
+                                            review_busy.set(true);
+                                            review_notice.set(None);
+                                            leptos::task::spawn_local(async move {
+                                                match ctx
+                                                    .invoke(
+                                                        "review.dismiss",
+                                                        json!({ "item_id": id, "reason": reason_text }),
+                                                        InvokeOptions::default(),
+                                                    )
+                                                    .await
+                                                {
+                                                    Ok(_) => {
+                                                        review_notice.set(Some(
+                                                            "Dismissed. The item left the open review queue."
+                                                                .to_owned(),
+                                                        ));
+                                                        review_reason.set(String::new());
+                                                        review.refetch();
+                                                    }
+                                                    Err(error) => {
+                                                        review_notice.set(Some(error.to_string()))
+                                                    }
+                                                }
+                                                review_busy.set(false);
+                                            });
+                                        }
+                                    };
+                                    view! {
+                                        <p class="muted">
+                                            "State: "
+                                            <span class="pill wait" data-testid="run-review-state">
+                                                {state_label}
+                                            </span>
+                                            {" · requested by "}
+                                            <span class="mono" data-testid="run-review-requester">
+                                                {requester}
+                                            </span>
+                                        </p>
+                                        {if can_dismiss {
+                                            view! {
+                                                <div class="toolbar">
+                                                    <input
+                                                        type="text"
+                                                        aria-label="Dismissal reason"
+                                                        placeholder="Why is this review dismissed?"
+                                                        data-testid="run-review-reason"
+                                                        prop:value=move || review_reason.get()
+                                                        on:input=move |event| review_reason
+                                                            .set(event_target_value(&event))
+                                                    />
+                                                    <button
+                                                        class="btn small"
+                                                        data-testid="run-review-dismiss"
+                                                        disabled=move || review_busy.get()
+                                                        on:click=on_dismiss
+                                                    >
+                                                        "Dismiss"
+                                                    </button>
+                                                </div>
+                                            }
+                                            .into_any()
+                                        } else {
+                                            view! {
+                                                <p class="muted" data-testid="run-review-permission">
+                                                    "review.dismiss is not in this role's manifest; this item cannot be dismissed here."
+                                                </p>
+                                            }
+                                            .into_any()
+                                        }}
+                                    }
+                                    .into_any()
+                                }
+                            },
+                        }
+                    }}
+                </section>
+            }
+            .into_any()
+        }}
 
         {can_nudge().then(|| view! {
             <Show when=move || nudge_open.get()>

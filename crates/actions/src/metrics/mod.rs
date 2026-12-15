@@ -27,7 +27,7 @@ use crate::invoke::{ActionError, HandlerCtx};
 /// The default evidence window when a caller names none: the last 90 days.
 const DEFAULT_WINDOW_DAYS: i64 = 90;
 
-fn metrics_error(error: store::metrics::MetricsStoreError, action: &str) -> ActionError {
+pub(crate) fn metrics_error(error: store::metrics::MetricsStoreError, action: &str) -> ActionError {
     match error {
         store::metrics::MetricsStoreError::Conflict => ActionError::new(
             409,
@@ -555,7 +555,7 @@ async fn metrics_programme(
 
 /// `realised` counts profiles with a target AND a post-measurement transition; `planned` counts
 /// profiles with a target. An unmeasured baseline never counts as zero improvement (P5.4).
-fn benefit_totals(rows: &[store::metrics::BenefitRow]) -> (i64, i64) {
+pub(crate) fn benefit_totals(rows: &[store::metrics::BenefitRow]) -> (i64, i64) {
     let mut realised = 0;
     let mut planned = 0;
     for row in rows {
@@ -576,7 +576,7 @@ fn benefit_totals(rows: &[store::metrics::BenefitRow]) -> (i64, i64) {
 /// the target in the improvement direction and `at_risk` otherwise. The direction comes from
 /// the latest `baseline` reading (falling back to the profile's baseline value): a target below
 /// the baseline is a reduction, so meeting it means the actual value is at or below the target.
-fn benefit_evaluation(row: &store::metrics::BenefitRow) -> (Option<f64>, String) {
+pub(crate) fn benefit_evaluation(row: &store::metrics::BenefitRow) -> (Option<f64>, String) {
     let Some(kind) = row.measurement_kind.as_deref() else {
         return (None, "unmeasured".to_owned());
     };
@@ -624,6 +624,16 @@ fn reconciliation_verdict(
 #[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
 pub struct UsageIn {
     /// `tenant | department | programme | project | job | run | step | call`.
+    #[schemars(extend("enum" = [
+        "tenant",
+        "department",
+        "programme",
+        "project",
+        "job",
+        "run",
+        "step",
+        "call"
+    ]))]
     pub level: String,
     /// The row to scope to, where the level supports one.
     pub id: Option<Uuid>,
@@ -961,6 +971,10 @@ async fn metrics_predictability(
 
 /// `metrics.job` — the job's metering and, with a run id, its step/call drill-down.
 #[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+#[schemars(extend("anyOf" = [
+    {"required": ["job_binding_id"]},
+    {"required": ["run_id"]}
+]))]
 pub struct JobIn {
     pub job_binding_id: Option<Uuid>,
     pub run_id: Option<Uuid>,

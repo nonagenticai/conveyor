@@ -246,6 +246,26 @@ pub async fn get_card_tx(
     Ok(row.map(Into::into))
 }
 
+/// Lock one card row for the rest of the transaction (`SELECT … FOR UPDATE`).
+///
+/// Returns `false` when the card does not exist in this tenant. The project-start seam takes
+/// this lock before checking for a live start run and before calling `process_runs_start`, so
+/// two concurrent starts on the same start card serialise and the loser re-attaches to the
+/// winner's committed run (#2609).
+pub async fn lock_card_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    id: Uuid,
+) -> Result<bool, sqlx::Error> {
+    let found: Option<Uuid> =
+        sqlx::query_scalar("SELECT id FROM card WHERE tenant_id = $1 AND id = $2 FOR UPDATE")
+            .bind(tenant.as_uuid())
+            .bind(id)
+            .fetch_optional(&mut *conn)
+            .await?;
+    Ok(found.is_some())
+}
+
 /// Claim (or renew) a card. `None` means the claim was not granted.
 ///
 /// The statement is data-architecture §4 verbatim: the version precondition makes a claim
@@ -743,9 +763,13 @@ pub async fn count_live_cards_in_list_tx(
     tenant: TenantId,
     list_id: Uuid,
 ) -> Result<i64, sqlx::Error> {
+    // D-T4-3: WIP capacity is consumed by delivery cards only. A coach card is the coach's own
+    // record of an interruption, so it never counts against a lane's cap.
     sqlx::query_scalar(
-        "SELECT count(*) FROM card
-          WHERE tenant_id = $1 AND list_id = $2 AND archived_at IS NULL",
+        "SELECT count(*) FROM card c
+           JOIN card_type ct ON ct.tenant_id = c.tenant_id AND ct.id = c.card_type_id
+          WHERE c.tenant_id = $1 AND c.list_id = $2 AND c.archived_at IS NULL
+            AND ct.code <> 'coach'",
     )
     .bind(tenant.as_uuid())
     .bind(list_id)

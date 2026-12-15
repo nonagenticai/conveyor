@@ -1,0 +1,22 @@
+{
+  "version": 1,
+  "recorded": "2026-12-10",
+  "note": "The ninety-day retention catalogue for conveyor package C (#2159 P4 / absorbed #2098). S16/S17 name two prune schedule rows the ninety-day retention needs; they are recorded here and printed by scripts/ci/tests/seed_workflows.sh --retention. The engine's scheduler constant (crates/store/src/schedule.rs DEFAULT_SCHEDULES) and apps/server/tests/prune.rs are the engine package's; this catalogue is the retention record those rows bind to.",
+  "retention_days": 90,
+  "prune_schedules": [
+    {
+      "kind": "benchmark.reap",
+      "table": "benchmark_runs",
+      "retention_days": 90,
+      "cron": "40 3 * * *",
+      "source": "S17 plan step 11: benchmark.reap in DEFAULT_SCHEDULES + prune.rs's exact list"
+    },
+    {
+      "kind": "eval.reap",
+      "table": "eval_runs",
+      "retention_days": 90,
+      "cron": "45 3 * * *",
+      "source": "S13-ENGINE.md: eval.reap is the S19 Part B schedule row; ninety-day retention of eval runs"
+    }
+  ]
+}

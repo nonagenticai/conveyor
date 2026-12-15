@@ -27,6 +27,12 @@
       "path": "models/c_hld.uml.json"
     },
     {
+      "path": "models/c_hld-evidence.uml.json"
+    },
+    {
+      "path": "models/c_hld-fanout.uml.json"
+    },
+    {
       "path": "models/e_hld.archimate.json"
     }
   ],
@@ -39,7 +45,9 @@
     "artefacts/project_context_diagram.json",
     "artefacts/benefits_diagram.json",
     "artefacts/business_use_case.json",
-    "artefacts/application_use_case.json"
+    "artefacts/application_use_case.json",
+    "artefacts/class_diagram.json",
+    "artefacts/sequence_diagram.json"
   ],
   "processes": [
     "artefacts/process-blog-article-production.json",
@@ -52,7 +60,9 @@
     "uml": {
       "keys": [
         "business_use_case",
-        "application_use_case"
+        "application_use_case",
+        "class_diagram",
+        "sequence_diagram"
       ],
       "required": true,
       "reason": "the spec names actors and goals for an article, so UML use-case diagrams are bound.",

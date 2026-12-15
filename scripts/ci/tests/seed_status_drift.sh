@@ -4,6 +4,7 @@
 # @verify=SD.1 — the conformance audit names no `seed_live_drift` finding on the derived pack.
 # @verify=SD.2 — the six seed rows read closed, and the rule's own self-test fixture still reports
 #                a lagging seed row; deleting the fixture reds this test instead of passing it.
+# @verify=RESA.3 — the S18 seed row is closed and the live publish is recorded NEEDS-LIVE in docs/evidence/live-legs-2237.md.
 #
 # The audit self-test reads the materialised pack (docs/design/data) — the build output the
 # design-pack gate fetches before its command list. A bare checkout fetches it here, first from a
@@ -37,7 +38,7 @@ projects = {
     for row in (find_projects(seed) or [])
     if isinstance(row, dict)
 }
-expected = ["S06", "S14", "S15", "S19", "T18", "T19F"]
+expected = ["S06", "S14", "S15", "S18", "S19", "T18", "T19F"]
 wrong = {key: projects.get(key) for key in expected if projects.get(key) != "closed"}
 if wrong:
     sys.exit(f"seed_status_drift: seed statuses not closed: {wrong}")
@@ -86,4 +87,16 @@ if hits:
     sys.exit("seed_status_drift: the audit still reports seed_live_drift")
 print("seed_status_drift: the audit names no seed_live_drift")
 PY
+
+# ── RESA.3 — the S18 live publish is recorded NEEDS-LIVE in the live-legs register ─────
+legs=docs/evidence/live-legs-2237.md
+if [ ! -f "$legs" ]; then
+  echo "seed_status_drift: the S18 live-legs register $legs is missing" >&2
+  exit 1
+fi
+if ! grep -q 'S18' "$legs" || ! grep -q '#18' "$legs"; then
+  echo "seed_status_drift: $legs does not name both S18 and #18" >&2
+  exit 1
+fi
+echo "seed_status_drift: the S18 live publish is recorded NEEDS-LIVE"
 echo "seed_status_drift: OK"

@@ -195,18 +195,17 @@ async fn get_resolves_by_id_and_by_key_and_project_type() {
             None,
         )
         .await;
+    // The input schema states the handler's selector rule, so these are refused against
+    // the body at the gate before the handler's own field-naming check can report.
     assert_eq!(status, 422, "{body}");
-    assert!(
-        error_fields(&body).contains(&"project_type_id".to_owned()),
-        "{body}"
-    );
+    assert_eq!(error_fields(&body), vec!["body".to_owned()], "{body}");
 
     // Neither selector, and both selectors, are `422`s.
     let (status, body) = running
         .invoke("process_maps.get", TOKEN, json!({}), None, None, None)
         .await;
     assert_eq!(status, 422, "{body}");
-    assert!(error_fields(&body).contains(&"map_id".to_owned()), "{body}");
+    assert_eq!(error_fields(&body), vec!["body".to_owned()], "{body}");
 
     let (status, body) = running
         .invoke(
@@ -219,7 +218,7 @@ async fn get_resolves_by_id_and_by_key_and_project_type() {
         )
         .await;
     assert_eq!(status, 422, "{body}");
-    assert!(error_fields(&body).contains(&"key".to_owned()), "{body}");
+    assert_eq!(error_fields(&body), vec!["body".to_owned()], "{body}");
 
     // A key that does not exist in this project type is the shared `404`.
     let (status, body) = running

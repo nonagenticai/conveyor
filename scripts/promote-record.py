@@ -17,7 +17,12 @@ Modes
 ``--apply``      read production through the product read actions, skip an entry whose
                  natural key already exists, invoke the missing action through
                  ``POST /api/actions/<name>/invocations``, read every created row back,
-                 and write ``promotion.json``.
+                 and write ``promotion.json``. ``documents.compose`` is replayed as a
+                 draft (conveyor#2083: creation is never publication) and
+                 ``documents.publish`` as the governed transition: with no approving
+                 decision the replay opens the document's ``documents.publish`` gate,
+                 records ``awaiting`` and continues; a later replay after the decision
+                 publishes it. The replay never decides.
 ``--self-test``  fully offline: fixture journal, fake rows and a fake action client.
 
 Read surfaces
@@ -86,6 +91,8 @@ from pathlib import Path
 from typing import Any
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(REPO_ROOT / "scripts"))
+import publish_gate  # noqa: E402 - the governed publish sequence shared with the other scripts
 DEFAULT_JOURNAL = "docs/evidence/record/journal.jsonl"
 DEFAULT_PROMOTION = "docs/evidence/record/promotion.json"
 JOURNAL_SCHEMA = "conveyor-record-journal/v1"
@@ -879,6 +886,16 @@ def validate_entries(entries: list[Entry]) -> list[str]:
                 if not str(entry.payload.get(field) or "").strip():
                     errors.append(
                         f"line {entry.lineno}: projects.reopen needs a non-empty {field}"
+                    )
+            # Historical journal inputs predate the measured cost and scope fields the action
+            # now requires. Validate them whenever a recorded input carries them; the replay
+            # supplies labelled defaults for the older rows in remap_payload.
+            for field in ("cost", "scope"):
+                if field in entry.payload and not str(
+                    entry.payload.get(field) or ""
+                ).strip():
+                    errors.append(
+                        f"line {entry.lineno}: projects.reopen {field} must not be blank"
                     )
         elif entry.action in ("projects.charter", "projects.baseline"):
             wanted = "project_charter" if entry.action == "projects.charter" else "project_baseline"
@@ -2888,6 +2905,11 @@ def remap_payload(
     key = entry.key
     assert key is not None
     payload = copy.deepcopy(entry.payload)
+    if entry.action == "documents.compose" and "publishable" in payload:
+        # conveyor#2083: creation is never publication. A recorded compose that asked for
+        # public at creation is replayed as the draft the governed path now requires; the
+        # journal is never edited, only the payload this replay sends.
+        payload.pop("publishable", None)
     if entry.action == "approvals.request":
         remap_baseline_evidence(payload, state)
     payload = strip_stale_version(entry.action, payload)
@@ -2903,6 +2925,20 @@ def remap_payload(
             f"{entry.natural_key}); the recorded request carried no rationale. "
             f"Impact: {json.dumps(payload.get('impact'), sort_keys=True)}"
         )
+    if entry.action == "projects.reopen":
+        # The reopen action now requires the measured cost and scope that M6.1 records.
+        # Historical journal inputs predate both fields; the replay supplies a labelled note
+        # rather than inventing a measurement, and the journal is never edited.
+        if not str(payload.get("cost") or "").strip():
+            payload["cost"] = (
+                "unmeasured: historical record replay of "
+                f"{entry.natural_key}; the recorded reopen carried no measured cost"
+            )
+        if not str(payload.get("scope") or "").strip():
+            payload["scope"] = (
+                "historical record replay of "
+                f"{entry.natural_key}; the recorded reopen carried no scope"
+            )
     if entry.action == "benefits.measure":
         benefit = benefit_by_reference(state, key.first)
         if benefit is None:
@@ -3595,6 +3631,14 @@ def readback_entry(
             raise ReadbackError(
                 "projects.get: reopen_reason is not the requested reason"
             )
+        for field in ("cost", "scope"):
+            requested = entry.payload.get(field)
+            if isinstance(requested, str) and requested.strip():
+                meta_key = f"reopen_{field}"
+                if meta.get(meta_key) != requested:
+                    raise ReadbackError(
+                        f"projects.get: {meta_key} is not the requested {field}"
+                    )
         state.projects[production_id] = project
         return project
     if entry.action == "approvals.request" and key.kind == "tranche_review_gate":
@@ -3829,6 +3873,70 @@ def readback_entry(
     raise PromoteError(f"{entry.action}: no readback is defined")
 
 
+def document_publish_label(entry: Entry) -> tuple[str, str]:
+    """The `(unit, category)` a `document-publish:<unit>:<category>:<title>` key names."""
+    parts = entry.key.first.split(":", 2) if entry.key is not None else []
+    if len(parts) == 3:
+        return parts[0], parts[1]
+    return entry.natural_key, "publish"
+
+
+def replay_publish(
+    client: Any, entry: Entry, document_id: str, actor: str | None
+) -> tuple[str, dict]:
+    """Publish one replayed document, or open its gate and stop for the approver.
+
+    The attempt is the approved-gate check (the handler looks the gate up itself); a 409
+    naming the missing decision opens (or reuses) the `documents.publish` request for
+    `document/<id>` and returns `"awaiting"`. A person decides; a later replay after the
+    decision publishes the row. This never decides its own gate.
+    """
+    unit, category = document_publish_label(entry)
+    description = (
+        f"Publish the {category} output {document_id} (promotion replay of the journal's "
+        f"{entry.natural_key} entry)."
+    )
+    current = read_row(client, "documents.get", document_id)
+
+    def publish() -> dict:
+        row = read_row(client, "documents.get", document_id)
+        version = row.get("version")
+        if not isinstance(version, int):
+            raise PromoteError(f"documents.get: {document_id} has no version for If-Match")
+        try:
+            return client.invoke(
+                "documents.publish", {"id": document_id, "publish": True},
+                if_match=version, actor=actor,
+            )
+        except PromoteError as error:
+            refused = publish_gate.engine_refusal(str(error))
+            if refused is None:
+                raise
+            raise publish_gate.Refused(*refused)
+
+    def request_approval(payload: dict) -> dict:
+        try:
+            return client.invoke("approvals.request", payload, actor=actor)
+        except PromoteError as error:
+            refused = publish_gate.engine_refusal(str(error))
+            if refused is None:
+                raise
+            raise publish_gate.Refused(*refused)
+
+    try:
+        outcome, row = publish_gate.governed_publish(
+            str(document_id),
+            publish=publish,
+            list_approvals=lambda payload: client.invoke("approvals.list", payload),
+            request_approval=request_approval,
+            key=unit, category=category, description=description,
+            not_before=current.get("updated_at"),
+        )
+    except publish_gate.Refused as refused:
+        raise PromoteError(f"documents.publish: {refused}")
+    return outcome, row
+
+
 def apply_entries(
     client: Any,
     entries: list[Entry],
@@ -3973,13 +4081,20 @@ def apply_entries(
                     )
                 output = client.invoke(entry.action, payload, if_match=version, actor=actor)
             elif entry.action == "documents.publish":
-                current = read_row(client, "documents.get", str(payload["id"]))
-                version = current.get("version")
-                if not isinstance(version, int):
-                    raise PromoteError(
-                        f"documents.get: {payload['id']} has no version for If-Match"
+                outcome, published = replay_publish(
+                    client, entry, str(payload["id"]), actor
+                )
+                if outcome == "awaiting":
+                    unit, category = document_publish_label(entry)
+                    message = publish_gate.awaiting_message(
+                        unit, category, str(published["approval_id"])
                     )
-                output = client.invoke(entry.action, payload, if_match=version, actor=actor)
+                    outcomes.append(
+                        Outcome(entry, entry.output_id, str(payload["id"]),
+                                "awaiting", message)
+                    )
+                    continue
+                output = published
             elif entry.action == "registers.update":
                 current = read_row(client, "registers.get", str(payload["id"]))
                 version = current.get("version")
@@ -4315,17 +4430,45 @@ class FakeClient:
                     return copy.deepcopy(row)
             return None
         if action == "documents.compose":
+            if payload.get("publishable"):
+                raise PromoteError(
+                    "documents.compose refused (409): publish_requires_gate: create the "
+                    "output as a draft"
+                )
             row = copy.deepcopy(payload)
-            row.update(id=self._id("document"), version=1, status="draft", published_at=None)
+            row.pop("publishable", None)
+            body = str(payload.get("body") or "")
+            row.update(
+                id=self._id("document"), version=1, status="draft", published_at=None,
+                content_hash=hashlib.sha256(body.encode()).hexdigest(),
+                updated_at="2026-11-22T00:00:00Z",
+            )
             self.state.documents.append(row)
             return copy.deepcopy(row)
         if action == "documents.publish":
             for row in self.state.documents:
-                if row.get("id") == payload.get("id"):
-                    row["status"] = "active"
-                    row["published_at"] = "2026-11-22T00:00:00Z"
-                    row["version"] = int(row.get("version") or 1) + 1
-                    return copy.deepcopy(row)
+                if row.get("id") != payload.get("id"):
+                    continue
+                if payload.get("publish") and not row.get("published_at"):
+                    target = f"document/{row['id']}"
+                    approved = any(
+                        gate.get("gate") == "documents.publish"
+                        and gate.get("target") == target
+                        and gate.get("status") == "approved"
+                        for gate in self.state.approvals
+                    )
+                    if not approved:
+                        raise PromoteError(
+                            f"documents.publish refused (409): documents.publish: document "
+                            f"{row['id']} has no completed approving decision; an approved "
+                            f"`documents.publish` gate for `{target}` is required"
+                        )
+                row["status"] = "active" if payload.get("publish") else "draft"
+                row["published_at"] = (
+                    "2026-11-22T00:00:00Z" if payload.get("publish") else None
+                )
+                row["version"] = int(row.get("version") or 1) + 1
+                return copy.deepcopy(row)
             raise AssertionError(f"documents.publish: no document {payload.get('id')}")
         if action == "documents.list":
             return {"items": self._rows(self.state.documents, payload), "next_cursor": None}
@@ -4561,10 +4704,17 @@ class FakeClient:
                 raise PromoteError("projects.reopen: no project")
             if project.get("status") != "closed":
                 raise PromoteError("projects.reopen: project is not closed")
+            for field in ("reason", "decision_ref", "cost", "scope"):
+                if not str(payload.get(field) or "").strip():
+                    raise PromoteError(
+                        f"projects.reopen: {field} must not be empty"
+                    )
             project["status"] = "active"
             meta = project.setdefault("meta", {})
             meta["reopen_reason"] = payload.get("reason")
             meta["reopen_decision_ref"] = payload.get("decision_ref")
+            meta["reopen_cost"] = payload.get("cost")
+            meta["reopen_scope"] = payload.get("scope")
             return {"project": copy.deepcopy(project), "boards": []}
         if action == "projects.close":
             project = self.state.projects.get(payload.get("id"))
@@ -5643,11 +5793,13 @@ def self_test() -> int:
             f"{[(o.entry.natural_key, o.verdict, o.detail) for o in second]}",
         )
 
-        # 10. the document family: a compose+publish pair applies once, then skips; a
+        # 10. the document family, governed (conveyor#2083): the compose lands as a draft,
+        # the first publish attempt opens the document's gate and stops, a replay before the
+        # decision reuses that gate, and the replay after the decision publishes. A
         # pre-existing published document with the same title/category suppresses both.
         doc_payload = {
             "title": "Fixture Plan", "project_id": "01a1dcb8-d24b-76de-b901-56fd56e001bc",
-            "body": "# Fixture Plan", "category": "pi-plan", "publishable": True,
+            "body": "# Fixture Plan", "category": "pi-plan",
         }
         doc_path = root / "inputs" / "document.json"
         doc_path.write_text(json.dumps(doc_payload), encoding="utf-8")
@@ -5669,9 +5821,43 @@ def self_test() -> int:
         client = FakeClient(state)
         _, outcomes = apply_entries(client, entries, state, None)
         ok(
-            [o.verdict for o in outcomes] == ["created", "created"],
-            f"the document pair applies: "
+            [o.verdict for o in outcomes] == ["created", "awaiting"],
+            f"the document pair stops at the publish gate: "
             f"{[(o.entry.natural_key, o.verdict, o.detail) for o in outcomes]}",
+        )
+        ok(
+            not any(row.get("published_at") for row in state.documents),
+            "the draft was published before the gate was approved",
+        )
+        publish_gates = [
+            gate for gate in state.approvals if gate.get("gate") == "documents.publish"
+        ]
+        document_id = state.documents[0]["id"]
+        ok(
+            len(publish_gates) == 1 and publish_gates[0].get("status") == "pending",
+            f"the publish gate is open exactly once: {publish_gates}",
+        )
+        ok(
+            publish_gates[0].get("target") == f"document/{document_id}",
+            f"the gate names the production document: {publish_gates}",
+        )
+        _, pending = apply_entries(FakeClient(state), entries, state, None)
+        ok(
+            [o.verdict for o in pending] == ["skipped", "awaiting"],
+            f"a replay before the decision reuses the gate: "
+            f"{[(o.entry.natural_key, o.verdict, o.detail) for o in pending]}",
+        )
+        ok(
+            len([gate for gate in state.approvals
+                 if gate.get("gate") == "documents.publish"]) == 1,
+            "a replay before the decision opened a second gate",
+        )
+        publish_gates[0]["status"] = "approved"
+        _, decided = apply_entries(FakeClient(state), entries, state, None)
+        ok(
+            [o.verdict for o in decided] == ["skipped", "created"],
+            f"the approved replay publishes: "
+            f"{[(o.entry.natural_key, o.verdict, o.detail) for o in decided]}",
         )
         ok(
             any(row.get("published_at") for row in state.documents),
@@ -6180,10 +6366,14 @@ def self_test() -> int:
         reopen_dir = Path(tmp)
         project = "01a1dcb8-d24b-76de-b901-56fd56e001bc"
         reopen_path = reopen_dir / "reopen.json"
+        reopen_cost = "the measured cost of the reopen replay"
+        reopen_scope = "the replayed reopen scope"
         reopen_path.write_text(json.dumps({
             "id": project,
             "reason": "Closed without its record; reopen to complete it.",
             "decision_ref": "document/01a1fb9f-f19e-749b-9218-a4428b2e3dac",
+            "cost": reopen_cost,
+            "scope": reopen_scope,
         }), encoding="utf-8")
         close_path = reopen_dir / "close.json"
         close_path.write_text(json.dumps({
@@ -6225,6 +6415,12 @@ def self_test() -> int:
             "the reopen moves the project back to active",
         )
         ok(
+            reopen_state.projects[project]["meta"].get("reopen_cost") == reopen_cost
+            and reopen_state.projects[project]["meta"].get("reopen_scope")
+            == reopen_scope,
+            "the reopen records its measured cost and scope",
+        )
+        ok(
             first_map.get(project) == project,
             "the reopen maps the project id",
         )
@@ -6253,6 +6449,53 @@ def self_test() -> int:
             not bad_errors and not bad_unreplayable
             and bool(validate_entries(bad_entries)),
             "a reopen without a reason or decision reference is refused",
+        )
+        legacy_path = reopen_dir / "legacy-reopen.json"
+        legacy_path.write_text(json.dumps({
+            "id": project,
+            "reason": "Closed without its record; legacy reopen to complete it.",
+            "decision_ref": "document/01a1fb9f-f19e-749b-9218-a4428b2e3dac",
+        }), encoding="utf-8")
+        legacy_entries, legacy_unreplayable, legacy_errors = build_entries(
+            [(2, {"action": "projects.reopen", "input": str(legacy_path),
+                  "natural_key": f"project:reopen:{project}", "output_id": project})]
+        )
+        ok(
+            not legacy_errors and not legacy_unreplayable
+            and not validate_entries(legacy_entries),
+            f"a historical reopen input without cost/scope still validates: "
+            f"{legacy_errors} {validate_entries(legacy_entries)}",
+        )
+        legacy_state = State()
+        legacy_state.projects[project] = {
+            "id": project, "key": "T99", "status": "closed",
+            "meta": {"viability": "rework"}, "version": 3,
+        }
+        _, legacy_outcomes = apply_entries(
+            FakeClient(legacy_state), legacy_entries, legacy_state, None
+        )
+        legacy_meta = legacy_state.projects[project].get("meta") or {}
+        ok(
+            [outcome.verdict for outcome in legacy_outcomes] == ["created"]
+            and "historical record replay" in str(legacy_meta.get("reopen_cost") or "")
+            and "historical record replay" in str(legacy_meta.get("reopen_scope") or ""),
+            "a historical reopen replay supplies labelled cost and scope defaults",
+        )
+        blank_cost_path = reopen_dir / "blank-cost-reopen.json"
+        blank_cost_path.write_text(json.dumps({
+            "id": project,
+            "reason": "reopen",
+            "decision_ref": "DR-1",
+            "cost": "   ",
+            "scope": "scope",
+        }), encoding="utf-8")
+        blank_entries, _, blank_errors = build_entries(
+            [(2, {"action": "projects.reopen", "input": str(blank_cost_path),
+                  "natural_key": f"project:reopen:{project}", "output_id": project})]
+        )
+        ok(
+            not blank_errors and bool(validate_entries(blank_entries)),
+            "a reopen with a blank cost is refused",
         )
 
     print(f"self-test: {checks} checks passed (offline; no network, no database)")
@@ -6413,9 +6656,10 @@ def main(argv: list[str] | None = None) -> int:
     )
     output_path = resolve_path(args.output)
     write_promotion(output_path, document)
+    awaiting = [outcome for outcome in outcomes if outcome.verdict == "awaiting"]
     failures = [
         outcome for outcome in outcomes
-        if outcome.verdict not in ("created", "skipped")
+        if outcome.verdict not in ("created", "skipped", "awaiting")
     ]
     for outcome in outcomes:
         detail = f": {outcome.detail}" if outcome.detail else ""
@@ -6432,6 +6676,14 @@ def main(argv: list[str] | None = None) -> int:
             f"{output_path}",
             file=sys.stderr,
         )
+    if awaiting:
+        # The promotion is not incomplete by accident: these rows wait on a person's decision.
+        print(
+            f"apply: {len(awaiting)} publish gate(s) await the approver; re-run after each "
+            f"decision",
+            file=sys.stderr,
+        )
+    if failures or awaiting:
         return 1
     print(f"apply: {len(outcomes)} entries created or skipped", file=sys.stderr)
     return 0

@@ -8,6 +8,7 @@ mod arch;
 mod support;
 
 use serde_json::json;
+use uuid::Uuid;
 
 const DIMENSIONS: [&str; 9] = [
     "architecture_process",
@@ -30,6 +31,14 @@ const SKILLS: [&str; 7] = [
     "technical",
     "legal",
 ];
+
+/// The committed evidence for `@verify=ART.4`: the 2026-11-25 acceptance record, the 36 rows
+/// `seed_standard_tx` writes. The test reads this committed file rather than an embedded copy, so
+/// an edited or stale record fails.
+const ACCEPTANCE_RECORD: &str = concat!(
+    env!("CARGO_MANIFEST_DIR"),
+    "/../../docs/evidence/record/evidence/T9-acceptance-record-2026-11-25.json"
+);
 
 #[tokio::test]
 async fn the_profile_names_the_mandatory_set() {
@@ -280,4 +289,255 @@ async fn board_list_returns_the_opened_body() {
     assert_eq!(items.len(), 1, "{listed}");
     assert_eq!(items[0]["id"], id, "{listed}");
     assert_eq!(items[0]["key"], "architecture-board", "{listed}");
+}
+
+// @verify=ART.2 — the mandatory pack covers the eight E–H artefacts and the four Phase-E
+// category documents, each resolving to a live type.
+#[tokio::test]
+async fn the_mandatory_pack_covers_phases_e_to_h() {
+    let f = arch::fixture().await;
+    arch::seed_standard(&f).await;
+    let read = arch::ok(&f.running, "architecture.profile_get", json!({}), None).await;
+    let standard = read["standard"].as_array().expect("the standard");
+    let phase_e = [
+        "gap_analysis",
+        "candidate_solutions",
+        "project_context_diagram",
+        "benefits_diagram",
+    ];
+    let rest = [
+        "implementation_migration_plan",
+        "compliance_review",
+        "architecture_change_request",
+        "architecture_requirement",
+    ];
+    for key in phase_e.iter().chain(rest.iter()) {
+        let row = standard
+            .iter()
+            .find(|row| row["key"].as_str() == Some(*key))
+            .unwrap_or_else(|| panic!("the mandatory pack is missing {key}: {read}"));
+        assert_eq!(row["mandatory"], true, "{row}");
+        let phase = row["phase_code"].as_str().unwrap_or_default();
+        assert!(
+            ["e", "f", "g", "h"].contains(&phase),
+            "{key} is outside E–H: {row}"
+        );
+    }
+    let e_count = standard
+        .iter()
+        .filter(|row| row["phase_code"] == "e" && row["mandatory"] == true)
+        .count();
+    assert!(
+        e_count >= 4,
+        "the Phase-E category document set is incomplete ({e_count}): {read}"
+    );
+}
+
+// @verify=ART.3 — the served Phase-E requirement set is non-empty and the pack check cannot be
+// satisfied by an empty set.
+#[tokio::test]
+async fn the_phase_e_requirement_set_is_not_empty() {
+    let f = arch::fixture().await;
+    // An empty Phase-E tailoring still serves the standard's mandatory set: the pack check
+    // joins `artifact_type.mandatory`, so an empty request cannot pass the gate.
+    arch::tailor(&f, json!({ "e": [] }), json!({})).await;
+    let read = arch::ok(&f.running, "architecture.profile_get", json!({}), None).await;
+    let requirements = &read["profile"]["artifact_requirements"]["e"];
+    let mut keys: Vec<String> = Vec::new();
+    match requirements {
+        serde_json::Value::Array(items) => keys.extend(
+            items
+                .iter()
+                .filter_map(|value| value.as_str().map(str::to_owned)),
+        ),
+        serde_json::Value::Object(plateaus) => {
+            for set in plateaus.values() {
+                if let serde_json::Value::Array(items) = set {
+                    keys.extend(
+                        items
+                            .iter()
+                            .filter_map(|value| value.as_str().map(str::to_owned)),
+                    );
+                }
+            }
+        }
+        other => panic!("the Phase-E requirements are not a set: {other}"),
+    }
+    assert!(
+        !keys.is_empty(),
+        "the served Phase-E requirement set is empty: {read}"
+    );
+    let standard = read["standard"].as_array().expect("the standard");
+    let mandatory_e: Vec<_> = standard
+        .iter()
+        .filter(|row| row["phase_code"] == "e" && row["mandatory"] == true)
+        .collect();
+    assert!(
+        !mandatory_e.is_empty(),
+        "the mandatory pack carries no Phase-E row: {read}"
+    );
+    for key in &keys {
+        assert!(
+            mandatory_e
+                .iter()
+                .any(|row| row["key"].as_str() == Some(key.as_str())),
+            "{key} is not a mandatory Phase-E type: {read}"
+        );
+    }
+}
+
+// @verify=ART.5 — a board leaves draft through its transition action, and an unknown target
+// state is refused.
+#[tokio::test]
+async fn a_board_transitions_out_of_draft() {
+    let f = arch::fixture().await;
+    let board = arch::created(
+        &f.running,
+        "architecture.board_open",
+        json!({
+            "kind": "architecture_board",
+            "key": "transition-board",
+            "name": "Transition board",
+            "charter": "commission the board",
+            "commissioning_authority": "P0 programme board",
+            "decision_limits": {},
+            "members": [{ "role": "chief architect" }],
+        }),
+        None,
+    )
+    .await;
+    assert_eq!(board["status"], "draft", "{board}");
+    let id = arch::id_of(&board);
+    arch::created(
+        &f.running,
+        "architecture.board_decide",
+        json!({
+            "body_id": id,
+            "decision": "approved",
+            "evidence": { "charter": "commission the board" },
+            "subject_kind": "board",
+        }),
+        None,
+    )
+    .await;
+    let read = arch::ok(
+        &f.running,
+        "architecture.board_get",
+        json!({ "id": id }),
+        None,
+    )
+    .await;
+    assert_eq!(
+        read["status"], "active",
+        "the board did not leave draft: {read}"
+    );
+
+    // An unknown target state is not a transition.
+    let (status, refused) = arch::call(
+        &f.running,
+        "architecture.board_decide",
+        json!({ "body_id": id, "decision": "activated", "subject_kind": "board" }),
+        None,
+    )
+    .await;
+    assert_eq!(
+        status, 409,
+        "an unknown target state was accepted: {refused}"
+    );
+}
+
+// @verify=ART.10 — a profile adoption citing an unknown board decision is refused, so v1-w2a-3
+// no longer reproduces.
+#[tokio::test]
+async fn profile_adoption_refuses_an_unknown_board_decision() {
+    let f = arch::fixture().await;
+    arch::seed_standard(&f).await;
+    let read = arch::ok(&f.running, "architecture.profile_get", json!({}), None).await;
+    let standard = read["standard"].as_array().expect("the standard").to_vec();
+    let input = json!({
+        "key": "adm",
+        "name": "Tailored ADM",
+        "phase_set": ["preliminary", "a", "b", "c", "d", "e", "f", "g", "h"],
+        "artifact_requirements": arch::with_mandatory(&standard, json!({})),
+        "contract_kinds": {},
+        "adopt_with_decision_id": Uuid::now_v7(),
+    });
+    let (status, refused) =
+        arch::call(&f.running, "architecture.profile_tailor", input, None).await;
+    assert_eq!(
+        status, 409,
+        "an unknown board decision adopted a profile: {refused}"
+    );
+    assert_eq!(
+        refused["type"], "architecture_profile_decision_required",
+        "{refused}"
+    );
+}
+
+// @verify=ART.4 — applying the content pack regenerates the 2026-11-25 acceptance record
+// exactly; the served rows equal the committed evidence file, so a stale or edited copy fails,
+// and a second application is a no-op, so the record is derived from the pack.
+#[tokio::test]
+async fn the_2026_11_25_acceptance_record_is_regenerated() {
+    let f = arch::fixture().await;
+    arch::seed_standard(&f).await;
+    let first = arch::ok(&f.running, "architecture.profile_get", json!({}), None).await;
+    let mut served: Vec<(String, String, String, String, bool)> = first["standard"]
+        .as_array()
+        .expect("the standard")
+        .iter()
+        .map(|row| {
+            (
+                row["key"].as_str().expect("a key").to_owned(),
+                row["artifact_kind"].as_str().expect("a kind").to_owned(),
+                row["phase_code"].as_str().expect("a phase").to_owned(),
+                row["plateau"].as_str().expect("a plateau").to_owned(),
+                row["mandatory"].as_bool().expect("a mandatory flag"),
+            )
+        })
+        .collect();
+    served.sort();
+    let committed = std::fs::read_to_string(ACCEPTANCE_RECORD).unwrap_or_else(|error| {
+        panic!("the committed acceptance record {ACCEPTANCE_RECORD} is unreadable: {error}")
+    });
+    let document: serde_json::Value = serde_json::from_str(&committed)
+        .unwrap_or_else(|error| panic!("the committed acceptance record is not JSON: {error}"));
+    let mut record: Vec<(String, String, String, String, bool)> = document["rows"]
+        .as_array()
+        .expect("the committed acceptance record names its rows")
+        .iter()
+        .map(|row| {
+            (
+                row["key"].as_str().expect("a committed key").to_owned(),
+                row["artifact_kind"]
+                    .as_str()
+                    .expect("a committed kind")
+                    .to_owned(),
+                row["phase_code"]
+                    .as_str()
+                    .expect("a committed phase")
+                    .to_owned(),
+                row["plateau"]
+                    .as_str()
+                    .expect("a committed plateau")
+                    .to_owned(),
+                row["mandatory"]
+                    .as_bool()
+                    .expect("a committed mandatory flag"),
+            )
+        })
+        .collect();
+    record.sort();
+    assert_eq!(
+        served, record,
+        "the served pack differs from the committed acceptance record at {ACCEPTANCE_RECORD}"
+    );
+
+    // The record regenerates: re-applying the pack inserts nothing and changes nothing.
+    arch::seed_standard(&f).await;
+    let second = arch::ok(&f.running, "architecture.profile_get", json!({}), None).await;
+    assert_eq!(
+        second["standard"], first["standard"],
+        "a second application changed the record"
+    );
 }

@@ -229,6 +229,7 @@ async fn merge(running: &support::Running, branch_id: &str, target_id: &str) -> 
 
 /// @verify=SBB.1.1 — a fork creates a hidden child branch linked to its parent.
 /// @verify=SBB.1.2 — editing the fork does not change the root.
+// @verify=M5A-ST-2.1
 #[tokio::test]
 async fn fork_is_hidden_and_independent() {
     let pg = support::Pg::fresh().await;
@@ -344,6 +345,7 @@ async fn three_way_diff() {
 
 /// @verify=SBB.3.1 — a clean branch merges into the root and the merge is recorded.
 /// @verify=SBB.3.2 — a sibling merge applies only the branch delta.
+// @verify=M5A-ST-2.2
 #[tokio::test]
 async fn merge_root_and_sibling() {
     let pg = support::Pg::fresh().await;

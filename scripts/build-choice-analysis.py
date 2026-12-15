@@ -11,9 +11,12 @@ Modes
 ``--check`` (default) builds the register in memory and prints it, writing nothing.
 ``--self-test`` drives the mapping and its refusals against fixtures.
 ``--write`` writes ``shortcut-register.json`` and ``shortcut-register.md`` under
-``docs/evidence/choice-analysis/``.  ``--apply`` writes them and composes the analysis document
+``docs/evidence/choice-analysis/``.  ``--apply`` writes them and publishes the analysis document
 on P0 (category ``evidence`` — the categories this unit adds are compiled into the image, so the
 dossiers and summaries are published after the deploy that carries them; this document is not).
+Publication is governed (conveyor#2083): the document is composed as a draft and the publish is
+attempted; with no approving decision the ``documents.publish`` gate opens, its id is printed,
+and the run exits 0 for the approver. A re-run after the decision publishes the same draft.
 
 The issue map (``docs/evidence/choice-analysis/issues.json``) is the reconciliation: each finding
 key names a GitHub issue that already owns it or one this analysis created.  A finding with no
@@ -23,6 +26,7 @@ owner is a refusal, never a silent drop.
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import os
 import sys
@@ -422,8 +426,10 @@ def main(argv: list[str] | None = None) -> int:
     if not args.apply:
         return 0
     # The analysis document uses the deployed `evidence` category (the two categories this
-    # unit adds are compiled into the image and publish after the deploy).  The transport and
-    # the receipt writer are the publisher's, reused through its module.
+    # unit adds are compiled into the image and publish after the deploy).  The transport, the
+    # governed publish sequence and the receipt writer are the publisher's, reused through its
+    # module.  Composition creates a draft; the publish is governed (conveyor#2083): with no
+    # approving decision the gate opens, its id is printed, and this run stops for the approver.
     import importlib.util
 
     spec = importlib.util.spec_from_file_location(
@@ -437,24 +443,40 @@ def main(argv: list[str] | None = None) -> int:
     client = publisher.PodTransport(
         args.host, args.ssh_key, args.namespace, args.deployment, args.tenant, args.kubeconfig)
     listed = client.invoke("documents.list", {"category": "evidence", "unit": "P0"})
-    if any(row.get("published_at") for row in listed.get("items") or []):
+    rows = list(listed.get("items") or [])
+    if any(row.get("published_at") for row in rows):
         print("the analysis document is already published; unchanged")
         return 0
     stamp = args.stamp or datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
     receipts = publisher.Receipts(root / "docs" / "evidence" / "choice-analysis" / stamp)
-    payload = {
-        "title": "Choice analysis — the programme's choices, the gate metrics and the shortcut register (issue #1485)",
-        "project_id": p0.get("id"),
-        "body": body,
-        "category": "evidence",
-        "unit": "P0",
-        "publishable": True,
-    }
-    result = client.invoke("documents.compose", payload)
-    if not result.get("published_at"):
-        raise SeedError(f"the analysis document composed but was not published: {result!r}")
-    receipts.record("documents.compose", "P0-evidence", payload, result)
-    print(f"analysis document published: {result.get('id')} at {result.get('published_at')}")
+    # A draft left by a previous run is the row the approver's gate names: publish it, never
+    # compose a second one (a fresh compose moves `updated_at` past the decision, which the
+    # engine refuses as stale). A draft whose body has since changed is not this body.
+    body_sha = hashlib.sha256(body.encode()).hexdigest()
+    draft = next(
+        (row for row in rows if row.get("id")
+         and (not row.get("content_hash") or row.get("content_hash") == body_sha)),
+        None,
+    )
+    if draft is None:
+        payload = {
+            "title": "Choice analysis — the programme's choices, the gate metrics and the shortcut register (issue #1485)",
+            "project_id": p0.get("id"),
+            "body": body,
+            "category": "evidence",
+            "unit": "P0",
+        }
+        draft = client.invoke("documents.compose", payload)
+        receipts.record("documents.compose", "P0-evidence", payload, draft)
+    outcome, published = publisher.governed_publish(
+        client, draft, key="P0", category="evidence", receipts=receipts)
+    if outcome == "awaiting":
+        # The batch did its part; the document waits on a person's decision, not another run.
+        return 0
+    if not published.get("published_at"):
+        raise SeedError(
+            f"the analysis document published but did not read back published: {published!r}")
+    print(f"analysis document published: {published.get('id')} at {published.get('published_at')}")
     return 0
 
 

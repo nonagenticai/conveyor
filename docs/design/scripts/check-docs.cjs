@@ -256,6 +256,30 @@ try {
   if (!v2.includes("(live && live.feedback_url)"))
     bad("v2.js reportUrl still dereferences a null live snapshot");
   else ok("v2.js reportUrl guards a null snapshot");
+  // FRESH.6 (#2096): the study's primary data source is the app-served snapshot, not the fixtures.
+  // The snapshot global is bound (studio.html loads it first), the schema is gated, and each
+  // destination consults the live snapshot before the fixture study. A tree that flips the order,
+  // or drops the binding, reads the fixtures as primary and is refused.
+  const snapshotPrimary = [
+    "const S = window.CONVEYOR_SNAPSHOT;",
+    'S.schema === "design-snapshot/v1"',
+    "if (live && live.ops) return operationsLive();",
+    "return operationsStudy();",
+    "if (consoleOn() || live) return consoleExecutionPage();",
+    "if (studyOn()) return executionStudy();",
+  ];
+  const absent = snapshotPrimary.filter((marker) => !v2.includes(marker));
+  const opsLive = v2.indexOf("if (live && live.ops) return operationsLive();");
+  const opsStudy = v2.indexOf("return operationsStudy();");
+  const execLive = v2.indexOf("if (consoleOn() || live) return consoleExecutionPage();");
+  const execStudy = v2.indexOf("if (studyOn()) return executionStudy();");
+  if (absent.length) {
+    bad(`v2.js does not read the app-served snapshot as primary: missing ${JSON.stringify(absent[0])}`);
+  } else if (!(opsLive < opsStudy && execLive < execStudy)) {
+    bad("v2.js returns the fixture study before the snapshot page");
+  } else {
+    ok("v2.js reads the app-served snapshot as primary (fixtures are the offline fallback)");
+  }
 } catch (error) {
   bad(`v2.js does not read: ${error.message}`);
 }

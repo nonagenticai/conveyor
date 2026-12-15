@@ -43,7 +43,7 @@
     {
       "check": "contract",
       "description": "a live board-approved delivery contract exists",
-      "detail": "contract 01a223f2-74eb-7be6-9482-fc9b7a210c68 approved by board decision 01a223f2-7be5-77a4-a4d6-b98249a0e001 about this contract; approver 01a1e8a7-8b23-76a9-9114-aafb95f7a545 distinct from requester 01a1e607-17d9-77d3-98d3-a43a87c4633d",
+      "detail": "contract 01a23cfd-29af-785f-b782-be939267b2e6 approved by board decision 01a23cfd-3aff-7c55-9bb4-8c49bb4affb2 about this contract; approver 01a1e8a7-8b23-76a9-9114-aafb95f7a545 distinct from requester 01a1cf1e-09dd-7580-99cc-de395f3e86cc",
       "id": "S09-contract",
       "kind": "snapshot",
       "result": "pass",
@@ -52,7 +52,7 @@
     {
       "check": "review",
       "description": "the Phase-G review cites a published standing delegation",
-      "detail": "review 01a223f3-489c-7ee9-9453-0240acde63fa (consistent) of the live contract cites the published delegation 01a1ff1f-e4ba-72dc-9c1a-13049933cf14",
+      "detail": "review 01a2420e-31c1-711b-b1a6-003072218c3d (consistent) of the live contract cites the published delegation 01a1fb9f-ac2d-732d-b274-1079be3dd2b3",
       "id": "S09-review",
       "kind": "snapshot",
       "result": "pass",
@@ -169,16 +169,16 @@
   ],
   "failures": [],
   "gate": "the feature-list items are green \u2014 a 1 MiB round-trip whose sha256 equals `content_hash` with the object key gone after delete, a 10 MiB upload refused `413`, secrets never returning plaintext, the workers page rendering live rows, every report number equal to its SQL count, `timeout_ms` on every external, and billing with no write action and no metering event",
-  "generated_at": "2026-11-28T21:44:34.685619+00:00",
+  "generated_at": "2026-12-10T22:15:20.947198+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/S09.toml",
   "name": "Documents, repositories, secrets, workers UI, reports/metrics, billing display",
   "project": "S09",
   "schema": "project-acceptance/v1",
   "snapshot": {
-    "generated_at": "2026-11-28T21:38:27.723616+00:00",
-    "git_sha": "74d8925966045cbefe2d6e7fa8c3cb062f1092f3",
-    "path": "retained-snapshot/74d8925966045cbefe2d6e7fa8c3cb062f1092f3"
+    "generated_at": "2026-12-10T19:55:38.892775+00:00",
+    "git_sha": "75fd451eef46d0faada4bfe7b1e132bebd381c08",
+    "path": "docs/design/data"
   },
   "verdict": "green",
   "warnings": []

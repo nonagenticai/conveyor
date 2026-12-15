@@ -50,9 +50,12 @@ pub const MAX_OUTPUT_BYTES: usize = 1024 * 1024;
 /// `runner/v1` job reads its footage through `GET /api/jobs/{id}/inputs/{name}`, and that route
 /// resolves a document row. Without them a tenant had no way to put a video in a job at all
 /// (#185). A 10 MiB upload cap still applies, so this is for short clips and stills, not masters.
-pub const ALLOWED_CONTENT_TYPES: [&str; 16] = [
+pub const ALLOWED_CONTENT_TYPES: [&str; 17] = [
     "application/pdf",
     "application/json",
+    // conveyor#2188: the storyboard FCPXML export. XML has no signature, so
+    // `actions::bytes_match_type` checks it for UTF-8 and an opening tag, like the text types.
+    "application/xml",
     "audio/mpeg",
     "audio/wav",
     "image/jpeg",

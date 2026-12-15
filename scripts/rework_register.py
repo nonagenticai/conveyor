@@ -31,6 +31,13 @@ DEEP_REVIEWS = (
     ROOT / "docs" / "evidence" / "record-w3" / "deep-review-findings.json",
     ROOT / "docs" / "evidence" / "record-w4" / "deep-review-findings.json",
 )
+# `actions.json` (the served action registry) and `issues.json` (the issue register) are the
+# branch's tracked record inputs, not database projections: the design pack carries them beside
+# the projection, and the standards' computed `action_registry` source and the audit's issue
+# coverage read them. A live snapshot has neither, so a live measurement could never evidence the
+# MSP blueprint's mandatory `Action registry and data model` section (issue #2411).
+TRACKED_INPUTS = ("actions.json", "issues.json")
+TRACKED_INPUT_DIR = ROOT / "docs" / "design" / "data"
 
 
 class RegisterError(RuntimeError):
@@ -42,6 +49,37 @@ def _run(command: list[str], label: str) -> None:
     if completed.returncode != 0:
         detail = completed.stderr.strip() or completed.stdout.strip()
         raise RegisterError(f"{label}: {detail[:300]}")
+
+
+def tracked_input_view(
+    snapshot: Path, work: Path, tracked_dir: Path = TRACKED_INPUT_DIR
+) -> Path:
+    """A snapshot view that also carries the tracked record inputs it is missing.
+
+    `actions.json` and `issues.json` are the branch's tracked inputs (see `fetch-design-pack.sh`):
+    the design pack carries them, so the pack-derived register evidences the MSP blueprint's
+    `Action registry and data model` section while a live-derived register cannot. Measured
+    2026-12-12: the same snapshot derives 40 packages without the registry and 39 with it, the
+    only difference being `std-msp-blueprint-*:PLATFORM`.
+
+    A file the snapshot already carries always wins: the recorded input is never overridden. When
+    nothing is missing, the snapshot directory itself is returned, so a pack build is unchanged.
+    """
+    source = Path(tracked_dir)
+    missing = [
+        name
+        for name in TRACKED_INPUTS
+        if not (snapshot / name).is_file() and (source / name).is_file()
+    ]
+    if not missing:
+        return snapshot
+    view = work / "snapshot"
+    view.mkdir()
+    for entry in snapshot.iterdir():
+        (view / entry.name).symlink_to(entry.resolve())
+    for name in missing:
+        (view / name).symlink_to((source / name).resolve())
+    return view
 
 
 def build(snapshot_dir: Path, outputs_dir: Path | None = None) -> dict[str, Any]:
@@ -56,6 +94,10 @@ def build(snapshot_dir: Path, outputs_dir: Path | None = None) -> dict[str, Any]
     outputs = Path(outputs_dir).resolve() if outputs_dir else snapshot.parent / "docs"
     work = Path(tempfile.mkdtemp(prefix="rework-register-"))
     try:
+        # The view is not the snapshot's sibling, so the rendered index is named explicitly
+        # rather than left to the audit's `snapshot.parent/docs` default.
+        snapshot = tracked_input_view(snapshot, work)
+        outputs_js = outputs / "outputs.js"
         conformance = work / "conformance"
         conformance.mkdir()
         _run(
@@ -68,6 +110,8 @@ def build(snapshot_dir: Path, outputs_dir: Path | None = None) -> dict[str, Any]
                 str(conformance),
                 "--snapshot-label",
                 "docs/design/data",
+                "--outputs",
+                str(outputs_js),
                 "--report",
             ],
             "the conformance audit failed",
@@ -100,6 +144,8 @@ def build(snapshot_dir: Path, outputs_dir: Path | None = None) -> dict[str, Any]
             str(register_out),
             "--snapshot-label",
             "docs/design/data",
+            "--outputs",
+            str(outputs_js),
             "--path-label",
             f"{standards}=docs/evidence/standards-findings.json",
             "--report",

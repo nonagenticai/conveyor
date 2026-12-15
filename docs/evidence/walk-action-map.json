@@ -1,8 +1,8 @@
 {
   "schema": 1,
   "generated": {
-    "date": "2026-12-10",
-    "git_sha": "1f6a173f3ca5b4b20e4a9c05cf9c2282c8ab2bfe",
+    "date": "2026-12-13",
+    "git_sha": "0e64230ebca73fadd29aa4f7a7ec4583da5a451c",
     "served": "served-spec.lock.json",
     "census": "docs/evidence/walk-census.json",
     "method": "destination hasAction/openAction rows mapped through the route that loads the module; the remainder grounded at the shell palette step"
@@ -66,6 +66,14 @@
       "why": "the destinations/documents.js module wires these actions; this step opens the route that loads it",
       "actions": [
         "documents.list"
+      ]
+    },
+    {
+      "scenario": "apps/walk/features/governance.feature::/review mounts its destination",
+      "step": "I open \"{{WALK_ORIGIN}}/review\"",
+      "why": "the destinations/review.js module wires review.artifacts; this step opens the route that loads it",
+      "actions": [
+        "review.artifacts"
       ]
     },
     {
@@ -799,7 +807,16 @@
       "why": "the shell palette lists every served action from GET /api/actions and opens its schema sheet; this step opens the palette",
       "actions": [
         "coding_jobs.create",
-        "coding_jobs.get"
+        "coding_jobs.get",
+        "coding_workspaces.apply",
+        "coding_workspaces.create",
+        "coding_workspaces.diff",
+        "coding_workspaces.import",
+        "coding_workspaces.read",
+        "coding_workspaces.search",
+        "coding_workspaces.status",
+        "coding_workspaces.symbols",
+        "coding_workspaces.tree"
       ]
     },
     {
@@ -1299,6 +1316,7 @@
         "media.generate_image",
         "media.generate_svg",
         "media.generate_video",
+        "media.inspect_app",
         "media.mux_video",
         "media.ocr",
         "media.probe_video",
@@ -1685,6 +1703,7 @@
       "why": "the shell palette lists every served action from GET /api/actions and opens its schema sheet; this step opens the palette",
       "actions": [
         "proofs.attest",
+        "proofs.catalogue",
         "proofs.get",
         "proofs.list",
         "proofs.record",
@@ -1892,6 +1911,14 @@
       "step": "I click \".button\"",
       "why": "the shell palette lists every served action from GET /api/actions and opens its schema sheet; this step opens the palette",
       "actions": [
+        "speech.voices"
+      ]
+    },
+    {
+      "scenario": "apps/walk/features/portfolio.feature::/ mounts its destination",
+      "step": "I click \".button\"",
+      "why": "the shell palette lists every served action from GET /api/actions and opens its schema sheet; this step opens the palette",
+      "actions": [
         "stakeholders.create",
         "stakeholders.delete",
         "stakeholders.get",
@@ -2001,7 +2028,11 @@
       "step": "I click \".button\"",
       "why": "the shell palette lists every served action from GET /api/actions and opens its schema sheet; this step opens the palette",
       "actions": [
+        "tools.absence_probe",
+        "tools.caller_matrix",
         "tools.contract_check",
+        "tools.drop_register",
+        "tools.drop_sign",
         "tools.dispatch",
         "tools.get",
         "tools.resume",
@@ -2117,6 +2148,15 @@
       "step": "I click \".button\"",
       "why": "the shell palette lists every served action from GET /api/actions and opens its schema sheet; this step opens the palette",
       "actions": [
+        "webdesign.redesign",
+        "webdesign.refine"
+      ]
+    },
+    {
+      "scenario": "apps/walk/features/portfolio.feature::/ mounts its destination",
+      "step": "I click \".button\"",
+      "why": "the shell palette lists every served action from GET /api/actions and opens its schema sheet; this step opens the palette",
+      "actions": [
         "webhooks.create",
         "webhooks.delete",
         "webhooks.test",
@@ -2186,6 +2226,19 @@
         "youtube.status",
         "youtube.token_import",
         "youtube.upload"
+      ]
+    },
+    {
+      "scenario": "apps/walk/features/portfolio.feature::/ mounts its destination",
+      "step": "I click \".button\"",
+      "why": "the shell palette lists every served action from GET /api/actions and opens its schema sheet; this step opens the palette",
+      "actions": [
+        "audiobook.direction",
+        "audiobook.reroll",
+        "narration.phrases_create",
+        "narration.phrases_list",
+        "narration.pronunciation_accept",
+        "narration.pronunciation_propose"
       ]
     }
   ]

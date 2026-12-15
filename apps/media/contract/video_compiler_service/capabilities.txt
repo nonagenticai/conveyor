@@ -4,6 +4,17 @@
 media.compile_video
 media.thumbnail
 media.concat_audio
+# M5V W5 (video-editor-design §6.3): conveyor's timeline render kinds. They are its own executor
+# kinds with no reference operation — the accounting is the `[[new]]` rows in contract/parity.toml,
+# and the executor is `apps/media/src/timeline/`.
+media.render_timeline
+media.render_segment
+media.export_captions
+# M5V W6 (video-editor-design §6.3/§7.6): the proxy and waveform executor kinds the media bin
+# enqueues and the preview prefers. They have no reference operation; the accounting is the
+# `[[new]]` rows in contract/parity.toml, and the executor is `apps/media/src/ffmpeg/`.
+media.proxy
+media.waveform
 # The reference muxed narration inside its compile request (each shot's `audio_url`). The port
 # splits that branch out (#1802 P4): the composer speaks the narration as `produce.speech` and
 # joins it here, so compile refuses `audio_url` by name and this kind owns the mux.

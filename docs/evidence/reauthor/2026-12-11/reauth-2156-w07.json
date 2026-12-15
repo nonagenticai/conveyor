@@ -1,0 +1,796 @@
+{
+  "dry_run": false,
+  "evidence": "/tmp/reauth-2156-w07.json.evidence.md",
+  "failed": [
+    {
+      "reason": "01a1fdca-949a-7129-ab76-e6f7868826be: not a text output (no body); a blank version is not a re-author",
+      "source_id": "01a1fdca-949a-7129-ab76-e6f7868826be"
+    },
+    {
+      "reason": "01a1fdd7-3199-73d9-a0b7-cef83e50ef8f: not a text output (no body); a blank version is not a re-author",
+      "source_id": "01a1fdd7-3199-73d9-a0b7-cef83e50ef8f"
+    },
+    {
+      "reason": "01a1fdd7-a5f1-76c9-b0c6-a86f157458f6: not a text output (no body); a blank version is not a re-author",
+      "source_id": "01a1fdd7-a5f1-76c9-b0c6-a86f157458f6"
+    },
+    {
+      "reason": "01a1fdd7-ce52-715c-8eb6-06a4c5c3b92e: not a text output (no body); a blank version is not a re-author",
+      "source_id": "01a1fdd7-ce52-715c-8eb6-06a4c5c3b92e"
+    },
+    {
+      "reason": "01a1fddc-0c1a-779f-85fb-b25f53c9b396: not a text output (no body); a blank version is not a re-author",
+      "source_id": "01a1fddc-0c1a-779f-85fb-b25f53c9b396"
+    }
+  ],
+  "gate": "documents.publish",
+  "generated_at": "2026-12-11T14:28:53+00:00",
+  "items": [
+    {
+      "approval_id": "01a26582-067b-7755-8a0d-70d664b2d494",
+      "body_sha256": "dcabc0ba07f51d85b8c338241b1365ef1f294160d52bc305367c2b4decc903ac",
+      "category": "closure-review",
+      "claim_id": "output:01a223c0-f5c4-770b-a138-9f0aa69597c1",
+      "document_id": "01a26581-ee48-76e8-9c9e-553c60269cbf",
+      "publish_requested_at": "2026-12-11T14:29:06.620465Z",
+      "published_at": null,
+      "request_version": 1,
+      "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+      "source_id": "01a223c0-f5c4-770b-a138-9f0aa69597c1",
+      "state": "in review: approval pending",
+      "title": "Closure review \u2014 CI, runners and platform (PLATFORM)",
+      "version": 1
+    },
+    {
+      "approval_id": "01a26582-2fcf-7be2-8c21-cd3c1ed78de8",
+      "body_sha256": "f69d25db8be63294b2cad892df75f6ec91ccaa3f62b901bc9a288660d2078a0a",
+      "category": "statement-of-architecture-work",
+      "claim_id": "output:01a223e8-14f9-770b-8a0b-3a56426a9114",
+      "document_id": "01a26582-1741-722f-b505-9b48088458b8",
+      "publish_requested_at": "2026-12-11T14:29:17.137428Z",
+      "published_at": null,
+      "request_version": 1,
+      "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+      "source_id": "01a223e8-14f9-770b-8a0b-3a56426a9114",
+      "state": "in review: approval pending",
+      "title": "Statement of Architecture Work \u2014 S05 Board (retrospective, 2026-11-28)",
+      "version": 1
+    },
+    {
+      "approval_id": "01a26582-5b56-715b-a1b0-dd5f9a4cc828",
+      "body_sha256": "a38fea1c773311bf5726c0368a1f376cf65b659bd6c1fc0518bd79388fcdc682",
+      "category": "compliance-review",
+      "claim_id": "output:01a223ea-379c-755d-83a8-cc924968fc28",
+      "document_id": "01a26582-41b2-7484-b698-a734f7313cdb",
+      "publish_requested_at": "2026-12-11T14:29:28.195504Z",
+      "published_at": null,
+      "request_version": 1,
+      "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+      "source_id": "01a223ea-379c-755d-83a8-cc924968fc28",
+      "state": "in review: approval pending",
+      "title": "Compliance Review \u2014 Board \u2014 projects, boards, lists, cards, labels, comments, tasks, custom fields, webhooks, SSE",
+      "version": 1
+    },
+    {
+      "approval_id": "01a26582-8479-77f3-9d95-562d3bb4a750",
+      "body_sha256": "af02cf6f7dcd61cbdaaa4630f01b344a0c5518f796ad6d208cb472582e098b68",
+      "category": "statement-of-architecture-work",
+      "claim_id": "output:01a223ec-5529-7719-807f-263bf79e6b92",
+      "document_id": "01a26582-6c2f-74a7-a68d-a426d9db0e1e",
+      "publish_requested_at": "2026-12-11T14:29:38.893416Z",
+      "published_at": null,
+      "request_version": 1,
+      "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+      "source_id": "01a223ec-5529-7719-807f-263bf79e6b92",
+      "state": "in review: approval pending",
+      "title": "Statement of Architecture Work \u2014 S07 Requirements, catalogues, revisions, quality scoring, search (retrospective, 2026-11-28)",
+      "version": 1
+    },
+    {
+      "approval_id": "01a26582-ae66-723e-90c5-10da5e2cd63e",
+      "body_sha256": "486d17cd69dcd42f853d95906ab7cb712cc771d1d52f33d641e22b49d57df7af",
+      "category": "closure-review",
+      "claim_id": "output:01a223ec-ff03-76c2-9f2b-119459d6a8e9",
+      "document_id": "01a26582-9673-71c9-9862-b792eb3752cd",
+      "publish_requested_at": "2026-12-11T14:29:49.585296Z",
+      "published_at": null,
+      "request_version": 1,
+      "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+      "source_id": "01a223ec-ff03-76c2-9f2b-119459d6a8e9",
+      "state": "in review: approval pending",
+      "title": "Closure review \u2014 S07 (retrospective, 2026-11-28)",
+      "version": 1
+    },
+    {
+      "approval_id": "01a26582-d8c6-7e42-a038-eadbfc6dd25b",
+      "body_sha256": "bc235667e6235afe1286abf371ba8a678cc2a91b879c0c47ab22f0e8c2a8db41",
+      "category": "compliance-review",
+      "claim_id": "output:01a223ee-eee7-7204-bab0-5372eb7761dd",
+      "document_id": "01a26582-bfa2-76c0-896b-4cb26cdb6703",
+      "publish_requested_at": "2026-12-11T14:30:00.310028Z",
+      "published_at": null,
+      "request_version": 1,
+      "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+      "source_id": "01a223ee-eee7-7204-bab0-5372eb7761dd",
+      "state": "in review: approval pending",
+      "title": "Compliance Review \u2014 Requirements, catalogues, revisions, quality scoring, search",
+      "version": 1
+    },
+    {
+      "approval_id": "01a26583-0139-7cd1-89dc-5b456084f05d",
+      "body_sha256": "a9109236df076ac6370b297819e1dd1a528c3e1c2a4ad0b7c144b34b92fdb217",
+      "category": "statement-of-architecture-work",
+      "claim_id": "output:01a223f2-4ab5-7347-938c-3d33a34a4c16",
+      "document_id": "01a26582-e98f-7703-b6a8-b6450084d1bb",
+      "publish_requested_at": "2026-12-11T14:30:10.936540Z",
+      "published_at": null,
+      "request_version": 1,
+      "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+      "source_id": "01a223f2-4ab5-7347-938c-3d33a34a4c16",
+      "state": "in review: approval pending",
+      "title": "Statement of Architecture Work \u2014 S09 Documents, repositories, secrets, workers UI, reports/metrics, billing display (retrospective, 2026-11-28)",
+      "version": 1
+    },
+    {
+      "approval_id": "01a26583-2bbf-75c3-9f82-3997f76f57a7",
+      "body_sha256": "b5fed843e6deabb9680ab5b312321272c44a699d89b03bbf76a386623de1b883",
+      "category": "closure-review",
+      "claim_id": "output:01a223f2-fe43-757d-b4d7-a7c12a7b3076",
+      "document_id": "01a26583-132a-7661-a811-e49897d2c4dc",
+      "publish_requested_at": "2026-12-11T14:30:21.770155Z",
+      "published_at": null,
+      "request_version": 1,
+      "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+      "source_id": "01a223f2-fe43-757d-b4d7-a7c12a7b3076",
+      "state": "in review: approval pending",
+      "title": "Closure review \u2014 S09 (retrospective, 2026-11-28)",
+      "version": 1
+    },
+    {
+      "approval_id": "01a26583-5669-79ff-beea-c95f6f3c58a0",
+      "body_sha256": "988da44c6cd555e3dc45ecddff97804217d43b36d60d6a762402a75ea10f5170",
+      "category": "compliance-review",
+      "claim_id": "output:01a223f4-ac7e-72db-8174-2c5753ae3330",
+      "document_id": "01a26583-3c8f-75d7-9153-8e4ac0b53ec7",
+      "publish_requested_at": "2026-12-11T14:30:32.648126Z",
+      "published_at": null,
+      "request_version": 1,
+      "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+      "source_id": "01a223f4-ac7e-72db-8174-2c5753ae3330",
+      "state": "in review: approval pending",
+      "title": "Compliance Review \u2014 Documents, repositories, secrets, workers UI, reports/metrics, billing display",
+      "version": 1
+    },
+    {
+      "approval_id": "01a26583-80ac-7a29-90cb-fc93275cfc67",
+      "body_sha256": "a25b9b8ee860df825586912dd448cf2218c3273dffa3309cfa0e986d8042e152",
+      "category": "compliance-review",
+      "claim_id": "output:01a223fe-87cc-766f-8025-e8b36577e146",
+      "document_id": "01a26583-67a1-73ec-b248-27a408e57711",
+      "publish_requested_at": "2026-12-11T14:30:43.259515Z",
+      "published_at": null,
+      "request_version": 1,
+      "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+      "source_id": "01a223fe-87cc-766f-8025-e8b36577e146",
+      "state": "in review: approval pending",
+      "title": "Compliance Review \u2014 Estate toolkits",
+      "version": 1
+    },
+    {
+      "approval_id": "01a26583-aa93-77aa-a0e1-88fbcaef3eea",
+      "body_sha256": "15159758f71c552f00a914cad91f3a8d794fcf8ed05313f42a92bd1a9edba918",
+      "category": "closure-review",
+      "claim_id": "output:01a22401-146c-773a-8d12-f7a22be4f633",
+      "document_id": "01a26583-926a-71bd-9b67-48b6ac3d94de",
+      "publish_requested_at": "2026-12-11T14:30:54.249158Z",
+      "published_at": null,
+      "request_version": 1,
+      "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+      "source_id": "01a22401-146c-773a-8d12-f7a22be4f633",
+      "state": "in review: approval pending",
+      "title": "Closure review \u2014 T16 (retrospective, 2026-11-28)",
+      "version": 1
+    },
+    {
+      "approval_id": "01a26583-d729-72ba-baeb-01165358a649",
+      "body_sha256": "351461dd93e53c86f6601a5b701e8dba093f3a563473e3bc8bd187e180b48729",
+      "category": "compliance-review",
+      "claim_id": "output:01a22402-c52c-7503-830e-d47152861af6",
+      "document_id": "01a26583-bce4-71e4-88b2-f0916cd24360",
+      "publish_requested_at": "2026-12-11T14:31:05.121418Z",
+      "published_at": null,
+      "request_version": 1,
+      "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+      "source_id": "01a22402-c52c-7503-830e-d47152861af6",
+      "state": "in review: approval pending",
+      "title": "Compliance Review \u2014 SOP, RDF/OWL and process-document ingestion",
+      "version": 1
+    },
+    {
+      "approval_id": "01a26584-0090-7462-9eef-aafdb6172345",
+      "body_sha256": "25adf1481b60df87976a75cc4db83e0237b076517ec4a9dee79132e99ad80124",
+      "category": "statement-of-architecture-work",
+      "claim_id": "output:01a22404-a93a-7127-b432-4977ff646c53",
+      "document_id": "01a26583-e826-7357-b268-067ab93909da",
+      "publish_requested_at": "2026-12-11T14:31:16.122362Z",
+      "published_at": null,
+      "request_version": 1,
+      "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+      "source_id": "01a22404-a93a-7127-b432-4977ff646c53",
+      "state": "in review: approval pending",
+      "title": "Statement of Architecture Work \u2014 T18 The real V2 UI (retrospective, 2026-11-28)",
+      "version": 1
+    },
+    {
+      "approval_id": "01a26584-2b09-7d6e-8d29-d7f993de6a53",
+      "body_sha256": "83d2a3b8114d05ed914ac74ffee75d35d53cae94a76cc72ebdeae0965605fbcc",
+      "category": "compliance-review",
+      "claim_id": "output:01a22406-a3ee-72de-a1dc-228ee19b8c3f",
+      "document_id": "01a26584-120b-77c3-96f5-e223650ccb56",
+      "publish_requested_at": "2026-12-11T14:31:26.995248Z",
+      "published_at": null,
+      "request_version": 1,
+      "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+      "source_id": "01a22406-a3ee-72de-a1dc-228ee19b8c3f",
+      "state": "in review: approval pending",
+      "title": "Compliance Review \u2014 The real V2 UI",
+      "version": 1
+    },
+    {
+      "approval_id": "01a26584-54a5-7efd-9f41-6ceccc9c3714",
+      "body_sha256": "2661051a374cc8d884060e987c2121a7d8b5a7d6c670550ceeac85a710050f97",
+      "category": "statement-of-architecture-work",
+      "claim_id": "output:01a22408-b6a2-73f4-80b6-e5d6946a457d",
+      "document_id": "01a26584-3c7f-775b-b244-8848d5134871",
+      "publish_requested_at": "2026-12-11T14:31:37.691773Z",
+      "published_at": null,
+      "request_version": 1,
+      "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+      "source_id": "01a22408-b6a2-73f4-80b6-e5d6946a457d",
+      "state": "in review: approval pending",
+      "title": "Statement of Architecture Work \u2014 T19 Decision forums (meetings) (retrospective, 2026-11-28)",
+      "version": 1
+    },
+    {
+      "approval_id": "01a26584-7f0d-7e88-aced-2e3b35900648",
+      "body_sha256": "b7eb638e3d435af98a06c14b993f99d9cec685557fe7b8cfb10567bbcd7a8400",
+      "category": "closure-review",
+      "claim_id": "output:01a22409-8ae3-71c5-be18-b041a4bea6e5",
+      "document_id": "01a26584-6546-7098-a982-446e691d186c",
+      "publish_requested_at": "2026-12-11T14:31:48.586223Z",
+      "published_at": null,
+      "request_version": 1,
+      "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+      "source_id": "01a22409-8ae3-71c5-be18-b041a4bea6e5",
+      "state": "in review: approval pending",
+      "title": "Closure review \u2014 T19 (retrospective, 2026-11-28)",
+      "version": 1
+    },
+    {
+      "approval_id": "01a26584-aa5e-75d5-a4ab-2197f02c5391",
+      "body_sha256": "ce840660d18c97a419127ead55437773272505d77a61e1f66e66b1ada2ca85a4",
+      "category": "compliance-review",
+      "claim_id": "output:01a2240b-ef6a-7128-9247-2f320701092b",
+      "document_id": "01a26584-9041-7614-be46-078f01928a34",
+      "publish_requested_at": "2026-12-11T14:31:59.422825Z",
+      "published_at": null,
+      "request_version": 1,
+      "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+      "source_id": "01a2240b-ef6a-7128-9247-2f320701092b",
+      "state": "in review: approval pending",
+      "title": "Compliance Review \u2014 Decision forums (meetings)",
+      "version": 1
+    },
+    {
+      "approval_id": "01a26584-d343-7b30-b21d-7bc6936b4cec",
+      "body_sha256": "b30392534394c12514c0f952500969becbb227c21c0ab4d8606e253e6a4e840b",
+      "category": "statement-of-architecture-work",
+      "claim_id": "output:01a2240f-bfe2-72d8-b508-0062a31711c6",
+      "document_id": "01a26584-bb32-702a-bdfc-991b26ba8232",
+      "publish_requested_at": "2026-12-11T14:32:10.193431Z",
+      "published_at": null,
+      "request_version": 1,
+      "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+      "source_id": "01a2240f-bfe2-72d8-b508-0062a31711c6",
+      "state": "in review: approval pending",
+      "title": "Statement of Architecture Work \u2014 T4 Kanban coach (retrospective, 2026-11-28)",
+      "version": 1
+    },
+    {
+      "approval_id": "01a26584-ff86-7d6a-9c37-f75b8e8d728b",
+      "body_sha256": "5fe810e37a6a901c509ea85621d0c105bff04cb04f34aac9c54f859db241cd04",
+      "category": "compliance-review",
+      "claim_id": "output:01a22413-74c0-77d9-a8c5-6de05eb9b36e",
+      "document_id": "01a26584-e402-74a8-849e-69d81105053d",
+      "publish_requested_at": "2026-12-11T14:32:21.178504Z",
+      "published_at": null,
+      "request_version": 1,
+      "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+      "source_id": "01a22413-74c0-77d9-a8c5-6de05eb9b36e",
+      "state": "in review: approval pending",
+      "title": "Compliance Review \u2014 Kanban coach",
+      "version": 1
+    },
+    {
+      "approval_id": "01a26585-28d8-7235-884d-73c386c2e1f8",
+      "body_sha256": "b49890855cb0b767e4a506d62409b39447bdda22e9bc9a3585b58cb23045fe70",
+      "category": "tranche-review",
+      "claim_id": "output:01a2241f-e9b1-772c-bc39-170d913f5497",
+      "document_id": "01a26585-10cb-7025-abf1-b7b6f71e7c69",
+      "publish_requested_at": "2026-12-11T14:32:32.130854Z",
+      "published_at": null,
+      "request_version": 1,
+      "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+      "source_id": "01a2241f-e9b1-772c-bc39-170d913f5497",
+      "state": "in review: approval pending",
+      "title": "Tranche review \u2014 tranche 4 (2026-11-28)",
+      "version": 1
+    }
+  ],
+  "limit": 25,
+  "population": 258,
+  "schema": "reauthor-receipt/v1",
+  "skipped": [
+    {
+      "reason": "composed in the resume receipt",
+      "source_id": "01a1ded3-c134-7788-983c-69702f004525"
+    },
+    {
+      "reason": "composed in the resume receipt",
+      "source_id": "01a1e686-6efd-7683-9d5a-27e5b05081de"
+    },
+    {
+      "reason": "composed in the resume receipt",
+      "source_id": "01a1e686-8125-76f5-95c4-6e0dd3b7b899"
+    },
+    {
+      "reason": "composed in the resume receipt",
+      "source_id": "01a1e686-9769-7793-93fb-d9fcee2f578d"
+    },
+    {
+      "reason": "composed in the resume receipt",
+      "source_id": "01a1e686-a927-7004-8b01-f80a112e430d"
+    },
+    {
+      "reason": "composed in the resume receipt",
+      "source_id": "01a1e686-be0d-74cc-b003-4d26b09fd40b"
+    },
+    {
+      "reason": "composed in the resume receipt",
+      "source_id": "01a1e686-d031-739d-ac30-9c0d4d8edffb"
+    },
+    {
+      "reason": "composed in the resume receipt",
+      "source_id": "01a1e686-e22e-711a-ba7f-d07443d945ef"
+    },
+    {
+      "reason": "composed in the resume receipt",
+      "source_id": "01a1e686-f3ec-70d9-92f9-7dd6daef0c0f"
+    },
+    {
+      "reason": "composed in the resume receipt",
+      "source_id": "01a1e687-0674-7371-902f-58c7376b113f"
+    },
+    {
+      "reason": "composed in the resume receipt",
+      "source_id": "01a1e687-193a-7005-bb08-396c0c08a3ea"
+    },
+    {
+      "reason": "composed in the resume receipt",
+      "source_id": "01a1e687-2b66-7012-b943-250c421078dc"
+    },
+    {
+      "reason": "composed in the resume receipt",
+      "source_id": "01a1e687-3c22-70c2-a799-c8e05ca4f737"
+    },
+    {
+      "reason": "composed in the resume receipt",
+      "source_id": "01a1e687-4d95-70a0-8cf9-a624a30dcb36"
+    },
+    {
+      "reason": "composed in the resume receipt",
+      "source_id": "01a1e687-6148-7084-a06e-b3ff62c196ab"
+    },
+    {
+      "reason": "composed in the resume receipt",
+      "source_id": "01a1e687-7682-753d-b60e-1f00243b13a3"
+    },
+    {
+      "reason": "composed in the resume receipt",
+      "source_id": "01a1e687-889f-7442-8156-094dca681384"
+    },
+    {
+      "reason": "composed in the resume receipt",
+      "source_id": "01a1e687-9c8a-73e1-b864-6280aaa00fe9"
+    },
+    {
+      "reason": "composed in the resume receipt",
+      "source_id": "01a1e687-af03-751d-af97-a8ad128378a9"
+    },
+    {
+      "reason": "composed in the resume receipt",
+      "source_id": "01a1e687-c1a5-73ac-80a5-cb00b55d4732"
+    },
+    {
+      "reason": "composed in the resume receipt",
+      "source_id": "01a1e687-d3d4-76b0-ab96-42db5186065a"
+    },
+    {
+      "reason": "composed in the resume receipt",
+      "source_id": "01a1e687-e51a-75a0-8dc8-d100aee218fd"
+    },
+    {
+      "reason": "composed in the resume receipt",
+      "source_id": "01a1e687-f9d4-73c3-8104-0503b0006d23"
+    },
+    {
+      "reason": "composed in the resume receipt",
+      "source_id": "01a1e688-0c73-7495-a2dd-e974cb63696c"
+    },
+    {
+      "reason": "composed in the resume receipt",
+      "source_id": "01a1e688-1eff-71c7-8e46-9e8fa5e27e51"
+    },
+    {
+      "reason": "composed in the resume receipt",
+      "source_id": "01a1e688-3031-720d-aa8a-fb293cead98a"
+    },
+    {
+      "reason": "composed in the resume receipt",
+      "source_id": "01a1e688-41a8-7301-ac05-4c1fc6d0e176"
+    },
+    {
+      "reason": "composed in the resume receipt",
+      "source_id": "01a1e688-5535-74e9-944a-f1fa70bb8613"
+    },
+    {
+      "reason": "composed in the resume receipt",
+      "source_id": "01a1e688-678d-76fd-8ae7-6ca2712b64c2"
+    },
+    {
+      "reason": "composed in the resume receipt",
+      "source_id": "01a1eb18-6752-72ff-9c28-cd4a94217de7"
+    },
+    {
+      "reason": "composed in the resume receipt",
+      "source_id": "01a1ee73-db2e-76b5-8c92-076f14dc94ec"
+    },
+    {
+      "reason": "composed in the resume receipt",
+      "source_id": "01a1f2c9-b705-7665-b4e9-1b0ea03e5c95"
+    },
+    {
+      "reason": "composed in the resume receipt",
+      "source_id": "01a1f2c9-e132-74b7-8922-596631411063"
+    },
+    {
+      "reason": "composed in the resume receipt",
+      "source_id": "01a1f2c9-f334-7703-9ec2-e3aada11a577"
+    },
+    {
+      "reason": "composed in the resume receipt",
+      "source_id": "01a1f2ca-1e66-77dc-a80a-73a424e4f47a"
+    },
+    {
+      "reason": "composed in the resume receipt",
+      "source_id": "01a1f2ca-31ea-7341-a725-4c4492c7d3f7"
+    },
+    {
+      "reason": "composed in the resume receipt",
+      "source_id": "01a1f2cc-d575-7766-a4c6-a50af370f369"
+    },
+    {
+      "reason": "composed in the resume receipt",
+      "source_id": "01a1f2cc-f364-7653-91bd-73c3c8915fb8"
+    },
+    {
+      "reason": "composed in the resume receipt",
+      "source_id": "01a1f2dd-5c13-73b9-845e-3f1673585e1e"
+    },
+    {
+      "reason": "composed in the resume receipt",
+      "source_id": "01a1f35f-1032-72bf-a2ee-4ee1a9375550"
+    },
+    {
+      "reason": "composed in the resume receipt",
+      "source_id": "01a1f35f-4630-715e-84d0-93d37760e0ac"
+    },
+    {
+      "reason": "composed in the resume receipt",
+      "source_id": "01a1f360-3420-73f4-8f42-b636a32c29c1"
+    },
+    {
+      "reason": "composed in the resume receipt",
+      "source_id": "01a1fb9f-ac2d-732d-b274-1079be3dd2b3"
+    },
+    {
+      "reason": "composed in the resume receipt",
+      "source_id": "01a1fb9f-f19e-749b-9218-a4428b2e3dac"
+    },
+    {
+      "reason": "composed in the resume receipt",
+      "source_id": "01a1fba0-4da6-7103-a3ba-06553125f482"
+    },
+    {
+      "reason": "composed in the resume receipt",
+      "source_id": "01a1fbaa-3340-732f-9839-68a4139cab0d"
+    },
+    {
+      "reason": "composed in the resume receipt",
+      "source_id": "01a1fbaf-c381-71d8-95ee-a6033ca7ac8a"
+    },
+    {
+      "reason": "composed in the resume receipt",
+      "source_id": "01a1ff1f-e4ba-72dc-9c1a-13049933cf14"
+    },
+    {
+      "reason": "composed in the resume receipt",
+      "source_id": "01a1ff31-9ce6-76cb-8bfc-1812a99646e3"
+    },
+    {
+      "reason": "composed in the resume receipt",
+      "source_id": "01a1ff39-b527-7056-a57f-300ed217f58d"
+    },
+    {
+      "reason": "composed in the resume receipt",
+      "source_id": "01a1ff3e-7ef1-717a-8854-c5883a8b68f5"
+    },
+    {
+      "reason": "composed in the resume receipt",
+      "source_id": "01a1ff42-e535-700c-a69d-2eed86524486"
+    },
+    {
+      "reason": "composed in the resume receipt",
+      "source_id": "01a1ff47-7d5c-7431-9a56-63b73c739d92"
+    },
+    {
+      "reason": "composed in the resume receipt",
+      "source_id": "01a1ff54-0fc0-7620-a496-adbffd2e773b"
+    },
+    {
+      "reason": "composed in the resume receipt",
+      "source_id": "01a1ff58-b79a-70dc-a429-20345ad49214"
+    },
+    {
+      "reason": "composed in the resume receipt",
+      "source_id": "01a1ff5b-6fbb-7515-aa01-ece3e2d93a0f"
+    },
+    {
+      "reason": "composed in the resume receipt",
+      "source_id": "01a1ff86-2637-75e8-827c-b6d67684ad78"
+    },
+    {
+      "reason": "composed in the resume receipt",
+      "source_id": "01a1ff8a-de18-764f-bb02-5596e1d373d5"
+    },
+    {
+      "reason": "composed in the resume receipt",
+      "source_id": "01a1ff8b-3dd4-72d1-b7ac-97ee0feedf0a"
+    },
+    {
+      "reason": "composed in the resume receipt",
+      "source_id": "01a1ff8f-7245-70e2-9235-97f45bd0196b"
+    },
+    {
+      "reason": "composed in the resume receipt",
+      "source_id": "01a1ff8f-cd04-7372-9488-e0b941b39596"
+    },
+    {
+      "reason": "composed in the resume receipt",
+      "source_id": "01a1ffa8-2268-7333-b189-a665cf5652bb"
+    },
+    {
+      "reason": "composed in the resume receipt",
+      "source_id": "01a1ffe4-042d-7254-a896-382e79eb35e6"
+    },
+    {
+      "reason": "composed in the resume receipt",
+      "source_id": "01a2005c-8c03-716a-b6c1-a6389e3a337c"
+    },
+    {
+      "reason": "composed in the resume receipt",
+      "source_id": "01a2005c-f2a9-71fc-8e7d-d887babfecb1"
+    },
+    {
+      "reason": "composed in the resume receipt",
+      "source_id": "01a20063-a624-7290-bae6-dd903dea37f0"
+    },
+    {
+      "reason": "composed in the resume receipt",
+      "source_id": "01a2006a-8db7-764e-9b21-fee33e71e815"
+    },
+    {
+      "reason": "composed in the resume receipt",
+      "source_id": "01a20204-5e61-742d-bc9f-b5389b3e13b3"
+    },
+    {
+      "reason": "composed in the resume receipt",
+      "source_id": "01a20208-5261-7085-a4a7-74f061e4842b"
+    },
+    {
+      "reason": "composed in the resume receipt",
+      "source_id": "01a2021d-cca2-757c-bfc2-21bd4e4b6d85"
+    },
+    {
+      "reason": "composed in the resume receipt",
+      "source_id": "01a202a6-c20c-7079-9e0e-488009d21e86"
+    },
+    {
+      "reason": "composed in the resume receipt",
+      "source_id": "01a20525-797c-72c3-8eb1-b328a932cecd"
+    },
+    {
+      "reason": "composed in the resume receipt",
+      "source_id": "01a20ca8-1595-71e2-9398-21bbd70ed089"
+    },
+    {
+      "reason": "composed in the resume receipt",
+      "source_id": "01a20ca8-2a1f-75bb-8dd2-fdde95e78a09"
+    },
+    {
+      "reason": "composed in the resume receipt",
+      "source_id": "01a210cb-6308-7552-861c-dad6bc5a3b9f"
+    },
+    {
+      "reason": "composed in the resume receipt",
+      "source_id": "01a21219-ccba-7349-ad69-53093e798c8c"
+    },
+    {
+      "reason": "composed in the resume receipt",
+      "source_id": "01a21219-ffc6-7397-8721-61e5aa7e78fc"
+    },
+    {
+      "reason": "composed in the resume receipt",
+      "source_id": "01a2121a-3199-77ba-8325-11aec48b9a1c"
+    },
+    {
+      "reason": "composed in the resume receipt",
+      "source_id": "01a2121a-64a9-7241-bb3e-371b55d94602"
+    },
+    {
+      "reason": "composed in the resume receipt",
+      "source_id": "01a2121a-9742-7122-920e-f4a051cff757"
+    },
+    {
+      "reason": "composed in the resume receipt",
+      "source_id": "01a2121a-fb41-7110-84df-f0e3499f704a"
+    },
+    {
+      "reason": "composed in the resume receipt",
+      "source_id": "01a2121b-2e58-7407-84a3-3329dc2c1a8c"
+    },
+    {
+      "reason": "composed in the resume receipt",
+      "source_id": "01a2121b-60eb-71db-a750-c48bfd0c5112"
+    },
+    {
+      "reason": "composed in the resume receipt",
+      "source_id": "01a2121b-930f-7634-b3a6-2344a165371a"
+    },
+    {
+      "reason": "composed in the resume receipt",
+      "source_id": "01a2121b-c6e2-75c4-98b0-bc2265acf711"
+    },
+    {
+      "reason": "composed in the resume receipt",
+      "source_id": "01a2121c-2155-7444-a8b9-842dff28cf56"
+    },
+    {
+      "reason": "composed in the resume receipt",
+      "source_id": "01a219fb-d3d1-771a-b03c-345e9e6e8ebe"
+    },
+    {
+      "reason": "composed in the resume receipt",
+      "source_id": "01a21a0e-d5a5-712f-8a20-1f40552eb3b7"
+    },
+    {
+      "reason": "composed in the resume receipt",
+      "source_id": "01a21a0f-646f-73a0-9c2f-2d50ee3ddd51"
+    },
+    {
+      "reason": "composed in the resume receipt",
+      "source_id": "01a21a10-2c1d-72de-8de6-52a6b55bfb09"
+    },
+    {
+      "reason": "composed in the resume receipt",
+      "source_id": "01a21a10-7ac6-71cb-9b97-06349d491f85"
+    },
+    {
+      "reason": "composed in the resume receipt",
+      "source_id": "01a21a10-a163-71ee-8799-0de4f469a1f5"
+    },
+    {
+      "reason": "composed in the resume receipt",
+      "source_id": "01a21a10-c8d5-726c-b33a-66601b709369"
+    },
+    {
+      "reason": "composed in the resume receipt",
+      "source_id": "01a21a10-efcb-7264-9b08-17b16f7d2dee"
+    },
+    {
+      "reason": "composed in the resume receipt",
+      "source_id": "01a21a11-c1be-7489-9e9a-9c030d056571"
+    },
+    {
+      "reason": "composed in the resume receipt",
+      "source_id": "01a21a13-07c4-7551-93b9-606cf109bc41"
+    },
+    {
+      "reason": "composed in the resume receipt",
+      "source_id": "01a21a13-bb80-71b6-8903-4ffa0ccd01ea"
+    },
+    {
+      "reason": "composed in the resume receipt",
+      "source_id": "01a21a14-fc13-74f4-98a9-7b574362e771"
+    },
+    {
+      "reason": "composed in the resume receipt",
+      "source_id": "01a21a16-f401-7187-ba55-2b23c741077a"
+    },
+    {
+      "reason": "composed in the resume receipt",
+      "source_id": "01a21a17-0324-72f5-bafc-37a82c248834"
+    },
+    {
+      "reason": "composed in the resume receipt",
+      "source_id": "01a21a17-132e-76ad-afe2-d1266572f318"
+    },
+    {
+      "reason": "composed in the resume receipt",
+      "source_id": "01a21a17-3b84-74d9-a644-195ebdf00a64"
+    },
+    {
+      "reason": "composed in the resume receipt",
+      "source_id": "01a21a17-6427-71c1-af30-f74e08021058"
+    },
+    {
+      "reason": "composed in the resume receipt",
+      "source_id": "01a21a18-81d4-7427-9ed7-b529df111f33"
+    },
+    {
+      "reason": "composed in the resume receipt",
+      "source_id": "01a21a18-c32c-702d-95bb-637e5f62b1a0"
+    },
+    {
+      "reason": "composed in the resume receipt",
+      "source_id": "01a21a19-3843-7633-965e-9413272fa1d1"
+    },
+    {
+      "reason": "composed in the resume receipt",
+      "source_id": "01a21bf9-e2d7-735d-9780-ea3529249c9c"
+    },
+    {
+      "reason": "composed in the resume receipt",
+      "source_id": "01a21ca3-bfd4-739f-828d-4972d2b801ea"
+    },
+    {
+      "reason": "composed in the resume receipt",
+      "source_id": "01a22220-ca0a-7084-8ac6-d5a14c3c842b"
+    },
+    {
+      "reason": "composed in the resume receipt",
+      "source_id": "01a22225-f558-7422-83f0-0bc6b266757e"
+    },
+    {
+      "reason": "composed in the resume receipt",
+      "source_id": "01a2222d-2d54-7402-bc64-146a1bb2572a"
+    },
+    {
+      "reason": "composed in the resume receipt",
+      "source_id": "01a22231-50dc-7622-b366-62d26d796dd6"
+    },
+    {
+      "reason": "composed in the resume receipt",
+      "source_id": "01a2239f-1ffa-7127-b801-b678f7bb5b36"
+    },
+    {
+      "reason": "composed in the resume receipt",
+      "source_id": "01a223a0-ae4b-7140-9d46-346e4d071d1b"
+    },
+    {
+      "reason": "composed in the resume receipt",
+      "source_id": "01a223a0-f6aa-765e-b734-7c274cb3f059"
+    }
+  ],
+  "tenant": "nonagentic"
+}

@@ -18,6 +18,10 @@
 //! the one `blog.dossier_merge` runs once, after the loop, so a later stage has a single dossier
 //! reference. The engine is serial: this is context isolation, not parallel research.
 
+use conveyor_domain::research_evidence::{
+    ArtifactLookupIn, BookQueryIn, MediaSearchIn, MediaTranscriptIn, PapersSearchIn, RepoReadIn,
+    RepoSnapshotIn, WebCaptureIn,
+};
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
@@ -296,14 +300,36 @@ pub fn compose_research(items: &[Value]) -> Result<Vec<Value>, Refusal> {
 
 // ── the workflow document ──────────────────────────────────────────────────────────────────
 
-/// One function-tool schema entry, as the model API expects it. The closed parameters are B03's;
-/// this binds the eight names as the surface (R07.4 pins the refusing gate).
+/// The closed input schema a research tool name binds: the registered action's
+/// `schemars::schema_for!` projection of the one shared `conveyor-domain` type, so the tool
+/// `parameters` the model is given are exactly what the registry validates against (#2013).
+///
+/// A name outside [`RESEARCH_TOOLS`] has no schema; the match refuses it rather than emitting a
+/// permissive object, and the name gates keep the function unreachable for one.
+fn tool_parameters(name: &str) -> Value {
+    let schema = match name {
+        "research.repo_snapshot" => schemars::schema_for!(RepoSnapshotIn),
+        "research.repo_read" => schemars::schema_for!(RepoReadIn),
+        "research.book_query" => schemars::schema_for!(BookQueryIn),
+        "research.media_search" => schemars::schema_for!(MediaSearchIn),
+        "research.media_transcript" => schemars::schema_for!(MediaTranscriptIn),
+        "research.papers_search" => schemars::schema_for!(PapersSearchIn),
+        "research.web_capture" => schemars::schema_for!(WebCaptureIn),
+        "research.artifact_lookup" => schemars::schema_for!(ArtifactLookupIn),
+        other => unreachable!("{other:?} is not one of the eight research tools"),
+    };
+    serde_json::to_value(schema).expect("a JSON schema serialises")
+}
+
+/// One function-tool schema entry, as the model API expects it. The closed parameters are B03's,
+/// projected from the shared domain types; this binds the eight names as the surface (R07.4 pins
+/// the refusing gate).
 fn tool_entry(name: &str) -> Value {
     json!({
         "type": "function",
         "function": {
             "name": name,
-            "parameters": {"type": "object", "properties": {}}
+            "parameters": tool_parameters(name)
         }
     })
 }

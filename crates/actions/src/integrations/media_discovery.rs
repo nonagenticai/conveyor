@@ -238,6 +238,29 @@ fn search() -> ActionSpec {
 }
 inventory::submit! { ActionRegistration::new(search) }
 
+/// `produce.asset` — §10.4's name for the production family's asset-acquisition phase (#2331).
+///
+/// The M5T owner decision (2026-12-07,
+/// `docs/plans/merqi/M5T/tool-estate-spec.md` §3) splits the blueprint's `assets` phase into
+/// source ingest (`webscraper.scrape_bulk`, unchanged) and asset search; the search leg is this
+/// service's `POST /api/search`. This registration carries §10.4's name over that one
+/// destination — one operation per leg, no second transport and no second service.
+fn produce_asset() -> ActionSpec {
+    spec(
+        Target {
+            name: "produce.asset",
+            method: "POST",
+            path: "/api/search",
+            timeout_ms: 60_000,
+            scopes: READ,
+            effect: Effect::Read,
+            idempotent: true,
+        },
+        search_input,
+    )
+}
+inventory::submit! { ActionRegistration::new(produce_asset) }
+
 /// `media_discovery.collections` — the caller tenant's collections.
 fn collections() -> ActionSpec {
     spec(

@@ -1,0 +1,67 @@
+{
+  "schema": "conveyor-safe-epic-evidence/v1",
+  "date": "2026-12-13",
+  "lane": "issue/2485-safe-epic-documents",
+  "snapshots": {
+    "baseline": {
+      "generated_at": "2026-12-13T12:05:00Z",
+      "manifest": "f13ad283694aa1236aa41aeee9f9ea620ddf2d37a3d4f08f4a5bd1b639b7ef5e",
+      "register_packages": 35
+    },
+    "after_publish_before_placement": {
+      "generated_at": "2026-12-13T12:40:00Z",
+      "manifest": "ec5f935a30daf958030444e1dbb3d6a20d015914f310a9e9ce655394428d8317",
+      "register_packages": 33
+    },
+    "post": {
+      "generated_at": "2026-12-13T12:50:00Z",
+      "manifest": "3f081e19eb8924d27c580ef7dde147a778c5ed2894430321757bad89caea707d",
+      "register_packages": 31,
+      "rendered_pages": 2185
+    }
+  },
+  "documents": [
+    {"project": "S04", "project_id": "01a1d039-0d28-7eb6-a62a-f420e742595c", "id": "01a26f66-84b7-732a-8375-346a140152db", "version": 1, "published_at": "2026-12-13T12:36:09.671514Z", "title": "Epic — S04 action registry", "page": true},
+    {"project": "T3", "project_id": "01a1d039-0d33-7915-8833-75f4dc31cc07", "id": "01a26f66-8b90-7101-bbe4-3d7b42f0512c", "version": 1, "published_at": "2026-12-13T12:36:14.671409Z", "title": "Epic — T3 the PM job", "page": true},
+    {"project": "CODING-DRILL", "project_id": "01a266e5-f94a-7efa-ac45-bea03042b9b0", "id": "01a26f66-9219-74e7-ad26-b8b0fa0ef4f8", "version": 1, "published_at": "2026-12-13T12:36:16.599027Z", "title": "Epic — CODING-DRILL the live ladder proof", "page": true},
+    {"project": "WEBSITE-PROSPECTS", "project_id": "01a260ea-fd7a-7009-ae83-c715ac36d787", "id": "01a26f66-9890-71e9-b9ae-277729b37b17", "version": 1, "published_at": "2026-12-13T12:36:18.572809Z", "title": "Epic — WEBSITE-PROSPECTS the prospect pipeline", "page": true}
+  ],
+  "approvals": [
+    {"project": "S04", "id": "01a26f66-b319-769c-9ac3-2ee16ef637d2", "target": "document/01a26f66-84b7-732a-8375-346a140152db", "decided_by": "conveyor-approver", "http": 200},
+    {"project": "T3", "id": "01a26f66-b953-78d6-b814-d8e37e5b4ad2", "target": "document/01a26f66-8b90-7101-bbe4-3d7b42f0512c", "decided_by": "conveyor-approver", "http": 200},
+    {"project": "CODING-DRILL", "id": "01a26f66-bf85-7bcb-9347-a39f4658ef94", "target": "document/01a26f66-9219-74e7-ad26-b8b0fa0ef4f8", "decided_by": "conveyor-approver", "http": 200},
+    {"project": "WEBSITE-PROSPECTS", "id": "01a26f66-c5cd-7608-9520-f908699864c9", "target": "document/01a26f66-9890-71e9-b9ae-277729b37b17", "decided_by": "conveyor-approver", "http": 200}
+  ],
+  "placements": [
+    {"project": "CODING-DRILL", "id": "01a266e5-f94a-7efa-ac45-bea03042b9b0", "programme_id": "01a1d039-0d24-7d16-ae52-4841e96ccfac", "from_version": 1, "to_version": 2, "reason": "the public output renderer binds a document to its project's programme_id; without placement the epic has no page and the epic sections cannot be evidenced"},
+    {"project": "WEBSITE-PROSPECTS", "id": "01a260ea-fd7a-7009-ae83-c715ac36d787", "programme_id": "01a1d039-0d24-7d16-ae52-4841e96ccfac", "from_version": 1, "to_version": 2, "reason": "the same boundary rule"}
+  ],
+  "packages": {
+    "open_before": [
+      "std-safe-epic-s04:S04",
+      "std-safe-epic-t3:T3",
+      "std-safe-epic-coding-drill:CODING-DRILL",
+      "std-safe-epic-website-prospects:WEBSITE-PROSPECTS"
+    ],
+    "cleared": [
+      "std-safe-epic-s04:S04",
+      "std-safe-epic-t3:T3",
+      "std-safe-epic-coding-drill:CODING-DRILL",
+      "std-safe-epic-website-prospects:WEBSITE-PROSPECTS"
+    ],
+    "open_after": 31
+  },
+  "post_state": {
+    "derived_register_packages": 31,
+    "audit_register_packages": 31,
+    "second_pass_packages": 31,
+    "key_sets_identical": true,
+    "register_sha256": "690b40f48339857cc77596d724b44f95080692502549868c5a2a10c77d4a242d",
+    "published_epic_documents": 5,
+    "placement_added_packages": 0
+  },
+  "acceptance_notes": {
+    "epic_evidence": "the epic artefact's four sections are evidenced by the cited page's headings; the document row alone (no body in the snapshot) cannot evidence them, which is why the two out-of-programme projects needed placement",
+    "exposure": "each of the two placed projects had exactly one published document (its new epic); the placement added two public pages, no other document"
+  }
+}

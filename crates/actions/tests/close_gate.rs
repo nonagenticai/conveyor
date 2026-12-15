@@ -62,7 +62,7 @@ async fn a_builder_published_document_does_not_close() {
     // Every required document is authored by the close requester: the set has no independent
     // acceptance, so the closure is refused even though every category is published.
     for category in MANDATORY_DOCUMENTS {
-        publish_output(&running, &project, category).await;
+        publish_output(&pg, seeded.tenant, &running, &project, category).await;
     }
     change_register_item(&pg, &seeded, &project).await;
     satisfy_closure_completeness(&pg, &seeded, &project).await;

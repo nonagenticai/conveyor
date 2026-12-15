@@ -13,6 +13,13 @@ This applier runs the ten acts against one record, substitutes every id the new
 record returned, reads the rows back, and writes the mapping to `--out` so the
 execution records what it minted.
 
+Each `documents.compose` writes a draft — creation is never publication (conveyor#2083) — and
+each draft is then published through the governed sequence in `publish_gate.py`: under an
+approved `documents.publish` decision the publish succeeds and `published_at` is asserted;
+with none the gate is opened (or reused) for `document/<id>`, the shared AWAIT line names the
+approval, and the document is recorded as awaiting. A person decides; this script never
+decides.
+
 Usage:
     python3 scripts/tranche-readiness-apply.py --tranche 12 \
       --inputs docs/evidence/record/inputs/tr12 \
@@ -24,20 +31,27 @@ Environment (as `programme-record.py --local-bin`): `DATABASE_MIGRATE_URL`,
 `APP_KEY`, `TENANT` (default `nonagentic`). The record must not already carry the
 period's cadence rows; step 0 runs on a record without them.
 
-Exit: 0 all ten acts applied and read back; 1 an act refused or the read-back
-disagrees; 2 usage or an unreadable input. This is execution, not evidence: the
-real run happens on the private copy that carries the tranche's authorisation.
+Exit: 0 the ten acts applied and read back — a document left awaiting its publish decision is
+recorded in `--out`, not a failure; 1 an act refused or the read-back disagrees; 2 usage or an
+unreadable input. This is execution, not evidence: the real run happens on the private copy
+that carries the tranche's authorisation.
 """
 
 from __future__ import annotations
 
 import argparse
+import contextlib
+import io
 import json
 import os
 import subprocess
 import sys
 import tempfile
 from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT / "scripts"))
+import publish_gate  # noqa: E402 - the governed publish sequence shared with the other scripts
 
 
 class Refused(Exception):
@@ -84,6 +98,63 @@ class Binary:
             raise Refused(f"{action} returned no JSON: {error}") from error
 
 
+def attempt(transport, action: str, payload: dict, if_match: int | None = None) -> dict:
+    """One act that may be refused: the engine's own `(status, detail)`, or the refusal.
+
+    The transport's refusal text embeds the operator CLI's `<action> refused (<status>):
+    <detail>` line (the shape `publish_gate.engine_refusal` parses); an error that names no
+    status is not a gate refusal and is re-raised unchanged.
+    """
+    try:
+        return transport.invoke(action, payload, if_match=if_match)
+    except Refused as error:
+        refused = publish_gate.engine_refusal(str(error))
+        if refused is None:
+            raise
+        raise publish_gate.Refused(*refused) from error
+
+
+def publish_document(transport, document: dict, *, key: str, period: str) -> dict:
+    """Publish one composed draft through the governed sequence (conveyor#2083).
+
+    The publish attempt IS the approved-gate check: a 409 naming the missing decision opens
+    (or reuses) the `documents.publish` request for `document/<id>`, the shared AWAIT line is
+    printed and the document is returned as awaiting. A publish that succeeds keeps the
+    original assertion — it must report `published_at`. A person decides; never this script.
+    """
+    document_id = str(document["id"])
+    description = f"Publish the tranche readiness {key} document for {period} ({document_id})."
+
+    def publish() -> dict:
+        return attempt(
+            transport, "documents.publish", {"id": document_id, "publish": True},
+            if_match=document.get("version"),
+        )
+
+    def request_approval(payload: dict) -> dict:
+        return attempt(transport, "approvals.request", payload)
+
+    try:
+        outcome, row = publish_gate.governed_publish(
+            document_id,
+            publish=publish,
+            list_approvals=lambda payload: transport.invoke("approvals.list", payload),
+            request_approval=request_approval,
+            key=period, category=key, description=description,
+            not_before=document.get("updated_at"),
+        )
+    except publish_gate.Refused as refused:
+        raise Refused(f"documents.publish: {refused}") from refused
+    if outcome == "published" and not row.get("published_at"):
+        raise Refused(f"documents.publish: {document_id} returned no published_at")
+    state: dict = {"id": document_id, "status": outcome}
+    if outcome == "awaiting":
+        state["approval_id"] = str(row.get("approval_id"))
+    else:
+        state["published_at"] = row.get("published_at")
+    return state
+
+
 def apply_acts(transport, inputs: Path, period: str) -> dict:
     """The ten acts, with every minted id substituted into the later payloads."""
     created: dict[str, dict] = {}
@@ -100,10 +171,18 @@ def apply_acts(transport, inputs: Path, period: str) -> dict:
         raise Refused("a cadences.create returned no id")
 
     documents: dict[str, dict] = {}
+    publishes: dict[str, dict] = {}
     for key, name in (("pi-plan", "document_pi-plan"), ("pi-objectives", "document_pi-objectives")):
-        documents[key] = act("documents.compose", load(inputs / f"{name}_{period}.json"))
-    if any(not row.get("id") or not row.get("published_at") for row in documents.values()):
-        raise Refused("a documents.compose returned no published id")
+        payload = load(inputs / f"{name}_{period}.json")
+        # conveyor#2083: creation is never publication. The recorded inputs were composed
+        # public; the replay strips the flag (a compose carrying it is refused 409
+        # `publish_requires_gate`) and the governed publish below is the one path public.
+        payload.pop("publishable", None)
+        document = act("documents.compose", payload)
+        if not document.get("id"):
+            raise Refused("a documents.compose returned no id")
+        documents[key] = document
+        publishes[key] = publish_document(transport, document, key=key, period=period)
 
     pi_meta = load(inputs / f"cadence_{period}_pi_meta.json")
     pi_meta["id"] = created["pi"]["id"]
@@ -162,31 +241,116 @@ def apply_acts(transport, inputs: Path, period: str) -> dict:
             "lesson": proposed.get("id"),
             "lesson_independent_count": proposed.get("independent_count"),
         },
+        "documents": publishes,
         "acts": order,
     }
 
 
 class FakeTransport:
-    """The self-test's record: canned rows, and a wall it fails against."""
+    """The self-test's record: canned rows, and the publish gate the engine enforces.
 
-    def __init__(self) -> None:
+    `documents.compose` refuses `publishable: true` (409 `publish_requires_gate`) and always
+    creates a draft; `documents.publish` refuses a draft with no approved
+    `documents.publish` gate for `document/<id>`. `approved=True` models the approver's
+    decision already recorded for a new row (the state a publish attempt finds after the
+    gate was decided); `publish_reports=False` models a publish that returns no
+    `published_at`, so the kept assertion is proven to fire.
+    """
+
+    def __init__(self, *, approved: bool = False, publish_reports: bool = True) -> None:
         self.calls: list[tuple[str, dict, int | None]] = []
         self.minted = 0
+        self.documents: dict[str, dict] = {}
+        self.approvals: list[dict] = []
+        self.approved = approved
+        self.publish_reports = publish_reports
+
+    def _id(self, number: int) -> str:
+        return f"00000000-0000-7000-8000-{number:012d}"
 
     def invoke(self, action: str, payload: dict, if_match: int | None = None) -> dict:
         self.calls.append((action, payload, if_match))
-        if action in ("cadences.create", "documents.compose"):
+        if action == "cadences.create":
             self.minted += 1
-            row = {"id": f"00000000-0000-7000-8000-{self.minted:012d}", "version": 1}
-            if action == "documents.compose":
-                row["published_at"] = "2026-01-01T00:00:00Z"
-            return row
+            return {"id": self._id(self.minted), "version": 1}
+        if action == "documents.compose":
+            if payload.get("publishable"):
+                raise Refused(
+                    "documents.compose refused (409): publish_requires_gate: create the "
+                    "output as a draft, request publish, and publish under the approved "
+                    "`documents.publish` decision"
+                )
+            self.minted += 1
+            document_id = self._id(self.minted)
+            self.documents[document_id] = {
+                "id": document_id,
+                "version": 1,
+                "updated_at": "2026-01-01T00:00:00Z",
+                "published_at": None,
+            }
+            if self.approved:
+                self.approvals.append(
+                    {
+                        "id": f"approval-{len(self.approvals) + 1}",
+                        "gate": publish_gate.GATE,
+                        "kind": "gate",
+                        "target": publish_gate.target_for(document_id),
+                        "status": "approved",
+                        "created_at": "2026-01-01T00:00:01Z",
+                    }
+                )
+            return dict(self.documents[document_id])
+        if action == "documents.publish":
+            document = self.documents.get(str(payload.get("id")))
+            if document is None:
+                raise Refused(f"documents.publish refused (404): no document {payload.get('id')}")
+            target = publish_gate.target_for(document["id"])
+            decided = any(
+                row.get("gate") == publish_gate.GATE
+                and row.get("target") == target
+                and row.get("status") == "approved"
+                for row in self.approvals
+            )
+            if payload.get("publish") and not decided:
+                raise Refused(
+                    "documents.publish refused (409): documents.publish: document "
+                    f"{document['id']} has no completed approving decision; an approved "
+                    f"`documents.publish` gate for `{target}` is required"
+                )
+            document["version"] = int(document["version"]) + 1
+            if self.publish_reports:
+                document["published_at"] = "2026-01-01T00:00:02Z"
+            return dict(document)
+        if action == "approvals.list":
+            status = payload.get("status")
+            items = [
+                dict(row) for row in self.approvals
+                if status is None or row.get("status") == status
+            ]
+            return {"items": items, "next_cursor": None}
+        if action == "approvals.request":
+            target = payload.get("target")
+            if any(
+                row.get("target") == target and row.get("status") == "pending"
+                for row in self.approvals
+            ):
+                raise Refused("approvals.request refused (409): a pending gate exists")
+            row = {
+                "id": f"approval-{len(self.approvals) + 1}",
+                "gate": payload.get("gate"),
+                "kind": payload.get("kind"),
+                "target": target,
+                "status": "pending",
+                "created_at": "2026-01-01T00:00:01Z",
+            }
+            self.approvals.append(row)
+            return dict(row)
         if action == "cadences.update":
             return {"id": payload.get("id"), "version": 2}
         if action == "lessons.propose":
-            return {"id": f"00000000-0000-7000-8000-{999:012d}", "independent_count": 2}
+            return {"id": self._id(999), "independent_count": 2}
         if action == "cadences.approve_plan":
-            return {"approval_id": f"00000000-0000-7000-8000-{998:012d}"}
+            return {"approval_id": self._id(998)}
         if action == "cadences.list":
             rows = []
             for kind in ("pi", "refinement", "demo", "retro"):
@@ -251,31 +415,103 @@ def self_test() -> int:
                 ],
             },
         )
+        # ── the awaiting path: compose a draft, refuse the publish, open the gate ─────────
         fake = FakeTransport()
-        result = apply_acts(fake, inputs, "tranche-1")
+        with contextlib.redirect_stdout(io.StringIO()) as printed:
+            result = apply_acts(fake, inputs, "tranche-1")
         ids = result["ids"]
         assert result["tranche"] == 1
         assert ids["pi"] != "old-pi" and ids["refinement"] != "old-refinement"
         assert ids["lesson"] and ids["plan_approval"]
         actions = [call[0] for call in fake.calls]
-        assert actions[:10] == [
+        assert actions == [
+            "cadences.create", "cadences.create", "cadences.create", "cadences.create",
+            "documents.compose", "documents.publish", "approvals.list", "approvals.request",
+            "documents.compose", "documents.publish", "approvals.list", "approvals.request",
+            "cadences.update", "cadences.update", "cadences.approve_plan", "lessons.propose",
+            "cadences.list",
+        ], actions
+        # The recorded inputs name `publishable: true`; the replay must strip it, and the
+        # fake (like the engine) refuses a compose that carries it.
+        composed = [call[1] for call in fake.calls if call[0] == "documents.compose"]
+        assert len(composed) == 2
+        assert all("publishable" not in payload for payload in composed), composed
+        try:
+            fake.invoke("documents.compose", {**composed[0], "publishable": True})
+        except Refused as error:
+            assert "publish_requires_gate" in str(error), error
+        else:
+            raise AssertionError("a public-at-creation compose was accepted")
+        # The publish attempt is made with the draft's If-Match; the gate carries the id.
+        publish_calls = [call for call in fake.calls if call[0] == "documents.publish"]
+        assert [call[2] for call in publish_calls] == [1, 1], publish_calls
+        documents = result["documents"]
+        assert set(documents) == {"pi-plan", "pi-objectives"}
+        gates = [row for row in fake.approvals if row["status"] == "pending"]
+        assert len(gates) == 2, gates
+        for name, state in documents.items():
+            assert state["status"] == "awaiting", state
+            assert state["id"] == ids[name]
+            gate = next(row for row in gates if row["id"] == state["approval_id"])
+            assert gate["gate"] == publish_gate.GATE and gate["target"] == (
+                publish_gate.target_for(state["id"])
+            ), gate
+            expected = publish_gate.awaiting_message("tranche-1", name, state["approval_id"])
+            assert expected in printed.getvalue(), (expected, printed.getvalue())
+        assert not any(doc["published_at"] for doc in fake.documents.values())
+        assert not [call[0] for call in fake.calls if call[0] == "approvals.decide"]
+        # The ten recorded acts and their substitutions are unchanged by the governed path.
+        acts = [row["action"] for row in result["acts"]]
+        assert acts == [
             "cadences.create", "cadences.create", "cadences.create", "cadences.create",
             "documents.compose", "documents.compose", "cadences.update", "cadences.update",
             "cadences.approve_plan", "lessons.propose",
-        ], actions
-        pi_meta = fake.calls[6][1]
+        ], acts
+        updates = [call for call in fake.calls if call[0] == "cadences.update"]
+        assert [call[2] for call in updates] == [1, 1], updates
+        pi_meta = updates[0][1]
         assert pi_meta["id"] == ids["pi"]
         assert pi_meta["meta"]["pi_plan"]["refinement"]["cadence_id"] == ids["refinement"]
         assert pi_meta["meta"]["documents"] == {
             "pi-plan": ids["pi-plan"], "pi-objectives": ids["pi-objectives"],
         }
-        assert fake.calls[6][2] == 1 and fake.calls[7][2] == 1
-        approve = fake.calls[8][1]
+        approve = next(call[1] for call in fake.calls if call[0] == "cadences.approve_plan")
         assert approve["cadence_id"] == ids["pi"]
-        lesson = fake.calls[9][1]
+        lesson = next(call[1] for call in fake.calls if call[0] == "lessons.propose")
         assert lesson["cadence_id"] == ids["retro"]
         assert all(item["kind"] == "card" and item.get("id") for item in lesson["evidence"])
-        print("self-test: the ten acts, the id substitutions and the read-back hold")
+
+        # ── the approved path: the decision is on record before the publish attempt ──────
+        approved_fake = FakeTransport(approved=True)
+        approved = apply_acts(approved_fake, inputs, "tranche-1")
+        approved_actions = [call[0] for call in approved_fake.calls]
+        assert approved_actions == [
+            "cadences.create", "cadences.create", "cadences.create", "cadences.create",
+            "documents.compose", "documents.publish",
+            "documents.compose", "documents.publish",
+            "cadences.update", "cadences.update", "cadences.approve_plan", "lessons.propose",
+            "cadences.list",
+        ], approved_actions
+        for name, state in approved["documents"].items():
+            assert state["status"] == "published", state
+            assert state["published_at"], state
+            assert approved_fake.documents[state["id"]]["published_at"], state
+        assert not [call[0] for call in approved_fake.calls if call[0] == "approvals.request"]
+        assert not [call[0] for call in approved_fake.calls if call[0] == "approvals.decide"]
+
+        # ── the kept assertion: a publish that reports no publication is refused ─────────
+        bare = FakeTransport(approved=True, publish_reports=False)
+        try:
+            apply_acts(bare, inputs, "tranche-1")
+        except Refused as error:
+            assert "published_at" in str(error), error
+        else:
+            raise AssertionError("a publish that returned no published_at was accepted")
+
+        print(
+            "self-test: the ten acts, the id substitutions, the draft-only compose and both "
+            "governed publish outcomes (gate awaiting, approved publish) hold"
+        )
         return 0
 
 
@@ -299,7 +535,12 @@ def main() -> int:
     plan = [
         f"cadences.create {period}/{kind}" for kind in ("pi", "refinement", "demo", "retro")
     ] + [
-        f"documents.compose {name}" for name in ("pi-plan", "pi-objectives")
+        f"documents.compose {name} (draft; the recorded publishable flag is stripped)"
+        for name in ("pi-plan", "pi-objectives")
+    ] + [
+        f"documents.publish {name} (governed: publish under an approved decision, "
+        "or request the gate and await)"
+        for name in ("pi-plan", "pi-objectives")
     ] + [
         f"cadences.update {period}/pi/meta (ids remapped)",
         f"cadences.update {period}/refinement/meta (ids remapped)",
@@ -319,9 +560,16 @@ def main() -> int:
         print(f"tranche-readiness-apply: {error}", file=sys.stderr)
         return 1
     write(args.out, result)
+    awaiting = sorted(
+        name for name, state in result["documents"].items() if state["status"] == "awaiting"
+    )
+    pending = (
+        f"; {len(awaiting)} document(s) await the publish decision ({', '.join(awaiting)})"
+        if awaiting else ""
+    )
     print(
         f"tranche-readiness-apply: {period} — ten acts applied, "
-        f"{len(result['ids'])} ids written to {args.out}"
+        f"{len(result['ids'])} ids written to {args.out}{pending}"
     )
     return 0
 

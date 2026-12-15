@@ -7,10 +7,13 @@ no CodeQL analysis on the head, or a required context that never reported, is in
 
   * state / mergeStateStatus / mergeable, and whether auto-merge is armed;
   * the merge-queue entry (position, state) via GraphQL — `--auto` can arm with no entry;
-  * every context in ruleset `main`'s required set (fetched, never hard-coded) with its latest
-    conclusion on the head SHA, ABSENT when no check run carries that name;
+  * every context in the required set (fetched, never hard-coded): classic branch protection's
+    `required_status_checks.contexts` on the base branch unioned with any ruleset
+    `required_status_checks` contexts, each with its latest conclusion on the head SHA, ABSENT
+    when no check run carries that name;
   * whether the ruleset's code-scanning tool (CodeQL) is present, pending or missing on the head;
-  * divergence from the base branch (compare status + ahead/behind).
+  * divergence from the base branch (compare status + ahead/behind);
+  * a deleted head ref as a named blocker, with every other section still printed.
 
 Read-only by construction: it never arms, enqueues, dequeues, pushes or comments. It shells out to
 `gh` (GET/GraphQL queries only) so it uses the caller's auth and honours GH_REPO.
@@ -49,6 +52,9 @@ query($owner: String!, $name: String!, $number: Int!) {
 
 PASSING = {"success", "neutral", "skipped"}
 
+# A compare 404 means a ref is gone; `git ls-remote` confirms it is the head, not the base.
+NOT_FOUND_RE = re.compile(r"\b404\b|Not Found", re.IGNORECASE)
+
 # A wait is one bounded check, never a poll loop: the cap is the owner's ten minutes.
 MAX_WAIT_SECONDS = 600
 WAIT_INTERVAL_ENV = "PR_STATE_WAIT_INTERVAL"
@@ -69,6 +75,8 @@ def waits_out(report: dict) -> bool:
     A failed context, a conflict, or an UNMERGEABLE queue entry is terminal: the head must
     change, and waiting on it is the drift this instrument exists to stop.
     """
+    if report.get("head_ref_deleted"):
+        return False
     if report.get("mergeable") == "CONFLICTING":
         return False
     if (report.get("merge_queue") or {}).get("state", "").upper() == "UNMERGEABLE":
@@ -141,6 +149,20 @@ def check_state(run_obj: dict | None) -> str:
     return conclusion.upper() if conclusion else "PENDING"
 
 
+def remote_head_state(branch: str) -> str:
+    """Whether the head ref still exists on origin: 'present' / 'absent' / 'unknown'.
+
+    Best effort and read-only; 'unknown' when git cannot answer (no remote, offline). The compare
+    404 stays the primary signal; this confirms the missing ref is the head, not the base.
+    """
+    if not branch:
+        return "unknown"
+    cp = run(["git", "ls-remote", "--heads", "origin", f"refs/heads/{branch}"], timeout=60)
+    if cp.returncode != 0:
+        return "unknown"
+    return "present" if cp.stdout.strip() else "absent"
+
+
 def ruleset_facts(detail: dict) -> tuple[list[str], list[str], bool]:
     contexts: list[str] = []
     tools: list[str] = []
@@ -156,6 +178,42 @@ def ruleset_facts(detail: dict) -> tuple[list[str], list[str], bool]:
         elif rule.get("type") == "merge_queue":
             merge_queue = True
     return contexts, tools, merge_queue
+
+
+def dedupe(items: list[str]) -> list[str]:
+    """Preserve first-seen order while dropping blanks and duplicates."""
+    seen: set[str] = set()
+    out: list[str] = []
+    for item in items:
+        if item and item not in seen:
+            seen.add(item)
+            out.append(item)
+    return out
+
+
+def classic_protection_contexts(repo: str, branch: str) -> tuple[list[str], str | None]:
+    """Classic branch protection's required contexts for `branch`.
+
+    The live `main` protection is classic (ruleset `main` carries only the merge queue), so the
+    ruleset alone reports zero required contexts. A branch without classic protection (404) is
+    an empty set, not a reporter failure; the error is surfaced in the report.
+    """
+    try:
+        data = gh_json(["api", f"repos/{repo}/branches/{branch}/protection"])
+    except GhError as exc:
+        return [], str(exc)
+    req = data.get("required_status_checks") if isinstance(data, dict) else None
+    if not isinstance(req, dict):
+        return [], None
+    contexts: list[str] = []
+    for c in req.get("contexts") or []:
+        if isinstance(c, str):
+            contexts.append(c)
+    # The modern API repeats the same names under `checks`; include any new-style-only entries.
+    for c in req.get("checks") or []:
+        if isinstance(c, dict) and c.get("context"):
+            contexts.append(c["context"])
+    return dedupe(contexts), None
 
 
 def scanning_state(tools: list[str], latest: dict[str, dict]) -> tuple[str, list[str]]:
@@ -197,17 +255,35 @@ def collect(pr: int, repo: str, ruleset_name: str) -> dict:
     if chosen is None:
         raise GhError(f"no ruleset named {ruleset_name!r} on {repo}")
     detail = gh_json(["api", f"repos/{repo}/rulesets/{chosen['id']}"])
-    required, scan_tools, has_merge_queue = ruleset_facts(detail)
+    ruleset_required, scan_tools, has_merge_queue = ruleset_facts(detail)
+    classic_required, classic_error = classic_protection_contexts(repo, base_ref)
+    required = dedupe([*classic_required, *ruleset_required])
 
     latest = latest_check_runs(repo, head_sha) if head_sha else {}
 
-    compare = gh_json(["api", f"repos/{repo}/compare/{base_ref}...{view.get('headRefName', '')}"])
-    divergence = {
-        "base": base_ref,
-        "status": compare.get("status"),
-        "ahead_by": compare.get("ahead_by"),
-        "behind_by": compare.get("behind_by"),
-    }
+    head_ref = view.get("headRefName") or ""
+    compare: dict | None = None
+    compare_error: str | None = None
+    try:
+        compare = gh_json(["api", f"repos/{repo}/compare/{base_ref}...{head_ref}"])
+    except GhError as exc:
+        compare_error = str(exc)
+
+    if compare is not None:
+        divergence = {
+            "base": base_ref,
+            "status": compare.get("status"),
+            "ahead_by": compare.get("ahead_by"),
+            "behind_by": compare.get("behind_by"),
+        }
+    else:
+        divergence = {
+            "base": base_ref,
+            "status": "unavailable",
+            "ahead_by": None,
+            "behind_by": None,
+            "error": compare_error,
+        }
 
     auto = view.get("autoMergeRequest")
     report = {
@@ -238,9 +314,14 @@ def collect(pr: int, repo: str, ruleset_name: str) -> dict:
         "ruleset": {
             "name": chosen.get("name"),
             "id": chosen.get("id"),
-            "required_contexts": required,
+            "required_contexts": ruleset_required,
             "code_scanning_tools": scan_tools,
             "merge_queue_rule": has_merge_queue,
+        },
+        "classic_protection": {
+            "branch": base_ref,
+            "required_contexts": classic_required,
+            "error": classic_error,
         },
         "required_contexts": [],
         "code_scanning": {},
@@ -263,6 +344,17 @@ def collect(pr: int, repo: str, ruleset_name: str) -> dict:
         report["code_scanning"] = {"state": scan_state, "tools": scan_tools, "checks": scan_hits}
 
     blockers: list[str] = []
+    head_ref_deleted = False
+    if compare_error is not None:
+        remote = remote_head_state(head_ref)
+        if remote == "absent" or (remote == "unknown" and NOT_FOUND_RE.search(compare_error)):
+            head_ref_deleted = True
+            blockers.append(
+                f"head ref {head_ref} is deleted (the merge queue cannot build a group; "
+                f"restore it: git push origin {head_sha}:refs/heads/{head_ref})"
+            )
+        else:
+            blockers.append(f"compare {base_ref}...{head_ref} failed: {compare_error}")
     for row in report["required_contexts"]:
         state = row["state"]
         if state == "ABSENT":
@@ -284,7 +376,10 @@ def collect(pr: int, repo: str, ruleset_name: str) -> dict:
             "fixed head, re-enqueue"
         )
     report["blockers"] = blockers
-    if entry:
+    report["head_ref_deleted"] = head_ref_deleted
+    if head_ref_deleted:
+        report["verdict"] = "blocked"
+    elif entry:
         report["verdict"] = "queued"
     elif blockers:
         report["verdict"] = "blocked"
@@ -317,17 +412,29 @@ def render(report: dict) -> str:
     else:
         lines.append("  merge queue: NOT QUEUED (auto-merge armed is not an entry)")
     d = report["divergence"]
-    lines.append(
-        f"  divergence from {d['base']}: {d['status']} "
-        f"(ahead {d['ahead_by']}, behind {d['behind_by']})"
-    )
+    if d.get("status") == "unavailable":
+        lines.append(
+            f"  divergence from {d['base']}: unavailable "
+            f"(compare failed: {d.get('error', 'unknown')})"
+        )
+    else:
+        lines.append(
+            f"  divergence from {d['base']}: {d['status']} "
+            f"(ahead {d['ahead_by']}, behind {d['behind_by']})"
+        )
     rs = report["ruleset"]
     lines.append(
         f"  ruleset {rs['name']} (#{rs['id']}): required contexts ({len(rs['required_contexts'])}), "
         f"code_scanning ({', '.join(rs['code_scanning_tools']) or 'none'}), "
         f"merge_queue rule {'yes' if rs['merge_queue_rule'] else 'no'}"
     )
-    lines.append("  required contexts (latest on the head):")
+    cp = report.get("classic_protection") or {}
+    if cp:
+        cp_detail = f"required contexts ({len(cp.get('required_contexts', []))})"
+        if cp.get("error"):
+            cp_detail += f", read failed: {cp['error']}"
+        lines.append(f"  classic branch protection ({cp.get('branch')}): {cp_detail}")
+    lines.append("  required contexts (classic protection + ruleset, latest on the head):")
     for row in report["required_contexts"]:
         lines.append(f"    {row['state']:<8} {row['context']}")
     scan = report.get("code_scanning") or {}

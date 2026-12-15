@@ -271,3 +271,15 @@ async fn the_backfill_reclassifies_a_terminal_run() {
     assert_eq!(again.counts, run.counts, "the backfill is idempotent");
     assert_eq!(again.n_graded, run.n_graded);
 }
+
+/// @verify=RESA.2
+#[test]
+fn the_turn_budget_decision_is_recorded() {
+    let decisions = include_str!("../../../docs/evidence/closure-residue-decisions.md");
+    for needle in ["34 `no_attempt` cases", "20-turn", "accept"] {
+        assert!(
+            decisions.contains(needle),
+            "the S18 turn-budget decision is missing {needle:?}"
+        );
+    }
+}

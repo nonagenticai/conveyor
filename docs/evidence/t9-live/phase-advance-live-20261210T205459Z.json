@@ -1,0 +1,50 @@
+{
+  "mode": "phase-advance",
+  "tenant": "nonagentic",
+  "timestamp": "2026-12-10T20:54:59.082221+00:00",
+  "project_id": "01a261bc-c5c6-7f96-a596-26dae0a56d1c",
+  "project": {
+    "title": "T9 ART.13 live proof 20261210T205459Z",
+    "project_type_code": "architecture",
+    "status": "closed",
+    "version": 2,
+    "archived": "archived v3"
+  },
+  "artifacts": [
+    "01a261bc-d513-7f3d-81ae-44cfbcc23079",
+    "01a261bc-d966-7d02-9d31-1691b6c664a4",
+    "01a261bc-dceb-7e7e-b6a1-bb11312c6c08"
+  ],
+  "artifact_types": {
+    "principles_catalog": "01a1f2c1-1399-75fe-b9ec-33018daf4067",
+    "principle_derivation": "01a1f2c1-13b5-758c-8473-21d0f3e26c90",
+    "principle_realization": "01a1f2c1-13d0-723a-9330-27acb8dda30c"
+  },
+  "documents": [
+    "01a261bc-d11f-748a-9727-9e7449edaa0e",
+    "01a261bc-d2fe-7479-ba33-51b6dd3510fb"
+  ],
+  "advance": {
+    "closed_phase": "preliminary",
+    "next_phase": "a",
+    "contract_id": null,
+    "compliance_review_id": null,
+    "artifact_ids": [
+      "01a261bc-d513-7f3d-81ae-44cfbcc23079",
+      "01a261bc-d966-7d02-9d31-1691b6c664a4",
+      "01a261bc-dceb-7e7e-b6a1-bb11312c6c08"
+    ]
+  },
+  "close": {
+    "approval_id": "01a261c1-3615-7880-9697-c8e0c3f54a2c",
+    "decided_by": "conveyor-approver",
+    "decision": "approve",
+    "note": "#2089 ART.13: the live-proof project is closed so it is not left as an active probe"
+  },
+  "archive": {
+    "status": "archived",
+    "version": 3
+  },
+  "chain": "projects.create (architecture, nine phase nodes) -> documents.compose x2 -> architecture.artifacts_create+approve x3 -> architecture.phases_advance preliminary -> projects.close (approved exact-target gate) -> projects.archive",
+  "note": "The first live ADM phase advance on the deployed service; the project is closed and archived, so no active probe remains (#2018)."
+}

@@ -1,0 +1,59 @@
+{
+  "body_sha256": "bd4c965f91b9f44d6a14382c68f7a9f7a5d9981d65c7ddf03b5e878c78df11ba",
+  "category": "statement-of-intent",
+  "headings": [
+    {
+      "heading": "Intended use",
+      "required": true,
+      "sources": [
+        {
+          "category": "statement-of-intent",
+          "count": 1,
+          "file": "architecture.json",
+          "kind": "rows",
+          "pointer": "/contracts"
+        }
+      ],
+      "status": "evidenced"
+    },
+    {
+      "heading": "Ownership",
+      "required": true,
+      "sources": [
+        {
+          "category": "statement-of-intent",
+          "count": 1,
+          "file": "architecture.json",
+          "kind": "rows",
+          "pointer": "/contracts"
+        }
+      ],
+      "status": "evidenced"
+    },
+    {
+      "heading": "Measures of effectiveness",
+      "required": true,
+      "sources": [
+        {
+          "category": "statement-of-intent",
+          "count": 1,
+          "file": "architecture.json",
+          "kind": "rows",
+          "pointer": "/contracts"
+        }
+      ],
+      "status": "evidenced"
+    }
+  ],
+  "schema": "artefact-body/v1",
+  "skeleton_sha256": "6831b23d2f6ee1be5409b633d419226a93f9a8fe6e320f17f467ce19f5a2fb05",
+  "spec": "\u00a78.1",
+  "standard": "TOGAF",
+  "subject": {
+    "id": "01a1d039-0d2a-7007-bcd8-29bb24f36b54",
+    "key": "S06",
+    "kind": "project",
+    "title": "Control plane \u2014 claims, runs, approvals, andon, comms and notifications"
+  },
+  "title": "Statement Of Intent \u2014 Control plane \u2014 claims, runs, approvals, andon, comms and notifications"
+}

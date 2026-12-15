@@ -399,6 +399,10 @@ pub struct ScheduleOut {
     pub id: String,
     /// The job kind it materialises.
     pub kind: String,
+    /// The schedule's name within its kind (part of the `(tenant, kind, name)` identity).
+    pub name: String,
+    /// The catch-up policy: `catch_up` or `skip_backlog`.
+    pub catch_up_policy: String,
     /// The five-field cron.
     pub cron: String,
     /// The timezone (UTC in this build).
@@ -416,8 +420,11 @@ pub struct ScheduleOut {
 /// `schedules.upsert` input.
 #[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
 pub struct SchedulesUpsertIn {
-    /// The job kind (unique per tenant).
+    /// The job kind.
     pub kind: String,
+    /// The schedule name, unique within `(tenant, kind)`; defaults to `kind` when omitted.
+    #[serde(default)]
+    pub name: Option<String>,
     /// A five-field cron expression.
     pub cron: String,
     /// Whether to arm it.
@@ -428,6 +435,11 @@ pub struct SchedulesUpsertIn {
     /// payload naming `workflow_key` and the run's inputs.
     #[serde(default)]
     pub payload: serde_json::Value,
+    /// The catch-up policy: `catch_up` materialises every missed occurrence (bounded by the
+    /// scheduler cap); `skip_backlog` fires once after downtime. Defaults from the kind:
+    /// `catch_up` for `workflow.start`, `skip_backlog` for maintenance kinds.
+    #[serde(default)]
+    pub catch_up_policy: Option<String>,
 }
 
 /// `events.list`.

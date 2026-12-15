@@ -67,7 +67,7 @@ The record the section derives from, or an explicit absence.
       "probability": "medium",
       "programme_id": null,
       "project_id": "01a1d039-0d2c-7bad-8e6c-b5c5d1fd40e2",
-      "response": "If RM's modelling tables become populated, re-run the three-consumer extract and record the kinds actually seen; add an in-profile kind rather than widen the renderer silently.",
+      "response": "Trigger: RM's modelling tables become populated. Re-run the three-consumer extract verbatim: `psql \"$RM_READONLY_URL\" -c \"BEGIN READ ONLY; SELECT kind,count(*) FROM architecture_elements GROUP BY 1; COMMIT;\"`, repeat for `uml_elements`, then fr's library switch; record the kinds actually seen and add an in-profile kind rather than widen the renderer silently. Review date 2026-12-15.",
       "review_at": "2026-12-15",
       "severity": "medium",
       "status": "open",

@@ -25,7 +25,9 @@ path = "src/ffmpeg/main.rs"
 axum = { workspace = true }
 bytes = { workspace = true }
 chrono = { workspace = true }
+conveyor-analysis = { path = "../../crates/analysis" }
 conveyor-domain = { path = "../../crates/domain" }
+conveyor-zipstore = { path = "../../crates/zipstore" }
 clap = { workspace = true }
 futures-util = { workspace = true }
 object_store = { workspace = true }
@@ -39,6 +41,7 @@ tokio = { workspace = true }
 tokio-tungstenite = { workspace = true }
 tracing = { workspace = true }
 tracing-subscriber = { workspace = true }
+url = "2"
 uuid = { workspace = true }
 
 [dev-dependencies]

@@ -1,7 +1,7 @@
 ---
 slice: T18
 title: The real V2 UI — shell, routes, destinations and the delivery view
-status: built
+status: proposed
 depends_on: [T0, T1, T2, T3, P0]
 spec_sections: ["§10.5", "§12 T18", "D64", "D65"]
 adds_tables: []
@@ -98,6 +98,32 @@ permission gate.
 `/evals/:eval_id`, `/evals/:eval_id/:tab`, `/settings/members`, `/settings/roles`,
 `/settings/inference`, `/settings/admin`, `/copilot`, `/platform`. The V2 screens link into them;
 they are not re-implemented.
+
+### 4.4 The scope model
+
+One axis carries the PM console: **portfolio → programme → project → work package**, with the
+artefact type and the state as filters over it. A scope surface answers three questions in one
+glance — what is open here, what is missing here, what is waiting for a decision here — and it
+does so from measured server rows only.
+
+The URL is the state. The scope facets are `programme`, `project` and `wp`; a surface's own view
+is `tab`, `type`, `state` and `group`. Every link between scope surfaces carries the facets, so a
+selection survives the journey. No new route is added: the programme workspace is
+`/programme?programme=<id>` and the project workspace keeps `/projects/:id?tab=…`.
+
+| Tab | Programme | Project |
+|---|---|---|
+| **Overview** | programme row, projects, `metrics.programme`, pending gates, definition set | description, outcomes, boards, gate readiness |
+| **Work** | Tranches & reviews | Work packages (WBS) |
+| **Outputs** | programme-scoped deliverables | project deliverables + expected outputs |
+| **Registers** | programme + project RAID rows by kind | RAID + change control |
+| **Benefits / People** | profiles, map, measurements, realisation; stakeholders | — |
+| **Governance** | — | charter, gates, baselines |
+
+The shared `screens/scope.rs::ScopeHeader` renders the path, the measured chips and the
+scope-preserving links. A count is labelled *loaded* when its source is capped; an absent read is
+a named line; nothing is coloured without a fact.
+
 
 ## 5. Destination contracts
 
@@ -222,6 +248,16 @@ e2e specs. Acceptance: the ADM phase rail, the artefact repository and complianc
 system architecture map; the knowledge/memory workbench; the retained evals/benchmarks/hillclimb/
 prompt audit; and the T12 organisation loop driven from the UI as the final spec.
 
+### W6 — The scope-first workbench (issues #2407, #2444 and their successors)
+
+Files: `screens/outputs.rs`, `outputs_data.rs`, `screens/scope.rs`,
+`screens/{v2,projects}.rs`, `style.css`, the matching e2e specs. Acceptance: `/outputs` is a
+programme → project → work-package workbench with a grouped register, KPI filters and one
+Open-items view that follows the selected scope; `/programme?programme=<id>` is a six-tab
+workspace (Overview, Tranches & reviews, Benefits, Stakeholders, Outputs, Registers); the project
+workspace gains Governance and Registers; `/portfolio` gains tabs with a dependency panel. Adds
+no route, action, table or migration; every count is a measured row.
+
 ## 8. Acceptance gate
 
 The §12 T18 gate, proved by the five units together: every destination route exists, every
@@ -253,3 +289,44 @@ when its gate spec exists, naming the owning slice; only a real screen reports `
 No SSR, no second router, no mobile app, no design tool, no retirement of the design pack, no new
 table/action/event, and no live tenant row invented by a PR. A destination without its backend says
 so and waits on its slice; the mock is reference, never evidence (D64/D65).
+
+## 12. Platform destinations from the capability-envelope registration (#2450)
+
+The pack's Capability scope destination (`/scope`) and its Architecture and analysis surface — the
+Capability envelope tab of the System architecture page — are platform features, not pack-only
+pages, so T18 owes them as real screens.
+
+- **`/scope`** renders the programme envelope from `docs/design/scope.js`: the four-layer outcome
+  chain, the three interaction surfaces, the product applications, the capability domains with their
+  projects' measured status, the CMMI-5 improvement loop, the non-goals and the assessment links.
+- **The analysis view at `/architecture`** renders the Capability envelope tab of
+  `docs/design/architecture.js`: the ten diagrams (capability envelope, programme capability map,
+  outcome chain, capability → resource, layered services, current-state domains, current-state data,
+  future-state domains, future-state transition, plateau roadmap) and the eight assessment documents
+  (programme architecture, capability model, resource-gap analysis, service catalogue, current state,
+  future state, state by tranche, plateau plan).
+
+Both are **read-only projections**. The coverage record is the tenant's own project status rows,
+read as the Validation screen reads them — the literal `GET /api/projects` plus `programmes.list` —
+never the pack's `coverage.js`; the documents index and the assessment documents read
+`documents.list|get`; the architecture view reads `architecture.*`
+(`artifacts_list|get|entries|links`, `repository_search`, `profile_get`, `iterations_list`),
+`models.*` (`list|get|render|completeness|gaps|traceability`) with `model_elements.*`,
+`capabilities.*` / `business_capabilities.*`, `tranches.*` and `projects.*`. Every family is in
+`docs/design/data/actions.json`. No table, action or event is added, and no fixture renders signed
+in (§10.5.3): a missing read is the honest gate naming the action or slice; a principal without it
+is the permission gate.
+
+**Obligations** — §10.5.6's: keyboard-operable tables and dialogs with focus returned, WCAG 2.2 AA
+contrast with status never colour alone, reduced motion, a skip link, and a 390 px / 200 % zoom
+layout with a 16 px gutter and no horizontal page scroll. Every diagram carries a caption and a text
+or table equivalent; no diagram is the sole carrier of a fact. Lists page on `next_cursor`.
+
+**Acceptance** — `apps/web/e2e/scope.spec.ts` for `/scope`, and
+`apps/web/e2e/system-architecture.spec.ts` extended for the analysis view; each asserts empty, error,
+happy and one refusal (a denied read surfaced with its action code). `scripts/build-v2-coverage.py`
+then records `exists` from the real route and spec.
+
+Both are **to be added to the T18 unit set** — `/scope`'s route row and screen with W1's
+shell/route registry, the analysis view with W5's System architecture screen — not a new unit, branch
+or PR, following the same single-writer rule.

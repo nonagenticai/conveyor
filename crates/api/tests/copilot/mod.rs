@@ -274,6 +274,24 @@ pub async fn turn(
         .await
 }
 
+/// Append a user turn with `?mode=async`; the response is the `202` acceptance.
+pub async fn turn_async(
+    running: &support::Running,
+    token: &str,
+    conversation: Uuid,
+    body: &str,
+) -> (u16, Value) {
+    running
+        .http(
+            reqwest::Method::POST,
+            &format!("/api/copilot/conversations/{conversation}/turns?mode=async"),
+            Some(token),
+            &[],
+            Some(json!({ "body": body })),
+        )
+        .await
+}
+
 /// Read a page of turns.
 pub async fn turns(running: &support::Running, token: &str, conversation: Uuid) -> Value {
     let (status, body) = running

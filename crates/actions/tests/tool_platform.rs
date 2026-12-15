@@ -140,6 +140,33 @@ impl Fixture {
             effect,
             ceiling,
             input_schema,
+            "none",
+            None,
+            0,
+        )
+        .await
+    }
+
+    /// [`Fixture::new`] with a toolkit that requires a credential (`auth_adapter = "bearer"`).
+    /// A published toolkit version is immutable (0171), so the adapter is the value the seed
+    /// publishes; it is never edited onto the row afterwards.
+    async fn new_with_auth_adapter(
+        toolkit_key: &str,
+        tool_key: &str,
+        handler_action: &str,
+        effect: &str,
+        ceiling: &str,
+        input_schema: Value,
+        auth_adapter: &str,
+    ) -> Fixture {
+        Fixture::build(
+            toolkit_key,
+            tool_key,
+            handler_action,
+            effect,
+            ceiling,
+            input_schema,
+            auth_adapter,
             None,
             0,
         )
@@ -165,6 +192,7 @@ impl Fixture {
             effect,
             ceiling,
             input_schema,
+            "none",
             None,
             delay_ms,
         )
@@ -190,6 +218,7 @@ impl Fixture {
             effect,
             ceiling,
             input_schema,
+            "none",
             Some(reply),
             0,
         )
@@ -204,6 +233,7 @@ impl Fixture {
         effect: &str,
         ceiling: &str,
         input_schema: Value,
+        auth_adapter: &str,
         reply: Option<Value>,
         delay_ms: u64,
     ) -> Fixture {
@@ -227,6 +257,7 @@ impl Fixture {
             effect,
             ceiling,
             input_schema,
+            auth_adapter,
             run_id,
         )
         .await;
@@ -330,23 +361,6 @@ impl Fixture {
         tx.commit().await.expect("commit the credential alias");
     }
 
-    /// Declare the toolkit's auth adapter (§11.8). The fixture seeds `none` — a destination that
-    /// needs no tenant credential; `bearer` marks one that a binding must credential.
-    async fn set_auth_adapter(&self, adapter: &str) {
-        let mut tx = begin_scoped(&self.pg.owner, self.tenant)
-            .await
-            .expect("a scoped write");
-        sqlx::query(
-            "UPDATE toolkit SET auth_adapter = $2, updated_at = now() WHERE tenant_id = $1",
-        )
-        .bind(self.tenant.as_uuid())
-        .bind(adapter)
-        .execute(&mut *tx)
-        .await
-        .expect("set the toolkit's auth adapter");
-        tx.commit().await.expect("commit the auth adapter");
-    }
-
     /// Declare the result fields the broker redacts (§11.3). The fixture seeds `[]` — the
     /// state a tool published before the declaration had a home — so a test that wants a
     /// redacted result names the fields here.
@@ -361,6 +375,21 @@ impl Fixture {
             .await
             .expect("set the tool's redact fields");
         tx.commit().await.expect("commit the redact fields");
+    }
+
+    /// Declare the scope the destination must echo (P7, #2359). The fixture writes the tool row
+    /// directly, so the declaration is test input exactly like the verification path.
+    async fn set_scope_echo(&self, decl: Value) {
+        let mut tx = begin_scoped(&self.pg.owner, self.tenant)
+            .await
+            .expect("a scoped write");
+        sqlx::query("UPDATE tool SET scope_echo = $2, updated_at = now() WHERE tenant_id = $1")
+            .bind(self.tenant.as_uuid())
+            .bind(&decl)
+            .execute(&mut *tx)
+            .await
+            .expect("set the tool's scope echo");
+        tx.commit().await.expect("commit the scope echo");
     }
 
     /// Seal one tenant secret, exactly as a tenant's BYO credential is written. Two named
@@ -452,6 +481,7 @@ async fn seed_tool(
     effect: &str,
     ceiling: &str,
     input_schema: Value,
+    auth_adapter: &str,
     run_id: Uuid,
 ) {
     let mut tx = begin_scoped(&pg.owner, tenant)
@@ -460,12 +490,13 @@ async fn seed_tool(
     let toolkit_id: Uuid = sqlx::query_scalar(
         "INSERT INTO toolkit (tenant_id, key, toolkit_version, title, service, auth_adapter,
                               owner, status)
-         VALUES ($1, $2, 1, $3, $4, 'none', 'platform', 'published') RETURNING id",
+         VALUES ($1, $2, 1, $3, $4, $5, 'platform', 'published') RETURNING id",
     )
     .bind(tenant.as_uuid())
     .bind(toolkit_key)
     .bind(format!("{toolkit_key} toolkit"))
     .bind(toolkit_key)
+    .bind(auth_adapter)
     .fetch_one(&mut *tx)
     .await
     .expect("insert the toolkit");
@@ -548,7 +579,7 @@ async fn a_bound_job_calls_coding_through_the_broker() {
     let (status, body) = fixture
         .call(
             "coding.jobs.create",
-            json!({"kind": "test", "input": {"files": []}}),
+            json!({"kind": "test", "input": {"source": {"kind": "git", "url": "https://github.com/nonagenticai/example", "ref": "main"}}}),
         )
         .await;
 
@@ -586,7 +617,7 @@ async fn a_declared_redact_field_is_replaced() {
     let (status, body) = fixture
         .call(
             "coding.jobs.create",
-            json!({"kind": "test", "input": {"files": []}}),
+            json!({"kind": "test", "input": {"source": {"kind": "git", "url": "https://github.com/nonagenticai/example", "ref": "main"}}}),
         )
         .await;
 
@@ -595,6 +626,109 @@ async fn a_declared_redact_field_is_replaced() {
         body["output"], "[redacted]",
         "the tool's declared field is replaced in the result: {body}"
     );
+
+    fixture.running.shutdown().await;
+}
+
+// ── P7 — a scoped read must echo its scope (conveyor#2359) ───────────────────────────────
+
+// @verify=SCOPE.1
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn scope_echo_absent_is_refused() {
+    let _serial = SERIAL.lock().await;
+    // The destination answers without the scope it was sent: a scoped read dropped its scope.
+    let fixture = Fixture::new_with_reply(
+        "coding",
+        "jobs.get",
+        "coding_jobs.get",
+        "read",
+        "read",
+        coding_get_schema(),
+        json!({"ok": true}),
+    )
+    .await;
+    fixture
+        .set_scope_echo(json!({
+            "sent_field": "id",
+            "echo_pointer": "/id",
+            "required": true
+        }))
+        .await;
+
+    let (status, body) = fixture
+        .call("coding.jobs.get", json!({"id": "job-1"}))
+        .await;
+
+    assert_eq!(status, 422, "a missing echo is refused: {body}");
+    assert_eq!(body["type"], "scope_not_confirmed", "{body}");
+    let rows = fixture.ledger().await;
+    assert_eq!(rows.len(), 1, "exactly one ledger row: {rows:?}");
+    assert_eq!(rows[0].status, "check_failed");
+    assert_eq!(
+        fixture.stub.hits(),
+        1,
+        "the destination was called before the echo was judged"
+    );
+
+    fixture.running.shutdown().await;
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn scope_echo_match_passes() {
+    let _serial = SERIAL.lock().await;
+    let fixture = Fixture::new_with_reply(
+        "coding",
+        "jobs.get",
+        "coding_jobs.get",
+        "read",
+        "read",
+        coding_get_schema(),
+        json!({"id": "job-1"}),
+    )
+    .await;
+    fixture
+        .set_scope_echo(json!({
+            "sent_field": "id",
+            "echo_pointer": "/id",
+            "required": true
+        }))
+        .await;
+
+    let (status, body) = fixture
+        .call("coding.jobs.get", json!({"id": "job-1"}))
+        .await;
+
+    assert_eq!(status, 200, "a matching echo is accepted: {body}");
+    assert_eq!(body["output"]["id"], "job-1", "{body}");
+    let rows = fixture.ledger().await;
+    assert_eq!(rows[0].status, "ok");
+
+    fixture.running.shutdown().await;
+}
+
+// @verify=SCOPE.2
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn undeclared_tool_unchecked() {
+    let _serial = SERIAL.lock().await;
+    // No scope_echo declared: the answer carries no echo, yet the call is unchanged (opt-in).
+    let fixture = Fixture::new_with_reply(
+        "coding",
+        "jobs.get",
+        "coding_jobs.get",
+        "read",
+        "read",
+        coding_get_schema(),
+        json!({"ok": true}),
+    )
+    .await;
+
+    let (status, body) = fixture
+        .call("coding.jobs.get", json!({"id": "job-1"}))
+        .await;
+
+    assert_eq!(status, 200, "an undeclared tool is unchecked: {body}");
+    let rows = fixture.ledger().await;
+    assert_eq!(rows[0].status, "ok");
 
     fixture.running.shutdown().await;
 }
@@ -638,7 +772,7 @@ async fn a_registered_binding_writer_creates_the_grant() {
     let (status, body) = fixture
         .call(
             "coding.jobs.create",
-            json!({"kind": "test", "input": {"files": []}}),
+            json!({"kind": "test", "input": {"source": {"kind": "git", "url": "https://github.com/nonagenticai/example", "ref": "main"}}}),
         )
         .await;
     assert_eq!(
@@ -723,6 +857,48 @@ async fn tools_retire_unbinds_a_zero_use_toolkit() {
     fixture.running.shutdown().await;
 }
 
+/// A budget refusal carries the broker's SPEC `tool_budget_exceeded` code (#2254).
+// @verify=LIFE.10
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_budget_refusal_is_tool_budget_exceeded() {
+    let _serial = SERIAL.lock().await;
+    let fixture = Fixture::new(
+        "inference",
+        "generate",
+        "completions.create",
+        "spend",
+        "spend",
+        json!({"type": "object", "properties": {}, "additionalProperties": false}),
+    )
+    .await;
+    // Zero budget: the run has spent 0 and its limit is 0, so the next spend is over budget.
+    {
+        let mut tx = begin_scoped(&fixture.pg.owner, fixture.tenant)
+            .await
+            .expect("a scoped write");
+        sqlx::query("UPDATE run SET inputs = $3 WHERE tenant_id = $1 AND id = $2")
+            .bind(fixture.tenant.as_uuid())
+            .bind(fixture.run_id)
+            .bind(json!({"limits": {"cost_budget_usd": 0.0}}))
+            .execute(&mut *tx)
+            .await
+            .expect("set the run's budget");
+        tx.commit().await.expect("commit the budget");
+    }
+    let before = fixture.stub.hits();
+
+    let (status, body) = fixture.call("inference.generate", json!({})).await;
+    assert_eq!(status, 429, "{body}");
+    assert_eq!(body["type"], "tool_budget_exceeded", "{body}");
+    assert_eq!(
+        fixture.stub.hits(),
+        before,
+        "the refusal happens before any destination call"
+    );
+
+    fixture.running.shutdown().await;
+}
+
 /// #1610: a live-only draft residue (a manifest #450 removed) retires with its owner decision, by
 /// its explicit version — the `toolkit_by_key_version` read and the draft → retired transition.
 // @verify=AGEST.3
@@ -796,7 +972,7 @@ async fn tools_retire_refuses_a_toolkit_used_in_the_window() {
     let (status, body) = fixture
         .call(
             "coding.jobs.create",
-            json!({"kind": "test", "input": {"files": []}}),
+            json!({"kind": "test", "input": {"source": {"kind": "git", "url": "https://github.com/nonagenticai/example", "ref": "main"}}}),
         )
         .await;
     assert_eq!(status, 200, "the call lands first: {body}");
@@ -914,7 +1090,7 @@ async fn one_call_is_one_ledger_row() {
     let (status, body) = fixture
         .call(
             "coding.jobs.create",
-            json!({"kind": "test", "input": {"files": []}}),
+            json!({"kind": "test", "input": {"source": {"kind": "git", "url": "https://github.com/nonagenticai/example", "ref": "main"}}}),
         )
         .await;
     assert_eq!(status, 200, "{body}");
@@ -1211,7 +1387,7 @@ async fn a_write_whose_verdict_fails_is_check_failed_and_not_ok() {
     let (status, body) = fixture
         .call(
             "coding.jobs.create",
-            json!({"kind": "test", "input": {"files": []}}),
+            json!({"kind": "test", "input": {"source": {"kind": "git", "url": "https://github.com/nonagenticai/example", "ref": "main"}}}),
         )
         .await;
 
@@ -1250,7 +1426,7 @@ async fn a_write_with_no_verdict_is_check_failed() {
     let (status, body) = fixture
         .call(
             "coding.jobs.create",
-            json!({"kind": "test", "input": {"files": []}}),
+            json!({"kind": "test", "input": {"source": {"kind": "git", "url": "https://github.com/nonagenticai/example", "ref": "main"}}}),
         )
         .await;
 
@@ -1291,7 +1467,7 @@ async fn a_verified_write_is_ok() {
     let (status, body) = fixture
         .call(
             "coding.jobs.create",
-            json!({"kind": "test", "input": {"files": []}}),
+            json!({"kind": "test", "input": {"source": {"kind": "git", "url": "https://github.com/nonagenticai/example", "ref": "main"}}}),
         )
         .await;
 
@@ -1323,7 +1499,7 @@ async fn a_required_key_is_refused_without_one() {
     let (status, body) = fixture
         .call(
             "coding.jobs.create",
-            json!({"kind": "test", "input": {"files": []}}),
+            json!({"kind": "test", "input": {"source": {"kind": "git", "url": "https://github.com/nonagenticai/example", "ref": "main"}}}),
         )
         .await;
 
@@ -1358,7 +1534,7 @@ async fn a_required_key_is_forwarded_and_replays() {
     )
     .await;
     fixture.set_idempotency("required").await;
-    let input = json!({"kind": "test", "input": {"files": []}});
+    let input = json!({"kind": "test", "input": {"source": {"kind": "git", "url": "https://github.com/nonagenticai/example", "ref": "main"}}});
 
     let (status, body) = fixture
         .call_with_key("coding.jobs.create", input.clone(), "k-1")
@@ -1409,7 +1585,7 @@ async fn a_call_uses_the_bindings_sealed_credential() {
     let (status, body) = fixture
         .call(
             "coding.jobs.create",
-            json!({"kind": "test", "input": {"files": []}}),
+            json!({"kind": "test", "input": {"source": {"kind": "git", "url": "https://github.com/nonagenticai/example", "ref": "main"}}}),
         )
         .await;
 
@@ -1430,23 +1606,23 @@ async fn a_call_uses_the_bindings_sealed_credential() {
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn a_binding_without_a_credential_cannot_call_a_credentialed_toolkit() {
     let _serial = SERIAL.lock().await;
-    let fixture = Fixture::new(
+    // The toolkit requires a credential; the binding (as seeded) carries no alias.
+    let fixture = Fixture::new_with_auth_adapter(
         "coding",
         "jobs.create",
         "coding_jobs.create",
         "write",
         "write",
         coding_schema(),
+        "bearer",
     )
     .await;
-    // The toolkit requires a credential; the binding (as seeded) carries no alias.
-    fixture.set_auth_adapter("bearer").await;
     let before = fixture.stub.hits();
 
     let (status, body) = fixture
         .call(
             "coding.jobs.create",
-            json!({"kind": "test", "input": {"files": []}}),
+            json!({"kind": "test", "input": {"source": {"kind": "git", "url": "https://github.com/nonagenticai/example", "ref": "main"}}}),
         )
         .await;
 

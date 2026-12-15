@@ -3,7 +3,8 @@
 
 Every test here runs the command the issue's scenario names, or asserts the recorded evidence the
 scenario rests on. The tags are the PR contract's bindings; a tag with no execution would be the
-name-only evidence the contract exists to refuse.
+name-only evidence the contract exists to refuse. The `WRITE.*` tags are issue #2084's script
+half: the bindings gate, the recorded run and the scratch-tenant guard.
 
 The `PRJ.*` tests are issue #2224's acceptance: the project probe reads each committed
 `docs/evidence/rework/<KEY>.json` receipt, the ledger keeps the static status beside the verdict,
@@ -18,15 +19,19 @@ import datetime as dt
 import hashlib
 import importlib.util
 import json
+import os
 import pathlib
+import shutil
 import subprocess
 import sys
 import tempfile
 import unittest
+import urllib.parse
 
 ROOT = pathlib.Path(__file__).resolve().parents[3]
 LEDGER = ROOT / "docs" / "evidence" / "claims.json"
 SCREENS = ROOT / "docs" / "evidence" / "claim-screens" / "screens.json"
+OUTPUTS = ROOT / "docs" / "design" / "docs" / "outputs.js"
 RECEIPT_SCHEMA = "project-acceptance/v1"
 # The probe-time window's fixture clock: a receipt dated 2026-12-08 is inside it, 2026-11-10 is not.
 NOW = dt.datetime(2026, 12, 11, 12, 0, tzinfo=dt.timezone.utc)
@@ -127,8 +132,94 @@ def sha256(path: pathlib.Path) -> str:
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
+def write_row(name: str, effect: str, verdict: str = "UNPROVEN") -> dict:
+    return {
+        "id": f"action:{name}",
+        "kind": "action",
+        "subject": name,
+        "title": name,
+        "source": "docs/design/data/actions.json",
+        "claim": "the action does what its schema says",
+        "probe": "invoke it and read the result back",
+        "claimed_status": "unrecorded",
+        "verdict": verdict,
+        "reason": "no probe",
+        "evidence": {"detail": {"effect": effect}},
+        "verified_by": "verify-claims --actions (Tier A)",
+        "remediation_issue": None,
+    }
+
+
+def write_document() -> dict:
+    return {
+        "version": 1,
+        "schema": "claims/v1",
+        "evidence_window_days": 30,
+        "rows": [
+            write_row("widgets.create", "write"),
+            write_row("widgets.destroy", "destructive"),
+            write_row("widgets.spend", "spend"),
+        ],
+    }
+
+
+WRITE_TESTS = {
+    "crates/api/tests/writes.rs": (
+        "#[tokio::test]\n"
+        'async fn widgets_create_round_trip() { invoke(registry(), "widgets.create"); }\n'
+        "#[test]\n"
+        'fn widgets_destroy_round_trip() { invoke(registry(), "widgets.destroy"); }\n'
+    )
+}
+
+
+def write_bindings() -> dict:
+    return {
+        "schema": 1,
+        "bindings": {
+            "widgets.create": {
+                "target": "crates/api/tests/writes.rs::widgets_create_round_trip",
+                "class": "write",
+            },
+            "widgets.destroy": {
+                "target": "crates/api/tests/writes.rs::widgets_destroy_round_trip",
+                "class": "destructive",
+            },
+        },
+        "residuals": {
+            "widgets.spend": {
+                "class": "spend",
+                "reason": "the licence is not held",
+                "owner": "programme owner",
+                "review_at": "2027-01-12",
+            }
+        },
+    }
+
+
+def fake_root(ledger_document: dict, bindings: dict | None = None) -> pathlib.Path:
+    """A scratch tree with this script at scripts/verify-claims.py, so the CLI's ROOT is here."""
+    root = pathlib.Path(tempfile.mkdtemp(prefix="verify-claims-writes-"))
+    (root / "scripts" / "claims").mkdir(parents=True)
+    shutil.copy2(ROOT / "scripts" / "verify-claims.py", root / "scripts" / "verify-claims.py")
+    (root / "docs" / "evidence").mkdir(parents=True)
+    (root / "docs" / "evidence" / "claims.json").write_text(
+        json.dumps(ledger_document), encoding="utf-8"
+    )
+    if bindings is not None:
+        (root / "scripts" / "claims" / "write-bindings.json").write_text(
+            json.dumps(bindings), encoding="utf-8"
+        )
+    for relative, text in WRITE_TESTS.items():
+        path = root / relative
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(text, encoding="utf-8")
+    return root
+
+
 class Claims(unittest.TestCase):
     # @verify=CLAIM.1
+    # @verify=INTAKE.12
     def test_every_source_claim_has_one_row(self) -> None:
         # The observation file is checked; the source set is enumerated at read time, so a merge
         # that adds an action reports it as awaiting intake rather than failing this record.
@@ -139,6 +230,12 @@ class Claims(unittest.TestCase):
         self.assertEqual(len(ids), len(set(ids)), "a duplicate claim id")
 
     # @verify=CLAIM.2
+    # @verify=CLAIM-P1.2 — the self-test rebuild names an index item beyond the recorded set
+    # @verify=CLAIM-P3.1 — the self-test asserts a category sample's recorded verdict
+    # @verify=CLAIM-P3.2 — an empty or ungated sample is UNPROVEN with its reason
+    # @verify=CLAIM-P4.1 — a typed PROVEN is refused for every claim kind
+    # @verify=CLAIM-P4.2 — a future recorded_at and a wrong evidence hash fail the check
+    # @verify=CLAIM-P4.3 — a record-only screen replay never mints PROVEN
     def test_a_verdict_without_evidence_is_refused(self) -> None:
         result = run(sys.executable, "-I", "scripts/verify-claims.py", "--self-test")
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
@@ -151,25 +248,49 @@ class Claims(unittest.TestCase):
         record = json.loads((ROOT / "docs" / "design" / "data" / "coverage.json").read_text(encoding="utf-8"))
         for screen in record["screens"]:
             if screen.get("status") == "live":
-                self.assertEqual(screen.get("proof"), "PROVEN", f"{screen['key']} is live without proof")
+                # A live screen is proven by a PROVEN design-pack probe or by its production
+                # contract (route + action-wired module + route-tested spec in apps/web).
+                proof = screen.get("proof")
+                self.assertIn(proof, {"PROVEN", "REAL-APP"}, f"{screen['key']} is live without proof")
+                if proof == "REAL-APP":
+                    evidence = screen.get("evidence") or []
+                    self.assertIn("apps/web/src/app.rs", evidence, f"{screen['key']} has no route")
+                    self.assertTrue(
+                        any(path.startswith("apps/web/src/screens/") for path in evidence),
+                        f"{screen['key']} has no screen module",
+                    )
+                    self.assertTrue(
+                        any(path.startswith("apps/web/e2e/") and path.endswith(".spec.ts") for path in evidence),
+                        f"{screen['key']} has no Playwright spec",
+                    )
         for project in record["projects"]:
             if project.get("status") == "built":
                 self.assertEqual(project.get("proof"), "PROVEN", f"{project['key']} is built without proof")
 
     # @verify=CLAIM.4
+    # @verify=SCR.P4.2
     def test_the_gate_refuses_a_hand_typed_live(self) -> None:
         result = run("node", "docs/design/scripts/check-coverage.cjs", "--self-test")
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
-        self.assertIn("6/6", result.stdout)
+        self.assertIn("7/7", result.stdout)
 
     # @verify=CLAIM.5
     def test_every_served_operation_is_invoked_and_classed(self) -> None:
         rows = [row for row in ledger()["rows"] if row["kind"] == "action"]
         self.assertGreater(len(rows), 800, "the action claim set is too small")
+        probed = 0
         for row in rows:
             self.assertIn(row["verdict"], {"PROVEN", "HONEST-EMPTY", "UNPROVEN", "FALSE", "MISSING"})
             self.assertTrue(row["reason"], f"{row['id']} has no class")
-            self.assertTrue(row["evidence"], f"{row['id']} has no evidence")
+            if row["evidence"] is None:
+                # A source a later merge added is enumerated by --build and awaits the next
+                # sweep; it is named, never silently classed. Every probed row has evidence.
+                self.assertEqual(
+                    row["reason"], "no probe recorded", f"{row['id']} lost its evidence"
+                )
+            else:
+                probed += 1
+        self.assertGreater(probed, 850, "the last sweep covered too few actions")
 
     # @verify=OPS.CI.TYPED — the typed unconfigured refusal is recorded as an honest absence
     # @verify=OPS.CLUSTER.INTERNAL — a 403 internal_action is named, never a grant gap
@@ -186,6 +307,13 @@ class Claims(unittest.TestCase):
         self.assertEqual(
             module.classify(503, b'{"type":"action-service-unconfigured"}')[0], "HONEST-EMPTY"
         )
+        # #2200: an upstream provider's credential refusal is an entitlement gap, distinct
+        # from a grant gap; only an untyped 403 is the grant gap.
+        self.assertEqual(
+            module.classify(403, b'{"type":"action-upstream-unauthenticated"}'),
+            ("UNPROVEN", "upstream entitlement refusal (403 action-upstream-unauthenticated)"),
+        )
+        self.assertEqual(module.classify(403, b"")[1], "grant gap (403)")
 
     # @verify=CLAIM.7
     def test_a_signed_in_screen_is_observed(self) -> None:
@@ -194,8 +322,22 @@ class Claims(unittest.TestCase):
         self.assertEqual(len(evidence["screens"]), 30, "the probe did not visit every screen")
         digest = sha256(SCREENS)
         rows = [row for row in ledger()["rows"] if row["kind"] == "screen"]
+        probed = {f"screen:{screen['key']}" for screen in evidence["screens"]}
+        # A destination the probe has not visited has no evidence: the ledger enumerates it from
+        # the page map, and the honest state is UNPROVEN with a named reason. Every row the probe
+        # did visit must cite that probe and no other file.
+        self.assertTrue({row["id"] for row in rows} >= probed, "a probed screen has no ledger row")
         for row in rows:
-            self.assertEqual(row["evidence"]["sha256"], digest, f"{row['id']} cites other evidence")
+            if row["id"] in probed:
+                self.assertEqual(
+                    (row.get("evidence") or {}).get("sha256"),
+                    digest,
+                    f"{row['id']} cites other evidence",
+                )
+            else:
+                self.assertIsNone(row.get("evidence"), f"{row['id']} has evidence but was not probed")
+                self.assertEqual(row["verdict"], "UNPROVEN", row["id"])
+                self.assertTrue(row["reason"], f"{row['id']} is unproven with no reason")
 
     # @verify=CLAIM.8
     def test_rows_from_neither_the_api_nor_the_record_are_false(self) -> None:
@@ -228,23 +370,104 @@ class Claims(unittest.TestCase):
         evidence_file.unlink()
 
     # @verify=CLAIM.9
-    def test_each_governance_output_maps_to_evidence(self) -> None:
+    # @verify=CLAIM-P1.1 — one row per published output in every category (2,248 rows)
+    # @verify=RECORD.1 — the ledger is re-recorded to the bundle's whole published output set
+    def test_each_published_output_has_a_row(self) -> None:
         rows = [row for row in ledger()["rows"] if row["kind"] == "output"]
-        self.assertEqual(len(rows), 258, "the governance output set changed without a re-record")
+        # Recorded by `verify-claims.py --build` against the whole published record.
+        self.assertEqual(len(rows), 2248, "the published output set changed without a re-record")
+        # An output the publish path has not receipted carries no evidence: it is enumerated
+        # from the record and must be UNPROVEN with a reason. A receipted output carries the
+        # publish detail. The re-record above is what makes the two sets legitimate.
         for row in rows:
-            detail = row["evidence"]["detail"]
-            self.assertIn("status", detail)
-            self.assertIn("gate", detail)
-            self.assertIn("author", detail)
+            evidence = row.get("evidence")
+            if evidence is None:
+                self.assertEqual(row["verdict"], "UNPROVEN", row["id"])
+                self.assertTrue(row.get("reason"), row["id"])
+                continue
+            detail = evidence["detail"]
+            self.assertIn("status", detail, row["id"])
+            self.assertIn("gate", detail, row["id"])
+            self.assertIn("author", detail, row["id"])
+
+    # @verify=CLM.R3
+    def test_a_ledger_missing_a_published_output_is_refused(self) -> None:
+        # A ledger that lost its output rows is internally consistent: every remaining row can
+        # pass `check_rows`. The check must compare the set against the published index — PR
+        # #2533 pruned 2,252 rows this way and `--check` stayed green (measured 2026-12-14).
+        index = {
+            "schema": "design-outputs/v1",
+            "outputs": [
+                {"id": "published-only", "path": "docs/output-published-only.html",
+                 "category": "closure-review"}
+            ],
+        }
+        path = pathlib.Path(tempfile.mkdtemp(prefix="claims-index-")) / "outputs.js"
+        path.write_text(
+            "window.CONVEYOR_OUTPUTS = " + json.dumps(index) + ";\n", encoding="utf-8"
+        )
+        result = run(
+            sys.executable, "-I", "scripts/verify-claims.py", "--check", "--outputs-file", path
+        )
+        self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+        self.assertIn("output:published-only", result.stderr)
+
+        # The positive control: the committed ledger carries every output of its own index.
+        module = load_verify_claims()
+        complete = {
+            "outputs": [
+                {"id": row["subject"]}
+                for row in ledger()["rows"]
+                if row["kind"] == "output"
+            ]
+        }
+        self.assertEqual(module.missing_published_outputs(ledger(), complete), [])
+
+    # @verify=CLAIMS27.1
+    def test_every_published_output_has_a_ledger_row(self) -> None:
+        # The published index is built by the design pack; a checkout that does not carry it
+        # (the design-pack job materialises `docs/design/docs/outputs.js`) cannot compare sets.
+        if not OUTPUTS.exists():
+            self.skipTest("docs/design/docs/outputs.js is not present in this checkout")
+        module = load_verify_claims()
+        index = module.parse_outputs(OUTPUTS.read_text(encoding="utf-8"))
+        self.assertIsNotNone(index, "outputs.js is not a CONVEYOR_OUTPUTS assignment")
+        published = [item["id"] for item in index.get("outputs", [])]
+        self.assertEqual(len(published), len(set(published)), "the index repeats an output id")
+        output_rows = [row for row in ledger()["rows"] if row["kind"] == "output"]
+        recorded = [row["subject"] for row in output_rows]
+        self.assertEqual(len(recorded), len(set(recorded)), "the ledger repeats an output row")
+        self.assertEqual(set(recorded), set(published))
+        categories = {item.get("category") or "uncategorised" for item in index["outputs"]}
+        category_rows = [row for row in ledger()["rows"] if row["kind"] == "output-category"]
+        self.assertEqual({row["subject"] for row in category_rows}, categories)
+        self.assertEqual(module.missing_published_outputs(ledger(), index), [])
+        result = run(sys.executable, "-I", "scripts/verify-claims.py", "--check")
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
 
     # @verify=CLAIM.10
+    # @verify=CLAIM-P2.1 — a test-identity author is FALSE with its remediation unit
+    # @verify=CLAIM-P2.2 — an ungated output is UNPROVEN with a measurable reason
+    # @verify=CLAIM-P2.3 — PROVEN requires a resolved gate and a non-test author
     def test_the_gate_an_output_was_published_under_is_recorded(self) -> None:
         for row in (row for row in ledger()["rows"] if row["kind"] == "output"):
+            evidence = row.get("evidence")
+            if evidence is None:
+                continue
+            detail = evidence["detail"]
             if row["verdict"] == "PROVEN":
-                self.assertIsNotNone(row["evidence"]["detail"].get("gate"), row["id"])
+                self.assertIsNotNone(detail.get("gate"), row["id"])
+                self.assertNotIn(detail.get("author"), ("conveyor-e2e", "FR Test"), row["id"])
+            elif row["verdict"] == "FALSE":
+                self.assertIn("test identity", row["reason"], row["id"])
+            elif "skeleton" in row["reason"]:
+                self.assertIn("skeleton", row["reason"], row["id"])
+            elif detail.get("status") != 200:
+                # A transport read failure is the upstream's, not the claim's: the row stays
+                # UNPROVEN and says so rather than counting as a disproof.
+                self.assertIn("not disproved", row["reason"], row["id"])
             else:
-                self.assertIsNone(row["evidence"]["detail"].get("gate"), row["id"])
-                self.assertIn("recorded gate", row["reason"])
+                self.assertIn("recorded gate", row["reason"], row["id"])
 
     # @verify=CLAIM.11
     def test_each_check_fails_when_its_subject_is_removed(self) -> None:
@@ -260,6 +483,760 @@ class Claims(unittest.TestCase):
         pack = (ROOT / "scripts" / "ci" / "design-pack.sh").read_text(encoding="utf-8")
         self.assertIn("scripts/verify-claims.py --check", gate)
         self.assertIn("scripts/verify-claims.py --check", pack)
+
+
+class ScreenProbeLease(unittest.TestCase):
+    """#2498 — the screen probe never starts a second Chrome (SCR.P4.1).
+
+    The probe runs under the machine-wide browser lease. When the lease is unavailable it
+    refuses before the probe command is built, so no second Chrome starts and no evidence is
+    written — the refusal is the behaviour, not the message.
+    """
+
+    # @verify=SCR.P4.1
+    def test_the_probe_refuses_without_the_machine_wide_lease(self) -> None:
+        module = load_verify_claims()
+        ledger = {
+            "schema": "claims/v1",
+            "rows": [{"id": "screen:fixture", "kind": "screen", "subject": "fixture"}],
+        }
+        with tempfile.TemporaryDirectory() as tmp:
+            root = pathlib.Path(tmp)
+            out = root / "evidence"
+            previous = os.environ.get("BROWSER_LEASE")
+            os.environ["BROWSER_LEASE"] = str(root / "no-such-browser-lease.py")
+            try:
+                with self.assertRaises(module.ClaimError) as refused:
+                    module.probe_screens(
+                        ledger,
+                        ROOT,
+                        "https://example.invalid",
+                        root / "password",
+                        out,
+                    )
+            finally:
+                if previous is None:
+                    os.environ.pop("BROWSER_LEASE", None)
+                else:
+                    os.environ["BROWSER_LEASE"] = previous
+        message = str(refused.exception)
+        self.assertIn("browser-lease.py", message)
+        self.assertIn("refusing", message)
+        # The refusal precedes the probe command: no evidence file means no second Chrome ran.
+        self.assertFalse((out / "screens.json").exists())
+
+
+class Intake(unittest.TestCase):
+    """#2353 — every registry action carries one evidenced ledger row.
+
+    The registry (`docs/design/data/actions.json`, minus `fixtures.*`) is the source set; the
+    ledger must hold exactly one row per action with a non-null evidence object. The read proof
+    is recorded by a live, schema-checked invocation and cited by receipt hash; the write proof
+    is the bound test run (`--writes`).
+    """
+
+    def intake_root(self, actions: list[str], rows: list[dict]) -> pathlib.Path:
+        root = pathlib.Path(tempfile.mkdtemp(prefix="verify-claims-intake-"))
+        self.addCleanup(lambda: shutil.rmtree(root, ignore_errors=True))
+        (root / "docs" / "design" / "data").mkdir(parents=True)
+        (root / "docs" / "design" / "data" / "actions.json").write_text(
+            json.dumps({"actions": actions}), encoding="utf-8"
+        )
+        return root
+
+    # @verify=INTAKE.1
+    def test_a_missing_registry_row_is_refused(self) -> None:
+        module = load_verify_claims()
+        rows = [write_row("widgets.create", "write")]
+        root = self.intake_root(["widgets.create", "widgets.orphan", "fixtures.timeout"], rows)
+        failures = module.intake_failures(
+            root, {"schema": "claims/v1", "evidence_window_days": 30, "rows": rows}
+        )
+        self.assertEqual(len(failures), 1, failures)
+        self.assertIn("action:widgets.orphan", failures[0])
+        self.assertNotIn("fixtures.timeout", " ".join(failures))
+
+        # A row that exists but carries no evidence object is refused by name too, and a
+        # duplicated row is a second row for one claim.
+        bare = write_row("widgets.orphan", "write")
+        bare["evidence"] = None
+        root = self.intake_root(["widgets.create", "widgets.orphan"], [])
+        failures = module.intake_failures(
+            root,
+            {
+                "schema": "claims/v1",
+                "evidence_window_days": 30,
+                "rows": [write_row("widgets.create", "write"), bare],
+            },
+        )
+        self.assertTrue(any("action:widgets.orphan" in item and "no evidence" in item
+                            for item in failures), failures)
+        failures = module.intake_failures(
+            root,
+            {
+                "schema": "claims/v1",
+                "evidence_window_days": 30,
+                "rows": [write_row("widgets.create", "write"), bare, dict(bare)],
+            },
+        )
+        self.assertTrue(any("action:widgets.orphan" in item and "2 rows" in item
+                            for item in failures), failures)
+
+        # The gate passes only when every registry action has its evidenced row.
+        failures = module.intake_failures(
+            root,
+            {
+                "schema": "claims/v1",
+                "evidence_window_days": 30,
+                "rows": [write_row("widgets.create", "write"), write_row("widgets.orphan", "write")],
+            },
+        )
+        self.assertEqual(failures, [])
+
+    # @verify=INTAKE.2
+    def test_every_registry_action_has_evidence(self) -> None:
+        module = load_verify_claims()
+        failures = module.intake_failures(ROOT, ledger())
+        self.assertEqual(failures, [])
+        rows = [row for row in ledger()["rows"] if row["kind"] == "action"]
+        self.assertEqual(len(rows), len({row["subject"] for row in rows}), "a duplicated action row")
+        for row in rows:
+            self.assertIsInstance(row.get("evidence"), dict, f"{row['id']} carries no evidence")
+
+    # @verify=INTAKE.3
+    # @verify=INTAKE.4
+    # @verify=INTAKE.5
+    # @verify=INTAKE.6
+    # @verify=INTAKE.7
+    def test_the_five_served_writes_are_run_proven(self) -> None:
+        # The five served writes are bound to their executing tests and PROVEN from the recorded
+        # ci-public run 48932613005 at b7b66ef1; the PROVEN row carries the revision, test and
+        # run id the write gate requires.
+        expected = {
+            "jobs.create": "jobs_create_creates_the_catalogue_position",
+            "jobs.update": "jobs_update_edits_under_the_version_and_requests_activation",
+            "jobs.retire": "jobs_retire_retires_the_position",
+            "jobs.release": "jobs_release_publishes_an_immutable_release",
+            "programme_config.set": "programme_config_set_writes_under_the_precondition",
+        }
+        rows = {row["subject"]: row for row in ledger()["rows"] if row["kind"] == "action"}
+        for action, test in expected.items():
+            row = rows[action]
+            self.assertEqual(row["verdict"], "PROVEN", action)
+            evidence = row["evidence"]
+            self.assertEqual(evidence.get("test"), test, action)
+            self.assertEqual(evidence.get("run_id"), "48932613005", action)
+            self.assertTrue(
+                str(evidence.get("revision", "")).startswith("b7b66ef1"), action
+            )
+
+    # @verify=INTAKE.9
+    # @verify=INTAKE.10
+    # @verify=INTAKE.11
+    # @verify=INTAKE.13
+    def test_the_read_receipt_proves_the_three_actions(self) -> None:
+        # The offline receipt/row assertion: one receipt records one live invocation per read,
+        # its input, status and response, the schema check (or the exact refusal), and the
+        # deployed identity; each row cites it by sha256 and reports the receipt's own outcome.
+        actions = ("programme_config.get", "review.artifacts", "storyboards.export")
+        rows = {row["subject"]: row for row in ledger()["rows"] if row["kind"] == "action"}
+        receipts = set()
+        for name in actions:
+            row = rows[name]
+            evidence = row["evidence"]
+            detail = evidence["detail"]
+            path = ROOT / detail["evidence_file"]
+            self.assertTrue(path.is_file(), f"{name} cites a missing receipt {path}")
+            digest = hashlib.sha256(path.read_bytes()).hexdigest()
+            self.assertEqual(detail["evidence_sha256"], digest, f"{name} cites another receipt")
+            receipts.add(detail["evidence_file"])
+            document = json.loads(path.read_text(encoding="utf-8"))
+            probe = document["rows"][name]
+            transport = probe.get("transport", "http")
+            self.assertEqual(transport, detail.get("transport", "http"), name)
+            self.assertEqual(probe["output_sha256"], detail["response_sha256"], name)
+            self.assertEqual(probe["input"], detail["input"], name)
+            # The row never claims more than the call returned: PROVEN on a 2xx whose output
+            # satisfied the deployed schema, or on the operator transport's exit 0 (#2353).
+            if transport == "operator":
+                self.assertEqual(probe.get("exit"), detail.get("exit"), name)
+                proven = probe.get("exit") == 0 and probe.get("conforms") is True
+            else:
+                self.assertEqual(probe["status"], detail["status"], name)
+                proven = 200 <= int(probe["status"]) < 300 and probe.get("conforms") is True
+            self.assertEqual(row["verdict"], "PROVEN" if proven else "UNPROVEN", name)
+            if not proven:
+                marker = probe.get("status")
+                marker = marker if marker is not None else probe.get("exit")
+                self.assertIn(str(marker), row["reason"], name)
+        self.assertEqual(len(receipts), 1, "the three reads cite one receipt")
+        document = json.loads((ROOT / receipts.pop()).read_text(encoding="utf-8"))
+        self.assertEqual(document["tenant"], "claims-scratch-conveyor")
+        self.assertEqual(
+            document["programme_tenant_refusal"]["receipt"],
+            "docs/evidence/claim-probes/20261212T063740Z-claims-intake-reads.json",
+        )
+        self.assertEqual(document["manifest"]["actions_served"], 868)
+        # The deployed image is an OCI reference whose authority is its registry:
+        # parse it and compare the host exactly, never as a substring (#2353).
+        image = document["deployment"]["image"]
+        self.assertEqual(urllib.parse.urlsplit("//" + image).hostname, "ghcr.io", image)
+        self.assertEqual(document["deployment"]["revision"], "816")
+
+
+class ProjectAcceptance(unittest.TestCase):
+    """#2167 — a project's claim names its own plan's acceptance, executes it and is receipted.
+
+    @verify=PROJ.1, @verify=PROJ.2, @verify=PROJ.3 and @verify=PROJ.4
+    """
+
+    # @verify=PROJ.1
+    def test_a_behavioural_project_carries_its_plans_command(self) -> None:
+        rows = {row["subject"]: row for row in ledger()["rows"] if row["kind"] == "project"}
+        row = rows["T19F"]
+        self.assertTrue(row["plan"].endswith("docs/plans/T19F-meeting-bindings.md"), row["plan"])
+        self.assertIn("cargo test -p conveyor-api --test meetings_authoring", row["probe"])
+        self.assertIn("docs/plans/T19F-meeting-bindings.md", row["probe"])
+        # A slice plan declares its acceptance as a `## 7. Gate` bash block, not a `Verify:`
+        # line; the probe must name that command and the plan path.
+        slice_row = rows["S02"]
+        self.assertIn("cargo test --workspace", slice_row["probe"])
+        self.assertIn("docs/plans/slices/S02-skeleton.md", slice_row["probe"])
+
+    # @verify=PROJ.2
+    def test_a_document_only_project_is_honest(self) -> None:
+        rows = {row["subject"]: row for row in ledger()["rows"] if row["kind"] == "project"}
+        for key in ("S00", "SPEC-V2"):
+            row = rows[key]
+            self.assertEqual(row["verdict"], "HONEST-EMPTY", key)
+            self.assertIn("output:", row["reason"], key)
+            self.assertIn("gate:", row["reason"], key)
+        for row in rows.values():
+            self.assertNotIn(
+                "SPEC_V2 section-12", row["probe"], f"{row['id']} keeps a manufactured probe"
+            )
+
+    # @verify=PROJ.3
+    def test_a_behavioural_project_carries_a_receipt(self) -> None:
+        rows = {row["subject"]: row for row in ledger()["rows"] if row["kind"] == "project"}
+        receipt = rows["S08"]["receipt"]
+        self.assertEqual(receipt["state"], "RUN", receipt)
+        self.assertIs(receipt["executed"], True, receipt)
+        self.assertEqual(receipt["basis"], "the ci run's workspace test/clippy steps", receipt)
+        self.assertEqual(receipt["exit"], 0, receipt)
+        self.assertEqual(receipt["run_id"], "48587426050", receipt)
+        self.assertEqual(receipt["revision"], "4dfed152b053d44f000551686e435ca8434d7806", receipt)
+        self.assertEqual(receipt["conclusion"], "success", receipt)
+        self.assertTrue(receipt["recorded_at"], receipt)
+        self.assertIn("cargo test -p conveyor-api --test portfolio_roundtrip", receipt["command"])
+        # Every exit claim is an executed command with the run's basis; no blanket receipts.
+        # A recorded failure carries its non-zero exit and names why; it is never a green receipt.
+        receipted = [row for row in rows.values() if "receipt" in row]
+        self.assertTrue(receipted, "the executed receipt set is empty")
+        for row in receipted:
+            detail = row["receipt"]
+            if detail["state"] in ("RUN", "FAILED"):
+                # An exit claim is an executed command with the run's basis and identity.
+                self.assertTrue(detail["basis"], row["id"])
+                self.assertRegex(detail["run_id"], r"^\d+$", row["id"])
+                self.assertRegex(detail["revision"], r"^[0-9a-f]{40}$", row["id"])
+            else:
+                # A NOT-RUN stub carries no exit claim and no execution identity.
+                self.assertIsNone(detail["basis"], row["id"])
+                self.assertIsNone(detail["run_id"], row["id"])
+                self.assertIsNone(detail["revision"], row["id"])
+            if detail["state"] == "RUN":
+                self.assertIs(detail["executed"], True, row["id"])
+                self.assertEqual(detail["exit"], 0, row["id"])
+                self.assertEqual(detail["conclusion"], "success", row["id"])
+            elif detail["state"] == "FAILED":
+                self.assertIs(detail["executed"], True, row["id"])
+                self.assertIsInstance(detail["exit"], int, row["id"])
+                self.assertNotEqual(detail["exit"], 0, row["id"])
+                self.assertEqual(detail["conclusion"], "failure", row["id"])
+                self.assertTrue(detail["reason"], row["id"])
+            else:
+                self.assertIsNone(detail["exit"], row["id"])
+                self.assertTrue(detail["reason"], row["id"])
+        for key in ("S00", "SPEC-V2"):
+            self.assertNotIn("receipt", rows[key], f"{key} manufactures a receipt")
+            self.assertNotIn("execution", rows[key], f"{key} manufactures an execution record")
+
+    # @verify=PROJ.4
+    def test_a_not_executed_command_never_claims_an_exit(self) -> None:
+        rows = [row for row in ledger()["rows"] if row["kind"] == "project"]
+        by_key = {row["subject"]: row for row in rows}
+        not_executed = [row for row in rows if "execution" in row]
+        self.assertTrue(not_executed, "no not-executed row was recorded")
+        # The measured failures: a psql RLS check, a dev stack, and release evidence/playwright
+        # steps were never executed by the named CI run.
+        for key in ("S14", "S17", "S19"):
+            self.assertIn("execution", by_key[key], key)
+            self.assertNotIn("receipt", by_key[key], key)
+        for row in rows:
+            if "receipt" in row:
+                detail = row["receipt"]
+                if detail["state"] == "RUN":
+                    self.assertIs(detail["executed"], True, f"{row['id']} claims an exit")
+                    self.assertEqual(detail["exit"], 0, f"{row['id']} records a failing exit")
+                    self.assertEqual(detail["conclusion"], "success", row["id"])
+                elif detail["state"] == "FAILED":
+                    self.assertIs(detail["executed"], True, f"{row['id']} hid a failure")
+                    self.assertNotEqual(detail["exit"], 0, f"{row['id']} calls a failure a pass")
+                    self.assertEqual(detail["conclusion"], "failure", row["id"])
+                    self.assertTrue(detail["reason"], row["id"])
+                else:
+                    self.assertIsNone(detail["exit"], f"{row['id']} claims an exit it did not observe")
+                    self.assertTrue(detail["reason"], row["id"])
+                self.assertNotIn("execution", row, f"{row['id']} carries both record kinds")
+            if "execution" in row:
+                execution = row["execution"]
+                self.assertIs(execution["executed"], False, row["id"])
+                self.assertTrue(execution["reason"], row["id"])
+                self.assertTrue(execution["run_id"], row["id"])
+                self.assertTrue(execution["revision"], row["id"])
+                self.assertNotIn("exit", execution, f"{row['id']} claims an exit it did not observe")
+                self.assertNotIn("receipt", row, f"{row['id']} carries both record kinds")
+                self.assertEqual(row["verdict"], "UNPROVEN", f"{row['id']} is not left UNPROVEN")
+            if "receipt" in row or "execution" in row:
+                self.assertNotEqual(
+                    row["verdict"], "HONEST-EMPTY", f"{row['id']} is honest-empty with provenance"
+                )
+
+
+class WriteProofs(unittest.TestCase):
+    """Issue #2084's script half: the bindings gate, the recorded run and the tenant guard."""
+
+    def setUp(self) -> None:
+        self.root = fake_root(write_document(), write_bindings())
+        self.addCleanup(lambda: shutil.rmtree(self.root, ignore_errors=True))
+        self.logs = self.root / "logs"
+        self.logs.mkdir()
+        (self.logs / "run-9.log").write_text(
+            "        PASS [   0.001s] (   1/2) conveyor-api api::tests::widgets_create_round_trip\n",
+            encoding="utf-8",
+        )
+        (self.logs / "run-10.log").write_text(
+            "        FAIL [   0.001s] (   2/2) conveyor-api api::tests::widgets_destroy_round_trip\n",
+            encoding="utf-8",
+        )
+        (self.logs / "run-11.log").write_text(
+            "        PASS [   0.001s] (   1/1) conveyor-api api::tests::some_other_test\n",
+            encoding="utf-8",
+        )
+        (self.logs / "run-12.log").write_text(
+            "        FAIL [   0.001s] (   1/1) conveyor-api api::tests::widgets_create_round_trip\n",
+            encoding="utf-8",
+        )
+
+    def cli(self, *arguments: str) -> subprocess.CompletedProcess:
+        return subprocess.run(
+            [sys.executable, "-I", str(self.root / "scripts" / "verify-claims.py"), *arguments],
+            cwd=self.root,
+            capture_output=True,
+            text=True,
+        )
+
+    def runs_file(self, name: str, document: dict) -> str:
+        (self.root / name).write_text(json.dumps(document), encoding="utf-8")
+        return name
+
+    # @verify=WRITE.1
+    # @verify=INTAKE.8
+    def test_every_measured_write_claim_is_bound_or_named(self) -> None:
+        module = load_verify_claims()
+        effects = {row["subject"]: effect for row, effect in module.write_claim_rows(ledger())}
+        self.assertEqual(
+            {effect: sum(1 for item in effects.values() if item == effect)
+             for effect in ("write", "destructive", "spend")},
+            # Measured 2026-12-11 on the tree that merged origin/main, from the deployed
+            # manifest's Tier-A effect classes and the recorded run: the merged manifest serves
+            # media.generate_deck, media.mux_video and storyboards.fork (write) and
+            # produce.walkthrough (spend), and storyboards.merge and youtube.token_import also
+            # measure write; tool_authoring.publish is no longer a source action and leaves the
+            # set. produce.run and produce.blueprints remain declared at main but absent from the
+            # deployed manifest (deploy lag, #2128), so Tier A carries both MISSING — not in this
+            # measured set; produce.run stays named in the bindings file and bound to
+            # crates/actions/tests/produce_run.rs.
+            # Re-measured 2026-12-13 on the merge of #2416 (narration and audiobook actions) and
+            # the #2418 lane's three per-clip studio operations (one write
+            # `studio.clip_voiceover`, two spend `studio.clip_regenerate|clip_renarrate`), each
+            # bound in scripts/claims/write-bindings.json to its executing test.
+            {"write": 450, "destructive": 41, "spend": 15},
+            "the measured write set changed without a re-measure",
+        )
+        # Two real bindings, so the fixture proves the measured set is covered by executions.
+        real = json.loads((ROOT / "scripts" / "claims" / "write-bindings.json").read_text(encoding="utf-8"))
+        bound = [name for name in sorted(real["bindings"]) if name in effects][:2]
+        targets = {name: real["bindings"][name]["target"] for name in bound}
+        document = {
+            "schema": 1,
+            "bindings": {
+                name: {"target": target, "class": effects[name]}
+                for name, target in targets.items()
+            },
+            "residuals": {
+                name: {
+                    "class": effect,
+                    "reason": "no executable proof in this fixture",
+                    "owner": "programme owner" if effect != "write" else "solution-architect",
+                    "review_at": "2027-01-12",
+                }
+                for name, effect in effects.items()
+                if name not in targets
+            },
+        }
+        with tempfile.TemporaryDirectory() as tmp:
+            path = pathlib.Path(tmp) / "write-bindings.json"
+            path.write_text(json.dumps(document), encoding="utf-8")
+            result = run(
+                sys.executable,
+                "-I",
+                "scripts/verify-claims.py",
+                "--writes",
+                "--bindings",
+                str(path),
+            )
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertIn(f"writes {len(effects)}", result.stdout)
+        self.assertIn("unbound 0", result.stdout)
+
+        # A claim that is neither bound nor residual is refused by name.
+        bare = write_document()
+        bare["rows"].append(write_row("widgets.orphan", "write"))
+        root = fake_root(bare, write_bindings())
+        self.addCleanup(lambda: shutil.rmtree(root, ignore_errors=True))
+        result = subprocess.run(
+            [sys.executable, "-I", str(root / "scripts" / "verify-claims.py"), "--writes",
+             "--bindings", "scripts/claims/write-bindings.json"],
+            cwd=root,
+            capture_output=True,
+            text=True,
+        )
+        self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+        self.assertIn("action:widgets.orphan", result.stderr)
+        self.assertIn("no binding and no residual", result.stderr)
+
+    # @verify=WRITE.2
+    def test_an_unresolved_binding_target_is_refused(self) -> None:
+        document = write_bindings()
+        document["bindings"]["widgets.create"]["target"] = (
+            "crates/api/tests/absent.rs::widgets_create_round_trip"
+        )
+        (self.root / "scripts" / "claims" / "write-bindings.json").write_text(
+            json.dumps(document), encoding="utf-8"
+        )
+        result = self.cli("--writes", "--bindings", "scripts/claims/write-bindings.json")
+        self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+        self.assertIn("action:widgets.create", result.stderr)
+        self.assertIn("crates/api/tests/absent.rs::widgets_create_round_trip", result.stderr)
+
+        # Execution-level negatives: a same-named non-test, a test that never names the action, and
+        # a test that names a different action are all refused.
+        for body in (
+            'fn widgets_create_round_trip() { invoke(registry(), "widgets.create"); }\n',
+            "#[test]\nfn widgets_create_round_trip() { let _ = 1; }\n",
+            '#[test]\nfn widgets_create_round_trip() { invoke(registry(), "widgets.destroy"); }\n',
+        ):
+            (self.root / "crates" / "api" / "tests" / "writes.rs").write_text(
+                body
+                + '#[test]\nfn widgets_destroy_round_trip() { invoke(registry(), "widgets.destroy"); }\n',
+                encoding="utf-8",
+            )
+            (self.root / "scripts" / "claims" / "write-bindings.json").write_text(
+                json.dumps(write_bindings()), encoding="utf-8"
+            )
+            result = self.cli("--writes", "--bindings", "scripts/claims/write-bindings.json")
+            self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+            self.assertIn("action:widgets.create", result.stderr)
+            self.assertIn("widgets.create", result.stderr)
+            if body.startswith("fn "):
+                self.assertIn("not a #[test]", result.stderr)
+
+        # The checked-in map is reproducible from the test tree, and every binding re-resolves.
+        # Bindings at the 2026-12-14 merge.
+        generated = run(
+            sys.executable, "-I", "scripts/claims/generate-write-bindings.py", "--check"
+        )
+        self.assertEqual(generated.returncode, 0, generated.stdout + generated.stderr)
+        self.assertIn("469 bindings and 35 residuals reproduce", generated.stdout)
+
+    # @verify=WRITE.3
+    def test_a_passed_run_records_revision_test_and_run_id(self) -> None:
+        runs = self.runs_file(
+            "passed.json",
+            {
+                "schema": 1,
+                "runs": [
+                    {
+                        "action": "widgets.create",
+                        "test": "widgets_create_round_trip",
+                        "revision": "abc1234",
+                        "run_id": "run-9",
+                        "status": "passed",
+                        "runner": "gh-actions",
+                    }
+                ],
+            },
+        )
+        result = self.cli(
+            "--writes", "--record-runs", runs, "--run-log-dir", "logs",
+            "--bindings", "scripts/claims/write-bindings.json",
+        )
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        recorded = json.loads(
+            (self.root / "docs" / "evidence" / "claims.json").read_text(encoding="utf-8")
+        )
+        row = next(item for item in recorded["rows"] if item["id"] == "action:widgets.create")
+        self.assertEqual(row["verdict"], "PROVEN")
+        self.assertEqual(
+            (row["evidence"]["revision"], row["evidence"]["test"], row["evidence"]["run_id"]),
+            ("abc1234", "widgets_create_round_trip", "run-9"),
+        )
+        self.assertEqual(row["evidence"]["detail"]["effect"], "write")
+        module = load_verify_claims()
+        self.assertEqual(module.check_rows(recorded, staleness=False), [])
+
+        missing = json.loads(json.dumps(recorded))
+        for item in missing["rows"]:
+            if item["id"] == "action:widgets.create":
+                item["evidence"].pop("run_id")
+        refusals = module.check_rows(missing, staleness=False)
+        self.assertTrue(any("run id" in failure for failure in refusals), refusals)
+
+        before = (self.root / "docs" / "evidence" / "claims.json").read_bytes()
+        runs = self.runs_file(
+            "no-run-id.json",
+            {
+                "schema": 1,
+                "runs": [
+                    {
+                        "action": "widgets.create",
+                        "test": "widgets_create_round_trip",
+                        "revision": "abc1234",
+                        "status": "passed",
+                    }
+                ],
+            },
+        )
+        result = self.cli(
+            "--writes", "--record-runs", runs, "--run-log-dir", "logs",
+            "--bindings", "scripts/claims/write-bindings.json",
+        )
+        self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+        self.assertIn("run id", result.stderr)
+        self.assertEqual(
+            (self.root / "docs" / "evidence" / "claims.json").read_bytes(),
+            before,
+            "a refused run rewrote the ledger",
+        )
+
+        # The receipt is the run's own log: a log without the test, a typed status the log
+        # contradicts, and no output at all are each refused.
+        for run_id, phrase in (
+            ("run-11", "does not contain the test"),
+            ("run-12", "log says 'failed'"),
+            ("run-404", "no test output"),
+        ):
+            typed = self.runs_file(
+                f"typed-{run_id}.json",
+                {
+                    "schema": 1,
+                    "runs": [
+                        {
+                            "action": "widgets.create",
+                            "test": "widgets_create_round_trip",
+                            "revision": "abc1234",
+                            "run_id": run_id,
+                            "status": "passed",
+                        }
+                    ],
+                },
+            )
+            result = self.cli(
+                "--writes", "--record-runs", typed, "--run-log-dir", "logs",
+                "--bindings", "scripts/claims/write-bindings.json",
+            )
+            self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+            self.assertIn(phrase, result.stderr)
+            self.assertEqual(
+                (self.root / "docs" / "evidence" / "claims.json").read_bytes(),
+                before,
+                f"a refused run ({run_id}) rewrote the ledger",
+            )
+
+    # @verify=WRITE.4
+    def test_a_failed_run_is_false_and_names_its_remediation(self) -> None:
+        runs = self.runs_file(
+            "failed.json",
+            {
+                "schema": 1,
+                "runs": [
+                    {
+                        "action": "widgets.destroy",
+                        "test": "widgets_destroy_round_trip",
+                        "revision": "abc1234",
+                        "run_id": "run-10",
+                        "status": "failed",
+                        "remediation_issue": "#2084",
+                    }
+                ],
+            },
+        )
+        result = self.cli(
+            "--writes", "--record-runs", runs, "--run-log-dir", "logs",
+            "--bindings", "scripts/claims/write-bindings.json",
+        )
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        recorded = json.loads(
+            (self.root / "docs" / "evidence" / "claims.json").read_text(encoding="utf-8")
+        )
+        row = next(item for item in recorded["rows"] if item["id"] == "action:widgets.destroy")
+        self.assertEqual(row["verdict"], "FALSE")
+        self.assertEqual(row["remediation_issue"], "#2084")
+
+        before = (self.root / "docs" / "evidence" / "claims.json").read_bytes()
+        unfixed = self.runs_file(
+            "unfixed.json",
+            {
+                "schema": 1,
+                "runs": [
+                    {
+                        "action": "widgets.destroy",
+                        "test": "widgets_destroy_round_trip",
+                        "revision": "abc1234",
+                        "run_id": "run-11",
+                        "status": "failed",
+                    }
+                ],
+            },
+        )
+        result = self.cli(
+            "--writes",
+            "--record-runs",
+            unfixed,
+            "--run-log-dir",
+            "logs",
+            "--bindings",
+            "scripts/claims/write-bindings.json",
+        )
+        self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+        self.assertIn("remediation", result.stderr)
+        self.assertEqual((self.root / "docs" / "evidence" / "claims.json").read_bytes(), before)
+
+    # @verify=WRITE.5
+    def test_the_scratch_receipt_proves_a_round_trip(self) -> None:
+        receipt_dir = ROOT / "docs" / "evidence" / "scratch-probes" / "20261210T190505Z"
+        summary = json.loads((receipt_dir / "summary.json").read_text(encoding="utf-8"))
+        self.assertEqual(summary["tenant"], "claims-scratch-conveyor")
+        self.assertEqual((summary["count"], summary["proven"], summary["residual"], summary["failed"]), (51, 32, 19, 0))
+        required = {"tenant", "class", "approval_id", "read_back", "cleanup", "proven"}
+        proven = 0
+        for path in sorted(receipt_dir.glob("*.json")):
+            if path.name == "summary.json":
+                continue
+            receipt = json.loads(path.read_text(encoding="utf-8"))
+            self.assertEqual(receipt["tenant"], "claims-scratch-conveyor", path.name)
+            self.assertTrue(required <= set(receipt), path.name)
+            if receipt.get("proven"):
+                proven += 1
+                self.assertIsNotNone(receipt.get("read_back"), path.name)
+        self.assertEqual(proven, 32)
+
+    # @verify=WRITE.6
+    def test_the_programme_tenant_is_refused(self) -> None:
+        module = load_verify_claims()
+        self.assertIsNotNone(module.refuse_programme_tenant("nonagentic", "nonagentic"))
+        self.assertIsNotNone(module.refuse_programme_tenant(" NONAGENTIC ", "nonagentic"))
+        self.assertIsNotNone(module.refuse_programme_tenant("", "nonagentic"))
+        self.assertIsNotNone(module.refuse_programme_tenant("scratch-2084", ""))
+        self.assertIsNone(module.refuse_programme_tenant("scratch-2084", "nonagentic"))
+
+    # @verify=WRITE.7
+    def test_the_summary_counts_each_residual_by_class_and_reason(self) -> None:
+        result = self.cli("--summary")
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertIn("writes: 3 claims; bound 2, residual 1, unbound 0", result.stdout)
+        self.assertIn("residual by class: spend 1", result.stdout)
+        self.assertIn("the licence is not held", result.stdout)
+        self.assertIn("residuals reported PROVEN: 0", result.stdout)
+
+        # A residual is a named gap: it can never be counted as proven.
+        path = self.root / "docs" / "evidence" / "claims.json"
+        document = json.loads(path.read_text(encoding="utf-8"))
+        for row in document["rows"]:
+            if row["id"] == "action:widgets.spend":
+                row["verdict"] = "PROVEN"
+                row["verified_by"] = "someone"
+                row["evidence"] = {
+                    "sha256": "0" * 64,
+                    "recorded_at": "2026-12-10T00:00:00+00:00",
+                }
+        path.write_text(json.dumps(document), encoding="utf-8")
+        result = self.cli("--summary")
+        self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+        self.assertIn("action:widgets.spend", result.stderr)
+        self.assertIn("residual is reported as PROVEN", result.stderr)
+
+    # @verify=WRITE.8
+    def test_a_live_probe_receipt_binds_a_destructive_action(self) -> None:
+        # A destructive action that no Rust test executes is proven by its scratch-tenant round
+        # trip: the receipt must exist, parse, name the action, and carry proven + read-back.
+        receipt = (
+            self.root
+            / "docs"
+            / "evidence"
+            / "scratch-probes"
+            / "fixture"
+            / "26-widgets.destroy.json"
+        )
+        receipt.parent.mkdir(parents=True, exist_ok=True)
+        observed = {
+            "action": "widgets.destroy",
+            "tenant": "claims-scratch-conveyor",
+            "proven": True,
+            "read_back": {"detail": "the id is absent from the read payload"},
+        }
+        receipt.write_text(json.dumps(observed), encoding="utf-8")
+        document = write_bindings()
+        document["bindings"].pop("widgets.destroy")
+        document["live_probes"] = {
+            "widgets.destroy": {
+                "receipt": "docs/evidence/scratch-probes/fixture/26-widgets.destroy.json",
+                "class": "destructive",
+            }
+        }
+        path = self.root / "scripts" / "claims" / "write-bindings.json"
+        path.write_text(json.dumps(document), encoding="utf-8")
+        result = self.cli("--writes", "--bindings", "scripts/claims/write-bindings.json")
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertIn("bound 2, residual 1, unbound 0", result.stdout)
+
+        # Another tenant's receipt proves nothing, whatever else it carries.
+        wrong_tenant = {**observed, "tenant": "nonagentic"}
+        receipt.write_text(json.dumps(wrong_tenant), encoding="utf-8")
+        result = self.cli("--writes", "--bindings", "scripts/claims/write-bindings.json")
+        self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+        self.assertIn("action:widgets.destroy", result.stderr)
+        self.assertIn("claims-scratch-conveyor", result.stderr)
+
+        # A missing receipt is refused by name.
+        receipt.unlink()
+        result = self.cli("--writes", "--bindings", "scripts/claims/write-bindings.json")
+        self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+        self.assertIn("action:widgets.destroy", result.stderr)
+        self.assertIn("does not exist", result.stderr)
+
+        # A claim cannot be a live probe and a residual at once.
+        receipt.write_text(json.dumps(observed), encoding="utf-8")
+        document["live_probes"]["widgets.spend"] = {
+            "receipt": "docs/evidence/scratch-probes/fixture/26-widgets.destroy.json",
+            "class": "spend",
+        }
+        path.write_text(json.dumps(document), encoding="utf-8")
+        result = self.cli("--writes", "--bindings", "scripts/claims/write-bindings.json")
+        self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+        self.assertIn("both a live probe and a residual", result.stderr)
 
 
 class ProjectProbe(unittest.TestCase):
@@ -357,13 +1334,15 @@ class ProjectProbe(unittest.TestCase):
         module = load_verify_claims()
         with tempfile.TemporaryDirectory() as tmp:
             evidence = receipt(pathlib.Path(tmp), generated_at="2026-12-08T10:00:00+00:00")
+            # The verdict is UNPROVEN because a PROVEN claim is earned by its probe, never typed
+            # (#2408 P4.1); the semantics under test is the recorded time of the observation.
             row = module.record(
-                project_ledger(), "project:FIXTURE", "PROVEN", evidence, "verifier", "fixture", None
+                project_ledger(), "project:FIXTURE", "UNPROVEN", evidence, "verifier", "fixture", None
             )
             explicit = module.record(
                 project_ledger(),
                 "project:FIXTURE",
-                "PROVEN",
+                "UNPROVEN",
                 evidence,
                 "verifier",
                 "fixture",
@@ -397,6 +1376,140 @@ class ProjectProbe(unittest.TestCase):
         self.assertIn("closure", detail)
         passed, _detail = module.check_project(Snapshot("active"), "S04", {"status": "closed"})
         self.assertFalse(passed, "a closed pin passed against an active row")
+
+
+class ReadProof(unittest.TestCase):
+    """#2143 — a read action is proven by an executed, schema-checked, receipt-bound call."""
+
+    def proven_actions(self):
+        # #2143 proves a READ action by its receipt and conformance record. A write, destructive
+        # or spend action is a different proof: a bound test run or a scratch receipt, gated by
+        # `--writes` (#2084). It carries no read receipt, so it is not a read and is not here.
+        write_classes = {"write", "destructive", "spend"}
+        return [
+            row
+            for row in ledger()["rows"]
+            if row["kind"] == "action"
+            and row["verdict"] == "PROVEN"
+            and (row.get("evidence") or {}).get("detail", {}).get("effect") not in write_classes
+        ]
+
+    # @verify=READ.1
+    def test_a_probe_records_a_recomputable_receipt(self) -> None:
+        rows = self.proven_actions()
+        self.assertTrue(rows, "no action is proven; the read sweep has not run")
+        for row in rows:
+            receipt = row["evidence"].get("receipt") or {}
+            self.assertEqual(receipt.get("output_sha256"), row["evidence"].get("sha256"), row["id"])
+            self.assertTrue(receipt.get("command"), row["id"])
+            self.assertTrue(receipt.get("revision"), row["id"])
+            self.assertTrue(receipt.get("verified_by"), row["id"])
+            if receipt.get("transport") == "operator":
+                # The operator transport's exit is the pod CLI's process exit (#2353).
+                self.assertEqual(int(receipt.get("exit", 1)), 0, row["id"])
+            else:
+                self.assertIn(int(receipt.get("exit", 0)), range(200, 300), row["id"])
+
+    # @verify=READ.2
+    def test_a_hand_written_verdict_is_refused(self) -> None:
+        result = run(sys.executable, "-I", "scripts/verify-claims.py", "--self-test")
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertIn("receipts", result.stdout)
+
+    # @verify=READ.3
+    def test_a_read_with_required_fields_is_invoked_with_them(self) -> None:
+        module = load_verify_claims()
+        schema = {
+            "type": "object",
+            "required": ["name", "project_id"],
+            "properties": {
+                "name": {"type": "string"},
+                "project_id": {"type": "string", "format": "uuid"},
+            },
+        }
+        value, missing = module.synth_input(
+            schema,
+            schema,
+            "x.y",
+            {},
+            lambda action, field, values: ("00000000-0000-0000-0000-000000000001", ""),
+        )
+        self.assertEqual(missing, "")
+        self.assertEqual(value["name"], "verify-claims")
+        self.assertEqual(value["project_id"], "00000000-0000-0000-0000-000000000001")
+
+    # @verify=READ.4
+    def test_an_unresolvable_field_is_not_a_proof(self) -> None:
+        module = load_verify_claims()
+        schema = {
+            "type": "object",
+            "required": ["project_id"],
+            "properties": {"project_id": {"type": "string", "format": "uuid"}},
+        }
+        value, missing = module.synth_input(
+            schema,
+            schema,
+            "x.y",
+            {},
+            lambda action, field, values: (None, f"input fixture absent ({field})"),
+        )
+        self.assertEqual(value, {})
+        self.assertTrue(missing.startswith("input fixture absent (project_id)"), missing)
+
+    # @verify=READ.5
+    def test_a_conforming_response_is_proven(self) -> None:
+        rows = self.proven_actions()
+        self.assertTrue(rows, "no action is proven; the read sweep has not run")
+        for row in rows:
+            detail = row["evidence"].get("detail") or {}
+            self.assertIs(detail.get("conforms"), True, row["id"])
+            receipt = row["evidence"].get("receipt") or {}
+            if receipt.get("transport") == "operator":
+                # The operator CLI carries no HTTP request id; the transport is the marker.
+                self.assertEqual(detail.get("transport"), "operator", row["id"])
+            else:
+                self.assertIn("request_id", detail, row["id"])
+
+    # @verify=READ.6
+    def test_a_non_conforming_200_is_not_proven(self) -> None:
+        for row in ledger()["rows"]:
+            if row["kind"] != "action" or row["verdict"] != "PROVEN":
+                continue
+            self.assertIsNot(
+                (row["evidence"].get("detail") or {}).get("conforms"), False, row["id"]
+            )
+        for row in ledger()["rows"]:
+            if row["verdict"] == "FALSE":
+                self.assertTrue(row.get("remediation_issue"), f"{row['id']} has no remediation")
+
+    # @verify=READ.7
+    def test_every_architecture_read_row_is_classed(self) -> None:
+        rows = [
+            row
+            for row in ledger()["rows"]
+            if row["kind"] == "action" and str(row["subject"]).startswith("architecture.")
+        ]
+        # #2353 records the two architecture actions fb977b0c added (types_create,
+        # artifacts_delete), so the served architecture set is 42 rows, each classed.
+        self.assertEqual(len(rows), 42, "the architecture action set changed without a re-record")
+        for row in rows:
+            self.assertNotIn("schema gate only", row.get("reason") or "", row["id"])
+            self.assertIn(
+                row["verdict"], {"PROVEN", "HONEST-EMPTY", "UNPROVEN", "FALSE", "MISSING"}, row["id"]
+            )
+
+    # @verify=READ.8
+    def test_a_false_row_names_its_unit(self) -> None:
+        for row in ledger()["rows"]:
+            if row["verdict"] != "FALSE":
+                continue
+            self.assertTrue(row.get("remediation_issue"), f"{row['id']} has no remediation issue")
+
+    # @verify=READ.9
+    def test_each_receipt_mutation_fails(self) -> None:
+        result = run(sys.executable, "-I", "scripts/verify-claims.py", "--self-test")
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertIn("schema conformance", result.stdout)
 
 
 if __name__ == "__main__":

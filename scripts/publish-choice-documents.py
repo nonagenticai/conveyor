@@ -13,13 +13,16 @@ composes two authored output-standard categories this unit adds:
 Modes
 -----
 ``--check`` (default) prints the plan from the snapshot, writing nothing.  ``--self-test`` drives
-the builders and the apply against an in-memory client.  ``--apply`` composes through the
-deployed pod's admin CLI with one receipt per write under
+the builders and the apply against an in-memory client.  ``--apply`` composes each missing
+output as a draft through the deployed pod's admin CLI and attempts the governed publish
+(conveyor#2083): a draft with no approving decision opens the document's
+``documents.publish`` gate, prints its id and the next step, and the run stops for the approver;
+a re-run after the decision publishes the same draft. One receipt per step is written under
 ``docs/evidence/choice-analysis/<timestamp>/`` and a ``journal.jsonl`` beside it.
 
 The snapshot and its rendered outputs come from the publish path's own snapshot command
-(`conveyor snapshot --out <data> --outputs-dir <docs>`); this script never writes to the record
-except through `documents.compose`.
+(`conveyor snapshot --out <data> --outputs-dir <docs>`); this script writes to the record only
+through the product's own actions.
 """
 
 from __future__ import annotations
@@ -37,6 +40,8 @@ from pathlib import Path
 from typing import Any
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(REPO_ROOT / "scripts"))
+import publish_gate  # noqa: E402 - the governed publish sequence shared with the other scripts
 
 P0_KEY = "P0"
 
@@ -63,12 +68,14 @@ class PodTransport:
         self.tenant = tenant
         self.kubeconfig = kubeconfig
 
-    def invoke(self, name: str, payload: dict[str, Any]) -> Any:
+    def invoke(self, name: str, payload: dict[str, Any], *, if_match: int | None = None) -> Any:
         remote = (
             f"sudo KUBECONFIG={shlex.quote(self.kubeconfig)} kubectl -n {shlex.quote(self.namespace)} "
             f"exec -i deploy/{shlex.quote(self.deployment)} -- conveyor admin action invoke "
             f"--tenant {shlex.quote(self.tenant)} --name {shlex.quote(name)} --input /dev/stdin"
         )
+        if if_match is not None:
+            remote += f" --if-match {int(if_match)}"
         command = ["ssh", "-i", self.ssh_key, "-o", "IdentitiesOnly=yes", self.host, remote]
         proc = subprocess.run(command, input=json.dumps(payload), capture_output=True, text=True,
                               timeout=180)
@@ -81,14 +88,40 @@ class PodTransport:
 
 
 class FakeClient:
-    """The self-test's in-memory document set."""
+    """The self-test's in-memory document set and publish gate.
+
+    `documents.compose` refuses `publishable: true` and always creates a draft;
+    `documents.publish` refuses a draft with no approved `documents.publish` gate for
+    `document/<id>`, exactly as the engine does. The self-test therefore proves the governed
+    sequence end to end: compose a draft, request the gate and stop, publish on a re-run after
+    the decision.
+    """
 
     def __init__(self) -> None:
         self.documents: list[dict[str, Any]] = []
+        self.approvals: list[dict[str, Any]] = []
         self.calls: list[tuple[str, dict[str, Any]]] = []
         self._next = 0
+        self._next_approval = 0
 
-    def invoke(self, name: str, payload: dict[str, Any]) -> Any:
+    def approved(self, document_id: str) -> dict[str, Any] | None:
+        """The completed approving decision for `document/<id>`, if one exists."""
+        target = publish_gate.target_for(document_id)
+        return next(
+            (row for row in self.approvals
+             if row.get("gate") == publish_gate.GATE
+             and row.get("target") == target and row.get("status") == "approved"),
+            None,
+        )
+
+    def approve_pending(self) -> int:
+        """The approver's decision: approve every pending gate; returns how many."""
+        decided = [row for row in self.approvals if row.get("status") == "pending"]
+        for row in decided:
+            row["status"] = "approved"
+        return len(decided)
+
+    def invoke(self, name: str, payload: dict[str, Any], *, if_match: int | None = None) -> Any:
         self.calls.append((name, payload))
         if name == "documents.list":
             rows = [
@@ -98,17 +131,67 @@ class FakeClient:
             ]
             return {"items": rows, "total": len(rows)}
         if name == "documents.compose":
+            if payload.get("publishable"):
+                raise SeedError(
+                    "documents.compose refused (409): publish_requires_gate: create the output "
+                    "as a draft, request publish, and publish under the approved decision"
+                )
             self._next += 1
+            body = payload["body"]
             row = {
                 "id": f"00000000-0000-0000-0000-{self._next:012d}",
                 "project_id": payload["project_id"],
                 "category": payload.get("category"),
                 "unit": payload.get("unit"),
                 "title": payload["title"],
-                "body": payload["body"],
-                "published_at": "2026-12-04T00:00:00Z" if payload.get("publishable") else None,
+                "body": body,
+                "content_hash": hashlib.sha256(body.encode()).hexdigest(),
+                "version": 1,
+                "updated_at": f"2026-12-04T00:00:{self._next:02d}Z",
+                "published_at": None,
             }
             self.documents.append(row)
+            return row
+        if name == "documents.publish":
+            document_id = payload["id"]
+            row = next((item for item in self.documents if item.get("id") == document_id), None)
+            if row is None:
+                raise SeedError(f"documents.publish: no document {document_id}")
+            if payload.get("publish") and not row.get("published_at") \
+                    and self.approved(document_id) is None:
+                raise SeedError(
+                    "documents.publish refused (409): documents.publish: document "
+                    f"{document_id} has no completed approving decision; an approved "
+                    f"`documents.publish` gate for `{publish_gate.target_for(document_id)}` "
+                    f"is required"
+                )
+            row["published_at"] = (
+                "2026-12-04T00:00:00Z" if payload.get("publish") else None
+            )
+            row["version"] = int(row.get("version") or 1) + 1
+            return row
+        if name == "approvals.list":
+            status = payload.get("status")
+            items = [row for row in self.approvals
+                     if status is None or row.get("status") == status]
+            return {"items": items, "next_cursor": None}
+        if name == "approvals.request":
+            target = payload.get("target")
+            if any(row.get("target") == target and row.get("status") == "pending"
+                   for row in self.approvals):
+                raise SeedError("approvals.request refused (409): a pending gate exists")
+            self._next_approval += 1
+            row = {
+                "id": f"approval-{self._next_approval}",
+                "gate": payload.get("gate"),
+                "kind": payload.get("kind"),
+                "target": target,
+                "proposed_input": payload.get("proposed_input"),
+                "description": payload.get("description"),
+                "status": "pending",
+                "created_at": "2026-12-04T00:00:05Z",
+            }
+            self.approvals.append(row)
             return row
         raise SeedError(f"the fake client does not implement {name}")
 
@@ -495,10 +578,78 @@ class Receipts:
             }, sort_keys=True) + "\n")
 
 
+def _attempt(client: Any, action: str, payload: dict[str, Any],
+             *, if_match: int | None = None) -> Any:
+    """One write that may be refused: the engine's own `(status, detail)` or the raw error."""
+    try:
+        return client.invoke(action, payload, if_match=if_match)
+    except SeedError as error:
+        refused = publish_gate.engine_refusal(str(error))
+        if refused is None:
+            raise
+        raise publish_gate.Refused(*refused)
+
+
+def governed_publish(client: Any, document: dict[str, Any], *, key: str, category: str,
+                     receipts: Receipts) -> tuple[str, dict[str, Any]]:
+    """Publish one draft, or open its gate and stop for the approver (conveyor#2083).
+
+    The attempt IS the approved-gate check: it succeeds only with a completed approving
+    decision, and a 409 naming the missing decision opens (or reuses) the
+    `documents.publish` request for `document/<id>`. The script never decides; a re-run after
+    the decision publishes the same row because the handler finds the approved gate by its
+    target. Returns `("published", row)` or `("awaiting", {"approval_id": id})`.
+    """
+    document_id = str(document["id"])
+    description = (
+        f"Publish the {category} output {key} ({document_id}): the output standard's "
+        f"category is authored and ready for the public window."
+    )
+
+    def publish() -> dict[str, Any]:
+        payload = {"id": document_id, "publish": True}
+        try:
+            return _attempt(
+                client, "documents.publish", payload, if_match=document.get("version"),
+            )
+        except publish_gate.Refused as refused:
+            # A refusal is evidence too: the receipt carries the engine's own words.
+            receipts.record(
+                "documents.publish", f"{key}-{category}", payload,
+                {"refused": {"status": refused.status, "detail": refused.detail}},
+            )
+            raise
+
+    def request_approval(payload: dict[str, Any]) -> dict[str, Any]:
+        approval = _attempt(client, "approvals.request", payload)
+        receipts.record("approvals.request", f"{key}-{category}", payload, approval)
+        return approval
+
+    try:
+        outcome, row = publish_gate.governed_publish(
+            document_id,
+            publish=publish,
+            list_approvals=lambda payload: client.invoke("approvals.list", payload),
+            request_approval=request_approval,
+            key=key, category=category, description=description,
+            not_before=document.get("updated_at"),
+        )
+    except publish_gate.Refused as refused:
+        raise SeedError(f"documents.publish: {refused}")
+    if outcome == "published":
+        receipts.record(
+            "documents.publish", f"{key}-{category}",
+            {"id": document_id, "publish": True}, row,
+        )
+        return "published", row
+    return "awaiting", row
+
+
 def apply_plan(client: Any, plans: list[dict[str, Any]], templates: dict[str, Any],
                receipts: Receipts) -> dict[str, int]:
-    counts = {"composed": 0, "unchanged": 0}
+    counts = {"composed": 0, "published": 0, "awaiting": 0, "unchanged": 0}
     for plan in plans:
+        key = f"{plan['unit']}-{plan['category']}"
         check_headings(plan["category"], plan["body"], templates)
         listed = client.invoke("documents.list",
                                {"unit": plan["unit"], "category": plan["category"]})
@@ -506,19 +657,40 @@ def apply_plan(client: Any, plans: list[dict[str, Any]], templates: dict[str, An
         if any(row.get("published_at") for row in rows):
             counts["unchanged"] += 1
             continue
-        payload = {
-            "title": plan["title"],
-            "project_id": plan["project_id"],
-            "body": plan["body"],
-            "category": plan["category"],
-            "unit": plan["unit"],
-            "publishable": True,
-        }
-        result = client.invoke("documents.compose", payload)
-        if not result.get("published_at"):
-            raise SeedError(f"{plan['unit']}:{plan['category']} composed but not published: {result!r}")
-        receipts.record("documents.compose", f"{plan['unit']}-{plan['category']}", payload, result)
-        counts["composed"] += 1
+        # A draft left by a previous run (composed before the approver decided) is the row the
+        # gate authorises: publish it, never compose a second one. The approved gate names
+        # this id, and a fresh compose would write the row's `updated_at` past the decision,
+        # which the engine then refuses as stale. A draft whose body has since changed is not
+        # this plan's body, so it is not reused.
+        body_sha = hashlib.sha256(plan["body"].encode()).hexdigest()
+        draft = next(
+            (row for row in rows if row.get("id")
+             and (not row.get("content_hash") or row.get("content_hash") == body_sha)),
+            None,
+        )
+        if draft is None:
+            payload = {
+                "title": plan["title"],
+                "project_id": plan["project_id"],
+                "body": plan["body"],
+                "category": plan["category"],
+                "unit": plan["unit"],
+            }
+            draft = client.invoke("documents.compose", payload)
+            receipts.record("documents.compose", key, payload, draft)
+            counts["composed"] += 1
+        outcome, written = governed_publish(
+            client, draft, key=plan["unit"], category=plan["category"], receipts=receipts,
+        )
+        if outcome == "awaiting":
+            counts["awaiting"] += 1
+            continue
+        if not written.get("published_at"):
+            raise SeedError(
+                f"{plan['unit']}:{plan['category']} published but did not read back "
+                f"published: {written!r}"
+            )
+        counts["published"] += 1
     return counts
 
 
@@ -593,11 +765,34 @@ def self_test() -> int:
     client = FakeClient()
     with tempfile.TemporaryDirectory() as tmp:
         counts = apply_plan(client, plans, templates, Receipts(Path(tmp) / "run"))
-    assert counts == {"composed": 4, "unchanged": 0}, counts
-    assert all(call[1].get("publishable") is True for call in client.calls
-               if call[0] == "documents.compose")
-    again = apply_plan(client, plans, templates, Receipts(Path(tmp) / "run"))
-    assert again == {"composed": 0, "unchanged": 4}, again
+        # Nothing is composed public: four drafts, four gate requests, zero publications.
+        assert counts == {"composed": 4, "published": 0, "awaiting": 4, "unchanged": 0}, counts
+        assert len(client.approvals) == 4, client.approvals
+        assert all(row.get("status") == "pending" for row in client.approvals)
+        assert not any(row.get("published_at") for row in client.documents), client.documents
+        assert all("publishable" not in payload
+                   for name, payload in client.calls if name == "documents.compose")
+        assert not [name for name, _ in client.calls if name == "approvals.decide"]
+        # One receipt per step: the compose, the refused publish attempt, and the gate request.
+        assert len(list((Path(tmp) / "run").glob("*.txt"))) == 12
+        # A public-at-creation compose is refused, never silently accepted.
+        try:
+            client.invoke("documents.compose", {
+                "title": "x", "project_id": "p0", "body": "# x",
+                "category": "evidence", "publishable": True})
+        except SeedError as error:
+            assert "publish_requires_gate" in str(error), error
+        else:
+            raise AssertionError("a public-at-creation compose was accepted")
+
+        # The approver decides; a re-run publishes the same drafts, never new ones.
+        assert client.approve_pending() == 4
+        again = apply_plan(client, plans, templates, Receipts(Path(tmp) / "run2"))
+        assert again == {"composed": 0, "published": 4, "awaiting": 0, "unchanged": 0}, again
+        assert all(row.get("published_at") for row in client.documents), client.documents
+        assert len(client.documents) == 4, client.documents
+        third = apply_plan(client, plans, templates, Receipts(Path(tmp) / "run3"))
+        assert third == {"composed": 0, "published": 0, "awaiting": 0, "unchanged": 4}, third
     print("self-test: PASS")
     return 0
 
@@ -648,7 +843,8 @@ def main(argv: list[str] | None = None) -> int:
     summary = {"planned": len(plans), "counts": counts, "applied": applied, "stamp": stamp}
     (directory / "summary.json").write_text(json.dumps(summary, indent=1, sort_keys=True) + "\n",
                                             encoding="utf-8")
-    print(f"apply: composed {applied['composed']}, unchanged {applied['unchanged']}; receipts in {directory}")
+    print(f"apply: composed {applied['composed']}, published {applied['published']}, "
+          f"awaiting {applied['awaiting']}, unchanged {applied['unchanged']}; receipts in {directory}")
     return 0
 
 

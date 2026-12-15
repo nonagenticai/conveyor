@@ -1,0 +1,76 @@
+{
+  "output": {
+    "items": [
+      {
+        "gate": "S06 closure",
+        "kind": "closure",
+        "status": "approved",
+        "required_decisions": ["programme_manager_approve", "quality_manager_accept"],
+        "requested_by_label": "Delivery lead — R. Okafor"
+      },
+      {
+        "gate": "T3 charter",
+        "kind": "charter",
+        "status": "pending",
+        "required_decisions": ["programme_manager_approve"],
+        "requested_by_label": "Project manager — A. Lindqvist"
+      },
+      {
+        "gate": "M0 baseline change",
+        "kind": "change_control",
+        "status": "refused",
+        "required_decisions": ["change_control_approve", "sponsor_approve"],
+        "requested_by_label": "PMO lead — J. Meijer"
+      },
+      {
+        "gate": "Nine-floor building design",
+        "kind": "design_gate",
+        "status": "approved",
+        "required_decisions": ["solution_architect_approve", "board_approve"],
+        "requested_by_label": "Solution architect — K. Rasmussen"
+      },
+      {
+        "gate": "Tranche 8 review",
+        "kind": "tranche_review",
+        "status": "pending",
+        "required_decisions": ["board_approve", "sponsor_approve"],
+        "requested_by_label": "Programme manager — H. Nakamura"
+      },
+      {
+        "gate": "S16 inference ledger baseline",
+        "kind": "baseline",
+        "status": "approved",
+        "required_decisions": ["programme_manager_approve"],
+        "requested_by_label": "Project manager — L. Almeida"
+      },
+      {
+        "gate": "Andon release — tenant change machinery",
+        "kind": "change_control",
+        "status": "pending",
+        "required_decisions": ["person_release_andon"],
+        "requested_by_label": "Kanban coach — D. Petrov"
+      },
+      {
+        "gate": "T20 org-chart design",
+        "kind": "design_gate",
+        "status": "refused",
+        "required_decisions": ["solution_architect_approve", "board_approve"],
+        "requested_by_label": "Solution architect — K. Rasmussen"
+      },
+      {
+        "gate": "T10 cadence compliance",
+        "kind": "tranche_review",
+        "status": "approved",
+        "required_decisions": ["quality_manager_accept"],
+        "requested_by_label": "Quality manager — M. Ferreira"
+      },
+      {
+        "gate": "Darwin runner retirement",
+        "kind": "change_control",
+        "status": "pending",
+        "required_decisions": ["change_control_approve", "operations_lead_approve"],
+        "requested_by_label": "Operations lead — S. Baumgartner"
+      }
+    ]
+  }
+}

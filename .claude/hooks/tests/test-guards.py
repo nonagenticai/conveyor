@@ -61,6 +61,30 @@ def load(name: str, filename: str):
 
 commit_guard = load("block_shared_root_commit", "block-shared-root-commit.py")
 pr_guard = load("block_unissued_pr", "block-unissued-pr.py")
+
+# The four headings `scripts/ci/pr_contract.py` reads; a body with them satisfies the hook's
+# section rule. No apostrophes: these strings are embedded in single-quoted shell commands.
+COMPLETE_BODY = (
+    "Closes #39\n\n"
+    "## User story\n"
+    "As a delivery session, I want the gate to refuse, so that the queue stays green.\n\n"
+    "## Acceptance criteria\n"
+    "```gherkin\nFeature: a judged body\n```\n\n"
+    "## Definition of ready\n"
+    "- [ ] **Independent** - one file\n\n"
+    "## Definition of done\n"
+    "| Scenario | Evidence |\n|---|---|\n"
+)
+PARTIAL_BODY = (
+    "Closes #39\n\n"
+    "## User story\n"
+    "As a delivery session, I want the gate to refuse, so that the queue stays green.\n\n"
+    "## Acceptance criteria\n"
+    "```gherkin\nFeature: a judged body\n```\n\n"
+    "## Definition of ready\n"
+    "- [ ] **Independent** - one file\n"
+)
+SECTION_LABELS = ("User story", "Acceptance criteria", "Definition of ready", "Definition of done")
 lane_guard = load("block_over_cap_lane", "block-over-cap-lane.py")
 unsigned_guard = load("block_unsigned_commit", "block-unsigned-commit.py")
 thrash_guard = load("block_session_thrash", "block-session-thrash.py")
@@ -131,10 +155,11 @@ def make_push_repo(commits: list[tuple[str, bool]]) -> str:
 
 def main() -> int:
     wt, created = linked_worktree()
-    cases: list[tuple[str, object, str, str, bool]] = []
+    cases: list[tuple[str, object, str, str, bool, dict[str, str]]] = []
+    extras = 0
 
-    def add(name, mod, command, cwd, expect_allow):
-        cases.append((name, mod, command, cwd, expect_allow))
+    def add(name, mod, command, cwd, expect_allow, env=None):
+        cases.append((name, mod, command, cwd, expect_allow, env or {}))
 
     # ---- shared-root commit guard -------------------------------------------------------
     add("root-commit-deny", commit_guard, "git commit -m x", SHARED_ROOT,False)
@@ -187,14 +212,60 @@ def main() -> int:
     add("sob-merge-allow", unsigned_guard, "git merge origin/main", wt, True)
 
     # ---- unissued-PR guard --------------------------------------------------------------
+    # @verify=CIGUARD.1 a body without the four delivery headings is refused.
+    # @verify=CIGUARD.2 a complete body passes; the branch, closing and bypass rules still hold.
     add("pr-nonissue-deny", pr_guard, "gh pr create --head lane/x --body 'Closes #1'", SHARED_ROOT,False)
     add("pr-no-closes-deny", pr_guard, "gh pr create --head issue/39-x --body 'nothing'", SHARED_ROOT,False)
-    add("pr-ok-body-allow", pr_guard, "gh pr create --head issue/39-x --body 'Closes #39'", SHARED_ROOT,True)
-    add("pr-ok-fixes-allow", pr_guard, "gh pr create --head issue/39-x --body 'Fixes #39'", SHARED_ROOT,True)
+    add(
+        "pr-ok-body-allow",
+        pr_guard,
+        f"gh pr create --head issue/39-x --body '{COMPLETE_BODY}'",
+        SHARED_ROOT,
+        True,
+    )
+    add(
+        "pr-ok-fixes-allow",
+        pr_guard,
+        f"gh pr create --head issue/39-x --body '{COMPLETE_BODY.replace('Closes #39', 'Fixes #39', 1)}'",
+        SHARED_ROOT,
+        True,
+    )
     add(
         "pr-multi-closes-inline-allow",
         pr_guard,
-        "gh pr create --head issue/39-x --body 'Closes #39; Closes #40'",
+        f"gh pr create --head issue/39-x --body '{COMPLETE_BODY}\nCloses #40\n'",
+        SHARED_ROOT,
+        True,
+    )
+    add("pr-missing-sections-deny", pr_guard, "gh pr create --head issue/39-x --body 'Closes #39'", SHARED_ROOT, False)
+    add(
+        "pr-partial-sections-deny",
+        pr_guard,
+        f"gh pr create --head issue/39-x --body '{PARTIAL_BODY}'",
+        SHARED_ROOT,
+        False,
+    )
+    add(
+        "pr-bypass-env-allow",
+        pr_guard,
+        "gh pr create --head lane/x --body 'Closes #1'",
+        SHARED_ROOT,
+        True,
+        {"CONVEYOR_PR_GATE": "off"},
+    )
+    add("pr-edit-body-deny", pr_guard, "gh pr edit 39 --body 'Closes #39'", SHARED_ROOT, False)
+    add(
+        "pr-edit-complete-allow",
+        pr_guard,
+        f"gh pr edit 39 --body '{COMPLETE_BODY}'",
+        SHARED_ROOT,
+        True,
+    )
+    add("pr-edit-label-allow", pr_guard, "gh pr edit 39 --add-label bug", SHARED_ROOT, True)
+    add(
+        "pr-edit-other-repo-allow",
+        pr_guard,
+        "gh pr edit 39 -R other/repo --body 'x'",
         SHARED_ROOT,
         True,
     )
@@ -226,11 +297,11 @@ def main() -> int:
     add("pr-unparseable-allow", pr_guard, "gh pr create --head \"unterminated", SHARED_ROOT,True)
 
     with tempfile.NamedTemporaryFile("w", suffix=".md", delete=False) as fh:
-        fh.write("Closes #39\n")
+        fh.write(COMPLETE_BODY)
         body_file = fh.name
     # A delivery work package closes its parent and every absorbed unit (2026-12-01).
     with tempfile.NamedTemporaryFile("w", suffix=".md", delete=False) as fh:
-        fh.write("Closes #39\n\nCloses #40\n")
+        fh.write(COMPLETE_BODY + "\nCloses #40\n")
         package_body_file = fh.name
     try:
         add(
@@ -256,13 +327,50 @@ def main() -> int:
         )
 
         failures = 0
-        for name, mod, command, cwd, expect_allow in cases:
-            ok, reason = mod.decide(command, cwd)
+        for name, mod, command, cwd, expect_allow, env in cases:
+            saved = {key: os.environ.get(key) for key in env}
+            os.environ.update(env)
+            try:
+                ok, reason = mod.decide(command, cwd)
+            finally:
+                for key, value in saved.items():
+                    if value is None:
+                        os.environ.pop(key, None)
+                    else:
+                        os.environ[key] = value
             verdict = "PASS" if ok == expect_allow else "FAIL"
             if verdict == "FAIL":
                 failures += 1
             print(f"{verdict:4} {name:34} expected={'allow' if expect_allow else 'deny ':5} "
                   f"got={'allow' if ok else 'deny ':5} {reason}")
+
+        # @verify=CIGUARD.1 the refusal names every heading the body lacks
+        ok, reason = pr_guard.decide(
+            "gh pr create --head issue/39-x --body 'Closes #39'", SHARED_ROOT
+        )
+        named = (not ok) and all(f"`{label}`" in reason for label in SECTION_LABELS)
+        print(f"{'PASS' if named else 'FAIL':4} {'pr-refusal-names-all-gaps':34} "
+              f"named={named}")
+        extras += 1
+        if not named:
+            failures += 1
+
+        # @verify=CIGUARD.1 a partial body names only the heading it lacks
+        ok, reason = pr_guard.decide(
+            f"gh pr create --head issue/39-x --body '{PARTIAL_BODY}'", SHARED_ROOT
+        )
+        exact = (
+            not ok
+            and "`Definition of done`" in reason
+            and "`User story`" not in reason
+            and "`Acceptance criteria`" not in reason
+            and "`Definition of ready`" not in reason
+        )
+        print(f"{'PASS' if exact else 'FAIL':4} {'pr-refusal-names-only-gap':34} "
+              f"exact={exact}")
+        extras += 1
+        if not exact:
+            failures += 1
 
         # No admission cap (owner decision 2026-12-01, #1168, supersedes #1111/#1113). The
         # guard's surface must not carry the count read at all, so a later edit cannot quietly
@@ -287,7 +395,7 @@ def main() -> int:
 
     # ---- over-cap lane guard ---------------------------------------------------------------
     # The WIP cap at branch creation (#1926; owner direction 2026-12-07, set at eight lanes on
-    # 2026-12-08, raised to twenty-four on 2026-12-10, #2008/#2066). The count is pinned through
+    # 2026-12-08; twenty-four on 2026-12-10; thirty on 2026-12-13, #2008/#2066). The count is pinned through
     # WIP_LANE_COUNT -- the hook's documented test/emergency path -- so no case touches GitHub,
     # and the override log is a temp file.
     # @verify=WIPCAP.1 the cap admits the live queue: cap-1 lanes admitted, cap refused
@@ -296,6 +404,11 @@ def main() -> int:
     #   (bound here; proven by the doc greps in the PR)
     # @verify=CAP8.3 the hook boundary: cap-1 lanes admitted, cap refused, override admitted
     # @verify=CAP8.4 a lane on a closed issue is residue, named in the deny, never counted
+    # @verify=CAP30.1 the module boundary derives from LANE_CAP: 29 below, 30 at, 31 over
+    # @verify=CAP30.2 the hook fallback equals the gate constant (cap-fallback-matches below)
+    # @verify=CAP30.3 cap-1 lanes are admitted and cap lanes are refused (lane_cases + override)
+    # @verify=CAP30.4 the documents state the gate's thirty (cap-documents-match below)
+    # @verify=CAP30.5 a served over-cap value names cap 30 (control_snapshot reads wip.LANE_CAP)
     def lane_decide(command, count, log=None):
         saved = {key: os.environ.get(key) for key in ("WIP_LANE_COUNT", "WIP_OVERRIDE_LOG")}
         os.environ["WIP_LANE_COUNT"] = str(count)
@@ -314,6 +427,21 @@ def main() -> int:
     cap = lane_guard.LANE_CAP
     sys.path.insert(0, os.path.join(ROOT, "scripts", "ci"))
     import wip as project_wip
+
+    # #2461 P1: the boundary derives from the constant — cap-1 below, cap at it, cap+1 over.
+    boundary_ok = (
+        not project_wip.cap_state(project_wip.LANE_CAP - 1)["at_cap"]
+        and not project_wip.cap_state(project_wip.LANE_CAP - 1)["over"]
+        and project_wip.cap_state(project_wip.LANE_CAP)["at_cap"]
+        and not project_wip.cap_state(project_wip.LANE_CAP)["over"]
+        and project_wip.cap_state(project_wip.LANE_CAP + 1)["over"]
+    )
+    print(
+        f"{'PASS' if boundary_ok else 'FAIL':4} {'cap30-module-boundary':34} "
+        f"cap={project_wip.LANE_CAP}"
+    )
+    if not boundary_ok:
+        failures += 1
 
     # The hook's `except Exception` fallback is what a tree without `scripts/ci/wip.py` reads, so
     # it is load-bearing: it must equal the constant the gate reads (#2103). The fixture parses
@@ -339,9 +467,18 @@ def main() -> int:
         ".claude/skills/issue-pickup/SKILL.md",
     ):
         text = open(os.path.join(ROOT, path), encoding="utf-8").read()
-        for phrase in ("cap of eight", "eight active lanes", "currently eight"):
+        for phrase in (
+            "cap of eight",
+            "eight active lanes",
+            "currently eight",
+            "cap of twenty-four",
+            "twenty-four active lanes",
+            "currently twenty-four",
+        ):
             if phrase in text:
                 stale.append(f"{path}: {phrase}")
+        if path == "docs/plans/03-DELIVERY.md" and "thirty" not in text:
+            stale.append(f"{path}: does not name thirty")
     stale_ok = not stale
     print(f"{'PASS' if stale_ok else 'FAIL':4} {'cap-documents-match':34} stale={stale or 'none'}")
     if not stale_ok:
@@ -787,6 +924,77 @@ def main() -> int:
         shutil.rmtree(gate_wt, ignore_errors=True)
         shutil.rmtree(OVERRIDE_AUDIT_DIR, ignore_errors=True)
 
+    # ---- unready-claim guard (#2472) ------------------------------------------------------
+    # @verify=DORGATE.3 the claim hook denies an unready unit, allows a ready one, admits and
+    #   logs an audited override, names the repair, and fails open on an unreadable verdict.
+    unready_guard = load("block_unready_claim", "block-unready-claim.py")
+    dor_total = 0
+    dor_log = os.path.join(tempfile.mkdtemp(prefix="dor-override-"), "overrides.log")
+
+    def dor_decide(command, record):
+        saved = {key: os.environ.get(key) for key in ("DOR_VERDICT_JSON", "DOR_OVERRIDE_LOG")}
+        os.environ.pop("DOR_VERDICT_JSON", None)
+        if record is not None:
+            os.environ["DOR_VERDICT_JSON"] = json.dumps(record)
+        os.environ["DOR_OVERRIDE_LOG"] = dor_log
+        try:
+            return unready_guard.decide(command, ROOT)
+        finally:
+            for key, value in saved.items():
+                if value is None:
+                    os.environ.pop(key, None)
+                else:
+                    os.environ[key] = value
+
+    not_ready = {
+        "schema": "unit-contract/v1",
+        "issue": 1927,
+        "ready": False,
+        "gaps": ["`Dependencies` section"],
+    }
+    dor_cases = [
+        ("dor-unready-switch-deny", "git switch -c issue/1927-x", not_ready, False),
+        (
+            "dor-unready-worktree-deny",
+            "git worktree add -b issue/1927-x .worktrees/issue-1927",
+            not_ready,
+            False,
+        ),
+        ("dor-ready-allow", "git switch -c issue/1927-x", {"ready": True, "gaps": []}, True),
+        ("dor-unreadable-allow", "git switch -c issue/1927-x", None, True),
+        ("dor-other-branch-allow", "git switch -c fix/thing", not_ready, True),
+        (
+            "dor-heredoc-allow",
+            "cat > /tmp/x.md <<'EOF'\ngit switch -c issue/1927-x\nEOF",
+            not_ready,
+            True,
+        ),
+        (
+            "dor-override-allow",
+            'DOR_OVERRIDE="owner said so" git switch -c issue/1927-x',
+            not_ready,
+            True,
+        ),
+    ]
+    for name, command, record, expect_allow in dor_cases:
+        ok, _ = dor_decide(command, record)
+        verdict = "PASS" if ok == expect_allow else "FAIL"
+        if verdict == "FAIL":
+            failures += 1
+        dor_total += 1
+        print(f"{verdict:4} {name:34} allow={ok}")
+    _, reason = dor_decide("git switch -c issue/1927-x", not_ready)
+    repair_named = "ready_repair.py --repo nonagenticai/conveyor --issue 1927" in reason
+    dor_total += 1
+    print(f"{'PASS' if repair_named else 'FAIL':4} {'dor-deny-names-repair':34}")
+    if not repair_named:
+        failures += 1
+    logged = os.path.exists(dor_log) and "owner said so" in open(dor_log, encoding="utf-8").read()
+    dor_total += 1
+    print(f"{'PASS' if logged else 'FAIL':4} {'dor-override-audited':34}")
+    if not logged:
+        failures += 1
+
     # ---- registration -------------------------------------------------------------------
     with open(os.path.join(ROOT, ".claude", "settings.json"), encoding="utf-8") as fh:
         settings = json.load(fh)
@@ -817,8 +1025,9 @@ def main() -> int:
     if not registered:
         failures += 1
 
-    total = len(cases) + len(lane_cases) + 31 + 6  # pings above: deny, override, unknown, cap-surface,
-    # settings, cap-fallback, cap-documents, +4 thrash, +20 ungated-PR, +6 push guard
+    total = len(cases) + extras + len(lane_cases) + 31 + 6 + dor_total
+    # pings above: deny, override, unknown, cap-surface, settings, cap-fallback,
+    # cap-documents, +4 thrash, +20 ungated-PR, +6 push guard, + the unready-claim cases
     print(f"\n{total - failures}/{total} cases passed")
     return 1 if failures else 0
 

@@ -106,7 +106,34 @@ pub fn evaluate(node: &Node, ctx: &TemplateCtx) -> Result<bool, NodeError> {
         kind: "condition",
         field: "predicate",
     })?;
-    evaluate_at(&node.id, predicate, ctx)
+    evaluate_predicate(&node.id, predicate, ctx)
+}
+
+/// Resolve and evaluate a bare predicate — a blueprint phase's compile-time `when` guard — against
+/// `ctx`. `owner` names the phase or node in a typed error.
+pub fn evaluate_predicate(
+    owner: &str,
+    predicate: &Predicate,
+    ctx: &TemplateCtx,
+) -> Result<bool, NodeError> {
+    evaluate_at(owner, predicate, ctx)
+}
+
+/// The template context a compile-time guard is evaluated against: the caller's run inputs under
+/// `run.inputs`, every other root empty because no step, node, loop, card or process exists yet.
+/// The runner hands the same `{"phases": ...}` document to the workflow as `run.inputs`, so a
+/// guard addresses a phase knob as `{{ run.inputs.phases.<phase>.<knob> }}`.
+pub fn input_context(inputs: Value) -> TemplateCtx {
+    TemplateCtx {
+        run: json!({ "inputs": inputs }),
+        steps: Vec::new(),
+        card: json!({}),
+        board: json!({}),
+        process: json!({}),
+        loops: json!({}),
+        nodes: json!({}),
+        position: 1,
+    }
 }
 
 fn evaluate_at(node: &str, predicate: &Predicate, ctx: &TemplateCtx) -> Result<bool, NodeError> {

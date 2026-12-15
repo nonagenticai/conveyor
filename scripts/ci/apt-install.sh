@@ -90,6 +90,24 @@ apt_run() {
   fi
 }
 
+# A GitHub-hosted runner image configures packages.microsoft.com for a distro the feed does not
+# publish, so its InRelease answers 403 and `apt-get update` aborts every other repository's
+# result with it (runs 48750403967, 48828619481). The feed carries none of the distro packages
+# this helper installs, so when the update log names it, drop it once and let the retry measure
+# the remaining repositories. `APT_SOURCES_DIR` is overridable for the test.
+APT_SOURCES_DIR="${APT_SOURCES_DIR:-/etc/apt/sources.list.d}"
+drop_broken_microsoft_feed() {
+  grep -q 'packages\.microsoft\.com' "$log" || return 0
+  # The removal is best-effort: if it fails, the retry still measures the feed and the final
+  # failure still prints INFRA-CLASS instead of dying inside this function.
+  if [ -n "$SUDO" ]; then
+    # shellcheck disable=SC2086  # `$SUDO` is a word list ("sudo -n"), deliberately unquoted.
+    $SUDO rm -f "$APT_SOURCES_DIR"/microsoft*.list || true
+  else
+    rm -f "$APT_SOURCES_DIR"/microsoft*.list || true
+  fi
+}
+
 attempt=0
 while [ "$attempt" -lt 3 ]; do
   attempt=$((attempt + 1))
@@ -99,6 +117,7 @@ while [ "$attempt" -lt 3 ]; do
     exit 0
   fi
   if [ "$attempt" -lt 3 ]; then
+    drop_broken_microsoft_feed
     delay="${BACKOFFS[$((attempt - 1))]:-15}"
     echo "apt-install: attempt ${attempt} failed; retrying in ${delay}s" >&2
     sleep "$delay"

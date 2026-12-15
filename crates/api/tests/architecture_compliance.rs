@@ -92,3 +92,68 @@ async fn one_level_and_a_dated_waiver() {
     assert_eq!(waiver["owner_user_id"], owner.to_string(), "{waiver}");
     assert_eq!(waiver["status"], "active", "{waiver}");
 }
+
+// @verify=ART.11 — a contract request from project B cannot retire project A's live contract
+// (v1-w2a-4 no longer reproduces). A supersede is a revision of the SAME project's instrument.
+#[tokio::test]
+async fn a_contract_request_cannot_retire_another_projects_contract() {
+    let f = arch::fixture().await;
+    let project_a = arch::raw_project(&f.pg, f.seeded.tenant_id, "Alpha").await;
+    let project_b = arch::raw_project(&f.pg, f.seeded.tenant_id, "Beta").await;
+    let project_a_id = project_a.to_string();
+    let project_b_id = project_b.to_string();
+    let live = arch::live_contract(&f, &project_a_id, "delivery_contract", "f").await;
+
+    // Project B asks to retire project A's live contract.
+    let (status, refused) = arch::call(
+        &f.running,
+        "architecture.contracts_request",
+        json!({
+            "project_id": project_b_id,
+            "kind": "delivery_contract",
+            "phase_code": "f",
+            "title": "Beta delivery contract (v2)",
+            "body": {
+                "assignment": "retire A's contract",
+                "enacting_actions": ["architecture.contracts_approve"],
+            },
+            "supersedes_id": live,
+        }),
+        None,
+    )
+    .await;
+    assert_eq!(
+        status, 409,
+        "a cross-project supersede was accepted: {refused}"
+    );
+    assert_eq!(refused["type"], "conflict", "{refused}");
+    assert!(
+        refused["detail"]
+            .as_str()
+            .unwrap_or_default()
+            .contains("same project"),
+        "the refusal does not name the project boundary: {refused}"
+    );
+
+    // Project A's contract is untouched: the refusal wrote neither the retirement nor a row.
+    let got = arch::ok(
+        &f.running,
+        "architecture.contracts_get",
+        json!({ "id": live }),
+        None,
+    )
+    .await;
+    assert_eq!(got["status"], "live", "A's contract left live: {got}");
+    let listed = arch::ok(
+        &f.running,
+        "architecture.contracts_list",
+        json!({ "project_id": project_a_id }),
+        None,
+    )
+    .await;
+    assert_eq!(
+        listed["items"].as_array().expect("contracts").len(),
+        1,
+        "the refused request wrote a replacement contract: {listed}"
+    );
+}

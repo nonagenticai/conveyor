@@ -214,6 +214,10 @@ pub struct NewNote {
     pub intent: String,
     /// The body.
     pub body: String,
+    /// Free metadata (`message.meta`). A studio comment carries
+    /// `{"studio":{"document_id","timecode_ticks",…}}` here (M5V §9.4); every other note
+    /// posts `{}`.
+    pub meta: Value,
 }
 
 const REQUEST_COLUMNS: &str = "id, kind, from_position_id, to_position_id, subject_kind, \
@@ -580,8 +584,8 @@ pub async fn message_post_tx(
     let sql = format!(
         "INSERT INTO message
             (tenant_id, channel_kind, sender_id, from_position_id, to_position_id, thread_id,
-             intent, body)
-         VALUES ($1, 'collaboration', $2, $3, $4, $5, $6, $7)
+             intent, body, meta)
+         VALUES ($1, 'collaboration', $2, $3, $4, $5, $6, $7, $8)
          RETURNING {NOTE_COLUMNS}"
     );
     Ok(sqlx::query_as(sqlx::AssertSqlSafe(sql))
@@ -592,6 +596,7 @@ pub async fn message_post_tx(
         .bind(input.thread_id)
         .bind(&input.intent)
         .bind(&input.body)
+        .bind(&input.meta)
         .fetch_one(&mut *conn)
         .await?)
 }

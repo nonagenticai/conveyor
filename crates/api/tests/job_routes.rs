@@ -395,6 +395,159 @@ async fn the_session_secret_is_served_once_and_deleted() {
     assert_eq!(status, 404, "a consumed session cannot be re-read");
 }
 
+/// A live attempt whose instruction declares the late one-time-code pair (#2109): the pod waits
+/// for `params.otp` (`inputs/otp.json`) and the answer will be sealed under `params.otp_secret`
+/// AFTER a person answers the challenge — so at dispatch there is no row.
+async fn otp_harness() -> (Harness, String) {
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    let running = support::Running::start_with_config(config(&pg)).await;
+
+    let secret_name = "media.otp.job-routes".to_owned();
+    let job_id = store::jobs::enqueue(
+        &pg.runtime,
+        seeded.tenant,
+        "media.record_browser",
+        "job-routes-otp",
+        json!({}),
+        None,
+        3,
+    )
+    .await
+    .expect("enqueue")
+    .expect("a fresh dedupe key");
+    let job = store::jobs::claim(&pg.runtime, seeded.tenant, 60)
+        .await
+        .expect("claim")
+        .expect("the job is due");
+
+    let instruction = json!({
+        "schema": "runner/v1",
+        "job_id": job_id,
+        "tenant": seeded.tenant_id,
+        "kind": "media.record_browser",
+        "attempt": job.attempts,
+        "correlation_id": Uuid::now_v7(),
+        "deadline_unix_ms": (Utc::now() + ChronoDuration::minutes(10)).timestamp_millis(),
+        "params": {
+            "part_id": "otp001",
+            "otp": "inputs/otp.json",
+            "otp_secret": secret_name.clone(),
+        },
+        "inputs": [],
+        "outputs": [{ "name": "otp001.mp4", "content_type": "video/mp4", "max_bytes": 1024 }],
+        "limits": {
+            "cpu_millis": 500,
+            "memory_bytes": 268_435_456,
+            "wall_secs": 600,
+            "max_output_bytes": 1024,
+        },
+        "conveyor_base_url": "http://conveyor.invalid",
+        "trace_id": "test-trace-otp",
+    });
+    store::runner::begin(
+        &pg.runtime,
+        seeded.tenant,
+        &NewRun {
+            job_id,
+            attempt: job.attempts,
+            image: "registry.invalid/conveyor-media-browser:test",
+            namespace: "conveyor-runners",
+            job_name: "run-test-otp",
+            instruction,
+        },
+    )
+    .await
+    .expect("begin")
+    .expect("a new attempt inserts");
+
+    (
+        Harness {
+            _pg: pg,
+            running,
+            tenant: seeded.tenant,
+            job_id,
+            input_bytes: Vec::new(),
+        },
+        secret_name,
+    )
+}
+
+/// The late one-time-code secret (#2109): declared in `params.otp` / `params.otp_secret`, sealed
+/// by the composer only after a person answers, served exactly once and DELETED. The first polls
+/// are the ordinary 404, a name the instruction does not declare never opens it, and a second
+/// seal of the same name is refused (write-once).
+#[tokio::test(flavor = "multi_thread")]
+async fn the_otp_secret_is_served_once_and_deleted() {
+    let (harness, secret_name) = otp_harness().await;
+    let token = token_for(&harness, harness.tenant, ChronoDuration::minutes(5));
+    let path = format!("/api/jobs/{}/inputs/otp.json", harness.job_id);
+
+    // An undeclared name never opens a secret.
+    let (status, _, _) = get(
+        &harness,
+        &format!("/api/jobs/{}/inputs/other.json", harness.job_id),
+        &token,
+    )
+    .await;
+    assert_eq!(status, 404, "only the declared OTP file is served");
+
+    // Nothing is sealed yet: this is the pod's ordinary first poll, not an error.
+    let (status, _, _) = get(&harness, &path, &token).await;
+    assert_eq!(status, 404, "no answer exists before a person gives one");
+
+    // The composer seals the person's answer under the reserved name (the exact store call
+    // slice 3 makes), and a second seal is refused: the name is write-once.
+    let answer = br#"{"code":"654321"}"#.to_vec();
+    let mut tx = store::begin_scoped(&harness._pg.runtime, harness.tenant)
+        .await
+        .expect("scoped tx");
+    store::secret::create_secret_tx(&mut tx, harness.tenant, &secret_name, &answer, "job")
+        .await
+        .expect("seal the answer");
+    tx.commit().await.expect("commit the sealed answer");
+    let again = {
+        let mut tx = store::begin_scoped(&harness._pg.runtime, harness.tenant)
+            .await
+            .expect("scoped tx");
+        let result =
+            store::secret::create_secret_tx(&mut tx, harness.tenant, &secret_name, &answer, "job")
+                .await;
+        tx.commit().await.expect("commit");
+        result
+    };
+    assert!(
+        matches!(again, Err(store::secret::SecretError::NameTaken(_))),
+        "the reserved name is write-once: {again:?}"
+    );
+
+    // The pod's late read: the bytes once, then the row is gone.
+    let (status, content_type, bytes) = get(&harness, &path, &token).await;
+    assert_eq!(
+        status,
+        200,
+        "the answer is served: {}",
+        String::from_utf8_lossy(&bytes)
+    );
+    assert_eq!(content_type.as_deref(), Some("application/json"));
+    assert_eq!(bytes, answer, "exactly the sealed answer");
+
+    let mut tx = store::begin_scoped(&harness._pg.runtime, harness.tenant)
+        .await
+        .expect("scoped tx");
+    let held: i64 = sqlx::query_scalar("SELECT count(*) FROM secret WHERE name = $1")
+        .bind(&secret_name)
+        .fetch_one(&mut *tx)
+        .await
+        .expect("count the secret");
+    tx.commit().await.expect("commit");
+    assert_eq!(held, 0, "the served answer row is deleted");
+
+    // A retry finds nothing: a one-time code can never be read twice.
+    let (status, _, _) = get(&harness, &path, &token).await;
+    assert_eq!(status, 404, "a consumed answer cannot be re-read");
+}
+
 #[tokio::test(flavor = "multi_thread")]
 async fn foreign_tenant_job_is_refused() {
     let harness = harness().await;
@@ -583,6 +736,164 @@ async fn a_result_is_recorded_without_finishing_the_job() {
     assert!(run.result.is_some());
 }
 
+/// The report is how the capability's own result document reaches the job row.
+///
+/// The pod's `RunResult` carries it (the media runner keeps what the capability returned), and
+/// the server persists it on `job.payload.result` in the same transaction as the attempt's
+/// verdict. `studio.render_finalize` reads exactly this member — before this write existed, a
+/// live render could never satisfy its precondition.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_successful_report_persists_the_capability_result_on_the_job() {
+    let harness = harness().await;
+    let token = token_for(&harness, harness.tenant, ChronoDuration::minutes(5));
+
+    let bytes = b"the report".to_vec();
+    let (status, stored) = post_bytes(
+        &harness,
+        &format!("/api/jobs/{}/outputs/report.txt", harness.job_id),
+        &token,
+        bytes.clone(),
+    )
+    .await;
+    assert_eq!(status, 201, "{stored}");
+
+    // The shape the render capability returns, optional members included: the server must store
+    // it verbatim, not a re-derived projection of it.
+    let capability = json!({
+        "status": "completed",
+        "output": "report.txt",
+        "content_type": "text/plain",
+        "bytes": bytes.len() as i64,
+        "sha256": hex(&bytes),
+        "duration_seconds": 2.5,
+        "segments": [{"index": 0, "key": "19aa3f", "reused": true}],
+        "reused": [0],
+        "rendered": [],
+        "loudness": {"integrated_lufs": -14.0, "true_peak_db": -1.0},
+    });
+    let started = Utc::now();
+    let result = json!({
+        "schema": "runner/v1",
+        "job_id": harness.job_id,
+        "attempt": 1,
+        "status": "succeeded",
+        "error": null,
+        "artefacts": [{
+            "name": "report.txt",
+            "sha256": hex(&bytes),
+            "bytes": bytes.len() as i64,
+            "content_type": "text/plain",
+        }],
+        "metrics": {"duration_ms": 2500},
+        "result": capability.clone(),
+        "started_at": started.to_rfc3339(),
+        "finished_at": (started + ChronoDuration::seconds(2)).to_rfc3339(),
+    });
+
+    let response = reqwest::Client::new()
+        .post(format!(
+            "{}/api/jobs/{}/result",
+            harness.running.base(),
+            harness.job_id
+        ))
+        .header("authorization", format!("Bearer {token}"))
+        .json(&result)
+        .send()
+        .await
+        .expect("the route answers");
+    let status = response.status().as_u16();
+    let body = response.text().await.unwrap_or_default();
+    assert_eq!(status, 202, "{body}");
+
+    let job = store::jobs::get(&harness.running.state.pool, harness.tenant, harness.job_id)
+        .await
+        .expect("read the job")
+        .expect("the job exists");
+    assert_eq!(
+        job.payload["result"], capability,
+        "the capability's document is persisted on the job exactly as it was reported"
+    );
+    assert_eq!(
+        job.payload.as_object().map(|payload| payload.len()),
+        Some(1),
+        "the write is a merge under `result`, not a replacement of the job payload: {}",
+        job.payload
+    );
+}
+
+/// The report's payload write is fenced like every finish: a token whose job has already
+/// finished writes neither the attempt's verdict nor the job's result document.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_stale_report_writes_no_capability_result() {
+    let harness = harness().await;
+    let token = token_for(&harness, harness.tenant, ChronoDuration::minutes(5));
+
+    let job = store::jobs::get(&harness.running.state.pool, harness.tenant, harness.job_id)
+        .await
+        .expect("read the job")
+        .expect("the job exists");
+    let finished = store::jobs::finish_succeeded(
+        &harness.running.state.pool,
+        harness.tenant,
+        harness.job_id,
+        job.lease_token.expect("a live lease"),
+    )
+    .await
+    .expect("finish");
+    assert!(finished, "the lease holder may finish");
+
+    let bytes = b"the report".to_vec();
+    let started = Utc::now();
+    let result = json!({
+        "schema": "runner/v1",
+        "job_id": harness.job_id,
+        "attempt": 1,
+        "status": "succeeded",
+        "error": null,
+        "artefacts": [{
+            "name": "report.txt",
+            "sha256": hex(&bytes),
+            "bytes": bytes.len() as i64,
+            "content_type": "text/plain",
+        }],
+        "metrics": {},
+        "result": {"output": "report.txt", "segments": []},
+        "started_at": started.to_rfc3339(),
+        "finished_at": (started + ChronoDuration::seconds(2)).to_rfc3339(),
+    });
+    let response = reqwest::Client::new()
+        .post(format!(
+            "{}/api/jobs/{}/result",
+            harness.running.base(),
+            harness.job_id
+        ))
+        .header("authorization", format!("Bearer {token}"))
+        .json(&result)
+        .send()
+        .await
+        .expect("the route answers");
+    assert_eq!(
+        response.status().as_u16(),
+        403,
+        "the row fence, not the MAC, refuses a finished job's report"
+    );
+
+    let job = store::jobs::get(&harness.running.state.pool, harness.tenant, harness.job_id)
+        .await
+        .expect("read the job")
+        .expect("the job exists");
+    assert!(
+        job.payload.get("result").is_none(),
+        "a stale report writes no capability result: {}",
+        job.payload
+    );
+    let run = store::runner::latest(&harness.running.state.pool, harness.tenant, harness.job_id)
+        .await
+        .expect("read the attempt")
+        .expect("the attempt exists");
+    assert!(run.result.is_none(), "the attempt holds no verdict either");
+}
+
 /// A dispatched pod outlives the worker's claim, and the poll releases the lease between cycles.
 ///
 /// `store::jobs::defer` leaves the row `pending` with `continuation = true` and no lease, which is
@@ -654,6 +965,42 @@ async fn progress_is_a_bounded_json_object_whatever_the_content_type() {
     let (status, body) = put_bytes(&harness, &path, &token, over).await;
     assert_eq!(status, 413, "{body}");
     assert_eq!(body["type"], "progress_too_large", "{body}");
+}
+
+/// The `awaiting_otp` progress a paused login reports (#2109) is a status line the composer reads
+/// back through `store::runner::latest` — the same call slice 3's poll loop makes. Nothing about
+/// the job's status changes: the pod still owns the attempt.
+#[tokio::test(flavor = "multi_thread")]
+async fn the_awaiting_otp_progress_is_readable_by_the_composer() {
+    let harness = harness().await;
+    let token = token_for(&harness, harness.tenant, ChronoDuration::minutes(5));
+    let path = format!("/api/jobs/{}/progress", harness.job_id);
+    let (status, body) = put_bytes(
+        &harness,
+        &path,
+        &token,
+        br#"{"capability":"awaiting_otp"}"#.to_vec(),
+    )
+    .await;
+    assert_eq!(status, 202, "{body}");
+
+    let run = store::runner::latest(&harness.running.state.pool, harness.tenant, harness.job_id)
+        .await
+        .expect("read the attempt")
+        .expect("the attempt exists");
+    assert_eq!(
+        run.progress,
+        json!({"capability": "awaiting_otp"}),
+        "the composer reads the pause from runner_run.progress"
+    );
+    let job = store::jobs::get(&harness.running.state.pool, harness.tenant, harness.job_id)
+        .await
+        .expect("read the job")
+        .expect("the job exists");
+    assert_eq!(
+        job.status, "running",
+        "the progress is a status line; the job's state is unchanged"
+    );
 }
 
 #[tokio::test(flavor = "multi_thread")]

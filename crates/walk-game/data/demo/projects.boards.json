@@ -1,0 +1,65 @@
+{
+  "items": [
+    {
+      "name": "Usage inventory → parity/parity.yaml",
+      "status": "closed",
+      "boards": [
+        { "name": "Parity delivery" },
+        { "name": "Usage inventory review" }
+      ]
+    },
+    {
+      "name": "UI spike — Leptos CSR vs Leptos SSR",
+      "status": "closed",
+      "boards": [
+        { "name": "UI spike evaluation" }
+      ]
+    },
+    {
+      "name": "Skeleton — workspace, tenancy, auth, jobs, SSE",
+      "status": "closed",
+      "boards": [
+        { "name": "Skeleton delivery" },
+        { "name": "Foundation review" }
+      ]
+    },
+    {
+      "name": "Domain and schema — aggregates, state machines, baseline domain migration",
+      "status": "closed",
+      "boards": [
+        { "name": "Domain modelling" }
+      ]
+    },
+    {
+      "name": "Action registry — derive, manifest, OpenAPI, MCP, invocation, external ingest",
+      "status": "active",
+      "boards": [
+        { "name": "Action registry delivery" },
+        { "name": "Registry contract review" }
+      ]
+    },
+    {
+      "name": "Board — projects, boards, lists, cards, labels, comments, tasks, custom fields, webhooks, SSE",
+      "status": "closed",
+      "boards": [
+        { "name": "Board feature delivery" }
+      ]
+    },
+    {
+      "name": "Audience research",
+      "status": "active",
+      "boards": [
+        { "name": "Research intake" },
+        { "name": "Buyer evidence review" }
+      ]
+    },
+    {
+      "name": "Delivery assurance",
+      "status": "active",
+      "boards": [
+        { "name": "Delivery assurance" },
+        { "name": "Latency improvement" }
+      ]
+    }
+  ]
+}

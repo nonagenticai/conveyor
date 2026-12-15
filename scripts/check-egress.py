@@ -37,6 +37,10 @@ ALLOW: dict[str, str] = {
     "crates/actions/src/invoke.rs": "engine",
     "crates/actions/src/produce/compose.rs": "declared transport: the production family's one model transport",
     "crates/actions/src/integrations/video.rs": "declared transport: the video submit/poll/result transport",
+    # M5V W3 (#1749): `studio.media_generate`'s image and narration legs and the URL-ingest fetch.
+    # The selector and the bin link are local legs beside the remote one, which no passthrough
+    # action can express; the video leg is `integrations/video.rs` itself.
+    "crates/actions/src/studio/providers.rs": "declared transport: studio media generation and URL ingest",
     # The captions composition (#1819): the ASR call is one leg beside the shot-window mapping,
     # the blank-text refusal and the stored export, which no `HandlerRef::External` passthrough
     # can express; the transport owns its own timeout and error mapping.
@@ -48,8 +52,14 @@ ALLOW: dict[str, str] = {
     # typed result and writing nothing.
     "crates/actions/src/service_endpoint/probe.rs": "declared transport: tenant service-endpoint probe",
     "crates/actions/src/board/webhooks.rs": "declared transport: board webhook delivery",
+    # conveyor#2443: the usage-ledger drain sends un-drained `usage_event` rows to the declared
+    # `billing.rollup` destination (`/api/usage/rollup`, `CONVEYOR_EXTERNAL_BILLING_SHIM_URL`).
+    # The send and the `drained_at` mark share one transaction, so the transport cannot be routed
+    # through the engine; it owns its one POST and error mapping.
+    "crates/actions/src/usage.rs": "declared transport: billing shim usage rollup",
     "crates/actions/src/channel/connectors/webhook.rs": "declared transport: channel webhook",
     "crates/actions/src/control/channels.rs": "declared transport: channel control",
+    "crates/actions/src/control/run_gate.rs": "declared transport: the per-step run gate's tenant gate endpoint",
     # The integrations are the product's declared external clients; each carries its own
     # timeout and is exercised through the engine's audit path.
     "crates/actions/src/integrations/audio.rs": "declared transport: integration",
@@ -117,6 +127,14 @@ ALLOW: dict[str, str] = {
     "apps/research/src/discovery/adapters/semantic_scholar.rs": "service client: research discovery",
     "apps/research/src/discovery/router.rs": "service client: research discovery",
     "apps/research/src/media/adapters/mod.rs": "service client: research media",
+    # The credential-free image adapter (#2273): its one outbound call is
+    # `GET {base}/v1/images/` to Openverse, a base that is deployment configuration defaulted
+    # to `https://api.openverse.org` — never a caller-supplied URL. Each call returns the
+    # normalised attribution shape, no different from the sibling video adapter's role.
+    "apps/research/src/media/adapters/openverse.rs": "service client: research media",
+    # Commons is the second credential-free image adapter on the same seam; it owns its
+    # request, User-Agent and error mapping exactly as Openverse does.
+    "apps/research/src/media/adapters/commons.rs": "service client: research media",
     "apps/research/src/media/adapters/youtube.rs": "service client: research media",
     "apps/research/src/media/mod.rs": "service client: research",
     "apps/scientific/src/clients/embeddings.rs": "service client: scientific",

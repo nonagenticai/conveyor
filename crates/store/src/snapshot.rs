@@ -53,6 +53,11 @@ pub struct SnapshotData {
     /// `delivery.json` data: each delivery unit's charter, immutable steps, the three gates and
     /// its closure (#782 P1). A unit with no issue reference or closure says `not recorded`.
     pub delivery: Value,
+    /// `proofs.json` data: the recorded delivery-proof certificates, one row each with its
+    /// subject, specification digest, theorem, verdict, trust, link grade, link evidence and
+    /// certificate digest (#2423). SHA-256 values only — the certificate's Lean source and
+    /// canonical facts stay out of the public pack.
+    pub proofs: Value,
     /// The programme's health: tranche reconciliation, benefit transitions, unit counts and the
     /// published documents' provenance coverage (#782 P1).
     pub programme_health: Value,
@@ -334,8 +339,9 @@ pub async fn snapshot_tx(
     .await?;
     let schedules = rows(
         &mut *conn,
-        "SELECT COALESCE(jsonb_agg(to_jsonb(t) ORDER BY t.kind), '[]'::jsonb) FROM (
-             SELECT id, kind, cron, timezone, enabled, next_run_at, last_run_at, version
+        "SELECT COALESCE(jsonb_agg(to_jsonb(t) ORDER BY t.kind, t.name), '[]'::jsonb) FROM (
+             SELECT id, kind, name, catch_up_policy, cron, timezone, enabled, next_run_at,
+                    last_run_at, version
                FROM schedule WHERE tenant_id = $1
          ) t",
         tenant_id,
@@ -1338,6 +1344,22 @@ pub async fn snapshot_tx(
         &project_tranche_memberships,
     );
 
+    // #2423: the recorded proof certificates, newest first. Explicit columns only — the
+    // certificate's `lean_source` and `facts_canonical` bodies are deliberately absent, and the
+    // digests they hash to travel in their place so a reader can re-derive them. The certificate
+    // digest breaks a same-instant tie, so the order is deterministic without publishing the row
+    // id the query would otherwise need.
+    let proof_certificates = rows(
+        &mut *conn,
+        "SELECT COALESCE(jsonb_agg(to_jsonb(t) ORDER BY t.created_at DESC, t.certificate_sha256 DESC), '[]'::jsonb) FROM (
+             SELECT subject_type, subject_id, spec_name, spec_sha256, theorem, verdict, trust,
+                    link_grade, link, certificate_sha256, created_at
+               FROM proof WHERE tenant_id = $1
+         ) t",
+        tenant_id,
+    )
+    .await?;
+
     Ok(SnapshotData {
         programme: json!({
             "programme": programme,
@@ -1441,6 +1463,7 @@ pub async fn snapshot_tx(
                      publishes, so the differences are the boundary, not a missing call"
         }),
         delivery: json!({"units": delivery_units}),
+        proofs: json!({"certificates": proof_certificates}),
         programme_health,
         secrets: json!({"secrets": secrets}),
     })

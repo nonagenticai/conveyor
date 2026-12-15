@@ -87,9 +87,9 @@ artifact writer), `crates/domain/src/benchmark/{mod,arm,grade,parsers,mcnemar,sp
 `apps/server/src/sandbox.rs`, `apps/server/src/worker.rs` (the driver + reaper). Tests:
 `crates/actions/tests/benchmark_parity.rs` (+ its frozen fixtures), `crates/api/tests/benchmark_rls.rs`,
 `apps/server/tests/benchmark_jobs.rs` (the shipped sandbox proof: manifest/isolation contract,
-fail-closed config, and the driver against a stubbed API). **No live sandbox test exists at this
-baseline:** `apps/server/tests/sandbox_live.rs` is absent and no `#[ignore]` sandbox test exists in
-the workspace — the live proof is a named gap (§7), not a target. Plus
+fail-closed config, and the driver against a stubbed API). **The live sandbox test is
+`apps/server/tests/sandbox_live.rs`** (deployment-gated `#[ignore]`); its recorded live run is
+`docs/evidence/S17-CORE.md` §"Live run — compute-1 (2026-11-22)" (1 passed, 244.18 s; #2592). Plus
 `spec.rs` (two scopes), `crates/actions-derive/src/lib.rs` (the wire table), `served-spec.lock.json`, and the S12
 screen declaration.
 
@@ -135,8 +135,8 @@ Screens declared for S12: **#13 Benchmarks** (`benchmark_runs.*`, `benchmark_cas
    count; a `parity_http_mcp` sample for each action.
 10. `apps/server/src/sandbox.rs` — `kube` client, ConfigMap + Job, pod log, delete; deterministic names; fail-closed
     config. The manifest builder, isolation contract and fail-closed config are proved in
-    `apps/server/tests/benchmark_jobs.rs`; the live cluster proof does not exist (named gap, §7) — do not
-    cite a `sandbox_live` target.
+    `apps/server/tests/benchmark_jobs.rs`; the live cluster proof is recorded in
+    `docs/evidence/S17-CORE.md` (`apps/server/tests/sandbox_live.rs`, compute-1, 2026-11-22).
 11. Worker: `benchmark.run.poll` (start ≤ concurrency, poll, grade, finalise, re-enqueue per tick with
     `max_attempts=1`) and `benchmark.reap` in `DEFAULT_SCHEDULES` + `prune.rs`'s exact list.
 12. `--write-lock`; schema/action/op counts in the index; `cargo test --workspace`; clippy; `/tmp/s17-gate.sh`.
@@ -196,13 +196,14 @@ rbuild -- test -p conveyor-server --test benchmark_jobs
 printf '\nGATE_GREEN\n'
 ```
 
-A live sandbox proof is **not in this block and has no test artifact**. It needs the grading node
-(§10). ⚠️ **NAMED GAP (v1-s17-1, 2026-11-21):** `apps/server/tests/sandbox_live.rs` is absent and no
-`#[ignore]` sandbox test exists anywhere in the workspace, so the documented command
-`rbuild -- test -p conveyor-server --test sandbox_live -- --ignored` exits target-not-found. The
-shipped proof is `apps/server/tests/benchmark_jobs.rs` (manifest, isolation contract, fail-closed
-config, stubbed driver). The live cluster proof stays **NOT PROVEN** until that ignored test and the
-grading node exist; no runnable command is claimed here.
+The live sandbox proof is recorded: `apps/server/tests/sandbox_live.rs` (deployment-gated
+`#[ignore]`) ran against the live strato cluster on compute-1 on 2026-11-22 —
+`docs/evidence/S17-CORE.md` §"Live run — compute-1 (2026-11-22)": 1 passed, 0 failed, 244.18 s,
+with the Job observed scheduled, completed and deleted; `v1-s17-1.resolved_by` names the same
+receipt. The shipped stub proof remains `apps/server/tests/benchmark_jobs.rs` (manifest, isolation
+contract, fail-closed config, stubbed driver). Re-running the live test needs the grading node and
+cluster credential; the decision record and `check_seed_workflows.py --sandbox` state the recorded
+proof (#2592).
 
 ## 8. Traps
 

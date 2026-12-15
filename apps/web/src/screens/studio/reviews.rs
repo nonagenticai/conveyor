@@ -8,6 +8,7 @@
 //! a guess, and an empty queue is a named empty state — never a fixture row.
 
 use leptos::prelude::*;
+use leptos_router::components::A;
 use serde::Deserialize;
 use serde_json::{Value, json};
 
@@ -199,7 +200,20 @@ pub fn ReviewsPane() -> impl IntoView {
                                             };
                                             view! {
                                                 <tr data-testid="studio-review-item" data-id=item.id.clone()>
-                                                    <td class="mono">{run_label}</td>
+                                                    <td class="mono">
+                                                        {if item.run_id.trim().is_empty() {
+                                                            view! { <span>{run_label}</span> }.into_any()
+                                                        } else {
+                                                            view! {
+                                                                <A href=format!("/runs/{}", item.run_id)>
+                                                                    <span data-testid="studio-review-run-link">
+                                                                        {run_label}
+                                                                    </span>
+                                                                </A>
+                                                            }
+                                                            .into_any()
+                                                        }}
+                                                    </td>
                                                     <td>{requester}</td>
                                                     <td>{age_label}</td>
                                                     <td>

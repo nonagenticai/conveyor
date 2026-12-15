@@ -535,6 +535,111 @@ pub async fn reviewer_two_id(pg: &Pg) -> Uuid {
         .expect("the second reviewer principal is seeded")
 }
 
+/// An APPROVED `documents.publish` gate for `document`, so a fixture may publish a draft (#2083).
+///
+/// `documents.publish` refuses a draft until an approval opened for exactly this document
+/// (`meta.target = "document/<id>"`) resolved approved with an approving decision. This writes
+/// the same two rows `crates/actions/tests/document_gate.rs` seeds — the approval through the
+/// store, the decision by an approver distinct from every fixture author.
+pub async fn publish_gate(pg: &Pg, tenant: TenantId, document: impl std::fmt::Display) -> Uuid {
+    let mut tx = begin_scoped(&pg.runtime, tenant)
+        .await
+        .expect("scope the publish gate");
+    let new = conveyor_store::approval::NewApproval {
+        run_id: None,
+        card_id: None,
+        project_id: None,
+        eval_id: None,
+        gate: "documents.publish".to_owned(),
+        kind: "gate".to_owned(),
+        required_decisions: 1,
+        requested_by: None,
+        expires_at: None,
+        callback_url: None,
+        correlation_id: None,
+        meta: json!({"target": format!("document/{document}")}),
+    };
+    let approval = conveyor_store::approval::insert_approval_tx(&mut tx, tenant, &new)
+        .await
+        .expect("insert the publish gate");
+    sqlx::query("UPDATE approval SET status = 'approved' WHERE id = $1")
+        .bind(approval.id)
+        .execute(&mut *tx)
+        .await
+        .expect("approve the publish gate");
+    sqlx::query(
+        "INSERT INTO approval_decision (approval_id, approver_id, decision, decided_by_kind)
+         VALUES ($1, $2, 'approve', 'human')",
+    )
+    .bind(approval.id)
+    .bind(publish_approver(pg).await)
+    .execute(&mut *tx)
+    .await
+    .expect("insert the approving decision");
+    tx.commit().await.expect("commit the publish gate");
+    approval.id
+}
+
+/// The approver a publish gate's decision names.
+///
+/// `seed` only provisions `dev:reviewer` for the `dev-a` tenant, and several fixtures seed
+/// another slug; a decision is a row, not a login, so it needs an `app_user` and no membership.
+/// The upsert keeps the principal single and stable wherever it already exists.
+async fn publish_approver(pg: &Pg) -> Uuid {
+    sqlx::query_scalar(
+        "INSERT INTO app_user (oidc_subject, email, display_name)
+         VALUES ('dev:reviewer', 'reviewer@dev.invalid', 'Reviewer')
+         ON CONFLICT (oidc_subject) WHERE oidc_subject IS NOT NULL
+         DO UPDATE SET display_name = excluded.display_name
+         RETURNING id",
+    )
+    .fetch_one(&pg.owner)
+    .await
+    .expect("the publish gate's approver principal")
+}
+
+/// Approve one document's publication through the real approval actions (#2083).
+///
+/// The request names `document/<id>` and the distinct [`REVIEWER`] decides it, exactly as a
+/// person does; the publish transition then reads that decision. A fixture that holds only the
+/// running server — no pool and no tenant id — uses this; one that holds the pool may write the
+/// row directly with [`publish_gate`]. The login must be a `dev-a` tenant principal: [`seed`]
+/// provisions [`REVIEWER`]'s membership only there.
+pub async fn approve_publish(running: &Running, login: &str, document: &str) -> Uuid {
+    let (status, body) = running
+        .invoke(
+            "approvals.request",
+            login,
+            json!({
+                "gate": "documents.publish",
+                "kind": "gate",
+                "description": "Publish this output under the authoring standard",
+                "target": format!("document/{document}"),
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "request the publish gate: {body}");
+    let id = body["output"]["id"]
+        .as_str()
+        .and_then(|raw| Uuid::parse_str(raw).ok())
+        .expect("the publish gate id");
+    let (status, body) = running
+        .invoke(
+            "approvals.decide",
+            REVIEWER,
+            json!({"approval_id": id, "decision": "approve"}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "decide the publish gate: {body}");
+    id
+}
+
 /// The same input with `dry_run: true` — the body a dry run records.
 fn with_dry_run(mut input: Value) -> Value {
     if let Some(map) = input.as_object_mut() {
@@ -705,7 +810,6 @@ pub async fn tranche_review_document(running: &Running, login: &str, programme: 
                 "project_id": project,
                 "body": body,
                 "category": "tranche-review",
-                "publishable": true,
             }),
             None,
             None,
@@ -720,6 +824,8 @@ pub async fn tranche_review_document(running: &Running, login: &str, programme: 
     let version = composed["output"]["version"]
         .as_i64()
         .expect("the review document version");
+    // #2083: creation is never publication; the review publishes under its approving decision.
+    approve_publish(running, login, &id).await;
     let (status, published) = running
         .invoke(
             "documents.publish",
@@ -769,7 +875,6 @@ pub async fn delegation_ref(running: &Running, login: &str) -> String {
                 "project_id": p0,
                 "body": decision_body,
                 "category": "decision",
-                "publishable": true,
             }),
             None,
             None,
@@ -784,6 +889,8 @@ pub async fn delegation_ref(running: &Running, login: &str) -> String {
     let version = body["output"]["version"]
         .as_i64()
         .expect("the delegation document version");
+    // #2083: creation is never publication; the delegation publishes under its own decision.
+    approve_publish(running, login, &id).await;
     let (status, body) = running
         .invoke(
             "documents.publish",
@@ -875,6 +982,85 @@ pub async fn publish_sop(running: &Running, key: &str) -> String {
         )
         .await;
     assert_eq!(status, 200, "procedures.publish {key}: {body}");
+    id
+}
+
+/// Publish a ready `project_start_request_analysis.READY` process for `login`'s tenant (#2609).
+///
+/// One `cards.comment` step over a fresh published SOP, with no capability binding that could
+/// make the start unready. The start process is tenant content, so each tenant that calls
+/// `projects.execute` in a fixture needs this row.
+pub async fn publish_start_process(running: &Running, login: &str) -> String {
+    let sop_key = format!("start-sop-{}", Uuid::now_v7().simple());
+    let (status, body) = running
+        .invoke(
+            "procedures.create",
+            login,
+            json!({
+                "key": sop_key,
+                "title": sop_key,
+                "definition_of_ready": {},
+                "definition_of_done": {},
+                "acceptance_criteria": ["the output is present"],
+                "inspection": {"kind": "checker", "rule": "non_empty"},
+                "outputs": [],
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 201, "procedures.create {sop_key}: {body}");
+    let sop = body["output"]["id"]
+        .as_str()
+        .unwrap_or_else(|| panic!("no procedure id in {body}"))
+        .to_owned();
+    let (status, body) = running
+        .invoke(
+            "procedures.publish",
+            login,
+            json!({"procedure_id": sop}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "procedures.publish {sop_key}: {body}");
+    let (status, body) = running
+        .invoke(
+            "processes.create",
+            login,
+            json!({
+                "key": "project_start_request_analysis.READY",
+                "title": "Project start request analysis",
+                "card_type_code": "project_start_request_analysis",
+                "steps": [{
+                    "action": "cards.comment",
+                    "procedure_id": sop,
+                    "input_template": {"id": "{{card.id}}", "body": "start"},
+                }],
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 201, "processes.create start process: {body}");
+    let id = body["output"]["id"]
+        .as_str()
+        .unwrap_or_else(|| panic!("no process id in {body}"))
+        .to_owned();
+    let (status, body) = running
+        .invoke(
+            "processes.publish",
+            login,
+            json!({"process_id": id}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "processes.publish start process: {body}");
     id
 }
 
@@ -1320,10 +1506,60 @@ pub struct Stub {
     task: tokio::task::JoinHandle<()>,
 }
 
+/// Every external action's declared `(service, method, path)` on the wire, committed as a
+/// literal table independent of the registry (#2594). A declared path that changes or is added
+/// must be added here deliberately; `crates/actions/tests/external_paths.rs` asserts both
+/// directions against the registry, so a typo'd path inside a service's prefix cannot pass.
+pub const EXTERNAL_ROUTES: &[(&str, &str, &str)] = &[
+    ("fixtures", "POST", "/echo"),
+    ("fixtures", "POST", "/slow"),
+    ("fixtures", "POST", "/fail"),
+    ("fixtures", "POST", "/timeout"),
+    ("webscraper", "POST", "/api/scrape/url"),
+    ("webscraper", "POST", "/api/scrape/bulk"),
+    ("coding", "POST", "/api/jobs"),
+    ("coding", "POST", "/api/jobs/status"),
+    ("coding", "POST", "/api/workspaces"),
+    ("coding", "POST", "/api/workspaces/status"),
+    ("coding", "POST", "/api/workspaces/tree"),
+    ("coding", "POST", "/api/workspaces/read"),
+    ("coding", "POST", "/api/workspaces/search"),
+    ("coding", "POST", "/api/workspaces/apply"),
+    ("coding", "POST", "/api/workspaces/import"),
+    ("coding", "POST", "/api/workspaces/diff"),
+    ("coding", "POST", "/api/workspaces/symbols"),
+    ("strata_rag", "POST", "/api/query"),
+    ("billing_shim", "POST", "/api/usage/rollup"),
+    ("scientific", "POST", "/api/stats/meta-analysis"),
+    ("scientific", "POST", "/api/stats/confidence-interval"),
+    ("scientific", "POST", "/api/stats/trend"),
+    ("scientific", "POST", "/api/formal/translate"),
+    ("scientific", "POST", "/api/formal/verify"),
+    ("lean4", "POST", "/api/check"),
+    ("lean4", "POST", "/api/elaborate"),
+    ("lean4", "POST", "/api/prove"),
+    ("discovery", "GET", "/api/discovery/sources"),
+    ("discovery", "POST", "/api/discovery/search"),
+    ("discovery", "POST", "/api/discovery/papers/read"),
+    ("discovery", "POST", "/api/discovery/papers/references"),
+    ("discovery", "POST", "/api/discovery/papers/citations"),
+    ("media_discovery", "GET", "/api/search/sources"),
+    ("media_discovery", "POST", "/api/search"),
+    ("media_discovery", "GET", "/api/collections"),
+    ("media_discovery", "POST", "/api/collections"),
+    ("media_discovery", "POST", "/api/score"),
+    ("tts", "POST", "/api/tts/synthesize"),
+    ("asr", "POST", "/v1/audio/transcriptions"),
+    ("inference", "POST", "/api/chat/completions"),
+    ("image_gen", "POST", "/v1/images/generations"),
+    ("unlimited_svg", "POST", "/api/svg"),
+    ("laya", "POST", "/v1/systemone"),
+];
+
 impl Stub {
     pub async fn start() -> Stub {
         let hits = StubHits::default();
-        let app = Router::new()
+        let mut app: Router<StubHits> = Router::new()
             .route("/echo", post(echo))
             .route("/slow", post(slow))
             .route("/fail", post(fail))
@@ -1335,11 +1571,38 @@ impl Stub {
             .route("/api/ingest/jobs", post(ingest_accepted))
             // M5T S10: the video provider accepts the job and answers a terminal succeeded document,
             // so a parity sample exercises the real transport and the stored clip rather than a refusal.
-            .route("/v1/videos", post(video_submit))
-            // S09's external displays: one catch-all answers every path with the same small document, so a
-            // parity sample exercises the real call (timeout, breaker, JSON decode) instead of an unconfigured
-            // refusal. The body names the path, which is how a test can tell the services apart.
-            .fallback(any(external_answer))
+            .route("/v1/videos", post(video_submit));
+        // One explicit route per declared external path (#2594): the catch-all is gone. A fixture
+        // path keeps its dedicated handler above; every other declared path answers the small
+        // document naming its path. An undeclared path is 404, so a path-plumbing typo fails the
+        // test that makes the call instead of passing silently.
+        let mut by_path: std::collections::BTreeMap<
+            &'static str,
+            std::collections::BTreeSet<&'static str>,
+        > = std::collections::BTreeMap::new();
+        for &(_, method, path) in EXTERNAL_ROUTES {
+            if matches!(path, "/echo" | "/slow" | "/fail" | "/timeout") {
+                continue;
+            }
+            by_path.entry(path).or_default().insert(method);
+        }
+        for (path, methods) in by_path {
+            let has_get = methods.contains("GET");
+            let has_post = methods.contains("POST");
+            app = match (has_get, has_post) {
+                (true, true) => app.route(path, get(external_answer).post(external_answer)),
+                (true, false) => app.route(path, get(external_answer)),
+                (false, true) => app.route(path, post(external_answer)),
+                (false, false) => unreachable!("every declared external route names a method"),
+            };
+        }
+        let app = app
+            .fallback(|| async {
+                (
+                    StatusCode::NOT_FOUND,
+                    axum::Json(json!({"error": "undeclared stub path"})),
+                )
+            })
             .with_state(hits.clone());
         let listener = tokio::net::TcpListener::bind("127.0.0.1:0")
             .await
@@ -2149,6 +2412,10 @@ pub fn init_s09_env() {
     // refuses loopback. Declare this process a test; the refusal itself is proved by the unit test
     // in `crates/actions/src/board/webhooks.rs`, which runs without this variable.
     set_env("CONVEYOR_WEBHOOK_ALLOW_LOOPBACK", "1");
+    // The same affordance for `studio.media_import`'s URL fetch: its test stub is loopback, and
+    // the deployed policy refuses it. The refusal is proved by
+    // `studio/providers.rs`'s unit test, which runs without this variable.
+    set_env("CONVEYOR_MEDIA_INGEST_ALLOW_LOOPBACK", "1");
     if std::env::var("CONVEYOR_S3_ENDPOINT").is_err() {
         set_env("CONVEYOR_S3_BACKEND", "memory");
     }

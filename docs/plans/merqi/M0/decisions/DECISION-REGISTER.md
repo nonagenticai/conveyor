@@ -82,9 +82,12 @@ authorises #1725 and runs the full implementation as a full SAFe project; D6's "
 before M2" is superseded in part for M5T only, and M5A–M5C remain gated by M2 and the owner's
 implementation decision. Record: `D10-m5t-content-tool-estate.md`.
 
-**D11 — M5V video editing studio: decided 2026-12-07 — in flight on the #1749 lane and lands with
-its PR.** The record, the M5V brief and the M5V registration travel with that lane; this register
-notes the decision as in flight and does not restate its terms until they land on main.
+**D11 — Video-editing studio: decided 2026-12-07.** M5V exists as a content programme project and
+builds a full multi-track video-editing studio in the conveyor web app: the timeline is a revisioned
+document, renders run on the existing media executor, generated media uses the tenant's registered
+`tts`/`asr`/`image_gen`/`video_gen` services, and AI proposes edits that a human accepts. D7's video
+exclusion is superseded for M5V; D2's "no Studio surface" is amended for M5V (a web surface over
+registered actions, not a second orchestrator or scheduler). Record: `D11-video-editing-studio.md`.
 
 | ID | Decision | Decided by | Decided | Decision point | Status |
 |---|---|---|---|---|---|
@@ -98,6 +101,7 @@ notes the decision as in flight and does not restate its terms until they land o
 | D8 | Three content projects: M5A, M5B, M5C | Owner/SRO | 2026-12-04 | M2 covers all three; M3/M4 on M5A; M7 on M5A–M5C | decided |
 | D9 | Autonomous content, audit and per-programme budget | Owner/SRO | 2026-12-04 | M2 budget design; M5A enforcement | decided |
 | D10 | M5T content tool estate | Owner/SRO | 2026-12-06 | M5T delivery; full SAFe project; D6 superseded in part for M5T | decided |
+| D11 | Video-editing studio (M5V) | Owner/SRO | 2026-12-07 | M5V inception/design; dedicated multi-agent build; M5A/M5B video deliverables | decided |
 
 **Authority.** Per `M0/governance.md` §2, the owner/SRO decides Gemba placement, the consolidation
 posture, the operating model and the implementation gate; the Programme Board approves the
@@ -125,6 +129,7 @@ decision record, not a fork.
 - Owner answers, 2026-12-04 (D1–D3), recorded in their decision records.
 - Owner answers, 2026-12-04 interview (D4–D6), recorded in their decision records.
 - Owner answers, 2026-12-04 content interview (D7–D9), recorded in their decision records.
+- Owner direction, 2026-12-07 (D11), recorded in its decision record.
 - `M0/governance.md` §2 (the decision ladder) and §6 (change control).
 - `M0/blueprint-delta.md` §5 (the undecided list this register replaces).
 - `M0/autonomy-governance-coverage.md` (the measured growth/RACI coverage behind D4/D6).
@@ -142,6 +147,7 @@ decision record, not a fork.
 - `D8-three-content-projects.md`
 - `D9-autonomous-content-and-budget.md`
 - `D10-m5t-content-tool-estate.md`
+- `D11-video-editing-studio.md`
 - `../autonomy-governance-coverage.md`
 - `../owner-vision-coverage.md`
 - `../governance.md`

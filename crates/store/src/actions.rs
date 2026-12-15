@@ -126,12 +126,25 @@ pub struct JobRow {
 pub struct ScheduleRowOut {
     pub id: Uuid,
     pub kind: String,
+    pub name: String,
+    pub catch_up_policy: String,
     pub cron: String,
     pub timezone: String,
     pub enabled: bool,
     pub next_run_at: DateTime<Utc>,
     pub last_run_at: Option<DateTime<Utc>>,
     pub version: i64,
+}
+
+/// The values one `schedule_upsert` call stores for a `(tenant_id, kind, name)` schedule.
+pub struct ScheduleUpsert<'a> {
+    pub kind: &'a str,
+    pub name: &'a str,
+    pub cron: &'a str,
+    pub enabled: bool,
+    pub next_run_at: DateTime<Utc>,
+    pub payload: &'a Value,
+    pub catch_up_policy: &'a str,
 }
 
 /// One `event` row in list form (`type` is a SQL keyword, hence the rename).
@@ -249,6 +262,60 @@ pub async fn record_invocation(
     .fetch_one(conn)
     .await?;
     Ok(id)
+}
+
+/// One principal whose studio heartbeat is younger than the presence TTL.
+#[derive(Clone, Debug, sqlx::FromRow)]
+pub struct StudioPresenceRow {
+    /// `app_user.id` — the principal the heartbeat is attributed to.
+    pub user_id: Uuid,
+    /// The display name, falling back to the email and then the id.
+    pub name: String,
+    /// The newest heartbeat instant.
+    pub last_seen: DateTime<Utc>,
+}
+
+/// The distinct principals whose `studio.presence_report` invocation for one document is
+/// younger than `ttl_seconds` (M5V §9.3).
+///
+/// The heartbeat is the invocation itself: `studio.presence_report` is a read whose
+/// `action_invocation` row is the presence record, and no presence table exists (§1.2). The
+/// invocation row carries `input_hash` only, so the document reference is read from the
+/// `audit_event` written in the SAME bookkeeping transaction as that row — `resource_type =
+/// 'studio'` and `resource_id = <document id>` come from the input's `document_id` member
+/// (`crates/actions/src/invoke.rs`'s `resource_id`). Both rows commit together, so this query
+/// can never see a heartbeat without its invocation, or the reverse.
+///
+/// A principal must still be a member of the tenant, so a removed member's old row cannot
+/// keep showing as present. The caller resolves the document in its own tenant first; RLS on
+/// `audit_event` and `membership` confines the read to that tenant too.
+pub async fn studio_presence_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    document_id: Uuid,
+    ttl_seconds: i64,
+) -> Result<Vec<StudioPresenceRow>, sqlx::Error> {
+    sqlx::query_as(
+        "SELECT DISTINCT ON (a.actor_id)
+                a.actor_id AS user_id,
+                COALESCE(NULLIF(u.display_name, ''), NULLIF(u.email, ''), u.id::text) AS name,
+                a.created_at AS last_seen
+           FROM audit_event a
+           JOIN app_user u ON u.id = a.actor_id
+           JOIN membership m ON m.tenant_id = a.tenant_id AND m.user_id = a.actor_id
+          WHERE a.tenant_id = $1
+            AND a.action = 'studio.presence_report'
+            AND a.status = 'ok'
+            AND a.resource_type = 'studio'
+            AND a.resource_id = $2
+            AND a.created_at > now() - ($3::double precision * interval '1 second')
+          ORDER BY a.actor_id, a.created_at DESC",
+    )
+    .bind(tenant.as_uuid())
+    .bind(document_id)
+    .bind(ttl_seconds)
+    .fetch_all(&mut *conn)
+    .await
 }
 
 /// The invocation row an `Idempotency-Key` already produced, if any.
@@ -761,47 +828,50 @@ pub async fn job_retry(conn: &mut PgConnection, id: Uuid) -> Result<Option<JobRo
     Ok(row)
 }
 
-/// Every schedule of the tenant.
+/// Every schedule of the tenant, ordered by `(kind, name)` so schedules of one kind are stable.
 pub async fn schedules_list(conn: &mut PgConnection) -> Result<Vec<ScheduleRowOut>, sqlx::Error> {
     sqlx::query_as(
-        "SELECT id, kind, cron, timezone, enabled, next_run_at, last_run_at, version
-           FROM schedule ORDER BY kind",
+        "SELECT id, kind, name, catch_up_policy, cron, timezone, enabled, next_run_at,
+                last_run_at, version
+           FROM schedule ORDER BY kind, name",
     )
     .fetch_all(conn)
     .await
 }
 
-/// Insert or replace the schedule for one kind. The caller computes `next_run_at` from the
-/// same cron value it stores, so the row and its arithmetic cannot diverge.
+/// Insert or replace the schedule for one `(tenant_id, kind, name)`. The caller computes
+/// `next_run_at` from the same cron value it stores, so the row and its arithmetic cannot
+/// diverge.
 pub async fn schedule_upsert(
     conn: &mut PgConnection,
     tenant: TenantId,
-    kind: &str,
-    cron: &str,
-    enabled: bool,
-    next_run_at: DateTime<Utc>,
-    payload: &Value,
+    input: &ScheduleUpsert<'_>,
 ) -> Result<ScheduleRowOut, sqlx::Error> {
     sqlx::query_as(
-        "INSERT INTO schedule (tenant_id, kind, cron, enabled, next_run_at, payload)
-         VALUES ($1, $2, $3, $4, $5, $6)
-         ON CONFLICT (tenant_id, kind) DO UPDATE
+        "INSERT INTO schedule (tenant_id, kind, name, cron, enabled, next_run_at, payload,
+                               catch_up_policy)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+         ON CONFLICT (tenant_id, kind, name) DO UPDATE
              SET cron = excluded.cron,
                  enabled = excluded.enabled,
                  next_run_at = CASE WHEN schedule.cron = excluded.cron
                                     THEN schedule.next_run_at
                                     ELSE excluded.next_run_at END,
                  payload = excluded.payload,
+                 catch_up_policy = excluded.catch_up_policy,
                  version = schedule.version + 1,
                  updated_at = now()
-         RETURNING id, kind, cron, timezone, enabled, next_run_at, last_run_at, version",
+         RETURNING id, kind, name, catch_up_policy, cron, timezone, enabled, next_run_at,
+                   last_run_at, version",
     )
     .bind(tenant.as_uuid())
-    .bind(kind)
-    .bind(cron)
-    .bind(enabled)
-    .bind(next_run_at)
-    .bind(payload)
+    .bind(input.kind)
+    .bind(input.name)
+    .bind(input.cron)
+    .bind(input.enabled)
+    .bind(input.next_run_at)
+    .bind(input.payload)
+    .bind(input.catch_up_policy)
     .fetch_one(conn)
     .await
 }

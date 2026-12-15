@@ -14,3 +14,6 @@ pub mod contract;
 
 pub mod browser;
 pub mod ffmpeg;
+
+/// The timeline render executor (M5V W5): plan, segment graph, concat and the audio master.
+pub mod timeline;

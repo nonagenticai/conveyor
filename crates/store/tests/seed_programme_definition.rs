@@ -1,8 +1,8 @@
 //! `seed_programme_definition`: the buildout's own MSP definition seeds as rows.
 //!
-//! A fresh tenant gets the seven benefit profiles and their map, the seventeen tranches, and each
-//! project's ADM phase/plateau in `meta`. A second run inserts nothing and never overwrites a
-//! published row.
+//! A fresh tenant gets the twelve benefit profiles and their map (fifteen edges), the seventeen
+//! tranches, and each project's ADM phase/plateau in `meta`. A second run inserts nothing and
+//! never overwrites a published row.
 //!
 //! `cargo test -p conveyor-store --test seed_programme_definition`.
 
@@ -11,6 +11,7 @@ mod support;
 
 use conveyor_store::seed_programme::seed_programme;
 
+// @verify=SEEDDEF-1.1
 #[tokio::test]
 async fn a_fresh_tenant_seeds_its_msp_definition() {
     let db = support::TestDb::fresh().await;
@@ -20,8 +21,8 @@ async fn a_fresh_tenant_seeds_its_msp_definition() {
         .await
         .expect("first run");
     let counts = first[0].1;
-    assert_eq!(counts.benefits, 7, "the seven benefit profiles");
-    assert_eq!(counts.links, 9, "the benefits map");
+    assert_eq!(counts.benefits, 12, "the twelve benefit profiles");
+    assert_eq!(counts.links, 15, "the benefits map");
     assert_eq!(counts.tranches, 17, "seventeen tranches");
 
     let benefits: Vec<(String, String)> = sqlx::query_as(
@@ -32,7 +33,18 @@ async fn a_fresh_tenant_seeds_its_msp_definition() {
     .fetch_all(&db.super_pool)
     .await
     .expect("benefits");
-    assert_eq!(benefits.len(), 7);
+    assert_eq!(benefits.len(), 12);
+    let references: Vec<&str> = benefits
+        .iter()
+        .map(|(reference, _)| reference.as_str())
+        .collect();
+    assert_eq!(
+        references,
+        vec![
+            "B1", "B10", "B11", "B12", "B2", "B3", "B4", "B5", "B6", "B7", "B8", "B9"
+        ],
+        "the exact seeded benefit set"
+    );
     assert_eq!(benefits[0].0, "B1");
     assert!(
         benefits.iter().all(|(_, status)| status == "draft"),
@@ -56,7 +68,41 @@ async fn a_fresh_tenant_seeds_its_msp_definition() {
         .fetch_one(&db.super_pool)
         .await
         .expect("links");
-    assert_eq!(links, 9);
+    assert_eq!(links, 15);
+    let mapped: Vec<(String, String)> = sqlx::query_as(
+        "SELECT l.output_ref, b.reference
+           FROM benefit_link l
+           JOIN benefit_profile b
+             ON b.tenant_id = l.tenant_id AND b.id = l.benefit_id
+          WHERE l.tenant_id = $1
+          ORDER BY l.output_ref, b.reference",
+    )
+    .bind(seeded.tenant)
+    .fetch_all(&db.super_pool)
+    .await
+    .expect("link map");
+    let expected_links: Vec<(&str, &str)> = vec![
+        ("A1 agent layer capability record", "B12"),
+        ("C1 measurement and improvement", "B11"),
+        ("DESIGN-PUBLISH public site", "B4"),
+        ("M3 sales capability", "B8"),
+        ("M4 marketing capability", "B8"),
+        ("M5A content creation", "B10"),
+        ("P0 + T1 plan spine", "B6"),
+        ("T0 model and contracts", "B5"),
+        ("T13 tool platform", "B2"),
+        ("T18 real V2 UI", "B1"),
+        ("T19 decision forums", "B7"),
+        ("T19F forum governance", "B7"),
+        ("T2 decision ladder", "B1"),
+        ("T6 development project", "B3"),
+        ("W1 web presence", "B9"),
+    ];
+    let mapped: Vec<(&str, &str)> = mapped
+        .iter()
+        .map(|(output_ref, reference)| (output_ref.as_str(), reference.as_str()))
+        .collect();
+    assert_eq!(mapped, expected_links, "the exact seeded benefit map");
 
     let tranches: Vec<(i32, String)> = sqlx::query_as(
         "SELECT number, state FROM programme_tranche
@@ -67,6 +113,14 @@ async fn a_fresh_tenant_seeds_its_msp_definition() {
     .await
     .expect("tranches");
     assert_eq!(tranches.len(), 17);
+    assert_eq!(
+        tranches
+            .iter()
+            .map(|(number, _)| *number)
+            .collect::<Vec<_>>(),
+        (0..17).collect::<Vec<_>>(),
+        "the exact seeded tranche numbers"
+    );
     // The seed never authorises a tranche on its own: every row starts `planned`, and a
     // continue review is what closes a tranche and authorises its successor (see
     // `a_seeded_tranche_one_project_starts_after_the_continue_review`).
@@ -113,6 +167,7 @@ async fn a_fresh_tenant_seeds_its_msp_definition() {
     }
 }
 
+// @verify=SEEDDEF-1.2
 #[tokio::test]
 async fn a_repeated_seed_is_a_no_op_and_never_overwrites_a_published_row() {
     let db = support::TestDb::fresh().await;
@@ -120,7 +175,7 @@ async fn a_repeated_seed_is_a_no_op_and_never_overwrites_a_published_row() {
     let first = seed_programme(&db.super_pool, Some("msp-repeat"))
         .await
         .expect("first run");
-    assert_eq!(first[0].1.benefits, 7);
+    assert_eq!(first[0].1.benefits, 12);
 
     // A profile moved out of draft is not the seed's to rewrite.
     sqlx::query(
@@ -154,7 +209,7 @@ async fn a_repeated_seed_is_a_no_op_and_never_overwrites_a_published_row() {
             .fetch_one(&db.super_pool)
             .await
             .expect("benefit count");
-    assert_eq!(benefits, 7);
+    assert_eq!(benefits, 12);
     let tranches: i64 =
         sqlx::query_scalar("SELECT count(*) FROM programme_tranche WHERE tenant_id = $1")
             .bind(seeded.tenant)
@@ -259,8 +314,8 @@ async fn every_seeded_benefit_resolves_both_job_owners() {
     .expect("every benefit joins both owner jobs");
     assert_eq!(
         owners.len(),
-        7,
-        "all seven benefits have both owners: {owners:?}"
+        12,
+        "all twelve benefits have both owners: {owners:?}"
     );
     for (reference, owner, benefit_owner, same) in owners {
         assert_eq!(owner, "bcm", "{reference} owner is the BCM job");

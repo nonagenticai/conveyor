@@ -94,6 +94,7 @@ async fn published_policy(
     .await
 }
 
+/// @verify=RESC.1
 #[tokio::test(flavor = "multi_thread")]
 async fn policy_publish_versions_meeting_type() {
     let f = meetings::fixture().await;

@@ -304,6 +304,20 @@ td .mono{font-family:var(--mono);font-size:.86em;color:var(--ink-3)}
 .tabs{display:flex;gap:2px;border-bottom:1px solid var(--rule);flex-wrap:wrap}
 .tabs span{padding:5px 9px;font-size:11px;color:var(--ink-3);border-bottom:2px solid transparent;white-space:nowrap}
 .tabs span.on{color:var(--ink);font-weight:640;border-bottom-color:var(--accent)}
+.tabs .tab{background:none;border:0;border-bottom:2px solid transparent;padding:6px 10px;font:inherit;font-size:12px;color:var(--ink-3);cursor:pointer}
+.tabs .tab:hover{color:var(--ink)}
+.tabs .tab.selected{color:var(--ink);font-weight:640;border-bottom-color:var(--accent)}
+
+/* ── the shared scope header ───────────────────────────────────────────── */
+.scope-head{display:grid;gap:8px;margin-bottom:14px}
+.scope-head .page-head h2{font-size:27px;margin:0}
+.scope-head .crumbs{display:flex;gap:6px;align-items:center;font:600 10.5px/1 var(--mono);text-transform:uppercase;letter-spacing:.09em;color:var(--ink-3);flex-wrap:wrap}
+.scope-head .crumbs a{color:var(--accent);text-decoration:none}
+.scope-head .crumbs .slash{color:var(--ink-3)}
+.scope-head .scope-chips{display:flex;gap:8px;flex-wrap:wrap}
+.scope-head .chip{display:inline-flex;align-items:baseline;gap:8px;background:var(--surface-2);border:1px solid var(--rule);border-radius:7px;padding:5px 9px}
+.scope-head .chip .ck{font:600 8.5px/1 var(--mono);text-transform:uppercase;letter-spacing:.07em;color:var(--ink-3)}
+.scope-head .chip .cv{font-size:13px;font-variant-numeric:tabular-nums}
 
 /* finding list */
 .finding{background:var(--surface-2);border:1px solid var(--rule);border-left:3px solid var(--rule-2);border-radius:0 6px 6px 0;padding:8px 10px;margin-bottom:7px}
@@ -608,4 +622,90 @@ body{padding:0}
 .status-rail .rail-act{white-space:nowrap;cursor:pointer}
 @media (max-width:760px){
   .status-rail .rail-presence-item{display:none}
+}
+
+/* ── M5V video editor (§7) ───────────────────────────────────────────────────
+   The editor route is a nested surface under the content bench: a media bin and
+   preview column, then full-width timeline, inspector, captions, mixer and history.
+   The timeline is positioned from integer ticks; nothing here changes a token. */
+.editor-grid{display:grid;grid-template-columns:minmax(260px,320px) minmax(0,1fr);gap:12px;align-items:start}
+.editor-wide{grid-column:1 / -1}
+@media (max-width:900px){.editor-grid{grid-template-columns:1fr}}
+.editor-project-meta{display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:flex-end}
+.panel-head .toolbar{flex-wrap:wrap;justify-content:flex-end}
+.planned-inline{border:1px dashed var(--rule-2);border-radius:8px;padding:8px;margin-top:8px;color:var(--ink-2);background:var(--surface-2);font-size:12px}
+.editor-media-list{list-style:none;margin:0;padding:0;display:grid;gap:6px;max-height:420px;overflow:auto}
+.editor-media-row{border:1px solid var(--rule);border-radius:8px;padding:6px 8px}
+.editor-media-title{font-weight:600}
+.editor-preview-frame{position:relative;aspect-ratio:16 / 9;background:#0b0f11;color:#a2b0b6;display:flex;align-items:center;justify-content:center;border-radius:8px;border:1px solid var(--rule);font:600 12px var(--mono)}
+.editor-preview-transport{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:8px}
+.tl-viewport{overflow-x:auto;border:1px solid var(--rule);border-radius:8px;background:var(--surface)}
+.tl-grid{min-width:max-content}
+.tl-row{display:flex;border-top:1px solid var(--rule)}
+.tl-row:first-child{border-top:0}
+.tl-ruler-row{display:flex;background:var(--surface-2);border-bottom:1px solid var(--rule)}
+.tl-head{width:180px;min-width:180px;padding:6px 8px;border-right:1px solid var(--rule);display:flex;flex-direction:column;gap:2px;font-size:11px}
+.tl-ruler-row .tl-head{height:28px;box-sizing:border-box}
+.tl-track-name{font-weight:600}
+.tl-badges{display:flex;gap:4px}
+.tl-lane{position:relative;height:48px;background:repeating-linear-gradient(90deg,transparent 0 79px,var(--rule) 79px 80px)}
+.tl-ruler{position:relative;height:28px}
+.tl-tick{position:absolute;top:6px;font:10px var(--mono);color:var(--ink-3);transform:translateX(2px);white-space:nowrap}
+.tl-duration{position:absolute;right:6px;top:6px;font:10px var(--mono);color:var(--ink-3)}
+.tl-clip{position:absolute;top:5px;height:38px;background:var(--accent-soft);border:1px solid var(--accent);border-radius:5px;overflow:hidden;display:flex;flex-direction:column;padding:2px 4px;font-size:10px;cursor:pointer;color:var(--ink);box-sizing:border-box}
+.tl-clip.selected{outline:2px solid var(--accent);z-index:2}
+.tl-clip:focus-visible,.tl-cue:focus-visible{outline:2px solid var(--run)}
+.tl-cue{position:absolute;top:5px;height:38px;background:var(--wait-soft);border:1px solid var(--wait);border-radius:5px;overflow:hidden;padding:2px 4px;font-size:10px;color:var(--ink);box-sizing:border-box;cursor:pointer}
+.tl-clip-id{font:600 10px var(--mono);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tl-clip-time{font:10px var(--mono);opacity:.8}
+.tl-playhead{position:absolute;top:0;bottom:0;width:2px;background:var(--bad);z-index:3;pointer-events:none}
+.editor-inspector-head{display:flex;justify-content:space-between;gap:8px;align-items:flex-start}
+.editor-inspector-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px}
+.editor-fieldset{border:1px solid var(--rule);border-radius:8px;padding:8px;min-width:0}
+.editor-fieldset legend{font-weight:600;padding:0 4px}
+.editor-keyframes{margin-top:10px}
+.editor-shortcuts{margin-top:8px}
+.editor-keys{display:grid;grid-template-columns:max-content 1fr;gap:2px 12px;font-size:12px}
+.editor-keys dt{font-family:var(--mono);font-weight:600}
+.editor-keys dd{margin:0;color:var(--ink-2)}
+.editor-mixer-track{border-top:1px solid var(--rule);padding-top:6px;margin-top:6px}
+.editor-mixer-head{display:flex;gap:8px;align-items:center}
+.conflict-banner{border:1px solid var(--bad);background:var(--bad-soft);color:var(--ink);border-radius:10px;padding:10px 12px;margin:10px 0}
+.editor-word-list{margin:4px 0;padding-left:16px;font-size:11px}
+/* W8 collaboration: the presence roster and the card thread's timecoded comments (§9.3, §9.4). */
+.editor-presence-list,.editor-comment-list{list-style:none;margin:0 0 8px;padding:0;display:grid;gap:6px;max-height:320px;overflow:auto}
+.editor-presence-row{border:1px solid var(--rule);border-radius:8px;padding:4px 8px;font-size:12px}
+.editor-comment-row{display:flex;gap:8px;align-items:baseline;border-top:1px solid var(--rule);padding-top:6px;font-size:12px;flex-wrap:wrap}
+.editor-comment-row:first-child{border-top:0;padding-top:0}
+.editor-comment-text{flex:1 1 240px;min-width:0}
+.editor-comment-input{flex:1 1 320px;min-height:44px;font:inherit;padding:6px 8px;border:1px solid var(--rule);border-radius:8px;background:var(--surface);color:var(--ink)}
+
+/* The Outputs workbench: a scope rail beside the register, stacking under 900px. */
+.workbench{display:grid;grid-template-columns:280px minmax(0,1fr);gap:16px;align-items:start}
+.workbench-main{min-width:0}
+.scope-tree{background:var(--surface);border:1px solid var(--rule);border-radius:var(--radius);padding:10px;box-shadow:var(--shadow-soft)}
+.scope-tree-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}
+.scope-tree-head h2{font-size:13px;margin:0}
+.scope-tree-body{max-height:70vh;overflow:auto}
+.tree-list{list-style:none;margin:0;padding:0}
+.tree-root{padding-left:0}
+.tree-children{padding-left:14px}
+.tree-children.hidden{display:none}
+.tree-row{display:flex;align-items:center;gap:4px;border-radius:6px;padding:1px 2px}
+.tree-row:hover{background:var(--surface-2)}
+.tree-row.current{background:var(--accent-soft)}
+.tree-caret,.tree-spacer{width:18px;min-width:18px;height:22px;display:inline-flex;align-items:center;justify-content:center;border:0;background:none;color:var(--ink-3);cursor:pointer;font-size:10px;padding:0}
+.tree-label{display:flex;flex-direction:column;align-items:flex-start;gap:1px;border:0;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer;padding:2px 4px;min-width:0;flex:1 1 auto}
+.tree-title{font-size:12px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%}
+.tree-sub{font:10px/1.2 var(--mono);color:var(--ink-3);text-transform:uppercase;letter-spacing:.04em}
+.tree-count{font:10px/1 var(--mono);color:var(--ink-2);border:1px solid var(--rule-2);border-radius:999px;padding:2px 5px;white-space:nowrap}
+.tree-missing{font:10px/1 var(--mono);color:var(--bad);white-space:nowrap}
+.tree-note{margin:2px 0 4px 22px;font-size:10.5px;color:var(--ink-3)}
+button.metric{display:block;width:100%;text-align:left;background:none;border:0;color:inherit;font:inherit;cursor:pointer}
+button.metric:hover{background:var(--surface-2)}
+tr.group-row th{background:var(--surface-2);font:600 10px/1.4 var(--mono);text-transform:uppercase;letter-spacing:.05em;color:var(--ink-2);text-align:left}
+tr.group-row .badge{margin-left:6px}
+@media (max-width:900px){
+  .workbench{grid-template-columns:minmax(0,1fr)}
+  .scope-tree-body{max-height:260px}
 }

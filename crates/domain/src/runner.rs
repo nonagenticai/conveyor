@@ -194,6 +194,12 @@ pub struct RunResult {
     pub artefacts: Vec<Artefact>,
     /// Free-form measurements (durations, counts). Never used for control flow.
     pub metrics: serde_json::Value,
+    /// The capability's own result document, when the kind produces one (the media render
+    /// report, for example). The server persists it on the job's `payload.result` with the rest
+    /// of a successful report, so a later reader sees what the work produced without fetching
+    /// the attempt row. Absent means the kind produced no such document.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub result: Option<Value>,
     pub started_at: DateTime<Utc>,
     pub finished_at: DateTime<Utc>,
 }
@@ -481,6 +487,7 @@ mod tests {
                 content_type: "image/png".to_owned(),
             }],
             metrics: serde_json::json!({"frames": 1}),
+            result: None,
             started_at: DateTime::from_timestamp(1_762_999_000, 0).unwrap(),
             finished_at: DateTime::from_timestamp(1_762_999_030, 0).unwrap(),
         }

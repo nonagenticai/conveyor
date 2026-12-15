@@ -604,6 +604,68 @@ async fn seed_project(pg: &support::Pg, ctx: &Ctx) -> Uuid {
     .await
 }
 
+/// A project prepared for `projects.execute` (#2609): its board, the intake/active lanes and
+/// the `project_start_request_analysis` start card the seam starts the tenant's published start
+/// process on.
+async fn seed_execute_project(pg: &support::Pg, ctx: &Ctx) -> Uuid {
+    let key = format!("PX-{}", Uuid::now_v7().simple());
+    scoped(pg, ctx, async |conn| {
+        let project: Uuid = sqlx::query_scalar(
+            "INSERT INTO project (tenant_id, key, name) VALUES ($1, $2, 'Prepared execute') \
+             RETURNING id",
+        )
+        .bind(ctx.tenant_id)
+        .bind(key)
+        .fetch_one(&mut *conn)
+        .await
+        .expect("prepared execute project");
+        let board: Uuid = sqlx::query_scalar(
+            "INSERT INTO board (tenant_id, project_id, name, position)
+             VALUES ($1, $2, 'Board', 0) RETURNING id",
+        )
+        .bind(ctx.tenant_id)
+        .bind(project)
+        .fetch_one(&mut *conn)
+        .await
+        .expect("prepared execute board");
+        let intake: Uuid = sqlx::query_scalar(
+            "INSERT INTO list (tenant_id, board_id, name, position, kind)
+             VALUES ($1, $2, 'Intake', 0, 'intake') RETURNING id",
+        )
+        .bind(ctx.tenant_id)
+        .bind(board)
+        .fetch_one(&mut *conn)
+        .await
+        .expect("prepared execute intake");
+        sqlx::query(
+            "INSERT INTO list (tenant_id, board_id, name, position, kind)
+             VALUES ($1, $2, 'Active', 1, 'active')",
+        )
+        .bind(ctx.tenant_id)
+        .bind(board)
+        .execute(&mut *conn)
+        .await
+        .expect("prepared execute active");
+        sqlx::query(
+            "INSERT INTO card (tenant_id, board_id, list_id, card_type_id, name, description,
+                               position, meta)
+             SELECT $1, l.board_id, l.id, t.id, 'Project start request analysis', '', 0,
+                    '{}'::jsonb
+               FROM list l
+               JOIN card_type t ON t.tenant_id = l.tenant_id
+              WHERE l.tenant_id = $1 AND l.id = $2
+                AND t.code = 'project_start_request_analysis'",
+        )
+        .bind(ctx.tenant_id)
+        .bind(intake)
+        .execute(&mut *conn)
+        .await
+        .expect("prepared execute start card");
+        project
+    })
+    .await
+}
+
 /// A chartered development project for the `development_projects.*` samples (T6, #80).
 ///
 /// Each round gets its own project + charter, and the implementer is the fixture's alice (a
@@ -718,6 +780,41 @@ async fn seed_member(pg: &support::Pg, seeded: &support::Seeded, login: &str) ->
     .await
     .expect("insert the recipient's membership");
     tx.commit().await.expect("commit");
+    user_id
+}
+
+/// Seed a machine principal (`kind = service`) holding the synthetic tenant-admin role — the
+/// `kata_executor` surface `studio.propose` belongs to. `members.set_role` refuses the role to
+/// a human, so the row is written directly (the shape migration 0038 provisions for a
+/// connector's service account).
+async fn seed_machine_executor(pg: &support::Pg, seeded: &support::Seeded, login: &str) -> Uuid {
+    let subject = format!("dev:{login}");
+    let user_id: Uuid = sqlx::query_scalar(
+        "INSERT INTO app_user (oidc_subject, email, display_name, kind)
+         VALUES ($1, $2, $3, 'service')
+         ON CONFLICT (oidc_subject) WHERE oidc_subject IS NOT NULL
+         DO UPDATE SET kind = excluded.kind
+         RETURNING id",
+    )
+    .bind(&subject)
+    .bind(format!("{login}@dev.invalid"))
+    .bind(login)
+    .fetch_one(&pg.owner)
+    .await
+    .expect("insert the machine executor");
+    let mut tx = begin_scoped(&pg.owner, seeded.tenant)
+        .await
+        .expect("scope the machine membership");
+    sqlx::query(
+        "INSERT INTO membership (tenant_id, user_id, role) VALUES ($1, $2, 'kata_executor')
+         ON CONFLICT (tenant_id, user_id) DO UPDATE SET role = excluded.role",
+    )
+    .bind(seeded.tenant_id)
+    .bind(user_id)
+    .execute(&mut *tx)
+    .await
+    .expect("insert the machine executor's membership");
+    tx.commit().await.expect("commit the machine membership");
     user_id
 }
 
@@ -3605,7 +3702,11 @@ async fn prepare(sample: &Sample, pg: &support::Pg, ctx: &Ctx) {
                 ctx.push(sample.name, finding_id);
             }
         }
-        "projects.close" | "projects.execute" | "projects.update" => {
+        "projects.execute" => {
+            let id = seed_execute_project(pg, ctx).await;
+            ctx.push(sample.name, id);
+        }
+        "projects.close" | "projects.update" => {
             let id = seed_project(pg, ctx).await;
             ctx.push(sample.name, id);
         }
@@ -4056,6 +4157,8 @@ async fn prepare(sample: &Sample, pg: &support::Pg, ctx: &Ctx) {
             // v1-outputs-1: a published output is rendered from its text body, so the success
             // sample publishes a text row; a bytes-backed row is refused at publish.
             let id = seed_document_history(pg, ctx).await;
+            // #2083: the publish transition reads an approved gate for exactly this document.
+            seed_publish_gate(pg, ctx, id).await;
             ctx.push(sample.name, id);
         }
         "documents.request_publish" => {
@@ -4718,6 +4821,16 @@ fn samples(ctx: &Ctx) -> Vec<Sample> {
         plain("app_review.capture", json!({}), None),
         plain("app_review.report", json!({}), None),
         plain("app_review.start", json!({}), None),
+        plain("architecture.artifacts_delete", json!({}), None),
+        plain("architecture.types_create", json!({}), None),
+        plain("audiobook.direction", json!({}), None),
+        plain("audiobook.reroll", json!({}), None),
+        plain("benefits.baseline", json!({}), None),
+        plain("benefits.close", json!({}), None),
+        plain("benefits.realization_plan", json!({}), None),
+        plain("benefits.report", json!({}), None),
+        plain("benefits.strategy", json!({}), None),
+        plain("benefits.transition", json!({}), None),
         plain("blog.check", json!({}), None),
         plain("blog.check_merge_plan", json!({}), None),
         plain("blog.check_shape", json!({}), None),
@@ -4755,8 +4868,16 @@ fn samples(ctx: &Ctx) -> Vec<Sample> {
         plain("business_capabilities.get", json!({}), None),
         plain("business_capabilities.list", json!({}), None),
         plain("business_capabilities.update", json!({}), None),
+        plain("cadences.demo", json!({}), None),
+        plain("cadences.plan", json!({}), None),
+        plain("cadences.refine", json!({}), None),
+        plain("cadences.retro", json!({}), None),
+        plain("capabilities.design", json!({}), None),
+        plain("capabilities.publish", json!({}), None),
         plain("cards.remove_feature", json!({}), None),
         plain("decks.animate", json!({}), None),
+        plain("decks.slide_preview", json!({}), None),
+        plain("decks.templates", json!({}), None),
         plain("discovery.citations", json!({}), None),
         plain("discovery.paper", json!({}), None),
         plain("discovery.references", json!({}), None),
@@ -4772,9 +4893,17 @@ fn samples(ctx: &Ctx) -> Vec<Sample> {
         plain("features.list", json!({}), None),
         plain("features.update", json!({}), None),
         plain("gate_kinds.list", json!({}), None),
+        plain("jobs.create", json!({}), None),
+        plain("jobs.release", json!({}), None),
+        plain("jobs.retire", json!({}), None),
+        plain("jobs.update", json!({}), None),
         plain("media.captions", json!({}), None),
+        plain("media.export_captions", json!({}), None),
         plain("media.generate_deck", json!({}), None),
+        plain("media.inspect_app", json!({}), None),
         plain("media.mux_video", json!({}), None),
+        plain("media.render_segment", json!({}), None),
+        plain("media.render_timeline", json!({}), None),
         plain("media_discovery.collection_create", json!({}), None),
         plain("media_discovery.collections", json!({}), None),
         plain("media_discovery.score", json!({}), None),
@@ -4785,6 +4914,10 @@ fn samples(ctx: &Ctx) -> Vec<Sample> {
         plain("music.attach", json!({}), None),
         plain("music.list", json!({}), None),
         plain("music.register", json!({}), None),
+        plain("narration.phrases_create", json!({}), None),
+        plain("narration.phrases_list", json!({}), None),
+        plain("narration.pronunciation_accept", json!({}), None),
+        plain("narration.pronunciation_propose", json!({}), None),
         plain("nonfunctional_requirements.create", json!({}), None),
         plain("nonfunctional_requirements.get", json!({}), None),
         plain("nonfunctional_requirements.list", json!({}), None),
@@ -4802,9 +4935,15 @@ fn samples(ctx: &Ctx) -> Vec<Sample> {
         plain("pi_risks.get", json!({}), None),
         plain("pi_risks.list", json!({}), None),
         plain("pi_risks.update", json!({}), None),
+        plain("produce.asset", json!({}), None),
         plain("produce.blueprints", json!({}), None),
+        plain("produce.deck", json!({}), None),
+        plain("produce.publish_youtube", json!({}), None),
+        plain("produce.render", json!({}), None),
         plain("produce.run", json!({}), None),
         plain("produce.walkthrough", json!({}), None),
+        plain("programme_config.get", json!({}), None),
+        plain("programme_config.set", json!({}), None),
         plain("research.artifact_lookup", json!({}), None),
         plain("research.book_query", json!({}), None),
         plain("research.media_search", json!({}), None),
@@ -4813,17 +4952,44 @@ fn samples(ctx: &Ctx) -> Vec<Sample> {
         plain("research.repo_read", json!({}), None),
         plain("research.repo_snapshot", json!({}), None),
         plain("research.web_capture", json!({}), None),
+        plain("review.artifacts", json!({}), None),
         plain("review.reject", json!({}), None),
         plain("review.waive", json!({}), None),
         plain("service_endpoint.test", json!({}), None),
+        plain("speech.voices", json!({}), None),
         plain("storyboards.branches", json!({}), None),
         plain("storyboards.diff", json!({}), None),
+        plain("storyboards.export", json!({}), None),
         plain("storyboards.fork", json!({}), None),
         plain("storyboards.merge", json!({}), None),
         plain("strategic_themes.create", json!({}), None),
         plain("strategic_themes.get", json!({}), None),
         plain("strategic_themes.list", json!({}), None),
         plain("strategic_themes.update", json!({}), None),
+        plain("studio.caption_transcribe", json!({}), None),
+        plain("studio.caption_update", json!({}), None),
+        plain("studio.clip_regenerate", json!({}), None),
+        plain("studio.clip_renarrate", json!({}), None),
+        plain("studio.clip_voiceover", json!({}), None),
+        plain("studio.media_generate", json!({}), None),
+        plain("studio.media_import", json!({}), None),
+        plain("studio.media_list", json!({}), None),
+        plain("studio.presence_list", json!({}), None),
+        plain("studio.presence_report", json!({}), None),
+        plain("studio.preview_render", json!({}), None),
+        plain("studio.project_create", json!({}), None),
+        plain("studio.project_get", json!({}), None),
+        plain("studio.proposal_decide", json!({}), None),
+        plain("studio.propose", json!({}), None),
+        plain("studio.render_finalize", json!({}), None),
+        plain("studio.render_start", json!({}), None),
+        plain("studio.render_status", json!({}), None),
+        plain("studio.timeline_apply", json!({}), None),
+        plain("studio.timeline_create", json!({}), None),
+        plain("studio.timeline_get", json!({}), None),
+        plain("studio.timeline_restore", json!({}), None),
+        plain("studio.timeline_revert", json!({}), None),
+        plain("studio.timeline_revisions", json!({}), None),
         plain("teams.create", json!({}), None),
         plain("teams.get", json!({}), None),
         plain("teams.list", json!({}), None),
@@ -4839,6 +5005,8 @@ fn samples(ctx: &Ctx) -> Vec<Sample> {
         plain("value_streams.get", json!({}), None),
         plain("value_streams.list", json!({}), None),
         plain("value_streams.update", json!({}), None),
+        plain("webdesign.redesign", json!({}), None),
+        plain("webdesign.refine", json!({}), None),
         plain("youtube.consent_url", json!({}), None),
         plain("youtube.token_import", json!({}), None),
         // END registry-gen
@@ -5596,6 +5764,8 @@ fn samples(ctx: &Ctx) -> Vec<Sample> {
                     "id": ctx.pop("projects.reopen"),
                     "reason": "the retrospective found the delivery must be redone",
                     "decision_ref": "PARITY-REWORK-1",
+                    "cost": "the measured cost of the parity rework",
+                    "scope": "the parity rework project",
                 })
             });
             expecting(sample, 200)
@@ -6689,6 +6859,15 @@ fn samples(ctx: &Ctx) -> Vec<Sample> {
         plain("billing.summary", json!({}), None),
         plain("coding_jobs.create", json!({}), None),
         plain("coding_jobs.get", json!({}), None),
+        plain("coding_workspaces.apply", json!({}), None),
+        plain("coding_workspaces.create", json!({}), None),
+        plain("coding_workspaces.diff", json!({}), None),
+        plain("coding_workspaces.import", json!({}), None),
+        plain("coding_workspaces.read", json!({}), None),
+        plain("coding_workspaces.search", json!({}), None),
+        plain("coding_workspaces.status", json!({}), None),
+        plain("coding_workspaces.symbols", json!({}), None),
+        plain("coding_workspaces.tree", json!({}), None),
         plain("retrieval.query", json!({}), None),
         // T14 (#560): the scientific reads. An empty body is refused by the closed input schema on
         // both transports (422 / `isError`), which is the parity property a declared external has
@@ -6729,6 +6908,10 @@ fn samples(ctx: &Ctx) -> Vec<Sample> {
             ),
             200,
         ),
+        // #2423: the catalogue is a bounded read of the tenant's certificates plus the installed
+        // extraction index. Both transports read the same rows and the same (possibly absent)
+        // index, so the bodies must match; a missing index is a named gap, not a refusal.
+        expecting(plain("proofs.catalogue", json!({"limit": 10}), None), 200),
         expecting(
             plain(
                 "proofs.record",
@@ -6830,6 +7013,16 @@ fn samples(ctx: &Ctx) -> Vec<Sample> {
                 None,
             ),
             409,
+        ),
+        // #2359 P4: the per-step gate is closed by default, so a direct ask is an `allow` with no
+        // verdict row written — the same document on both transports.
+        expecting(
+            plain(
+                "run.gate",
+                json!({"run_id": Uuid::nil(), "position": 1}),
+                None,
+            ),
+            200,
         ),
         // ── S09: documents and secrets ─────────────────────────────────────────────────────
         // `documents.create` mints a random id each round; the two transports still agree because the second
@@ -8277,6 +8470,29 @@ fn samples(ctx: &Ctx) -> Vec<Sample> {
         expecting(plain("toolkits.publish", json!({}), None), 200),
         expecting(plain("tools.probe", json!({"dry_run": true}), None), 200),
         expecting(plain("tools.usage", json!({"window_days": 30}), None), 200),
+        // #2634 M7: the caller matrix, the drop register, and the typed refusals of the signed
+        // drop entry and the live absence probe (their happy paths are `m7.rs`'s fixture).
+        expecting(plain("tools.caller_matrix", json!({}), None), 200),
+        expecting(plain("tools.drop_register", json!({}), None), 200),
+        expecting(
+            plain(
+                "tools.drop_sign",
+                json!({
+                    "toolkit_key": "parity_unknown",
+                    "decision_ref": "018f3f7c-0000-7000-8000-0000000000ff",
+                }),
+                None,
+            ),
+            422,
+        ),
+        expecting(
+            plain(
+                "tools.absence_probe",
+                json!({"toolkit_key": "parity_unknown"}),
+                None,
+            ),
+            404,
+        ),
         // ── the job-storage path and the tool-grant writer ────────────────────────────────
         // `storage.put` is a real round trip on the in-memory backend (`CONVEYOR_S3_BACKEND`,
         // set before the server starts); `storage.get` samples the typed miss, because the
@@ -8308,6 +8524,16 @@ fn samples(ctx: &Ctx) -> Vec<Sample> {
         // ── T13/T14 (#557): the bindings and the catalogue reads ──────────────────────────
         // The reads answer an empty page; the by-id and by-name refusals are the typed 404.
         expecting(plain("tools.list", json!({}), None), 200),
+        // conveyor#2359 P9: the run-scoped progress read answers an empty page for a run with no
+        // `tool.progress` events, so both transports return the same document.
+        expecting(
+            plain(
+                "tools.progress",
+                json!({"run_id": "018f3f7c-0000-7000-8000-0000000000ff"}),
+                None,
+            ),
+            200,
+        ),
         expecting(plain("toolkits.list", json!({}), None), 200),
         expecting(plain("tool_calls.list", json!({}), None), 200),
         expecting(plain("tool_bindings.list", json!({}), None), 200),
@@ -10603,6 +10829,9 @@ fn every_registered_action_returns_the_same_body_over_http_and_mcp() {
     .await;
 
     let (project_id, board_id, lanes, anchor_card) = board_fixture(&running, &pg).await;
+    // #2609: `projects.execute` starts the tenant's published start process; give the tenant
+    // one so the task-capable sample exercises a real start on both transports.
+    support::publish_start_process(&running, "dev:alice").await;
 
     // S08's portfolio actions validate codes against the tenant's catalogue: a
     // `deliverable_kind`, a `milestone_kind` and a `capability`. `seed::catalogue` seeds the
@@ -10876,26 +11105,78 @@ fn every_registered_action_returns_the_same_body_over_http_and_mcp() {
     seed_delivery(&pg, ctx.tenant, ctx.alice_user, ctx.alice_user).await;
     seed_delivery(&pg, ctx.tenant, ctx.alice_user, ctx.bob_user).await;
 
-    // The owner sees every registered tool.
+    // The owner sees every tool their role holds (S4-D6: a tool a role cannot call is absent,
+    // never listed-then-refused) — the registry's `admin` surface minus the nine cluster verbs:
+    // they are the ops toolkit's operations, dispatched only through the broker under a run's
+    // binding (#958); listing one would advertise a call the shared `invoke` refuses with
+    // `403 internal_action`. It is NOT every registered action: `studio.propose` declares the
+    // machine-only `studio:propose` scope (M5V §9.1: an AI job binding proposes, never a tenant
+    // viewer), so the owner's list must not carry it.
     let tools = mcp.list_tools().await;
-    let listed: Vec<String> = tools["tools"]
+    let listed: BTreeSet<String> = tools["tools"]
         .as_array()
         .expect("tools[]")
         .iter()
         .filter_map(|tool| tool["name"].as_str().map(str::to_owned))
         .collect();
-    // The owner sees every registered tool EXCEPT the nine cluster verbs: they are the ops
-    // toolkit's operations, dispatched only through the broker under a run's binding (#958);
-    // listing one would advertise a call the shared `invoke` refuses with `403 internal_action`.
-    let broker_only = conveyor_actions::registry::registry()
-        .names()
-        .into_iter()
-        .filter(|name| conveyor_actions::ops::is_cluster_destination(name))
-        .count();
+    let owner_surface: BTreeSet<String> = conveyor_actions::registry::registry()
+        .iter()
+        .filter(|spec| spec.permits(conveyor_auth::Role::Admin))
+        .filter(|spec| !conveyor_actions::ops::is_cluster_destination(spec.name.as_ref()))
+        .map(|spec| spec.mcp_name())
+        .collect();
     assert_eq!(
-        listed.len(),
-        conveyor_actions::registry::registry().len() - broker_only,
-        "{listed:?}"
+        listed, owner_surface,
+        "the owner's tool list is exactly the admin surface"
+    );
+    assert!(
+        !listed.contains("studio_propose"),
+        "studio_propose is a machine binding's tool, never a tenant viewer's"
+    );
+
+    // The machine-scope door, positively: a tenant admin grants the MCP connector
+    // `studio.propose` (the owner ruling — a stored grant may widen a machine inside the
+    // floor), and the `kata_executor` service principal's `tools/list` then carries it. The
+    // compiled MCP default deliberately does not include it, so the grant is what proves the
+    // action is reachable on its own surface rather than absent from every one.
+    let (status, granted) = running
+        .invoke(
+            "channels.policy_set",
+            "dev:alice",
+            json!({
+                "channel_kind": "mcp",
+                "entries": [{"action": "studio.propose", "allowed": true}],
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(
+        status, 200,
+        "the tenant admin grants studio.propose to the mcp channel: {granted}"
+    );
+    seed_machine_executor(&pg, &seeded, "svc").await;
+    let mut machine_mcp = support::Mcp::connect(&running, "dev:svc").await;
+    let machine_tools = machine_mcp.list_tools().await;
+    let machine_listed: BTreeSet<String> = machine_tools["tools"]
+        .as_array()
+        .expect("tools[]")
+        .iter()
+        .filter_map(|tool| tool["name"].as_str().map(str::to_owned))
+        .collect();
+    let mut machine_surface: BTreeSet<String> = conveyor_actions::channel::MCP_DEFAULT_ACTIONS
+        .iter()
+        .map(|name| name.replace('.', "_"))
+        .collect();
+    machine_surface.insert("studio_propose".to_owned());
+    assert_eq!(
+        machine_listed, machine_surface,
+        "the machine's tools are the compiled MCP defaults plus the granted machine action"
+    );
+    assert!(
+        machine_listed.contains("studio_propose"),
+        "studio.propose must be listed for the machine role that holds it"
     );
 
     let registry_names: BTreeSet<&str> = conveyor_actions::registry::registry()
@@ -11401,6 +11682,40 @@ async fn seed_site_document(pg: &support::Pg, ctx: &Ctx) -> Uuid {
     .await
     .expect("seed a page");
     id
+}
+
+/// The approved `documents.publish` gate the sample's transition reads (#2083): the gate is for
+/// exactly this document (`meta.target = "document/<id>"`) and carries one approving decision by
+/// the fixture's second principal, so the admin who publishes is not the approver.
+///
+/// This fixture does not run `support::seed` (its tenant is built by hand), so the gate is
+/// written here rather than through the shared helper.
+async fn seed_publish_gate(pg: &support::Pg, ctx: &Ctx, document: Uuid) {
+    let gate = Uuid::now_v7();
+    scoped(pg, ctx, async |conn| {
+        sqlx::query(
+            "INSERT INTO approval (id, tenant_id, gate, kind, status, required_decisions, meta)
+             VALUES ($1, $2, 'documents.publish', 'gate', 'approved', 1, $3)",
+        )
+        .bind(gate)
+        .bind(ctx.tenant_id)
+        .bind(json!({"target": format!("document/{document}")}))
+        .execute(&mut *conn)
+        .await
+        .expect("seed the publish gate");
+        sqlx::query(
+            "INSERT INTO approval_decision
+                 (tenant_id, approval_id, approver_id, decision, decided_by_kind)
+             VALUES ($1, $2, $3, 'approve', 'human')",
+        )
+        .bind(ctx.tenant_id)
+        .bind(gate)
+        .bind(ctx.bob_user)
+        .execute(&mut *conn)
+        .await
+        .expect("seed the approving decision");
+    })
+    .await;
 }
 
 /// A text output at version 1 plus its `created` revision: the history samples' fixture.

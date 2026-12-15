@@ -51,6 +51,12 @@
       "owner": "S2"
     },
     {
+      "path": "/review",
+      "view": "ReviewScreen",
+      "room": "governance",
+      "owner": "T15"
+    },
+    {
       "path": "/knowledge",
       "view": "KnowledgeScreen",
       "room": "knowledge",
@@ -243,6 +249,12 @@
       "owner": "S1"
     },
     {
+      "path": "/outputs",
+      "view": "OutputsScreen",
+      "room": "portfolio",
+      "owner": "T18"
+    },
+    {
       "path": "/plan",
       "view": "PlanScreen",
       "room": "portfolio",
@@ -265,6 +277,18 @@
       "view": "ProgrammeScreen",
       "room": "portfolio",
       "owner": "S1"
+    },
+    {
+      "path": "/projects",
+      "view": "ProjectsIndex",
+      "room": "portfolio",
+      "owner": "T18"
+    },
+    {
+      "path": "/projects/:project_id",
+      "view": "ProjectWorkspace",
+      "room": "portfolio",
+      "owner": "T18"
     },
     {
       "path": "/runs",
@@ -397,6 +421,12 @@
       "view": "StudioScreen",
       "room": "procedures",
       "owner": "T15"
+    },
+    {
+      "path": "/studio/edit/:card_id",
+      "view": "StudioEditorScreen",
+      "room": "procedures",
+      "owner": "M5V"
     }
   ]
 }

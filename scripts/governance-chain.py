@@ -25,6 +25,15 @@ Acts, in order:
   8. `documents.compose` + `documents.publish` again — idempotent; a published document is
      skipped.
 
+Publication is governed (conveyor#2083 P1): `documents.publish` refuses an unpublished row
+with 409 `approval_required` unless a completed approving `documents.publish` gate exists for
+`document/<id>`, and the handler finds that gate itself. This chain therefore attempts the
+publish — the attempt is the approved-gate check — and, when none exists, opens the gate with
+`approvals.request`, prints its id and the next step, and stops that document's publication.
+It NEVER calls `approvals.decide`; a person decides, and a later `--apply` publishes because
+the handler finds the approved gate by its target. `--check` reports the document as not yet
+published until then, which is the honest state.
+
 The approver is the tenant's `conveyor-approver` member, acting under the published standing
 delegation; the requester/writer is the operator's default tenant actor, so the contract's
 requester is never its approver. Every write needs an evidence file first; the script writes one
@@ -35,6 +44,8 @@ Usage:
     python3 scripts/governance-chain.py --project T19F --check
     python3 scripts/governance-chain.py --project T19F --apply
     python3 scripts/governance-chain.py --project T19F --check --project-id <uuid>
+    python3 scripts/governance-chain.py --project T16 --check
+    python3 scripts/governance-chain.py --self-test
 
 T19F's project id is resolved from the published snapshot (`docs/design/data/programme.json`),
 which `docs/design/scripts/publish-data.sh` regenerates from the live database; pass
@@ -46,6 +57,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import re
 import subprocess
 import sys
 from pathlib import Path
@@ -60,6 +72,16 @@ APPROVER = "01a1e8a7-8b23-76a9-9114-aafb95f7a545"
 # B7 is a programme-level benefit; the programme manager is its owner and business-change owner
 # in this tenant's job model (organisation.jobs).
 BENEFIT_OWNER_JOB = "01a1db6b-4f17-7e76-838d-590d71578ad1"
+
+# The gate `documents.publish` reads before a row enters the public window (conveyor#2083 P1):
+# a completed approving gate for the literal target `document/<id>`. The handler finds it; the
+# publish input carries no approval id. This script opens the gate and stops — it never decides.
+PUBLISH_GATE = "documents.publish"
+GATE_SCAN_PAGES = 4
+GATE_SCAN_LIMIT = 200
+# The engine's 409 detail for a publish with no approving decision. The CLI prints the detail,
+# not the error code, so this sentence distinguishes it from the other 409s (a stale version).
+APPROVAL_MISSING = "has no completed approving decision"
 
 REQUIRED_TYPES = [
     "stakeholder_map",
@@ -1013,14 +1035,137 @@ def evidence_file(name, header):
 def write_with_evidence(action, payload, *, name, header, actor=None, if_match=None,
                         read_action=None, read_input=None, read_id_from_output=None):
     path = evidence_file(name, header)
-    parts, raw = run_recorder(
-        action, payload, evidence=path, actor=actor, if_match=if_match,
-        read_action=read_action, read_input=read_input,
-        read_id_from_output=read_id_from_output,
-    )
+    try:
+        parts, raw = run_recorder(
+            action, payload, evidence=path, actor=actor, if_match=if_match,
+            read_action=read_action, read_input=read_input,
+            read_id_from_output=read_id_from_output,
+        )
+    except RecorderError as error:
+        # A refusal is evidence too: the governed publish reads the engine's 409, and the
+        # evidence file must carry the engine's own words rather than only a raised trace.
+        with path.open("a", encoding="utf-8") as handle:
+            handle.write("\n```\n" + (error.detail or "").rstrip() + "\n```\n")
+        raise
     with path.open("a", encoding="utf-8") as handle:
         handle.write("\n```\n" + raw.rstrip() + "\n```\n")
     return parts.get("write", {}), parts.get("read-back", {})
+
+
+def engine_refusal(text: str) -> tuple[int, str] | None:
+    """The engine's own `(status, detail)` from the recorder's output, or None.
+
+    The CLI prints `… refused (409): <detail>`; `programme-record` surfaces that stderr.
+    """
+    match = re.search(r"refused \((\d{3})\):\s*(.*)", text or "")
+    if match is None:
+        return None
+    return int(match.group(1)), match.group(2).strip()
+
+
+def pending_publish_gate(document_id: str) -> dict | None:
+    """The already-open `documents.publish` gate for this document, if there is one.
+
+    `approvals.list` cannot filter by gate or target, so the pending set is scanned
+    newest-first (a prior run's gate is the newest) within a bounded number of pages.
+    """
+    target = f"document/{document_id}"
+    cursor = None
+    for _ in range(GATE_SCAN_PAGES):
+        payload = {"status": "pending", "limit": GATE_SCAN_LIMIT}
+        if cursor is not None:
+            payload["cursor"] = cursor
+        page = read("approvals.list", payload)
+        gate = next(
+            (row for row in page.get("items", [])
+             if row.get("gate") == PUBLISH_GATE and row.get("target") == target),
+            None,
+        )
+        if gate is not None:
+            return gate
+        cursor = page.get("next_cursor")
+        if cursor is None:
+            return None
+    return None
+
+
+def request_publish_gate(document_id: str) -> str:
+    """Open the gate that authorises publishing `document_id`; return the approval id.
+
+    The request names the literal `document/<id>` target the handler looks up
+    (`approved_for_target_tx`); `proposed_input` is what the approver's screen shows. The
+    approver is a person: this script never calls `approvals.decide`.
+    """
+    existing = pending_publish_gate(document_id)
+    if existing is not None:
+        return str(existing["id"])
+    payload = {
+        "gate": PUBLISH_GATE,
+        "kind": "gate",
+        "target": f"document/{document_id}",
+        "proposed_input": {"id": document_id, "publish": True},
+        "description": (
+            f"Publish the `architecture-artifact` output {DOCUMENT_TITLE} ({document_id}) — "
+            f"the project's published TOGAF record."
+        ),
+    }
+    try:
+        gate, _ = write_with_evidence(
+            "approvals.request", payload,
+            name="artifact-document-approval.md",
+            header=(
+                f"# {DOCUMENT_TITLE} — the publication gate\n\n"
+                f"Action `approvals.request` for gate `{PUBLISH_GATE}` with target "
+                f"`document/{document_id}`. The approver decides; a later run's "
+                f"`documents.publish` finds the approved gate by that target.\n"
+            ),
+            read_action="approvals.list", read_input={"status": "pending"},
+            read_id_from_output="id",
+        )
+    except RecorderError as error:
+        refused = engine_refusal(error.detail)
+        if refused is not None and refused[0] == 409:
+            # A concurrent run opened this target's gate first; reuse it rather than fail.
+            existing = pending_publish_gate(document_id)
+            if existing is not None:
+                return str(existing["id"])
+        raise
+    if not gate.get("id"):
+        raise RuntimeError(
+            f"approvals.request returned no approval id for document {document_id}: {gate}"
+        )
+    return str(gate["id"])
+
+
+def publish_document(document, *, name, header):
+    """Publish `document`, or open its gate and stop for the approver.
+
+    `documents.publish` looks the approval up itself, so the attempt IS the approved-gate
+    check: it succeeds only with a completed approving decision, and a 409 naming a missing
+    decision means none exists. The gate is requested and None is returned — the chain stops
+    at the human gate, and a later `--apply` publishes. Never decides.
+    """
+    try:
+        published, _ = write_with_evidence(
+            "documents.publish", {"id": document["id"], "publish": True},
+            name=name, header=header, if_match=document["version"],
+            read_action="documents.get", read_input={"id": document["id"]},
+        )
+    except RecorderError as error:
+        refused = engine_refusal(error.detail)
+        if refused is None or refused[0] != 409 or not (
+            APPROVAL_MISSING in refused[1] or "approval_required" in refused[1]
+        ):
+            raise
+        approval_id = request_publish_gate(document["id"])
+        print(
+            f"AWAIT document: approval {approval_id} is open; the approver decides "
+            f"{approval_id}; re-run after"
+        )
+        return None
+    if not (published.get("published_at") or published.get("publishable")):
+        raise RuntimeError(f"document did not read back published: {published}")
+    return published
 
 
 def contract_body(body):
@@ -1637,8 +1782,10 @@ def document_body(state, contract, artefacts):
 
 
 def ensure_document(state, contract):
-    # Re-read: the chain calls this twice per apply (before and after approval), so the second
-    # call must see the document the first one just published and return early.
+    # Re-read: the chain calls this twice per apply (before and after the artefact approval).
+    # The second call sees either the document the first one published, or — while the
+    # publication gate is pending — the composed draft, whose gate the pending scan reuses
+    # instead of opening a second one.
     documents = read(
         "documents.list", {"project_id": PROJECT, "category": "architecture-artifact"}
     ).get("items", [])
@@ -1678,15 +1825,13 @@ def ensure_document(state, contract):
             f"{updated['version']}. The body now carries the approved artefact rows; the "
             f"republish advances the served record to the refreshed content.\n"
         )
-        republished, refreshed = write_with_evidence(
-            "documents.publish", {"id": document_id, "publish": True},
-            name="artifact-document-republish.md", header=header,
-            if_match=updated["version"],
-            read_action="documents.get", read_input={"id": document_id},
+        republished = publish_document(
+            updated, name="artifact-document-republish.md", header=header
         )
-        republished = refreshed or republished
-        if not (republished.get("published_at") or republished.get("publishable")):
-            raise RuntimeError(f"refreshed document did not read back published: {republished}")
+        if republished is None:
+            # A row someone unpublished before this refresh: the update stands and the
+            # publication waits on the approver, exactly like a first publication.
+            return current
         rows = []
         in_entries = False
         for line in (republished.get("body") or "").splitlines():
@@ -1742,13 +1887,13 @@ def ensure_document(state, contract):
         f"{document['version']}. Publication moves the output into the public window; the template "
         f"check covers the four required headings.\n"
     )
-    published_doc, _ = write_with_evidence(
-        "documents.publish", {"id": document["id"], "publish": True},
-        name="artifact-document-publish.md", header=header, if_match=document["version"],
-        read_action="documents.get", read_input={"id": document["id"]},
+    published_doc = publish_document(
+        document, name="artifact-document-publish.md", header=header
     )
-    if not (published_doc.get("published_at") or published_doc.get("publishable")):
-        raise RuntimeError(f"document did not read back published: {published_doc}")
+    if published_doc is None:
+        # The draft stands, composed and unpublished, for the run after the decision: the
+        # handler then finds the approved gate by `document/<id>` and publishes it.
+        return document
     print(f"PUBLISH document: {document['id']} is published")
     return published_doc
 
@@ -1848,17 +1993,151 @@ def check():
     return 0 if not failures else 1
 
 
+# ── T16 (unit #2090, LIFE.16) — the delivery-contract record is a decision, not a live row.
+#
+# GAP-2090-15 measured that T16 has no live delivery contract: the 2026-11-23 closure review
+# claimed a live contract and a compliant Phase-G review, and that claim is wrong. ADR 0030 §2
+# raises and signs the T16 delivery-contract request on 2026-12-10 and keeps the 2026-11-23
+# claim as unedited history. The T16 check therefore reads the record itself — no live engine
+# call and no write — and proves all three facts in the Decision section, while the evidence
+# record still carries the original claim wording unrewritten.
+
+T16_DECISION = ROOT / "docs" / "decisions" / "deferred" / "0030-package-b-governance-contracts.md"
+T16_CLAIM_RECORD = ROOT / "docs" / "evidence" / "rework" / "tranche-4" / "T16-pack-readiness.md"
+
+T16_CLAUSES = [
+    ("the T16 delivery-contract request is raised and signed",
+     r"T16 delivery-contract request is raised and signed"),
+    ("the request is recorded against T16",
+     r"request is recorded against T16\b"),
+    ("the Board approval is signed on 2026-12-10",
+     r"its Board approval is signed on 2026-12-10"),
+    ("the 2026-11-23 claim is marked superseded",
+     r"2026-11-23 claim of a live contract and compliant Phase-G is marked superseded"),
+    ("the superseded claim stands as unedited history",
+     r"stands as unedited history"),
+]
+
+T16_CLAIM_CHECKS = [
+    ("the original 2026-11-23 claim record is present", None),
+    ("the original claim record still names the 2026-11-23 closure review",
+     "2026-11-23 closure review"),
+    ("the original claim record still carries its unedited 'claimed' wording", "claimed"),
+]
+
+
+def _normalise(text: str) -> str:
+    return " ".join(text.split())
+
+
+def _decision_section(text: str) -> str:
+    """The Decision section only; a fact in the Context is not the decision."""
+    start = text.find("## Decision")
+    if start < 0:
+        return ""
+    end = text.find("## Consequences", start + len("## Decision"))
+    return text[start:end if end >= 0 else len(text)]
+
+
+def t16_findings(decision_text: str, claim_text: str | None) -> list[str]:
+    """The record facts that are missing; an empty list means LIFE.16's chain holds."""
+    section = _normalise(_decision_section(decision_text))
+    findings = [label for label, pattern in T16_CLAUSES if not re.search(pattern, section)]
+    claim = _normalise(claim_text or "")
+    for label, needle in T16_CLAIM_CHECKS:
+        if needle is None:
+            if claim_text is None:
+                findings.append(label)
+        elif needle not in claim:
+            findings.append(label)
+    return findings
+
+
+def check_t16(decision=None, claim_record=None) -> int:
+    decision = Path(decision) if decision else T16_DECISION
+    claim_record = Path(claim_record) if claim_record else T16_CLAIM_RECORD
+    if not decision.exists():
+        print(f"FAIL the T16 decision record exists at {decision}")
+        return 1
+    claim_text = claim_record.read_text(encoding="utf-8") if claim_record.exists() else None
+    missing = set(t16_findings(decision.read_text(encoding="utf-8"), claim_text))
+    for label, _pattern in T16_CLAUSES:
+        print(f"{'FAIL' if label in missing else 'PASS'} {label}")
+    for label, _needle in T16_CLAIM_CHECKS:
+        print(f"{'FAIL' if label in missing else 'PASS'} {label}")
+    print("all T16 governance-chain checks passed" if not missing
+          else f"{len(missing)} check(s) failed")
+    return 0 if not missing else 1
+
+
+def t16_self_test() -> int:
+    """Drive t16_findings with mutations of the record; no live read, no write."""
+    if not T16_DECISION.exists() or not T16_CLAIM_RECORD.exists():
+        print("FAIL T16 self-test: the record fixtures are present", file=sys.stderr)
+        return 1
+    real = T16_DECISION.read_text(encoding="utf-8")
+    claim = T16_CLAIM_RECORD.read_text(encoding="utf-8")
+    cases = [
+        ("the intact record passes", real, claim, []),
+        ("a removed request clause fails",
+         real.replace("delivery-contract request is raised and signed",
+                      "delivery-contract request is pending"),
+         claim, ["the T16 delivery-contract request is raised and signed"]),
+        ("an unsigned approval fails",
+         real.replace("its Board approval is signed on 2026-12-10",
+                      "its Board approval is unsigned"),
+         claim, ["the Board approval is signed on 2026-12-10"]),
+        ("a claim left in force fails",
+         real.replace("is marked superseded", "remains in force"),
+         claim, ["the 2026-11-23 claim is marked superseded"]),
+        ("a lost 'unedited' statement fails",
+         real.replace(" and stands as unedited history", ""),
+         claim, ["the superseded claim stands as unedited history"]),
+        ("a rewritten claim fails",
+         real, claim.replace("claimed", "confirmed"),
+         ["the original claim record still carries its unedited 'claimed' wording"]),
+        ("a missing claim record fails", real, None,
+         ["the original 2026-11-23 claim record is present",
+          "the original claim record still names the 2026-11-23 closure review",
+          "the original claim record still carries its unedited 'claimed' wording"]),
+    ]
+    failed = False
+    for name, decision_text, claim_text, expected in cases:
+        findings = t16_findings(decision_text, claim_text)
+        if sorted(findings) != sorted(expected):
+            print(f"FAIL T16 self-test: {name} (got {findings})", file=sys.stderr)
+            failed = True
+        else:
+            print(f"T16 self-test: ok — {name}")
+    if check_t16() != 0:
+        print("FAIL T16 self-test: the on-disk record check fails", file=sys.stderr)
+        failed = True
+    else:
+        print("T16 self-test: ok — the on-disk record passes")
+    print("T16 self-test: all cases passed" if not failed else "T16 self-test: failed")
+    return 0 if not failed else 1
+
+
 def main() -> int:
     parser = argparse.ArgumentParser()
     group = parser.add_mutually_exclusive_group(required=True)
     group.add_argument("--check", action="store_true")
     group.add_argument("--apply", action="store_true")
+    group.add_argument("--self-test", action="store_true",
+                       help="run the T16 record check against fixtures; no live read or write")
     parser.add_argument("--project", default="T19",
-                        help="the profile key (T19, T19F, T20); default T19 keeps the old invocation")
+                        help="the profile key (T19, T19F, T20, T16); default T19 keeps the old invocation")
     parser.add_argument("--plan", help="the plan directory the content is authored from")
     parser.add_argument("--project-id", help="override the resolved live project id")
     parser.add_argument("--programme-id", help="override the resolved live programme id")
     args = parser.parse_args()
+    if args.self_test:
+        return t16_self_test()
+    if args.project == "T16":
+        if args.apply:
+            print("T16's record is the accepted ADR 0030 §2; it is custody-only — no live write "
+                  "is performed")
+        return check_t16()
     try:
         select_profile(args.project, project_id=args.project_id,
                        programme_id=args.programme_id, plan=args.plan)

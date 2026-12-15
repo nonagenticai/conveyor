@@ -306,10 +306,12 @@ no action references them yet, which is why the lock did not move.
    (`CatalogueStoreError::CapabilityMoved`, a `422` on `kind`). Removing the enum would change S03's
    fixed eleven-kind contract; refusing the write stops a legacy export re-creating the rows the
    migration deleted.
-4. **Step 5 (the seven actions) is not built.** `parity_http_mcp` is red on 13 peer samples (S13's 6
-   `workflows.*` + S19-B's 7 `eval_*`) and S19-B's lease still owns that file, so registering seven
-   more actions cannot produce a green gate. The store is ready for them; the hand-off names the
-   exact work.
+4. **Step 5 (the seven actions) was not built at this session and is now built — §12 is its build
+   record.** `parity_http_mcp` was red on 13 peer samples (S13's 6 `workflows.*` + S19-B's 7
+   `eval_*`) and S19-B's lease then owned that file, so the store was ready but a green gate was not
+   possible here. §12 records the seven actions built and gate-green (2026-11-09 16:25), and the
+   shared sweep is green over all 13 peer samples at main@0e64230ebc (ci-public.yml run
+   `49103281497`, shard 4 PASS).
 5. **The §7 gate line `grep -v capability.rs` is wrong** — it would flag `0020_capability.sql`'s own
    data move. The migration writes `kind IN ('capability')`, so the check passes as written, but the
    next chunk should change the exclusion to `grep -v capability` rather than rely on that spelling.
@@ -321,8 +323,9 @@ no action references them yet, which is why the lock did not move.
 
 - `capabilities.list` — keyset page ordered by code, optional `status`, `limit + 1` page probe;
   `capabilities.get` — by id or by code, with its knowledge bindings. Both read, scope
-  `capabilities:read`. `{ready, blocking[]}` is a `TODO(s15-runtime)` in the view: readiness reads
-  the strata client and the live registry (steps 7 and 12), not this document.
+  `capabilities:read`. `{ready, blocking[]}` is computed by the readiness path
+  (`crates/actions/src/capability/readiness.rs`, read at `capabilities.rs`): readiness reads the
+  strata client and the live registry, not this document.
 - `capabilities.bind_knowledge` — upsert on `(capability, pack, version)`, `knowledge.bound`
   appended in the same transaction (topic `capability:<id>`, aggregate `capability`).
 - `capability_agents.create|update|list|get` — the spec is configuration (§17): caps `1..=32` /
@@ -354,6 +357,12 @@ test that seeds through the old path sees an empty `capability` table; (2) the p
 create would 409 — found and fixed by the RBAC lane during its own parity pass (the arm now runs in
 a tenant-scoped transaction). ⚠️ This is the "gates that cannot fail" shape: an `.expect()` on a
 DELETE that affects no rows succeeds.
+
+**The shared sweep is now green.** The samples this record counted but did not own all execute:
+S13's six `workflows.*`, S19-B's seven `eval_*` and the RBAC lane's seven. `parity_http_mcp`
+PASSes over 925 registered actions (ci-public.yml run `49103281497`, shard 4, PASS 141.871 s at
+main@0e64230ebc), and `python3 scripts/check-registry-invariants.py --root . --check` exits 0
+(925 actions consistent).
 
 ## 13. Build record — step 12, readiness (2026-11-09)
 

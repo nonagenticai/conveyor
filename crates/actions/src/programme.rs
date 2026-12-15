@@ -1,21 +1,24 @@
 #![forbid(unsafe_code)]
-//! Programme ordering — a project may not start while a declared dependency is open, a delivery
+//! Programme ordering — a project may not start while a typed dependency blocks it, a delivery
 //! project may not start until its inception outputs are published, and a project may not close
 //! until every output it declares (`expected_outputs` and `closure_outputs`) is published.
 //!
-//! `project.meta.depends_on` is the programme's declared order (`seed/programme.json`, written
-//! by the seed loader) and `project.meta.expected_outputs` is its output standard. Both are
-//! enforced at the two run-start paths, never left to the UI:
+//! The dependency authority is the typed `project_dependency` table (#2604): a `blocks` edge
+//! `from A to B` says A blocks B, and B may not start until A is `closed` or `archived`. Legacy
+//! `project.meta.depends_on` rows are backfilled to those edges by `seed_programme` and migration
+//! 0182; the gate never reads the meta key. `project.meta.expected_outputs` remains the project's
+//! output standard. Both are enforced at every start path, never left to the UI:
 //!
 //! * `process_runs.start` — a card's run (`crates/actions/src/process/runs.rs`);
-//! * `projects.execute` — the project's durable execution task.
+//! * `workflow_runs.start` — a workflow run (`crates/actions/src/workflow/runs.rs`);
+//! * `projects.execute` — the project's start-process run on its start card;
+//! * `wip.pull` — the board's pull into the active lane.
 //!
 //! The closure counterpart is enforced by `projects.close` (#302): the same declared outputs are
 //! re-read at close time, so a project cannot be closed with a missing output.
 //!
 //! A dependency is met when its project is `closed` or `archived` (an archived/superseded slice
-//! cannot gate a successor forever). A key that names no project fails closed: a programme with a
-//! dangling dependency is a data defect, not an unblocked project.
+//! cannot gate a successor forever).
 
 use std::collections::{BTreeSet, HashMap};
 
@@ -31,41 +34,13 @@ use uuid::Uuid;
 
 use crate::invoke::ActionError;
 
-/// The page size while walking the tenant's projects. The programme is 49 projects today; the loop is
-/// paginated so a larger tenant measures exactly the same way.
-const PAGE: i64 = 200;
-
-/// The dependency keys a project declares, trimmed, de-duplicated and in declaration order.
+/// Refuse with `409 blocked_by` unless every typed `blocks` dependency of the project is met.
 ///
-/// An edge is a bare key (the historical seed) or a typed `{"to": <KEY>, "kind": …}` object
-/// (the typed register, #1389); both name the same prerequisite.
-pub(crate) fn dependency_keys(meta: &Value) -> Vec<String> {
-    let mut keys: Vec<String> = Vec::new();
-    if let Some(items) = meta.get("depends_on").and_then(Value::as_array) {
-        for item in items {
-            let key = match item {
-                Value::String(key) => key.trim(),
-                Value::Object(map) => map
-                    .get("to")
-                    .or_else(|| map.get("project"))
-                    .and_then(Value::as_str)
-                    .map(str::trim)
-                    .unwrap_or_default(),
-                _ => "",
-            };
-            if !key.is_empty() && !keys.iter().any(|seen| seen == key) {
-                keys.push(key.to_owned());
-            }
-        }
-    }
-    keys
-}
-
-/// Refuse with `409 blocked_by` unless every project named in `meta.depends_on` is met.
-///
-/// The error names the project and the open keys, so the console and an agent see the same
-/// reason. With no dependencies the call is a no-op and the existing start behaviour is
-/// unchanged.
+/// A `project_dependency` edge `from_project → to_project` of kind `blocks` says the source
+/// blocks the target. The dependents of `project_id` are the edges whose `to_project` is the
+/// project; each blocker's project status decides whether the edge is met (`closed` or
+/// `archived`). The error names the project and the open blockers, so the console and an agent
+/// see the same reason. With no blocking edges the call is a no-op.
 pub(crate) async fn assert_dependencies_met(
     tx: &mut PgConnection,
     tenant: TenantId,
@@ -78,43 +53,26 @@ pub(crate) async fn assert_dependencies_met(
             ActionError::internal()
         })?
         .ok_or_else(|| ActionError::resource_not_found("project"))?;
-    let waits_on = dependency_keys(&project.meta);
-    if waits_on.is_empty() {
-        return Ok(());
-    }
-
-    let mut all: Vec<Project> = Vec::new();
-    let mut after: Option<(String, Uuid)> = None;
-    loop {
-        let page = project_store::list_projects_tx(
-            &mut *tx,
-            tenant,
-            after.as_ref().map(|(key, id)| (key.as_str(), *id)),
-            PAGE,
-        )
-        .await
-        .map_err(|error| {
-            tracing::error!(%error, "programme: list projects");
-            ActionError::internal()
-        })?;
-        let count = page.len();
-        if let Some(last) = page.last() {
-            after = Some((last.key.clone(), last.id));
-        }
-        all.extend(page);
-        if count < PAGE as usize {
-            break;
-        }
-    }
-
-    let by_key: HashMap<&str, &Project> = all.iter().map(|p| (p.key.as_str(), p)).collect();
-    let open: Vec<String> = waits_on
+    let blockers: Vec<(String, String)> = sqlx::query_as(
+        "SELECT blocker.key, blocker.status
+           FROM project_dependency d
+           JOIN project blocker
+             ON blocker.tenant_id = d.tenant_id AND blocker.id = d.from_project
+          WHERE d.tenant_id = $1 AND d.to_project = $2 AND d.kind = 'blocks'
+          ORDER BY blocker.key, blocker.id",
+    )
+    .bind(tenant.as_uuid())
+    .bind(project_id)
+    .fetch_all(&mut *tx)
+    .await
+    .map_err(|error| {
+        tracing::error!(%error, "programme: read project dependencies");
+        ActionError::internal()
+    })?;
+    let open: Vec<String> = blockers
         .into_iter()
-        .filter(|key| {
-            by_key
-                .get(key.as_str())
-                .is_none_or(|dependency| !is_met(&dependency.status))
-        })
+        .filter(|(_, status)| !is_met(status))
+        .map(|(key, _)| key)
         .collect();
     if open.is_empty() {
         return Ok(());
@@ -234,6 +192,104 @@ pub(crate) async fn assert_inception_published(
     ))
 }
 
+/// Refuse with `409 closure_open_items_present` when a published `closure-review` document of the
+/// project still records an open item.
+///
+/// Owner ruling 2026-12-11: a closure review carrying **any** open item is not a closure — an item
+/// deferred to a later tranche, named as a follow-up, or left with an owner is still open. The
+/// record-side check (`scripts/ci/tests/closure_reviews.sh`) is one arm; this is the server arm, so
+/// a close that never runs that checker cannot bury the item either.
+///
+/// The closed set is that checker's: the `## Open items` body is empty, or exactly `none`,
+/// `no open items`, or `None.` (case-insensitive, optional trailing period). Anything else — a
+/// numbered item, a sentence, or the standard's authoring placeholder — is open. The refusal names
+/// the first item so the caller knows what to deliver; it writes nothing.
+pub(crate) async fn assert_closure_reviews_carry_no_open_items(
+    tx: &mut PgConnection,
+    tenant: TenantId,
+    project_id: Uuid,
+) -> Result<(), ActionError> {
+    let reviews =
+        document_store::published_bodies_tx(&mut *tx, tenant, project_id, "closure-review")
+            .await
+            .map_err(|error| {
+                tracing::error!(%error, "close gate: read the closure reviews");
+                ActionError::internal()
+            })?;
+    for (_, title, body) in reviews {
+        let Some(items) = closure_review_open_items(&body) else {
+            return Err(ActionError::new(
+                409,
+                "closure_open_items_present",
+                format!(
+                    "the closure review {title:?} has no '## Open items' section — a closure \
+                     review must state that none remains (owner ruling 2026-12-11)"
+                ),
+            ));
+        };
+        if closure_review_items_are_none(&items) {
+            continue;
+        }
+        let first = items.first().map(String::as_str).unwrap_or("");
+        return Err(ActionError::new(
+            409,
+            "closure_open_items_present",
+            format!(
+                "the closure review {title:?} carries an open item — that is not a closure \
+                 (owner ruling 2026-12-11): {first}"
+            ),
+        ));
+    }
+    Ok(())
+}
+
+/// The lines of a closure review's `## Open items` section, blank lines and HTML comments removed;
+/// `None` when the section is absent.
+///
+/// The extraction mirrors `scripts/ci/tests/closure_reviews.sh`'s `open_items` awk: the section
+/// starts at a line beginning `## Open items` and ends at the next level-two heading.
+fn closure_review_open_items(body: &str) -> Option<Vec<String>> {
+    let mut inside = false;
+    let mut items = Vec::new();
+    for line in body.lines() {
+        if !inside {
+            if line.starts_with("## Open items") {
+                inside = true;
+            }
+            continue;
+        }
+        if line.starts_with("## ") {
+            break;
+        }
+        let trimmed = line.trim();
+        if trimmed.is_empty() || trimmed.starts_with("<!--") {
+            continue;
+        }
+        items.push(trimmed.to_owned());
+    }
+    inside.then_some(items)
+}
+
+/// Whether the section records no open item: empty, or the one closed-set form.
+///
+/// The same set `closure_reviews.sh`'s `is_none` accepts — `none`, `no open items`, or `None.`,
+/// case-insensitive, with an optional trailing period. One closed-set line beside any other text is
+/// open: the review's own words decide, not a token somewhere in the section.
+fn closure_review_items_are_none(items: &[String]) -> bool {
+    match items {
+        [] => true,
+        [only] => {
+            let normalised = only
+                .trim()
+                .trim_end_matches('.')
+                .trim()
+                .to_ascii_lowercase();
+            normalised == "none" || normalised == "no open items"
+        }
+        _ => false,
+    }
+}
+
 /// Refuse with `409 closure_outputs_missing` unless every category the project declares —
 /// `meta.expected_outputs` plus `meta.closure_outputs` — is published.
 ///
@@ -289,13 +345,31 @@ pub(crate) async fn assert_closure_outputs_published(
     ))
 }
 
-/// The one build-start gate both run paths call, so they cannot diverge: the programme's declared
-/// order first, then the inception outputs.
+/// The one project-start authority every launch path calls, so they cannot diverge: the project
+/// must be active, then its tranche must be authorised, then its typed `blocks` dependencies
+/// must be met, then its inception outputs must be published.
 pub(crate) async fn assert_project_can_start(
     tx: &mut PgConnection,
     tenant: TenantId,
     project_id: Uuid,
 ) -> Result<(), ActionError> {
+    let project = project_store::get_project_tx(&mut *tx, tenant, project_id)
+        .await
+        .map_err(|error| {
+            tracing::error!(%error, "programme: read project");
+            ActionError::internal()
+        })?
+        .ok_or_else(|| ActionError::resource_not_found("project"))?;
+    if project.status != "active" {
+        return Err(ActionError::new(
+            409,
+            "project_not_active",
+            format!(
+                "project {} is not active ({}); only an active project can start work",
+                project.key, project.status
+            ),
+        ));
+    }
     // T10 (#82): the MSP order comes first — the sponsoring group authorises the tranche
     // before any project in it starts.
     conveyor_store::spine::assert_project_tranche_authorised_tx(&mut *tx, tenant, project_id)
@@ -319,9 +393,9 @@ pub(crate) async fn assert_project_can_start(
 
 /// The project's reopen timestamp, when the retrospective rework reopened it.
 ///
-/// `projects.reopen` writes this with the reason and the decision reference. The closure gate is
-/// per lifecycle: a gate created before the reopen cannot authorise the new close, so the close
-/// gate reads only the gates created after this instant.
+/// `projects.reopen` writes this with the reason, the decision reference, the measured cost and
+/// the scope. The closure gate is per lifecycle: a gate created before the reopen cannot
+/// authorise the new close, so the close gate reads only the gates created after this instant.
 pub(crate) fn reopened_at(project: &Project) -> Option<chrono::DateTime<chrono::Utc>> {
     project
         .meta
@@ -419,6 +493,10 @@ pub(crate) async fn assert_project_can_close(
     project_id: Uuid,
 ) -> Result<(), ActionError> {
     assert_closure_outputs_published(&mut *tx, tenant, project_id).await?;
+    // The owner ruling (2026-12-11): a closure review carrying any open item is not a closure.
+    // Before the project read and before both callers' programme/standalone split, so one gate
+    // governs `projects.close`, `pm.close` and every project kind.
+    assert_closure_reviews_carry_no_open_items(&mut *tx, tenant, project_id).await?;
     let project = project_store::get_project_tx(&mut *tx, tenant, project_id)
         .await
         .map_err(|error| {
@@ -1157,7 +1235,10 @@ fn is_met(status: &str) -> bool {
 mod tests {
     use serde_json::json;
 
-    use super::{architecture_track, closure_outputs, dependency_keys};
+    use super::{
+        architecture_track, closure_outputs, closure_review_items_are_none,
+        closure_review_open_items,
+    };
 
     #[test]
     fn the_adm_track_follows_the_owner_tailoring() {
@@ -1171,24 +1252,6 @@ mod tests {
         assert!(!architecture_track(
             &json!({"adm_profile": "", "track": "v2"})
         ));
-    }
-
-    #[test]
-    fn dependency_keys_trims_dedupes_and_reads_typed_edges() {
-        let meta = json!({"depends_on": [
-            "S00", " S00 ", "S01", 7, "", null,
-            {"to": "S02", "kind": "needs"}, {"to": "S00", "kind": "needs"},
-        ]});
-        assert_eq!(
-            dependency_keys(&meta),
-            vec!["S00".to_owned(), "S01".to_owned(), "S02".to_owned()]
-        );
-    }
-
-    #[test]
-    fn dependency_keys_absent_is_empty() {
-        assert!(dependency_keys(&json!({})).is_empty());
-        assert!(dependency_keys(&json!({"depends_on": "S00"})).is_empty());
     }
 
     #[test]
@@ -1212,5 +1275,50 @@ mod tests {
         assert!(closure_outputs(&json!({})).is_empty());
         assert!(closure_outputs(&json!({"expected_outputs": "project-brief"})).is_empty());
         assert!(closure_outputs(&json!({"closure_outputs": 3})).is_empty());
+    }
+
+    /// The closed set is `scripts/ci/tests/closure_reviews.sh`'s, exactly.
+    #[test]
+    fn a_closure_review_open_items_section_has_the_closed_set() {
+        for item in ["", "None.", "none", "No open items.", "no open items."] {
+            let body = format!("## Open items\n\n{item}\n\n## Decision\n\nClose.\n");
+            let items = closure_review_open_items(&body).expect("the section is present");
+            assert!(
+                closure_review_items_are_none(&items),
+                "{item:?} must read as no open item"
+            );
+        }
+    }
+
+    #[test]
+    fn a_closure_review_open_items_section_is_extracted_until_the_next_heading() {
+        let body = "# Closure review\n\n## Open items\n\n<!-- owner: PM -->\n\n1. the sandbox \
+                    proof has no receipt\n2. the seed row is stale\n\n## Decision\n\nClose.\n";
+        let items = closure_review_open_items(body).expect("the section is present");
+        assert_eq!(
+            items,
+            vec![
+                "1. the sandbox proof has no receipt".to_owned(),
+                "2. the seed row is stale".to_owned()
+            ]
+        );
+        assert!(!closure_review_items_are_none(&items));
+    }
+
+    /// The standard's skeleton lesson ("what remains … `none` when nothing does") is authoring
+    /// guidance, not a statement that nothing remains; an unfinished review is open. A review with
+    /// no section cannot certify "none", so the parser reports it as absent.
+    #[test]
+    fn the_authoring_placeholder_is_open_and_a_mixed_section_is_open() {
+        let placeholder = "## Open items\n\nWhat remains, with an owner and a next step; `none` \
+                           when nothing does.\n\n## Decision\n\nClose.\n";
+        assert!(!closure_review_items_are_none(
+            &closure_review_open_items(placeholder).expect("the section is present")
+        ));
+        let mixed = "## Open items\n\nNone.\n\n1. one leftover\n\n## Decision\n\nClose.\n";
+        assert!(!closure_review_items_are_none(
+            &closure_review_open_items(mixed).expect("the section is present")
+        ));
+        assert!(closure_review_open_items("# Closure review\n\n## Decision\n\nClose.\n").is_none());
     }
 }

@@ -214,6 +214,7 @@ fn phase_action<'a>(
         .as_str()
 }
 
+/// @verify=P6.3.1 — the render manifest is a stored delivery document with its first revision.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn the_asset_qc_and_delivery_phases_execute() {
     let _serial = SERIAL.lock().await;

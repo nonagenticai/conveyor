@@ -1,4 +1,4 @@
-import { expect, test } from "./fixture";
+import { expect, test, type Page } from "./fixture";
 
 import { decideAsReviewer, invoke, isDevAuth } from "./helpers";
 
@@ -17,7 +17,40 @@ function unique(prefix: string): string {
   return `${prefix}-${Date.now()}-${sequence}`;
 }
 
-test("the authoring destination shows the live catalogue", async ({ page, request }) => {
+// #2095 UI.3 — the four-state case: the empty and error reads are the server's own shapes, and
+// no fixture row fills either.
+async function stubAuthoringReads(page: Page, status: number, body: unknown) {
+  for (const name of ["authoring.intakes", "authoring.assets", "approvals.list"]) {
+    await page.route(`**/api/actions/${name}/invocations`, (route) =>
+      route.fulfill({
+        status,
+        contentType: status === 200 ? "application/json" : "application/problem+json",
+        body: JSON.stringify(body),
+      }),
+    );
+  }
+}
+
+test("[four-state][empty] an empty tenant says so, never a fixture", async ({ page }) => {
+  await stubAuthoringReads(page, 200, { output: { items: [], next_cursor: null } });
+  await page.goto("/authoring");
+  await expect(page.getByRole("heading", { name: "Authoring" })).toBeVisible();
+  await expect(page.locator("p.empty").first()).toBeVisible();
+  await expect(page.locator(".problem")).toHaveCount(0);
+});
+
+test("[four-state][error] a failed authoring read is the error panel, with a retry", async ({
+  page,
+}) => {
+  await stubAuthoringReads(page, 500, { detail: "forced by the spec" });
+  await page.goto("/authoring");
+  const panel = page.locator("div.panel.problem[role=alert]");
+  await expect(panel.getByRole("heading", { name: "That did not load" })).toBeVisible();
+  await expect(panel).toContainText("forced by the spec");
+  await expect(panel.getByRole("button", { name: "Try again" })).toBeVisible();
+});
+
+test("@verify=UI.3 [four-state][happy] the authoring destination shows the live catalogue", async ({ page, request }) => {
   const key = unique("live-dept");
   const intake = await invoke<{ id: string }>(request, "authoring.intake", {
     brief: "The live-catalogue spec's intake",
@@ -101,7 +134,7 @@ test("the intake queue reads the tenant's rows", async ({ page, request }) => {
   await expect(page.locator(".problem")).toHaveCount(0);
 });
 
-test("an unpublished dependency refuses the draft", async ({ page, request }) => {
+test("[four-state][refusal] an unpublished dependency refuses the draft", async ({ page, request }) => {
   const stamp = Date.now();
   const intake = await invoke<{ id: string }>(request, "authoring.intake", {
     brief: `E2E dependency brief ${stamp}`,

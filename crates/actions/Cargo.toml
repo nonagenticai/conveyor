@@ -69,6 +69,7 @@ thiserror = { workspace = true }
 tokio = { workspace = true }
 tracing = { workspace = true }
 utoipa = { workspace = true }
+url = "2"
 uuid = { workspace = true }
 # The eval export writes a gzip JSONL bundle (S19 Part C step 15); the same crate the parity
 # gate's banked-log reader uses.
@@ -76,6 +77,12 @@ flate2 = "1.1.11"
 
 [dev-dependencies]
 tar = "0.4.46"
+# #1749 M5V W8: `tests/studio_render.rs` parses the plan `studio.render_start` writes with the
+# executor's own `Plan::parse`/`Plan::segment_key` — the schema authority is that crate.
+# #2108 P5.2: the video family's compile/stitch stage proof runs the executor's own `compile`
+# over a widened request, so the delivered film is compared rather than only the job payload.
+# The edge is test-only and one-way (media depends on domain only).
+conveyor-media = { path = "../../apps/media" }
 # #781: the skill allowlist test parses each role playbook's YAML frontmatter.
 # #1769: parsed as a dynamic value into `serde_json::Value`; the parser is `serde-saphyr`.
 serde-saphyr = { workspace = true }
@@ -85,6 +92,9 @@ tempfile = "3.27.0"
 # The bus tests (`tests/bus_delivery.rs`) publish and consume through the real port against a real
 # Redis, so the transport is exercised rather than a mock of it.
 conveyor-bus = { path = "../bus" }
+# The poison-entry test must write an `envelope` field that is NOT a valid envelope, which the port
+# deliberately cannot publish; it drives the same real Redis with a bare `XADD`.
+redis = { workspace = true }
 # The integration tests start a real HTTP server, so they need the composition root's
 # router. A dev-dependency cycle (api → actions) is legal: the cycle is broken in the test
 # target, and it is the only way `cargo test -p conveyor-actions` can exercise HTTP and MCP.

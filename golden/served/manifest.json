@@ -1,0 +1,76 @@
+{
+  "base_url": "https://conveyor.nonagentic.ai",
+  "excluded": [
+    {
+      "field": "request_id",
+      "kind": "normalised",
+      "reason": "a per-request UUID minted by crates/api/src/request_id.rs; it differs on every request and is dropped before hashing",
+      "scope": "problem+json bodies"
+    },
+    {
+      "field": "/design/data/snapshot.js",
+      "kind": "not-a-target",
+      "reason": "the live record snapshot (~19 MB) changes on publish and live activity; it is read only to name the deployed revision",
+      "scope": "target set"
+    },
+    {
+      "field": "every response header except content-type",
+      "kind": "not-compared",
+      "reason": "date, x-request-id, cf-ray, x-envoy-upstream-service-time and the other edge headers are transport metadata, not served bytes; status and content-type are compared",
+      "scope": "response headers"
+    }
+  ],
+  "generated_by": "scripts/golden-bytes.py generate",
+  "revision": {
+    "deployed_at": "2026-12-11T20:13:09Z",
+    "git_sha": "d6b669f44f711bb9d788ce4fa341f1075b759f7a",
+    "source": "/design/data/snapshot.js"
+  },
+  "schema": "conveyor-golden-bytes/v1",
+  "targets": [
+    {
+      "body_file": "health.body",
+      "bytes": 15,
+      "canonicalisation": "raw",
+      "content_type": "application/json",
+      "method": "GET",
+      "name": "health",
+      "path": "/health",
+      "sha256": "a29ee2b15c494311c52521766e44af56a3ad2248e7a8ab465e5206463c13d288",
+      "status": 200
+    },
+    {
+      "body_file": "actions-unauthorised.body",
+      "bytes": 120,
+      "canonicalisation": "json-drop-request-id",
+      "content_type": "application/problem+json",
+      "method": "GET",
+      "name": "actions-unauthorised",
+      "path": "/api/actions",
+      "sha256": "e8001a565927bcb53ef5430a8d7ba4515f5ee2b66644cfdfbb7822a87d0682a8",
+      "status": 401
+    },
+    {
+      "body_file": "unknown-route.body",
+      "bytes": 152,
+      "canonicalisation": "json-drop-request-id",
+      "content_type": "application/problem+json",
+      "method": "GET",
+      "name": "unknown-route",
+      "path": "/api/conveyor-golden-unknown",
+      "sha256": "ee563faad65fc77c1747ae7eb01dd5820be4c052b5c2f39d75b0f9d7c20c5b54",
+      "status": 404
+    },
+    {
+      "body_file": "design-index.body",
+      "bytes": 7167,
+      "canonicalisation": "raw",
+      "content_type": "text/html; charset=utf-8",
+      "method": "GET",
+      "name": "design-index",
+      "path": "/design/",
+      "sha256": "563d8223fce3d12822a897a66fdaa0f0fa75ebdb44c06205b3403cdf3b6230de",
+      "status": 200
+    }
+  ]
+}

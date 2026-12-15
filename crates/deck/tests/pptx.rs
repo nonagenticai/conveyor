@@ -58,6 +58,7 @@ fn deck_with_image(image: &str) -> Deck {
     }
 }
 
+// @verify=M5A-DK-1.1
 #[test]
 fn a_package_opens_as_a_zip_and_carries_the_four_layouts() {
     let directory = TempDir::new("four-layouts");

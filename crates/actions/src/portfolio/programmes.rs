@@ -26,8 +26,9 @@ use crate::spec::HandlerOutput;
 
 use super::{
     IdIn, Page, ProgrammeBaselineApproveIn, ProgrammeBaselineListIn, ProgrammeBaselineOut,
-    ProgrammeBaselineTakeIn, ProgrammeCreateIn, ProgrammeListIn, ProgrammeMatrixCellOut,
-    ProgrammeMatrixProjectOut, ProgrammeMatrixTrancheOut, ProgrammeOut, ProgrammeProjectAssignIn,
+    ProgrammeBaselineTakeIn, ProgrammeConfigIn, ProgrammeConfigOut, ProgrammeConfigSetIn,
+    ProgrammeCreateIn, ProgrammeListIn, ProgrammeMatrixCellOut, ProgrammeMatrixProjectOut,
+    ProgrammeMatrixTrancheOut, ProgrammeOut, ProgrammeProjectAssignIn,
     ProgrammeProjectAssignmentOut, ProgrammeProjectUnassignIn, ProgrammeRefreshIn,
     ProgrammeRefreshOut, ProgrammeStreamCreateIn, ProgrammeStreamListIn, ProgrammeStreamMatrixIn,
     ProgrammeStreamMatrixOut, ProgrammeStreamMembershipOut, ProgrammeStreamOut,
@@ -338,6 +339,112 @@ async fn programmes_update(
     .await?;
 
     Ok(HandlerOutput::ok(programme_out(&after)).with_etag(etag_of(version_i64(after.version))))
+}
+
+// ── the §10.4 named programme-config verbs (#2318) ──────────────────────────────────────────
+//
+// §10.4's programme/plan row names `programme_config.get|set`. The configuration is
+// `programme.shared_config`; these two actions read and write exactly that column through the
+// family's one read (`get_programme_tx`), one writer (`update_programme_tx`) and one validator
+// (`shared_config_value`) — never a second store or a second shape. Owner decision on #1416
+// (2026-12-03): add the two actions over `programmes.shared_config`; the spec stays as written.
+
+/// The shared configuration as `programme_config.*` returns it.
+fn programme_config_out(record: &ProgrammeRecord) -> ProgrammeConfigOut {
+    ProgrammeConfigOut {
+        programme_id: record.id.to_string(),
+        shared_config: record.shared_config.clone(),
+        version: version_i64(record.version),
+    }
+}
+
+/// Read one programme's shared configuration; another tenant's programme is `404`.
+#[crate::action(
+    name = "programme_config.get",
+    version = 1,
+    kind = "internal",
+    scopes = ["portfolio:read"],
+    idempotent = true,
+    timeout_ms = 30000,
+    effect = "read",
+    confirm = "none",
+    tenancy = "tenant"
+)]
+async fn programme_config_get(
+    tx: &mut PgConnection,
+    ctx: HandlerCtx,
+    input: ProgrammeConfigIn,
+) -> Result<HandlerOutput<ProgrammeConfigOut>, ActionError> {
+    let record = read_programme(&mut *tx, &ctx, input.id).await?;
+    Ok(HandlerOutput::ok(programme_config_out(&record))
+        .with_etag(etag_of(version_i64(record.version))))
+}
+
+/// Replace one programme's shared configuration; `If-Match` is required and a stale version
+/// writes nothing. The document is validated by the same `shared_config_value` the family's
+/// `update` uses, so a malformed document is the same `422 shared_config_invalid`.
+#[crate::action(
+    name = "programme_config.set",
+    version = 1,
+    kind = "internal",
+    scopes = ["portfolio:write"],
+    idempotent = false,
+    timeout_ms = 30000,
+    effect = "write",
+    confirm = "none",
+    tenancy = "tenant"
+)]
+async fn programme_config_set(
+    tx: &mut PgConnection,
+    ctx: HandlerCtx,
+    input: ProgrammeConfigSetIn,
+) -> Result<HandlerOutput<ProgrammeConfigOut>, ActionError> {
+    let action = ctx.action;
+    let before = read_programme(&mut *tx, &ctx, input.id).await?;
+    let expected = require_precondition_with(&ctx, action, programme_json(&before))?;
+    let patch = ProgrammePatch {
+        name: None,
+        status: None,
+        owner_user_id: None,
+        portfolio_id: None,
+        value_stream_id: None,
+        shared_config: Some(shared_config_value(Some(input.shared_config))?),
+    };
+
+    let after = match update_programme_tx(&mut *tx, ctx.tenant, input.id, expected, &patch).await {
+        Ok(record) => record,
+        Err(store::portfolio::PortfolioStoreError::VersionMismatch { current }) => {
+            // The row moved between our read and the store's lock. Nothing was written; re-read
+            // so the `412` still carries the current representation (CONTRACT §3).
+            return match get_programme_tx(&mut *tx, ctx.tenant, input.id)
+                .await
+                .map_err(|error| portfolio_error(error, action))?
+            {
+                Some(latest) => Err(ActionError::precondition_with(
+                    programme_json(&latest),
+                    format!(
+                        "{action}: the programme is at version {}, not the version the caller \
+                         supplied",
+                        current.get()
+                    ),
+                )),
+                None => Err(ActionError::resource_not_found("such programme")),
+            };
+        }
+        Err(error) => return Err(portfolio_error(error, action)),
+    };
+    emit_portfolio_event(
+        &mut *tx,
+        &ctx,
+        "programme",
+        "programme",
+        after.id,
+        "updated",
+    )
+    .await?;
+
+    Ok(HandlerOutput::ok(programme_config_out(&after))
+        .with_etag(etag_of(version_i64(after.version))))
 }
 
 /// One page of programmes, newest `updated_at` first.

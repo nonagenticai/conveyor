@@ -209,7 +209,20 @@ pub struct PositionListIn {
 /// `positions.chart` — the graph at one scope.
 #[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
 pub struct ChartIn {
-    /// `tenant | department | portfolio | programme | project | work_package | capability`.
+    /// `tenant | department | portfolio | value_stream | programme | tranche | project | team |
+    /// work_package | capability`.
+    #[schemars(extend("enum" = [
+        "tenant",
+        "department",
+        "portfolio",
+        "value_stream",
+        "programme",
+        "tranche",
+        "project",
+        "team",
+        "work_package",
+        "capability"
+    ]))]
     pub scope_kind: String,
     /// The scope row; absent only for the tenant chart.
     #[serde(default, skip_serializing_if = "Option::is_none")]

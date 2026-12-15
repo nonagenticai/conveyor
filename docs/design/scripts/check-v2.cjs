@@ -144,6 +144,83 @@ const controlFixture = (() => {
   };
 })();
 
+// #2388: the landing band's fixtures. The assessment mirrors the issue's scenario (1,054
+// closed / 120 sampled / 118 linked / 2 unproven; verified NOT MEASURED; 0 of 44 dated) so the
+// landing assertion binds the same contract as the pure-renderer fixtures in check-delivery.
+const bandAssessment = {
+  schema: "design-pack-assessment/v1",
+  generated_at: "2026-12-12T10:34:53Z",
+  clocks: {
+    snapshot: { generated_at: "2026-12-11T21:03:38Z" },
+    control: { measured_at: "2026-12-12T10:30:00Z" },
+  },
+  tiers: {
+    merged: { state: "measured", count: 118, total: 1054, sampled: 120, unproven: 2 },
+    verified: {
+      state: "not_measured",
+      count: 0,
+      reason: "delivery.units is empty: the record carries no unit closure rows",
+    },
+    active: { state: "measured", count: 12 },
+    claimed_only: { state: "measured", count: 14 },
+    blocked: { state: "measured", count: 6 },
+    documented_only: { state: "measured", count: 0 },
+  },
+  plan: { baseline: false, planned_rows: 0, schedule_baseline_rows: 44, dated_baselines: 0 },
+  flags: [
+    {
+      id: "over_cap",
+      label: "WIP over cap",
+      value: "33 lanes vs cap 24",
+      tone: "bad",
+      source: "control.wip",
+    },
+  ],
+  record: {
+    families: [
+      {
+        id: "standards",
+        label: "Standards artefacts",
+        source: "data/standards.json",
+        record: 2281,
+        indexed: 2281,
+        pages: 2281,
+        dead: 0,
+        orphans: 0,
+        state: "measured",
+        reason: null,
+      },
+      {
+        id: "outputs",
+        label: "Platform outputs",
+        source: "docs/outputs.js",
+        record: 2180,
+        indexed: 2180,
+        pages: 2180,
+        dead: 0,
+        orphans: 0,
+        state: "measured",
+        reason: null,
+      },
+      {
+        id: "documents",
+        label: "Tracked documents",
+        source: "docs/documents.js",
+        record: 1367,
+        indexed: 1367,
+        pages: 1367,
+        dead: 0,
+        orphans: 0,
+        state: "measured",
+        reason: null,
+      },
+    ],
+    totals: [],
+    dead_links: { count: 0, sample: [] },
+    duplicates: { shared_titles: 0, rows: 2180, content_groups: 0 },
+  },
+};
+
 const controlStaleFixture = {
   schema: "conveyor-control/v1",
   measured_at: "2020-01-01T00:00:00Z",
@@ -220,8 +297,18 @@ const controlStaleFixture = {
       // #1167: the Standards destination asks for the publisher's live record and falls back to
       // the pack's static global when the fetch fails. Under file:// it always fails; that is the
       // tested fallback path, not a missing asset.
+      // #2372/#2388: the Delivery page and the landing band ask for the publisher's assessment
+      // and package manifest the same way; under file:// those fetches fail and the pages render
+      // NOT MEASURED with the reason — also the tested fallback, not a missing asset.
       try {
-        if (new URL(r.url()).pathname.endsWith("/data/standards.json")) return;
+        const path = new URL(r.url()).pathname;
+        if (
+          path.endsWith("/data/standards.json") ||
+          path.endsWith("/data/assessment.json") ||
+          path.endsWith("/data/manifest.json")
+        ) {
+          return;
+        }
       } catch {
         // An unparseable URL is a real failure; fall through to the report below.
       }
@@ -307,6 +394,7 @@ const controlStaleFixture = {
       "documents",
       "contribute",
       "architecture",
+      "scope",
     ])
       check(
         (await page.locator(`#sidebar [data-page="${id}"]`).count()) === 1,
@@ -348,6 +436,7 @@ const controlStaleFixture = {
       ["documents", "Documents"],
       ["contribute", "Contribute"],
       ["architecture", "System architecture"],
+      ["scope", "Capability scope"],
     ]) {
       await nav(id);
       check((await page.locator("h1").innerText()) === title, `${id} renders its title`);
@@ -661,6 +750,97 @@ const controlStaleFixture = {
       await liveContext.close();
     }
 
+    // 3f. #2388: the studio landing states the build's measured state. Without an assessment
+    // (the file:// pack carries none) the band is NOT MEASURED; with the assessment and the
+    // manifest served, the band states the measured numbers and the coverage provenance.
+    const bandContext = await browser.newContext({ viewport: { width: 1440, height: 1060 } });
+    try {
+      const bandPage = await bandContext.newPage();
+      await bandPage.goto(`${base}#portfolio`);
+      await bandPage.waitForSelector("h1");
+      const band = bandPage.locator("#main .build-state");
+      check((await band.count()) === 1, "the landing carries the state band");
+      const emptyBand = (await band.first().innerText()).replace(/\s+/g, " ");
+      check(
+        /NOT MEASURED/.test(emptyBand) && /assessment is not loaded/.test(emptyBand),
+        "an absent assessment is NOT MEASURED on the landing",
+      );
+      await bandPage.addInitScript((fixtures) => {
+        const realFetch = window.fetch;
+        const json = (body) =>
+          Promise.resolve(
+            new Response(JSON.stringify(body), {
+              status: 200,
+              headers: { "content-type": "application/json" },
+            }),
+          );
+        window.fetch = (url, options) => {
+          const name = String(url);
+          if (name.includes("data/assessment.json")) return json(fixtures.assessment);
+          if (name.includes("data/manifest.json")) {
+            // The pack's own index names its pages; the fixture manifest lists its first 2,131
+            // so the band reports coverage, never a fabricated dead link.
+            const outputs = ((window.CONVEYOR_OUTPUTS || {}).outputs || [])
+              .slice(0, 2131)
+              .map((row) => ({ path: row && row.path }));
+            return json({
+              schema: "design-snapshot/v1",
+              generated_at: "2026-12-11T21:03:38Z",
+              files: outputs,
+            });
+          }
+          return realFetch ? realFetch(url, options) : Promise.reject(new Error("no fetch"));
+        };
+      }, { assessment: bandAssessment });
+      await bandPage.reload();
+      // The refresh resolves after the first paint; wait for the measured verdict, not presence.
+      await bandPage.waitForFunction(
+        () =>
+          /1,054 closed unit issues/.test(
+            (document.querySelector("#main .build-state") || {}).innerText || "",
+          ),
+        null,
+        { timeout: 15000 },
+      );
+      const measuredBand = (await bandPage.locator("#main .build-state").first().innerText()).replace(
+        /\s+/g,
+        " ",
+      );
+      check(/1,054 closed unit issues/.test(measuredBand), "BUILDSTATE.1 the landing states the closed-unit total");
+      check(
+        /118 of 120 sampled link a merged PR/.test(measuredBand) && /2 unproven/.test(measuredBand),
+        "BUILDSTATE.1 the landing states the sample and the unproven count",
+      );
+      check(
+        /NOT MEASURED/.test(measuredBand) && /delivery\.units is empty/.test(measuredBand),
+        "BUILDSTATE.1 verified is NOT MEASURED with its reason",
+      );
+      // #2570: the served index grows between packs (2,180 when the fixture was written, 2,248
+      // from bundle 27a9ea13). The listed slice stays exact; the denominator is the index's own
+      // row count, so a grown pack cannot turn this red — and neither number is a snapshot claim.
+      const indexedOutputs = await bandPage.evaluate(() => {
+        const norm = (value) =>
+          String(value == null ? "" : value)
+            .replace(/\\/g, "/")
+            .replace(/^(\.\.\/|\.\/)+/, "");
+        return ((window.CONVEYOR_OUTPUTS || {}).outputs || [])
+          .map((row) => norm(row && row.path))
+          .filter(Boolean).length;
+      });
+      check(
+        indexedOutputs > 2131 &&
+          new RegExp(`lists 2,131 of ${indexedOutputs.toLocaleString("en-US")}`).test(measuredBand) &&
+          !/name no page/.test(measuredBand),
+        "BUILDSTATE.4 manifest coverage is provenance, not a dead-link claim",
+      );
+      check(
+        measuredBand.includes("All 2,281 artefacts"),
+        "BUILDSTATE.1 the band links the artefact record",
+      );
+    } finally {
+      await bandContext.close();
+    }
+
     // 4. A design-study hash is a sign-in gate publicly; ?design=1 is the reviewer's mode.
     await nav("organisation");
     check(
@@ -884,6 +1064,7 @@ const controlStaleFixture = {
       "documents",
       "contribute",
       "architecture",
+      "scope",
     ]) {
       await nav(id);
       const text = await content();
@@ -1406,6 +1587,12 @@ const controlStaleFixture = {
       dod: [
         { scenario: "P3.1", evidence: "fixture DoD evidence · P3.1", evidenced: true },
         { scenario: "P3.2", evidence: "fixture DoD evidence · P3.2", evidenced: false },
+      ],
+      // #2512: each scenario row states the route its `Verify:` maps to and the proof state its
+      // DoD row records; a refused route carries its reason.
+      routes: [
+        { id: "P3.1", route: "harness" },
+        { id: "P3.2", route: "refused", reason: "inline code, not a repository artifact" },
       ],
     };
     const SUMMARY_READINESS = {
@@ -2095,6 +2282,16 @@ const controlStaleFixture = {
           `the unit page carries the scenario's ${label} line: ${scenario.key}`,
         );
     }
+    // #2512 AROUTE.12: the routed row carries its route and its DoD-recorded proof state; a
+    // refused row carries the refusal and is unprovable, never "open".
+    check(detailPage.includes("route harness"), "the scenario row states its proof route");
+    check(detailPage.includes("proof evidenced"), "an evidenced scenario states its proof state");
+    check(detailPage.includes("route refused"), "a refused route is rendered as refused");
+    check(
+      detailPage.includes("proof unprovable") &&
+        detailPage.includes("inline code, not a repository artifact"),
+      "a refused route states its reason and reads unprovable",
+    );
     for (const row of DETAIL_READINESS.invest)
       check(
         detailPage.includes(row.criterion) && detailPage.includes(row.evidence),
@@ -2132,9 +2329,12 @@ const controlStaleFixture = {
     );
     const investMet = DETAIL_READINESS.invest.filter((row) => row.met === true).length;
     const dodEvidenced = DETAIL_READINESS.dod.filter((row) => row.evidenced === true).length;
+    const routed = DETAIL_READINESS.routes.filter(
+      (row) => row.route && row.route !== "refused",
+    ).length;
     check(
       (await readinessLink.first().textContent()) ===
-        `story · ${DETAIL_READINESS.scenarios.length} scenarios · ${investMet}/6 INVEST · ${dodEvidenced}/${DETAIL_READINESS.dod.length} evidenced`,
+        `story · ${DETAIL_READINESS.scenarios.length} scenarios · ${investMet}/6 INVEST · ${dodEvidenced}/${DETAIL_READINESS.dod.length} evidenced · ${routed}/${DETAIL_READINESS.routes.length} routed`,
       "the linked-issues readiness cell carries the compact detail line",
     );
 

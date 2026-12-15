@@ -121,6 +121,12 @@ fn a_result_round_trips_byte_identically() {
             content_type: "image/png".to_owned(),
         }],
         metrics: serde_json::json!({"frames": 1}),
+        result: Some(serde_json::json!({
+            "output": "page.png",
+            "sha256": sha('b'),
+            "bytes": 1024,
+            "segments": [{"index": 0, "key": "k0", "reused": false}],
+        })),
         started_at: chrono::DateTime::from_timestamp(1_762_999_000, 0).expect("timestamp"),
         finished_at: chrono::DateTime::from_timestamp(1_762_999_030, 0).expect("timestamp"),
     };

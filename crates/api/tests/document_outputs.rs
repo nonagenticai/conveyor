@@ -25,7 +25,7 @@ fn hex(bytes: &[u8]) -> String {
 #[tokio::test(flavor = "multi_thread")]
 async fn a_text_output_round_trips_and_refuses_a_foreign_card() {
     let pg = support::Pg::fresh().await;
-    support::seed(&pg, "dev-a", "alice", "Alice").await;
+    let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
     let running = support::Running::start(&pg).await;
     let body = "# Note\n\nA decision recorded from the console.";
 
@@ -33,7 +33,7 @@ async fn a_text_output_round_trips_and_refuses_a_foreign_card() {
         .invoke(
             "documents.compose",
             "dev:alice",
-            json!({"title": "Design note", "body": body, "publishable": true}),
+            json!({"title": "Design note", "body": body}),
             None,
             None,
             None,
@@ -42,7 +42,8 @@ async fn a_text_output_round_trips_and_refuses_a_foreign_card() {
     assert_eq!(status, 201, "{created}");
     let document = output(&created);
     assert_eq!(document["body"], body);
-    assert_eq!(document["publishable"], true);
+    // #2083: creation is never publication; the row is composed as a draft.
+    assert_eq!(document["publishable"], false);
     assert_eq!(document["content_type"], "text/markdown");
     assert_eq!(document["content_hash"], hex(body.as_bytes()));
     assert_eq!(document["object_key"], Value::Null);
@@ -81,6 +82,25 @@ async fn a_text_output_round_trips_and_refuses_a_foreign_card() {
         "a list row does not carry the body"
     );
 
+    // The public bit moves only under its approving decision (#2083).
+    support::publish_gate(&pg, seeded.tenant, &id).await;
+    let (status, published) = running
+        .invoke(
+            "documents.update",
+            "dev:alice",
+            json!({"id": id, "publishable": true}),
+            Some(&etag),
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{published}");
+    assert_eq!(output(&published)["publishable"], true);
+    let etag = format!(
+        "\"{}\"",
+        output(&published)["version"].as_i64().expect("version")
+    );
+
     let (status, updated) = running
         .invoke(
             "documents.update",
@@ -94,7 +114,7 @@ async fn a_text_output_round_trips_and_refuses_a_foreign_card() {
     assert_eq!(status, 200, "{updated}");
     assert_eq!(output(&updated)["publishable"], false);
 
-    // The same stale If-Match is now refused; the row is at version 2.
+    // The same stale If-Match is now refused; the row is at version 3.
     let (status, stale) = running
         .invoke(
             "documents.update",

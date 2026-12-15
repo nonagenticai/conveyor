@@ -1,0 +1,9 @@
+{
+  "input": {
+    "input": {
+      "label_selector": "app=conveyor"
+    },
+    "run_id": "01a2670e-69fd-7bc4-952c-b37bb7757966",
+    "tool": "ops.pods"
+  }
+}

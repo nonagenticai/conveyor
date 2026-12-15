@@ -26,7 +26,16 @@
     { "key": "verification", "name": "verification", "industry": "software", "ordinal": 2, "is_primary": false, "first": "independent verification, eval authoring" },
     { "key": "operations", "name": "operations", "industry": "software", "ordinal": 3, "is_primary": false, "first": "k8s/git incidents, runbooks, postmortems" },
     { "key": "project_office", "name": "project office", "industry": "software", "ordinal": 4, "is_primary": false, "first": "charters, WBS, baselines, cadence" },
-    { "key": "improvement", "name": "improvement", "industry": "software", "ordinal": 5, "is_primary": false, "first": "interruptions, systemic fixes, instruments" }
+    { "key": "improvement", "name": "improvement", "industry": "software", "ordinal": 5, "is_primary": false, "first": "interruptions, systemic fixes, instruments" },
+    { "key": "evidence", "name": "evidence", "industry": "health-technology-assessment", "ordinal": 1, "is_primary": true, "first": "source discovery, protocol-locked screening and systematic review" },
+    { "key": "health_economics", "name": "health economics", "industry": "health-technology-assessment", "ordinal": 2, "is_primary": false, "first": "CEA/CUA/PSA/BIA decision modelling and the R stats sidecar" },
+    { "key": "assessment", "name": "assessment", "industry": "health-technology-assessment", "ordinal": 3, "is_primary": false, "first": "governed HTA reports and research output" },
+    { "key": "guidelines", "name": "guidelines", "industry": "health-technology-assessment", "ordinal": 4, "is_primary": false, "first": "the guideline registry and the terminology broker" },
+    { "key": "production", "name": "production", "industry": "media", "ordinal": 1, "is_primary": true, "first": "brief intake, script, narration, recording and compile runs" },
+    { "key": "editorial", "name": "editorial", "industry": "media", "ordinal": 2, "is_primary": false, "first": "scripts, captions and transcript review" },
+    { "key": "distribution", "name": "distribution", "industry": "media", "ordinal": 3, "is_primary": false, "first": "upload and published deliverables" },
+    { "key": "verification", "name": "verification", "industry": "media", "ordinal": 4, "is_primary": false, "first": "the review inbox, annotations and app/website reviews" },
+    { "key": "operations", "name": "operations", "industry": "media", "ordinal": 5, "is_primary": false, "first": "the live media services and the run fleet" }
   ],
   "jobs": [
     {
@@ -169,6 +178,25 @@
     { "key": "lace", "title": "Lean-Agile Center of Excellence", "family": "improvement", "industry": "software", "department": "improvement", "status": "draft", "definition": {} },
     { "key": "scm_coach", "title": "Solution/System coach", "family": "improvement", "industry": "software", "department": "improvement", "status": "draft", "definition": {} },
     { "key": "scrum_master", "title": "Scrum master", "family": "improvement", "industry": "software", "department": "delivery", "status": "draft", "definition": {} },
-    { "key": "team_coach", "title": "Team coach", "family": "improvement", "industry": "software", "department": "improvement", "status": "draft", "definition": {} }
+    { "key": "team_coach", "title": "Team coach", "family": "improvement", "industry": "software", "department": "improvement", "status": "draft", "definition": {} },
+    { "key": "information_specialist", "title": "Information specialist", "family": "knowledge", "industry": "health-technology-assessment", "department": "evidence", "status": "draft", "definition": {} },
+    { "key": "screening_reviewer", "title": "Screening reviewer", "family": "verification", "industry": "health-technology-assessment", "department": "evidence", "status": "draft", "definition": {} },
+    { "key": "systematic_reviewer", "title": "Systematic reviewer", "family": "verification", "industry": "health-technology-assessment", "department": "evidence", "status": "draft", "definition": {} },
+    { "key": "health_economist", "title": "Health economist", "family": "product", "industry": "health-technology-assessment", "department": "health economics", "status": "draft", "definition": {} },
+    { "key": "biostatistician", "title": "Biostatistician", "family": "verification", "industry": "health-technology-assessment", "department": "health economics", "status": "draft", "definition": {} },
+    { "key": "hta_analyst", "title": "HTA analyst", "family": "product", "industry": "health-technology-assessment", "department": "assessment", "status": "draft", "definition": {} },
+    { "key": "report_author", "title": "Report author", "family": "knowledge", "industry": "health-technology-assessment", "department": "assessment", "status": "draft", "definition": {} },
+    { "key": "guideline_methodologist", "title": "Guideline methodologist", "family": "architecture", "industry": "health-technology-assessment", "department": "guidelines", "status": "draft", "definition": {} },
+    { "key": "terminology_curator", "title": "Terminology curator", "family": "knowledge", "industry": "health-technology-assessment", "department": "guidelines", "status": "draft", "definition": {} },
+    { "key": "media_producer", "title": "Media producer", "family": "product", "industry": "media", "department": "production", "status": "draft", "definition": {} },
+    { "key": "scriptwriter", "title": "Scriptwriter", "family": "knowledge", "industry": "media", "department": "production", "status": "draft", "definition": {} },
+    { "key": "narrator", "title": "Narrator", "family": "knowledge", "industry": "media", "department": "production", "status": "draft", "definition": {} },
+    { "key": "video_editor", "title": "Video editor", "family": "product", "industry": "media", "department": "production", "status": "draft", "definition": {} },
+    { "key": "content_editor", "title": "Content editor", "family": "knowledge", "industry": "media", "department": "editorial", "status": "draft", "definition": {} },
+    { "key": "transcript_editor", "title": "Transcript editor", "family": "knowledge", "industry": "media", "department": "editorial", "status": "draft", "definition": {} },
+    { "key": "upload_manager", "title": "Upload manager", "family": "release", "industry": "media", "department": "distribution", "status": "draft", "definition": {} },
+    { "key": "reviewer", "title": "Reviewer", "family": "verification", "industry": "media", "department": "verification", "status": "draft", "definition": {} },
+    { "key": "app_reviewer", "title": "App reviewer", "family": "verification", "industry": "media", "department": "verification", "status": "draft", "definition": {} },
+    { "key": "service_operator", "title": "Service operator", "family": "operations", "industry": "media", "department": "operations", "status": "draft", "definition": {} }
   ]
 }

@@ -765,6 +765,9 @@ pub struct NewBenchmarkMeasurement {
     pub candidate_score: f64,
     pub baseline_score: f64,
     pub delta: f64,
+    /// The metric the measurement is recorded under (`resolved_rate` or
+    /// `resolved_rate_all_cases`, S18 #2274).
+    pub metric_key: String,
     pub result: Value,
 }
 
@@ -825,26 +828,21 @@ pub async fn benchmark_measurement_tx(
             "the kata pinned seed {pinned_seed}, but the suite's locked seed is {seed}"
         )));
     }
-    let mut scores = [0f64; 2];
-    let mut cases = [0i32; 2];
     // The candidate is the conveyor arm. The baseline is either the suite's promoted baseline —
     // itself a conveyor run, the run the trend and screen read (S18) — or a baseline-arm run (the
     // direct arm). Any other arm is a control and is refused.
     let accepted: [&[&str]; 2] = [&["conveyor"], &["conveyor", "baseline"]];
-    for (index, (run_id, arms)) in [
+    for (run_id, arms) in [
         (new.candidate_run_id, accepted[0]),
         (new.baseline_run_id, accepted[1]),
-    ]
-    .into_iter()
-    .enumerate()
-    {
+    ] {
         let run = benchmark_run_score_tx(&mut *conn, tenant, run_id).await?;
         let Some(BenchmarkRunScore {
             suite_id: run_suite,
             status,
             arm: run_arm,
             n_graded,
-            n_resolved,
+            n_resolved: _,
         }) = run
         else {
             return Err(KataStoreError::BenchmarkRunRefused {
@@ -878,8 +876,6 @@ pub async fn benchmark_measurement_tx(
                 detail: "the run graded no case".to_owned(),
             });
         }
-        cases[index] = n_graded;
-        scores[index] = f64::from(n_resolved) / f64::from(n_graded);
     }
     let sql = format!(
         "INSERT INTO kata_measurement
@@ -894,19 +890,19 @@ pub async fn benchmark_measurement_tx(
     let measurement = sqlx::query_as::<_, KataMeasurementRow>(sqlx::AssertSqlSafe(sql))
         .bind(tenant.as_uuid())
         .bind(new.kata_id)
-        .bind(cases[0])
-        .bind(cases[1])
-        .bind(scores[0])
-        .bind(scores[1])
+        .bind(new.candidate_cases)
+        .bind(new.baseline_cases)
+        .bind(new.candidate_score)
+        .bind(new.baseline_score)
         .bind(new.delta)
         .bind(&new.result)
         .bind(suite_id)
         .bind(kata.instrument_version.clone())
         .bind(&pinned_seed)
-        .bind(serde_json::json!({"key": "resolved_rate", "better": "higher"}))
+        .bind(serde_json::json!({"key": &new.metric_key, "better": "higher"}))
         .bind(new.candidate_run_id)
         .bind(new.baseline_run_id)
-        .bind("resolved_rate")
+        .bind(&new.metric_key)
         .fetch_one(&mut *conn)
         .await?;
     let sql = format!(

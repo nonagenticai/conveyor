@@ -5,6 +5,12 @@
 //! and stores it as an `export` document with its first revision. A missing or inactive document
 //! is the caller's error (422, with the id in the detail): a manifest over a document that cannot
 //! be delivered would claim more than the delivery contains.
+//!
+//! A listed id may also name a succeeded media job (`media.compile_video`,
+//! `media.record_browser`, `media.mux_video`, ...): its stored `video/mp4` artefact is materialised
+//! as an active tenant document (`media::store_video_artefact_tx`) and that document becomes the
+//! manifest entry, so a rendered narrated video is delivered like any other stored document. An
+//! id that names neither a document nor a job is the same `not_found` refusal.
 
 use std::collections::HashSet;
 
@@ -152,7 +158,8 @@ async fn produce_deliver(
     let document_title = title.clone().unwrap_or_else(|| DEFAULT_TITLE.to_owned());
 
     // Every document must be this tenant's and active before one entry is written: a manifest that
-    // silently skips a document overstates the delivery.
+    // silently skips a document overstates the delivery. An id that names no document falls back
+    // to a succeeded media job, whose rendered video artefact is stored as a tenant document first.
     let mut entries = Vec::with_capacity(input.documents.len());
     for document_id in &input.documents {
         let record = store::document::get_document_tx(&mut *tx, ctx.tenant, *document_id)
@@ -161,12 +168,17 @@ async fn produce_deliver(
                 tracing::error!(%error, %document_id, "produce.deliver: read a document");
                 ActionError::internal()
             })?;
-        let Some(record) = record else {
-            return Err(invalid(
-                "documents",
-                "not_found",
-                format!("document {document_id} is not in this tenant"),
-            ));
+        let record = match record {
+            Some(record) => record,
+            None => {
+                crate::media::store_video_artefact_tx(
+                    &mut *tx,
+                    &ctx,
+                    *document_id,
+                    "produce.deliver",
+                )
+                .await?
+            }
         };
         if record.status != "active" {
             return Err(invalid(
@@ -181,6 +193,9 @@ async fn produce_deliver(
     let manifest = pure::build(title, input.notes, chrono::Utc::now().to_rfc3339(), entries);
     let body = pure::body_json(&manifest);
     let content_hash = sha256_hex(body.as_bytes());
+    // A service actor (a workflow step's `KataExecutor`, actor id nil) has no `app_user` row:
+    // the columns record no user rather than a foreign id that would violate the reference.
+    let recorded_by = (!ctx.actor_id.is_nil()).then_some(ctx.actor_id);
     let meta = serde_json::json!({
         "schema": pure::SCHEMA,
         "source_hash": manifest.source_hash.clone(),
@@ -206,8 +221,8 @@ async fn produce_deliver(
             publishable: false,
             category: Some("delivery-manifest".to_owned()),
             unit: None,
-            created_by: Some(ctx.actor_id),
-            updated_by: Some(ctx.actor_id),
+            created_by: recorded_by,
+            updated_by: recorded_by,
         },
     )
     .await
@@ -220,7 +235,7 @@ async fn produce_deliver(
         ctx.tenant,
         &record,
         "created",
-        Some(ctx.actor_id),
+        recorded_by,
     )
     .await
     .map_err(|error| {

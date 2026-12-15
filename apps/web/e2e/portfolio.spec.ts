@@ -96,12 +96,14 @@ test("an unpriced row is marked", async ({ page, request }) => {
   await page.goto("/portfolio");
   // The row carries its project id, so the assertion cannot drift to another project with a
   // similar title.
-  const row = page.locator(`tr[data-project-id="${fixture.projectId}"]`);
-  await expect(row.getByText("—*")).toBeVisible();
+  // The project appears in more than one table (L1 and the capacity tab); each row carries the
+  // marker, so the first is the assertion and strict mode is not our invariant.
+  const row = page.locator(`tr[data-project-id="${fixture.projectId}"]`).first();
+  await expect(row.getByText("—*").first()).toBeVisible();
   // The project can already have unpriced calls from the board's start-process jobs; the honest
   // note is either "no priced call" (zero calls) or "N unpriced". The invariant is the marker
   // and the absence of a dollar figure.
-  await expect(row.getByText(/no priced call|\d+ unpriced/)).toBeVisible();
+  await expect(row.getByText(/no priced call|\d+ unpriced/).first()).toBeVisible();
   await expect(row.getByText("$0")).toHaveCount(0);
 });
 
@@ -262,4 +264,115 @@ test("@verify=D2.3 the capacity commitment is named honestly", async ({ page }) 
   await expect(note).toContainText("PI plan approval");
   await expect(note).toContainText("capacity-commitment gate");
   await expect(note).toContainText("inference report");
+});
+
+// #2095 UI.7–UI.9 — the three portfolio tabs read live rows and assert them against the same
+// response the screen consumed. No tab renders a fixture, and each test names the live source.
+
+/** A project with one open, un-carded WSJF deliverable — the backlog the PI plan ranks. */
+async function projectWithBacklog(
+  request: Parameters<typeof invoke>[0],
+  title: string,
+  nodeTitle: string,
+): Promise<{ projectId: string; node: { id: string; wsjf: number } }> {
+  const fixture = await createBoardCard(request, title);
+  const node = await invoke<{ id: string; wsjf: number }>(request, "wbs.create", {
+    project_id: fixture.projectId,
+    kind: "deliverable",
+    title: nodeTitle,
+    business_value: 8,
+    time_criticality: 5,
+    risk_reduction: 3,
+    job_size: 2,
+  });
+  return { projectId: fixture.projectId, node };
+}
+
+test("@verify=UI.7 [tab] the WSJF-backlog tab renders the live ranked cards, never a fixture", async ({
+  page,
+  request,
+}) => {
+  const tag = Date.now();
+  const nodeTitle = `WSJF deliverable ${tag}`;
+  const { projectId, node } = await projectWithBacklog(request, `WSJF project ${tag}`, nodeTitle);
+
+  await page.goto("/portfolio");
+  const table = page.getByTestId("portfolio-wsjf-backlog");
+  await expect(table).toContainText(nodeTitle);
+  // The rendered score is the node's own `wsjf`, read back from the same action the screen reads.
+  const listed = await invoke<{ items: { id: string; wsjf: number }[] }>(request, "wbs.list", {
+    project_id: projectId,
+  });
+  const live = listed.items.find((row) => row.id === node.id);
+  expect(live, "the deliverable is in the live wbs.list page").toBeTruthy();
+  await expect(table.locator(`tr[data-wsjf-node="${node.id}"]`)).toContainText(
+    live!.wsjf.toFixed(2),
+  );
+  await expect(page.locator("[data-fixture]")).toHaveCount(0);
+});
+
+test("@verify=UI.8 [tab] the cadence tab renders the live rows and no fixture marker", async ({
+  page,
+  request,
+}) => {
+  const tag = Date.now();
+  const name = `Cadence tab programme ${tag}`;
+  const programme = await invoke<{ id: string }>(request, "programmes.create", { name });
+  const tranche = await invoke<{ id: string }>(request, "tranches.create", {
+    programme_id: programme.id,
+    number: 1,
+  });
+  await invoke(request, "cadences.create", {
+    programme_id: programme.id,
+    kind: "pi",
+    period: `PI-${tag}`,
+    tranche_id: tranche.id,
+    starts_on: "2027-01-04",
+    ends_on: "2027-02-12",
+  });
+
+  await page.goto("/portfolio");
+  await page.getByRole("combobox", { name: "Cadence programme" }).selectOption({ label: name });
+  const panel = page.getByTestId("portfolio-cadence");
+  await expect(panel).toContainText(`PI-${tag}`);
+  await expect(page.locator("[data-fixture]")).toHaveCount(0);
+});
+
+test("@verify=UI.9 [tab] the capacity tab renders live values and no fixture marker", async ({
+  page,
+  request,
+}) => {
+  const tag = Date.now();
+  const nodeTitle = `Capacity deliverable ${tag}`;
+  const { projectId } = await projectWithBacklog(
+    request,
+    `Capacity project ${tag}`,
+    nodeTitle,
+  );
+
+  // The in-flight column carries the server's own project status (`portfolio.in_flight`), not a
+  // phrase the screen invents: compare the cell with the live read. A project outside the
+  // in-flight set is "not in flight".
+  const projects = await request.get("/api/projects?limit=200", { headers: authFor() });
+  expect(projects.ok()).toBe(true);
+  const document = (await projects.json()) as { items: { id: string; key: string }[] };
+  const live = document.items.find((project) => project.id === projectId);
+  expect(live, "the fixture project is in the live projects read").toBeTruthy();
+  const inFlight = await invoke<{ items: { key: string; status: string }[] }>(
+    request,
+    "portfolio.in_flight",
+    {},
+  );
+  const entry = inFlight.items.find((item) => item.key === live!.key);
+  const expectedStatus = entry ? entry.status : "not in flight";
+
+  await page.goto("/portfolio");
+  const table = page.getByTestId("portfolio-capacity");
+  const row = table.locator(`tr[data-project-id="${projectId}"]`);
+  await expect(row).toBeVisible();
+  // One open, un-carded deliverable: the same live read the WSJF tab ranks.
+  await expect(row).toContainText("1");
+  // Column 3 is In flight; its text is exactly the live status.
+  await expect(row.locator("td").nth(2)).toHaveText(expectedStatus);
+  await expect(page.locator("[data-fixture]")).toHaveCount(0);
 });

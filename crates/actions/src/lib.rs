@@ -71,6 +71,8 @@ pub mod sheets;
 // T14 (#83): the estate import wave, its probe and the zero-use report — the toolkit catalogue
 // `tools.call` resolves against.
 pub mod toolkits;
+// #2443 P1: the usage-ledger drain to the billing shim (the ledger itself is `store::usage`).
+pub mod usage;
 // S16: the inference-ledger read surface.
 pub mod inference;
 pub mod ingest;
@@ -111,6 +113,10 @@ pub mod meetings;
 // versioned threshold configuration and the programme's MSP/governance metrics.
 pub mod metrics;
 pub mod model;
+
+/// #2416: project-scoped verbatim narration phrases, acting direction, pronunciation
+/// proposals and the surgical re-roll.
+pub mod narration;
 // conveyor#1820 U2: the tenant music library and the run's one attached audio bed.
 pub mod music;
 pub mod openapi;
@@ -133,6 +139,9 @@ pub mod pm;
 pub mod procedure;
 // SPEC D30 / CONTRACT §21: the user-facing process map — two read actions.
 pub mod process_map;
+// conveyor#2359 P9 (§11.3): a long call's bounded progress — the in-process sink the broker
+// registers, and the `tools.progress` read that surfaces the events it leaves on the run topic.
+pub mod progress;
 
 /// Programme ordering: the dependency gate shared by the two run-start paths.
 mod programme;
@@ -163,9 +172,19 @@ pub mod spine;
 // #1804: the tenant-scoped, versioned storyboard panel board and its per-line voice-over.
 pub mod storyboard;
 pub mod storyboard_branches;
+// conveyor#2188: `storyboards.export` — one board rendered as CSV, EDL, FCPXML or PDF. The PDF
+// renderer is its own module so the layout can evolve without touching the format contracts.
+pub mod storyboard_export;
+// Public (doc-hidden) so the integration test that binds SBE.1.3 can assert the page layer the
+// PDF is converted from: a PDF carries glyph outlines, so its content cannot be asserted.
+#[doc(hidden)]
+pub mod storyboard_export_pdf;
 // T13 (SPEC_V2 §11.10): the job object-storage adapter — tenant-prefixed, hashed, capped.
 pub mod storage;
 pub mod storage_actions;
+// M5V (#1749): the video-editing studio — the project card, the `studio.timeline/1`
+// document and their W1 actions (`docs/plans/merqi/M5V/video-editor-design.md`).
+pub mod studio;
 // T13 (SPEC_V2 §11.3): the `tools.call` action declaration (the broker enforces it).
 pub mod tools;
 // T15 (#86, SPEC_V2 §11.3–§11.6): tool authoring and BYO — OpenAPI draft import, the
@@ -187,7 +206,7 @@ pub mod youtube;
 
 pub use invoke::{
     ActionError, Authority, HandlerCtx, InvokeOutcome, InvokeRequest, MAX_DEPTH, Precondition,
-    UsageContext, invoke, invoke_with_build, invoke_with_timeout,
+    UsageContext, enforce_usage_quota_for, invoke, invoke_with_build, invoke_with_timeout,
 };
 pub use registry::{
     ActionRegistration, Registry, RegistryError, assert_registry_consistent, registry,

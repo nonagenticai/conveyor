@@ -41,15 +41,18 @@ use crate::screens::models::{ModelDetail, ModelsScreen};
 use crate::screens::operations::Operations;
 use crate::screens::org_chart::{OrgChartScreen, PositionSeatScreen, RaciScreen};
 use crate::screens::organisation::OrganisationScreen;
+use crate::screens::outputs::OutputsScreen;
 use crate::screens::plan::PlanScreen;
 use crate::screens::platform::Platform;
 use crate::screens::procedures::ProceduresScreen;
 use crate::screens::process_map::{ProcessMapDetail, ProcessMapList};
 use crate::screens::processes::{ProcessDetail, ProcessesScreen};
 use crate::screens::project_types::ProjectTypesScreen;
+use crate::screens::projects::{ProjectWorkspace, ProjectsIndex};
 use crate::screens::prompt_audit::PromptAuditScreen;
 use crate::screens::recipes::RecipesScreen;
 use crate::screens::requirements::{RequirementDetail, RequirementsScreen};
+use crate::screens::review::ReviewScreen;
 use crate::screens::roles::Roles;
 use crate::screens::run_detail::RunDetail;
 use crate::screens::runs::RunQueue;
@@ -58,7 +61,7 @@ use crate::screens::services::Services;
 use crate::screens::sign_in::SignIn;
 use crate::screens::sources::SourcesScreen;
 use crate::screens::storyboard_review::{StoryboardReview, Storyboards};
-use crate::screens::studio::StudioScreen;
+use crate::screens::studio::{StudioEditorScreen, StudioScreen};
 use crate::screens::system_architecture::SystemArchitectureScreen;
 use crate::screens::today::Today;
 use crate::screens::tools::Tools;
@@ -251,6 +254,9 @@ fn Shell() -> impl IntoView {
                             <Route path=path!("/decisions") view=DecisionInboxScreen/>
                             <Route path=path!("/project-types") view=ProjectTypesScreen/>
                             <Route path=path!("/execution") view=ExecutionScreen/>
+                            <Route path=path!("/outputs") view=OutputsScreen/>
+                            <Route path=path!("/projects") view=ProjectsIndex/>
+                            <Route path=path!("/projects/:project_id") view=ProjectWorkspace/>
                             <Route path=path!("/plan") view=PlanScreen/>
                             <Route path=path!("/meetings") view=MeetingsScreen/>
                             <Route path=path!("/meetings/:id") view=MeetingRoomScreen/>
@@ -260,9 +266,14 @@ fn Shell() -> impl IntoView {
                             <Route path=path!("/storyboards") view=Storyboards/>
                             <Route path=path!("/storyboards/:id") view=StoryboardReview/>
                             <Route path=path!("/studio") view=StudioScreen/>
+                            // M5V W4: the video editor is nested under the bench (`/studio/edit/:card_id`),
+                            // a one-line deviation from the design's `/studio/:card_id` because the
+                            // two-segment `:tool` bench already owns `/studio/<slug>`.
+                            <Route path=path!("/studio/edit/:card_id") view=StudioEditorScreen/>
                             <Route path=path!("/studio/:tool") view=StudioScreen/>
                             <Route path=path!("/design/adm") view=ArchitectureScreen/>
                             <Route path=path!("/documents") view=DocumentsScreen/>
+                            <Route path=path!("/review") view=ReviewScreen/>
                             <Route path=path!("/knowledge") view=KnowledgeScreen/>
                             <Route path=path!("/knowledge/sources") view=SourcesScreen/>
                             <Route path=path!("/knowledge/memory") view=MemoryScreen/>
@@ -548,6 +559,8 @@ fn destination_label(path: &str) -> &'static str {
         ("/procedures", "Procedures"),
         ("/authoring", "Authoring"),
         ("/portfolio", "Portfolio"),
+        ("/outputs", "Outputs"),
+        ("/projects", "Projects"),
         ("/programme", "Programme"),
         ("/boards", "Board"),
         ("/board", "Board"),

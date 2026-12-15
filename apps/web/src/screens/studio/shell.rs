@@ -112,6 +112,12 @@ pub fn StudioScreen() -> impl IntoView {
                         "decks" => view! { <decks::DecksPane/> }.into_any(),
                         "video" => view! { <video::VideoPane/> }.into_any(),
                         "reviews" => view! { <reviews::ReviewsPane/> }.into_any(),
+                        "edit" => view! {
+                            <Planned
+                                title="The video editor needs a project card".to_owned()
+                                detail="Open /studio/edit/<card_id>, the video project's card id. The character- and range-based panes stay under /studio/<tool>.".to_owned()
+                            />
+                        }.into_any(),
                         "blueprints" => view! { <blueprints::BlueprintsPane/> }.into_any(),
                         other => view! {
                             <Planned

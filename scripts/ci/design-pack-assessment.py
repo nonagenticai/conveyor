@@ -97,6 +97,283 @@ def _load_snapshot(pack: Path):
         return None, f"data/snapshot.js does not parse: {error}"
 
 
+def _js_assignment(path: Path, marker: str):
+    """(value, None) or (None, reason) from a generated JS assignment (`window.X = {...};`).
+
+    The same parse as `scripts/ci/record-freshness.py:_js_assignment` (FRESH.3); repeated
+    here because `python3 -I` removes the script's directory from sys.path.
+    """
+    try:
+        text = path.read_text(encoding="utf-8")
+    except FileNotFoundError:
+        return None, f"{path.name} is absent"
+    except OSError as error:
+        return None, f"{path.name} is unreadable: {error}"
+    at = text.find(marker)
+    if at < 0:
+        return None, f"{path.name} carries no {marker} assignment"
+    equals = text.find("=", at)
+    if equals < 0:
+        return None, f"{path.name} carries no assignment"
+    body = text[equals + 1 :].strip()
+    end = body.rfind(";")
+    if end >= 0:
+        body = body[:end]
+    try:
+        return json.loads(body.strip()), None
+    except ValueError as error:
+        return None, f"{path.name} does not parse: {error}"
+
+
+def _normalise_pack_path(value) -> str:
+    """`../docs/x` and `docs/x` name the same page relative to the pack root."""
+    text = str(value or "").replace("\\", "/")
+    changed = True
+    while changed:
+        changed = False
+        for prefix in ("../", "./"):
+            if text.startswith(prefix):
+                text = text[len(prefix) :]
+                changed = True
+    return text
+
+
+def _family(family_id, label, source, rows, path_of, pages):
+    """One page-backed family: record rows, indexed rows, pages on disk, dead and orphans."""
+    page_set = set(pages)
+    indexed = 0
+    dead_rows = []
+    named: set[str] = set()
+    for row in rows:
+        raw = path_of(row)
+        norm = _normalise_pack_path(raw) if raw else ""
+        if raw:
+            indexed += 1
+            named.add(norm)
+        if not norm or norm not in page_set:
+            dead_rows.append(norm or "(no document path)")
+    orphans = [page for page in pages if page not in named]
+    return (
+        {
+            "id": family_id,
+            "label": label,
+            "source": source,
+            "record": len(rows),
+            "indexed": indexed,
+            "pages": len(pages),
+            "dead": len(dead_rows),
+            "orphans": len(orphans),
+            "state": "measured",
+            "reason": None,
+        },
+        dead_rows,
+        orphans,
+    )
+
+
+def _absent_family(family_id, label, source, reason):
+    return {
+        "id": family_id,
+        "label": label,
+        "source": source,
+        "record": None,
+        "indexed": None,
+        "pages": None,
+        "dead": None,
+        "orphans": None,
+        "state": "not_measured",
+        "reason": reason,
+    }
+
+
+RECORD_SAMPLE = 20
+RECORD_HASH_CAP = 400
+
+
+def _content_duplicates(pack: Path, entries):
+    """Title collisions are information; content-identical pages are the dedupe measure.
+
+    Hashing is bounded to duplicate-title candidates so the publish job's cost stays flat.
+    """
+    by_title: dict[str, list[str]] = {}
+    for entry in entries:
+        title = str(_dict(entry).get("title") or "").strip()
+        raw = _dict(entry).get("path")
+        if title and isinstance(raw, str) and raw:
+            by_title.setdefault(title, []).append(raw)
+    shared_titles = sum(1 for paths in by_title.values() if len(paths) > 1)
+    candidates = [
+        path
+        for paths in by_title.values()
+        if len(paths) > 1
+        for path in paths
+    ][:RECORD_HASH_CAP]
+    hashed: dict[str, list[str]] = {}
+    for raw in candidates:
+        try:
+            text = (pack / _normalise_pack_path(raw)).read_text(encoding="utf-8", errors="replace")
+        except OSError:
+            continue
+        body = re.sub(r"(?is)<(script|style)[^>]*>.*?</\1>", " ", text)
+        body = re.sub(r"(?s)<[^>]+>", " ", body)
+        body = re.sub(r"\s+", " ", body).strip().lower()
+        digest = hashlib.sha256(body.encode("utf-8")).hexdigest()
+        hashed.setdefault(digest, []).append(raw)
+    groups = [paths for paths in hashed.values() if len(paths) > 1]
+    return {
+        "shared_titles": shared_titles,
+        "rows": len(entries),
+        "content_groups": len(groups),
+        "sample": [paths[:3] for paths in groups[:5]],
+    }
+
+
+def _measure_record(pack: Path):
+    """The record's own coverage, measured from the materialised pack — no clock, no DB."""
+    data = pack / "data"
+    docs = pack / "docs"
+    manifest, _manifest_error = _load_json(data / "manifest.json")
+    generated_at = _dict(manifest).get("generated_at")
+    families: list[dict] = []
+    dead_all: list[str] = []
+    output_entries: list = []
+
+    def page_rel(pattern: str):
+        if not docs.is_dir():
+            return []
+        return sorted(
+            str(path.relative_to(pack)).replace("\\", "/")
+            for path in docs.glob(pattern)
+            if path.is_file()
+        )
+
+    # standards: data/standards.json ↔ docs/standards/*.html
+    standards, standards_error = _load_json(data / "standards.json")
+    if standards is None:
+        families.append(
+            _absent_family(
+                "standards",
+                "Standards artefacts",
+                "data/standards.json ↔ docs/standards/*.html",
+                f"the standards record is absent: {standards_error}",
+            )
+        )
+    else:
+        artefacts = _list(_dict(standards).get("artefacts"))
+        family, dead, _orphans = _family(
+            "standards",
+            "Standards artefacts",
+            "data/standards.json ↔ docs/standards/*.html",
+            artefacts,
+            lambda row: _dict(_dict(row).get("document")).get("path"),
+            page_rel("standards/*.html"),
+        )
+        families.append(family)
+        dead_all.extend(dead)
+
+    # outputs: the published-output index ↔ docs/output-*.html
+    outputs, outputs_error = _js_assignment(docs / "outputs.js", "window.CONVEYOR_OUTPUTS")
+    if outputs is None:
+        families.append(
+            _absent_family(
+                "outputs",
+                "Platform outputs",
+                "docs/outputs.js ↔ docs/output-*.html",
+                f"the published-output index is absent: {outputs_error}",
+            )
+        )
+    else:
+        output_entries = _list(_dict(outputs).get("outputs"))
+        family, dead, _orphans = _family(
+            "outputs",
+            "Platform outputs",
+            "docs/outputs.js ↔ docs/output-*.html",
+            output_entries,
+            lambda row: _dict(row).get("path"),
+            page_rel("output-*.html"),
+        )
+        families.append(family)
+        dead_all.extend(dead)
+
+    # documents: the tracked-document index ↔ its pages
+    documents, documents_error = _js_assignment(docs / "documents.js", "window.CONVEYOR_DOCUMENTS")
+    if documents is None:
+        families.append(
+            _absent_family(
+                "documents",
+                "Tracked documents",
+                "docs/documents.js ↔ docs/**",
+                f"the tracked-document index is absent: {documents_error}",
+            )
+        )
+    else:
+        entries = _list(_dict(documents).get("documents"))
+        # A tracked-document entry names its page; the family's page set is the entries that
+        # exist on disk, so `pages` is the reachable half of the index and `orphans` is zero
+        # by construction (the index is the only door to a tracked page).
+        on_disk = [
+            _normalise_pack_path(_dict(row).get("path"))
+            for row in entries
+            if _dict(row).get("path")
+            and (pack / _normalise_pack_path(_dict(row).get("path"))).is_file()
+        ]
+        family, dead, _orphans = _family(
+            "documents",
+            "Tracked documents",
+            "docs/documents.js ↔ docs/**",
+            entries,
+            lambda row: _dict(row).get("path"),
+            on_disk,
+        )
+        families.append(family)
+        dead_all.extend(dead)
+
+    totals = []
+    for total_id, label, source, relative, list_key, route in (
+        ("architecture", "Architecture artefacts", "data/architecture.json", "architecture.json", "artifacts", "#architecture"),
+        ("wbs", "WBS nodes", "data/msp.json", "msp.json", "wbs_nodes", "#plan"),
+        ("cards", "Work cards", "data/work.json", "work.json", "cards", "#execution"),
+        ("register", "Register items", "data/msp.json", "msp.json", "register_items", "#standards"),
+        ("evidence", "Evidence files", "data/evidence.json", "evidence.json", "files", "#documents"),
+    ):
+        payload, error = _load_json(data / relative)
+        rows = _list(_dict(payload).get(list_key))
+        if payload is None:
+            totals.append(
+                {
+                    "id": total_id,
+                    "label": label,
+                    "source": source,
+                    "count": None,
+                    "state": "not_measured",
+                    "reason": error,
+                    "route": route,
+                }
+            )
+        else:
+            totals.append(
+                {
+                    "id": total_id,
+                    "label": label,
+                    "source": source,
+                    "count": len(rows),
+                    "state": "measured",
+                    "reason": None,
+                    "route": route,
+                }
+            )
+
+    duplicates = _content_duplicates(pack, output_entries)
+    return {
+        "schema": "design-record/v1",
+        "generated_at": generated_at,
+        "families": families,
+        "totals": totals,
+        "dead_links": {"count": len(dead_all), "sample": dead_all[:RECORD_SAMPLE]},
+        "duplicates": duplicates,
+    }
+
+
 def _parse_ts(value):
     if not isinstance(value, str) or not ISO_RE.match(value.strip()):
         return None
@@ -310,6 +587,218 @@ def _has_date_key(value, depth=0):
     return False
 
 
+KANBAN_NOTE = (
+    "kanban: work is done when it is done — effort, sequencing and parallel width "
+    "are the plan; dates are not required"
+)
+
+
+def _kanban_effort(msp):
+    """WBS effort: sized nodes and points. Zeros are real; absence is not measured."""
+    raw = msp.get("wbs_nodes")
+    if not isinstance(raw, list):
+        return {"state": "not_measured", "reason": "msp.wbs_nodes is absent"}
+    well_formed = [node for node in raw if isinstance(node, dict)]
+    sized = []
+    for node in well_formed:
+        size = _num(node.get("job_size"))
+        if size is not None and size > 0:
+            sized.append((node, size))
+    points = sum(size for _, size in sized)
+    open_points = sum(size for node, size in sized if node.get("status") != "accepted")
+    return {
+        "state": "measured",
+        "nodes": len(well_formed),
+        "sized": len(sized),
+        "unsized": len(well_formed) - len(sized),
+        "unreadable": len(raw) - len(well_formed),
+        "points": points,
+        "open_points": open_points,
+    }
+
+
+def _kanban_graph(msp):
+    """(project-key edge pairs, None) or (None, reason). Edges are from → to."""
+    dependencies = _dict(msp.get("dependencies"))
+    edges = dependencies.get("edges")
+    if not isinstance(edges, list):
+        return None, "msp.dependencies.edges is absent"
+    pairs = []
+    malformed = 0
+    for edge in edges:
+        if not isinstance(edge, dict):
+            malformed += 1
+            continue
+        source, target = edge.get("from"), edge.get("to")
+        if isinstance(source, str) and source and isinstance(target, str) and target:
+            pairs.append((source, target))
+        else:
+            malformed += 1
+    if malformed:
+        noun = "edge" if malformed == 1 else "edges"
+        return None, (
+            f"msp.dependencies.edges carries {malformed} malformed {noun}: "
+            "from and to must be non-empty strings; no chain or width is computed"
+        )
+    return pairs, None
+
+
+def _kanban_sequence(pairs):
+    """The longest dependency chain in edges over project keys; cycles are guarded."""
+    nodes = set()
+    successors = {}
+    for source, target in pairs:
+        nodes.update((source, target))
+        successors.setdefault(source, []).append(target)
+    for targets in successors.values():
+        targets.sort()
+    WHITE, GREY, BLACK = 0, 1, 2
+    color = {node: WHITE for node in nodes}
+    span = {}
+    following = {}
+    cycle = False
+
+    def visit(node):
+        nonlocal cycle
+        color[node] = GREY
+        best, best_next = 0, None
+        for target in successors.get(node, []):
+            if color.get(target) == GREY:
+                cycle = True
+                continue
+            if color.get(target) == WHITE:
+                visit(target)
+            candidate = span.get(target, 0) + 1
+            if candidate > best:
+                best, best_next = candidate, target
+        color[node] = BLACK
+        span[node] = best
+        following[node] = best_next
+
+    for node in sorted(nodes):
+        if color[node] == WHITE:
+            visit(node)
+    base = {"state": "measured", "edges": len(pairs), "projects": len(nodes)}
+    if cycle:
+        base.update(
+            {
+                "cycle": True,
+                "chain_length": None,
+                "chain": [],
+                "reason": (
+                    "the dependency graph carries a cycle; no longest chain is computed"
+                ),
+            }
+        )
+        return base
+    chain_length = max(span.values(), default=0)
+    chain = []
+    if chain_length:
+        start = min(node for node in nodes if span[node] == chain_length)
+        while start is not None:
+            chain.append(start)
+            start = following.get(start)
+    base.update({"cycle": False, "chain_length": chain_length, "chain": chain})
+    return base
+
+
+def _kanban_parallel(pairs):
+    """The widest parallel layer and the number of layers (longest path from a root)."""
+    nodes = set()
+    successors = {}
+    predecessors = {}
+    for source, target in pairs:
+        nodes.update((source, target))
+        successors.setdefault(source, set()).add(target)
+        predecessors.setdefault(target, set()).add(source)
+    level = {node: 1 for node in nodes}
+    pending = {node: len(predecessors.get(node, ())) for node in nodes}
+    queue = sorted(node for node in nodes if pending[node] == 0)
+    layers = {}
+    placed = 0
+    while queue:
+        node = queue.pop(0)
+        placed += 1
+        layers[level[node]] = layers.get(level[node], 0) + 1
+        for target in sorted(successors.get(node, ())):
+            level[target] = max(level[target], level[node] + 1)
+            pending[target] -= 1
+            if pending[target] == 0:
+                queue.append(target)
+    projects = len(nodes)
+    if placed < projects:
+        return {
+            "state": "measured",
+            "cycle": True,
+            "projects": projects,
+            "width": None,
+            "depth": None,
+            "reason": (
+                "the dependency graph carries a cycle; no parallel width is computed"
+            ),
+        }
+    return {
+        "state": "measured",
+        "cycle": False,
+        "projects": projects,
+        "width": max(layers.values(), default=0),
+        "depth": max(layers, default=0),
+    }
+
+
+def _measure_kanban(msp):
+    if not msp:
+        reason = "snapshot.msp is absent"
+        return {
+            "state": "not_measured",
+            "reason": reason,
+            "effort": {"state": "not_measured", "reason": reason},
+            "sequence": {"state": "not_measured", "reason": reason},
+            "parallel": {"state": "not_measured", "reason": reason},
+            "note": KANBAN_NOTE,
+        }
+    pairs, graph_reason = _kanban_graph(msp)
+    if pairs is None:
+        sequence = {"state": "not_measured", "reason": graph_reason}
+        parallel = {"state": "not_measured", "reason": graph_reason}
+    else:
+        sequence = _kanban_sequence(pairs)
+        parallel = _kanban_parallel(pairs)
+    return {
+        "state": "measured",
+        "effort": _kanban_effort(msp),
+        "sequence": sequence,
+        "parallel": parallel,
+        "note": KANBAN_NOTE,
+    }
+
+
+def _kanban_flag_value(kanban):
+    kanban = _dict(kanban)
+    if kanban.get("state") != "measured":
+        reason = kanban.get("reason") or "the record carries no kanban plan block"
+        return f"NOT MEASURED: {reason}"
+    effort = _dict(kanban.get("effort"))
+    sequence = _dict(kanban.get("sequence"))
+    parallel = _dict(kanban.get("parallel"))
+    if effort.get("state") == "measured":
+        effort_text = (
+            f"{effort.get('sized')} of {effort.get('nodes')} WBS nodes sized "
+            f"({effort.get('points')} pts)"
+        )
+    else:
+        effort_text = f"effort NOT MEASURED: {effort.get('reason')}"
+    if sequence.get("state") == "measured" and sequence.get("chain_length") is not None:
+        sequence_text = f"longest chain {sequence.get('chain_length')}"
+    else:
+        sequence_text = f"longest chain NOT MEASURED: {sequence.get('reason')}"
+    if parallel.get("state") == "measured" and parallel.get("width") is not None:
+        parallel_text = f"widest layer {parallel.get('width')}"
+    else:
+        parallel_text = f"widest layer NOT MEASURED: {parallel.get('reason')}"
+    return f"{effort_text} · {sequence_text} · {parallel_text}"
+
+
 def _measure_plan(snapshot):
     msp = _dict(snapshot.get("msp"))
     programme = _dict(snapshot.get("programme"))
@@ -331,6 +820,7 @@ def _measure_plan(snapshot):
         "planned_rows": planned,
         "schedule_baseline_rows": len(schedule_rows),
         "dated_baselines": dated_baselines,
+        "kanban": _measure_kanban(msp),
         "note": (
             "No project or tranche planned start/end exists in the pack"
             if planned == 0
@@ -626,6 +1116,11 @@ def assess(pack: Path, repo: str, token: str | None, fixtures=None, no_github=Fa
         "not_measured": {"reasons": reasons},
     }
 
+    # #2372: the record's own coverage — the families the site indexes against the pages the
+    # pack actually carries. Measured from the materialised pack only, so it names the drift the
+    # served halves can develop between publishes.
+    record = _measure_record(pack)
+
     flags: list[dict] = []
     if control_wip:
         flags.append(
@@ -691,13 +1186,9 @@ def assess(pack: Path, repo: str, token: str | None, fixtures=None, no_github=Fa
     flags.append(
         {
             "id": "no_baseline",
-            "label": "Schedule baseline",
-            "value": (
-                f"{plan['planned_rows']} planned rows; "
-                f"{plan['schedule_baseline_rows']} schedule baselines carry "
-                f"{plan['dated_baselines']} dated"
-            ),
-            "tone": "bad" if not plan["baseline"] else "ok",
+            "label": "Plan model (kanban)",
+            "value": _kanban_flag_value(plan.get("kanban")),
+            "tone": "info",
             "source": "snapshot.programme + snapshot.msp",
         }
     )
@@ -723,6 +1214,38 @@ def assess(pack: Path, repo: str, token: str | None, fixtures=None, no_github=Fa
                 f"(n={merge_latency.get('sample_size')})",
                 "tone": "info",
                 "source": "control.merge_latency",
+            }
+        )
+    record_dead = record.get("dead_links", {}).get("count") or 0
+    if record_dead:
+        flags.append(
+            {
+                "id": "record_dead_links",
+                "label": "Record / page drift",
+                "value": f"{record_dead} indexed row(s) name no published page",
+                "tone": "bad",
+                "source": "data indexes vs docs pages",
+            }
+        )
+    duplicates = _dict(record.get("duplicates"))
+    if _num(duplicates.get("content_groups")):
+        flags.append(
+            {
+                "id": "record_duplicates",
+                "label": "Duplicate output pages",
+                "value": f"{duplicates.get('content_groups')} content-identical group(s)",
+                "tone": "warn",
+                "source": "published output pages",
+            }
+        )
+    elif _num(duplicates.get("shared_titles")):
+        flags.append(
+            {
+                "id": "record_duplicates",
+                "label": "Shared output titles",
+                "value": f"{duplicates.get('shared_titles')} title(s) shared by >1 output row",
+                "tone": "info",
+                "source": "docs/outputs.js",
             }
         )
 
@@ -760,9 +1283,11 @@ def assess(pack: Path, repo: str, token: str | None, fixtures=None, no_github=Fa
         "units": units,
         "flags": flags,
         "plan": plan,
+        "record": record,
         "sources": {
             "snapshot": "data/snapshot.js",
             "control": "docs/control.json",
+            "record": "data/*.json + docs indexes and pages",
             "github": merged_measured.get("state") or "not_measured",
         },
     }

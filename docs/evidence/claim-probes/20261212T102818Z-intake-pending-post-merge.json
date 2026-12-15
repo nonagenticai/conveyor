@@ -1,0 +1,184 @@
+{
+  "actions": {
+    "benefits.baseline": {
+      "reason": "declared at main after the 06:37 intake sweep; no probe has run against a build serving it \u2014 the next sweep intakes it",
+      "source": "#2332 (381babbc05, merged 2026-12-12T07:30:59Z)",
+      "verdict": "UNPROVEN"
+    },
+    "benefits.close": {
+      "reason": "declared at main after the 06:37 intake sweep; no probe has run against a build serving it \u2014 the next sweep intakes it",
+      "source": "#2332 (381babbc05, merged 2026-12-12T07:30:59Z)",
+      "verdict": "UNPROVEN"
+    },
+    "benefits.transition": {
+      "reason": "declared at main after the 06:37 intake sweep; no probe has run against a build serving it \u2014 the next sweep intakes it",
+      "source": "#2332 (381babbc05, merged 2026-12-12T07:30:59Z)",
+      "verdict": "UNPROVEN"
+    },
+    "capabilities.design": {
+      "reason": "declared at main after the 06:37 intake sweep; no probe has run against a build serving it \u2014 the next sweep intakes it",
+      "source": "#2332 (381babbc05, merged 2026-12-12T07:30:59Z)",
+      "verdict": "UNPROVEN"
+    },
+    "capabilities.publish": {
+      "reason": "declared at main after the 06:37 intake sweep; no probe has run against a build serving it \u2014 the next sweep intakes it",
+      "source": "#2332 (381babbc05, merged 2026-12-12T07:30:59Z)",
+      "verdict": "UNPROVEN"
+    },
+    "media.export_captions": {
+      "reason": "declared at main after the 06:37 intake sweep; no probe has run against a build serving it \u2014 the next sweep intakes it",
+      "source": "#2155 (a1315700de, merged 2026-12-12T09:14:38Z)",
+      "verdict": "UNPROVEN"
+    },
+    "media.render_segment": {
+      "reason": "declared at main after the 06:37 intake sweep; no probe has run against a build serving it \u2014 the next sweep intakes it",
+      "source": "#2155 (a1315700de, merged 2026-12-12T09:14:38Z)",
+      "verdict": "UNPROVEN"
+    },
+    "media.render_timeline": {
+      "reason": "declared at main after the 06:37 intake sweep; no probe has run against a build serving it \u2014 the next sweep intakes it",
+      "source": "#2155 (a1315700de, merged 2026-12-12T09:14:38Z)",
+      "verdict": "UNPROVEN"
+    },
+    "produce.asset": {
+      "reason": "declared at main after the 06:37 intake sweep; no probe has run against a build serving it \u2014 the next sweep intakes it",
+      "source": "#2332 (381babbc05, merged 2026-12-12T07:30:59Z)",
+      "verdict": "UNPROVEN"
+    },
+    "produce.deck": {
+      "reason": "declared at main after the 06:37 intake sweep; no probe has run against a build serving it \u2014 the next sweep intakes it",
+      "source": "#2332 (381babbc05, merged 2026-12-12T07:30:59Z)",
+      "verdict": "UNPROVEN"
+    },
+    "produce.publish_youtube": {
+      "reason": "declared at main after the 06:37 intake sweep; no probe has run against a build serving it \u2014 the next sweep intakes it",
+      "source": "#2332 (381babbc05, merged 2026-12-12T07:30:59Z)",
+      "verdict": "UNPROVEN"
+    },
+    "produce.render": {
+      "reason": "declared at main after the 06:37 intake sweep; no probe has run against a build serving it \u2014 the next sweep intakes it",
+      "source": "#2332 (381babbc05, merged 2026-12-12T07:30:59Z)",
+      "verdict": "UNPROVEN"
+    },
+    "studio.caption_transcribe": {
+      "reason": "declared at main after the 06:37 intake sweep; no probe has run against a build serving it \u2014 the next sweep intakes it",
+      "source": "#2155 (a1315700de, merged 2026-12-12T09:14:38Z)",
+      "verdict": "UNPROVEN"
+    },
+    "studio.caption_update": {
+      "reason": "declared at main after the 06:37 intake sweep; no probe has run against a build serving it \u2014 the next sweep intakes it",
+      "source": "#2155 (a1315700de, merged 2026-12-12T09:14:38Z)",
+      "verdict": "UNPROVEN"
+    },
+    "studio.media_generate": {
+      "reason": "declared at main after the 06:37 intake sweep; no probe has run against a build serving it \u2014 the next sweep intakes it",
+      "source": "#2155 (a1315700de, merged 2026-12-12T09:14:38Z)",
+      "verdict": "UNPROVEN"
+    },
+    "studio.media_import": {
+      "reason": "declared at main after the 06:37 intake sweep; no probe has run against a build serving it \u2014 the next sweep intakes it",
+      "source": "#2155 (a1315700de, merged 2026-12-12T09:14:38Z)",
+      "verdict": "UNPROVEN"
+    },
+    "studio.media_list": {
+      "reason": "declared at main after the 06:37 intake sweep; no probe has run against a build serving it \u2014 the next sweep intakes it",
+      "source": "#2155 (a1315700de, merged 2026-12-12T09:14:38Z)",
+      "verdict": "UNPROVEN"
+    },
+    "studio.presence_list": {
+      "reason": "declared at main after the 06:37 intake sweep; no probe has run against a build serving it \u2014 the next sweep intakes it",
+      "source": "#2155 (a1315700de, merged 2026-12-12T09:14:38Z)",
+      "verdict": "UNPROVEN"
+    },
+    "studio.presence_report": {
+      "reason": "declared at main after the 06:37 intake sweep; no probe has run against a build serving it \u2014 the next sweep intakes it",
+      "source": "#2155 (a1315700de, merged 2026-12-12T09:14:38Z)",
+      "verdict": "UNPROVEN"
+    },
+    "studio.preview_render": {
+      "reason": "declared at main after the 06:37 intake sweep; no probe has run against a build serving it \u2014 the next sweep intakes it",
+      "source": "#2155 (a1315700de, merged 2026-12-12T09:14:38Z)",
+      "verdict": "UNPROVEN"
+    },
+    "studio.project_create": {
+      "reason": "declared at main after the 06:37 intake sweep; no probe has run against a build serving it \u2014 the next sweep intakes it",
+      "source": "#2155 (a1315700de, merged 2026-12-12T09:14:38Z)",
+      "verdict": "UNPROVEN"
+    },
+    "studio.project_get": {
+      "reason": "declared at main after the 06:37 intake sweep; no probe has run against a build serving it \u2014 the next sweep intakes it",
+      "source": "#2155 (a1315700de, merged 2026-12-12T09:14:38Z)",
+      "verdict": "UNPROVEN"
+    },
+    "studio.proposal_decide": {
+      "reason": "declared at main after the 06:37 intake sweep; no probe has run against a build serving it \u2014 the next sweep intakes it",
+      "source": "#2155 (a1315700de, merged 2026-12-12T09:14:38Z)",
+      "verdict": "UNPROVEN"
+    },
+    "studio.propose": {
+      "reason": "declared at main after the 06:37 intake sweep; no probe has run against a build serving it \u2014 the next sweep intakes it",
+      "source": "#2155 (a1315700de, merged 2026-12-12T09:14:38Z)",
+      "verdict": "UNPROVEN"
+    },
+    "studio.render_finalize": {
+      "reason": "declared at main after the 06:37 intake sweep; no probe has run against a build serving it \u2014 the next sweep intakes it",
+      "source": "#2155 (a1315700de, merged 2026-12-12T09:14:38Z)",
+      "verdict": "UNPROVEN"
+    },
+    "studio.render_start": {
+      "reason": "declared at main after the 06:37 intake sweep; no probe has run against a build serving it \u2014 the next sweep intakes it",
+      "source": "#2155 (a1315700de, merged 2026-12-12T09:14:38Z)",
+      "verdict": "UNPROVEN"
+    },
+    "studio.render_status": {
+      "reason": "declared at main after the 06:37 intake sweep; no probe has run against a build serving it \u2014 the next sweep intakes it",
+      "source": "#2155 (a1315700de, merged 2026-12-12T09:14:38Z)",
+      "verdict": "UNPROVEN"
+    },
+    "studio.timeline_apply": {
+      "reason": "declared at main after the 06:37 intake sweep; no probe has run against a build serving it \u2014 the next sweep intakes it",
+      "source": "#2155 (a1315700de, merged 2026-12-12T09:14:38Z)",
+      "verdict": "UNPROVEN"
+    },
+    "studio.timeline_create": {
+      "reason": "declared at main after the 06:37 intake sweep; no probe has run against a build serving it \u2014 the next sweep intakes it",
+      "source": "#2155 (a1315700de, merged 2026-12-12T09:14:38Z)",
+      "verdict": "UNPROVEN"
+    },
+    "studio.timeline_get": {
+      "reason": "declared at main after the 06:37 intake sweep; no probe has run against a build serving it \u2014 the next sweep intakes it",
+      "source": "#2155 (a1315700de, merged 2026-12-12T09:14:38Z)",
+      "verdict": "UNPROVEN"
+    },
+    "studio.timeline_restore": {
+      "reason": "declared at main after the 06:37 intake sweep; no probe has run against a build serving it \u2014 the next sweep intakes it",
+      "source": "#2155 (a1315700de, merged 2026-12-12T09:14:38Z)",
+      "verdict": "UNPROVEN"
+    },
+    "studio.timeline_revert": {
+      "reason": "declared at main after the 06:37 intake sweep; no probe has run against a build serving it \u2014 the next sweep intakes it",
+      "source": "#2155 (a1315700de, merged 2026-12-12T09:14:38Z)",
+      "verdict": "UNPROVEN"
+    },
+    "studio.timeline_revisions": {
+      "reason": "declared at main after the 06:37 intake sweep; no probe has run against a build serving it \u2014 the next sweep intakes it",
+      "source": "#2155 (a1315700de, merged 2026-12-12T09:14:38Z)",
+      "verdict": "UNPROVEN"
+    }
+  },
+  "generated_at": "2026-12-12T10:28:18+00:00",
+  "last_sweep": {
+    "actions_served": 868,
+    "deployed_revision": "816",
+    "ran_at": "2026-12-12T06:37:40+00:00",
+    "receipt": "docs/evidence/claim-probes/20261212T063740Z-claims-intake-reads.json"
+  },
+  "measured_at": "2026-12-12T10:28:18+00:00",
+  "merge": {
+    "base": "fcb9812b713abb97514ca1d1931e4505ef1cade1",
+    "branch": "b52d0093ed",
+    "main_tip": "a4a853e33b"
+  },
+  "method": "merge of origin/main into issue/2353-claims-intake; the standing intake gate names every registry action with no evidenced row",
+  "summary": "none of these actions is claimed as served or proven; each row stays UNPROVEN until a read/write probe runs against a build that serves it"
+}

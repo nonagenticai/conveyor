@@ -27,7 +27,6 @@ csr = []
 
 [dependencies]
 leptos = { workspace = true }
-leptos_router = { workspace = true }
 wasm-bindgen = { workspace = true }
 wasm-bindgen-futures = { workspace = true }
 js-sys = { workspace = true }
@@ -80,12 +79,11 @@ web-sys = { workspace = true, features = [
     "UrlSearchParams",
     "Window",
 ] }
-console_error_panic_hook = { workspace = true }
 serde = { workspace = true }
 serde_json = { workspace = true }
 chrono = { workspace = true, features = ["wasmbind"] }
 base64 = { workspace = true }
-sha2 = { workspace = true }
+futures-util = { workspace = true }
 
 [package.metadata.leptos]
 # The site is CONTRACT §11's: static files behind the API origin. The dev server
@@ -97,3 +95,12 @@ assets-dir = "public"
 lib-features = ["csr"]
 # The crate has no server half and no SSR features, so default features stay on.
 lib-default-features = true
+
+# The crate compiles to an empty crate on the host target (lib.rs gates every module on
+# wasm32), so these dependencies are only referenced by the wasm32 modules and the host
+# manifest lint (`unused_dependencies`) reports them unused. They are wasm-only, as the
+# walk-world and walk-game manifests already declare theirs.
+[target.'cfg(target_arch = "wasm32")'.dependencies]
+leptos_router = { workspace = true }
+console_error_panic_hook = { workspace = true }
+sha2 = { workspace = true }

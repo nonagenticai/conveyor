@@ -144,6 +144,11 @@ pub(crate) fn store_error(error: CapabilityStoreError, action: &str, what: &str)
         CapabilityStoreError::VersionMismatch { current } => ActionError::precondition(format!(
             "the capability agent moved to version {current} before this call"
         )),
+        CapabilityStoreError::NotDraft(status) => ActionError::new(
+            409,
+            "capability.not_draft",
+            format!("the capability is {status}, not a draft"),
+        ),
         CapabilityStoreError::UnknownStatus(raw) => invalid(
             "status",
             "invalid_value",

@@ -1,0 +1,117 @@
+{
+  "action": "channels.unbind",
+  "approval": "required",
+  "approval_decide": {
+    "error": null,
+    "ok": true,
+    "value": {
+      "approvals": 1,
+      "card_id": null,
+      "created_at": "2026-12-10T19:05:56.063864Z",
+      "decisions": [],
+      "description": "scratch probe for conveyor#2084: channels.unbind 20261210T190505Z",
+      "expires_at": null,
+      "gate": "channels.unbind",
+      "id": "01a26159-0e74-729b-92a5-72eaf7e0b9d4",
+      "kind": "gate",
+      "project_id": null,
+      "proposed_input": {
+        "channel_kind": "web",
+        "route_key": "scratch-probe-20261210T190505Z",
+        "tenant_id": "01a26140-c077-7792-9a9f-5e71bf388c6a"
+      },
+      "requested_by": "01a1efd4-c3e5-7b74-b32b-1b15683a8c4e",
+      "requested_by_label": "georgiedekker",
+      "required_decisions": 1,
+      "requires_answer": false,
+      "run_id": null,
+      "status": "approved",
+      "target": "channel/01a26140-c077-7792-9a9f-5e71bf388c6a/web/scratch-probe-20261210T190505Z/unbind",
+      "version": 2
+    }
+  },
+  "approval_id": "01a26159-0e74-729b-92a5-72eaf7e0b9d4",
+  "approval_request": {
+    "error": null,
+    "ok": true,
+    "value": {
+      "approvals": 0,
+      "card_id": null,
+      "created_at": "2026-12-10T19:05:56.063864Z",
+      "decisions": [],
+      "description": "scratch probe for conveyor#2084: channels.unbind 20261210T190505Z",
+      "expires_at": null,
+      "gate": "channels.unbind",
+      "id": "01a26159-0e74-729b-92a5-72eaf7e0b9d4",
+      "kind": "gate",
+      "project_id": null,
+      "proposed_input": {
+        "channel_kind": "web",
+        "route_key": "scratch-probe-20261210T190505Z",
+        "tenant_id": "01a26140-c077-7792-9a9f-5e71bf388c6a"
+      },
+      "requested_by": "01a1efd4-c3e5-7b74-b32b-1b15683a8c4e",
+      "requested_by_label": "georgiedekker",
+      "required_decisions": 1,
+      "requires_answer": false,
+      "run_id": null,
+      "status": "pending",
+      "target": "channel/01a26140-c077-7792-9a9f-5e71bf388c6a/web/scratch-probe-20261210T190505Z/unbind",
+      "version": 1
+    }
+  },
+  "class": "destructive",
+  "cleanup": [],
+  "dry_run": false,
+  "invoke": {
+    "error": null,
+    "ok": true,
+    "value": null
+  },
+  "mode": "live",
+  "note": null,
+  "proven": true,
+  "read_back": {
+    "detail": "the id 01a26159-0d01-7717-8eea-4289c1100664 is absent from the read payload",
+    "observed": {
+      "action": "channels.list",
+      "error": null,
+      "input": {},
+      "ok": true,
+      "value": {
+        "bindings": []
+      }
+    },
+    "observed_id_present": false,
+    "proven": true
+  },
+  "residual": null,
+  "setup": [
+    {
+      "action": "channels.bind",
+      "input": {
+        "channel_kind": "web",
+        "config": {},
+        "route_key": "scratch-probe-20261210T190505Z",
+        "tenant_id": "01a26140-c077-7792-9a9f-5e71bf388c6a"
+      },
+      "reply": {
+        "error": null,
+        "ok": true,
+        "value": {
+          "active": true,
+          "channel_kind": "web",
+          "config": {},
+          "id": "01a26159-0d01-7717-8eea-4289c1100664",
+          "inbound_url": null,
+          "route_key": "scratch-probe-20261210T190505Z",
+          "secrets_set": {},
+          "tenant_id": "01a26140-c077-7792-9a9f-5e71bf388c6a"
+        }
+      }
+    }
+  ],
+  "stamp": "20261210T190505Z",
+  "tenant": "claims-scratch-conveyor",
+  "tenant_id": "01a26140-c077-7792-9a9f-5e71bf388c6a"
+}

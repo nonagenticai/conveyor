@@ -82,9 +82,16 @@ async fn declare(
 
 /// Compose one project output. Unpublished: existence is not publication.
 async fn compose(running: &support::Running, project: &str, category: &str) -> (String, i64) {
-    let body = conveyor_domain::output_standard::template(category)
-        .map(|template| template.skeleton)
-        .unwrap_or_else(|| format!("# {category}\n\nwritten by the closure gate test"));
+    // The standard's skeleton is authoring guidance under `## Open items`; published verbatim it
+    // reads as an open item — correctly, under the 2026-12-11 ruling. A clean fixture states
+    // `None.`.
+    let body = if category == "closure-review" {
+        support::close::CLEAN_CLOSURE_REVIEW.to_owned()
+    } else {
+        conveyor_domain::output_standard::template(category)
+            .map(|template| template.skeleton)
+            .unwrap_or_else(|| format!("# {category}\n\nwritten by the closure gate test"))
+    };
     let (status, body) = running
         .invoke(
             "documents.compose",
@@ -106,7 +113,15 @@ async fn compose(running: &support::Running, project: &str, category: &str) -> (
 }
 
 /// Publish one output through the admin action; the admin decision is what the gate reads.
-async fn publish(running: &support::Running, id: &str, version: i64) -> i64 {
+async fn publish(
+    pg: &support::Pg,
+    tenant: conveyor_domain::TenantId,
+    running: &support::Running,
+    id: &str,
+    version: i64,
+) -> i64 {
+    // #2083: the publish transition reads an approved `documents.publish` gate for this row.
+    support::publish_gate(pg, tenant, id).await;
     let (status, body) = running
         .invoke(
             "documents.publish",
@@ -293,7 +308,7 @@ async fn an_expected_output_blocks_close() {
 /// P1.2 — every declared output published: close proceeds unchanged.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn all_outputs_published_close_proceeds() {
-    let (_pg, running, _seeded) = fixture().await;
+    let (pg, running, seeded) = fixture().await;
     let (project, version) = create_project(&running, "Closure published").await;
     declare(
         &running,
@@ -304,11 +319,11 @@ async fn all_outputs_published_close_proceeds() {
     )
     .await;
     let (brief, brief_version) = compose(&running, &project, "project-brief").await;
-    publish(&running, &brief, brief_version).await;
+    publish(&pg, seeded.tenant, &running, &brief, brief_version).await;
     let (evidence, evidence_version) = compose(&running, &project, "evidence").await;
-    publish(&running, &evidence, evidence_version).await;
+    publish(&pg, seeded.tenant, &running, &evidence, evidence_version).await;
 
-    let (status, body) = close(&_pg, _seeded.tenant, &running, &project).await;
+    let (status, body) = close(&pg, seeded.tenant, &running, &project).await;
     assert_eq!(status, 200, "{body}");
     assert_eq!(
         output(&body)["project"]["status"],
@@ -332,7 +347,7 @@ async fn a_project_without_a_declaration_is_unchanged() {
 /// foreign project's output are all named as missing.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn a_draft_deleted_or_foreign_output_does_not_count() {
-    let (_pg, running, _seeded) = fixture().await;
+    let (pg, running, seeded) = fixture().await;
     let (project, version) = create_project(&running, "Closure owner").await;
     let (other, other_version) = create_project(&running, "Closure other").await;
     declare(
@@ -349,13 +364,13 @@ async fn a_draft_deleted_or_foreign_output_does_not_count() {
     compose(&running, &project, "project-brief").await;
     // A published output the project later tombstoned.
     let (evidence, evidence_version) = compose(&running, &project, "evidence").await;
-    let evidence_version = publish(&running, &evidence, evidence_version).await;
-    delete_document(&_pg, _seeded.tenant, &running, &evidence, evidence_version).await;
+    let evidence_version = publish(&pg, seeded.tenant, &running, &evidence, evidence_version).await;
+    delete_document(&pg, seeded.tenant, &running, &evidence, evidence_version).await;
     // A published output of another project.
     let (review, review_version) = compose(&running, &other, "closure-review").await;
-    publish(&running, &review, review_version).await;
+    publish(&pg, seeded.tenant, &running, &review, review_version).await;
 
-    let (status, body) = close(&_pg, _seeded.tenant, &running, &project).await;
+    let (status, body) = close(&pg, seeded.tenant, &running, &project).await;
     assert_eq!(status, 409, "{body}");
     assert_eq!(body["type"], "closure_outputs_missing", "{body}");
     assert_eq!(
@@ -372,7 +387,7 @@ async fn a_draft_deleted_or_foreign_output_does_not_count() {
 /// P2.1 — a class that declares a closure review cannot close without it published.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn a_missing_closure_review_blocks_close() {
-    let (_pg, running, _seeded) = fixture().await;
+    let (pg, running, seeded) = fixture().await;
     let (project, version) = create_project(&running, "Closure review").await;
     declare(
         &running,
@@ -383,9 +398,9 @@ async fn a_missing_closure_review_blocks_close() {
     )
     .await;
     let (brief, brief_version) = compose(&running, &project, "project-brief").await;
-    publish(&running, &brief, brief_version).await;
+    publish(&pg, seeded.tenant, &running, &brief, brief_version).await;
 
-    let (status, body) = close(&_pg, _seeded.tenant, &running, &project).await;
+    let (status, body) = close(&pg, seeded.tenant, &running, &project).await;
     assert_eq!(status, 409, "{body}");
     assert_eq!(body["type"], "closure_outputs_missing", "{body}");
     assert_eq!(missing(&body), vec!["closure-review".to_owned()], "{body}");
@@ -394,13 +409,13 @@ async fn a_missing_closure_review_blocks_close() {
 /// P2.2 — a class with no closure outputs reduces to the expected-outputs gate.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn a_class_without_closure_outputs_is_unchanged() {
-    let (_pg, running, _seeded) = fixture().await;
+    let (pg, running, seeded) = fixture().await;
     let (project, version) = create_project(&running, "Closure narrow").await;
     declare(&running, &project, version, &["project-brief"], &[]).await;
     let (brief, brief_version) = compose(&running, &project, "project-brief").await;
-    publish(&running, &brief, brief_version).await;
+    publish(&pg, seeded.tenant, &running, &brief, brief_version).await;
 
-    let (status, body) = close(&_pg, _seeded.tenant, &running, &project).await;
+    let (status, body) = close(&pg, seeded.tenant, &running, &project).await;
     assert_eq!(status, 200, "{body}");
     assert_eq!(output(&body)["project"]["status"], "closed", "{body}");
 }
@@ -454,7 +469,7 @@ async fn the_refusal_writes_nothing() {
 /// the one missing output is the only one the refusal can name.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn the_p0_class_without_the_tranche_review_is_refused() {
-    let (_pg, running, _seeded) = fixture().await;
+    let (pg, running, seeded) = fixture().await;
     let (now, closure) = p0_class();
     assert!(
         now.iter().any(|category| category == "tranche-review"),
@@ -470,14 +485,14 @@ async fn the_p0_class_without_the_tranche_review_is_refused() {
             continue;
         }
         let (id, doc_version) = compose(&running, &project, category).await;
-        publish(&running, &id, doc_version).await;
+        publish(&pg, seeded.tenant, &running, &id, doc_version).await;
     }
     for category in &closure {
         let (id, doc_version) = compose(&running, &project, category).await;
-        publish(&running, &id, doc_version).await;
+        publish(&pg, seeded.tenant, &running, &id, doc_version).await;
     }
 
-    let (status, body) = close(&_pg, _seeded.tenant, &running, &project).await;
+    let (status, body) = close(&pg, seeded.tenant, &running, &project).await;
     assert_eq!(status, 409, "{body}");
     assert_eq!(body["type"], "closure_outputs_missing", "{body}");
     assert_eq!(

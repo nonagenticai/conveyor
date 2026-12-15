@@ -5,6 +5,8 @@
 //! every run directory that carries both a `results.jsonl` and its `eval-logs.tgz` (17 runs,
 //! **557 graded cases**). The old repository is not a test dependency; these files are.
 //!
+//! @verify=S18COV.2 — the graded pairing's banked vectors are unchanged by the all-cases view.
+//!
 //! What is compared, per row: the verdict (`status`), `resolved`, the four `tests_status` lists,
 //! and swebench's `infra_failure` flag. The instance data (answers, parser key) comes from the
 //! committed seed artifact, so the whole produce → grade path is exercised against the same

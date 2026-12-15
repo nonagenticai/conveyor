@@ -202,6 +202,9 @@ pub enum LessonStoreError {
     /// The proposal names a cadence that is not in this tenant.
     #[error("cadence {0} does not exist in this tenant")]
     CadenceMissing(Uuid),
+    /// A systemic lesson named a kata candidate the store refused to open.
+    #[error("the lesson's kata candidate was refused")]
+    KataCandidate,
     /// The database refused the statement.
     #[error(transparent)]
     Database(#[from] sqlx::Error),
@@ -424,7 +427,76 @@ pub async fn insert_tx(
         .bind(&new.proposer_kind)
         .fetch_one(&mut *conn)
         .await?;
+    open_kata_candidate_tx(&mut *conn, tenant, row.id, &new.meta).await?;
     Ok(row)
+}
+
+/// Open the kata candidate a systemic lesson carries (LIFE.13; GAP-2090-12).
+///
+/// The handover is the lesson's `meta.kata_candidate`: a signature, title, rationale, a
+/// `target_ref` object, a pre-registered `prediction` and the `job_binding_id` the kata would
+/// run on. When any of those is missing the marker stays the lesson's note and no candidate is
+/// emitted; when all are present the store opens exactly one `proposed` candidate through the
+/// same writer the retro close uses ([`crate::kata::open_retro_candidate_tx`]). This is the
+/// lesson→kata bridge only — measurement stays `kata.open`'s six-Gets flow.
+pub async fn open_kata_candidate_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    lesson_id: Uuid,
+    meta: &Value,
+) -> Result<(), LessonStoreError> {
+    let Some(kata) = meta.get("kata_candidate").filter(|value| value.is_object()) else {
+        return Ok(());
+    };
+    let signature = kata
+        .get("signature")
+        .and_then(Value::as_str)
+        .unwrap_or_default()
+        .trim();
+    let title = kata
+        .get("title")
+        .and_then(Value::as_str)
+        .unwrap_or_default()
+        .trim();
+    let rationale = kata
+        .get("rationale")
+        .and_then(Value::as_str)
+        .unwrap_or_default();
+    let target_ref = kata.get("target_ref").cloned().unwrap_or(Value::Null);
+    let prediction = kata.get("prediction").cloned().unwrap_or(Value::Null);
+    let binding_id = kata
+        .get("job_binding_id")
+        .and_then(Value::as_str)
+        .and_then(|raw| Uuid::parse_str(raw).ok());
+    let (Some(binding_id), true) = (
+        binding_id,
+        prediction
+            .as_object()
+            .is_some_and(|object| !object.is_empty()),
+    ) else {
+        return Ok(());
+    };
+    if signature.is_empty() || title.is_empty() || !target_ref.is_object() {
+        return Ok(());
+    }
+    let threshold = prediction.get("threshold").and_then(Value::as_f64);
+    crate::kata::open_retro_candidate_tx(
+        &mut *conn,
+        tenant,
+        signature,
+        title,
+        rationale,
+        &target_ref,
+        &prediction,
+        binding_id,
+        threshold,
+    )
+    .await
+    .map_err(|error| {
+        tracing::error!(?error, %lesson_id, "open the lesson's kata candidate");
+        LessonStoreError::KataCandidate
+    })?;
+    Ok(())
 }
 
 /// Reopen a rejected lesson when — and only when — the caller supplies a new independent

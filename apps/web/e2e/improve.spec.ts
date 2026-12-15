@@ -37,7 +37,7 @@ async function asFrTest(page: Page): Promise<void> {
   ]);
 }
 
-test("an unmeasurable kata is not opened", async ({ page, request }) => {
+test("[four-state][refusal] an unmeasurable kata is not opened", async ({ page, request }) => {
   const members = await memberships(request);
   const kata = members.find((membership) => membership.slug === "kata");
   const coached = members.find((membership) => membership.slug === "execution");
@@ -108,7 +108,42 @@ async function kataScreen(
   return { coached: coached!.tenant_id };
 }
 
-test("the kind selects its own fields", async ({ page, request }) => {
+// #2095 UI.4 — the empty and error states beside the happy path and the server's refusal.
+test("[four-state][empty] an empty coach queue says so, never a fixture", async ({ page }) => {
+  await asFrTest(page);
+  await page.route("**/api/actions/coach.list/invocations", (route) =>
+    route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({ output: { items: [], next_cursor: null } }),
+    }),
+  );
+  await page.goto("/improve");
+  await page.getByRole("tab", { name: "Coach" }).click();
+  await expect(
+    page.getByText("The coach queue is empty: no flow interruption is recorded."),
+  ).toBeVisible();
+  await expect(page.locator("p.notice[role=alert]")).toHaveCount(0);
+});
+
+test("[four-state][error] a failed coach read is the panel's error, with the read named", async ({
+  page,
+}) => {
+  await asFrTest(page);
+  await page.route("**/api/actions/coach.list/invocations", (route) =>
+    route.fulfill({
+      status: 500,
+      contentType: "application/problem+json",
+      body: JSON.stringify({ detail: "forced by the spec" }),
+    }),
+  );
+  await page.goto("/improve");
+  await page.getByRole("tab", { name: "Coach" }).click();
+  await expect(page.locator("p.notice[role=alert]")).toContainText("coach.list refused");
+  await expect(page.locator("p.notice[role=alert]")).toContainText("forced by the spec");
+});
+
+test("@verify=UI.4 [four-state][happy] the kind selects its own fields", async ({ page, request }) => {
   await kataScreen(page, request);
 
   // eval is the default and keeps its two fields.

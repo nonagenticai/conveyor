@@ -1,0 +1,9 @@
+# Host-side Lean state created by scripts/check.sh. It lives on the host disk
+# (the Docker VM is too small) and must never be committed.
+.elan/
+.lake/
+aeneas-lean/
+.cache/
+.tmp/
+home/
+/lake-manifest.json

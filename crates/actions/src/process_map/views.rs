@@ -20,6 +20,20 @@ use crate::views::PageIn;
 
 /// `process_maps.get` input: one map by id, or by key and project type.
 #[derive(Clone, Debug, Default, Serialize, Deserialize, JsonSchema)]
+#[schemars(extend("oneOf" = [
+    {
+        "required": ["map_id"],
+        "properties": {
+            "key": {"type": "null"},
+            "project_type_id": {"type": "null"},
+            "version": {"type": "null"}
+        }
+    },
+    {
+        "required": ["key", "project_type_id"],
+        "properties": {"map_id": {"type": "null"}}
+    }
+]))]
 pub struct MapGetIn {
     /// One row, by id.
     #[serde(default, skip_serializing_if = "Option::is_none")]

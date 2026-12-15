@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # gate_text.sh — the standing gate text matches the workflows' actual route (#2097).
-# @verify=PERF.8 @verify=PERF.9
+# @verify=PERF.8 @verify=PERF.9 @verify=RESA.1
 #
 #   bash scripts/ci/tests/gate_text.sh
 #

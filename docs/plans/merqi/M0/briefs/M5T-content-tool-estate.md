@@ -24,10 +24,12 @@ supersedes D6 in part for M5T only, and M5A–M5C still wait for M2 and the owne
 decision.
 
 > **Amendment 2026-12-10 (owner decision, recorded on #2064).** The blueprint *executor* is built in
-> #2064 as `produce.run`: a thin compile-and-start over the existing S13 workflow engine (a
-> blueprint's phases become ordered action nodes, validated by `validate_publish` and started by
-> `workflow_runs`). This supersedes the M2 gate for that primitive only. The M5A–M5C parameterised
-> flows, their budgets and their provider design remain gated by M2 (D8/D10).
+> #2064 as `produce.run`: a thin compile-and-start over the existing S13 workflow engine. A
+> blueprint's phases become ordered nodes — a phase bound to a published procedure is a
+> `procedure` node, every other phase an `action` node — validated by `validate_publish` and
+> started by `workflow_runs`; a procedure-bound blueprint requires a card-scoped run. This
+> supersedes the M2 gate for that primitive only. The M5A–M5C parameterised flows, their budgets
+> and their provider design remain gated by M2 (D8/D10).
 
 ## Boundary
 

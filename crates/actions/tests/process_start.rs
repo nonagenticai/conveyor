@@ -105,25 +105,6 @@ async fn board_and_lane(running: &support::Running) -> (String, String) {
     (board, lane)
 }
 
-/// Merge `patch` into the project's meta through the tenant-scoped transaction.
-async fn merge_meta(
-    pg: &support::Pg,
-    tenant: conveyor_store::TenantId,
-    project_id: &str,
-    patch: Value,
-) {
-    let mut tx = conveyor_store::begin_scoped(&pg.owner, tenant)
-        .await
-        .expect("scoped transaction");
-    sqlx::query("UPDATE project SET meta = meta || $2::jsonb WHERE id = $1")
-        .bind(Uuid::parse_str(project_id).expect("project uuid"))
-        .bind(patch.to_string())
-        .execute(&mut *tx)
-        .await
-        .expect("merge project meta");
-    tx.commit().await.expect("commit project meta");
-}
-
 async fn create_card(
     running: &support::Running,
     board: &str,
@@ -835,6 +816,7 @@ async fn put_spec(running: &support::Running, card: &str, dor: Value, if_match: 
 /// `runs.create` and `cards.assign`. A published process on a `delivery` card with no spec is
 /// refused exactly as `runs.create` refuses it — before any run row, step or job.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+/// @verify=P11.2.1
 async fn a_root_process_start_on_a_work_package_with_no_spec_is_refused() {
     let (pg, running, seeded) = fixture().await;
     seed_delivery_card_type(&pg, seeded.tenant).await;
@@ -928,11 +910,11 @@ async fn a_child_process_run_on_a_work_package_is_not_re_gated() {
     );
 }
 
-/// The programme's order is enforced at the card start: a card on a project whose
-/// `meta.depends_on` names an open project is refused `409 blocked_by`, and closing the
-/// dependency lets the same start through. The dependency is named **P0** — the programme's
-/// first project and the gate every delivery slice T1–T17 depends on — so the test proves the
-/// exact edge the programme seed carries.
+/// The programme's order is enforced at the card start: a card on a project that a typed
+/// `blocks` edge says is blocked is refused `409 blocked_by`, and closing the blocker lets the
+/// same start through. The edge names **P0** — the programme's first project and the gate every
+/// delivery slice T1–T17 depends on — so the test proves the exact edge the programme seed
+/// carries.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn start_refuses_a_card_on_a_blocked_project() {
     let (pg, running, seeded) = fixture().await;
@@ -953,13 +935,22 @@ async fn start_refuses_a_card_on_a_blocked_project() {
     assert_eq!(status, 201, "{created}");
     let dependency_id = text(output(&created), "id");
     let (project_id, _project_key, board, lane) = board_lane_project(&running).await;
-    merge_meta(
-        &pg,
-        seeded.tenant,
-        &project_id,
-        json!({"depends_on": ["P0"]}),
-    )
-    .await;
+    // #2604: the typed `blocks` edge (P0 blocks this project) replaces the meta key.
+    let (status, edge) = running
+        .invoke(
+            "project_dependencies.create",
+            TOKEN,
+            json!({
+                "from_project": &dependency_id,
+                "to_project": &project_id,
+                "kind": "blocks",
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 201, "{edge}");
     let card = create_card(&running, &board, &lane, "feature").await;
     let (_, process, _) = create_process(
         &running,
@@ -991,7 +982,7 @@ async fn start_refuses_a_card_on_a_blocked_project() {
             seeded.tenant,
             "projects.close",
             TOKEN,
-            json!({"id": dependency_id, "reason": "dependency met for the test"}),
+            json!({"id": &dependency_id, "reason": "dependency met for the test"}),
             None,
         )
         .await;
@@ -1353,4 +1344,90 @@ async fn a_job_bindings_pinned_agent_is_the_agent_that_dispatches() {
         system.contains("executor: binding-agent-a"),
         "the model ran under the binding's agent: {system}"
     );
+}
+
+/// Issue #2601: `process_runs.start` is a ROOT start seam, so a card carrying a WBS node of
+/// another project is refused `409 project_mismatch` before any run row, step or job.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_root_process_run_refuses_card_node_project_mismatch() {
+    let (pg, running, seeded) = fixture().await;
+    let sop = support::publish_sop(&running, "process-mismatch-sop").await;
+    let (_, process, _) = create_process(&running, "dev-mismatch", &sop, None, two_steps()).await;
+    publish(&running, &process).await;
+
+    let (_, _, board_a, lane_a) = board_lane_project(&running).await;
+    let (status, created) = running
+        .invoke(
+            "projects.create",
+            TOKEN,
+            json!({
+                "title": format!("Mismatch B {}", Uuid::now_v7().simple()),
+                "project_type_code": "delivery"
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 201, "{created}");
+    let project_b = text(output(&created), "id");
+
+    let (status, node) = running
+        .invoke(
+            "wbs.create",
+            TOKEN,
+            json!({
+                "project_id": project_b,
+                "kind": "deliverable",
+                "title": "Project B deliverable",
+                "business_value": 1,
+                "time_criticality": 0,
+                "risk_reduction": 0,
+                "job_size": 1,
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 201, "{node}");
+    let node_id = text(output(&node), "id");
+
+    let (status, card) = running
+        .invoke(
+            "cards.create",
+            TOKEN,
+            json!({
+                "board_id": board_a,
+                "list_id": lane_a,
+                "name": "Project B work on project A's board",
+                "card_type_code": "feature",
+                "meta": {"wbs_node_id": node_id},
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 201, "{card}");
+    let card_id = text(output(&card), "id");
+    let card_uuid = Uuid::parse_str(&card_id).expect("card uuid");
+
+    let (status, _, refused) = start(
+        &running,
+        json!({"card_id": card_id, "process_key": "dev-mismatch"}),
+        None,
+    )
+    .await;
+    assert_eq!(status, 409, "the mismatch is refused: {refused}");
+    assert_eq!(slug(&refused), "project_mismatch", "{refused}");
+
+    let runs: i64 =
+        sqlx::query_scalar("SELECT count(*) FROM run WHERE tenant_id = $1 AND card_id = $2")
+            .bind(seeded.tenant_id)
+            .bind(card_uuid)
+            .fetch_one(&pg.super_pool)
+            .await
+            .expect("count the card's runs");
+    assert_eq!(runs, 0, "the refusal writes no run row");
 }

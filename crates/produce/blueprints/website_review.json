@@ -5,7 +5,87 @@
   "phases": [
     { "id": "capture", "action": "analyse.site", "params": {} },
     { "id": "analyse", "action": "analyse.assess", "params": {} },
-    { "id": "report", "action": "analyse.report", "params": {} }
+    { "id": "slide_plan", "action": "analyse.assess", "params": {} },
+    { "id": "slides", "action": "decks.render", "params": {} },
+    { "id": "report", "action": "analyse.report", "params": {} },
+    {
+      "id": "store",
+      "action": "documents.compose",
+      "params": {
+        "title": "Site assessment findings",
+        "project_id": "{{ run.project_id }}",
+        "body": "# Site assessment\n\nSource: {{ nodes.capture.output.url }}\n\nThe findings and scorecard are recorded in this document's metadata.",
+        "meta": "{{ nodes.report.output }}"
+      }
+    },
+    {
+      "id": "critique",
+      "action": "analyse.assess",
+      "params": {},
+      "when": { "op": "eq", "left": "{{ run.inputs.phases.capture.critique }}", "right": true }
+    },
+    {
+      "id": "critique_store",
+      "action": "documents.compose",
+      "params": {
+        "title": "Website critique findings",
+        "project_id": "{{ run.project_id }}",
+        "body": "# Website critique\n\nSource: {{ nodes.capture.output.url }}\n\nThe critique findings are recorded in this document's metadata.",
+        "meta": "{{ nodes.critique.output }}"
+      },
+      "when": { "op": "eq", "left": "{{ run.inputs.phases.capture.critique }}", "right": true }
+    },
+    {
+      "id": "redesign",
+      "action": "produce.redesign",
+      "params": {},
+      "when": { "op": "eq", "left": "{{ run.inputs.phases.capture.redesign }}", "right": true }
+    },
+    {
+      "id": "redesign_store",
+      "action": "documents.compose",
+      "params": {
+        "title": "Website redesign document",
+        "project_id": "{{ run.project_id }}",
+        "body": "# Website redesign\n\nSource: {{ nodes.capture.output.url }}\n\nProposed redesign: {{ nodes.redesign.output.title }}\n\n{{ nodes.redesign.output.summary }}",
+        "meta": "{{ nodes.redesign.output }}"
+      },
+      "when": { "op": "eq", "left": "{{ run.inputs.phases.capture.redesign }}", "right": true }
+    },
+    {
+      "id": "script",
+      "action": "produce.script",
+      "params": {},
+      "when": { "op": "eq", "left": "{{ run.inputs.phases.capture.video }}", "right": true }
+    },
+    {
+      "id": "narrate",
+      "action": "produce.speech",
+      "params": {},
+      "when": { "op": "eq", "left": "{{ run.inputs.phases.capture.video }}", "right": true }
+    },
+    {
+      "id": "record",
+      "action": "media.record_browser",
+      "params": {},
+      "when": { "op": "eq", "left": "{{ run.inputs.phases.capture.video }}", "right": true }
+    },
+    {
+      "id": "compile",
+      "action": "media.compile_video",
+      "params": {},
+      "when": { "op": "eq", "left": "{{ run.inputs.phases.capture.video }}", "right": true }
+    },
+    {
+      "id": "deliver",
+      "action": "produce.deliver",
+      "params": {
+        "documents": ["{{ nodes.store.output.id }}", "{{ nodes.compile.output.job_id }}"],
+        "title": "Site review delivery",
+        "notes": "Source: {{ nodes.capture.output.url }}"
+      },
+      "when": { "op": "eq", "left": "{{ run.inputs.phases.capture.video }}", "right": true }
+    }
   ],
   "unresolved": []
 }

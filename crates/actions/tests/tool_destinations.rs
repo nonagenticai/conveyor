@@ -261,3 +261,36 @@ async fn providers_list_is_the_tenants_inference_destination() {
         "{response}"
     );
 }
+
+/// @verify=RESB.5 — a registered tool-destination action is the broker's own arm. A direct
+/// caller reaches it over the action API with an ordinary admin role (a human's `Authority::Role`,
+/// never `Authority::Internal`), so the engine refuses it `403 internal_action` before the source
+/// row is read: a generated tool is not a second call surface beside `tools.call`.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_direct_caller_cannot_bypass_the_broker_into_a_tool_destination() {
+    let pg = support::Pg::fresh().await;
+    let _seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    let running = support::Running::start(&pg).await;
+
+    // `tools.dispatch` is the registered `HandlerRef::ToolDestination` action; the input is the
+    // closed dispatch document, so a 403 here is the authority refusal and not a schema one.
+    let (status, response) = running
+        .invoke(
+            "tools.dispatch",
+            "dev:alice",
+            json!({
+                "source_id": "01947e2a-0000-7000-8000-000000000000",
+                "toolkit_key": "fixtures",
+                "tool_key": "echo",
+                "destination": {},
+                "arguments": {"message": "ping"}
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+
+    assert_eq!(status, 403, "{response}");
+    assert_eq!(response["type"], "internal_action", "{response}");
+}

@@ -111,6 +111,8 @@ pub struct WbsRecord {
     pub evidence: Value,
     /// The work package's card, if any.
     pub card_id: Option<Uuid>,
+    /// The cadence that planned this item, if any. A later PI does not re-select it (LIFE.12).
+    pub planned_cadence_id: Option<Uuid>,
     /// WSJF business value.
     pub business_value: i32,
     /// WSJF time criticality.
@@ -142,8 +144,9 @@ impl WbsRecord {
 }
 
 const WBS_COLUMNS: &str = "id, project_id, parent_id, position::float8 AS position, kind, title, body, \
-                           status, acceptance, evidence, card_id, business_value, time_criticality, \
-                           risk_reduction, job_size, meta, version, created_at, updated_at";
+                           status, acceptance, evidence, card_id, planned_cadence_id, \
+                           business_value, time_criticality, risk_reduction, job_size, meta, \
+                           version, created_at, updated_at";
 
 /// A new WBS node.
 #[derive(Clone, Debug, Default)]
@@ -1271,6 +1274,51 @@ pub async fn list_dependencies_tx(
         .await?)
 }
 
+/// Backfill typed `blocks` edges from each project's legacy `meta.depends_on` (#2604).
+///
+/// A project whose `meta.depends_on` names another project depends on it, so the named project
+/// blocks the declaring one: the edge is `from_project = dependency`, `to_project = declarer`,
+/// `kind = 'blocks'`. A bare key string and a typed `{"to": <KEY>}` object both name the same
+/// dependency (the historical seed and register shapes); an unresolvable key is skipped because
+/// no edge can name a row that does not exist. Idempotent via the edge's unique key; returns the
+/// number of edges inserted.
+pub async fn backfill_project_dependency_blocks_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+) -> Result<u64, PlanStoreError> {
+    let inserted = sqlx::query(
+        "INSERT INTO project_dependency
+             (tenant_id, programme_id, from_project, to_project, kind, meta)
+         SELECT p.tenant_id, p.programme_id, blocker.id, p.id, 'blocks',
+                jsonb_build_object('source', 'meta.depends_on')
+           FROM project p
+           JOIN LATERAL jsonb_array_elements(
+                  CASE
+                    WHEN jsonb_typeof(p.meta->'depends_on') = 'array'
+                      THEN p.meta->'depends_on'
+                    ELSE '[]'::jsonb
+                  END
+                ) AS item(value) ON true
+           JOIN project blocker
+             ON blocker.tenant_id = p.tenant_id
+            AND blocker.key = CASE
+                  WHEN jsonb_typeof(item.value) = 'string'
+                    THEN btrim(item.value #>> '{}')
+                  WHEN jsonb_typeof(item.value) = 'object'
+                    THEN btrim(coalesce(item.value->>'to', item.value->>'project', ''))
+                  ELSE ''
+                END
+          WHERE p.tenant_id = $1
+            AND blocker.id <> p.id
+          ON CONFLICT (tenant_id, from_project, to_project, kind) DO NOTHING",
+    )
+    .bind(tenant.as_uuid())
+    .execute(&mut *conn)
+    .await?
+    .rows_affected();
+    Ok(inserted)
+}
+
 // ── portfolio.in_flight (a read model, never a row) ─────────────────────────────────────
 
 /// One in-flight project.
@@ -1987,39 +2035,56 @@ pub enum ProjectTrancheState {
 /// The programme tranche that governs a project's start: its number and state, when the
 /// project belongs to a programme with tranche rows.
 ///
-/// The project's `meta.tranche` names its tranche; a project that declares none is governed by
-/// the first delivery tranche (number 1).
+/// The project's `tranche_id` is its actual assignment and wins; `meta.tranche` is a legacy
+/// fallback used only when `tranche_id` is null. A project with neither assignment is
+/// `ProjectTrancheState::Missing`, never silently treated as tranche 1 (#2604 P2).
 pub async fn project_tranche_state_tx(
     conn: &mut PgConnection,
     tenant: TenantId,
     project_id: Uuid,
 ) -> Result<ProjectTrancheState, PlanStoreError> {
-    let project: Option<(Option<Uuid>, Value)> =
-        sqlx::query_as("SELECT programme_id, meta FROM project WHERE tenant_id = $1 AND id = $2")
-            .bind(tenant.as_uuid())
-            .bind(project_id)
-            .fetch_optional(&mut *conn)
-            .await?;
-    let (programme, meta) = project.ok_or(PlanStoreError::NotFound { what: "project" })?;
+    let project: Option<(Option<Uuid>, Option<Uuid>, Value)> = sqlx::query_as(
+        "SELECT programme_id, tranche_id, meta FROM project WHERE tenant_id = $1 AND id = $2",
+    )
+    .bind(tenant.as_uuid())
+    .bind(project_id)
+    .fetch_optional(&mut *conn)
+    .await?;
+    let (programme, tranche_id, meta) =
+        project.ok_or(PlanStoreError::NotFound { what: "project" })?;
     let Some(programme) = programme else {
         return Ok(ProjectTrancheState::Standalone);
     };
-    let number = meta
-        .get("tranche")
-        .and_then(Value::as_i64)
-        .and_then(|value| i32::try_from(value).ok())
-        .unwrap_or(1);
-    let state: Option<String> = sqlx::query_scalar(
-        "SELECT state FROM programme_tranche
-          WHERE tenant_id = $1 AND programme_id = $2 AND number = $3",
-    )
-    .bind(tenant.as_uuid())
-    .bind(programme)
-    .bind(number)
-    .fetch_optional(&mut *conn)
-    .await?;
-    Ok(match state {
-        Some(state) => ProjectTrancheState::State { number, state },
+    let row: Option<(i32, String)> = if let Some(tranche_id) = tranche_id {
+        sqlx::query_as(
+            "SELECT number, state FROM programme_tranche
+              WHERE tenant_id = $1 AND programme_id = $2 AND id = $3",
+        )
+        .bind(tenant.as_uuid())
+        .bind(programme)
+        .bind(tranche_id)
+        .fetch_optional(&mut *conn)
+        .await?
+    } else {
+        let Some(number) = meta
+            .get("tranche")
+            .and_then(Value::as_i64)
+            .and_then(|value| i32::try_from(value).ok())
+        else {
+            return Ok(ProjectTrancheState::Missing);
+        };
+        sqlx::query_as(
+            "SELECT number, state FROM programme_tranche
+              WHERE tenant_id = $1 AND programme_id = $2 AND number = $3",
+        )
+        .bind(tenant.as_uuid())
+        .bind(programme)
+        .bind(number)
+        .fetch_optional(&mut *conn)
+        .await?
+    };
+    Ok(match row {
+        Some((number, state)) => ProjectTrancheState::State { number, state },
         // A programme-bound project whose programme has no row for its tranche is refused,
         // never treated as authorised: a fresh programme that has authorised no tranche cannot
         // let its projects start (v1-w2b-2).
@@ -3225,6 +3290,66 @@ pub async fn retire_benefit_tx(
     })
 }
 
+/// Close a benefit profile: the terminal success state (#2331, §10.4's `benefits.close`).
+///
+/// A profile in an open transition is refused until that transition retires the superseded
+/// practice — close is the end of measurement, never a cut across an in-flight change (the same
+/// guard [`retire_benefit_tx`] applies). A retired profile is refused: retirement is its own
+/// terminal path. A repeated close returns the closed row unchanged, so the action is
+/// idempotent without a second write.
+pub async fn close_benefit_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    id: Uuid,
+    expected: i64,
+) -> Result<BenefitRecord, PlanStoreError> {
+    let current =
+        get_benefit_tx(&mut *conn, tenant, id)
+            .await?
+            .ok_or(PlanStoreError::NotFound {
+                what: "benefit profile",
+            })?;
+    if current.status == "closed" {
+        return Ok(current);
+    }
+    if current.status == "retired" {
+        return Err(PlanStoreError::Illegal(PlanError::BenefitRetired));
+    }
+    if current.version != expected {
+        return Err(PlanStoreError::Stale {
+            what: "benefit profile",
+        });
+    }
+    let open: bool = sqlx::query_scalar(
+        "SELECT EXISTS (
+            SELECT 1 FROM benefit_transition
+             WHERE tenant_id = $1 AND benefit_id = $2 AND retired_at IS NULL
+        )",
+    )
+    .bind(tenant.as_uuid())
+    .bind(id)
+    .fetch_one(&mut *conn)
+    .await?;
+    if open {
+        return Err(PlanStoreError::Illegal(PlanError::BenefitInTransition));
+    }
+    let sql = format!(
+        "UPDATE benefit_profile
+            SET status = 'closed', version = version + 1, updated_at = now()
+          WHERE tenant_id = $1 AND id = $2 AND version = $3
+          RETURNING {BENEFIT_COLUMNS}"
+    );
+    let row: Option<BenefitRecord> = sqlx::query_as(AssertSqlSafe(sql))
+        .bind(tenant.as_uuid())
+        .bind(id)
+        .bind(expected)
+        .fetch_optional(&mut *conn)
+        .await?;
+    row.ok_or(PlanStoreError::Stale {
+        what: "benefit profile",
+    })
+}
+
 /// A benefits-map edge.
 #[derive(Clone, Debug, sqlx::FromRow)]
 pub struct BenefitLinkRecord {
@@ -3578,12 +3703,16 @@ pub struct TransitionRecord {
     pub benefit_id: Uuid,
     /// When the baseline was measured.
     pub baseline_measured_at: Option<DateTime<Utc>>,
+    /// The typed baseline value, copied from the latest `baseline` reading (LIFE.2).
+    pub baseline_value: Option<f64>,
     /// The readiness assessment.
     pub readiness: Value,
     /// When the transition was enacted.
     pub enacted_at: Option<DateTime<Utc>>,
     /// When the post-transition measurement was taken.
     pub post_measured_at: Option<DateTime<Utc>>,
+    /// The typed post-transition value, copied from the latest `post` reading (LIFE.2).
+    pub post_value: Option<f64>,
     /// When the legacy practice was retired.
     pub retired_at: Option<DateTime<Utc>>,
     /// The evidence.
@@ -3592,8 +3721,9 @@ pub struct TransitionRecord {
     pub version: i64,
 }
 
-const TRANSITION_COLUMNS: &str = "id, benefit_id, baseline_measured_at, readiness, enacted_at, \
-    post_measured_at, retired_at, evidence, version";
+const TRANSITION_COLUMNS: &str = "id, benefit_id, baseline_measured_at, \
+    baseline_value::float8 AS baseline_value, readiness, enacted_at, post_measured_at, \
+    post_value::float8 AS post_value, retired_at, evidence, version";
 
 /// The editable fields of a realization record. `None` leaves the stored value in place.
 #[derive(Clone, Debug, Default)]
@@ -3635,8 +3765,10 @@ pub async fn list_transitions_tx(
     tenant: TenantId,
     programme_id: Uuid,
 ) -> Result<Vec<TransitionRecord>, PlanStoreError> {
-    let sql = "SELECT t.id, t.benefit_id, t.baseline_measured_at, t.readiness, t.enacted_at,
-                      t.post_measured_at, t.retired_at, t.evidence, t.version
+    let sql = "SELECT t.id, t.benefit_id, t.baseline_measured_at,
+                      t.baseline_value::float8 AS baseline_value, t.readiness, t.enacted_at,
+                      t.post_measured_at, t.post_value::float8 AS post_value, t.retired_at,
+                      t.evidence, t.version
                  FROM benefit_transition t
                  JOIN benefit_profile b ON b.id = t.benefit_id AND b.tenant_id = t.tenant_id
                 WHERE t.tenant_id = $1 AND b.programme_id = $2
@@ -3705,7 +3837,7 @@ pub async fn upsert_transition_tx(
             ));
         }
     }
-    match current {
+    let _transition = match current {
         Some(current) => {
             let sql = format!(
                 "UPDATE benefit_transition SET
@@ -3757,7 +3889,45 @@ pub async fn upsert_transition_tx(
                 .await?;
             Ok(row)
         }
-    }
+    }?;
+    // The transition's baseline and post values are derived from the reading rows, so a reading
+    // taken before this record existed still lands on it (LIFE.2). Sync and re-read so the
+    // caller sees the typed values just written.
+    sync_transition_typed_values_tx(&mut *conn, tenant, benefit_id).await?;
+    get_transition_tx(&mut *conn, tenant, benefit_id)
+        .await?
+        .ok_or(PlanStoreError::NotFound {
+            what: "benefit transition",
+        })
+}
+
+/// Copy a benefit's latest `baseline` and `post` readings onto its realization record, so the
+/// transition carries typed values rather than timestamps alone (SPEC_V2 §8.3, #2090 LIFE.2).
+/// A benefit with no transition row is left alone; the row is synced when it is created.
+async fn sync_transition_typed_values_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    benefit_id: Uuid,
+) -> Result<(), sqlx::Error> {
+    sqlx::query(
+        "UPDATE benefit_transition t SET
+            baseline_value = (
+                SELECT m.actual_value FROM benefit_measurement m
+                 WHERE m.tenant_id = t.tenant_id AND m.benefit_id = t.benefit_id
+                   AND m.kind = 'baseline'
+                 ORDER BY m.measured_at DESC, m.id DESC LIMIT 1),
+            post_value = (
+                SELECT m.actual_value FROM benefit_measurement m
+                 WHERE m.tenant_id = t.tenant_id AND m.benefit_id = t.benefit_id
+                   AND m.kind = 'post'
+                 ORDER BY m.measured_at DESC, m.id DESC LIMIT 1)
+          WHERE t.tenant_id = $1 AND t.benefit_id = $2",
+    )
+    .bind(tenant.as_uuid())
+    .bind(benefit_id)
+    .execute(&mut *conn)
+    .await?;
+    Ok(())
 }
 
 // ── benefit_measurement ────────────────────────────────────────────────────────────────
@@ -3863,6 +4033,9 @@ pub async fn insert_benefit_measurement_tx(
         .bind(&new.evidence)
         .fetch_one(&mut *conn)
         .await?;
+    // The realization record carries the typed baseline/post values (LIFE.2); a reading taken
+    // before the transition row exists is synced by `upsert_transition_tx`.
+    sync_transition_typed_values_tx(&mut *conn, tenant, new.benefit_id).await?;
     Ok(row)
 }
 
@@ -4519,6 +4692,9 @@ pub async fn set_pi_cadence_approval_state_tx(
 pub struct PiMaterialisation {
     /// The cards created, in WSJF order.
     pub cards: Vec<Uuid>,
+    /// The distinct projects whose boards received a drafted card, in draft order. Each is a
+    /// handoff point for the project-start seam (#2609).
+    pub projects: Vec<Uuid>,
     /// The backlog rows the WIP bound left untouched.
     pub backlog_left: i64,
 }
@@ -4534,11 +4710,14 @@ pub struct PiMaterialisation {
 /// The backlog is a `wbs_node(kind='deliverable', status='open')` row with no card yet, across
 /// every project whose `programme_id` is the cadence's programme (the ART's standing backlog).
 /// The score is `(business_value + time_criticality + risk_reduction) / job_size`, computed in
-/// the ordering and never stored (D-T1-4). The drafts land in the board named by
-/// `meta.board_id`'s intake lane, bounded by the active lane's `wip_limit` minus the cards live
-/// there; the cadence then moves `planned → materialised` in the same transaction, so a second
-/// tick creates nothing. A tick with no free slot writes nothing and leaves the cadence
-/// un-materialised, so a later tick still drafts.
+/// the ordering and never stored (D-T1-4). Each draft lands in the intake lane of the first
+/// board (by position) of the project that owns the WBS node, so a deliverable of project B is
+/// carded on project B's board; a project with no board refuses the materialisation rather
+/// than carding its work on another project's board. The selection is bounded by the configured
+/// board's active lane's `wip_limit` minus the cards live there; the cadence then moves
+/// `planned → materialised` in the same transaction, so a second tick creates nothing. A tick
+/// with no free slot writes nothing and leaves the cadence un-materialised, so a later tick
+/// still drafts.
 pub async fn materialise_pi_tx(
     conn: &mut PgConnection,
     tenant: TenantId,
@@ -4587,8 +4766,8 @@ pub async fn materialise_pi_tx(
         .and_then(Value::as_str)
         .ok_or(PlanStoreError::Illegal(PlanError::CadenceCardTypeMissing))?
         .to_owned();
-    // The board names the lanes the drafts land in and must exist; the BACKLOG is the cadence's
-    // programme, not the board's one project (v1-p82-5).
+    // The configured board must exist and names the lane whose WIP bound caps the selection; the
+    // BACKLOG is the cadence's programme, not the board's one project (v1-p82-5).
     let board_project: Option<Uuid> =
         sqlx::query_scalar("SELECT project_id FROM board WHERE tenant_id = $1 AND id = $2")
             .bind(tenant.as_uuid())
@@ -4640,24 +4819,26 @@ pub async fn materialise_pi_tx(
         return Ok(PiMaterialisation::default());
     }
 
-    let backlog_sql = "SELECT n.id, n.title, n.business_value, n.time_criticality,
+    let backlog_sql = "SELECT n.id, n.project_id, n.title, n.business_value, n.time_criticality,
                               n.risk_reduction, n.job_size
            FROM wbs_node n
            JOIN project p ON p.tenant_id = n.tenant_id AND p.id = n.project_id
           WHERE n.tenant_id = $1 AND p.programme_id = $2 AND n.kind = 'deliverable'
-            AND n.status = 'open' AND n.card_id IS NULL";
-    let rows: Vec<(Uuid, String, i32, i32, i32, i32)> = sqlx::query_as(AssertSqlSafe(format!(
-        "{backlog_sql}
+            AND n.status = 'open' AND n.card_id IS NULL
+            AND n.planned_cadence_id IS NULL";
+    let rows: Vec<(Uuid, Uuid, String, i32, i32, i32, i32)> =
+        sqlx::query_as(AssertSqlSafe(format!(
+            "{backlog_sql}
          ORDER BY ((n.business_value + n.time_criticality + n.risk_reduction)::numeric
                    / n.job_size) DESC,
                   n.position, n.id
          LIMIT $3"
-    )))
-    .bind(tenant.as_uuid())
-    .bind(cadence.programme_id)
-    .bind(slots)
-    .fetch_all(&mut *conn)
-    .await?;
+        )))
+        .bind(tenant.as_uuid())
+        .bind(cadence.programme_id)
+        .bind(slots)
+        .fetch_all(&mut *conn)
+        .await?;
     let backlog_total: i64 = sqlx::query_scalar(AssertSqlSafe(format!(
         "SELECT count(*) FROM ({backlog_sql}) backlog"
     )))
@@ -4667,8 +4848,11 @@ pub async fn materialise_pi_tx(
     .await?;
 
     let mut cards = Vec::with_capacity(rows.len());
-    for (index, (node_id, title, business_value, time_criticality, risk_reduction, job_size)) in
-        rows.iter().enumerate()
+    let mut projects: Vec<Uuid> = Vec::new();
+    for (
+        index,
+        (node_id, node_project, title, business_value, time_criticality, risk_reduction, job_size),
+    ) in rows.iter().enumerate()
     {
         // The domain is the arithmetic's single owner: a row whose inputs do not score is not
         // drafted, even if a CHECK were ever loosened.
@@ -4678,6 +4862,41 @@ pub async fn materialise_pi_tx(
             risk_reduction: *risk_reduction,
             job_size: *job_size,
         })?;
+        // Each deliverable's card lives on its own project's board (the first board by
+        // position, the one `projects.create` creates). A project with no board refuses the
+        // materialisation; its work is never carded on another project's board.
+        let project_board: Option<Uuid> = sqlx::query_scalar(
+            "SELECT id FROM board
+              WHERE tenant_id = $1 AND project_id = $2
+              ORDER BY position, id
+              LIMIT 1",
+        )
+        .bind(tenant.as_uuid())
+        .bind(*node_project)
+        .fetch_optional(&mut *conn)
+        .await?;
+        let Some(target_board) = project_board else {
+            return Err(PlanStoreError::NotFound {
+                what: "project board",
+            });
+        };
+        let target_intake: Uuid = if target_board == board_id {
+            intake
+        } else {
+            sqlx::query_scalar(
+                "SELECT id FROM list
+                  WHERE tenant_id = $1 AND board_id = $2 AND kind = 'intake'
+                  ORDER BY position, id
+                  LIMIT 1",
+            )
+            .bind(tenant.as_uuid())
+            .bind(target_board)
+            .fetch_optional(&mut *conn)
+            .await?
+            .ok_or(PlanStoreError::NotFound {
+                what: "intake lane",
+            })?
+        };
         let card_id: Uuid = sqlx::query_scalar(
             "INSERT INTO card (tenant_id, board_id, list_id, card_type_id, name, description,
                                position, meta)
@@ -4687,7 +4906,7 @@ pub async fn materialise_pi_tx(
              RETURNING id",
         )
         .bind(tenant.as_uuid())
-        .bind(intake)
+        .bind(target_intake)
         .bind(card_type_id)
         .bind(title)
         .bind(rust_decimal::Decimal::from(index as i64))
@@ -4698,15 +4917,20 @@ pub async fn materialise_pi_tx(
         .fetch_one(&mut *conn)
         .await?;
         sqlx::query(
-            "UPDATE wbs_node SET card_id = $3, version = version + 1, updated_at = now()
+            "UPDATE wbs_node SET card_id = $3, planned_cadence_id = $4,
+                                 version = version + 1, updated_at = now()
               WHERE tenant_id = $1 AND id = $2",
         )
         .bind(tenant.as_uuid())
         .bind(node_id)
         .bind(card_id)
+        .bind(cadence_id)
         .execute(&mut *conn)
         .await?;
         cards.push(card_id);
+        if !projects.contains(node_project) {
+            projects.push(*node_project);
+        }
     }
 
     sqlx::query(
@@ -4725,6 +4949,7 @@ pub async fn materialise_pi_tx(
     Ok(PiMaterialisation {
         backlog_left: backlog_total - i64::try_from(cards.len()).unwrap_or(i64::MAX),
         cards,
+        projects,
     })
 }
 
@@ -4855,6 +5080,50 @@ pub async fn refine_backlog_tx(
     })
 }
 
+/// The evidence an accepted deliverable exhibits, normalised to the typed ref array a demo
+/// record carries.
+///
+/// A deliverable's evidence may be one typed ref (a review object, a path string) as well as a
+/// list: the accept gate and `typed_evidence` both treat a single value as one ref, while a demo
+/// record stores an array. A structured acceptance was otherwise locked out of ever being
+/// credited, which the strict audit reports as `demo_credit_missing` with no legal action to
+/// close it. Wrap the single value; the checks refuse null, blank and empty values, and an
+/// unaccepted deliverable is refused before either writer runs (ADR 0030 §4; conveyor#2276).
+pub async fn demo_evidence_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    deliverable_id: Uuid,
+) -> Result<Value, PlanStoreError> {
+    let row: Option<(String, Value)> = sqlx::query_as(
+        "SELECT status, evidence FROM wbs_node
+          WHERE tenant_id = $1 AND id = $2 AND kind = 'deliverable'",
+    )
+    .bind(tenant.as_uuid())
+    .bind(deliverable_id)
+    .fetch_optional(&mut *conn)
+    .await?;
+    let (status, evidence) = row.ok_or(PlanStoreError::NotFound {
+        what: "deliverable",
+    })?;
+    if status != "accepted" {
+        return Err(PlanStoreError::Illegal(
+            PlanError::DemoDeliverableNotComplete,
+        ));
+    }
+    let evidence = match evidence {
+        Value::Array(_) => evidence,
+        Value::Object(_) | Value::String(_) => Value::Array(vec![evidence]),
+        other => other,
+    };
+    if evidence.as_array().is_none_or(|refs| refs.is_empty()) {
+        return Err(PlanStoreError::Illegal(PlanError::DemoEvidenceMissing));
+    }
+    if !typed_evidence(&evidence) {
+        return Err(PlanStoreError::Illegal(PlanError::DemoEvidenceUntyped));
+    }
+    Ok(evidence)
+}
+
 /// Record a demo credit for one completed deliverable, or return the existing one.
 ///
 /// A credit needs the deliverable accepted (`wbs_node.status = 'accepted'`) and exhibiting at
@@ -4877,39 +5146,7 @@ pub async fn credit_demo_tx(
             actual: cadence.kind.clone(),
         }));
     }
-    let row: Option<(String, Value)> = sqlx::query_as(
-        "SELECT status, evidence FROM wbs_node
-          WHERE tenant_id = $1 AND id = $2 AND kind = 'deliverable'",
-    )
-    .bind(tenant.as_uuid())
-    .bind(deliverable_id)
-    .fetch_optional(&mut *conn)
-    .await?;
-    let (status, evidence) = row.ok_or(PlanStoreError::NotFound {
-        what: "deliverable",
-    })?;
-    if status != "accepted" {
-        return Err(PlanStoreError::Illegal(
-            PlanError::DemoDeliverableNotComplete,
-        ));
-    }
-    // A deliverable's evidence may be one typed ref (a review object, a path string) as well as
-    // a list: the accept gate and `typed_evidence` both treat a single value as one ref, while
-    // `programme_demo_credit` stores an array (0056's CHECK). A structured acceptance was
-    // otherwise locked out of ever being credited, which the strict audit reports as
-    // `demo_credit_missing` with no legal action to close it. Wrap the single value; the checks
-    // below still refuse null, blank and empty values.
-    let evidence = match evidence {
-        Value::Array(_) => evidence,
-        Value::Object(_) | Value::String(_) => Value::Array(vec![evidence]),
-        other => other,
-    };
-    if evidence.as_array().is_none_or(|refs| refs.is_empty()) {
-        return Err(PlanStoreError::Illegal(PlanError::DemoEvidenceMissing));
-    }
-    if !typed_evidence(&evidence) {
-        return Err(PlanStoreError::Illegal(PlanError::DemoEvidenceUntyped));
-    }
+    let evidence = demo_evidence_tx(&mut *conn, tenant, deliverable_id).await?;
     let inserted: Option<Uuid> = sqlx::query_scalar(
         "INSERT INTO programme_demo_credit (tenant_id, cadence_id, deliverable_id, evidence)
          VALUES ($1, $2, $3, $4)
@@ -5023,6 +5260,89 @@ pub async fn list_demo_credits_tx(
         .bind(cadence_id)
         .fetch_all(&mut *conn)
         .await?)
+}
+
+/// The programme a WBS node's project belongs to (`None` when the business case has not
+/// assigned one). `cadences.refine` uses it to keep an item inside its cadence's programme.
+pub async fn wbs_programme_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    node_id: Uuid,
+) -> Result<Option<Uuid>, sqlx::Error> {
+    sqlx::query_scalar(
+        "SELECT p.programme_id
+           FROM wbs_node n
+           JOIN project p ON p.tenant_id = n.tenant_id AND p.id = n.project_id
+          WHERE n.tenant_id = $1 AND n.id = $2",
+    )
+    .bind(tenant.as_uuid())
+    .bind(node_id)
+    .fetch_optional(&mut *conn)
+    .await
+}
+
+/// Record a refinement's recomputed score on the item's audit history, and return the score
+/// recorded before it.
+///
+/// The score itself stays DERIVED: `WbsOut::wsjf` is recomputed from the four stored inputs on
+/// every read and no score column exists (D-T1-4). What a refinement records is the audit of
+/// what the item scored at each refinement — an append-only `meta.wsjf_history`, so a later
+/// re-score never overwrites the prior one (conveyor#2276 CAD.4). The history is capped so a
+/// long-lived item cannot grow without bound; the newest 20 refinements are kept.
+pub async fn record_wsjf_score_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    node_id: Uuid,
+    score: f64,
+    inputs: &WsjfInputs,
+) -> Result<Option<f64>, PlanStoreError> {
+    let current: Option<(Value,)> =
+        sqlx::query_as("SELECT meta FROM wbs_node WHERE tenant_id = $1 AND id = $2")
+            .bind(tenant.as_uuid())
+            .bind(node_id)
+            .fetch_optional(&mut *conn)
+            .await?;
+    let mut meta = current
+        .ok_or(PlanStoreError::NotFound { what: "WBS node" })?
+        .0;
+    let mut history: Vec<Value> = meta
+        .get("wsjf_history")
+        .and_then(Value::as_array)
+        .cloned()
+        .unwrap_or_default();
+    let prior = history
+        .last()
+        .and_then(|entry| entry.get("score"))
+        .and_then(Value::as_f64);
+    history.push(serde_json::json!({
+        "score": score,
+        "business_value": inputs.business_value,
+        "time_criticality": inputs.time_criticality,
+        "risk_reduction": inputs.risk_reduction,
+        "job_size": inputs.job_size,
+        "recorded_at": chrono::Utc::now(),
+    }));
+    if history.len() > 20 {
+        let drop = history.len() - 20;
+        history.drain(..drop);
+    }
+    if !meta.is_object() {
+        meta = Value::Object(serde_json::Map::new());
+    }
+    if let Some(object) = meta.as_object_mut() {
+        object.insert("wsjf_history".to_owned(), Value::Array(history));
+    }
+    sqlx::query(
+        "UPDATE wbs_node
+            SET meta = $3, version = version + 1, updated_at = now()
+          WHERE tenant_id = $1 AND id = $2",
+    )
+    .bind(tenant.as_uuid())
+    .bind(node_id)
+    .bind(&meta)
+    .execute(&mut *conn)
+    .await?;
+    Ok(prior)
 }
 
 /// Propose a lesson for one retro finding; the table is the organisational-memory record.

@@ -7,10 +7,13 @@ use std::collections::BTreeMap;
 use bevy::ecs::system::SystemParam;
 use bevy::input::mouse::{AccumulatedMouseMotion, AccumulatedMouseScroll};
 use bevy::prelude::*;
+use bevy::ui_widgets::Activate;
 use serde_json::{Value, json};
 use wasm_bindgen_futures::spawn_local;
 
-use crate::building::scene::{COLLEAGUE_CONTEXT_RANGE, FigureMarker, near_andon_cord};
+use crate::building::scene::{
+    COLLEAGUE_CONTEXT_RANGE, FigureMarker, StationMarker, near_andon_cord,
+};
 use crate::model::collision::{COLLEAGUE_RADIUS, CharacterBody, CollisionMap};
 use crate::model::inbox::{Note, Position};
 use crate::model::layout::map_floor;
@@ -23,6 +26,7 @@ use crate::ui::render::KeyboardCapture;
 use crate::ui::render::Theme;
 use crate::ui::render::focus::UiKey;
 use crate::ui::render::style::{self, TextRole, ascii};
+use crate::ui::render::widgets::button::{self, ButtonKind, ButtonSpec};
 use crate::ui::render::widgets::form::{self, FormSpec, Forms};
 use crate::ui::render::widgets::modal::{self, ModalSpec, ModalStack};
 use crate::ui::schema::{FieldKind, FieldSpec};
@@ -269,11 +273,20 @@ pub(super) fn move_avatar(
     pending: Res<PendingFloor>,
     mut arrival: ResMut<PhysicalArrival>,
     mut motion: ResMut<Motion>,
+    seat: Res<crate::model::seating::PlayerSeat>,
     mut avatar: Query<&mut Transform, With<Avatar>>,
     mut walk: ResMut<ClickWalk>,
 ) {
     if pending.0.is_some() || arrival.target.is_some() {
         walk.cancel();
+        return;
+    }
+    // A player who has claimed a chair does not walk (#2147 G1970.P2.1): the seat machine drives
+    // them to the chair and back, and the keys are held for the whole of that — the same hold a
+    // captured input or a lift in use gets. Only `PlayerSeatPhase::Free` walks.
+    if !seat.walks() {
+        walk.cancel();
+        motion.ground = GroundMotion::default();
         return;
     }
     if input.captured || travel.lift.locks_movement() {
@@ -865,5 +878,321 @@ fn history_line(notes: &[Note]) -> String {
             })
             .collect::<Vec<_>>()
             .join("\n")
+    }
+}
+
+// ---------------------------------------------------------------------------
+// The seat and the zone filter (#2147 G1970.P2.1 / P2.2)
+// ---------------------------------------------------------------------------
+
+// The seat control's keys, the seat-family decision, the seatable-station filter, and the zone
+// chip keys and state value all live in the natively compiled model now (#2147): the shell
+// imports them and only spawns and culls, so each decision is a pure function tested natively
+// instead of dying silently behind the wasm gate.
+use crate::model::building::{
+    ChipKind, ChipPresent, ChipStatePlan, zone_chip_key, zone_chip_state_key, zone_reconcile,
+};
+use crate::model::seating::{
+    SEAT_ROLE_KEY, SEAT_STAND_KEY, SEAT_TAKE_KEY, SeatFamily, SeatLayerAction, seat_family,
+    seat_layer_action, seatable_stations,
+};
+
+/// The root the seat controls hang from.
+#[derive(Component)]
+pub(super) struct SeatControls;
+
+/// The take-seat button.
+#[derive(Component)]
+pub(super) struct SeatTake;
+
+/// The stand button.
+#[derive(Component)]
+pub(super) struct SeatStand;
+
+/// The keyed role line.
+#[derive(Component)]
+pub(super) struct SeatRole;
+
+/// The root the zone chips hang from.
+#[derive(Component)]
+pub(super) struct ZoneChips;
+
+/// The chip row's z: above the label plates (12) and the game bar (10), below the work sheet.
+const CONTROLS_Z: i32 = 14;
+
+fn controls_node(bottom: f32) -> Node {
+    Node {
+        position_type: PositionType::Absolute,
+        left: Val::Px(16.0),
+        bottom: Val::Px(bottom),
+        flex_direction: FlexDirection::Column,
+        row_gap: Val::Px(6.0),
+        ..default()
+    }
+}
+
+/// Shows the seat control while the player can act on it and no other control: the take button
+/// within reach of a station that carries a role, the stand button and the role line while they
+/// occupy the chair (#2147 G1970.P2.1). The offer's arguments are written here, from the floor's
+/// own facts, so the click cannot claim a seat the model did not offer.
+#[allow(clippy::too_many_arguments)]
+pub(super) fn sync_seat_controls(
+    mut commands: Commands,
+    theme: Res<Theme>,
+    building: Res<BuildingData>,
+    active: Res<ActiveFloor>,
+    seat: Res<crate::model::seating::PlayerSeat>,
+    mut offer: ResMut<crate::building::scene::SeatOffer>,
+    avatar: Query<&Transform, With<Avatar>>,
+    stations: Query<&StationMarker>,
+    layer: Query<(Entity, &SeatFamily), With<SeatControls>>,
+) {
+    let Ok(transform) = avatar.single() else {
+        return;
+    };
+    let position = transform.translation.xz();
+
+    // The offer is the floor's decision, made by the natively tested model: the seatable stations
+    // on this floor, the nearest within reach. The shell extracts the station bodies from the ECS
+    // into plain data and hands them to the model — it decides, the shell only offers.
+    let offer_result = if seat.walks() {
+        let station_data: Vec<(f32, f32, String)> = stations
+            .iter()
+            .map(|station| (station.x, station.z, station.room.clone()))
+            .collect();
+        let seatable = seatable_stations(&building.0, active.level, &station_data);
+        crate::building::scene::seat_offer(position, &seatable)
+    } else {
+        // Still walking to the chair: no offer, and the keys are held.
+        None
+    };
+    // The offer's arguments are written here, from the floor's own facts, so the click cannot
+    // claim a seat the model did not offer.
+    if let Some((chair, room, role_name)) = &offer_result {
+        offer.home = position;
+        offer.seat = *chair;
+        offer.role = role_name.clone();
+        offer.room = room.clone();
+    }
+    // Which control family the layer wears this frame — `None` for no control at all. The decision
+    // is the model's; the shell only reads it.
+    let wanted = seat_family(&seat, offer_result);
+
+    // Rebuild only when the family changes: an already-correct layer is left alone, so a control
+    // does not flicker while the player stands still.
+    let existing = layer
+        .iter()
+        .next()
+        .map(|(entity, family)| (entity, *family));
+    let action = seat_layer_action(existing.map(|(_, f)| f), wanted);
+    let family = match action {
+        SeatLayerAction::Skip => return,
+        SeatLayerAction::Despawn => {
+            if let Some((entity, _)) = existing {
+                commands.entity(entity).despawn();
+            }
+            return;
+        }
+        SeatLayerAction::Spawn(family) => family,
+        SeatLayerAction::Rebuild(family) => {
+            if let Some((entity, _)) = existing {
+                commands.entity(entity).despawn();
+            }
+            family
+        }
+    };
+
+    let tokens = &theme.tokens;
+    let parent = commands
+        .spawn((
+            SeatControls,
+            family,
+            GlobalZIndex(CONTROLS_Z),
+            controls_node(150.0),
+        ))
+        .id();
+    match family {
+        SeatFamily::Seated => {
+            let stand = button::spawn_button(
+                &mut commands,
+                parent,
+                tokens,
+                &ButtonSpec {
+                    key: SEAT_STAND_KEY.to_owned(),
+                    label: "Stand".to_owned(),
+                    kind: ButtonKind::Default,
+                },
+            );
+            commands.entity(stand).insert(SeatStand).observe(
+                |_: On<Activate>, mut seat: ResMut<crate::model::seating::PlayerSeat>| {
+                    seat.release();
+                },
+            );
+            let line = style::spawn_line(
+                &mut commands,
+                parent,
+                tokens,
+                TextRole::Body,
+                format!("You are seated as {}", seat.role),
+            );
+            commands
+                .entity(line)
+                .insert((UiKey::new(SEAT_ROLE_KEY), SeatRole));
+        }
+        SeatFamily::Take => {
+            let role_name = offer.role.clone();
+            let take = button::spawn_button(
+                &mut commands,
+                parent,
+                tokens,
+                &ButtonSpec {
+                    key: SEAT_TAKE_KEY.to_owned(),
+                    label: format!("Take the {role_name} seat"),
+                    kind: ButtonKind::Primary,
+                },
+            );
+            commands.entity(take).insert(SeatTake).observe(on_seat_take);
+        }
+    }
+}
+
+/// Claims the offered seat (#2147 G1970.P2.1). The offer is the sync system's, decided from the
+/// floor: a click that arrives with no offer claims nothing rather than inventing a chair.
+fn on_seat_take(
+    _: On<Activate>,
+    mut seat: ResMut<crate::model::seating::PlayerSeat>,
+    offer: Res<crate::building::scene::SeatOffer>,
+) {
+    if offer.room.is_empty() {
+        return;
+    }
+    seat.claim(offer.home, offer.seat, offer.role.clone());
+}
+
+/// One chip per zone in the palette's order, each keyed `floor.zone.<slug>` and each carrying a
+/// keyed state line that publishes whether it is the one that is on. The chips are the floor
+/// view's zone filter's only surface: the toggle is a fact the spec reads, never a colour it has
+/// to guess at (#2147 G1970.P2.2).
+pub(super) fn sync_zone_chips(
+    mut commands: Commands,
+    theme: Res<Theme>,
+    building: Res<BuildingData>,
+    filter: Res<crate::model::building::ZoneFilter>,
+    chips: Query<(Entity, &ZoneChips)>,
+    keyed: Query<(Entity, &UiKey, Option<&Text>)>,
+    kinds: Query<&ButtonKind>,
+) {
+    let wanted = filter.chips(&building.0);
+    let layer = match chips.iter().next() {
+        Some((entity, _)) => entity,
+        None => commands
+            .spawn((
+                ZoneChips,
+                GlobalZIndex(CONTROLS_Z),
+                Node {
+                    position_type: PositionType::Absolute,
+                    left: Val::Px(16.0),
+                    bottom: Val::Px(60.0),
+                    flex_direction: FlexDirection::Row,
+                    column_gap: Val::Px(6.0),
+                    ..default()
+                },
+            ))
+            .id(),
+    };
+
+    // What the floor shows for each wanted chip, read in the palette's order: `zone_reconcile`
+    // indexes `present` by that same order, so the shell reads it chip by chip (#2387).
+    let present: Vec<ChipPresent> = wanted
+        .iter()
+        .map(|chip| {
+            let button_key = zone_chip_key(chip.id);
+            let state_key = zone_chip_state_key(chip.id);
+            // Presence is the chip's own key, exactly what the reconcile always tested; the kind
+            // it wears reads Primary or Ghost, which is what the old `is_primary` test compared —
+            // a chip button is never any other weight, so every non-Primary reads as Ghost.
+            let kind = keyed
+                .iter()
+                .find(|(_, found, _)| found.0 == button_key)
+                .map(|(entity, _, _)| match kinds.get(entity) {
+                    Ok(ButtonKind::Primary) => ChipKind::Primary,
+                    _ => ChipKind::Ghost,
+                });
+            let state = keyed
+                .iter()
+                .find(|(_, found, _)| found.0 == state_key)
+                .and_then(|(_, _, text)| text.map(|found| found.0.clone()));
+            ChipPresent { kind, state }
+        })
+        .collect();
+    let plans = zone_reconcile(&wanted, &present);
+
+    for (chip, plan) in wanted.iter().zip(plans.iter()) {
+        // The button and the state line the floor already shows for this chip, each found by the
+        // key the plan names.
+        let shown_button = keyed
+            .iter()
+            .find(|(_, found, _)| found.0 == plan.button_key)
+            .map(|(entity, _, _)| entity);
+        let shown_line = keyed
+            .iter()
+            .find(|(_, found, _)| found.0 == plan.state_key)
+            .map(|(entity, _, _)| entity);
+        if plan.spawn_button {
+            let spawned = button::spawn_button(
+                &mut commands,
+                layer,
+                &theme.tokens,
+                &ButtonSpec {
+                    key: plan.button_key.clone(),
+                    label: chip.label.to_owned(),
+                    kind: match plan.spawn_kind {
+                        ChipKind::Primary => ButtonKind::Primary,
+                        ChipKind::Ghost => ButtonKind::Ghost,
+                    },
+                },
+            );
+            let zone = chip.id.to_owned();
+            commands.entity(spawned).observe(
+                move |_: On<Activate>,
+                      mut filter: ResMut<crate::model::building::ZoneFilter>,
+                      building: Res<BuildingData>| {
+                    filter.toggle(&building.0, &zone);
+                },
+            );
+        }
+        // The button's kind must follow the filter: paint reads ButtonKind every frame, so the
+        // insert IS the update — a chip that spawns Ghost and stays Ghost forever was the
+        // stale-kind defect the #2147 validator found.
+        if let Some((entity, kind)) = shown_button.zip(plan.reinsert_kind) {
+            commands.entity(entity).insert(match kind {
+                ChipKind::Primary => ButtonKind::Primary,
+                ChipKind::Ghost => ButtonKind::Ghost,
+            });
+        }
+        // The state line is the bridge-visible fact of the toggle, so it is kept in step with the
+        // filter every frame rather than written once at spawn.
+        match plan.state {
+            ChipStatePlan::Skip => {}
+            ChipStatePlan::ResetState => {
+                if let Some(entity) = shown_line {
+                    commands
+                        .entity(entity)
+                        .insert(Text::new(plan.state_value.to_owned()));
+                }
+            }
+            ChipStatePlan::SpawnState => {
+                let line = style::spawn_line(
+                    &mut commands,
+                    layer,
+                    &theme.tokens,
+                    TextRole::Hint,
+                    plan.state_value.to_owned(),
+                );
+                commands
+                    .entity(line)
+                    .insert(UiKey::new(plan.state_key.clone()));
+            }
+        }
     }
 }

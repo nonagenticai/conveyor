@@ -1014,6 +1014,16 @@ pub struct TypeListIn {
 }
 
 #[derive(Clone, Debug, Default, Serialize, Deserialize, JsonSchema)]
+#[schemars(extend("oneOf" = [
+    {
+        "required": ["id"],
+        "properties": {"id": {"type": "string", "format": "uuid"}}
+    },
+    {
+        "required": ["key"],
+        "properties": {"key": {"type": "string"}}
+    }
+]))]
 pub struct TypeGetIn {
     /// The policy row.
     #[serde(default)]

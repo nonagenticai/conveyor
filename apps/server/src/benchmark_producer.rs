@@ -101,10 +101,16 @@ const MAX_SOURCE_FILES: usize = 8;
 /// never refused.
 const MAX_SOURCE_BYTES: usize = 64 * 1024;
 
-/// The tool-call ceiling one produced case may spend. It sits below the loop's 50-call contract
+/// How many tool calls one produced case may spend. It sits below the loop's 50-call contract
 /// bound: a case's fix needs a handful of reads, edits and test runs, and a runaway model must
 /// not hold the 2400 s session for its whole lifetime.
+///
+/// A run may declare its own ceiling (`benchmark_runs.start` `max_tool_calls`, bounded by
+/// [`TOOL_CALL_CEILING`]); this is the default when it declares none.
 const MAX_TOOL_CALLS: u8 = 24;
+/// The workflow agent's own bound (`conveyor_workflow::agent::MAX_TOOL_CALLS`); a declared value
+/// above it is never passed to the wire.
+const TOOL_CALL_CEILING: u8 = 50;
 
 /// How long the session may take to apply and commit the case's test patch (the Job itself is
 /// bounded by [`conveyor_runner::session::SESSION_DEADLINE_S`]).
@@ -307,6 +313,8 @@ struct PinnedAgent {
     max_turns: i64,
     /// The snapshot's `timeout_secs * 1000` / the row's.
     timeout_ms: i64,
+    /// The run's declared tool-call ceiling, or [`MAX_TOOL_CALLS`] when it declared none.
+    max_tool_calls: u8,
     /// The capability agent a bound (snapshot-less) run names; the loop projects its row's tool
     /// surface itself and a step input may not supply tools.
     bound_agent: Option<Uuid>,
@@ -462,6 +470,17 @@ pub async fn produce_with(
     // The pinned configuration is resolved here, inside the first transaction: a run that pins a
     // snapshot executes exactly that snapshot (S18 §3), and the live row is read once for a
     // legacy run that predates snapshots.
+    // The run may declare its tool-call ceiling (measured 2026-12-11: at 32 turns the agent hit
+    // the fixed 24 before the turn cap, so raising turns alone could not move coverage). An
+    // undeclared or out-of-range value keeps [`MAX_TOOL_CALLS`]; `benchmark_runs.start` validates
+    // the declared value, so this is only the legacy/robust fallback.
+    let max_tool_calls = run
+        .options
+        .get("max_tool_calls")
+        .and_then(Value::as_u64)
+        .and_then(|calls| u8::try_from(calls).ok())
+        .filter(|calls| (1..=TOOL_CALL_CEILING).contains(calls))
+        .unwrap_or(MAX_TOOL_CALLS);
     let pinned = if run.arm == "conveyor" {
         match (run.options.get("agent_snapshot"), agent) {
             (Some(snapshot), _) => {
@@ -495,6 +514,7 @@ pub async fn produce_with(
                     model: model.to_owned(),
                     max_turns,
                     timeout_ms: timeout_secs * 1000,
+                    max_tool_calls,
                     bound_agent: None,
                     tools,
                 })
@@ -503,6 +523,7 @@ pub async fn produce_with(
                 model: agent.model_ref,
                 max_turns: i64::from(agent.max_iterations),
                 timeout_ms: i64::from(agent.timeout_secs) * 1000,
+                max_tool_calls,
                 bound_agent: run.capability_agent_id,
                 tools: Vec::new(),
             }),
@@ -918,7 +939,7 @@ fn session_step_input(
             { "role": "user", "content": conveyor_prompt(instance) }
         ],
         "max_turns": pinned.max_turns,
-        "max_tool_calls": MAX_TOOL_CALLS,
+        "max_tool_calls": pinned.max_tool_calls,
         "timeout_ms": pinned.timeout_ms,
         // The trusted case id rides the step input; the model cannot name it (the sandbox tool
         // inputs are closed and carry no case field).
@@ -1898,6 +1919,7 @@ mod tests {
             model: "test-model".to_owned(),
             max_turns: 8,
             timeout_ms: 300_000,
+            max_tool_calls: MAX_TOOL_CALLS,
             bound_agent: None,
             tools: tools.clone(),
         };
@@ -1924,12 +1946,26 @@ mod tests {
         assert!(text.contains("django/core.py"), "{text}");
         assert!(!text.contains("GOLD"), "{text}");
 
+        // A run that declares its tool budget carries that value, not the default (S18DEF.5).
+        let declared = PinnedAgent {
+            model: "test-model".to_owned(),
+            max_turns: 32,
+            timeout_ms: 300_000,
+            max_tool_calls: 40,
+            bound_agent: None,
+            tools: Vec::new(),
+        };
+        let request = session_step_input(&declared, &instance, case_id);
+        assert_eq!(request["max_tool_calls"], json!(40));
+        assert_eq!(request["max_turns"], json!(32));
+
         // A snapshot-less (bound) run keeps the executor's own projection: no tools in the input,
         // the capability agent named, the case id still trusted.
         let bound = PinnedAgent {
             model: "test-model".to_owned(),
             max_turns: 8,
             timeout_ms: 300_000,
+            max_tool_calls: MAX_TOOL_CALLS,
             bound_agent: Some(Uuid::now_v7()),
             tools: Vec::new(),
         };

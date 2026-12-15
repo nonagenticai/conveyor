@@ -508,3 +508,297 @@ async fn a_complete_diagram_is_approved() {
     .await;
     assert_eq!(got["document_id"], document, "{got}");
 }
+
+// @verify=ART.1 — the type-create action returns the reusable artifact_type row it wrote, and
+// refuses a reserved or malformed key (v1's missing type-create action no longer reproduces).
+#[tokio::test]
+async fn a_type_can_be_created() {
+    let f = arch::fixture().await;
+    let created = arch::created(
+        &f.running,
+        "architecture.types_create",
+        json!({ "key": "capability_model", "name": "Capability Model" }),
+        None,
+    )
+    .await;
+    assert_eq!(created["key"], "capability_model", "{created}");
+    assert_eq!(created["name"], "Capability Model", "{created}");
+    assert_eq!(created["artifact_kind"], "catalog", "{created}");
+    assert_eq!(created["mandatory"], false, "{created}");
+    let id = arch::id_of(&created);
+
+    let read = arch::ok(&f.running, "architecture.profile_get", json!({}), None).await;
+    let rows = read["standard"].as_array().expect("the standard");
+    assert!(
+        rows.iter()
+            .any(|row| row["id"].as_str() == Some(id.as_str()) && row["key"] == "capability_model"),
+        "the created type is not in the tenant's standard: {read}"
+    );
+
+    // A key the standard already reserves is refused rather than shadowed by a second row.
+    let (status, refused) = arch::call(
+        &f.running,
+        "architecture.types_create",
+        json!({ "key": "principles_catalog", "name": "Shadow" }),
+        None,
+    )
+    .await;
+    assert_eq!(status, 409, "a reserved key was written: {refused}");
+    assert_eq!(refused["type"], "conflict", "{refused}");
+
+    // A key that is not lower_snake_case could never resolve a requirement.
+    let (status, refused) = arch::call(
+        &f.running,
+        "architecture.types_create",
+        json!({ "key": "Not A Key", "name": "Bad" }),
+        None,
+    )
+    .await;
+    assert_eq!(status, 422, "{refused}");
+}
+
+// @verify=ART.9 — unprojected rows written by tenant A are invisible to tenant B, so the v1
+// finding v1-p81-5 no longer reproduces.
+#[tokio::test]
+async fn an_unprojected_artefact_refuses_another_tenant() {
+    let f = arch::fixture().await;
+    // The legacy defect's rows carry no project. The create action now requires one, so the
+    // unprojected rows are written directly for tenant A.
+    let first: Uuid = sqlx::query_scalar(
+        "INSERT INTO architecture_artifact
+             (tenant_id, project_id, phase_code, plateau, artifact_kind, title)
+         VALUES ($1, NULL, 'a', 'psa', 'diagram', 'Unprojected A') RETURNING id",
+    )
+    .bind(f.seeded.tenant_id)
+    .fetch_one(&f.pg.super_pool)
+    .await
+    .expect("insert the first unprojected artefact");
+    let second: Uuid = sqlx::query_scalar(
+        "INSERT INTO architecture_artifact
+             (tenant_id, project_id, phase_code, plateau, artifact_kind, title)
+         VALUES ($1, NULL, 'a', 'psa', 'diagram', 'Unprojected B') RETURNING id",
+    )
+    .bind(f.seeded.tenant_id)
+    .fetch_one(&f.pg.super_pool)
+    .await
+    .expect("insert the second unprojected artefact");
+    sqlx::query(
+        "INSERT INTO architecture_artifact_link
+             (tenant_id, from_artifact_id, to_artifact_id, kind)
+         VALUES ($1, $2, $3, 'reuse')",
+    )
+    .bind(f.seeded.tenant_id)
+    .bind(first)
+    .bind(second)
+    .execute(&f.pg.super_pool)
+    .await
+    .expect("insert the unprojected link");
+
+    // Tenant B is a second tenant and principal.
+    support::seed(&f.pg, "dev-b", "bob", "Bob").await;
+
+    let (status, refused) = arch::call_as(
+        &f.running,
+        "dev:bob",
+        "architecture.artifacts_get",
+        json!({ "id": first }),
+        None,
+    )
+    .await;
+    assert_eq!(
+        status, 404,
+        "tenant B read tenant A's unprojected artefact: {refused}"
+    );
+
+    let (status, refused) = arch::call_as(
+        &f.running,
+        "dev:bob",
+        "architecture.artifacts_links",
+        json!({ "id": first }),
+        None,
+    )
+    .await;
+    assert!(
+        status == 404
+            || refused["items"]
+                .as_array()
+                .is_some_and(|items| items.is_empty()),
+        "tenant B read tenant A's unprojected link: {refused}"
+    );
+
+    let (status, refused) = arch::call_as(
+        &f.running,
+        "dev:bob",
+        "architecture.artifacts_link",
+        json!({
+            "from_artifact_id": first,
+            "to_artifact_id": second,
+            "kind": "reuse",
+        }),
+        None,
+    )
+    .await;
+    assert!(
+        status == 404 || status == 409,
+        "tenant B linked tenant A's unprojected artefacts: {refused}"
+    );
+    let written: i64 =
+        sqlx::query_scalar("SELECT count(*) FROM architecture_artifact_link WHERE tenant_id = $1")
+            .bind(f.seeded.tenant_id)
+            .fetch_one(&f.pg.super_pool)
+            .await
+            .expect("count tenant A's links");
+    assert_eq!(written, 1, "a refused cross-tenant link wrote a row");
+}
+
+// @verify=ART.12 — a phase close emits its `architecture_phase.closed` lifecycle literal.
+#[tokio::test]
+async fn a_phase_close_emits_architecture_phase_closed() {
+    let f = arch::fixture().await;
+    arch::tailor(&f, json!({}), json!({})).await;
+    let project = arch::project(&f.running, "architecture").await;
+    for (key, kind) in [
+        ("principles_catalog", "principles_catalog"),
+        ("principle_derivation", "diagram"),
+        ("principle_realization", "diagram"),
+    ] {
+        let artifact_type_id = arch::type_id(&f.running, key).await;
+        let extra = arch::artifact_extra(&f, &project, key, kind, artifact_type_id).await;
+        let created = arch::artifact(&f.running, "preliminary", "psa", kind, key, extra).await;
+        let id = arch::id_of(&created);
+        arch::approve_artifact(&f.running, &id).await;
+    }
+    let (status, out) = arch::advance(&f.running, &project, "preliminary").await;
+    assert_eq!(status, 200, "the phase did not close: {out}");
+    let events: i64 = sqlx::query_scalar(
+        "SELECT count(*) FROM event
+          WHERE tenant_id = $1 AND type = 'architecture_phase.closed'",
+    )
+    .bind(f.seeded.tenant_id)
+    .fetch_one(&f.pg.super_pool)
+    .await
+    .expect("count the phase-close events");
+    assert!(
+        events >= 1,
+        "the phase close emitted no architecture_phase.closed event"
+    );
+}
+
+// @verify=ART.16 — the delete half of delete-or-supersede removes a duplicate while the
+// superseded predecessor is retained, so the duplicate group no longer exists.
+#[tokio::test]
+async fn a_duplicate_is_deleted_and_the_superseded_row_retained() {
+    let f = arch::fixture().await;
+    arch::tailor(&f, json!({}), json!({})).await;
+    let project = arch::project(&f.running, "architecture").await;
+    let artifact_type_id = arch::type_id(&f.running, "principles_catalog").await;
+    let extra = arch::artifact_extra(
+        &f,
+        &project,
+        "PR-DUP",
+        "principles_catalog",
+        artifact_type_id,
+    )
+    .await;
+
+    // The duplicate group: two rows carrying the same content.
+    let keeper = arch::artifact(
+        &f.running,
+        "preliminary",
+        "psa",
+        "principles_catalog",
+        "Principles catalog",
+        extra.clone(),
+    )
+    .await;
+    let keeper_id = arch::id_of(&keeper);
+    let duplicate = arch::artifact(
+        &f.running,
+        "preliminary",
+        "psa",
+        "principles_catalog",
+        "Principles catalog",
+        extra,
+    )
+    .await;
+    let duplicate_id = arch::id_of(&duplicate);
+
+    // Supersede the keeper: the superseded predecessor row is retained.
+    let successor = arch::created(
+        &f.running,
+        "architecture.artifacts_supersede",
+        json!({ "id": keeper_id }),
+        Some("\"1\""),
+    )
+    .await;
+    let successor_id = arch::id_of(&successor);
+
+    // Delete the duplicate outright. The action is destructive, so the call names an approved
+    // gate for exactly this object (`artifact/<id>`); the engine refuses it otherwise.
+    let gate = support::approved_gate(
+        &f.pg,
+        f.seeded.tenant,
+        &f.running,
+        "dev:alice",
+        "architecture.artifacts_delete",
+        &json!({ "id": duplicate_id }),
+    )
+    .await;
+    let (status, body) = f
+        .running
+        .invoke_approved(
+            "architecture.artifacts_delete",
+            "dev:alice",
+            json!({ "id": duplicate_id }),
+            Some("\"1\""),
+            gate,
+        )
+        .await;
+    assert_eq!(status, 200, "the gated delete executes: {body}");
+    let deleted = arch::output(&body);
+    assert_eq!(deleted["id"], duplicate_id, "{deleted}");
+
+    let (status, gone) = arch::call(
+        &f.running,
+        "architecture.artifacts_get",
+        json!({ "id": duplicate_id }),
+        None,
+    )
+    .await;
+    assert_eq!(status, 404, "the duplicate survived the delete: {gone}");
+
+    let retained = arch::ok(
+        &f.running,
+        "architecture.artifacts_get",
+        json!({ "id": keeper_id }),
+        None,
+    )
+    .await;
+    assert_eq!(retained["status"], "superseded", "{retained}");
+
+    let listed = arch::ok(
+        &f.running,
+        "architecture.artifacts_list",
+        json!({ "project_id": project }),
+        None,
+    )
+    .await;
+    let ids: Vec<&str> = listed["items"]
+        .as_array()
+        .expect("artefacts")
+        .iter()
+        .filter_map(|row| row["id"].as_str())
+        .collect();
+    assert!(
+        ids.contains(&keeper_id.as_str()),
+        "the superseded row was not retained: {listed}"
+    );
+    assert!(
+        ids.contains(&successor_id.as_str()),
+        "the successor row is missing: {listed}"
+    );
+    assert!(
+        !ids.contains(&duplicate_id.as_str()),
+        "the duplicate group still exists: {listed}"
+    );
+}

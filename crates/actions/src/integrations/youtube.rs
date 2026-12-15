@@ -7,7 +7,7 @@
 //! `crates/api/tests/externals_declared.rs`'s allowlist by file name, the same way `github.rs` and
 //! `strata.rs` are.
 //!
-//! Five calls:
+//! Six calls:
 //!
 //! ```text
 //! POST /token  grant_type=authorization_code  code, client_id, client_secret, redirect_uri
@@ -16,7 +16,12 @@
 //! PUT  <Location>                            the video bytes
 //! PUT  /youtube/v3/videos?part=status        {"id": …, "status": {"privacyStatus": …}}
 //! DELETE /youtube/v3/videos?id=…
+//! GET  /youtube/v3/videos?part=status&id=…   the video's visibility, or an empty list when absent
 //! ```
+//!
+//! The three endpoints are [`GoogleTokenProvider::PRODUCTION`]'s by default and overridable with
+//! [`GoogleTokenProvider::with_endpoints`], which the transport test uses to record the exact wire
+//! against a local stub — no network leaves the box.
 //!
 //! # What is never done
 //!
@@ -42,7 +47,9 @@ use reqwest::Client;
 use serde::Deserialize;
 use serde_json::{Value, json};
 
-use crate::youtube::{ProviderFuture, TokenSet, UploadRequest, YouTubeError, YouTubeProvider};
+use crate::youtube::{
+    ProviderFuture, TokenSet, UploadRequest, VideoState, YouTubeError, YouTubeProvider,
+};
 
 /// Google's token endpoint.
 pub const DEFAULT_TOKEN_URL: &str = "https://oauth2.googleapis.com/token";
@@ -71,15 +78,55 @@ const DEFAULT_CATEGORY_ID: &str = "22";
 
 /// The production provider.
 ///
-/// Zero-sized on purpose: the HTTP client is process-wide (one connection pool, built once), so a
-/// handler can name a `static` without a lazy-constructor dance.
-#[derive(Clone, Copy, Debug, Default)]
-pub struct GoogleTokenProvider;
+/// The HTTP client is process-wide (one connection pool, built once), so a handler can name a
+/// `static` without a lazy-constructor dance. The three endpoint members are the one test seam:
+/// `PRODUCTION` leaves them empty (the public Google URLs); `with_endpoints` points every call at
+/// a local stub so the transport test can prove the exact wire, the resumable session, the bearer
+/// and the 404-retract rule without a network call.
+#[derive(Clone, Debug, Default)]
+pub struct GoogleTokenProvider {
+    token_url: Option<String>,
+    upload_url: Option<String>,
+    videos_url: Option<String>,
+}
 
 impl GoogleTokenProvider {
-    /// A provider handle.
+    /// The production provider: the public Google endpoints.
+    pub const PRODUCTION: Self = Self {
+        token_url: None,
+        upload_url: None,
+        videos_url: None,
+    };
+
+    /// A production provider handle.
     pub fn new() -> Self {
-        Self
+        Self::default()
+    }
+
+    /// Point every call at a stub endpoint (tests). All three are given: a test that stubs one
+    /// and reaches Google for another is not a hermetic test.
+    pub fn with_endpoints(
+        token_url: impl Into<String>,
+        upload_url: impl Into<String>,
+        videos_url: impl Into<String>,
+    ) -> Self {
+        Self {
+            token_url: Some(token_url.into()),
+            upload_url: Some(upload_url.into()),
+            videos_url: Some(videos_url.into()),
+        }
+    }
+
+    fn token_endpoint(&self) -> &str {
+        self.token_url.as_deref().unwrap_or(DEFAULT_TOKEN_URL)
+    }
+
+    fn upload_endpoint(&self) -> &str {
+        self.upload_url.as_deref().unwrap_or(DEFAULT_UPLOAD_URL)
+    }
+
+    fn videos_endpoint(&self) -> &str {
+        self.videos_url.as_deref().unwrap_or(DEFAULT_VIDEOS_URL)
     }
 }
 
@@ -140,9 +187,9 @@ impl TokenResponse {
 }
 
 /// Post one form to the token endpoint.
-async fn post(form: &[(&str, &str)]) -> Result<TokenSet, YouTubeError> {
+async fn post(url: &str, form: &[(&str, &str)]) -> Result<TokenSet, YouTubeError> {
     let response = http()?
-        .post(DEFAULT_TOKEN_URL)
+        .post(url)
         .form(form)
         .send()
         .await
@@ -170,13 +217,16 @@ impl YouTubeProvider for GoogleTokenProvider {
         redirect_uri: &'a str,
     ) -> ProviderFuture<'a, TokenSet> {
         Box::pin(async move {
-            post(&[
-                ("grant_type", "authorization_code"),
-                ("code", code),
-                ("client_id", client_id),
-                ("client_secret", client_secret),
-                ("redirect_uri", redirect_uri),
-            ])
+            post(
+                self.token_endpoint(),
+                &[
+                    ("grant_type", "authorization_code"),
+                    ("code", code),
+                    ("client_id", client_id),
+                    ("client_secret", client_secret),
+                    ("redirect_uri", redirect_uri),
+                ],
+            )
             .await
         })
     }
@@ -188,12 +238,15 @@ impl YouTubeProvider for GoogleTokenProvider {
         refresh_token: &'a str,
     ) -> ProviderFuture<'a, TokenSet> {
         Box::pin(async move {
-            post(&[
-                ("grant_type", "refresh_token"),
-                ("refresh_token", refresh_token),
-                ("client_id", client_id),
-                ("client_secret", client_secret),
-            ])
+            post(
+                self.token_endpoint(),
+                &[
+                    ("grant_type", "refresh_token"),
+                    ("refresh_token", refresh_token),
+                    ("client_id", client_id),
+                    ("client_secret", client_secret),
+                ],
+            )
             .await
         })
     }
@@ -209,7 +262,7 @@ impl YouTubeProvider for GoogleTokenProvider {
 
             // 1. Initiate a resumable session. Its answer carries the URL to PUT the bytes to.
             let initiated = upload_http()?
-                .post(DEFAULT_UPLOAD_URL)
+                .post(self.upload_endpoint())
                 .query(&[("uploadType", "resumable"), ("part", "snippet,status")])
                 .bearer_auth(access_token)
                 .header("X-Upload-Content-Type", &request.content_type)
@@ -266,7 +319,7 @@ impl YouTubeProvider for GoogleTokenProvider {
     ) -> ProviderFuture<'a, ()> {
         Box::pin(async move {
             let response = http()?
-                .put(DEFAULT_VIDEOS_URL)
+                .put(self.videos_endpoint())
                 .query(&[("part", "status")])
                 .bearer_auth(access_token)
                 .json(&json!({"id": video_id, "status": {"privacyStatus": privacy}}))
@@ -286,7 +339,7 @@ impl YouTubeProvider for GoogleTokenProvider {
     fn retract<'a>(&'a self, access_token: &'a str, video_id: &'a str) -> ProviderFuture<'a, ()> {
         Box::pin(async move {
             let response = http()?
-                .delete(DEFAULT_VIDEOS_URL)
+                .delete(self.videos_endpoint())
                 .query(&[("id", video_id)])
                 .bearer_auth(access_token)
                 .send()
@@ -303,6 +356,41 @@ impl YouTubeProvider for GoogleTokenProvider {
             })
         })
     }
+
+    fn video_state<'a>(
+        &'a self,
+        access_token: &'a str,
+        video_id: &'a str,
+    ) -> ProviderFuture<'a, Option<VideoState>> {
+        Box::pin(async move {
+            let response = http()?
+                .get(self.videos_endpoint())
+                .query(&[("part", "status"), ("id", video_id)])
+                .bearer_auth(access_token)
+                .send()
+                .await
+                .map_err(|_| YouTubeError::Unavailable)?;
+            let status = response.status();
+            if status == reqwest::StatusCode::NOT_FOUND {
+                return Ok(None);
+            }
+            if !status.is_success() {
+                return Err(YouTubeError::Refused {
+                    status: status.as_u16(),
+                });
+            }
+            let body: VideoListResponse = response
+                .json()
+                .await
+                .map_err(|_| YouTubeError::InvalidResponse)?;
+            // `videos.list` answers 200 with an empty list for a video the account cannot see
+            // (retracted, deleted or never owned), which is exactly the absence a retraction
+            // proves. The first item's visibility is the state the caller asked about.
+            Ok(body.items.into_iter().next().map(|item| VideoState {
+                privacy: item.status.privacy_status,
+            }))
+        })
+    }
 }
 
 /// What `videos.insert` returns that this client reads. The resource carries many more fields;
@@ -310,6 +398,25 @@ impl YouTubeProvider for GoogleTokenProvider {
 #[derive(Deserialize)]
 struct VideoResponse {
     id: String,
+}
+
+/// What `videos.list?part=status` returns that this client reads. An absent video is an empty
+/// list, not an error; `deny_unknown_fields` is deliberately absent for the same reason as above.
+#[derive(Deserialize)]
+struct VideoListResponse {
+    #[serde(default)]
+    items: Vec<VideoItem>,
+}
+
+#[derive(Deserialize)]
+struct VideoItem {
+    status: VideoItemStatus,
+}
+
+#[derive(Deserialize)]
+struct VideoItemStatus {
+    #[serde(rename = "privacyStatus")]
+    privacy_status: String,
 }
 
 /// The `videos.insert` metadata body. `part=snippet,status` is the only pair sent, so the body

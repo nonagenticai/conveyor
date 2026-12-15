@@ -228,9 +228,19 @@ async fn satisfy_mandatory_set(
         "project-registers",
     ];
     for category in DOCUMENTS {
-        let body = conveyor_domain::output_standard::template(category)
-            .map(|template| template.skeleton)
-            .unwrap_or_else(|| format!("# {category}\n\nWritten by the close gate test.\n"));
+        // The standard's skeleton is authoring guidance under `## Open items`; published verbatim
+        // it reads as an open item — correctly, under the 2026-12-11 ruling. A clean fixture
+        // states `None.`.
+        let body = if category == "closure-review" {
+            "# Closure review\n\n## Outcome vs acceptance\n\nEvery acceptance criterion is met.\n\n\
+             ## Evidence\n\nThe close fixture's checks and pages.\n\n## Open items\n\nNone.\n\n\
+             ## Decision\n\nClose.\n"
+                .to_owned()
+        } else {
+            conveyor_domain::output_standard::template(category)
+                .map(|template| template.skeleton)
+                .unwrap_or_else(|| format!("# {category}\n\nWritten by the close gate test.\n"))
+        };
         // #1460 (SPEC_V2 §8.3 independent acceptance): a set whose every required document the
         // builder — here, the close requester — authored is refused `closure_acceptance_missing`.
         // The brief is composed by the second principal; publishing stays the PM's admin act.
@@ -257,6 +267,8 @@ async fn satisfy_mandatory_set(
         assert_eq!(status, 201, "{body}");
         let document = id_of(output(&body), "id");
         let version = output(&body)["version"].as_i64().expect("a version");
+        // #2083: each required document enters the public window on its own approving gate.
+        support::publish_gate(pg, seeded.tenant, &document).await;
         let (status, body) = running
             .invoke(
                 "documents.publish",

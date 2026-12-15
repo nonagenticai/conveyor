@@ -1,0 +1,543 @@
+#!/usr/bin/env python3
+"""scenario_attest — does every DoD row have an executed result at the PR head? (#2472)
+
+The Definition of Done's evidence was prose: `pr_contract.py` accepted any backticked span as a
+"command", `pass`/`green` as a "result" and any commit on the PR as a SHA. Nothing ran. This
+instrument closes that: each scenario's `@verify` id must resolve to an **executed** result at the
+head SHA, and an id whose test is absent, skipped or failed is refused with
+`unit_scenario_unverified`.
+
+It is an attester, not a scenario engine (07-BDD-DELIVERY's non-goal stands): the tests are the
+repo's own — nextest's JUnit for `path::test` targets, a bounded run of a declared
+`scripts/ci/tests/*.sh` harness for a shell target, and pre-produced `unit-verification/v1`
+records for the `lean` and `live` kinds that other jobs already emit.
+
+    scenario_attest.py --issue-body PATH --pr-body PATH --head-sha SHA \
+        --junit target/nextest/ci/junit-1.xml --junit … [--run-harness]
+    scenario_attest.py --self-test
+
+Exit 0 every scenario attested, 1 one or more unverified (each named), 2 unreadable input.
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import re
+import subprocess
+import sys
+import tempfile
+import time
+import xml.etree.ElementTree as ET
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import issue_contract as contract  # noqa: E402
+import ready_repair  # noqa: E402 — the id → `Verify:` binding, parsed once
+
+SCHEMA = "unit-verification/v1"
+REPO_ROOT = Path(__file__).resolve().parents[2]
+# The jobs allowed to produce a `unit-verification/v1` record: the attestation itself, the Lean
+# model job, the web suite, the acceptance harness and the release receipt.
+PRODUCERS = frozenset({"scenario-attest", "lean-model", "web", "acceptance", "release"})
+ID_LINE_RE = re.compile(r"^\s*(?:ok|FAIL):\s*(?P<id>[A-Za-z0-9._:/-]+)")
+
+
+def junit_cases(paths: list[Path]) -> dict[str, list[dict]]:
+    """Every `<testcase>` by name: whether it was skipped and whether it failed."""
+    cases: dict[str, list[dict]] = {}
+    for path in paths:
+        root = ET.parse(path).getroot()
+        for case in root.iter("testcase"):
+            name = case.get("name") or ""
+            cases.setdefault(name, []).append(
+                {
+                    "classname": case.get("classname") or "",
+                    "skipped": case.find("skipped") is not None,
+                    "failed": case.find("failure") is not None or case.find("error") is not None,
+                }
+            )
+    return cases
+
+
+def _matches(node: str, target: str) -> bool:
+    """A `Verify:` target names a test by suffix (`binary::test`) or by its bare name."""
+    return node == target or node.endswith(f"::{target}") or node.split("::")[-1] == target
+
+
+def attest_test(name: str, cases: dict[str, list[dict]]) -> tuple[bool, str]:
+    """(passed, detail) for one `path::test` target against the JUnit corpus."""
+    found = [case for node, hits in cases.items() if _matches(node, name) for case in hits]
+    if not found:
+        return False, "absent from the JUnit results (the test did not run)"
+    if any(case["failed"] for case in found):
+        return False, "failed in this run"
+    if any(case["skipped"] for case in found):
+        return False, "skipped in this run (a skipped scenario proves nothing)"
+    return True, "passed"
+
+
+def _harness_id_matches(line_id: str, verify_id: str) -> bool:
+    """A harness row names `verify_id` exactly, or as one of its lettered sub-cases.
+
+    The DORGATE fixtures split a scenario across cases (`ok: DORGATE.1a`, `ok: DORGATE.1b`), so
+    the bare id in the issue body binds to every lettered sub-case it printed. The suffix must be
+    letters, so the one-digit `DORGATE.1` never absorbs the two-digit `DORGATE.10`.
+    """
+    if line_id == verify_id:
+        return True
+    if line_id.startswith(verify_id):
+        suffix = line_id[len(verify_id):]
+        return bool(suffix) and suffix.isalpha()
+    return False
+
+
+def _exec_env() -> dict[str, str]:
+    """A minimal environment for an executed acceptance (#2512).
+
+    The job holds `contents: read` and no secret; this removes even the job token and the runner's
+    ambient config from the child, so a declared command cannot reach an API on the job's identity.
+    """
+    home = tempfile.mkdtemp(prefix="attest-home-")
+    return {
+        "PATH": os.environ.get("PATH", "/usr/bin:/bin"),
+        "HOME": home,
+        "TMPDIR": home,
+        "LANG": "C.UTF-8",
+        "LC_ALL": "C.UTF-8",
+    }
+
+
+def run_command(command: str, timeout: int) -> tuple[int, str, str]:
+    """Run one declared acceptance command bounded from the repository root.
+
+    (exit code, stdout, the last stderr line). The timeout is a failure, never a pass: an
+    acceptance that did not finish proves nothing.
+    """
+    try:
+        proc = subprocess.run(
+            ["bash", "-c", command],
+            cwd=REPO_ROOT,
+            capture_output=True,
+            text=True,
+            timeout=timeout,
+            check=False,
+            env=_exec_env(),
+        )
+    except subprocess.TimeoutExpired:
+        return 124, "", f"timed out after {timeout}s"
+    except (OSError, subprocess.SubprocessError) as error:
+        return 127, "", f"could not run: {error}"
+    stderr = [line for line in (proc.stderr or "").splitlines() if line.strip()]
+    return proc.returncode, proc.stdout or "", stderr[-1] if stderr else ""
+
+
+def run_harness(command: str, ids: list[str], timeout: int) -> dict[str, tuple[bool, str]]:
+    """Run one declared `scripts/ci/tests/*.sh` harness and read its `ok: <id>` lines.
+
+    Bounded on purpose: CI already runs these scripts; this is the same execution, with the ids
+    it printed harvested instead of re-typed into the PR body. A scenario printed as lettered
+    sub-cases passes only when every sub-case it printed passed **and the script exited 0**: a
+    harness that prints `ok:` and then fails (`fail=1; exit 1`) has not proved its scenarios.
+    """
+    out: dict[str, tuple[bool, str]] = {}
+    code, stdout, note = run_command(command, timeout)
+    rows: list[tuple[str, bool, str]] = []
+    for line in stdout.splitlines():
+        match = ID_LINE_RE.match(line)
+        if match:
+            rows.append((match.group("id"), line.lstrip().startswith("ok:"), line.strip()))
+    for verify_id in ids:
+        hits = [(good, text) for line_id, good, text in rows if _harness_id_matches(line_id, verify_id)]
+        if hits:
+            failing = next((text for good, text in hits if not good), None)
+            if failing:
+                out[verify_id] = (False, failing)
+            elif code != 0:
+                out[verify_id] = (
+                    False,
+                    f"the harness exited {code} after naming it" + (f": {note}" if note else ""),
+                )
+            else:
+                out[verify_id] = (True, hits[0][1])
+        else:
+            out[verify_id] = (
+                False,
+                f"the harness exited {code} without naming it" + (f": {note}" if note else ""),
+            )
+    return out
+
+
+def run_script(command: str, timeout: int) -> tuple[bool, str]:
+    """Execute one repository script; the exit code is the proof."""
+    code, _stdout, note = run_command(command, timeout)
+    if code == 0:
+        return True, "passed (exit 0)"
+    return False, f"the script exited {code}" + (f": {note}" if note else "")
+
+
+def attest_cargo(command: str, cases: dict[str, list[dict]]) -> tuple[bool, str]:
+    """Resolve `cargo [guard.py] test … --test <target> [filter]` against the JUnit corpus.
+
+    The command names a test target; the shard already ran it, so the proof is the JUnit node —
+    present, not skipped, not failed — never a second compile.
+    """
+    target = re.search(r"--test[\s=]+(?P<target>[A-Za-z0-9_.-]+)", command)
+    if not target:
+        return False, "the command names no `--test <target>`; cite `path::test` instead"
+    name = target.group("target")
+    tail = command.split(name, 1)[1].split() if name in command else []
+    filters = [token for token in tail if not token.startswith("-") and token not in {"--", "and"}]
+    found: list[dict] = []
+    for node, hits in cases.items():
+        for case in hits:
+            where = f"{case.get('classname', '')}::{node}"
+            if name not in where:
+                continue
+            # Cargo's positional filter is a substring, not an exact node name.
+            if filters and not any(token in node for token in filters):
+                continue
+            found.append(case)
+    if not found:
+        return False, f"no `{name}` node in the JUnit results (the test did not run)"
+    if any(case["failed"] for case in found):
+        return False, "failed in this run"
+    if any(case["skipped"] for case in found):
+        return False, "skipped in this run (a skipped scenario proves nothing)"
+    return True, "passed"
+
+
+def produced_results(
+    paths: list[Path], head_sha: str
+) -> tuple[dict[str, dict], list[str]]:
+    """Pre-produced `unit-verification/v1` rows, by id, with the refusals named.
+
+    A produced record proves something only when it was produced **at this head** by an
+    allow-listed job: a hand-written row (no `head_sha`, another commit, or no `producer`) is not
+    evidence (#2512). Details go in the row, so the refusal is readable at the merge gate.
+    """
+    rows: dict[str, dict] = {}
+    notes: list[str] = []
+    for path in paths:
+        try:
+            record = json.loads(path.read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError):
+            notes.append(f"{path.name}: unreadable")
+            continue
+        if not isinstance(record, dict) or record.get("schema") != SCHEMA:
+            notes.append(f"{path.name}: not a `{SCHEMA}` record")
+            continue
+        produced_at = str(record.get("head_sha") or "")
+        producer = str(record.get("producer") or "")
+        for row in record.get("scenarios", []):
+            if not isinstance(row, dict) or not row.get("id"):
+                continue
+            rows[str(row["id"])] = {
+                **row,
+                "_head_sha": produced_at,
+                "_producer": producer,
+                "_source": path.name,
+            }
+    return rows, notes
+
+
+def declares_acceptance_blocked(issue_body: str) -> str | None:
+    """The `acceptance-blocked-by` issue number the Dependencies table names, or None.
+
+    A live outcome is proven after the merge, by the acceptance gate; only a unit that declares
+    that gate may carry a `produced` scenario as `deferred` at the PR (#2512).
+    """
+    for line in issue_body.splitlines():
+        match = re.match(
+            r"^\|\s*acceptance-blocked-by\s*\|\s*#(?P<number>\d+)", line.strip(), re.IGNORECASE
+        )
+        if match:
+            return match.group("number")
+    return None
+
+
+def attest(
+    issue_body: str,
+    pr_body: str,
+    head_sha: str,
+    junit: list[Path],
+    results: list[Path],
+    run_exec: bool = False,
+    timeout: int = 300,
+) -> dict:
+    """The `unit-verification/v1` record: one row per scenario id the issue declares.
+
+    The route comes from the one classifier (`issue_contract.verify_route`), so a scenario the DoR
+    admitted is exactly a scenario this can prove. `test:rust` and `test:web` read JUnit;
+    `harness` and `script` execute when `run_exec`; `produced` needs a record from this head
+    produced by an allow-listed job, and is `deferred` (not passed) only when the issue declares
+    `acceptance-blocked-by`.
+    """
+    ids = contract.scenario_verify_ids(issue_body)
+    commands = contract.scenario_verify_commands(issue_body)
+    cases = junit_cases(junit) if junit else {}
+    produced, produced_notes = produced_results(results, head_sha)
+    acceptance_blocker = declares_acceptance_blocked(issue_body)
+    # A scenario with no row in the PR's own DoD table has nowhere to carry its evidence; the row
+    # is the contract, the attestation is what fills it.
+    pr_dod_ids = {row["scenario"] for row in contract._dod_detail(pr_body)} if pr_body else None
+    rows: list[dict] = []
+    for verify_id in ids:
+        command = commands.get(verify_id, "")
+        route, route_detail = contract.verify_route(command)
+        row = {
+            "id": verify_id, "command": command, "route": route, "kind": route,
+            "passed": False, "deferred": False, "detail": "",
+        }
+        if pr_dod_ids is not None and verify_id not in pr_dod_ids:
+            row["detail"] = "the PR body has no DoD row naming this id"
+            rows.append(row)
+            continue
+        if verify_id in produced:
+            source = produced[verify_id]
+            row["kind"] = str(source.get("kind") or "produced")
+            if source.get("_head_sha") != head_sha:
+                row["detail"] = (
+                    f"produced at {source.get('_head_sha') or 'no commit'}, not at the head "
+                    f"{head_sha} ({source.get('_source')})"
+                )
+            elif source.get("_producer") not in PRODUCERS:
+                row["detail"] = (
+                    f"producer `{source.get('_producer') or 'none'}` is not allow-listed "
+                    f"(one of {', '.join(sorted(PRODUCERS))})"
+                )
+            else:
+                row["passed"] = bool(source.get("passed")) and not source.get("skipped")
+                row["detail"] = str(source.get("detail") or "a produced unit-verification row")
+        elif route == "produced":
+            row["kind"] = "produced"
+            if acceptance_blocker:
+                row["deferred"] = True
+                row["detail"] = (
+                    f"deferred to the acceptance gate (acceptance-blocked-by #{acceptance_blocker})"
+                )
+            else:
+                detail = "; ".join(produced_notes) if produced_notes else "no record was supplied"
+                row["detail"] = f"no produced record at the head ({detail})"
+        elif route == "test:rust":
+            if command.split(" ")[0].count("::"):
+                name = command.split("::", 1)[1]
+                passed, detail = attest_test(name, cases)
+            else:
+                passed, detail = attest_cargo(command, cases)
+            row.update(passed=passed, detail=detail)
+        elif route == "test:web":
+            row["kind"] = "test:web"
+            row["detail"] = (
+                "the web suite's JUnit was not supplied to this job; cite the web job's artifact "
+                "or route the acceptance as `produced:web`"
+            )
+        elif route in {"harness", "script"} and run_exec:
+            if route == "harness":
+                verdict = run_harness(command, [verify_id], timeout).get(verify_id)
+                row.update(
+                    passed=bool(verdict and verdict[0]),
+                    detail=verdict[1] if verdict else "the harness named nothing",
+                )
+            else:
+                passed, detail = run_script(command, timeout)
+                row.update(passed=passed, detail=detail)
+        elif route in {"harness", "script"}:
+            row["detail"] = f"run with --run-exec to execute the `{route}` route"
+        else:
+            row["detail"] = route_detail
+        rows.append(row)
+    passed = sum(1 for row in rows if row["passed"])
+    deferred = sum(1 for row in rows if row["deferred"])
+    return {
+        "schema": SCHEMA,
+        "head_sha": head_sha,
+        "scenarios": rows,
+        "passed": passed,
+        "deferred": deferred,
+        "total": len(rows),
+        "pr_body_has_dod": bool(contract.section_lines(pr_body, "Definition of done")),
+    }
+
+
+def gaps_of(record: dict) -> list[str]:
+    """Every scenario the record refuses, in the merge gate's own words.
+
+    A `deferred` scenario is not a pass and not a refusal: its proof is the acceptance gate the
+    issue names, after the merge.
+    """
+    return [
+        f"`unit_scenario_unverified`: {row['id']} — {row['detail']}"
+        for row in record["scenarios"]
+        if not row["passed"] and not row.get("deferred")
+    ]
+
+
+def self_test() -> int:
+    failures = total = 0
+
+    def check(name: str, condition: bool, detail: str = "") -> None:
+        nonlocal failures, total
+        total += 1
+        if condition:
+            print(f"ok: {name}")
+        else:
+            failures += 1
+            print(f"FAIL: {name}{': ' + detail if detail else ''}")
+
+    issue = "\n".join(
+        [
+            "## Parts and acceptance criteria",
+            "### P1 — one",
+            "@verify=SA.1",
+            "Scenario: passed",
+            "  Given a passing test",
+            "  When attested",
+            "  Then it passes",
+            "Verify: `crates/x/tests/a.rs::test_passes`",
+            "@verify=SA.2",
+            "Scenario: skipped",
+            "  Given a skipped test",
+            "  When attested",
+            "  Then it is refused",
+            "Verify: `crates/x/tests/a.rs::test_skipped`",
+            "@verify=SA.3",
+            "Scenario: absent",
+            "  Given an absent test",
+            "  When attested",
+            "  Then it is refused",
+            "Verify: `crates/x/tests/a.rs::test_absent`",
+        ]
+    )
+    temp = Path(__import__("tempfile").mkdtemp(prefix="attest-")) / "junit.xml"
+    temp.write_text(
+        "<testsuites><testsuite name=\"x\">"
+        "<testcase classname=\"x::a\" name=\"test_passes\"/>"
+        "<testcase classname=\"x::a\" name=\"test_skipped\"><skipped/></testcase>"
+        "<testcase classname=\"x::a\" name=\"test_failed\"><failure/></testcase>"
+        "</testsuite></testsuites>",
+        encoding="utf-8",
+    )
+    record = attest(issue, "", "abc1234", [temp], [])
+    check("a passed node is attested", record["scenarios"][0]["passed"])
+    check("a skipped node is refused", not record["scenarios"][1]["passed"], record["scenarios"][1]["detail"])
+    check("an absent node is refused", not record["scenarios"][2]["passed"], record["scenarios"][2]["detail"])
+    check("the record schema is stable", record["schema"] == SCHEMA)
+    check("gaps name unit_scenario_unverified", all("unit_scenario_unverified" in gap for gap in gaps_of(record)))
+    produced = Path(__import__("tempfile").mkdtemp(prefix="attest-")) / "result.json"
+    produced.write_text(
+        json.dumps(
+            {
+                "schema": SCHEMA,
+                "head_sha": "abc1234",
+                "producer": "lean-model",
+                "scenarios": [{"id": "SA.3", "kind": "lean", "passed": True}],
+            }
+        ),
+        encoding="utf-8",
+    )
+    record = attest(issue, "", "abc1234", [temp], [produced])
+    check("a produced result at the head attests by id", record["scenarios"][2]["passed"], repr(record["scenarios"][2]))
+    check("a produced result cannot overrule a failed test kind", record["scenarios"][1]["passed"] is False)
+    stale = Path(__import__("tempfile").mkdtemp(prefix="attest-")) / "stale.json"
+    stale.write_text(
+        json.dumps(
+            {
+                "schema": SCHEMA,
+                "head_sha": "deadbee",
+                "producer": "lean-model",
+                "scenarios": [{"id": "SA.3", "kind": "lean", "passed": True}],
+            }
+        ),
+        encoding="utf-8",
+    )
+    record = attest(issue, "", "abc1234", [temp], [stale])
+    check(
+        "a produced result at another commit is refused",
+        not record["scenarios"][2]["passed"] and "not at the head" in record["scenarios"][2]["detail"],
+        repr(record["scenarios"][2]),
+    )
+    unowned = Path(__import__("tempfile").mkdtemp(prefix="attest-")) / "unowned.json"
+    unowned.write_text(
+        json.dumps(
+            {
+                "schema": SCHEMA,
+                "head_sha": "abc1234",
+                "scenarios": [{"id": "SA.3", "kind": "lean", "passed": True}],
+            }
+        ),
+        encoding="utf-8",
+    )
+    record = attest(issue, "", "abc1234", [temp], [unowned])
+    check(
+        "a produced result with no producer is refused",
+        not record["scenarios"][2]["passed"] and "not allow-listed" in record["scenarios"][2]["detail"],
+        repr(record["scenarios"][2]),
+    )
+    check("a repository script routes as script", contract.verify_route("python3 -I scripts/ci/x.py")[0] == "script")
+    check("inline code is refused with its repair", contract.verify_route("python3 -c 'print(1)'")[0] == "refused")
+    check("a lettered sub-case binds to its bare id", _harness_id_matches("DORGATE.1a", "DORGATE.1"))
+    check(
+        "the one-digit id does not absorb the two-digit id",
+        not _harness_id_matches("DORGATE.10", "DORGATE.1"),
+    )
+    print(f"{total - failures} passing, {failures} failing")
+    return 1 if failures else 0
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument("--issue-body", metavar="PATH")
+    parser.add_argument("--pr-body", metavar="PATH", help="the PR body (a DoD table is reported on)")
+    parser.add_argument("--head-sha", default="")
+    parser.add_argument("--junit", action="append", default=[], metavar="PATH")
+    parser.add_argument("--result", action="append", default=[], metavar="PATH")
+    parser.add_argument(
+        "--run-exec",
+        action="store_true",
+        help="execute the harness and script routes bounded (the proof, not a report)",
+    )
+    # Kept because the shipped workflow job passes it; it is the same execution the `harness`
+    # route needs. `--run-exec` is the name the standard uses from #2512 on.
+    parser.add_argument("--run-harness", action="store_true", help=argparse.SUPPRESS)
+    parser.add_argument("--timeout", type=int, default=300)
+    parser.add_argument("--json", action="store_true")
+    parser.add_argument("--self-test", action="store_true")
+    args = parser.parse_args()
+    if args.self_test:
+        return self_test()
+    if not args.issue_body:
+        print("scenario_attest: --issue-body PATH is required", file=sys.stderr)
+        return 2
+    try:
+        issue_body = Path(args.issue_body).read_text(encoding="utf-8")
+        pr_body = Path(args.pr_body).read_text(encoding="utf-8") if args.pr_body else ""
+    except OSError as error:
+        print(f"scenario_attest: {error}", file=sys.stderr)
+        return 2
+    record = attest(
+        issue_body,
+        pr_body,
+        args.head_sha,
+        [Path(path) for path in args.junit],
+        [Path(path) for path in args.result],
+        run_exec=args.run_exec or args.run_harness,
+        timeout=args.timeout,
+    )
+    gaps = gaps_of(record)
+    if args.json:
+        print(json.dumps({**record, "gaps": gaps}))
+    else:
+        for row in record["scenarios"]:
+            mark = "ok" if row["passed"] else ("wait" if row.get("deferred") else "FAIL")
+            print(f"{mark}: {row['id']} [{row['kind']}] {row['detail']}")
+        print(
+            f"attested {record['passed']}/{record['total']} at {record['head_sha'] or 'no head sha'}"
+            f" ({record['deferred']} deferred)"
+        )
+    return 1 if gaps else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

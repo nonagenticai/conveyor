@@ -11,9 +11,12 @@
 //! release". A second run creates no row, bumps no version and leaves `updated_at` alone.
 //!
 //! Every tenant named in the document receives only its own rows: `nonagentic` gets the
-//! software industry and its five departments/jobs; `AHTAPol` and `w2v` get their industry
-//! (their departments and jobs are not specified yet — D60 keeps them in scope but names no
-//! row). No binding is seeded: a binding needs a real executor configuration (a process or an
+//! software industry and its five departments/jobs; `AHTAPol` gets the
+//! `health-technology-assessment` industry with its four departments and nine draft jobs; `w2v`
+//! gets the `media` industry with its five departments and ten draft jobs (SPEC_V2 §4.6, D60).
+//! The AHTAPol and w2v jobs are catalogue drafts with no anatomy: their procedures are authored
+//! with each tenant's implementation, so no executor, grant, limit or release is invented here.
+//! No binding is seeded: a binding needs a real executor configuration (a process or an
 //! agent), and inventing one would be the mock data pretending to be execution state.
 
 use conveyor_domain::TenantId;

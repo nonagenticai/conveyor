@@ -130,6 +130,16 @@ pub struct AnnotationCreateIn {
 /// The input `annotations.list` takes: exactly one of the two scopes.
 #[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
+#[schemars(extend("oneOf" = [
+    {
+        "required": ["run_step_id"],
+        "properties": {"run_step_id": {"type": "string", "format": "uuid"}}
+    },
+    {
+        "required": ["run_id"],
+        "properties": {"run_id": {"type": "string", "format": "uuid"}}
+    }
+]))]
 pub struct AnnotationListIn {
     /// One stage's annotations.
     #[serde(default, skip_serializing_if = "Option::is_none")]

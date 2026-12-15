@@ -26,7 +26,7 @@
 //! row, so a call after the job has finished starts a new job; `idempotent = true` declares exactly
 //! the live-window coalescing that is implemented.
 
-use conveyor_domain::runner::{Input, JobEnvelope, Output};
+use conveyor_domain::runner::{Input, JobEnvelope, Limits, Output};
 use conveyor_store as store;
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
@@ -65,6 +65,8 @@ pub const OCR: &str = "media.ocr";
 pub const PRODUCE_VIDEO: &str = "media.produce_video";
 /// A browser page stepped through virtual time and encoded into a video.
 pub const RECORD_BROWSER: &str = "media.record_browser";
+/// Crawl an app's pages through a browser and archive a screenshot of each.
+pub const INSPECT_APP: &str = "media.inspect_app";
 /// The one work-directory name `media.record_browser` resolves its session to.
 ///
 /// The session is a write-only payload sealed into the tenant secret store; the job carries only
@@ -79,21 +81,79 @@ pub const SESSION_DOCUMENT: &str = "session.storage-state.json";
 /// dispatches leaves a **sealed** row behind: the store has no expiry, no route reveals a value,
 /// and an operator can find (`scope = "job"`) and delete it by name with `secrets.delete`.
 pub const SESSION_SECRET_PREFIX: &str = "media.session.";
+/// The one work-directory name a `media.record_browser` login is resolved to.
+///
+/// The login (username, password and the selectors the executor drives) is a write-only payload
+/// sealed exactly like the session: the job carries only the secret's NAME (`login_secret`), and
+/// the byte route opens and deletes the row as the pod materialises `inputs/<name>`. The
+/// credentials never enter the job params, the action's schema, the document store or a log line
+/// (owner requirement 2026-12-10: real sites with real authentication).
+pub const LOGIN_DOCUMENT: &str = "login.json";
+/// The reserved prefix of the generated secret a login payload is sealed under.
+///
+/// Every request gets its own name (`media.login.<uuid>`); the row exists only for the
+/// enqueue→materialise transfer and is deleted by the byte route, so the credentials live for one
+/// job. Like a session row, a login that never dispatches is left **sealed** (`scope = "job"`) and
+/// an operator can delete it by name.
+pub const LOGIN_SECRET_PREFIX: &str = "media.login.";
+/// The one work-directory name a `media.record_browser` one-time code is resolved to.
+///
+/// The code is the answer to a site's 2FA challenge. It crosses exactly like the login — a sealed
+/// job secret whose name only enters the job — but it is sealed LATER: the action reserves the
+/// name (`otp_secret`) at enqueue with no row, the pod reports `awaiting_otp`, a person answers
+/// the approval gate, and the composer seals the answer under the reserved name. The pod's late
+/// read is the same serve-and-delete route, so the code lives for one read, is never a job
+/// parameter and never a tenant document (#2109, owner requirement 2026-12-10).
+pub const OTP_DOCUMENT: &str = "otp.json";
+/// The reserved prefix of the generated secret name an OTP answer is sealed under.
+///
+/// Every request gets its own name (`media.otp.<uuid>`); it is generated and declared at enqueue
+/// but the row does not exist until the answer is sealed. An answer nobody collects is a sealed
+/// `scope = "job"` row an operator can find and delete by name, exactly like a session.
+pub const OTP_SECRET_PREFIX: &str = "media.otp.";
+/// The longest a pod may wait for a person's one-time code, in milliseconds.
+///
+/// The default runner wall clock is 900 s (`apps/server/src/runner_dispatch.rs`), and the wait is
+/// capped strictly inside it so an unanswered challenge fails the job typed (`otp_timeout`)
+/// instead of wedging it. The executor enforces the same bound on the login document
+/// (`apps/media/src/browser/record.rs`).
+pub const OTP_WAIT_MAX_MS: u64 = 600_000;
 /// The secret scope of a job-transfer secret, distinct from tenant credentials.
 const SESSION_SECRET_SCOPE: &str = "job";
 /// A native Gherkin feature executed against one page.
 pub const RUN_GHERKIN: &str = "media.run_gherkin";
+/// A timeline-derived render plan executed as segments, joined and mastered (M5V W5).
+pub const RENDER_TIMELINE: &str = "media.render_timeline";
+/// One segment of a render plan, so a one-clip edit re-renders only the changed segment.
+pub const RENDER_SEGMENT: &str = "media.render_segment";
+/// The caption track exported as an SRT or WebVTT sidecar.
+pub const EXPORT_CAPTIONS: &str = "media.export_captions";
+/// The per-source editing proxy (M5V W6, video-editor-design §6.3/§7.6).
+///
+/// It is an executor kind, deliberately **not** a public `media.*` action: its input is produced
+/// by `studio.media_import`, and the studio's own authorization already ran before the row
+/// exists. `media.capabilities` lists it so the probe cannot disagree with the runner.
+pub const PROXY: &str = "media.proxy";
+/// Peak data for audio scrubbing (M5V W6, video-editor-design §6.3/§7.6).
+pub const WAVEFORM: &str = "media.waveform";
+
+/// The executor kinds that have no public action of their own.
+///
+/// §6.3 is explicit: `media.proxy` and `media.waveform` are job kinds the studio's actions
+/// enqueue, not actions a caller invokes. They are still this build's capabilities, so the probe
+/// lists them and [`declared_outputs`] names their artefact; the registry does not carry them.
+pub const EXECUTOR_ONLY_KINDS: [&str; 2] = [PROXY, WAVEFORM];
 /// The fixed report `media.run_gherkin` writes. A failed scenario fails the job; the runner
 /// uploads the report even then (it is the failure's durable detail), so the artefact alone is not
 /// the verdict — a succeeded attempt carrying it means every selected scenario passed.
 pub const GHERKIN_REPORT: &str = "report.json";
 
-/// Every executor kind the media group publishes, in the order the group's evidence names them.
+/// Every kind this module publishes, in the order the group's evidence names them.
 ///
 /// `media.mux_video` lives in [`crate::media_mux`] because it was delivered alongside a
 /// concurrent edit of this file (#1802 P4); it is still one of this group's job kinds, so the
 /// probe's test names it here.
-pub const KINDS: [&str; 12] = [
+pub const KINDS: [&str; 16] = [
     RENDER_HTML,
     COMPILE_VIDEO,
     THUMBNAIL,
@@ -105,7 +165,11 @@ pub const KINDS: [&str; 12] = [
     PRODUCE_VIDEO,
     RECORD_BROWSER,
     RUN_GHERKIN,
+    RENDER_TIMELINE,
+    RENDER_SEGMENT,
+    EXPORT_CAPTIONS,
     crate::media_mux::MUX_VIDEO,
+    INSPECT_APP,
 ];
 
 /// `media.generate_image` — the one capability served by an external model host rather than by the
@@ -143,7 +207,7 @@ pub const DIRECT_KINDS: [&str; 5] = [
 ];
 
 /// The kinds that produce an artefact. The other four only measure.
-pub const WRITE_KINDS: [&str; 8] = [
+pub const WRITE_KINDS: [&str; 12] = [
     RENDER_HTML,
     COMPILE_VIDEO,
     THUMBNAIL,
@@ -151,7 +215,11 @@ pub const WRITE_KINDS: [&str; 8] = [
     PRODUCE_VIDEO,
     RECORD_BROWSER,
     RUN_GHERKIN,
+    RENDER_TIMELINE,
+    RENDER_SEGMENT,
+    EXPORT_CAPTIONS,
     crate::media_mux::MUX_VIDEO,
+    INSPECT_APP,
 ];
 
 /// The kinds served directly (no executor envelope, no job row) that **write** the store without
@@ -232,18 +300,73 @@ fn require_media_source(field: &str, value: &str) -> Result<(), ActionError> {
 /// compress/record kinds were captured with; a kind that can exceed it must say so here.
 const MAX_ARTEFACT_BYTES: i64 = 256 * 1024 * 1024;
 
+/// The runner limits a media job declares, restated from
+/// `apps/server/src/runner_dispatch.rs::default_limits`.
+///
+/// A payload that declares `limits` must state every one of them, so a media envelope cannot
+/// declare only `max_output_bytes` and leave the rest at a zero the executor would read as
+/// "unbounded". These three mirror the dispatcher's defaults and every non-heavy kind declares
+/// them; a heavy ffmpeg kind ([`heavy_kind`]) declares the `HEAVY_*` caps instead. The output
+/// total is widened in both cases, to cover the whole declared artefact set.
+const JOB_CPU_MILLIS: u32 = 500;
+/// `runner_dispatch::default_limits`' memory default, restated.
+const JOB_MEMORY_BYTES: i64 = 512 * 1024 * 1024;
+/// `runner_dispatch::default_limits`' wall-clock default, restated.
+const JOB_WALL_SECS: i64 = 900;
+
+/// The limits the ffmpeg render kinds declare instead of the dispatcher defaults.
+///
+/// Measured 2026-12-13 on the runner node: a render job was memcg-OOM-killed with `task=ffmpeg` and
+/// `anon-rss 517752 kB`, already past the 512 MiB `JOB_MEMORY_BYTES` default before the render
+/// finished. 2 GiB is the first cap with headroom for a 1080p two-segment render; the CPU and
+/// wall-clock caps rise with it so the runner does not kill a render the larger memory allows.
+const HEAVY_CPU_MILLIS: u32 = 2000;
+const HEAVY_MEMORY_BYTES: i64 = 2 * 1024 * 1024 * 1024;
+const HEAVY_WALL_SECS: i64 = 1800;
+
+/// The media kinds whose executor runs ffmpeg over whole segments and therefore needs `HEAVY_*`.
+///
+/// The runner's defaults cap every job at 512 MiB. A timeline render decodes and concatenates
+/// every segment, and a segment/compile/produce render re-encodes a whole stream; ffmpeg's frame
+/// buffers for that work do not fit the default (measured `anon-rss 517752 kB`, 2026-12-13).
+/// Probe, analysis and OCR kinds keep the dispatcher defaults.
+fn heavy_kind(kind: &str) -> bool {
+    kind == RENDER_TIMELINE
+        || kind == RENDER_SEGMENT
+        || kind == COMPILE_VIDEO
+        || kind == PRODUCE_VIDEO
+}
+
 /// The typed envelope the runner dispatch reads: the params, the inputs and the closed output set.
 ///
 /// `JobEnvelope` is the SAME type `apps/server/src/runner_dispatch.rs::instruction_for`
 /// deserializes, so a key cannot be written here and ignored there (the #185 defect: `params` went
 /// out, `inputs`/`outputs` never did). The byte lists are always serialized, empty included, so the
 /// dispatcher sees a declared empty set rather than an absent key.
-fn job_payload(params: Value, inputs: Vec<Input>, outputs: Vec<Output>) -> JobEnvelope {
+///
+/// The declared `limits` carry a `max_output_bytes` covering the WHOLE declared output set, not
+/// one artefact: `media.render_timeline` declares the final render plus a `segment-<index>.mp4` per
+/// segment, and the dispatcher refuses a job whose declared total exceeds `max_output_bytes`
+/// (`crates/domain/src/runner.rs`). With every artefact at `MAX_ARTEFACT_BYTES`, the total is the
+/// sum of the declared set — one artefact's worth when the set is empty, so an empty declaration
+/// still states the same ceiling it was built with.
+fn job_payload(kind: &str, params: Value, inputs: Vec<Input>, outputs: Vec<Output>) -> JobEnvelope {
+    let max_output_bytes = MAX_ARTEFACT_BYTES.saturating_mul(outputs.len().max(1) as i64);
+    let (cpu_millis, memory_bytes, wall_secs) = if heavy_kind(kind) {
+        (HEAVY_CPU_MILLIS, HEAVY_MEMORY_BYTES, HEAVY_WALL_SECS)
+    } else {
+        (JOB_CPU_MILLIS, JOB_MEMORY_BYTES, JOB_WALL_SECS)
+    };
     JobEnvelope {
         params: Some(params),
         inputs,
         outputs,
-        limits: None,
+        limits: Some(Limits {
+            cpu_millis,
+            memory_bytes,
+            wall_secs,
+            max_output_bytes,
+        }),
         correlation_id: None,
     }
 }
@@ -382,6 +505,58 @@ fn declared_outputs(kind: &str, params: &Value) -> Vec<Declared> {
             name: crate::verify::VERIFY_REPORT.to_owned(),
             content_type: "application/json",
         }],
+        // timeline/mod.rs: the final render is `settings.name` (default `render.mp4`). The
+        // executor ALSO writes one `segment-<index>.mp4` per plan segment into `out_dir`, but the
+        // segment list lives in the plan document, not in these closed params;
+        // [`plan_segment_outputs`] appends those declarations at enqueue time (§6.2/§6.6).
+        RENDER_TIMELINE => vec![Declared {
+            name: params
+                .get("settings")
+                .and_then(|settings| settings.get("name"))
+                .and_then(Value::as_str)
+                .unwrap_or("render.mp4")
+                .to_owned(),
+            content_type: "video/mp4",
+        }],
+        // timeline/segment.rs: `segment-<index>.mp4`, derived from the segment the job carries.
+        RENDER_SEGMENT => vec![Declared {
+            name: format!(
+                "segment-{}.mp4",
+                params
+                    .get("segment")
+                    .and_then(|segment| segment.get("index"))
+                    .and_then(Value::as_u64)
+                    .unwrap_or(0)
+            ),
+            content_type: "video/mp4",
+        }],
+        // timeline/mod.rs: `captions.<format>`.
+        EXPORT_CAPTIONS => vec![Declared {
+            name: format!("captions.{}", text("format").unwrap_or("srt")),
+            content_type: if text("format") == Some("vtt") {
+                "text/vtt"
+            } else {
+                "application/x-subrip"
+            },
+        }],
+        // ffmpeg/proxy.rs: one cached `proxy.mp4` per source.
+        PROXY => vec![Declared {
+            name: "proxy.mp4".to_owned(),
+            content_type: "video/mp4",
+        }],
+        // ffmpeg/waveform.rs: one cached `waveform.json` per source.
+        WAVEFORM => vec![Declared {
+            name: "waveform.json".to_owned(),
+            content_type: "application/json",
+        }],
+        // apps/media's browser crawler archives one `screenshots.zip` for every run: the job
+        // always writes it, so it is always declared. The runner refuses a declared-but-missing
+        // output, and a crawl's individual screen count is unknown at enqueue; one fixed archive
+        // name is the honest declaration.
+        INSPECT_APP => vec![Declared {
+            name: "screenshots.zip".to_owned(),
+            content_type: "application/zip",
+        }],
         // ⛔ NOT DECLARED, with the reason, because a silent `[]` is how an artefact goes missing:
         //
         // `media.thumbnail` and `media.concat_audio` write under `{namespace}/` (thumbnail.rs:88,
@@ -391,6 +566,67 @@ fn declared_outputs(kind: &str, params: &Value) -> Vec<Declared> {
         // Flattening the first two is a follow-up unit; see the deviation table in #185.
         _ => Vec::new(),
     }
+}
+
+/// Whether `name` is one of the per-segment artefact names a `media.render_timeline` job writes
+/// (`segment-<index>.mp4`, from `apps/media/src/timeline/segment.rs::segment_name`).
+///
+/// The final render and the segment artefacts share one `out_dir`, so a final output named like a
+/// segment would overwrite that segment before the runner reads it. Both output-name validators
+/// refuse the reserved shape.
+pub(crate) fn is_segment_artefact_name(name: &str) -> bool {
+    name.strip_prefix("segment-")
+        .and_then(|rest| rest.strip_suffix(".mp4"))
+        .is_some_and(|index| {
+            !index.is_empty() && index.chars().all(|character| character.is_ascii_digit())
+        })
+}
+
+/// The per-segment artefacts a `media.render_timeline` job writes, read from the plan document.
+///
+/// The executor writes `segment-<index>.mp4` into `out_dir` for every plan segment (a rendered
+/// one directly, a cache hit by copying its `cached-<key>.mp4` input), and the runner stores only
+/// what the instruction declares. The indices are not in the params — the executor's
+/// `RenderTimelineParams` denies unknown fields and §6.3 closes that set — so the action reads
+/// the plan document it already requires as the reserved `plan` input and declares one artefact
+/// per segment. The plan's `index` is what the executor names the file with, so the names match
+/// byte for byte; a segment list the action cannot read is refused here rather than surfacing as
+/// the executor's `output_missing` after the whole render.
+async fn plan_segment_outputs(
+    tx: &mut PgConnection,
+    tenant: conveyor_domain::TenantId,
+    kind: &str,
+    params: &Value,
+) -> Result<Vec<Declared>, ActionError> {
+    if kind != RENDER_TIMELINE {
+        return Ok(Vec::new());
+    }
+    let plan_id = params
+        .pointer("/plan/document_id")
+        .and_then(Value::as_str)
+        .ok_or_else(|| invalid("plan.document_id", "must name the plan document"))?;
+    let plan_id: Uuid = plan_id
+        .parse()
+        .map_err(|_| invalid("plan.document_id", "must be a UUID"))?;
+    let loaded = crate::documents::actions::fetch_bytes(&mut *tx, tenant, plan_id, kind).await?;
+    let plan: Value = serde_json::from_slice(&loaded.bytes)
+        .map_err(|_| invalid("plan", "the plan document is not JSON"))?;
+    let segments = plan
+        .get("segments")
+        .and_then(Value::as_array)
+        .ok_or_else(|| invalid("plan", "the plan document carries no segments"))?;
+    let mut declared = Vec::with_capacity(segments.len());
+    for segment in segments {
+        let index = segment
+            .get("index")
+            .and_then(Value::as_u64)
+            .ok_or_else(|| invalid("plan", "a plan segment carries no integer index"))?;
+        declared.push(Declared {
+            name: format!("segment-{index}.mp4"),
+            content_type: "video/mp4",
+        });
+    }
+    Ok(declared)
 }
 
 /// Enqueue one job of `kind` and return its id, or the id of the live job this call joined.
@@ -408,8 +644,10 @@ pub(crate) async fn enqueue_job(
     params: Value,
     documents: Option<std::collections::BTreeMap<String, Uuid>>,
 ) -> Result<MediaJobOut, ActionError> {
-    let inputs = declared_inputs(tx, ctx.tenant, documents).await?;
-    let outputs: Vec<Output> = declared_outputs(kind, &params)
+    let inputs = declared_inputs(&mut *tx, ctx.tenant, documents).await?;
+    let mut declared = declared_outputs(kind, &params);
+    declared.extend(plan_segment_outputs(&mut *tx, ctx.tenant, kind, &params).await?);
+    let outputs: Vec<Output> = declared
         .into_iter()
         .map(|declared| Output {
             name: declared.name,
@@ -417,7 +655,8 @@ pub(crate) async fn enqueue_job(
             max_bytes: MAX_ARTEFACT_BYTES,
         })
         .collect();
-    let payload = serde_json::to_value(job_payload(params, inputs, outputs)).map_err(|error| {
+    let envelope = job_payload(kind, params, inputs, outputs);
+    let payload = serde_json::to_value(envelope).map_err(|error| {
         tracing::error!(%error, kind, "media: the job payload does not serialise");
         ActionError::internal()
     })?;
@@ -461,6 +700,344 @@ pub(crate) async fn enqueue_job(
     })
 }
 
+// ── deliverable video documents ──────────────────────────────────────────────────────────
+
+/// A 422 on the delivery list, named by the action that asked for the document.
+fn delivery_refusal(code: &str, detail: impl Into<String>) -> ActionError {
+    ActionError::invalid_input(vec![FieldError {
+        field: "documents".to_owned(),
+        code: code.to_owned(),
+        detail: detail.into(),
+    }])
+}
+
+/// The stored document's title for one job's video artefact.
+///
+/// The kind names what the job did; the artefact's own file name keeps the output identifiable.
+fn video_document_title(kind: &str, artefact_name: &str) -> String {
+    let label = if kind == crate::media_mux::MUX_VIDEO {
+        "Narrated video"
+    } else if kind == COMPILE_VIDEO {
+        "Compiled video"
+    } else if kind == RECORD_BROWSER {
+        "Recorded video"
+    } else if kind == PRODUCE_VIDEO {
+        "Produced video"
+    } else if kind == RENDER_TIMELINE {
+        "Rendered video"
+    } else if kind == RENDER_SEGMENT {
+        "Rendered segment"
+    } else {
+        "Video"
+    };
+    format!("{label} {artefact_name}")
+}
+
+/// One job's rendered video artefact, whether read from the runner's stored artefact row or
+/// from the capability result document the job carries on `payload.result`.
+struct DeliverableVideo {
+    name: String,
+    sha256: String,
+    bytes: i64,
+    content_type: String,
+    object_key: String,
+}
+
+/// The capability's own result document on a job payload, when it carries one.
+///
+/// A runner report stores the result document bare (`payload.result.output`, ...); a recorded
+/// run-result wrapper nests it under `result` beside a `status` of `succeeded`/`failed`.
+fn capability_result(payload: &Value) -> Option<&Value> {
+    let result = payload.get("result")?;
+    let wrapped = result
+        .get("result")
+        .filter(|inner| inner.is_object())
+        .filter(|_| {
+            matches!(
+                result.get("status").and_then(Value::as_str),
+                Some("succeeded") | Some("failed")
+            )
+        });
+    if wrapped.is_some() {
+        wrapped
+    } else if result.is_object() {
+        Some(result)
+    } else {
+        None
+    }
+}
+
+/// Store one succeeded media job's rendered video as an active tenant document.
+///
+/// The bytes already live in conveyor's own object store: the runner wrote them and bound a
+/// `runner_artefact` row to the job's latest succeeded attempt. This function writes a `document`
+/// row naming that object key and hash — it never copies the bytes — with `content_type =
+/// video/mp4`, and carries the job id, the job kind and the artefact name in the document's
+/// metadata. The artefact is the job's first declared `video/mp4` output the attempt stored, so a
+/// `media.render_timeline` job's final render wins over its per-segment files.
+///
+/// A job completed through the store's result channel without a runner attempt carries the
+/// executor's result document on `payload.result`; its `output`, `sha256`, `bytes` and content
+/// type identify the artefact and the object key follows the runner's upload-path convention for
+/// the job's attempt (the first attempt when the job was never claimed).
+///
+/// The document id is derived from the tenant, the job and the artefact's sha256, so a re-run
+/// reuses the same active row instead of writing a second copy. Every refusal is a typed 422 on
+/// `documents`: an unknown id (the same `not_found` refusal a missing document gets), a job that
+/// has not succeeded, a failed latest attempt, or a job that stored no video/mp4 artefact.
+pub async fn store_video_artefact_tx(
+    tx: &mut PgConnection,
+    ctx: &HandlerCtx,
+    job_id: Uuid,
+    action: &'static str,
+) -> Result<store::document::DocumentRecord, ActionError> {
+    let job = store::jobs::get_tx(&mut *tx, ctx.tenant, job_id)
+        .await
+        .map_err(|error| {
+            tracing::error!(%error, %job_id, action, "media: read the delivery job");
+            ActionError::internal()
+        })?
+        .ok_or_else(|| {
+            delivery_refusal(
+                "not_found",
+                format!("document {job_id} is not in this tenant"),
+            )
+        })?;
+    if job.status != "succeeded" {
+        return Err(delivery_refusal(
+            "not_succeeded",
+            format!(
+                "job {job_id} has status {}; only a succeeded job can be delivered",
+                job.status
+            ),
+        ));
+    }
+    let run = store::runner::latest_tx(&mut *tx, ctx.tenant, job_id)
+        .await
+        .map_err(|error| {
+            tracing::error!(%error, %job_id, action, "media: read the delivery job's attempt");
+            ActionError::internal()
+        })?;
+    if let Some(run) = &run
+        && !matches!(run.status.as_str(), "succeeded" | "reported")
+    {
+        return Err(delivery_refusal(
+            "not_succeeded",
+            format!(
+                "job {job_id}'s latest attempt has status {}, not succeeded",
+                run.status
+            ),
+        ));
+    }
+    let declared_video_names: Vec<&str> = job
+        .payload
+        .get("outputs")
+        .and_then(Value::as_array)
+        .map(|outputs| {
+            outputs
+                .iter()
+                .filter(|output| {
+                    output
+                        .get("content_type")
+                        .and_then(Value::as_str)
+                        .is_some_and(|content_type| content_type.eq_ignore_ascii_case("video/mp4"))
+                })
+                .filter_map(|output| output.get("name").and_then(Value::as_str))
+                .collect()
+        })
+        .unwrap_or_default();
+    let mut artefact: Option<DeliverableVideo> = None;
+    if let Some(run) = &run {
+        let artefacts = store::runner::artefacts_tx(&mut *tx, run.id)
+            .await
+            .map_err(|error| {
+                tracing::error!(%error, %job_id, action, "media: read the delivery job's artefacts");
+                ActionError::internal()
+            })?;
+        let stored = declared_video_names
+            .iter()
+            .find_map(|name| {
+                artefacts.iter().find(|artefact| {
+                    artefact.name.as_str() == *name
+                        && artefact.content_type.eq_ignore_ascii_case("video/mp4")
+                })
+            })
+            .or_else(|| {
+                artefacts
+                    .iter()
+                    .find(|artefact| artefact.content_type.eq_ignore_ascii_case("video/mp4"))
+            });
+        if let Some(row) = stored {
+            artefact = Some(DeliverableVideo {
+                name: row.name.clone(),
+                sha256: row.sha256.clone(),
+                bytes: row.bytes,
+                content_type: row.content_type.clone(),
+                object_key: row.object_key.clone(),
+            });
+        }
+    }
+    // A job completed through the store's result channel without a runner attempt (the test
+    // harness' `complete_job`, or an in-process capability) carries the executor's result
+    // document on `payload.result`: its `output`, `sha256`, `bytes` and content type are the
+    // artefact's identity, and the object key is the runner's own upload-path convention for the
+    // job's attempt (the first attempt when the job was never claimed).
+    let result = if artefact.is_none() {
+        capability_result(&job.payload)
+    } else {
+        None
+    };
+    if let Some(result) = result {
+        let name = result
+            .get("output")
+            .or_else(|| result.get("name"))
+            .and_then(Value::as_str)
+            .filter(|name| {
+                !name.is_empty()
+                    && *name != "."
+                    && *name != ".."
+                    && !name.contains('/')
+                    && !name.contains('\\')
+            });
+        let sha256 = result
+            .get("sha256")
+            .and_then(Value::as_str)
+            .filter(|sha| sha.len() == 64 && sha.chars().all(|c| c.is_ascii_hexdigit()));
+        let bytes = result
+            .get("bytes")
+            .and_then(Value::as_i64)
+            .filter(|bytes| *bytes > 0);
+        if let (Some(name), Some(sha256), Some(bytes)) = (name, sha256, bytes) {
+            let content_type = result
+                .get("content_type")
+                .and_then(Value::as_str)
+                .or_else(|| {
+                    job.payload
+                        .get("outputs")
+                        .and_then(Value::as_array)
+                        .and_then(|outputs| {
+                            outputs.iter().find(|output| {
+                                output.get("name").and_then(Value::as_str) == Some(name)
+                            })
+                        })
+                        .and_then(|output| output.get("content_type").and_then(Value::as_str))
+                })
+                .unwrap_or("video/mp4");
+            if content_type.eq_ignore_ascii_case("video/mp4") {
+                let attempt = run
+                    .as_ref()
+                    .map(|run| run.attempt)
+                    .unwrap_or(if job.attempts > 0 { job.attempts } else { 1 });
+                let object_key = format!(
+                    "tenant/{}/jobs/{job_id}/{attempt}/{name}",
+                    ctx.tenant.as_uuid()
+                );
+                artefact = Some(DeliverableVideo {
+                    name: name.to_owned(),
+                    sha256: sha256.to_owned(),
+                    bytes,
+                    content_type: content_type.to_owned(),
+                    object_key,
+                });
+            }
+        }
+    }
+    let artefact = artefact.ok_or_else(|| {
+        delivery_refusal(
+            "no_video_artefact",
+            format!("job {job_id} ({}) stored no video/mp4 artefact", job.kind),
+        )
+    })?;
+
+    let job_text = job_id.to_string();
+    let document_id = Uuid::new_v5(
+        &Uuid::NAMESPACE_URL,
+        format!(
+            "conveyor:media-video:{}:{job_id}:{}",
+            ctx.tenant.as_uuid(),
+            artefact.sha256
+        )
+        .as_bytes(),
+    );
+    let recorded_by = (!ctx.actor_id.is_nil()).then_some(ctx.actor_id);
+    if let Some(existing) = store::document::get_document_tx(&mut *tx, ctx.tenant, document_id)
+        .await
+        .map_err(|error| {
+            tracing::error!(%error, %job_id, action, "media: read the existing video document");
+            ActionError::internal()
+        })?
+    {
+        let same_job = existing
+            .meta
+            .get("job_id")
+            .and_then(Value::as_str)
+            .is_some_and(|id| id == job_text.as_str());
+        let same_hash = existing.content_hash.as_deref() == Some(artefact.sha256.as_str());
+        if existing.status == "active" && same_job && same_hash {
+            return Ok(existing);
+        }
+        return Err(delivery_refusal(
+            "document_conflict",
+            format!(
+                "the video document for job {job_id} already exists as {} ({})",
+                existing.id, existing.status
+            ),
+        ));
+    }
+
+    let title = video_document_title(&job.kind, &artefact.name);
+    let meta = serde_json::json!({
+        "content_type": artefact.content_type.clone(),
+        "size_bytes": artefact.bytes,
+        "sha256": artefact.sha256.clone(),
+        "job_id": job_text,
+        "job_kind": job.kind.clone(),
+        "artefact": artefact.name.clone(),
+        "action": action,
+    });
+    let record = store::document::create_document_tx(
+        &mut *tx,
+        ctx.tenant,
+        &store::document::NewDocument {
+            id: document_id,
+            project_id: None,
+            card_id: None,
+            parent_document_id: None,
+            kind: "document".to_owned(),
+            title,
+            status: "active".to_owned(),
+            object_key: Some(artefact.object_key.clone()),
+            content_hash: Some(artefact.sha256.clone()),
+            body: None,
+            external_ref: None,
+            meta,
+            publishable: false,
+            category: None,
+            unit: None,
+            created_by: recorded_by,
+            updated_by: recorded_by,
+        },
+    )
+    .await
+    .map_err(|error| {
+        tracing::error!(%error, %job_id, action, "media: store the video document");
+        ActionError::internal()
+    })?;
+    store::document::write_document_revision_tx(
+        &mut *tx,
+        ctx.tenant,
+        &record,
+        "created",
+        recorded_by,
+    )
+    .await
+    .map_err(|error| {
+        tracing::error!(%error, %job_id, action, "media: append the video document revision");
+        ActionError::internal()
+    })?;
+    Ok(record)
+}
+
 // ── views ────────────────────────────────────────────────────────────────────────────────
 
 /// What a media action returns: the job the broker polls, and the kind it will execute.
@@ -477,7 +1054,8 @@ pub struct MediaJobOut {
 pub struct MediaCapabilityView {
     /// The kind, e.g. `media.render_html`.
     pub kind: String,
-    /// `read` or `write`, as the action declares it.
+    /// `read`, `write` or `spend`: the action's declared effect, or `write` for an
+    /// executor-only kind (§6.3) that has no public action.
     pub effect: String,
 }
 
@@ -488,7 +1066,10 @@ pub struct MediaCapabilitiesOut {
     pub kinds: Vec<MediaCapabilityView>,
 }
 
-/// The probe document, read from this process's own registry.
+/// The probe document, read from this process's own registry plus the executor-only kinds.
+///
+/// An executor-only kind has no `ActionSpec`, so its effect is the effect of running a job that
+/// writes bytes: `write`. Listing it here is §6.3's "the probe cannot disagree".
 pub fn capabilities() -> MediaCapabilitiesOut {
     let mut kinds: Vec<MediaCapabilityView> = crate::registry::registry()
         .iter()
@@ -497,6 +1078,10 @@ pub fn capabilities() -> MediaCapabilitiesOut {
             kind: spec.name.to_string(),
             effect: spec.effect.as_str().to_owned(),
         })
+        .chain(EXECUTOR_ONLY_KINDS.iter().map(|kind| MediaCapabilityView {
+            kind: (*kind).to_owned(),
+            effect: "write".to_owned(),
+        }))
         .collect();
     kinds.sort_by(|left, right| left.kind.cmp(&right.kind));
     MediaCapabilitiesOut { kinds }
@@ -752,7 +1337,7 @@ impl CompileVideoIn {
         }
         for (field, value) in [("width", self.width), ("height", self.height)] {
             if let Some(value) = value
-                && (value == 0 || value % 2 != 0)
+                && (value == 0 || !value.is_multiple_of(2))
             {
                 return Err(invalid(field, "must be a positive even integer"));
             }
@@ -1032,6 +1617,40 @@ pub struct ProduceVideoIn {
     /// Shot-list mode: the request's own shot definitions and supplied recordings.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub shot_list: Option<Value>,
+    /// Shot-list mode: the supplied recordings (the capture's `RecordingInput` list), carried
+    /// verbatim for the executor's strict validation. A `video_path` names a work-directory input
+    /// the job's `documents` map materialises (`inputs/<name>`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub recordings: Option<Value>,
+    /// Shot-list mode: the per-shot edit decisions (`trim_start_s`, `trim_end_s`, `speed_factor`,
+    /// `remove_dead_time`), carried verbatim.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub edit_decisions: Option<Value>,
+    /// Shot-list mode: the recorded part ids in assembly order (the top-level spelling; the
+    /// captured `shot_list.recording_order` is equally accepted by the executor).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub recording_order: Option<Value>,
+    /// Shot-list mode: `cut`, `fade`/`smart`, or an ffmpeg `xfade` name.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub transition_type: Option<String>,
+    /// Shot-list mode: an explicit ffmpeg `xfade` transition name.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub xfade_transition: Option<String>,
+    /// Shot-list mode: the crossfade length in seconds (0 is a cut).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub crossfade_duration: Option<f64>,
+    /// Shot-list mode: the caption track (`file_path`, `mode`, `font_size`, `font_color`,
+    /// `position`), carried verbatim.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub subtitles: Option<Value>,
+    /// Shot-list mode: the watermark overlay (`image_path`, `opacity`, `position`, `scale`),
+    /// carried verbatim.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub watermark: Option<Value>,
+    /// Shot-list mode: the caller's catalogue document for `preset`/`template`/`theme_name`
+    /// (`{presets?, templates?, themes?}`), carried verbatim.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub catalogue: Option<Value>,
     /// Animation mode: the part identifier (also the output stem).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub part_id: Option<String>,
@@ -1102,6 +1721,30 @@ impl ProduceVideoIn {
     }
 }
 
+// ── media.inspect_app ───────────────────────────────────────────────────────────────────
+
+/// `media.inspect_app` input.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct InspectAppIn {
+    /// The app's entry page; a crawl starts here and follows the app's own links.
+    pub url: String,
+    /// The crawl's page budget. The executor applies its own default when absent.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub max_pages: Option<u32>,
+}
+
+impl InspectAppIn {
+    fn params(self) -> Result<Value, ActionError> {
+        let parsed =
+            url::Url::parse(&self.url).map_err(|_| invalid("url", "must be an absolute URL"))?;
+        if !matches!(parsed.scheme(), "http" | "https") {
+            return Err(invalid("url", "must be an http or https URL"));
+        }
+        Ok(serde_json::json!({"url": self.url, "max_pages": self.max_pages}))
+    }
+}
+
 // ── media.record_browser ────────────────────────────────────────────────────────────────
 
 /// `media.record_browser` input.
@@ -1124,6 +1767,20 @@ pub struct RecordBrowserIn {
     #[serde(default, skip_serializing)]
     #[schemars(extend("x-secret" = true))]
     pub session: Option<Value>,
+    /// The tenant's login: a JSON object `{url, username, password, username_selector,
+    /// password_selector, submit_selector, success_selector?, timeout_ms?, otp?}` the executor
+    /// drives over CDP before the first frame. `otp` — `{otp_selector, submit_selector?,
+    /// wait_ms}` — declares a one-time-code challenge; the code itself never travels in this
+    /// object: the job reserves an `inputs/otp.json` transfer and a `media.otp.<uuid>` secret
+    /// NAME, the pod reports `awaiting_otp`, and a person's answer is sealed under that name and
+    /// served once. Write-only and never a tenant document — the action seals the login in the
+    /// tenant secret store under a generated [`LOGIN_SECRET_PREFIX`] name, and only that NAME
+    /// (plus the work-directory path `login: "inputs/login.json"`) reaches the job. The pod
+    /// materialises the file from the byte route, which deletes the secret as it serves it, and
+    /// the executor deletes the work-directory copy as it reads it.
+    #[serde(default, skip_serializing)]
+    #[schemars(extend("x-secret" = true))]
+    pub login: Option<Value>,
     /// The page, as inline HTML. Pass exactly one page source.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub html: Option<String>,
@@ -1148,6 +1805,11 @@ pub struct RecordBrowserIn {
     /// The deployment's explicit permission to reach an `http(s)` URL.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub allow_network: Option<bool>,
+    /// The in-estate/test spelling for a deliberate private, loopback or link-local capture. The
+    /// owner's public-capture grant excludes those ranges; the executor refuses them unless this
+    /// flag is set, and a link-local metadata endpoint stays refused with either flag.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub allow_private_network: Option<bool>,
 }
 
 /// The session is a secret: no `{:?}`, log line or error may print a cookie.
@@ -1156,6 +1818,7 @@ impl std::fmt::Debug for RecordBrowserIn {
         f.debug_struct("RecordBrowserIn")
             .field("documents", &self.documents)
             .field("session", &self.session.as_ref().map(|_| "[redacted]"))
+            .field("login", &self.login.as_ref().map(|_| "[redacted]"))
             .field("html", &self.html)
             .field("input", &self.input)
             .field("url", &self.url)
@@ -1165,6 +1828,7 @@ impl std::fmt::Debug for RecordBrowserIn {
             .field("width", &self.width)
             .field("height", &self.height)
             .field("allow_network", &self.allow_network)
+            .field("allow_private_network", &self.allow_private_network)
             .finish()
     }
 }
@@ -1205,15 +1869,76 @@ impl RecordBrowserIn {
                 "must be the Playwright storageState JSON object",
             ));
         }
-        // The executor receives the session as a work-directory file the pod materialises from
-        // the sealed job secret — never the payload, never the secret's bytes.
+        if let Some(login) = &self.login
+            && !login.is_object()
+        {
+            return Err(invalid(
+                "login",
+                "must be the login object the executor drives",
+            ));
+        }
+        // An OTP block is validated to the depth the enqueue side owns — an object with a
+        // `wait_ms` the pod may wait inside the job's wall clock. The executor validates the
+        // rest of the document (selectors, unknown fields) when the pod reads it.
+        let otp = login_otp(self.login.as_ref())?.is_some();
+        // The executor receives the session, the login and the one-time code as work-directory
+        // files the pod materialises from the sealed job secrets — never the payloads, never the
+        // secrets' bytes.
         let session = self.session.is_some();
+        let login = self.login.is_some();
         let mut params = serde_json::to_value(self).map_err(|_| ActionError::internal())?;
         if session {
             params["session"] = Value::String(format!("inputs/{SESSION_DOCUMENT}"));
         }
+        if login {
+            params["login"] = Value::String(format!("inputs/{LOGIN_DOCUMENT}"));
+        }
+        if otp {
+            // The declaration the pod waits on: the work-directory file the executor reads once a
+            // person has answered. The generated secret NAME (`otp_secret`) is added at enqueue,
+            // not here — this builder carries no generated name.
+            params["otp"] = Value::String(format!("inputs/{OTP_DOCUMENT}"));
+        }
         Ok(params)
     }
+}
+
+/// The OTP block a login declares, or `None` when it declares none.
+///
+/// The action owns exactly one rule here — the wait is capped inside the job's wall clock
+/// ([`OTP_WAIT_MAX_MS`]) — because the reservation below depends on the declaration and an
+/// uncapped wait would let a job outlive the dispatcher's own clock. The block's full shape
+/// (the challenge and submit selectors, the refusal of unknown fields) is validated by the
+/// executor when it reads the login document.
+fn login_otp(login: Option<&Value>) -> Result<Option<&Value>, ActionError> {
+    let Some(otp) = login
+        .and_then(|login| login.get("otp"))
+        .filter(|otp| !otp.is_null())
+    else {
+        return Ok(None);
+    };
+    let Some(object) = otp.as_object() else {
+        return Err(invalid(
+            "login",
+            "otp must be the object {otp_selector, submit_selector?, wait_ms}",
+        ));
+    };
+    let wait = object
+        .get("wait_ms")
+        .and_then(Value::as_u64)
+        .ok_or_else(|| {
+            invalid(
+                "login",
+                format!("otp.wait_ms is required and must be an integer in [1, {OTP_WAIT_MAX_MS}]"),
+            )
+        })?;
+    if !(1..=OTP_WAIT_MAX_MS).contains(&wait) {
+        return Err(invalid(
+            "login",
+            format!("otp.wait_ms must be an integer in [1, {OTP_WAIT_MAX_MS}]"),
+        ));
+    }
+    Ok(Some(otp))
 }
 
 // ── media.run_gherkin ───────────────────────────────────────────────────────────────────
@@ -1321,6 +2046,308 @@ impl RunGherkinIn {
                 "target_url",
                 "a network URL requires allow_network: true; the deployment grants it per kind",
             ));
+        }
+        serde_json::to_value(self).map_err(|_| ActionError::internal())
+    }
+}
+
+// ── media.render_timeline / media.render_segment / media.export_captions (M5V W5) ──────
+
+/// `final` (authoritative, mastered) or `preview` (proxy quality, unmastered).
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "lowercase")]
+pub enum TimelineQuality {
+    Final,
+    Preview,
+}
+
+/// The project and encoder settings a timeline render request names. The plan document's own
+/// settings govern the pixels and the cache keys; this object contributes the output `name`
+/// (without it the executor writes `render.mp4`), and its other fields are validated when sent.
+#[derive(Clone, Debug, Default, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct TimelineSettingsIn {
+    /// Frame width; a positive even integer.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub width: Option<u32>,
+    /// Frame height; a positive even integer.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub height: Option<u32>,
+    /// Frames per second.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub fps: Option<u32>,
+    /// Audio sample rate.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub sample_rate: Option<u32>,
+    /// The final render's output name; the executor's default is `render.mp4`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub name: Option<String>,
+}
+
+impl TimelineSettingsIn {
+    fn validate(&self) -> Result<(), ActionError> {
+        for (field, value) in [
+            ("settings.width", self.width),
+            ("settings.height", self.height),
+        ] {
+            if let Some(value) = value
+                && (value == 0 || !value.is_multiple_of(2))
+            {
+                return Err(invalid(field, "must be a positive even integer"));
+            }
+        }
+        if let Some(fps) = self.fps
+            && !(1..=240).contains(&fps)
+        {
+            return Err(invalid("settings.fps", "must be in [1, 240]"));
+        }
+        if let Some(rate) = self.sample_rate
+            && !(8_000..=192_000).contains(&rate)
+        {
+            return Err(invalid("settings.sample_rate", "must be in [8000, 192000]"));
+        }
+        if let Some(name) = &self.name {
+            require_file_name("settings.name", name)?;
+        }
+        Ok(())
+    }
+}
+
+/// The render plan document reference: the plan's stored id and the exact bytes it was built from.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct PlanRefIn {
+    /// The plan document's id. The job must also carry it as the reserved input `plan`.
+    pub document_id: Uuid,
+    /// The SHA-256 of the plan document's bytes; the executor refuses a mismatched input.
+    pub sha256: String,
+}
+
+/// A tick range on the timeline (90 000 ticks per second).
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct TickRangeIn {
+    pub start_ticks: u64,
+    pub end_ticks: u64,
+}
+
+fn require_sha256(field: &str, value: &str) -> Result<(), ActionError> {
+    if value.len() != 64 || !value.chars().all(|c| c.is_ascii_hexdigit()) {
+        return Err(invalid(field, "must be a 64-character SHA-256 hex string"));
+    }
+    Ok(())
+}
+
+/// `media.render_timeline` input — the plan document plus the render-quality knobs.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct RenderTimelineIn {
+    /// Stored documents this job's work directory must contain, keyed by the name the params
+    /// reference. The plan document MUST be carried under the reserved name `plan`; the plan's
+    /// own sources and cached segment artefacts are carried under the names its EDLs use
+    /// (`cached-<key>.mp4` for a cache hit). Read by the action, resolved to hashes and sent to
+    /// the executor as `runner/v1` inputs — never echoed back into `params`.
+    #[serde(default, skip_serializing)]
+    pub documents: Option<std::collections::BTreeMap<String, Uuid>>,
+    /// The render plan this job executes.
+    pub plan: PlanRefIn,
+    /// A partial render: only segments intersecting this range are rendered from sources; every
+    /// other segment must be a cache hit.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub range: Option<TickRangeIn>,
+    /// Project and encoder settings; the plan's settings are the authority on a conflict.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub settings: Option<TimelineSettingsIn>,
+    /// `final` (default) or `preview`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub quality: Option<TimelineQuality>,
+}
+
+impl RenderTimelineIn {
+    fn params(self) -> Result<Value, ActionError> {
+        require_sha256("plan.sha256", &self.plan.sha256)?;
+        if let Some(range) = &self.range
+            && range.end_ticks <= range.start_ticks
+        {
+            return Err(invalid("range", "end_ticks must exceed start_ticks"));
+        }
+        if let Some(settings) = &self.settings {
+            settings.validate()?;
+            // The executor writes the final render beside one `segment-<index>.mp4` per plan
+            // segment; a final render named like a segment would overwrite it.
+            if let Some(name) = &settings.name
+                && is_segment_artefact_name(name)
+            {
+                return Err(invalid(
+                    "settings.name",
+                    "must not name a per-segment artefact (segment-<index>.mp4); the executor \
+                     writes one segment artefact per plan segment",
+                ));
+            }
+        }
+        // The plan is an input the runner fetches; a job without it fails at the executor with
+        // no plan. Refuse at the action boundary instead, naming the exact input name.
+        let carries_plan = self
+            .documents
+            .as_ref()
+            .and_then(|documents| documents.get("plan"))
+            .map(|id| *id == self.plan.document_id)
+            .unwrap_or(false);
+        if !carries_plan {
+            return Err(invalid(
+                "documents",
+                "must carry the plan document under the reserved input name \"plan\", \
+                 with the id plan.document_id names",
+            ));
+        }
+        serde_json::to_value(self).map_err(|_| ActionError::internal())
+    }
+}
+
+/// The segment one `media.render_segment` job renders: the plan's own segment shape.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct RenderSegmentSpecIn {
+    /// Position in the plan; also the concat order and the artefact name.
+    pub index: u32,
+    /// Timeline start tick.
+    pub start_ticks: u64,
+    /// Timeline end tick.
+    pub end_ticks: u64,
+    /// The segment's cache key (SHA-256 hex).
+    pub key: String,
+    /// The work-dir input name of a cached artefact for this key, when one is offered.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub cached_input: Option<String>,
+    /// The segment's EDL (tracks and caption cues); the executor validates it.
+    pub edl: Value,
+}
+
+/// `media.render_segment` input — one segment's EDL, rendered on its own.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct RenderSegmentIn {
+    /// Stored documents this job's work directory must contain, keyed by the source names the
+    /// segment's EDL references.
+    #[serde(default, skip_serializing)]
+    pub documents: Option<std::collections::BTreeMap<String, Uuid>>,
+    /// The segment to render.
+    pub segment: RenderSegmentSpecIn,
+    /// Project and encoder settings; defaults when absent.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub settings: Option<TimelineSettingsIn>,
+    /// `final` (default) or `preview`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub quality: Option<TimelineQuality>,
+}
+
+impl RenderSegmentIn {
+    fn params(self) -> Result<Value, ActionError> {
+        if self.segment.end_ticks <= self.segment.start_ticks {
+            return Err(invalid(
+                "segment.end_ticks",
+                "must exceed segment.start_ticks",
+            ));
+        }
+        if self.segment.index > 1999 {
+            return Err(invalid("segment.index", "must be at most 1999"));
+        }
+        require_sha256("segment.key", &self.segment.key)?;
+        if !self.segment.edl.is_object() {
+            return Err(invalid("segment.edl", "must be an object"));
+        }
+        if let Some(settings) = &self.settings {
+            settings.validate()?;
+        }
+        serde_json::to_value(self).map_err(|_| ActionError::internal())
+    }
+}
+
+/// The sidecar format.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "lowercase")]
+pub enum CaptionFormat {
+    Srt,
+    Vtt,
+}
+
+/// One word's timing inside a caption cue.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct CaptionWordIn {
+    pub text: String,
+    pub start_ticks: u64,
+    pub end_ticks: u64,
+}
+
+/// One caption cue (optionally word-timed), on the timeline's tick clock.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct CaptionCueIn {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub id: Option<String>,
+    pub start_ticks: u64,
+    pub end_ticks: u64,
+    pub text: String,
+    #[serde(default)]
+    pub words: Vec<CaptionWordIn>,
+}
+
+/// `media.export_captions` — the caption track as an SRT or WebVTT sidecar.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct ExportCaptionsIn {
+    /// Stored documents this job's work directory must contain. When `document_id` names the
+    /// caption document, it MUST be carried under the reserved input name `captions`.
+    #[serde(default, skip_serializing)]
+    pub documents: Option<std::collections::BTreeMap<String, Uuid>>,
+    /// The cues to export, when they are supplied inline.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub cues: Option<Vec<CaptionCueIn>>,
+    /// The caption document to export, when the cues live in a stored document.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub document_id: Option<Uuid>,
+    /// `srt` or `vtt`.
+    pub format: CaptionFormat,
+}
+
+impl ExportCaptionsIn {
+    fn params(self) -> Result<Value, ActionError> {
+        match (&self.cues, &self.document_id) {
+            (Some(cues), None) => {
+                if cues.is_empty() {
+                    return Err(invalid("cues", "must contain at least one cue"));
+                }
+                for (index, cue) in cues.iter().enumerate() {
+                    if cue.end_ticks <= cue.start_ticks {
+                        return Err(invalid(
+                            &format!("cues.{index}.end_ticks"),
+                            "must exceed start_ticks",
+                        ));
+                    }
+                    if cue.text.trim().is_empty() {
+                        return Err(invalid(&format!("cues.{index}.text"), "must not be blank"));
+                    }
+                }
+            }
+            (None, Some(document_id)) => {
+                let carried = self
+                    .documents
+                    .as_ref()
+                    .and_then(|documents| documents.get("captions"))
+                    .map(|id| id == document_id)
+                    .unwrap_or(false);
+                if !carried {
+                    return Err(invalid(
+                        "documents",
+                        "must carry the caption document under the reserved input name \
+                         \"captions\" when document_id is used",
+                    ));
+                }
+            }
+            _ => {
+                return Err(invalid("cues", "pass exactly one of cues or document_id"));
+            }
         }
         serde_json::to_value(self).map_err(|_| ActionError::internal())
     }
@@ -1464,6 +2491,31 @@ async fn media_compile_video(
     }
     let documents = documents.filter(|documents| !documents.is_empty());
     enqueue_job(tx, &ctx, COMPILE_VIDEO, params, documents).await
+}
+
+/// `produce.render` — §10.4's name for the render primitive (#2331): the shot list compiled into
+/// one encoded video, over `media.compile_video`'s enqueue path.
+///
+/// The M5T tool-estate spec (§3, owner 2026-12-07) names the compile kind as the render
+/// primitive; the payload, the shot validation and the dedupe are the enqueue's. This action
+/// adds §10.4's name, never a second renderer or scheduler.
+#[crate::action(
+    name = "produce.render",
+    version = 1,
+    kind = "internal",
+    scopes = ["capabilities:write"],
+    idempotent = true,
+    timeout_ms = 30000,
+    effect = "write",
+    confirm = "none",
+    tenancy = "tenant"
+)]
+async fn produce_render(
+    tx: &mut PgConnection,
+    ctx: HandlerCtx,
+    input: CompileVideoIn,
+) -> Result<MediaJobOut, ActionError> {
+    media_compile_video(tx, ctx, input).await
 }
 
 /// Extract poster candidates from a video.
@@ -1630,20 +2682,26 @@ async fn media_record_browser(
     ctx: HandlerCtx,
     input: RecordBrowserIn,
 ) -> Result<MediaJobOut, ActionError> {
-    // The work-directory name the executor reads is reserved for the sealed session. A document
-    // routed to it would be a second, tenant-readable way to pass a session — exactly what this
-    // action removed.
-    if input
-        .documents
-        .as_ref()
-        .is_some_and(|documents| documents.contains_key(SESSION_DOCUMENT))
-    {
-        return Err(invalid(
-            "documents",
-            format!("{SESSION_DOCUMENT:?} is reserved for the session input"),
-        ));
+    // The work-directory names the executor reads are reserved for the sealed session, login and
+    // one-time code. A document routed to one would be a second, tenant-readable way to pass a
+    // credential — exactly what this action removed.
+    for reserved in [SESSION_DOCUMENT, LOGIN_DOCUMENT, OTP_DOCUMENT] {
+        if input
+            .documents
+            .as_ref()
+            .is_some_and(|documents| documents.contains_key(reserved))
+        {
+            return Err(invalid(
+                "documents",
+                format!("{reserved:?} is reserved for a sealed input"),
+            ));
+        }
     }
     let session = input.session.clone();
+    let login = input.login.clone();
+    // Whether the login pauses on a site's one-time-code challenge. `params()` validated the
+    // block's wait; the declaration is what reserves the late transfer below.
+    let otp = login_otp(input.login.as_ref())?.is_some();
     let documents = input.documents.clone();
     let mut params = input.params()?;
     if let Some(session) = session {
@@ -1657,7 +2715,46 @@ async fn media_record_browser(
             .map_err(|error| crate::documents::secret_error(error, RECORD_BROWSER))?;
         params["session_secret"] = Value::String(name);
     }
+    if let Some(login) = login {
+        // The same transfer for the login: a per-request sealed secret, the name in the job, the
+        // byte route opens and deletes it as the pod materialises `inputs/login.json`.
+        let name = format!("{LOGIN_SECRET_PREFIX}{}", Uuid::now_v7());
+        let bytes = serde_json::to_vec(&login).map_err(|_| ActionError::internal())?;
+        store::secret::create_secret_tx(&mut *tx, ctx.tenant, &name, &bytes, SESSION_SECRET_SCOPE)
+            .await
+            .map_err(|error| crate::documents::secret_error(error, RECORD_BROWSER))?;
+        params["login_secret"] = Value::String(name);
+    }
+    if otp {
+        // The late transfer: `params()` declared the file the pod waits for; here the secret NAME
+        // the answer will be sealed under is reserved. No row exists yet. The pod reports
+        // `awaiting_otp`, a person answers the approval gate, and the composer seals the answer
+        // under this name; the pod's fetch of `inputs/otp.json` is the same serve-and-delete
+        // route the session and login ride.
+        params["otp_secret"] = Value::String(format!("{OTP_SECRET_PREFIX}{}", Uuid::now_v7()));
+    }
     enqueue_job(tx, &ctx, RECORD_BROWSER, params, documents).await
+}
+
+/// Crawl an app's pages through a browser and archive a screenshot of each.
+#[crate::action(
+    name = "media.inspect_app",
+    version = 1,
+    kind = "internal",
+    scopes = ["capabilities:write"],
+    idempotent = true,
+    timeout_ms = 30000,
+    effect = "write",
+    confirm = "none",
+    tenancy = "tenant"
+)]
+async fn media_inspect_app(
+    tx: &mut PgConnection,
+    ctx: HandlerCtx,
+    input: InspectAppIn,
+) -> Result<MediaJobOut, ActionError> {
+    let params = input.params()?;
+    enqueue_job(tx, &ctx, INSPECT_APP, params, None).await
 }
 
 /// Run a Gherkin feature against one page.
@@ -1682,12 +2779,122 @@ async fn media_run_gherkin(
     enqueue_job(tx, &ctx, RUN_GHERKIN, input.params()?, documents).await
 }
 
+/// Render a timeline-derived render plan: segments, concat and the audio master (M5V W5).
+#[crate::action(
+    name = "media.render_timeline",
+    version = 1,
+    kind = "internal",
+    scopes = ["capabilities:write"],
+    idempotent = true,
+    timeout_ms = 30000,
+    effect = "write",
+    confirm = "none",
+    tenancy = "tenant"
+)]
+async fn media_render_timeline(
+    tx: &mut PgConnection,
+    ctx: HandlerCtx,
+    input: RenderTimelineIn,
+) -> Result<MediaJobOut, ActionError> {
+    let documents = input.documents.clone();
+    enqueue_job(tx, &ctx, RENDER_TIMELINE, input.params()?, documents).await
+}
+
+/// Render one segment of a render plan; a one-clip edit re-renders only the changed segment.
+#[crate::action(
+    name = "media.render_segment",
+    version = 1,
+    kind = "internal",
+    scopes = ["capabilities:write"],
+    idempotent = true,
+    timeout_ms = 30000,
+    effect = "write",
+    confirm = "none",
+    tenancy = "tenant"
+)]
+async fn media_render_segment(
+    tx: &mut PgConnection,
+    ctx: HandlerCtx,
+    input: RenderSegmentIn,
+) -> Result<MediaJobOut, ActionError> {
+    let documents = input.documents.clone();
+    enqueue_job(tx, &ctx, RENDER_SEGMENT, input.params()?, documents).await
+}
+
+/// Export the caption track as an SRT or WebVTT sidecar.
+#[crate::action(
+    name = "media.export_captions",
+    version = 1,
+    kind = "internal",
+    scopes = ["capabilities:write"],
+    idempotent = true,
+    timeout_ms = 30000,
+    effect = "write",
+    confirm = "none",
+    tenancy = "tenant"
+)]
+async fn media_export_captions(
+    tx: &mut PgConnection,
+    ctx: HandlerCtx,
+    input: ExportCaptionsIn,
+) -> Result<MediaJobOut, ActionError> {
+    let documents = input.documents.clone();
+    enqueue_job(tx, &ctx, EXPORT_CAPTIONS, input.params()?, documents).await
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
     use crate::spec::Effect;
     use conveyor_auth::Role;
     use serde_json::json;
+
+    #[test]
+    // @verify=DSO.P1.1
+    fn a_multi_output_envelope_declares_its_total() {
+        let outputs = vec![
+            Output {
+                name: "render.mp4".to_owned(),
+                content_type: "video/mp4".to_owned(),
+                max_bytes: MAX_ARTEFACT_BYTES,
+            },
+            Output {
+                name: "segment-0.mp4".to_owned(),
+                content_type: "video/mp4".to_owned(),
+                max_bytes: MAX_ARTEFACT_BYTES,
+            },
+        ];
+        let envelope = job_payload(RENDER_TIMELINE, json!({}), Vec::new(), outputs.clone());
+        let max_output_bytes = envelope.limits.expect("limits declared").max_output_bytes;
+        assert_eq!(max_output_bytes, 2 * MAX_ARTEFACT_BYTES);
+        assert!(
+            max_output_bytes >= outputs.iter().map(|o| o.max_bytes).sum::<i64>(),
+            "the declared total must cover every artefact: {max_output_bytes}"
+        );
+
+        let empty = job_payload(RENDER_TIMELINE, json!({}), Vec::new(), Vec::new());
+        assert_eq!(empty.limits.unwrap().max_output_bytes, MAX_ARTEFACT_BYTES);
+    }
+
+    #[test]
+    // @verify=MEM.P1.1
+    fn the_render_kinds_declare_their_memory() {
+        let output = Output {
+            name: "render.mp4".to_owned(),
+            content_type: "video/mp4".to_owned(),
+            max_bytes: MAX_ARTEFACT_BYTES,
+        };
+        let render = job_payload(RENDER_TIMELINE, json!({}), Vec::new(), vec![output]);
+        let limits = render.limits.expect("limits declared");
+        assert_eq!(limits.memory_bytes, 2 * 1024 * 1024 * 1024);
+        assert_eq!(limits.wall_secs, 1800);
+        assert_eq!(limits.cpu_millis, 2000);
+
+        let light = job_payload(OCR, json!({}), Vec::new(), Vec::new());
+        let limits = light.limits.expect("limits declared");
+        assert_eq!(limits.memory_bytes, 512 * 1024 * 1024);
+        assert_eq!(limits.wall_secs, 900);
+    }
 
     #[test]
     fn the_input_debug_never_prints_the_session() {
@@ -1705,6 +2912,170 @@ mod tests {
             "a Debug line printed the session: {printed}"
         );
         assert!(printed.contains("[redacted]"), "{printed}");
+    }
+
+    #[test]
+    fn the_input_debug_never_prints_the_login() {
+        let input: RecordBrowserIn = serde_json::from_value(json!({
+            "html": "<p>a page</p>",
+            "duration_ms": 1000,
+            "width": 1280,
+            "height": 720,
+            "login": {
+                "url": "https://app.example.test/login",
+                "username": "user@example.test",
+                "password": "password-secret-value",
+                "username_selector": "#email",
+                "password_selector": "#password",
+                "submit_selector": "button[type=submit]",
+            },
+        }))
+        .expect("a valid record_browser input");
+        let printed = format!("{input:?}");
+        assert!(
+            !printed.contains("password-secret-value") && !printed.contains("user@example.test"),
+            "a Debug line printed the login: {printed}"
+        );
+        assert!(printed.contains("[redacted]"), "{printed}");
+    }
+
+    #[test]
+    fn the_params_carry_the_login_path_never_the_credentials() {
+        let input: RecordBrowserIn = serde_json::from_value(json!({
+            "html": "<p>a page</p>",
+            "duration_ms": 1000,
+            "width": 1280,
+            "height": 720,
+            "login": {
+                "url": "https://app.example.test/login",
+                "username": "user@example.test",
+                "password": "password-secret-value",
+                "username_selector": "#email",
+                "password_selector": "#password",
+                "submit_selector": "button[type=submit]",
+            },
+        }))
+        .expect("a valid record_browser input");
+        let params = input.params().expect("the input serialises");
+        assert_eq!(params["login"], json!("inputs/login.json"), "{params}");
+        let serialised = params.to_string();
+        assert!(
+            !serialised.contains("password-secret-value")
+                && !serialised.contains("user@example.test")
+                && !serialised.contains("\"password\""),
+            "the credentials reached the params: {serialised}"
+        );
+    }
+
+    fn login_with_otp(wait_ms: u64) -> serde_json::Value {
+        json!({
+            "url": "https://app.example.test/login",
+            "username": "user@example.test",
+            "password": "password-secret-value",
+            "username_selector": "#email",
+            "password_selector": "#password",
+            "submit_selector": "button[type=submit]",
+            "otp": {
+                "otp_selector": "#code",
+                "submit_selector": "#verify",
+                "wait_ms": wait_ms,
+            },
+        })
+    }
+
+    #[test]
+    fn the_params_declare_the_otp_pair_when_the_login_asks_for_a_code() {
+        let input: RecordBrowserIn = serde_json::from_value(json!({
+            "html": "<p>a page</p>",
+            "duration_ms": 1000,
+            "width": 1280,
+            "height": 720,
+            "login": login_with_otp(120_000),
+        }))
+        .expect("a valid record_browser input");
+        let params = input.params().expect("the input serialises");
+        assert_eq!(params["login"], json!("inputs/login.json"), "{params}");
+        assert_eq!(params["otp"], json!("inputs/otp.json"), "{params}");
+        // The pair is the declaration: the action reserves the file and the secret NAME, and the
+        // name is not yet a row (the composer seals the answer under it later).
+        assert!(
+            params.get("otp_secret").is_none(),
+            "the params() shape carries no generated name; the action adds it at enqueue: {params}"
+        );
+        let serialised = params.to_string();
+        assert!(
+            !serialised.contains("123456") && !serialised.contains("password-secret-value"),
+            "no credential or code may reach the params: {serialised}"
+        );
+
+        // A login without `otp` declares no late transfer at all.
+        let input: RecordBrowserIn = serde_json::from_value(json!({
+            "html": "<p>a page</p>",
+            "duration_ms": 1000,
+            "width": 1280,
+            "height": 720,
+            "login": {
+                "url": "https://app.example.test/login",
+                "username": "user@example.test",
+                "password": "password-secret-value",
+                "username_selector": "#email",
+                "password_selector": "#password",
+                "submit_selector": "button[type=submit]",
+            },
+        }))
+        .expect("a valid record_browser input");
+        let params = input.params().expect("the input serialises");
+        assert!(params.get("otp").is_none(), "{params}");
+        assert!(params.get("otp_secret").is_none(), "{params}");
+    }
+
+    #[test]
+    fn an_otp_wait_outside_the_wall_clock_is_refused_before_the_job_exists() {
+        // The default runner wall clock is 900 s; an uncapped wait would outlive it and the
+        // dispatcher would reclaim the job while the browser still held the challenge.
+        for otp in [
+            json!({"otp_selector": "#code", "wait_ms": OTP_WAIT_MAX_MS + 1}),
+            json!({"otp_selector": "#code", "wait_ms": 0}),
+            json!({"otp_selector": "#code"}),
+            json!(true),
+        ] {
+            let input: RecordBrowserIn = serde_json::from_value(json!({
+                "html": "<p>a page</p>",
+                "duration_ms": 1000,
+                "width": 1280,
+                "height": 720,
+                "login": {
+                    "url": "https://app.example.test/login",
+                    "username": "user@example.test",
+                    "password": "password-secret-value",
+                    "username_selector": "#email",
+                    "password_selector": "#password",
+                    "submit_selector": "button[type=submit]",
+                    "otp": otp,
+                },
+            }))
+            .expect("the outer login shape is valid");
+            let error = input.params().expect_err("the otp block is refused");
+            assert_eq!(error.status, 422, "{otp}: {}", error.detail);
+            // The field-level message rides `errors[]` (#2164): `detail` is the shared schema
+            // refusal, so the block's own name is asserted where it is carried.
+            assert!(
+                error
+                    .errors
+                    .iter()
+                    .any(|field| field.detail.contains("otp")),
+                "the refusal names the block: {otp}: {:?}",
+                error.errors
+            );
+            assert!(
+                error
+                    .errors
+                    .iter()
+                    .all(|field| !field.detail.contains("password-secret-value")),
+                "no refusal may echo the password: {:?}",
+                error.errors
+            );
+        }
     }
 
     fn spec(name: &str) -> &'static crate::spec::ActionSpec {
@@ -1757,7 +3128,7 @@ mod tests {
         let probe = capabilities();
         assert_eq!(
             probe.kinds.len(),
-            KINDS.len() + DIRECT_KINDS.len() + STORED_KINDS.len(),
+            KINDS.len() + DIRECT_KINDS.len() + EXECUTOR_ONLY_KINDS.len() + STORED_KINDS.len(),
             "{:?}",
             probe.kinds
         );
@@ -1766,6 +3137,7 @@ mod tests {
         let mut expected: Vec<&str> = KINDS
             .iter()
             .chain(DIRECT_KINDS.iter())
+            .chain(EXECUTOR_ONLY_KINDS.iter())
             .chain(STORED_KINDS.iter())
             .copied()
             .collect();
@@ -1773,11 +3145,13 @@ mod tests {
         assert_eq!(kinds, expected);
         for view in &probe.kinds {
             // A directly served capability owns its own effect: `media.generate_image` spends the
-            // tenant's money rather than enqueueing an executor job, and `media.generate_deck`
-            // writes a stored document without spending.
+            // tenant's money rather than enqueueing an executor job. An executor-only kind writes
+            // bytes and has no action of its own, and `media.generate_deck` writes a stored
+            // document without spending.
             let expected = if DIRECT_KINDS.contains(&view.kind.as_str()) {
                 "spend"
             } else if WRITE_KINDS.contains(&view.kind.as_str())
+                || EXECUTOR_ONLY_KINDS.contains(&view.kind.as_str())
                 || STORED_KINDS.contains(&view.kind.as_str())
             {
                 "write"
@@ -1790,6 +3164,22 @@ mod tests {
             !kinds.contains(&CAPABILITIES),
             "the probe must not list itself as a capability"
         );
+    }
+
+    /// §6.3: the proxy and waveform kinds are executor rows, not public actions. A caller that
+    /// wants one invokes the studio action that owns the authorization and version check.
+    #[test]
+    fn the_executor_only_kinds_have_no_public_action() {
+        for kind in EXECUTOR_ONLY_KINDS {
+            assert!(
+                crate::registry::registry().get(kind).is_none(),
+                "{kind} must stay an executor kind, not a public action"
+            );
+            assert!(
+                !KINDS.contains(&kind),
+                "{kind} is listed as a probe capability, not as a dispatched action"
+            );
+        }
     }
 
     #[test]
@@ -1888,21 +3278,45 @@ mod declared {
     /// This table is the decision, so a new kind cannot arrive without someone choosing a side:
     /// `declared_outputs` returns an empty set for anything unlisted, and an artefact that is
     /// written but not declared is silently discarded by the executor.
-    const ONE_ARTEFACT: [&str; 5] = [
+    ///
+    /// M5V W5 added the three timeline kinds below; each declares the one file §6.3 names, so
+    /// this table had to grow with them. W6 adds the proxy and waveform kinds, whose executors
+    /// write one file each. `media.inspect_app` archives one `screenshots.zip` per run, so it
+    /// writes exactly one artefact too.
+    const ONE_ARTEFACT: [&str; 11] = [
         RENDER_HTML,
         COMPILE_VIDEO,
         PRODUCE_VIDEO,
         RECORD_BROWSER,
         RUN_GHERKIN,
+        RENDER_TIMELINE,
+        RENDER_SEGMENT,
+        EXPORT_CAPTIONS,
+        PROXY,
+        WAVEFORM,
+        INSPECT_APP,
     ];
 
     #[test]
     fn every_kind_is_accounted_for() {
-        for kind in KINDS {
+        for kind in KINDS.iter().chain(EXECUTOR_ONLY_KINDS.iter()) {
             let outputs = declared_outputs(kind, &json!({}));
-            let expected = usize::from(ONE_ARTEFACT.contains(&kind));
+            let expected = usize::from(ONE_ARTEFACT.contains(kind));
             assert_eq!(outputs.len(), expected, "{kind} declares {outputs:?}");
         }
+    }
+
+    #[test]
+    fn the_proxy_and_waveform_name_the_files_their_executors_write() {
+        let proxy = declared_outputs(PROXY, &json!({}));
+        assert_eq!(proxy.len(), 1);
+        assert_eq!(proxy[0].name, "proxy.mp4");
+        assert_eq!(proxy[0].content_type, "video/mp4");
+
+        let waveform = declared_outputs(WAVEFORM, &json!({}));
+        assert_eq!(waveform.len(), 1);
+        assert_eq!(waveform[0].name, "waveform.json");
+        assert_eq!(waveform[0].content_type, "application/json");
     }
 
     #[test]

@@ -11,6 +11,7 @@
 //! mitigation) are recorded on the issue after this PR merges, on the deployed digest.
 //!
 //! `cargo test -p conveyor-server --test organisation_loop`.
+// @verify=MAIN-RED.3 the buildout capability test seeds and runs
 
 #[path = "../../../crates/actions/tests/support/mod.rs"]
 mod support;
@@ -2682,12 +2683,13 @@ async fn publish_delegation(h: &Harness, project_id: Uuid) -> Uuid {
             "project_id": project_id,
             "body": body,
             "category": "decision",
-            "publishable": true,
         }),
     )
     .await;
     let document = uuid_of(&composed, "id");
     let version = composed["version"].as_i64().expect("a document version");
+    // #2083: creation is never publication; the delegation publishes under its own decision.
+    support::approve_publish(&h.running, ALICE, &document.to_string()).await;
     let (status, published) = call_if_match(
         h,
         ALICE,

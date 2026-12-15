@@ -1,0 +1,1327 @@
+{
+  "schema": "authoring-validation/v1",
+  "generated_at": "2026-12-14",
+  "validator": "fresh general-purpose validator agent (batch-01, separate from the authoring agents)",
+  "items": [
+    {
+      "source_id": "01a1ded3-c134-7788-983c-69702f004525",
+      "sha256": "f5234ad92c7a11c86a60dc9e58f4c1a87e7d226bf0bc768327f3948a42c7a843",
+      "category": "evidence",
+      "verdict": "PASS",
+      "section_lengths": {
+        "Claim": 297,
+        "Evidence": 260,
+        "Verification": 347,
+        "Links": 210,
+        "Gap": 289
+      },
+      "skeleton": false,
+      "boilerplate": false,
+      "facts_preserved": true,
+      "missing_uuids": [],
+      "invented_uuids": [],
+      "notes": ""
+    },
+    {
+      "source_id": "01a1e686-a927-7004-8b01-f80a112e430d",
+      "sha256": "a85617a5d58727b8d0e70d71ea2404f673f3958a28c827dd3b7ebd14dea4fba4",
+      "category": "evidence",
+      "verdict": "PASS",
+      "section_lengths": {
+        "Claim": 211,
+        "Evidence": 480,
+        "Verification": 874,
+        "Links": 476,
+        "Gap": 301
+      },
+      "skeleton": false,
+      "boilerplate": false,
+      "facts_preserved": true,
+      "missing_uuids": [],
+      "invented_uuids": [],
+      "notes": ""
+    },
+    {
+      "source_id": "01a1e9e0-2382-718c-afb7-5b2485953e21",
+      "sha256": "ce240778b18b213da18028bffd5895a3262bf3030f4852cbef62724f2f79ba9a",
+      "category": "benefit-profile",
+      "verdict": "PASS",
+      "section_lengths": {
+        "Identification and purpose": 345,
+        "Performance": 801,
+        "Cost": 373,
+        "Conditions": 437,
+        "Uncertainty and dependencies": 403,
+        "Responsibility and attribution": 330
+      },
+      "skeleton": false,
+      "boilerplate": false,
+      "facts_preserved": true,
+      "missing_uuids": [],
+      "invented_uuids": [],
+      "notes": ""
+    },
+    {
+      "source_id": "01a1e9e0-2bb8-7516-a5bd-095dd4544712",
+      "sha256": "6a947913791eca0b28b137bcf3ea5cbffa268558824ba7a468abff1c9e1dd8c6",
+      "category": "benefit-profile",
+      "verdict": "PASS",
+      "section_lengths": {
+        "Identification and purpose": 434,
+        "Performance": 806,
+        "Cost": 367,
+        "Conditions": 427,
+        "Uncertainty and dependencies": 387,
+        "Responsibility and attribution": 330
+      },
+      "skeleton": false,
+      "boilerplate": false,
+      "facts_preserved": true,
+      "missing_uuids": [],
+      "invented_uuids": [],
+      "notes": ""
+    },
+    {
+      "source_id": "01a1e9e0-3446-7137-9acb-ba195ba6dac6",
+      "sha256": "7c455d5c0d441b7232d3fb723470f5371c61fbd8f8718bad3e95f7309b6dfb7c",
+      "category": "benefit-profile",
+      "verdict": "PASS",
+      "section_lengths": {
+        "Identification and purpose": 379,
+        "Performance": 806,
+        "Cost": 379,
+        "Conditions": 432,
+        "Uncertainty and dependencies": 361,
+        "Responsibility and attribution": 330
+      },
+      "skeleton": false,
+      "boilerplate": false,
+      "facts_preserved": true,
+      "missing_uuids": [],
+      "invented_uuids": [],
+      "notes": ""
+    },
+    {
+      "source_id": "01a1e9e0-3c8b-72f0-9cea-8f9060598b6d",
+      "sha256": "5f452dfc6aed9b432fd8064f77bb2496bae3e07abdb483ff2952e0e30e967f12",
+      "category": "benefit-profile",
+      "verdict": "PASS",
+      "section_lengths": {
+        "Identification and purpose": 311,
+        "Performance": 739,
+        "Cost": 356,
+        "Conditions": 307,
+        "Uncertainty and dependencies": 378,
+        "Responsibility and attribution": 330
+      },
+      "skeleton": false,
+      "boilerplate": false,
+      "facts_preserved": true,
+      "missing_uuids": [],
+      "invented_uuids": [],
+      "notes": ""
+    },
+    {
+      "source_id": "01a1e9e0-456c-755e-ac43-75fabcbab895",
+      "sha256": "92326206e59ccc65618aeb3307a11e419f74ee510a2a2f8c610961654688cce5",
+      "category": "benefit-profile",
+      "verdict": "PASS",
+      "section_lengths": {
+        "Identification and purpose": 375,
+        "Performance": 791,
+        "Cost": 380,
+        "Conditions": 348,
+        "Uncertainty and dependencies": 348,
+        "Responsibility and attribution": 330
+      },
+      "skeleton": false,
+      "boilerplate": false,
+      "facts_preserved": true,
+      "missing_uuids": [],
+      "invented_uuids": [],
+      "notes": ""
+    },
+    {
+      "source_id": "01a1ff22-296c-77ce-a9bb-02f57bff8e1b",
+      "sha256": "94ead0456c7971a481b0d43280e774573ee9183e61dc9208a6b0aebde2e77e91",
+      "category": "pi-plan",
+      "verdict": "PASS",
+      "section_lengths": {
+        "Objectives": 321,
+        "Plan": 915,
+        "WSJF order": 566,
+        "Capacity and WIP": 367,
+        "Evidence": 719,
+        "Dependencies": 274,
+        "Backlog refinement": 460
+      },
+      "skeleton": false,
+      "boilerplate": false,
+      "facts_preserved": true,
+      "missing_uuids": [],
+      "invented_uuids": [],
+      "notes": "extra headings: Links"
+    },
+    {
+      "source_id": "01a1ff31-9ce6-76cb-8bfc-1812a99646e3",
+      "sha256": "d3c9cc73bec5e0e251b565f722c9e7e86e1ad834979d8915e10fc77a6c4f674d",
+      "category": "closure-review",
+      "verdict": "PASS",
+      "section_lengths": {
+        "Outcome vs acceptance": 267,
+        "Evidence": 231,
+        "Open items": 250,
+        "Decision": 392
+      },
+      "skeleton": false,
+      "boilerplate": false,
+      "facts_preserved": true,
+      "missing_uuids": [],
+      "invented_uuids": [],
+      "notes": ""
+    },
+    {
+      "source_id": "01a1ff35-e78e-7622-a878-3e76d5545189",
+      "sha256": "8c65d7ef036abac89cccdc32c299e82bee8112bc8616ebab4e038eaa1403dedc",
+      "category": "project-brief",
+      "verdict": "PASS",
+      "section_lengths": {
+        "Outcome": 251,
+        "Boundary": 267,
+        "Reuse sources": 232,
+        "Inception units": 214,
+        "Dependencies": 265,
+        "Acceptance": 301,
+        "Capabilities": 249,
+        "Plan": 260
+      },
+      "skeleton": false,
+      "boilerplate": false,
+      "facts_preserved": true,
+      "missing_uuids": [],
+      "invented_uuids": [],
+      "notes": ""
+    },
+    {
+      "source_id": "01a1ff39-b527-7056-a57f-300ed217f58d",
+      "sha256": "2a24254b215878ba208929e38f3654fb959394df417fe5f22b9c95a94159d096",
+      "category": "closure-review",
+      "verdict": "PASS",
+      "section_lengths": {
+        "Outcome vs acceptance": 259,
+        "Evidence": 477,
+        "Open items": 440,
+        "Decision": 392
+      },
+      "skeleton": false,
+      "boilerplate": false,
+      "facts_preserved": true,
+      "missing_uuids": [],
+      "invented_uuids": [],
+      "notes": ""
+    },
+    {
+      "source_id": "01a1ff47-af07-76e1-a28f-79397fc636cb",
+      "sha256": "10340326546718476996471652a792863feec9e10461cc74d4405e6ffd88a8dc",
+      "category": "project-brief",
+      "verdict": "PASS",
+      "section_lengths": {
+        "Outcome": 410,
+        "Boundary": 264,
+        "Reuse sources": 286,
+        "Inception units": 227,
+        "Dependencies": 235,
+        "Acceptance": 246,
+        "Capabilities": 239,
+        "Plan": 259
+      },
+      "skeleton": false,
+      "boilerplate": false,
+      "facts_preserved": true,
+      "missing_uuids": [],
+      "invented_uuids": [],
+      "notes": ""
+    },
+    {
+      "source_id": "01a1ff53-9e11-76d5-9153-378cb4a2f38f",
+      "sha256": "a8546bae032cedf2175f41a7e3b634ced70daf0559df05b238cfa2ac2ca8fe63",
+      "category": "inspect-adapt",
+      "verdict": "PASS",
+      "section_lengths": {
+        "What went well": 254,
+        "What did not": 295,
+        "Lessons": 264,
+        "Actions": 251,
+        "Kata candidates": 338
+      },
+      "skeleton": false,
+      "boilerplate": false,
+      "facts_preserved": true,
+      "missing_uuids": [],
+      "invented_uuids": [],
+      "notes": ""
+    },
+    {
+      "source_id": "01a1ff54-0fc0-7620-a496-adbffd2e773b",
+      "sha256": "1fdb614e762d1f26066013a1fe39aae029d139692069a176fd8c58a9838b022f",
+      "category": "evidence",
+      "verdict": "PASS",
+      "section_lengths": {
+        "Claim": 344,
+        "Evidence": 323,
+        "Verification": 292,
+        "Links": 269,
+        "Gap": 254
+      },
+      "skeleton": false,
+      "boilerplate": false,
+      "facts_preserved": true,
+      "missing_uuids": [],
+      "invented_uuids": [],
+      "notes": ""
+    },
+    {
+      "source_id": "01a1ff76-1ac5-7318-9d4f-2e4b5af310f1",
+      "sha256": "80cfa3582c39dcfa29eb9bed7977c80c8e0708f647ba9c1ad7ade87165b29a8d",
+      "category": "pi-plan",
+      "verdict": "PASS",
+      "section_lengths": {
+        "Objectives": 676,
+        "Plan": 967,
+        "WSJF order": 541,
+        "Capacity and WIP": 335,
+        "Evidence": 643,
+        "Dependencies": 305,
+        "Backlog refinement": 399
+      },
+      "skeleton": false,
+      "boilerplate": false,
+      "facts_preserved": true,
+      "missing_uuids": [],
+      "invented_uuids": [],
+      "notes": "extra headings: Links"
+    },
+    {
+      "source_id": "01a1ff86-5872-73e3-afd0-7eb22e3b65a8",
+      "sha256": "210f5b1623ccd5c1e015128c223808a85f87d9f04ac384801eaa96b7ab68298f",
+      "category": "project-brief",
+      "verdict": "PASS",
+      "section_lengths": {
+        "Outcome": 366,
+        "Boundary": 475,
+        "Reuse sources": 1196,
+        "Inception units": 987,
+        "Dependencies": 474,
+        "Acceptance": 2334,
+        "Capabilities": 544,
+        "Plan": 299
+      },
+      "skeleton": false,
+      "boilerplate": false,
+      "facts_preserved": true,
+      "missing_uuids": [],
+      "invented_uuids": [],
+      "notes": "extra headings: Risks, Links"
+    },
+    {
+      "source_id": "01a1ffaa-e333-747f-80e4-3204c939471e",
+      "sha256": "785a9048b428074d8b1498cf34f3d066682b1e01bd12401772909afce5ec9007",
+      "category": "inspect-adapt",
+      "verdict": "PASS",
+      "section_lengths": {
+        "What went well": 744,
+        "What did not": 894,
+        "Lessons": 745,
+        "Actions": 925,
+        "Kata candidates": 566
+      },
+      "skeleton": false,
+      "boilerplate": false,
+      "facts_preserved": true,
+      "missing_uuids": [],
+      "invented_uuids": [],
+      "notes": ""
+    },
+    {
+      "source_id": "01a20051-62d5-76b5-9c22-a298c4c31c46",
+      "sha256": "28232a6cb3a88ea8c5a8cfbcd1dda41c1ab07de22a86b0a03ae2422caa709be9",
+      "category": "pi-plan",
+      "verdict": "PASS",
+      "section_lengths": {
+        "Objectives": 1237,
+        "Plan": 1476,
+        "WSJF order": 538,
+        "Capacity and WIP": 366,
+        "Evidence": 730,
+        "Dependencies": 555,
+        "Backlog refinement": 575
+      },
+      "skeleton": false,
+      "boilerplate": false,
+      "facts_preserved": true,
+      "missing_uuids": [],
+      "invented_uuids": [],
+      "notes": ""
+    },
+    {
+      "source_id": "01a20204-5e61-742d-bc9f-b5389b3e13b3",
+      "sha256": "dbc75d6901cac17b1ad1736eb1d57d05960ad1f439ed965fb2368cc2f32d0241",
+      "category": "compliance-review",
+      "verdict": "PASS",
+      "section_lengths": {
+        "Relationship": 902,
+        "Findings": 1159,
+        "Waivers": 440,
+        "Decision": 653
+      },
+      "skeleton": false,
+      "boilerplate": false,
+      "facts_preserved": true,
+      "missing_uuids": [],
+      "invented_uuids": [],
+      "notes": ""
+    },
+    {
+      "source_id": "01a20525-695b-7268-82fb-b739377090f3",
+      "sha256": "d8f3e828f7690212f69b749fa81a08e368571185bf769ea98694deb5fe43380a",
+      "category": "project-registers",
+      "verdict": "PASS",
+      "section_lengths": {
+        "Risks": 347,
+        "Issues": 421,
+        "Assumptions": 366,
+        "Dependencies": 263,
+        "Benefits": 279,
+        "Changes": 460
+      },
+      "skeleton": false,
+      "boilerplate": false,
+      "facts_preserved": true,
+      "missing_uuids": [],
+      "invented_uuids": [],
+      "notes": ""
+    },
+    {
+      "source_id": "01a20525-8994-7731-84a8-bb7e310e7ba0",
+      "sha256": "26a5b29bbb0a82b95eaa65ede48fe1b4b164d162690ca58612eb2a3831858b9f",
+      "category": "architecture-artifact",
+      "verdict": "PASS",
+      "section_lengths": {
+        "Metadata": 301,
+        "Entries": 869,
+        "Links": 446,
+        "Document": 387
+      },
+      "skeleton": false,
+      "boilerplate": false,
+      "facts_preserved": true,
+      "missing_uuids": [],
+      "invented_uuids": [],
+      "notes": ""
+    },
+    {
+      "source_id": "01a219fb-d3d1-771a-b03c-345e9e6e8ebe",
+      "sha256": "2316aca68c24dc00608d1c0f51a87e5395b447e35c64a9b9255ea5e5d2dccd96",
+      "category": "closure-review",
+      "verdict": "PASS",
+      "section_lengths": {
+        "Outcome vs acceptance": 933,
+        "Evidence": 1091,
+        "Open items": 428,
+        "Decision": 328
+      },
+      "skeleton": false,
+      "boilerplate": false,
+      "facts_preserved": true,
+      "missing_uuids": [],
+      "invented_uuids": [],
+      "notes": ""
+    },
+    {
+      "source_id": "01a21a0f-0c6e-7277-a6ce-b79b8efc8edf",
+      "sha256": "fc25d3d95c3465b8fe939a940584b0c0d71c38847380e45663c436e3ab6e5633",
+      "category": "change-control",
+      "verdict": "PASS",
+      "section_lengths": {
+        "Change requests": 5386,
+        "Impact": 5725,
+        "Decisions": 5300
+      },
+      "skeleton": false,
+      "boilerplate": false,
+      "facts_preserved": true,
+      "missing_uuids": [],
+      "invented_uuids": [],
+      "notes": ""
+    },
+    {
+      "source_id": "01a21a0f-3415-72aa-bfcb-fa9dc143cf33",
+      "sha256": "f0eed27f871fa2cfb55c5037bfd7ba9552b60956e9c84c6e984355b60797bef3",
+      "category": "delivery-contract",
+      "verdict": "PASS",
+      "section_lengths": {
+        "Commitments": 885,
+        "Compliance method": 6387,
+        "Approval": 1135
+      },
+      "skeleton": false,
+      "boilerplate": false,
+      "facts_preserved": true,
+      "missing_uuids": [],
+      "invented_uuids": [],
+      "notes": ""
+    },
+    {
+      "source_id": "01a21a0f-8cbd-704f-a05d-9e58fcdd842c",
+      "sha256": "b61648a7216784f0ba42a8f75d8069217c1bd6383342f0e29d665e2ffc0198e7",
+      "category": "project-baseline",
+      "verdict": "PASS",
+      "section_lengths": {
+        "Scope": 2792,
+        "Schedule": 483,
+        "Cost": 467,
+        "Approval": 1364
+      },
+      "skeleton": false,
+      "boilerplate": false,
+      "facts_preserved": true,
+      "missing_uuids": [],
+      "invented_uuids": [],
+      "notes": ""
+    },
+    {
+      "source_id": "01a21a0f-b573-7535-8f46-1214a5d2dbba",
+      "sha256": "0ab87c96969b81f03b617854c9a0ab098aa764c99c643538082b26bd0577d719",
+      "category": "project-baseline",
+      "verdict": "PASS",
+      "section_lengths": {
+        "Scope": 7057,
+        "Schedule": 540,
+        "Cost": 524,
+        "Approval": 1421
+      },
+      "skeleton": false,
+      "boilerplate": false,
+      "facts_preserved": true,
+      "missing_uuids": [],
+      "invented_uuids": [],
+      "notes": ""
+    },
+    {
+      "source_id": "01a21a0f-de75-715a-87a4-3240adfe824e",
+      "sha256": "3f58a056ee6c98801e903cb12545d7b5ce9c8cac9b6a4736aefa0bd8109edccb",
+      "category": "project-baseline",
+      "verdict": "PASS",
+      "section_lengths": {
+        "Scope": 4824,
+        "Schedule": 469,
+        "Cost": 453,
+        "Approval": 1350
+      },
+      "skeleton": false,
+      "boilerplate": false,
+      "facts_preserved": true,
+      "missing_uuids": [],
+      "invented_uuids": [],
+      "notes": ""
+    },
+    {
+      "source_id": "01a21a10-055d-755f-832b-f315e68e0b8c",
+      "sha256": "7e3bc29280fea9112a05d1dfc4349a5025c8067a1d6d9838ab948432587fd81a",
+      "category": "project-registers",
+      "verdict": "PASS",
+      "section_lengths": {
+        "Risks": 415,
+        "Issues": 330,
+        "Assumptions": 238,
+        "Dependencies": 280,
+        "Benefits": 296,
+        "Changes": 207
+      },
+      "skeleton": false,
+      "boilerplate": false,
+      "facts_preserved": true,
+      "missing_uuids": [],
+      "invented_uuids": [],
+      "notes": ""
+    },
+    {
+      "source_id": "01a21a10-2c1d-72de-8de6-52a6b55bfb09",
+      "sha256": "a03ab9a8bd233ed4f9582f3c7f4d1e9bb63d5f45e8cfb258a0512b7ffceb6a16",
+      "category": "closure-review",
+      "verdict": "PASS",
+      "section_lengths": {
+        "Outcome vs acceptance": 372,
+        "Evidence": 1121,
+        "Open items": 265,
+        "Decision": 295
+      },
+      "skeleton": false,
+      "boilerplate": false,
+      "facts_preserved": true,
+      "missing_uuids": [],
+      "invented_uuids": [],
+      "notes": ""
+    },
+    {
+      "source_id": "01a21a10-53bc-73bf-86f9-e16c9fec842a",
+      "sha256": "61de8f5b7121abfe6954b2825fa1a99a67c778b54d54c21cf18a282271b17a4b",
+      "category": "project-wbs",
+      "verdict": "PASS",
+      "section_lengths": {
+        "Work packages": 552,
+        "Acceptance": 416,
+        "Status": 308
+      },
+      "skeleton": false,
+      "boilerplate": false,
+      "facts_preserved": true,
+      "missing_uuids": [],
+      "invented_uuids": [],
+      "notes": ""
+    },
+    {
+      "source_id": "01a21a10-7ac6-71cb-9b97-06349d491f85",
+      "sha256": "816f7388c8d3fff5e6a4198608712859e32a7c38f0f2c58611ef05238b5578c8",
+      "category": "statement-of-architecture-work",
+      "verdict": "PASS",
+      "section_lengths": {
+        "Assignment": 402,
+        "Scope": 364,
+        "Responsibilities": 382,
+        "Acceptance criteria": 275,
+        "Contract": 330
+      },
+      "skeleton": false,
+      "boilerplate": false,
+      "facts_preserved": true,
+      "missing_uuids": [],
+      "invented_uuids": [],
+      "notes": ""
+    },
+    {
+      "source_id": "01a21a11-53f8-7090-9ae3-a9c65de50a6e",
+      "sha256": "3e92861791e783104afd1522352e125441e0c00033de6126c221b6d2f8904b95",
+      "category": "architecture-artifact",
+      "verdict": "PASS",
+      "section_lengths": {
+        "Metadata": 373,
+        "Entries": 633,
+        "Links": 331,
+        "Document": 366
+      },
+      "skeleton": false,
+      "boilerplate": false,
+      "facts_preserved": true,
+      "missing_uuids": [],
+      "invented_uuids": [],
+      "notes": ""
+    },
+    {
+      "source_id": "01a21a11-eb81-77e9-a5b3-a9cf6b0359bb",
+      "sha256": "c646916a9abea7c6ac5c125eef5f102297dec9ee65c682cbf50fe18aee6ae399",
+      "category": "project-registers",
+      "verdict": "PASS",
+      "section_lengths": {
+        "Risks": 402,
+        "Issues": 226,
+        "Assumptions": 230,
+        "Dependencies": 232,
+        "Benefits": 230,
+        "Changes": 206
+      },
+      "skeleton": false,
+      "boilerplate": false,
+      "facts_preserved": true,
+      "missing_uuids": [],
+      "invented_uuids": [],
+      "notes": ""
+    },
+    {
+      "source_id": "01a21a12-141a-7050-a14b-a97fc49a8698",
+      "sha256": "40e26f407fc230ba5fe9dfdbaad4255732241ab14efa90aa8667042d82d070ff",
+      "category": "delivery-contract",
+      "verdict": "PASS",
+      "section_lengths": {
+        "Commitments": 885,
+        "Compliance method": 5659,
+        "Approval": 1135
+      },
+      "skeleton": false,
+      "boilerplate": false,
+      "facts_preserved": true,
+      "missing_uuids": [],
+      "invented_uuids": [],
+      "notes": ""
+    },
+    {
+      "source_id": "01a21a12-3bd5-7290-a342-f96a8a536bb0",
+      "sha256": "8b94d295b39fb53828aec190b7699828ce02565d9dae2b22bab2b8d12f1b3b27",
+      "category": "architecture-artifact",
+      "verdict": "PASS",
+      "section_lengths": {
+        "Metadata": 340,
+        "Entries": 418,
+        "Links": 332,
+        "Document": 354
+      },
+      "skeleton": false,
+      "boilerplate": false,
+      "facts_preserved": true,
+      "missing_uuids": [],
+      "invented_uuids": [],
+      "notes": ""
+    },
+    {
+      "source_id": "01a21a12-611e-72c3-a685-a0df668dcd9a",
+      "sha256": "686625d55df3d27b1eaee3cdc19a9fc2b1f58cc4a8c93baa4291183e53dabe5c",
+      "category": "project-wbs",
+      "verdict": "PASS",
+      "section_lengths": {
+        "Work packages": 818,
+        "Acceptance": 427,
+        "Status": 289
+      },
+      "skeleton": false,
+      "boilerplate": false,
+      "facts_preserved": true,
+      "missing_uuids": [],
+      "invented_uuids": [],
+      "notes": ""
+    },
+    {
+      "source_id": "01a21a12-9040-725f-be69-0c634222c10c",
+      "sha256": "94bd44bcb4e46c1992bd671d9a65c45dc3e6db116960c0ec24f9c9191751f0f2",
+      "category": "project-baseline",
+      "verdict": "PASS",
+      "section_lengths": {
+        "Scope": 2362,
+        "Schedule": 492,
+        "Cost": 476,
+        "Approval": 1371
+      },
+      "skeleton": false,
+      "boilerplate": false,
+      "facts_preserved": true,
+      "missing_uuids": [],
+      "invented_uuids": [],
+      "notes": ""
+    },
+    {
+      "source_id": "01a21a12-b696-7008-919e-f4ef3d97434d",
+      "sha256": "a0d684dd71463b51f6990bfa9de919474e079c722c35c72a3bcd175d9f1e1dda",
+      "category": "delivery-contract",
+      "verdict": "PASS",
+      "section_lengths": {
+        "Commitments": 737,
+        "Compliance method": 679,
+        "Approval": 1135
+      },
+      "skeleton": false,
+      "boilerplate": false,
+      "facts_preserved": true,
+      "missing_uuids": [],
+      "invented_uuids": [],
+      "notes": ""
+    },
+    {
+      "source_id": "01a21a12-dec1-770f-9899-508eb28822bb",
+      "sha256": "655bfaf400dd7e12841066985f4231cabe996a73ecb9584e1a7f6aa2a1bb9559",
+      "category": "change-control",
+      "verdict": "PASS",
+      "section_lengths": {
+        "Change requests": 1820,
+        "Impact": 1790,
+        "Decisions": 1758
+      },
+      "skeleton": false,
+      "boilerplate": false,
+      "facts_preserved": true,
+      "missing_uuids": [],
+      "invented_uuids": [],
+      "notes": ""
+    },
+    {
+      "source_id": "01a21a13-2fc7-7155-a7bb-ddefa574ae76",
+      "sha256": "25542c94ccd12a65c1f4a7077047ccae58e116d21f05f031cfdb9811640fa64e",
+      "category": "delivery-contract",
+      "verdict": "PASS",
+      "section_lengths": {
+        "Commitments": 737,
+        "Compliance method": 679,
+        "Approval": 1135
+      },
+      "skeleton": false,
+      "boilerplate": false,
+      "facts_preserved": true,
+      "missing_uuids": [],
+      "invented_uuids": [],
+      "notes": ""
+    },
+    {
+      "source_id": "01a21a15-c328-72f8-8f9f-c6d2af0f56d8",
+      "sha256": "df169b1224df3e5fca3f8bb2da231aa3abaab5e3a24c333db51c624df531d716",
+      "category": "refined-vision",
+      "verdict": "PASS",
+      "section_lengths": {
+        "Refined vision": 3514,
+        "Changes from the mandate": 5826
+      },
+      "skeleton": false,
+      "boilerplate": false,
+      "facts_preserved": true,
+      "missing_uuids": [],
+      "invented_uuids": [],
+      "notes": ""
+    },
+    {
+      "source_id": "01a21a16-4bb3-7515-8cb9-c04fc11fda60",
+      "sha256": "d95e8bcd821ea1d63de98f7000e4f8c851f439ab4b078195d9429bfcb80c51b0",
+      "category": "business-case",
+      "verdict": "PASS",
+      "section_lengths": {
+        "Why now": 466,
+        "Benefit map": 403,
+        "Cost and risk posture": 411,
+        "Licensing frame": 369,
+        "Options, including doing nothing": 13502,
+        "Investment appraisal and cash flow": 853,
+        "Capabilities the benefits depend on": 1802
+      },
+      "skeleton": false,
+      "boilerplate": false,
+      "facts_preserved": true,
+      "missing_uuids": [],
+      "invented_uuids": [],
+      "notes": ""
+    },
+    {
+      "source_id": "01a21a17-6427-71c1-af30-f74e08021058",
+      "sha256": "9981e26d96b2a341391536fd37dfaae2f822a84d0972b604797f025632c4018f",
+      "category": "closure-review",
+      "verdict": "PASS",
+      "section_lengths": {
+        "Outcome vs acceptance": 844,
+        "Evidence": 381,
+        "Open items": 376,
+        "Decision": 289
+      },
+      "skeleton": false,
+      "boilerplate": false,
+      "facts_preserved": true,
+      "missing_uuids": [],
+      "invented_uuids": [],
+      "notes": ""
+    },
+    {
+      "source_id": "01a21a17-b375-72f0-aa0d-ccc3cb14ad09",
+      "sha256": "88c73971a714fe98d4cb3997eefd45ed75765c3c30b77dc4d8d596cb85dcbefe",
+      "category": "project-registers",
+      "verdict": "PASS",
+      "section_lengths": {
+        "Risks": 274,
+        "Issues": 240,
+        "Assumptions": 289,
+        "Dependencies": 269,
+        "Benefits": 221,
+        "Changes": 224
+      },
+      "skeleton": false,
+      "boilerplate": false,
+      "facts_preserved": true,
+      "missing_uuids": [],
+      "invented_uuids": [],
+      "notes": ""
+    },
+    {
+      "source_id": "01a21a19-3843-7633-965e-9413272fa1d1",
+      "sha256": "796a1bb3dfe92a4a6eff64bb395e7fc8a2c8bc6a846b96b39c53938680a6ee9b",
+      "category": "closure-review",
+      "verdict": "PASS",
+      "section_lengths": {
+        "Outcome vs acceptance": 695,
+        "Evidence": 519,
+        "Open items": 372,
+        "Decision": 363
+      },
+      "skeleton": false,
+      "boilerplate": false,
+      "facts_preserved": true,
+      "missing_uuids": [],
+      "invented_uuids": [],
+      "notes": ""
+    },
+    {
+      "source_id": "01a2220b-4f42-771f-bd8b-c58807f67545",
+      "sha256": "2f349552cd7a427ca84856cf6f46615ff724aa811d6b30e1c6b1fcb0a32d4f11",
+      "category": "candidate-solutions",
+      "verdict": "PASS",
+      "section_lengths": {
+        "Candidates": 490,
+        "Criteria": 408,
+        "Options rejected": 505
+      },
+      "skeleton": false,
+      "boilerplate": false,
+      "facts_preserved": true,
+      "missing_uuids": [],
+      "invented_uuids": [],
+      "notes": ""
+    },
+    {
+      "source_id": "01a2220b-6065-77ea-9248-ab3ae0ef3d32",
+      "sha256": "087839ef8d3a6b62e4259c840a211389e3137a558c5e5a9a4fadf2c59cea7090",
+      "category": "gap-analysis",
+      "verdict": "PASS",
+      "section_lengths": {
+        "Baseline": 313,
+        "Target": 301,
+        "Gaps and work packages": 455
+      },
+      "skeleton": false,
+      "boilerplate": false,
+      "facts_preserved": true,
+      "missing_uuids": [],
+      "invented_uuids": [],
+      "notes": ""
+    },
+    {
+      "source_id": "01a2220b-7099-746f-adb7-e120c3af5913",
+      "sha256": "f999c7719c980a019749656855494040760aeb663527e349c9c20b6371ea69cc",
+      "category": "project-context-diagram",
+      "verdict": "PASS",
+      "section_lengths": {
+        "Context": 304,
+        "Affected organisation": 246,
+        "Affected systems": 300
+      },
+      "skeleton": false,
+      "boilerplate": false,
+      "facts_preserved": true,
+      "missing_uuids": [],
+      "invented_uuids": [],
+      "notes": ""
+    },
+    {
+      "source_id": "01a2220b-b684-72ba-a77b-3bb711dd52ae",
+      "sha256": "a3b4bacfa8b79b779c0340bc1efbe733f1555454b9ed45550974e8556f794af4",
+      "category": "project-context-diagram",
+      "verdict": "PASS",
+      "section_lengths": {
+        "Context": 369,
+        "Affected organisation": 242,
+        "Affected systems": 257
+      },
+      "skeleton": false,
+      "boilerplate": false,
+      "facts_preserved": true,
+      "missing_uuids": [],
+      "invented_uuids": [],
+      "notes": ""
+    },
+    {
+      "source_id": "01a2220b-c96b-7013-af88-5555d1cf59ec",
+      "sha256": "ce05d1e56363cf378762573019d92f8bd03721067dde586ada3c7207eaa3ebb4",
+      "category": "benefits-diagram",
+      "verdict": "PASS",
+      "section_lengths": {
+        "Goals and outcomes": 407,
+        "Measures": 369,
+        "Benefits and sub-benefits": 491
+      },
+      "skeleton": false,
+      "boilerplate": false,
+      "facts_preserved": true,
+      "missing_uuids": [],
+      "invented_uuids": [],
+      "notes": ""
+    },
+    {
+      "source_id": "01a22214-1814-720d-8dc7-f4ea5caef122",
+      "sha256": "dc8403d0f4534a7cab00f68ab1f7ddf6df9b3f25b7712fb2c4b93931f120b976",
+      "category": "pi-plan",
+      "verdict": "PASS",
+      "section_lengths": {
+        "Objectives": 271,
+        "Plan": 385,
+        "WSJF order": 269,
+        "Capacity and WIP": 284,
+        "Evidence": 219,
+        "Dependencies": 391,
+        "Backlog refinement": 311
+      },
+      "skeleton": false,
+      "boilerplate": false,
+      "facts_preserved": true,
+      "missing_uuids": [],
+      "invented_uuids": [],
+      "notes": ""
+    },
+    {
+      "source_id": "01a22214-2be9-72dd-8c21-0738c1dfb44f",
+      "sha256": "93b5262afb6dbbbed22f102abb191b29398a49ee01d7ea563ccd338902776fd5",
+      "category": "pi-objectives",
+      "verdict": "PASS",
+      "section_lengths": {
+        "Objectives": 871,
+        "Business value": 218,
+        "Measurement": 411,
+        "Evidence": 304
+      },
+      "skeleton": false,
+      "boilerplate": false,
+      "facts_preserved": true,
+      "missing_uuids": [],
+      "invented_uuids": [],
+      "notes": ""
+    },
+    {
+      "source_id": "01a2221e-2ed7-717a-8dc6-ca4468c2bfc3",
+      "sha256": "10cb08d5003c037d9b246c1495315fa598158010bfe5a48699a30c9e63c6a993",
+      "category": "definition-of-ready",
+      "verdict": "PASS",
+      "section_lengths": {
+        "Independent": 465,
+        "Negotiable": 410,
+        "Valuable": 375,
+        "Estimable": 449,
+        "Small": 308,
+        "Testable": 393,
+        "Dependencies": 693
+      },
+      "skeleton": false,
+      "boilerplate": false,
+      "facts_preserved": true,
+      "missing_uuids": [],
+      "invented_uuids": [],
+      "notes": "extra headings: Notes"
+    },
+    {
+      "source_id": "01a22231-50dc-7622-b366-62d26d796dd6",
+      "sha256": "63fc6b22f2cf3954e1f8d1d2a3bfbeb4c62ae63b10220bcb428b99f949b5a1c8",
+      "category": "tranche-review",
+      "verdict": "PASS",
+      "section_lengths": {
+        "Evidence": 1347,
+        "Benefit status": 496,
+        "Risk and issue register": 353,
+        "Decision": 766
+      },
+      "skeleton": false,
+      "boilerplate": false,
+      "facts_preserved": true,
+      "missing_uuids": [],
+      "invented_uuids": [],
+      "notes": ""
+    },
+    {
+      "source_id": "01a22322-14fc-76ca-ade5-b5e8cc2b9489",
+      "sha256": "8e8881229ea956f7c10836d481654f0e9c96edcb48b1901e0e37adcaf3f2a10d",
+      "category": "statement-of-intent",
+      "verdict": "PASS",
+      "section_lengths": {
+        "Intended use": 4341,
+        "Ownership": 3992,
+        "Measures of effectiveness": 3981
+      },
+      "skeleton": false,
+      "boilerplate": false,
+      "facts_preserved": true,
+      "missing_uuids": [],
+      "invented_uuids": [],
+      "notes": ""
+    },
+    {
+      "source_id": "01a223a6-7c3a-7587-a26f-bc0ccd1c69eb",
+      "sha256": "a29738c08dd8f89de15b159fd625a9e94a8cf52b9b8b5542dcf1a11034ff4807",
+      "category": "change-control",
+      "verdict": "PASS",
+      "section_lengths": {
+        "Change requests": 2068,
+        "Impact": 3287,
+        "Decisions": 1942
+      },
+      "skeleton": false,
+      "boilerplate": false,
+      "facts_preserved": true,
+      "missing_uuids": [],
+      "invented_uuids": [],
+      "notes": ""
+    },
+    {
+      "source_id": "01a223a6-8e2d-7637-bff4-59a3f89ec10d",
+      "sha256": "e178fec41ada9dc9dcb66256d962556b9e1ff39297c6fd51f5ab9ed7b453bd61",
+      "category": "delivery-contract",
+      "verdict": "PASS",
+      "section_lengths": {
+        "Commitments": 8328,
+        "Compliance method": 7440,
+        "Approval": 5968
+      },
+      "skeleton": false,
+      "boilerplate": false,
+      "facts_preserved": true,
+      "missing_uuids": [],
+      "invented_uuids": [],
+      "notes": ""
+    },
+    {
+      "source_id": "01a223a6-a119-74ed-a411-b29f278d23be",
+      "sha256": "c5fcc6b0b296b85b62640a0a3269d072968d56712c575be5b973ffe3925fd123",
+      "category": "project-baseline",
+      "verdict": "PASS",
+      "section_lengths": {
+        "Scope": 28414,
+        "Schedule": 25166,
+        "Cost": 25133,
+        "Approval": 23109
+      },
+      "skeleton": false,
+      "boilerplate": false,
+      "facts_preserved": true,
+      "missing_uuids": [],
+      "invented_uuids": [],
+      "notes": ""
+    },
+    {
+      "source_id": "01a223a6-b55d-776a-9262-91854ea3fcc8",
+      "sha256": "d324135d5215e25b3e6a76c147d4941d85077f026f907d65f98f7eb96fee5736",
+      "category": "project-registers",
+      "verdict": "PASS",
+      "section_lengths": {
+        "Risks": 5919,
+        "Issues": 6981,
+        "Assumptions": 4094,
+        "Dependencies": 3994,
+        "Benefits": 5518,
+        "Changes": 2138
+      },
+      "skeleton": false,
+      "boilerplate": false,
+      "facts_preserved": true,
+      "missing_uuids": [],
+      "invented_uuids": [],
+      "notes": ""
+    },
+    {
+      "source_id": "01a223a6-c852-7442-836d-69507dcd992c",
+      "sha256": "0435decbe5c14cc67dac956de915140beb02368f7c0bf050f3068d8bbf6ccd9c",
+      "category": "project-wbs",
+      "verdict": "PASS",
+      "section_lengths": {
+        "Work packages": 2119,
+        "Acceptance": 560,
+        "Status": 525
+      },
+      "skeleton": false,
+      "boilerplate": false,
+      "facts_preserved": true,
+      "missing_uuids": [],
+      "invented_uuids": [],
+      "notes": ""
+    },
+    {
+      "source_id": "01a223bf-d8c7-719b-828e-3844f8bab876",
+      "sha256": "617b4a8d3d2cda4c2b1c22ca6bfe480eeab16f2b183cd8a9d9d5ea516bd8bf01",
+      "category": "acceptance-criteria",
+      "verdict": "PASS",
+      "section_lengths": {
+        "Scenarios": 816,
+        "Verify commands": 298,
+        "Results": 441,
+        "Status": 464
+      },
+      "skeleton": false,
+      "boilerplate": false,
+      "facts_preserved": true,
+      "missing_uuids": [],
+      "invented_uuids": [],
+      "notes": "extra headings: Links"
+    },
+    {
+      "source_id": "01a223c0-008d-7542-83f9-5fb703680793",
+      "sha256": "ebc5b50479374363fb1f4dc231a89eadd3421146706fe0441a1697a31bd0da6b",
+      "category": "definition-of-ready",
+      "verdict": "PASS",
+      "section_lengths": {
+        "Independent": 522,
+        "Negotiable": 430,
+        "Valuable": 423,
+        "Estimable": 401,
+        "Small": 312,
+        "Testable": 391,
+        "Dependencies": 407
+      },
+      "skeleton": false,
+      "boilerplate": false,
+      "facts_preserved": true,
+      "missing_uuids": [],
+      "invented_uuids": [],
+      "notes": "extra headings: Notes"
+    },
+    {
+      "source_id": "01a223c1-455b-7485-b119-0dcc51b36b21",
+      "sha256": "304869e30a7c752ee2fd49987eaa5b86d46df024c3e2b5b08e3b8fc0cbca4cb5",
+      "category": "acceptance-criteria",
+      "verdict": "PASS",
+      "section_lengths": {
+        "Scenarios": 1316,
+        "Verify commands": 848,
+        "Results": 676,
+        "Status": 447
+      },
+      "skeleton": false,
+      "boilerplate": false,
+      "facts_preserved": true,
+      "missing_uuids": [],
+      "invented_uuids": [],
+      "notes": "extra headings: Links"
+    },
+    {
+      "source_id": "01a223c2-9249-71f5-a9df-3854a42d8305",
+      "sha256": "4b97a7674e7d531c81201376eb659d72f40f891010d9425fdd0c75017f95bd64",
+      "category": "acceptance-criteria",
+      "verdict": "PASS",
+      "section_lengths": {
+        "Scenarios": 1803,
+        "Verify commands": 1010,
+        "Results": 763,
+        "Status": 419
+      },
+      "skeleton": false,
+      "boilerplate": false,
+      "facts_preserved": true,
+      "missing_uuids": [],
+      "invented_uuids": [],
+      "notes": "extra headings: Links"
+    },
+    {
+      "source_id": "01a223c5-362b-7070-90df-a7d126461319",
+      "sha256": "f1e1a62ca8da3b0122b9b2989179d57ba56fa17ad955c56504538acb93155662",
+      "category": "acceptance-criteria",
+      "verdict": "PASS",
+      "section_lengths": {
+        "Scenarios": 1323,
+        "Verify commands": 1246,
+        "Results": 641,
+        "Status": 367
+      },
+      "skeleton": false,
+      "boilerplate": false,
+      "facts_preserved": true,
+      "missing_uuids": [],
+      "invented_uuids": [],
+      "notes": "extra headings: Links"
+    },
+    {
+      "source_id": "01a223c5-5e25-76c3-8cf5-58055e4e5ef5",
+      "sha256": "81abdd1818eaf444d8c9650100fa861f80d43fc0afe122808409fd6c8a46e89d",
+      "category": "definition-of-ready",
+      "verdict": "PASS",
+      "section_lengths": {
+        "Independent": 399,
+        "Negotiable": 551,
+        "Valuable": 361,
+        "Estimable": 351,
+        "Small": 274,
+        "Testable": 523,
+        "Dependencies": 609
+      },
+      "skeleton": false,
+      "boilerplate": false,
+      "facts_preserved": true,
+      "missing_uuids": [],
+      "invented_uuids": [],
+      "notes": "extra headings: Notes"
+    },
+    {
+      "source_id": "01a223ea-25cd-7758-bf34-b025f17e2b68",
+      "sha256": "fb24ccb0ffe2fdafe94c3fb3c47ed326644d4ab0d4c51778c0140cea93c8e3c5",
+      "category": "change-control",
+      "verdict": "PASS",
+      "section_lengths": {
+        "Change requests": 2068,
+        "Impact": 3287,
+        "Decisions": 1942
+      },
+      "skeleton": false,
+      "boilerplate": false,
+      "facts_preserved": true,
+      "missing_uuids": [],
+      "invented_uuids": [],
+      "notes": ""
+    },
+    {
+      "source_id": "01a223ea-49ee-701a-b354-ffffabaa6fc2",
+      "sha256": "0733d08b712f5287fdba2fd205d50d8163aa2c75debf29f16d344547ac76f931",
+      "category": "delivery-contract",
+      "verdict": "PASS",
+      "section_lengths": {
+        "Commitments": 6441,
+        "Compliance method": 7738,
+        "Approval": 5613
+      },
+      "skeleton": false,
+      "boilerplate": false,
+      "facts_preserved": true,
+      "missing_uuids": [],
+      "invented_uuids": [],
+      "notes": ""
+    },
+    {
+      "source_id": "01a223ea-5c91-75a4-9a57-d9f05c463b2a",
+      "sha256": "8d52f6a52f6bb5998cd6635e9dd371fdb7a0d5d9e59a3d91dba4d486f14a133d",
+      "category": "project-baseline",
+      "verdict": "PASS",
+      "section_lengths": {
+        "Scope": 24482,
+        "Schedule": 24756,
+        "Cost": 24574,
+        "Approval": 21055
+      },
+      "skeleton": false,
+      "boilerplate": false,
+      "facts_preserved": true,
+      "missing_uuids": [],
+      "invented_uuids": [],
+      "notes": ""
+    },
+    {
+      "source_id": "01a223ea-70ca-742d-afdc-1755279c6845",
+      "sha256": "8bf93403aa5436fbfe79afcc7bff9eaa388707ea38b344ea743443ecbda85f96",
+      "category": "project-registers",
+      "verdict": "PASS",
+      "section_lengths": {
+        "Risks": 6652,
+        "Issues": 6688,
+        "Assumptions": 4254,
+        "Dependencies": 4255,
+        "Benefits": 6331,
+        "Changes": 2603
+      },
+      "skeleton": false,
+      "boilerplate": false,
+      "facts_preserved": true,
+      "missing_uuids": [],
+      "invented_uuids": [],
+      "notes": "extra headings: Links"
+    },
+    {
+      "source_id": "01a223ea-8368-72da-9980-caa81e031111",
+      "sha256": "36561ddcc0c2198b618c831caf944b684c00bc8e13854ca8071874e0996631e2",
+      "category": "project-wbs",
+      "verdict": "PASS",
+      "section_lengths": {
+        "Work packages": 2056,
+        "Acceptance": 560,
+        "Status": 525
+      },
+      "skeleton": false,
+      "boilerplate": false,
+      "facts_preserved": true,
+      "missing_uuids": [],
+      "invented_uuids": [],
+      "notes": ""
+    }
+  ]
+}

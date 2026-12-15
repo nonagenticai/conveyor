@@ -42,7 +42,9 @@ use sqlx::PgPool;
 use uuid::Uuid;
 
 use crate::registry::Registry;
-use crate::spec::{ActionKind, Effect, FieldError, HandlerRef, Tenancy, validate_input};
+use crate::spec::{
+    ActionKind, Effect, FieldError, HandlerRef, Tenancy, ceiling_permits, validate_input,
+};
 use crate::views::InvocationResponse;
 
 /// The invocation depth at which a call chain is refused (S04 trap 6).
@@ -677,6 +679,24 @@ impl ActionError {
         )
     }
 
+    /// `409` when the binding's sealed credential is quarantined after repeated refusals.
+    ///
+    /// The external-call engine answers this BEFORE any dispatch: a destination that refused the
+    /// alias twice inside [`store::credential_health::REFUSAL_WINDOW_SECS`] is not called again
+    /// until the quarantine window ends. The alias name is not a secret (it is the sealed value's
+    /// name); the credential itself is never echoed.
+    pub fn credential_rotation_required(alias: &str, until: &str) -> Self {
+        Self::new(
+            409,
+            "credential_rotation_required",
+            format!(
+                "the sealed credential {alias:?} is quarantined after repeated upstream refusals; \
+                 the call was not dispatched. Rotate or re-seal the credential, or retry after \
+                 {until}"
+            ),
+        )
+    }
+
     /// `503` when the per-action breaker is open.
     pub fn circuit_open(action: &str) -> Self {
         Self::new(
@@ -938,6 +958,15 @@ async fn tenant_service_url(pool: &PgPool, tenant: TenantId, service: &str) -> O
 /// the service, so the engine accepts either shape and never guesses at a third. `produce.script`
 /// shares this unwrap, so the envelope keeps working on its own transport.
 pub(crate) fn bearer_from_secret(bytes: Vec<u8>) -> Option<String> {
+    bearer_and_source_from_secret(bytes).map(|(token, _source)| token)
+}
+
+/// The bearer a sealed secret carries, plus the envelope's `source` member when it has one.
+///
+/// `source` names the provenance a minted envelope records (`licences`); a raw BYO credential
+/// has none. The credential-health path reads it so ONLY a `licences`-sourced alias is re-mint
+/// eligible — the engine never mints an arbitrary credential (conveyor#2359 P8).
+pub(crate) fn bearer_and_source_from_secret(bytes: Vec<u8>) -> Option<(String, Option<String>)> {
     let text = String::from_utf8(bytes).ok()?;
     let trimmed = text.trim();
     if trimmed.is_empty() {
@@ -949,14 +978,19 @@ pub(crate) fn bearer_from_secret(bytes: Vec<u8>) -> Option<String> {
         return serde_json::from_str::<Value>(trimmed)
             .ok()
             .and_then(|value| {
-                value
+                let token = value
                     .get("token")
                     .and_then(Value::as_str)
                     .map(str::to_owned)
-            })
-            .filter(|token| !token.trim().is_empty());
+                    .filter(|token| !token.trim().is_empty())?;
+                let source = value
+                    .get("source")
+                    .and_then(Value::as_str)
+                    .map(str::to_owned);
+                Some((token, source))
+            });
     }
-    Some(text)
+    Some((text, None))
 }
 
 /// The marker naming why a licence-gated destination did not admit the tenant's credential.
@@ -1068,7 +1102,7 @@ pub async fn invoke_bound(
 ) -> Result<InvokeOutcome, ActionError> {
     let spec = resolve_action(pool, registry, tenant, &request.action).await?;
     if let Some(ceiling) = binding_ceiling(binding_meta)?
-        && spec.effect.rank() > ceiling.rank()
+        && !ceiling_permits(ceiling, spec.effect)
     {
         return Err(ActionError::new(
             403,
@@ -1087,6 +1121,97 @@ pub async fn invoke_bound(
 /// The SPEC's typed budget refusal: nothing was dispatched, so nothing is charged.
 fn budget_exceeded(detail: String) -> ActionError {
     ActionError::new(429, "tool_budget_exceeded", detail)
+}
+
+/// The SPEC's typed tenant-quota refusal: nothing was dispatched, so nothing is charged.
+fn usage_quota_exceeded(detail: String) -> ActionError {
+    ActionError::new(429, "usage_quota_exceeded", detail)
+}
+
+/// The tenant-wide usage quota (conveyor#2443 P2), beside the run's spend budget.
+///
+/// A **tool call** (`tools.call`) is metered as `tool_call`; a dispatch attributed to a
+/// conversation turn (any other action carrying `usage.conversation_turn_id`) is metered as
+/// `turn` — the two kinds P1 writes to `usage_event`. The cap is the tenant's synced licence
+/// entitlement: `app_licence.raw.usage_caps.<kind>` for the request's `app_key`. An entitlement
+/// that names no cap for the kind is **unlimited** — never a silent zero — and an absent
+/// entitlement row is not a zero either (the licence gate owns that refusal).
+///
+/// The count is the period's `usage_event` rows for the tenant and kind (calendar month, UTC);
+/// model units stay in `inference_call` and are never counted. The refusal precedes the handler,
+/// any network call and any `usage_event` write, exactly as the spend budget does.
+async fn enforce_usage_quota(
+    pool: &PgPool,
+    tenant: TenantId,
+    request: &InvokeRequest,
+) -> Result<(), ActionError> {
+    let kind = match request.action.as_str() {
+        "tools.call" => store::usage::TOOL_CALL,
+        _ if request
+            .usage
+            .as_ref()
+            .and_then(|usage| usage.conversation_turn_id)
+            .is_some() =>
+        {
+            store::usage::TURN
+        }
+        _ => return Ok(()),
+    };
+    enforce_usage_quota_for(pool, tenant, &request.app_key, kind).await
+}
+
+/// The tenant-wide usage quota for one metered kind (conveyor#2443 P2), callable outside
+/// [`invoke`].
+///
+/// The turn route writes the `conversation_turn` row (and its `usage_event`) through
+/// `conversation_turn` append, which returns before [`invoke`] ever runs — so a refused turn would
+/// still be charged unless the route checks the cap FIRST. Both the sync turn and the
+/// `?mode=async` acceptance call this before their append, sharing the exact count below (never a
+/// duplicated count).
+///
+/// The cap is the tenant's synced licence entitlement: `app_licence.raw.usage_caps.<kind>` for
+/// `app_key`. An entitlement that names no cap for the kind is **unlimited** — never a silent
+/// zero — and an absent entitlement row is not a zero either (the licence gate owns that refusal).
+/// The count is the period's `usage_event` rows for the tenant and kind (calendar month, UTC);
+/// model units stay in `inference_call` and are never counted. A unit at or over the cap is
+/// refused with `429 usage_quota_exceeded` before the caller writes anything.
+pub async fn enforce_usage_quota_for(
+    pool: &PgPool,
+    tenant: TenantId,
+    app_key: &str,
+    kind: &str,
+) -> Result<(), ActionError> {
+    let entitlement = store::licence::get(pool, tenant, app_key)
+        .await
+        .map_err(|error| {
+            tracing::error!(%error, "read the tenant's usage entitlement");
+            ActionError::internal()
+        })?;
+    let Some(cap) = entitlement
+        .as_ref()
+        .and_then(|row| store::licence::usage_cap(row, kind))
+    else {
+        return Ok(());
+    };
+    let mut tx = store::begin_scoped_read_only(pool, tenant)
+        .await
+        .map_err(|error| {
+            tracing::error!(%error, "scope the tenant's usage count");
+            ActionError::internal()
+        })?;
+    let used = store::usage::count_period_tx(&mut tx, tenant, kind).await;
+    let _ = tx.rollback().await;
+    let used = used.map_err(|error| {
+        tracing::error!(%error, %kind, "count the tenant's usage");
+        ActionError::internal()
+    })?;
+    if used >= cap {
+        return Err(usage_quota_exceeded(format!(
+            "the tenant has {used} {kind} events in the calendar month (UTC) against its \
+             licence cap of {cap}; the call was refused before dispatch"
+        )));
+    }
+    Ok(())
 }
 
 /// The run-level inference pre-call gate (#526; SPEC_V2 §7.5, §11.3 step 2).
@@ -1296,6 +1421,12 @@ pub async fn precheck(
     {
         enforce_run_budget(pool, registry, tenant, run_id).await?;
     }
+
+    // #2443 P2: the tenant-wide usage quota, beside the run's spend budget and before the input is
+    // parsed. A tool call or a turn is metered against the tenant's per-kind licence cap for the
+    // calendar month (UTC); a unit that would exceed it is refused before the handler, any
+    // network call and any `usage_event` write. An entitlement that names no cap is unlimited.
+    enforce_usage_quota(pool, tenant, request).await?;
 
     // #526 (finding v1-w1b-5): the tenant's meta-role authority, resolved through the run's job
     // binding (§6.7). This is the enforcement half of `store::job_authority::enforce_run_tx`: a
@@ -2304,10 +2435,11 @@ async fn send_metered(
 async fn send_metered_stream(
     builder: reqwest::RequestBuilder,
     timeout: Duration,
+    progress: Option<crate::progress::ProgressKey>,
 ) -> Result<ExternalResponse, ()> {
     let (tx, rx) = tokio::sync::oneshot::channel();
     tokio::spawn(async move {
-        let out = read_stream(builder, timeout).await;
+        let out = read_stream(builder, timeout, progress).await;
         let _ = tx.send(out);
     });
     match tokio::time::timeout(timeout, rx).await {
@@ -2323,7 +2455,11 @@ async fn send_metered_stream(
 /// A non-2xx answer is returned as-is: the caller's error mapping needs the upstream body. A
 /// stream that closes without `data: [DONE]` is assembled from what arrived, and the call's own
 /// deadline ends the fold the same way — a generation already served is never discarded.
-async fn read_stream(builder: reqwest::RequestBuilder, timeout: Duration) -> ExternalResponse {
+async fn read_stream(
+    builder: reqwest::RequestBuilder,
+    timeout: Duration,
+    progress: Option<crate::progress::ProgressKey>,
+) -> ExternalResponse {
     let deadline = tokio::time::Instant::now() + timeout;
     let mut response = builder.send().await?;
     let status = response.status();
@@ -2372,7 +2508,7 @@ async fn read_stream(builder: reqwest::RequestBuilder, timeout: Duration) -> Ext
             Ok(Ok(None)) => break,
             Ok(Ok(Some(chunk))) => {
                 pending.extend_from_slice(&chunk);
-                drain_sse_lines(&mut pending, &mut assembler);
+                drain_sse_lines(&mut pending, &mut assembler, progress.as_ref());
                 if assembler.done() && post_done.is_none() {
                     post_done = Some(tokio::time::Instant::now());
                 }
@@ -2383,6 +2519,12 @@ async fn read_stream(builder: reqwest::RequestBuilder, timeout: Duration) -> Ext
     if !pending.is_empty() {
         let text = String::from_utf8_lossy(&pending);
         assembler.feed_line(text.as_ref());
+        if let (Some(key), Some(value)) = (
+            progress.as_ref(),
+            crate::invoke_stream::feed_progress_line(text.as_ref()),
+        ) {
+            crate::progress::record(key, value);
+        }
     }
     if assembler.malformed() > 0 {
         tracing::warn!(
@@ -2410,11 +2552,19 @@ async fn read_stream(builder: reqwest::RequestBuilder, timeout: Duration) -> Ext
 fn drain_sse_lines(
     pending: &mut Vec<u8>,
     assembler: &mut crate::invoke_stream::CompletionAssembler,
+    progress: Option<&crate::progress::ProgressKey>,
 ) {
     while let Some(position) = pending.iter().position(|byte| *byte == b'\n') {
         let line: Vec<u8> = pending.drain(..=position).collect();
         let text = String::from_utf8_lossy(&line);
-        assembler.feed_line(text.trim_end_matches('\n'));
+        let line = text.trim_end_matches('\n');
+        assembler.feed_line(line);
+        // A progress frame is a side channel: it never reaches the assembler's state, so the
+        // completion it sits beside is exactly what a frame-less stream would have assembled.
+        if let (Some(key), Some(value)) = (progress, crate::invoke_stream::feed_progress_line(line))
+        {
+            crate::progress::record(key, value);
+        }
     }
 }
 
@@ -2671,6 +2821,41 @@ async fn invoke_external(
         return Err(ActionError::circuit_open(call.name));
     }
 
+    // A credential alias the destination refused twice inside the window is quarantined: answer
+    // `409 credential_rotation_required` BEFORE any dispatch (conveyor#2359 P8). A failed health
+    // read fails OPEN — a quarantine-table outage must not brick every credentialed call — while
+    // a recorded quarantine is enforced.
+    if let Some(alias) = request.credential_alias.as_deref() {
+        match store::credential_health::quarantined_until(pool, ctx.tenant, alias).await {
+            Ok(Some(until)) => {
+                let elapsed = started.elapsed().as_millis() as i32;
+                record_failure(
+                    pool,
+                    call.name,
+                    call.version,
+                    ctx,
+                    &input_hash,
+                    request,
+                    "refused",
+                    "refused",
+                    elapsed,
+                    // No call was made, so there is no refusal to classify.
+                    None,
+                )
+                .await;
+                settle_claim(&claim_settled);
+                return Err(ActionError::credential_rotation_required(
+                    alias,
+                    &until.to_rfc3339(),
+                ));
+            }
+            Ok(None) => {}
+            Err(error) => {
+                tracing::warn!(%error, action = call.name, alias, "read the credential quarantine");
+            }
+        }
+    }
+
     let base = match tenant_service_url(pool, ctx.tenant, service).await {
         Some(url) => Some(url),
         None => service_url(service),
@@ -2718,6 +2903,13 @@ async fn invoke_external(
         candidates.push(name);
     }
     let mut bearer: Option<String> = None;
+    // The envelope provenance of the credential the ALIAS resolved to (conveyor#2359 P8). Only a
+    // `licences`-sourced alias is ever re-mint eligible; a fallback to another secret must not
+    // lend its provenance to the alias.
+    let mut alias_source: Option<String> = None;
+    // Whether the requested alias is the candidate that actually supplied the bearer. A refusal
+    // of a fallback credential must not be counted against the alias the caller asked for.
+    let mut alias_supplied = false;
     for name in candidates {
         let mut tx = store::begin_scoped(pool, ctx.tenant)
             .await
@@ -2726,7 +2918,11 @@ async fn invoke_external(
         let _ = tx.rollback().await;
         match opened {
             Ok(bytes) => {
-                if let Some(token) = bearer_from_secret(bytes) {
+                if let Some((token, source)) = bearer_and_source_from_secret(bytes) {
+                    alias_supplied = Some(name) == request.credential_alias.as_deref();
+                    if alias_supplied {
+                        alias_source = source;
+                    }
                     bearer = Some(token);
                     break;
                 }
@@ -2896,9 +3092,13 @@ async fn invoke_external(
     // calls left ~62k vLLM prompt tokens with no billing row and put
     // `LocalLlmMeteringCoverageLow` at 0.75. Unmetered actions keep the old behaviour.
     let timeout = Duration::from_millis(u64::from(timeout_ms));
+    // conveyor#2359 P9: a broker-dispatched call has registered a progress sink under
+    // `(tenant, request_id)`. The metered stream forwards `data: {"progress": …}` frames into it;
+    // a direct call (no broker) has no sink and records nothing.
+    let progress_key = crate::progress::lookup(ctx.tenant, request.request_id.as_deref());
     let result = if call.captures_usage {
         if streams_completion {
-            send_metered_stream(builder, timeout).await
+            send_metered_stream(builder, timeout, progress_key).await
         } else {
             send_metered(builder, timeout).await
         }
@@ -3061,6 +3261,40 @@ async fn invoke_external(
             upstream = %truncate(&detail),
             "the upstream refused the engine's credential"
         );
+        // Only a 401/403 refusal of a binding-supplied alias is counted (conveyor#2359 P8): the
+        // second refusal inside the window quarantines the alias. A refusal of a FALLBACK bearer
+        // (the alias was absent, so `<service>.token` or the declared secret supplied it) says
+        // nothing about the alias and must not quarantine it. The envelope's provenance is
+        // recorded with the refusal; only a `licences`-sourced alias becomes re-mint eligible.
+        if matches!(status.as_u16(), 401 | 403)
+            && alias_supplied
+            && let Some(alias) = request.credential_alias.as_deref()
+        {
+            match store::credential_health::record_refusal(
+                pool,
+                ctx.tenant,
+                alias,
+                alias_source.as_deref(),
+            )
+            .await
+            {
+                Ok(state) => {
+                    if let Some(until) = state.quarantined_until {
+                        tracing::warn!(
+                            action = call.name,
+                            alias,
+                            refusals = state.refusal_count,
+                            quarantined_until = %until,
+                            re_mint = state.re_mint,
+                            "quarantined the repeatedly refused credential"
+                        );
+                    }
+                }
+                Err(error) => {
+                    tracing::warn!(%error, action = call.name, alias, "record the credential refusal");
+                }
+            }
+        }
         // Never trip the breaker: the host is answering; the credential/config is what is wrong,
         // and an open breaker would keep refusing the call after the service is fixed.
         return failure(
@@ -3133,6 +3367,15 @@ async fn invoke_external(
     };
     breaker_record_success(ctx.tenant, call.name);
 
+    // A successful call after the window clears the alias's refusals: the credential works again
+    // (re-sealed, rotated, or the destination recovered). Best effort — the call already
+    // succeeded, so a reset failure is logged, never turned into an action failure.
+    if let Some(alias) = request.credential_alias.as_deref()
+        && let Err(error) = store::credential_health::record_success(pool, ctx.tenant, alias).await
+    {
+        tracing::warn!(%error, action = call.name, alias, "reset the credential refusal count");
+    }
+
     // S09 §5.2: a declared artefact is written HERE, in the engine, not by a handler — the same rule
     // the ledger row follows one block below. The external call already happened, so the fact it
     // produced is committed in its own transaction; a failure is a real failure of the action's
@@ -3178,6 +3421,24 @@ async fn invoke_external(
                 latency_ms: elapsed,
             }
         });
+    // conveyor#2591 §5.3: a coding job dispatched inside a run is recorded on that run's
+    // `external_ref`. Capture the id before the envelope moves `output`; only a non-empty string
+    // id from a successful coding_jobs.create with a run-scoped usage context qualifies.
+    let coding_job_ref = if call.name == "coding_jobs.create" {
+        request
+            .usage
+            .as_ref()
+            .and_then(|usage| usage.run_id)
+            .and_then(|run_id| {
+                output
+                    .get("id")
+                    .and_then(Value::as_str)
+                    .filter(|id| !id.is_empty())
+                    .map(|id| (run_id, id.to_owned()))
+            })
+    } else {
+        None
+    };
     let response = InvocationResponse::new(output, request.request_id.clone(), elapsed as u64);
     let body = serde_json::to_value(&response).map_err(ActionError::serialize)?;
     let mut tx = store::begin_scoped(pool, ctx.tenant)
@@ -3210,6 +3471,28 @@ async fn invoke_external(
             return Err(error);
         }
     };
+    if let Some((run_id, id)) = &coding_job_ref {
+        match store::run::set_external_ref_tx(&mut tx, ctx.tenant, *run_id, id).await {
+            Ok(true) => {}
+            Ok(false) => {
+                tracing::warn!(
+                    action = call.name,
+                    run = %run_id,
+                    "the usage context names no run in this tenant; coding job id not recorded"
+                );
+            }
+            Err(error) => {
+                tracing::error!(
+                    %error,
+                    action = call.name,
+                    run = %run_id,
+                    "record the coding job id on the run"
+                );
+                let _ = tx.rollback().await;
+                return Err(ActionError::internal());
+            }
+        }
+    }
     tx.commit().await.map_err(|_| ActionError::internal())?;
     // The response is saved: the row is now a replay, not a claim.
     if let Some(settled) = &claim_settled {
@@ -3732,7 +4015,10 @@ fn resource_type(action: &str) -> String {
 }
 
 fn resource_id(input: &Value) -> Option<Uuid> {
-    for key in ["id", "user_id"] {
+    // `document_id` is the studio's target reference: `studio.presence_report`'s heartbeat is
+    // read back by `studio.presence_list` from this column (M5V §9.3), and every other studio
+    // action's audit row then names the document it touched.
+    for key in ["id", "user_id", "document_id"] {
         if let Some(raw) = input.get(key).and_then(Value::as_str)
             && let Ok(id) = Id::parse(raw)
         {
@@ -4048,7 +4334,7 @@ mod tests {
     async fn an_abrupt_stream_close_is_a_retryable_502() {
         let base = sse_upstream(vec![": keepalive\n\n", ": keepalive\n\n"]).await;
         let builder = reqwest::Client::new().get(format!("{base}/sse"));
-        let (status, body) = read_stream(builder, Duration::from_secs(5))
+        let (status, body) = read_stream(builder, Duration::from_secs(5), None)
             .await
             .expect("the transport answered");
         assert_eq!(status, reqwest::StatusCode::BAD_GATEWAY);
@@ -4068,7 +4354,7 @@ mod tests {
         ])
         .await;
         let builder = reqwest::Client::new().get(format!("{base}/sse"));
-        let (status, body) = read_stream(builder, Duration::from_secs(5))
+        let (status, body) = read_stream(builder, Duration::from_secs(5), None)
             .await
             .expect("the transport answered");
         assert_eq!(status, reqwest::StatusCode::BAD_GATEWAY);
@@ -4085,7 +4371,7 @@ mod tests {
     async fn a_done_with_nothing_served_is_a_502() {
         let base = sse_upstream(vec!["data: [DONE]\n\n"]).await;
         let builder = reqwest::Client::new().get(format!("{base}/sse"));
-        let (status, body) = read_stream(builder, Duration::from_secs(5))
+        let (status, body) = read_stream(builder, Duration::from_secs(5), None)
             .await
             .expect("the transport answered");
         assert_eq!(status, reqwest::StatusCode::BAD_GATEWAY);
@@ -4105,7 +4391,7 @@ mod tests {
         ])
         .await;
         let builder = reqwest::Client::new().get(format!("{base}/sse"));
-        let (status, body) = read_stream(builder, Duration::from_secs(5))
+        let (status, body) = read_stream(builder, Duration::from_secs(5), None)
             .await
             .expect("the transport answered");
         assert_eq!(status, reqwest::StatusCode::OK);
@@ -4124,7 +4410,7 @@ mod tests {
         ])
         .await;
         let builder = reqwest::Client::new().get(format!("{base}/sse"));
-        let (status, body) = read_stream(builder, Duration::from_secs(5))
+        let (status, body) = read_stream(builder, Duration::from_secs(5), None)
             .await
             .expect("the transport answered");
         assert_eq!(status, reqwest::StatusCode::OK);
@@ -4144,7 +4430,7 @@ mod tests {
         ])
         .await;
         let builder = reqwest::Client::new().get(format!("{base}/sse"));
-        let (status, body) = read_stream(builder, Duration::from_secs(5))
+        let (status, body) = read_stream(builder, Duration::from_secs(5), None)
             .await
             .expect("the transport answered");
         assert_eq!(status, reqwest::StatusCode::OK);
@@ -4167,7 +4453,7 @@ mod tests {
         ])
         .await;
         let builder = reqwest::Client::new().get(format!("{base}/sse"));
-        let (status, body) = read_stream(builder, Duration::from_secs(5))
+        let (status, body) = read_stream(builder, Duration::from_secs(5), None)
             .await
             .expect("a served answer survives a reset after [DONE]");
         assert_eq!(status, reqwest::StatusCode::OK);

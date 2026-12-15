@@ -1,0 +1,499 @@
+# spec-ir vocabulary v1 (conveyor#2335 card C2)
+#
+# A vocabulary entry binds one Gherkin step to a typed action, and one `@verify`
+# scenario to a Lean statement. Matching is EXACT: a step matches only when its
+# trimmed text equals `text` byte for byte. There is no pattern, outline
+# placeholder or whitespace-insensitive form in v1.
+#
+# [[step]]
+#   id    = a dotted atom (e.g. "delivery.step_enum"); the step's typed action
+#   text  = the scenario step's exact text after trimming (one line)
+#
+# [[obligation]]
+#   verify    = the `@verify=<id>` it binds; it must match a committed scenario
+#   statement = a Lean `Prop` expression (a multiline """ string is allowed)
+#   prologue  = optional Lean declarations the statement needs ("""...""")
+#   theorem   = optional name of the hand-written Lean theorem that proves the
+#               statement (e.g. "proof_order"); the manifest records it, so a
+#               reader is never pointed at the generated `Prop` as if it were
+#               the proof
+#   [obligation.link]
+#     backend = "extracted" (the Aeneas translation) or "model" (spec-side)
+#     name    = the linked Lean declaration (e.g. "Step.requires")
+#     type    = its Lean type (e.g. "Step → Result (Slice Step)")
+#
+# A scenario is `formal` only when every one of its steps matches a [[step]]
+# AND an [[obligation]] exists for its verify id.
+
+[[step]]
+id = "delivery.step_enum"
+text = "the eight steps of the delivery path in Step::ALL order"
+
+[[step]]
+id = "delivery.requires_quantification"
+text = "the theorem quantifies over every step and its extracted requires list"
+
+[[step]]
+id = "delivery.precedes_build"
+text = "every prerequisite appears earlier in ALL and lake build exits 0"
+
+# ── WAVE1-RUN-STATUS (#2422): the run lifecycle ──
+
+[[step]]
+id = "run.status_extracted"
+text = "RunStatus extracted by Aeneas from crates/proof-core"
+
+[[step]]
+id = "run.pair_quantification"
+text = "the generated statement quantifies over every ordered pair of run statuses"
+
+[[step]]
+id = "run.terminal_no_transition"
+text = "no terminal status transitions to any status"
+
+[[step]]
+id = "run.table_exact"
+text = "the accepted pairs are exactly the documented data-arch 3.2 table"
+
+# ── WAVE1-APPROVAL (#2422): the dual-control decision ──
+
+[[step]]
+id = "approval.types_extracted"
+text = "the ApprovalStatus and DecisionKind types extracted by Aeneas"
+
+[[step]]
+id = "approval.decision_quantification"
+text = "the generated statement quantifies over pending and non-pending gates, both decision families and every quorum count"
+
+[[step]]
+id = "approval.reject_always"
+text = "a reject or rework resolves the gate at any count"
+
+[[step]]
+id = "approval.approve_at_quorum"
+text = "an approve or delegate resolves it exactly when the tally reaches the required count"
+
+[[step]]
+id = "approval.non_pending_refused"
+text = "a decision on a non-pending gate is refused without changing it"
+
+# ── WAVE1-VERSION (#2422): the applied-version tolerance ──
+
+[[step]]
+id = "version.case_extracted"
+text = "AppliedVersionCase extracted by Aeneas from crates/proof-core"
+
+[[step]]
+id = "version.case_quantification"
+text = "the generated statement quantifies over every case"
+
+[[step]]
+id = "version.case_decided"
+text = "each case is decided in case order"
+
+[[step]]
+id = "version.table_agrees"
+text = "the rule table's tolerated column equals the function for every case"
+
+[[obligation]]
+verify = "PROOF-ORDER"
+theorem = "proof_order"
+prologue = """
+/-- The delivery order as an index: `Branch` = 0 … `RollbackExercise` = 7.
+    This is the statement, not a model of `Step.requires`. -/
+def stepIndex : Step → Nat
+  | Step.Branch => 0
+  | Step.PullRequest => 1
+  | Step.Ci => 2
+  | Step.Merge => 3
+  | Step.RollbackPlan => 4
+  | Step.Deploy => 5
+  | Step.LiveVerify => 6
+  | Step.RollbackExercise => 7
+"""
+statement = """
+∀ (s : Step) (sl : Slice Step), Step.requires s = Result.ok sl → ∀ p : Step, p ∈ sl.val → stepIndex p < stepIndex s
+"""
+
+[obligation.link]
+backend = "extracted"
+name = "Step.requires"
+type = "Step → Result (Slice Step)"
+
+# ── WAVE1-RUN-STATUS (#2422): the run lifecycle ──
+
+[[obligation]]
+verify = "WAVE1-RUN-STATUS"
+theorem = "wave1_run_status"
+prologue = """
+/-- The documented data-arch §3.2 transition table as a predicate over the extracted
+    `RunStatus`. This is the statement, not a model of `RunStatus.may_transition_to`. -/
+def documentedRunTransition : RunStatus → RunStatus → Bool
+  | RunStatus.Queued, RunStatus.Running => true
+  | RunStatus.Queued, RunStatus.Cancelled => true
+  | RunStatus.Running, RunStatus.WaitingApproval => true
+  | RunStatus.Running, RunStatus.Succeeded => true
+  | RunStatus.Running, RunStatus.Failed => true
+  | RunStatus.Running, RunStatus.Cancelled => true
+  | RunStatus.WaitingApproval, RunStatus.Running => true
+  | RunStatus.WaitingApproval, RunStatus.Cancelled => true
+  | _, _ => false
+"""
+statement = """
+(∀ (a b : RunStatus), RunStatus.may_transition_to a b = Result.ok (documentedRunTransition a b))
+  ∧ (∀ (a b : RunStatus),
+      RunStatus.is_terminal a = Result.ok true →
+      RunStatus.may_transition_to a b = Result.ok false)
+"""
+
+[obligation.link]
+backend = "extracted"
+name = "RunStatus.may_transition_to"
+type = "RunStatus → RunStatus → Result Bool"
+
+# ── WAVE1-APPROVAL (#2422): the dual-control decision ──
+
+[[obligation]]
+verify = "WAVE1-APPROVAL"
+theorem = "wave1_approval"
+prologue = """
+/-- The tally after one approve/delegate decision, exactly as the extracted `decide` computes
+    it (`u16::saturating_add`). -/
+def bumpedApprovals (a : U16) : U16 := core.num.U16.saturating_add a 1#u16
+"""
+statement = """
+(∀ (st : ApprovalStatus) (k : DecisionKind) (a r : U16),
+    st ≠ ApprovalStatus.Pending →
+    conveyor_proof_core.decide st k a r
+      = Result.ok (core.result.Result.Err DecideRefusal.NotPending))
+  ∧ (∀ (k : DecisionKind) (a : U16),
+      conveyor_proof_core.decide ApprovalStatus.Pending k a 0#u16
+        = Result.ok (core.result.Result.Err DecideRefusal.InvalidRequirement))
+  ∧ (∀ (k : DecisionKind) (a r : U16),
+      (k = DecisionKind.Reject ∨ k = DecisionKind.Rework) →
+      r ≠ 0#u16 →
+      conveyor_proof_core.decide ApprovalStatus.Pending k a r
+        = Result.ok (core.result.Result.Ok (ApprovalStatus.Rejected, a)))
+  ∧ (∀ (k : DecisionKind) (a r : U16),
+      (k = DecisionKind.Approve ∨ k = DecisionKind.Delegate) →
+      r ≠ 0#u16 →
+      conveyor_proof_core.decide ApprovalStatus.Pending k a r
+        = (if bumpedApprovals a >= r
+            then Result.ok (core.result.Result.Ok (ApprovalStatus.Approved, bumpedApprovals a))
+            else Result.ok (core.result.Result.Ok (ApprovalStatus.Pending, bumpedApprovals a))))
+"""
+
+[obligation.link]
+backend = "extracted"
+name = "conveyor_proof_core.decide"
+type = "ApprovalStatus → DecisionKind → U16 → U16 → Result (core.result.Result (ApprovalStatus × U16) DecideRefusal)"
+
+# ── WAVE1-VERSION (#2422): the applied-version tolerance ──
+
+[[obligation]]
+verify = "WAVE1-VERSION"
+theorem = "wave1_version"
+prologue = """
+/-- The documented tolerance table as a predicate over the extracted `AppliedVersionCase`.
+    Both current constructors are named, so adding a Rust variant leaves this match incomplete
+    and the generated `Spec.lean` fails to elaborate — that is the control. -/
+def documentedTolerated : AppliedVersionCase → Bool
+  | AppliedVersionCase.NewerThanEmbedded => true
+  | AppliedVersionCase.EmbeddedChecksumChanged => false
+"""
+statement = """
+∀ c : AppliedVersionCase, conveyor_proof_core.tolerated c = Result.ok (documentedTolerated c)
+"""
+
+[obligation.link]
+backend = "extracted"
+name = "conveyor_proof_core.tolerated"
+type = "AppliedVersionCase → Result Bool"
+
+# ── WAVE2-EFFECT (#2579): the effect scale and the binding ceiling ──
+
+[[step]]
+id = "effect.types_extracted"
+text = "the Effect type and rank extracted by Aeneas from crates/proof-core"
+
+[[step]]
+id = "effect.pair_quantification"
+text = "the generated statement quantifies over every ceiling and requested effect pair"
+
+[[step]]
+id = "effect.rank_order"
+text = "rank orders read < write < spend < destructive"
+
+[[step]]
+id = "effect.ceiling_permits"
+text = "a binding ceiling permits exactly the requests at or below its rank"
+
+# ── WAVE2-SCOPE (#2579): the scope authorisation table ──
+
+[[step]]
+id = "scope.types_extracted"
+text = "Role, Scope and granted_to extracted by Aeneas from crates/proof-core"
+
+[[step]]
+id = "scope.pair_quantification"
+text = "the generated statement quantifies over every scope and role pair"
+
+[[step]]
+id = "scope.reads_open"
+text = "reads are open to viewer, member and admin"
+
+[[step]]
+id = "scope.writes_rule"
+text = "writes follow the documented role rule with its eval, studio and lessons exceptions"
+
+# ── WAVE2-WIP (#2579): WIP admission ──
+
+[[step]]
+id = "wip.function_extracted"
+text = "the WIP slot function extracted by Aeneas from crates/proof-core"
+
+[[step]]
+id = "wip.cap_quantification"
+text = "the generated statement quantifies over every cap and busy count"
+
+[[step]]
+id = "wip.uncapped_unlimited"
+text = "an uncapped lane admits without a limit"
+
+[[step]]
+id = "wip.capped_slots"
+text = "a capped lane admits max(0, cap - busy) slots and never exceeds its cap"
+
+# ── WAVE2-EFFECT (#2579): the effect scale and the binding ceiling ──
+
+[[obligation]]
+verify = "WAVE2-EFFECT"
+theorem = "wave2_effect"
+prologue = """
+/-- The four effect classes (read / write / destructive / spend) and "a binding's ceiling
+    narrows only" are documented in SPEC_V2 §11.4 and D45; the strict rank order
+    `read < write < spend < destructive` and the ceiling permitting exactly the requests at
+    or below its rank are documented on `Effect::rank`. This is the statement, not the
+    implementation. -/
+def documentedEffectRank : Effect → Nat
+  | Effect.Read => 0
+  | Effect.Write => 1
+  | Effect.Spend => 2
+  | Effect.Destructive => 3
+
+def documentedRankU8 : Effect → U8
+  | Effect.Read => 0#u8
+  | Effect.Write => 1#u8
+  | Effect.Spend => 2#u8
+  | Effect.Destructive => 3#u8
+
+def documentedCeilingPermits (ceiling requested : Effect) : Bool :=
+  documentedEffectRank requested ≤ documentedEffectRank ceiling
+"""
+statement = """
+(∀ (e : Effect), Effect.rank e = Result.ok (documentedRankU8 e))
+  ∧ (∀ (ceiling requested : Effect),
+      conveyor_proof_core.ceiling_permits ceiling requested
+        = Result.ok (documentedCeilingPermits ceiling requested))
+"""
+
+[obligation.link]
+backend = "extracted"
+name = "conveyor_proof_core.ceiling_permits"
+type = "Effect → Effect → Result Bool"
+
+
+# ── WAVE2-SCOPE (#2579): the scope authorisation table ──
+
+[[obligation]]
+verify = "WAVE2-SCOPE"
+theorem = "wave2_scope"
+prologue = """
+/-- The documented role→scope rule, from the `Scope::granted_to` doc comment and the
+    per-variant comments in `crates/proof-core/src/lib.rs` (with CONTRACT §20 for the
+    `evals:approve` sign-off exception, M5V §9.1 for `studio:write`/`studio:propose`, and D36
+    for `lessons:review`): reads are open to viewer, member, admin and kata_executor; work
+    writes are member/admin/kata_executor; platform-configuration writes are
+    admin/kata_executor (`kata_executor` is the synthetic admin-equivalent); and the literal
+    exceptions are `evals:approve` = Admin only, `studio:write` = Admin|Member,
+    `studio:propose` = KataExecutor, `lessons:review` = Admin|Member. This is the statement,
+    not a copy of the match arms. -/
+inductive DocumentedScopeClass where
+  | openRead : DocumentedScopeClass
+  | workWrite : DocumentedScopeClass
+  | platformWrite : DocumentedScopeClass
+  | evalsApprove : DocumentedScopeClass
+  | studioWrite : DocumentedScopeClass
+  | studioPropose : DocumentedScopeClass
+  | lessonsReview : DocumentedScopeClass
+
+def documentedScopeClass : Scope → DocumentedScopeClass
+  | Scope.ActionsRead => .openRead
+  | Scope.MeRead => .openRead
+  | Scope.TenantsRead => .openRead
+  | Scope.MembersRead => .openRead
+  | Scope.DepartmentsRead => .openRead
+  | Scope.AuditRead => .openRead
+  | Scope.JobsRead => .openRead
+  | Scope.SchedulesRead => .openRead
+  | Scope.EventsRead => .openRead
+  | Scope.LicencesRead => .openRead
+  | Scope.ProjectsRead => .openRead
+  | Scope.BoardsRead => .openRead
+  | Scope.ListsRead => .openRead
+  | Scope.CardsRead => .openRead
+  | Scope.RunsRead => .openRead
+  | Scope.ApprovalsRead => .openRead
+  | Scope.AndonRead => .openRead
+  | Scope.NotificationsRead => .openRead
+  | Scope.GovernanceRead => .openRead
+  | Scope.CataloguesRead => .openRead
+  | Scope.RequestsRead => .openRead
+  | Scope.SearchRead => .openRead
+  | Scope.PortfolioRead => .openRead
+  | Scope.ModelRead => .openRead
+  | Scope.DocumentsRead => .openRead
+  | Scope.FeedbackRead => .openRead
+  | Scope.SecretsRead => .openRead
+  | Scope.ProcessesRead => .openRead
+  | Scope.PromptsRead => .openRead
+  | Scope.BenchmarksRead => .openRead
+  | Scope.InferenceRead => .openRead
+  | Scope.IntegrationsRead => .openRead
+  | Scope.WorkflowsRead => .openRead
+  | Scope.CapabilitiesRead => .openRead
+  | Scope.ToolsRead => .openRead
+  | Scope.OrganisationRead => .openRead
+  | Scope.CoachRead => .openRead
+  | Scope.LessonsRead => .openRead
+  | Scope.KataRead => .openRead
+  | Scope.OpsRead => .openRead
+  | Scope.StudioRead => .openRead
+  | Scope.RunsWrite => .workWrite
+  | Scope.ApprovalsWrite => .workWrite
+  | Scope.AndonWrite => .workWrite
+  | Scope.MessagesWrite => .workWrite
+  | Scope.NotificationsWrite => .workWrite
+  | Scope.GovernanceWrite => .workWrite
+  | Scope.RequestsWrite => .workWrite
+  | Scope.PortfolioWrite => .workWrite
+  | Scope.ModelWrite => .workWrite
+  | Scope.DocumentsWrite => .workWrite
+  | Scope.FeedbackWrite => .workWrite
+  | Scope.SecretsWrite => .workWrite
+  | Scope.ProcessesWrite => .workWrite
+  | Scope.BenchmarksWrite => .workWrite
+  | Scope.InferenceWrite => .workWrite
+  | Scope.IntegrationsWrite => .workWrite
+  | Scope.EvalsRead => .workWrite
+  | Scope.EvalsWrite => .workWrite
+  | Scope.WorkflowsWrite => .workWrite
+  | Scope.CapabilitiesWrite => .workWrite
+  | Scope.KataWrite => .workWrite
+  | Scope.LessonsWrite => .workWrite
+  | Scope.ChannelsWrite => .platformWrite
+  | Scope.CataloguesWrite => .platformWrite
+  | Scope.ActionsWrite => .platformWrite
+  | Scope.TenantsWrite => .platformWrite
+  | Scope.MembersWrite => .platformWrite
+  | Scope.DepartmentsWrite => .platformWrite
+  | Scope.JobsWrite => .platformWrite
+  | Scope.SchedulesWrite => .platformWrite
+  | Scope.ProjectsWrite => .platformWrite
+  | Scope.BoardsWrite => .platformWrite
+  | Scope.ListsWrite => .platformWrite
+  | Scope.CardsWrite => .platformWrite
+  | Scope.OrganisationWrite => .platformWrite
+  | Scope.ToolsWrite => .platformWrite
+  | Scope.PromptsWrite => .platformWrite
+  | Scope.OpsWrite => .platformWrite
+  | Scope.EvalsApprove => .evalsApprove
+  | Scope.StudioWrite => .studioWrite
+  | Scope.StudioPropose => .studioPropose
+  | Scope.LessonsReview => .lessonsReview
+
+def documentedRoleAllows (cls : DocumentedScopeClass) (role : Role) : Bool :=
+  match cls with
+  | DocumentedScopeClass.openRead => true
+  | DocumentedScopeClass.workWrite =>
+    match role with
+    | Role.Admin => true
+    | Role.Member => true
+    | Role.KataExecutor => true
+    | Role.Viewer => false
+  | DocumentedScopeClass.platformWrite =>
+    match role with
+    | Role.Admin => true
+    | Role.KataExecutor => true
+    | Role.Member => false
+    | Role.Viewer => false
+  | DocumentedScopeClass.evalsApprove =>
+    match role with
+    | Role.Admin => true
+    | Role.Member => false
+    | Role.Viewer => false
+    | Role.KataExecutor => false
+  | DocumentedScopeClass.studioWrite =>
+    match role with
+    | Role.Admin => true
+    | Role.Member => true
+    | Role.Viewer => false
+    | Role.KataExecutor => false
+  | DocumentedScopeClass.studioPropose =>
+    match role with
+    | Role.KataExecutor => true
+    | Role.Admin => false
+    | Role.Member => false
+    | Role.Viewer => false
+  | DocumentedScopeClass.lessonsReview =>
+    match role with
+    | Role.Admin => true
+    | Role.Member => true
+    | Role.Viewer => false
+    | Role.KataExecutor => false
+
+def documentedGrant (scope : Scope) (role : Role) : Bool :=
+  documentedRoleAllows (documentedScopeClass scope) role
+"""
+statement = """
+(∀ (scope : Scope) (role : Role),
+  Scope.granted_to scope role = Result.ok (documentedGrant scope role))
+"""
+
+[obligation.link]
+backend = "extracted"
+name = "Scope.granted_to"
+type = "Scope → Role → Result Bool"
+
+
+# ── WAVE2-WIP (#2579): WIP admission ──
+
+[[obligation]]
+verify = "WAVE2-WIP"
+theorem = "wave2_wip"
+prologue = """
+/-- The documented WIP admission rule: the `wip.pull` module doc in
+    `crates/actions/src/board/pull.rs` states the intake lane's live cards are selected up to
+    `wip_limit − active_count`, and the `wip_slots` doc comment in
+    `crates/proof-core/src/lib.rs` states an uncapped lane is unlimited while a capped lane
+    admits `max(0, cap - busy)` slots (Nat subtraction is truncated at zero) and never more
+    than its cap. This is the statement, not a copy of the implementation. -/
+def documentedWipSlots (limit : WipLimit) (busy : U32) (slots : WipSlots) : Prop :=
+  match slots with
+  | WipSlots.Unlimited => limit = WipLimit.Unlimited
+  | WipSlots.Remaining n =>
+    match limit with
+    | WipLimit.Unlimited => False
+    | WipLimit.Capped cap =>
+      n.val = cap.val - busy.val ∧ n.val ≤ cap.val
+"""
+statement = """
+(∀ (limit : WipLimit) (busy : U32) (slots : WipSlots),
+  conveyor_proof_core.wip_slots limit busy = Result.ok slots →
+    documentedWipSlots limit busy slots)
+"""
+
+[obligation.link]
+backend = "extracted"
+name = "conveyor_proof_core.wip_slots"
+type = "WipLimit → U32 → Result WipSlots"

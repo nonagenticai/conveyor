@@ -260,6 +260,7 @@ test("@verify=studio-design-1 the design pane is either the planned state naming
   }
 });
 
+// @verify=M5A-DK-5.1
 test("@verify=studio-decks-1 the decks pane renders the prefilled example to a PDF and offers the download", async ({
   page,
 }) => {
@@ -286,6 +287,7 @@ test("@verify=studio-decks-1 the decks pane renders the prefilled example to a P
   await expect(page.getByTestId("studio-decks-no-bytes")).toBeHidden();
 });
 
+// @verify=M5A-DK-5.2
 test("@verify=studio-decks-2 a refused deck is the server's own field error, verbatim", async ({ page }) => {
   await page.goto("/studio/decks");
   const json = page.getByTestId("studio-decks-json");
@@ -691,7 +693,7 @@ test("@verify=studio-annotations-1 the annotations panel is a planned state nami
 // @verify=studio-annotations-2 — the granted annotations surface: a caller creates one annotation on a video
 // result and the panel lists it with its author, timecode and open state. The stage fixture is
 // the suite's psql seam (annotation-8's); every call the panel drives is the real annotations.*.
-test("@verify=studio-annotations-2 the annotations panel creates and lists annotations once granted", async ({ page, request }) => {
+test("@verify=M5A-ST-3.2 @verify=studio-annotations-2 the annotations panel creates and lists annotations once granted", async ({ page, request }) => {
   const body = `e2e panel annotation ${Date.now()}`;
   const stage = execFileSync(
     "psql",

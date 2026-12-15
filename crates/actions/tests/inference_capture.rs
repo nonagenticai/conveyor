@@ -11,7 +11,7 @@ use axum::Router;
 use axum::routing::post;
 use conveyor_actions::{InvokeRequest, UsageContext, invoke, registry};
 use conveyor_auth::Role;
-use conveyor_domain::inference::CallerKind;
+use conveyor_domain::inference::{CacheStatus, CallerKind, Usage};
 use serde_json::{Value, json};
 use uuid::Uuid;
 
@@ -324,5 +324,70 @@ async fn a_capture_failure_keeps_the_call_and_never_retries_the_paid_request() {
     assert_eq!(
         invocations, 1,
         "the action's own bookkeeping still commits after the capture rolled back"
+    );
+}
+
+/// The committed live capture (conveyor#2317) is itself a checked artefact.
+///
+/// @verify=S16LIVE-EVIDENCE
+///
+/// The evidence file records one real router call; this guard keeps the record falsifiable —
+/// the receipt's counters must be the router's own numbers, and its cache class must be the
+/// D23 derivation of them, so an edited evidence file cannot claim a class its counters deny.
+#[test]
+fn the_committed_live_capture_receipt_names_a_derived_cache_class() {
+    const EVIDENCE: &str = include_str!("../../../docs/evidence/S16-live-completions-capture.md");
+    let line = EVIDENCE
+        .lines()
+        .find(|line| line.starts_with("S16LIVE-RECEIPT "))
+        .expect("the evidence file carries one S16LIVE-RECEIPT line");
+    let receipt: Value = serde_json::from_str(line.trim_start_matches("S16LIVE-RECEIPT "))
+        .expect("the receipt line is JSON");
+    let usage = Usage::from_response(&json!({"usage": receipt["router_response_usage"]}))
+        .expect("the receipt carries the router's usage object");
+    for (field, expected) in [
+        ("prompt_tokens", usage.prompt_tokens),
+        ("completion_tokens", usage.completion_tokens),
+        ("total_tokens", usage.total_tokens),
+        (
+            "cache_creation_input_tokens",
+            usage.cache_creation_input_tokens,
+        ),
+        ("cache_read_input_tokens", usage.cache_read_input_tokens),
+    ] {
+        assert_eq!(
+            receipt[field].as_i64(),
+            Some(i64::from(expected)),
+            "the receipt's {field} must equal the router's response"
+        );
+    }
+    assert_eq!(
+        receipt["cache_status"].as_str(),
+        Some(CacheStatus::of(Some(&usage)).as_str()),
+        "the receipt's cache_status must be the D23 derivation of its counters"
+    );
+    assert!(
+        receipt["model"]
+            .as_str()
+            .is_some_and(|model| !model.is_empty()),
+        "the receipt names the requested model"
+    );
+    assert!(
+        receipt["served_model"]
+            .as_str()
+            .is_some_and(|model| !model.is_empty()),
+        "the receipt names the served model"
+    );
+    assert!(
+        receipt["tenant"]
+            .as_str()
+            .is_some_and(|tenant| !tenant.is_empty()),
+        "the receipt names the ledger tenant"
+    );
+    assert!(
+        receipt["created_at"]
+            .as_str()
+            .is_some_and(|stamp| stamp.contains('T')),
+        "the receipt names the ledger timestamp"
     );
 }

@@ -11,6 +11,8 @@
 resolver = "3"
 members = [
     "crates/*",
+    # The dependency-free proof leaf, stated explicitly for the Rust→Lean extractor (#2311).
+    "crates/proof-core",
     "apps/*",
 ]
 # The Gemba Walk is a plain-ESM static sub-site (apps/walk, SPEC §6.1), not a Cargo app; a
@@ -248,6 +250,19 @@ gherkin = { version = "0.16.0", default-features = false, features = ["parser"] 
 # build-artifact pruner maintains 25-35 GiB free for exactly this reason.
 [profile.dev]
 debug = 1
+
+# ⛔ The test profile inherits `dev`, so without this every test target AND its dependencies carry
+# full debug info. `CARGO_PROFILE_TEST_DEBUG=0` in the workflow does not reliably reach the
+# compiler when nextest spawns cargo (#2429 recorded a disk death with the env set), so the
+# suppression belongs in the manifest, where cargo resolves it authoritatively.
+#
+# Measured 2026-12-13: `checks-shard` writes ~116 GB into `target` building the workspace's ~826
+# integration-test executables (~140 MB each — debug-info scale) against ~113 GB free on the
+# 145 GB runner; every push/PR run since 20:41Z died ENOSPC (issues #2540, #2483). A debug-free
+# test build is a fraction of that (#1893 measured a full-debug nextest archive at 17.9 GB).
+# This does not touch local `cargo run`/debugger builds: `dev` keeps `debug = 1`.
+[profile.test]
+debug = 0
 
 # Keep the Bevy game within its wasm transfer budget (CR-WALK-005).
 [profile.release.package.walk-game]

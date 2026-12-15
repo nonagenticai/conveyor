@@ -4,6 +4,10 @@
 #   pr-state.1  every visible check green, the code-scanning rule's CodeQL still pending
 #   pr-state.2  a ruleset-required context has no check run on the head (ABSENT)
 #               plus an armed PR with no queue entry, and a queued PR (position/state)
+#   pr-state.3  the head ref was deleted (compare 404, no ls-remote ref): every other section
+#               still prints and the blocker names the deleted ref
+#   CI-HK.1     classic branch protection's nine live required contexts are unioned with the
+#               ruleset's, listed with latest state, and a failed context blocks the verdict
 #   prwait.1    --wait is ONE bounded check: it returns 0 when a pending context clears, 1 on a
 #               blocker waiting cannot clear, 124 at the deadline, and prints one report
 # Shape follows scripts/ci/tests/pr_contract.sh: mktemp, ok/bad, one fixture per case.
@@ -26,6 +30,7 @@ args="$*"
 case "$args" in
   "pr view "*) cat "$FIXTURE_DIR/pr_view.json" ;;
   "api graphql "*) cat "$FIXTURE_DIR/graphql.json" ;;
+  "api repos/"*"/branches/"*"/protection") cat "$FIXTURE_DIR/protection.json" ;;
   "api repos/"*"/rulesets/"*) cat "$FIXTURE_DIR/ruleset.json" ;;
   "api repos/"*"/rulesets") cat "$FIXTURE_DIR/rulesets.json" ;;
   "api repos/"*"/commits/"*"/check-runs"*)
@@ -37,11 +42,29 @@ case "$args" in
     else
       cat "$FIXTURE_DIR/check_runs.json"
     fi ;;
-  "api repos/"*"/compare/"*) cat "$FIXTURE_DIR/compare.json" ;;
+  "api repos/"*"/compare/"*)
+    if [ -f "$FIXTURE_DIR/compare_404" ]; then
+      echo "gh: Not Found (HTTP 404)" >&2
+      exit 1
+    fi
+    cat "$FIXTURE_DIR/compare.json" ;;
   *) echo "fake gh: unsupported call: $args" >&2; exit 99 ;;
 esac
 FAKE
 chmod +x "$tmp/bin/gh"
+# Fake git: the deleted-ref fixture answers `ls-remote` with no ref, keeping the matrix offline.
+# Any other git call falls through to the real binary.
+cat >"$tmp/bin/git" <<'FAKEGIT'
+#!/usr/bin/env bash
+if [ "$1" = "ls-remote" ]; then
+  if [ -f "${FIXTURE_DIR:-}/head_ref_deleted" ]; then exit 0; fi
+  if [ -f "${FIXTURE_DIR:-}/head_ref_present" ]; then
+    printf 'deadbeef\trefs/heads/head\n'; exit 0
+  fi
+fi
+exec /usr/bin/git "$@"
+FAKEGIT
+chmod +x "$tmp/bin/git"
 export PATH="$tmp/bin:$PATH"
 
 # fixture DIR CODEQL_STATUS CODEQL_CONCLUSION INCLUDE_CHECKS GRAPHQL_PR AUTO_MERGE
@@ -51,6 +74,9 @@ fixture() {
   mkdir -p "$dir"
   cat >"$dir/rulesets.json" <<'EOF'
 [{"id":9001,"name":"main","target":"branch"},{"id":9002,"name":"machine refs","target":"branch"}]
+EOF
+  cat >"$dir/protection.json" <<'EOF'
+{"required_status_checks":{"contexts":[],"checks":[]}}
 EOF
   cat >"$dir/ruleset.json" <<'EOF'
 {"id":9001,"name":"main","rules":[
@@ -102,6 +128,7 @@ human() { # NAME FIXTURE GREP
   fi
 }
 
+# @verify=PRSTATE.3
 # @verify=pr-state.1
 # Every visible check green, CodeQL still pending (the invisible blocker).
 d="$tmp/codeql-pending"
@@ -131,6 +158,81 @@ fixture "$d" "completed" '"success"' 1 '{"position":2,"state":"AWAITING_CHECKS",
 check "a queued PR reports position and state" "$d" \
   'r["merge_queue"]["queued"] is True and r["merge_queue"]["position"] == 2 and r["merge_queue"]["state"] == "AWAITING_CHECKS" and r["verdict"] == "queued"'
 human "the human report shows the queue position" "$d" "merge queue: position 2"
+
+# @verify=PRSTATE.1
+# @verify=PRSTATE.2
+# @verify=pr-state.3
+# The head branch was deleted while the PR was open: compare 404s and ls-remote has no ref.
+# Every other section still prints; the blocker names the deleted ref and the restore command.
+d="$tmp/deleted-head-ref"
+fixture "$d" "completed" '"success"' 1 'null' 'null'
+: >"$d/compare_404"
+: >"$d/head_ref_deleted"
+check "pr-state.3 a deleted head ref is named and the rest of the report still prints" "$d" \
+  'r["head_ref_deleted"] is True and r["verdict"] == "blocked" and len(r["required_contexts"]) == 3 and r["code_scanning"]["state"] == "success" and any("is deleted" in b and "issue/42-x" in b and "git push origin" in b for b in r["blockers"])'
+human "pr-state.3 the human report names the deleted head ref and its restore command" "$d" "head ref issue/42-x is deleted"
+if FIXTURE_DIR="$d" $P 42 --repo nonagenticai/conveyor --gate >/dev/null 2>&1; then
+  bad "--gate exits 0 on a deleted head ref"
+else
+  ok "--gate exits 1 on a deleted head ref"
+fi
+
+# @verify=CI-HK.1
+# The live shape measured 2026-12-14: classic protection on `main` requires the nine contexts
+# and ruleset main (27178695) carries only the merge_queue rule. One required context failed.
+d="$tmp/classic-live-nine"
+fixture "$d" "completed" '"success"' 1 'null' 'null'
+cat >"$d/protection.json" <<'EOF'
+{"required_status_checks":{"contexts":["no-private-refs","image","secret-scan","service-image","walk-gate","web-gate","design-pack","checks-fast","checks"],"checks":[{"context":"no-private-refs"},{"context":"image"},{"context":"secret-scan"},{"context":"service-image"},{"context":"walk-gate"},{"context":"web-gate"},{"context":"design-pack"},{"context":"checks-fast"},{"context":"checks"}]}}
+EOF
+cat >"$d/ruleset.json" <<'EOF'
+{"id":9001,"name":"main","rules":[{"type":"non_fast_forward"},{"type":"merge_queue","parameters":{}}]}
+EOF
+cat >"$d/check_runs.json" <<'EOF'
+{"total_count":9,"check_runs":[
+ {"id":1,"name":"no-private-refs","status":"completed","conclusion":"success","html_url":""},
+ {"id":2,"name":"image","status":"completed","conclusion":"success","html_url":""},
+ {"id":3,"name":"secret-scan","status":"completed","conclusion":"success","html_url":""},
+ {"id":4,"name":"service-image","status":"completed","conclusion":"success","html_url":""},
+ {"id":5,"name":"walk-gate","status":"completed","conclusion":"success","html_url":""},
+ {"id":6,"name":"web-gate","status":"completed","conclusion":"success","html_url":""},
+ {"id":7,"name":"design-pack","status":"completed","conclusion":"failure","html_url":""},
+ {"id":8,"name":"checks-fast","status":"completed","conclusion":"success","html_url":""},
+ {"id":9,"name":"checks","status":"completed","conclusion":"success","html_url":""}
+]}
+EOF
+nine='["no-private-refs","image","secret-scan","service-image","walk-gate","web-gate","design-pack","checks-fast","checks"]'
+check "CI-HK.1 classic protection nine contexts are unioned, listed and a failed one blocks" "$d" \
+  "r[\"classic_protection\"][\"required_contexts\"] == $nine and r[\"ruleset\"][\"required_contexts\"] == [] and [c[\"context\"] for c in r[\"required_contexts\"]] == $nine and len(r[\"required_contexts\"]) == 9 and any(c[\"context\"] == \"design-pack\" and c[\"state\"] == \"FAIL\" and c[\"conclusion\"] == \"failure\" for c in r[\"required_contexts\"]) and any(\"design-pack\" in b and \"FAIL\" in b for b in r[\"blockers\"]) and r[\"verdict\"] == \"blocked\""
+human "CI-HK.1 the human report prints the failing required context" "$d" "FAIL     design-pack"
+human "CI-HK.1 the human report counts classic protection contexts" "$d" "classic branch protection (main): required contexts (9)"
+if FIXTURE_DIR="$d" $P 42 --repo nonagenticai/conveyor --gate >/dev/null 2>&1; then
+  bad "CI-HK.1 --gate exits 0 on a failed classic required context"
+else
+  ok "CI-HK.1 --gate exits 1 on a failed classic required context"
+fi
+
+# Union: classic protection and a ruleset required_status_checks rule dedupe by name.
+d="$tmp/classic-ruleset-union"
+fixture "$d" "completed" '"success"' 1 'null' 'null'
+cat >"$d/protection.json" <<'EOF'
+{"required_status_checks":{"contexts":["checks","image"]}}
+EOF
+cat >"$d/ruleset.json" <<'EOF'
+{"id":9001,"name":"main","rules":[
+ {"type":"required_status_checks","parameters":{"required_status_checks":[{"context":"checks"},{"context":"lint"}]}},
+ {"type":"merge_queue","parameters":{}}
+]}
+EOF
+cat >"$d/check_runs.json" <<'EOF'
+{"total_count":3,"check_runs":[
+ {"id":1,"name":"checks","status":"completed","conclusion":"success","html_url":""},
+ {"id":2,"name":"image","status":"completed","conclusion":"success","html_url":""},
+ {"id":3,"name":"lint","status":"completed","conclusion":"success","html_url":""}
+]}
+EOF
+check "CI-HK.1 classic protection and ruleset required contexts are unioned without duplicates" "$d" \
+  'r["classic_protection"]["required_contexts"] == ["checks","image"] and r["ruleset"]["required_contexts"] == ["checks","lint"] and [c["context"] for c in r["required_contexts"]] == ["checks","image","lint"] and r["verdict"] == "ready"'
 
 # --gate is opt-in: non-zero only when a blocker is named.
 d="$tmp/missing-context"
@@ -212,4 +314,5 @@ fi
 unset PR_STATE_WAIT_INTERVAL
 
 if [ "$fail" -ne 0 ]; then echo "pr_state fixture matrix FAILED"; exit 1; fi
+echo "ok: CI-HK.1 classic protection is read, unioned with the ruleset, listed with states and blocks on failure"
 echo "pr_state fixture matrix passed"

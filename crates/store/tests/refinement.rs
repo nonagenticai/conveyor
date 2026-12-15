@@ -110,6 +110,7 @@ async fn flag(db: &support::TestDb, id: Uuid) -> Option<String> {
         .expect("read the flag")
 }
 
+/// @verify=RESB.1 — the stale backlog item is selected and flagged, the fresh one is untouched.
 #[tokio::test]
 async fn refinement_flags_unscored_and_aged_rows() {
     let db = support::TestDb::fresh().await;

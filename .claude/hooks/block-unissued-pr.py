@@ -8,7 +8,17 @@ the queue could not see the work.
 
 DENIED in this repo:
   * a head branch that does not match `issue/<n>-<slug>`,
-  * a body with no `Closes`/`Fixes`/`Resolves #<n>`.
+  * a body with no `Closes`/`Fixes`/`Resolves #<n>`,
+  * a body that does not carry the four delivery-contract headings `scripts/ci/pr_contract.py`
+    reads — `User story`, `Acceptance criteria` (or `Parts and acceptance criteria`),
+    `Definition of ready`, `Definition of done`.
+
+The heading rule is measured 2026-12-12: seven PRs (#2332, #2349, #2350, #2351, #2355, #2366,
+#2370) red on `pr-contract` for a body missing those sections while the advisory PR template
+carried them. The required `checks` context still owns the deeper rules (story text, Gherkin
+`@verify` binding, INVEST evidence, DoD rows); this hook only refuses the missing heading before
+the PR is opened. `gh pr edit` is checked the same way when the command supplies a body; an edit
+that only changes labels or the title is not.
 
 There is no admission cap at PR creation: the WIP cap is checked at claim time
 (`python3 scripts/ci/board.py --claim-check <n>`), not here. The cap #1111/#1113 added was removed
@@ -22,6 +32,9 @@ this hook cannot read without consuming it — fail open, and the protocol still
 
 FAILS OPEN on anything it cannot resolve: an unparseable command, a detached HEAD, an unreadable
 body file, a git error. A wrong deny blocks PR creation for every session in this repo.
+`CONVEYOR_PR_GATE=off` is the one human override: it disables this hook for that command, so an
+operator can open a PR whose body the parser cannot read. It is documented, explicit and never
+set by the hook itself.
 
 Tested by `.claude/hooks/tests/test-guards.py` through the same JSON payload the harness sends.
 """
@@ -39,6 +52,40 @@ from typing import NoReturn
 REPO = "nonagenticai/conveyor"
 HEAD_RE = re.compile(r"^issue/[0-9]+-.+")
 CLOSES_RE = re.compile(r"(?i)\b(?:closes|fixes|resolves)\s*:?\s*#\d+\b")
+
+# The body sections `scripts/ci/pr_contract.py` reads, with the spellings it looks for. The
+# heading is canonicalised exactly as `scripts/ci/issue_contract.py:canonical_heading` does
+# (lowercase, a descriptive suffix after a whitespace separator dropped), so
+# `## Definition of ready — INVEST` counts the same as `## Definition of ready`. The Gherkin
+# section has two accepted names: the PR template's `Acceptance criteria` and the unit issue's
+# `Parts and acceptance criteria`.
+SECTION_RE = re.compile(r"^(#{2,3})\s+(.*?)\s*#*\s*$")
+HEADING_SEPARATOR_RE = re.compile(r"\s+(?:[(\[—–\-:/])")
+REQUIRED_SECTIONS: tuple[tuple[str, tuple[str, ...]], ...] = (
+    ("User story", ("user story",)),
+    ("Acceptance criteria", ("acceptance criteria", "parts and acceptance criteria")),
+    ("Definition of ready", ("definition of ready",)),
+    ("Definition of done", ("definition of done",)),
+)
+
+
+def canonical_heading(text: str) -> str:
+    """The heading without a descriptive suffix, lowercased (the issue contract's rule)."""
+    text = text.strip().lower()
+    match = HEADING_SEPARATOR_RE.search(text)
+    return text[: match.start()].strip() if match else text
+
+
+def missing_sections(body: str) -> list[str]:
+    """The delivery-contract headings the body does not carry, in the template's order."""
+    found = {
+        canonical_heading(match.group(2))
+        for line in body.splitlines()
+        if (match := SECTION_RE.match(line))
+    }
+    return [
+        label for label, names in REQUIRED_SECTIONS if not found.intersection(names)
+    ]
 
 
 def allow() -> NoReturn:
@@ -191,8 +238,96 @@ def _pr_create(tokens: list[str]) -> bool:
     return len(rest) >= 2 and rest[0] == "pr" and rest[1] == "create"
 
 
+def _pr_edit(tokens: list[str]) -> bool:
+    """`gh pr edit` — the body rule applies only when the command supplies a body."""
+    if not tokens or not (tokens[0] == "gh" or tokens[0].endswith("/gh")):
+        return False
+    rest = tokens[1:]
+    return len(rest) >= 2 and rest[0] == "pr" and rest[1] == "edit"
+
+
+def _has_unquoted_expansion(part: str) -> bool:
+    """Whether a simple command runs a `$` or a backtick outside single quotes.
+
+    `shlex` discards the quoting, so a literal backtick in `--body 'a ``` code ``` block'` is
+    indistinguishable from a command substitution in the token. Scanning the raw part keeps
+    both rules true: a body in single quotes is read (and judged), while `-b "$(cat body.md)"`
+    and `-b "$BODY"` still fail open.
+    """
+    quote: str | None = None
+    i = 0
+    while i < len(part):
+        ch = part[i]
+        if quote == "'":
+            if ch == "'":
+                quote = None
+        elif quote == '"':
+            if ch == "\\":
+                i += 1
+            elif ch == '"':
+                quote = None
+            elif ch in "$`":
+                return True
+        else:
+            if ch in "'\"":
+                quote = ch
+            elif ch in "$`":
+                return True
+        i += 1
+    return False
+
+
+def _body_from_flags(
+    tokens: list[str], raw: str, current: str | None, cwd: str, *, create: bool
+) -> tuple[bool, str | None, str | None]:
+    """(supplied, body, fail-open reason) for a `gh pr create`/`gh pr edit` command.
+
+    `supplied` is False for an edit that names no body flag (a label or title edit). A create
+    with no body flag supplies the empty body and is judged like any other. A reason means the
+    hook cannot read the body and must allow.
+    """
+    if create and ("--fill" in tokens or "-f" in tokens):
+        return True, None, "a filled body cannot be read by the hook"
+    body = _flag(tokens, "-b", "--body")
+    if body is not None and _has_unquoted_expansion(raw):
+        return True, None, "a shell-expanded body cannot be read by the hook"
+    if body is not None:
+        return True, body, None
+    body_file = _flag(tokens, "-F", "--body-file")
+    if body_file is None:
+        return (True, "", None) if create else (False, None, None)
+    if body_file == "-":
+        return True, None, "body on stdin cannot be read without consuming it"
+    path = body_file if os.path.isabs(body_file) else os.path.join(current or cwd, body_file)
+    try:
+        with open(path, encoding="utf-8") as fh:
+            return True, fh.read(), None
+    except OSError:
+        return True, None, "body file cannot be read"
+
+
+def _section_denial(body: str) -> str | None:
+    """The refusal naming every delivery-contract heading the body is missing, or None."""
+    missing = missing_sections(body)
+    if not missing:
+        return None
+    named = ", ".join(f"`{label}`" for label in missing)
+    return (
+        f"PR denied: the body is missing the delivery-contract heading(s) {named}.\n"
+        "The body carries the linked issue's four artefacts — the story, the Gherkin "
+        "acceptance, the INVEST ready table and the per-scenario done table — which "
+        "`scripts/ci/pr_contract.py` reads.\n"
+        "Copy those sections from the issue and the advisory PR template.\n"
+        "A human override is `CONVEYOR_PR_GATE=off`.\n"
+        "Protocol: docs/plans/03-DELIVERY.md § Issue content contract.\n"
+        "Full catalog: the `conveyor-refusals` skill."
+    )
+
+
 def decide(command: str, cwd: str, _depth: int = 0) -> tuple[bool, str]:
     """(allow, reason). Pure enough to test; no stdin, no process exit."""
+    if os.environ.get("CONVEYOR_PR_GATE", "").strip().lower() == "off":
+        return True, "CONVEYOR_PR_GATE=off — the explicit human override"
     here = os.path.dirname(os.path.abspath(__file__))
     repo_root = _repo_common_root(here)
     if not repo_root:
@@ -234,7 +369,8 @@ def decide(command: str, cwd: str, _depth: int = 0) -> tuple[bool, str]:
             if not ok:
                 return ok, reason
             continue
-        if not _pr_create(toks):
+        editing = _pr_edit(toks)
+        if not (_pr_create(toks) or editing):
             continue
 
         repo_arg = _flag(toks, "-R", "--repo")
@@ -253,6 +389,19 @@ def decide(command: str, cwd: str, _depth: int = 0) -> tuple[bool, str]:
             if os.path.realpath(os.path.dirname(common)) != os.path.realpath(repo_root):
                 continue  # a different repository
 
+        if editing:
+            supplied, body, unreadable = _body_from_flags(
+                toks, part, current, cwd, create=False
+            )
+            if unreadable is not None:
+                return True, unreadable
+            if not supplied:
+                continue  # a label or title edit supplies no body to judge
+            denial = _section_denial(body or "")
+            if denial is not None:
+                return False, denial
+            return True, "the edited body carries the four delivery sections"
+
         head = _flag(toks, "-H", "--head")
         if head is None:
             if current is None:
@@ -262,24 +411,9 @@ def decide(command: str, cwd: str, _depth: int = 0) -> tuple[bool, str]:
                 return True, "detached HEAD cannot open a PR"
             head = lines[0].strip()
 
-        if "--fill" in toks or "-f" in toks:
-            return True, "a filled body cannot be read by the hook"
-        body: str | None = _flag(toks, "-b", "--body")
-        if body is not None and ("$" in body or "`" in body):
-            return True, "a shell-expanded body cannot be read by the hook"
-        if body is None:
-            body_file = _flag(toks, "-F", "--body-file")
-            if body_file is None:
-                body = ""
-            elif body_file == "-":
-                return True, "body on stdin cannot be read without consuming it"
-            else:
-                path = body_file if os.path.isabs(body_file) else os.path.join(current or cwd, body_file)
-                try:
-                    with open(path, encoding="utf-8") as fh:
-                        body = fh.read()
-                except OSError:
-                    return True, "body file cannot be read"
+        supplied, body, unreadable = _body_from_flags(toks, part, current, cwd, create=True)
+        if unreadable is not None:
+            return True, unreadable
 
         if not HEAD_RE.match(head):
             return False, (
@@ -298,7 +432,10 @@ def decide(command: str, cwd: str, _depth: int = 0) -> tuple[bool, str]:
                 "Full catalog: the `conveyor-refusals` skill."
             )
 
-        return True, "issue PR with a closing reference"
+        denial = _section_denial(body or "")
+        if denial is not None:
+            return False, denial
+        return True, "issue PR with a closing reference and the four delivery sections"
     return True, "no gh pr create found"
 
 

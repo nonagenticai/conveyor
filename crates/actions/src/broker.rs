@@ -9,7 +9,9 @@
 //!    `spend` tool, the run's spend budget — `429 tool_budget_exceeded` with zero network calls.
 //!    The budget is declared by the job release (`anatomy.limits.cost_budget_usd`), the binding's
 //!    `meta.limits` override or a lower `run.inputs.limits`; **a spend call with no declared
-//!    budget is refused**, never treated as unlimited (D45: spend calls need a budget);
+//!    budget is refused**, never treated as unlimited (D45: spend calls need a budget). A
+//!    binding's `rate_limit_per_min` is enforced in the same breath — `429 tool_rate_limited`
+//!    once this run's calls for the tool fill the last 60 seconds;
 //! 3. **validate** the input against the tool version's closed schema — `422 tool_input_invalid`
 //!    with zero network calls;
 //! 4. **gate** a destructive tool: an approved approval naming this exact tool, unless the
@@ -37,12 +39,15 @@ use crate::invoke::{
     ActionError, Authority, HandlerCtx, InvokeOutcome, InvokeRequest, UsageContext, invoke,
 };
 use crate::registry::registry;
-use crate::spec::{ActionKind, Effect, FieldError, validate_input};
+use crate::spec::{ActionKind, Effect, FieldError, ceiling_permits, validate_input};
 use conveyor_domain::organisation::{ReleaseAnatomy, parse_release_anatomy};
 
 /// The largest destination body the broker passes through. A bigger answer is refused rather
 /// than carried into a run's context.
 pub const MAX_RESPONSE_BYTES: usize = 1024 * 1024;
+
+/// The cap on the input the broker keeps for a call it refused before dispatch (`tool_call.input`).
+const MAX_LEDGER_INPUT_BYTES: usize = 32 * 1024;
 
 /// The broker's input, mirroring `tools.rs`'s schema. Unknown members are refused
 /// (`deny_unknown_fields`): a call-time URL has no member to travel in.
@@ -129,6 +134,70 @@ async fn check_spend_budget(
     Ok(())
 }
 
+/// The typed per-minute rate refusal (RESB.6). SPEC_V2 §11.3 step 2 names no code for the rate
+/// limit — it names only `403 tool_effect_forbidden` and `429 tool_budget_exceeded` — so this is
+/// the broker's own `429`, refused before the destination exactly like the spend gate.
+fn rate_limited(detail: String) -> ActionError {
+    ActionError::new(429, "tool_rate_limited", detail)
+}
+
+/// Refuse a call that would exceed the binding's `rate_limit_per_min`.
+///
+/// The limit is data on the binding the tool was resolved through, and the window is the ledger's
+/// own clock: every `tool_call` row this run recorded for the same tool version in the last 60
+/// seconds counts once. A schema refusal now writes a `refused` row, so the count excludes it: the
+/// window bounds what reached the destination, and a refused call never did. A binding that
+/// declares no limit is unlimited and costs no query.
+async fn check_rate_limit(
+    conn: &mut sqlx::PgConnection,
+    tenant: conveyor_domain::TenantId,
+    run: &store::tool::RunToolContext,
+    tool: &store::tool::ResolvedTool,
+) -> Result<(), ActionError> {
+    let (limit,): (Option<i32>,) = sqlx::query_as(
+        "SELECT rate_limit_per_min FROM tool_binding WHERE tenant_id = $1 AND id = $2",
+    )
+    .bind(tenant.as_uuid())
+    .bind(tool.binding_id)
+    .fetch_one(&mut *conn)
+    .await
+    .map_err(|error| {
+        tracing::error!(%error, binding = %tool.binding_id, "broker: read the rate limit");
+        ActionError::internal()
+    })?;
+    let Some(limit) = limit else {
+        return Ok(());
+    };
+    let used: i64 = sqlx::query_scalar(
+        "SELECT count(*) FROM tool_call
+          WHERE tenant_id = $1 AND run_id = $2 AND tool_id = $3
+            AND status <> 'refused'
+            AND created_at >= now() - interval '60 seconds'",
+    )
+    .bind(tenant.as_uuid())
+    .bind(run.run_id)
+    .bind(tool.tool_id)
+    .fetch_one(&mut *conn)
+    .await
+    .map_err(|error| {
+        tracing::error!(
+            %error,
+            run = %run.run_id,
+            tool = %tool.tool_id,
+            "broker: count the rate-limit window"
+        );
+        ActionError::internal()
+    })?;
+    if used >= i64::from(limit) {
+        return Err(rate_limited(format!(
+            "{} has used {used} of its {limit} calls per minute for run {}; the call was refused \
+             before dispatch",
+            tool.tool_key, run.run_id
+        )));
+    }
+    Ok(())
+}
+
 /// The declared verification a 2xx write failed, when the tool declares a synchronous path
 /// (`verdict` + `checks`). A `read_back`-only tool verifies later, through the read tool.
 ///
@@ -197,6 +266,55 @@ fn write_verification_failure(tool: &store::tool::ResolvedTool, body: &Value) ->
     None
 }
 
+/// The declared scope echo a 2xx answer failed (P7, #2359).
+///
+/// A tool that declares `scope_echo` sends a scope (`sent_field`) and requires its destination to
+/// return the same value at `echo_pointer`. A different echo — or, when `required`, a missing one —
+/// means the destination answered for a different or wider scope than it was asked for. The check
+/// is pure and runs on the destination document **before** redaction, because a redacted field
+/// could erase the echo the declaration exists to confirm.
+fn scope_echo_failure(input: &Value, body: &Value, decl: &Value) -> Option<String> {
+    // Undeclared tools are unchecked: the declaration is opt-in, not a runtime exemption.
+    if decl.is_null() {
+        return None;
+    }
+    let sent_field = decl.get("sent_field").and_then(Value::as_str)?;
+    let echo_pointer = decl.get("echo_pointer").and_then(Value::as_str)?;
+    let required = decl
+        .get("required")
+        .and_then(Value::as_bool)
+        .unwrap_or(false);
+    let sent = input.get(sent_field);
+    let document = body.get("output").unwrap_or(body);
+    let echoed = echo_at(document, echo_pointer);
+    match (sent, echoed) {
+        (_, None) if !required => None,
+        (_, None) => Some(format!(
+            "the destination did not echo `{sent_field}` at `{echo_pointer}`"
+        )),
+        (None, Some(_)) => Some(format!(
+            "the tool input carried no `{sent_field}` scope to confirm"
+        )),
+        (Some(sent), Some(echoed)) if sent == echoed => None,
+        (Some(sent), Some(echoed)) => Some(format!(
+            "the destination echoed `{sent_field}` as {echoed}, not the sent {sent}"
+        )),
+    }
+}
+
+/// Resolve an echo declaration's pointer: a JSON pointer (`/a/b`) or a dotted path (`a.b`).
+fn echo_at<'a>(document: &'a Value, pointer: &str) -> Option<&'a Value> {
+    if pointer.is_empty() {
+        Some(document)
+    } else if pointer.starts_with('/') {
+        document.pointer(pointer)
+    } else {
+        pointer
+            .split('.')
+            .try_fold(document, |node, key| node.get(key))
+    }
+}
+
 /// Resolve, check, validate, gate, call and ledger one tool call.
 pub(crate) async fn invoke_broker(
     pool: &PgPool,
@@ -215,6 +333,95 @@ pub(crate) async fn invoke_broker(
         )
     })?;
     invoke_call(pool, ctx, request, call).await
+}
+
+/// The input a refused call carried, for the ledger: the tool's declared redaction applied and a
+/// size cap, so a diagnosis never persists a credential or an unbounded document.
+fn ledger_input(tool: &store::tool::ResolvedTool, input: &Value) -> Value {
+    let mut value = input.clone();
+    let redact: Vec<String> = tool
+        .redact
+        .as_array()
+        .map(|fields| {
+            fields
+                .iter()
+                .filter_map(Value::as_str)
+                .map(str::to_owned)
+                .collect()
+        })
+        .unwrap_or_default();
+    redact_fields(&mut value, &redact);
+    let bytes = serde_json::to_vec(&value).map_or(0, |encoded| encoded.len());
+    if bytes > MAX_LEDGER_INPUT_BYTES {
+        return serde_json::json!({"truncated": true, "bytes": bytes});
+    }
+    value
+}
+
+/// Record a call the broker refused before dispatch: one `refused` row carrying the input.
+///
+/// A refused call's arguments exist nowhere else: the model's reply is not persisted, and the
+/// validation exit precedes the ordinary ledger write. This row is the evidence (§11.3 step 7).
+async fn record_refusal(
+    pool: &PgPool,
+    tenant: conveyor_domain::TenantId,
+    run: &store::tool::RunToolContext,
+    tool: &store::tool::ResolvedTool,
+    call: &ToolCallIn,
+    error: &ActionError,
+) {
+    let input = ledger_input(tool, &call.input);
+    let input_hash = crate::spec::sha256_hex(&serde_json::to_vec(&call.input).unwrap_or_default());
+    let request_bytes = serde_json::to_vec(&call.input)
+        .ok()
+        .and_then(|encoded| i32::try_from(encoded.len()).ok());
+    let row = store::tool::NewToolCall {
+        run_id: Some(run.run_id),
+        run_step_id: run.run_step_id,
+        card_id: run.card_id,
+        tool_id: tool.tool_id,
+        binding_id: Some(tool.binding_id),
+        tool_key: &call.tool,
+        toolkit_key: &tool.toolkit_key,
+        toolkit_version: tool.toolkit_version,
+        input_hash: &input_hash,
+        status: "refused",
+        http_status: Some(i32::from(error.status)),
+        latency_ms: 0,
+        request_bytes,
+        response_bytes: None,
+        cost: None,
+        error_class: Some(error.code),
+        error_message: Some(&error.detail),
+        resume_token: None,
+        input: Some(&input),
+    };
+    match write_refusal_ledger(pool, tenant, &row).await {
+        Ok(id) => tracing::debug!(
+            tool = %call.tool, run = %run.run_id, call = %id, status = "refused",
+            "broker: refused call ledgered"
+        ),
+        Err(failure) => tracing::error!(
+            error = %failure, tool = %call.tool, run = %run.run_id,
+            "broker: the refused tool_call ledger row could not be written"
+        ),
+    }
+}
+
+/// Append the ledger row for a refused call, without the `tool.called` event: nothing was called.
+async fn write_refusal_ledger(
+    pool: &PgPool,
+    tenant: conveyor_domain::TenantId,
+    call: &store::tool::NewToolCall<'_>,
+) -> Result<Uuid, String> {
+    let mut tx = store::begin_scoped(pool, tenant)
+        .await
+        .map_err(|error| error.to_string())?;
+    let call_id = store::tool::insert_call(&mut tx, tenant, call)
+        .await
+        .map_err(|error| error.to_string())?;
+    tx.commit().await.map_err(|error| error.to_string())?;
+    Ok(call_id)
 }
 
 /// The call path after the action shim: resolve, check, validate, call and ledger.
@@ -315,7 +522,7 @@ async fn invoke_call(
             format!("the binding for {} carries an unknown ceiling", call.tool),
         )
     })?;
-    if effect.rank() > ceiling.rank() {
+    if !ceiling_permits(ceiling, effect) {
         return Err(ActionError::new(
             403,
             "tool_effect_forbidden",
@@ -417,13 +624,19 @@ async fn invoke_call(
 
     let errors = validate_input(&tool.input_schema, &call.input);
     if !errors.is_empty() {
-        return Err(invalid_tool_input(
+        let error = invalid_tool_input(
             format!(
                 "the input does not match {} version {}",
                 call.tool, tool.toolkit_version
             ),
             errors,
-        ));
+        );
+        // #2412: a schema refusal is evidence, not silence. The resolution transaction is
+        // read-only, so close it and write the row on the pool before the caller sees the
+        // refusal — the input the model actually sent is recoverable from nowhere else.
+        let _ = tx.rollback().await;
+        record_refusal(pool, ctx.tenant, &run, &tool, &call, &error).await;
+        return Err(error);
     }
 
     // #958: a cluster-destination tool is gated by its own action, not a second time here. The
@@ -458,6 +671,10 @@ async fn invoke_call(
     if effect == Effect::Spend {
         check_spend_budget(&mut tx, ctx.tenant, &run).await?;
     }
+
+    // RESB.6: the binding's per-minute limit, enforced beside the spend gate and against the same
+    // run's `tool_call` rows. A refusal here leaves no row and no charge, like every check above.
+    check_rate_limit(&mut tx, ctx.tenant, &run, &tool).await?;
 
     // The transaction was read-only; close it before the network call so no lock or connection
     // is held across the destination's latency.
@@ -507,27 +724,6 @@ async fn invoke_call(
     let request_bytes = serde_json::to_vec(&call.input)
         .ok()
         .and_then(|bytes| i32::try_from(bytes.len()).ok());
-    // A spend call must leave a cost-bearing ledger row, and the cost is derived from the
-    // handler's `inference_call`. The row is attributed to the run being budgeted: a caller that
-    // sent no usage context (a direct admin call) gets one, and a mis-named run is overridden.
-    // Non-spend tools keep the caller's own context: they write no priced row.
-    let mut usage = request.usage.clone();
-    if effect == Effect::Spend {
-        let usage = usage.get_or_insert(UsageContext {
-            caller_kind: conveyor_domain::inference::CallerKind::Other,
-            run_id: None,
-            run_step_id: None,
-            conversation_turn_id: None,
-            eval_run_id: None,
-            prompt_ref: None,
-            prompt_version: None,
-            prompt_sha256: None,
-            correlation_id: None,
-            benchmark_case_id: None,
-        });
-        usage.run_id = Some(run.run_id);
-        usage.run_step_id = run.run_step_id;
-    }
     // An estate tool's external action receives the tool's own input. A registered destination
     // receives the pinned source and operation — never a URL, never a caller's destination.
     let target_input = if registered {
@@ -543,12 +739,13 @@ async fn invoke_call(
         call.input.clone()
     };
     // A spend call must leave a cost-bearing ledger row, and the cost is derived from the
-    // handler's `inference_call`. The row is attributed to the run being budgeted: a caller that
-    // sent no usage context (a direct admin call) gets one, and a mis-named run is overridden.
-    // Non-spend tools keep the caller's own context: they write no priced row.
+    // handler's `inference_call`. A coding job call records its job id on the run's
+    // `external_ref`: a caller with no usage context (a direct HTTP/MCP call) gets one carrying
+    // the run the broker resolved from the body. Other non-spend tools keep the caller's own
+    // context so read/write authority checks stay exactly as the caller requested.
     let mut usage = request.usage.clone();
-    if effect == Effect::Spend {
-        let usage = usage.get_or_insert(UsageContext {
+    if effect == Effect::Spend || tool.handler_action == "coding_jobs.create" {
+        let target_usage = usage.get_or_insert(UsageContext {
             caller_kind: conveyor_domain::inference::CallerKind::Other,
             run_id: None,
             run_step_id: None,
@@ -560,8 +757,8 @@ async fn invoke_call(
             correlation_id: None,
             benchmark_case_id: None,
         });
-        usage.run_id = Some(run.run_id);
-        usage.run_step_id = run.run_step_id;
+        target_usage.run_id = Some(run.run_id);
+        target_usage.run_step_id = run.run_step_id;
     }
     let target_request = InvokeRequest {
         action: tool.handler_action.clone(),
@@ -595,6 +792,11 @@ async fn invoke_call(
     // long operation, not a silent backend failure: the ledger row is `pending` with a resume
     // token, and `tools.resume` continues it.
     let destination_timeout = Duration::from_secs(u64::try_from(tool.timeout_secs).unwrap_or(300));
+    // conveyor#2359 P9: register this call's bounded progress sink BEFORE the timeout is
+    // awaited. The metered stream records `data: {"progress": …}` frames into it, keyed by
+    // `(tenant, request_id)`, and the drain below leaves at most 20 ordered events on the run's
+    // topic. Best effort: the 202/resume body, the completion and the ledger are unchanged.
+    let progress_key = crate::progress::register(ctx.tenant, ctx.request_id.as_deref());
     let result = match tokio::time::timeout(
         destination_timeout,
         Box::pin(invoke(pool, registry(), ctx.tenant, target_request)),
@@ -603,9 +805,23 @@ async fn invoke_call(
     {
         Ok(result) => result,
         Err(_) => {
+            // The detached stream may still be draining frames; take what arrived by now.
+            crate::progress::write_progress_events(
+                pool,
+                progress_key.as_ref(),
+                run.run_id,
+                &call.tool,
+            )
+            .await;
+            crate::progress::release(progress_key.as_ref());
             return pending_call(pool, &ctx, &run, &tool, &call, destination_timeout).await;
         }
     };
+    // A call that finished under its timeout still reports the frames it streamed beside the
+    // answer; an empty sink makes this a no-op.
+    crate::progress::write_progress_events(pool, progress_key.as_ref(), run.run_id, &call.tool)
+        .await;
+    crate::progress::release(progress_key.as_ref());
     let latency_ms = i32::try_from(started.elapsed().as_millis()).unwrap_or(i32::MAX);
 
     // ── 6: normalise, redact, cap ────────────────────────────────────────────────────────
@@ -623,21 +839,34 @@ async fn invoke_call(
 
     let outcome = match result {
         Ok(mut outcome) => {
-            redact_fields(&mut outcome.body, &redact);
-            let bytes = serde_json::to_vec(&outcome.body)
-                .map(|bytes| bytes.len())
-                .unwrap_or(0);
-            if bytes > MAX_RESPONSE_BYTES {
-                Err(ActionError::new(
-                    502,
-                    "tool_response_too_large",
-                    format!(
-                        "{} answered {bytes} bytes; the broker caps a tool result at {MAX_RESPONSE_BYTES}",
-                        call.tool
-                    ),
-                ))
-            } else {
-                Ok(outcome)
+            // P7 (#2359): a declared scope echo is judged on the destination's document BEFORE
+            // redaction — redaction could erase the very field the declaration confirms. A
+            // mismatch is a 422 the ordinary mapping below ledgers `check_failed`; an undeclared
+            // tool has `scope_echo = null` and runs no check.
+            match scope_echo_failure(&call.input, &outcome.body, &tool.scope_echo) {
+                Some(detail) => Err(ActionError::new(
+                    422,
+                    "scope_not_confirmed",
+                    format!("{}: {detail}", call.tool),
+                )),
+                None => {
+                    redact_fields(&mut outcome.body, &redact);
+                    let bytes = serde_json::to_vec(&outcome.body)
+                        .map(|bytes| bytes.len())
+                        .unwrap_or(0);
+                    if bytes > MAX_RESPONSE_BYTES {
+                        Err(ActionError::new(
+                            502,
+                            "tool_response_too_large",
+                            format!(
+                                "{} answered {bytes} bytes; the broker caps a tool result at {MAX_RESPONSE_BYTES}",
+                                call.tool
+                            ),
+                        ))
+                    } else {
+                        Ok(outcome)
+                    }
+                }
             }
         }
         Err(error) => Err(error),
@@ -715,6 +944,7 @@ async fn invoke_call(
         error_class,
         error_message: error_message.as_deref(),
         resume_token: None,
+        input: None,
     };
     let invocation_id = outcome
         .as_ref()
@@ -729,6 +959,19 @@ async fn invoke_call(
             error = %error, tool = %call.tool, run = %run.run_id, status,
             "broker: the destination answered but the tool_call ledger row could not be written"
         ),
+    }
+
+    // A refused binding credential is an audited fact on the tool's own topic (conveyor#2359
+    // P8): the upstream refusal, or the pre-dispatch quarantine answer. The health counters
+    // themselves are recorded by the external-call engine.
+    if let Err(error) = &outcome
+        && tool.credential_alias.is_some()
+        && matches!(
+            error.code,
+            "action-upstream-unauthenticated" | "credential_rotation_required"
+        )
+    {
+        write_credential_refused(pool, ctx.tenant, &tool, &call, error).await;
     }
 
     outcome
@@ -765,6 +1008,7 @@ async fn pending_call(
         error_class: None,
         error_message: Some("the destination exceeded the tool timeout"),
         resume_token: Some(&token),
+        input: None,
     };
     let call_id = match write_ledger(pool, ctx.tenant, &row, None).await {
         Ok(id) => Some(id),
@@ -936,6 +1180,56 @@ async fn write_ledger(
         .map_err(|error| error.to_string())?;
     tx.commit().await.map_err(|error| error.to_string())?;
     Ok(call_id)
+}
+
+/// The event type a refused binding credential emits (conveyor#2359 P8).
+const TOOL_CREDENTIAL_REFUSED: &str = "tool.credential_refused";
+
+/// Append `tool.credential_refused` on the tool's topic when the destination refused the
+/// binding's sealed credential.
+///
+/// Best effort: the tool_call ledger row is already written, so a failed event is logged and
+/// never changes the caller's outcome. The event's topic is the tool version, like
+/// `tool.called`, so one tool's credential health is followable from its own topic.
+async fn write_credential_refused(
+    pool: &PgPool,
+    tenant: conveyor_domain::TenantId,
+    tool: &store::tool::ResolvedTool,
+    call: &ToolCallIn,
+    error: &ActionError,
+) {
+    let Some(alias) = tool.credential_alias.as_deref() else {
+        return;
+    };
+    let mut tx = match store::begin_scoped(pool, tenant).await {
+        Ok(tx) => tx,
+        Err(error) => {
+            tracing::error!(%error, "broker: scope the credential_refused event");
+            return;
+        }
+    };
+    let event = store::NewEvent {
+        topic: format!("tool:{}", tool.tool_id),
+        event_type: TOOL_CREDENTIAL_REFUSED.to_owned(),
+        aggregate_type: "tool".to_owned(),
+        aggregate_id: tool.tool_id,
+        payload: serde_json::json!({
+            "tool": call.tool,
+            // The alias is the sealed value's NAME, never its plaintext.
+            "credential_alias": alias,
+            "code": error.code,
+            "http_status": error.status,
+        }),
+        correlation_id: None,
+        causation_id: None,
+    };
+    if let Err(error) = store::outbox::append(&mut tx, tenant, &event).await {
+        tracing::error!(%error, "broker: append the credential_refused event");
+        return;
+    }
+    if let Err(error) = tx.commit().await {
+        tracing::error!(%error, "broker: commit the credential_refused event");
+    }
 }
 
 /// Replace every declared field's value with a marker, at any depth.

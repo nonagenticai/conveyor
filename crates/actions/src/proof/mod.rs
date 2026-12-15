@@ -31,7 +31,7 @@ use conveyor_domain::TenantId;
 use conveyor_domain::compare::content_hash;
 use conveyor_store as store;
 use conveyor_store::idempotency::{self, Lookup};
-use conveyor_store::proof::{self, NewProof, Proof, ProofStoreError, ProofTrust};
+use conveyor_store::proof::{self, LinkGrade, NewProof, Proof, ProofStoreError, ProofTrust};
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
@@ -44,6 +44,20 @@ use crate::spec::HandlerOutput;
 /// The prover actions a certificate can be built from. The scope of the idempotency row is the
 /// action's own name, so these are also the scopes the lookup uses.
 const VERIFIABLE: [&str; 2] = ["lean4.check", "lean4.prove"];
+
+/// Derive a certificate's link grade from its facts `kind` (#2335, #2580).
+///
+/// A `trace` facts document is an observed run checked against `TraceModel.lean`, so its link is
+/// `traced`. Every other facts kind this plane produces (`slice`, `programme`, `package`,
+/// `unit_record`, `unit_ledger`) describes a hand-written model, so its link is `assumed`. The
+/// grade is derived here from the producer's own document, never taken from the caller;
+/// `extracted` is never produced on this plane.
+fn derived_link_grade(kind: &str) -> LinkGrade {
+    match kind {
+        "trace" => LinkGrade::Traced,
+        _ => LinkGrade::Assumed,
+    }
+}
 
 /// `proofs.record`'s input.
 ///
@@ -108,6 +122,30 @@ pub struct ProofListIn {
     pub subject_type: String,
     /// The subject row.
     pub subject_id: Uuid,
+}
+
+/// `proofs.catalogue`'s input.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct ProofCatalogueIn {
+    /// How many certificates to return. Clamped to `1..=200` by both the handler and the store
+    /// query; a caller cannot ask for an unbounded read.
+    pub limit: u16,
+}
+
+/// `proofs.catalogue`'s output (#2423 P3).
+///
+/// Three recorded sources, never a computed verdict: the certificates are the tenant's `proof`
+/// rows newest-first, and `extractions`/`gaps` are read verbatim from the installed extraction
+/// index (each row carries the manifest it was derived from as `source`). An action that
+/// synthesised a row it did not read would make the catalogue a claim rather than a record.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct ProofCatalogueOut {
+    /// The tenant's certificates, newest first and bounded by the (clamped) limit.
+    pub certificates: Vec<ProofOut>,
+    /// The lake-verified extractions from the installed index, each labelled with its manifest.
+    pub extractions: Value,
+    /// The named gaps from the installed index. A gap is never rendered as a proof.
+    pub gaps: Value,
 }
 
 /// `proofs.render`'s input.
@@ -200,6 +238,11 @@ pub struct ProofOut {
     pub invocation_id: Option<String>,
     /// That invocation's idempotency key.
     pub idempotency_key: String,
+    /// How strongly this certificate's statement is linked to what it is about: `extracted`,
+    /// `traced` or `assumed` (#2335). Evidence metadata recorded by the producer path.
+    pub link_grade: String,
+    /// The evidence document the producer recorded for the link (`{}` when there is none).
+    pub link: Value,
     /// The digest of the canonical tuple.
     pub certificate_sha256: String,
     /// When it was written.
@@ -225,6 +268,8 @@ impl ProofOut {
             prover_identity: row.prover_identity.clone(),
             invocation_id: row.invocation_id.map(|id| id.to_string()),
             idempotency_key: row.idempotency_key.clone(),
+            link_grade: row.link_grade.clone(),
+            link: row.link.clone(),
             certificate_sha256: row.certificate_sha256.clone(),
             created_at: row.created_at,
         }
@@ -405,8 +450,8 @@ fn render_failure(error: render::RenderError) -> ActionError {
             "facts_canonical",
             "proof_facts_unknown_kind",
             format!(
-                "a certificate is about a slice, a programme, a package, a unit ledger or a \
-                 unit record; {kind:?} is none"
+                "a certificate is about a slice, a programme, a package, a unit ledger, a \
+                 unit record or a trace; {kind:?} is none"
             ),
         ),
         Refused::NotAnObject => refuse(
@@ -509,6 +554,26 @@ async fn proofs_record(
         )
     })?;
 
+    // A facts document cannot claim `extracted`: no producer on this plane extracts code. The
+    // extracted evidence is the cross-repo `lake build`, recorded by that path; until then a
+    // hand-written model's certificate must not masquerade as code-level evidence. Refuse the
+    // claim (`422 proof_link_grade_not_produced`) rather than silently downgrading it.
+    let claims_extracted = facts_value.get("link_grade").and_then(Value::as_str)
+        == Some("extracted")
+        || facts_value
+            .pointer("/link/link_grade")
+            .and_then(Value::as_str)
+            == Some("extracted")
+        || facts_value.pointer("/link/grade").and_then(Value::as_str) == Some("extracted");
+    if claims_extracted {
+        return Err(refuse(
+            "facts_canonical",
+            "proof_link_grade_not_produced",
+            "no producer on this plane emits `extracted` evidence; extraction is the cross-repo \
+             `lake build` result, recorded by that path, not by a facts claim",
+        ));
+    }
+
     // A unit's facts are the engine's, not the caller's: derive them again from the rows and
     // accept only the canonical text the engine derives. This is what makes "a caller cannot
     // author the facts" a property of the path rather than a comment.
@@ -610,6 +675,13 @@ async fn proofs_record(
         }),
         invocation_id: resolved.invocation_id,
         idempotency_key: input.idempotency_key.trim().to_owned(),
+        link_grade: derived_link_grade(
+            facts_value
+                .get("kind")
+                .and_then(Value::as_str)
+                .unwrap_or(""),
+        ),
+        link: json!({}),
     };
 
     let row = proof::insert_tx(&mut *tx, ctx.tenant, &new)
@@ -679,7 +751,11 @@ async fn proofs_reverify(
             "the stored facts are not a JSON document",
         )
     })?;
-    let current_model = render::model_sha256();
+    let stored_kind = stored_facts
+        .get("kind")
+        .and_then(Value::as_str)
+        .unwrap_or("");
+    let current_model = render::model_sha256_for_kind(stored_kind);
     if stored_facts.get("model_sha256").and_then(Value::as_str) == Some(current_model.as_str()) {
         let rendered = render::render(&stored_facts, &stored.theorem).map_err(render_failure)?;
         if rendered != stored.lean_source {
@@ -749,6 +825,9 @@ async fn proofs_reverify(
         prover_identity: stored.prover_identity.clone(),
         invocation_id: resolved.invocation_id,
         idempotency_key: stored.idempotency_key.clone(),
+        // Re-verification re-states the stored metadata: it judged the source, not the link.
+        link_grade: LinkGrade::parse(&stored.link_grade).unwrap_or(LinkGrade::Assumed),
+        link: stored.link.clone(),
     };
     if proof::certificate_digest(&fresh) != stored.certificate_sha256 {
         return Err(refuse(
@@ -824,6 +903,102 @@ async fn proofs_list(
     Ok(rows.iter().map(ProofOut::of).collect())
 }
 
+/// `proofs.catalogue` — every recorded certificate, the lake-verified extractions and the named
+/// gaps, in one bounded, tenant-scoped read (#2423 P3).
+///
+/// The certificates are the tenant's own rows, newest first. The extractions and gaps are read
+/// verbatim from the extraction index the design pack's build produces; nothing here re-derives
+/// them, and no row is synthesised from a manifest or a caller's claim. A missing or unreadable
+/// index is an empty extraction list plus one named gap — the absence is published honestly
+/// rather than hidden behind an error.
+#[crate::action(
+    name = "proofs.catalogue",
+    version = 1,
+    kind = "internal",
+    scopes = ["approvals:read"],
+    idempotent = true,
+    timeout_ms = 30000,
+    effect = "read",
+    confirm = "none",
+    tenancy = "tenant"
+)]
+async fn proofs_catalogue(
+    tx: &mut PgConnection,
+    ctx: HandlerCtx,
+    input: ProofCatalogueIn,
+) -> Result<HandlerOutput<ProofCatalogueOut>, ActionError> {
+    let rows = proof::list_for_tenant_tx(&mut *tx, ctx.tenant, input.limit)
+        .await
+        .map_err(|error| store_failure(error, "proofs.catalogue"))?;
+    let (extractions, gaps) = extraction_index_sections();
+    Ok(HandlerOutput::ok(ProofCatalogueOut {
+        certificates: rows.iter().map(ProofOut::of).collect(),
+        extractions,
+        gaps,
+    }))
+}
+
+/// The installed extraction index's path, resolved exactly as the server reads the pack's
+/// `design/data/issues.json` (`crates/api/src/web.rs::web_root`): `CONVEYOR_WEB_ROOT` when set,
+/// else `/srv/site` when the image carries it. `None` means no index is installed.
+fn extraction_index_path() -> Option<std::path::PathBuf> {
+    let root = std::env::var("CONVEYOR_WEB_ROOT")
+        .ok()
+        .map(|value| value.trim().to_owned())
+        .filter(|value| !value.is_empty())
+        .map(std::path::PathBuf::from)
+        .or_else(|| {
+            let default = std::path::PathBuf::from("/srv/site");
+            default.is_dir().then_some(default)
+        });
+    root.map(|root| root.join("design/data/extraction.json"))
+        .filter(|path| path.is_file())
+}
+
+/// The `(extractions, gaps)` arrays from the installed index. A missing or malformed index is an
+/// empty extraction list and one named gap, never an error that would hide the absence.
+fn extraction_index_sections() -> (Value, Value) {
+    let Some(path) = extraction_index_path() else {
+        return (
+            json!([]),
+            json!([extraction_index_gap(
+                "the installed extraction index is absent at design/data/extraction.json"
+            )]),
+        );
+    };
+    let parsed = std::fs::read_to_string(&path)
+        .ok()
+        .and_then(|text| serde_json::from_str::<Value>(&text).ok());
+    let Some(index) = parsed else {
+        return (
+            json!([]),
+            json!([extraction_index_gap(
+                "the installed extraction index does not parse"
+            )]),
+        );
+    };
+    let extractions = index
+        .get("extractions")
+        .and_then(Value::as_array)
+        .cloned()
+        .unwrap_or_default();
+    let gaps = index
+        .get("gaps")
+        .and_then(Value::as_array)
+        .cloned()
+        .unwrap_or_default();
+    (Value::Array(extractions), Value::Array(gaps))
+}
+
+/// The one named gap a missing or unreadable extraction index publishes.
+fn extraction_index_gap(reason: &str) -> Value {
+    json!({
+        "verify": "EXTRACTION-INDEX",
+        "reason": reason,
+        "source": "docs/design/data/extraction.json",
+    })
+}
+
 /// `proofs.render` — the renderer's public face.
 ///
 /// A certificate is only recordable when the checked source is exactly the renderer's output for
@@ -862,10 +1037,16 @@ async fn proofs_render(
         .unwrap_or_default()
         .to_owned();
     let facts_sha256 = content_hash(&Value::String(input.facts_canonical));
+    let model_sha256 = render::model_sha256_for_kind(
+        facts_value
+            .get("kind")
+            .and_then(Value::as_str)
+            .unwrap_or(""),
+    );
     Ok(HandlerOutput::ok(ProofRenderOut {
         lean_source,
         facts_sha256,
-        model_sha256: render::model_sha256(),
+        model_sha256,
         spec_sha256,
     }))
 }
