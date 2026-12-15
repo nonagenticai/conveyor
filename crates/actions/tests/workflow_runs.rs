@@ -1355,3 +1355,92 @@ async fn paused_project_workflow_start_refused() {
             .expect("count the card's runs");
     assert_eq!(runs, 0, "the refusals write no run row");
 }
+
+/// @verify=UF6.1 — a card-less `workflow_runs.start` of a published procedure-node workflow is
+/// refused with the typed `card_id` refusal naming the workflow and the procedure phase, before
+/// any run row; the same workflow starts when it is card-scoped.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn card_less_procedure_workflow_start_refused() {
+    let (pg, seeded, running) = fixture().await;
+    let (project_id, card_id) = project_and_card(&running).await;
+    ql_child_process(&running, "uf61-child").await;
+    let workflow_id = ql_procedure_workflow(&running, "uf61.flow", "uf61-child").await;
+
+    let (status, refused) = running
+        .invoke(
+            "workflow_runs.start",
+            QL_TOKEN,
+            json!({"workflow_id": workflow_id, "project_id": project_id}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 422, "{refused}");
+    assert_eq!(refused["type"], "action-invalid-input", "{refused}");
+    assert_eq!(refused["status"], 422, "{refused}");
+    let errors = refused["errors"].as_array().expect("errors array");
+    assert_eq!(errors.len(), 1, "{refused}");
+    assert_eq!(errors[0]["field"], "card_id", "{refused}");
+    assert_eq!(
+        errors[0]["code"], "produce.procedure_requires_card",
+        "{refused}"
+    );
+    let detail = errors[0]["detail"].as_str().unwrap_or_default();
+    assert!(
+        detail.contains("uf61.flow"),
+        "the refusal names the workflow: {refused}"
+    );
+    assert!(
+        detail.contains("child"),
+        "the refusal names the procedure phase: {refused}"
+    );
+    assert!(
+        detail.contains("card_id"),
+        "the refusal names the missing field: {refused}"
+    );
+
+    // The refusal precedes every write: no run row, trace step or tick.
+    let mut tx = begin_scoped(&pg.runtime, seeded.tenant)
+        .await
+        .expect("scope");
+    let (runs,): (i64,) = sqlx::query_as("SELECT count(*) FROM run WHERE tenant_id = $1")
+        .bind(seeded.tenant_id)
+        .fetch_one(&mut *tx)
+        .await
+        .expect("count runs");
+    let (steps,): (i64,) = sqlx::query_as("SELECT count(*) FROM run_step WHERE tenant_id = $1")
+        .bind(seeded.tenant_id)
+        .fetch_one(&mut *tx)
+        .await
+        .expect("count steps");
+    let (jobs,): (i64,) =
+        sqlx::query_as("SELECT count(*) FROM job WHERE tenant_id = $1 AND kind = 'workflow.node'")
+            .bind(seeded.tenant_id)
+            .fetch_one(&mut *tx)
+            .await
+            .expect("count ticks");
+    tx.commit().await.expect("commit");
+    assert_eq!(
+        (runs, steps, jobs),
+        (0, 0, 0),
+        "a refused card-less procedure workflow start wrote run state"
+    );
+
+    // The same workflow starts when the run names a card.
+    let (status, started) = running
+        .invoke(
+            "workflow_runs.start",
+            QL_TOKEN,
+            json!({
+                "workflow_id": workflow_id,
+                "project_id": project_id,
+                "card_id": card_id,
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 201, "{started}");
+}
