@@ -283,7 +283,6 @@ pub async fn record(params: &Value, config: &Config) -> Result<Value, Capability
         || !plan.interaction_steps.is_empty();
     let out_width = even_dimension((f64::from(plan.width) * plan.capture_scale).round() as u32);
     let out_height = even_dimension((f64::from(plan.height) * plan.capture_scale).round() as u32);
-    let mut last_error = String::new();
     for index in 0..plan.frames {
         let frame = frames_dir.join(format!("frame-{index:05}.png"));
         let time_ms = (index as f64 * 1000.0 / f64::from(plan.fps)).round();
@@ -326,15 +325,15 @@ pub async fn record(params: &Value, config: &Config) -> Result<Value, Capability
             if finished.ok() && written > 0 {
                 break;
             }
-            if !finished.ok() {
-                last_error = finished.tail();
-            } else {
-                last_error = "the browser reported success but wrote no frame".to_string();
-            }
             attempts -= 1;
             if attempts == 0 {
+                let detail = if finished.ok() {
+                    "the browser reported success but wrote no frame".to_string()
+                } else {
+                    finished.tail()
+                };
                 return Err(CapabilityError::Permanent(format!(
-                    "the browser did not produce frame {index} of the recording: {last_error}"
+                    "the browser did not produce frame {index} of the recording: {detail}"
                 )));
             }
             let _ = std::fs::remove_file(&frame);
@@ -1073,10 +1072,9 @@ impl Plan {
             }
         } else if let (Some((_, secret)), Some(recording_secret)) =
             (&mut webhook, &options.recording_webhook_secret)
+            && secret.is_none()
         {
-            if secret.is_none() {
-                *secret = Some(recording_secret.clone());
-            }
+            *secret = Some(recording_secret.clone());
         }
         let session = session_document(map, work_dir)?;
         let login = login_document(map, work_dir)?;
@@ -1407,12 +1405,12 @@ fn parse_screen_steps(value: Option<&Value>) -> Result<Option<Vec<ScreenStep>>, 
             })?,
         };
         let viewport = text("viewport")?;
-        if let Some(v) = &viewport {
-            if !matches!(v.as_str(), "desktop" | "tablet" | "mobile") {
-                return Err(CapabilityError::Invalid(format!(
-                    "steps[{index}].viewport must be desktop, tablet or mobile"
-                )));
-            }
+        if let Some(v) = &viewport
+            && !matches!(v.as_str(), "desktop" | "tablet" | "mobile")
+        {
+            return Err(CapabilityError::Invalid(format!(
+                "steps[{index}].viewport must be desktop, tablet or mobile"
+            )));
         }
         steps.push(ScreenStep {
             action,
@@ -1818,7 +1816,7 @@ impl Session {
             return Err(malformed("the session document carries no cookies"));
         }
         let cookies = cookies
-            .into_iter()
+            .iter()
             .enumerate()
             .map(|(index, cookie)| SessionCookie::parse(index, cookie))
             .collect::<Result<Vec<_>, _>>()?;

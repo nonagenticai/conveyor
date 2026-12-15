@@ -1997,7 +1997,7 @@ async fn encode_shot(
         && !animation.is_empty()
         && animation != "none"
     {
-        let fade = (shot.duration / 2.0).min(0.4).max(0.04);
+        let fade = (shot.duration / 2.0).clamp(0.04, 0.4);
         let next = format!("[vfx{fx}]");
         fx += 1;
         filters.push(format!(
@@ -2056,10 +2056,10 @@ async fn encode_shot(
         ));
         video_label = next;
     }
-    if video_label != "[v]" {
-        if let Some(map) = maps.iter_mut().find(|label| label.as_str() == "[v]") {
-            *map = video_label;
-        }
+    if video_label != "[v]"
+        && let Some(map) = maps.iter_mut().find(|label| label.as_str() == "[v]")
+    {
+        *map = video_label;
     }
 
     args.push("-filter_complex".to_string());
