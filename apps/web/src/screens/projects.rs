@@ -55,15 +55,36 @@ struct WbsRow {
 
 // ── the index ─────────────────────────────────────────────────────────────────────────────
 
+/// A sheet opened from the projects index: a schema-driven action sheet bound to the row it
+/// operates on when the action takes an `id`, or unbound for `projects.create`.
+#[derive(Clone)]
+struct IndexSheet {
+    action: String,
+    binding: Option<RecordBinding>,
+}
+
+fn bound_sheet(action: &str, id: &str, version: Option<i64>) -> IndexSheet {
+    IndexSheet {
+        action: action.to_owned(),
+        binding: Some(RecordBinding {
+            fields: vec![("id".to_owned(), id.to_owned())],
+            version: Signal::derive(move || version),
+        }),
+    }
+}
+
 #[component]
 pub fn ProjectsIndex() -> impl IntoView {
     let ctx = expect_context::<AppCtx>();
     let programme = RwSignal::new(String::new());
     let status = RwSignal::new(String::new());
     let search = RwSignal::new(String::new());
+    let refresh = RwSignal::new(0u32);
+    let sheet = RwSignal::new(Option::<IndexSheet>::None);
 
     let data = LocalResource::new(move || {
         let _tenant = ctx.tenant.get();
+        let _ = refresh.get();
         let client = ctx.client();
         let read_programmes = ctx.has_action("programmes.list");
         async move {
@@ -85,6 +106,7 @@ pub fn ProjectsIndex() -> impl IntoView {
         }
     });
     let retry = Callback::new(move |_| data.refetch());
+    let refresh_sheet = Callback::new(move |_| refresh.update(|count| *count += 1));
 
     view! {
         <div class="page" data-ds="studio" aria-labelledby="projects-title" data-testid="projects-index">
@@ -98,6 +120,21 @@ pub fn ProjectsIndex() -> impl IntoView {
                     <p class="muted">
                         "The tenant's delivery projects, their programme, status, type and phase. Open a project for its deliverables, its boards and its work-package specs."
                     </p>
+                </div>
+                <div class="row">
+                    {move || ctx.has_action("projects.create").then(|| view! {
+                        <button
+                            type="button"
+                            class="btn primary"
+                            data-testid="project-new"
+                            on:click=move |_| sheet.set(Some(IndexSheet {
+                                action: "projects.create".to_owned(),
+                                binding: None,
+                            }))
+                        >
+                            "New project"
+                        </button>
+                    })}
                 </div>
             </div>
             {move || match data.get() {
@@ -163,7 +200,7 @@ pub fn ProjectsIndex() -> impl IntoView {
                             view! {
                                 <table class="table" data-testid="projects-table">
                                     <thead>
-                                        <tr><th>"Key"</th><th>"Project"</th><th>"Programme"</th><th>"Status"</th><th>"Type"</th><th>"Phase"</th></tr>
+                                        <tr><th>"Key"</th><th>"Project"</th><th>"Programme"</th><th>"Status"</th><th>"Type"</th><th>"Phase"</th><th>"Actions"</th></tr>
                                     </thead>
                                     <tbody>
                                         {rows.into_iter().map(|project| {
@@ -173,6 +210,15 @@ pub fn ProjectsIndex() -> impl IntoView {
                                                 .as_deref()
                                                 .and_then(|id| programme_map.get(id).cloned())
                                                 .unwrap_or_else(|| "—".to_owned());
+                                            let can_update = ctx.has_action("projects.update");
+                                            let can_close = ctx.has_action("projects.close");
+                                            let row_status = project.status.clone();
+                                            let row_version = project.version;
+                                            let id_edit = project.id.clone();
+                                            let id_activate = project.id.clone();
+                                            let id_pause = project.id.clone();
+                                            let id_archive = project.id.clone();
+                                            let id_close = project.id.clone();
                                             view! {
                                                 <tr data-testid="projects-row" data-project=project.id.clone()>
                                                     <td><strong>{project.key.clone()}</strong></td>
@@ -186,6 +232,80 @@ pub fn ProjectsIndex() -> impl IntoView {
                                                     <td><StatusPill status=project.status.clone()/></td>
                                                     <td>{project.project_type_code.clone().unwrap_or_else(|| "—".to_owned())}</td>
                                                     <td>{project.phase_code.clone().unwrap_or_else(|| "—".to_owned())}</td>
+                                                    <td>
+                                                        <div class="row">
+                                                            {can_update.then(|| view! {
+                                                                <button
+                                                                    type="button"
+                                                                    class="btn small"
+                                                                    data-testid="project-edit"
+                                                                    on:click=move |_| sheet.set(Some(bound_sheet(
+                                                                        "projects.update",
+                                                                        &id_edit,
+                                                                        Some(row_version),
+                                                                    )))
+                                                                >
+                                                                    "Edit"
+                                                                </button>
+                                                            })}
+                                                            {(can_update && matches!(row_status.as_str(), "draft" | "paused")).then(|| view! {
+                                                                <button
+                                                                    type="button"
+                                                                    class="btn small"
+                                                                    data-testid="project-activate"
+                                                                    on:click=move |_| sheet.set(Some(bound_sheet(
+                                                                        "projects.activate",
+                                                                        &id_activate,
+                                                                        None,
+                                                                    )))
+                                                                >
+                                                                    "Activate"
+                                                                </button>
+                                                            })}
+                                                            {(can_update && row_status.as_str() == "active").then(|| view! {
+                                                                <button
+                                                                    type="button"
+                                                                    class="btn small"
+                                                                    data-testid="project-pause"
+                                                                    on:click=move |_| sheet.set(Some(bound_sheet(
+                                                                        "projects.pause",
+                                                                        &id_pause,
+                                                                        None,
+                                                                    )))
+                                                                >
+                                                                    "Pause"
+                                                                </button>
+                                                            })}
+                                                            {(can_update && row_status.as_str() == "closed").then(|| view! {
+                                                                <button
+                                                                    type="button"
+                                                                    class="btn small"
+                                                                    data-testid="project-archive"
+                                                                    on:click=move |_| sheet.set(Some(bound_sheet(
+                                                                        "projects.archive",
+                                                                        &id_archive,
+                                                                        None,
+                                                                    )))
+                                                                >
+                                                                    "Archive"
+                                                                </button>
+                                                            })}
+                                                            {can_close.then(|| view! {
+                                                                <button
+                                                                    type="button"
+                                                                    class="btn small"
+                                                                    data-testid="project-close"
+                                                                    on:click=move |_| sheet.set(Some(bound_sheet(
+                                                                        "projects.close",
+                                                                        &id_close,
+                                                                        None,
+                                                                    )))
+                                                                >
+                                                                    "Close project"
+                                                                </button>
+                                                            })}
+                                                        </div>
+                                                    </td>
                                                 </tr>
                                             }
                                         }).collect_view()}
@@ -196,6 +316,22 @@ pub fn ProjectsIndex() -> impl IntoView {
                     }.into_any()
                 }
             }}
+            {move || sheet.get().map(|open| {
+                let action = open.action.clone();
+                let binding = open.binding.clone();
+                view! {
+                    <div class="palette-backdrop" on:click=move |_| sheet.set(None)>
+                        <div class="palette sheet-modal" on:click=move |event| event.stop_propagation()>
+                            <ActionSheet
+                                action=action
+                                binding=binding
+                                on_refresh=Some(refresh_sheet)
+                                on_close=Callback::new(move |_| sheet.set(None))
+                            />
+                        </div>
+                    </div>
+                }
+            })}
         </div>
     }
 }
