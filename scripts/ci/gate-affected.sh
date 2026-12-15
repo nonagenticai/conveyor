@@ -50,6 +50,14 @@ for arg in "$@"; do
   esac
 done
 
+# ── remote route (opt-in) ────────────────────────────────────────────────────────────────────
+# GATE_AFFECTED_REMOTE=<ssh-host> runs this gate on another host through scripts/ci/gate-remote.sh
+# (an isolated target, ephemeral Postgres/Redis, one gate at a time) instead of the shared local
+# target. Self-test/seam modes and the host-side sentinel GATE_REMOTE_INNER always stay local.
+if [ -z "${GATE_REMOTE_INNER:-}" ] && [ -n "${GATE_AFFECTED_REMOTE:-}" ] && [ -z "$MODE" ]; then
+  exec bash "$ROOT/scripts/ci/gate-remote.sh" "$@"
+fi
+
 # ── pure extractors (self-tested below; no git, no cargo) ─────────────────────────────────────
 
 # Removed `const NAME ... = <value>` lines from a unified diff, one `NAME value` per number.
@@ -482,6 +490,13 @@ if bash scripts/ci/skill_diff.sh "$BASE" "$HEAD"; then
 else
   echo "check 5: check-skills — skipped (no .claude/skills|agents change)"
 fi
+# The skill contract lines the full gate runs (#2017): the checker's own self-test and the
+# check itself also run on a non-skill diff, so a routed remote gate sees the same verdict as
+# scripts/ci/gate.sh. Guarded for the sandbox fixtures that do not carry the checker.
+if [ -f scripts/check-skills.py ]; then
+  echo "check 5: check-skills (all)"; python3 scripts/check-skills.py --check || failed=1
+  echo "check 5: check-skills self-test"; python3 scripts/check-skills.py --self-test || failed=1
+fi
 # DCO 1.1, locally, over the same range and flag as ci-public.yml's `dco` job — a required
 # context. Measured 2026-12-10: conveyor#2022 was unmergeable because its claim marker commit had
 # no trailer, and nothing said so until a runner had fired (#2017).
@@ -514,6 +529,25 @@ echo "check 5: signoff"; bash scripts/ci/check-signoff.sh "$BASE" "$HEAD" || fai
 echo "check 5: signoff (fixtures)"; bash scripts/ci/tests/signoff.sh || failed=1
 echo "check 5: git diff --check"; git diff --check "$BASE...$HEAD" || failed=1
 echo "check 5: check-docs"; node docs/design/scripts/check-docs.cjs || failed=1
+# Offline parity with the full gate / host PR gate: private-reference scan, evidence ratchet
+# against BASE where the refs carry the record, and the static registry invariants. All are
+# offline; none touches GitHub. Guarded for the sandbox fixtures that do not carry them.
+if [ -f scripts/ci/no-private-refs.sh ]; then
+  echo "check 5: no private references"; bash scripts/ci/no-private-refs.sh || failed=1
+fi
+if [ -f scripts/check-evidence-ratchet.py ] && [ -f docs/design/data/standards.js ]; then
+  if git cat-file -e "$BASE:docs/design/data/standards.js" 2>/dev/null \
+     || git cat-file -e "refs/heads/design-pack-live:docs/design/data/standards.js" 2>/dev/null; then
+    echo "check 5: evidence ratchet"; python3 scripts/check-evidence-ratchet.py --base "$BASE" || failed=1
+  else
+    echo "check 5: evidence ratchet — skipped (no standards record at $BASE or refs/heads/design-pack-live)"
+  fi
+elif [ -f scripts/check-evidence-ratchet.py ]; then
+  echo "check 5: evidence ratchet — skipped (no built docs/design/data/standards.js)"
+fi
+if [ -f scripts/check-registry-invariants.py ]; then
+  echo "check 5: registry invariants"; python3 scripts/check-registry-invariants.py --repo . --quiet || failed=1
+fi
 # The claim ledger: a delivered status exists only on a PROVEN row. The check is diff-scoped so
 # an unrelated diff pays nothing; a diff that moves a claim source or the ledger runs it.
 if printf '%s\n' "$CHANGED" | grep -Eq '^(scripts/verify-claims\.py|scripts/build-coverage\.py|docs/evidence/claims\.json|docs/design/scripts/check-coverage\.cjs|docs/design/v2\.js|scripts/claims/action-residuals\.(py|json)|scripts/claims/write-bindings\.json|scripts/claims/generate-write-bindings\.py|scripts/ci/tests/test_action_residuals\.py)$'; then
@@ -529,8 +563,20 @@ if printf '%s\n' "$CHANGED" | grep -Eq '^(scripts/verify-claims\.py|scripts/buil
 else
   echo "check 5: claims ledger (no claim source in the diff)"
 fi
+# #2414: the re-authoring batch, decision driver and publish driver are fixtures too; the
+# diff-scoped check runs them when a reauthor source or the owner seed changes.
+if printf '%s\n' "$CHANGED" | grep -Eq '^(scripts/reauthor-outputs\.py|scripts/decide-gates\.py|scripts/publish-reauth\.py|seed/reauthor-owners\.json|scripts/ci/tests/test_reauthor_outputs\.py|scripts/ci/tests/test_decide_gates\.py|scripts/ci/tests/test_publish_reauth\.py)$'; then
+  echo "check 5: reauthor outputs"; python3 -I scripts/ci/tests/test_reauthor_outputs.py || failed=1
+  echo "check 5: decide gates"; python3 -I scripts/ci/tests/test_decide_gates.py || failed=1
+  echo "check 5: publish reauth"; python3 -I scripts/ci/tests/test_publish_reauth.py || failed=1
+else
+  echo "check 5: reauthor outputs (no reauthor source in the diff)"
+fi
 echo "check 5: collect_units"; python3 scripts/proof/collect_units.py --self-test || failed=1
 echo "check 5: release-fetch retry"; python3 scripts/ci/check-release-fetch.py --self-test || failed=1
+if [ -f scripts/ci/check-release-fetch.py ]; then
+  echo "check 5: release-fetch scan"; python3 scripts/ci/check-release-fetch.py || failed=1
+fi
 echo "check 5: release-fetch retry (618)"; bash scripts/ci/tests/release_fetch_retry.sh || failed=1
 # A workflow that runs on a merge to main must queue, never cancel: the fixed-group record
 # publish was cut off mid-flight by the next merge (run 48971497084).

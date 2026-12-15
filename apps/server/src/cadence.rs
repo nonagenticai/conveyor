@@ -19,8 +19,13 @@ use sqlx::PgPool;
 use uuid::Uuid;
 
 /// Materialise every approved, not-yet-materialised PI cadence in one tenant; returns the cards
-/// created, in order. A plan awaiting a person's approval is reported and left alone.
-pub async fn tick(pool: &PgPool, tenant: TenantId) -> Result<Vec<Uuid>, PlanStoreError> {
+/// created, in order. A plan awaiting a person's approval is reported and left alone. Each
+/// project whose backlog card was drafted is handed to the project-start seam (#2609).
+pub async fn tick(
+    pool: &PgPool,
+    app_key: &str,
+    tenant: TenantId,
+) -> Result<Vec<Uuid>, PlanStoreError> {
     // The listing runs in a tenant-scoped transaction: `programme_cadence` is FORCE-RLS, and a
     // bare pool read has no `app_current_tenant` to match.
     let mut listing = begin_scoped(pool, tenant).await?;
@@ -40,7 +45,20 @@ pub async fn tick(pool: &PgPool, tenant: TenantId) -> Result<Vec<Uuid>, PlanStor
         match spine::materialise_pi_tx(&mut tx, tenant, cadence).await {
             Ok(materialised) => {
                 created.extend(materialised.cards);
+                let projects = materialised.projects;
                 tx.commit().await?;
+                // #2609: cadence materialisation is a handoff path for the one project-start
+                // seam. A pending start begins once when the content is ready; a missing
+                // prerequisite is recorded on the project, never a failed cadence pass.
+                for project in projects {
+                    if let Err(error) = conveyor_actions::board::projects::handoff_project_start(
+                        pool, app_key, tenant, project,
+                    )
+                    .await
+                    {
+                        tracing::warn!(%error, %project, "cadence start handoff failed");
+                    }
+                }
             }
             Err(PlanStoreError::PiPlanNotApproved) => {
                 // Nothing is drafted: the plan has no person's approval. Record the wait as a

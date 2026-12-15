@@ -95,8 +95,8 @@ services:
     ports:
       - "127.0.0.1:8930:8930"
     healthcheck:
-      # `/health/ready` is the probe that checks Postgres through the pooled runtime path,
-      # so "healthy" here means "can serve", not "the process started".
+      # `/health/ready` checks Postgres through the pooled runtime path and the worker's
+      # heartbeat, so "healthy" here means "can serve and execute", not "the process started".
       test: ["CMD-SHELL", "curl -fsS -o /dev/null http://127.0.0.1:8930/health/ready"]
       interval: 10s
       timeout: 3s
@@ -111,6 +111,9 @@ services:
       # the dev stack's first pass from logging a reconnect for a container that is still booting.
       redis:
         condition: service_healthy
+      # Readiness requires a fresh worker heartbeat (#2607), so the worker starts with the app.
+      worker:
+        condition: service_started
 
   # The worker: the other half of the engine. `serve` creates jobs (a `process.step` per step
   # transition) and spawns the bus relay, but it never executes them — only `conveyor worker`

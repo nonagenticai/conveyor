@@ -1,10 +1,11 @@
 #![forbid(unsafe_code)]
 //! `conveyor admin upstream-token` — the per-tenant upstream bearer, sealed in the database.
 //!
-//! The conveyor calls two services with a **tenant's own** credential: `laya.judge` (the SOP
-//! judge) and `inference.chat`/`completions.create` (the router). There is **no platform token**:
-//! each tenant's token is a sealed `secret` row (`laya.token` / `inference.token`), which the
-//! tenant may replace at any time with its own BYO value through `secrets.create`/`secrets.rotate`.
+//! The conveyor calls several services with a **tenant's own** credential: `laya.judge` (the SOP
+//! judge), `inference.chat`/`completions.create` (the router), `produce.speech`, `retrieval.query`,
+//! `lean4.*` and `media.generate_image`. There is **no platform token**: each tenant's token is a
+//! sealed `secret` row (`laya.token`, `inference.token`, …), which the tenant may replace at any
+//! time with its own BYO value through `secrets.create`/`secrets.rotate`.
 //!
 //! This command fills that row. Two sources:
 //!
@@ -29,6 +30,8 @@ use uuid::Uuid;
 pub const SPEECH_TOKEN_SECRET: &str = "speech.token";
 /// The sealed secret the retrieval toolkit's binding names.
 pub const STRATA_TOKEN_SECRET: &str = "strata.token";
+/// The sealed secret the image host's public `/image-gen/` route expects (`media.generate_image`).
+pub const IMAGE_GEN_TOKEN_SECRET: &str = "image_gen.token";
 
 /// The upstream services whose tenant credential the conveyor sends as the bearer.
 #[derive(Clone, Copy, Debug, clap::ValueEnum)]
@@ -47,17 +50,25 @@ pub enum UpstreamService {
     /// licence, so rotating one tenant's prover credential cannot touch its inference one.
     #[value(name = "lean4")]
     Lean4,
+    /// The image host (`media.generate_image`).
+    ///
+    /// Its public `/image-gen/` gate admits only the `conveyor` app, so the mint presents the
+    /// tenant's conveyor licence; the sealed `image_gen.token` is the bearer the engine sends as
+    /// the `<service>.token` candidate for the tenant's image_gen row.
+    #[value(name = "image_gen")]
+    ImageGen,
 }
 
 impl UpstreamService {
     /// Every upstream the refresh walks. One list, so a new service cannot be forgotten by the
     /// scheduled refresh (#1768).
-    pub const ALL: [UpstreamService; 5] = [
+    pub const ALL: [UpstreamService; 6] = [
         UpstreamService::Laya,
         UpstreamService::Inference,
         UpstreamService::Speech,
         UpstreamService::Strata,
         UpstreamService::Lean4,
+        UpstreamService::ImageGen,
     ];
 
     /// The sealed secret's name — the key the engine's `auth` (or a binding alias) names.
@@ -68,6 +79,7 @@ impl UpstreamService {
             Self::Speech => SPEECH_TOKEN_SECRET,
             Self::Strata => STRATA_TOKEN_SECRET,
             Self::Lean4 => conveyor_actions::integrations::lean4::LEAN4_TOKEN_SECRET,
+            Self::ImageGen => IMAGE_GEN_TOKEN_SECRET,
         }
     }
 
@@ -79,6 +91,7 @@ impl UpstreamService {
             Self::Speech => "speech",
             Self::Strata => "strata-rag",
             Self::Lean4 => "lean4-prover",
+            Self::ImageGen => "conveyor",
         }
     }
 }
@@ -308,9 +321,14 @@ mod tests {
             ),
             (UpstreamService::Speech, "speech.token", "speech"),
             (UpstreamService::Strata, "strata.token", "strata-rag"),
+            (UpstreamService::Lean4, "lean4.token", "lean4-prover"),
+            (UpstreamService::ImageGen, "image_gen.token", "conveyor"),
         ] {
             assert_eq!(service.secret(), secret);
             assert_eq!(service.licences_app(), app);
         }
+        // Every variant the refresh walks is in the table above: a new service cannot be added
+        // to ALL and skipped by this check.
+        assert_eq!(UpstreamService::ALL.len(), 6);
     }
 }

@@ -97,6 +97,10 @@ CONTEXT_RULES: list[tuple[str, str]] = [
     # The blog programme's dossier, evidence and review ledger is authored content, the same
     # bounded context as the document family it exports to (conveyor#1979, R09).
     (r"^blog_", "knowledge"),
+    # The narration phrase set, its placement evidence, the acting direction/cast pins and the
+    # pronunciation proposal queue are authored content for a produced script, the same bounded
+    # context as the document, storyboard and music families (conveyor#2416).
+    (r"^narration_", "knowledge"),
     (r"^document$|^authoring_|^knowledge_retrieval$|^procedure$", "knowledge"),
     (r"^tenant$|^tenant_|^app_user$|^platform_admin$|^invite$|^membership$|^secret$|"
      r"^host_registry$|^audit_event$|^event$|^message$|^delivery$|^idempotency_key$|"
@@ -127,6 +131,9 @@ CONTEXT_OVERRIDES = {
     # #2443: the tenant's metered consumption is a commercial record — it feeds the billing
     # rollup and the licence cap — not a `tool_`/`conversation_` child; no prefix rule sees it.
     "usage_event": "licensing",
+    # #2607: the worker's liveness heartbeat is a platform/process fact (like host_registry),
+    # not a work item; no prefix rule names it.
+    "worker_heartbeat": "spine",
 }
 
 # A table whose SQL carries no RLS statement at all. The reason is authored, and `--check`
@@ -139,6 +146,7 @@ TENANCY_REASONS = {
     "dependency_registry": "estate dependency registry; a platform fact, never tenant data",
     "commercial_price": "global commercial price list; shared by every tenant",
     "gate_kind": "global approval-gate vocabulary; shared by every tenant, like commercial_price",
+    "worker_heartbeat": "global worker liveness heartbeat; a process fact, never tenant data",
 }
 
 

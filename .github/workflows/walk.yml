@@ -277,6 +277,8 @@ jobs:
         run: |
           set -euo pipefail
           nohup ./target/debug/conveyor serve > /tmp/walk-serve.log 2>&1 &
+          # Readiness requires a fresh worker heartbeat (#2607).
+          nohup ./target/debug/conveyor worker > /tmp/walk-worker.log 2>&1 &
           for _ in $(seq 1 60); do
             curl -sf -H 'authorization: Bearer dev:alice' http://127.0.0.1:8930/health/ready >/dev/null && break
             sleep 1
@@ -362,6 +364,8 @@ jobs:
         run: |
           echo "=== conveyor serve"
           tail -n 200 /tmp/walk-serve.log || true
+          echo "=== conveyor worker"
+          tail -n 200 /tmp/walk-worker.log || true
 
   walk-gate:
     needs: [classify, census, walk]

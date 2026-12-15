@@ -133,19 +133,19 @@ Feature: Blog programme and delivery model
 
 Verify: `python3 -I scripts/ci/check-blog-plans.py --plan B01`
 
-Verify B01.1: `python3 -I scripts/ci/check-blog-plans.py --plan B01 && grep -q 'portfolio_id' migrations/0123_portfolio_hierarchy.sql && grep -q 'programme_tranche_review' migrations/0051_tranche_review.sql`
+Verify: `python3 -I scripts/ci/check-blog-plans.py --plan B01 && grep -q 'portfolio_id' migrations/0123_portfolio_hierarchy.sql && grep -q 'programme_tranche_review' migrations/0051_tranche_review.sql`
 
-Verify B01.2: `python3 -I scripts/ci/check-blog-plans.py --plan B01 && python3 -I -c "import json;d=json.load(open('seed/catalogue.json'));p={e['code']:e for e in d['entries'] if e.get('kind')=='project_type'}['program'];assert p['meta']['phases']==[]"`
+Verify: `python3 -I scripts/ci/check-blog-plans.py --plan B01 && python3 -I -c "import json;d=json.load(open('seed/catalogue.json'));p={e['code']:e for e in d['entries'] if e.get('kind')=='project_type'}['program'];assert p['meta']['phases']==[]"`
 
-Verify B01.3: `python3 -I scripts/ci/check-blog-plans.py --plan B01 && python3 -I -c "import json;d=json.load(open('seed/catalogue.json'));t={e['code']:e for e in d['entries'] if e.get('kind')=='project_type'};assert t['blog_article']['meta']['phases']==['commission','research','draft','review','publish','verify'];assert 'blog_programme' in t"`
+Verify: `python3 -I scripts/ci/check-blog-plans.py --plan B01 && python3 -I -c "import json;d=json.load(open('seed/catalogue.json'));t={e['code']:e for e in d['entries'] if e.get('kind')=='project_type'};assert t['blog_article']['meta']['phases']==['commission','research','draft','review','publish','verify'];assert 'blog_programme' in t"`
 
-Verify B01.4: `python3 -I scripts/ci/check-blog-plans.py --plan B01 && grep -q 'blog_article.DOING' seed/processes/manifest.yaml && grep -q 'blog_article.DONE' seed/processes/manifest.yaml`
+Verify: `python3 -I scripts/ci/check-blog-plans.py --plan B01 && grep -q 'blog_article.DOING' seed/processes/manifest.yaml && grep -q 'blog_article.DONE' seed/processes/manifest.yaml`
 
-Verify B01.5: `python3 -I scripts/ci/check-blog-plans.py --plan B01`
+Verify: `python3 -I scripts/ci/check-blog-plans.py --plan B01`
 
-Verify B01.6: `python3 -I scripts/ci/check-blog-plans.py --plan B01 && grep -q 'project_dependency' docs/SPEC_V2.md`
+Verify: `python3 -I scripts/ci/check-blog-plans.py --plan B01 && grep -q 'project_dependency' docs/SPEC_V2.md`
 
-Verify B01.7: `python3 -I scripts/ci/check-blog-plans.py --plan B01`
+Verify: `python3 -I scripts/ci/check-blog-plans.py --plan B01`
 
 ## Dependencies
 | Relation | Issue | Why (source) | State |

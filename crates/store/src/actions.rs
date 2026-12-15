@@ -126,12 +126,25 @@ pub struct JobRow {
 pub struct ScheduleRowOut {
     pub id: Uuid,
     pub kind: String,
+    pub name: String,
+    pub catch_up_policy: String,
     pub cron: String,
     pub timezone: String,
     pub enabled: bool,
     pub next_run_at: DateTime<Utc>,
     pub last_run_at: Option<DateTime<Utc>>,
     pub version: i64,
+}
+
+/// The values one `schedule_upsert` call stores for a `(tenant_id, kind, name)` schedule.
+pub struct ScheduleUpsert<'a> {
+    pub kind: &'a str,
+    pub name: &'a str,
+    pub cron: &'a str,
+    pub enabled: bool,
+    pub next_run_at: DateTime<Utc>,
+    pub payload: &'a Value,
+    pub catch_up_policy: &'a str,
 }
 
 /// One `event` row in list form (`type` is a SQL keyword, hence the rename).
@@ -815,47 +828,50 @@ pub async fn job_retry(conn: &mut PgConnection, id: Uuid) -> Result<Option<JobRo
     Ok(row)
 }
 
-/// Every schedule of the tenant.
+/// Every schedule of the tenant, ordered by `(kind, name)` so schedules of one kind are stable.
 pub async fn schedules_list(conn: &mut PgConnection) -> Result<Vec<ScheduleRowOut>, sqlx::Error> {
     sqlx::query_as(
-        "SELECT id, kind, cron, timezone, enabled, next_run_at, last_run_at, version
-           FROM schedule ORDER BY kind",
+        "SELECT id, kind, name, catch_up_policy, cron, timezone, enabled, next_run_at,
+                last_run_at, version
+           FROM schedule ORDER BY kind, name",
     )
     .fetch_all(conn)
     .await
 }
 
-/// Insert or replace the schedule for one kind. The caller computes `next_run_at` from the
-/// same cron value it stores, so the row and its arithmetic cannot diverge.
+/// Insert or replace the schedule for one `(tenant_id, kind, name)`. The caller computes
+/// `next_run_at` from the same cron value it stores, so the row and its arithmetic cannot
+/// diverge.
 pub async fn schedule_upsert(
     conn: &mut PgConnection,
     tenant: TenantId,
-    kind: &str,
-    cron: &str,
-    enabled: bool,
-    next_run_at: DateTime<Utc>,
-    payload: &Value,
+    input: &ScheduleUpsert<'_>,
 ) -> Result<ScheduleRowOut, sqlx::Error> {
     sqlx::query_as(
-        "INSERT INTO schedule (tenant_id, kind, cron, enabled, next_run_at, payload)
-         VALUES ($1, $2, $3, $4, $5, $6)
-         ON CONFLICT (tenant_id, kind) DO UPDATE
+        "INSERT INTO schedule (tenant_id, kind, name, cron, enabled, next_run_at, payload,
+                               catch_up_policy)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+         ON CONFLICT (tenant_id, kind, name) DO UPDATE
              SET cron = excluded.cron,
                  enabled = excluded.enabled,
                  next_run_at = CASE WHEN schedule.cron = excluded.cron
                                     THEN schedule.next_run_at
                                     ELSE excluded.next_run_at END,
                  payload = excluded.payload,
+                 catch_up_policy = excluded.catch_up_policy,
                  version = schedule.version + 1,
                  updated_at = now()
-         RETURNING id, kind, cron, timezone, enabled, next_run_at, last_run_at, version",
+         RETURNING id, kind, name, catch_up_policy, cron, timezone, enabled, next_run_at,
+                   last_run_at, version",
     )
     .bind(tenant.as_uuid())
-    .bind(kind)
-    .bind(cron)
-    .bind(enabled)
-    .bind(next_run_at)
-    .bind(payload)
+    .bind(input.kind)
+    .bind(input.name)
+    .bind(input.cron)
+    .bind(input.enabled)
+    .bind(input.next_run_at)
+    .bind(input.payload)
+    .bind(input.catch_up_policy)
     .fetch_one(conn)
     .await
 }

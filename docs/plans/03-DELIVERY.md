@@ -116,9 +116,14 @@ shape is `.github/ISSUE_TEMPLATE/unit.md`; the rules are:
   restatement: **Independent** (lands without another unit's files), **Negotiable** (outcome fixed,
   implementation settled at delivery), **Valuable** (maps to a benefit or removes a named gap),
   **Estimable** (baseline and files named), **Small** (one issue, one PR), **Testable** (every
-  scenario carries `@verify` and a `Verify:`). A unit that fails a test is split or re-scoped before
+  scenario carries `@verify` and a `Verify:` whose command names a repository artifact the pipeline
+  executes — a `path::test` or `cargo test --test <target>` node, a `scripts/ci/tests/*.sh` harness, a
+  named repository script, or a `live:`/`Produced:` outcome on a unit that declares its
+  `acceptance-blocked-by`; inline shell, a prose sentence and a path outside the repository are not
+  Testable). A unit that fails a test is split or re-scoped before
   the claim; `board.py --dor` refuses a unit created on/after 2026-11-28 whose DoR does not name all
-  six.
+  six, and the route rule adds its own clause for units created on/after 2026-12-15
+  (conveyor#2512).
 - **Acceptance-based DoD.** The `## Definition of done` table has one row per scenario, keyed by the
   scenario's `@verify` id, each naming the evidence and the `Verify:` that passed at the PR head. A
   prose checklist is not the DoD. The project-level counterpart is the `definition-of-ready` and
@@ -143,7 +148,8 @@ shape is `.github/ISSUE_TEMPLATE/unit.md`; the rules are:
 
 **Definition of ready** — the claim gate: baseline and doc blob shas named · every reference resolves
 · one user story with all three clauses non-blank · every part has at least one Gherkin scenario
-with a `@verify=<id>` and a `Verify:` command · the DoR names the six INVEST criteria with the
+with a `@verify=<id>` and a `Verify:` command that routes to an executed proof (issues created
+on/after 2026-12-15) · no two scenarios share an `@verify` id · the DoR names the six INVEST criteria with the
 unit's own evidence (issues created on/after 2026-11-28) · dependencies complete, typed and cited ·
 `Blocker: #N` present iff `status:blocked` · programme fields present and resolvable (issues
 created on/after 2026-11-18) · one-PR scope, file-disjoint or sequenced · scope corrections
@@ -403,7 +409,13 @@ gate.
   PR (the landed #1009 shard for the diff). Run the affected nextest/design/walk/ratchet checks
   only when the diff touches their inputs; the full gate (`bash scripts/ci/gate.sh`) runs once at
   the final ready-lane head — the full gate once, not per push. The Rust compile verdict remains
-  preflight.
+  preflight. On m4, `GATE_AFFECTED_REMOTE=m1 bash scripts/ci/gate-affected.sh` runs the same gate
+  on m1 over tailnet (private cargo target, ephemeral PostgreSQL 19 + Redis, one gate at a time)
+  and writes the local `conveyor-gate-ok` stamp on success; self-test modes stay local. On m4,
+  `GATE_FULL_REMOTE=m1 bash scripts/ci/gate.sh` (or `bash scripts/ci/gate-remote-full.sh --host m1`)
+  runs the full gate on m1 over tailnet with host PostgreSQL 19 + two Redis instances, bounded
+  concurrency, required betterleaks 1.10.1 and one gate at a time, returning its exact exit code;
+  the local Docker path stays the default.
 
 | stack | gate |
 |---|---|
@@ -429,8 +441,8 @@ a verdict in a comment alone is advice.
 | `board.py --claim-check N` | before the claim | the unit's contract gaps, **before** the WIP cap; then the cap itself | 1 refused |
 | `.claude/hooks/block-unready-claim.py` | `git checkout -b` / `switch -c` / `worktree add -b` | `issue/<n>-*` on a `ready:false` unit, naming the gaps and `ready_repair.py`; an audited `DOR_OVERRIDE="reason"` admits it | deny |
 | `board.py --branch-claim REF` | the `create` event, server-side | writes the gaps comment where the claim is read | 2 instrument only |
-| `pr_contract.py` | the PR (`pr-contract` job, a need of `checks`) | `unit_dor_unmet` — the linked unit's DoR still has gaps at the PR head | 1 gaps |
-| `scenario_attest.py` | the PR (`scenario-attest` job, a need of `checks`) | `unit_scenario_unverified` — a `@verify` id whose test is absent, skipped or failed in the head's JUnit, or whose harness/produced result is missing | 1 unverified |
+| `pr_contract.py` | the PR (`pr-contract` job, a need of `checks`) | `unit_dor_unmet` — the linked unit's DoR still has gaps at the PR head; `unit_scenario_rewritten` — the PR's DoD `Verify` is not the command the issue declared (units created on/after 2026-12-15) | 1 gaps |
+| `scenario_attest.py` | the PR (`scenario-attest` job, a need of `checks`) | `unit_scenario_unverified` — a `@verify` id whose proof route produced no passing result at the head: `test:rust`/`test:web` absent, skipped or failed in the JUnit; `harness`/`script` not executed, non-zero or timed out; `produced` at another commit, with no allow-listed producer, or missing without an `acceptance-blocked-by` (then `deferred`, counted, never passed) | 1 unverified |
 | `ready_repair.py --issue N` | when a unit is not ready | nothing — it prints the derived repair and the human items; it never writes to GitHub | 1 gaps |
 
 The two PR-side refusals are forward-only from their recorded dates (`DOR_GATE_SINCE`, and
@@ -490,6 +502,11 @@ gh pr create --base main --head issue/N-<slug> \
 - **2 full pipeline runs per issue**: the PR run and the merge run, plus at most one fix run after
   a red; preflight dispatches are the compile loop and are not counted. Every run is a verdict,
   never a probe.
+- **The live required set is nine contexts.** Classic branch protection on `main` requires
+  no-private-refs, image, secret-scan, service-image, walk-gate, web-gate, design-pack, checks-fast and checks
+  (measured 2026-12-14; ruleset 27178695 contributes only the merge queue). The workflow comment, this list and
+  `scripts/ci/tests/ci_wiring.sh` name the same set; `pr_state.py` reads classic protection and
+  the ruleset together.
 - **A docs-only PR skips the checks and the build.** When every changed path is documentation
   (`docs/**`, any `*.md`, `.claude/**`), the public CI's `classify` job marks the change as
   non-code and `checks`, `image` and `service-image` are **created and skipped** — a job-level

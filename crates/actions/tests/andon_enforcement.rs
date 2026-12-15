@@ -49,8 +49,11 @@ async fn create_programme(running: &support::Running, name: &str) -> String {
     text(output(&body), "id")
 }
 
-/// A project inside a programme, its board and its active lane.
+/// A project inside a programme, its board and its active lane. The project is activated in an
+/// authorised tranche so a run may legitimately start on it (#2604 gates `runs.create`).
 async fn create_programme_project(
+    pg: &support::Pg,
+    seeded: &support::Seeded,
     running: &support::Running,
     programme: &str,
     title: &str,
@@ -71,11 +74,63 @@ async fn create_programme_project(
         .await;
     assert_eq!(status, 201, "{created}");
     let project_id = text(output(&created), "id");
+    let programme_id = Uuid::parse_str(programme).expect("programme uuid");
+    let tranche: Uuid = sqlx::query_scalar(
+        "INSERT INTO programme_tranche (tenant_id, programme_id, number, name, state)
+         VALUES ($1, $2, 1, 'Tranche 1', 'authorised') RETURNING id",
+    )
+    .bind(seeded.tenant_id)
+    .bind(programme_id)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("insert the authorised tranche");
+    let review: Uuid = sqlx::query_scalar(
+        "INSERT INTO programme_tranche_review (tenant_id, tranche_id, decision, evidence,
+                                               reviewed_by)
+         VALUES ($1, $2, 'continue', '{\"acceptance\": \"fixture\"}'::jsonb, $3)
+         RETURNING id",
+    )
+    .bind(seeded.tenant_id)
+    .bind(tranche)
+    .bind(seeded.user_id)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("insert the authorising review");
+    sqlx::query(
+        "UPDATE programme_tranche SET authorisation_review_id = $2
+          WHERE tenant_id = $1 AND id = $3",
+    )
+    .bind(seeded.tenant_id)
+    .bind(review)
+    .bind(tranche)
+    .execute(&pg.super_pool)
+    .await
+    .expect("link the review");
+    sqlx::query(
+        "UPDATE project SET meta = meta || '{\"tranche\": 1}'::jsonb
+          WHERE tenant_id = $1 AND id = $2",
+    )
+    .bind(seeded.tenant_id)
+    .bind(Uuid::parse_str(&project_id).expect("project uuid"))
+    .execute(&pg.super_pool)
+    .await
+    .expect("name the project's tranche");
+    let (status, activated) = running
+        .invoke(
+            "projects.activate",
+            TOKEN,
+            json!({"id": &project_id}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{activated}");
     let (_, view) = running
         .invoke(
             "projects.get",
             TOKEN,
-            json!({"id": project_id}),
+            json!({"id": &project_id}),
             None,
             None,
             None,
@@ -86,7 +141,7 @@ async fn create_programme_project(
         .invoke(
             "boards.get",
             TOKEN,
-            json!({"id": board_id}),
+            json!({"id": &board_id}),
             None,
             None,
             None,
@@ -137,8 +192,10 @@ async fn a_programme_cord_refuses_its_own_programme_and_not_another() {
     let (pg, running, seeded) = fixture().await;
     let programme = create_programme(&running, "Stopped programme").await;
     let other = create_programme(&running, "Running programme").await;
-    let (_, board, lane) = create_programme_project(&running, &programme, "Stopped").await;
-    let (_, other_board, other_lane) = create_programme_project(&running, &other, "Running").await;
+    let (_, board, lane) =
+        create_programme_project(&pg, &seeded, &running, &programme, "Stopped").await;
+    let (_, other_board, other_lane) =
+        create_programme_project(&pg, &seeded, &running, &other, "Running").await;
     let stopped_card = create_card(&running, &board, &lane).await;
     let running_card = create_card(&running, &other_board, &other_lane).await;
 

@@ -1274,6 +1274,51 @@ pub async fn list_dependencies_tx(
         .await?)
 }
 
+/// Backfill typed `blocks` edges from each project's legacy `meta.depends_on` (#2604).
+///
+/// A project whose `meta.depends_on` names another project depends on it, so the named project
+/// blocks the declaring one: the edge is `from_project = dependency`, `to_project = declarer`,
+/// `kind = 'blocks'`. A bare key string and a typed `{"to": <KEY>}` object both name the same
+/// dependency (the historical seed and register shapes); an unresolvable key is skipped because
+/// no edge can name a row that does not exist. Idempotent via the edge's unique key; returns the
+/// number of edges inserted.
+pub async fn backfill_project_dependency_blocks_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+) -> Result<u64, PlanStoreError> {
+    let inserted = sqlx::query(
+        "INSERT INTO project_dependency
+             (tenant_id, programme_id, from_project, to_project, kind, meta)
+         SELECT p.tenant_id, p.programme_id, blocker.id, p.id, 'blocks',
+                jsonb_build_object('source', 'meta.depends_on')
+           FROM project p
+           JOIN LATERAL jsonb_array_elements(
+                  CASE
+                    WHEN jsonb_typeof(p.meta->'depends_on') = 'array'
+                      THEN p.meta->'depends_on'
+                    ELSE '[]'::jsonb
+                  END
+                ) AS item(value) ON true
+           JOIN project blocker
+             ON blocker.tenant_id = p.tenant_id
+            AND blocker.key = CASE
+                  WHEN jsonb_typeof(item.value) = 'string'
+                    THEN btrim(item.value #>> '{}')
+                  WHEN jsonb_typeof(item.value) = 'object'
+                    THEN btrim(coalesce(item.value->>'to', item.value->>'project', ''))
+                  ELSE ''
+                END
+          WHERE p.tenant_id = $1
+            AND blocker.id <> p.id
+          ON CONFLICT (tenant_id, from_project, to_project, kind) DO NOTHING",
+    )
+    .bind(tenant.as_uuid())
+    .execute(&mut *conn)
+    .await?
+    .rows_affected();
+    Ok(inserted)
+}
+
 // ── portfolio.in_flight (a read model, never a row) ─────────────────────────────────────
 
 /// One in-flight project.
@@ -1990,39 +2035,56 @@ pub enum ProjectTrancheState {
 /// The programme tranche that governs a project's start: its number and state, when the
 /// project belongs to a programme with tranche rows.
 ///
-/// The project's `meta.tranche` names its tranche; a project that declares none is governed by
-/// the first delivery tranche (number 1).
+/// The project's `tranche_id` is its actual assignment and wins; `meta.tranche` is a legacy
+/// fallback used only when `tranche_id` is null. A project with neither assignment is
+/// `ProjectTrancheState::Missing`, never silently treated as tranche 1 (#2604 P2).
 pub async fn project_tranche_state_tx(
     conn: &mut PgConnection,
     tenant: TenantId,
     project_id: Uuid,
 ) -> Result<ProjectTrancheState, PlanStoreError> {
-    let project: Option<(Option<Uuid>, Value)> =
-        sqlx::query_as("SELECT programme_id, meta FROM project WHERE tenant_id = $1 AND id = $2")
-            .bind(tenant.as_uuid())
-            .bind(project_id)
-            .fetch_optional(&mut *conn)
-            .await?;
-    let (programme, meta) = project.ok_or(PlanStoreError::NotFound { what: "project" })?;
+    let project: Option<(Option<Uuid>, Option<Uuid>, Value)> = sqlx::query_as(
+        "SELECT programme_id, tranche_id, meta FROM project WHERE tenant_id = $1 AND id = $2",
+    )
+    .bind(tenant.as_uuid())
+    .bind(project_id)
+    .fetch_optional(&mut *conn)
+    .await?;
+    let (programme, tranche_id, meta) =
+        project.ok_or(PlanStoreError::NotFound { what: "project" })?;
     let Some(programme) = programme else {
         return Ok(ProjectTrancheState::Standalone);
     };
-    let number = meta
-        .get("tranche")
-        .and_then(Value::as_i64)
-        .and_then(|value| i32::try_from(value).ok())
-        .unwrap_or(1);
-    let state: Option<String> = sqlx::query_scalar(
-        "SELECT state FROM programme_tranche
-          WHERE tenant_id = $1 AND programme_id = $2 AND number = $3",
-    )
-    .bind(tenant.as_uuid())
-    .bind(programme)
-    .bind(number)
-    .fetch_optional(&mut *conn)
-    .await?;
-    Ok(match state {
-        Some(state) => ProjectTrancheState::State { number, state },
+    let row: Option<(i32, String)> = if let Some(tranche_id) = tranche_id {
+        sqlx::query_as(
+            "SELECT number, state FROM programme_tranche
+              WHERE tenant_id = $1 AND programme_id = $2 AND id = $3",
+        )
+        .bind(tenant.as_uuid())
+        .bind(programme)
+        .bind(tranche_id)
+        .fetch_optional(&mut *conn)
+        .await?
+    } else {
+        let Some(number) = meta
+            .get("tranche")
+            .and_then(Value::as_i64)
+            .and_then(|value| i32::try_from(value).ok())
+        else {
+            return Ok(ProjectTrancheState::Missing);
+        };
+        sqlx::query_as(
+            "SELECT number, state FROM programme_tranche
+              WHERE tenant_id = $1 AND programme_id = $2 AND number = $3",
+        )
+        .bind(tenant.as_uuid())
+        .bind(programme)
+        .bind(number)
+        .fetch_optional(&mut *conn)
+        .await?
+    };
+    Ok(match row {
+        Some((number, state)) => ProjectTrancheState::State { number, state },
         // A programme-bound project whose programme has no row for its tranche is refused,
         // never treated as authorised: a fresh programme that has authorised no tranche cannot
         // let its projects start (v1-w2b-2).
@@ -4630,6 +4692,9 @@ pub async fn set_pi_cadence_approval_state_tx(
 pub struct PiMaterialisation {
     /// The cards created, in WSJF order.
     pub cards: Vec<Uuid>,
+    /// The distinct projects whose boards received a drafted card, in draft order. Each is a
+    /// handoff point for the project-start seam (#2609).
+    pub projects: Vec<Uuid>,
     /// The backlog rows the WIP bound left untouched.
     pub backlog_left: i64,
 }
@@ -4645,11 +4710,14 @@ pub struct PiMaterialisation {
 /// The backlog is a `wbs_node(kind='deliverable', status='open')` row with no card yet, across
 /// every project whose `programme_id` is the cadence's programme (the ART's standing backlog).
 /// The score is `(business_value + time_criticality + risk_reduction) / job_size`, computed in
-/// the ordering and never stored (D-T1-4). The drafts land in the board named by
-/// `meta.board_id`'s intake lane, bounded by the active lane's `wip_limit` minus the cards live
-/// there; the cadence then moves `planned → materialised` in the same transaction, so a second
-/// tick creates nothing. A tick with no free slot writes nothing and leaves the cadence
-/// un-materialised, so a later tick still drafts.
+/// the ordering and never stored (D-T1-4). Each draft lands in the intake lane of the first
+/// board (by position) of the project that owns the WBS node, so a deliverable of project B is
+/// carded on project B's board; a project with no board refuses the materialisation rather
+/// than carding its work on another project's board. The selection is bounded by the configured
+/// board's active lane's `wip_limit` minus the cards live there; the cadence then moves
+/// `planned → materialised` in the same transaction, so a second tick creates nothing. A tick
+/// with no free slot writes nothing and leaves the cadence un-materialised, so a later tick
+/// still drafts.
 pub async fn materialise_pi_tx(
     conn: &mut PgConnection,
     tenant: TenantId,
@@ -4698,8 +4766,8 @@ pub async fn materialise_pi_tx(
         .and_then(Value::as_str)
         .ok_or(PlanStoreError::Illegal(PlanError::CadenceCardTypeMissing))?
         .to_owned();
-    // The board names the lanes the drafts land in and must exist; the BACKLOG is the cadence's
-    // programme, not the board's one project (v1-p82-5).
+    // The configured board must exist and names the lane whose WIP bound caps the selection; the
+    // BACKLOG is the cadence's programme, not the board's one project (v1-p82-5).
     let board_project: Option<Uuid> =
         sqlx::query_scalar("SELECT project_id FROM board WHERE tenant_id = $1 AND id = $2")
             .bind(tenant.as_uuid())
@@ -4751,25 +4819,26 @@ pub async fn materialise_pi_tx(
         return Ok(PiMaterialisation::default());
     }
 
-    let backlog_sql = "SELECT n.id, n.title, n.business_value, n.time_criticality,
+    let backlog_sql = "SELECT n.id, n.project_id, n.title, n.business_value, n.time_criticality,
                               n.risk_reduction, n.job_size
            FROM wbs_node n
            JOIN project p ON p.tenant_id = n.tenant_id AND p.id = n.project_id
           WHERE n.tenant_id = $1 AND p.programme_id = $2 AND n.kind = 'deliverable'
             AND n.status = 'open' AND n.card_id IS NULL
             AND n.planned_cadence_id IS NULL";
-    let rows: Vec<(Uuid, String, i32, i32, i32, i32)> = sqlx::query_as(AssertSqlSafe(format!(
-        "{backlog_sql}
+    let rows: Vec<(Uuid, Uuid, String, i32, i32, i32, i32)> =
+        sqlx::query_as(AssertSqlSafe(format!(
+            "{backlog_sql}
          ORDER BY ((n.business_value + n.time_criticality + n.risk_reduction)::numeric
                    / n.job_size) DESC,
                   n.position, n.id
          LIMIT $3"
-    )))
-    .bind(tenant.as_uuid())
-    .bind(cadence.programme_id)
-    .bind(slots)
-    .fetch_all(&mut *conn)
-    .await?;
+        )))
+        .bind(tenant.as_uuid())
+        .bind(cadence.programme_id)
+        .bind(slots)
+        .fetch_all(&mut *conn)
+        .await?;
     let backlog_total: i64 = sqlx::query_scalar(AssertSqlSafe(format!(
         "SELECT count(*) FROM ({backlog_sql}) backlog"
     )))
@@ -4779,8 +4848,11 @@ pub async fn materialise_pi_tx(
     .await?;
 
     let mut cards = Vec::with_capacity(rows.len());
-    for (index, (node_id, title, business_value, time_criticality, risk_reduction, job_size)) in
-        rows.iter().enumerate()
+    let mut projects: Vec<Uuid> = Vec::new();
+    for (
+        index,
+        (node_id, node_project, title, business_value, time_criticality, risk_reduction, job_size),
+    ) in rows.iter().enumerate()
     {
         // The domain is the arithmetic's single owner: a row whose inputs do not score is not
         // drafted, even if a CHECK were ever loosened.
@@ -4790,6 +4862,41 @@ pub async fn materialise_pi_tx(
             risk_reduction: *risk_reduction,
             job_size: *job_size,
         })?;
+        // Each deliverable's card lives on its own project's board (the first board by
+        // position, the one `projects.create` creates). A project with no board refuses the
+        // materialisation; its work is never carded on another project's board.
+        let project_board: Option<Uuid> = sqlx::query_scalar(
+            "SELECT id FROM board
+              WHERE tenant_id = $1 AND project_id = $2
+              ORDER BY position, id
+              LIMIT 1",
+        )
+        .bind(tenant.as_uuid())
+        .bind(*node_project)
+        .fetch_optional(&mut *conn)
+        .await?;
+        let Some(target_board) = project_board else {
+            return Err(PlanStoreError::NotFound {
+                what: "project board",
+            });
+        };
+        let target_intake: Uuid = if target_board == board_id {
+            intake
+        } else {
+            sqlx::query_scalar(
+                "SELECT id FROM list
+                  WHERE tenant_id = $1 AND board_id = $2 AND kind = 'intake'
+                  ORDER BY position, id
+                  LIMIT 1",
+            )
+            .bind(tenant.as_uuid())
+            .bind(target_board)
+            .fetch_optional(&mut *conn)
+            .await?
+            .ok_or(PlanStoreError::NotFound {
+                what: "intake lane",
+            })?
+        };
         let card_id: Uuid = sqlx::query_scalar(
             "INSERT INTO card (tenant_id, board_id, list_id, card_type_id, name, description,
                                position, meta)
@@ -4799,7 +4906,7 @@ pub async fn materialise_pi_tx(
              RETURNING id",
         )
         .bind(tenant.as_uuid())
-        .bind(intake)
+        .bind(target_intake)
         .bind(card_type_id)
         .bind(title)
         .bind(rust_decimal::Decimal::from(index as i64))
@@ -4821,6 +4928,9 @@ pub async fn materialise_pi_tx(
         .execute(&mut *conn)
         .await?;
         cards.push(card_id);
+        if !projects.contains(node_project) {
+            projects.push(*node_project);
+        }
     }
 
     sqlx::query(
@@ -4839,6 +4949,7 @@ pub async fn materialise_pi_tx(
     Ok(PiMaterialisation {
         backlog_left: backlog_total - i64::try_from(cards.len()).unwrap_or(i64::MAX),
         cards,
+        projects,
     })
 }
 

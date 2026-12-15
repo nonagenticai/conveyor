@@ -1,0 +1,4 @@
+# Final live outputs probe (16 workers, 180 s timeout; scripts/verify-claims.py probe_outputs unchanged)
+claims: outputs probe {'outputs': 2248, 'probed': 2248}; 9 failures
+# Correction pass over the 315 rows that returned 503 while the deployment rolled / readiness flapped; same probe_outputs, 4 workers
+subset probe {'outputs': 2248, 'probed': 315}; 0 failures
