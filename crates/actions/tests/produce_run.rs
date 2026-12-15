@@ -391,6 +391,116 @@ async fn unknown_blueprint_and_missing_phase_input_are_typed_refusals() {
     assert_eq!(runs, 0, "a refusal wrote run state");
 }
 
+/// A card-less `produce.run` of a blueprint whose phase binds a published procedure is refused
+/// up front with `produce.procedure_requires_card`, naming the blueprint and the phase — before
+/// any workflow or run row is written.
+///
+/// @verify=UF4.1 — a card-less procedure-bound blueprint is refused by name.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn card_less_procedure_bound_blueprint_refused_by_name() {
+    use std::collections::BTreeMap;
+
+    use conveyor_domain::process::ActionFacts;
+    use conveyor_workflow::definition::{NodeKindTag, PublishFacts, validate_publish};
+
+    let (_pg, _seeded, running) = fixture().await;
+    let project_id = project(&running, "Produce card-less procedure").await;
+
+    // The bound procedure key is published in the tenant, so publish validation — which runs
+    // before the card check in `produce.run` — accepts the compiled definition.
+    const PROCEDURE: &str = "merqi.produce.authoring";
+    support::publish_sop(&running, PROCEDURE).await;
+
+    // Build an in-memory blueprint whose outline phase binds the published procedure. No
+    // committed blueprint binds one (`crates/produce/tests/define.rs` pins the committed phases
+    // unbound), so this drives the handler's own refusal guard — `produce.run` calls exactly
+    // `procedure_requires_card` — with a real compiled definition and the live registry.
+    let names = conveyor_actions::registry().names();
+    let loaded =
+        conveyor_produce::manifest::load_all(&names).expect("the committed blueprints load");
+    let mut blueprint = loaded
+        .blueprints
+        .iter()
+        .find(|blueprint| blueprint.key == "course")
+        .expect("course is committed")
+        .clone();
+    blueprint
+        .phases
+        .iter_mut()
+        .find(|phase| phase.id == "outline")
+        .expect("course has an outline phase")
+        .procedure_key = Some(PROCEDURE.to_owned());
+    let phases: BTreeMap<String, Value> = blueprint
+        .phases
+        .iter()
+        .map(|phase| (phase.id.clone(), json!({})))
+        .collect();
+    let definition = conveyor_produce::define::build(&blueprint, &phases)
+        .expect("the procedure-bound blueprint compiles");
+    assert_eq!(
+        definition.nodes[0].kind,
+        NodeKindTag::Procedure,
+        "the bound outline phase compiles to a procedure node"
+    );
+
+    // The bound procedure is published, so publish validation accepts the definition: the card
+    // check is the only refusal left to fire.
+    let actions: Vec<ActionFacts> = conveyor_actions::registry()
+        .iter()
+        .map(|spec| ActionFacts {
+            name: spec.name.to_string(),
+            idempotent: spec.idempotent,
+        })
+        .collect();
+    let procedures = vec![PROCEDURE.to_owned()];
+    validate_publish(
+        &definition,
+        &PublishFacts {
+            actions: &actions,
+            procedures: &procedures,
+            gates: &[],
+        },
+    )
+    .expect("the bound procedure key is published");
+
+    let refusal = conveyor_actions::produce::procedure_requires_card(&blueprint, &definition, None)
+        .expect_err("a card-less procedure-bound run is refused");
+    assert_eq!(refusal.status, 422, "the refusal is a 422: {refusal:?}");
+    assert_eq!(
+        refusal.code, "action-invalid-input",
+        "the refusal is the typed schema refusal: {refusal:?}"
+    );
+    assert_eq!(
+        refusal.errors.len(),
+        1,
+        "the refusal carries one field error: {refusal:?}"
+    );
+    let error = &refusal.errors[0];
+    assert_eq!(error.field, "card_id", "{refusal:?}");
+    assert_eq!(
+        error.code, "produce.procedure_requires_card",
+        "the field error carries the refusal's own code: {refusal:?}"
+    );
+    assert!(
+        error.detail.contains("course"),
+        "the refusal names the blueprint: {refusal:?}"
+    );
+    assert!(
+        error.detail.contains("outline"),
+        "the refusal names the procedure-bound phase: {refusal:?}"
+    );
+    assert!(
+        error.detail.contains("card_id"),
+        "the refusal names the missing field: {refusal:?}"
+    );
+
+    // A card-scoped run of the same blueprint passes the guard.
+    let card_id = card(&running, &project_id, "Bound phase").await;
+    let card_uuid = Uuid::parse_str(&card_id).expect("card id");
+    conveyor_actions::produce::procedure_requires_card(&blueprint, &definition, Some(card_uuid))
+        .expect("a card-scoped run of a procedure-bound blueprint is allowed");
+}
+
 /// The store's rule, surfaced: a card-less run is project-scoped and one live run per project is
 /// permitted (`uq_run_project_live`, migration 0023), so the second start is a 409.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
