@@ -269,7 +269,9 @@ def heal_implicated(entries: tuple[queue_alarm.GroupEntry, ...], step: str,
 def choose_heal_pr(entries: tuple[queue_alarm.GroupEntry, ...],
                    changed_by_pr: dict[int, dict[str, str] | None],
                    entry_blobs_by_pr: dict[int, dict[str, str] | None],
-                   step: str, log_text: str) -> tuple[int | None, str]:
+                   step: str, log_text: str, *,
+                   head_matches: dict[int, bool | None] | None = None
+                   ) -> tuple[int | None, str]:
     """(pr, refusal): the one implicated batch member with a verified head, else a refusal."""
     implicated = heal_implicated(entries, step, log_text, changed_by_pr)
     if len(implicated) != 1:
@@ -279,13 +281,25 @@ def choose_heal_pr(entries: tuple[queue_alarm.GroupEntry, ...],
             f"{named}; refusing to push to any branch")
     entry = next(e for e in entries if e.pr == implicated[0])
     if entry.commit:
-        match = queue_alarm.blobs_match(entry_blobs_by_pr.get(entry.pr),
-                                        changed_by_pr.get(entry.pr))
+        if head_matches is not None and entry.pr in head_matches:
+            match = head_matches[entry.pr]
+        else:
+            match = queue_alarm.blobs_match(entry_blobs_by_pr.get(entry.pr),
+                                            changed_by_pr.get(entry.pr))
         if match is not True:
             return None, (
                 f"PR #{entry.pr} is implicated but its current head does not match the queued "
                 "commit (or could not be verified); nothing is pushed")
     return entry.pr, ""
+
+
+def pr_head_sha(repo: str, n: int) -> str | None:
+    """The PR's current head sha, or None when unreadable."""
+    cp = sh(["gh", "api", f"repos/{repo}/pulls/{n}", "--jq", ".head.sha"])
+    if cp.returncode != 0:
+        return None
+    sha = (cp.stdout or "").strip().strip('"').lower()
+    return sha or None
 
 
 def derive_from_run(repo: str, run_id: str) -> tuple[int, str, str, str, str] | None:
@@ -332,7 +346,8 @@ def derive_from_run(repo: str, run_id: str) -> tuple[int, str, str, str, str] | 
         entry = group.entries[0]
         if entry.commit:
             changed = queue_alarm.pr_file_blobs(repo, entry.pr)
-            match = queue_alarm.blobs_match(queue_alarm.entry_file_blobs(repo, entry), changed)
+            pr_head = pr_head_sha(repo, entry.pr) or ""
+            match = queue_alarm.entry_head_match(repo, base_sha, entry, pr_head, changed)
             if match is not True:
                 return entry.pr, "", step, cls, (
                     "the PR's current head does not match the queued commit (or could not be "
@@ -340,7 +355,14 @@ def derive_from_run(repo: str, run_id: str) -> tuple[int, str, str, str, str] | 
         return entry.pr, "", step, cls, ""
     changed_by_pr = {e.pr: queue_alarm.pr_file_blobs(repo, e.pr) for e in group.entries}
     entry_blobs_by_pr = {e.pr: queue_alarm.entry_file_blobs(repo, e) for e in group.entries}
-    pr, refusal = choose_heal_pr(group.entries, changed_by_pr, entry_blobs_by_pr, step, log_text)
+    head_matches = {
+        e.pr: queue_alarm.entry_head_match(repo, base_sha, e,
+                                           pr_head_sha(repo, e.pr) or "",
+                                           changed_by_pr.get(e.pr))
+        for e in group.entries
+    }
+    pr, refusal = choose_heal_pr(group.entries, changed_by_pr, entry_blobs_by_pr, step,
+                                 log_text, head_matches=head_matches)
     return (pr if pr is not None else ref_pr), "", step, cls, refusal
 
 

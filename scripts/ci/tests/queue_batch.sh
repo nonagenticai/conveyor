@@ -85,6 +85,7 @@ case "${1:-}" in
       *compare/$FAKE_C1...$FAKE_HEAD) cat "$FAKE_STATE/e101.json" ;;
       *pulls/100/files) cat "$FAKE_STATE/f100.json" ;;
       *pulls/101/files) cat "$FAKE_STATE/f101.json" ;;
+      *compare/*) printf '{"merge_base_commit":{"sha":"%s"},"files":[]}' "$FAKE_BASE" ;;
       *) echo "fake gh: unhandled api $*" >&2; exit 1 ;;
     esac ;;
   label) exit 0 ;;

@@ -219,5 +219,18 @@ class GroupBlame(unittest.TestCase):
         self.assertIn("#999", body)
 
 
+class HeadMatchBaseModified(unittest.TestCase):
+    def test_a_base_modified_shared_file_is_not_a_false_stale(self):
+        entry = {"shared.txt": "merged-blob", "crates/foo/src.rs": "x"}
+        pr = {"shared.txt": "pr-head-blob", "crates/foo/src.rs": "x"}
+        self.assertTrue(qa.head_matches_blobs(entry, pr, {"shared.txt"}))
+        # Mutation control: without the base-changed file set the same input reads stale.
+        self.assertFalse(qa.head_matches_blobs(entry, pr, set()))
+        # A changed-file list mismatch is still stale even with base changes.
+        self.assertFalse(qa.head_matches_blobs(entry, {"crates/foo/src.rs": "x"}, {"shared.txt"}))
+        self.assertIsNone(qa.head_matches_blobs(None, pr, set()))
+        self.assertIsNone(qa.head_matches_blobs(entry, pr, None))
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)

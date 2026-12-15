@@ -61,7 +61,8 @@ case "${1:-}" in
     esac ;;
   api)
     case "${2:-}" in
-      *compare/*) cat "$FAKE_STATE/compare.json" ;;
+      *compare/$FAKE_BASE...$FAKE_M) cat "$FAKE_STATE/compare.json" ;;
+      *compare/*) printf '{"merge_base_commit":{"sha":"%s"},"files":[]}' "$FAKE_BASE" ;;
       *pulls/*/files) cat "$FAKE_STATE/files.json" ;;
       *) cat "$FAKE_STATE/files.json" ;;
     esac ;;
@@ -102,8 +103,8 @@ EOF
 }
 
 run_alarm() {  # runs the alarm against the fixture; extra args pass through (e.g. --dry-run)
-  ( cd "$FIX" && PATH="$FIX/bin:$PATH" FAKE_STATE="$STATE" \
-      python3 "$ROOT/scripts/ci/queue_alarm.py" --run 999 --repo test/repo \
+  ( cd "$FIX" && PATH="$FIX/bin:$PATH" FAKE_STATE="$STATE" FAKE_BASE="$BASE" \
+      FAKE_M="$M" python3 "$ROOT/scripts/ci/queue_alarm.py" --run 999 --repo test/repo \
         --log-file "$STATE/log.txt" "$@" )
 }
 

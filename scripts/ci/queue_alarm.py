@@ -324,12 +324,68 @@ def pr_file_blobs(repo: str, n: int) -> dict[str, str] | None:
             for f in files if isinstance(f, dict) and f.get("filename")}
 
 
+def head_matches_blobs(entry_blobs: dict[str, str] | None,
+                       pr_blobs: dict[str, str] | None,
+                       base_changed: set[str] | None) -> bool | None:
+    """True when the PR's current head has the content the group commit measured.
+
+    A file the base branch also changed after the PR branched appears in the queue squash as
+    the merge result, not the PR-head blob, so its blob sha is skipped; the changed-file list
+    must still match exactly and every other blob sha must match."""
+    if entry_blobs is None or pr_blobs is None or base_changed is None:
+        return None
+    if set(entry_blobs) != set(pr_blobs):
+        return False
+    return all(entry_blobs[name] == pr_blobs[name]
+               for name in entry_blobs if name not in base_changed)
+
+
 def blobs_match(entry_blobs: dict[str, str] | None,
                 pr_blobs: dict[str, str] | None) -> bool | None:
-    """True when the PR's current head has exactly the content the group commit measured."""
-    if entry_blobs is None or pr_blobs is None:
+    """Strict match with no base-side changes (the simple case and legacy callers)."""
+    return head_matches_blobs(entry_blobs, pr_blobs, set())
+
+
+def base_changed_files(repo: str, base_sha: str, pr_head: str) -> set[str] | None:
+    """Files changed on the base branch between the PR's merge base and the queue base."""
+    if not base_sha or not pr_head:
         return None
-    return entry_blobs == pr_blobs
+    cp = sh(["gh", "api", f"repos/{repo}/compare/{base_sha}...{pr_head}"], timeout=120)
+    if cp.returncode != 0:
+        return None
+    try:
+        data = json.loads(cp.stdout or "{}")
+    except json.JSONDecodeError:
+        return None
+    merge_base = str((data.get("merge_base_commit") or {}).get("sha") or "")
+    if not merge_base:
+        return None
+    if merge_base == base_sha:
+        return set()
+    cp = sh(["gh", "api", f"repos/{repo}/compare/{merge_base}...{base_sha}"], timeout=120)
+    if cp.returncode != 0:
+        return None
+    try:
+        diff = json.loads(cp.stdout or "{}")
+    except json.JSONDecodeError:
+        return None
+    files = diff.get("files")
+    if not isinstance(files, list):
+        return None
+    return {str(f.get("filename")) for f in files
+            if isinstance(f, dict) and f.get("filename")}
+
+
+def entry_head_match(repo: str, base_sha: str, entry: GroupEntry, pr_head: str,
+                     changed: dict[str, str] | None) -> bool | None:
+    """Whether the PR's current head still matches the queued content for this entry."""
+    if not entry.commit or not entry.parent or not base_sha or not pr_head or changed is None:
+        return None
+    entry_blobs = entry_file_blobs(repo, entry)
+    if entry_blobs is None or set(entry_blobs) != set(changed):
+        return None if entry_blobs is None else False
+    return head_matches_blobs(entry_blobs, changed,
+                              base_changed_files(repo, base_sha, pr_head))
 
 
 @dataclass(frozen=True)
@@ -368,7 +424,9 @@ def unique_culprit(blames: list[Blame]) -> Blame | None:
 def plan_attribution(entries: tuple[GroupEntry, ...], states: dict[int, dict],
                      changed_by_pr: dict[int, dict[str, str] | None],
                      entry_blobs_by_pr: dict[int, dict[str, str] | None],
-                     directory: str | None) -> tuple[list[Blame], dict[int, str], int | None]:
+                     directory: str | None, *,
+                     head_matches: dict[int, bool | None] | None = None
+                     ) -> tuple[list[Blame], dict[int, str], int | None]:
     """Blames, per-PR roles and the single culprit PR (None when ambiguous or unknown).
 
     Roles: culprit (exactly one implicated PR), victim (does not touch the failing directory),
@@ -378,7 +436,10 @@ def plan_attribution(entries: tuple[GroupEntry, ...], states: dict[int, dict],
         state = states[entry.pr]
         changed = changed_by_pr.get(entry.pr)
         base = blame_entry(entry, state, changed, {}, directory)
-        head_match = blobs_match(entry_blobs_by_pr.get(entry.pr), changed)
+        if head_matches is not None and entry.pr in head_matches:
+            head_match = head_matches[entry.pr]
+        else:
+            head_match = blobs_match(entry_blobs_by_pr.get(entry.pr), changed)
         blames.append(Blame(base.pr, base.entry, base.state, base.current, base.files,
                             base.implicated, head_match))
     hits = [b for b in blames if b.implicated is True]
@@ -711,7 +772,7 @@ def main(argv: list[str]) -> int:
               file=sys.stderr)
         return 1
     ref_changed = pr_file_blobs(args.repo, ref_entry.pr)
-    ref_head_match = blobs_match(entry_file_blobs(args.repo, ref_entry), ref_changed)
+    ref_head_match = entry_head_match(args.repo, base_sha, ref_entry, ref_current, ref_changed)
     ref_stale = ref_head_match is False
 
     if conclusion == "success":
@@ -751,9 +812,14 @@ def main(argv: list[str]) -> int:
             parsed["dir"] = directory
 
     changed_by_pr = {e.pr: pr_file_blobs(args.repo, e.pr) for e in group.entries}
-    entry_blobs_by_pr = {e.pr: entry_file_blobs(args.repo, e) for e in group.entries}
+    head_matches = {
+        e.pr: entry_head_match(args.repo, base_sha, e,
+                               (states[e.pr].get("headRefOid") or "").lower(),
+                               changed_by_pr.get(e.pr))
+        for e in group.entries
+    }
     blames, roles, culprit_pr = plan_attribution(
-        group.entries, states, changed_by_pr, entry_blobs_by_pr, directory)
+        group.entries, states, changed_by_pr, {}, directory, head_matches=head_matches)
     allowed_label = label_target(blames, culprit_pr)
     group_rows = [] if len(blames) > 1 else None
     if group_rows is not None:
