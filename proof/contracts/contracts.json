@@ -1,0 +1,535 @@
+{
+  "schema": "conveyor.acceptance-contracts/v1",
+  "sources": [
+    {
+      "path": "docs/plans/architecture/services/AS-01-portfolio-and-in-flight.md",
+      "sha256": "40a5edf4d8e5db0a8c30c3802b2d3eda5677e59ceb5373e994973fc0ca46a363",
+      "scenarios": 5
+    },
+    {
+      "path": "docs/plans/architecture/services/AS-06-architecture-repository-and-adm.md",
+      "sha256": "284f22ccf2cc366ecc217e188bef06bded83a8a031444e875e3f8854e07e3e5f",
+      "scenarios": 4
+    },
+    {
+      "path": "docs/plans/architecture/services/AS-08-project-lifecycle-and-pm.md",
+      "sha256": "42a85fa6e9ea59b70424b1df8a26405199b93d4b73b86fbd7845a31cda34982e",
+      "scenarios": 4
+    },
+    {
+      "path": "docs/plans/architecture/services/AS-10-board-and-card.md",
+      "sha256": "6d894bff59d75d568f6a73cad07782b0252efd0b50e6eb2b31f90e33d450cb15",
+      "scenarios": 4
+    },
+    {
+      "path": "docs/plans/architecture/services/AS-14-meeting.md",
+      "sha256": "3098a0e22363c687a46046b235b61ee92be2f53056bda6c53b92ba6ca35f3337",
+      "scenarios": 4
+    },
+    {
+      "path": "docs/plans/architecture/services/AS-16-position-and-authority.md",
+      "sha256": "ce4416f4165847af512c1181fb4b2d3cad6ac42a1b8af63a0d178f800f7b3d8c",
+      "scenarios": 4
+    },
+    {
+      "path": "docs/plans/architecture/services/AS-20-metrics-and-metering.md",
+      "sha256": "c52a73333ce1b7662b271bd6037dc1ee741cbcf4627dd615a0ca227d09c7a81a",
+      "scenarios": 4
+    },
+    {
+      "path": "docs/plans/architecture/services/AS-25-tool-estate-and-broker.md",
+      "sha256": "8e749455870c36a5f9f05817ae4e7b1db82edd5e25d77101a2a11c87e159c9a6",
+      "scenarios": 4
+    },
+    {
+      "path": "docs/plans/architecture/services/AS-29-development-execution.md",
+      "sha256": "d81c1be955eca383c437263b057756dc7788e34f29ce44d7529767f55fc0d30a",
+      "scenarios": 4
+    },
+    {
+      "path": "docs/plans/architecture/services/AS-31-marketing-campaign-and-lead-intake.md",
+      "sha256": "9607a529dea59b25dc2e359c509d6122da4ecebe72fe90d025626956733d98e5",
+      "scenarios": 4
+    },
+    {
+      "path": "docs/plans/architecture/services/AS-33-sales-lead-to-order.md",
+      "sha256": "e48b401eea2d0651f0cb448cac9c934a28125d37ab9512fdf029c3ae2ad23f97",
+      "scenarios": 4
+    },
+    {
+      "path": "docs/plans/architecture/services/AS-40-publication-seam.md",
+      "sha256": "9bfab3b136b79308dd2198236367d5b1ddd8c3063b8892308dec7743eceeacde",
+      "scenarios": 4
+    },
+    {
+      "path": "docs/plans/architecture/services/AS-41-knowledge-query.md",
+      "sha256": "9bee47d8e63a166a5ae79e297c7754c13fc3981ca2bab71883375ea0933e7408",
+      "scenarios": 4
+    },
+    {
+      "path": "docs/plans/architecture/services/AS-43-mcp-task-surface.md",
+      "sha256": "4bc6ebcc8818dc755440c84a054419093c373a4c9155b5bee73083bdbbc505b2",
+      "scenarios": 4
+    }
+  ],
+  "contracts": [
+    {
+      "verify": "svc-10.1",
+      "service": "AS-10",
+      "feature": "Board and card",
+      "scenario": "a card is created in a board",
+      "source": "docs/plans/architecture/services/AS-10-board-and-card.md",
+      "verification": "cargo test -p conveyor-actions --test board",
+      "action": "cards.create",
+      "given": [
+        {
+          "kind": "precondition",
+          "name": "authorised_seat",
+          "args": {
+            "role": "seat",
+            "scope": "board",
+            "tenancy": "tenant"
+          }
+        }
+      ],
+      "then": [
+        {
+          "kind": "clause",
+          "name": "row_count",
+          "args": {
+            "count": 1,
+            "entity": "card"
+          }
+        },
+        {
+          "kind": "clause",
+          "name": "event_count",
+          "args": {
+            "count": 1,
+            "event": "creation"
+          }
+        }
+      ]
+    },
+    {
+      "verify": "svc-10.2",
+      "service": "AS-10",
+      "feature": "Board and card",
+      "scenario": "an invalid transition is refused",
+      "source": "docs/plans/architecture/services/AS-10-board-and-card.md",
+      "verification": "cargo test -p conveyor-actions --test board",
+      "action": "cards.move",
+      "given": [
+        {
+          "kind": "precondition",
+          "name": "card_unmovable",
+          "args": {
+            "target": "requested"
+          }
+        }
+      ],
+      "then": [
+        {
+          "kind": "clause",
+          "name": "refused",
+          "args": {
+            "status": "409"
+          }
+        },
+        {
+          "kind": "clause",
+          "name": "row_unchanged",
+          "args": {
+            "entity": "card"
+          }
+        }
+      ]
+    },
+    {
+      "verify": "svc-10.3",
+      "service": "AS-10",
+      "feature": "Board and card",
+      "scenario": "a spec missing the delivery-item shape is refused",
+      "source": "docs/plans/architecture/services/AS-10-board-and-card.md",
+      "verification": "cargo test -p conveyor-server --test card_spec_refusal",
+      "action": "cards.spec_put",
+      "given": [
+        {
+          "kind": "precondition",
+          "name": "spec_missing_shape",
+          "args": {}
+        }
+      ],
+      "then": [
+        {
+          "kind": "clause",
+          "name": "refused",
+          "args": {
+            "status": "422"
+          }
+        },
+        {
+          "kind": "clause",
+          "name": "row_unchanged",
+          "args": {
+            "entity": "spec"
+          }
+        }
+      ]
+    },
+    {
+      "verify": "svc-10.4",
+      "service": "AS-10",
+      "feature": "Board and card",
+      "scenario": "completion without evidence is refused",
+      "source": "docs/plans/architecture/services/AS-10-board-and-card.md",
+      "verification": "cargo test -p conveyor-actions --test card_done_gate",
+      "action": "cards.move",
+      "given": [
+        {
+          "kind": "precondition",
+          "name": "completion_requires_proof",
+          "args": {
+            "entity": "card"
+          }
+        }
+      ],
+      "then": [
+        {
+          "kind": "clause",
+          "name": "refused",
+          "args": {
+            "status": "409"
+          }
+        },
+        {
+          "kind": "clause",
+          "name": "not_marked_done",
+          "args": {
+            "entity": "card"
+          }
+        }
+      ]
+    }
+  ],
+  "gaps": [
+    {
+      "verify": "svc-01.1",
+      "service": "AS-01",
+      "scenario": "a portfolio is created once",
+      "reason": "no binding for given step \"an authorised programme manager in a tenant scope\""
+    },
+    {
+      "verify": "svc-01.2",
+      "service": "AS-01",
+      "scenario": "a duplicate portfolio is refused",
+      "reason": "no binding for given step \"a portfolio already exists in the tenant scope\""
+    },
+    {
+      "verify": "svc-01.3",
+      "service": "AS-01",
+      "scenario": "an update without its precondition is refused",
+      "reason": "no binding for given step \"an existing portfolio with version 3\""
+    },
+    {
+      "verify": "svc-01.4",
+      "service": "AS-01",
+      "scenario": "the in-flight set is one scoped read",
+      "reason": "no binding for given step \"one portfolio with two programmes and one solo project\""
+    },
+    {
+      "verify": "svc-01.5",
+      "service": "AS-01",
+      "scenario": "a cross-tenant read is refused",
+      "reason": "no binding for given step \"a caller scoped to tenant B\""
+    },
+    {
+      "verify": "svc-06.1",
+      "service": "AS-06",
+      "scenario": "an artefact is created with its type and approved",
+      "reason": "no binding for given step \"an authorised programme architect in a tenant scope\""
+    },
+    {
+      "verify": "svc-06.2",
+      "service": "AS-06",
+      "scenario": "a phase advance missing a mandatory artefact is refused",
+      "reason": "no binding for given step \"the tailored ADM profile names a mandatory artefact for the phase\""
+    },
+    {
+      "verify": "svc-06.3",
+      "service": "AS-06",
+      "scenario": "a contract with incomplete metadata is refused",
+      "reason": "no binding for given step \"a contract request missing its purpose, scope or review date\""
+    },
+    {
+      "verify": "svc-06.4",
+      "service": "AS-06",
+      "scenario": "a superseded artefact keeps its identity",
+      "reason": "no binding for given step \"an approved artefact at version 1\""
+    },
+    {
+      "verify": "svc-08.1",
+      "service": "AS-08",
+      "scenario": "a project is chartered once",
+      "reason": "no binding for given step \"an authorised project manager in a tenant scope\""
+    },
+    {
+      "verify": "svc-08.2",
+      "service": "AS-08",
+      "scenario": "the executor cannot approve its own gate",
+      "reason": "no binding for given step \"a PM job that produced the plan for a gate\""
+    },
+    {
+      "verify": "svc-08.3",
+      "service": "AS-08",
+      "scenario": "a baseline change needs a change request",
+      "reason": "no binding for given step \"an approved project baseline\""
+    },
+    {
+      "verify": "svc-08.4",
+      "service": "AS-08",
+      "scenario": "closure with an open item is refused",
+      "reason": "no binding for given step \"a project whose closure review records an open item\""
+    },
+    {
+      "verify": "svc-14.1",
+      "service": "AS-14",
+      "scenario": "a qualifying item is decided by the meeting's rule",
+      "reason": "no binding for given step \"an open meeting of a type with a quorum and a decision rule\""
+    },
+    {
+      "verify": "svc-14.2",
+      "service": "AS-14",
+      "scenario": "an item missing a required department is deferred",
+      "reason": "no binding for given step \"a meeting type that requires a department that is absent\""
+    },
+    {
+      "verify": "svc-14.3",
+      "service": "AS-14",
+      "scenario": "a meeting cannot lower a linked approval's control",
+      "reason": "no binding for given step \"an agenda item linked to an approval with dual control and evidence\""
+    },
+    {
+      "verify": "svc-14.4",
+      "service": "AS-14",
+      "scenario": "an asynchronous seat decision is recorded as the meeting's",
+      "reason": "no binding for given step \"an invited seat acting over MCP instead of the web room\""
+    },
+    {
+      "verify": "svc-16.1",
+      "service": "AS-16",
+      "scenario": "a position is created and charted once",
+      "reason": "no binding for given step \"an authorised administrator in a tenant scope\""
+    },
+    {
+      "verify": "svc-16.2",
+      "service": "AS-16",
+      "scenario": "an escalation with no holder in the chain is refused",
+      "reason": "no binding for given step \"a decision class held by no ancestor of the seat\""
+    },
+    {
+      "verify": "svc-16.3",
+      "service": "AS-16",
+      "scenario": "a lapsed delegation stops resolving on its date",
+      "reason": "no binding for given step \"a delegation that expires today\""
+    },
+    {
+      "verify": "svc-16.4",
+      "service": "AS-16",
+      "scenario": "authority resolves to the lowest ancestor holding it",
+      "reason": "no binding for given step \"two ancestors that both hold a decision class\""
+    },
+    {
+      "verify": "svc-20.1",
+      "service": "AS-20",
+      "scenario": "a flow metric recomputes from rows",
+      "reason": "no binding for given step \"a set of cards, runs and approvals in a tenant scope\""
+    },
+    {
+      "verify": "svc-20.2",
+      "service": "AS-20",
+      "scenario": "a threshold change without measured evidence is refused",
+      "reason": "no binding for given step \"a C0–C5 threshold with no crossing measurement\""
+    },
+    {
+      "verify": "svc-20.3",
+      "service": "AS-20",
+      "scenario": "a billing mismatch opens an incident",
+      "reason": "no binding for given step \"a metering total that differs from the billing service's total\""
+    },
+    {
+      "verify": "svc-20.4",
+      "service": "AS-20",
+      "scenario": "a usage read is tenant-scoped",
+      "reason": "no binding for given step \"metering rows for two tenants\""
+    },
+    {
+      "verify": "svc-25.1",
+      "service": "AS-25",
+      "scenario": "a governed call resolves, validates and is ledgered",
+      "reason": "no binding for given step \"a published toolkit with a pinned binding and a closed input schema\""
+    },
+    {
+      "verify": "svc-25.2",
+      "service": "AS-25",
+      "scenario": "schema-invalid input is refused before the backend",
+      "reason": "no binding for given step \"a call whose input violates the closed schema\""
+    },
+    {
+      "verify": "svc-25.3",
+      "service": "AS-25",
+      "scenario": "a destructive call without approval is refused",
+      "reason": "no binding for given step \"a tool whose effect class is destructive\""
+    },
+    {
+      "verify": "svc-25.4",
+      "service": "AS-25",
+      "scenario": "a missing credential alias fails closed",
+      "reason": "no binding for given step \"a binding whose credential alias is not configured\""
+    },
+    {
+      "verify": "svc-29.1",
+      "service": "AS-29",
+      "scenario": "a unit is merged only after its gate is green",
+      "reason": "no binding for given step \"a claimed unit on a pushed lane\""
+    },
+    {
+      "verify": "svc-29.2",
+      "service": "AS-29",
+      "scenario": "a merge before a green verdict is refused",
+      "reason": "no binding for given step \"a lane with no passing verdict at its head\""
+    },
+    {
+      "verify": "svc-29.3",
+      "service": "AS-29",
+      "scenario": "a failed deploy is rolled back",
+      "reason": "no binding for given step \"a release that fails its live probe\""
+    },
+    {
+      "verify": "svc-29.4",
+      "service": "AS-29",
+      "scenario": "opening a lane without a claimed unit is refused",
+      "reason": "no binding for given step \"no claimed issue and no pushed lane\""
+    },
+    {
+      "verify": "svc-31.1",
+      "service": "AS-31",
+      "scenario": "a brief becomes one campaign and one typed lead",
+      "reason": "no binding for given step \"an authorised marketing seat and a reviewed campaign brief\""
+    },
+    {
+      "verify": "svc-31.2",
+      "service": "AS-31",
+      "scenario": "a lead without a recorded consent or owner is refused",
+      "reason": "no binding for given step \"a lead with no consent record or no accountable seat\""
+    },
+    {
+      "verify": "svc-31.3",
+      "service": "AS-31",
+      "scenario": "a campaign with no contract fails closed",
+      "reason": "no binding for given step \"no published campaign contract for the tenant\""
+    },
+    {
+      "verify": "svc-31.4",
+      "service": "AS-31",
+      "scenario": "intake is pull-based",
+      "reason": "no binding for given step \"a lead that has not consented to contact\""
+    },
+    {
+      "verify": "svc-33.1",
+      "service": "AS-33",
+      "scenario": "a qualified lead advances to an order",
+      "reason": "no binding for given step \"a qualified lead card with its accountable seat\""
+    },
+    {
+      "verify": "svc-33.2",
+      "service": "AS-33",
+      "scenario": "an unqualified lead cannot become an order",
+      "reason": "no binding for given step \"a lead card that fails the qualification fields\""
+    },
+    {
+      "verify": "svc-33.3",
+      "service": "AS-33",
+      "scenario": "the executor cannot approve its own sale",
+      "reason": "no binding for given step \"a sales card carried by a bound job\""
+    },
+    {
+      "verify": "svc-33.4",
+      "service": "AS-33",
+      "scenario": "a missing sales procedure fails closed",
+      "reason": "no binding for given step \"no published sales procedure for the tenant\""
+    },
+    {
+      "verify": "svc-40.1",
+      "service": "AS-40",
+      "scenario": "a reviewed page spec publishes as a new version",
+      "reason": "no binding for given step \"a page spec that has passed its review gate\""
+    },
+    {
+      "verify": "svc-40.2",
+      "service": "AS-40",
+      "scenario": "an unreviewed page spec is refused",
+      "reason": "no binding for given step \"a page spec with no review approval\""
+    },
+    {
+      "verify": "svc-40.3",
+      "service": "AS-40",
+      "scenario": "a harness failure is reported, not half-published",
+      "reason": "no binding for given step \"the shared harness is unreachable\""
+    },
+    {
+      "verify": "svc-40.4",
+      "service": "AS-40",
+      "scenario": "republishing keeps the prior version",
+      "reason": "no binding for given step \"a page that already has a served version\""
+    },
+    {
+      "verify": "svc-41.1",
+      "service": "AS-41",
+      "scenario": "a bound capability returns a hit carrying its pack and layer",
+      "reason": "no binding for given step \"a capability bound to a published knowledge pack\""
+    },
+    {
+      "verify": "svc-41.2",
+      "service": "AS-41",
+      "scenario": "an unbound capability is refused",
+      "reason": "no binding for given step \"a capability with no published pack binding\""
+    },
+    {
+      "verify": "svc-41.3",
+      "service": "AS-41",
+      "scenario": "an unavailable knowledge service fails closed",
+      "reason": "no binding for given step \"strata is unreachable or its credential alias is missing\""
+    },
+    {
+      "verify": "svc-41.4",
+      "service": "AS-41",
+      "scenario": "another tenant's pack is not reachable",
+      "reason": "no binding for given step \"a pack owned by a different tenant\""
+    },
+    {
+      "verify": "svc-43.1",
+      "service": "AS-43",
+      "scenario": "a task request runs on the shared run path",
+      "reason": "no binding for given step \"an MCP caller holding the task scope in a tenant\""
+    },
+    {
+      "verify": "svc-43.2",
+      "service": "AS-43",
+      "scenario": "a gate surfaces as a task input request",
+      "reason": "no binding for given step \"a task request whose next step needs a human approval\""
+    },
+    {
+      "verify": "svc-43.3",
+      "service": "AS-43",
+      "scenario": "a caller without the task scope is refused",
+      "reason": "no binding for given step \"an MCP caller with no task scope\""
+    },
+    {
+      "verify": "svc-43.4",
+      "service": "AS-43",
+      "scenario": "an unauthenticated caller fails closed",
+      "reason": "no binding for given step \"a request with no valid session or expired token\""
+    }
+  ]
+}
