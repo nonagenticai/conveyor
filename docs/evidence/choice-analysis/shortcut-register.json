@@ -1,111 +1,6 @@
 {
  "findings": [
   {
-   "detail": "seed status 'active' != live status 'closed'",
-   "disposition": {
-    "issue": 1555,
-    "kind": "issue",
-    "test": "python3 -I scripts/audit-programme-conformance.py --self-test"
-   },
-   "id": "audit:seed_live_drift:S06",
-   "kind": "code",
-   "severity": "P2",
-   "subject": "S06"
-  },
-  {
-   "detail": "seed status 'active' != live status 'closed'",
-   "disposition": {
-    "issue": 1555,
-    "kind": "issue",
-    "test": "python3 -I scripts/audit-programme-conformance.py --self-test"
-   },
-   "id": "audit:seed_live_drift:S14",
-   "kind": "code",
-   "severity": "P2",
-   "subject": "S14"
-  },
-  {
-   "detail": "seed status 'active' != live status 'closed'",
-   "disposition": {
-    "issue": 1555,
-    "kind": "issue",
-    "test": "python3 -I scripts/audit-programme-conformance.py --self-test"
-   },
-   "id": "audit:seed_live_drift:S15",
-   "kind": "code",
-   "severity": "P2",
-   "subject": "S15"
-  },
-  {
-   "detail": "seed status 'active' != live status 'closed'",
-   "disposition": {
-    "issue": 1555,
-    "kind": "issue",
-    "test": "python3 -I scripts/audit-programme-conformance.py --self-test"
-   },
-   "id": "audit:seed_live_drift:S19",
-   "kind": "code",
-   "severity": "P2",
-   "subject": "S19"
-  },
-  {
-   "detail": "seed status 'active' != live status 'closed'",
-   "disposition": {
-    "issue": 1555,
-    "kind": "issue",
-    "test": "python3 -I scripts/audit-programme-conformance.py --self-test"
-   },
-   "id": "audit:seed_live_drift:T18",
-   "kind": "code",
-   "severity": "P2",
-   "subject": "T18"
-  },
-  {
-   "detail": "seed status 'active' != live status 'closed'",
-   "disposition": {
-    "issue": 1555,
-    "kind": "issue",
-    "test": "python3 -I scripts/audit-programme-conformance.py --self-test"
-   },
-   "id": "audit:seed_live_drift:T19F",
-   "kind": "code",
-   "severity": "P2",
-   "subject": "T19F"
-  },
-  {
-   "detail": "missing field group(s): identification",
-   "disposition": {
-    "issue": 853,
-    "kind": "issue"
-   },
-   "id": "register:benefit_group_incomplete:B1",
-   "kind": "record",
-   "severity": "P1",
-   "subject": "B1"
-  },
-  {
-   "detail": "missing field group(s): responsibility",
-   "disposition": {
-    "issue": 853,
-    "kind": "issue"
-   },
-   "id": "register:benefit_group_incomplete:B8",
-   "kind": "record",
-   "severity": "P1",
-   "subject": "B8"
-  },
-  {
-   "detail": "the transition was enacted and no post measurement exists",
-   "disposition": {
-    "issue": 1478,
-    "kind": "issue"
-   },
-   "id": "register:benefit_post_missing:B7",
-   "kind": "record",
-   "severity": "P1",
-   "subject": "B7"
-  },
-  {
    "detail": "a non-conformant review on contract 01a2028d-942b-759a-ad59-ab9c38629977 (superseded) with no active waiver",
    "disposition": {
     "determination": "superseded: the reviewed contract is no longer live; the project's live delivery contract carries review 01a23ac8-bfa2-7559-9f5e-b264e9629cc3 (#1476)",
@@ -139,6 +34,17 @@
    "subject": "01a1d039-0d33-7282-b7b0-6dde32c38ab1"
   },
   {
+   "detail": "a draft architecture artefact: M2 \u2014 Capability map and coverage partition (matrix)",
+   "disposition": {
+    "determination": "recorded as a draft, not evidence: no rule requires it approved and the published artefact set counts approved and superseded rows only",
+    "kind": "determination"
+   },
+   "id": "anomaly:draft_artefact:01a260fa-6e53-704a-96ce-2d3ef382b150",
+   "kind": "record",
+   "severity": "P2",
+   "subject": "01a260f9-567f-7bf9-a803-d62df315f434"
+  },
+  {
    "detail": "a draft architecture artefact: Logical Data Diagram \u2014 conveyor's canonical data architecture",
    "disposition": {
     "determination": "recorded as a draft, not evidence: no rule requires it approved and the published artefact set counts approved and superseded rows only",
@@ -148,6 +54,28 @@
    "kind": "record",
    "severity": "P2",
    "subject": "01a1d039-0d39-79ce-84b6-1173b94bc67f"
+  },
+  {
+   "detail": "a draft architecture artefact: M2 \u2014 Client surfaces and application communication",
+   "disposition": {
+    "determination": "recorded as a draft, not evidence: no rule requires it approved and the published artefact set counts approved and superseded rows only",
+    "kind": "determination"
+   },
+   "id": "anomaly:draft_artefact:01a260ff-f65e-77ad-a04d-a9a341eeb1d9",
+   "kind": "record",
+   "severity": "P2",
+   "subject": "01a260f9-567f-7bf9-a803-d62df315f434"
+  },
+  {
+   "detail": "a draft architecture artefact: M2 \u2014 Content run orchestration (process/application realization)",
+   "disposition": {
+    "determination": "recorded as a draft, not evidence: no rule requires it approved and the published artefact set counts approved and superseded rows only",
+    "kind": "determination"
+   },
+   "id": "anomaly:draft_artefact:01a260fd-7e99-7e6a-972b-7f098c56d620",
+   "kind": "record",
+   "severity": "P2",
+   "subject": "01a260f9-567f-7bf9-a803-d62df315f434"
   },
   {
    "detail": "2 tranche reviews for one tranche",
@@ -198,7 +126,7 @@
   {
    "detail": "the output standard is compiled into the image (`include_str!`), so a new category is refused live until the image rolls",
    "disposition": {
-    "determination": "the 66 documents are published by the post-deploy run; the register records the gap until then",
+    "determination": "the 73/73 documents were published by the 2026-12-09 post-deploy run; no publish gap remains (#1982)",
     "kind": "determination"
    },
    "id": "determination:deploy_gated_categories",
@@ -207,19 +135,21 @@
    "subject": "project-dossier, tranche-summary"
   }
  ],
- "generated_at": "2026-12-04T17:42:16.791683+00:00",
+ "generated_at": "2026-12-15T16:13:57.694508+00:00",
  "metrics": {
   "compliance_reviews": 124,
-  "documents": 1737,
+  "documents": 2251,
   "non_conformant": 3,
-  "projects": 52,
+  "projects": 58,
   "projects_by_status": {
-   "active": 3,
+   "active": 6,
    "archived": 1,
-   "closed": 48
+   "closed": 49,
+   "draft": 1,
+   "paused": 1
   },
-  "tranche_reviews": 16,
-  "tranches": 14,
+  "tranche_reviews": 17,
+  "tranches": 17,
   "waivers": 0
  },
  "schema": "conveyor-choice-analysis/v1"

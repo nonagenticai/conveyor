@@ -296,10 +296,7 @@ def _closure_items(root: Path) -> list[str]:
 
 
 DECISION_0031 = "docs/decisions/0031-package-a-bcm-and-homepage-gate.md"
-# The package A decision records landed under `deferred/` until the ADR unit promotes them, so a
-# lookup resolves either location and still refuses when the record is absent from both.
-DECISION_0031_DEFERRED = "docs/decisions/deferred/0031-package-a-bcm-and-homepage-gate.md"
-DECISION_0031_LABEL = f"{DECISION_0031} (or {DECISION_0031_DEFERRED})"
+DECISION_0031_LABEL = DECISION_0031
 
 # The published index and the output pack. `documents.json` (or its `documents.js` twin) is the
 # live docs index; `outputs.js` is the published-output index the console writes.
@@ -310,11 +307,9 @@ DOCUMENTS_JS = "docs/design/docs/documents.js"
 OUTPUTS_JS = "docs/design/docs/outputs.js"
 
 # Committed Markdown that is deliberately not a published output page: the design app's own
-# sources and generated data, the deferred ADR directory (a deferred record publishes when it is
-# promoted, not before), and the generated conformance register.
+# sources and generated data and the generated conformance register.
 UNPUBLISHED_EXEMPT_PREFIXES = (
     "docs/design/",
-    "docs/decisions/deferred/",
 )
 UNPUBLISHED_EXEMPT_FILES = (
     "docs/evidence/conformance-gap-register.md",
@@ -350,11 +345,8 @@ def _study_reads_snapshot_primary(root: Path) -> tuple[bool, str]:
 
 
 def _decision_0031_path(root: Path) -> Path | None:
-    for rel in (DECISION_0031, DECISION_0031_DEFERRED):
-        path = root / rel
-        if path.is_file():
-            return path
-    return None
+    path = root / DECISION_0031
+    return path if path.is_file() else None
 
 
 def _decision_0031(root: Path) -> str | None:

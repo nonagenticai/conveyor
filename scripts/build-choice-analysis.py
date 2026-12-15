@@ -206,7 +206,7 @@ def build_register(data: dict[str, Any]) -> dict[str, Any]:
         "detail": "the output standard is compiled into the image (`include_str!`), so a new category is refused live until the image rolls",
         "disposition": {
             "kind": "determination",
-            "determination": "the 66 documents are published by the post-deploy run; the register records the gap until then",
+            "determination": "the 73/73 documents were published by the 2026-12-09 post-deploy run; no publish gap remains (#1982)",
         },
     })
 
