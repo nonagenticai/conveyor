@@ -548,6 +548,7 @@ async fn generate_deck_stores_a_deck_in_its_supplied_theme() {
         .expect("a uuid");
 
     let row = document_row(&pg, document_id).await;
+    assert_eq!(row.id, document_id);
     assert_eq!(row.kind, "document");
     assert_eq!(row.title, "Themed deck");
     let stored = stored_bytes(&row).await;
@@ -879,6 +880,7 @@ async fn oversized_deck_is_stored_as_a_document() {
         .expect("a uuid");
 
     let row = document_row(&pg, document_id).await;
+    assert_eq!(row.id, document_id);
     assert_eq!(row.kind, "document");
     assert_eq!(row.title, "Screenshot deck.pptx");
     assert_eq!(row.meta["content_type"].as_str(), Some(PPTX));
