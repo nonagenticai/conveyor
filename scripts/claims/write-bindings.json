@@ -1649,6 +1649,18 @@
       "class": "write",
       "target": "crates/actions/tests/portfolio_governance.rs::funding_guardrail"
     },
+    "strategy.brand_identity_set": {
+      "class": "write",
+      "target": "crates/actions/tests/strategy_capability.rs::brand_identity_grounded_and_approved"
+    },
+    "strategy.claim_add": {
+      "class": "write",
+      "target": "crates/actions/tests/strategy_capability.rs::claim_requires_cited_source"
+    },
+    "strategy.set_create": {
+      "class": "write",
+      "target": "crates/actions/tests/strategy_capability.rs::strategy_set_carries_elements"
+    },
     "studio.clip_regenerate": {
       "class": "spend",
       "target": "crates/actions/tests/studio_clip_ops.rs::regenerate_replaces_only_the_named_clip"

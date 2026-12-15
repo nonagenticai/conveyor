@@ -862,9 +862,11 @@ class WriteProofs(unittest.TestCase):
             # per-clip studio ops, #2568 conversation writes, #2383 site.*) with #2377:
             # `business_capabilities.create|update` are retired with the table
             # (`capabilities.create|update` replace them) and `site.publish` is one write
-            # claim bound to crates/actions/tests/site_actions.rs. Merged: 451 writes,
-            # 41 destructive, 15 spend.
-            {"write": 451, "destructive": 41, "spend": 15},
+            # claim bound to crates/actions/tests/site_actions.rs. Re-measured 2026-12-15 for
+            # #2779's three strategy writes (`strategy.set_create`, `strategy.claim_add`,
+            # `strategy.brand_identity_set`), each bound to crates/actions/tests/
+            # strategy_capability.rs: 454 writes, 41 destructive, 15 spend.
+            {"write": 454, "destructive": 41, "spend": 15},
             "the measured write set changed without a re-measure",
         )
         # Two real bindings, so the fixture proves the measured set is covered by executions.
@@ -957,13 +959,13 @@ class WriteProofs(unittest.TestCase):
 
         # The checked-in map is reproducible from the test tree, and every binding re-resolves.
         # Merged 2026-12-15: main's narration/audiobook and site actions plus #2377's
-        # retired business_capabilities rows; 471 bindings and 34 residuals reproduce from
-        # the merged tree.
+        # retired business_capabilities rows and #2779's three strategy writes; 474 bindings
+        # and 34 residuals reproduce from the merged tree.
         generated = run(
             sys.executable, "-I", "scripts/claims/generate-write-bindings.py", "--check"
         )
         self.assertEqual(generated.returncode, 0, generated.stdout + generated.stderr)
-        self.assertIn("471 bindings and 34 residuals reproduce", generated.stdout)
+        self.assertIn("474 bindings and 34 residuals reproduce", generated.stdout)
 
     # @verify=WRITE.3
     def test_a_passed_run_records_revision_test_and_run_id(self) -> None:

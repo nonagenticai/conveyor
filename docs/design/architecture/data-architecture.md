@@ -251,7 +251,7 @@ diagram changes only when the catalogue's core set or the migrations' foreign ke
 
 <!-- BEGIN GENERATED: physical-catalogue (scripts/check-data-architecture.py --write) -->
 
-256 tables in 13 bounded contexts; 28 core entities.
+260 tables in 13 bounded contexts; 28 core entities.
 
 | Table | Context | Tenancy | Lifecycle | Created in |
 |---|---|---|---|---|
@@ -404,6 +404,10 @@ diagram changes only when the catalogue's core set or the migrations' foreign ke
 | `storyboard_panel` | knowledge | force | mutable (updated in place) | `0154_storyboard.sql` |
 | `storyboard_scene` | knowledge | force | mutable (updated in place) | `0154_storyboard.sql` |
 | `storyboard_vo_line` | knowledge | force | mutable (updated in place) | `0154_storyboard.sql` |
+| `strategy_brand_fact` | knowledge | force | append-only (created, never updated) | `0200_strategy_capability.sql` |
+| `strategy_brand_identity` | knowledge | force | mutable (updated in place) | `0200_strategy_capability.sql` |
+| `strategy_claim` | knowledge | force | mutable (updated in place) | `0200_strategy_capability.sql` |
+| `strategy_set` | knowledge | force | mutable (updated in place) | `0200_strategy_capability.sql` |
 | `app_licence` | licensing | force | mutable (updated in place) | `0001_platform.sql` |
 | `commercial_price` | licensing | none | mutable (updated in place) | `0045_commercial_price.sql` |
 | `usage_event` | licensing | force | mutable | `0179_usage_event.sql` |

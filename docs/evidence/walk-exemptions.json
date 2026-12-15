@@ -1645,6 +1645,41 @@
    "reason": "web-only: the Portfolio workspace's Dependencies tab reads project_dependencies.list; the walk's portfolio floor renders the same typed edges when wave 7 lands (#2395)",
    "signer": "conveyor#2598 delivery author",
    "expires": "2027-03-14"
+  },
+  {
+   "surface": "strategy.set_create",
+   "disposition": "exempt",
+   "reason": "M8 strategy capability (#2779) has no walk destination: the strategy set is a governed document that appears in studio Documents, and a dedicated strategy console screen is a later unit; the integration proof is crates/actions/tests/strategy_capability.rs (strategy_set_carries_elements)",
+   "signer": "conveyor#2779 delivery author",
+   "expires": "2027-03-04"
+  },
+  {
+   "surface": "strategy.set_get",
+   "disposition": "exempt",
+   "reason": "M8 strategy capability (#2779) has no walk destination: the strategy set is a governed document that appears in studio Documents, and a dedicated strategy console screen is a later unit; the integration proof is crates/actions/tests/strategy_capability.rs (strategy_set_carries_elements)",
+   "signer": "conveyor#2779 delivery author",
+   "expires": "2027-03-04"
+  },
+  {
+   "surface": "strategy.claim_add",
+   "disposition": "exempt",
+   "reason": "M8 strategy capability (#2779) has no walk destination: the strategy set is a governed document that appears in studio Documents, and a dedicated strategy console screen is a later unit; the integration proof is crates/actions/tests/strategy_capability.rs (claim_requires_cited_source)",
+   "signer": "conveyor#2779 delivery author",
+   "expires": "2027-03-04"
+  },
+  {
+   "surface": "strategy.claim_use",
+   "disposition": "exempt",
+   "reason": "M8 strategy capability (#2779) has no walk destination: the strategy set is a governed document that appears in studio Documents, and a dedicated strategy console screen is a later unit; the integration proof is crates/actions/tests/strategy_capability.rs (claim_person_approval_gates_use)",
+   "signer": "conveyor#2779 delivery author",
+   "expires": "2027-03-04"
+  },
+  {
+   "surface": "strategy.brand_identity_set",
+   "disposition": "exempt",
+   "reason": "M8 strategy capability (#2779) has no walk destination: the strategy set is a governed document that appears in studio Documents, and a dedicated strategy console screen is a later unit; the integration proof is crates/actions/tests/strategy_capability.rs (brand_identity_grounded_and_approved)",
+   "signer": "conveyor#2779 delivery author",
+   "expires": "2027-03-04"
   }
  ]
 }
