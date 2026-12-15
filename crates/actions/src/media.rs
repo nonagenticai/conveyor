@@ -2144,9 +2144,12 @@ impl RecordBrowserIn {
             ));
         }
         if let Some(format) = &self.output_format
-            && !matches!(format.as_str(), "mp4" | "webm")
+            && !matches!(format.as_str(), "mp4" | "webm" | "gif")
         {
-            return Err(invalid("output_format", "must be \"mp4\" or \"webm\""));
+            return Err(invalid(
+                "output_format",
+                "must be \"mp4\", \"webm\" or \"gif\"",
+            ));
         }
         if let Some(scale) = self.capture_scale
             && !(scale.is_finite() && (1.0..=3.0).contains(&scale))
@@ -2433,6 +2436,45 @@ fn validate_record_steps(
     allow_network: Option<bool>,
     allow_private_network: Option<bool>,
 ) -> Result<(), ActionError> {
+    // The captured screen-capture shape (`capture_id` / `action`) is parsed by the executor's
+    // `parse_screen_steps`; accept its closed key set here so the action accepts both schemas.
+    if steps.iter().all(|step| {
+        step.as_object()
+            .is_some_and(|object| !object.contains_key("kind"))
+    }) {
+        for (index, step) in steps.iter().enumerate() {
+            let Some(map) = step.as_object() else {
+                return Err(invalid(&format!("steps.{index}"), "must be a JSON object"));
+            };
+            for key in map.keys() {
+                if !matches!(
+                    key.as_str(),
+                    "action"
+                        | "capture_id"
+                        | "goto"
+                        | "scroll_to"
+                        | "selector"
+                        | "settle_ms"
+                        | "viewport"
+                        | "wait_for"
+                ) {
+                    return Err(invalid(
+                        &format!("steps.{index}.{key}"),
+                        format!("unknown field {key:?} for a screen-capture step"),
+                    ));
+                }
+            }
+            if let Some(action) = map.get("action")
+                && !matches!(action.as_str(), Some("click" | "wait"))
+            {
+                return Err(invalid(
+                    &format!("steps.{index}.action"),
+                    "must be \"click\" or \"wait\"",
+                ));
+            }
+        }
+        return Ok(());
+    }
     for (index, step) in steps.iter().enumerate() {
         let Some(map) = step.as_object() else {
             return Err(invalid(&format!("steps.{index}"), "must be a JSON object"));

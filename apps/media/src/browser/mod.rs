@@ -19,8 +19,11 @@ pub mod render;
 pub mod selector_probe;
 pub mod steps;
 
+use std::time::Duration;
+
 use futures_util::future::BoxFuture;
-use serde_json::Value;
+use serde_json::{Map, Value};
+use sha2::{Digest, Sha256};
 
 use crate::common::{CapabilityError, Config};
 use crate::contract::Capture;
@@ -63,6 +66,109 @@ pub const CAPTURES: &[Capture] = &[
         capabilities: include_str!("../../contract/frontend_test_runner_service/capabilities.txt"),
     },
 ];
+
+/// The captured encode quality presets: the same names on the animation and recording routes.
+/// Only the preset's CRF is applied; output dimensions stay the request's own.
+pub(crate) fn preset_crf(name: &str) -> Option<u32> {
+    match name {
+        "preview" => Some(30),
+        "standard" => Some(23),
+        "high_quality" => Some(18),
+        "2k" => Some(20),
+        "4k" => Some(16),
+        _ => None,
+    }
+}
+
+pub(crate) fn quality_preset(
+    value: &Value,
+    field: &str,
+) -> Result<Option<(String, u32)>, CapabilityError> {
+    match value {
+        Value::Null => Ok(None),
+        Value::String(name) => preset_crf(name)
+            .map(|crf| Some((name.clone(), crf)))
+            .ok_or_else(|| {
+                CapabilityError::Invalid(format!(
+                    "{field}: {name:?} is not one of preview, standard, high_quality, 2k, 4k"
+                ))
+            }),
+        _ => Err(CapabilityError::Invalid(format!(
+            "{field} must be a string"
+        ))),
+    }
+}
+
+/// Read the optional `webhook_url` / `webhook_secret` pair from a request.
+pub(crate) fn webhook_params(
+    map: &Map<String, Value>,
+) -> Result<Option<(String, Option<String>)>, CapabilityError> {
+    let url = match map.get("webhook_url").filter(|value| !value.is_null()) {
+        None => return Ok(None),
+        Some(value) => value
+            .as_str()
+            .filter(|url| !url.is_empty())
+            .ok_or_else(|| {
+                CapabilityError::Invalid("webhook_url must be a non-empty string".to_string())
+            })?
+            .to_string(),
+    };
+    let parsed = url::Url::parse(&url)
+        .map_err(|error| CapabilityError::Invalid(format!("webhook_url is not a URL: {error}")))?;
+    if !matches!(parsed.scheme(), "http" | "https") {
+        return Err(CapabilityError::Invalid(
+            "webhook_url must start with http:// or https://".to_string(),
+        ));
+    }
+    let secret = match map.get("webhook_secret").filter(|value| !value.is_null()) {
+        None => None,
+        Some(value) => Some(
+            value
+                .as_str()
+                .ok_or_else(|| {
+                    CapabilityError::Invalid("webhook_secret must be a string".to_string())
+                })?
+                .to_string(),
+        ),
+    };
+    Ok(Some((url, secret)))
+}
+
+/// POST the completed result document to the request's webhook.
+pub(crate) async fn fire_webhook(
+    url: &str,
+    secret: Option<&str>,
+    payload: &Value,
+) -> Result<(), CapabilityError> {
+    let body = payload.to_string();
+    let client = reqwest::Client::builder()
+        .timeout(Duration::from_secs(10))
+        .build()
+        .map_err(|error| CapabilityError::Failed(format!("webhook client: {error}")))?;
+    let mut request = client
+        .post(url)
+        .header("content-type", "application/json")
+        .body(body.clone());
+    if let Some(secret) = secret {
+        let mut hasher = Sha256::new();
+        hasher.update(secret.as_bytes());
+        hasher.update(body.as_bytes());
+        let digest = hasher.finalize();
+        let hex: String = digest.iter().map(|byte| format!("{byte:02x}")).collect();
+        request = request.header("x-conveyor-signature", format!("sha256={hex}"));
+    }
+    let response = request
+        .send()
+        .await
+        .map_err(|error| CapabilityError::Failed(format!("webhook {url:?} failed: {error}")))?;
+    if !response.status().is_success() {
+        return Err(CapabilityError::Failed(format!(
+            "webhook {url:?} returned HTTP {}",
+            response.status()
+        )));
+    }
+    Ok(())
+}
 
 /// Execute one capability.
 pub fn dispatch(
