@@ -55,6 +55,10 @@ mod speech_voices;
 pub mod static_insert;
 pub use speech_voices::{VoicesIn, VoicesOut};
 
+// #2738 F1: scene-level film storyboards, chapter timelines and the persona-film plan.
+mod film_plan;
+mod film_storyboard;
+mod film_timeline;
 // #2746: `produce.scene_plan` — validated scene and action manifests, Gherkin features, readiness.
 mod scene_plan;
 // #2739: scene-keyed voice-over synthesis, timing manifest and storyboard alignment.

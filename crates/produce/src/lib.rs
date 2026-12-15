@@ -45,6 +45,12 @@ pub mod webdesign;
 // the action in `conveyor-actions` owns the registration and the wire schema.
 pub mod speech;
 
+// #2738 F1: scene-level film storyboards, chapter timelines and the persona-film plan. Pure
+// modules: the actions in `conveyor-actions` own the model call and the document store.
+pub mod film_plan;
+pub mod film_storyboard;
+pub mod film_timeline;
+
 // #2746: `produce.scene_plan` — scene list validation, Gherkin feature rendering, readiness matrix
 // and deterministic document bytes. Pure; the action in `conveyor-actions` owns document storage.
 pub mod scene_plan;
