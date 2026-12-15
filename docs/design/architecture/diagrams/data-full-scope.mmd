@@ -1,0 +1,56 @@
+%% Full-scope data landscape - docs/plans/architecture/data-architecture-review.md sections 2-3
+%% v1 = store in the record catalogue (239 tables, 13 contexts, 183 migrations);
+%% ext = external store or surface outside the record catalogue (measured 2026-12-15);
+%% the join between systems is a typed action or a pinned reference, never a cross-database join.
+%% Every node is declared; every edge endpoint is a declared node id.
+flowchart TB
+  subgraph RECORD["Record DB — 239 tables · 13 contexts · 183 migrations (v1)"]
+    R_SPINE["spine (37)<br/>tenant · app_user · approval · decision<br/>event · audit_event · action_invocation · schedule"]:::v1
+    R_DELIVERY["delivery (43)<br/>portfolio · programme · tranche · project · wbs<br/>baselines · registers · development_* · record_*"]:::v1
+    R_WORK["work (26) · organisation (21)<br/>board · card · run · process · position · meeting"]:::v1
+    R_ARCH["architecture (25) · knowledge (26)<br/>artefacts · contracts · models · governed_asset<br/>document · procedure · authoring"]:::v1
+    R_INFRA["inference (23) · benefits (6)<br/>prompt · tool · toolkit · tool_call · runner_*<br/>capability · benefit_*"]:::v1
+    R_INSTR["eval (12) · benchmark (4) · kata (7)<br/>operations (6) · licensing (3)"]:::v1
+  end
+
+  subgraph EXTSTORE["External service stores (ext) — 4 services · 24 migration files · 88 tables"]
+    E_RESEARCH["research — 10 tables<br/>media · discovery"]:::ext
+    E_LIC["licensing — 22 tables<br/>apps · bundles · licences · tokens"]:::ext
+    E_ROUTER["inference-router — 9 tables<br/>policy · replay · inference_call ledger"]:::ext
+    E_SCI["scientific — 47 tables<br/>reviews · corpus · screening · evidence"]:::ext
+  end
+
+  STRATA["strata (ext)<br/>packs · stores · leaves · document chunks · embeddings<br/>pinned by capability_knowledge · knowledge_pack_ref<br/>document.external_ref · work_package_memory"]:::ext
+
+  MINIO["MinIO (ext) — bucket conveyor-documents<br/>tenant/&lt;tenant_id&gt;/… · SSE · sha256<br/>document.object_key + content_hash<br/>runner_artefact.object_key + sha256"]:::ext
+
+  subgraph SERVED["Served record and design pack (v1)"]
+    SNAP["record_snapshot · record_state · record_refresh<br/>version · source_sha · json (newest two kept)"]:::v1
+    RPAGE["record_page<br/>version · path · content bytea · sha256"]:::v1
+    OUTPAGE["published outputs and design pack<br/>output-&lt;document-id&gt;.html · standards pages<br/>provenance hash = document.content_hash"]:::v1
+  end
+
+  subgraph EXEC["Execution surfaces (ext)"]
+    GH["GitHub repositories · issues · PRs · CI runs<br/>pinned: repository · development_step evidence<br/>card.meta.issue · issue_ref"]:::ext
+    K8S["Kubernetes jobs and namespaces<br/>pinned: runner_run · tool_binding.meta.namespace"]:::ext
+    FLEET["coding fleet · tool backends<br/>pinned: tool_call · tool_id · toolkit_version"]:::ext
+  end
+
+  R_SPINE -->|"typed actions (no cross-DB join)"| E_RESEARCH
+  R_SPINE -->|"licence sync client"| E_LIC
+  R_SPINE -->|"completions.create / inference.chat"| E_ROUTER
+  R_WORK -->|"scientific_stats.* / scientific_formal.*"| E_SCI
+  R_ARCH -->|"knowledge.query · ingest.* (pinned packs)"| STRATA
+  R_WORK -->|"memory.consolidate · memory.recall"| STRATA
+  R_ARCH -->|"document bytes (tenant prefix, hash)"| MINIO
+  R_INFRA -->|"runner_artefact bytes"| MINIO
+  R_DELIVERY -->|"worker writes snapshot + pages (one tx)"| SNAP
+  SNAP -->|"page bytes at snapshot version"| RPAGE
+  R_ARCH -->|"render output-&lt;id&gt;.html from document row"| OUTPAGE
+  RPAGE -->|"standards pages served"| OUTPAGE
+  R_DELIVERY -->|"pinned reference"| GH
+  R_INFRA -->|"runner_run · tool_binding"| K8S
+  R_INFRA -->|"tool_call via broker"| FLEET
+
+  classDef v1 fill:#eef3ef,stroke:#8aa596,color:#1f2a24
+  classDef ext fill:#f4f1f8,stroke:#b9acce,color:#1f2a24
