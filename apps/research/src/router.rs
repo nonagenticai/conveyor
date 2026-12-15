@@ -70,9 +70,12 @@ pub struct Config {
     /// Hard cap on a fetched body; a larger body is `413 payload_too_large`.
     /// Parsed from `MAX_RESPONSE_BYTES`.
     pub max_response_bytes: usize,
-    /// DuckDuckGo HTML endpoint used by `POST /api/search` (env
-    /// `SEARCH_BASE_URL`); `?q=` is appended per request.
+    /// Primary search endpoint used by `POST /api/search` (env
+    /// `SEARCH_BASE_URL`, default Bing HTML); receives a form-encoded `q`.
     pub search_base_url: String,
+    /// Fallback search endpoint used when the primary fails (env
+    /// `SEARCH_FALLBACK_URL`, default DuckDuckGo HTML).
+    pub search_fallback_url: String,
     pub service_name: String,
     pub version: String,
 }
@@ -106,6 +109,10 @@ impl Config {
                 .ok()
                 .filter(|value| !value.trim().is_empty())
                 .unwrap_or_else(|| search::DEFAULT_SEARCH_BASE_URL.to_string()),
+            search_fallback_url: std::env::var("SEARCH_FALLBACK_URL")
+                .ok()
+                .filter(|value| !value.trim().is_empty())
+                .unwrap_or_else(|| search::DEFAULT_SEARCH_FALLBACK_URL.to_string()),
             service_name: std::env::var("SERVICE_NAME")
                 .unwrap_or_else(|_| "webscraper-service".to_string()),
             version: std::env::var("SERVICE_VERSION").unwrap_or_else(|_| "1.0.0".to_string()),
@@ -272,8 +279,9 @@ async fn scrape_url(
     }
 }
 
-/// `POST /api/search` — a non-contract extension backed by DuckDuckGo's HTML
-/// endpoint. One query in, at most ten titled http(s) results out.
+/// `POST /api/search` — a non-contract extension backed by a search-provider
+/// chain (Bing HTML primary, DuckDuckGo HTML fallback). One query in, at most
+/// ten titled http(s) results out.
 async fn search_web(
     State(state): State<AppState>,
     payload: Result<Json<SearchRequest>, JsonRejection>,
@@ -292,6 +300,7 @@ async fn search_web(
         &query,
         limit,
         &state.config.search_base_url,
+        &state.config.search_fallback_url,
         &state.config.ssrf_allowed_hosts,
     )
     .await

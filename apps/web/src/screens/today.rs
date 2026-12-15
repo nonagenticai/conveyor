@@ -16,6 +16,7 @@ use serde_json::{Value, json};
 use crate::api::{ApiError, InvokeOptions, Page};
 use crate::components::{Empty, ErrorPanel, StatusPill, age};
 use crate::models::{ApprovalOut, RunOut};
+use crate::screens::walk_reads::WalkReads;
 use crate::sse;
 use crate::state::AppCtx;
 
@@ -400,6 +401,7 @@ fn TodayBody(data: TodayData) -> impl IntoView {
                     }}
                 </div>
             </section>
+            <WalkReads title="Today".to_owned() actions=vec!["portfolios.list", "programmes.list"]/>
         </div>
     }
 }
