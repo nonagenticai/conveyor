@@ -762,6 +762,58 @@
       ]
     },
     {
+      "review": "output-01a2662b-b828-705b-9c74-a630c85adbf6",
+      "title": "Closure Review — S14 Independent deployment",
+      "items": [
+        {
+          "text": "The V4 release receipt is absent. The plan's own rule is that a receipt not in-tree is unmet, never asserted, so the release is not claimed here.",
+          "carrier": "issue:2094",
+          "evidence": "the review's item texts match committed ledger row output-01a23fc5-7def-7493-855f-39ca6f38a600; carrier reused (issue #2094's table References name output-01a23fc5-7def-7493-855f-39ca6f38a600)"
+        },
+        {
+          "text": "The live native acceptance run, the health and auth probes, the andon probes and the coexistence verification have no recorded receipt at this head.",
+          "carrier": "issue:2094",
+          "evidence": "the review's item texts match committed ledger row output-01a23fc5-7def-7493-855f-39ca6f38a600; carrier reused (issue #2094's table References name output-01a23fc5-7def-7493-855f-39ca6f38a600)"
+        },
+        {
+          "text": "The rollback drill has no recorded receipt. The plan's ceiling is 15 minutes; no measured duration is in the tree.",
+          "carrier": "issue:2094",
+          "evidence": "the review's item texts match committed ledger row output-01a23fc5-7def-7493-855f-39ca6f38a600; carrier reused (issue #2094's table References name output-01a23fc5-7def-7493-855f-39ca6f38a600)"
+        },
+        {
+          "text": "The search-relevance check is an `#[ignore]`d test; its recorded run receipt is absent.",
+          "carrier": "issue:2094",
+          "evidence": "the review's item texts match committed ledger row output-01a23fc5-7def-7493-855f-39ca6f38a600; carrier reused (issue #2094's table References name output-01a23fc5-7def-7493-855f-39ca6f38a600)"
+        },
+        {
+          "text": "The acceptance workflow is scheduled or dispatched, not a merge gate, so its self-test is not part of the delivered head's CI. No per-revision self-test receipt is in the tree.",
+          "carrier": "issue:2094",
+          "evidence": "the review's item texts match committed ledger row output-01a23fc5-7def-7493-855f-39ca6f38a600; carrier reused (issue #2094's table References name output-01a23fc5-7def-7493-855f-39ca6f38a600)"
+        }
+      ]
+    },
+    {
+      "review": "output-01a2662b-e3e3-7381-b141-436a1c82c81d",
+      "title": "Closure Review — S15 Capability, knowledge and memory",
+      "items": [
+        {
+          "text": "The live strata proof for (a) is a checked-in ignored test with no recorded run receipt. The plan's (b) pinned-version and (f) dedupe properties have no dedicated test target at this head: the live action proof covers the bound hit, not a version move or two identical cards. These are recorded as unproved, not as passes. The plan's 2026-11-28 build record cites the merge of `strata_live_action.rs` (#949) as property (a) proved; that is a merge record, not a recorded run.",
+          "carrier": "issue:949",
+          "evidence": "the item text cites issue #949"
+        },
+        {
+          "text": "The runtime `knowledge_degraded` case for (c) has no dedicated test target at this head; the CI-resident proof covers the readiness refusal, not an unreachable pack after start.",
+          "carrier": "issue:2093",
+          "evidence": "the review's item texts match committed ledger row output-01a23fc5-de4e-7259-8a6a-984d5528e755; carrier reused (issue #2093's table References name output-01a23fc5-de4e-7259-8a6a-984d5528e755)"
+        },
+        {
+          "text": "The (i) no-second-vector-store gate line is a grep, not a CI test, and its literal form now matches prose in comments and tests. The property holds — no vector extension, column or index exists in `crates/` or `migrations/` — but the plan's check needs narrowing before it is a standing gate.",
+          "carrier": "issue:2093",
+          "evidence": "the review's item texts match committed ledger row output-01a23fc5-de4e-7259-8a6a-984d5528e755; carrier reused (issue #2093's table References name output-01a23fc5-de4e-7259-8a6a-984d5528e755)"
+        }
+      ]
+    },
+    {
       "review": "output-01a2662c-1067-701e-841e-7c41f0229f09",
       "title": "Closure Review — S17 Native benchmark harness",
       "items": [
@@ -779,6 +831,48 @@
           "text": "The live sandbox proof is absent, not merely unrecorded: no `sandbox_live` test and no grading node exist at this baseline. The plan records this as a named gap, and this review does not claim it.",
           "carrier": "issue:2098",
           "evidence": "the review's item texts match committed ledger row output-01a2662c-1067-701e-841e-7c41f0229f09; carrier reused (the review's item texts match committed ledger row output-01a23fc6-38f4-74d0-8b5d-b4a2578a5bde; carrier reused (issue #2098's table References name output-01a23fc6-38f4-74d0-8b5d-b4a2578a5bde))"
+        }
+      ]
+    },
+    {
+      "review": "output-01a2662c-68c7-756b-95b1-a32ca4ca2e29",
+      "title": "Closure Review — S21 Message construction (the compiled prompt)",
+      "items": [
+        {
+          "text": "The two live proofs — the model leg and the full router-plus-laya leg — have no recorded run receipt. `docs/evidence/S21-RUN.md` records the 2026-11-22 attempt blocked on a caller licence: the router is reachable, but a throwaway tenant has no sealed `inference.token`/`laya.token`, and minting one is a production licensing act. The commands and the unblock condition are recorded there; this review does not claim the live run.",
+          "carrier": "issue:2094",
+          "evidence": "the review's item texts match committed ledger row output-01a23fc6-f560-708b-8e64-672e816ef1db; carrier reused (issue #2094's table References name output-01a23fc6-f560-708b-8e64-672e816ef1db)"
+        },
+        {
+          "text": "The plan has no `## Gate` section. Its acceptance is §9 plus the per-step receipts; there is no single command that reproduces the whole slice's verdict, and the closure review is the first place the five §9 criteria are collected into one table.",
+          "carrier": "issue:2094",
+          "evidence": "the review's item texts match committed ledger row output-01a23fc6-f560-708b-8e64-672e816ef1db; carrier reused (issue #2094's table References name output-01a23fc6-f560-708b-8e64-672e816ef1db)"
+        },
+        {
+          "text": "`v1-p66-1`'s lane-refusal clause needs a delivery-card marker that does not exist. The receipt records it as a residual outside this slice's scope; it is not counted here as met.",
+          "carrier": "issue:2094",
+          "evidence": "the review's item texts match committed ledger row output-01a23fc6-f560-708b-8e64-672e816ef1db; carrier reused (issue #2094's table References name output-01a23fc6-f560-708b-8e64-672e816ef1db)"
+        }
+      ]
+    },
+    {
+      "review": "output-01a26631-7fba-77fe-bc4f-71bd67b96f4b",
+      "title": "Closure Review — S18 Kata continuous improvement",
+      "items": [
+        {
+          "text": "The verdict's 34 withheld cases are `no_attempt`, not failures of the measured pipeline: the agent exhausted its 20-turn budget on those instances, the sandbox tools were healthy run-wide, and one case hit the concurrency-6 session start bound. The run is decisive on the 16 graded cases; widening the turn budget is the benchmark's own next candidate, not a gap in S18's acceptance.",
+          "carrier": "issue:2096",
+          "evidence": "the review's item texts match committed ledger row output-01a2572b-f8fe-7633-af2b-4472b72f8033; carrier reused (issue #2096's Document References name output-01a2572b-f8fe-7633-af2b-4472b72f8033)"
+        },
+        {
+          "text": "The earlier Phase-G review of 2026-11-30 recorded four open packages against the 2026-11-28 snapshot (three P1, one P2). Each was answered by the rework record — the tranche authorisation, the declared outputs, the artefact set and the WBS deliverable — and the live register now derives zero.",
+          "carrier": "issue:2096",
+          "evidence": "the review's item texts match committed ledger row output-01a2572b-f8fe-7633-af2b-4472b72f8033; carrier reused (issue #2096's Document References name output-01a2572b-f8fe-7633-af2b-4472b72f8033)"
+        },
+        {
+          "text": "The programme seed still reads `active` for S18. Flipping it before a live pack publish raises a P1 `seed_live_drift`; the reconciliation is a live snapshot publish followed by the seed row, recorded as a follow-up and not claimed by this closure.",
+          "carrier": "issue:2096",
+          "evidence": "the review's item texts match committed ledger row output-01a2572b-f8fe-7633-af2b-4472b72f8033; carrier reused (issue #2096's Document References name output-01a2572b-f8fe-7633-af2b-4472b72f8033)"
         }
       ]
     },
@@ -2179,6 +2273,37 @@
       ]
     },
     {
+      "review": "output-01a2759a-84de-767d-97b7-3fbac0b46b5b",
+      "title": "Closure Review — S14 Independent deployment",
+      "items": [
+        {
+          "text": "The V4 release receipt is absent. The plan's own rule is that a receipt not in-tree is unmet, never asserted, so the release is not claimed here.",
+          "carrier": "issue:2094",
+          "evidence": "the review's item texts match committed ledger row output-01a23fc5-7def-7493-855f-39ca6f38a600; carrier reused (issue #2094's table References name output-01a23fc5-7def-7493-855f-39ca6f38a600)"
+        },
+        {
+          "text": "The live native acceptance run, the health and auth probes, the andon probes and the coexistence verification have no recorded receipt at this head.",
+          "carrier": "issue:2094",
+          "evidence": "the review's item texts match committed ledger row output-01a23fc5-7def-7493-855f-39ca6f38a600; carrier reused (issue #2094's table References name output-01a23fc5-7def-7493-855f-39ca6f38a600)"
+        },
+        {
+          "text": "The rollback drill has no recorded receipt. The plan's ceiling is 15 minutes; no measured duration is in the tree.",
+          "carrier": "issue:2094",
+          "evidence": "the review's item texts match committed ledger row output-01a23fc5-7def-7493-855f-39ca6f38a600; carrier reused (issue #2094's table References name output-01a23fc5-7def-7493-855f-39ca6f38a600)"
+        },
+        {
+          "text": "The search-relevance check is an `#[ignore]`d test; its recorded run receipt is absent.",
+          "carrier": "issue:2094",
+          "evidence": "the review's item texts match committed ledger row output-01a23fc5-7def-7493-855f-39ca6f38a600; carrier reused (issue #2094's table References name output-01a23fc5-7def-7493-855f-39ca6f38a600)"
+        },
+        {
+          "text": "The acceptance workflow is scheduled or dispatched, not a merge gate, so its self-test is not part of the delivered head's CI. No per-revision self-test receipt is in the tree.",
+          "carrier": "issue:2094",
+          "evidence": "the review's item texts match committed ledger row output-01a23fc5-7def-7493-855f-39ca6f38a600; carrier reused (issue #2094's table References name output-01a23fc5-7def-7493-855f-39ca6f38a600)"
+        }
+      ]
+    },
+    {
       "review": "output-01a2759a-85cd-71c9-8a6e-a2a0bbde7cde",
       "title": "Closure Review — S17 Native benchmark harness",
       "items": [
@@ -2196,6 +2321,69 @@
           "text": "The live sandbox proof is absent, not merely unrecorded: no `sandbox_live` test and no grading node exist at this baseline. The plan records this as a named gap, and this review does not claim it.",
           "carrier": "issue:2098",
           "evidence": "the review's item texts match committed ledger row output-01a2662c-1067-701e-841e-7c41f0229f09; carrier reused (the review's item texts match committed ledger row output-01a23fc6-38f4-74d0-8b5d-b4a2578a5bde; carrier reused (issue #2098's table References name output-01a23fc6-38f4-74d0-8b5d-b4a2578a5bde))"
+        }
+      ]
+    },
+    {
+      "review": "output-01a2759a-8757-77dc-b5a4-4f5f4be7f08f",
+      "title": "Closure Review — S15 Capability, knowledge and memory",
+      "items": [
+        {
+          "text": "The live strata proof for (a) is a checked-in ignored test with no recorded run receipt. The plan's (b) pinned-version and (f) dedupe properties have no dedicated test target at this head: the live action proof covers the bound hit, not a version move or two identical cards. These are recorded as unproved, not as passes. The plan's 2026-11-28 build record cites the merge of `strata_live_action.rs` (#949) as property (a) proved; that is a merge record, not a recorded run.",
+          "carrier": "issue:949",
+          "evidence": "the item text cites issue #949"
+        },
+        {
+          "text": "The runtime `knowledge_degraded` case for (c) has no dedicated test target at this head; the CI-resident proof covers the readiness refusal, not an unreachable pack after start.",
+          "carrier": "issue:2093",
+          "evidence": "the review's item texts match committed ledger row output-01a23fc5-de4e-7259-8a6a-984d5528e755; carrier reused (issue #2093's table References name output-01a23fc5-de4e-7259-8a6a-984d5528e755)"
+        },
+        {
+          "text": "The (i) no-second-vector-store gate line is a grep, not a CI test, and its literal form now matches prose in comments and tests. The property holds — no vector extension, column or index exists in `crates/` or `migrations/` — but the plan's check needs narrowing before it is a standing gate.",
+          "carrier": "issue:2093",
+          "evidence": "the review's item texts match committed ledger row output-01a23fc5-de4e-7259-8a6a-984d5528e755; carrier reused (issue #2093's table References name output-01a23fc5-de4e-7259-8a6a-984d5528e755)"
+        }
+      ]
+    },
+    {
+      "review": "output-01a2759a-8979-76ce-ade5-330b653ed9b1",
+      "title": "Closure Review — S21 Message construction (the compiled prompt)",
+      "items": [
+        {
+          "text": "The two live proofs — the model leg and the full router-plus-laya leg — have no recorded run receipt. `docs/evidence/S21-RUN.md` records the 2026-11-22 attempt blocked on a caller licence: the router is reachable, but a throwaway tenant has no sealed `inference.token`/`laya.token`, and minting one is a production licensing act. The commands and the unblock condition are recorded there; this review does not claim the live run.",
+          "carrier": "issue:2094",
+          "evidence": "the review's item texts match committed ledger row output-01a23fc6-f560-708b-8e64-672e816ef1db; carrier reused (issue #2094's table References name output-01a23fc6-f560-708b-8e64-672e816ef1db)"
+        },
+        {
+          "text": "The plan has no `## Gate` section. Its acceptance is §9 plus the per-step receipts; there is no single command that reproduces the whole slice's verdict, and the closure review is the first place the five §9 criteria are collected into one table.",
+          "carrier": "issue:2094",
+          "evidence": "the review's item texts match committed ledger row output-01a23fc6-f560-708b-8e64-672e816ef1db; carrier reused (issue #2094's table References name output-01a23fc6-f560-708b-8e64-672e816ef1db)"
+        },
+        {
+          "text": "`v1-p66-1`'s lane-refusal clause needs a delivery-card marker that does not exist. The receipt records it as a residual outside this slice's scope; it is not counted here as met.",
+          "carrier": "issue:2094",
+          "evidence": "the review's item texts match committed ledger row output-01a23fc6-f560-708b-8e64-672e816ef1db; carrier reused (issue #2094's table References name output-01a23fc6-f560-708b-8e64-672e816ef1db)"
+        }
+      ]
+    },
+    {
+      "review": "output-01a2759b-5c1a-7043-9a77-914359297daa",
+      "title": "Closure Review — S18 Kata continuous improvement",
+      "items": [
+        {
+          "text": "The verdict's 34 withheld cases are `no_attempt`, not failures of the measured pipeline: the agent exhausted its 20-turn budget on those instances, the sandbox tools were healthy run-wide, and one case hit the concurrency-6 session start bound. The run is decisive on the 16 graded cases; widening the turn budget is the benchmark's own next candidate, not a gap in S18's acceptance.",
+          "carrier": "issue:2096",
+          "evidence": "the review's item texts match committed ledger row output-01a2572b-f8fe-7633-af2b-4472b72f8033; carrier reused (issue #2096's Document References name output-01a2572b-f8fe-7633-af2b-4472b72f8033)"
+        },
+        {
+          "text": "The earlier Phase-G review of 2026-11-30 recorded four open packages against the 2026-11-28 snapshot (three P1, one P2). Each was answered by the rework record — the tranche authorisation, the declared outputs, the artefact set and the WBS deliverable — and the live register now derives zero.",
+          "carrier": "issue:2096",
+          "evidence": "the review's item texts match committed ledger row output-01a2572b-f8fe-7633-af2b-4472b72f8033; carrier reused (issue #2096's Document References name output-01a2572b-f8fe-7633-af2b-4472b72f8033)"
+        },
+        {
+          "text": "The programme seed still reads `active` for S18. Flipping it before a live pack publish raises a P1 `seed_live_drift`; the reconciliation is a live snapshot publish followed by the seed row, recorded as a follow-up and not claimed by this closure.",
+          "carrier": "issue:2096",
+          "evidence": "the review's item texts match committed ledger row output-01a2572b-f8fe-7633-af2b-4472b72f8033; carrier reused (issue #2096's Document References name output-01a2572b-f8fe-7633-af2b-4472b72f8033)"
         }
       ]
     },
