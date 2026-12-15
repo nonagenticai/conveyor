@@ -1,0 +1,87 @@
+#!/usr/bin/env bash
+# Streamed to the remote host over `ssh host "bash -s -- <args>"` by scripts/ci/gate-remote-full.sh.
+# Runs scripts/ci/gate.sh --native-services --no-fetch at an exact pushed commit on a private
+# cargo target, one gate at a time.
+# Args: <repo-name> <head-sha> <base-sha> <main-sha> <queue-wait-seconds> <task>
+set -uo pipefail
+
+REPO_NAME="$1"
+HEAD_SHA="$2"
+BASE_SHA="$3"
+MAIN_SHA="$4"
+WAIT="$5"
+TASK="${6:-gate}"
+
+case "$TASK" in
+  gate) ;;
+  *) echo "gate-remote-full: unsupported task '$TASK' (only gate)" >&2; exit 2 ;;
+esac
+
+export PATH="$HOME/.cargo/bin:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin"
+unset GATE_FULL_REMOTE
+export GATE_REMOTE_INNER=1
+
+GATE_DIR="$HOME/gate/$REPO_NAME"
+LOG_DIR="$HOME/gate/logs"
+LOCK="$HOME/gate/$REPO_NAME.lock"
+mkdir -p "$LOG_DIR"
+
+if [ ! -d "$GATE_DIR/.git" ]; then
+  echo "gate-remote-full: $GATE_DIR is not a git repository; run the wrapper with --provision" >&2
+  exit 69
+fi
+
+deadline=$(( $(date +%s) + WAIT ))
+while ! mkdir "$LOCK" 2>/dev/null; do
+  if [ -f "$LOCK/pid" ]; then
+    p="$(cat "$LOCK/pid" 2>/dev/null || true)"
+    if [ -n "$p" ] && ! kill -0 "$p" 2>/dev/null; then rm -rf "$LOCK"; continue; fi
+  fi
+  if [ "$(date +%s)" -ge "$deadline" ]; then
+    echo "GATE BUSY: $REPO_NAME gate lock held; waited ${WAIT}s" >&2
+    exit 75
+  fi
+  sleep 2
+done
+echo $$ > "$LOCK/pid"
+
+cleanup() {
+  rc=$?
+  # The gate writes a stamp naming the host checkout's HEAD; left behind it makes the next run's
+  # guard fixture read this repo as already gated (`cd /tmp && gh pr create -R ...` allowed).
+  rm -f "$GATE_DIR/.git/conveyor-gate-ok"
+  rm -rf "$LOCK"
+  exit "$rc"
+}
+trap cleanup EXIT
+
+cd "$GATE_DIR" || exit 69
+if [ ! -x "$HOME/.claude/scripts/cargo-guard.py" ]; then
+  echo "gate-remote-full: cargo-guard.py is missing on this host; run --provision" >&2
+  exit 69
+fi
+
+git update-ref refs/remotes/origin/main "$MAIN_SHA" 2>/dev/null || true
+git checkout -f --quiet --detach "$HEAD_SHA" || { echo "gate-remote-full: cannot check out $HEAD_SHA" >&2; exit 69; }
+git clean -fdq
+# A stamp from a previous run must never be visible to this run's guard fixtures.
+rm -f "$GATE_DIR/.git/conveyor-gate-ok"
+
+# Private target + bounded concurrency for an 8 GB host (measured m1: 8 GB RAM, 8 cores).
+export CARGO_GUARD="${CARGO_GUARD:-$HOME/.claude/scripts/cargo-guard.py}"
+export CARGO_GUARD_JOBS="${CARGO_GUARD_JOBS:-2}"
+export CARGO_GUARD_MAX_PARALLEL="${CARGO_GUARD_MAX_PARALLEL:-1}"
+export CARGO_GUARD_TIMEOUT="${CARGO_GUARD_TIMEOUT:-600}"
+export CARGO_GUARD_MIN_FREE_GB="${CARGO_GUARD_MIN_FREE_GB:-30}"
+export GATE_NEXTEST_THREADS="${GATE_NEXTEST_THREADS:-2}"
+
+LOG="$LOG_DIR/${REPO_NAME}-full-${HEAD_SHA:0:12}-$(date +%s).log"
+echo "gate-remote-full: host=$(hostname) task=$TASK head=${HEAD_SHA:0:12} base=${BASE_SHA:0:12} log=$LOG"
+
+START=$SECONDS
+{
+  BASE="$BASE_SHA" HEAD="$HEAD_SHA" bash scripts/ci/gate.sh --native-services --no-fetch </dev/null
+} 2>&1 | tee "$LOG"
+rc=${PIPESTATUS[0]}
+echo "GATE_REMOTE_RC=$rc ELAPSED=$((SECONDS-START))s LOG=$LOG"
+exit "$rc"

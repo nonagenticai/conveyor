@@ -47,6 +47,7 @@ test("@verify=D2.portfolio.1 a renamed portfolio is the row the portfolio screen
   // `#portfolios` heading has the Key/Name/Status/Owner/Version cells. The renamed row is the
   // newest-updated, so it is on that page, and its Name cell is the name the screen shows.
   await page.goto("/portfolio");
+  await page.getByTestId("portfolio-tab-programme").click();
   await expect(page.getByRole("heading", { name: "Portfolios", exact: true })).toBeVisible();
   const portfolioTable = page.locator("#portfolios").locator("xpath=following::table[1]");
   await expect(
