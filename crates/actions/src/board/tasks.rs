@@ -395,6 +395,12 @@ async fn tasks_update(
             _ => current.status.clone(),
         },
     };
+    // A done task carries no blocker: clear a stale one unless the caller explicitly set it.
+    let blocker_patch = if effective_status == "done" && blocker_patch.is_none() {
+        Some(None)
+    } else {
+        blocker_patch
+    };
     let effective_blocker = match &blocker_patch {
         Some(blocker) => blocker.clone(),
         None => current.blocker.clone(),

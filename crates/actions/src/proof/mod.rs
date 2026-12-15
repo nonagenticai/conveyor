@@ -50,14 +50,14 @@ const VERIFIABLE: [&str; 2] = ["lean4.check", "lean4.prove"];
 ///
 /// A `trace` facts document is an observed run checked against `TraceModel.lean`, so its link is
 /// `traced`. Every other facts kind this plane produces (`slice`, `programme`, `package`,
-/// `unit_record`, `unit_ledger`) describes a hand-written model, so its link is `assumed`. The
-/// grade is derived here from the producer's own document, never taken from the caller;
-/// `extracted` is never produced on this plane.
+/// `unit_record`, `unit_ledger`, `scenario_contract`) describes a hand-written model, so its
+/// link is `assumed`. The grade is derived here from the producer's own document, never taken
+/// from the caller; `extracted` is never produced on this plane.
 fn derived_link_grade(kind: &str) -> LinkGrade {
-    match kind {
-        "trace" => LinkGrade::Traced,
-        render::SCENARIO_CONTRACT_KIND => LinkGrade::Assumed,
-        _ => LinkGrade::Assumed,
+    if kind == "trace" {
+        LinkGrade::Traced
+    } else {
+        LinkGrade::Assumed
     }
 }
 

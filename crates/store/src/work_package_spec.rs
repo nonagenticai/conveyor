@@ -166,15 +166,16 @@ pub async fn upsert_tx(
 /// the scenario key it is cited for**, is a completed attempt or verified certificate, and is
 /// pinned to the card's current spec version/digest.
 ///
-/// Exactly one of `run_id`, `step_id` or `proof_id` is accepted; zero or more than one answers
-/// `false`.
+/// A `proof_id` is exclusive: naming it alongside a run or step answers `false`. Without a
+/// `proof_id`, a cited `step_id` is authoritative (even when the object also names its run) and
+/// a run-only citation resolves against the run's plan (`run.scenario_keys`); naming neither
+/// answers `false`.
 ///
 /// This is the ownership half of the work-package Definition of Done: `domain::dod` only asks
 /// that an object *names* a scenario key and carries a `run_id`/`step_id`/`proof_id`, so without
 /// this check a gate could cite another card's run — or a step that never verified the scenario —
-/// and the scenario would read as verified. A cited `step_id` is authoritative: that step's own
-/// `scenario_keys` must contain the scenario. A run-only citation resolves against the run's plan
-/// (`run.scenario_keys`). A `proof_id` must name a proven `scenario_contract` certificate whose
+/// and the scenario would read as verified. A cited `step_id` must record the scenario in its
+/// own `scenario_keys`. A `proof_id` must name a proven `scenario_contract` certificate whose
 /// subject is this card, whose `spec_sha256` is the stored spec's pinned digest, whose
 /// certificate and facts digests are intact, and whose link grade is the producer's `assumed`.
 ///
@@ -195,14 +196,16 @@ pub async fn evidence_on_card_tx(
     step_id: Option<Uuid>,
     proof_id: Option<Uuid>,
 ) -> Result<bool, sqlx::Error> {
-    let supplied = usize::from(run_id.is_some())
-        + usize::from(step_id.is_some())
-        + usize::from(proof_id.is_some());
-    if supplied != 1 {
+    if let Some(proof_id) = proof_id
+        && (run_id.is_some() || step_id.is_some())
+    {
         return Ok(false);
     }
     if let Some(proof_id) = proof_id {
         return proof_verifies_scenario_tx(conn, tenant, card_id, scenario, proof_id).await;
+    }
+    if run_id.is_none() && step_id.is_none() {
+        return Ok(false);
     }
     // A cited STEP is authoritative: when the evidence names a step, that step's own keys must
     // carry the scenario. A step that verifies nothing is not evidence for the scenario it is
@@ -285,10 +288,8 @@ async fn proof_verifies_scenario_tx(
         .get("scenarios")
         .and_then(Value::as_array)
         .is_some_and(|rows| {
-            rows.iter().any(|row| {
-                row.get("key").and_then(Value::as_str) == Some(scenario)
-                    || row.get("verify").and_then(Value::as_str) == Some(scenario)
-            })
+            rows.iter()
+                .any(|row| row.get("key").and_then(Value::as_str) == Some(scenario))
         });
     if !covered {
         return Ok(false);

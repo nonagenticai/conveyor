@@ -1674,7 +1674,7 @@ fn assign_work_package_identifiers(items: &[(String, String, Contract)]) -> Vec<
     }
     let mut used = BTreeSet::new();
     let mut identifiers = Vec::with_capacity(items.len());
-    for ((key, scenario, contract), base) in items.iter().zip(bases) {
+    for ((key, scenario, contract), base) in items.iter().zip(&bases) {
         let mut identifier = if counts.get(base.as_str()).copied().unwrap_or(0) == 1 {
             base.clone()
         } else {

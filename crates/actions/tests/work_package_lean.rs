@@ -338,7 +338,7 @@ async fn forged_facts_digests_and_proofs_are_refused() {
     let (card, _version) = wp::create_card_of_type(&pg, &seeded, &board, &active, "delivery").await;
     let (other, _other_version) =
         wp::create_card_of_type(&pg, &seeded, &board, &active, "delivery").await;
-    for target in [&card, &other] {
+    for target in [card.as_str(), other.as_str()] {
         let spec = wp::put_spec(&pg, &seeded, target, FEATURE, None).await;
         assert_eq!(spec.status, 200, "{}", spec.body);
     }

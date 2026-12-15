@@ -377,7 +377,7 @@ pub fn render(facts: &Value, theorem: &str) -> Result<String, RenderError> {
         "trace" => return render_trace(object, theorem),
         // The work-package scenario-contract tier (#2679): the compiled #2649 contracts as a
         // list of `Conveyor.Contract.Scenario` values closed by the structural checker.
-        SCENARIO_CONTRACT_KIND => return render_scenario_contract(object, &embedded, theorem),
+        SCENARIO_CONTRACT_KIND => return render_scenario_contract(object, theorem),
         other => return Err(RenderError::UnknownKind(other.to_owned())),
     };
 
@@ -920,7 +920,6 @@ fn unit_literal(entry: &UnitEntry) -> String {
 /// kernel closes with `by decide`.
 fn render_scenario_contract(
     object: &Map<String, Value>,
-    embedded: &str,
     theorem: &str,
 ) -> Result<String, RenderError> {
     let items = object
@@ -939,7 +938,7 @@ fn render_scenario_contract(
         literals.push(scenario_literal(item, index)?);
     }
     let mut source = String::new();
-    source.push_str(embedded);
+    source.push_str(&scenario_contract_model_source());
     source.push_str("\ndef facts : List Conveyor.Contract.Scenario := ");
     push_lean_block(&mut source, &literals);
     source.push_str(&format!(
@@ -955,7 +954,9 @@ fn scenario_literal(item: &Value, index: usize) -> Result<String, RenderError> {
     let verify = contract_text(object, index, "verify")?;
     let action = contract_text(object, index, "action")?;
     let given = scenario_clauses(object, index, "given", "given")?;
-    let then_clauses = if object.contains_key("thenClauses") {
+    let then_clauses = if object.contains_key("then_clauses") {
+        scenario_clauses(object, index, "then_clauses", "then_clauses")?
+    } else if object.contains_key("thenClauses") {
         scenario_clauses(object, index, "thenClauses", "thenClauses")?
     } else {
         scenario_clauses(object, index, "then", "then")?

@@ -177,7 +177,7 @@ pub async fn derive_card_facts(
     let compilation = compile_work_package_scenarios(
         &WorkPackageInput {
             service: Some("work-package"),
-            feature: &title,
+            feature: title.as_str(),
             scenarios: &scenarios,
             source: None,
             verification: None,

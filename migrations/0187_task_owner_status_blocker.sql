@@ -15,6 +15,12 @@
 -- (`todo` with a null blocker, or `done` with a null blocker). It does not tie `done` to `status`
 -- at the database layer in this expand step: a prior release still writes only `done`, and a
 -- cross-column CHECK would make that rollback path fail.
+--
+-- The backfill runs per tenant under FORCE RLS (the 0142/0182 pattern): `task` carries
+-- `tenant_isolation` on `app_current_tenant()` and the migrate role is NOSUPERUSER NOBYPASSRLS,
+-- so an unscoped UPDATE would match zero rows. Setting `app.current_tenant` per tenant makes each
+-- tenant's `done = true` rows visible; the condition is idempotent (a row already at `done` is
+-- untouched on a second apply).
 
 ALTER TABLE position
     ADD CONSTRAINT position_tenant_id_key UNIQUE (tenant_id, id);
@@ -24,7 +30,17 @@ ALTER TABLE task
     ADD COLUMN status text NOT NULL DEFAULT 'todo',
     ADD COLUMN blocker text;
 
-UPDATE task SET status = 'done' WHERE done;
+DO $$
+DECLARE
+    t uuid;
+BEGIN
+    FOR t IN SELECT id FROM tenant ORDER BY id LOOP
+        PERFORM set_config('app.current_tenant', t::text, true);
+        UPDATE task SET status = 'done'
+         WHERE tenant_id = t AND done AND status <> 'done';
+    END LOOP;
+END
+$$;
 
 ALTER TABLE task
     ADD CONSTRAINT task_status_vocab
