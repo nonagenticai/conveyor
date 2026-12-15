@@ -42,7 +42,7 @@ one worktree and one PR, plus improved Dutch TTS narration quality (companion U9
   `python3 scripts/check-registry-invariants.py` at a committed HEAD. The INT slice owns these;
   do not hand-merge them per slice.
 - **Docs:** new tracked `docs/**/*.md` must pass `bash scripts/ci/no-private-refs.sh` (no
-  `.internal` hosts, tailnet IPs, node names, `/Users/...`); design-pack pages are generated build
+  private hostnames, tailnet IPs, estate node names, home-directory paths); design-pack pages are generated build
   output (gitignored) and `check-docs` runs in the gate.
 - **Related work already on main:** overlay tracks + still clips (#2514), caption burn-in (#2587),
   `speech.voices`, `decks.animate` (`NarrationIn{audio_document}`), studio timeline/render,
@@ -64,7 +64,7 @@ one worktree and one PR, plus improved Dutch TTS narration quality (companion U9
 | U6 | TOTP sealed secret login (no approval gate), optional gate, marks-based trim of idle wait with caption shift | `crates/actions/src/media.rs` (login/OTP), `apps/media/src/browser/record.rs` (login/OTP + marks), `crates/actions/src/produce/demo_film.rs` (trim), `crates/actions/src/produce/walkthrough.rs`, `crates/actions/tests/browser_auth.rs`, new TOTP fixture test | U1, U2 | 3 | DF-U6.1–U6.2 |
 | U7 | `poll_http`, `extract_regex`, variable `goto`, `capture_document`, `wait_until` + `run_after` scheduler | `apps/media/src/browser/steps.rs` + new poll module, `crates/actions/src/media.rs` enqueue `run_after` if needed, new `apps/media/tests/steps_poll.rs`, `crates/actions/tests/media_runner_payload.rs` | U1, U5 | 3 | DF-U7.1–U7.2 |
 | INT | Mirrors/locks/census, docs build, full gate, DoD evidence, PR body, single PR | generated/mirror files, `docs/plans/demo-film/*` | U1–U8 | 4 | — |
-| U9 | Dutch narration quality companion (separate service repo; not in this PR) | `nonagenticai/mlx-inference-server` or a new Dutch TTS service + mini1 launchd | U4 contract | parallel | — |
+| U9 | Dutch narration quality companion (separate service repo; not in this PR) | `nonagenticai/mlx-inference-server` or a new Dutch TTS service + its launchd unit on the TTS host | U4 contract | parallel | — |
 
 Waves: **W1** U1, U3, U4, U8 → **W2** U2, U5 → **W3** U6, U7 → **W4** INT. U9 runs in parallel
 in its own repo.
