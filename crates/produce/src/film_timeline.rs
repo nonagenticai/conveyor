@@ -122,11 +122,11 @@ pub enum TimelineError {
     },
     #[error("chapter {key:?} requires a source take")]
     MissingSource { index: usize, key: String },
-    #[error("chapter {key:?} names take {source:?}, which is not defined")]
+    #[error("chapter {key:?} names take {take:?}, which is not defined")]
     UnknownTake {
         index: usize,
         key: String,
-        source: String,
+        take: String,
     },
     #[error("chapter {key:?} requires an image")]
     MissingImage { index: usize, key: String },
@@ -484,7 +484,7 @@ pub fn compile(
                     return Err(TimelineError::UnknownTake {
                         index,
                         key: key.to_owned(),
-                        source: source.to_owned(),
+                        take: source.to_owned(),
                     });
                 };
                 let Some(start) = chapter.start.as_ref() else {
