@@ -82,6 +82,11 @@ ALLOW: dict[str, str] = {
         "declared transport: blog verification reads the tenant's sealed credential and the "
         "read-only GitHub client"
     ),
+    # U6's `site.verify` fetches the public live URL once per call under its own 20 s timeout,
+    # caps the body at 4 MiB and sends no credential, so it is a declared read transport.
+    "crates/actions/src/site/verify.rs": (
+        "declared transport: site verification fetches the live URL with a bounded body"
+    ),
     # Identity-provider and licence calls: Keycloak discovery/JWKS, machine tokens, licence
     # introspection. These are authentication, not product egress through the engine.
     "crates/auth/src/jwks.rs": "declared transport: identity provider",
@@ -113,6 +118,9 @@ ALLOW: dict[str, str] = {
     "apps/inference-router/src/provider/openai.rs": "service client: inference-router",
     "apps/licenses/src/billing/metering.rs": "service client: licenses",
     "apps/media/src/common/runner.rs": "service client: media",
+    # #2438: the media browser's completed-result webhook POST — a 10 s-timeout client
+    # that fires once per produce/record request and carries the declared optional secret.
+    "apps/media/src/browser/mod.rs": "service client: media browser webhook delivery",
     "apps/research/src/fetch.rs": "service client: research",
     # The discovery service's vendor clients: nine published scholarly APIs, every call
     # through one shared client with a per-source token-bucket rate limit and circuit

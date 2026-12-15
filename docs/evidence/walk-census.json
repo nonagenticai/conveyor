@@ -2,7 +2,7 @@
   "schema": 1,
   "baseline": {
     "date": "2026-12-15",
-    "git_sha": "cd8a5c8fe485bb5bdecd385d75ea18320dbc0c58",
+    "git_sha": "7ab2506c9a1f823729b60ecd8135850331576a1d",
     "prior": {
       "routes": 52,
       "actions": 597,
@@ -11,14 +11,14 @@
   },
   "counts": {
     "routes": 71,
-    "actions": 955,
-    "attrs": 898,
+    "actions": 958,
+    "attrs": 901,
     "manual": 57
   },
   "provenance": {
-    "app_sha256": "089675ece0c7a3f320e549bac2dc0da0ca9162031d22ec76b1dd9d5d80b95c77",
-    "actions_sha256": "1f488e9e4e3e96cb831085b7acbe9a1ccedc9383007df55df98b8f0a0552ec05",
-    "actions_json_sha256": "8c086c4df721d5650468274b294883af727c310ca7325824dc2d278079693ed5",
+    "app_sha256": "7bc42176182a3c4faf571e28a411d37c72e430a7fbcd38886beec269f1fbbc94",
+    "actions_sha256": "68fa4e6c340a45f4fe0651f181f923271843f397a5e4aa3eaf868820a33be2ed",
+    "actions_json_sha256": "ad8391be6686283f97ee585ebe6ddc1d686515527bb32fd070bf29df0fc51bfb",
     "scope_map_entries": 83
   },
   "routes": [
@@ -12511,6 +12511,51 @@
       "timeout_ms": 30000,
       "scopes": [
         "capabilities:write"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "site.plan",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "read",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
+      "timeout_ms": 30000,
+      "scopes": [
+        "documents:read"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "site.publish",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "write",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": false,
+      "timeout_ms": 120000,
+      "scopes": [
+        "projects:write"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "site.verify",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "read",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
+      "timeout_ms": 30000,
+      "scopes": [
+        "documents:read"
       ],
       "metadata_complete": true,
       "status": "absent"

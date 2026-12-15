@@ -16,6 +16,7 @@ use serde_json::{Value, json};
 
 use crate::api::{ApiError, InvokeOptions, Page};
 use crate::components::{Empty, ErrorPanel, Planned, StatusPill};
+use crate::screens::walk_reads::WalkReads;
 use crate::sheet::{ActionSheet, RecordBinding, RecordSheet, manifest_actions};
 use crate::state::AppCtx;
 
@@ -987,6 +988,7 @@ pub fn ArchitectureScreen() -> impl IntoView {
                     </div>
                 </div>
             })}
+        <WalkReads title="Architecture capability".to_owned() actions=vec!["architecture.board_list"]/>
         </section>
     }
 }

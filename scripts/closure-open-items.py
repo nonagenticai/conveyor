@@ -102,6 +102,24 @@ HISTORICAL = {
         "The open findings are a tracked P1 residue rather than a re-opening; the receipt is green "
         "once the cited packages land (review Decision)."
     ),
+    "output-01a27afb-1cc7-7785-8fcc-4e9993c7f9c0": (
+        "None: the review records the former open items closed by the later release, live-probe, "
+        "rollback-drill, search-relevance and acceptance-receipt evidence; no open item remains "
+        "for S14 (review text)."
+    ),
+    "output-01a27afb-1cca-764c-bf65-ddcf29886147": (
+        "None: the review records the former open items closed by the later release, live-probe, "
+        "rollback-drill, search-relevance and acceptance-receipt evidence; no open item remains "
+        "for S14 (review text)."
+    ),
+    "output-01a27afb-4b14-7663-8f34-ce7285b75a8a": (
+        "None: the review records the former live model and laya proofs delivered, and the gate "
+        "and marker items closed on 2026-12-14; no open item remains for S21 (review text)."
+    ),
+    "output-01a27afb-4b9f-744c-ac28-a626a24ae4af": (
+        "None: the review records the former live model and laya proofs delivered, and the gate "
+        "and marker items closed on 2026-12-14; no open item remains for S21 (review text)."
+    ),
 }
 
 CODE_RE = re.compile(r"<code[^>]*>(.*?)</code>", re.S)
