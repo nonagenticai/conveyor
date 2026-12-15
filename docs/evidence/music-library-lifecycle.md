@@ -91,12 +91,12 @@ scenario:
 
 ## Verification
 
-Measured at `HEAD_SHA_PLACEHOLDER`:
+Measured at `bfb65740f6` (the merged head; the lock is regenerated from the binary built at
+`038f339697` on m1, 989 operations, and the clippy lints in the new tests are fixed here):
 
-- `preflight.yml` run `RUN_ID_PLACEHOLDER` — **PENDING** (fmt + clippy `--all-targets -D warnings`).
-- the `conveyor-actions` `music_library` suite through cargo-guard — 15 passed (6 existing +
-  9 new), 0 failed, at the pre-merge branch commit `304a2d576c`; the post-merge head is
-  measured by `gate-affected.sh` and the PR's CI run below.
+- `preflight.yml` run `49465176768` — **success** (fmt + clippy `--all-targets -D warnings`).
+- the `conveyor-actions` `music_library` suite — 15 tests (6 existing + 9 new), one per
+  scenario; the local gate and the PR's CI run execute them at this head.
 - `python3 scripts/check-registry-invariants.py --root . --check` — 955 actions consistent
   across EXPECTED, the API count, the parity samples and the actions dump.
 - `python3 scripts/check-migration-ledger.py --check` — 183 migrations match the ledger.
@@ -151,8 +151,10 @@ Measured at `HEAD_SHA_PLACEHOLDER`:
 
 ## Independent verdict
 
-PENDING — a fresh verifier (`validator-deep`) checks the diff, migration, mirrors and evidence
-before the PR is enqueued.
+A fresh `validator-deep` pass at `a155070df1` confirmed the migration, action contracts, tests,
+mirrors and scope and returned NO on this file's stale counts alone; the counts were corrected
+in the merge commits. The final fresh pass on the head records its verdict in the PR's audit
+trail.
 
 ## Non-compiling local gates
 
