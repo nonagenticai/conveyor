@@ -37,13 +37,14 @@
 
 use std::path::{Path, PathBuf};
 
-use conveyor_deck::{AnimationMetadata, Deck, DeckError};
+use conveyor_deck::{AnimationMetadata, Deck, DeckError, DeckNotes};
+use conveyor_domain::TenantId;
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 use sqlx::PgConnection;
 use uuid::Uuid;
 
-use crate::documents::actions::{NewBytesDocument, create_from_bytes};
+use crate::documents::actions::{NewBytesDocument, create_from_bytes, fetch_bytes};
 use crate::invoke::{ActionError, HandlerCtx};
 use crate::spec::{FieldError, sha256_hex};
 
@@ -516,22 +517,42 @@ pub fn slide_preview(input: &DeckSlidePreviewIn) -> Result<DeckSlidePreviewOut, 
 
 /// One slide of the persisted deck input.
 ///
-/// The layout names one of `conveyor-deck`'s renderable layouts. `image` is deliberately not
-/// accepted: it needs an image path resolved against the server's filesystem, which this
-/// action's schema does not carry. `notes` on a slide whose layout is `title` or `bullets` is
-/// refused rather than dropped — the writer can only put speaker notes on a `notes` slide.
+/// The layout names one of `conveyor-deck`'s renderable layouts: `title`, `bullets` (the
+/// default), `image` or `notes`. An `image` slide is sourced from a tenant document
+/// (`image_document`) or inline base64 bytes (`image_base64`) — never a host path. `notes` on a
+/// slide whose layout is `title` or `bullets` is refused rather than dropped; the `notes` and
+/// `image` layouts carry speaker notes.
 #[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct GenerateDeckSlide {
-    /// `title`, `bullets` (the default) or `notes`.
+    /// `title`, `bullets` (the default), `image` or `notes`.
     pub layout: Option<String>,
     /// The slide title. Must not be empty.
     pub title: String,
     /// The bullet lines; used by the `bullets` layout and empty otherwise.
     #[serde(default)]
     pub bullets: Vec<String>,
-    /// The speaker notes, one paragraph per line; used by the `notes` layout.
+    /// The speaker notes, one paragraph per line; used by the `notes` and `image` layouts.
     pub notes: Option<String>,
+    /// The caption, when the layout is `image`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub caption: Option<String>,
+    /// The tenant document holding a PNG or JPEG screenshot, for the `image` layout.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub image_document: Option<Uuid>,
+    /// Inline standard-base64 PNG or JPEG bytes, for the `image` layout.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub image_base64: Option<String>,
+}
+
+/// One output format `media.generate_deck` can store.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "lowercase")]
+pub enum GenerateDeckFormat {
+    /// The OOXML `.pptx` package.
+    Pptx,
+    /// One PDF page per slide.
+    Pdf,
 }
 
 /// The persisted deck input: a title, the slides in order, and where the document goes.
@@ -547,19 +568,37 @@ pub struct GenerateDeckIn {
     pub theme: Option<String>,
     /// The stored document's title. Defaults to the deck title.
     pub name: Option<String>,
+    /// Per-slide entrance animations and transitions, carried into the pptx.
+    #[serde(default)]
+    pub animation: Option<AnimationMetadata>,
+    /// The formats to store; defaults to `["pptx"]`. Accepts `pptx`, `pdf`, or both.
+    #[serde(default)]
+    pub formats: Option<Vec<GenerateDeckFormat>>,
 }
 
 /// The persisted deck: the created document and what it holds.
 #[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
 pub struct GenerateDeckOut {
-    /// The tenant document the `.pptx` was stored as.
+    /// The primary stored document: the `.pptx` when one was requested, else the PDF.
     pub document_id: Uuid,
-    /// The document's MIME type — always the OOXML presentation type.
+    /// The primary document's MIME type.
     pub content_type: String,
     /// How many slides the deck carries.
     pub slide_count: usize,
-    /// The stored `.pptx` length, in bytes.
+    /// The primary document's length, in bytes.
     pub size_bytes: usize,
+    /// The stored `.pptx` document, when one was requested.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub pptx_document_id: Option<Uuid>,
+    /// The stored `.pptx` length, when one was requested.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub pptx_size_bytes: Option<usize>,
+    /// The stored PDF document, when one was requested.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub pdf_document_id: Option<Uuid>,
+    /// The stored PDF length, when one was requested.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub pdf_size_bytes: Option<usize>,
 }
 
 /// Build a deck from the input's slide list and store it as a tenant document.
@@ -580,17 +619,83 @@ async fn media_generate_deck(
     input: GenerateDeckIn,
 ) -> Result<GenerateDeckOut, ActionError> {
     // Render first: nothing is written, and no object is stored, until the whole input
-    // validates and the package is in memory.
-    let bytes = render_pptx(&input)?;
-    let size_bytes = bytes.len();
+    // validates and every requested package is in memory.
+    check_theme(input.theme.as_deref())?;
+    let formats = requested_formats(input.formats.as_deref())?;
+    let (deck, notes) = build_deck(tx, ctx.tenant, &input).await?;
+
+    let mut pptx_bytes = None;
+    let mut pdf_bytes = None;
+    for format in formats {
+        match format {
+            GenerateDeckFormat::Pptx => {
+                if pptx_bytes.is_none() {
+                    // Images are inline data URIs or never touch the base; `.` is the process
+                    // working directory, the same base `decks.render` uses by default.
+                    pptx_bytes = Some(
+                        conveyor_deck::to_pptx_in_with_notes(&deck, Path::new("."), &notes)
+                            .map_err(deck_refusal)?,
+                    );
+                }
+            }
+            GenerateDeckFormat::Pdf => {
+                if pdf_bytes.is_none() {
+                    pdf_bytes = Some(
+                        conveyor_deck::to_pdf_with_notes(&deck, Path::new("."), &notes)
+                            .map_err(deck_refusal)?,
+                    );
+                }
+            }
+        }
+    }
+
     let title = document_title(&input);
+    let mut pptx = None;
+    if let Some(bytes) = pptx_bytes {
+        let size_bytes = bytes.len();
+        let document_id = store_deck_document(tx, &ctx, &title, PPTX_MEDIA_TYPE, bytes).await?;
+        pptx = Some((document_id, size_bytes));
+    }
+    let mut pdf = None;
+    if let Some(bytes) = pdf_bytes {
+        let size_bytes = bytes.len();
+        let document_id = store_deck_document(tx, &ctx, &title, PDF_MEDIA_TYPE, bytes).await?;
+        pdf = Some((document_id, size_bytes));
+    }
+
+    // The primary document is the pptx when one was emitted, else the pdf.
+    let (document_id, content_type, size_bytes) = match (pptx, pdf) {
+        (Some((id, size)), _) => (id, PPTX_MEDIA_TYPE, size),
+        (None, Some((id, size))) => (id, PDF_MEDIA_TYPE, size),
+        (None, None) => return Err(ActionError::internal()),
+    };
+    Ok(GenerateDeckOut {
+        document_id,
+        content_type: content_type.to_owned(),
+        slide_count: deck.slides.len(),
+        size_bytes,
+        pptx_document_id: pptx.map(|(id, _)| id),
+        pptx_size_bytes: pptx.map(|(_, size)| size),
+        pdf_document_id: pdf.map(|(id, _)| id),
+        pdf_size_bytes: pdf.map(|(_, size)| size),
+    })
+}
+
+/// Store one rendered deck artefact through the documents byte path.
+async fn store_deck_document(
+    tx: &mut PgConnection,
+    ctx: &HandlerCtx,
+    title: &str,
+    content_type: &str,
+    bytes: Vec<u8>,
+) -> Result<Uuid, ActionError> {
     let (document, _version) = create_from_bytes(
         tx,
         &ctx.call(),
         NewBytesDocument {
             action: GENERATE_DECK,
-            title: &title,
-            content_type: PPTX_MEDIA_TYPE,
+            title,
+            content_type,
             kind: "document",
             project_id: None,
             parent_document_id: None,
@@ -601,47 +706,68 @@ async fn media_generate_deck(
         bytes,
     )
     .await?;
-    let document_id = Uuid::parse_str(&document.id).map_err(|error| {
+    Uuid::parse_str(&document.id).map_err(|error| {
         tracing::error!(%error, document = %document.id, "the stored deck's id is not a uuid");
         ActionError::internal()
-    })?;
-    Ok(GenerateDeckOut {
-        document_id,
-        content_type: PPTX_MEDIA_TYPE.to_owned(),
-        slide_count: input.slides.len(),
-        size_bytes,
     })
 }
 
-/// The handler's whole rendering half, split out so it can be exercised without a database.
-fn render_pptx(input: &GenerateDeckIn) -> Result<Vec<u8>, ActionError> {
-    check_theme(input.theme.as_deref())?;
-    let deck = deck_from(input)?;
-    // No slide carries an image, so the base is never read; `.` is the process working
-    // directory, the same base `decks.render` uses by default.
-    conveyor_deck::to_pptx_in(&deck, Path::new(".")).map_err(deck_refusal)
-}
-
-/// Map every input slide onto the model's layout that can carry it, refusing a field the
-/// chosen layout cannot represent.
-fn deck_from(input: &GenerateDeckIn) -> Result<Deck, ActionError> {
-    let mut slides = Vec::with_capacity(input.slides.len());
-    for (index, slide) in input.slides.iter().enumerate() {
-        slides.push(slide_from(index, slide)?);
+/// The requested formats, defaulting to `[pptx]`; an empty or repeated list is a typed refusal.
+fn requested_formats(
+    formats: Option<&[GenerateDeckFormat]>,
+) -> Result<Vec<GenerateDeckFormat>, ActionError> {
+    let Some(formats) = formats else {
+        return Ok(vec![GenerateDeckFormat::Pptx]);
+    };
+    if formats.is_empty() {
+        return Err(invalid_field(
+            "formats",
+            "required",
+            "must name at least one format: `pptx`, `pdf` or both",
+        ));
     }
-    Ok(Deck {
-        title: input.title.clone(),
-        slides,
-        // `media.generate_deck`'s input carries no animation member: a persisted deck is a
-        // plain one, and its slides animate only through the `decks.animate` action.
-        animation: AnimationMetadata::default(),
-    })
+    let mut out = Vec::with_capacity(formats.len());
+    for format in formats {
+        if out.contains(format) {
+            return Err(invalid_field(
+                "formats",
+                "invalid_value",
+                "list each format once",
+            ));
+        }
+        out.push(*format);
+    }
+    Ok(out)
+}
+
+/// Build the model deck and its sidecar speaker notes from the input slides.
+async fn build_deck(
+    tx: &mut PgConnection,
+    tenant: TenantId,
+    input: &GenerateDeckIn,
+) -> Result<(Deck, DeckNotes), ActionError> {
+    let mut slides = Vec::with_capacity(input.slides.len());
+    let mut notes = DeckNotes::default();
+    for (index, slide) in input.slides.iter().enumerate() {
+        slides.push(slide_from(tx, tenant, index, slide, &mut notes).await?);
+    }
+    Ok((
+        Deck {
+            title: input.title.clone(),
+            slides,
+            animation: input.animation.clone().unwrap_or_default(),
+        },
+        notes,
+    ))
 }
 
 /// One input slide → one [`conveyor_deck::Slide`].
-fn slide_from(
+async fn slide_from(
+    tx: &mut PgConnection,
+    tenant: TenantId,
     index: usize,
     slide: &GenerateDeckSlide,
+    notes: &mut DeckNotes,
 ) -> Result<conveyor_deck::Slide, ActionError> {
     let at = format!("slides[{index}]");
     if slide.title.trim().is_empty() {
@@ -654,8 +780,34 @@ fn slide_from(
     let layout = slide.layout.as_deref().unwrap_or("bullets").trim();
     let extra =
         |field: &str, detail: &str| invalid_field(format!("{at}.{field}"), "invalid_value", detail);
+    let refuse_image_fields = |slide: &GenerateDeckSlide| -> Result<(), ActionError> {
+        if slide.image_document.is_some() {
+            return Err(extra(
+                "image_document",
+                "only the `image` layout carries an image",
+            ));
+        }
+        if slide.image_base64.is_some() {
+            return Err(extra(
+                "image_base64",
+                "only the `image` layout carries an image",
+            ));
+        }
+        if slide
+            .caption
+            .as_deref()
+            .is_some_and(|caption| !caption.trim().is_empty())
+        {
+            return Err(extra(
+                "caption",
+                "only the `image` layout carries a caption",
+            ));
+        }
+        Ok(())
+    };
     match layout {
         "bullets" => {
+            refuse_image_fields(slide)?;
             if notes_content(slide).is_some() {
                 return Err(extra(
                     "notes",
@@ -671,6 +823,7 @@ fn slide_from(
             if !slide.bullets.is_empty() {
                 return Err(extra("bullets", "the `title` layout carries no bullets"));
             }
+            refuse_image_fields(slide)?;
             if notes_content(slide).is_some() {
                 return Err(extra(
                     "notes",
@@ -686,6 +839,7 @@ fn slide_from(
             if !slide.bullets.is_empty() {
                 return Err(extra("bullets", "the `notes` layout carries no bullets"));
             }
+            refuse_image_fields(slide)?;
             let notes = slide
                 .notes
                 .as_deref()
@@ -696,18 +850,91 @@ fn slide_from(
                 notes,
             })
         }
-        "image" => Err(invalid_field(
-            format!("{at}.layout"),
-            "unsupported",
-            "the `image` layout needs an image path, which this action does not carry; use \
-             `title`, `bullets` or `notes`",
-        )),
+        "image" => {
+            if !slide.bullets.is_empty() {
+                return Err(extra("bullets", "the `image` layout carries no bullets"));
+            }
+            let image = image_data_uri(tx, tenant, index, slide).await?;
+            if let Some(text) = notes_content(slide) {
+                let lines: Vec<String> = text.lines().map(str::to_owned).collect();
+                notes.insert(index + 1, lines);
+            }
+            Ok(conveyor_deck::Slide::Image {
+                title: Some(slide.title.clone()),
+                image,
+                caption: slide
+                    .caption
+                    .clone()
+                    .filter(|caption| !caption.trim().is_empty()),
+            })
+        }
         other => Err(invalid_field(
             format!("{at}.layout"),
             "unknown_layout",
-            format!("{other:?} is not a deck layout; use `title`, `bullets` or `notes`"),
+            format!("{other:?} is not a deck layout; use `title`, `bullets`, `notes` or `image`"),
         )),
     }
+}
+
+/// Resolve one image slide's PNG or JPEG bytes into an inline data URI.
+async fn image_data_uri(
+    tx: &mut PgConnection,
+    tenant: TenantId,
+    index: usize,
+    slide: &GenerateDeckSlide,
+) -> Result<String, ActionError> {
+    use base64::Engine as _;
+
+    let at = format!("slides[{index}]");
+    let bytes = match (&slide.image_document, &slide.image_base64) {
+        (Some(_), Some(_)) => {
+            return Err(invalid_field(
+                format!("{at}.image_document"),
+                "invalid_value",
+                "supply exactly one of `image_document` and `image_base64`",
+            ));
+        }
+        (None, None) => {
+            return Err(invalid_field(
+                format!("{at}.image_document"),
+                "required",
+                "the `image` layout needs `image_document` or `image_base64`",
+            ));
+        }
+        (Some(document_id), None) => {
+            let loaded = fetch_bytes(&mut *tx, tenant, *document_id, GENERATE_DECK).await?;
+            loaded.bytes
+        }
+        (None, Some(encoded)) => base64::engine::general_purpose::STANDARD
+            .decode(encoded.trim())
+            .map_err(|error| {
+                invalid_field(
+                    format!("{at}.image_base64"),
+                    "invalid_base64",
+                    format!("must be standard padded base64: {error}"),
+                )
+            })?,
+    };
+    let extension = if bytes.starts_with(&[0x89, b'P', b'N', b'G', 0x0d, 0x0a, 0x1a, 0x0a]) {
+        "png"
+    } else if bytes.starts_with(&[0xff, 0xd8, 0xff]) {
+        "jpeg"
+    } else {
+        let field = if slide.image_document.is_some() {
+            "image_document"
+        } else {
+            "image_base64"
+        };
+        return Err(invalid_field(
+            format!("{at}.{field}"),
+            "image_unsupported",
+            "the image bytes are neither PNG nor JPEG",
+        ));
+    };
+    Ok(format!(
+        "data:image/{extension};base64,{}",
+        base64::engine::general_purpose::STANDARD.encode(&bytes)
+    ))
 }
 
 /// The notes, when the caller supplied any text.
@@ -758,6 +985,18 @@ fn document_title(input: &GenerateDeckIn) -> String {
 fn deck_refusal(error: DeckError) -> ActionError {
     let field = match &error {
         DeckError::TextTooLong { location, .. } if location.starts_with("deck field") => "title",
+        DeckError::NotesSlideKey { .. } | DeckError::NotesDuplicate { .. } => "slides",
+        DeckError::AnimationSlideKey { .. }
+        | DeckError::AnimationTooMany { .. }
+        | DeckError::AnimationRoleNotCarried { .. }
+        | DeckError::AnimationRoleAbsent { .. }
+        | DeckError::AnimationOrder { .. }
+        | DeckError::AnimationFirstTrigger { .. }
+        | DeckError::AnimationDuration { .. }
+        | DeckError::AnimationTimeline { .. }
+        | DeckError::AnimationDirection { .. }
+        | DeckError::TransitionDuration { .. }
+        | DeckError::TransitionDirection { .. } => "animation",
         _ => "slides",
     };
     invalid_field(field, error.code(), error.to_string())
