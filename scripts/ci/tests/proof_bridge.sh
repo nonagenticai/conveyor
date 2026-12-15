@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # Acceptance harness for the proof bridge (#2649):
-#   BRIDGE-KERNEL-1   the compiled contract emits a Lean Scenario + structural obligation and
+# @verify=BRIDGE-KERNEL-1 — the compiled contract emits a Lean Scenario + structural obligation and
 #                     the generated module imports only the contract (and, later, domain) layer
-#   BRIDGE-VERIFIER-1 sorry / custom axioms are refused and the offending axiom is named
+# @verify=BRIDGE-VERIFIER-1 — sorry / custom axioms are refused and the offending axiom is named
 #
 # No network, no compile: BRIDGE-KERNEL-1 is a static check of the committed generated Lean and
 # the import layering; the real `lake build Conveyor` runs in proof.yml (`proof/scripts/check.sh`).

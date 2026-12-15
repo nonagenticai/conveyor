@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Controls for the honest Lean verifier (#2649 P3, @verify=BRIDGE-VERIFIER-1).
+"""Controls for the honest Lean verifier (#2649 P3).
 
 Uses a fake Lean executable so the control logic (source scan, `#print axioms` parsing,
 standard-axiom whitelist) is tested without a toolchain. The real check runs the same wrapper

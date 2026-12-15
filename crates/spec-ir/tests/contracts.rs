@@ -74,6 +74,7 @@ fn contract<'a>(document: &'a Contracts, verify: &str) -> &'a conveyor_spec_ir::
         .unwrap_or_else(|| panic!("{verify} must be a contract"))
 }
 
+/// @verify=BRIDGE-CONTRACT-1
 #[test]
 fn all_fourteen_documents_and_fifty_seven_scenarios_are_accounted_for() {
     let document = fresh();
@@ -313,6 +314,7 @@ fn the_committed_contracts_and_lean_are_current() {
     .expect("committed contracts outputs are current");
 }
 
+/// @verify=BRIDGE-CONTRACT-2
 #[test]
 fn an_unbound_step_is_a_gap_with_the_named_reason() {
     let root = temp_root("unbound");
