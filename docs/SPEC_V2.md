@@ -2037,9 +2037,8 @@ remaining are internal actions, so no External action names a non-Rust destinati
 2. **Check effect** against the binding ceiling and the job authority (`403 tool_effect_forbidden`); check spend budget
    (`429 tool_budget_exceeded`).
 3. **Validate** the input against the closed schema (`422 tool_input_invalid`) — `additionalProperties: false`, enums,
-   patterns, bounds. A schema refusal records one `refused` `tool_call` row carrying the input the caller sent (after
-   the tool's declared redaction and a size cap) and emits no `tool.called` event: nothing was called, and the
-   arguments exist nowhere else for the repair turn to learn from.
+   patterns, bounds. A schema-invalid input is refused before any backend call: no `tool_call` row and no
+   `tool.called` event are recorded.
 4. **Resolve the credential** from the sealed secret store by alias. The broker injects it; the prompt never carries it
    and the `tool_call` row never records it.
 5. **Call the destination alias.** The base URL is registered and reviewed at publication; no caller-supplied URL at
