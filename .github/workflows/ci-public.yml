@@ -363,6 +363,9 @@ jobs:
       - name: issue-dor dispatchable trigger fixture
         run: bash scripts/ci/tests/issue_dor_dispatch.sh
 
+      - name: per-path destination stub fixtures
+        run: bash scripts/ci/tests/stub_paths.sh
+
       - name: PR contract fixtures
         run: bash scripts/ci/tests/pr_contract.sh
 
