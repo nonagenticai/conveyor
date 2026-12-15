@@ -12,6 +12,7 @@
 pub mod cdp;
 pub mod gherkin;
 pub mod inspect;
+pub mod poll;
 pub mod produce;
 pub mod record;
 pub mod render;

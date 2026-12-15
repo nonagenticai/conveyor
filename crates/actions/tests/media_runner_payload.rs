@@ -683,3 +683,143 @@ async fn gherkin_session_reuse_and_step_keywords() {
         assert!(feature.contains(keyword), "{keyword}: {payload}");
     }
 }
+
+/// @verify=DF-U7.2 — a `wait_until` at a future instant enqueues the job held until that instant
+/// (`job.run_after`), and malformed, past or out-of-range waits are refused with a field-scoped
+/// code and no job.
+#[tokio::test]
+async fn wait_until_sets_run_after_for_the_window() {
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    conveyor_store::seed::catalogue(&pg.owner)
+        .await
+        .expect("the catalogue seed");
+    let running = support::Running::start(&pg).await;
+
+    let wait_at = chrono::Utc::now() + chrono::Duration::seconds(120);
+    let wait_text = wait_at.to_rfc3339_opts(chrono::SecondsFormat::Secs, true);
+    let expected = chrono::DateTime::parse_from_rfc3339(&wait_text)
+        .expect("the test timestamp is RFC 3339")
+        .with_timezone(&chrono::Utc);
+
+    let (status, body) = running
+        .invoke(
+            "media.record_browser",
+            "dev:alice",
+            json!({
+                "html": "<p>scheduled recording</p>",
+                "duration_ms": 1000,
+                "width": 320,
+                "height": 240,
+                "part_id": "wait001",
+                "wait_until": wait_text,
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{body}");
+    let mut tx = begin_scoped(&pg.runtime, seeded.tenant)
+        .await
+        .expect("scope");
+    let (run_after, payload): (chrono::DateTime<chrono::Utc>, Value) = sqlx::query_as(
+        "SELECT run_after, payload FROM job WHERE kind = 'media.record_browser' \
+         ORDER BY created_at DESC LIMIT 1",
+    )
+    .fetch_one(&mut *tx)
+    .await
+    .expect("the action enqueued a job");
+    tx.commit().await.expect("commit");
+    assert_eq!(
+        run_after, expected,
+        "the stored job row holds run_after at the wait_until instant"
+    );
+    assert!(
+        payload["params"].get("wait_until").is_none(),
+        "wait_until is consumed by the action and never reaches the executor: {payload}"
+    );
+
+    // run_gherkin carries the same scheduling field.
+    let gherkin_wait = chrono::Utc::now() + chrono::Duration::seconds(180);
+    let gherkin_text = gherkin_wait.to_rfc3339_opts(chrono::SecondsFormat::Secs, true);
+    let gherkin_expected = chrono::DateTime::parse_from_rfc3339(&gherkin_text)
+        .expect("the gherkin timestamp is RFC 3339")
+        .with_timezone(&chrono::Utc);
+    let (status, body) = running
+        .invoke(
+            "media.run_gherkin",
+            "dev:alice",
+            json!({
+                "feature": "Feature: scheduled\n\n  Scenario: hold\n    Given I open \"file:///tmp/scheduled.html\"\n",
+                "target_url": "file:///tmp/scheduled.html",
+                "wait_until": gherkin_text,
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{body}");
+    let mut tx = begin_scoped(&pg.runtime, seeded.tenant)
+        .await
+        .expect("scope");
+    let (gherkin_run_after,): (chrono::DateTime<chrono::Utc>,) = sqlx::query_as(
+        "SELECT run_after FROM job WHERE kind = 'media.run_gherkin' ORDER BY created_at DESC LIMIT 1",
+    )
+    .fetch_one(&mut *tx)
+    .await
+    .expect("the run_gherkin action enqueued a job");
+    tx.commit().await.expect("commit");
+    assert_eq!(gherkin_run_after, gherkin_expected);
+
+    // Invalid, past and out-of-range waits are refused by field, and create no job.
+    let past = (chrono::Utc::now() - chrono::Duration::seconds(60))
+        .to_rfc3339_opts(chrono::SecondsFormat::Secs, true);
+    for bad in [
+        "not-a-timestamp".to_string(),
+        past,
+        "2999-01-01T00:00:00Z".to_string(),
+    ] {
+        let (status, body) = running
+            .invoke(
+                "media.record_browser",
+                "dev:alice",
+                json!({
+                    "html": "<p>refused</p>",
+                    "duration_ms": 1000,
+                    "width": 320,
+                    "height": 240,
+                    "wait_until": bad.clone(),
+                }),
+                None,
+                None,
+                None,
+            )
+            .await;
+        assert_eq!(status, 422, "{bad}: {body}");
+        assert_eq!(
+            body["errors"][0]["field"],
+            json!("wait_until"),
+            "{bad}: {body}"
+        );
+        assert_eq!(
+            body["errors"][0]["code"],
+            json!("invalid_value"),
+            "{bad}: {body}"
+        );
+    }
+    let mut tx = begin_scoped(&pg.runtime, seeded.tenant)
+        .await
+        .expect("scope");
+    let count: i64 =
+        sqlx::query_scalar("SELECT count(*) FROM job WHERE kind = 'media.record_browser'")
+            .fetch_one(&mut *tx)
+            .await
+            .expect("count the recorded jobs");
+    tx.commit().await.expect("commit");
+    assert_eq!(
+        count, 1,
+        "the refused waits enqueued nothing; only the scheduled recording exists"
+    );
+}

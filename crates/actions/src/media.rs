@@ -118,6 +118,38 @@ pub const OTP_SECRET_PREFIX: &str = "media.otp.";
 /// instead of wedging it. The executor enforces the same bound on the login document
 /// (`apps/media/src/browser/record.rs`).
 pub const OTP_WAIT_MAX_MS: u64 = 600_000;
+/// The furthest a `wait_until` timestamp may schedule a job ahead, in seconds (7 days).
+///
+/// The action holds the job in the queue with `run_after`; a typo more than a week out would park
+/// it invisibly, so anything beyond this bound is refused with a field-scoped `wait_until` error.
+pub const WAIT_UNTIL_MAX_AHEAD_SECS: i64 = 7 * 24 * 60 * 60;
+
+/// Parse and validate the optional `wait_until` RFC 3339 timestamp.
+///
+/// Refuses a malformed timestamp, a time in the past, and a time more than
+/// [`WAIT_UNTIL_MAX_AHEAD_SECS`] ahead; every refusal is field-scoped to `wait_until`.
+fn parse_wait_until(
+    raw: Option<&str>,
+) -> Result<Option<chrono::DateTime<chrono::Utc>>, ActionError> {
+    let Some(raw) = raw else {
+        return Ok(None);
+    };
+    let parsed = chrono::DateTime::parse_from_rfc3339(raw.trim()).map_err(|_| {
+        invalid(
+            "wait_until",
+            "must be an RFC 3339 timestamp, for example 2026-12-15T12:00:00Z",
+        )
+    })?;
+    let at = parsed.with_timezone(&chrono::Utc);
+    let now = chrono::Utc::now();
+    if at <= now {
+        return Err(invalid("wait_until", "must be in the future"));
+    }
+    if at - now > chrono::Duration::seconds(WAIT_UNTIL_MAX_AHEAD_SECS) {
+        return Err(invalid("wait_until", "must be at most 7 days ahead"));
+    }
+    Ok(Some(at))
+}
 /// The secret scope of a job-transfer secret, distinct from tenant credentials.
 const SESSION_SECRET_SCOPE: &str = "job";
 /// A native Gherkin feature executed against one page.
@@ -662,6 +694,23 @@ pub(crate) async fn enqueue_job(
     params: Value,
     documents: Option<std::collections::BTreeMap<String, Uuid>>,
 ) -> Result<MediaJobOut, ActionError> {
+    enqueue_job_at(tx, ctx, kind, params, documents, None).await
+}
+
+/// Enqueue one job of `kind`, optionally held in the queue until `run_after` (the scheduled-wait
+/// spelling: a `wait_until` timestamp on `media.record_browser` / `media.run_gherkin`).
+///
+/// The `run_after` instant is part of the dedupe key so two calls with the same payload but
+/// different windows are not silently collapsed into the earlier/later job; the instant itself
+/// never enters the job payload.
+pub(crate) async fn enqueue_job_at(
+    tx: &mut PgConnection,
+    ctx: &HandlerCtx,
+    kind: &'static str,
+    params: Value,
+    documents: Option<std::collections::BTreeMap<String, Uuid>>,
+    run_after: Option<chrono::DateTime<chrono::Utc>>,
+) -> Result<MediaJobOut, ActionError> {
     let inputs = declared_inputs(&mut *tx, ctx.tenant, documents).await?;
     let mut declared = declared_outputs(kind, &params);
     declared.extend(plan_segment_outputs(&mut *tx, ctx.tenant, kind, &params).await?);
@@ -682,14 +731,22 @@ pub(crate) async fn enqueue_job(
         tracing::error!(%error, kind, "media: the job payload does not serialise");
         ActionError::internal()
     })?;
-    let dedupe = sha256_hex(&encoded);
+    let dedupe = match run_after {
+        Some(at) => {
+            let mut buffer = encoded.clone();
+            buffer.extend_from_slice(b"\nrun_after=");
+            buffer.extend_from_slice(at.to_rfc3339().as_bytes());
+            sha256_hex(&buffer)
+        }
+        None => sha256_hex(&encoded),
+    };
     let enqueued = store::jobs::enqueue_tx(
         &mut *tx,
         ctx.tenant,
         kind,
         &dedupe,
         payload,
-        None,
+        run_after,
         MAX_ATTEMPTS,
     )
     .await
@@ -1940,6 +1997,10 @@ pub struct RecordBrowserIn {
     /// flag is set, and a link-local metadata endpoint stays refused with either flag.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub allow_private_network: Option<bool>,
+    /// Hold the job in the queue until this RFC 3339 instant (at most 7 days ahead) by enqueueing
+    /// it with `run_after`. Consumed by the action; never sent in the job payload.
+    #[serde(default, skip_serializing)]
+    pub wait_until: Option<String>,
 }
 
 /// The session is a secret: no `{:?}`, log line or error may print a cookie.
@@ -1974,6 +2035,7 @@ impl std::fmt::Debug for RecordBrowserIn {
             .field("hide_selectors", &self.hide_selectors)
             .field("allow_network", &self.allow_network)
             .field("allow_private_network", &self.allow_private_network)
+            .field("wait_until", &self.wait_until)
             .finish()
     }
 }
@@ -1983,7 +2045,7 @@ impl RecordBrowserIn {
         let steps = self.steps.as_deref().unwrap_or(&[]);
         let has_steps = !steps.is_empty();
         if has_steps {
-            validate_record_steps(steps)?;
+            validate_record_steps(steps, self.allow_network, self.allow_private_network)?;
         }
         let sources = [
             self.html.is_some(),
@@ -2114,7 +2176,7 @@ impl RecordBrowserIn {
 
 /// The closed set of `media.record_browser` step kinds (also parsed by the executor's shared
 /// `conveyor_media::browser::steps` module).
-const RECORD_STEP_KINDS: [&str; 14] = [
+const RECORD_STEP_KINDS: [&str; 17] = [
     "goto",
     "click",
     "fill",
@@ -2129,6 +2191,9 @@ const RECORD_STEP_KINDS: [&str; 14] = [
     "screenshot",
     "mark",
     "set_viewport",
+    "poll_http",
+    "extract_regex",
+    "capture_document",
 ];
 
 fn record_step_string<'a>(
@@ -2169,7 +2234,153 @@ fn record_step_optional_string<'a>(
     }
 }
 
-fn validate_record_steps(steps: &[Value]) -> Result<(), ActionError> {
+/// Whether a URL or poll target is a valid `{{variable}}` template (with balanced valid names).
+fn validate_url_template(template: &str) -> Result<(), String> {
+    let mut rest = template;
+    while let Some(open) = rest.find("{{") {
+        let before = &rest[..open];
+        if before.contains("}}") {
+            return Err("stray '}}' before '{{'".to_string());
+        }
+        let after_open = &rest[open + 2..];
+        let Some(close) = after_open.find("}}") else {
+            return Err("unclosed '{{' in template".to_string());
+        };
+        let name = after_open[..close].trim();
+        let valid = {
+            let mut chars = name.chars();
+            match chars.next() {
+                Some(first) if first.is_ascii_alphabetic() || first == '_' => {
+                    chars.all(|ch| ch.is_ascii_alphanumeric() || ch == '_')
+                }
+                _ => false,
+            }
+        };
+        if !valid {
+            return Err(format!(
+                "invalid variable name {name:?}; expected [A-Za-z_][A-Za-z0-9_]*"
+            ));
+        }
+        rest = &after_open[close + 2..];
+    }
+    if rest.contains("}}") {
+        return Err("stray '}}' in template".to_string());
+    }
+    Ok(())
+}
+
+/// Validate a step `url`: an http(s) URL or a `{{variable}}` URL template. Returns whether the
+/// URL is a template (which the executor cannot pre-validate for egress, so the action requires
+/// `allow_network: true` for it).
+fn validate_step_url(index: usize, url: &str) -> Result<bool, ActionError> {
+    let field = format!("steps.{index}.url");
+    if url.contains("{{") || url.contains("}}") {
+        validate_url_template(url).map_err(|error| invalid(&field, error))?;
+        if !url.starts_with("http://") && !url.starts_with("https://") && !url.starts_with("{{") {
+            return Err(invalid(
+                &field,
+                "must be an http(s) URL or a {{variable}} URL template",
+            ));
+        }
+        Ok(true)
+    } else if url.starts_with("http://") || url.starts_with("https://") {
+        Ok(false)
+    } else {
+        Err(invalid(
+            &field,
+            "must be an http(s) URL or a {{variable}} URL template",
+        ))
+    }
+}
+
+fn step_is_metadata_host(host: &str) -> bool {
+    if matches!(host, "169.254.169.254" | "169.254.170.2" | "fd00:ec2::254") {
+        return true;
+    }
+    let internal = concat!(".", "internal");
+    host == "metadata"
+        || host == "instance-data"
+        || (host.ends_with(internal)
+            && (host.starts_with("metadata.") || host.starts_with("instance-data.")))
+}
+
+fn step_is_private_host(host: &str) -> bool {
+    if let Ok(ip) = host.parse::<std::net::IpAddr>() {
+        return match ip {
+            std::net::IpAddr::V4(ip) => {
+                ip.is_private()
+                    || ip.is_loopback()
+                    || ip.is_link_local()
+                    || ip.is_unspecified()
+                    || ip.is_multicast()
+                    || ip.is_broadcast()
+            }
+            std::net::IpAddr::V6(ip) => {
+                let segments = ip.segments();
+                ip.is_loopback()
+                    || ip.is_unspecified()
+                    || ip.is_multicast()
+                    || (segments[0] & 0xffc0) == 0xfe80
+                    || (segments[0] & 0xfe00) == 0xfc00
+            }
+        };
+    }
+    let internal = concat!(".", "internal");
+    host == "localhost"
+        || host.ends_with(".localhost")
+        || host.ends_with(".local")
+        || host.ends_with(internal)
+        || host.ends_with(".home.arpa")
+        || host.ends_with(".in-addr.arpa")
+        || host.ends_with(".ip6.arpa")
+}
+
+/// The action-side egress check for a literal `poll_http` URL, mirroring the executor policy.
+fn check_poll_url(
+    index: usize,
+    url: &str,
+    allow_private_network: Option<bool>,
+) -> Result<(), ActionError> {
+    let field = format!("steps.{index}.url");
+    let parsed =
+        url::Url::parse(url).map_err(|error| invalid(&field, format!("is not a URL: {error}")))?;
+    if !parsed.username().is_empty() || parsed.password().is_some() {
+        return Err(invalid(
+            &field,
+            "must not carry embedded credentials; pass the credential through the sealed login or \
+             session document",
+        ));
+    }
+    let host = parsed
+        .host_str()
+        .filter(|host| !host.is_empty())
+        .ok_or_else(|| invalid(&field, "names no host"))?;
+    let bare = host
+        .strip_prefix('[')
+        .and_then(|host| host.strip_suffix(']'))
+        .unwrap_or(host);
+    let lowered = bare.trim_end_matches('.').to_ascii_lowercase();
+    if step_is_metadata_host(&lowered) {
+        return Err(invalid(
+            &field,
+            "a link-local metadata endpoint is refused in every case",
+        ));
+    }
+    if step_is_private_host(&lowered) && allow_private_network != Some(true) {
+        return Err(invalid(
+            &field,
+            "a private, loopback or link-local target needs allow_private_network: true; the \
+             public capture grant excludes it",
+        ));
+    }
+    Ok(())
+}
+
+fn validate_record_steps(
+    steps: &[Value],
+    allow_network: Option<bool>,
+    allow_private_network: Option<bool>,
+) -> Result<(), ActionError> {
     for (index, step) in steps.iter().enumerate() {
         let Some(map) = step.as_object() else {
             return Err(invalid(&format!("steps.{index}"), "must be a JSON object"));
@@ -2208,6 +2419,17 @@ fn validate_record_steps(steps: &[Value]) -> Result<(), ActionError> {
                 "screenshot" => matches!(key.as_str(), "kind" | "name"),
                 "mark" => matches!(key.as_str(), "kind" | "key"),
                 "set_viewport" => matches!(key.as_str(), "kind" | "width" | "height"),
+                "poll_http" => matches!(
+                    key.as_str(),
+                    "kind" | "url" | "until_jsonpath" | "until_text" | "interval_ms" | "timeout_ms"
+                ),
+                "extract_regex" => {
+                    matches!(
+                        key.as_str(),
+                        "kind" | "pattern" | "group" | "source" | "variable"
+                    )
+                }
+                "capture_document" => matches!(key.as_str(), "kind" | "name" | "source"),
                 _ => false,
             };
             if !allowed {
@@ -2231,10 +2453,12 @@ fn validate_record_steps(steps: &[Value]) -> Result<(), ActionError> {
         match kind {
             "goto" => {
                 let url = record_step_string(map, index, "url")?;
-                if !url.starts_with("http://") && !url.starts_with("https://") {
+                let is_template = validate_step_url(index, url)?;
+                if is_template && allow_network != Some(true) {
                     return Err(invalid(
                         &format!("steps.{index}.url"),
-                        "must be an http(s) URL",
+                        "a {{variable}} URL template needs network egress; pass allow_network: \
+                         true only when the deployment grants this kind egress",
                     ));
                 }
             }
@@ -2352,6 +2576,91 @@ fn validate_record_steps(steps: &[Value]) -> Result<(), ActionError> {
                             format!("must be an even integer in [2, {max}]"),
                         ));
                     }
+                }
+            }
+            "poll_http" => {
+                let url = record_step_string(map, index, "url")?;
+                let is_template = validate_step_url(index, url)?;
+                if allow_network != Some(true) {
+                    return Err(invalid(
+                        &format!("steps.{index}.url"),
+                        "a poll_http URL needs network egress; pass allow_network: true only \
+                         when the deployment grants this kind egress",
+                    ));
+                }
+                if !is_template {
+                    check_poll_url(index, url, allow_private_network)?;
+                }
+                let until_text = record_step_optional_string(map, index, "until_text")?;
+                let until_jsonpath = record_step_optional_string(map, index, "until_jsonpath")?;
+                if until_text.is_none() && until_jsonpath.is_none() {
+                    return Err(invalid(
+                        &format!("steps.{index}.until_text"),
+                        "one of until_text or until_jsonpath is required",
+                    ));
+                }
+                if let Some(interval) = optional_u64("interval_ms")?
+                    && !(1..=600_000).contains(&interval)
+                {
+                    return Err(invalid(
+                        &format!("steps.{index}.interval_ms"),
+                        "must be an integer in [1, 600000]",
+                    ));
+                }
+                if let Some(timeout) = optional_u64("timeout_ms")?
+                    && !(1..=600_000).contains(&timeout)
+                {
+                    return Err(invalid(
+                        &format!("steps.{index}.timeout_ms"),
+                        "must be an integer in [1, 600000]",
+                    ));
+                }
+            }
+            "extract_regex" => {
+                let _ = record_step_string(map, index, "pattern")?;
+                let variable = record_step_string(map, index, "variable")?;
+                let valid = {
+                    let mut chars = variable.chars();
+                    match chars.next() {
+                        Some(first) if first.is_ascii_alphabetic() || first == '_' => {
+                            chars.all(|ch| ch.is_ascii_alphanumeric() || ch == '_')
+                        }
+                        _ => false,
+                    }
+                };
+                if !valid {
+                    return Err(invalid(
+                        &format!("steps.{index}.variable"),
+                        "must match ^[A-Za-z_][A-Za-z0-9_]*$",
+                    ));
+                }
+                if let Some(group) = optional_u64("group")?
+                    && group > 1024
+                {
+                    return Err(invalid(
+                        &format!("steps.{index}.group"),
+                        "must be an integer in [0, 1024]",
+                    ));
+                }
+                if let Some(source) = record_step_optional_string(map, index, "source")?
+                    && !matches!(source, "poll" | "document")
+                {
+                    return Err(invalid(
+                        &format!("steps.{index}.source"),
+                        "must be \"poll\" or \"document\"",
+                    ));
+                }
+            }
+            "capture_document" => {
+                let name = record_step_string(map, index, "name")?;
+                require_file_name(&format!("steps.{index}.name"), name)?;
+                if let Some(source) = record_step_optional_string(map, index, "source")?
+                    && !matches!(source, "page" | "poll")
+                {
+                    return Err(invalid(
+                        &format!("steps.{index}.source"),
+                        "must be \"page\" or \"poll\"",
+                    ));
                 }
             }
             _ => {}
@@ -2474,6 +2783,10 @@ pub struct RunGherkinIn {
     /// Report the scenario marks emitted by `I mark "<key>"` steps.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub marks: Option<bool>,
+    /// Hold the job in the queue until this RFC 3339 instant (at most 7 days ahead) by enqueueing
+    /// it with `run_after`. Consumed by the action; never sent in the job payload.
+    #[serde(default, skip_serializing)]
+    pub wait_until: Option<String>,
 }
 
 /// The session and login are secrets: no `{:?}`, log line or error may print a cookie or password.
@@ -2495,6 +2808,7 @@ impl std::fmt::Debug for RunGherkinIn {
             .field("viewport", &self.viewport)
             .field("video", &self.video)
             .field("marks", &self.marks)
+            .field("wait_until", &self.wait_until)
             .finish()
     }
 }
@@ -3241,6 +3555,8 @@ async fn media_record_browser(
     ctx: HandlerCtx,
     input: RecordBrowserIn,
 ) -> Result<MediaJobOut, ActionError> {
+    // Validate the optional scheduled wait before sealing any secret or enqueueing anything.
+    let run_after = parse_wait_until(input.wait_until.as_deref())?;
     // The work-directory names the executor reads are reserved for the sealed session, login and
     // one-time code. A document routed to one would be a second, tenant-readable way to pass a
     // credential — exactly what this action removed.
@@ -3292,7 +3608,7 @@ async fn media_record_browser(
         // route the session and login ride.
         params["otp_secret"] = Value::String(format!("{OTP_SECRET_PREFIX}{}", Uuid::now_v7()));
     }
-    enqueue_job(tx, &ctx, RECORD_BROWSER, params, documents).await
+    enqueue_job_at(tx, &ctx, RECORD_BROWSER, params, documents, run_after).await
 }
 
 /// Crawl an app's pages through a browser and archive a screenshot of each.
@@ -3333,6 +3649,8 @@ async fn media_run_gherkin(
     ctx: HandlerCtx,
     mut input: RunGherkinIn,
 ) -> Result<MediaJobOut, ActionError> {
+    // Validate the optional scheduled wait before resolving the card or sealing any secret.
+    let run_after = parse_wait_until(input.wait_until.as_deref())?;
     input.resolve(tx, ctx.tenant).await?;
     for reserved in [SESSION_DOCUMENT, LOGIN_DOCUMENT] {
         if input
@@ -3366,7 +3684,7 @@ async fn media_run_gherkin(
             .map_err(|error| crate::documents::secret_error(error, RUN_GHERKIN))?;
         params["login_secret"] = Value::String(name);
     }
-    enqueue_job(tx, &ctx, RUN_GHERKIN, params, documents).await
+    enqueue_job_at(tx, &ctx, RUN_GHERKIN, params, documents, run_after).await
 }
 
 /// Render a timeline-derived render plan: segments, concat and the audio master (M5V W5).

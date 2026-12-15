@@ -94,6 +94,7 @@ use serde_json::{Map, Value, json};
 use tokio::process::{Child, Command};
 
 use crate::browser::cdp::Session;
+use crate::browser::poll;
 use crate::browser::steps;
 use crate::common::{CapabilityError, Config, process};
 
@@ -180,13 +181,17 @@ pub async fn run(params: &Value, config: &Config) -> Result<Value, CapabilityErr
             .iter()
             .flat_map(|scenario| scenario.steps.iter()),
     ) {
-        if let Action::Open(url) = &step.action {
-            check_url(
+        match &step.action {
+            Action::Open(url) => check_url(
                 "navigation step",
                 url,
                 options.allow_network,
                 Some(step.line),
-            )?;
+            )?,
+            Action::PollHttp { url, .. } => {
+                check_url("poll step", url, options.allow_network, Some(step.line))?
+            }
+            _ => {}
         }
     }
 
@@ -239,6 +244,8 @@ pub async fn run(params: &Value, config: &Config) -> Result<Value, CapabilityErr
             &browser,
             &mut shared,
             options.retries,
+            options.allow_network,
+            &config.out_dir,
         )
         .await;
         if result.status == Status::Failed && options.screenshot_on_failure {
@@ -508,6 +515,22 @@ fn check_url(
     let prefix = line
         .map(|line| format!("line {line}: "))
         .unwrap_or_default();
+    if poll::has_template(url) {
+        poll::validate_template(url).map_err(|error| {
+            CapabilityError::Invalid(format!("{prefix}{label} {url:?}: {error}"))
+        })?;
+        if !allow_network {
+            return Err(CapabilityError::refused(
+                code::EGRESS_DENIED,
+                format!(
+                    "{prefix}{label} {url:?} is a URL template that resolves at run time and \
+                     needs network egress; pass allow_network: true only when the deployment \
+                     grants this kind egress"
+                ),
+            ));
+        }
+        return Ok(());
+    }
     if let Some(path) = url.strip_prefix("file://") {
         if path.is_empty() {
             return Err(CapabilityError::Invalid(format!(
@@ -588,6 +611,23 @@ enum Action {
     },
     Mark(String),
     Assert(Assertion),
+    /// Read-only HTTP GET polled until the condition matches or the timeout elapses.
+    PollHttp {
+        url: String,
+        until_text: Option<String>,
+        until_jsonpath: Option<String>,
+        interval_ms: u64,
+        timeout_ms: u64,
+    },
+    /// Extract a capture group from the last poll/captured body into the scenario's variable table.
+    ExtractRegex {
+        pattern: String,
+        variable: String,
+    },
+    /// Store the live page HTML as `<name>.html` in the run's output directory.
+    CaptureDocument {
+        name: String,
+    },
 }
 
 enum Assertion {
@@ -756,6 +796,7 @@ fn compile_step(text: &str, line: usize) -> Result<Action, CapabilityError> {
     }
     let lower = text.to_ascii_lowercase();
 
+    // The open/visit URL may be a `{{variable}}` template, resolved per scenario.
     for prefix in ["i open ", "i visit "] {
         if lower.starts_with(prefix) {
             let url = unquote(text[prefix.len()..].trim());
@@ -832,6 +873,42 @@ fn compile_step(text: &str, line: usize) -> Result<Action, CapabilityError> {
         Ok(Action::SetViewport { width, height })
     } else if lower.starts_with("i wait for ") {
         wait_for_step(text, &lower, line)
+    } else if lower.starts_with("i poll http ") {
+        poll_http_step(text, &lower, line)
+    } else if let Some((pattern, variable)) =
+        quoted_pair(text, &lower, "i extract regex ", " into ")
+    {
+        if pattern.is_empty() {
+            return Err(malformed(line, "the extract regex step needs a pattern"));
+        }
+        if !poll::is_variable_name(variable) {
+            return Err(malformed(
+                line,
+                "the extract regex variable must match ^[A-Za-z_][A-Za-z0-9_]*$",
+            ));
+        }
+        poll::validate_regex(pattern)
+            .map_err(|error| malformed(line, format!("the extract regex pattern: {error}")))?;
+        Ok(Action::ExtractRegex {
+            pattern: pattern.to_string(),
+            variable: variable.to_string(),
+        })
+    } else if lower.starts_with("i extract regex ") {
+        Err(malformed(
+            line,
+            "the extract step is 'I extract regex \"<pattern>\" into \"<variable>\"'",
+        ))
+    } else if let Some(argument) = quoted_argument(text, &lower, "i capture document ", "") {
+        poll::validate_capture_name(argument)
+            .map_err(|error| malformed(line, format!("the capture document name {error}")))?;
+        Ok(Action::CaptureDocument {
+            name: argument.to_string(),
+        })
+    } else if lower.starts_with("i capture document ") {
+        Err(malformed(
+            line,
+            "the capture step is 'I capture document \"<name>\"'",
+        ))
     } else if let Some(argument) = quoted_argument(text, &lower, "i mark ", "") {
         if argument.is_empty() {
             return Err(malformed(line, "the mark step needs a key"));
@@ -923,6 +1000,101 @@ fn wait_for_step(text: &str, lower: &str, line: usize) -> Result<Action, Capabil
     })?;
     Ok(Action::WaitForSelector {
         selector: require_selector(line, argument)?,
+        timeout_ms,
+    })
+}
+
+/// `I poll http "<url>" until text "<text>"` or `until jsonpath "<expr>"`, with optional
+/// `every <ms> ms` and `within <ms> ms` clauses (defaults 500 ms / 30000 ms).
+fn poll_http_step(text: &str, lower: &str, line: usize) -> Result<Action, CapabilityError> {
+    let prefix = "i poll http ";
+    if !lower.starts_with(prefix) {
+        return Err(malformed(
+            line,
+            "the poll step is 'I poll http \"<url>\" until text \"<text>\" [every <ms> ms] \
+             [within <ms> ms]'",
+        ));
+    }
+    let rest = text[prefix.len()..].trim_start();
+    let (url, after) = parse_quoted_prefix(rest).ok_or_else(|| {
+        malformed(
+            line,
+            "the poll step is 'I poll http \"<url>\" until text \"<text>\"'",
+        )
+    })?;
+    if url.trim().is_empty() {
+        return Err(malformed(line, "the poll step needs a URL"));
+    }
+    let after = after.trim_start();
+    let after_lower = after.to_ascii_lowercase();
+    let (condition_is_text, condition_input) = if after_lower.starts_with("until text ") {
+        (true, &after["until text ".len()..])
+    } else if after_lower.starts_with("until jsonpath ") {
+        (false, &after["until jsonpath ".len()..])
+    } else {
+        return Err(malformed(
+            line,
+            "the poll step needs 'until text \"<text>\"' or 'until jsonpath \"<path>\"'",
+        ));
+    };
+    let (condition, tail) = parse_quoted_prefix(condition_input.trim_start())
+        .ok_or_else(|| malformed(line, "the poll step's until condition is a quoted string"))?;
+    if condition.is_empty() {
+        return Err(malformed(line, "the poll step's until condition is empty"));
+    }
+    let mut interval_ms = 500u64;
+    let mut timeout_ms = 30_000u64;
+    let tokens: Vec<&str> = tail.split_whitespace().collect();
+    let mut index = 0;
+    while index < tokens.len() {
+        let word = tokens[index].to_ascii_lowercase();
+        let target = match word.as_str() {
+            "every" => "every",
+            "within" => "within",
+            _ => {
+                return Err(malformed(
+                    line,
+                    "the poll clauses are 'every <ms> ms' and 'within <ms> ms'",
+                ));
+            }
+        };
+        let number = tokens
+            .get(index + 1)
+            .copied()
+            .ok_or_else(|| malformed(line, "the poll clause needs '<ms> ms' after it"))?;
+        let unit = tokens
+            .get(index + 2)
+            .map(|unit| unit.to_ascii_lowercase())
+            .unwrap_or_default();
+        if unit != "ms" {
+            return Err(malformed(line, "the poll clause duration is '<ms> ms'"));
+        }
+        let value: u64 = number
+            .parse()
+            .map_err(|_| malformed(line, "the poll clause duration must be an integer"))?;
+        if !(1..=600_000).contains(&value) {
+            return Err(malformed(
+                line,
+                "the poll clause duration must be an integer in [1, 600000] ms",
+            ));
+        }
+        if target == "every" {
+            interval_ms = value;
+        } else {
+            timeout_ms = value;
+        }
+        index += 3;
+    }
+    let (until_text, until_jsonpath) = if condition_is_text {
+        (Some(condition), None)
+    } else {
+        (None, Some(condition))
+    };
+    Ok(Action::PollHttp {
+        url,
+        until_text,
+        until_jsonpath,
+        interval_ms,
         timeout_ms,
     })
 }
@@ -1834,6 +2006,8 @@ async fn run_with_retries(
     browser: &Browser,
     shared: &mut Shared,
     retries: u64,
+    allow_network: bool,
+    out_dir: &Path,
 ) -> ScenarioResult {
     let mut attempt = 0;
     loop {
@@ -1841,7 +2015,15 @@ async fn run_with_retries(
         // attempt.
         let result = match tokio::time::timeout(
             browser.timeout,
-            run_scenario(scenario, background, target_url, browser, shared),
+            run_scenario(
+                scenario,
+                background,
+                target_url,
+                browser,
+                shared,
+                allow_network,
+                out_dir,
+            ),
         )
         .await
         {
@@ -1861,25 +2043,46 @@ async fn run_scenario(
     target_url: &str,
     browser: &Browser,
     shared: &mut Shared,
+    allow_network: bool,
+    out_dir: &Path,
 ) -> ScenarioResult {
     let started = Instant::now();
     let mut steps = Vec::with_capacity(background.len() + scenario.steps.len());
     let mut page = Page::new(target_url, browser.timeout);
     let mut marks = Vec::new();
+    let mut variables: poll::Variables = poll::Variables::new();
+    let mut last_poll_body: Option<String> = None;
+    let mut last_document_body: Option<String> = None;
 
     for step in background.iter().chain(scenario.steps.iter()) {
         let result = match &step.action {
-            Action::Open(url) => match page.navigate(browser, shared, url).await {
-                Ok(()) => StepResult {
-                    text: step.text.clone(),
-                    status: Status::Passed,
-                    detail: format!("loaded {url}"),
-                },
+            Action::Open(url) => match crate::browser::steps::interpolate(url, &variables) {
                 Err(error) => StepResult {
                     text: step.text.clone(),
                     status: Status::Failed,
-                    detail: load_failure(&error),
+                    detail: error.to_string(),
                 },
+                Ok(resolved) => {
+                    match check_url("navigation step", &resolved, allow_network, Some(step.line)) {
+                        Err(error) => StepResult {
+                            text: step.text.clone(),
+                            status: Status::Failed,
+                            detail: error.to_string(),
+                        },
+                        Ok(()) => match page.navigate(browser, shared, &resolved).await {
+                            Ok(()) => StepResult {
+                                text: step.text.clone(),
+                                status: Status::Passed,
+                                detail: format!("loaded {resolved}"),
+                            },
+                            Err(error) => StepResult {
+                                text: step.text.clone(),
+                                status: Status::Failed,
+                                detail: load_failure(&error),
+                            },
+                        },
+                    }
+                }
             },
             Action::Click(selector) => {
                 let outcome = page.click(browser, shared, selector).await;
@@ -1963,6 +2166,101 @@ async fn run_scenario(
                     detail: format!("marked {key:?} at {at_seconds}s"),
                 }
             }
+            Action::PollHttp {
+                url,
+                until_text,
+                until_jsonpath,
+                interval_ms,
+                timeout_ms,
+            } => {
+                let outcome = match crate::browser::steps::interpolate(url, &variables) {
+                    Err(error) => Err(error),
+                    Ok(resolved) => {
+                        let policy = poll::NetworkPolicy::from_flags(allow_network, false);
+                        let request = poll::PollRequest {
+                            url: &resolved,
+                            until_jsonpath: until_jsonpath.as_deref(),
+                            until_text: until_text.as_deref(),
+                            interval_ms: *interval_ms,
+                            timeout_ms: *timeout_ms,
+                        };
+                        poll::poll_http(&request, &policy).await
+                    }
+                };
+                match outcome {
+                    Ok(outcome) => {
+                        let detail = format!(
+                            "polled {} (HTTP {}, {} attempt(s))",
+                            outcome.url, outcome.status, outcome.attempts
+                        );
+                        last_poll_body = Some(outcome.body);
+                        StepResult {
+                            text: step.text.clone(),
+                            status: Status::Passed,
+                            detail,
+                        }
+                    }
+                    Err(error) => StepResult {
+                        text: step.text.clone(),
+                        status: Status::Failed,
+                        detail: error.to_string(),
+                    },
+                }
+            }
+            Action::ExtractRegex { pattern, variable } => {
+                let source = last_document_body.as_deref().or(last_poll_body.as_deref());
+                match source {
+                    None => StepResult {
+                        text: step.text.clone(),
+                        status: Status::Failed,
+                        detail: "extract_regex: no poll response or captured document is available"
+                            .to_string(),
+                    },
+                    Some(body) => match poll::extract_regex(body, pattern, None) {
+                        Ok(value) => {
+                            variables.insert(variable.clone(), value);
+                            StepResult {
+                                text: step.text.clone(),
+                                status: Status::Passed,
+                                detail: format!("bound variable {variable:?}"),
+                            }
+                        }
+                        Err(error) => StepResult {
+                            text: step.text.clone(),
+                            status: Status::Failed,
+                            detail: error.to_string(),
+                        },
+                    },
+                }
+            }
+            Action::CaptureDocument { name } => match page.dom(browser, shared).await {
+                Err(error) => StepResult {
+                    text: step.text.clone(),
+                    status: Status::Failed,
+                    detail: load_failure(&error),
+                },
+                Ok(html) => {
+                    let html = html.to_string();
+                    match poll::write_capture(name, &html, out_dir) {
+                        Ok(document) => {
+                            last_document_body = Some(html);
+                            StepResult {
+                                text: step.text.clone(),
+                                status: Status::Passed,
+                                detail: format!(
+                                    "captured {} ({} bytes)",
+                                    document.file, document.bytes
+                                ),
+                            }
+                        }
+                        Err(error) => StepResult {
+                            text: step.text.clone(),
+                            status: Status::Failed,
+                            detail: error.to_string(),
+                        },
+                    }
+                }
+            },
             Action::Assert(assertion) => match assertion {
                 Assertion::Has(selector) if selector.is_accessible() => {
                     match page.selector_count(browser, shared, selector).await {

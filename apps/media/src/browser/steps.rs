@@ -29,9 +29,10 @@ use serde_json::{Value, json};
 use crate::common::CapabilityError;
 
 use super::cdp::Session;
+use super::poll;
 
 /// The closed set of step kinds a `steps` list may name.
-pub const STEP_KINDS: [&str; 14] = [
+pub const STEP_KINDS: [&str; 17] = [
     "goto",
     "click",
     "fill",
@@ -46,6 +47,9 @@ pub const STEP_KINDS: [&str; 14] = [
     "screenshot",
     "mark",
     "set_viewport",
+    "poll_http",
+    "extract_regex",
+    "capture_document",
 ];
 
 /// One parsed step.
@@ -58,7 +62,7 @@ impl Step {
     /// The kind slug, as the request named it.
     pub fn kind(&self) -> &'static str {
         match self.action {
-            StepAction::Goto { .. } => "goto",
+            StepAction::Goto { .. } | StepAction::GotoVariable { .. } => "goto",
             StepAction::Click { .. } => "click",
             StepAction::Fill { .. } => "fill",
             StepAction::Type { .. } => "type",
@@ -72,6 +76,9 @@ impl Step {
             StepAction::Screenshot { .. } => "screenshot",
             StepAction::Mark { .. } => "mark",
             StepAction::SetViewport { .. } => "set_viewport",
+            StepAction::PollHttp { .. } => "poll_http",
+            StepAction::ExtractRegex { .. } => "extract_regex",
+            StepAction::CaptureDocument { .. } => "capture_document",
         }
     }
 }
@@ -80,6 +87,10 @@ impl Step {
 #[derive(Debug, Clone)]
 pub enum StepAction {
     Goto {
+        url: String,
+    },
+    /// A `goto` whose URL is a `{{variable}}` template, interpolated per run before navigating.
+    GotoVariable {
         url: String,
     },
     Click {
@@ -129,6 +140,26 @@ pub enum StepAction {
     SetViewport {
         width: u32,
         height: u32,
+    },
+    /// Read-only HTTP GET repeated until the text or JSONPath condition matches.
+    PollHttp {
+        url: String,
+        until_jsonpath: Option<String>,
+        until_text: Option<String>,
+        interval_ms: u64,
+        timeout_ms: u64,
+    },
+    /// Extract a capture group from the last poll response or captured document into a variable.
+    ExtractRegex {
+        pattern: String,
+        group: Option<u32>,
+        source: String,
+        variable: String,
+    },
+    /// Store a response body (the live page HTML or the last poll response) as an HTML document.
+    CaptureDocument {
+        name: String,
+        source: String,
     },
 }
 
@@ -716,6 +747,17 @@ fn parse_step(index: usize, item: &Value) -> Result<Step, CapabilityError> {
             "screenshot" => matches!(key.as_str(), "kind" | "name"),
             "mark" => matches!(key.as_str(), "kind" | "key"),
             "set_viewport" => matches!(key.as_str(), "kind" | "width" | "height"),
+            "poll_http" => matches!(
+                key.as_str(),
+                "kind" | "url" | "until_jsonpath" | "until_text" | "interval_ms" | "timeout_ms"
+            ),
+            "extract_regex" => {
+                matches!(
+                    key.as_str(),
+                    "kind" | "pattern" | "group" | "source" | "variable"
+                )
+            }
+            "capture_document" => matches!(key.as_str(), "kind" | "name" | "source"),
             _ => false,
         };
         if !allowed {
@@ -729,10 +771,25 @@ fn parse_step(index: usize, item: &Value) -> Result<Step, CapabilityError> {
     let action = match kind {
         "goto" => {
             let url = step_string(map, index, "url")?;
-            if !url.starts_with("http://") && !url.starts_with("https://") {
-                return Err(step_error(index, "url", "must be an http(s) URL"));
+            if poll::has_template(&url) {
+                poll::validate_template(&url).map_err(|error| step_error(index, "url", error))?;
+                if !url.starts_with("http://")
+                    && !url.starts_with("https://")
+                    && !url.starts_with("{{")
+                {
+                    return Err(step_error(
+                        index,
+                        "url",
+                        "must be an http(s) URL or a {{variable}} URL template",
+                    ));
+                }
+                StepAction::GotoVariable { url }
+            } else {
+                if !url.starts_with("http://") && !url.starts_with("https://") {
+                    return Err(step_error(index, "url", "must be an http(s) URL"));
+                }
+                StepAction::Goto { url }
             }
-            StepAction::Goto { url }
         }
         "click" => StepAction::Click {
             selector: step_locator(map, index, "selector")?,
@@ -863,6 +920,109 @@ fn parse_step(index: usize, item: &Value) -> Result<Step, CapabilityError> {
             let height = viewport_dimension(map, index, "height", 4320)?;
             StepAction::SetViewport { width, height }
         }
+        "poll_http" => {
+            let url = step_string(map, index, "url")?;
+            if poll::has_template(&url) {
+                poll::validate_template(&url).map_err(|error| step_error(index, "url", error))?;
+                if !url.starts_with("http://")
+                    && !url.starts_with("https://")
+                    && !url.starts_with("{{")
+                {
+                    return Err(step_error(
+                        index,
+                        "url",
+                        "must be an http(s) URL or a {{variable}} URL template",
+                    ));
+                }
+            } else if !url.starts_with("http://") && !url.starts_with("https://") {
+                return Err(step_error(index, "url", "must be an http(s) URL"));
+            }
+            let until_jsonpath = step_optional_string(map, index, "until_jsonpath")?;
+            let until_text = step_optional_string(map, index, "until_text")?;
+            if until_jsonpath.is_none() && until_text.is_none() {
+                return Err(step_error(
+                    index,
+                    "until_text",
+                    "one of until_text or until_jsonpath is required",
+                ));
+            }
+            let interval_ms = step_optional_u64(map, index, "interval_ms")?.unwrap_or(500);
+            if !(1..=600_000).contains(&interval_ms) {
+                return Err(step_error(
+                    index,
+                    "interval_ms",
+                    "must be an integer in [1, 600000]",
+                ));
+            }
+            let timeout_ms = step_optional_u64(map, index, "timeout_ms")?.unwrap_or(30_000);
+            if !(1..=600_000).contains(&timeout_ms) {
+                return Err(step_error(
+                    index,
+                    "timeout_ms",
+                    "must be an integer in [1, 600000]",
+                ));
+            }
+            StepAction::PollHttp {
+                url,
+                until_jsonpath,
+                until_text,
+                interval_ms,
+                timeout_ms,
+            }
+        }
+        "extract_regex" => {
+            let pattern = step_string(map, index, "pattern")?;
+            poll::validate_regex(&pattern).map_err(|error| step_error(index, "pattern", error))?;
+            let variable = step_string(map, index, "variable")?;
+            if !poll::is_variable_name(&variable) {
+                return Err(step_error(
+                    index,
+                    "variable",
+                    "must match ^[A-Za-z_][A-Za-z0-9_]*$",
+                ));
+            }
+            let group =
+                match step_optional_u64(map, index, "group")? {
+                    Some(raw) => Some(u32::try_from(raw).map_err(|_| {
+                        step_error(index, "group", "must be an integer in [0, 1024]")
+                    })?),
+                    None => None,
+                };
+            if let Some(group) = group
+                && group > 1024
+            {
+                return Err(step_error(
+                    index,
+                    "group",
+                    "must be an integer in [0, 1024]",
+                ));
+            }
+            let source =
+                step_optional_string(map, index, "source")?.unwrap_or_else(|| "poll".to_string());
+            if !matches!(source.as_str(), "poll" | "document") {
+                return Err(step_error(
+                    index,
+                    "source",
+                    "must be \"poll\" or \"document\"",
+                ));
+            }
+            StepAction::ExtractRegex {
+                pattern,
+                group,
+                source,
+                variable,
+            }
+        }
+        "capture_document" => {
+            let name = step_string(map, index, "name")?;
+            poll::validate_capture_name(&name).map_err(|error| step_error(index, "name", error))?;
+            let source =
+                step_optional_string(map, index, "source")?.unwrap_or_else(|| "page".to_string());
+            if !matches!(source.as_str(), "page" | "poll") {
+                return Err(step_error(index, "source", "must be \"page\" or \"poll\""));
+            }
+            StepAction::CaptureDocument { name, source }
+        }
         other => {
             return Err(step_error(
                 index,
@@ -942,6 +1102,12 @@ pub struct LiveOutcome {
     pub marks: Vec<Mark>,
     pub screenshots: Vec<String>,
     pub steps: Vec<String>,
+    /// The documents written by `capture_document` steps, as structured result entries.
+    pub documents: Vec<poll::CaptureDocument>,
+    /// The run's variable table (`extract_regex` writes, `{{name}}` templates read).
+    pub variables: poll::Variables,
+    /// The URL the browser ended on, when a page was loaded.
+    pub final_url: Option<String>,
 }
 
 /// Configure the page session and execute the steps, capturing frames on the wall-clock cadence.
@@ -960,6 +1126,11 @@ pub async fn execute_scripted(
     let mut marks = Vec::new();
     let mut screenshots = Vec::new();
     let mut executed = Vec::with_capacity(steps.len());
+    let mut variables: poll::Variables = poll::Variables::new();
+    let mut documents: Vec<poll::CaptureDocument> = Vec::new();
+    let mut last_poll_body: Option<String> = None;
+    let mut last_document_body: Option<String> = None;
+    let policy = poll::NetworkPolicy::granted();
 
     capture.tick(session, deadline).await?;
     for step in steps {
@@ -969,6 +1140,11 @@ pub async fn execute_scripted(
         match &step.action {
             StepAction::Goto { url } => {
                 session.navigate(url).await?;
+            }
+            StepAction::GotoVariable { url } => {
+                let resolved = poll::interpolate(url, &variables)?;
+                poll::check_url(&resolved, &policy)?;
+                session.navigate(&resolved).await?;
             }
             StepAction::Click { selector } => {
                 let css = selector.resolve(session, "click").await?;
@@ -1104,6 +1280,61 @@ pub async fn execute_scripted(
                     )
                     .await?;
             }
+            StepAction::PollHttp {
+                url,
+                until_jsonpath,
+                until_text,
+                interval_ms,
+                timeout_ms,
+            } => {
+                let resolved = poll::interpolate(url, &variables)?;
+                let request = poll::PollRequest {
+                    url: &resolved,
+                    until_jsonpath: until_jsonpath.as_deref(),
+                    until_text: until_text.as_deref(),
+                    interval_ms: *interval_ms,
+                    timeout_ms: *timeout_ms,
+                };
+                let outcome = poll::poll_http(&request, &policy).await?;
+                last_poll_body = Some(outcome.body);
+            }
+            StepAction::ExtractRegex {
+                pattern,
+                group,
+                source,
+                variable,
+            } => {
+                let body = if source == "document" {
+                    last_document_body.clone().ok_or_else(|| {
+                        CapabilityError::Failed(
+                            "extract_regex: no capture_document body is available".to_string(),
+                        )
+                    })?
+                } else {
+                    last_poll_body.clone().ok_or_else(|| {
+                        CapabilityError::Failed(
+                            "extract_regex: no poll_http response is available".to_string(),
+                        )
+                    })?
+                };
+                let value =
+                    poll::extract_regex(&body, pattern, (*group).map(|group| group as usize))?;
+                variables.insert(variable.clone(), value);
+            }
+            StepAction::CaptureDocument { name, source } => {
+                let body = if source == "poll" {
+                    last_poll_body.clone().ok_or_else(|| {
+                        CapabilityError::Failed(
+                            "capture_document: no poll_http response is available".to_string(),
+                        )
+                    })?
+                } else {
+                    session.dump_dom().await?
+                };
+                let document = poll::write_capture(name, &body, &options.out_dir)?;
+                last_document_body = Some(body);
+                documents.push(document);
+            }
         }
         capture.tick(session, deadline).await?;
         if !options.slow_mo.is_zero() {
@@ -1115,11 +1346,15 @@ pub async fn execute_scripted(
     if capture.next_index == 0 {
         capture.capture_one(session, deadline).await?;
     }
+    let final_url = session.current_url().await.ok();
     Ok(LiveOutcome {
         frames: capture.next_index,
         marks,
         screenshots,
         steps: executed,
+        documents,
+        variables,
+        final_url,
     })
 }
 
