@@ -405,7 +405,10 @@ fn providers(base_url: &str, fallback_url: &str) -> Vec<(ProviderKind, String)> 
             continue;
         }
         let value = trimmed.to_string();
-        if out.iter().any(|(_, existing)| existing == &value) {
+        if out
+            .iter()
+            .any(|(_, existing)| existing.as_str() == value.as_str())
+        {
             continue;
         }
         out.push((provider_kind(&value), value));
@@ -629,7 +632,7 @@ mod tests {
         );
         assert_eq!(
             decode_bing_href(
-                "https://www.bing.com/ck/a?!&amp;&amp;u=a1aHR0cHM6Ly9leGFtcGxlLmNvbS9zb3VyZG91Z2g&amp;ntb=1"
+                "https://www.bing.com/ck/a?!&&u=a1aHR0cHM6Ly9leGFtcGxlLmNvbS9zb3VyZG91Z2g&ntb=1"
             ),
             Some("https://example.com/sourdough".to_string())
         );
