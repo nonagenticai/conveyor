@@ -60,6 +60,7 @@ const WORKSTATIONS: &[(&str, &str)] = &[
     ("op7", "/procedures"),
     ("op8", "/design/models"),
     ("op9", "/"),
+    ("customer", "/"),
     ("team0", "/knowledge/sources"),
     ("team1", "/storyboards"),
     ("team2", "/boards"),

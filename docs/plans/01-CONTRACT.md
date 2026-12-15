@@ -117,6 +117,9 @@ renderer is useless if only a crate that may not exist yet can call it. `render`
   approved action-registry surface and the worker heartbeat; a 200 reports the `database`,
   `action_registry` and `worker` components `ok`, while a failure (including an absent or stale
   worker heartbeat) answers 503 with a ProblemDetail naming the dependency or worker.
+  Tenant schedulability is a separate read, `GET /api/platform/tenants/{id}/readiness` — whether
+  one tenant owns its default schedules, published process catalogue and active prompts. A
+  tenant's content gap is reported there and never changes `/health/ready`'s status (#2692).
 
 ## 6. Actions
 

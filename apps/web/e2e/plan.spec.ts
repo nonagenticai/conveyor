@@ -103,3 +103,57 @@ test("a failed project read is the error panel, with a retry", async ({ page }) 
   await expect(panel).toContainText("forced by the spec");
   await expect(panel.getByRole("button", { name: "Try again" })).toBeVisible();
 });
+
+// #2668 — the Contribute tab reads the issue registry and groups open issues by readiness and
+// owning project.
+
+test("@verify=U1.3 open issues are grouped by readiness and owning project", async ({ page }) => {
+  await page.route(/\/design\/data\/issues\.json/, (route) =>
+    route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({
+        schema: "issue-registry/v1",
+        source: "file",
+        provenance: {
+          source: "committed-file",
+          generated_at: "2026-12-15T00:00:00Z",
+        },
+        issues: [
+          { number: 11, title: "ready one", state: "OPEN", url: "https://github.com/nonagenticai/conveyor/issues/11", labels: [{ name: "status:ready" }] },
+          { number: 12, title: "claimed one", state: "OPEN", url: "https://github.com/nonagenticai/conveyor/issues/12", labels: [{ name: "status:claimed" }] },
+          { number: 13, title: "blocked one", state: "OPEN", url: "https://github.com/nonagenticai/conveyor/issues/13", labels: [{ name: "status:blocked" }] },
+          { number: 14, title: "closed one", state: "CLOSED", url: "https://github.com/nonagenticai/conveyor/issues/14", labels: [{ name: "status:ready" }] },
+          { number: 15, title: "no label", state: "OPEN", url: "https://github.com/nonagenticai/conveyor/issues/15", labels: [] },
+        ],
+      }),
+    }),
+  );
+  await page.route(/\/api\/projects\?limit=200/, (route) =>
+    route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({
+        items: [
+          {
+            id: "p0-id",
+            key: "P0",
+            name: "Project P0",
+            status: "active",
+            meta: { issues: [11, 12] },
+          },
+        ],
+        next_cursor: null,
+      }),
+    }),
+  );
+  await page.goto("/plan?tab=contribute");
+  await expect(page.getByTestId("contribute-status:ready")).toContainText("#11");
+  await expect(page.getByTestId("contribute-status:ready")).toContainText("P0");
+  await expect(page.getByTestId("contribute-status:claimed")).toContainText("#12");
+  await expect(page.getByTestId("contribute-status:blocked")).toContainText("#13");
+  await expect(page.getByTestId("contribute-status:blocked")).toContainText("Unassigned");
+  await expect(page.getByTestId("contribute-source")).toContainText("file");
+  await expect(page.getByTestId("contribute-tab")).not.toContainText("#14");
+  await expect(page.getByTestId("contribute-tab")).not.toContainText("#15");
+});

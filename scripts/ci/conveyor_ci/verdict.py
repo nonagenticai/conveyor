@@ -304,6 +304,8 @@ def load_merge_group_run(repo: str, head_sha: str) -> dict | None:
     return {
         "id": run.get("id", run_id),
         "head_sha": run.get("head_sha") or head_sha,
+        "status": run.get("status"),
+        "conclusion": run.get("conclusion"),
         "jobs": jobs,
     }
 
