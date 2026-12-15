@@ -2231,10 +2231,12 @@
     {
       "scenario": "apps/walk/features/portfolio.feature::/ mounts its destination",
       "step": "I click \".button\"",
-      "why": "the shell palette lists every served action from GET /api/actions and opens its schema sheet; this step opens the palette, including the narration/audiobook actions and the three site tools with no dedicated destination sheet yet",
+      "why": "the shell palette lists every served action from GET /api/actions and opens its schema sheet; this step opens the palette, including the narration/audiobook actions, the two master-data reads and the three site tools with no dedicated destination sheet yet",
       "actions": [
         "audiobook.direction",
         "audiobook.reroll",
+        "data.crosswalk_get",
+        "data.master_list",
         "narration.phrases_create",
         "narration.phrases_list",
         "narration.pronunciation_accept",
