@@ -296,6 +296,8 @@ test("@verify=U2.1 every destination has exactly one home room in the building d
     .locator("#sidebar nav a[href]")
     .evaluateAll((els) => els.map((el) => el.getAttribute("href") ?? ""));
   expect([...new Set(hrefs)].sort()).toEqual([...new Set(sidebar)].sort());
+  // The home room is resolved from the caller's role (default role customer).
+  await expect(page.getByTestId("home-room")).toContainText("role");
 });
 
 test("@verify=U2.2 a room with no route is named not yet live, and a routed room opens its destination", async ({

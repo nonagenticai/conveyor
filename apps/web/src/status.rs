@@ -184,6 +184,35 @@ pub const BUILDING: &[Floor] = &[
     },
 ];
 
+/// The role a caller holds when none is named: a customer.
+pub const DEFAULT_ROLE: &str = "customer";
+
+/// The role the home room is read from: the caller's role, or `customer`.
+pub fn home_role(role: Option<&str>) -> &str {
+    role.map(str::trim)
+        .filter(|value| !value.is_empty())
+        .unwrap_or(DEFAULT_ROLE)
+}
+
+/// The console destination that is the caller's home room. A customer, and any role without its
+/// own room, lands in the O1 lobby (Today); an admin/owner starts at the portfolio, a viewer at
+/// outputs and a machine executor at Improve.
+pub fn home_href(role: Option<&str>) -> &'static str {
+    match home_role(role).to_ascii_lowercase().as_str() {
+        "owner" | "admin" => "/portfolio",
+        "viewer" => "/outputs",
+        "kata_executor" => "/improve",
+        _ => "/",
+    }
+}
+
+/// The home room's label and href for a role.
+pub fn home_room(role: Option<&str>) -> (&'static str, &'static str) {
+    let href = home_href(role);
+    let label = destination(href).map(|dest| dest.label).unwrap_or("Today");
+    (label, href)
+}
+
 /// The destination record for one `NAV` href, if it is a destination.
 fn destination(href: &str) -> Option<Dest> {
     NAV.iter()
@@ -1018,6 +1047,16 @@ fn BuildingDirectory() -> impl IntoView {
     let pathname = use_location().pathname;
     view! {
         <div data-testid="building-directory">
+            {move || {
+                let role = ctx.role();
+                let (label, href) = home_room(role.as_deref());
+                let role_text = home_role(role.as_deref()).to_owned();
+                view! {
+                    <p class="muted" data-testid="home-room">
+                        "Home room: " <A href=href>{label}</A> " · role " <span class="mono">{role_text}</span>
+                    </p>
+                }
+            }}
             {BUILDING.iter().map(|floor| {
                 let sides = [("Operations", floor.ops), ("Change Management", floor.change)];
                 view! {
@@ -1124,6 +1163,32 @@ mod tests {
                     .flat_map(|group| group.items.iter())
                     .any(|dest| dest.href == *href),
                 "room href {href} is not a NAV destination"
+            );
+        }
+    }
+    /// The home room follows the caller's role and defaults to a customer in the O1 lobby.
+    #[test]
+    fn the_home_room_follows_the_role_and_defaults_to_customer() {
+        assert_eq!(DEFAULT_ROLE, "customer");
+        assert_eq!(home_href(None), "/");
+        assert_eq!(home_href(Some("  ")), "/");
+        assert_eq!(home_href(Some("customer")), "/");
+        assert_eq!(home_href(Some("nobody")), "/");
+        assert_eq!(home_room(None), ("Today", "/"));
+        assert_eq!(home_href(Some("admin")), "/portfolio");
+        assert_eq!(home_href(Some("viewer")), "/outputs");
+        assert_eq!(home_href(Some("kata_executor")), "/improve");
+        for role in [
+            None,
+            Some("customer"),
+            Some("admin"),
+            Some("viewer"),
+            Some("kata_executor"),
+        ] {
+            let (_, href) = home_room(role);
+            assert!(
+                destination(href).is_some(),
+                "home href {href} is not a NAV destination"
             );
         }
     }
