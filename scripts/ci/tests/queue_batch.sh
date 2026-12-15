@@ -5,7 +5,8 @@
 #   bash scripts/ci/tests/queue_batch.sh
 #
 # Fixture first: the recorded group shape (base-prefixed ref naming the LAST entry, one squash
-# commit per entry, one push whose head_sha equals the group head). Then a fake-gh end-to-end
+# commit per entry, one cumulative run per entry under max_entries_to_build=2, one push whose
+# head_sha equals the group head). Then a fake-gh end-to-end
 # alarm on a two-PR batch: a red in the first entry labels that entry, not the ref entry; a
 # two-implicated batch comments on both and labels neither.
 set -euo pipefail
@@ -23,6 +24,12 @@ fix = ROOT / "scripts" / "ci" / "tests" / "fixtures" / "queue_batch"
 run = json.loads((fix / "merge_group_run.json").read_text())
 compare = json.loads((fix / "compare.json").read_text())
 pushes = json.loads((fix / "push_runs.json").read_text())["workflow_runs"]
+# The pilot was measured under HEADGREEN with max_entries_to_build=2: one cumulative run per
+# entry (singleton then stack), and one ci push at the group head. Do not claim one run per group
+# for that setting; max_entries_to_build=1 is the group-head-only measurement in the source note.
+measured = run["measured_group_runs"]
+assert [r["id"] for r in measured] == [49531861587, 49531875346], measured
+assert [r["head_sha"] for r in measured] == [compare["commits"][0]["sha"], run["head_sha"]], measured
 
 m = qa.REF_RE.search(run["head_branch"])
 assert m, "the ref does not parse"

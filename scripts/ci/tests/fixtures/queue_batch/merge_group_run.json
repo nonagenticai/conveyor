@@ -5,5 +5,17 @@
  "head_sha": "c09a37112da1a58dc054f65cbcf363be28a9e957",
  "head_branch": "gh-readonly-queue/main/pr-2695-cb7ba750491318ee26195a535069929eed565f9d",
  "base_sha": "cb7ba750491318ee26195a535069929eed565f9d",
- "source": "captured live pilot 2026-12-15: two-entry batch #2677 (cb7ba750) + #2695 (c09a3711) merged as two commits; one push run 49541258813 at the same head_sha"
+ "measured_group_runs": [
+  {
+   "id": 49531861587,
+   "head_sha": "cb7ba750491318ee26195a535069929eed565f9d",
+   "scope": "singleton #2677 (measured with max_entries_to_build=2)"
+  },
+  {
+   "id": 49531875346,
+   "head_sha": "c09a37112da1a58dc054f65cbcf363be28a9e957",
+   "scope": "stack #2677+#2695 (this fixture)"
+  }
+ ],
+ "source": "captured live pilot 2026-12-15: with max_entries_to_build=2, HEADGREEN dispatched one cumulative ci merge_group run per queued entry (#2677 at cb7ba750 -> 49531861587; #2677+#2695 at c09a3711 -> 49531875346, captured here). One ci push run 49541258813 at the group head; it concluded failure on the external design-pack claims defect, not the batch. With max_entries_to_build=1 measured 13:40Z, one ci merge_group run is dispatched for the group head (49553449371 at 9205faa2d5)."
 }
