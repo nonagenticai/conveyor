@@ -1470,6 +1470,13 @@
    "reason": "app-only: the Data governance destination (#2796) reads and renders the lineage query; the walk hosts no data governance destination",
    "signer": "conveyor#2783 delivery author",
    "expires": "2027-03-15"
+  },
+  {
+   "surface": "metrics.maturity",
+   "disposition": "exempt",
+   "reason": "app-only: the console's Metering screen renders Metrics & maturity through metrics.maturity (#2768); the walk's Measure destination links to /metering and reads metrics.usage",
+   "signer": "conveyor#2783 delivery author",
+   "expires": "2027-03-15"
   }
  ]
 }
