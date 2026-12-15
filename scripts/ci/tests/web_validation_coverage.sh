@@ -83,7 +83,7 @@ need "$SCREEN" 'v2.js:' 'the invoked action names its design-pack line'
 if [ ! -f "$SPEC" ]; then
   bad "$SPEC is missing (the exercising Playwright spec)"
 else
-  need "$SPEC" '@verify=VAL1.1' 'the scenario tag binding VAL1.1'
+  need "$SPEC" '@verify='VAL1.1 'the scenario tag binding VAL1.1'
   need "$SPEC" 'the validation coverage tabs render the gap list' 'the scenario title'
   need "$SPEC" '/design/data/coverage.json' 'the scenario serves the coverage record'
   need "$SPEC" '/validation?tab=screens' 'the scenario opens the Screens deep link'
