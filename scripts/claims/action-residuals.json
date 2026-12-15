@@ -333,6 +333,18 @@
       "owner": "solution-architect",
       "review_at": "2027-01-12"
     },
+    "coding_jobs.cancel": {
+      "class": "intake",
+      "reason": "not served by the deployed manifest the last sweep measured; its branch scenario is the proof recorded, awaiting a run at a served revision",
+      "owner": "release-manager",
+      "review_at": "2027-01-12"
+    },
+    "coding_jobs.events": {
+      "class": "intake",
+      "reason": "not served by the deployed manifest the last sweep measured; its branch scenario is the proof recorded, awaiting a run at a served revision",
+      "owner": "release-manager",
+      "review_at": "2027-01-12"
+    },
     "coding_jobs.get": {
       "class": "rejected",
       "reason": "input rejected (422): coding refused the call with 400 (request)",
@@ -351,6 +363,12 @@
       "owner": "release-manager",
       "review_at": "2027-01-12"
     },
+    "coding_workspaces.delete": {
+      "class": "intake",
+      "reason": "not served by the deployed manifest the last sweep measured; its branch scenario is the proof recorded, awaiting a run at a served revision",
+      "owner": "release-manager",
+      "review_at": "2027-01-12"
+    },
     "coding_workspaces.diff": {
       "class": "intake",
       "reason": "not served by the deployed manifest the last sweep measured; its branch scenario is the proof recorded, awaiting a run at a served revision",
@@ -363,7 +381,19 @@
       "owner": "release-manager",
       "review_at": "2027-01-12"
     },
+    "coding_workspaces.list": {
+      "class": "intake",
+      "reason": "not served by the deployed manifest the last sweep measured; its branch scenario is the proof recorded, awaiting a run at a served revision",
+      "owner": "release-manager",
+      "review_at": "2027-01-12"
+    },
     "coding_workspaces.read": {
+      "class": "intake",
+      "reason": "not served by the deployed manifest the last sweep measured; its branch scenario is the proof recorded, awaiting a run at a served revision",
+      "owner": "release-manager",
+      "review_at": "2027-01-12"
+    },
+    "coding_workspaces.restore": {
       "class": "intake",
       "reason": "not served by the deployed manifest the last sweep measured; its branch scenario is the proof recorded, awaiting a run at a served revision",
       "owner": "release-manager",
