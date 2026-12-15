@@ -188,6 +188,7 @@ pub mod procedure;
 // SPEC D30 / CONTRACT §21: the process map — the declarative DAG bound to a project type.
 pub mod process_map;
 pub mod project;
+pub mod project_deliverable;
 pub mod project_request;
 // SPEC_V2 §5.3/§5.4 (#744): the delivery-proof certificate a gate resolves as typed evidence.
 pub mod proof;

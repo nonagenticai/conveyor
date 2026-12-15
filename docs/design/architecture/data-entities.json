@@ -3331,6 +3331,21 @@
       ]
     },
     {
+      "table": "project_deliverable",
+      "context": "delivery",
+      "created_in": "0187_project_lifecycle.sql",
+      "tenancy": "force",
+      "lifecycle": "mutable (updated in place)",
+      "core": false,
+      "notes": "",
+      "relationships": [
+        {
+          "to": "project",
+          "kind": "foreign_key"
+        }
+      ]
+    },
+    {
       "table": "project_dependency",
       "context": "delivery",
       "created_in": "0044_plan_spine.sql",
