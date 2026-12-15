@@ -40,8 +40,8 @@ Verdicts — absent: 7, backend-absent: 1, live: 33, pack-only: 1, partial: 13.
 | studio-page | `procedures` | `live` | — | apps/web/src/screens/procedures.rs:239<br>apps/web/e2e/permission-absent.spec.ts<br>14 action literal(s) in apps/web/src/screens/procedures.rs |  |
 | studio-page | `programme` | `live` | — | apps/web/src/screens/v2.rs:1649<br>apps/web/e2e/acceptance.spec.ts<br>39 action literal(s) in apps/web/src/screens/v2.rs |  |
 | studio-page | `projects` | `live` | — | apps/web/src/screens/projects.rs:59<br>apps/web/e2e/projects.spec.ts<br>5 action literal(s) in apps/web/src/screens/projects.rs |  |
-| studio-page | `toolkits` | `live` | — | apps/web/src/screens/tools.rs:246<br>apps/web/e2e/tools.spec.ts<br>18 action literal(s) in apps/web/src/screens/tools.rs |  |
-| studio-page | `tools` | `live` | — | apps/web/src/screens/tools.rs:246<br>apps/web/e2e/tools.spec.ts<br>18 action literal(s) in apps/web/src/screens/tools.rs |  |
+| studio-page | `toolkits` | `live` | — | apps/web/src/screens/tools.rs:271<br>apps/web/e2e/tools.spec.ts<br>21 action literal(s) in apps/web/src/screens/tools.rs |  |
+| studio-page | `tools` | `live` | — | apps/web/src/screens/tools.rs:271<br>apps/web/e2e/tools.spec.ts<br>21 action literal(s) in apps/web/src/screens/tools.rs |  |
 | studio-page | `validation` | `live` | — | apps/web/src/screens/validation.rs:47<br>apps/web/e2e/validation.spec.ts<br>1 action literal(s) in apps/web/src/screens/validation.rs |  |
 | walk-read | `/` | `partial` | #2673 | apps/web/src/screens/today.rs (Today)<br>crates/walk-game/data/screens.json | walk reads not named by the console screen: portfolios.list, programmes.list |
 | walk-read | `/approvals` | `partial` | #2673 | apps/web/src/screens/approvals.rs (Approvals)<br>crates/walk-game/data/screens.json | walk reads not named by the console screen: approval_policies.list |
