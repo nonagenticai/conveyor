@@ -1115,7 +1115,7 @@ pub async fn approved_target_state_tx(
     let approvers: Vec<(Uuid,)> = sqlx::query_as(
         "SELECT approver_id FROM approval_decision
           WHERE tenant_id = $1 AND approval_id = $2 AND decision = 'approve'
-          ORDER BY decided_at, approver_id",
+          ORDER BY created_at, approver_id",
     )
     .bind(tenant.as_uuid())
     .bind(id)
