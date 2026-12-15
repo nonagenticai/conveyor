@@ -1,7 +1,7 @@
 {
   "version": 1,
   "operations": {
-    "GET /api/actions": "5814290593df26de435e8e447afc2c90d691fec1ed12d67246acd98a5e622dd4",
+    "GET /api/actions": "f6b1362e2e8148eeef3084f7df7533587d277a8be080288992dc36bf1db445db",
     "GET /api/boards/{id}": "e1a5ad504ea61c9f6f4c9940f6bce0a13a06587c4545d9d52616852f0e67fa5b",
     "GET /api/boards/{id}/cards": "be3ca9f8fea011aa8b097206310d24ba4641698d2a8d239c5b2df6c48b784502",
     "GET /api/boards/{id}/webhooks": "5b77b802ff044156108b56072acb99bed0e2f9dfb5f2dc667b000af191cffd1b",
@@ -33,8 +33,10 @@
     "POST /api/actions/analyse.app/invocations": "7e93603744778e2a6713fc14b51f4f44dcbd69ecda77edfe3bd10bc20bf3bebf",
     "POST /api/actions/analyse.assess/invocations": "ed57a1e204a6c5f9caf4a674226eb118bfaf7f0abda71e89434555bd37922a20",
     "POST /api/actions/analyse.brand/invocations": "1578a203862825e1035deb52532d1f8cf5a5ec8f8e816658f9c90bc8c6005394",
+    "POST /api/actions/analyse.brand_extract/invocations": "5d1206d3c9bec795c3480ca1f6b8d95706f123d3792c79c23897ba67f77b2934",
     "POST /api/actions/analyse.content/invocations": "6ab79ced862b811fdda6e905fcac0935fe4d4f28016d25ded989fe20fe21b9b1",
     "POST /api/actions/analyse.extract_frames/invocations": "3b90177c503c4f81eac109658c635be3fe6007539ab21a2e22cda25f98bb7ac2",
+    "POST /api/actions/analyse.icp/invocations": "ca45bed6fd0090ba10976bfda30cdff289739982a87ceedd850dbfe04a905bfa",
     "POST /api/actions/analyse.inspect/invocations": "197893dd59e302a37e97042c37b41554999318bf0c6e4dcca1a045fa58eec907",
     "POST /api/actions/analyse.report/invocations": "aa33b473e72ce5adff8c7d3c2b0082ae5d937e4137da93d641699f68d0478be9",
     "POST /api/actions/analyse.site/invocations": "f95a7b80785f56b510588d4e4cd85e8b2a8aab72209462b124ab1fb021ff769e",
