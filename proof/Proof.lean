@@ -156,4 +156,4 @@ theorem coding_surface : CodingSurface := by
   · simp [CodingAction.method]
   · cases a <;> simp [CodingAction.path, documentedCodingPath]
   · intro w h
-    cases a <;> simp [CodingAction.is_write, documentedCodingWrite] at h ⊢
+    cases a <;> simpa [CodingAction.is_write, documentedCodingWrite] using h
