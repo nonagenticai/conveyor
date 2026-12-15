@@ -1411,7 +1411,7 @@ pub fn build_contracts(
     for path in files {
         let (source, mut parsed) = parse_as_document(&path, &root)?;
         sources.push(source);
-        scenarios.extend(parsed.drain(..));
+        scenarios.append(&mut parsed);
     }
     sources.sort_by(|left, right| left.path.cmp(&right.path));
 
