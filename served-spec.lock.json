@@ -1,7 +1,7 @@
 {
   "version": 1,
   "operations": {
-    "GET /api/actions": "09e884d8825dc5d0e850f3dbf75aae8cc63381a3f55508d5f33932ab8ffb8509",
+    "GET /api/actions": "c3399792ae65c49fe146955af5cad132c32d836e02968f64bca2380844f152b8",
     "GET /api/boards/{id}": "e1a5ad504ea61c9f6f4c9940f6bce0a13a06587c4545d9d52616852f0e67fa5b",
     "GET /api/boards/{id}/cards": "be3ca9f8fea011aa8b097206310d24ba4641698d2a8d239c5b2df6c48b784502",
     "GET /api/boards/{id}/webhooks": "5b77b802ff044156108b56072acb99bed0e2f9dfb5f2dc667b000af191cffd1b",
@@ -34,10 +34,13 @@
     "POST /api/actions/analyse.app/invocations": "7e93603744778e2a6713fc14b51f4f44dcbd69ecda77edfe3bd10bc20bf3bebf",
     "POST /api/actions/analyse.assess/invocations": "ed57a1e204a6c5f9caf4a674226eb118bfaf7f0abda71e89434555bd37922a20",
     "POST /api/actions/analyse.brand/invocations": "1578a203862825e1035deb52532d1f8cf5a5ec8f8e816658f9c90bc8c6005394",
+    "POST /api/actions/analyse.compare/invocations": "71dc6bc4eb1cd682bbd65bb765802feb9a983ee56c21ba04be09e81451cfe597",
     "POST /api/actions/analyse.content/invocations": "6ab79ced862b811fdda6e905fcac0935fe4d4f28016d25ded989fe20fe21b9b1",
     "POST /api/actions/analyse.extract_frames/invocations": "3b90177c503c4f81eac109658c635be3fe6007539ab21a2e22cda25f98bb7ac2",
+    "POST /api/actions/analyse.fixes_rank/invocations": "cf3d875755eb598fac61a9a2d89fced8a98ea2866f96172278b5d2bfb2981e03",
     "POST /api/actions/analyse.inspect/invocations": "197893dd59e302a37e97042c37b41554999318bf0c6e4dcca1a045fa58eec907",
     "POST /api/actions/analyse.report/invocations": "aa33b473e72ce5adff8c7d3c2b0082ae5d937e4137da93d641699f68d0478be9",
+    "POST /api/actions/analyse.report_pdf/invocations": "3b53eacafb9e45f31e7bdc32af35854173bea6788f9bb65a297e4c2d36d0fe36",
     "POST /api/actions/analyse.site/invocations": "f95a7b80785f56b510588d4e4cd85e8b2a8aab72209462b124ab1fb021ff769e",
     "POST /api/actions/analyse.video/invocations": "b2e5d24b1434ef75a3e384c5775f8fda830214418e85cea9723f8b6f6647a7ca",
     "POST /api/actions/andon.engage/invocations": "7ad35ad99a6c55368bac0b21b48b92ef49ee403001e67ae3030be3d9487440f7",
