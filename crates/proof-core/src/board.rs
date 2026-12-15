@@ -29,6 +29,7 @@ pub enum MoveDecision {
 ///
 /// Explicit branches, in the documented order, so the extraction is a finite case split and
 /// the order of the refusal reasons is part of the proved semantics.
+#[allow(clippy::fn_params_excessive_bools)]
 pub fn decide_move(
     archived: bool,
     card_type_matches: bool,
