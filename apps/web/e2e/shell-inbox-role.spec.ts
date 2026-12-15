@@ -65,7 +65,25 @@ test("the inbox renders notifications and the role preset never grants authority
   const authorityBefore = await authority.innerText();
   expect(authorityBefore).toContain("role:");
 
-  // When the operator opens the inbox and assumes a role preset.
+  // When the operator assumes a role preset chosen from the tenant's configured roles.
+  const preset = page.getByTestId("role-preset");
+  await expect(preset).toBeVisible();
+  await expect(preset.locator("option", { hasText: roleTitle })).toHaveCount(1);
+  await preset.selectOption({ label: roleTitle });
+
+  // The preset changes only the view: the indicator, the root attribute and the per-viewer
+  // preference show the role, while the authority role is unchanged and the manifest's gates
+  // still decide every control (the super-admin-only destination stays absent).
+  await expect(page.getByTestId("assumed-role")).toContainText(roleTitle);
+  await expect(page.locator("html")).toHaveAttribute("data-view-role", roleTitle);
+  await expect
+    .poll(() => page.evaluate(() => window.localStorage.getItem("conveyor.view_role")))
+    .toBe(roleTitle);
+  await expect(authority).toHaveText(authorityBefore);
+  await expect(page.locator('.sidebar a[href="/platform"]')).toHaveCount(0);
+  await expect(page.locator('.sidebar a[href="/approvals"]')).toHaveCount(1);
+
+  // When the operator opens the inbox, notifications.list rows render.
   await page.getByTestId("inbox-open").click();
   const panel = page.getByTestId("inbox-panel");
   await expect(panel).toBeVisible();
@@ -73,26 +91,7 @@ test("the inbox renders notifications and the role preset never grants authority
   await expect(row).toBeVisible();
   await expect(row).toHaveAttribute("data-channel", "web");
   await expect(row).toHaveAttribute("data-state", /pending|sent|delivered/);
-
-  const preset = page.getByTestId("role-preset");
-  await expect(preset).toBeVisible();
-  await expect(preset.locator("option", { hasText: roleTitle })).toHaveCount(1);
-  await preset.selectOption({ label: roleTitle });
-
-  // Then notifications.list rows render (the inbox stays as it was; the preset only changed the
-  // view) and the view shows the assumed role.
   await expect(page.getByTestId("assumed-role")).toContainText(roleTitle);
-  await expect(page.locator("html")).toHaveAttribute("data-view-role", roleTitle);
-  await expect
-    .poll(() => page.evaluate(() => window.localStorage.getItem("conveyor.view_role")))
-    .toBe(roleTitle);
-  await expect(row).toBeVisible();
-
-  // And the preset changes only the view: the authority role is unchanged and the manifest's
-  // gates still decide every control (the super-admin-only destination stays absent).
-  await expect(authority).toHaveText(authorityBefore);
-  await expect(page.locator('.sidebar a[href="/platform"]')).toHaveCount(0);
-  await expect(page.locator('.sidebar a[href="/approvals"]')).toHaveCount(1);
 
   // The manifest still gates every control, the new inbox included: remove notifications.list
   // from the served manifest and reload; the control disappears while the view preset persists.
