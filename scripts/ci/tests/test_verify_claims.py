@@ -370,12 +370,12 @@ class Claims(unittest.TestCase):
         evidence_file.unlink()
 
     # @verify=CLAIM.9
-    # @verify=CLAIM-P1.1 — one row per published output in every category (2,248 rows)
+    # @verify=CLAIM-P1.1 — one row per published output in every category (2,251 rows)
     # @verify=RECORD.1 — the ledger is re-recorded to the bundle's whole published output set
     def test_each_published_output_has_a_row(self) -> None:
         rows = [row for row in ledger()["rows"] if row["kind"] == "output"]
-        # Recorded by `verify-claims.py --build` against the whole published record.
-        self.assertEqual(len(rows), 2248, "the published output set changed without a re-record")
+        # Recorded by `verify-claims.py --build` against the whole published record (design-pack-data 41b2e21).
+        self.assertEqual(len(rows), 2251, "the published output set changed without a re-record")
         # An output the publish path has not receipted carries no evidence: it is enumerated
         # from the record and must be UNPROVEN with a reason. A receipted output carries the
         # publish detail. The re-record above is what makes the two sets legitimate.
@@ -863,7 +863,10 @@ class WriteProofs(unittest.TestCase):
             # conveyor#2383: `site.publish` is one additional write claim, bound in
             # scripts/claims/write-bindings.json to its executing test in
             # crates/actions/tests/site_actions.rs.
-            {"write": 453, "destructive": 41, "spend": 15},
+            # conveyor#2719: the four AS-31/AS-33 actions (`campaign.create`, `lead.intake`,
+            # `sales.advance`, `sales.approve`) are measured writes bound to the acceptance tests
+            # in crates/actions/tests/campaign_lead.rs and sales_lead_order.rs.
+            {"write": 457, "destructive": 41, "spend": 15},
             "the measured write set changed without a re-measure",
         )
         # Two real bindings, so the fixture proves the measured set is covered by executions.
@@ -955,12 +958,13 @@ class WriteProofs(unittest.TestCase):
                 self.assertIn("not a #[test]", result.stderr)
 
         # The checked-in map is reproducible from the test tree, and every binding re-resolves.
-        # 470 bindings at the 2026-12-15 merge (main's 469 + conveyor#2383's `site.publish`).
+        # 476 bindings at the 2026-12-15 merge of conveyor#2719 (main's 472 + the four AS-31/AS-33
+        # actions bound to campaign_lead.rs and sales_lead_order.rs).
         generated = run(
             sys.executable, "-I", "scripts/claims/generate-write-bindings.py", "--check"
         )
         self.assertEqual(generated.returncode, 0, generated.stdout + generated.stderr)
-        self.assertIn("472 bindings and 35 residuals reproduce", generated.stdout)
+        self.assertIn("476 bindings and 35 residuals reproduce", generated.stdout)
 
     # @verify=WRITE.3
     def test_a_passed_run_records_revision_test_and_run_id(self) -> None:
