@@ -6,6 +6,10 @@
 #
 # No network, no database, no clock: the ledger reads the repository tree and, for --check, an
 # --open-issues JSON file standing in for the live GitHub state.
+#
+#   @verify=UIPARITY.1 — every studio page and workbench flow has a verdict row with evidence
+#   @verify=UIPARITY.2 — a walk read absent from the console screen is reported
+#   @verify=UIPARITY.3 — --check refuses an unowned gap and names a closed owner
 set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
 
