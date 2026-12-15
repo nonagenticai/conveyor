@@ -382,3 +382,15 @@ already reads from `proofs.list`, including the recorded source and canonical fa
 
 Publication is read-only — `proofs.json` and `proofs.catalogue` render recorded rows and compute
 no verdict — so it adds no gate and changes none.
+
+## Acceptance contracts (#2649)
+
+`docs/plans/proof-bridge.md` is the design for taking the service acceptance Gherkin as the
+input instead of hand-written `[[obligation]]` rows. `conveyor-spec-ir contracts` compiles the
+57 `@verify=svc-*` scenarios in `docs/plans/architecture/services/AS-*.md` through
+`proof/bindings/*.toml` into `proof/contracts/contracts.json` and
+`proof/lean/Conveyor/Scenarios.lean`; every scenario is either a contract or a named gap, and
+`--check` fails on a stale or hand-edited output. The generated Lean carries the
+`Scenario.WellFormed` structural proposition only; domain theory and semantic obligations arrive
+with the Rust bridge slice. `proof/scripts/verify-lean.py` is the verifier control that refuses
+`sorry`, custom axioms and per-proof native axioms by reading `#print axioms`.
