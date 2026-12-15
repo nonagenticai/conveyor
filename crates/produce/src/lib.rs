@@ -44,3 +44,7 @@ pub mod webdesign;
 // #2345: the Kokoro speech catalogue — the 54 live voice ids and their display facts. Pure data;
 // the action in `conveyor-actions` owns the registration and the wire schema.
 pub mod speech;
+
+// #2740: the sanitized static-insert contract — pure sanitizer, provenance and stripped counts;
+// the actions in `conveyor-actions` own the stored document and the render job.
+pub mod static_insert;
