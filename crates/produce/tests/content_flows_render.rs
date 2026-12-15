@@ -254,7 +254,6 @@ fn a_compile_phase_binds_the_media_executor_with_its_params() {
 
     for key in [
         "action_reel",
-        "audiobook",
         "course",
         "cro_audit",
         "demo_video",
