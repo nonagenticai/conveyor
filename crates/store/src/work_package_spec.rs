@@ -196,9 +196,7 @@ pub async fn evidence_on_card_tx(
     step_id: Option<Uuid>,
     proof_id: Option<Uuid>,
 ) -> Result<bool, sqlx::Error> {
-    if let Some(proof_id) = proof_id
-        && (run_id.is_some() || step_id.is_some())
-    {
+    if proof_id.is_some() && (run_id.is_some() || step_id.is_some()) {
         return Ok(false);
     }
     if let Some(proof_id) = proof_id {
