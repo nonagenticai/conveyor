@@ -4912,11 +4912,4 @@ mod tests {
             );
         }
     }
-
-    /// The work directory and the reserved code document inside it, as the pod would have them.
-    fn otp_scratch(tag: &str) -> (Config, String) {
-        let config = scratch(tag);
-        std::fs::create_dir_all(config.work_dir.join("inputs")).expect("create inputs");
-        (config, "inputs/otp.json".to_owned())
-    }
 }
