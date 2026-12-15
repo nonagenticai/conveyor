@@ -587,3 +587,83 @@ test("@verify=programme-workspace-10 an absent register read names itself", asyn
   ).toBeVisible();
   await expect(page.getByTestId("programme-register-table")).toHaveCount(0);
 });
+
+// #2672 U6.1 — the capability-scope tab: two same-origin public records, no action. The scope
+// record is mocked so the shape is fixed; the coverage record is mocked present and absent in
+// turn so the measured status, and the honest "not measured" state, are both asserted.
+
+const SCOPE_FIXTURE = {
+  schema: "design-scope/v1",
+  measured_at: "2026-12-13",
+  decisions: ["D80", "D81", "D82", "D83", "D84", "D85", "D86"],
+  layers: [
+    {
+      name: "Strategy",
+      purpose: "Mandate, portfolio, programme, benefits and tranches.",
+      rows: "programme, portfolio",
+      projects: ["T10", "P0"],
+    },
+  ],
+  surfaces: [
+    { name: "Leptos web UI", where: "apps/web", stack: "Leptos CSR", contract: "the action registry" },
+  ],
+  products: [
+    { name: "conveyor", role: "the framework's own estate", scope: "the public programme site", note: "the first tenant" },
+  ],
+  domains: [
+    { name: "Organisational management", projects: ["T10", "P0"] },
+  ],
+  loop: [
+    { step: "Baseline", records: "run, approval", note: "the measured baseline" },
+  ],
+  non_goals: ["Customer care remains the agent platform's product."],
+  assessments: [["Programme architecture", "The target architecture", "docs/plans/architecture/programme-architecture.html"]],
+};
+
+test("@verify=U6.1 the capability scope renders the envelope with measured status, or not measured when the record is absent", async ({
+  page,
+  request,
+}) => {
+  const programme = await makeProgramme(request, `Scope ${Date.now()}`);
+  await page.route("**/design/scope.json", (route) =>
+    route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(SCOPE_FIXTURE) }),
+  );
+  await page.route("**/design/data/coverage.json", (route) =>
+    route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({
+        version: 1,
+        projects: [
+          { key: "T10", name: "Plan & WBS", status: "built" },
+          { key: "P0", name: "Programme definition", status: "live" },
+        ],
+      }),
+    }),
+  );
+
+  await page.goto(`/programme?programme=${programme.id}&tab=scope`);
+  await expect(page.getByTestId("programme-workspace")).toBeVisible({ timeout: 40_000 });
+  const scope = page.getByTestId("programme-scope");
+  await expect(scope.getByRole("heading", { name: "Capability scope" })).toBeVisible();
+  await expect(scope.getByTestId("scope-layers")).toContainText("Strategy");
+  await expect(scope.getByTestId("scope-layers")).toContainText("Plan & WBS");
+  await expect(scope.getByTestId("scope-layers")).toContainText("built");
+  await expect(scope.getByTestId("scope-surfaces")).toContainText("Leptos web UI");
+  await expect(scope.getByTestId("scope-products")).toContainText("conveyor");
+  await expect(scope.getByTestId("scope-domains")).toContainText("Organisational management");
+  await expect(scope.getByTestId("scope-domains")).toContainText("live");
+  await expect(scope.getByTestId("scope-coverage-ribbon")).toContainText("coverage record loaded");
+
+  // The coverage record absent: every status reads "not measured", never green.
+  await page.unroute("**/design/data/coverage.json");
+  await page.route("**/design/data/coverage.json", (route) =>
+    route.fulfill({ status: 404, contentType: "application/problem+json", body: "{}" }),
+  );
+  await page.goto(`/programme?programme=${programme.id}&tab=scope`);
+  await expect(page.getByTestId("programme-workspace")).toBeVisible({ timeout: 40_000 });
+  const scopeAbsent = page.getByTestId("programme-scope");
+  await expect(scopeAbsent.getByTestId("scope-coverage-ribbon")).toContainText("not measured");
+  await expect(scopeAbsent.getByTestId("scope-domains")).toContainText("not measured");
+  await expect(scopeAbsent.locator(".pill.ok")).toHaveCount(0);
+});

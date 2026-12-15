@@ -270,5 +270,7 @@ ${api.header(
 </div>`;
   }
 
-  return { page };
+  // The same authored data as a plain document, so the console reads one served JSON record
+  // (`docs/design/scope.json`, generated from this file) instead of parsing this script.
+  return { page, data: { ...SCOPE, assessments: ASSESSMENTS } };
 })();
