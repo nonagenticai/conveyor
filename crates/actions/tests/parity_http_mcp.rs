@@ -6857,6 +6857,15 @@ fn samples(ctx: &Ctx) -> Vec<Sample> {
         plain("billing.summary", json!({}), None),
         plain("coding_jobs.create", json!({}), None),
         plain("coding_jobs.get", json!({}), None),
+        plain("coding_workspaces.apply", json!({}), None),
+        plain("coding_workspaces.create", json!({}), None),
+        plain("coding_workspaces.diff", json!({}), None),
+        plain("coding_workspaces.import", json!({}), None),
+        plain("coding_workspaces.read", json!({}), None),
+        plain("coding_workspaces.search", json!({}), None),
+        plain("coding_workspaces.status", json!({}), None),
+        plain("coding_workspaces.symbols", json!({}), None),
+        plain("coding_workspaces.tree", json!({}), None),
         plain("retrieval.query", json!({}), None),
         // T14 (#560): the scientific reads. An empty body is refused by the closed input schema on
         // both transports (422 / `isError`), which is the parity property a declared external has

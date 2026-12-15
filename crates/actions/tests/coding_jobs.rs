@@ -9,7 +9,7 @@ mod support;
 
 use std::sync::Arc;
 
-use serde_json::json;
+use serde_json::{Value, json};
 
 // @verify=EXT.PATH.3 — the coding-jobs stub routes its declared /api/jobs path explicitly
 // (an undeclared path is 404) and the test asserts the path reached on the wire.
@@ -105,4 +105,136 @@ async fn a_coding_job_carries_the_callers_tenant_and_verbatim_body() {
 
     running.shutdown().await;
     task.abort();
+}
+
+/// @verify=CW-1.2 — the create schema mirrors the coding job contract: the kinds the service
+/// accepts, the workspace source, the evaluate/repo_create/options/upgrade fields, the delivery
+/// options, and neither the dropped top-level workspace fields nor the rejected parity stubs.
+#[test]
+fn the_create_schema_mirrors_the_coding_contract() {
+    let registry = conveyor_actions::registry::registry();
+    let schema = registry
+        .get("coding_jobs.create")
+        .expect("declared")
+        .input_schema();
+    let properties = schema["properties"].as_object().expect("properties");
+    assert!(!properties.contains_key("workspace_id"), "{schema}");
+    assert!(!properties.contains_key("workspace"), "{schema}");
+
+    let kind = deref(&schema, &schema["properties"]["kind"]);
+    let kinds: Vec<String> = if let Some(values) = kind["enum"].as_array() {
+        values
+            .iter()
+            .filter_map(serde_json::Value::as_str)
+            .map(str::to_owned)
+            .collect()
+    } else {
+        kind["oneOf"]
+            .as_array()
+            .map(|variants| {
+                variants
+                    .iter()
+                    .filter_map(|variant| variant["const"].as_str())
+                    .map(str::to_owned)
+                    .collect()
+            })
+            .unwrap_or_default()
+    };
+    for expected in [
+        "evaluate",
+        "format",
+        "lock",
+        "repo_create",
+        "sbom",
+        "image_scan",
+    ] {
+        assert!(
+            kinds.iter().any(|value| value == expected),
+            "kind {expected} missing: {kinds:?}"
+        );
+    }
+    for rejected in ["parity_schema", "parity_behaviour", "parity_perf"] {
+        assert!(
+            !kinds.iter().any(|value| value == rejected),
+            "rejected kind {rejected} must not be offered: {kinds:?}"
+        );
+    }
+
+    let input = deref(&schema, &schema["properties"]["input"]);
+    let input_props = input["properties"].as_object().expect("input properties");
+    for field in [
+        "options",
+        "evaluate",
+        "repo_create",
+        "upgrade",
+        "read",
+        "source",
+    ] {
+        assert!(
+            input_props.contains_key(field),
+            "input.{field} missing from {input}"
+        );
+    }
+
+    // The source discriminator names the workspace kind and the output spec carries the
+    // iterative-delivery options.
+    let source = deref(&schema, non_null(&schema, &input_props["source"]));
+    let source_text = serde_json::to_string(source).expect("serialise");
+    assert!(
+        source_text.contains("\"workspace\""),
+        "source names the workspace kind: {source_text}"
+    );
+    let output = deref(&schema, non_null(&schema, &input_props["output"]));
+    let output_text = serde_json::to_string(output).expect("serialise");
+    for field in ["branch", "commit_message", "draft"] {
+        assert!(
+            output_text.contains(field),
+            "output.{field} missing: {output_text}"
+        );
+    }
+
+    // A workspace-source evaluate body validates at the broker.
+    let body = json!({
+        "kind": "evaluate",
+        "input": {
+            "source": {"kind": "workspace", "id": "ws-1"},
+            "evaluate": {
+                "changes": [{"op": "write", "path": "a.txt", "text": "x\n"}],
+                "expected_revision": 2
+            },
+            "options": {"test_filter": "test(needle)"}
+        }
+    });
+    let errors = conveyor_actions::spec::validate_input(&schema, &body);
+    assert!(errors.is_empty(), "the evaluate body validates: {errors:?}");
+}
+
+/// Resolve a local `$ref` against the schema root (schemars emits definitions under `$defs`).
+fn deref<'a>(root: &'a Value, schema: &'a Value) -> &'a Value {
+    let Some(reference) = schema.get("$ref").and_then(Value::as_str) else {
+        return schema;
+    };
+    let path = reference
+        .strip_prefix("#/")
+        .unwrap_or_else(|| panic!("not a local ref: {reference}"));
+    let mut current = root;
+    for segment in path.split('/') {
+        let segment = segment.replace("~1", "/").replace("~0", "~");
+        current = current
+            .get(&segment)
+            .unwrap_or_else(|| panic!("unresolved ref {reference}"));
+    }
+    current
+}
+
+/// Resolve an `Option<T>` schema's non-null branch (`anyOf: [T, null]`).
+fn non_null<'a>(root: &'a Value, schema: &'a Value) -> &'a Value {
+    let Some(branches) = schema.get("anyOf").and_then(Value::as_array) else {
+        return schema;
+    };
+    let chosen = branches
+        .iter()
+        .find(|branch| branch.get("type").and_then(Value::as_str) != Some("null"))
+        .unwrap_or_else(|| panic!("no non-null branch in {schema}"));
+    deref(root, chosen)
 }
