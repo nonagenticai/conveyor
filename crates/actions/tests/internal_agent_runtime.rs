@@ -1214,6 +1214,20 @@ fn echo_schema() -> Value {
     })
 }
 
+/// A schema with an object-typed member: small models stringify nested objects (measured live
+/// 2026-12-14: `coding.jobs_create`'s `input` arrived as a JSON string).
+fn nested_schema() -> Value {
+    json!({
+        "type": "object",
+        "properties": {
+            "message": {"type": "string"},
+            "payload": {"type": "object", "additionalProperties": true}
+        },
+        "required": ["message", "payload"],
+        "additionalProperties": false
+    })
+}
+
 /// One published toolkit with the named tools, and one run-scoped binding at `ceiling`.
 async fn seed_bound_tools(
     pg: &support::Pg,
@@ -1222,6 +1236,19 @@ async fn seed_bound_tools(
     toolkit_key: &str,
     tools: &[(&str, &str)],
     ceiling: &str,
+) {
+    seed_bound_tools_with(pg, tenant, run, toolkit_key, tools, ceiling, echo_schema()).await;
+}
+
+/// The same fixture with an explicit input schema.
+async fn seed_bound_tools_with(
+    pg: &support::Pg,
+    tenant: TenantId,
+    run: Uuid,
+    toolkit_key: &str,
+    tools: &[(&str, &str)],
+    ceiling: &str,
+    schema: Value,
 ) {
     let mut tx = begin_scoped(&pg.owner, tenant)
         .await
@@ -1247,7 +1274,7 @@ async fn seed_bound_tools(
         .bind(tenant.as_uuid())
         .bind(toolkit_id)
         .bind(tool_key)
-        .bind(echo_schema())
+        .bind(&schema)
         .bind(effect)
         .bind(format!("{toolkit_key}.{tool_key}"))
         .execute(&mut *tx)
@@ -1473,6 +1500,14 @@ async fn destination_stub() -> String {
 async fn run_one_tool_call(
     arguments: &'static str,
 ) -> (support::Pg, support::Seeded, Uuid, Arc<Mutex<Vec<Value>>>) {
+    run_one_tool_call_with(echo_schema(), arguments).await
+}
+
+/// The same run with an explicit tool schema.
+async fn run_one_tool_call_with(
+    schema: Value,
+    arguments: &'static str,
+) -> (support::Pg, support::Seeded, Uuid, Arc<Mutex<Vec<Value>>>) {
     let (pg, seeded, running) = fixture().await;
     let (router, bodies) = stub_router_naming_with("fixtures_echo", arguments).await;
     support::set_env("CONVEYOR_EXTERNAL_INFERENCE_URL", &router);
@@ -1498,13 +1533,14 @@ async fn run_one_tool_call(
     let (board, lane) = board_and_lane(&running).await;
     let card = create_card(&running, &board, &lane).await;
     let run = start_run(&running, &card, binding).await;
-    seed_bound_tools(
+    seed_bound_tools_with(
         &pg,
         seeded.tenant,
         run,
         "fixtures",
         &[("echo", "read")],
         "read",
+        schema,
     )
     .await;
 
@@ -1628,6 +1664,89 @@ async fn the_projected_tool_describes_the_arguments() {
     assert!(
         description.contains("\"message\""),
         "the example shows the schema's members: {description}"
+    );
+}
+
+/// @verify=AGENT.4 — a stringified nested object member is decoded once and reaches the tool.
+#[tokio::test]
+async fn a_stringified_object_argument_is_decoded_once() {
+    let _guard = STUBS.lock().await;
+    let (_pg, _seeded, run, bodies) = run_one_tool_call_with(
+        nested_schema(),
+        "{\"message\":\"hello\",\"payload\":\"{\\\"a\\\":1}\"}",
+    )
+    .await;
+    let reply = {
+        let bodies = bodies.lock().expect("bodies");
+        tool_reply(&bodies)
+    };
+    assert!(
+        reply.get("type").is_none(),
+        "the broker accepted the decoded object: {reply}"
+    );
+
+    let (status, input): (String, Option<Value>) = {
+        let mut tx = begin_scoped(&_pg.runtime, _seeded.tenant)
+            .await
+            .expect("scope");
+        let row = sqlx::query_as(
+            "SELECT status, input FROM tool_call WHERE tenant_id = $1 AND run_id = $2",
+        )
+        .bind(_seeded.tenant.as_uuid())
+        .bind(run)
+        .fetch_one(&mut *tx)
+        .await
+        .expect("the call's ledger row");
+        tx.commit().await.expect("commit");
+        row
+    };
+    assert_eq!(status, "ok", "the call reached the destination");
+    assert_eq!(input, None, "a dispatched call stores no refused input");
+}
+
+/// @verify=AGENT.5 — only object/array-typed members holding JSON structures are decoded.
+#[tokio::test]
+async fn a_string_typed_member_and_a_non_json_string_are_untouched() {
+    let _guard = STUBS.lock().await;
+    let sent = "{\"message\":\"{\\\"looks\\\":1}\",\"payload\":\"not json\"}";
+    let (_pg, _seeded, run, bodies) = run_one_tool_call_with(nested_schema(), sent).await;
+    let reply = {
+        let bodies = bodies.lock().expect("bodies");
+        tool_reply(&bodies)
+    };
+    let errors = reply["errors"]
+        .as_array()
+        .unwrap_or_else(|| panic!("the refusal carries the field errors: {reply}"));
+    assert_eq!(errors.len(), 1, "one member failed: {errors:?}");
+    assert_eq!(errors[0]["field"], "payload", "{errors:?}");
+    assert_eq!(errors[0]["code"], "invalid_type", "{errors:?}");
+
+    let (status, input): (String, Option<Value>) = {
+        let mut tx = begin_scoped(&_pg.runtime, _seeded.tenant)
+            .await
+            .expect("scope");
+        let row = sqlx::query_as(
+            "SELECT status, input FROM tool_call WHERE tenant_id = $1 AND run_id = $2",
+        )
+        .bind(_seeded.tenant.as_uuid())
+        .bind(run)
+        .fetch_one(&mut *tx)
+        .await
+        .expect("the refused call's ledger row");
+        tx.commit().await.expect("commit");
+        row
+    };
+    assert_eq!(
+        status, "refused",
+        "the non-JSON string is refused, not coerced"
+    );
+    assert_eq!(
+        input,
+        Some(json!({
+            "message": "{\"looks\":1}",
+            "payload": "not json"
+        })),
+        "both strings are exactly as the model sent them"
     );
 }
 
