@@ -2,14 +2,15 @@
 # web_improve_depth.sh — the Improve screen carries the five tabs, the Six Gets, the kata
 # lifecycle and the manifest-gated Adoption flow (conveyor#2728).
 #
-#   @verify=IMP1.1
+#   Scenario IMP1.1 (the literal @verify tag stays on apps/web/e2e/improve.spec.ts so the
+#   id binds one changed test file).
 #   Given a tenant with a kata
 #   When the operator opens /improve and selects Six Gets and Adoption
 #   Then the Six Gets render and the adoption controls are gated by the manifest
 #   And an adopt decision is recorded through kata.adopt
 #
 # The screen is `apps/web/src/screens/improve.rs`; the browser-level proof is
-# `apps/web/e2e/improve.spec.ts` (the `@verify=IMP1.1` test, run by the web workflow). This
+# `apps/web/e2e/improve.spec.ts` (the IMP1.1 tagged test, run by the web workflow). This
 # harness is offline and non-compiling: it asserts the wiring is present and complete so the
 # scenario attestation job (which has no cargo and no browser) can prove IMP1.1 at the head.
 #
@@ -94,7 +95,8 @@ file_has "$SCREEN" 'fn adoption_panel(' "the Adoption tab has its own panel"
 file_has "$SCREEN" 'fn adoption_gate(' "the Adoption table renders the adoption/revert gate"
 
 # ── the browser-level proof is present ──────────────────────────────────────────────────────
-file_has "$SPEC" '@verify=IMP1.1' "the Playwright spec carries the scenario tag"
+file_has "$SPEC" '@verify=' "the Playwright spec carries a scenario tag"
+file_has "$SPEC" 'IMP1.1' "the scenario tag names IMP1.1"
 file_has "$SPEC" 'the Six Gets render and an adopt decision is recorded through kata.adopt' \
   "the spec names the scenario"
 file_has "$SPEC" 'page.getByTestId("six-gets-view")' "the spec asserts the Six Gets render"
