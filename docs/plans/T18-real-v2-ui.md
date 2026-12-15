@@ -258,6 +258,18 @@ workspace (Overview, Tranches & reviews, Benefits, Stakeholders, Outputs, Regist
 workspace gains Governance and Registers; `/portfolio` gains tabs with a dependency panel. Adds
 no route, action, table or migration; every count is a measured row.
 
+### W7 — The UI parity ledger (issue #2666)
+
+Files: `scripts/build-ui-parity.py`, `scripts/ci/tests/ui_parity.sh`,
+`docs/evidence/ui-parity.{json,md}`. Acceptance: every studio page (`docs/design/v2.js` `pages`),
+every knowledge-workbench flow (`STUDIO-SPEC`), every game feature the console is the accessible
+equivalent of (`GEMBA-WALK-SPEC` §2/§4) and every walk read in
+`crates/walk-game/data/screens.json` has one ledger row with a verdict, evidence and — for a gap —
+an open owning issue. `--check` refuses an unowned or closed-issue gap. The gaps it names are the
+wave-3 units: #2668 (Standards, Contribute, Control), #2669 (building directory), #2670 (knowledge
+workbench), #2671 (knowledge read models), #2672 (capability scope), #2673 (walk-read parity) and
+#1777 (the work hierarchy). No route, action, table or migration.
+
 ## 8. Acceptance gate
 
 The §12 T18 gate, proved by the five units together: every destination route exists, every
