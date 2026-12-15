@@ -18,7 +18,11 @@
 //!    the same operation, which is why there is no attempt ledger;
 //! 3. converge the local rows: tenant(id = provisioning's), invited person, `admin`
 //!    membership — one scoped transaction, idempotent by tenant id;
-//! 4. send ONE `UPDATE_PASSWORD` email. A failure here is a warning: the identity and the
+//! 4. install the tenant's built-in catalogue (vocabulary, prompts, default process catalogue)
+//!    through the same store helper `conveyor admin install` calls (#2692), then verify the
+//!    tenant readiness read reports no gap — idempotent, so a retry converges a gap instead of
+//!    duplicating it;
+//! 5. send ONE `UPDATE_PASSWORD` email. A failure here is a warning: the identity and the
 //!    tenant exist, and the super-admin can retry the email by retrying the create.
 //!
 //! A failure before step 3 leaves no local row. A failure after it leaves a valid tenant
@@ -296,6 +300,8 @@ pub async fn create(
         }
     }
 
+    install_tenant_catalogue(&state, tenant).await?;
+
     let view = created_view(&state, tenant, &result, email_sent).await?;
     Ok((StatusCode::CREATED, Json(view)))
 }
@@ -440,8 +446,86 @@ pub async fn retry(
     .await
     .map_err(platform_error)?;
 
+    install_tenant_catalogue(&state, tenant).await?;
+
     let view = created_view(&state, tenant, &result, false).await?;
     Ok(Json(view))
+}
+
+/// Install the tenant's built-in catalogue (vocabulary, prompts, default process catalogue)
+/// through the one store helper the admin installer calls too (#2692), then verify the tenant
+/// readiness read reports it schedulable: no missing default schedule, published process
+/// catalogue or active prompt catalogue.
+///
+/// A freshly provisioned tenant owns default schedules but zero processes and zero prompts
+/// without this, so its first job cannot run. The helper is idempotent; a failure names the gap
+/// and `POST /api/platform/tenants/{id}/retry` converges it.
+async fn install_tenant_catalogue(state: &AppState, tenant: TenantId) -> Result<(), ApiError> {
+    conveyor_store::seed::install_tenant_catalogue(&state.pool, tenant)
+        .await
+        .map_err(|error| {
+            ApiError::internal(format!(
+                "the tenant's catalogue did not install; retry converges the gap: {error}"
+            ))
+        })?;
+    let readiness = conveyor_store::tenant_readiness::read(&state.pool, tenant)
+        .await
+        .map_err(|error| ApiError::internal(error.to_string()))?
+        .ok_or_else(|| ApiError::internal("the tenant row vanished after provisioning"))?;
+    if !readiness.schedulable {
+        return Err(ApiError::internal(format!(
+            "the tenant is not schedulable after provisioning; missing gaps: {:?}; retry converges the gap",
+            readiness.gaps
+        )));
+    }
+    Ok(())
+}
+
+/// The tenant's schedulability read: provisioned rows and any gap, separate from process health.
+#[derive(Debug, Serialize, ToSchema)]
+pub struct TenantReadinessView {
+    pub tenant_id: String,
+    pub slug: String,
+    /// True when the tenant owns its default schedules, published process catalogue and active
+    /// prompt catalogue.
+    pub schedulable: bool,
+    /// The named gaps (`default_schedules`, `process_catalogue`, `prompt_catalogue`).
+    pub gaps: Vec<String>,
+}
+
+/// `GET /api/platform/tenants/{id}/readiness` — whether one tenant can schedule its first job.
+///
+/// Separate from `/health/ready`: one tenant's missing catalogue is reported here and never
+/// pulls the API pods out of service.
+#[utoipa::path(
+    get,
+    path = "/api/platform/tenants/{id}/readiness",
+    tag = "platform",
+    params(("id" = String, Path, description = "Tenant id")),
+    responses(
+        (status = 200, description = "The tenant's schedulability", body = TenantReadinessView),
+        (status = 404, description = "No such tenant")
+    )
+)]
+pub async fn readiness(
+    State(state): State<AppState>,
+    CallerIdentity(identity, _active): CallerIdentity,
+    Path(id): Path<Uuid>,
+) -> Result<Json<TenantReadinessView>, ApiError> {
+    require_super_admin(&identity)?;
+    let tenant = tenant_id(id)?;
+    let Some(read) = conveyor_store::tenant_readiness::read(&state.pool, tenant)
+        .await
+        .map_err(|error| ApiError::internal(error.to_string()))?
+    else {
+        return Err(ApiError::not_found("tenant"));
+    };
+    Ok(Json(TenantReadinessView {
+        tenant_id: read.tenant_id.to_string(),
+        slug: read.slug,
+        schedulable: read.schedulable,
+        gaps: read.gaps.into_iter().map(str::to_owned).collect(),
+    }))
 }
 
 /// Re-read the tenant after a create and build its response.

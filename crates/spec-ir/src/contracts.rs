@@ -1467,10 +1467,54 @@ pub fn render_contracts(document: &Contracts) -> Result<Vec<u8>, ContractsError>
     Ok(text.into_bytes())
 }
 
+/// The Board domain-theory acceptance a compiled `svc-10.2` contract lowers to, if the
+/// contract carries the recognised `card_unmovable` precondition and the `refused` +
+/// `row_unchanged` clauses. Returns `(refused_status, row_unchanged)`.
+fn board_acceptance(contract: &Contract) -> Option<(u16, bool)> {
+    if contract.action != "cards.move" {
+        return None;
+    }
+    let unmovable = contract.given.iter().any(|clause| {
+        clause.kind == "precondition"
+            && clause.name == "card_unmovable"
+            && clause.args.get("target").and_then(|v| v.as_str()) == Some("requested")
+    });
+    if !unmovable {
+        return None;
+    }
+    let refused_status = contract.then.iter().find_map(|clause| {
+        if clause.kind == "clause" && clause.name == "refused" {
+            clause
+                .args
+                .get("status")
+                .and_then(|value| value.as_str())
+                .and_then(|status| status.parse::<u16>().ok())
+        } else {
+            None
+        }
+    })?;
+    let row_unchanged = contract.then.iter().any(|clause| {
+        clause.kind == "clause"
+            && clause.name == "row_unchanged"
+            && clause.args.get("entity").and_then(|value| value.as_str()) == Some("card")
+    });
+    if !row_unchanged {
+        return None;
+    }
+    Some((refused_status, row_unchanged))
+}
+
 /// Emit `proof/lean/Conveyor/Scenarios.lean` for the compiled contracts (gaps excluded).
 pub fn emit_scenarios_lean(document: &Contracts) -> Vec<u8> {
     let mut out = String::new();
     out.push_str("import Conveyor.Contract\n");
+    if document
+        .contracts
+        .iter()
+        .any(|contract| board_acceptance(contract).is_some())
+    {
+        out.push_str("import Conveyor.Domain.Board\n");
+    }
     out.push('\n');
     out.push_str("namespace Conveyor.Scenarios\n");
     out.push_str("open Conveyor.Contract\n");
@@ -1503,6 +1547,26 @@ pub fn emit_scenarios_lean(document: &Contracts) -> Vec<u8> {
         out.push_str("_wellFormed : Prop := Scenario.WellFormed ");
         out.push_str(&identifier);
         out.push('\n');
+        if let Some((refused_status, row_unchanged)) = board_acceptance(contract) {
+            out.push('\n');
+            out.push_str("def ");
+            out.push_str(&identifier);
+            out.push_str("_boardAcceptance : Conveyor.Domain.Board.Acceptance :=\n");
+            out.push_str("  { requiresUnmovable := true\n");
+            out.push_str("    refusedStatus := ");
+            out.push_str(&refused_status.to_string());
+            out.push('\n');
+            out.push_str("    rowUnchanged := ");
+            out.push_str(if row_unchanged { "true" } else { "false" });
+            out.push_str(" }\n");
+            out.push('\n');
+            out.push_str("def ");
+            out.push_str(&identifier);
+            out.push_str("_semantics (decide : Conveyor.Domain.Board.Facts → Conveyor.Domain.Board.Decision) : Prop :=\n");
+            out.push_str("  Conveyor.Domain.Board.Acceptance.HoldsWith decide ");
+            out.push_str(&identifier);
+            out.push_str("_boardAcceptance\n");
+        }
     }
     out.push_str("end Conveyor.Scenarios\n");
     out.into_bytes()

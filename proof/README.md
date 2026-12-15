@@ -34,7 +34,10 @@ Lean backend sources into `proof/aeneas-lean`, then runs `lake update`,
 `aeneas` package from that copied directory; `proof/Proof.lean` imports
 `ProofCore` and proves `PROOF-ORDER` over the extracted `Step.requires`, the three wave-1
 statements (`WAVE1-RUN-STATUS`, `WAVE1-APPROVAL`, `WAVE1-VERSION`) and the three wave-2
-statements (`WAVE2-EFFECT`, `WAVE2-SCOPE`, `WAVE2-WIP`).
+statements (`WAVE2-EFFECT`, `WAVE2-SCOPE`, `WAVE2-WIP`). It also proves the first acceptance
+scenario theorem, `svc_10_2_holds`: the extracted `board::decide_move` kernel refines the
+normative `Conveyor.Domain.Board` theory and discharges the compiled AS-10 `cards.move`
+contract; `proof/scripts/verify-slice.sh svc_10_2_holds` checks its standard-axiom footprint.
 
 ## Where the Lean toolchain and package cache live
 

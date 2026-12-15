@@ -1,4 +1,5 @@
 import Conveyor.Contract
+import Conveyor.Domain.Board
 
 namespace Conveyor.Scenarios
 open Conveyor.Contract
@@ -18,6 +19,14 @@ def svc_10_2 : Scenario :=
     thenClauses := [{ kind := "clause", name := "refused", args := [("status", "409")] }, { kind := "clause", name := "row_unchanged", args := [("entity", "card")] }] }
 
 def svc_10_2_wellFormed : Prop := Scenario.WellFormed svc_10_2
+
+def svc_10_2_boardAcceptance : Conveyor.Domain.Board.Acceptance :=
+  { requiresUnmovable := true
+    refusedStatus := 409
+    rowUnchanged := true }
+
+def svc_10_2_semantics (decide : Conveyor.Domain.Board.Facts → Conveyor.Domain.Board.Decision) : Prop :=
+  Conveyor.Domain.Board.Acceptance.HoldsWith decide svc_10_2_boardAcceptance
 
 def svc_10_3 : Scenario :=
   { verify := "svc-10.3"
