@@ -878,8 +878,14 @@ async fn w1_harness_failure_is_recorded_and_not_served() {
         .collect();
     assert_eq!(
         site_actions,
-        vec!["site.inventory_list", "site.publish_page"],
-        "the conveyor exposes no site-serving action"
+        vec![
+            "site.inventory_list",
+            "site.plan",
+            "site.publish",
+            "site.publish_page",
+            "site.verify",
+        ],
+        "the conveyor exposes authoring, inventory, publish seams and verify only; no action serves the site"
     );
     let approval_status: String =
         sqlx::query_scalar("SELECT status FROM approval WHERE tenant_id = $1 AND id = $2")
