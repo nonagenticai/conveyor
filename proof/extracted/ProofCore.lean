@@ -32,7 +32,7 @@ inductive board.MoveDecision where
 | NotAllowed : board.MoveDecision
 
 /-- [conveyor_proof_core::board::decide_move]:
-    Source: 'crates/proof-core/src/board.rs', lines 32:0-51:1
+    Source: 'crates/proof-core/src/board.rs', lines 33:0-52:1
     Visibility: public -/
 def board.decide_move
   (archived : Bool) (card_type_matches : Bool) (row_present : Bool)
