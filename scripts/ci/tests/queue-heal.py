@@ -341,5 +341,44 @@ class RefusalAndFallbackTest(unittest.TestCase):
         self.assertIn("could not be resolved", refusal)
 
 
+class MainRefusalWiringTest(unittest.TestCase):
+    """The main() path must not label on a derived batch refusal, even when head_guard fails."""
+
+    def _run_main(self, state):
+        calls = []
+
+        def fake_sh(cmd, **kw):
+            calls.append(cmd)
+            return subprocess.CompletedProcess(cmd, 0, "", "")
+
+        with mock.patch.object(heal, "derive_from_run",
+                               return_value=(999, "", "served-spec lock (a stale lock must not merge)",
+                                             "red", "batch ambiguous")), \
+                mock.patch.object(heal, "pr_state", return_value=state), \
+                mock.patch.object(heal, "sh", side_effect=fake_sh):
+            rc = heal.main(["--run", "123", "--apply", "--repo", "test/repo"])
+        return rc, calls
+
+    def test_derived_refusal_posts_comment_without_labelling(self):
+        state = {"state": "OPEN", "headRefOid": "a" * 40, "headRefName": "issue/999-x",
+                 "labels": [], "comments": [], "isCrossRepository": False, "body": ""}
+        rc, calls = self._run_main(state)
+        flat = [" ".join(c) for c in calls]
+        self.assertEqual(rc, 0)
+        self.assertTrue(any(f.startswith("gh pr comment 999") for f in flat), flat)
+        self.assertFalse(any("--add-label" in f or f.startswith("gh label create") for f in flat),
+                         flat)
+
+    def test_derived_refusal_beats_a_labelling_head_guard_refusal(self):
+        state = {"state": "CLOSED", "headRefOid": "a" * 40, "headRefName": "issue/999-x",
+                 "labels": [], "comments": [], "isCrossRepository": False, "body": ""}
+        rc, calls = self._run_main(state)
+        flat = [" ".join(c) for c in calls]
+        self.assertEqual(rc, 0)
+        self.assertTrue(any(f.startswith("gh pr comment 999") for f in flat), flat)
+        self.assertFalse(any("--add-label" in f or f.startswith("gh label create") for f in flat),
+                         flat)
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)

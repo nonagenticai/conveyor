@@ -526,11 +526,13 @@ def main(argv: list[str]) -> int:
         print(f"queue_heal: cannot read PR #{args.pr}: {exc}", file=sys.stderr)
         return 2
 
+    if derived_refusal:
+        # A batch/ambiguous refusal owns no PR: check it before head_guard so a closed/fork ref
+        # PR cannot turn it into a labelled refusal on the wrong PR.
+        return refuse(args, state, derived_refusal, step, add_label=False)
     refusal = head_guard(state, args.pr)
     if refusal:
         return refuse(args, state, refusal, step)
-    if derived_refusal:
-        return refuse(args, state, derived_refusal, step, add_label=False)
 
     sha = (sha or state.get("headRefOid") or "").lower()
     if stale_head(state, sha):

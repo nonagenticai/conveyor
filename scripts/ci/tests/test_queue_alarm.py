@@ -248,6 +248,18 @@ class HeadMatchBaseModified(unittest.TestCase):
             {"shared-by-entry1.md": "pr2", "crates/foo/src.rs": "x"},
             earlier))
 
+    def test_entry_head_match_uses_earlier_entry_files(self):
+        entry = qa.GroupEntry(100, "c" * 40, "d" * 40)
+        blobs = {"shared.txt": "merged-blob", "only2.rs": "x"}
+        changed = {"shared.txt": "pr2-blob", "only2.rs": "x"}
+        with mock.patch.object(qa, "entry_file_blobs", return_value=blobs), \
+                mock.patch.object(qa, "base_changed_files", return_value=set()):
+            self.assertTrue(qa.entry_head_match("test/repo", BASE, entry, "e" * 40,
+                                                changed, extra_changed={"shared.txt"}))
+            # Mutation control: without the earlier-entry file set the same input is stale.
+            self.assertFalse(qa.entry_head_match("test/repo", BASE, entry, "e" * 40,
+                                                 changed, extra_changed=None))
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)
