@@ -1,0 +1,71 @@
+#!/usr/bin/env bash
+# Walk-to-console read parity acceptance harness (issue #2673).
+#
+#   walk_read_parity.sh          run the U7.1 check
+#   walk_read_parity.sh U7.1     run it and print `ok: U7.1` only when it passed
+#
+# Every walk screen read is either named by the console screen for the same route (following the
+# screens modules the screen imports one hop) or recorded below with its reason.
+set -euo pipefail
+cd "$(git rev-parse --show-toplevel)"
+WANT="${1:-}"
+if [ -n "$WANT" ] && [ "$WANT" != "U7.1" ]; then
+  echo "FAIL: unknown scenario ${WANT}" >&2
+  exit 2
+fi
+python3 - <<'PY'
+import json, re, pathlib
+
+screens = json.load(open("crates/walk-game/data/screens.json"))["screens"]
+app = pathlib.Path("apps/web/src/app.rs").read_text()
+routes = dict(re.findall(r'<Route\s+path=path!\("([^"]+)"\)\s+view=([A-Za-z0-9_]+)', app))
+
+mods = {}
+for path in pathlib.Path("apps/web/src/screens").glob("*.rs"):
+    text = path.read_text()
+    for name in re.findall(r'pub fn ([A-Za-z0-9_]+)\s*\(', text):
+        mods.setdefault(name, []).append(text)
+
+def screen_text(component):
+    texts = list(mods.get(component, []))
+    joined = "\n".join(texts)
+    for module in set(re.findall(r'use crate::screens::([a-z0-9_]+)::', joined)):
+        target = pathlib.Path(f"apps/web/src/screens/{module}.rs")
+        if target.exists():
+            texts.append(target.read_text())
+    return "\n".join(texts)
+
+# Each exemption carries its reason; a row is never exempt without one.
+EXEMPT = {
+    ("/evals/improvement", "coach.list"):
+        "the console's /improve screen renders coach.list; /evals/improvement is the benchmark hillclimb screen",
+    ("/evals/improvement", "lessons.list"):
+        "the console's /improve screen renders lessons.list; /evals/improvement is the benchmark hillclimb screen",
+    ("/settings/inference", "approval_policies.list"):
+        "/settings/inference redirects to /settings/services; approval_policies.list is read on /organisation and /approvals",
+    ("/knowledge", "capabilities.list"):
+        "the Sources & retrieval screen (sources.rs) reads capabilities.list; /knowledge mounts it in the #2670 workbench",
+}
+
+registry = set(json.load(open("docs/design/data/actions.json"))["actions"])
+bad = []
+for screen in screens:
+    path = screen["path"]
+    for read in screen.get("reads", []):
+        if not isinstance(read, dict) or "action" not in read:
+            continue
+        action = read["action"]
+        component = routes.get(path)
+        if not component:
+            bad.append(f"{path}: the console serves no route for walk read {action}")
+            continue
+        text = screen_text(component)
+        named = set(re.findall(r'"([a-z][a-z0-9_]*\.[a-z][a-z0-9_]*)"', text)) & registry
+        if action not in named and (path, action) not in EXEMPT:
+            bad.append(f"{path}: walk read {action} is neither named by {component} nor exempt with a reason")
+
+if bad:
+    print("\n".join(bad))
+    raise SystemExit(1)
+print("ok: U7.1")
+PY
