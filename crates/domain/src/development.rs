@@ -358,19 +358,17 @@ pub fn validate_evidence(step: Step, evidence: &Value) -> Result<(), EvidenceErr
             }
         }
         Step::LiveVerify => {
+            // A live check records its observation whether it passed or failed: AS-29 svc-29.3's
+            // Given is a release whose live probe fails, and that failure must be recordable.
             let status = integer(evidence, "health_status")?;
-            if status != 200 {
+            if !(100..=599).contains(&status) {
                 return Err(EvidenceError(format!(
-                    "`health_status` must be 200, got {status}"
+                    "`health_status` must be an HTTP status, got {status}"
                 )));
             }
             non_empty(evidence, "serving_digest")?;
             non_empty(evidence, "acceptance_command")?;
-            if integer(evidence, "acceptance_exit")? != 0 {
-                return Err(EvidenceError(
-                    "`acceptance_exit` must be 0: the acceptance command failed".to_owned(),
-                ));
-            }
+            integer(evidence, "acceptance_exit")?;
         }
         Step::RollbackExercise => {
             let deployed = non_empty(evidence, "deployed_digest")?;
@@ -400,6 +398,14 @@ pub fn validate_evidence(step: Step, evidence: &Value) -> Result<(), EvidenceErr
         }
     }
     Ok(())
+}
+
+/// Whether a recorded live check passed: `/health` answered 200 and the acceptance command
+/// exited 0. `false` is a release whose live probe failed (AS-29 svc-29.3's rollback Given).
+#[must_use]
+pub fn live_check_passed(evidence: &Value) -> bool {
+    evidence.get("health_status").and_then(Value::as_i64) == Some(200)
+        && evidence.get("acceptance_exit").and_then(Value::as_i64) == Some(0)
 }
 
 /// A CI run's verdict. Red is a refusal, never a retry (§9.1 7).
@@ -644,9 +650,21 @@ mod tests {
                     "acceptance_exit": 0,
                 })
             )
-            .is_err(),
-            "a live check that did not get 200 is a failed check"
+            .is_ok(),
+            "a failed live probe is recorded evidence (AS-29 svc-29.3)"
         );
+        assert!(!live_check_passed(&json!({
+            "health_status": 503,
+            "serving_digest": "sha256:abc",
+            "acceptance_command": "curl -fsS $BASE/health",
+            "acceptance_exit": 0,
+        })));
+        assert!(live_check_passed(&json!({
+            "health_status": 200,
+            "serving_digest": "sha256:abc",
+            "acceptance_command": "curl -fsS $BASE/health",
+            "acceptance_exit": 0,
+        })));
         assert!(
             validate_evidence(
                 Step::RollbackPlan,

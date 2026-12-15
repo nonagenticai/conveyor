@@ -35,7 +35,7 @@
 use chrono::{DateTime, Utc};
 use conveyor_domain::development::{
     ApproverKind, AutoMergeConditions, AutoMergeInputs, CiVerdict, JUDGING_SURFACES,
-    RollbackBoundary, Step, auto_merge_in_force, validate_evidence,
+    RollbackBoundary, Step, auto_merge_in_force, live_check_passed, validate_evidence,
 };
 use conveyor_store as store;
 use conveyor_store::approval::ApprovalRecord;
@@ -1166,6 +1166,38 @@ async fn development_projects_record_step(
                      an approval",
                 ));
             }
+            // AS-29 svc-29.1: the merge is recorded against the exact CI head. Any other
+            // 40-hex sha is refused before the row is written.
+            let ci = load_step(&mut *tx, ctx.tenant, project.id, Step::Ci)
+                .await?
+                .ok_or_else(|| {
+                    ActionError::new(
+                        409,
+                        "step_out_of_order",
+                        "the merge step follows the CI verdict at the lane head",
+                    )
+                })?;
+            let ci_head = ci
+                .evidence
+                .get("sha")
+                .and_then(Value::as_str)
+                .unwrap_or_default();
+            let merge_sha = input
+                .evidence
+                .get("merge_sha")
+                .and_then(Value::as_str)
+                .unwrap_or_default();
+            if merge_sha != ci_head {
+                return Err(ActionError::new(
+                    409,
+                    "merge_head_mismatch",
+                    format!(
+                        "the merge step records merge_sha {merge_sha:?}, but the CI verdict is \
+                         recorded at head {ci_head:?}; a merge is recorded against the exact CI \
+                         head"
+                    ),
+                ));
+            }
         }
         Step::Deploy => {
             let gate = find_gate(&mut *tx, ctx.tenant, project.project_id, DEPLOY_GATE).await?;
@@ -1270,13 +1302,18 @@ async fn development_projects_review_gate(
         .and_then(Value::as_str)
         .unwrap_or_default();
     let target = format!("review:{}:{head}", project.project_id);
+    let verdict = ci
+        .evidence
+        .get("verdict")
+        .and_then(Value::as_str)
+        .unwrap_or("green");
     let (record, created) = request_gate(
         &mut *tx,
         &ctx,
         &project,
         REVIEW_GATE,
         target,
-        json!({"head_sha": head}),
+        json!({"head_sha": head, "verdict": verdict}),
     )
     .await?;
     let policy = GatePolicy::human();
@@ -1415,7 +1452,7 @@ async fn development_projects_merge_gate(
         })?;
     if ci_verdict(&ci.evidence) != Some(CiVerdict::Green) {
         return Err(ActionError::new(
-            422,
+            409,
             "ci_red",
             "the CI run is red: the merge gate is refused and recorded; it is never retried \
              until green",
@@ -1594,7 +1631,11 @@ async fn development_projects_deploy_gate(
 
 // ── development_projects.rollback ───────────────────────────────────────────────────────
 
-/// Record an exercised rollback: the prior digest serves again (P3.2's offline-recordable half).
+/// Roll back a failed release through `ops.rollback` and record the failed revision.
+///
+/// AS-29 svc-29.3: the rollback is driven by a recorded **failed** live probe, the previous
+/// revision is restored through the one restore path (`ops.rollback`), and the failed revision
+/// stays recorded on the deploy step while the exercised rollback records both digests.
 #[crate::action(
     name = "development_projects.rollback",
     version = 1,
@@ -1612,15 +1653,6 @@ async fn development_projects_rollback(
     input: DevelopmentRollbackIn,
 ) -> Result<HandlerOutput<DevelopmentStepOut>, ActionError> {
     let project = load_project(&mut *tx, ctx.tenant, input.development_project_id).await?;
-    let evidence = json!({
-        "deployed_digest": input.deployed_digest,
-        "restored_digest": input.restored_digest,
-        "migration_generation": input.migration_generation,
-        "health_status": input.health_status,
-        "evidence": input.evidence,
-    });
-    validate_evidence(Step::RollbackExercise, &evidence)
-        .map_err(|error| invalid("evidence", "invalid_value", error.to_string()))?;
     let deploy = load_step(&mut *tx, ctx.tenant, project.id, Step::Deploy)
         .await?
         .ok_or_else(|| {
@@ -1630,28 +1662,23 @@ async fn development_projects_rollback(
                 "a rollback is exercised against a deployed change",
             )
         })?;
-    let deployed = deploy.evidence.get("digest").and_then(Value::as_str);
-    if deployed != Some(&input.deployed_digest) {
-        return Err(invalid(
-            "deployed_digest",
-            "invalid_value",
-            format!("the deployed digest is {deployed:?}, not the rollback's deployed digest"),
-        ));
-    }
-    if let Some(deployed_generation) = deploy
-        .evidence
-        .get("migration_generation")
-        .and_then(Value::as_i64)
-        && deployed_generation != input.migration_generation
-    {
-        return Err(invalid(
-            "migration_generation",
-            "invalid_value",
-            format!(
-                "the deploy recorded migration generation {deployed_generation}, not {}; the \
-                 rollback must name the generation the deploy applied",
-                input.migration_generation
-            ),
+    // The Given: a release whose live probe fails. A passing probe is refused; an unrecorded
+    // probe is not evidence of a failure.
+    let live = load_step(&mut *tx, ctx.tenant, project.id, Step::LiveVerify)
+        .await?
+        .ok_or_else(|| {
+            ActionError::new(
+                409,
+                "live_probe_missing",
+                "a rollback requires a recorded live probe; no live check is recorded for this \
+                 release",
+            )
+        })?;
+    if live_check_passed(&live.evidence) {
+        return Err(ActionError::new(
+            409,
+            "live_probe_passed",
+            "a rollback requires a failed live probe; this release's live check passed",
         ));
     }
     // The rollback plan is schema-aware (issue #669): the plan's typed boundary decides
@@ -1677,6 +1704,97 @@ async fn development_projects_rollback(
                  ops path and record that as the rollback evidence: {restore_path}"
             ),
         ));
+    }
+    let deployed = deploy.evidence.get("digest").and_then(Value::as_str);
+    if deployed != Some(&input.deployed_digest) {
+        return Err(invalid(
+            "deployed_digest",
+            "invalid_value",
+            format!("the deployed digest is {deployed:?}, not the rollback's deployed digest"),
+        ));
+    }
+    let restored = plan.evidence.get("prior_digest").and_then(Value::as_str);
+    if restored != Some(&input.restored_digest) {
+        return Err(invalid(
+            "restored_digest",
+            "invalid_value",
+            format!(
+                "the rollback plan's prior digest is {restored:?}, not the rollback's restored \
+                 digest"
+            ),
+        ));
+    }
+    if let Some(deployed_generation) = deploy
+        .evidence
+        .get("migration_generation")
+        .and_then(Value::as_i64)
+        && deployed_generation != input.migration_generation
+    {
+        return Err(invalid(
+            "migration_generation",
+            "invalid_value",
+            format!(
+                "the deploy recorded migration generation {deployed_generation}, not {}; the \
+                 rollback must name the generation the deploy applied",
+                input.migration_generation
+            ),
+        ));
+    }
+    let mut evidence = json!({
+        "deployed_digest": input.deployed_digest,
+        "restored_digest": input.restored_digest,
+        "migration_generation": input.migration_generation,
+        "health_status": input.health_status,
+        "evidence": input.evidence,
+    });
+    validate_evidence(Step::RollbackExercise, &evidence)
+        .map_err(|error| invalid("evidence", "invalid_value", error.to_string()))?;
+
+    // Restore the previous revision through the one restore path (`ops.rollback`), never by
+    // recording the caller's claim. The deploy step names the workload it rolled out.
+    let namespace = deploy
+        .evidence
+        .get("namespace")
+        .and_then(Value::as_str)
+        .filter(|value| !value.trim().is_empty())
+        .ok_or_else(|| {
+            ActionError::new(
+                409,
+                "deployment_target_missing",
+                "the deploy step records no namespace; ops.rollback needs the workload's namespace",
+            )
+        })?;
+    let deployment = deploy
+        .evidence
+        .get("deployment")
+        .and_then(Value::as_str)
+        .filter(|value| !value.trim().is_empty())
+        .ok_or_else(|| {
+            ActionError::new(
+                409,
+                "deployment_target_missing",
+                "the deploy step records no deployment; ops.rollback needs the workload's name",
+            )
+        })?;
+    let restored_by = crate::ops::writes::ops_rollback(
+        &mut *tx,
+        ctx.clone(),
+        crate::ops::RollbackIn {
+            namespace: namespace.to_owned(),
+            deployment: deployment.to_owned(),
+            revision: None,
+            dry_run: false,
+        },
+    )
+    .await?;
+    if let Value::Object(object) = &mut evidence {
+        object.insert(
+            "ops_rollback".to_owned(),
+            json!({
+                "target": restored_by.value.target,
+                "checks": restored_by.value.checks,
+            }),
+        );
     }
     let row = store::development::record_step_tx(
         &mut *tx,
@@ -2638,6 +2756,49 @@ async fn dev_open(
     ctx: HandlerCtx,
     input: DevelopmentCharterIn,
 ) -> Result<HandlerOutput<DevelopmentProjectOut>, ActionError> {
+    let lane = input.lane.trim().to_owned();
+    // The charter owns the whitespace-lane 422; only a real lane is judged for its claim.
+    if lane.is_empty() {
+        return development_projects_charter(tx, ctx, input).await;
+    }
+    // AS-29 svc-29.4: opening a lane without a claimed issue and its pushed lane is refused
+    // with no project/lane row written. The claim is the issue reference and the pushed lane is
+    // the `issue/<n>-<slug>` branch for that same issue.
+    let Some(issue) = input
+        .issue_ref
+        .as_deref()
+        .map(str::trim)
+        .filter(|value| !value.is_empty())
+    else {
+        return Err(ActionError::new(
+            409,
+            "claim_required",
+            "dev.open: opening a lane requires a claimed issue (issue_ref) and a pushed lane; \
+             no claimed issue is named",
+        ));
+    };
+    let number = issue
+        .rsplit_once('#')
+        .and_then(|(_, raw)| raw.parse::<u64>().ok())
+        .filter(|number| *number > 0)
+        .ok_or_else(|| {
+            invalid(
+                "issue_ref",
+                "issue_ref_invalid",
+                "dev.open: issue_ref must be owner/name#N, a positive issue number",
+            )
+        })?;
+    let prefix = format!("issue/{number}-");
+    if !lane.starts_with(&prefix) {
+        return Err(ActionError::new(
+            409,
+            "lane_not_pushed",
+            format!(
+                "dev.open: lane {lane:?} is not the pushed lane for issue #{number}; a lane \
+                 opens as {prefix}<slug>"
+            ),
+        ));
+    }
     development_projects_charter(tx, ctx, input).await
 }
 

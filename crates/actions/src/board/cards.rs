@@ -98,7 +98,7 @@ async fn assert_card_done_tx(
             "the card type declares a Definition of Done; entering done needs an approved \
              card_done gate"
         };
-        return Err(ActionError::new(422, "card_done_criteria_unmet", detail));
+        return Err(ActionError::new(409, "card_done_criteria_unmet", detail));
     };
     let evidence = meta
         .get("evidence")
@@ -114,7 +114,7 @@ async fn assert_card_done_tx(
         None => {
             if evidence.is_empty() && waiver.is_empty() {
                 return Err(ActionError::new(
-                    422,
+                    409,
                     "card_done_evidence_missing",
                     "the Definition-of-Done gate carries no evidence and no waiver reason",
                 ));
@@ -143,7 +143,7 @@ async fn work_package_scenarios_tx(
         .map_err(|error| spec_store_error(error, "cards.move"))?
         .ok_or_else(|| {
             ActionError::new(
-                422,
+                409,
                 "work_package_evidence_unmet",
                 "the work package has no spec",
             )
@@ -181,7 +181,7 @@ async fn assert_work_package_done_tx(
     let rows = verified_dod_tx(conn, tenant, card.id, scenarios, evidence).await?;
     if let Some(row) = rows.iter().find(|row| !row.verified) {
         return Err(ActionError::new(
-            422,
+            409,
             "work_package_evidence_unmet",
             format!(
                 "the work package's scenario '{}' has no evidence naming it with a run or step \
@@ -755,11 +755,6 @@ async fn cards_move(
 ) -> Result<HandlerOutput<CardOut>, ActionError> {
     let current = read_card(tx, ctx.tenant, input.id).await?;
     let expected = require_precondition_with(&ctx, "cards.move", card_json(&current))?;
-    if current.card.archived_at.is_some() {
-        return Err(matrix::refused(
-            "an archived card must be restored before it can move",
-        ));
-    }
 
     let from = store::list::get_list_record_tx(&mut *tx, ctx.tenant, current.card.list_id)
         .await
@@ -775,27 +770,35 @@ async fn cards_move(
         ));
     }
 
-    if from.list.kind != to.list.kind {
-        let project_type_code = store::board::project_type_code_for_board_tx(
-            &mut *tx,
-            ctx.tenant,
-            current.card.board_id,
-        )
+    // Every move — including a same-kind reorder — goes through the extracted decision kernel
+    // (`domain::board::may_move` → `proof-core::board::decide_move`). cards.rs keeps no
+    // duplicate archived-card refusal and no bypass for a same-kind move (AS-10 svc-10.4).
+    let project_type_code =
+        store::board::project_type_code_for_board_tx(&mut *tx, ctx.tenant, current.card.board_id)
+            .await
+            .map_err(|error| store_error(error, "cards.move"))?
+            .ok_or_else(|| {
+                matrix::refused("the project declares no project_type, so no move is legal")
+            })?;
+    let card_type = store::board::get_card_type_tx(&mut *tx, ctx.tenant, current.card.card_type_id)
         .await
-        .map_err(|error| store_error(error, "cards.move"))?
-        .ok_or_else(|| {
-            matrix::refused("the project declares no project_type, so no move is legal")
-        })?;
-        let card_type =
-            store::board::get_card_type_tx(&mut *tx, ctx.tenant, current.card.card_type_id)
-                .await
-                .map_err(|error| {
-                    tracing::error!(%error, "read card type");
-                    ActionError::internal()
-                })?
-                .ok_or_else(|| ActionError::resource_not_found("card type"))?;
-        let rules = matrix::rules_tx(&mut *tx, ctx.tenant, &card_type, &project_type_code).await?;
-        matrix::ensure_move(&current.card, from.list.kind, to.list.kind, &rules)?;
+        .map_err(|error| {
+            tracing::error!(%error, "read card type");
+            ActionError::internal()
+        })?
+        .ok_or_else(|| ActionError::resource_not_found("card type"))?;
+    let rules = matrix::rules_for_move_tx(
+        &mut *tx,
+        ctx.tenant,
+        &card_type,
+        &project_type_code,
+        from.list.kind,
+        to.list.kind,
+    )
+    .await?;
+    matrix::ensure_move(&current.card, from.list.kind, to.list.kind, &rules)?;
+
+    if from.list.kind != to.list.kind {
         // A handoff card enters a work lane only with the job binding it was handed to: with
         // no binding, nobody was asked to do the work, so the lane would accept a card no job
         // owns (v1-p66-1). A kind change is the only way into `active`, so this is the entry

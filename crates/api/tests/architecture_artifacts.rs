@@ -131,9 +131,12 @@ async fn an_approved_artefact_is_immutable() {
         None,
     )
     .await;
-    assert_eq!(old["status"], "superseded", "{old}");
+    assert_eq!(
+        old["status"], "approved",
+        "the predecessor row is unchanged by a supersede (AS-06 svc-06.4): {old}"
+    );
     assert_eq!(old["title"], "Stakeholder map", "{old}");
-    assert_eq!(old["superseded_by_id"], arch::id_of(&next), "{old}");
+    assert_eq!(old["superseded_by_id"], serde_json::Value::Null, "{old}");
 }
 
 #[tokio::test]
@@ -774,7 +777,7 @@ async fn a_duplicate_is_deleted_and_the_superseded_row_retained() {
         None,
     )
     .await;
-    assert_eq!(retained["status"], "superseded", "{retained}");
+    assert_eq!(retained["status"], "approved", "{retained}");
 
     let listed = arch::ok(
         &f.running,

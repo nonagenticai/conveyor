@@ -154,6 +154,39 @@ async fn metrics_threshold_update(
 ) -> Result<ThresholdOut, ActionError> {
     let level = rules::validate_threshold(&input.level, &input.metrics)
         .map_err(|message| ActionError::new(422, "invalid_threshold", message))?;
+    // AS-20 svc-20.2: a threshold change without measured evidence is refused and the stored
+    // threshold is unchanged. The evidence is computed from the ledgers, not from the caller:
+    // an approvals metric needs a decided approval in the window and a benefits metric needs a
+    // live benefit profile. A refusal happens before any INSERT.
+    let (since, until) = window(None, None);
+    let evidence = evidence_tx(&mut *tx, ctx.tenant, None, since, until).await?;
+    let decided = evidence.get("approvals.decided").copied().unwrap_or(0.0);
+    let has_benefits = store::metrics::has_benefit_profile_tx(&mut *tx, ctx.tenant)
+        .await
+        .map_err(store_internal)?;
+    for name in input.metrics.keys() {
+        let measured = match name.as_str() {
+            "approvals.decided"
+            | "approvals.approved"
+            | "approvals.rejected"
+            | "approvals.approval_rate"
+            | "approvals.evidence_completeness" => decided > 0.0,
+            "benefits.realised" | "benefits.planned" => has_benefits,
+            // `runs.*` is a real count over the run ledger; zero runs is still a measured zero.
+            _ => true,
+        };
+        if !measured {
+            return Err(ActionError::new(
+                409,
+                "threshold_unmeasured",
+                format!(
+                    "{}: {name} has no measured evidence in the window; a threshold change \
+                     requires measured evidence",
+                    ctx.action
+                ),
+            ));
+        }
+    }
     let metrics = serde_json::to_value(&input.metrics).map_err(|error| {
         tracing::error!(%error, "metrics: encode threshold");
         ActionError::internal()

@@ -382,7 +382,7 @@ pub async fn drive_unit_to_live(pg: &Pg, seeded: &Seeded, unit: &Unit) {
         seeded,
         unit,
         "merge",
-        json!({"merge_sha": format!("{:040x}", Uuid::now_v7().as_u128())}),
+        json!({"merge_sha": unit.head_sha.as_str()}),
     )
     .await;
     record_step(

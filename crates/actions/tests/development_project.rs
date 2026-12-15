@@ -311,7 +311,7 @@ async fn merged(
 ) -> String {
     let project = charter(pg, tenant, admin, implementer, tag).await;
     let development_project_id = project["id"].as_str().expect("a project id").to_owned();
-    pipeline(pg, tenant, implementer, &development_project_id, tag).await;
+    let ci_head = pipeline(pg, tenant, implementer, &development_project_id, tag).await;
     review_approved(pg, tenant, implementer, reviewer, &development_project_id).await;
     let merge_gate = gate(
         pg,
@@ -332,7 +332,7 @@ async fn merged(
         implementer,
         &development_project_id,
         "merge",
-        json!({"merge_sha": head_sha()}),
+        json!({"merge_sha": ci_head}),
     )
     .await;
     development_project_id
@@ -382,7 +382,12 @@ async fn deployed(
         implementer,
         &development_project_id,
         "deploy",
-        json!({"digest": digest, "migration_generation": migration_generation}),
+        json!({
+            "digest": digest,
+            "migration_generation": migration_generation,
+            "namespace": "conveyor",
+            "deployment": "conveyor",
+        }),
     )
     .await;
     record(
@@ -392,10 +397,10 @@ async fn deployed(
         &development_project_id,
         "live_verify",
         json!({
-            "health_status": 200,
+            "health_status": 503,
             "serving_digest": digest,
             "acceptance_command": "curl -fsS \"$CONVEYOR_BASE_URL/health\"",
-            "acceptance_exit": 0,
+            "acceptance_exit": 1,
         }),
     )
     .await;
@@ -487,7 +492,7 @@ async fn a_development_project_records_every_step_from_lane_to_live_verify() {
     );
     decide(&pg, alice.tenant, alice.user_id, &merge_id).await;
 
-    let merge_sha = head_sha();
+    let merge_sha = head.clone();
     record(
         &pg,
         alice.tenant,
@@ -660,7 +665,7 @@ async fn a_red_ci_run_refuses_the_merge_gate() {
         json!({"development_project_id": dev}),
     )
     .await;
-    assert_eq!(refusal.status, 422, "{}", refusal.detail);
+    assert_eq!(refusal.status, 409, "{}", refusal.detail);
     assert_eq!(refusal.code, "ci_red");
     assert!(
         refusal.detail.contains("never retried"),
@@ -1298,6 +1303,9 @@ async fn an_exercised_rollback_records_both_digests_and_the_schema_generation() 
     assert_eq!(mismatch.status, 422, "{}", mismatch.detail);
     assert_eq!(mismatch.errors[0].field, "migration_generation");
 
+    let (base, patches) = support::ops_rollback_stub("conveyor", "conveyor", 3, 2).await;
+    support::set_env("OPS_API_URL", &base);
+    support::set_env("OPS_TOKEN", "test-token");
     let step = ok(
         &pg,
         alice.tenant,
@@ -1318,6 +1326,11 @@ async fn an_exercised_rollback_records_both_digests_and_the_schema_generation() 
     assert_eq!(step["evidence"]["restored_digest"], json!(restored_digest));
     assert_eq!(step["evidence"]["migration_generation"], json!(70));
     assert_eq!(step["evidence"]["health_status"], json!(200));
+    assert_eq!(
+        patches.load(std::sync::atomic::Ordering::SeqCst),
+        1,
+        "the rollback restored the previous revision through ops.rollback"
+    );
 
     let github = support::GitHubStub::start("ahead").await;
     let closure = close_with_github(&pg, alice.tenant, alice.user_id, &dev, &github).await;

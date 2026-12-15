@@ -281,6 +281,24 @@ pub async fn benefit_rows_tx(
     )
 }
 
+/// Whether this tenant has any non-retired benefit profile — the evidence a threshold naming
+/// `benefits.*` must be calibrated against before it is stored (AS-20 svc-20.2).
+pub async fn has_benefit_profile_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+) -> Result<bool, MetricsStoreError> {
+    let exists: bool = sqlx::query_scalar(
+        "SELECT EXISTS(
+             SELECT 1 FROM benefit_profile
+              WHERE tenant_id = $1 AND status <> 'retired'
+         )",
+    )
+    .bind(tenant.as_uuid())
+    .fetch_one(&mut *conn)
+    .await?;
+    Ok(exists)
+}
+
 /// The programme's risk register (0070), reviewed by date. A risk with no review date sorts
 /// last: it is not overdue, but it is not scheduled either.
 pub async fn programme_risk_rows_tx(

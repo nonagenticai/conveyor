@@ -93,6 +93,18 @@ async fn knowledge_query(
 
     let targets =
         retrieval::resolve_targets_tx(&mut *tx, ctx.tenant, input.capability_id, action).await?;
+    // AS-41 svc-41.2: a capability with no published pack binding is refused and no query
+    // reaches the knowledge service (and no retrieval row is written).
+    if targets.packs.is_empty() {
+        return Err(ActionError::new(
+            409,
+            "knowledge_unbound",
+            format!(
+                "{action}: capability {} has no published knowledge pack binding",
+                targets.capability_code
+            ),
+        ));
+    }
     let retrieved = retrieval::retrieve(action, &targets, query, top_k).await?;
     // The pack-hit source (v1-w1c-6): one row per retrieval, so the rate's denominator is the
     // number of retrievals the retriever actually answered. The row shares the query's

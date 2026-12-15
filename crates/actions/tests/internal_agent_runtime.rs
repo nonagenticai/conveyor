@@ -1581,35 +1581,30 @@ async fn a_refused_tool_call_feeds_the_field_errors_back() {
     assert_eq!(errors[0]["code"], "invalid_type", "{errors:?}");
 }
 
-/// @verify=AGENT.2 — a refused call leaves one ledger row carrying the input.
+/// @verify=AGENT.2 — a refused call writes no `tool_call` row (AS-25 svc-25.2).
 #[tokio::test]
-async fn a_refused_tool_call_is_recorded_with_its_input() {
+async fn a_refused_tool_call_writes_no_ledger_row() {
     let _guard = STUBS.lock().await;
     let (pg, seeded, run, _bodies) = run_one_tool_call("{\"message\":42}").await;
-    let (status, input, error_class): (String, Option<Value>, Option<String>) = {
+    let rows: i64 = {
         let mut tx = begin_scoped(&pg.runtime, seeded.tenant)
             .await
             .expect("scope");
-        let row = sqlx::query_as(
-            "SELECT status, input, error_class FROM tool_call
-              WHERE tenant_id = $1 AND run_id = $2",
+        let count: i64 = sqlx::query_scalar(
+            "SELECT count(*) FROM tool_call WHERE tenant_id = $1 AND run_id = $2",
         )
         .bind(seeded.tenant.as_uuid())
         .bind(run)
         .fetch_one(&mut *tx)
         .await
-        .expect("the refused call's ledger row");
+        .expect("count the refused call's ledger rows");
         tx.commit().await.expect("commit");
-        row
+        count
     };
-
-    assert_eq!(status, "refused", "the refusal is recorded, not silent");
     assert_eq!(
-        input,
-        Some(json!({"message": 42})),
-        "the row carries what the agent actually sent"
+        rows, 0,
+        "a schema-invalid call is refused before the backend and writes no tool_call row"
     );
-    assert_eq!(error_class.as_deref(), Some("tool_input_invalid"));
 
     // A refused call is evidence, not use: it must not inflate the usage summary, and it must
     // not read as an unpriced call (a nonzero unpriced count makes a billing reconciliation
