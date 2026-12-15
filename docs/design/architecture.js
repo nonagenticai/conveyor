@@ -2563,7 +2563,11 @@ erDiagram
     const artLink = (a) => {
       const id = a.document_id || (a.meta && a.meta.document_id);
       const label = a.title || (typeById[a.artifact_type_id] || {}).name || a.id;
-      return id
+      // Only link a render the snapshot still publishes: a retired document leaves the artefact
+      // row pointing at an id with no output page (refreshed snapshot 2026-12-15), and a dangling
+      // link is not a render. It reads as the same named absence as an artefact with no document.
+      const rendered = id && docs.some((d) => d.id === id);
+      return rendered
         ? `<a href="docs/output-${E(id)}.html" target="_blank" rel="noopener">${E(label)}</a>`
         : `${E(label)} <span class="muted">(no render)</span>`;
     };
