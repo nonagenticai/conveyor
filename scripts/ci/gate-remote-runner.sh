@@ -1,0 +1,121 @@
+#!/usr/bin/env bash
+# Streamed to the remote host over `ssh host "bash -s -- <args>"` by scripts/ci/gate-remote.sh.
+# Runs gate-affected.sh at an exact pushed commit on a private target, one gate at a time.
+# Args: <repo-name> <head-sha> <base-sha> <main-sha> <queue-wait-seconds>
+set -uo pipefail
+
+REPO_NAME="$1"
+HEAD_SHA="$2"
+BASE_SHA="$3"
+MAIN_SHA="$4"
+WAIT="$5"
+
+export PATH="$HOME/.cargo/bin:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin"
+unset GATE_AFFECTED_REMOTE
+export GATE_REMOTE_INNER=1
+
+GATE_DIR="$HOME/gate/$REPO_NAME"
+LOG_DIR="$HOME/gate/logs"
+LOCK="$HOME/gate/$REPO_NAME.lock"
+PGBIN=/opt/homebrew/opt/postgresql@19/bin
+mkdir -p "$LOG_DIR"
+
+if [ ! -d "$GATE_DIR/.git" ]; then
+  echo "gate-remote: $GATE_DIR is not a git repository; run the wrapper with --provision" >&2
+  exit 69
+fi
+
+deadline=$(( $(date +%s) + WAIT ))
+while ! mkdir "$LOCK" 2>/dev/null; do
+  if [ -f "$LOCK/pid" ]; then
+    p="$(cat "$LOCK/pid" 2>/dev/null || true)"
+    if [ -n "$p" ] && ! kill -0 "$p" 2>/dev/null; then rm -rf "$LOCK"; continue; fi
+  fi
+  if [ "$(date +%s)" -ge "$deadline" ]; then
+    echo "GATE BUSY: $REPO_NAME gate lock held; waited ${WAIT}s" >&2
+    exit 75
+  fi
+  sleep 2
+done
+echo $$ > "$LOCK/pid"
+
+PGDIR=""
+RLOG=""
+MON=""
+cleanup() {
+  rc=$?
+  [ -n "$MON" ] && kill "$MON" 2>/dev/null || true
+  if [ -n "$PGDIR" ]; then
+    "$PGBIN/pg_ctl" -D "$PGDIR" -m immediate stop >/dev/null 2>&1 || true
+    rm -rf "$PGDIR"
+  fi
+  if [ -n "$RLOG" ]; then
+    [ -f "$RLOG/redis.pid" ] && kill "$(cat "$RLOG/redis.pid" 2>/dev/null || true)" 2>/dev/null || true
+    rm -rf "$RLOG"
+  fi
+  # The gate writes a stamp naming the host checkout's HEAD; left behind it makes the next run's
+  # guard fixture read this repo as already gated (`cd /tmp && gh pr create -R ...` allowed).
+  rm -f "$GATE_DIR/.git/conveyor-gate-ok"
+  rm -rf "$LOCK"
+  exit "$rc"
+}
+trap cleanup EXIT
+
+cd "$GATE_DIR" || exit 69
+if [ ! -x "$PGBIN/postgres" ] || [ ! -x "$PGBIN/initdb" ]; then
+  echo "gate-remote: postgresql@19 is not installed on this host ($PGBIN missing); run --provision" >&2
+  exit 69
+fi
+if [ ! -x "$HOME/.claude/scripts/cargo-guard.py" ]; then
+  echo "gate-remote: cargo-guard.py is missing on this host; run --provision" >&2
+  exit 69
+fi
+
+git update-ref refs/remotes/origin/main "$MAIN_SHA" 2>/dev/null || true
+git checkout -f --quiet --detach "$HEAD_SHA" || { echo "gate-remote: cannot check out $HEAD_SHA" >&2; exit 69; }
+git clean -fdq
+# A stamp from a previous run must never be visible to this run's guard fixtures.
+rm -f "$GATE_DIR/.git/conveyor-gate-ok"
+
+PGDIR=$(mktemp -d /tmp/gate-pg.XXXXXX)
+RLOG=$(mktemp -d /tmp/gate-redis.XXXXXX)
+PORT=$(( 15000 + RANDOM % 10000 ))
+RPORT=$(( 25000 + RANDOM % 10000 ))
+"$PGBIN/initdb" -D "$PGDIR" -U postgres --auth=trust -E UTF8 >/dev/null || { echo "gate-remote: initdb failed" >&2; exit 69; }
+"$PGBIN/pg_ctl" -D "$PGDIR" -l "$PGDIR/log" \
+  -o "-p $PORT -k $PGDIR -c fsync=off -c max_connections=300 -c listen_addresses=127.0.0.1" start >/dev/null \
+  || { echo "gate-remote: postgres start failed" >&2; exit 69; }
+redis-server --port "$RPORT" --save '' --appendonly no --bind 127.0.0.1 \
+  --dir "$RLOG" --daemonize yes --pidfile "$RLOG/redis.pid" >/dev/null || { echo "gate-remote: redis start failed" >&2; exit 69; }
+
+export TEST_DATABASE_URL="postgres://postgres:postgres@127.0.0.1:${PORT}/postgres"
+export REDIS_URL="redis://127.0.0.1:${RPORT}"
+export CARGO_GUARD="${CARGO_GUARD:-$HOME/.claude/scripts/cargo-guard.py}"
+export CARGO_GUARD_JOBS="${CARGO_GUARD_JOBS:-2}"
+export CARGO_GUARD_MAX_PARALLEL="${CARGO_GUARD_MAX_PARALLEL:-1}"
+export CARGO_GUARD_TIMEOUT="${CARGO_GUARD_TIMEOUT:-600}"
+export CARGO_GUARD_MIN_FREE_GB="${CARGO_GUARD_MIN_FREE_GB:-30}"
+
+LOG="$LOG_DIR/${REPO_NAME}-${HEAD_SHA:0:12}-$(date +%s).log"
+echo "gate-remote: host=$(hostname) head=${HEAD_SHA:0:12} base=${BASE_SHA:0:12} log=$LOG"
+
+# QoS is OFF by default: measured 2026-12-14 on m1, taskpolicy -b + nice -n 19 turned the
+# 494 s gate into >34 min inside the design-pack phase (1,206 sequential pandoc calls). Set
+# GATE_REMOTE_QOS=1 only when deliberately trading wall time for desktop priority.
+QOS=0
+if [ "${GATE_REMOTE_QOS:-0}" = 1 ] && [ -x /usr/sbin/taskpolicy ] && command -v nice >/dev/null 2>&1; then
+  QOS=1
+fi
+
+START=$SECONDS
+{
+  if [ "$QOS" = 1 ]; then
+    BASE="$BASE_SHA" HEAD="$HEAD_SHA" /usr/sbin/taskpolicy -b /usr/bin/nice -n 19 \
+      bash scripts/ci/gate-affected.sh --no-fetch </dev/null
+  else
+    BASE="$BASE_SHA" HEAD="$HEAD_SHA" bash scripts/ci/gate-affected.sh --no-fetch </dev/null
+  fi
+} 2>&1 | tee "$LOG"
+rc=${PIPESTATUS[0]}
+echo "GATE_REMOTE_RC=$rc ELAPSED=$((SECONDS-START))s LOG=$LOG"
+exit "$rc"

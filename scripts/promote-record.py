@@ -887,6 +887,16 @@ def validate_entries(entries: list[Entry]) -> list[str]:
                     errors.append(
                         f"line {entry.lineno}: projects.reopen needs a non-empty {field}"
                     )
+            # Historical journal inputs predate the measured cost and scope fields the action
+            # now requires. Validate them whenever a recorded input carries them; the replay
+            # supplies labelled defaults for the older rows in remap_payload.
+            for field in ("cost", "scope"):
+                if field in entry.payload and not str(
+                    entry.payload.get(field) or ""
+                ).strip():
+                    errors.append(
+                        f"line {entry.lineno}: projects.reopen {field} must not be blank"
+                    )
         elif entry.action in ("projects.charter", "projects.baseline"):
             wanted = "project_charter" if entry.action == "projects.charter" else "project_baseline"
             shape = (
@@ -2915,6 +2925,20 @@ def remap_payload(
             f"{entry.natural_key}); the recorded request carried no rationale. "
             f"Impact: {json.dumps(payload.get('impact'), sort_keys=True)}"
         )
+    if entry.action == "projects.reopen":
+        # The reopen action now requires the measured cost and scope that M6.1 records.
+        # Historical journal inputs predate both fields; the replay supplies a labelled note
+        # rather than inventing a measurement, and the journal is never edited.
+        if not str(payload.get("cost") or "").strip():
+            payload["cost"] = (
+                "unmeasured: historical record replay of "
+                f"{entry.natural_key}; the recorded reopen carried no measured cost"
+            )
+        if not str(payload.get("scope") or "").strip():
+            payload["scope"] = (
+                "historical record replay of "
+                f"{entry.natural_key}; the recorded reopen carried no scope"
+            )
     if entry.action == "benefits.measure":
         benefit = benefit_by_reference(state, key.first)
         if benefit is None:
@@ -3607,6 +3631,14 @@ def readback_entry(
             raise ReadbackError(
                 "projects.get: reopen_reason is not the requested reason"
             )
+        for field in ("cost", "scope"):
+            requested = entry.payload.get(field)
+            if isinstance(requested, str) and requested.strip():
+                meta_key = f"reopen_{field}"
+                if meta.get(meta_key) != requested:
+                    raise ReadbackError(
+                        f"projects.get: {meta_key} is not the requested {field}"
+                    )
         state.projects[production_id] = project
         return project
     if entry.action == "approvals.request" and key.kind == "tranche_review_gate":
@@ -4672,10 +4704,17 @@ class FakeClient:
                 raise PromoteError("projects.reopen: no project")
             if project.get("status") != "closed":
                 raise PromoteError("projects.reopen: project is not closed")
+            for field in ("reason", "decision_ref", "cost", "scope"):
+                if not str(payload.get(field) or "").strip():
+                    raise PromoteError(
+                        f"projects.reopen: {field} must not be empty"
+                    )
             project["status"] = "active"
             meta = project.setdefault("meta", {})
             meta["reopen_reason"] = payload.get("reason")
             meta["reopen_decision_ref"] = payload.get("decision_ref")
+            meta["reopen_cost"] = payload.get("cost")
+            meta["reopen_scope"] = payload.get("scope")
             return {"project": copy.deepcopy(project), "boards": []}
         if action == "projects.close":
             project = self.state.projects.get(payload.get("id"))
@@ -6327,10 +6366,14 @@ def self_test() -> int:
         reopen_dir = Path(tmp)
         project = "01a1dcb8-d24b-76de-b901-56fd56e001bc"
         reopen_path = reopen_dir / "reopen.json"
+        reopen_cost = "the measured cost of the reopen replay"
+        reopen_scope = "the replayed reopen scope"
         reopen_path.write_text(json.dumps({
             "id": project,
             "reason": "Closed without its record; reopen to complete it.",
             "decision_ref": "document/01a1fb9f-f19e-749b-9218-a4428b2e3dac",
+            "cost": reopen_cost,
+            "scope": reopen_scope,
         }), encoding="utf-8")
         close_path = reopen_dir / "close.json"
         close_path.write_text(json.dumps({
@@ -6372,6 +6415,12 @@ def self_test() -> int:
             "the reopen moves the project back to active",
         )
         ok(
+            reopen_state.projects[project]["meta"].get("reopen_cost") == reopen_cost
+            and reopen_state.projects[project]["meta"].get("reopen_scope")
+            == reopen_scope,
+            "the reopen records its measured cost and scope",
+        )
+        ok(
             first_map.get(project) == project,
             "the reopen maps the project id",
         )
@@ -6400,6 +6449,53 @@ def self_test() -> int:
             not bad_errors and not bad_unreplayable
             and bool(validate_entries(bad_entries)),
             "a reopen without a reason or decision reference is refused",
+        )
+        legacy_path = reopen_dir / "legacy-reopen.json"
+        legacy_path.write_text(json.dumps({
+            "id": project,
+            "reason": "Closed without its record; legacy reopen to complete it.",
+            "decision_ref": "document/01a1fb9f-f19e-749b-9218-a4428b2e3dac",
+        }), encoding="utf-8")
+        legacy_entries, legacy_unreplayable, legacy_errors = build_entries(
+            [(2, {"action": "projects.reopen", "input": str(legacy_path),
+                  "natural_key": f"project:reopen:{project}", "output_id": project})]
+        )
+        ok(
+            not legacy_errors and not legacy_unreplayable
+            and not validate_entries(legacy_entries),
+            f"a historical reopen input without cost/scope still validates: "
+            f"{legacy_errors} {validate_entries(legacy_entries)}",
+        )
+        legacy_state = State()
+        legacy_state.projects[project] = {
+            "id": project, "key": "T99", "status": "closed",
+            "meta": {"viability": "rework"}, "version": 3,
+        }
+        _, legacy_outcomes = apply_entries(
+            FakeClient(legacy_state), legacy_entries, legacy_state, None
+        )
+        legacy_meta = legacy_state.projects[project].get("meta") or {}
+        ok(
+            [outcome.verdict for outcome in legacy_outcomes] == ["created"]
+            and "historical record replay" in str(legacy_meta.get("reopen_cost") or "")
+            and "historical record replay" in str(legacy_meta.get("reopen_scope") or ""),
+            "a historical reopen replay supplies labelled cost and scope defaults",
+        )
+        blank_cost_path = reopen_dir / "blank-cost-reopen.json"
+        blank_cost_path.write_text(json.dumps({
+            "id": project,
+            "reason": "reopen",
+            "decision_ref": "DR-1",
+            "cost": "   ",
+            "scope": "scope",
+        }), encoding="utf-8")
+        blank_entries, _, blank_errors = build_entries(
+            [(2, {"action": "projects.reopen", "input": str(blank_cost_path),
+                  "natural_key": f"project:reopen:{project}", "output_id": project})]
+        )
+        ok(
+            not blank_errors and bool(validate_entries(blank_entries)),
+            "a reopen with a blank cost is refused",
         )
 
     print(f"self-test: {checks} checks passed (offline; no network, no database)")

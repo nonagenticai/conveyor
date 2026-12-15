@@ -323,8 +323,9 @@ no action references them yet, which is why the lock did not move.
 
 - `capabilities.list` — keyset page ordered by code, optional `status`, `limit + 1` page probe;
   `capabilities.get` — by id or by code, with its knowledge bindings. Both read, scope
-  `capabilities:read`. `{ready, blocking[]}` is a `TODO(s15-runtime)` in the view: readiness reads
-  the strata client and the live registry (steps 7 and 12), not this document.
+  `capabilities:read`. `{ready, blocking[]}` is computed by the readiness path
+  (`crates/actions/src/capability/readiness.rs`, read at `capabilities.rs`): readiness reads the
+  strata client and the live registry, not this document.
 - `capabilities.bind_knowledge` — upsert on `(capability, pack, version)`, `knowledge.bound`
   appended in the same transaction (topic `capability:<id>`, aggregate `capability`).
 - `capability_agents.create|update|list|get` — the spec is configuration (§17): caps `1..=32` /

@@ -985,6 +985,85 @@ pub async fn publish_sop(running: &Running, key: &str) -> String {
     id
 }
 
+/// Publish a ready `project_start_request_analysis.READY` process for `login`'s tenant (#2609).
+///
+/// One `cards.comment` step over a fresh published SOP, with no capability binding that could
+/// make the start unready. The start process is tenant content, so each tenant that calls
+/// `projects.execute` in a fixture needs this row.
+pub async fn publish_start_process(running: &Running, login: &str) -> String {
+    let sop_key = format!("start-sop-{}", Uuid::now_v7().simple());
+    let (status, body) = running
+        .invoke(
+            "procedures.create",
+            login,
+            json!({
+                "key": sop_key,
+                "title": sop_key,
+                "definition_of_ready": {},
+                "definition_of_done": {},
+                "acceptance_criteria": ["the output is present"],
+                "inspection": {"kind": "checker", "rule": "non_empty"},
+                "outputs": [],
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 201, "procedures.create {sop_key}: {body}");
+    let sop = body["output"]["id"]
+        .as_str()
+        .unwrap_or_else(|| panic!("no procedure id in {body}"))
+        .to_owned();
+    let (status, body) = running
+        .invoke(
+            "procedures.publish",
+            login,
+            json!({"procedure_id": sop}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "procedures.publish {sop_key}: {body}");
+    let (status, body) = running
+        .invoke(
+            "processes.create",
+            login,
+            json!({
+                "key": "project_start_request_analysis.READY",
+                "title": "Project start request analysis",
+                "card_type_code": "project_start_request_analysis",
+                "steps": [{
+                    "action": "cards.comment",
+                    "procedure_id": sop,
+                    "input_template": {"id": "{{card.id}}", "body": "start"},
+                }],
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 201, "processes.create start process: {body}");
+    let id = body["output"]["id"]
+        .as_str()
+        .unwrap_or_else(|| panic!("no process id in {body}"))
+        .to_owned();
+    let (status, body) = running
+        .invoke(
+            "processes.publish",
+            login,
+            json!({"process_id": id}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "processes.publish start process: {body}");
+    id
+}
+
 /// Publish `procedure.author`, the SOP-conversion process, in the shape
 /// `seed/processes/named.yaml` ships: one computed step invoking `procedures.convert_source`, the
 /// intake job (`run.inputs.job`) as its input.
@@ -1440,6 +1519,15 @@ pub const EXTERNAL_ROUTES: &[(&str, &str, &str)] = &[
     ("webscraper", "POST", "/api/scrape/bulk"),
     ("coding", "POST", "/api/jobs"),
     ("coding", "POST", "/api/jobs/status"),
+    ("coding", "POST", "/api/workspaces"),
+    ("coding", "POST", "/api/workspaces/status"),
+    ("coding", "POST", "/api/workspaces/tree"),
+    ("coding", "POST", "/api/workspaces/read"),
+    ("coding", "POST", "/api/workspaces/search"),
+    ("coding", "POST", "/api/workspaces/apply"),
+    ("coding", "POST", "/api/workspaces/import"),
+    ("coding", "POST", "/api/workspaces/diff"),
+    ("coding", "POST", "/api/workspaces/symbols"),
     ("strata_rag", "POST", "/api/query"),
     ("billing_shim", "POST", "/api/usage/rollup"),
     ("scientific", "POST", "/api/stats/meta-analysis"),

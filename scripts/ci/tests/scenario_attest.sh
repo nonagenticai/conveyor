@@ -84,7 +84,7 @@ fi
 # A produced result attests a lean/live row by id, and an all-passed corpus exits 0.
 produced="$tmp/produced.json"
 cat >"$produced" <<'EOF'
-{"schema":"unit-verification/v1","scenarios":[{"id":"SA.2","kind":"lean","passed":true,"detail":"the proof built"}]}
+{"schema":"unit-verification/v1","head_sha":"abc1234","producer":"lean-model","scenarios":[{"id":"SA.2","kind":"lean","passed":true,"detail":"the proof built"}]}
 EOF
 rc=0
 out=$(python3 scripts/ci/scenario_attest.py --issue-body "$issue" --head-sha abc1234 \

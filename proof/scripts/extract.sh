@@ -47,6 +47,17 @@ add_items "conveyor_proof_core::DecisionKind::" ALL
 add_items "conveyor_proof_core::" decide
 # The applied-version tolerance (WAVE1-VERSION, #2422); `tolerated` pulls in its case enum.
 add_items "conveyor_proof_core::" tolerated
+# Wave 2 (#2579): the effect scale and binding ceiling; `ceiling_permits` pulls `Effect` and
+# `Effect::rank`. `Role::parse` and `Scope::parse` are deliberately not started: both call
+# `Iterator::find`, which the pinned Aeneas Lean model does not carry (the same reason
+# `Step`'s `FromStr` is not translated).
+add_items "conveyor_proof_core::Effect::" rank
+add_items "conveyor_proof_core::" ceiling_permits
+# The role/scope authorisation table (WAVE2-SCOPE): `granted_to` pulls `Scope` and `Role`.
+add_items "conveyor_proof_core::Role::" ALL as_str is_admin is_kata_executor
+add_items "conveyor_proof_core::Scope::" granted_to
+# WIP admission (WAVE2-WIP); `wip_slots` pulls `WipLimit` and `WipSlots`.
+add_items "conveyor_proof_core::" wip_slots
 
 if [ "${#START_FROM[@]}" -eq 0 ]; then
   echo "error: none of the extraction items are present in ${SRC}" >&2

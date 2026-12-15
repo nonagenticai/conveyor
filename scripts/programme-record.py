@@ -151,6 +151,7 @@ READBACK_SNAPSHOT = {
 # Explicit allowlist; the suffix rule below keeps list/get actions read-only without
 # having to enumerate every read action in the registry.
 READ_ONLY_ACTIONS = {
+    "documents.download",
     "tranches.list",
     "programmes.list",
     "programmes.get",
@@ -257,8 +258,14 @@ class Transport:
         # first `rework:` line then carries that notice instead of the real refusal — which hid
         # `closure_mandatory_artefacts_missing` from rework-batch's resumable path (2026-11-29).
         container = os.environ.get("CONVEYOR_CONTAINER") or DEFAULT_CONTAINER
+        options = ["-i", key, "-o", "ConnectTimeout=10"]
+        if os.environ.get("CONVEYOR_SSH_NO_MUX"):
+            # A run that opens many channels concurrently must not saturate one shared
+            # ControlMaster connection (sshd MaxSessions 10): each call opens its own
+            # connection. Default behaviour keeps the operator's connection reuse.
+            options += ["-o", "ControlMaster=no", "-o", "ControlPath=none"]
         return [
-            "ssh", "-i", key, "-o", "ConnectTimeout=10", host,
+            "ssh", *options, host,
             "sudo", "KUBECONFIG=/etc/rancher/k3s/k3s.yaml",
             "kubectl", "-n", namespace, "exec", "-i", "-c", container, deploy, "--",
         ] + tail

@@ -1,0 +1,35 @@
+{
+  "generated_at": "2026-12-14",
+  "items": [
+    {
+      "boilerplate": false,
+      "facts_preserved": true,
+      "section_lengths": {
+        "Consequences": 280,
+        "Context": 473,
+        "Decision": 441,
+        "Evidence": 427
+      },
+      "sha256": "7c65d787bfe6115618ab871823cd07d02b70b5289015d5585acedf2058ad1bbd",
+      "skeleton": false,
+      "source_id": "01a1ff58-b79a-70dc-a429-20345ad49214",
+      "verdict": "PASS"
+    },
+    {
+      "boilerplate": false,
+      "facts_preserved": true,
+      "section_lengths": {
+        "Consequences": 280,
+        "Context": 473,
+        "Decision": 441,
+        "Evidence": 427
+      },
+      "sha256": "7c65d787bfe6115618ab871823cd07d02b70b5289015d5585acedf2058ad1bbd",
+      "skeleton": false,
+      "source_id": "01a26649-76dc-741f-802e-0426b974265e",
+      "verdict": "PASS"
+    }
+  ],
+  "schema": "authoring-validation/v1",
+  "validator": "fresh general-purpose validator agent (separate from the authoring agent)"
+}

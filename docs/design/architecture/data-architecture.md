@@ -251,7 +251,7 @@ diagram changes only when the catalogue's core set or the migrations' foreign ke
 
 <!-- BEGIN GENERATED: physical-catalogue (scripts/check-data-architecture.py --write) -->
 
-230 tables in 13 bounded contexts; 28 core entities.
+239 tables in 13 bounded contexts; 28 core entities.
 
 | Table | Context | Tenancy | Lifecycle | Created in |
 |---|---|---|---|---|
@@ -362,9 +362,11 @@ diagram changes only when the catalogue's core set or the migrations' foreign ke
 | `tool_binding` | inference | force | mutable (updated in place) | `0055_tool_platform.sql` |
 | `tool_call` | inference | force | append-only (created, never updated) | `0055_tool_platform.sql` |
 | `tool_credential_health` | inference | force | mutable (updated in place) | `0177_tool_credential_health.sql` |
+| `tool_drop_entry` | inference | force | mutable (updated in place) | `0185_tool_retirement.sql` |
 | `tool_promotion` | inference | force | mutable (updated in place) | `0070_tool_authoring.sql` |
 | `tool_source` | inference | force | mutable (updated in place) | `0070_tool_authoring.sql` |
 | `toolkit` | inference | force | mutable (updated in place) | `0055_tool_platform.sql` |
+| `toolkit_probe` | inference | force | mutable | `0185_tool_retirement.sql` |
 | `work_package_memory` | inference | force | append-only (created, never updated) | `0020_capability.sql` |
 | `kata` | kata | force | mutable (updated in place) | `0066_kata.sql` |
 | `kata_adoption` | kata | force | append-only (created, never updated) | `0067_kata_gate.sql` |
@@ -385,6 +387,12 @@ diagram changes only when the catalogue's core set or the migrations' foreign ke
 | `knowledge_retrieval` | knowledge | force | append-only (created, never updated) | `0104_knowledge_retrieval_ledger.sql` |
 | `music_attachment` | knowledge | force | mutable (updated in place) | `0155_music_track.sql` |
 | `music_track` | knowledge | force | append-only (created, never updated) | `0155_music_track.sql` |
+| `narration_cast_pin` | knowledge | force | mutable (updated in place) | `0181_narration.sql` |
+| `narration_direction` | knowledge | force | mutable (updated in place) | `0181_narration.sql` |
+| `narration_lexicon` | knowledge | force | append-only (created, never updated) | `0181_narration.sql` |
+| `narration_phrase` | knowledge | force | mutable (updated in place) | `0181_narration.sql` |
+| `narration_phrase_event` | knowledge | force | append-only (created, never updated) | `0181_narration.sql` |
+| `narration_pronunciation_proposal` | knowledge | force | append-only (created, never updated) | `0181_narration.sql` |
 | `procedure` | knowledge | force | mutable (updated in place) | `0035_process_tree.sql` |
 | `storyboard` | knowledge | force | mutable (updated in place) | `0154_storyboard.sql` |
 | `storyboard_asset` | knowledge | force | mutable (updated in place) | `0154_storyboard.sql` |
@@ -459,6 +467,7 @@ diagram changes only when the catalogue's core set or the migrations' foreign ke
 | `tenant` | spine | none | mutable (updated in place) | `0001_platform.sql` |
 | `tenant_role_scope` | spine | force | mutable (updated in place) | `0028_rbac_provisioning.sql` |
 | `webhook_subscription` | spine | force | mutable (updated in place) | `0004_board.sql` |
+| `worker_heartbeat` | spine | none | mutable | `0184_worker_heartbeat.sql` |
 | `app_review` | work | force | mutable (updated in place) | `0165_app_review.sql` |
 | `board` | work | force | mutable (updated in place) | `0002_domain.sql` |
 | `board_membership` | work | force | mutable (updated in place) | `0004_board.sql` |

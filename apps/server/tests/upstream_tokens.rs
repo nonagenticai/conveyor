@@ -153,6 +153,69 @@ async fn a_minted_token_is_sealed_as_the_envelope() {
     assert_eq!(envelope["licence_id"], "lic-1");
 }
 
+/// The image host's public `/image-gen/` gate admits only the `conveyor` app: its mint presents
+/// that app key and seals under `image_gen.token`, the `<service>.token` the engine reads for the
+/// tenant's image_gen row.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn the_image_gen_token_mints_on_the_conveyor_app_and_seals_under_its_own_name() {
+    init_env();
+    let db = common::TestDb::fresh().await;
+    let tenant = tenant(&db, "tok-image-gen").await;
+
+    let seen = std::sync::Arc::new(std::sync::Mutex::new(Vec::<String>::new()));
+    let record = seen.clone();
+    let app = axum::Router::new().fallback(axum::routing::post(move |uri: axum::http::Uri| {
+        let record = record.clone();
+        async move {
+            record.lock().expect("lock").push(uri.to_string());
+            axum::Json(json!({
+                "token": "minted-image-token",
+                "expires_at": "2026-11-10T12:00:00Z",
+                "tenant_id": "ignored",
+                "bundle": "conveyor",
+                "app": "conveyor",
+                "license_id": "lic-conveyor",
+                "token_id": "tok-img"
+            }))
+        }
+    }));
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0")
+        .await
+        .expect("bind the licences stub");
+    let base = format!("http://{}", listener.local_addr().expect("addr"));
+    tokio::spawn(async move {
+        let _ = axum::serve(listener, app).await;
+    });
+    let client = LicenceSyncClient::new(&base).expect("licences client");
+
+    let filled = fill(
+        &db.super_pool,
+        Some(&client),
+        "tok-image-gen",
+        UpstreamService::ImageGen,
+        TokenSource::Mint,
+    )
+    .await
+    .expect("mint the image_gen token");
+
+    assert_eq!(filled.secret, "image_gen.token");
+    assert_eq!(filled.source, "licences");
+    assert_eq!(filled.expires_at.as_deref(), Some("2026-11-10T12:00:00Z"));
+    let calls = seen.lock().expect("lock").clone();
+    assert_eq!(calls.len(), 1, "{calls:?}");
+    assert!(
+        calls[0].contains("app=conveyor"),
+        "the mint presents the app the /image-gen/ gate admits: {calls:?}"
+    );
+
+    let bytes = open(&db, tenant, "image_gen.token").await;
+    let envelope: Value = serde_json::from_slice(&bytes).expect("the envelope is JSON");
+    assert_eq!(envelope["token"], "minted-image-token");
+    assert_eq!(envelope["source"], "licences");
+    let report = format!("{filled:?}");
+    assert!(!report.contains("minted-image-token"), "{report}");
+}
+
 /// #744: the prover's credential is its own secret, under its own name, reported without a value.
 ///
 /// The prover is a separate service with a separate licence (`lean4-prover`), so sealing it must

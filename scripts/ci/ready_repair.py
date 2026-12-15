@@ -58,35 +58,12 @@ def git(*args: str) -> str:
     return out.stdout.strip() if out.returncode == 0 else ""
 
 
-def _command_of(raw: str) -> str:
-    """The command a `Verify:` line carries: the first backticked span, else the leading clause.
-
-    The template appends commentary after the command (`— CIIMG.1 and CIIMG.2 are tagged in that
-    file`), so a repair that echoed the whole line would put prose into the evidence cell.
-    """
-    hits = BACKTICKED.findall(raw)
-    if hits:
-        return hits[0].strip()
-    return re.split(r"\s+—\s+|\s+\(\s*", raw)[0].strip().strip("`").strip()
-
-
-def scenario_verify_commands(body: str) -> dict[str, str]:
-    """Each `@verify` id mapped to the nearest `Verify:` command at or after its tag.
-
-    The template puts the tag on the line above the scenario and the `Verify:` line below its
-    steps, so the scan keeps the most recent tag and binds the next `Verify:` line to it.
-    """
-    commands: dict[str, str] = {}
-    pending: str | None = None
-    for line in body.splitlines():
-        tag = contract.VERIFY_TAG_RE.search(line)
-        if tag:
-            pending = tag.group(1)
-            continue
-        verify = VERIFY_LINE_RE.match(line)
-        if verify and pending and pending not in commands:
-            commands[pending] = _command_of(verify.group(1))
-    return commands
+# One binding, one parser (conveyor#2512): the id → `Verify:` command scan lives in the contract
+# module so the DoR route gate, this repair report and the attestation cannot disagree. These
+# names stay as aliases for the callers that already import them from here.
+_command_of = contract._command_of
+scenario_verify_commands = contract.scenario_verify_commands
+verify_route = contract.verify_route
 
 
 def dod_skeleton(body: str) -> str:
@@ -171,9 +148,16 @@ def repair_report(body: str, labels: set[str] | None = None) -> dict:
     commands = scenario_verify_commands(body)
     if commands:
         derived["Verify commands"] = ", ".join(f"{key} → `{cmd}`" for key, cmd in commands.items())
+        derived["Proof routes"] = ", ".join(
+            f"{key} → {route}" for key, (route, _detail) in
+            ((key, verify_route(cmd)) for key, cmd in commands.items())
+        )
     # What no instrument can supply: the story's value clause, the six INVEST evidence rows and
     # a scenario's Given/When/Then. Each gap is named with the sentence shape it wants.
     human: list[str] = []
+    # The route rule is forward-only in the gate, so it is named here rather than folded into
+    # `gaps`: an author sees what the next claim will refuse, on the unit that is being repaired.
+    human.extend(contract.acceptance_gaps(body))
     if any("User story" in gap for gap in gaps):
         human.append(
             "the user story: `As a <live actor>, I want <capability>, so that <observable "

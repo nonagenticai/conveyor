@@ -21,7 +21,7 @@
 //! matrix refuses is skipped and counted, never treated as a job failure.
 
 use conveyor_auth::Role;
-use conveyor_domain::{ListKind, RunStatus, TenantId};
+use conveyor_domain::{ListKind, RunStatus, TenantId, WipLimit, WipSlots, wip_slots};
 use conveyor_store as store;
 use serde_json::{Value, json};
 use sqlx::PgPool;
@@ -57,6 +57,13 @@ pub async fn wip_pull(
         tracing::error!(%error, "wip.pull: open the scoped transaction");
         ActionError::internal()
     })?;
+    let board = store::board::get_board_tx(&mut tx, tenant, board_id)
+        .await
+        .map_err(|error| store_error(error, action))?
+        .ok_or_else(|| ActionError::resource_not_found("board"))?;
+    // #2604 P3: the board's pull is a launch path too — a card on a project that may not start
+    // is refused by the same project-start authority as process, workflow and project starts.
+    crate::programme::assert_project_can_start(&mut tx, tenant, board.project_id).await?;
     let intake = store::list::list_of_kind_tx(&mut tx, tenant, board_id, ListKind::Intake)
         .await
         .map_err(|error| list_error(error, action))?
@@ -70,10 +77,17 @@ pub async fn wip_pull(
         .map_err(|error| store_error(error, action))?;
     let limit = active.list.wip_limit;
     // `None` is the old RM `effective_wip_limit = null`: no limit. A cap that is already met
-    // selects nothing, so the job is a no-op rather than an error.
-    let slots = match limit {
-        None => i64::MAX,
-        Some(cap) => (i64::from(cap) - busy).max(0),
+    // selects nothing, so the job is a no-op rather than an error. `busy` is a live-card count
+    // (never negative); a negative stored cap clamps to zero, as the old formula did.
+    let slots = match wip_slots(
+        match limit {
+            None => WipLimit::Unlimited,
+            Some(cap) => WipLimit::Capped(u32::try_from(cap.max(0)).unwrap_or(u32::MAX)),
+        },
+        u32::try_from(busy).unwrap_or(u32::MAX),
+    ) {
+        WipSlots::Unlimited => i64::MAX,
+        WipSlots::Remaining(remaining) => i64::from(remaining),
     };
     let mut selected = Vec::new();
     if slots > 0 {
@@ -138,6 +152,15 @@ pub async fn wip_pull(
                 outcome.skipped += 1;
             }
         }
+    }
+    // #2609: moving cards toward active is a handoff — call the one project-start seam once
+    // this pull actually moved a card. A project whose start was pending starts its start
+    // process once when the content is ready; otherwise the seam records the named pending
+    // prerequisite, so no card is left moved with neither a run nor a reason. A refusal other
+    // than a pending prerequisite, or a database failure, is surfaced.
+    if outcome.moved > 0 {
+        crate::board::projects::handoff_project_start(pool, app_key, tenant, board.project_id)
+            .await?;
     }
     Ok(outcome)
 }

@@ -1,0 +1,128 @@
+{
+  "buckets": {
+    "blocked": 0,
+    "needs-authoring": 1,
+    "readyauthor": 4,
+    "skip": 0
+  },
+  "dry_run": true,
+  "failed": [],
+  "gate": "documents.publish",
+  "generated_at": "2026-12-14T13:11:11+00:00",
+  "items": [
+    {
+      "authoring_artefact": null,
+      "body_sha256": "87cee2cd87f1388621f4bc2b2986895976196c7efd5e1d59d1521b1cc27d48c8",
+      "bucket": "needs-authoring",
+      "category": "evidence",
+      "claim_id": "output:01a1ded3-c134-7788-983c-69702f004525",
+      "decision": null,
+      "missing_headings": [
+        "Claim",
+        "Evidence",
+        "Verification",
+        "Links",
+        "Gap"
+      ],
+      "owner_member_id": "01a1efd4-c3e5-7b74-b32b-1b15683a8c4e",
+      "published_version": null,
+      "reason": "missing-heading",
+      "required_headings": [
+        "Claim",
+        "Evidence",
+        "Verification",
+        "Links",
+        "Gap"
+      ],
+      "source_id": "01a1ded3-c134-7788-983c-69702f004525",
+      "state": "worklist: needs-authoring",
+      "title": "The programme site is live"
+    },
+    {
+      "authoring_artefact": null,
+      "body_sha256": "770323fb99e5399431fce0c6e4706db715e67f95fe6df62daeb71d31f1b3dbdc",
+      "bucket": "readyauthor",
+      "category": "vision",
+      "claim_id": "output:01a1e006-d2f5-7048-8ec0-4fe8bc416ce6",
+      "decision": null,
+      "owner_member_id": "01a1efd4-c3e5-7b74-b32b-1b15683a8c4e",
+      "published_version": null,
+      "required_headings": [
+        "Purpose",
+        "Outcomes",
+        "Boundary",
+        "Who it serves"
+      ],
+      "source_id": "01a1e006-d2f5-7048-8ec0-4fe8bc416ce6",
+      "state": "planned",
+      "title": "Vision and mandate"
+    },
+    {
+      "authoring_artefact": null,
+      "body_sha256": "7dfdb8611cc93dc70802adf29e472605e7a5646779767356900650ddb71f61cd",
+      "bucket": "readyauthor",
+      "category": "blueprint",
+      "claim_id": "output:01a1e006-dacb-76e0-a45b-4f94de2bde4c",
+      "decision": null,
+      "owner_member_id": "01a1efd4-c3e5-7b74-b32b-1b15683a8c4e",
+      "published_version": null,
+      "required_headings": [
+        "Aggregates and services",
+        "Action registry and data model",
+        "Deployment estate",
+        "The to-be the projects deliver",
+        "Organisation and skills",
+        "Current, intermediate and target states"
+      ],
+      "source_id": "01a1e006-dacb-76e0-a45b-4f94de2bde4c",
+      "state": "planned",
+      "title": "Blueprint \u2014 the target architecture and operating model"
+    },
+    {
+      "authoring_artefact": null,
+      "body_sha256": "2d30cc07c09c49548c41f67a9bc42eebfbeded5e48451685a6c458b6661e55e5",
+      "bucket": "readyauthor",
+      "category": "business-case",
+      "claim_id": "output:01a1e006-e2ba-7372-87c7-61dbb38d2d6e",
+      "decision": null,
+      "owner_member_id": "01a1efd4-c3e5-7b74-b32b-1b15683a8c4e",
+      "published_version": null,
+      "required_headings": [
+        "Why now",
+        "Benefit map",
+        "Cost and risk posture",
+        "Licensing frame",
+        "Options, including doing nothing",
+        "Investment appraisal and cash flow",
+        "Capabilities the benefits depend on"
+      ],
+      "source_id": "01a1e006-e2ba-7372-87c7-61dbb38d2d6e",
+      "state": "planned",
+      "title": "Business case"
+    },
+    {
+      "authoring_artefact": null,
+      "body_sha256": "18c546896ca80c79894227ea600606d553176e18241f2b7cf84dd0d177d5f631",
+      "bucket": "readyauthor",
+      "category": "programme-plan",
+      "claim_id": "output:01a1e006-ea7f-719d-974b-d48952b3be3b",
+      "decision": null,
+      "owner_member_id": "01a1efd4-c3e5-7b74-b32b-1b15683a8c4e",
+      "published_version": null,
+      "required_headings": [
+        "Tranches",
+        "Projects and sequencing",
+        "Gates",
+        "First three months"
+      ],
+      "source_id": "01a1e006-ea7f-719d-974b-d48952b3be3b",
+      "state": "planned",
+      "title": "Programme plan \u2014 tranches, projects and sequencing"
+    }
+  ],
+  "limit": 5,
+  "population": 2248,
+  "schema": "reauthor-receipt/v2",
+  "skipped": [],
+  "tenant": "nonagentic"
+}

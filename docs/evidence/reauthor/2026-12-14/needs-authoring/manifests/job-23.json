@@ -1,0 +1,32 @@
+{
+  "01a1ff22-296c-77ce-a9bb-02f57bff8e1b": {
+    "body_file": "docs/evidence/reauthor/2026-12-14/needs-authoring/bodies/01a1ff22-296c-77ce-a9bb-02f57bff8e1b.md",
+    "category": "pi-plan",
+    "sha256": "94ead0456c7971a481b0d43280e774573ee9183e61dc9208a6b0aebde2e77e91",
+    "source_id": "01a1ff22-296c-77ce-a9bb-02f57bff8e1b"
+  },
+  "01a1ff76-1ac5-7318-9d4f-2e4b5af310f1": {
+    "body_file": "docs/evidence/reauthor/2026-12-14/needs-authoring/bodies/01a1ff76-1ac5-7318-9d4f-2e4b5af310f1.md",
+    "category": "pi-plan",
+    "sha256": "80cfa3582c39dcfa29eb9bed7977c80c8e0708f647ba9c1ad7ade87165b29a8d",
+    "source_id": "01a1ff76-1ac5-7318-9d4f-2e4b5af310f1"
+  },
+  "01a20051-62d5-76b5-9c22-a298c4c31c46": {
+    "body_file": "docs/evidence/reauthor/2026-12-14/needs-authoring/bodies/01a20051-62d5-76b5-9c22-a298c4c31c46.md",
+    "category": "pi-plan",
+    "sha256": "28232a6cb3a88ea8c5a8cfbcd1dda41c1ab07de22a86b0a03ae2422caa709be9",
+    "source_id": "01a20051-62d5-76b5-9c22-a298c4c31c46"
+  },
+  "01a22214-1814-720d-8dc7-f4ea5caef122": {
+    "body_file": "docs/evidence/reauthor/2026-12-14/needs-authoring/bodies/01a22214-1814-720d-8dc7-f4ea5caef122.md",
+    "category": "pi-plan",
+    "sha256": "dc8403d0f4534a7cab00f68ab1f7ddf6df9b3f25b7712fb2c4b93931f120b976",
+    "source_id": "01a22214-1814-720d-8dc7-f4ea5caef122"
+  },
+  "01a22860-6a38-77b7-8060-6936b9e948d3": {
+    "body_file": "docs/evidence/reauthor/2026-12-14/needs-authoring/bodies/01a22860-6a38-77b7-8060-6936b9e948d3.md",
+    "category": "pi-plan",
+    "sha256": "fc24a01924d8357fb3e52bd723ef099597ff9b2f4e283c08c405f03c90a790b5",
+    "source_id": "01a22860-6a38-77b7-8060-6936b9e948d3"
+  }
+}

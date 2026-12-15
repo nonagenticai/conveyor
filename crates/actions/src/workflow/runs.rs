@@ -180,6 +180,14 @@ pub async fn start_published_tx(
         None => None,
     };
 
+    // The one project-start authority (#2604): a ROOT workflow run may not start on a project
+    // that is not active, whose tranche is unauthorised, whose typed `blocks` dependencies are
+    // open, or whose inception outputs are unpublished. A child is a step already executing
+    // inside a started process and is not re-gated.
+    if parent.is_none() {
+        crate::programme::assert_project_can_start(&mut *tx, ctx.tenant, project_id).await?;
+    }
+
     // SPEC_V2 §5.8 (D69): a ROOT run on a work package starts only from an INVEST-ready spec —
     // the same gate `runs.create` and `cards.assign` take, so no seam can start what the
     // explicit entry point refuses. A project-scoped run has no card and a child is a step
@@ -189,6 +197,13 @@ pub async fn start_published_tx(
     {
         crate::control::run_create::assert_work_package_ready_tx(&mut *tx, ctx.tenant, card.id)
             .await?;
+        // Issue #2601: a card carrying a WBS node runs only under the project that owns the
+        // node; `project_id` was checked equal to the card's board project above, so it is the
+        // run's project. Refused before any run row, trace step or tick.
+        crate::control::run_create::assert_card_wbs_project_tx(
+            &mut *tx, ctx.tenant, card.id, project_id, action,
+        )
+        .await?;
     }
 
     // The cord stops this row by its scope: the run's project, the project's programme and (when
