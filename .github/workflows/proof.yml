@@ -19,9 +19,9 @@ on:
   workflow_dispatch:
   push:
     branches: ['issue/**', 'lane/**', 'slice/**']
-    paths: ['proof/**', 'proof/audit/**', 'proof/scripts/audit-witnesses.sh', 'crates/proof-core/**', 'crates/spec-ir/**', 'proof/features/**', 'proof/vocabulary.toml', 'scripts/proof/**', 'scripts/proof/conformance-*', 'scripts/proof/extraction-index.py', 'scripts/proof/tests/**', 'scripts/ci/tests/proof_audit.sh', 'Cargo.toml', 'Cargo.lock', '.github/workflows/proof.yml']
+    paths: ['proof/**', 'proof/audit/**', 'proof/scripts/audit-witnesses.sh', 'crates/proof-core/**', 'crates/spec-ir/**', 'proof/features/**', 'proof/vocabulary.toml', 'scripts/proof/**', 'scripts/proof/conformance-*', 'scripts/proof/extraction-index.py', 'scripts/proof/tests/**', 'scripts/ci/tests/proof_audit.sh', 'scripts/ci/tests/proof_bridge.sh', 'Cargo.toml', 'Cargo.lock', '.github/workflows/proof.yml']
   pull_request:
-    paths: ['proof/**', 'proof/audit/**', 'proof/scripts/audit-witnesses.sh', 'crates/proof-core/**', 'crates/spec-ir/**', 'proof/features/**', 'proof/vocabulary.toml', 'scripts/proof/**', 'scripts/proof/conformance-*', 'scripts/proof/extraction-index.py', 'scripts/proof/tests/**', 'scripts/ci/tests/proof_audit.sh', 'Cargo.toml', 'Cargo.lock', '.github/workflows/proof.yml']
+    paths: ['proof/**', 'proof/audit/**', 'proof/scripts/audit-witnesses.sh', 'crates/proof-core/**', 'crates/spec-ir/**', 'proof/features/**', 'proof/vocabulary.toml', 'scripts/proof/**', 'scripts/proof/conformance-*', 'scripts/proof/extraction-index.py', 'scripts/proof/tests/**', 'scripts/ci/tests/proof_audit.sh', 'scripts/ci/tests/proof_bridge.sh', 'Cargo.toml', 'Cargo.lock', '.github/workflows/proof.yml']
 
 permissions:
   contents: read
@@ -44,6 +44,12 @@ jobs:
 
       - name: the committed Lean and manifest must be re-derived, not hand edited
         run: cargo run --locked -p conveyor-spec-ir -- emit-lean --check
+
+      - name: the acceptance contracts and generated Lean scenarios are derived, not hand edited
+        run: cargo run --locked -p conveyor-spec-ir -- contracts --check
+
+      - name: the contract compiler's own tests
+        run: cargo test --locked -p conveyor-spec-ir --test contracts
 
       # #2423 P2: the extraction index is derived from the committed manifests and never authored.
       # Generating it in the same environment as the check is the determinism the --check asserts.
@@ -74,6 +80,9 @@ jobs:
 
       - name: lake build the extracted definitions and the theorem
         run: bash proof/scripts/check.sh
+
+      - name: the proof bridge controls — generated-layer imports and verifier axiom refusal
+        run: bash scripts/ci/tests/proof_bridge.sh
 
       # #2580: the trace model is pure core Lean; check.sh has populated proof/.elan on the host
       # bind mount, so the trace schema and pilot controls run the kernel here.
