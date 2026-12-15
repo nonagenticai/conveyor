@@ -14,7 +14,6 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 use std::time::Duration;
 
 use axum::Json;
-use axum::routing::any;
 use conveyor_domain::{Decision, TenantId};
 use conveyor_store as store;
 use serde_json::json;
@@ -74,13 +73,20 @@ impl Drop for Stub {
 async fn stub() -> Stub {
     let hits = Arc::new(AtomicUsize::new(0));
     let seen = hits.clone();
-    let app = axum::Router::new().fallback(any(move || {
-        let seen = seen.clone();
-        async move {
-            seen.fetch_add(1, Ordering::SeqCst);
-            Json(json!({ "ok": true }))
-        }
-    }));
+    // The webhook binding posts to its `endpoint_url`, whose path is `/`: only POST `/`
+    // answers; every other method or path is 404, so a wrong destination cannot pass.
+    let app = axum::Router::new()
+        .route(
+            "/",
+            axum::routing::post(move || {
+                let seen = seen.clone();
+                async move {
+                    seen.fetch_add(1, Ordering::SeqCst);
+                    Json(json!({ "ok": true }))
+                }
+            }),
+        )
+        .fallback(|| async { axum::http::StatusCode::NOT_FOUND });
     let listener = tokio::net::TcpListener::bind("127.0.0.1:0")
         .await
         .expect("bind the stub");

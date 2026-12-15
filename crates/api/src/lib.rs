@@ -489,11 +489,12 @@ mod tests {
         // (`studio.clip_regenerate|clip_renarrate|clip_voiceover`), #2416's narration and
         // audiobook actions, #2409's internal `media.inspect_app` action, #2588's nine
         // external `coding_workspaces.*` actions, conveyor#2568's
-        // conversations.import_turns|upsert, and #2679's 37 external `github.*`
-        // actions: 906 internal + 84 external = 990.
+        // conversations.import_turns|upsert, #2679's 37 external `github.*` actions, and
+        // main's internal `site.plan`, `site.publish` and `site.verify` actions at the
+        // 2026-12-15 merge: 909 internal + 84 external = 993.
         assert_eq!(
             registry.len(),
-            990,
+            993,
             "the live registry: S04–S11 + S16 (216) + S17's 8 benchmark actions (224) + S13's 6 \
              workflows actions (230) + S19 Part B's 7 eval actions (237) + S13's 3 workflow_runs \
              (240) + S15's 3 knowledge/memory actions (243) + S15 step 5's 7 capability actions \
