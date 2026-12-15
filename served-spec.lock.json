@@ -1,7 +1,7 @@
 {
   "version": 1,
   "operations": {
-    "GET /api/actions": "aa5ecdd120956c84cf81deb7729809c539a2d8d82afe4dddea5788b15e635131",
+    "GET /api/actions": "6fc9428e9fdf261c2903857e117616895c5b2a5f51a96f48735cfce322810a48",
     "GET /api/boards/{id}": "e1a5ad504ea61c9f6f4c9940f6bce0a13a06587c4545d9d52616852f0e67fa5b",
     "GET /api/boards/{id}/cards": "be3ca9f8fea011aa8b097206310d24ba4641698d2a8d239c5b2df6c48b784502",
     "GET /api/boards/{id}/webhooks": "5b77b802ff044156108b56072acb99bed0e2f9dfb5f2dc667b000af191cffd1b",
@@ -822,6 +822,9 @@
     "POST /api/actions/service_endpoint.test/invocations": "4367885634bff6c176cf6035d8c65df44c20d956a1bd89417d97275134269e75",
     "POST /api/actions/sheets.export/invocations": "9dd8f6c9c896e6a107938eef65190f73f899c06ab5e9fde69ac66e7d1097d323",
     "POST /api/actions/sheets.import/invocations": "cbe3ac9584784beebd7c5589f9043384c034adb46302f4007677d15ca4b0b662",
+    "POST /api/actions/site.plan/invocations": "6045d0ab3e45879b2edeb56ea953a2db5e09ea4e1541b382f2d5b22fe83a831a",
+    "POST /api/actions/site.publish/invocations": "dba7afe12297e51910629ed7dc5db5ef33eed8a21b153005c3d018647f469cd0",
+    "POST /api/actions/site.verify/invocations": "d2d9aa90874193ece311b694d7fa4b3e6a0afafe9f1203cd31518c3949a760d7",
     "POST /api/actions/sources.get/invocations": "61d999f385337b52dce003a7f9ef501b184b14bf6c54b971df5bb13d61f121e9",
     "POST /api/actions/sources.list/invocations": "d8a05937b72cb0648ec7303654d94344a2eda9be86ac81274ce4f73746603e01",
     "POST /api/actions/speech.voices/invocations": "8f689759d4369adc9adf28c555255a82c8107166e4c6f5567158f89b49e26e32",
