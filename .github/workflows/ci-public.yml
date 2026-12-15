@@ -1564,12 +1564,14 @@ jobs:
           persist-credentials: false
 
       - name: download the policy report
-        if: ${{ always() }}
+        # #2816: policy skips by design on a merge-proven push (#2684), so no artifact exists.
+        # download-artifact v8 has no if-no-files-found input; run the download only for the
+        # results that upload (policy uploads with if: always() when it ran).
+        if: ${{ always() && (needs.policy.result == 'success' || needs.policy.result == 'failure') }}
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: policy
           path: policy-report
-          if-no-files-found: ignore
 
       - name: the gates for this event passed
         env:
