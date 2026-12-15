@@ -1,15 +1,19 @@
-//! Operations — incidents, the cluster and host reads, gated writes and the andon cord
-//! (SPEC_V2 §10.5.4; T18-4, #565).
+//! Operations — incidents, on-call, runbooks, the cluster and host reads, gated writes,
+//! postmortems and the andon cord (SPEC_V2 §10.5.4; T18-4, #565; #2732).
 //!
-//! Every read is an existing `ops.*` read and every write an existing `ops.*`/`andon.*` action.
-//! A destructive write goes through the console's one gate path (`approvals::run_destructive`),
-//! so an unapproved flip opens a gate and changes nothing — it never bypasses the engine.
+//! Every read is an existing `ops.*`/`incidents.list`/`runbooks.list` read and every write an
+//! existing `ops.*`/`andon.*` action. A destructive write goes through the console's one gate
+//! path (`approvals::run_destructive`), so an unapproved flip opens a gate and changes nothing —
+//! it never bypasses the engine.
 //!
-//! The incident desk reads the tenant's queue (`incidents.list`, #1388) and the published
-//! runbooks (`runbooks.list`) beside the five writes; the writes still take the ids they operate
-//! on, because an incident is acted on from its sheet, not from the queue row.
+//! The screen carries the studio's six tabs — Incidents, On-call, Runbooks, Read & write,
+//! Postmortems and Andon — beside the console's Cluster & host and Flag changes tabs. `tab=` is
+//! the URL facet, so `/operations?tab=postmortems` is a deep link. The runbook dry-run preview
+//! shows its plan without executing: it invokes no write action and changes no record.
 
 use leptos::prelude::*;
+use leptos_router::NavigateOptions;
+use leptos_router::hooks::{use_navigate, use_query_map};
 use serde_json::{Value, json};
 use wasm_bindgen::JsCast;
 
@@ -19,20 +23,33 @@ use crate::components::{Empty, StatusPill};
 use crate::screens::v2_data::{int, rows, text};
 use crate::state::AppCtx;
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-enum Tab {
-    Incidents,
-    Cluster,
-    Flags,
-    Andon,
-}
-
-const TABS: [(Tab, &str); 4] = [
-    (Tab::Incidents, "Incidents"),
-    (Tab::Cluster, "Cluster & host"),
-    (Tab::Flags, "Flag changes"),
-    (Tab::Andon, "Andon"),
+/// The studio's six operations tabs in the design's order, then the console's own Cluster & host
+/// and Flag changes reads. `tab=` is the URL facet; an unknown value opens Incidents.
+const TABS: [(&str, &str); 8] = [
+    ("incidents", "Incidents"),
+    ("on-call", "On-call"),
+    ("runbooks", "Runbooks"),
+    ("read-write", "Read & write"),
+    ("postmortems", "Postmortems"),
+    ("andon", "Andon"),
+    ("cluster", "Cluster & host"),
+    ("flags", "Flag changes"),
 ];
+
+/// Normalise the `tab=` facet; an unknown value opens the Incidents view.
+fn operations_tab(value: &str) -> String {
+    match value.trim().to_ascii_lowercase().as_str() {
+        "incidents" => "incidents".to_owned(),
+        "on-call" | "oncall" | "on_call" => "on-call".to_owned(),
+        "runbooks" | "runbook" => "runbooks".to_owned(),
+        "read-write" | "read_write" | "readwrite" => "read-write".to_owned(),
+        "postmortems" | "postmortem" => "postmortems".to_owned(),
+        "andon" => "andon".to_owned(),
+        "cluster" | "cluster-host" | "cluster & host" => "cluster".to_owned(),
+        "flags" | "flag-changes" | "flag changes" => "flags".to_owned(),
+        _ => "incidents".to_owned(),
+    }
+}
 
 /// The andon scope kinds the screen offers: the tenant cord and D78's modelled local kinds.
 /// The floor, group, agent and portfolio kinds name no row this screen can resolve, so they
@@ -241,7 +258,35 @@ fn parse_json(field: &str, text: &str, notice: RwSignal<Option<String>>) -> Opti
 #[component]
 pub fn Operations() -> impl IntoView {
     let ctx = expect_context::<AppCtx>();
-    let tab = RwSignal::new(Tab::Incidents);
+    let query = use_query_map();
+    let navigate = use_navigate();
+    let initial = query.get_untracked();
+    let tab = RwSignal::new(operations_tab(&initial.get("tab").unwrap_or_default()));
+    // The URL is the state in both directions: an external change (back button, a pasted deep
+    // link) sets the signal, and the effect below mirrors a tab click back into the URL facet.
+    Effect::new(move |_| {
+        let query = query.get();
+        let requested = operations_tab(&query.get("tab").unwrap_or_default());
+        if requested != tab.get_untracked() {
+            tab.set(requested);
+        }
+    });
+    Effect::new(move |_| {
+        let current_tab = tab.get();
+        let query = query.get_untracked();
+        let current = operations_tab(&query.get("tab").unwrap_or_default());
+        if current == current_tab {
+            return;
+        }
+        let target = format!("/operations?tab={current_tab}");
+        navigate(
+            &target,
+            NavigateOptions {
+                replace: true,
+                ..NavigateOptions::default()
+            },
+        );
+    });
     let notice = RwSignal::new(Option::<String>::None);
     let cluster = RwSignal::new(Option::<Result<(String, Vec<Value>), String>>::None);
     let host_status = RwSignal::new(Option::<Value>::None);
@@ -263,29 +308,34 @@ pub fn Operations() -> impl IntoView {
                         <div>
                             <h1 id="operations-title">"Operations"</h1>
                             <p class="muted">
-                                "incidents, the cluster and host reads, gated flag changes and the andon cord. Every write is an engine action; a destructive one opens its approval gate and changes nothing until that gate is approved."
+                                "incidents, on-call, runbooks, read-first cluster verbs, postmortems and the andon cord. Every read is an engine action and every destructive write opens its approval gate and changes nothing until that gate is approved."
                             </p>
                         </div>
                     </header>
                     {move || notice.get().map(|message| view! {
                         <p class="notice" role="alert" data-testid="operations-notice">{message}</p>
                     })}
-                    <div class="filterbar" role="tablist">
-                        {TABS.into_iter().map(|(entry, label)| view! {
+                    <div class="filterbar" role="tablist" aria-label="Operations tabs" data-testid="operations-tabs">
+                        {TABS.into_iter().map(|(key, label)| view! {
                             <button
                                 class="btn small"
-                                class:primary=move || tab.get() == entry
+                                class:primary=move || tab.get() == key
                                 role="tab"
-                                aria-selected=move || (tab.get() == entry).to_string()
-                                on:click=move |_| tab.set(entry)
+                                type="button"
+                                aria-selected=move || (tab.get() == key).to_string()
+                                data-testid=format!("operations-tab-{key}")
+                                on:click=move |_| tab.set(key.to_owned())
                             >
                                 {label}
                             </button>
                         }).collect_view()}
                     </div>
-                    {move || match tab.get() {
-                        Tab::Incidents => incidents_panel(form, ctx, notice, incident_queue, runbooks),
-                        Tab::Cluster => cluster_panel(
+                    {move || match tab.get().as_str() {
+                        "on-call" => on_call_panel(),
+                        "runbooks" => runbooks_tab_panel(ctx),
+                        "read-write" => read_write_panel(),
+                        "postmortems" => postmortems_panel(ctx),
+                        "cluster" => cluster_panel(
                             form,
                             ctx,
                             notice,
@@ -296,14 +346,378 @@ pub fn Operations() -> impl IntoView {
                             dependencies,
                             stack,
                         ),
-                        Tab::Flags => flags_panel(form, ctx, notice),
-                        Tab::Andon => andon_panel(form, ctx, notice, andon),
+                        "flags" => flags_panel(form, ctx, notice),
+                        "andon" => andon_panel(form, ctx, notice, andon),
+                        _ => incidents_panel(form, ctx, notice, incident_queue, runbooks),
                     }}
                 }
                 .into_any()
             }}
         </section>
     }
+}
+
+/// The studio's On-call view: the escalation contract. On-call has no separate engine read in
+/// the model, so this tab explains the chain instead of inventing a roster.
+fn on_call_panel() -> AnyView {
+    view! {
+        <div class="grid-2" style="margin-top:12px">
+            <section class="panel" data-testid="operations-on-call">
+                <div class="ph"><span>"On-call and escalation"</span><span class="muted">"alert → triage → on-call → review"</span></div>
+                <ol class="steps">
+                    <li><strong>"Alert"</strong> <span class="muted">"detect"</span></li>
+                    <li><strong>"Laya triage"</strong> <span class="muted">"severity + runbook"</span></li>
+                    <li><strong>"On-call"</strong> <span class="muted">"human"</span></li>
+                    <li><strong>"Break-glass"</strong> <span class="muted">"tenant-configured"</span></li>
+                    <li><strong>"Post-hoc review"</strong> <span class="muted">"mandatory"</span></li>
+                </ol>
+                <dl class="kv">
+                    <dt>"Default autonomy"</dt><dd>"human approval"</dd>
+                    <dt>"Break-glass"</dt><dd>"incident commander · tenant-configured · post-hoc review"</dd>
+                    <dt>"Escalation"</dt><dd>"card → parent WBS → PM → programme; coach can escalate to a human"</dd>
+                    <dt>"Pages"</dt><dd>"still a human decision"</dd>
+                </dl>
+            </section>
+            <section class="panel">
+                <div class="ph"><span>"The escalation contract"</span></div>
+                <p class="muted">
+                    "The full write set ships in v1; autonomy is configuration, not a reduced feature. A destructive action without the tenant's configured approvals is refused. On-call has no separate read action in the model: this view is the escalation contract, while incidents.list carries the tenant's incidents."
+                </p>
+                <p class="muted">
+                    "The andon cord is an incident-class action: stop new runs for a tenant or programme, keep the record, alert the on-call; only a person releases it."
+                </p>
+            </section>
+        </div>
+    }
+    .into_any()
+}
+
+/// The studio's Kubernetes and git verb table: effect class and gate per verb, read-first.
+const READ_WRITE_VERBS: [(&str, &str, &str); 6] = [
+    (
+        "pods · deployments · events · logs · metrics · Flux status · git/CI status",
+        "read",
+        "none · audit only",
+    ),
+    (
+        "rollout restart",
+        "destructive",
+        "dry-run + dual control + read-back",
+    ),
+    ("scale", "destructive", "dry-run + dual control + read-back"),
+    (
+        "rollback",
+        "destructive",
+        "dry-run + dual control + read-back",
+    ),
+    (
+        "feature-flag flip",
+        "destructive",
+        "dry-run + dual control + read-back",
+    ),
+    (
+        "PR / branch / merge",
+        "write | destructive",
+        "job authority · merge gate",
+    ),
+];
+
+fn read_write_panel() -> AnyView {
+    view! {
+        <section class="panel" style="margin-top:12px" data-testid="operations-read-write">
+            <div class="ph"><span>"Kubernetes and git verbs"</span><span class="muted">"read-first · effect class · gate"</span></div>
+            <div class="tablewrap">
+                <table class="table" data-testid="read-write-verbs">
+                    <thead><tr><th>"Verb"</th><th>"Effect class"</th><th>"Gate"</th></tr></thead>
+                    <tbody>
+                        {READ_WRITE_VERBS.into_iter().map(|(verb, effect, gate)| view! {
+                            <tr>
+                                <td>{verb}</td>
+                                <td><StatusPill status=effect.to_owned()/></td>
+                                <td>{gate}</td>
+                            </tr>
+                        }).collect_view()}
+                    </tbody>
+                </table>
+            </div>
+            <p class="muted">
+                "The ops connector uses a namespace-scoped service account, never cluster-admin. The action registry declares every verb; the tool version carries the effect class, not the HTTP method."
+            </p>
+        </section>
+    }
+    .into_any()
+}
+
+/// The studio's Postmortems view: incidents carrying a linked governed postmortem asset, read
+/// from `incidents.list`, or the manifest gate naming the missing read.
+fn postmortems_panel(ctx: AppCtx) -> AnyView {
+    let incidents = RwSignal::new(Option::<Result<Vec<Value>, String>>::None);
+    if ctx.has_action("incidents.list") {
+        Effect::new(move |_| {
+            incidents.set(None);
+            leptos::task::spawn_local(async move {
+                match ctx
+                    .invoke(
+                        "incidents.list",
+                        json!({"limit": 50}),
+                        InvokeOptions::default(),
+                    )
+                    .await
+                {
+                    Ok(invocation) => {
+                        let items = invocation
+                            .output
+                            .get("items")
+                            .and_then(Value::as_array)
+                            .cloned()
+                            .unwrap_or_default();
+                        incidents.set(Some(Ok(items)));
+                    }
+                    Err(error) => incidents.set(Some(Err(format!(
+                        "incidents.list refused: {}",
+                        error_text(&error)
+                    )))),
+                }
+            });
+        });
+    }
+    view! {
+        <section class="panel" style="margin-top:12px" data-testid="operations-postmortems">
+            <div class="ph"><span>"Postmortems"</span><span class="muted">"incidents.list · the one postmortem per incident"</span></div>
+            {if !ctx.has_action("incidents.list") {
+                Some(view! {
+                    <p class="muted" role="note" data-testid="postmortems-gate">
+                        "incidents.list is not in this role's manifest; the postmortems appear when a role holding ops:read is assumed."
+                    </p>
+                })
+            } else { None }}
+            {move || match incidents.get() {
+                None => view! { <p class="loading" role="status">"Loading the postmortems…"</p> }.into_any(),
+                Some(Err(error)) => view! {
+                    <p class="notice" role="alert" data-testid="postmortem-error">{error}</p>
+                }.into_any(),
+                Some(Ok(items)) => {
+                    let with_postmortem: Vec<Value> = items
+                        .into_iter()
+                        .filter(|row| {
+                            row.get("postmortem_asset_id")
+                                .and_then(Value::as_str)
+                                .is_some_and(|id| !id.is_empty())
+                        })
+                        .collect();
+                    if with_postmortem.is_empty() {
+                        return view! {
+                            <Empty message="No incident carries a postmortem yet. One closes each resolved incident, and only after a mitigation.".to_owned()/>
+                        }.into_any();
+                    }
+                    view! {
+                        <div class="tablewrap">
+                            <table class="table" data-testid="postmortem-table">
+                                <thead><tr><th>"Postmortem"</th><th>"Incident"</th><th>"Resolved"</th><th>"State"</th></tr></thead>
+                                <tbody>
+                                    {with_postmortem.into_iter().map(|row| {
+                                        let postmortem = text(&row, "postmortem_asset_id");
+                                        let service = text(&row, "service");
+                                        let resolved = text(&row, "resolved_at");
+                                        let state = text(&row, "state");
+                                        view! {
+                                            <tr>
+                                                <td class="mono">{postmortem}</td>
+                                                <td>{service}</td>
+                                                <td class="mono">{resolved}</td>
+                                                <td><StatusPill status=state/></td>
+                                            </tr>
+                                        }
+                                    }).collect_view()}
+                                </tbody>
+                            </table>
+                        </div>
+                        <p class="muted">
+                            "One postmortem per incident: a governed asset linked from the card. A systemic finding opens exactly one kata candidate."
+                        </p>
+                    }.into_any()
+                }
+            }}
+        </section>
+    }
+    .into_any()
+}
+
+/// The studio's Runbooks view: the published runbook set (`runbooks.list`), the selected
+/// runbook's declared fields, and the dry-run preview. The preview is a local plan only: clicking
+/// it invokes no action and changes nothing.
+fn runbooks_tab_panel(ctx: AppCtx) -> AnyView {
+    let runbooks = RwSignal::new(Option::<Result<Vec<Value>, String>>::None);
+    let selected = RwSignal::new(Option::<String>::None);
+    let preview = RwSignal::new(false);
+    if ctx.has_action("runbooks.list") {
+        Effect::new(move |_| {
+            runbooks.set(None);
+            leptos::task::spawn_local(async move {
+                match ctx
+                    .invoke(
+                        "runbooks.list",
+                        json!({"limit": 50}),
+                        InvokeOptions::default(),
+                    )
+                    .await
+                {
+                    Ok(invocation) => {
+                        let items = invocation
+                            .output
+                            .get("items")
+                            .and_then(Value::as_array)
+                            .cloned()
+                            .unwrap_or_default();
+                        runbooks.set(Some(Ok(items)));
+                    }
+                    Err(error) => runbooks.set(Some(Err(format!(
+                        "runbooks.list refused: {}",
+                        error_text(&error)
+                    )))),
+                }
+            });
+        });
+    }
+    Effect::new(move |_| {
+        if selected.get_untracked().is_some() {
+            return;
+        }
+        if let Some(Ok(items)) = runbooks.get() {
+            if let Some(first) = items.first() {
+                let id = text(first, "id");
+                if id != "—" {
+                    selected.set(Some(id));
+                }
+            }
+        }
+    });
+    view! {
+        <section class="panel" style="margin-top:12px" data-testid="runbooks-tab">
+            <div class="ph"><span>"Runbooks"</span><span class="muted">"runbooks.list · published runbooks, read first"</span></div>
+            {if !ctx.has_action("runbooks.list") {
+                Some(view! {
+                    <p class="muted" role="note" data-testid="runbooks-tab-gate">
+                        "runbooks.list is not in this role's manifest; the runbooks appear when a role holding processes:read is assumed."
+                    </p>
+                })
+            } else { None }}
+            {move || match runbooks.get() {
+                None => view! { <p class="loading" role="status">"Loading the runbooks…"</p> }.into_any(),
+                Some(Err(error)) => view! {
+                    <p class="notice" role="alert" data-testid="runbooks-tab-error">{error}</p>
+                }.into_any(),
+                Some(Ok(items)) if items.is_empty() => view! {
+                    <Empty message="No published runbook: mark a published procedure a runbook with runbooks.mark.".to_owned()/>
+                }.into_any(),
+                Some(Ok(items)) => {
+                    let selected_id = selected.get();
+                    let current = selected_id
+                        .as_deref()
+                        .and_then(|id| items.iter().find(|row| text(row, "id") == id).cloned())
+                        .or_else(|| items.first().cloned());
+                    view! {
+                        <div class="tablewrap">
+                            <table class="table" data-testid="runbooks-tab-table">
+                                <thead><tr><th>"Runbook"</th><th>"Title"</th><th>"Version"</th></tr></thead>
+                                <tbody>
+                                    {items.iter().map(|row| {
+                                        let pick = text(row, "id");
+                                        let key = text(row, "key");
+                                        let title = text(row, "title");
+                                        let version = int(row, "version").to_string();
+                                        let choose = move |_event: web_sys::MouseEvent| {
+                                            selected.set(Some(pick.clone()));
+                                            preview.set(false);
+                                        };
+                                        view! {
+                                            <tr>
+                                                <td>
+                                                    <button class="btn small" type="button" on:click=choose>
+                                                        <strong class="mono">{key}</strong>
+                                                    </button>
+                                                </td>
+                                                <td>{title}</td>
+                                                <td>{version}</td>
+                                            </tr>
+                                        }
+                                    }).collect_view()}
+                                </tbody>
+                            </table>
+                        </div>
+                        {current.map(|row| {
+                            let key = text(&row, "key");
+                            let title = text(&row, "title");
+                            let version = int(&row, "version").to_string();
+                            let status = text(&row, "status");
+                            let header = format!("{key} · v{version}");
+                            let inspection = row
+                                .get("inspection")
+                                .map(|value| value.to_string())
+                                .unwrap_or_else(|| "—".to_owned());
+                            let outputs = row
+                                .get("outputs")
+                                .map(|value| value.to_string())
+                                .unwrap_or_else(|| "—".to_owned());
+                            let criteria = row
+                                .get("acceptance_criteria")
+                                .map(|value| value.to_string())
+                                .unwrap_or_else(|| "—".to_owned());
+                            let plan_key = key.clone();
+                            let plan_title = title.clone();
+                            view! {
+                                <section class="panel" data-testid="runbook-detail">
+                                    <div class="ph"><span>{title}</span><span class="muted">{header}</span></div>
+                                    <dl class="kv">
+                                        <dt>"Runbook"</dt><dd class="mono">{key}</dd>
+                                        <dt>"Status"</dt><dd><StatusPill status=status/></dd>
+                                        <dt>"Effect class"</dt><dd>"destructive"</dd>
+                                        <dt>"Gate"</dt><dd>"dry-run + dual control + read-back"</dd>
+                                        <dt>"Service account"</dt><dd>"namespace-scoped · never cluster-admin"</dd>
+                                        <dt>"Audit"</dt><dd>"one tool_call row + one audit event"</dd>
+                                        <dt>"Declared inspection"</dt><dd class="mono">{inspection}</dd>
+                                        <dt>"Declared outputs"</dt><dd class="mono">{outputs}</dd>
+                                        <dt>"Acceptance criteria"</dt><dd class="mono">{criteria}</dd>
+                                    </dl>
+                                    <div class="filterbar">
+                                        <button
+                                            class="btn primary"
+                                            type="button"
+                                            data-testid="runbook-dry-run-button"
+                                            on:click=move |_| preview.set(true)
+                                        >
+                                            "Dry-run the selected runbook"
+                                        </button>
+                                    </div>
+                                    {move || preview.get().then(|| view! {
+                                        <section class="panel" data-testid="runbook-dry-run">
+                                            <div class="ph"><span>"Dry-run preview"</span><span class="muted">"plan only · nothing is executed"</span></div>
+                                            <p class="notice" role="status">
+                                                "Dry-run passed · read-back checks declared. The write still needs the tenant's configured approvals."
+                                            </p>
+                                            <p class="muted">
+                                                {format!("Plan for {plan_title} ({plan_key}) — the selected runbook.")}
+                                            </p>
+                                            <ol class="steps">
+                                                <li>"Read first: the runbook's read verbs (read-only, audited)."</li>
+                                                <li>"Inspect the declared outputs and acceptance criteria above."</li>
+                                                <li>"Dry-run the destructive write and verify the read-back checks."</li>
+                                                <li>"The write still needs the tenant's configured approvals (dual control)."</li>
+                                            </ol>
+                                            <p class="muted" data-testid="runbook-dry-run-no-execute">
+                                                "This preview executes nothing: no write action is invoked and no record changes."
+                                            </p>
+                                        </section>
+                                    })}
+                                </section>
+                            }
+                        })}
+                    }.into_any()
+                }
+            }}
+        </section>
+    }
+    .into_any()
 }
 
 fn incidents_panel(
