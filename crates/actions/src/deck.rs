@@ -37,7 +37,7 @@
 
 use std::path::{Path, PathBuf};
 
-use conveyor_deck::{AnimationMetadata, Deck, DeckError, DeckNotes};
+use conveyor_deck::{AnimationMetadata, Deck, DeckError, DeckNotes, Theme, ThemeIssue};
 use conveyor_domain::TenantId;
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
@@ -74,8 +74,13 @@ const PPTX_MEDIA_TYPE: &str =
 const PDF_MEDIA_TYPE: &str = "application/pdf";
 /// A ZIP archive — the shape a `png` request returns, one entry per slide.
 const ZIP_MEDIA_TYPE: &str = "application/zip";
+/// The Office theme package (`.thmx`) MIME type.
+const THMX_MEDIA_TYPE: &str = "application/vnd.ms-officetheme";
+/// The PowerPoint template (`.potx`) MIME type.
+const POTX_MEDIA_TYPE: &str =
+    "application/vnd.openxmlformats-officedocument.presentationml.template";
 
-/// The three artefacts the deck model renders to.
+/// The artefacts the deck model renders to.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "lowercase")]
 pub enum DeckFormat {
@@ -85,6 +90,10 @@ pub enum DeckFormat {
     Pdf,
     /// A ZIP of one PNG per slide.
     Png,
+    /// An Office theme package (`.thmx`) carrying the theme's `theme1.xml`.
+    Thmx,
+    /// A PowerPoint template (`.potx`) of the deck, with the template main content type.
+    Potx,
 }
 
 impl DeckFormat {
@@ -94,6 +103,8 @@ impl DeckFormat {
             Self::Pptx => "pptx",
             Self::Pdf => "pdf",
             Self::Png => "png",
+            Self::Thmx => "thmx",
+            Self::Potx => "potx",
         }
     }
 
@@ -103,8 +114,54 @@ impl DeckFormat {
             Self::Pptx => PPTX_MEDIA_TYPE,
             Self::Pdf => PDF_MEDIA_TYPE,
             Self::Png => ZIP_MEDIA_TYPE,
+            Self::Thmx => THMX_MEDIA_TYPE,
+            Self::Potx => POTX_MEDIA_TYPE,
         }
     }
+
+    /// The file extension used for a stored document's title.
+    fn extension(self) -> &'static str {
+        match self {
+            Self::Pptx => "pptx",
+            Self::Pdf => "pdf",
+            Self::Png => "zip",
+            Self::Thmx => "thmx",
+            Self::Potx => "potx",
+        }
+    }
+}
+
+/// Where a rendered artefact should go.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "lowercase")]
+pub enum DeckDestination {
+    /// Base64 in the response, capped at [`MAX_INLINE_BYTES`].
+    #[default]
+    Inline,
+    /// Stored as a tenant document; the response carries its id, not its bytes.
+    Document,
+}
+
+/// A stored design-theme document reference.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct ThemeDocument {
+    /// The tenant document holding a `design-theme` JSON profile.
+    pub document_id: Uuid,
+}
+
+/// A theme supplied to a deck action: a name, an inline profile, or a stored design-theme
+/// document.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+#[serde(untagged)]
+#[allow(clippy::large_enum_variant)]
+pub enum ThemeInput {
+    /// `conveyor` or `default` (the plain conveyor theme); any other name is refused.
+    Named(String),
+    /// A stored `design-theme` document by id.
+    Document(ThemeDocument),
+    /// An inline [`Theme`] profile.
+    Inline(Theme),
 }
 
 /// The input: one deck and the format to render it to.
@@ -118,6 +175,13 @@ pub struct DeckRenderIn {
     /// The directory an image slide's relative path resolves against.
     #[serde(default = "default_base")]
     pub base: String,
+    /// An optional theme: a name (`conveyor`/`default`), an inline theme profile, or a stored
+    /// design-theme document. Overrides a theme carried inside `deck`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub theme: Option<ThemeInput>,
+    /// `inline` (default) or `document`.
+    #[serde(rename = "as", default)]
+    pub destination: DeckDestination,
 }
 
 /// `.` — the process working directory, which is the job's work directory in the server.
@@ -128,7 +192,7 @@ fn default_base() -> String {
 /// The rendered artefact: its bytes inline, with the identity a caller can verify them by.
 #[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
 pub struct DeckRenderOut {
-    /// `pptx`, `pdf` or `png`, exactly as requested.
+    /// `pptx`, `pdf`, `png`, `thmx` or `potx`, exactly as requested.
     pub format: String,
     /// The artefact's MIME type. A `png` request is a ZIP of PNGs.
     pub media_type: String,
@@ -138,8 +202,11 @@ pub struct DeckRenderOut {
     pub sha256: String,
     /// The number of slides rendered — the PDF's page count and the PNG ZIP's entry count.
     pub pages: u64,
-    /// The artefact itself, standard base64 (padded).
+    /// The artefact itself, standard base64 (padded); empty in document mode.
     pub base64: String,
+    /// The stored document's id, in `document` mode.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub document_id: Option<Uuid>,
 }
 
 /// Render one deck to the requested artefact.
@@ -155,11 +222,11 @@ pub struct DeckRenderOut {
     tenancy = "tenant"
 )]
 async fn decks_render(
-    _tx: &mut PgConnection,
-    _ctx: HandlerCtx,
+    tx: &mut PgConnection,
+    ctx: HandlerCtx,
     input: DeckRenderIn,
 ) -> Result<DeckRenderOut, ActionError> {
-    render_deck(&input)
+    render_deck_async(tx, &ctx, &input, DECKS_RENDER).await
 }
 
 /// `produce.deck` — §10.4's name for the deck primitive (#2331), over `decks.render`'s one
@@ -184,38 +251,226 @@ async fn produce_deck(
     decks_render(tx, ctx, input).await
 }
 
-/// The handler's whole body, split out so the tests can render without a database connection.
-fn render_deck(input: &DeckRenderIn) -> Result<DeckRenderOut, ActionError> {
-    use base64::Engine as _;
+/// What the caller's `theme` input resolved to: nothing supplied, the plain conveyor theme
+/// (overriding any deck theme), or an explicit profile.
+#[allow(clippy::large_enum_variant)]
+enum ThemeChoice {
+    Unspecified,
+    Plain,
+    Theme(Theme),
+}
 
+/// The handler's whole body for an invocation: resolves a stored theme document and can store
+/// the rendered artefact past the inline cap.
+async fn render_deck_async(
+    tx: &mut PgConnection,
+    ctx: &HandlerCtx,
+    input: &DeckRenderIn,
+    action: &str,
+) -> Result<DeckRenderOut, ActionError> {
     let base = resolve_base(&input.base)?;
-    let artefact = match input.format {
-        DeckFormat::Pptx => conveyor_deck::to_pptx_in(&input.deck, &base),
-        DeckFormat::Pdf => conveyor_deck::to_pdf(&input.deck, &base),
-        DeckFormat::Png => png_archive(&input.deck, &base),
+    let choice = resolve_theme(tx, ctx.tenant, action, input.theme.as_ref()).await?;
+    let mut deck = input.deck.clone();
+    match choice {
+        ThemeChoice::Unspecified => {}
+        ThemeChoice::Plain => deck.set_theme(None),
+        ThemeChoice::Theme(theme) => deck.set_theme(Some(theme)),
+    }
+    let (artefact, pages) = render_artefact(&deck, input.format, &base)?;
+    match input.destination {
+        DeckDestination::Inline => {
+            if artefact.len() > MAX_INLINE_BYTES {
+                return Err(too_large_refusal(&artefact));
+            }
+            Ok(inline_out(input.format, artefact, pages))
+        }
+        DeckDestination::Document => {
+            let bytes = artefact.len() as u64;
+            let sha256 = sha256_hex(&artefact);
+            let title = output_title(&deck, input.format);
+            let (document, _size) = create_from_bytes(
+                tx,
+                &ctx.call(),
+                NewBytesDocument {
+                    action,
+                    title: &title,
+                    content_type: input.format.media_type(),
+                    kind: "document",
+                    project_id: None,
+                    parent_document_id: None,
+                    category: None,
+                    unit: None,
+                    meta: None,
+                },
+                artefact,
+            )
+            .await?;
+            let document_id = Uuid::parse_str(&document.id).map_err(|error| {
+                tracing::error!(%error, document = %document.id, "the stored deck's id is not a uuid");
+                ActionError::internal()
+            })?;
+            Ok(DeckRenderOut {
+                format: input.format.as_str().to_owned(),
+                media_type: input.format.media_type().to_owned(),
+                bytes,
+                sha256,
+                pages,
+                base64: String::new(),
+                document_id: Some(document_id),
+            })
+        }
+    }
+}
+
+/// The handler's whole body for the no-database path: inline theme only, inline output.
+fn render_deck(input: &DeckRenderIn) -> Result<DeckRenderOut, ActionError> {
+    let base = resolve_base(&input.base)?;
+    let mut deck = input.deck.clone();
+    match &input.theme {
+        None => {}
+        Some(ThemeInput::Named(name)) => match name.trim() {
+            "conveyor" | "default" => deck.set_theme(None),
+            other => return Err(unsupported_theme(other)),
+        },
+        Some(ThemeInput::Inline(theme)) => {
+            theme.validate().map_err(theme_refusal)?;
+            deck.set_theme(Some(theme.clone()));
+        }
+        Some(ThemeInput::Document(reference)) => {
+            return Err(invalid_field(
+                "theme",
+                "unsupported",
+                format!(
+                    "the stored design-theme document `{}` needs the invocation path",
+                    reference.document_id
+                ),
+            ));
+        }
+    }
+    let (artefact, pages) = render_artefact(&deck, input.format, &base)?;
+    if artefact.len() > MAX_INLINE_BYTES {
+        return Err(too_large_refusal(&artefact));
+    }
+    Ok(inline_out(input.format, artefact, pages))
+}
+
+/// Render one deck (theme already applied) into `format`, returning its bytes and page count.
+fn render_artefact(
+    deck: &Deck,
+    format: DeckFormat,
+    base: &Path,
+) -> Result<(Vec<u8>, u64), ActionError> {
+    let bytes = match format {
+        DeckFormat::Pptx => conveyor_deck::to_pptx_in(deck, base),
+        DeckFormat::Pdf => conveyor_deck::to_pdf(deck, base),
+        DeckFormat::Png => png_archive(deck, base),
+        DeckFormat::Thmx => conveyor_deck::to_thmx(deck.theme()),
+        DeckFormat::Potx => conveyor_deck::to_potx_in(deck, base),
     }
     .map_err(deck_error)?;
+    let pages = match format {
+        DeckFormat::Thmx => 0,
+        _ => deck.slides.len() as u64,
+    };
+    Ok((bytes, pages))
+}
 
-    if artefact.len() > MAX_INLINE_BYTES {
-        return Err(ActionError::invalid_input(vec![FieldError {
-            field: "deck".to_owned(),
-            code: "too_large".to_owned(),
-            detail: format!(
-                "the rendered deck is {} bytes; the inline cap is {MAX_INLINE_BYTES} — post it to \
-                 the documents route instead",
-                artefact.len()
-            ),
-        }]));
-    }
+fn inline_out(format: DeckFormat, artefact: Vec<u8>, pages: u64) -> DeckRenderOut {
+    use base64::Engine as _;
 
-    Ok(DeckRenderOut {
-        format: input.format.as_str().to_owned(),
-        media_type: input.format.media_type().to_owned(),
+    DeckRenderOut {
+        format: format.as_str().to_owned(),
+        media_type: format.media_type().to_owned(),
         bytes: artefact.len() as u64,
         sha256: sha256_hex(&artefact),
-        pages: input.deck.slides.len() as u64,
+        pages,
         base64: base64::engine::general_purpose::STANDARD.encode(&artefact),
-    })
+        document_id: None,
+    }
+}
+
+fn too_large_refusal(artefact: &[u8]) -> ActionError {
+    ActionError::invalid_input(vec![FieldError {
+        field: "deck".to_owned(),
+        code: "too_large".to_owned(),
+        detail: format!(
+            "the rendered deck is {} bytes; the inline cap is {MAX_INLINE_BYTES} — post it to \
+             the documents route instead",
+            artefact.len()
+        ),
+    }])
+}
+
+/// Resolve the `theme` input: a name, an inline profile, or a stored `design-theme` document.
+async fn resolve_theme(
+    tx: &mut PgConnection,
+    tenant: TenantId,
+    action: &str,
+    input: Option<&ThemeInput>,
+) -> Result<ThemeChoice, ActionError> {
+    let Some(input) = input else {
+        return Ok(ThemeChoice::Unspecified);
+    };
+    let theme = match input {
+        ThemeInput::Named(name) => {
+            return match name.trim() {
+                "conveyor" | "default" => Ok(ThemeChoice::Plain),
+                other => Err(unsupported_theme(other)),
+            };
+        }
+        ThemeInput::Inline(theme) => theme.clone(),
+        ThemeInput::Document(reference) => {
+            let loaded = fetch_bytes(&mut *tx, tenant, reference.document_id, action).await?;
+            if loaded.content_type != "application/json" {
+                return Err(invalid_field(
+                    "theme",
+                    "not_a_theme",
+                    format!(
+                        "the document `{}` is {}, not a design-theme JSON profile",
+                        reference.document_id, loaded.content_type
+                    ),
+                ));
+            }
+            conveyor_deck::theme::from_document_bytes(&loaded.bytes).map_err(|reason| {
+                invalid_field(
+                    "theme",
+                    "not_a_theme",
+                    format!(
+                        "the document `{}` is not a theme profile: {reason}",
+                        reference.document_id
+                    ),
+                )
+            })?
+        }
+    };
+    theme.validate().map_err(theme_refusal)?;
+    Ok(ThemeChoice::Theme(theme))
+}
+
+fn theme_refusal(issue: ThemeIssue) -> ActionError {
+    invalid_field(
+        "theme",
+        "invalid_theme",
+        format!("theme field `{}`: {}", issue.field, issue.reason),
+    )
+}
+
+fn unsupported_theme(name: &str) -> ActionError {
+    invalid_field(
+        "theme",
+        "unsupported",
+        format!(
+            "{name:?} is not a theme this writer can apply; name `conveyor` or `default`, supply \
+             an inline theme profile, or name a stored design-theme document"
+        ),
+    )
+}
+
+/// The stored document's title: the deck title plus the format's extension.
+fn output_title(deck: &Deck, format: DeckFormat) -> String {
+    let title = deck.title.trim();
+    let stem = if title.is_empty() { "deck" } else { title };
+    format!("{stem}.{}", format.extension())
 }
 
 /// Package the deck's PNGs with `conveyor-deck`'s own stored-ZIP writer.
@@ -242,8 +497,12 @@ fn png_archive(deck: &Deck, base: &Path) -> Result<Vec<u8>, DeckError> {
 /// directly traceable to `DeckError::EmptyBullets`; its message already names the slide and the
 /// field.
 fn deck_error(error: DeckError) -> ActionError {
+    let field = match &error {
+        DeckError::InvalidTheme { .. } => "theme",
+        _ => "deck",
+    };
     ActionError::invalid_input(vec![FieldError {
-        field: "deck".to_owned(),
+        field: field.to_owned(),
         code: error.code().to_owned(),
         detail: error.to_string(),
     }])
@@ -563,9 +822,10 @@ pub struct GenerateDeckIn {
     pub title: String,
     /// The slides in presentation order. At least one.
     pub slides: Vec<GenerateDeckSlide>,
-    /// The requested theme. The writer emits one fixed `conveyor` theme, so only that name
-    /// (or `default`) is accepted; a theme the writer cannot apply is refused, never ignored.
-    pub theme: Option<String>,
+    /// The requested theme: a name (`conveyor`/`default`), an inline theme profile, or a stored
+    /// design-theme document. An unknown name or non-theme document is refused by field.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub theme: Option<ThemeInput>,
     /// The stored document's title. Defaults to the deck title.
     pub name: Option<String>,
     /// Per-slide entrance animations and transitions, carried into the pptx.
@@ -620,9 +880,12 @@ async fn media_generate_deck(
 ) -> Result<GenerateDeckOut, ActionError> {
     // Render first: nothing is written, and no object is stored, until the whole input
     // validates and every requested package is in memory.
-    check_theme(input.theme.as_deref())?;
+    let theme_choice = resolve_theme(tx, ctx.tenant, GENERATE_DECK, input.theme.as_ref()).await?;
     let formats = requested_formats(input.formats.as_deref())?;
-    let (deck, notes) = build_deck(tx, ctx.tenant, &input).await?;
+    let (mut deck, notes) = build_deck(tx, ctx.tenant, &input).await?;
+    if let ThemeChoice::Theme(theme) = theme_choice {
+        deck.set_theme(Some(theme));
+    }
 
     let mut pptx_bytes = None;
     let mut pdf_bytes = None;
@@ -945,27 +1208,6 @@ fn notes_content(slide: &GenerateDeckSlide) -> Option<&str> {
         .filter(|notes| !notes.trim().is_empty())
 }
 
-/// `conveyor-deck` has no theme input; it always writes its fixed `conveyor` theme. A name
-/// that selects exactly that output is accepted (and changes nothing); any other name would
-/// promise a look the writer cannot produce, so it is a typed refusal — never a silent no-op.
-fn check_theme(theme: Option<&str>) -> Result<(), ActionError> {
-    let Some(theme) = theme else {
-        return Ok(());
-    };
-    let theme = theme.trim();
-    if matches!(theme, "conveyor" | "default") {
-        return Ok(());
-    }
-    Err(invalid_field(
-        "theme",
-        "unsupported",
-        format!(
-            "{theme:?} is not a theme this writer can apply; it emits one fixed `conveyor` \
-             theme, and a different theme is refused rather than ignored"
-        ),
-    ))
-}
-
 /// The stored document's title: the caller's `name`, else the deck's own title.
 fn document_title(input: &GenerateDeckIn) -> String {
     let name = input.name.as_deref().map(str::trim).unwrap_or_default();
@@ -986,6 +1228,7 @@ fn deck_refusal(error: DeckError) -> ActionError {
     let field = match &error {
         DeckError::TextTooLong { location, .. } if location.starts_with("deck field") => "title",
         DeckError::NotesSlideKey { .. } | DeckError::NotesDuplicate { .. } => "slides",
+        DeckError::InvalidTheme { .. } => "theme",
         DeckError::AnimationSlideKey { .. }
         | DeckError::AnimationTooMany { .. }
         | DeckError::AnimationRoleNotCarried { .. }
@@ -1040,6 +1283,8 @@ mod tests {
             deck,
             format,
             base: ".".to_owned(),
+            theme: None,
+            destination: DeckDestination::Inline,
         }
     }
 

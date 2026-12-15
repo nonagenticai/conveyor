@@ -42,14 +42,18 @@
 //! ```
 
 mod ooxml;
+pub mod theme;
 
+use std::borrow::Cow;
 use std::collections::BTreeMap;
 use std::fs;
 use std::io::ErrorKind;
 use std::path::Path;
 
-use schemars::JsonSchema;
-use serde::{Deserialize, Serialize};
+use schemars::{JsonSchema, Schema, SchemaGenerator};
+use serde::{Deserialize, Deserializer, Serialize, Serializer};
+
+pub use theme::{Palette, Theme, ThemeIssue};
 
 /// The most slides one deck may carry.
 pub const MAX_SLIDES: usize = 100;
@@ -72,7 +76,7 @@ pub const MAX_TRANSITION_DURATION_MS: u32 = 5_000;
 pub mod svg;
 
 /// One deck: a title and its ordered slides.
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
+#[derive(Debug, Clone, PartialEq)]
 pub struct Deck {
     /// The deck's title. Carried by the model; the v1 slides each carry their own title.
     pub title: String,
@@ -80,8 +84,85 @@ pub struct Deck {
     pub slides: Vec<Slide>,
     /// The per-slide entrance animations and transitions. Empty for a plain deck, and omitted
     /// from the JSON when empty, so a deck written before this member existed keeps its shape.
-    #[serde(default, skip_serializing_if = "AnimationMetadata::is_empty")]
     pub animation: AnimationMetadata,
+}
+
+/// The JSON wire form of [`Deck`]: `theme` is the optional top-level member and `animation`
+/// stays omitted when empty.
+#[derive(Serialize)]
+struct DeckWire<'a> {
+    title: &'a str,
+    slides: &'a Vec<Slide>,
+    #[serde(skip_serializing_if = "AnimationMetadata::is_empty")]
+    animation: &'a AnimationMetadata,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    theme: Option<&'a Theme>,
+}
+
+#[derive(Deserialize)]
+struct DeckInput {
+    title: String,
+    slides: Vec<Slide>,
+    #[serde(default)]
+    animation: AnimationMetadata,
+    #[serde(default)]
+    theme: Option<Theme>,
+}
+
+impl Serialize for Deck {
+    fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        DeckWire {
+            title: &self.title,
+            slides: &self.slides,
+            animation: &self.animation,
+            theme: self.theme(),
+        }
+        .serialize(serializer)
+    }
+}
+
+impl<'de> Deserialize<'de> for Deck {
+    fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        let input = DeckInput::deserialize(deserializer)?;
+        let mut animation = input.animation;
+        animation.theme = input.theme;
+        Ok(Deck {
+            title: input.title,
+            slides: input.slides,
+            animation,
+        })
+    }
+}
+
+impl JsonSchema for Deck {
+    fn schema_name() -> Cow<'static, str> {
+        "Deck".into()
+    }
+
+    fn json_schema(generator: &mut SchemaGenerator) -> Schema {
+        #[allow(dead_code)]
+        #[derive(JsonSchema)]
+        struct DeckSchema {
+            /// The deck's title. Carried by the model; the v1 slides each carry their own title.
+            title: String,
+            /// The slides, in presentation order.
+            slides: Vec<Slide>,
+            /// The per-slide entrance animations and transitions. Empty for a plain deck, and
+            /// omitted from the JSON when empty, so a deck written before this member existed
+            /// keeps its shape.
+            #[serde(default, skip_serializing_if = "AnimationMetadata::is_empty")]
+            animation: AnimationMetadata,
+            /// The deck's optional theme. Omitted when the deck uses the plain conveyor theme.
+            #[serde(default, skip_serializing_if = "Option::is_none")]
+            theme: Option<Theme>,
+        }
+        let mut schema = DeckSchema::json_schema(generator);
+        schema.insert(
+            "title".to_owned(),
+            serde_json::Value::String(Self::schema_name().into_owned()),
+        );
+        schema
+    }
 }
 
 /// One slide. The `layout` tag is the discriminant; the four variants are the whole v1 set.
@@ -302,6 +383,10 @@ pub struct AnimationMetadata {
     /// One transition per slide.
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub transitions: BTreeMap<String, Transition>,
+    /// The deck-level theme, kept beside the animation metadata so `Deck`'s public fields stay
+    /// unchanged for existing struct literals; serialised by `Deck`'s top-level `theme` member.
+    #[serde(skip)]
+    pub(crate) theme: Option<Theme>,
 }
 
 impl AnimationMetadata {
@@ -364,6 +449,22 @@ impl DeckNotes {
 }
 
 impl Deck {
+    /// The deck's optional theme, when it carries one.
+    pub fn theme(&self) -> Option<&Theme> {
+        self.animation.theme.as_ref()
+    }
+
+    /// Attach (or clear) the deck's theme in place.
+    pub fn set_theme(&mut self, theme: Option<Theme>) {
+        self.animation.theme = theme;
+    }
+
+    /// Attach `theme`, returning the deck for chaining.
+    pub fn with_theme(mut self, theme: Theme) -> Self {
+        self.animation.theme = Some(theme);
+        self
+    }
+
     /// The entrance animations for 1-based slide number `slide`; empty when it carries none.
     pub fn animations_for(&self, slide: usize) -> &[AnimationEntry] {
         self.animation
@@ -599,6 +700,14 @@ pub enum DeckError {
         /// The 1-based slide number.
         slide: usize,
     },
+    /// An incomplete or malformed theme profile.
+    #[error("theme field `{field}`: {reason}")]
+    InvalidTheme {
+        /// The offending theme field path, e.g. `palette.text`.
+        field: String,
+        /// What is wrong with it.
+        reason: String,
+    },
 }
 
 impl DeckError {
@@ -628,6 +737,7 @@ impl DeckError {
             Self::TransitionDirection { .. } => "transition_direction",
             Self::NotesSlideKey { .. } => "notes_slide_key",
             Self::NotesDuplicate { .. } => "notes_duplicate",
+            Self::InvalidTheme { .. } => "invalid_theme",
         }
     }
 }
@@ -672,6 +782,64 @@ pub fn to_pptx_in_with_notes(
 /// directory.
 pub fn to_pptx(deck: &Deck) -> Result<Vec<u8>, DeckError> {
     to_pptx_in(deck, Path::new("."))
+}
+
+/// Write `deck` as a PowerPoint `.potx` template: the `.pptx` package with its presentation
+/// main part declared as `presentationml.template.main+xml`.
+pub fn to_potx_in(deck: &Deck, base: &Path) -> Result<Vec<u8>, DeckError> {
+    let package = to_pptx_in(deck, base)?;
+    to_potx_package(&package)
+}
+
+/// [`to_potx_in`] with sidecar speaker notes on image slides.
+pub fn to_potx_in_with_notes(
+    deck: &Deck,
+    base: &Path,
+    notes: &DeckNotes,
+) -> Result<Vec<u8>, DeckError> {
+    let package = to_pptx_in_with_notes(deck, base, notes)?;
+    to_potx_package(&package)
+}
+
+/// The presentation content type a `.pptx` package declares.
+const CT_PRESENTATION: &str =
+    "application/vnd.openxmlformats-officedocument.presentationml.presentation.main+xml";
+/// The presentation content type a `.potx` template declares.
+const CT_TEMPLATE: &str =
+    "application/vnd.openxmlformats-officedocument.presentationml.template.main+xml";
+
+/// Rewrite `[Content_Types].xml` so the main presentation part is a template.
+fn to_potx_package(package: &[u8]) -> Result<Vec<u8>, DeckError> {
+    let mut parts = zip_entries(package)?;
+    let Some(content) = parts
+        .iter_mut()
+        .find(|(name, _)| name == "[Content_Types].xml")
+    else {
+        return Err(DeckError::Render {
+            reason: "the package has no content types part".to_owned(),
+        });
+    };
+    let text = String::from_utf8_lossy(&content.1).into_owned();
+    if !text.contains(CT_PRESENTATION) {
+        return Err(DeckError::Render {
+            reason: "the package does not declare a presentation main part".to_owned(),
+        });
+    }
+    content.1 = text.replace(CT_PRESENTATION, CT_TEMPLATE).into_bytes();
+    let refs: Vec<(&str, &[u8])> = parts
+        .iter()
+        .map(|(name, data)| (name.as_str(), data.as_slice()))
+        .collect();
+    zip_parts(&refs)
+}
+
+/// Write a theme profile as an Office `.thmx` theme package.
+///
+/// `None` packages the conveyor default theme. The package carries `[Content_Types].xml`,
+/// `_rels/.rels` and `theme/theme1.xml`, deterministic and timestamp-free like every package
+/// this crate writes.
+pub fn to_thmx(theme: Option<&Theme>) -> Result<Vec<u8>, DeckError> {
+    theme::thmx_package(theme)
 }
 
 /// Render `deck` as one PDF, one page per slide, through `crates/render`.
@@ -779,6 +947,12 @@ fn prepare_with_notes(
     check_text("deck field `title`".to_string(), &deck.title)?;
     check_animation(deck)?;
     check_notes(deck, notes)?;
+    if let Some(theme) = deck.theme() {
+        theme.validate().map_err(|issue| DeckError::InvalidTheme {
+            field: issue.field,
+            reason: issue.reason,
+        })?;
+    }
 
     let mut images = Vec::with_capacity(deck.slides.len());
     for (index, slide) in deck.slides.iter().enumerate() {
@@ -1292,7 +1466,7 @@ fn attach_notes(deck: &Deck, package: &[u8], notes: &DeckNotes) -> Result<Vec<u8
         ));
         extra_parts.push((
             format!("ppt/notesSlides/notesSlide{notes_number}.xml"),
-            notes_slide_xml(paragraphs).into_bytes(),
+            notes_slide_xml(paragraphs, deck.theme()).into_bytes(),
         ));
         extra_parts.push((
             format!("ppt/notesSlides/_rels/notesSlide{notes_number}.xml.rels"),
@@ -1357,11 +1531,20 @@ fn next_relationship_id(relationships: &str) -> usize {
 }
 
 /// The notes slide part for one slide, in the same shape `ooxml::notes_slide` writes.
-fn notes_slide_xml(paragraphs: &[String]) -> String {
+fn notes_slide_xml(paragraphs: &[String], theme: Option<&Theme>) -> String {
+    let resolved = theme.and_then(|theme| theme.resolved().ok());
     let mut body = String::new();
     for paragraph in paragraphs {
+        let run_props = match &resolved {
+            Some(resolved) => format!(
+                "<a:rPr lang=\"en-US\" dirty=\"0\"><a:solidFill><a:srgbClr val=\"{}\"/></a:solidFill><a:latin typeface=\"{}\"/></a:rPr>",
+                resolved.muted,
+                escape_xml(&resolved.font_family)
+            ),
+            None => "<a:rPr lang=\"en-US\" dirty=\"0\"/>".to_owned(),
+        };
         body.push_str(&format!(
-            "<a:p><a:r><a:rPr lang=\"en-US\" dirty=\"0\"/><a:t xml:space=\"preserve\">{}</a:t></a:r></a:p>",
+            "<a:p><a:r>{run_props}<a:t xml:space=\"preserve\">{}</a:t></a:r></a:p>",
             escape_xml(paragraph)
         ));
     }
