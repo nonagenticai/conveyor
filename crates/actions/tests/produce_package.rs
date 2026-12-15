@@ -814,7 +814,7 @@ async fn secret_or_private_refs_refuse_the_package() {
             .push(json!({"path": path, "document_id": doc_id}));
         let (status, body) = fixture.invoke_package(input).await;
         assert_eq!(status, 422, "{body}");
-        assert_eq!(body["code"], json!("package_scan_failed"), "{body}");
+        assert_eq!(body["type"], json!("package_scan_failed"), "{body}");
         let errors = body["errors"].as_array().expect("errors");
         let finding = errors
             .iter()
@@ -1065,7 +1065,7 @@ async fn oversized_or_mismatched_archive_is_refused_honestly() {
     let before = fixture.document_count().await;
     let (status, body) = fixture.invoke_package(input).await;
     assert_eq!(status, 413, "{body}");
-    assert_eq!(body["code"], json!("payload_too_large"), "{body}");
+    assert_eq!(body["type"], json!("payload_too_large"), "{body}");
     assert_eq!(first_error(&body)["field"], json!("archive"));
     assert_eq!(first_error(&body)["code"], json!("payload_too_large"));
     assert!(

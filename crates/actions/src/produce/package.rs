@@ -843,11 +843,12 @@ fn package_text(input: &PackageIn) -> String {
         text.push_str(&gap.key);
         text.push(' ');
         text.push_str(&gap.summary);
-        for value in [&gap.severity, &gap.owner, &gap.status] {
-            if let Some(value) = value {
-                text.push(' ');
-                text.push_str(value);
-            }
+        for value in [&gap.severity, &gap.owner, &gap.status]
+            .into_iter()
+            .flatten()
+        {
+            text.push(' ');
+            text.push_str(value);
         }
         text.push('\n');
     }
@@ -855,11 +856,12 @@ fn package_text(input: &PackageIn) -> String {
         text.push_str(&action.key);
         text.push(' ');
         text.push_str(&action.action);
-        for value in [&action.owner, &action.due, &action.status] {
-            if let Some(value) = value {
-                text.push(' ');
-                text.push_str(value);
-            }
+        for value in [&action.owner, &action.due, &action.status]
+            .into_iter()
+            .flatten()
+        {
+            text.push(' ');
+            text.push_str(value);
         }
         text.push('\n');
     }
