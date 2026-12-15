@@ -1,3 +1,4 @@
+// @verify=P1.3 — the coding toolkit catalogue carries the extended tool set.
 //! T14 — the estate import wave, its probe and the zero-use report (SPEC_V2 §11.2, §11.8, §11.9;
 //! issue #83).
 //!

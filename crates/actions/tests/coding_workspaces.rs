@@ -11,6 +11,7 @@ use std::sync::Arc;
 use axum::http::Uri;
 use serde_json::{Value, json};
 
+/// @verify=P1.1
 /// @verify=CW-1.1 — every workspace action POSTs to its coding route with the caller's tenant
 /// and the body verbatim.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
