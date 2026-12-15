@@ -18,6 +18,180 @@ use crate::state::AppCtx;
 
 // ── the one destination table ─────────────────────────────────────────────────────────────────
 
+/// One room in the building directory: a destination's home room (GEMBA-WALK-SPEC §4.1) or a
+/// room whose slice has no route yet (`href: None`, the reason in `note`).
+pub struct Room {
+    pub label: &'static str,
+    pub href: Option<&'static str>,
+    pub note: &'static str,
+}
+
+/// One level of the building: the Operations side and the Change Management side.
+pub struct Floor {
+    pub code: &'static str,
+    pub title: &'static str,
+    pub ops: &'static [Room],
+    pub change: &'static [Room],
+}
+
+const fn room(label: &'static str, href: &'static str) -> Room {
+    Room {
+        label,
+        href: Some(href),
+        note: "",
+    }
+}
+
+const fn not_live(label: &'static str, note: &'static str) -> Room {
+    Room {
+        label,
+        href: None,
+        note,
+    }
+}
+
+/// The accessible building directory (GEMBA-WALK-SPEC §4.1): nine levels top-down, every `NAV`
+/// destination in exactly one home room. The Rust test `every_nav_destination_has_one_home_room`
+/// proves the one-home rule; a room without a route names the honest gate.
+pub const BUILDING: &[Floor] = &[
+    Floor {
+        code: "S2",
+        title: "Executive strategy",
+        ops: &[
+            not_live(
+                "Business Model Canvas",
+                "no route yet — the strategy slices are pending",
+            ),
+            not_live(
+                "Operating Model",
+                "no route yet — the strategy slices are pending",
+            ),
+            not_live(
+                "Go-To-Market",
+                "no route yet — the strategy slices are pending",
+            ),
+        ],
+        change: &[],
+    },
+    Floor {
+        code: "S1",
+        title: "Leadership & architecture",
+        ops: &[
+            room("System architecture", "/architecture"),
+            room("Architecture capability", "/design/adm"),
+            room("Requirements", "/design/requirements"),
+            room("Architecture", "/design/models"),
+            room("Copilot", "/copilot"),
+            room("Knowledge design", "/knowledge"),
+            room("Sources & retrieval", "/knowledge/sources"),
+            room("Memory", "/knowledge/memory"),
+        ],
+        change: &[],
+    },
+    Floor {
+        code: "T2",
+        title: "Departments & portfolios",
+        ops: &[
+            room("Organisation", "/organisation"),
+            room("Org chart", "/organisation/chart"),
+            room("RACI", "/organisation/raci"),
+            room("Jobs", "/jobs"),
+            room("Project types", "/project-types"),
+            room("Agents", "/agents"),
+            room("Tools", "/tools"),
+        ],
+        change: &[
+            room("Portfolio", "/portfolio"),
+            room("Programme", "/programme"),
+            room("Improve", "/improve"),
+            room("Evals", "/evals"),
+            room("Improvement", "/evals/improvement"),
+            room("Benchmarks", "/evals/benchmarks"),
+        ],
+    },
+    Floor {
+        code: "T1",
+        title: "Staff & programmes",
+        ops: &[
+            room("Members", "/settings/members"),
+            room("Roles & permissions", "/settings/roles"),
+            room("Services", "/settings/services"),
+        ],
+        change: &[
+            room("Plan", "/plan"),
+            room("Validation", "/validation"),
+            room("Execution room", "/execution"),
+            room("Decisions", "/decisions"),
+            room("Runs", "/runs"),
+            room("Meetings", "/meetings"),
+            room("Procedures", "/procedures"),
+            room("Build", "/build/processes"),
+            room("Process map", "/build/process-map"),
+            room("Authoring", "/authoring"),
+            room("Storyboards", "/storyboards"),
+            room("Content studio", "/studio"),
+            room("Documents", "/documents"),
+            room("Review", "/review"),
+            room("Projects", "/projects"),
+            room("Outputs", "/outputs"),
+            room("Measure", "/measure"),
+            room("Metering", "/metering"),
+            room("Usage & cache", "/measure/usage"),
+            room("Prompt audit", "/measure/prompt-audit"),
+            room("Prompt recipes", "/recipes"),
+        ],
+    },
+    Floor {
+        code: "O2",
+        title: "IT services & projects",
+        ops: &[room("Operations", "/operations")],
+        change: &[room("Board", "/boards")],
+    },
+    Floor {
+        code: "O1",
+        title: "Teams & work packages",
+        ops: &[
+            room("Today", "/"),
+            room("Search", "/search"),
+            room("Approvals", "/approvals"),
+            room("Feedback", "/feedback"),
+        ],
+        change: &[],
+    },
+    Floor {
+        code: "B1",
+        title: "Conveyor application intelligence",
+        ops: &[
+            room("Platform", "/platform"),
+            room("Admin", "/settings/admin"),
+        ],
+        change: &[],
+    },
+    Floor {
+        code: "B2",
+        title: "Cluster intelligence",
+        ops: &[not_live("Cluster", "no read exists — the honest gate")],
+        change: &[],
+    },
+    Floor {
+        code: "B3",
+        title: "Hardware & OS intelligence",
+        ops: &[not_live(
+            "Hosts",
+            "no dedicated route — host reads live on /platform",
+        )],
+        change: &[],
+    },
+];
+
+/// The destination record for one `NAV` href, if it is a destination.
+fn destination(href: &str) -> Option<Dest> {
+    NAV.iter()
+        .flat_map(|group| group.items.iter())
+        .find(|dest| dest.href == href)
+        .copied()
+}
+
 /// The manifest gate on one destination. A destination whose gate is shut is omitted from the
 /// sidebar and shown as unavailable on the map.
 #[derive(Clone, Copy)]
@@ -756,6 +930,7 @@ pub fn DestinationMap() -> impl IntoView {
     keydown.forget();
 
     let close = move |_| ctx.map_open.set(false);
+    let building = RwSignal::new(false);
 
     view! {
         {move || ctx.map_open.get().then(|| view! {
@@ -766,7 +941,13 @@ pub fn DestinationMap() -> impl IntoView {
                     aria-label="Destination map"
                     on:click=move |event| event.stop_propagation()
                 >
-                    <h2>"Destinations"</h2>
+                    <div class="row" role="tablist" aria-label="Destination map views">
+                        <button type="button" class="tab" class:selected=move || !building.get() data-testid="destination-map-wings" on:click=move |_| building.set(false)>"Wings"</button>
+                        <button type="button" class="tab" class:selected=move || building.get() data-testid="destination-map-building" on:click=move |_| building.set(true)>"Building"</button>
+                    </div>
+                    {move || if building.get() {
+                        view! { <BuildingDirectory/> }.into_any()
+                    } else { view! {
                     {NAV.iter().map(|group| {
                         let path = pathname.get();
                         let items: Vec<(Dest, bool, bool)> = group
@@ -821,9 +1002,78 @@ pub fn DestinationMap() -> impl IntoView {
                             </div>
                         }
                     }).collect_view()}
+                    }.into_any() }}
                 </div>
             </div>
         })}
+    }
+}
+
+/// The accessible building directory: the nine levels and their home rooms from
+/// `GEMBA-WALK-SPEC` §4.1. A room with a route opens its `NAV` destination; a room whose slice
+/// has no route names that fact.
+#[component]
+fn BuildingDirectory() -> impl IntoView {
+    let ctx = expect_context::<AppCtx>();
+    let pathname = use_location().pathname;
+    view! {
+        <div data-testid="building-directory">
+            {BUILDING.iter().map(|floor| {
+                let sides = [("Operations", floor.ops), ("Change Management", floor.change)];
+                view! {
+                    <div class="map-group" data-testid=format!("floor-{}", floor.code)>
+                        <h3 class="nav-label">{format!("{} · {}", floor.code, floor.title)}</h3>
+                        {sides.into_iter().map(|(side, rooms)| view! {
+                            <div>
+                                <h4 class="muted">{side}</h4>
+                                <ul class="palette-list">
+                                    {rooms.iter().map(|room| {
+                                        match room.href {
+                                            Some(href) => {
+                                                let path = pathname.get();
+                                                let dest = destination(href);
+                                                let available = dest.map(|d| permitted(&ctx, d.gate)).unwrap_or(false);
+                                                let current = dest.map(|d| is_current(&path, &d)).unwrap_or(false);
+                                                if available {
+                                                    let exact = dest.map(|d| d.exact).unwrap_or(false);
+                                                    view! {
+                                                        <li>
+                                                            <A href=href attr:exact=exact>
+                                                                <span class="palette-item" data-current=current.to_string() on:click=move |_| ctx.map_open.set(false)>
+                                                                    <span>{room.label}</span>
+                                                                    <span class="muted mono">{href}</span>
+                                                                </span>
+                                                            </A>
+                                                        </li>
+                                                    }.into_any()
+                                                } else {
+                                                    view! {
+                                                        <li>
+                                                            <span class="palette-item unavailable" aria-disabled="true">
+                                                                <span>{room.label}</span>
+                                                                <span class="muted mono">"unavailable"</span>
+                                                            </span>
+                                                        </li>
+                                                    }.into_any()
+                                                }
+                                            }
+                                            None => view! {
+                                                <li>
+                                                    <span class="palette-item unavailable" aria-disabled="true" data-testid="room-not-live">
+                                                        <span>{room.label}</span>
+                                                        <span class="muted">{format!("not yet live — {}", room.note)}</span>
+                                                    </span>
+                                                </li>
+                                            }.into_any(),
+                                        }
+                                    }).collect_view()}
+                                </ul>
+                            </div>
+                        }).collect_view()}
+                    </div>
+                }
+            }).collect_view()}
+        </div>
     }
 }
 
@@ -844,6 +1094,37 @@ mod tests {
         match destination.gate {
             Gate::Action(name) => assert_eq!(name, "tools.list"),
             _ => panic!("the /tools destination must be gated on tools.list"),
+        }
+    }
+    /// The building directory's one-home rule: every NAV destination is in exactly one room,
+    /// and every room href is a NAV destination.
+    #[test]
+    fn every_nav_destination_has_one_home_room() {
+        use std::collections::HashMap;
+        let mut homes: HashMap<&str, usize> = HashMap::new();
+        for floor in BUILDING {
+            for room in floor.ops.iter().chain(floor.change.iter()) {
+                if let Some(href) = room.href {
+                    *homes.entry(href).or_insert(0) += 1;
+                }
+            }
+        }
+        for dest in NAV.iter().flat_map(|group| group.items.iter()) {
+            assert_eq!(
+                homes.get(dest.href).copied(),
+                Some(1),
+                "NAV destination {} must appear in exactly one room",
+                dest.href
+            );
+        }
+        for (href, count) in &homes {
+            assert_eq!(*count, 1, "room href {href} appears {count} times");
+            assert!(
+                NAV.iter()
+                    .flat_map(|group| group.items.iter())
+                    .any(|dest| dest.href == *href),
+                "room href {href} is not a NAV destination"
+            );
         }
     }
 }
