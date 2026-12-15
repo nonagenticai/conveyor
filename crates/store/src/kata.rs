@@ -27,7 +27,7 @@ const KATA_COLUMNS: &str = "id, tenant_id, job_binding_id, release_hash, signatu
                             threshold, baseline_version_id, created_by, version, created_at, \
                             updated_at, project_id, instrument_kind, instrument_id, \
                             instrument_version, split, split_sha256, prediction_payload, base_ref, \
-                            target_tenant_id, threshold_text";
+                            target_tenant_id, threshold_text, problem";
 
 /// The statuses that still own a signature (the partial unique index's predicate).
 const LIVE_STATUSES: &str =
@@ -68,6 +68,8 @@ pub struct KataRow {
     pub split_sha256: Option<String>,
     pub prediction_payload: Option<Value>,
     pub base_ref: Option<Value>,
+    /// The causal-analysis record written by `kata.analyse` (0094's `kata.problem` column).
+    pub problem: Option<Value>,
     /// The tenant the kata coaches — a pinned reference the kata never writes in (D-T5-6).
     pub target_tenant_id: Option<Uuid>,
 }
@@ -210,6 +212,8 @@ pub struct Instrument {
     pub metric_key: String,
     /// `higher | lower`.
     pub better: String,
+    /// The locked held-out split digest, copied onto the kata at open as the baseline's split.
+    pub split_sha256: String,
 }
 
 /// The run fields a measurement checks.
@@ -527,6 +531,7 @@ pub async fn record_get_tx(
             SET status = $3,
                 prediction = coalesce($4, prediction),
                 instrument_version_id = coalesce($5, instrument_version_id),
+                problem = CASE WHEN $6::boolean THEN $7::jsonb ELSE problem END,
                 version = version + 1,
                 updated_at = now()
           WHERE tenant_id = $1 AND id = $2
@@ -538,6 +543,8 @@ pub async fn record_get_tx(
         .bind(completed)
         .bind(prediction)
         .bind(instrument_version_id)
+        .bind(get == Get::Analyse)
+        .bind(&content)
         .fetch_one(&mut *conn)
         .await?;
     Ok(row)
@@ -551,18 +558,18 @@ pub async fn instrument_tx(
     version_id: Uuid,
     metric_key: Option<&str>,
 ) -> Result<Instrument, KataStoreError> {
-    let version: Option<(Uuid, bool)> = sqlx::query_as(
-        "SELECT eval_id, split_sha256 IS NOT NULL
+    let version: Option<(Uuid, Option<String>)> = sqlx::query_as(
+        "SELECT eval_id, split_sha256
            FROM eval_version WHERE tenant_id = $1 AND id = $2",
     )
     .bind(tenant.as_uuid())
     .bind(version_id)
     .fetch_optional(&mut *conn)
     .await?;
-    let (eval_id, locked) = version.ok_or(KataStoreError::InstrumentMissing(version_id))?;
-    if !locked {
+    let (eval_id, split_sha256) = version.ok_or(KataStoreError::InstrumentMissing(version_id))?;
+    let Some(split_sha256) = split_sha256 else {
         return Err(KataStoreError::InstrumentNotLocked(version_id));
-    }
+    };
     let metric: Option<(String, String)> = sqlx::query_as(
         "SELECT key, better
            FROM eval_metric
@@ -585,6 +592,7 @@ pub async fn instrument_tx(
         eval_id,
         metric_key,
         better,
+        split_sha256,
     })
 }
 
