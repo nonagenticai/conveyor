@@ -255,7 +255,7 @@ test("action-sheet.10 a non-idempotent write carries an Idempotency-Key and an i
   page,
   request,
 }) => {
-  // @verify=I1.1 — the key comes from the manifest's `idempotent` flag, not the action name.
+  // I1.1 — the key comes from the manifest's `idempotent` flag, not the action name.
   const manifest = await getJson<{
     actions: { name: string; idempotent?: boolean }[];
   }>(request, "/api/actions");
