@@ -1,14 +1,15 @@
 #!/usr/bin/env bash
 # The project-acceptance scenarios' executable verifications (conveyor#2497).
 #
-# @verify=PRJ.P1.1 a manifest-bearing project is probed, not declared empty
-# @verify=PRJ.P1.2 a manifest whose gate check does not resolve is refused
-# @verify=PRJ.P2.1 a project's manifest runs and writes its receipt
-# @verify=PRJ.P2.2 a red manifest is not built
-# @verify=PRJ.P3.1 a manifest makes an apparently document-only project executable
-# @verify=PRJ.P3.2 a manifestless project gets a manifest or a named document-only output
-# @verify=PRJ.P4.1 every unproven project names its remediation
-# @verify=PRJ.P4.2 the coverage built count equals the receipts
+# Scenario rows (the @verify tags live on the test methods this harness runs):
+#   PRJ.P1.1 a manifest-bearing project is probed, not declared empty
+#   PRJ.P1.2 a manifest whose gate check does not resolve is refused
+#   PRJ.P2.1 a project's manifest runs and writes its receipt
+#   PRJ.P2.2 a red manifest is not built
+#   PRJ.P3.1 a manifest makes an apparently document-only project executable
+#   PRJ.P3.2 a manifestless project gets a manifest or a named document-only output
+#   PRJ.P4.1 every unproven project names its remediation
+#   PRJ.P4.2 the coverage built count equals the receipts
 #
 # Every scenario binds to the test method that already carries its @verify tag in
 # scripts/ci/tests/test_verify_claims.py (ProjectAcceptance) or test_build_coverage.py
