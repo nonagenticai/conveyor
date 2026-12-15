@@ -119,13 +119,12 @@ fn step_state(step: &ProcessStepRecord, process: &ProcessRecord) -> String {
         return format!("gate:{gate}");
     }
     if step.action.as_deref() == Some("cards.move") {
-        if let Some(list_id) = step.input_template.get("list_id").and_then(Value::as_str) {
-            if let Some(kind) = list_id
+        if let Some(list_id) = step.input_template.get("list_id").and_then(Value::as_str)
+            && let Some(kind) = list_id
                 .strip_prefix("{{board.lists.")
                 .and_then(|rest| rest.strip_suffix("}}"))
-            {
-                return kind.to_owned();
-            }
+        {
+            return kind.to_owned();
         }
         return "moved".to_owned();
     }
