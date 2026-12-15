@@ -790,6 +790,10 @@ mod tests {
                 // (0185_tool_retirement.sql; renumbered from 0181 at this merge over main's
                 // 0182–0184).
                 (185, "tool retirement".to_owned()),
+                // conveyor#2568 (owner plan U3): the external-source columns on `conversation`
+                // (0186_conversation_external.sql; renumbered from 0182 over main's
+                // 0182_schedule_identity .. 0185_tool_retirement at this merge).
+                (186, "conversation external".to_owned()),
             ],
             "the embedded migration set is {embedded:?}; a wrong sqlx::migrate! path or a \
              file outside the set changes it"

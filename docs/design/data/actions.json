@@ -247,6 +247,8 @@
     "comments.delete",
     "comments.update",
     "completions.create",
+    "conversations.import_turns",
+    "conversations.upsert",
     "custom_fields.clear_value",
     "custom_fields.create",
     "custom_fields.delete",

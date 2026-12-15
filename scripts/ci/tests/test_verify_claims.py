@@ -858,7 +858,7 @@ class WriteProofs(unittest.TestCase):
             # deployed manifest (deploy lag, #2128), so Tier A carries both MISSING — not in this
             # measured set; produce.run stays named in the bindings file and bound to
             # crates/actions/tests/produce_run.rs.
-            # Re-measured 2026-12-13 on the merge of #2416 (narration and audiobook actions) and
+            # Re-measured 2026-12-14: #2416 narration/audiobook, #2418 studio per-clip ops, and conveyor#2568's two conversation writes.
             # the #2418 lane's three per-clip studio operations (one write
             # `studio.clip_voiceover`, two spend `studio.clip_regenerate|clip_renarrate`), each
             # bound in scripts/claims/write-bindings.json to its executing test.

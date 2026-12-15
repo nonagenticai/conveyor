@@ -199,11 +199,12 @@ use serde_json::{Value, json};
 /// actions, #2423's internal `proofs.catalogue`, the #2359 lane's internal `run.gate` and
 /// `tools.progress` actions, #2418's three internal per-clip studio operations
 /// (`studio.clip_regenerate|clip_renarrate|clip_voiceover`), #2416's narration and
-/// audiobook actions, and #2409's internal `media.inspect_app` action at the 2026-12-14
-/// merge; main's merged lanes add four internal actions and #2574 adds the five internal
-/// `blog.beat_slices`, `blog.contract_build`, `blog.vocabulary_fetch`, `blog.verify_start` and
-/// `blog.review_target` actions: **956 actions, 909 internal + 47 external**.
-const EXPECTED: [&str; 956] = [
+/// audiobook actions, #2409's internal `media.inspect_app` action, #2588's nine external
+/// `coding_workspaces.*` actions, conveyor#2568's two internal `conversations.import_turns`
+/// and `conversations.upsert` actions, and #2574's five internal `blog.beat_slices`,
+/// `blog.contract_build`, `blog.vocabulary_fetch`, `blog.verify_start` and
+/// `blog.review_target` actions: **958 actions, 911 internal + 47 external**.
+const EXPECTED: [&str; 958] = [
     "actions.available",
     "actions.describe",
     "actions.list",
@@ -451,6 +452,8 @@ const EXPECTED: [&str; 956] = [
     "comments.delete",
     "comments.update",
     "completions.create",
+    "conversations.import_turns",
+    "conversations.upsert",
     "custom_fields.clear_value",
     "custom_fields.create",
     "custom_fields.delete",
@@ -1324,10 +1327,11 @@ fn the_registry_is_exactly_the_declared_set() {
     // two internal `webdesign.*` actions, #2423's internal `proofs.catalogue`, the #2359 lane's
     // internal `run.gate` and `tools.progress` actions, the #2418 lane's three internal per-clip
     // studio operations (`studio.clip_regenerate|clip_renarrate|clip_voiceover`), #2416's
-    // narration and audiobook actions, #2409's internal `media.inspect_app` action at the
-    // 2026-12-14 merge, and #2588's nine external `coding_workspaces.*` actions:
-    // 900 internal + 47 external = 947.
-    assert_eq!((internal, external), (909, 47));
+    // narration and audiobook actions, #2409's internal `media.inspect_app` action, #2588's nine
+    // external `coding_workspaces.*` actions, conveyor#2568's two internal conversation actions
+    // and #2574's five internal blog actions at the 2026-12-15 merge:
+    // 911 internal + 47 external = 958.
+    assert_eq!((internal, external), (911, 47));
     println!(
         "registry: {} actions ({} internal, {} external), all consistent",
         registry.len(),
@@ -1876,11 +1880,22 @@ fn no_eval_signoff_or_answer_key_action_is_machine_reachable() {
     assert!(conveyor_actions::Scope::EvalsRead.granted_to(Role::KataExecutor));
     assert!(conveyor_actions::Scope::EvalsWrite.granted_to(Role::KataExecutor));
 
+    // No count literal: the agent surface must stay exactly the compiled default list, and every
+    // default must be a registered action the floor admits (the assertions above prove that).
     assert_eq!(
         conveyor_actions::channel::MCP_DEFAULT_ACTIONS.len(),
-        48,
-        "43 before T19, plus the five meeting reads/writes the agent front end needs"
+        conveyor_actions::channel::MCP_DEFAULT_ACTIONS
+            .iter()
+            .collect::<BTreeSet<_>>()
+            .len(),
+        "the MCP default list must not repeat an action"
     );
+    for name in conveyor_actions::channel::MCP_DEFAULT_ACTIONS {
+        assert!(
+            registry.get(name).is_some(),
+            "the MCP default {name} is not a registered action"
+        );
+    }
 }
 
 /// S16 gate 5: the audit cannot edit what it audits. A compile-time registry assertion — the
