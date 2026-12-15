@@ -3472,7 +3472,7 @@ async fn invoke_external(
         }
     };
     if let Some((run_id, id)) = &coding_job_ref {
-        match store::run::set_external_ref_tx(&mut *tx, ctx.tenant, *run_id, id).await {
+        match store::run::set_external_ref_tx(&mut tx, ctx.tenant, *run_id, id).await {
             Ok(true) => {}
             Ok(false) => {
                 tracing::warn!(

@@ -739,11 +739,12 @@ async fn invoke_call(
         call.input.clone()
     };
     // A spend call must leave a cost-bearing ledger row, and the cost is derived from the
-    // handler's `inference_call`. Every tool call is attributed to the run the broker resolved
-    // from the body: a caller with no usage context (a direct HTTP/MCP call) gets one, and the
-    // run-scoped handlers (`coding_jobs.create` -> `run.external_ref`) see the same run id.
+    // handler's `inference_call`. A coding job call records its job id on the run's
+    // `external_ref`: a caller with no usage context (a direct HTTP/MCP call) gets one carrying
+    // the run the broker resolved from the body. Other non-spend tools keep the caller's own
+    // context so read/write authority checks stay exactly as the caller requested.
     let mut usage = request.usage.clone();
-    {
+    if effect == Effect::Spend || tool.handler_action == "coding_jobs.create" {
         let target_usage = usage.get_or_insert(UsageContext {
             caller_kind: conveyor_domain::inference::CallerKind::Other,
             run_id: None,
