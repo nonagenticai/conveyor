@@ -1,0 +1,74 @@
+{
+  "buckets": {
+    "blocked": 0,
+    "byteauthor": 2,
+    "needs-authoring": 0,
+    "readyauthor": 0,
+    "skip": 0
+  },
+  "dry_run": false,
+  "evidence": "docs/evidence/reauthor/2026-12-14/byte-batch/reauth-test.json.evidence.md",
+  "failed": [],
+  "gate": "documents.publish",
+  "generated_at": "2026-12-14T18:04:04+00:00",
+  "items": [
+    {
+      "approval_id": "01a275ba-07b8-723b-9bb1-f1d94ae50af2",
+      "authoring_artefact": "docs/evidence/reauthor/2026-12-14/byte-worklist/ids-byteauthor.txt",
+      "body_sha256": "dc45508a657c956372c9ceecefc1d71003aa77cffecd54c2aa88a7442f627484",
+      "bucket": "byteauthor",
+      "category": "architecture-artifact-instance",
+      "claim_id": "output:01a23057-6870-7395-9a0c-42f609351a4d",
+      "decision": null,
+      "document_id": "01a275b9-ec87-75cc-a8e1-260bb4b0ace7",
+      "owner_member_id": "01a1efd4-c3e5-7b74-b32b-1b15683a8c4e",
+      "publish_requested_at": "2026-12-14T18:04:11.985242Z",
+      "published_at": null,
+      "published_version": null,
+      "request_version": 1,
+      "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+      "required_headings": [
+        "Metadata",
+        "Entries",
+        "Links",
+        "Document"
+      ],
+      "source_id": "01a23057-6870-7395-9a0c-42f609351a4d",
+      "state": "in review: approval pending",
+      "title": "T19F \u2014 Business capability map \u2014 rendered svg",
+      "version": 1
+    },
+    {
+      "approval_id": "01a275ba-07b7-7e84-9eaa-e1ffb6c81d3d",
+      "authoring_artefact": "docs/evidence/reauthor/2026-12-14/byte-worklist/ids-byteauthor.txt",
+      "body_sha256": "d8cda51177aa2e550d5c9727739be8ec2adcdf72422e03e4cf5253cb933dbf3c",
+      "bucket": "byteauthor",
+      "category": "architecture-artifact-instance",
+      "claim_id": "output:01a23051-e7ac-77be-a863-2f271605b738",
+      "decision": null,
+      "document_id": "01a275b9-ec87-7014-b651-82934bf71ada",
+      "owner_member_id": "01a1efd4-c3e5-7b74-b32b-1b15683a8c4e",
+      "publish_requested_at": "2026-12-14T18:04:12.026513Z",
+      "published_at": null,
+      "published_version": null,
+      "request_version": 1,
+      "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+      "required_headings": [
+        "Metadata",
+        "Entries",
+        "Links",
+        "Document"
+      ],
+      "source_id": "01a23051-e7ac-77be-a863-2f271605b738",
+      "state": "in review: approval pending",
+      "title": "T19F \u2014 Solution concept diagram \u2014 rendered svg",
+      "version": 1
+    }
+  ],
+  "limit": 2,
+  "population": 137,
+  "schema": "reauthor-receipt/v2",
+  "skipped": [],
+  "tenant": "nonagentic",
+  "worklist": "docs/evidence/reauthor/2026-12-14/byte-worklist"
+}

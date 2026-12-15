@@ -256,8 +256,11 @@ test("@verify=M5V.10 the brief-to-export run exercises every registered phase, i
     "studio.render_status",
     { job_id: started.job_id },
   );
-  expect(status.state, "the render job is queued: this harness runs no job runner").toBe("queued");
-  expect(status.segments_done, "a queued job has completed no segments").toBe(0);
+  expect(
+    ["queued", "rendering"],
+    "the render job has not succeeded yet: the stack runs a worker, so it may already be rendering",
+  ).toContain(status.state);
+  expect(status.segments_done, "an unfinished render has completed no segments").toBe(0);
   // A job that has not succeeded is a refusal, and `invoke` throws on one, so read the raw
   // response the way action-sheet.spec.ts reads a record's problem document: the RFC 9457 body
   // carries the action error's code slug in `type`.
@@ -265,10 +268,12 @@ test("@verify=M5V.10 the brief-to-export run exercises every registered phase, i
     headers: { ...authFor(), "content-type": "application/json" },
     data: { input: { job_id: started.job_id } },
   });
-  expect(refusal.status(), "a queued render cannot be finalized").toBe(409);
+  expect(refusal.status(), "an unfinished render cannot be finalized").toBe(409);
   const problem = (await refusal.json()) as { type: string; detail: string };
   expect(problem.type, "the refusal carries the render_not_ready code").toBe("render_not_ready");
-  expect(problem.detail, "the refusal states the job has not succeeded").toContain("queued");
+  expect(problem.detail, "the refusal states the job has not succeeded").toMatch(
+    /queued|rendering/,
+  );
 
   // ── The comment phase: the project card's thread and a timecoded comment. ──
   const seats = await invoke<{ id: string; holder_user_id?: string }[]>(

@@ -1,0 +1,38 @@
+{
+  "01a223a6-8e2d-7637-bff4-59a3f89ec10d": {
+    "body_file": "docs/evidence/reauthor/2026-12-14/needs-authoring/bodies/01a223a6-8e2d-7637-bff4-59a3f89ec10d.md",
+    "category": "delivery-contract",
+    "sha256": "e178fec41ada9dc9dcb66256d962556b9e1ff39297c6fd51f5ab9ed7b453bd61",
+    "source_id": "01a223a6-8e2d-7637-bff4-59a3f89ec10d"
+  },
+  "01a223f4-be5e-74ce-a7f5-6ab89b1e6a67": {
+    "body_file": "docs/evidence/reauthor/2026-12-14/needs-authoring/bodies/01a223f4-be5e-74ce-a7f5-6ab89b1e6a67.md",
+    "category": "delivery-contract",
+    "sha256": "d63bc1773bd0608f3793199cedb066b936ca165cd7d66b8d7f4c67dd0c9af824",
+    "source_id": "01a223f4-be5e-74ce-a7f5-6ab89b1e6a67"
+  },
+  "01a22406-b638-70b3-9e06-33a7e4981fad": {
+    "body_file": "docs/evidence/reauthor/2026-12-14/needs-authoring/bodies/01a22406-b638-70b3-9e06-33a7e4981fad.md",
+    "category": "delivery-contract",
+    "sha256": "a141fd168899a6be027e3c13e05c6e812f7864e3b1e88bb9b81ac2ad6135f447",
+    "source_id": "01a22406-b638-70b3-9e06-33a7e4981fad"
+  },
+  "01a2240c-018a-73ba-8f17-74d800c5bd61": {
+    "body_file": "docs/evidence/reauthor/2026-12-14/needs-authoring/bodies/01a2240c-018a-73ba-8f17-74d800c5bd61.md",
+    "category": "delivery-contract",
+    "sha256": "26fc248c50fa257f54e46f90d4d47271ad983bed8031a30ead3d620f0ef8a4bc",
+    "source_id": "01a2240c-018a-73ba-8f17-74d800c5bd61"
+  },
+  "01a22413-8797-7546-a297-bc5068f01341": {
+    "body_file": "docs/evidence/reauthor/2026-12-14/needs-authoring/bodies/01a22413-8797-7546-a297-bc5068f01341.md",
+    "category": "delivery-contract",
+    "sha256": "1e6bd17691070319bf97c4c67bac9cfe383a755d389fef7fe17da5787a898ff7",
+    "source_id": "01a22413-8797-7546-a297-bc5068f01341"
+  },
+  "01a22c74-9495-7211-84fa-00f33adab86a": {
+    "body_file": "docs/evidence/reauthor/2026-12-14/needs-authoring/bodies/01a22c74-9495-7211-84fa-00f33adab86a.md",
+    "category": "delivery-contract",
+    "sha256": "6c9e09086ef9bf4488a706c1445b2fc3ea1098e4dc92c8454952524936913788",
+    "source_id": "01a22c74-9495-7211-84fa-00f33adab86a"
+  }
+}

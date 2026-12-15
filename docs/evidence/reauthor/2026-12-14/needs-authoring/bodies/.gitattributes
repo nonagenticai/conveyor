@@ -1,0 +1,5 @@
+# Evidence body files whose SHA-256 is the published document's content_hash
+# must keep their exact bytes; a trailing blank line is part of the content.
+01a20525-695b-7268-82fb-b739377090f3.md whitespace=-blank-at-eof
+01a24191-dae8-7051-a352-d05814d1e4bc.md whitespace=-blank-at-eof
+01a25c0b-abfa-74e7-8021-65538d2740e0.md whitespace=-blank-at-eof

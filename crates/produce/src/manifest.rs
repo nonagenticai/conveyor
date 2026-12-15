@@ -1,11 +1,11 @@
 //! The blueprint manifest: a blueprint is data, not code.
 //!
 //! Each of the sixteen blueprints in `docs/plans/04-TOOL-ESTATE-INVENTORY.md` §2 is committed
-//! under `blueprints/` as an ordered phase list, and embedded here. Every phase names an action.
-//! [`load`] refuses a phase naming an action this build does not register, naming the blueprint,
-//! the phase and the action. A phase whose action is deliberately not built yet is declared by
-//! id in the blueprint's `unresolved` array and reported in [`Manifest::unresolved`] — never
-//! dropped.
+//! under `blueprints/` as an ordered phase list, and embedded here. Every phase names an action,
+//! and may also bind a published procedure key. [`load`] refuses a phase naming an action this
+//! build does not register, naming the blueprint, the phase and the action. A phase whose action
+//! is deliberately not built yet is declared by id in the blueprint's `unresolved` array and
+//! reported in [`Manifest::unresolved`] — never dropped.
 //!
 //! The registered names arrive as an argument rather than through a dependency:
 //! `conveyor-actions` carries the store and the HTTP client, and this crate's dependency tree
@@ -37,6 +37,11 @@ pub struct Phase {
     pub action: String,
     /// The action's input, verbatim. The manifest never interprets it.
     pub params: Value,
+    /// Optional published procedure key this phase binds. When present, the compiler emits a
+    /// `procedure` node carrying this key and the phase's input; absent, the phase stays an
+    /// `action` node.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub procedure_key: Option<String>,
 }
 
 /// A deliverable blueprint: the conveyor's project-type vocabulary.

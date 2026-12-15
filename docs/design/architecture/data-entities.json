@@ -22,7 +22,8 @@
     "gate_kind": "global approval-gate vocabulary; shared by every tenant, like commercial_price",
     "host_registry": "estate host registry; operator documentation, never tenant data",
     "platform_admin": "platform operator grant; deliberately not tenant-scoped",
-    "tenant": "the tenant root itself: its id is the scoping key, not a scoped row"
+    "tenant": "the tenant root itself: its id is the scoping key, not a scoped row",
+    "worker_heartbeat": "global worker liveness heartbeat; a process fact, never tenant data"
   },
   "entities": [
     {
@@ -2627,6 +2628,76 @@
       ]
     },
     {
+      "table": "narration_cast_pin",
+      "context": "knowledge",
+      "created_in": "0181_narration.sql",
+      "tenancy": "force",
+      "lifecycle": "mutable (updated in place)",
+      "core": false,
+      "notes": "",
+      "relationships": []
+    },
+    {
+      "table": "narration_direction",
+      "context": "knowledge",
+      "created_in": "0181_narration.sql",
+      "tenancy": "force",
+      "lifecycle": "mutable (updated in place)",
+      "core": false,
+      "notes": "",
+      "relationships": []
+    },
+    {
+      "table": "narration_lexicon",
+      "context": "knowledge",
+      "created_in": "0181_narration.sql",
+      "tenancy": "force",
+      "lifecycle": "append-only (created, never updated)",
+      "core": false,
+      "notes": "",
+      "relationships": [
+        {
+          "to": "narration_pronunciation_proposal",
+          "kind": "foreign_key"
+        }
+      ]
+    },
+    {
+      "table": "narration_phrase",
+      "context": "knowledge",
+      "created_in": "0181_narration.sql",
+      "tenancy": "force",
+      "lifecycle": "mutable (updated in place)",
+      "core": false,
+      "notes": "",
+      "relationships": []
+    },
+    {
+      "table": "narration_phrase_event",
+      "context": "knowledge",
+      "created_in": "0181_narration.sql",
+      "tenancy": "force",
+      "lifecycle": "append-only (created, never updated)",
+      "core": false,
+      "notes": "",
+      "relationships": [
+        {
+          "to": "narration_phrase",
+          "kind": "foreign_key"
+        }
+      ]
+    },
+    {
+      "table": "narration_pronunciation_proposal",
+      "context": "knowledge",
+      "created_in": "0181_narration.sql",
+      "tenancy": "force",
+      "lifecycle": "append-only (created, never updated)",
+      "core": false,
+      "notes": "",
+      "relationships": []
+    },
+    {
       "table": "nonfunctional_requirement",
       "context": "delivery",
       "created_in": "0148_safe_runway.sql",
@@ -4449,6 +4520,16 @@
           "kind": "foreign_key"
         }
       ]
+    },
+    {
+      "table": "worker_heartbeat",
+      "context": "spine",
+      "created_in": "0184_worker_heartbeat.sql",
+      "tenancy": "none",
+      "lifecycle": "mutable",
+      "core": false,
+      "notes": "One row per worker identity; the poll loop upserts last_seen_at on every tick; read by /health/ready.",
+      "relationships": []
     },
     {
       "table": "workflow",
