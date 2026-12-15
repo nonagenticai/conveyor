@@ -4070,6 +4070,10 @@
       "notes": "",
       "relationships": [
         {
+          "to": "position",
+          "kind": "foreign_key"
+        },
+        {
           "to": "task_list",
           "kind": "foreign_key"
         }
