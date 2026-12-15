@@ -53,19 +53,21 @@
 //! | `login` | a work-directory file holding `{url, username, password, selectors, otp?}`; the executor drives the form over CDP before the first frame and deletes the file after the read |
 //! | `otp` | the work-directory file (`inputs/otp.json`) the one-time code is served into when `login.otp` declares a challenge; it does not exist until a person answers |
 //! | `width` / `height`, `recording_config.viewport_{width,height}` | the viewport (required, even pixels) |
-//! | `recording_config.output_format` | `mp4` (the only container this kind encodes) |
-//! | `recording_config.headless` | `true`/absent (the image has no display) |
-//! | `recording_config.color_scheme` | `light`/absent (the browser default) |
+//! | `recording_config.output_format` | `mp4` (default), `webm` or `gif` |
+//! | `recording_config.headless` | `true`/absent, or `false` where a display exists |
+//! | `recording_config.color_scheme` | `light`/absent or `dark` |
+//! | `recording_config` | `capture_scale`, `quality_preset`, `timeout_ms`, `slow_mo_ms`, `wait_for_selector`, `interaction_steps`, `post_load_delay_ms`, `max_retries` |
+//! | `scroll_config` / `steps` / `record_clips` / `clip_dwell_ms` | auto-scroll capture or scripted per-screen clips |
+//! | `webhook_url` / `webhook_secret` | POSTed the completed result document |
 //!
 //! Duration and viewport carry no default: the capture pins none (the one measured recording's
 //! 1.8 s came from its scroll config, and its 320×240 viewport was passed explicitly), so
 //! `duration_ms`/`duration_seconds`, `width` and `height` are required. `fps` defaults to 25,
 //! which the capture does pin: the measured reference recording is "320×240, 1.8 s @ 25 fps" with
-//! no rate in the request. Every other captured field — the scroll
-//! config, scripted-part `scripts_dir`, screenshot `steps`/`record_clips`, `webhook_url`, and the
-//! recording-config knobs this port cannot honour (capture scale, interaction steps, retries,
-//! slow-mo, quality presets, post-load delay, `timeout_ms`, `wait_for_selector`) — is **refused by
-//! a stable code**, never accepted and silently ignored.
+//! no rate in the request. The scroll config, scripted `steps`/`record_clips`/`clip_dwell_ms`,
+//! `webhook_url`, and the recording-config knobs (capture scale, interaction steps, retries,
+//! slow-mo, quality presets, post-load delay, `timeout_ms`, `wait_for_selector`) are honoured;
+//! only inline `auth_config`/`auth_info` stays refused by its stable code.
 //!
 //! ## Authenticated sessions
 //!
@@ -78,8 +80,8 @@
 //! job params or the result. A missing, malformed or non-cookie session document is a typed
 //! refusal (`session_*` codes), never a silent unauthenticated recording. Inline `auth_config` /
 //! `auth_info` in the params stay refused: a cookie payload belongs in the document, not in a job
-//! parameter a log can carry. `origins` (localStorage) cannot be seeded into a profile without
-//! loading the origin, so a non-empty `origins` list is refused by name rather than half-applied.
+//! parameter a log can carry. `origins` (localStorage) are seeded by loading each origin in the
+//! bootstrap browser and writing its items before the first frame.
 //!
 //! ## A one-time-code pause
 //!

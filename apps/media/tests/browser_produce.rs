@@ -669,6 +669,7 @@ async fn a_crossfade_and_burned_caption_are_rendered() {
     );
 }
 
+/// @verify=MB.P2.2
 /// @verify=M5A-BC-3.2 — a catalogue reference resolves from the caller's document, or the refusal
 /// names the missing catalogue/entry.
 #[tokio::test]
@@ -808,7 +809,8 @@ async fn a_catalogue_reference_resolves_or_is_refused() {
     }
 }
 
-/// @verify=M5A-BC-4.1 + MB.P1.1 — every shot-level field renders or is honoured, and the AI
+/// @verify=MB.P1.1
+/// @verify=M5A-BC-4.1 — every shot-level field renders or is honoured, and the AI
 /// generation flags record and strip the audio bed.
 #[tokio::test]
 async fn every_shot_field_renders_or_is_refused_by_name() {

@@ -35,8 +35,9 @@
 //! * **Catalogue references resolve from the caller's own document.** `preset`, `template`/
 //!   `template_id` and `theme_name` resolve from a `catalogue` object the request carries
 //!   (`catalogue.presets.<name>`, `.templates.<name>`, `.themes.<name>`); the executor carries no
-//!   catalogue rows of its own, so a reference without a matching entry is refused by name. The
-//!   animation `quality_preset` stays a refusal: it is a separate captured shape.
+//!   catalogue rows of its own, so a reference without a matching entry is refused by name.
+//!   Theme font/logo/background/animation keys and the animation `quality_preset`, non-mp4
+//!   output formats and transparent VP9 alpha encode are rendered.
 //! * **Recording order is request data.** `recording_order` (top-level or
 //!   `shot_list.recording_order`) lists recorded part ids in assembly order; the listed shots come
 //!   first in that order and any unlisted recorded shots follow in shot-list order. An id that
@@ -70,7 +71,9 @@
 //!   encode carries the silent AAC track the measured reference output has.
 //!
 //! Everything a caller asks for that this port does not honour is refused **by name** with a
-//! stable [`code`] — nothing is accepted and silently ignored.
+//! stable [`code`] — nothing is accepted and silently ignored. The captured shot-list,
+//! title-card, animation and output fields are honoured; the deliberate inline-auth refusal and
+//! the still-unserved top-level compile stages remain typed refusals.
 
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
@@ -2003,6 +2006,8 @@ async fn encode_shot(
     }
     if let Some((path, _)) = &shot.background_image {
         let input_index = args.iter().filter(|arg| arg.as_str() == "-i").count();
+        args.push("-loop".to_string());
+        args.push("1".to_string());
         args.push("-i".to_string());
         args.push(path.display().to_string());
         let bg = format!("[bg{fx}]");
@@ -2019,6 +2024,8 @@ async fn encode_shot(
     }
     if let Some((path, _)) = &shot.logo_path {
         let input_index = args.iter().filter(|arg| arg.as_str() == "-i").count();
+        args.push("-loop".to_string());
+        args.push("1".to_string());
         args.push("-i".to_string());
         args.push(path.display().to_string());
         let scale = shot.logo_scale.unwrap_or(0.2);
