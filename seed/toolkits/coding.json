@@ -106,6 +106,31 @@
       "verify": {
         "read_back": "workspace_status"
       }
+    },
+    {
+      "key": "jobs_list",
+      "action": "coding_jobs.list"
+    },
+    {
+      "key": "jobs_files",
+      "action": "coding_jobs.files"
+    },
+    {
+      "key": "workspace_blob",
+      "action": "coding_workspaces.blob"
+    },
+    {
+      "key": "workspace_revisions",
+      "action": "coding_workspaces.revisions"
+    },
+    {
+      "key": "workspace_checkpoint",
+      "action": "coding_workspaces.checkpoint",
+      "idempotency": "required",
+      "verification": "workspace_revisions",
+      "verify": {
+        "read_back": "workspace_revisions"
+      }
     }
   ]
 }

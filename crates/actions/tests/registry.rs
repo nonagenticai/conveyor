@@ -204,7 +204,7 @@ use serde_json::{Value, json};
 /// #2658's five external coding control actions (`coding_workspaces.list|delete|restore`,
 /// `coding_jobs.cancel|events`) at the 2026-12-15 merge: **958 actions, 906 internal + 52
 /// external**.
-const EXPECTED: [&str; 958] = [
+const EXPECTED: [&str; 963] = [
     "actions.available",
     "actions.describe",
     "actions.list",
@@ -433,8 +433,12 @@ const EXPECTED: [&str; 958] = [
     "coding_jobs.cancel",
     "coding_jobs.create",
     "coding_jobs.events",
+    "coding_jobs.files",
     "coding_jobs.get",
+    "coding_jobs.list",
     "coding_workspaces.apply",
+    "coding_workspaces.blob",
+    "coding_workspaces.checkpoint",
     "coding_workspaces.create",
     "coding_workspaces.delete",
     "coding_workspaces.diff",
@@ -442,6 +446,7 @@ const EXPECTED: [&str; 958] = [
     "coding_workspaces.list",
     "coding_workspaces.read",
     "coding_workspaces.restore",
+    "coding_workspaces.revisions",
     "coding_workspaces.search",
     "coding_workspaces.status",
     "coding_workspaces.symbols",
@@ -1331,7 +1336,7 @@ fn the_registry_is_exactly_the_declared_set() {
     // external `coding_workspaces.*` actions, conveyor#2568's two internal conversation actions,
     // and #2658's five external coding control actions at the 2026-12-15 merge:
     // 906 internal + 52 external = 958.
-    assert_eq!((internal, external), (906, 52));
+    assert_eq!((internal, external), (906, 57));
     println!(
         "registry: {} actions ({} internal, {} external), all consistent",
         registry.len(),
