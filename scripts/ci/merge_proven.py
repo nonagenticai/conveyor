@@ -60,6 +60,8 @@ def evaluate_proof(run_record: dict | None, sha: str) -> tuple[bool, list[str]]:
     reasons.extend(queue_reasons)
     if not shards:
         reasons.append("no checks-shard job in the merge_group run")
+    elif len(shards) < 4:
+        reasons.append(f"only {len(shards)} checks-shard job(s) in the merge_group run")
     generated_only = bool(shards) and all(s["conclusion"] == "skipped" for s in shards)
 
     checks = _job(jobs, "checks")
@@ -124,6 +126,14 @@ def self_test() -> int:
                           for j in ok["jobs"]]}, sha, False),
         ("a failed shard is not proven",
          {**ok, "jobs": [{**j, "conclusion": "failure"} if j["name"] == "checks-shard (1)" else j
+                          for j in ok["jobs"]]}, sha, False),
+        ("a subset of shards is not proven",
+         {**ok, "jobs": [j for j in ok["jobs"] if j["name"] != "checks-shard (4)"]}, sha, False),
+        ("a red secret-scan is not proven",
+         {**ok, "jobs": [{**j, "conclusion": "failure"} if j["name"] == "secret-scan" else j
+                          for j in ok["jobs"]]}, sha, False),
+        ("a red no-private-refs is not proven",
+         {**ok, "jobs": [{**j, "conclusion": "failure"} if j["name"] == "no-private-refs" else j
                           for j in ok["jobs"]]}, sha, False),
         ("a red design-pack is not proven",
          {**ok, "jobs": [{**j, "conclusion": "failure"} if j["name"] == "design-pack" else j
