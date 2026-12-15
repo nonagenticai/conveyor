@@ -7,7 +7,7 @@
 //!
 //! The caller's licence token is read from `CONVEYOR_LIVE_ROUTER_TOKEN` at run time — no
 //! checked-in file carries it — and it is never logged or printed. `CONVEYOR_LIVE_ROUTER_URL`
-//! overrides the public router.
+//! overrides the internal router.
 //!
 //! The token is minted on a scratch tenant of the licensing service (create → bundle ensure →
 //! a 60-minute `bundle-token` for app `inference-router` as the bundle minter), used once here,
@@ -33,6 +33,15 @@ use uuid::Uuid;
 /// weights (`apps/inference-router/src/policy.rs`, `PLATFORM_MODEL`).
 const MODEL: &str = "local-llm";
 
+/// The default router base for this live rehearsal: the tailnet route, not the public edge.
+const DEFAULT_ROUTER_URL: &str = "https://inference-router.internal";
+
+/// @verify=IRINTERNAL.1
+#[test]
+fn default_router_url_is_the_internal_route() {
+    assert_eq!(DEFAULT_ROUTER_URL, "https://inference-router.internal");
+}
+
 /// The two live scenarios this run evidences (conveyor#2317).
 /// @verify=S16LIVE-CALL
 /// @verify=S16LIVE-CACHE
@@ -47,8 +56,8 @@ async fn one_real_call_through_the_router_writes_one_ledger_row_with_a_served_mo
              to run this ignored test (the value is never printed)"
         ),
     };
-    let router = std::env::var("CONVEYOR_LIVE_ROUTER_URL")
-        .unwrap_or_else(|_| "https://api.nonagentic.ai/inference-router".to_owned());
+    let router =
+        std::env::var("CONVEYOR_LIVE_ROUTER_URL").unwrap_or_else(|_| DEFAULT_ROUTER_URL.to_owned());
     // Set before any client is constructed: the action resolves its base URL from the process
     // environment, and the engine appends `/api/chat/completions`.
     support::set_env("CONVEYOR_EXTERNAL_INFERENCE_URL", &router);
