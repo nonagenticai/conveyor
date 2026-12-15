@@ -1,7 +1,8 @@
 # The tenant music library's whole lifecycle — unit #2434 evidence
 
 Branch `issue/2434-music-library`; claim baseline `origin/main@08a4d91c1a` (measured 2026-12-14),
-merged with `origin/main@fa3f6da2fb` (2026-12-15). Behaviour source:
+merged through `origin/main@cd8a5c8fe4` (2026-12-15, including wave 7 `#2395`, conversations
+`#2572` and `#2649`). Behaviour source:
 `w2v_orchestrator@7826376` `src/api/routes/tenancy/music.py`,
 `src/api/schemas/tenant_music.py` and `src/services/tenant_sound_library.py`. Scenario ids
 `MUS.P1.1`–`MUS.P3.3` in the unit issue.
@@ -60,20 +61,22 @@ description or limits, and `migrations/0155_music_track.sql` had none of those c
   be stored through the one document path.
 - **`crates/actions/tests/music_library.rs`** — nine new tests, one per scenario, each tagged
   with its `@verify=MUS.*` id; real container fixtures for all four formats.
-- **Mirrors** — `registry` EXPECTED 955 (908 internal + 47 external) and the API count, the
+- **Mirrors** — `registry` EXPECTED 957 (910 internal + 47 external) and the API count, the
   parity samples, `docs/design/data/actions.json` (all by
-  `scripts/check-registry-invariants.py --root . --write`), `served-spec.lock.json` (built
-  binary via a lane-unique cargo-guard profile, verified by its openapi containing `music.upload`),
-  `docs/evidence/claims.json` (four rows: the three writes bound in
+  `scripts/check-registry-invariants.py --root . --write`), `served-spec.lock.json`
+  (regenerated from the merged binary built on m1, 991 operations, verified by its openapi
+  containing `music.upload|update|delete|content` and `conversations.import_turns|upsert`),
+  `docs/evidence/claims.json` (four music rows: the three writes bound in
   `scripts/claims/write-bindings.json`, `music.content` in
-  `scripts/claims/action-residuals.json` class `intake`), `docs/evidence/walk-census.json` +
-  `apps/walk/data/world.json` (re-frozen 955 actions), and four `plan` rows in
-  `docs/evidence/walk-exemptions.json` (web-first: the Studio Music pane; the walk renders no
-  media station yet).
+  `scripts/claims/action-residuals.json` class `intake`; 3377 observations),
+  `docs/evidence/walk-census.json` + `apps/walk/data/world.json` (re-frozen 957 actions), and
+  four `plan` rows in `docs/evidence/walk-exemptions.json` (web-first: the Studio Music pane;
+  the walk renders no media station yet).
 - **`crates/store/src/migrate.rs`** — the embedded-migration ledger carries `(181, "narration")`
   and the merged main entries `(182, "schedule identity")`, `(183, "project dependency
-  backfill")`, `(184, "worker heartbeat")`, `(185, "tool retirement")` plus `(186, "music
-  library lifecycle")` (renumbered from 0182 and 0186 at the 2026-12-15 merges, header updated).
+  backfill")`, `(184, "worker heartbeat")`, `(185, "tool retirement")`, `(186, "conversation
+  external")` and `(187, "music library lifecycle")` (renumbered from 0181 and 0186 at the
+  2026-12-14/15 merges, header updated).
 
 ## Acceptance routes (scenario attestation)
 
@@ -92,25 +95,28 @@ scenario:
 
 ## Verification
 
-Measured at `bfb65740f6` (the merged head; the lock is regenerated from the binary built at
-`038f339697` on m1, 989 operations, and the clippy lints in the new tests are fixed here):
+Measured at the merged head `5f7223faf7` (the lock is regenerated from the merged binary built
+from that tree on m1, 991 operations; the evidence commit follows):
 
-- `preflight.yml` run `49465176768` — **success** (fmt + clippy `--all-targets -D warnings`).
-- the `conveyor-actions` `music_library` suite — 15 tests (6 existing + 9 new), one per
-  scenario; the local gate and the PR's CI run execute them at this head.
-- `python3 scripts/check-registry-invariants.py --root . --check` — 955 actions consistent
+- `python3 scripts/check-registry-invariants.py --repo . --quiet` — 957 actions consistent
   across EXPECTED, the API count, the parity samples and the actions dump.
-- `python3 scripts/check-migration-ledger.py --check` — 183 migrations match the ledger.
+- `python3 scripts/check-migration-ledger.py --check` — 184 migrations match the ledger.
 - `python3 -I scripts/claims/action-residuals.py --check` — 193 named, exact and complete.
 - `python3 scripts/verify-claims.py --writes --bindings scripts/claims/write-bindings.json` —
-  509 writes (write 453, destructive 41, spend 15), bound 476, residual 33, unbound 0, every
-  target resolves; `python3 -I scripts/claims/generate-write-bindings.py --check` — 472
-  bindings and 35 residuals reproduce from the test tree.
-- `python3 scripts/build-walk-coverage.py --check --game` — routes 71, actions 955, gaps 0;
-  `bash scripts/ci/tests/walk_grounding.sh` and `scripts/ci/tests/walk_coverage.sh` — PASS (at
-  the post-merge head, with the regenerated served-spec lock).
-- `cargo fmt --all -- --check`, `cargo metadata --locked --format-version 1`, `git diff --check`
-  — exit 0.
+  511 writes (write 455, destructive 41, spend 15), bound 478, residual 33, unbound 0, every
+  target resolves; `python3 -I scripts/claims/generate-write-bindings.py --check` — 474
+  bindings and 35 residuals reproduce from the test tree; `python3 -I scripts/verify-claims.py
+  --check` — 3377 observations with 0 awaiting intake; `python3 -I
+  scripts/ci/tests/test_verify_claims.py` — 46 tests OK.
+- `python3 scripts/build-walk-coverage.py --check --game` — routes 71, actions 957, gaps 0;
+  `python3 -I scripts/ci/walk-grounding-check.py --routes --record
+  docs/evidence/walk-census.json` — 71 routes grounded.
+- `bash scripts/ci/served-spec-lock.sh --binary <m1 build> --lock /tmp/lock-2434.json --write`
+  — 991 operations (music family 7, conversations 2).
+- Earlier green preflight at `fe18e9b1d1` (run `49480954527`, fmt + clippy `--all-targets -D
+  warnings`), `bfb65740f6` (`49465176768`) and `50d39572eb` (`49478794361`); the `conveyor-actions`
+  `music_library` suite carries 15 tests (6 existing + 9 new), one per scenario, run by the
+  local gate and the PR's CI at the head.
 
 | Scenario | Result |
 |---|---|
@@ -163,7 +169,7 @@ trail.
 `python3 scripts/check-registry-invariants.py --root . --check` 0 ·
 `python3 scripts/check-migration-ledger.py --check` 0 ·
 `python3 -I scripts/claims/action-residuals.py --check` 0 ·
-`python3 scripts/verify-claims.py --check` 0 (3375 observations) ·
+`python3 scripts/verify-claims.py --check` 0 (3377 observations) ·
 `python3 scripts/verify-claims.py --writes --bindings scripts/claims/write-bindings.json` 0 ·
-`python3 -I scripts/claims/generate-write-bindings.py --check` 0 (472 bindings) ·
-`python3 scripts/build-walk-coverage.py --check --game` 0 · `git diff --check` 0.
+`python3 -I scripts/claims/generate-write-bindings.py --check` 0 (474 bindings) ·
+`python3 scripts/build-walk-coverage.py --check --game` 0 (957 actions) · `git diff --check` 0.
