@@ -578,4 +578,143 @@ def wip_slots (limit : WipLimit) (busy : Std.U32) : Result WipSlots := do
     let i ← lift (core.num.U32.saturating_sub cap busy)
     ok (WipSlots.Remaining i)
 
+/-- [conveyor_proof_core::CodingAction]
+    Source: 'crates/proof-core/src/lib.rs', lines 1118:0-1163:1
+    Visibility: public -/
+@[discriminant isize]
+inductive CodingAction where
+| JobsCreate : CodingAction
+| JobsGet : CodingAction
+| JobsCancel : CodingAction
+| JobsEvents : CodingAction
+| JobsList : CodingAction
+| JobsFiles : CodingAction
+| WorkspacesCreate : CodingAction
+| WorkspacesStatus : CodingAction
+| WorkspacesTree : CodingAction
+| WorkspacesRead : CodingAction
+| WorkspacesSearch : CodingAction
+| WorkspacesApply : CodingAction
+| WorkspacesImport : CodingAction
+| WorkspacesDiff : CodingAction
+| WorkspacesSymbols : CodingAction
+| WorkspacesList : CodingAction
+| WorkspacesDelete : CodingAction
+| WorkspacesRestore : CodingAction
+| WorkspacesBlob : CodingAction
+| WorkspacesRevisions : CodingAction
+| WorkspacesCheckpoint : CodingAction
+| GithubCall : CodingAction
+
+/-- [conveyor_proof_core::{conveyor_proof_core::CodingAction}::ALL]
+    Source: 'crates/proof-core/src/lib.rs', lines 1167:4-1190:6
+    Visibility: public -/
+@[global_simps, irreducible]
+def CodingAction.ALL : Array CodingAction 22#usize :=
+  Array.make 22#usize [
+    CodingAction.JobsCreate, CodingAction.JobsGet, CodingAction.JobsCancel,
+    CodingAction.JobsEvents, CodingAction.JobsList, CodingAction.JobsFiles,
+    CodingAction.WorkspacesCreate, CodingAction.WorkspacesStatus,
+    CodingAction.WorkspacesTree, CodingAction.WorkspacesRead,
+    CodingAction.WorkspacesSearch, CodingAction.WorkspacesApply,
+    CodingAction.WorkspacesImport, CodingAction.WorkspacesDiff,
+    CodingAction.WorkspacesSymbols, CodingAction.WorkspacesList,
+    CodingAction.WorkspacesDelete, CodingAction.WorkspacesRestore,
+    CodingAction.WorkspacesBlob, CodingAction.WorkspacesRevisions,
+    CodingAction.WorkspacesCheckpoint, CodingAction.GithubCall
+    ]
+
+/-- [conveyor_proof_core::{conveyor_proof_core::CodingAction}::action_name]:
+    Source: 'crates/proof-core/src/lib.rs', lines 1193:4-1218:5
+    Visibility: public -/
+def CodingAction.action_name (self : CodingAction) : Result Str := do
+  match self with
+  | CodingAction.JobsCreate => ok (toStr "coding_jobs.create")
+  | CodingAction.JobsGet => ok (toStr "coding_jobs.get")
+  | CodingAction.JobsCancel => ok (toStr "coding_jobs.cancel")
+  | CodingAction.JobsEvents => ok (toStr "coding_jobs.events")
+  | CodingAction.JobsList => ok (toStr "coding_jobs.list")
+  | CodingAction.JobsFiles => ok (toStr "coding_jobs.files")
+  | CodingAction.WorkspacesCreate => ok (toStr "coding_workspaces.create")
+  | CodingAction.WorkspacesStatus => ok (toStr "coding_workspaces.status")
+  | CodingAction.WorkspacesTree => ok (toStr "coding_workspaces.tree")
+  | CodingAction.WorkspacesRead => ok (toStr "coding_workspaces.read")
+  | CodingAction.WorkspacesSearch => ok (toStr "coding_workspaces.search")
+  | CodingAction.WorkspacesApply => ok (toStr "coding_workspaces.apply")
+  | CodingAction.WorkspacesImport => ok (toStr "coding_workspaces.import")
+  | CodingAction.WorkspacesDiff => ok (toStr "coding_workspaces.diff")
+  | CodingAction.WorkspacesSymbols => ok (toStr "coding_workspaces.symbols")
+  | CodingAction.WorkspacesList => ok (toStr "coding_workspaces.list")
+  | CodingAction.WorkspacesDelete => ok (toStr "coding_workspaces.delete")
+  | CodingAction.WorkspacesRestore => ok (toStr "coding_workspaces.restore")
+  | CodingAction.WorkspacesBlob => ok (toStr "coding_workspaces.blob")
+  | CodingAction.WorkspacesRevisions =>
+    ok (toStr "coding_workspaces.revisions")
+  | CodingAction.WorkspacesCheckpoint =>
+    ok (toStr "coding_workspaces.checkpoint")
+  | CodingAction.GithubCall => ok (toStr "coding_github.call")
+
+/-- [conveyor_proof_core::{conveyor_proof_core::CodingAction}::method]:
+    Source: 'crates/proof-core/src/lib.rs', lines 1221:4-1223:5
+    Visibility: public -/
+def CodingAction.method (self : CodingAction) : Result Str := do
+  ok (toStr "POST")
+
+/-- [conveyor_proof_core::{conveyor_proof_core::CodingAction}::path]:
+    Source: 'crates/proof-core/src/lib.rs', lines 1226:4-1251:5
+    Visibility: public -/
+def CodingAction.path (self : CodingAction) : Result Str := do
+  match self with
+  | CodingAction.JobsCreate => ok (toStr "/api/jobs")
+  | CodingAction.JobsGet => ok (toStr "/api/jobs/status")
+  | CodingAction.JobsCancel => ok (toStr "/api/jobs/cancel")
+  | CodingAction.JobsEvents => ok (toStr "/api/jobs/events")
+  | CodingAction.JobsList => ok (toStr "/api/jobs/list")
+  | CodingAction.JobsFiles => ok (toStr "/api/jobs/files")
+  | CodingAction.WorkspacesCreate => ok (toStr "/api/workspaces")
+  | CodingAction.WorkspacesStatus => ok (toStr "/api/workspaces/status")
+  | CodingAction.WorkspacesTree => ok (toStr "/api/workspaces/tree")
+  | CodingAction.WorkspacesRead => ok (toStr "/api/workspaces/read")
+  | CodingAction.WorkspacesSearch => ok (toStr "/api/workspaces/search")
+  | CodingAction.WorkspacesApply => ok (toStr "/api/workspaces/apply")
+  | CodingAction.WorkspacesImport => ok (toStr "/api/workspaces/import")
+  | CodingAction.WorkspacesDiff => ok (toStr "/api/workspaces/diff")
+  | CodingAction.WorkspacesSymbols => ok (toStr "/api/workspaces/symbols")
+  | CodingAction.WorkspacesList => ok (toStr "/api/workspaces/list")
+  | CodingAction.WorkspacesDelete => ok (toStr "/api/workspaces/delete")
+  | CodingAction.WorkspacesRestore => ok (toStr "/api/workspaces/restore")
+  | CodingAction.WorkspacesBlob => ok (toStr "/api/workspaces/blob")
+  | CodingAction.WorkspacesRevisions => ok (toStr "/api/workspaces/revisions")
+  | CodingAction.WorkspacesCheckpoint =>
+    ok (toStr "/api/workspaces/checkpoint")
+  | CodingAction.GithubCall => ok (toStr "/api/github")
+
+/-- [conveyor_proof_core::{conveyor_proof_core::CodingAction}::is_write]:
+    Source: 'crates/proof-core/src/lib.rs', lines 1254:4-1279:5
+    Visibility: public -/
+def CodingAction.is_write (self : CodingAction) : Result Bool := do
+  match self with
+  | CodingAction.JobsCreate => ok true
+  | CodingAction.JobsGet => ok false
+  | CodingAction.JobsCancel => ok true
+  | CodingAction.JobsEvents => ok false
+  | CodingAction.JobsList => ok false
+  | CodingAction.JobsFiles => ok false
+  | CodingAction.WorkspacesCreate => ok true
+  | CodingAction.WorkspacesStatus => ok false
+  | CodingAction.WorkspacesTree => ok false
+  | CodingAction.WorkspacesRead => ok false
+  | CodingAction.WorkspacesSearch => ok false
+  | CodingAction.WorkspacesApply => ok true
+  | CodingAction.WorkspacesImport => ok true
+  | CodingAction.WorkspacesDiff => ok false
+  | CodingAction.WorkspacesSymbols => ok false
+  | CodingAction.WorkspacesList => ok false
+  | CodingAction.WorkspacesDelete => ok true
+  | CodingAction.WorkspacesRestore => ok true
+  | CodingAction.WorkspacesBlob => ok false
+  | CodingAction.WorkspacesRevisions => ok false
+  | CodingAction.WorkspacesCheckpoint => ok true
+  | CodingAction.GithubCall => ok true
+
 end conveyor_proof_core

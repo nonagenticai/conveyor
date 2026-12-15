@@ -806,6 +806,7 @@
       "step": "I click \".button\"",
       "why": "the shell palette lists every served action from GET /api/actions and opens its schema sheet; this step opens the palette",
       "actions": [
+        "coding_github.call",
         "coding_jobs.cancel",
         "coding_jobs.create",
         "coding_jobs.events",

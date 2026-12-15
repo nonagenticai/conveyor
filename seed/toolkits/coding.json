@@ -131,6 +131,15 @@
       "verify": {
         "read_back": "workspace_revisions"
       }
+    },
+    {
+      "key": "github_call",
+      "action": "coding_github.call",
+      "idempotency": "required",
+      "verify": {
+        "verdict": "verdict",
+        "checks": "checks"
+      }
     }
   ]
 }

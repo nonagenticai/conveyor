@@ -4,6 +4,64 @@ open Aeneas Aeneas.Std Result ControlFlow Error
 open conveyor_proof_core
 namespace Spec
 
+/-- The documented coding action route table: every broker coding action calls a static POST on
+    the coding service's `/api` surface (crates/actions/src/integrations/external.rs). This is
+    the statement, not a copy of the implementation. -/
+def documentedCodingPath : CodingAction → Str
+  | CodingAction.JobsCreate => toStr "/api/jobs"
+  | CodingAction.JobsGet => toStr "/api/jobs/status"
+  | CodingAction.JobsCancel => toStr "/api/jobs/cancel"
+  | CodingAction.JobsEvents => toStr "/api/jobs/events"
+  | CodingAction.JobsList => toStr "/api/jobs/list"
+  | CodingAction.JobsFiles => toStr "/api/jobs/files"
+  | CodingAction.WorkspacesCreate => toStr "/api/workspaces"
+  | CodingAction.WorkspacesStatus => toStr "/api/workspaces/status"
+  | CodingAction.WorkspacesTree => toStr "/api/workspaces/tree"
+  | CodingAction.WorkspacesRead => toStr "/api/workspaces/read"
+  | CodingAction.WorkspacesSearch => toStr "/api/workspaces/search"
+  | CodingAction.WorkspacesApply => toStr "/api/workspaces/apply"
+  | CodingAction.WorkspacesImport => toStr "/api/workspaces/import"
+  | CodingAction.WorkspacesDiff => toStr "/api/workspaces/diff"
+  | CodingAction.WorkspacesSymbols => toStr "/api/workspaces/symbols"
+  | CodingAction.WorkspacesList => toStr "/api/workspaces/list"
+  | CodingAction.WorkspacesDelete => toStr "/api/workspaces/delete"
+  | CodingAction.WorkspacesRestore => toStr "/api/workspaces/restore"
+  | CodingAction.WorkspacesBlob => toStr "/api/workspaces/blob"
+  | CodingAction.WorkspacesRevisions => toStr "/api/workspaces/revisions"
+  | CodingAction.WorkspacesCheckpoint => toStr "/api/workspaces/checkpoint"
+  | CodingAction.GithubCall => toStr "/api/github"
+
+/-- The documented write-class table: the coding actions that can mutate state. -/
+def documentedCodingWrite (a : CodingAction) : Bool :=
+  match a with
+  | CodingAction.JobsCreate => true
+  | CodingAction.JobsGet => false
+  | CodingAction.JobsCancel => true
+  | CodingAction.JobsEvents => false
+  | CodingAction.JobsList => false
+  | CodingAction.JobsFiles => false
+  | CodingAction.WorkspacesCreate => true
+  | CodingAction.WorkspacesStatus => false
+  | CodingAction.WorkspacesTree => false
+  | CodingAction.WorkspacesRead => false
+  | CodingAction.WorkspacesSearch => false
+  | CodingAction.WorkspacesApply => true
+  | CodingAction.WorkspacesImport => true
+  | CodingAction.WorkspacesDiff => false
+  | CodingAction.WorkspacesSymbols => false
+  | CodingAction.WorkspacesList => false
+  | CodingAction.WorkspacesDelete => true
+  | CodingAction.WorkspacesRestore => true
+  | CodingAction.WorkspacesBlob => false
+  | CodingAction.WorkspacesRevisions => false
+  | CodingAction.WorkspacesCheckpoint => true
+  | CodingAction.GithubCall => true
+
+def CodingSurface : Prop := (∀ (a : CodingAction),
+  CodingAction.method a = Result.ok (toStr "POST")
+  ∧ CodingAction.path a = Result.ok (documentedCodingPath a)
+  ∧ (∀ (w : Bool), CodingAction.is_write a = Result.ok w → w = documentedCodingWrite a))
+
 /-- The delivery order as an index: `Branch` = 0 … `RollbackExercise` = 7.
     This is the statement, not a model of `Step.requires`. -/
 def stepIndex : Step → Nat
@@ -262,6 +320,7 @@ def Wave2Wip : Prop := (∀ (limit : WipLimit) (busy : U32) (slots : WipSlots),
   conveyor_proof_core.wip_slots limit busy = Result.ok slots →
     documentedWipSlots limit busy slots)
 
+#check (conveyor_proof_core.CodingAction.path : CodingAction → Result Str)
 #check (Step.requires : Step → Result (Slice Step))
 #check (conveyor_proof_core.decide : ApprovalStatus → DecisionKind → U16 → U16 → Result (core.result.Result (ApprovalStatus × U16) DecideRefusal))
 #check (RunStatus.may_transition_to : RunStatus → RunStatus → Result Bool)

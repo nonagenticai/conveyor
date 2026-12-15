@@ -490,11 +490,11 @@ mod tests {
         // audiobook actions, #2409's internal `media.inspect_app` action, #2588's nine external
         // `coding_workspaces.*` actions, conveyor#2568's `conversations.import_turns|upsert`,
         // #2658/#2715's external coding actions, and this lane's internal `site.plan`,
-        // `site.publish` and `site.verify` actions at the 2026-12-15 merge: 909 internal + 57
-        // external = 966.
+        // `site.publish` and `site.verify` actions at the 2026-12-15 merge, plus #2780's
+        // `coding_github.call`: 909 internal + 58 external = 967.
         assert_eq!(
             registry.len(),
-            966,
+            967,
             "the live registry: S04–S11 + S16 (216) + S17's 8 benchmark actions (224) + S13's 6 \
              workflows actions (230) + S19 Part B's 7 eval actions (237) + S13's 3 workflow_runs \
              (240) + S15's 3 knowledge/memory actions (243) + S15 step 5's 7 capability actions \
