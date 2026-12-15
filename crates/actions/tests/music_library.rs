@@ -1122,6 +1122,34 @@ async fn content_audition_tenant_gated() {
     )
     .await;
     let track_id = uuid_of(&track["id"]);
+    // The second tenant holds a registered track of its own: each tenant reads its own bytes
+    // and the other's id reads exactly as a missing id does.
+    let bob_bytes = wav_of(128, 16_000);
+    let bob_track = upload_track(
+        &pg,
+        &bob,
+        &bob_bytes,
+        "Bob's bed",
+        "ambient",
+        "",
+        Some("bob_bed"),
+        ATTESTATION,
+    )
+    .await;
+    let bob_track_id = uuid_of(&bob_track["id"]);
+    let own = call(
+        &pg,
+        &bob,
+        "music.content",
+        json!({"track_id": bob_track_id}),
+    )
+    .await;
+    assert_eq!(
+        own["content_type"],
+        json!("audio/wav"),
+        "each tenant reads its own track"
+    );
+    assert_eq!(own["total_bytes"], json!(bob_bytes.len() as i64));
 
     let whole = call(&pg, &alice, "music.content", json!({"track_id": track_id})).await;
     assert_eq!(whole["content_type"], json!("audio/wav"));
