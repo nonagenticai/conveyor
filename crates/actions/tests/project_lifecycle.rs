@@ -173,7 +173,7 @@ async fn clone_copies_configuration_without_runs() {
         }),
     )
     .await;
-    let source_uuid = Uuid::parse_str(&source_id).expect("source uuid");
+    let source_uuid = Uuid::parse_str(source_id.as_str()).expect("source uuid");
 
     // Configure the source with a programme/tranche and programme metadata.
     let portfolio_id: Uuid = sqlx::query_scalar("SELECT portfolio_id FROM project WHERE id = $1")
@@ -799,7 +799,7 @@ async fn deliverable_names_unique_and_capped() {
         "SELECT count(*) FROM project_deliverable WHERE tenant_id = $1 AND project_id = $2",
     )
     .bind(seeded.tenant_id)
-    .bind(Uuid::parse_str(&project_id).expect("project uuid"))
+    .bind(Uuid::parse_str(project_id.as_str()).expect("project uuid"))
     .fetch_one(&pg.super_pool)
     .await
     .expect("count deliverables");
