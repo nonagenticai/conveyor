@@ -93,10 +93,10 @@ fn no_handler_calls_a_service_directly() {
     //     the composite web capture also stores a content-addressed document. Same shape as
     //     `ingest.rs`/`produce.rs`; every call has a bounded deadline and a typed absence. Added
     //     2026-12-07.
-    //   * `registry.rs` — #1764's closure-receipt transport: a registry v2 `HEAD` for the manifest
-    //     digest and the live-check `GET`. The close handler owns the timeout and maps every
-    //     failure; the credential is a caller-named tenant secret held only in the client. Added
-    //     2026-12-07.
+    //   * `registry.rs` — #1764's closure-receipt live-check `GET` of the public digest route
+    //     (#2310 Design A retired the registry manifest `HEAD`). The close handler owns the
+    //     timeout and maps every failure; the probe sends no credential. Added 2026-12-07,
+    //     narrowed 2026-12-15.
     //   * `verify.rs` — #1719's `blog.verify_retrieval`: a second run after the merge that reads
     //     the merged tree at the merge SHA through the GitHub transport, fires the knowledge
     //     resync, re-queries the run and asks the site chat the article's question. No

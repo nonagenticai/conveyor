@@ -23,7 +23,7 @@
     "GET /api/projects": "a5057594cae82befd6763b96f68d3633bab9a768c1551fc3a412880796edbfd3",
     "GET /api/projects/{id}": "5378ce0a8e206c67fd28f79288e3ab1df10af9073efe776b68f29ceda439e299",
     "GET /api/tenants/{id}/billing": "473cd5162f1a6212c1eb075d77645202558a823cde2b8203e05f62a9cc6a2891",
-    "GET /health": "a5c3da65771d8c130a626a2b5a564056b744618f65992aad2a5e957ae2ee72b6",
+    "GET /health": "eedd8a4883d6e164f772b67ed3dd877eeaceef4773d93be67f78ccc94dd04c92",
     "GET /health/live": "225981809685ef457b72ae9d7cbf2a197c45a3f18b0d1b5be563c99a167723d3",
     "GET /health/ready": "28116dc75d10817f83e05dbe1ce0dc1c3aea24ff25212b1dc0a1921831193595",
     "POST /api/actions/actions.available/invocations": "d0733983820aa896cc3091b0f01d1aa6582ae20076ce6aefa10bc413dbb4407b",
