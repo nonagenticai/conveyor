@@ -6,7 +6,7 @@
 //! @verify=MB.P4.1 — inline auth is refused with auth_not_supported and the sealed-session reason.
 //! @verify=MB.P4.2 — the kept inline-auth refusal carries no secret.
 
-use std::path::{Path, PathBuf};
+use std::path::Path;
 use std::sync::{Arc, Mutex, OnceLock};
 use std::time::{SystemTime, UNIX_EPOCH};
 
@@ -72,10 +72,10 @@ async fn pixel_at(path: &Path, at: f64) -> (u8, u8, u8) {
         &args(&[
             "-v",
             "error",
-            "-ss",
-            &position,
             "-i",
             &out,
+            "-ss",
+            &position,
             "-frames:v",
             "1",
             "-vf",

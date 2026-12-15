@@ -508,21 +508,6 @@ async fn record_screens(
                 }
                 let _ = browser.navigate(goto).await;
             }
-            let before_path = if plan.record_clips {
-                match &step.capture_id {
-                    Some(id) => {
-                        let path = config.work_dir.join(format!("clip-{id}-before.png"));
-                        if browser.screenshot(&path).await.is_ok() {
-                            Some(path)
-                        } else {
-                            None
-                        }
-                    }
-                    None => None,
-                }
-            } else {
-                None
-            };
             match step.action.as_str() {
                 "click" => {
                     if let Some(selector) = &step.selector {
@@ -576,7 +561,6 @@ async fn record_screens(
                     let w = even_dimension((f64::from(current_w) * plan.capture_scale).round() as u32);
                     let h = even_dimension((f64::from(current_h) * plan.capture_scale).round() as u32);
                     encode_clip(
-                        before_path.as_deref(),
                         &png,
                         plan.clip_dwell_ms,
                         plan.fps,
@@ -651,9 +635,8 @@ async fn record_screens(
 }
 
 /// Encode one named screen clip from the step's before and after stills.
-#[allow(clippy::too_many_arguments)]
+/// Encode one named screen clip from its captured still.
 async fn encode_clip(
-    before: Option<&Path>,
     after: &Path,
     dwell_ms: u64,
     fps: u32,
@@ -665,45 +648,21 @@ async fn encode_clip(
     let total_seconds = (dwell_ms as f64 / 1000.0).max(1.0 / f64::from(fps));
     let fps_text = fps.to_string();
     let crf_text = crf.to_string();
-    let mut args = strings(&["-y", "-hide_banner", "-loglevel", "error"]);
-    if let Some(before) = before {
-        let split = (total_seconds * 0.25).max(1.0 / f64::from(fps));
-        let rest = (total_seconds - split).max(1.0 / f64::from(fps));
-        args.extend(strings(&[
-            "-loop",
-            "1",
-            "-framerate",
-            &fps_text,
-            "-i",
-            &before.display().to_string(),
-            "-loop",
-            "1",
-            "-framerate",
-            &fps_text,
-            "-i",
-            &after.display().to_string(),
-            "-filter_complex",
-            &format!(
-                "[0:v]trim=duration={split:.3},setpts=PTS-STARTPTS,scale={width}:{height},setsar=1[v0];[1:v]trim=duration={rest:.3},setpts=PTS-STARTPTS,scale={width}:{height},setsar=1[v1];[v0][v1]concat=n=2:v=1:a=0[v]"
-            ),
-            "-map",
-            "[v]",
-        ]));
-    } else {
-        args.extend(strings(&[
-            "-loop",
-            "1",
-            "-framerate",
-            &fps_text,
-            "-t",
-            &format!("{total_seconds:.3}"),
-            "-i",
-            &after.display().to_string(),
-            "-vf",
-            &format!("scale={width}:{height},setsar=1"),
-        ]));
-    }
-    args.extend(strings(&[
+    let args = strings(&[
+        "-y",
+        "-hide_banner",
+        "-loglevel",
+        "error",
+        "-loop",
+        "1",
+        "-framerate",
+        &fps_text,
+        "-t",
+        &format!("{total_seconds:.3}"),
+        "-i",
+        &after.display().to_string(),
+        "-vf",
+        &format!("scale={width}:{height},setsar=1"),
         "-r",
         &fps_text,
         "-c:v",
@@ -719,7 +678,7 @@ async fn encode_clip(
         "-t",
         &format!("{total_seconds:.3}"),
         &output.display().to_string(),
-    ]));
+    ]);
     let finished = process::run("ffmpeg", &args).await?;
     if !finished.ok() {
         return Err(CapabilityError::Failed(format!(
