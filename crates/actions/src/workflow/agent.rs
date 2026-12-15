@@ -354,9 +354,18 @@ pub(crate) async fn resolve(
 
 /// A one-line example of a call document, built from the schema the model is judged by.
 ///
-/// The schema is the contract; an example that shows its **root** members is what tells a small
-/// model the arguments are the action's input document itself, not a wrapper and not a string.
+/// The schema is the contract. A schema that names its own example is quoted verbatim; otherwise
+/// the example shows the root members, so a small model sees that the arguments are the action's
+/// input document itself, not a wrapper and not a string.
 fn call_example(schema: &Value) -> String {
+    if let Some(example) = schema
+        .get("examples")
+        .and_then(Value::as_array)
+        .and_then(|examples| examples.first())
+        .filter(|value| value.is_object())
+    {
+        return serde_json::to_string(example).unwrap_or_else(|_| "{}".to_owned());
+    }
     let properties = schema.get("properties").and_then(Value::as_object);
     let required: Vec<&str> = schema
         .get("required")
@@ -383,17 +392,22 @@ fn call_example(schema: &Value) -> String {
 /// an empty object for a referenced document, otherwise a value of the declared type.
 fn example_member(schema: &Value, member: &Value) -> Value {
     if let Some(reference) = member.get("$ref").and_then(Value::as_str) {
-        return schema
-            .pointer(reference.trim_start_matches('#'))
-            .and_then(|resolved| {
-                resolved
-                    .get("oneOf")
-                    .and_then(Value::as_array)
-                    .and_then(|options| options.first())
-                    .and_then(|option| option.get("const"))
-            })
-            .cloned()
-            .unwrap_or_else(|| serde_json::json!({}));
+        if let Some(resolved) = schema.pointer(reference.trim_start_matches('#')) {
+            return example_member(schema, resolved);
+        }
+    }
+    if let Some(options) = member
+        .get("anyOf")
+        .or_else(|| member.get("oneOf"))
+        .and_then(Value::as_array)
+    {
+        let option = options
+            .iter()
+            .find(|option| option.get("type").and_then(Value::as_str) != Some("null"))
+            .or_else(|| options.first());
+        if let Some(option) = option {
+            return example_member(schema, option);
+        }
     }
     if let Some(value) = member.get("const") {
         return value.clone();
@@ -767,8 +781,10 @@ async fn resolve_bound(
             broker_schemas.insert(wire.clone(), parameters.clone());
             let description = format!(
                 "{canonical}. The arguments ARE this action's input document: pass one JSON \
-                 object that matches `parameters`, with no wrapper and no string encoding. \
-                 Example: {}",
+                 object that matches `parameters` at the top level (do not wrap the whole \
+                 document in another object and do not send it as a JSON string). Preserve every \
+                 nested object exactly as declared: do not flatten, hoist, or remove nested \
+                 objects. Example: {}",
                 call_example(&parameters)
             );
             tools.push(json!({
