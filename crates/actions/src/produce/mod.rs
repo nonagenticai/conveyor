@@ -59,6 +59,8 @@ pub use speech_voices::{VoicesIn, VoicesOut};
 mod film_plan;
 mod film_storyboard;
 mod film_timeline;
+// #2748 (F10): the demo package manifest, secret scan and deterministic ZIP export.
+mod package;
 // #2746: `produce.scene_plan` — validated scene and action manifests, Gherkin features, readiness.
 mod scene_plan;
 // #2739: scene-keyed voice-over synthesis, timing manifest and storyboard alignment.

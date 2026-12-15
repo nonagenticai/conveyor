@@ -51,6 +51,10 @@ pub mod film_plan;
 pub mod film_storyboard;
 pub mod film_timeline;
 
+// #2748 (F10): the demo package manifest — pure derivation, drift checks, scanning and the
+// deterministic archive entry spec; the action in `conveyor-actions` owns persistence.
+pub mod package;
+
 // #2746: `produce.scene_plan` — scene list validation, Gherkin feature rendering, readiness matrix
 // and deterministic document bytes. Pure; the action in `conveyor-actions` owns document storage.
 pub mod scene_plan;
