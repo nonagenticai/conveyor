@@ -1,7 +1,7 @@
 {
   "version": 1,
   "operations": {
-    "GET /api/actions": "a8bec801e5a28e6e79944cd8e9e11f30de8564abdd523755a98185b739ca24ec",
+    "GET /api/actions": "ba1cbed276df18396fa36be5d7711f65eae94079623e868ead07d80f2e746933",
     "GET /api/boards/{id}": "e1a5ad504ea61c9f6f4c9940f6bce0a13a06587c4545d9d52616852f0e67fa5b",
     "GET /api/boards/{id}/cards": "be3ca9f8fea011aa8b097206310d24ba4641698d2a8d239c5b2df6c48b784502",
     "GET /api/boards/{id}/webhooks": "5b77b802ff044156108b56072acb99bed0e2f9dfb5f2dc667b000af191cffd1b",
@@ -276,6 +276,7 @@
     "POST /api/actions/custom_fields.delete/invocations": "5f25b8257145fea8e2314e724c442cbcb38d6b4637b4f566013fdf2d4f90ac36",
     "POST /api/actions/custom_fields.set_value/invocations": "b1636e1599910e5e6e86e84db982f8d4ffbb7eb29a0f51832a90c96c9b1441cd",
     "POST /api/actions/custom_fields.update/invocations": "d9401954e953d0d7afb2abb24381576421ecd323f7b9ced42b52c39b3b6c2c3b",
+    "POST /api/actions/data.lineage_query/invocations": "a2b754013fb2a8ee61206a3ec2a35715363ace9b71e6d3ebfa7b4273e9a0b8a0",
     "POST /api/actions/decision_options.create/invocations": "37436fe0d2ea2069b5533d766797cc0b53eacf2d1a2201fdd28d87d13400204f",
     "POST /api/actions/decision_options.get/invocations": "6ef30bcce04bf4f620e57ebc113a0a40152d0744ab1759e2038ee21c0c421e5d",
     "POST /api/actions/decision_options.publish/invocations": "5a7fe399e60f9d6b2a99133d6287a6b09d1f4554a7a7148f5840d9b39d7f2ca0",
