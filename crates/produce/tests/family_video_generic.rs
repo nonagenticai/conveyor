@@ -43,7 +43,9 @@ fn generic_runs_every_phase() {
         ("asset_search", "media_discovery.search"),
         ("site_capture", "media.record_browser"),
         ("stills", "media.generate_image"),
-        ("generated_video", "media.produce_video"),
+        // conveyor#2478: the generated-video phase binds the delivered generative transport, not
+        // the deterministic shot-list assembly action.
+        ("generated_video", "media.generate_video"),
         ("motion_graphics", "media.record_browser"),
         ("narration", "produce.speech"),
         ("render", "media.compile_video"),

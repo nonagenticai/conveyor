@@ -136,3 +136,98 @@ fn unresolved_phases_are_declared() {
         "a capability landed or a blueprint changed: update blueprints/unresolved.json in the same change"
     );
 }
+
+#[test]
+// @verify=U2.P3.1 conveyor#2478: every record phase is parameterised and precedes reconcile and compile, and every *_record stage row carries its parameters.
+fn record_phases_are_ordered_and_parameterised() {
+    let loaded = manifest::load_all(&registered()).expect("every committed blueprint loads");
+    let video_family = [
+        "action_reel",
+        "audiobook",
+        "course",
+        "demo_video",
+        "generic",
+        "lesson",
+        "promo",
+    ];
+
+    let mut record_phases = 0usize;
+    let mut video_records = 0usize;
+    for blueprint in &loaded.blueprints {
+        for (index, phase) in blueprint.phases.iter().enumerate() {
+            let is_record = phase.action == "media.record_browser"
+                || phase.id == "record"
+                || phase.id.ends_with("_record");
+            if !is_record {
+                continue;
+            }
+            record_phases += 1;
+            if video_family.contains(&blueprint.key.as_str()) {
+                video_records += 1;
+            }
+            let params = phase.params.as_object().unwrap_or_else(|| {
+                panic!(
+                    "{}/{}: a record phase carries a params object",
+                    blueprint.key, phase.id
+                )
+            });
+            assert!(
+                !params.is_empty(),
+                "{}/{}: a record phase carries its parameters",
+                blueprint.key,
+                phase.id
+            );
+            for (other_index, other) in blueprint.phases.iter().enumerate() {
+                let is_compile = matches!(
+                    other.action.as_str(),
+                    "media.compile_video" | "media.produce_video"
+                );
+                let is_reconcile = other.id.contains("reconcile");
+                if is_compile || is_reconcile {
+                    assert!(
+                        index < other_index,
+                        "{}/{}: the record phase must precede {}/{}",
+                        blueprint.key,
+                        phase.id,
+                        blueprint.key,
+                        other.id
+                    );
+                }
+            }
+        }
+    }
+    assert!(
+        record_phases > 0,
+        "the committed blueprints carry a record phase"
+    );
+    assert!(
+        video_records > 0,
+        "a video-family blueprint carries a record phase"
+    );
+
+    // Every *_record row in the stage inventory carries its parameters too.
+    let path = format!(
+        "{}/../../seed/content-stages.json",
+        env!("CARGO_MANIFEST_DIR")
+    );
+    let raw = fs::read_to_string(&path).unwrap_or_else(|error| panic!("read {path}: {error}"));
+    let stages: serde_json::Value =
+        serde_json::from_str(&raw).unwrap_or_else(|error| panic!("parse {path}: {error}"));
+    let mut record_rows = 0usize;
+    for row in stages["rows"].as_array().expect("content-stages rows") {
+        let stage = row["stage"].as_str().expect("a stage name");
+        if !stage.ends_with("_record") {
+            continue;
+        }
+        record_rows += 1;
+        let id = row["id"].as_str().expect("a row id");
+        let params = row["params"]
+            .as_object()
+            .unwrap_or_else(|| panic!("{id} ({stage}): params is not an object"));
+        assert!(
+            !params.is_empty(),
+            "{id} ({stage}): a *_record row must carry its parameters"
+        );
+    }
+    assert_eq!(record_rows, 7, "the inventory carries seven *_record rows");
+}

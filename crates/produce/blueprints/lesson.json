@@ -5,7 +5,7 @@
   "phases": [
     { "id": "script", "action": "produce.script", "params": {} },
     { "id": "slides", "action": "decks.render", "params": {} },
-    { "id": "stills", "action": "media.generate_image", "params": {} },
+    { "id": "stills", "action": "media.generate_image", "params": {"prompts": "{{ run.inputs.phases.stills.prompts }}", "prompt": "{{ run.inputs.phases.stills.prompt }}", "size": "{{ run.inputs.phases.stills.size }}", "provider": "{{ run.inputs.phases.stills.provider }}", "style": "{{ run.inputs.phases.stills.style }}", "negative_prompt": "{{ run.inputs.phases.stills.negative_prompt }}", "extra_params": "{{ run.inputs.phases.stills.extra_params }}"} },
     { "id": "narration", "action": "produce.speech", "params": {} },
     { "id": "animate", "action": "decks.animate", "params": {} },
     {
