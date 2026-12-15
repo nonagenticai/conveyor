@@ -28,7 +28,7 @@ Branch: `issue/2711-demo-film` · Worktree: `.worktrees/issue-2711` · Plan: [PL
 | F4 #2742 deck theme/.thmx/.potx/persisted | B | U3 | done | agent F4 | d516ae5179 | DECK-TH.1.1..4.2 tests added (+DECK-TH.5.1 INT2); preflight 49545261410 success |
 | F7 #2745 selector verification | B | U5 | done | agent F7 | 4b42c5366e | SEL.1..6 tests added; preflight 49543365298 success; F3/F8 clippy fixes carried |
 | F9 #2747 environment probe | B | F3 | done | agent F9 | 977bd4de57 | ENV.1..6 tests added; preflight blocked only by F3 clippy (fixed on lane by F7); externals_declared exemption added |
-| F5 #2743 design tokens theme profile | C | F4 | claimed | agent F5 | 795837761c | preflight pending |
+| F5 #2743 design tokens theme profile | C | F4 | done | agent F5 | 7fbf1fa982 | DT.P1.1..P3.2 tests added; preflight 49548924158 blocked only by F9 useless_format (fixed on lane) |
 | INT2 mirrors/gate/DoD/PR (follow-ups) | D | F1–F10 | claimed | orchestrator | - | pending |
 
 ## Notes / coordination
