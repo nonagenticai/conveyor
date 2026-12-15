@@ -1393,7 +1393,7 @@ pub async fn bind_executor_tx(
     Ok(())
 }
 
-/// Fail every run whose driving `run.execute` job is dead.
+/// Fail every run whose driving `run.execute`, `workflow.node` or `run.resume` job is dead.
 ///
 /// Run liveness is the driving job's lease, not a `run.heartbeat_at` column (S06 §9 decision
 /// 3). A worker killed with `SIGKILL` cannot write anything; its job row is reclaimed by the
@@ -1402,17 +1402,26 @@ pub async fn bind_executor_tx(
 /// that job was driving must not stay `queued`/`running` forever, or the card's live-run slot
 /// is held by a corpse and `runs.create` can never retry.
 ///
+/// Three job kinds can drive a run: `run.execute` (the T0 start/execute dispatch),
+/// `workflow.node` (one tick of a workflow run, S13) and `run.resume` (apply an approved
+/// `executor` gate's draft, S21). A run is failed only when a driving job is `dead` and **no**
+/// live (`pending`/`running`) driving job for the run remains; the `workflow.node` and
+/// `run.resume` sweeps find the run through the job payload's `run_id` (or the job's dedupe key).
+/// The run's status guard means a run already failed by an earlier sweep is not touched again.
+///
 /// The run is failed **here**, in the caller's transaction, because the detection and the
-/// write must agree: a run with a live (`pending`/`running`) `run.execute` job is never
-/// touched, and "live" is checked with the same statement that selects the dead ones.
-/// Returns `(run_id, dead_job_id)` so the caller can emit `run.failed` in-tx with the dead
-/// job as its cause; this module never writes an outbox row itself. Each reaped run's attempt is
-/// recorded in its card's memory in the same transaction (S21 step 6).
+/// write must agree: a run with a live driving job is never touched, and "live" is checked in
+/// the same statement that selects the dead ones. The `run.execute` sweep keeps the S06c trap-10
+/// exception — a card-less project execution is long-lived by design, so a dead `run.execute`
+/// must never reap it; its lifetime is the task TTL, not a job lease. Returns
+/// `(run_id, dead_job_id)` so the caller can emit `run.failed` in-tx with the dead job as its
+/// cause; this module never writes an outbox row itself. Each reaped run's attempt is recorded
+/// in its card's memory in the same transaction (S21 step 6).
 pub async fn reap_dead_runs_tx(
     conn: &mut PgConnection,
     tenant: TenantId,
 ) -> Result<Vec<(Uuid, Uuid)>, RunStoreError> {
-    let rows: Vec<(Uuid, Uuid)> = sqlx::query_as(
+    let mut rows: Vec<(Uuid, Uuid)> = sqlx::query_as(
         "WITH latest AS (
              SELECT DISTINCT ON (j.dedupe_key) j.dedupe_key, j.id AS job_id, j.status
                FROM job j
@@ -1446,6 +1455,113 @@ pub async fn reap_dead_runs_tx(
     .bind(tenant.as_uuid())
     .fetch_all(&mut *conn)
     .await?;
+
+    // S13: a workflow run is driven by one live `workflow.node` tick at a time. The tick's
+    // payload names `run_id` and its dedupe key is `<run_id>:tick:<ordinal>`; either identifies
+    // the run. Without this sweep, a dead tick job (the worker killed after its attempts were
+    // spent) leaves the run `running` with no job and holds its card's live-run slot.
+    let reaped_workflow: Vec<(Uuid, Uuid)> = sqlx::query_as(
+        "WITH dead_jobs AS (
+             SELECT j.id AS job_id,
+                    j.created_at,
+                    coalesce(
+                        nullif(j.payload->>'run_id', ''),
+                        split_part(j.dedupe_key, ':', 1)
+                    ) AS run_key
+               FROM job j
+              WHERE j.tenant_id = $1
+                AND j.kind = 'workflow.node'
+                AND j.status = 'dead'
+         ),
+         latest AS (
+             SELECT DISTINCT ON (run_key) run_key, job_id
+               FROM dead_jobs
+              ORDER BY run_key, created_at DESC, job_id DESC
+         )
+         UPDATE run r
+            SET status = 'failed',
+                error_class = 'crashed',
+                error_message = 'the workflow.node job died',
+                version = r.version + 1,
+                updated_at = now(),
+                finished_at = coalesce(r.finished_at, now())
+           FROM latest
+          WHERE r.tenant_id = $1
+            AND r.status IN ('queued', 'running')
+            AND latest.run_key = r.id::text
+            AND NOT EXISTS (
+                SELECT 1 FROM job live
+                 WHERE live.tenant_id = $1
+                   AND live.kind = 'workflow.node'
+                   AND live.status IN ('pending', 'running')
+                   AND (
+                        live.payload->>'run_id' = r.id::text
+                     OR live.dedupe_key LIKE r.id::text || ':tick:%'
+                   )
+            )
+        RETURNING r.id, latest.job_id",
+    )
+    .bind(tenant.as_uuid())
+    .fetch_all(&mut *conn)
+    .await?;
+    rows.extend(reaped_workflow);
+
+    // S21 step 5: after an approved `executor` gate settles the run `running`, the `run.resume`
+    // job applies the draft and finishes the run. Its payload names `run_id` and its dedupe key
+    // is `run.resume:<run_id>:<approval_id>`. A dead resume leaves the run waiting with no
+    // driver; fail it unless another driving job of the run is still live.
+    let reaped_resume: Vec<(Uuid, Uuid)> = sqlx::query_as(
+        "WITH dead_jobs AS (
+             SELECT j.id AS job_id,
+                    j.created_at,
+                    coalesce(
+                        nullif(j.payload->>'run_id', ''),
+                        split_part(j.dedupe_key, ':', 2)
+                    ) AS run_key
+               FROM job j
+              WHERE j.tenant_id = $1
+                AND j.kind = 'run.resume'
+                AND j.status = 'dead'
+         ),
+         latest AS (
+             SELECT DISTINCT ON (run_key) run_key, job_id
+               FROM dead_jobs
+              ORDER BY run_key, created_at DESC, job_id DESC
+         )
+         UPDATE run r
+            SET status = 'failed',
+                error_class = 'crashed',
+                error_message = 'the run.resume job died',
+                version = r.version + 1,
+                updated_at = now(),
+                finished_at = coalesce(r.finished_at, now())
+           FROM latest
+          WHERE r.tenant_id = $1
+            AND r.status IN ('queued', 'running')
+            AND latest.run_key = r.id::text
+            AND NOT EXISTS (
+                SELECT 1 FROM job live
+                 WHERE live.tenant_id = $1
+                   AND live.status IN ('pending', 'running')
+                   AND (
+                        (live.kind = 'run.resume'
+                         AND (live.payload->>'run_id' = r.id::text
+                              OR live.dedupe_key LIKE 'run.resume:' || r.id::text || ':%'))
+                     OR (live.kind = 'run.execute'
+                         AND (live.dedupe_key = 'run:' || r.id::text
+                              OR live.payload->>'run_id' = r.id::text))
+                     OR (live.kind = 'workflow.node'
+                         AND (live.payload->>'run_id' = r.id::text
+                              OR live.dedupe_key LIKE r.id::text || ':tick:%'))
+                   )
+            )
+        RETURNING r.id, latest.job_id",
+    )
+    .bind(tenant.as_uuid())
+    .fetch_all(&mut *conn)
+    .await?;
+    rows.extend(reaped_resume);
+
     for (run_id, _) in &rows {
         record_run_memory_for_id_tx(conn, tenant, *run_id).await?;
     }

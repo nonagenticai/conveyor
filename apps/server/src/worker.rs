@@ -1273,15 +1273,15 @@ async fn run_resume(
         })
 }
 
-/// `run.reap` — fail every run whose driving `run.execute` job died, and every card-scoped
-/// `running` run whose agent loop stopped beating (conveyor#2359 P6).
+/// `run.reap` — fail every run whose driving `run.execute`, `workflow.node` or `run.resume` job
+/// died, and every card-scoped `running` run whose agent loop stopped beating (conveyor#2359 P6).
 ///
-/// The store closes the runs in the caller's transaction; this handler announces `run.failed`
-/// with `error_class='crashed'` for a dead job (S06 §7 property c) and `error_class='overdue'`
-/// for a stalled loop, then enqueues `err.card` for each. A crashed run is only here because no
-/// live job remains, so its announcement cannot race a retry that would start it again; an
-/// overdue run's write is guarded on the same progress predicate, so a beat between the read and
-/// the write leaves it running.
+/// The store closes the runs in the caller's transaction (naming the dead job kind on the run's
+/// `error_message`); this handler announces `run.failed` with `error_class='crashed'` for a dead
+/// job (S06 §7 property c) and `error_class='overdue'` for a stalled loop, then enqueues `err.card`
+/// for each. A crashed run is only here because no live job remains, so its announcement cannot
+/// race a retry that would start it again; an overdue run's write is guarded on the same progress
+/// predicate, so a beat between the read and the write leaves it running.
 async fn run_reap(pool: &PgPool, tenant: TenantId) -> Result<(), JobFailure> {
     let mut tx = store::begin_scoped(pool, tenant).await.map_err(retryable)?;
     let reaped = store::run::reap_dead_runs_tx(&mut tx, tenant)
