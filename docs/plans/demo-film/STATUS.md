@@ -21,7 +21,7 @@ Branch: `issue/2711-demo-film` · Worktree: `.worktrees/issue-2711` · Plan: [PL
 | U9 Dutch TTS companion | — | U4 contract | todo (separate repo) | — | — | — |
 | F1 #2738 film storyboards/timelines/plan | A | — | todo | — | — | — |
 | F2 #2739 VO pack timing | A | U4 | todo | — | — | — |
-| F3 #2740 static-insert capture/render | A | — | todo | — | — | — |
+| F3 #2740 static-insert capture/render | A | — | done | agent F3 | cb89b5d6c7 | INS-1.1..2.2 tests added; preflight 49531026032 queued (verdict pending) |
 | F6 #2744 prepare_image crop/split/downscale | A | — | todo | — | — | — |
 | F8 #2746 scene plan/readiness | A | — | todo | — | — | — |
 | F10 #2748 package manifest/ZIP | A | — | todo | — | — | — |
