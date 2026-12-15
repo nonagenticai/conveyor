@@ -202,7 +202,7 @@ use serde_json::{Value, json};
 /// audiobook actions, #2409's internal `media.inspect_app` action, #2588's nine external
 /// `coding_workspaces.*` actions, and conveyor#2568's `conversations.import_turns|upsert`
 /// at the 2026-12-15 merge: **953 actions, 906 internal + 47 external**.
-const EXPECTED: [&str; 953] = [
+const EXPECTED: [&str; 957] = [
     "actions.available",
     "actions.describe",
     "actions.list",
@@ -967,12 +967,16 @@ const EXPECTED: [&str; 953] = [
     "run.gate",
     "runbooks.list",
     "runbooks.mark",
+    "runs.ancestors",
     "runs.cancel",
+    "runs.checkpoints_edit",
+    "runs.checkpoints_get",
     "runs.create",
     "runs.finish",
     "runs.get",
     "runs.list",
     "runs.nudge",
+    "runs.restart_plan",
     "runs.start",
     "schedules.list",
     "schedules.upsert",
@@ -1323,7 +1327,7 @@ fn the_registry_is_exactly_the_declared_set() {
     // narration and audiobook actions, #2409's internal `media.inspect_app` action, #2588's nine
     // external `coding_workspaces.*` actions, and conveyor#2568's two internal conversation
     // actions at the 2026-12-15 merge: 906 internal + 47 external = 953.
-    assert_eq!((internal, external), (906, 47));
+    assert_eq!((internal, external), (910, 47));
     println!(
         "registry: {} actions ({} internal, {} external), all consistent",
         registry.len(),

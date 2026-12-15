@@ -26,8 +26,10 @@ use crate::spec::HandlerOutput;
 
 use super::run_create::{BoundRun, create_bound_run_tx};
 use super::views::{
-    IdIn, RunCancelIn, RunCreateIn, RunFinishIn, RunGetIn, RunGetOut, RunJobOut, RunListIn, RunOut,
-    RunProcessRef, RunStepOut, RunTreeChildOut, RunTreeOut,
+    IdIn, RunAncestorsIn, RunAncestorsOut, RunCancelIn, RunCheckpointEditIn, RunCheckpointOut,
+    RunCheckpointsGetIn, RunCheckpointsOut, RunCreateIn, RunFinishIn, RunGetIn, RunGetOut,
+    RunJobOut, RunListIn, RunOut, RunProcessRef, RunRestartPlanIn, RunRestartPlanOut,
+    RunRestartPlanStepOut, RunStepOut, RunTreeChildOut, RunTreeOut,
 };
 use super::{invalid, parse_run_status, run_error, store_error};
 
@@ -849,6 +851,283 @@ async fn runs_get(
         },
         inputs: detail.inputs,
     }))
+}
+
+/// A run's ancestor chain, nearest first, tenant-scoped.
+///
+/// The chain is the parent pointer's walk in the run tree (`run.parent_run_id`), each ancestor
+/// carrying the same run vocabulary as `runs.get` — id, status, executor kind, binding pin and
+/// release pin. A run id from another tenant is `404 not_found`, never an empty chain.
+#[crate::action(
+    name = "runs.ancestors",
+    version = 1,
+    kind = "internal",
+    scopes = ["runs:read"],
+    idempotent = true,
+    timeout_ms = 30000,
+    effect = "read",
+    confirm = "none",
+    tenancy = "tenant"
+)]
+async fn runs_ancestors(
+    tx: &mut PgConnection,
+    ctx: HandlerCtx,
+    input: RunAncestorsIn,
+) -> Result<RunAncestorsOut, ActionError> {
+    const ACTION: &str = "runs.ancestors";
+    let ancestors = store::run::list_run_ancestors_tx(&mut *tx, ctx.tenant, input.id)
+        .await
+        .map_err(|error| run_error(error, ACTION))?
+        .ok_or_else(|| ActionError::resource_not_found("run"))?;
+    Ok(RunAncestorsOut {
+        ancestors: ancestors.iter().map(run_out).collect(),
+    })
+}
+
+/// The checkpoint fields `runs.checkpoints_edit` marks editable.
+///
+/// A checkpoint is the `run_step` attempt row the procedure wrote; its recorded `output` is
+/// the operator-editable field. Everything the procedure wrote (`position`, `attempt`,
+/// `action`, `status`, `input`, `error`) stays immutable to an edit.
+const CHECKPOINT_EDITABLE_FIELDS: [&str; 1] = ["output"];
+
+/// One checkpoint in the wire vocabulary.
+fn checkpoint_out(record: &store::process::RunCheckpointRecord) -> RunCheckpointOut {
+    RunCheckpointOut {
+        id: record.id.to_string(),
+        run_id: record.run_id.to_string(),
+        position: record.position,
+        attempt: record.attempt,
+        action: record.action.clone(),
+        status: record.status.clone(),
+        input: record.input.clone(),
+        output: record.output.clone(),
+        error: record.error.clone(),
+        version: record.version,
+    }
+}
+
+/// A run's checkpoints in the order the procedure wrote them.
+///
+/// Tenant-scoped like `runs.get`: a run id from another tenant is `404 not_found`.
+#[crate::action(
+    name = "runs.checkpoints_get",
+    version = 1,
+    kind = "internal",
+    scopes = ["runs:read"],
+    idempotent = true,
+    timeout_ms = 30000,
+    effect = "read",
+    confirm = "none",
+    tenancy = "tenant"
+)]
+async fn runs_checkpoints_get(
+    tx: &mut PgConnection,
+    ctx: HandlerCtx,
+    input: RunCheckpointsGetIn,
+) -> Result<RunCheckpointsOut, ActionError> {
+    const ACTION: &str = "runs.checkpoints_get";
+    read_record(tx, &ctx, input.run_id, ACTION).await?;
+    let checkpoints = store::process::list_run_checkpoints_tx(&mut *tx, ctx.tenant, input.run_id)
+        .await
+        .map_err(|error| crate::process::process_error(error, ACTION))?;
+    Ok(RunCheckpointsOut {
+        run_id: input.run_id.to_string(),
+        checkpoints: checkpoints.iter().map(checkpoint_out).collect(),
+    })
+}
+
+/// Edit a checkpoint's mapped-editable field under optimistic concurrency.
+///
+/// The expected version is the request's `If-Match` (CONTRACT §3), never a body field: absent
+/// or stale answers `412` carrying the current checkpoint. A field the mapping does not mark
+/// editable answers `422` invalid input naming the field.
+#[crate::action(
+    name = "runs.checkpoints_edit",
+    version = 1,
+    kind = "internal",
+    scopes = ["runs:write"],
+    idempotent = false,
+    timeout_ms = 30000,
+    effect = "write",
+    confirm = "none",
+    tenancy = "tenant"
+)]
+async fn runs_checkpoints_edit(
+    tx: &mut PgConnection,
+    ctx: HandlerCtx,
+    input: RunCheckpointEditIn,
+) -> Result<HandlerOutput<RunCheckpointOut>, ActionError> {
+    const ACTION: &str = "runs.checkpoints_edit";
+    let mut output: Option<&Value> = None;
+    for (field, value) in &input.fields {
+        match field.as_str() {
+            "output" => output = Some(value),
+            other => {
+                return Err(invalid(
+                    other,
+                    "not_editable",
+                    format!(
+                        "checkpoint field {other:?} is not mapped editable; editable fields: \
+                         {CHECKPOINT_EDITABLE_FIELDS:?}"
+                    ),
+                ));
+            }
+        }
+    }
+    let Some(output) = output else {
+        return Err(invalid(
+            "fields",
+            "required",
+            "must name at least one mapped-editable checkpoint field",
+        ));
+    };
+    if output.is_null() {
+        return Err(invalid("output", "invalid_value", "must not be null"));
+    }
+
+    read_record(tx, &ctx, input.run_id, ACTION).await?;
+    let current = store::process::get_run_checkpoint_tx(
+        &mut *tx,
+        ctx.tenant,
+        input.run_id,
+        input.checkpoint_id,
+    )
+    .await
+    .map_err(|error| crate::process::process_error(error, ACTION))?
+    .ok_or_else(|| ActionError::resource_not_found("checkpoint"))?;
+    let current_value =
+        serde_json::to_value(checkpoint_out(&current)).map_err(ActionError::serialize)?;
+    let expected = super::require_precondition_with(&ctx, ACTION, current_value.clone())?;
+    if expected.get() != u64::try_from(current.version).unwrap_or_default() {
+        return Err(ActionError::precondition_with(
+            current_value,
+            format!(
+                "{ACTION}: the checkpoint is at version {}, not version {}",
+                current.version,
+                expected.get()
+            ),
+        ));
+    }
+    let updated = store::process::update_run_checkpoint_output_tx(
+        &mut *tx,
+        ctx.tenant,
+        input.run_id,
+        input.checkpoint_id,
+        current.version,
+        output,
+    )
+    .await
+    .map_err(|error| crate::process::process_error(error, ACTION))?
+    .ok_or_else(|| {
+        ActionError::precondition_with(
+            current_value,
+            format!("{ACTION}: the checkpoint moved before this edit landed"),
+        )
+    })?;
+    Ok(HandlerOutput::ok(checkpoint_out(&updated)).with_etag(super::etag_of(updated.version)))
+}
+
+/// One step's disposition in a restart plan.
+fn restart_plan_steps(
+    checkpoints: &[store::process::RunCheckpointRecord],
+    from_position: Option<i32>,
+) -> Vec<RunRestartPlanStepOut> {
+    use std::collections::BTreeMap;
+
+    let mut latest: BTreeMap<i32, &store::process::RunCheckpointRecord> = BTreeMap::new();
+    for checkpoint in checkpoints {
+        latest.insert(checkpoint.position, checkpoint);
+    }
+    latest
+        .into_iter()
+        .map(|(position, checkpoint)| {
+            let (plan, reason) = match (from_position, checkpoint.status.as_str()) {
+                (Some(from), _) if position >= from => {
+                    if position == from {
+                        ("rerun", "from_checkpoint")
+                    } else {
+                        ("rerun", "upstream_rerun")
+                    }
+                }
+                (_, "succeeded") => ("reuse", "unchanged"),
+                (_, "failed") => ("rerun", "failed"),
+                (_, "skipped") => ("rerun", "skipped"),
+                (_, _) => ("rerun", "not_run"),
+            };
+            RunRestartPlanStepOut {
+                position,
+                checkpoint_id: checkpoint.id.to_string(),
+                action: checkpoint.action.clone(),
+                status: checkpoint.status.clone(),
+                plan: plan.to_owned(),
+                reason: reason.to_owned(),
+            }
+        })
+        .collect()
+}
+
+/// Preview what a restart of a terminal run would reuse and re-run.
+///
+/// Read-only: computes the plan from the recorded `run_step` trace and writes nothing. Without a
+/// selected checkpoint, every step whose latest attempt succeeded is reused and the rest rerun;
+/// with `checkpoint_id`, that checkpoint's position and every step after it rerun. An active run
+/// is refused `409 restart_plan_unavailable` — a paused or live run continues, it is not
+/// restarted.
+#[crate::action(
+    name = "runs.restart_plan",
+    version = 1,
+    kind = "internal",
+    scopes = ["runs:read"],
+    idempotent = true,
+    timeout_ms = 30000,
+    effect = "read",
+    confirm = "none",
+    tenancy = "tenant"
+)]
+async fn runs_restart_plan(
+    tx: &mut PgConnection,
+    ctx: HandlerCtx,
+    input: RunRestartPlanIn,
+) -> Result<RunRestartPlanOut, ActionError> {
+    const ACTION: &str = "runs.restart_plan";
+    let record = read_record(tx, &ctx, input.id, ACTION).await?;
+    if !record.run.status.is_terminal() {
+        return Err(ActionError::new(
+            409,
+            "restart_plan_unavailable",
+            format!(
+                "run {} is {}; only a terminated or failed run has a restart plan",
+                record.run.id,
+                record.run.status.as_str()
+            ),
+        ));
+    }
+    let checkpoints = store::process::list_run_checkpoints_tx(&mut *tx, ctx.tenant, input.id)
+        .await
+        .map_err(|error| crate::process::process_error(error, ACTION))?;
+    let from_position = match input.checkpoint_id {
+        None => None,
+        Some(checkpoint_id) => Some(
+            checkpoints
+                .iter()
+                .find(|row| row.id == checkpoint_id)
+                .ok_or_else(|| ActionError::resource_not_found("checkpoint"))?
+                .position,
+        ),
+    };
+    let steps = restart_plan_steps(&checkpoints, from_position);
+    let mode = if steps.iter().any(|step| step.plan == "reuse") {
+        "partial"
+    } else {
+        "full"
+    };
+    Ok(RunRestartPlanOut {
+        run_id: input.id.to_string(),
+        mode: mode.to_owned(),
+        checkpoint_id: input.checkpoint_id.map(|id| id.to_string()),
+        steps,
+    })
 }
 
 #[cfg(test)]

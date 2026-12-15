@@ -918,6 +918,50 @@ async fn seed_run(pg: &support::Pg, ctx: &Ctx, status: RunStatus) -> Uuid {
     .await
 }
 
+/// Seed a run with one checkpoint (`run_step` row) at version 1 for the `runs.*` operability
+/// samples: the checkpoint read/edit and the lineage/restart-plan reads.
+async fn seed_trace_run(
+    pg: &support::Pg,
+    ctx: &Ctx,
+    status: RunStatus,
+    step_status: &str,
+) -> (Uuid, Uuid) {
+    let project = seed_project(pg, ctx).await;
+    scoped(pg, ctx, async |conn| {
+        let run = store::run::insert_run_tx(
+            &mut *conn,
+            ctx.tenant,
+            &store::run::NewRun::new(project, None),
+        )
+        .await
+        .expect("prepared run");
+        if status != RunStatus::Queued {
+            store::run::transition_run_tx(&mut *conn, ctx.tenant, run.id, RunStatus::Running)
+                .await
+                .expect("prepared running");
+            if status != RunStatus::Running {
+                store::run::transition_run_tx(&mut *conn, ctx.tenant, run.id, status)
+                    .await
+                    .expect("prepared run status");
+            }
+        }
+        let step_id: Uuid = sqlx::query_scalar(
+            "INSERT INTO run_step
+                 (tenant_id, run_id, position, attempt, action, status, output, version)
+             VALUES ($1, $2, 1, 1, 'produce.script', $3, '{}'::jsonb, 1)
+             RETURNING id",
+        )
+        .bind(ctx.tenant_id)
+        .bind(run.id)
+        .bind(step_status)
+        .fetch_one(&mut *conn)
+        .await
+        .expect("prepared checkpoint");
+        (run.id, step_id)
+    })
+    .await
+}
+
 /// Seed a run waiting on a single-approver gate, exactly as a run's gate is opened.
 async fn seed_gate(pg: &support::Pg, ctx: &Ctx) -> Uuid {
     let project = seed_project(pg, ctx).await;
@@ -3911,6 +3955,23 @@ async fn prepare(sample: &Sample, pg: &support::Pg, ctx: &Ctx) {
             let id = seed_run(pg, ctx, RunStatus::Running).await;
             ctx.push(sample.name, id);
         }
+        "runs.ancestors" => {
+            let (run, _step) = seed_trace_run(pg, ctx, RunStatus::Running, "succeeded").await;
+            ctx.push(sample.name, run);
+        }
+        "runs.checkpoints_get" => {
+            let (run, _step) = seed_trace_run(pg, ctx, RunStatus::Running, "succeeded").await;
+            ctx.push(sample.name, run);
+        }
+        "runs.checkpoints_edit" => {
+            let (run, step) = seed_trace_run(pg, ctx, RunStatus::Running, "succeeded").await;
+            ctx.push(sample.name, run);
+            ctx.push(sample.name, step);
+        }
+        "runs.restart_plan" => {
+            let (run, _step) = seed_trace_run(pg, ctx, RunStatus::Failed, "failed").await;
+            ctx.push(sample.name, run);
+        }
         "approvals.decide" => {
             let id = seed_gate(pg, ctx).await;
             ctx.push("approvals.decide", id);
@@ -6181,6 +6242,38 @@ fn samples(ctx: &Ctx) -> Vec<Sample> {
             sample.prepare = true;
             sample.input = Box::new(|ctx: &Ctx| json!({"id": ctx.pop("runs.get")}));
             sample
+        },
+        {
+            let mut sample = plain("runs.ancestors", json!({}), None);
+            sample.prepare = true;
+            sample.input = Box::new(|ctx: &Ctx| json!({"id": ctx.pop("runs.ancestors")}));
+            expecting(sample, 200)
+        },
+        {
+            let mut sample = plain("runs.checkpoints_get", json!({}), None);
+            sample.prepare = true;
+            sample.input = Box::new(|ctx: &Ctx| json!({"run_id": ctx.pop("runs.checkpoints_get")}));
+            expecting(sample, 200)
+        },
+        {
+            let mut sample = plain("runs.checkpoints_edit", json!({}), Some("\"1\""));
+            sample.prepare = true;
+            sample.input = Box::new(|ctx: &Ctx| {
+                let run = ctx.pop("runs.checkpoints_edit");
+                let checkpoint = ctx.pop("runs.checkpoints_edit");
+                json!({
+                    "run_id": run,
+                    "checkpoint_id": checkpoint,
+                    "fields": {"output": {"edited": true}},
+                })
+            });
+            expecting(sample, 200)
+        },
+        {
+            let mut sample = plain("runs.restart_plan", json!({}), None);
+            sample.prepare = true;
+            sample.input = Box::new(|ctx: &Ctx| json!({"id": ctx.pop("runs.restart_plan")}));
+            expecting(sample, 200)
         },
         // #1259 P2: the tenant's presence read takes no input; it reports the live runs both
         // transports see. Two executions are compared through the round's idempotency replay.
