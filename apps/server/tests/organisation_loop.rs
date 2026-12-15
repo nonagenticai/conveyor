@@ -1594,6 +1594,7 @@ async fn complete_development(h: &Harness, d: &Development) -> Value {
 
 #[tokio::test]
 async fn development_project_deploy_and_live_verify() {
+    let _env = OPS_ENV.lock().await;
     let h = harness().await;
     let d = development_project(&h, "eval:development-loop-v1").await;
     let id = d.id;

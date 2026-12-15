@@ -1933,21 +1933,6 @@ async fn every_cards_move_refusal_is_the_kernel_decision() {
     );
     let second_active = text(output(&created_second_active.body), "id");
 
-    let card_state = |card: &str| {
-        let card = card.to_owned();
-        async move {
-            let (list_id, version): (Uuid, i64) = sqlx::query_as(
-                "SELECT list_id, version FROM card WHERE tenant_id = $1 AND id = $2",
-            )
-            .bind(seeded.tenant_id)
-            .bind(Uuid::parse_str(&card).expect("card uuid"))
-            .fetch_one(&pg.super_pool)
-            .await
-            .expect("read the card state");
-            (list_id, version)
-        }
-    };
-
     // 1. archived card: the kernel's Archived decision maps to 409 card-move-not-allowed.
     let (archived_card, archived_version) =
         create_card_of_type(&pg, &seeded, &board, &active, "feature").await;
@@ -1957,7 +1942,7 @@ async fn every_cards_move_refusal_is_the_kernel_decision() {
         .execute(&pg.super_pool)
         .await
         .expect("archive the card");
-    let before = card_state(&archived_card).await;
+    let before = card_row_state(&pg, seeded.tenant_id, &archived_card).await;
     let refused = call(
         &pg,
         &seeded,
@@ -1974,7 +1959,7 @@ async fn every_cards_move_refusal_is_the_kernel_decision() {
     assert_eq!(refused.code, "card-move-not-allowed");
     assert!(refused.detail.contains("archived"), "{}", refused.detail);
     assert_eq!(
-        card_state(&archived_card).await,
+        card_row_state(&pg, seeded.tenant_id, &archived_card).await,
         before,
         "no card change stored"
     );
@@ -1990,7 +1975,7 @@ async fn every_cards_move_refusal_is_the_kernel_decision() {
     .expect("insert the orphan card type");
     let (unknown_card, unknown_version) =
         create_card_of_type(&pg, &seeded, &board, &active, "orphan_kernel").await;
-    let before = card_state(&unknown_card).await;
+    let before = card_row_state(&pg, seeded.tenant_id, &unknown_card).await;
     let refused = call(
         &pg,
         &seeded,
@@ -2006,7 +1991,7 @@ async fn every_cards_move_refusal_is_the_kernel_decision() {
     assert_eq!(refused.status, 409, "{}", refused.detail);
     assert_eq!(refused.code, "card-move-not-allowed");
     assert_eq!(
-        card_state(&unknown_card).await,
+        card_row_state(&pg, seeded.tenant_id, &unknown_card).await,
         before,
         "no card change stored"
     );
@@ -2015,7 +2000,7 @@ async fn every_cards_move_refusal_is_the_kernel_decision() {
     // 3. missing matrix row (a bug card leaving a waiting lane the bug matrix omits).
     let (missing_row_card, missing_row_version) =
         create_card_of_type(&pg, &seeded, &board, &waiting, "bug").await;
-    let before = card_state(&missing_row_card).await;
+    let before = card_row_state(&pg, seeded.tenant_id, &missing_row_card).await;
     let refused = call(
         &pg,
         &seeded,
@@ -2031,7 +2016,7 @@ async fn every_cards_move_refusal_is_the_kernel_decision() {
     assert_eq!(refused.status, 409, "{}", refused.detail);
     assert_eq!(refused.code, "card-move-not-allowed");
     assert_eq!(
-        card_state(&missing_row_card).await,
+        card_row_state(&pg, seeded.tenant_id, &missing_row_card).await,
         before,
         "no card change stored"
     );
@@ -2039,7 +2024,7 @@ async fn every_cards_move_refusal_is_the_kernel_decision() {
     // 4. disallowed destination (active → intake is not listed).
     let (disallowed_card, disallowed_version) =
         create_card_of_type(&pg, &seeded, &board, &active, "feature").await;
-    let before = card_state(&disallowed_card).await;
+    let before = card_row_state(&pg, seeded.tenant_id, &disallowed_card).await;
     let refused = call(
         &pg,
         &seeded,
@@ -2055,7 +2040,7 @@ async fn every_cards_move_refusal_is_the_kernel_decision() {
     assert_eq!(refused.status, 409, "{}", refused.detail);
     assert_eq!(refused.code, "card-move-not-allowed");
     assert_eq!(
-        card_state(&disallowed_card).await,
+        card_row_state(&pg, seeded.tenant_id, &disallowed_card).await,
         before,
         "no card change stored"
     );
@@ -2064,7 +2049,7 @@ async fn every_cards_move_refusal_is_the_kernel_decision() {
     // the kernel, which allows it when the row exists and the card is movable.
     let (same_kind_card, same_kind_version) =
         create_card_of_type(&pg, &seeded, &board, &active, "feature").await;
-    let before = card_state(&same_kind_card).await;
+    let before = card_row_state(&pg, seeded.tenant_id, &same_kind_card).await;
     let moved = call(
         &pg,
         &seeded,
@@ -2078,7 +2063,7 @@ async fn every_cards_move_refusal_is_the_kernel_decision() {
     .await
     .expect("a same-kind reorder is allowed through the kernel");
     assert_eq!(moved.status, 200, "{}", moved.body);
-    let after = card_state(&same_kind_card).await;
+    let after = card_row_state(&pg, seeded.tenant_id, &same_kind_card).await;
     assert_eq!(
         after.0,
         Uuid::parse_str(&second_active).expect("second active uuid"),
@@ -2096,7 +2081,7 @@ async fn every_cards_move_refusal_is_the_kernel_decision() {
         .execute(&pg.super_pool)
         .await
         .expect("archive the card");
-    let before = card_state(&archived_same_kind).await;
+    let before = card_row_state(&pg, seeded.tenant_id, &archived_same_kind).await;
     let refused = call(
         &pg,
         &seeded,
@@ -2113,7 +2098,7 @@ async fn every_cards_move_refusal_is_the_kernel_decision() {
     assert_eq!(refused.code, "card-move-not-allowed");
     assert!(refused.detail.contains("archived"), "{}", refused.detail);
     assert_eq!(
-        card_state(&archived_same_kind).await,
+        card_row_state(&pg, seeded.tenant_id, &archived_same_kind).await,
         before,
         "no card change stored"
     );
@@ -2139,4 +2124,13 @@ async fn every_cards_move_refusal_is_the_kernel_decision() {
         kernel < kind_branch,
         "cards_move must route every move through the kernel before the kind-change branch"
     );
+}
+
+async fn card_row_state(pg: &support::Pg, tenant_id: Uuid, card: &str) -> (Uuid, i64) {
+    sqlx::query_as("SELECT list_id, version FROM card WHERE tenant_id = $1 AND id = $2")
+        .bind(tenant_id)
+        .bind(Uuid::parse_str(card).expect("card uuid"))
+        .fetch_one(&pg.super_pool)
+        .await
+        .expect("read the card state")
 }

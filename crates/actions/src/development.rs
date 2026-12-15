@@ -22,9 +22,9 @@
 //!   path, and an application-only rollback is then refused (issue #669);
 //! - [`development_projects.close`] writes the closure record linking the lane, PR, CI run,
 //!   reviewer, merge SHA, deployed digest, applied migration generation and live check;
-//! - [`development_projects.rollback`] records an exercised rollback (the prior digest serves
-//!   again), naming both digests and the applied migration generation at deploy time — the
-//!   evidence P3.2's live scenario names;
+//! - [`development_projects.rollback`] drives a failed live probe's rollback through
+//!   `ops.rollback`, restoring the previous revision and recording the failed revision on the
+//!   deploy step plus the exercised rollback (both digests and the schema generation);
 //! - [`development_projects.change_judging_surface`] is the project's attempt to change the
 //!   gates, policy or instrument that judge it: always refused, and recorded by the invoke
 //!   layer's refusal audit (§9.3).
