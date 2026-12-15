@@ -34,4 +34,4 @@ Every measured shortcut has exactly one disposition: an issue (with an executabl
 | anomaly:re_review:tranche-13 | record | P2 | tranche-13 | re-review: the later review is the tranche's current decision (the summary names both); the earlier is history | — |
 | measured:publish_guard_truncation | code | P1 | publish-standards.sh prints missing[:10] | #1547 | bash scripts/ci/tests/design_pack_guard.sh |
 | measured:instrument_followups | code | P2 | acceptance command paths; zero-gap self-test | #1556 | python3 -I scripts/check-v2-gap-ledger.py --self-test |
-| determination:deploy_gated_categories | record | P2 | project-dossier, tranche-summary | the 66 documents are published by the post-deploy run; the register records the gap until then | — |
+| determination:deploy_gated_categories | record | P2 | project-dossier, tranche-summary | the 73/73 documents were published by the 2026-12-09 post-deploy run; no publish gap remains (#1982) | — |

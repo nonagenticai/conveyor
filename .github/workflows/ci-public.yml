@@ -366,6 +366,9 @@ jobs:
       - name: PR contract fixtures
         run: bash scripts/ci/tests/pr_contract.sh
 
+      - name: record hygiene fixtures
+        run: bash scripts/ci/tests/record_hygiene.sh
+
       # The route rule's own matrix (#2512): the classifier, the claim refusal, the executed
       # harness/script routes, the head-bound produced record and the merge-time command equality.
       # It runs here as well as through the attestation so the rule has a home outside a unit's
