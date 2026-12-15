@@ -129,6 +129,10 @@ pub struct AgentConfig {
     /// to a key here is dispatched to `tools.call`, never to a registry action of that name.
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub broker_tools: BTreeMap<String, String>,
+    /// The input schema of each bound tool, keyed by the same wire name — what the agent layer
+    /// decodes a stringified nested argument against (`decode_stringified_arguments`).
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub broker_schemas: BTreeMap<String, Value>,
     /// Turns allowed; absent takes [`DEFAULT_TURNS`].
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub max_turns: Option<u8>,
@@ -398,6 +402,7 @@ pub struct Agent {
     model: String,
     tools: Vec<Value>,
     broker_tools: BTreeMap<String, String>,
+    broker_schemas: BTreeMap<String, Value>,
     messages: Vec<Message>,
     prompt_ref: Option<String>,
     prompt_version: Option<String>,
@@ -420,6 +425,7 @@ impl Agent {
             model: config.model,
             tools: config.tools,
             broker_tools: config.broker_tools,
+            broker_schemas: config.broker_schemas,
             messages: config.messages,
             prompt_ref: config.prompt_ref,
             prompt_version: config.prompt_version,
@@ -468,6 +474,11 @@ impl Agent {
     /// resolved one. `None` means the name is an ordinary registry action.
     pub fn broker_tool(&self, name: &str) -> Option<&str> {
         self.broker_tools.get(name).map(String::as_str)
+    }
+
+    /// The pinned input schema of a bound wire name, when the executor projected one.
+    pub fn broker_schema(&self, name: &str) -> Option<&Value> {
+        self.broker_schemas.get(name)
     }
 
     /// The `prompt_ref` the executor resolved.
