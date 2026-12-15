@@ -78,14 +78,35 @@ def attest_test(name: str, cases: dict[str, list[dict]]) -> tuple[bool, str]:
     return True, "passed"
 
 
-def _web_matches(case_name: str, target: str) -> bool:
+def _spec_matches(classname: str, spec_path: str) -> bool:
+    """Whether a JUnit case's classname names the spec file a `path::target` command cites.
+
+    Playwright emits the spec file in `classname` (relative to the config root or testDir); a
+    tag inside a different spec must never prove the scenario (#2539). With no cited path the
+    check is vacuous; with a path, an empty classname is not evidence of the spec.
+    """
+    if not spec_path:
+        return True
+    if not classname:
+        return False
+    got = classname.replace("\\", "/").strip().lstrip("./")
+    want = spec_path.replace("\\", "/").strip().strip("`").lstrip("./")
+    if not got or not want:
+        return False
+    return got == want or want.endswith("/" + got) or got.endswith("/" + want)
+
+
+def _web_matches(case_name: str, target: str, classname: str = "", spec_path: str = "") -> bool:
     """Whether one Playwright JUnit testcase proves the `path::target` web scenario.
 
     A Playwright title carries the `@verify` tag at its start (`@verify=UI.13 every …`), so a
     target that is the tag itself matches any title naming that tag; a plain target matches the
-    case name exactly or as a callable node suffix.
+    case name exactly or as a callable node suffix. When the command cites a spec path, the
+    case's classname must name that same spec file.
     """
     if not case_name:
+        return False
+    if not _spec_matches(classname, spec_path):
         return False
     if target.startswith("@verify"):
         return re.search(rf"(?<![A-Za-z0-9._:-]){re.escape(target)}(?![A-Za-z0-9._:-])", case_name) is not None
@@ -100,7 +121,10 @@ def attest_web(
     The route is proven by `web.yml`'s Playwright JUnit for the same head; an absent or
     unfinished web run is `deferred` with the missing run named, never a pass.
     """
-    target = command.split("::", 1)[1] if "::" in command else command
+    command = command.strip().strip("`")
+    spec_path, sep, target = command.partition("::")
+    if not sep:
+        spec_path, target = "", command
     if not web_cases or not web_head_sha or web_head_sha != head_sha:
         reason = (
             f"the web run's JUnit is for {web_head_sha}, not the head {head_sha}"
@@ -111,11 +135,16 @@ def attest_web(
     found = [
         case
         for node, hits in web_cases.items()
-        if _web_matches(node, target)
         for case in hits
+        if _web_matches(node, target, case.get("classname", ""), spec_path)
     ]
     if not found:
-        return False, False, f"absent from the web JUnit at {head_sha} (the Playwright test did not run)"
+        where = f" for `{spec_path}`" if spec_path else ""
+        return (
+            False,
+            False,
+            f"absent from the web JUnit at {head_sha}{where} (the Playwright test did not run)",
+        )
     if any(case["failed"] for case in found):
         return False, False, "failed in the web run at this head"
     if any(case["skipped"] for case in found):
@@ -291,15 +320,11 @@ def declares_acceptance_blocked(issue_body: str) -> str | None:
     """The `acceptance-blocked-by` issue number the Dependencies table names, or None.
 
     A live outcome is proven after the merge, by the acceptance gate; only a unit that declares
-    that gate may carry a `produced` scenario as `deferred` at the PR (#2512).
+    that gate may carry a `produced` scenario or a deferred `test:web` scenario as `deferred` at
+    the PR (#2512, #2539).
     """
-    for line in issue_body.splitlines():
-        match = re.match(
-            r"^\|\s*acceptance-blocked-by\s*\|\s*#(?P<number>\d+)", line.strip(), re.IGNORECASE
-        )
-        if match:
-            return match.group("number")
-    return None
+    blocker = contract.acceptance_blocker(issue_body)
+    return str(blocker) if blocker is not None else None
 
 
 def attest(
@@ -381,6 +406,14 @@ def attest(
             passed, deferred, detail = attest_web(
                 command, head_sha, web_cases, web_head_sha or head_sha
             )
+            if deferred and not acceptance_blocker:
+                # A deferral is only meaningful when a named gate will close it (#2539); with no
+                # gate the row is an ordinary refusal, never a silent wait.
+                deferred = False
+                detail = (
+                    f"{detail}; the issue declares no `acceptance-blocked-by` gate to close the "
+                    "deferral"
+                )
             row.update(passed=passed, deferred=deferred, detail=detail)
         elif route in {"harness", "script"} and run_exec:
             if route == "harness":
@@ -532,6 +565,62 @@ def self_test() -> int:
     check(
         "the one-digit id does not absorb the two-digit id",
         not _harness_id_matches("DORGATE.10", "DORGATE.1"),
+    )
+    # #2539: a test:web deferral needs a declared gate, and a tag in another spec cannot prove it.
+    web_issue = "\n".join(
+        [
+            "## Parts and acceptance criteria",
+            "### P1 — one",
+            "@verify=SW.1",
+            "Scenario: a web outcome",
+            "  Given a screen",
+            "  When the web run attests",
+            "  Then it is proven",
+            "Verify: `apps/web/e2e/a.spec.ts::@verify=SW.1`",
+        ]
+    )
+    web_issue_gated = web_issue + (
+        "\n## Dependencies\n| Relation | Issue | Why | State |\n|---|---|---|---|\n"
+        "| acceptance-blocked-by | #77 | the closing gate | open |\n"
+    )
+    web_dir = Path(__import__("tempfile").mkdtemp(prefix="attest-web-"))
+    good_web = web_dir / "good.xml"
+    good_web.write_text(
+        "<testsuites><testsuite name=\"a.spec.ts\">"
+        "<testcase classname=\"e2e/a.spec.ts\" name=\"@verify=SW.1 the screen proves itself\"/>"
+        "</testsuite></testsuites>",
+        encoding="utf-8",
+    )
+    other_web = web_dir / "other.xml"
+    other_web.write_text(
+        "<testsuites><testsuite name=\"b.spec.ts\">"
+        "<testcase classname=\"b.spec.ts\" name=\"@verify=SW.1 the screen proves itself\"/>"
+        "</testsuite></testsuites>",
+        encoding="utf-8",
+    )
+    web_ok = attest(web_issue, "", "abc1234", [], [], web_junit=[good_web], web_head_sha="abc1234")
+    check("a web JUnit in the cited spec proves test:web", web_ok["scenarios"][0]["passed"], repr(web_ok["scenarios"][0]))
+    web_spec = attest(web_issue, "", "abc1234", [], [], web_junit=[other_web], web_head_sha="abc1234")
+    check(
+        "a tag in another web spec does not prove the scenario",
+        not web_spec["scenarios"][0]["passed"] and "absent" in web_spec["scenarios"][0]["detail"],
+        repr(web_spec["scenarios"][0]),
+    )
+    web_nogate = attest(web_issue, "", "abc1234", [], [])
+    check(
+        "an absent web run with no acceptance gate is refused, not deferred",
+        not web_nogate["scenarios"][0]["passed"]
+        and not web_nogate["scenarios"][0]["deferred"]
+        and any("acceptance-blocked-by" in gap for gap in gaps_of(web_nogate)),
+        repr(web_nogate["scenarios"][0]),
+    )
+    web_gated = attest(web_issue_gated, "", "abc1234", [], [])
+    check(
+        "an absent web run with a declared acceptance gate defers",
+        not web_gated["scenarios"][0]["passed"]
+        and web_gated["scenarios"][0]["deferred"]
+        and gaps_of(web_gated) == [],
+        repr(web_gated["scenarios"][0]),
     )
     print(f"{total - failures} passing, {failures} failing")
     return 1 if failures else 0

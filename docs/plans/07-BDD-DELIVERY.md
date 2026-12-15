@@ -153,9 +153,12 @@ a second baseline.
     allow-listed producers (`scenario-attest`, `lean-model`, `web`, `acceptance`, `release`) may
     write a `unit-verification/v1` record at the head, `scenario-attest` uploads its record named
     with the head sha, a `test:web` row is proven by the web job's Playwright JUnit for the same
-    head (absent or unfinished → deferred, never passed), and the post-merge acceptance gate
-    writes the `acceptance` producer row at main's sha and names any row still deferred after its
-    named gate ran (#2539). A produced/live scenario is ready only with an open
+    head (absent or unfinished → deferred only with a declared `acceptance-blocked-by` gate,
+    never passed), and the scheduled post-merge acceptance producer examines every unit merged in
+    a bounded lookback window, writes the `acceptance` producer row at main's sha only when the
+    named gate actually ran (a merged closing PR with a recorded successful acceptance result,
+    never issue closure alone), and names any row still deferred after its gate closed in the
+    machine-readable report, artifact and job summary (#2539). A produced/live scenario is ready only with an open
     `acceptance-blocked-by #N` gate in its Dependencies table.
 
 ## Units

@@ -1450,10 +1450,11 @@ jobs:
             fi
           done
           # P2 (conveyor#2539): a `test:web` scenario is proven only by the web job's JUnit at
-          # this head; the fetched artifact names the head sha it was produced for.
+          # this head. The artifact name carries the head sha and `--head-sha` is that same sha,
+          # so `--web-head-sha` defaults to it (the same path the PROD.3 fixture exercises).
           for file in "$WORK"/web-junit/*.xml "$WORK"/web-junit/*/*.xml; do
             if [ -e "$file" ]; then
-              args+=(--web-junit "$file" --web-head-sha "$HEAD_SHA")
+              args+=(--web-junit "$file")
             fi
           done
           # P3: the record the attestation computed is written out and uploaded as an artifact

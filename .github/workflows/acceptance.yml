@@ -160,19 +160,31 @@ jobs:
       - name: the study figures are fresh
         run: python3 scripts/ci/check-study-freshness.py --live
 
-      # conveyor#2539 P4: close the deferred DoD rows at main's sha. For every unit merged at this
-      # sha that carries `acceptance-blocked-by #N`, write the `acceptance` producer row at this
-      # sha (a closed named gate closes the row; otherwise it stays deferred and is named). A row
-      # still deferred after its named gate ran is named by the board report — never permanent.
-      - name: close the deferred acceptance rows at this sha
+      # conveyor#2539 P4: close the deferred DoD rows at main's sha. Every unit merged in the
+      # bounded lookback window (48 h, not only the tip commit) that carries
+      # `acceptance-blocked-by #N` or a gated `test:web` row is examined. A row passes only when
+      # the named gate actually ran (merged closing PR with a recorded successful acceptance
+      # result); closure alone keeps the row deferred and names it stale in the machine-readable
+      # board report, the artifact and the job summary — never permanent.
+      - name: close the deferred acceptance rows in the merge window
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           python3 scripts/ci/acceptance_producer.py \
             --repo "${{ github.repository }}" \
             --sha "${{ github.sha }}" \
+            --lookback-hours 48 \
             --out "$RUNNER_TEMP/acceptance-records"
+      - name: publish the acceptance producer report
+        if: always()
+        run: |
+          set -euo pipefail
+          summary="$RUNNER_TEMP/acceptance-records/acceptance-summary-${{ github.sha }}.md"
+          if [ -f "$summary" ]; then
+            cat "$summary" >> "$GITHUB_STEP_SUMMARY"
+          fi
       - name: upload the acceptance producer records
+        if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: acceptance-records-${{ github.sha }}

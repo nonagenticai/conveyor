@@ -843,11 +843,15 @@ row as `deferred` — counted, never passed — and the acceptance gate proves i
 carries `producer`, `head_sha` and one row per scenario, and only the allow-listed producers —
 `scenario-attest`, `lean-model`, `web`, `acceptance`, `release` — may write one; the
 `scenario-attest` job uploads its record as `unit-verification-<head sha>`; a `test:web` row is
-proven by the web job's Playwright JUnit for the same head (absent or unfinished → `deferred`,
-never passed); after the merge the acceptance gate writes the `acceptance` producer row at main's
-sha for every unit carrying `acceptance-blocked-by`, and a row still deferred after its named gate
-ran is named by the board — deferral is never permanent. The unit panel renders each produced
-row's producer, the sha it was produced at and its deferred age. **G3c, the accepted
+proven by the web job's Playwright JUnit for the same head (absent or unfinished → `deferred`
+only when the issue declares an open `acceptance-blocked-by` gate; otherwise
+`unit_scenario_unverified`); the scheduled post-merge producer examines every unit merged in a
+bounded lookback window (not only the tip commit), writes the `acceptance` producer row at main's
+sha, and marks a row passed only when the named gate actually ran — a merged closing PR with a
+recorded successful acceptance result — never because the issue merely closed. A closed gate
+without that evidence leaves the row deferred and names it stale in the machine-readable board
+report, the artifact and the job summary — deferral is never permanent. The unit panel renders
+each produced row's producer, the sha it was produced at and its deferred age. **G3c, the accepted
 command**: the PR's DoD row must carry the issue's own `Verify` for that id (`unit_scenario_rewritten`), so a lane
 cannot substitute a trivially passing command at the head. **G4, the repair**: `ready_repair.py` derives what the body's
 own facts determine (the baseline, path resolution, the Tranche, the per-scenario DoD skeleton with its `Verify:`

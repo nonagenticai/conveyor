@@ -119,8 +119,10 @@ TAG_LINE_RE = re.compile(r"^\s*(?:[-*+]\s+)?`?@verify[=:]\s*([A-Za-z0-9._:/-]+)`
 ROUTE_SINCE = dt.date(2026, 12, 15)
 # The produced-acceptance gate (conveyor#2539): a `produced:`/`live:` scenario is ready only
 # when the unit names the acceptance gate that will prove it after the merge
-# (`acceptance-blocked-by #N`, an open issue). Forward-only from its own date.
-PRODUCED_GATE_SINCE = dt.date(2026, 12, 15)
+# (`acceptance-blocked-by #N`, an open issue). Forward-only from the day after the rule's own
+# merge: #2539 is still open on 2026-12-15, so units created that day are not retroactively
+# reddened.
+PRODUCED_GATE_SINCE = dt.date(2026, 12, 16)
 # The `Verify:` line's command binding. The template puts the tag above the scenario and the
 # `Verify:` line below its steps; both the DoR gate and the attestation read this one parser.
 VERIFY_LINE_RE = re.compile(r"^\s*[*_`]*verify\s*:\s*(.+?)\s*$", re.IGNORECASE)
@@ -615,6 +617,8 @@ def produced_gate_gaps(body: str, issue_state=None) -> list[str]:
     A produced acceptance cannot be proven before the merge (conveyor#2512): the unit's
     Dependencies table must name `acceptance-blocked-by #N` and #N must be an open issue, so the
     acceptance gate that closes the row after the merge is recorded on the unit (conveyor#2539).
+    A `test:web` scenario may pass in the web job's JUnit without a gate, but a deferred
+    `test:web` row relies on the same gate, so when the unit declares one it must also be open.
     `issue_state(number)` returns "open", "closed" or "unknown"; absent, only the declaration is
     checked (the offline body check cannot query GitHub).
     """
@@ -623,14 +627,18 @@ def produced_gate_gaps(body: str, issue_state=None) -> list[str]:
     gaps: list[str] = []
     for verify_id in scenario_verify_ids(body):
         route, _detail = verify_route(commands.get(verify_id, ""))
-        if route != "produced":
-            continue
-        if blocker is None:
-            gaps.append(
-                f"the scenario `{verify_id}` has a `produced` acceptance with no closing gate: "
-                "name `acceptance-blocked-by #N` in the Dependencies table so the open issue "
-                "that will prove it after the merge is recorded"
-            )
+        if route == "produced":
+            if blocker is None:
+                gaps.append(
+                    f"the scenario `{verify_id}` has a `produced` acceptance with no closing gate: "
+                    "name `acceptance-blocked-by #N` in the Dependencies table so the open issue "
+                    "that will prove it after the merge is recorded"
+                )
+                continue
+        elif route == "test:web":
+            if blocker is None:
+                continue
+        else:
             continue
         if issue_state is not None:
             state = issue_state(blocker)
@@ -638,7 +646,7 @@ def produced_gate_gaps(body: str, issue_state=None) -> list[str]:
                 gaps.append(
                     f"the scenario `{verify_id}` names `acceptance-blocked-by #{blocker}`, "
                     f"which is {state}, not an open issue: name the open gate that will prove "
-                    "the produced acceptance"
+                    "the deferred acceptance"
                 )
     return gaps
 

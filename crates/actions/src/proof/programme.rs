@@ -58,7 +58,7 @@ use super::render;
 /// produced-acceptance producer contract (#2539) re-pins it again, and #2650 re-pins it for
 /// the owner's scope statement rescued verbatim into the document's title area; the model is
 /// still unchanged, so this remains a spec re-pin.
-pub const SPEC_V2_SHA256: &str = "d9649802c6fc03fd302fdd404d3ef0201a7c58b3f90011a7784b0599b51fd9a7";
+pub const SPEC_V2_SHA256: &str = "d053bce9afdd9ba28ee0cc53801f0d1b4f7d4456786297c3a597a60cc2daf9fe";
 
 /// The slices the programme is delivered as, per `docs/SPEC_V2.md` §12.
 ///

@@ -869,7 +869,9 @@ def main(argv: list[str] | None = None) -> int:
     dor_gaps: list[str] = []
     if created >= DOR_GATE_SINCE:
         produced_state = (
-            _issue_state_lookup(repo) if created >= contract.PRODUCED_GATE_SINCE else None
+            _issue_state_lookup(args.repo)
+            if created >= contract.PRODUCED_GATE_SINCE
+            else None
         )
         dor_gaps = [
             f"`unit_dor_unmet`: {gap}"
