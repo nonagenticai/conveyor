@@ -2,7 +2,7 @@
   "schema": 1,
   "baseline": {
     "date": "2026-12-15",
-    "git_sha": "c406d46854a98824d764e4c3dc6fe31bf829d2f1",
+    "git_sha": "d1a4720a18824cb871af462de66e81a4fd77ec85",
     "prior": {
       "routes": 52,
       "actions": 597,
@@ -11,14 +11,14 @@
   },
   "counts": {
     "routes": 71,
-    "actions": 953,
-    "attrs": 898,
+    "actions": 957,
+    "attrs": 902,
     "manual": 55
   },
   "provenance": {
     "app_sha256": "089675ece0c7a3f320e549bac2dc0da0ca9162031d22ec76b1dd9d5d80b95c77",
-    "actions_sha256": "40fb677fecbb7d0d4efc3f86b8c723bfec74573122d5ea407e7d7206d9a4745a",
-    "actions_json_sha256": "2241d18260e2007e21814b9670c9c02de6640c2b723ab12a2a47b7c88563e00d",
+    "actions_sha256": "340a81800ef6baec583ea44e129d2c60b9278b9dbf19e2e1f9684d64df5c556c",
+    "actions_json_sha256": "1da11de3a6a34e8b5b495bfc95154eb250673c23143be54f95eb2b8627aa80ee",
     "scope_map_entries": 83
   },
   "routes": [
@@ -12095,6 +12095,21 @@
       "status": "absent"
     },
     {
+      "name": "runs.ancestors",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "read",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
+      "timeout_ms": 30000,
+      "scopes": [
+        "runs:read"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
       "name": "runs.cancel",
       "source": "attr",
       "kind": "internal",
@@ -12105,6 +12120,36 @@
       "timeout_ms": 30000,
       "scopes": [
         "runs:write"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "runs.checkpoints_edit",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "write",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": false,
+      "timeout_ms": 30000,
+      "scopes": [
+        "runs:write"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "runs.checkpoints_get",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "read",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
+      "timeout_ms": 30000,
+      "scopes": [
+        "runs:read"
       ],
       "metadata_complete": true,
       "status": "absent"
@@ -12180,6 +12225,21 @@
       "timeout_ms": 30000,
       "scopes": [
         "runs:write"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "runs.restart_plan",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "read",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
+      "timeout_ms": 30000,
+      "scopes": [
+        "runs:read"
       ],
       "metadata_complete": true,
       "status": "absent"
