@@ -49,9 +49,9 @@ async fn coding_round3_actions_dispatch() {
                 path: got_path,
                 ..
             } => {
-                assert_eq!(service.as_ref(), "coding", "{name}");
-                assert_eq!(method.as_ref(), "POST", "{name}");
-                assert_eq!(got_path.as_ref(), path, "{name}");
+                assert_eq!(&**service, "coding", "{name}");
+                assert_eq!(&**method, "POST", "{name}");
+                assert_eq!(&**got_path, path, "{name}");
             }
             other => panic!("{name} is not an external handler: {other:?}"),
         }
