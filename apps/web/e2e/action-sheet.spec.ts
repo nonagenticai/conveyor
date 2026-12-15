@@ -250,3 +250,49 @@ test("action-sheet.9 a stale version is refused with both versions named", async
   await expect(problem).toContainText(`server now at ${fixture.card.version + 1}`);
   await expect(page.getByTestId("record-title")).toBeVisible();
 });
+
+test("action-sheet.10 a non-idempotent write carries an Idempotency-Key and an idempotent read sends none", async ({
+  page,
+  request,
+}) => {
+  // I1.1 — the key comes from the manifest's `idempotent` flag, not the action name.
+  const manifest = await getJson<{
+    actions: { name: string; idempotent?: boolean }[];
+  }>(request, "/api/actions");
+  const byName = new Map(manifest.actions.map((action) => [action.name, action]));
+  expect(byName.get("evals.create")?.idempotent).toBe(false);
+  expect(byName.get("boards.get")?.idempotent).toBe(true);
+
+  const fixture = await createBoardCard(request, `sheet idempotency ${Date.now()}`);
+  const sent: { url: string; key: string | undefined }[] = [];
+  page.on("request", (request_) => {
+    if (request_.url().includes("/invocations")) {
+      sent.push({
+        url: request_.url(),
+        key: request_.headers()["idempotency-key"],
+      });
+    }
+  });
+
+  await page.goto("/");
+  await openAction(page, "evals.create");
+  const writeSheet = page.getByTestId("action-sheet");
+  await writeSheet.getByLabel("name").fill(`idempotency-${Date.now()}`);
+  await writeSheet.getByLabel("entry_action").fill("boards.get");
+  await writeSheet.getByLabel("subject_kind").fill("completions");
+  await invokeButton(page).click();
+  await expect(writeSheet.getByRole("status")).toContainText("ok · request");
+  const write = sent.find((row) => row.url.includes("/api/actions/evals.create/invocations"));
+  expect(write, "the non-idempotent write reached the invocation route").toBeTruthy();
+  expect(write?.key, "the non-idempotent write carries an Idempotency-Key").toMatch(/^[0-9a-f]{32}$/);
+
+  await page.goto("/");
+  await openAction(page, "boards.get");
+  const readSheet = page.getByTestId("action-sheet");
+  await readSheet.getByLabel("id").fill(fixture.boardId);
+  await invokeButton(page).click();
+  await expect(readSheet.getByRole("status")).toContainText("ok · request");
+  const read = sent.find((row) => row.url.includes("/api/actions/boards.get/invocations"));
+  expect(read, "the idempotent read reached the invocation route").toBeTruthy();
+  expect(read?.key, "the idempotent read sends no Idempotency-Key").toBeUndefined();
+});

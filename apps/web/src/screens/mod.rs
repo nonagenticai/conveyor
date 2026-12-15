@@ -28,6 +28,7 @@ pub mod org_chart;
 pub mod organisation;
 pub mod outputs;
 pub mod outputs_data;
+pub mod pack;
 pub mod plan;
 pub mod platform;
 pub mod procedures;

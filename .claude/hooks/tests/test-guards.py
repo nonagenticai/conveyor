@@ -395,7 +395,7 @@ def main() -> int:
 
     # ---- over-cap lane guard ---------------------------------------------------------------
     # The WIP cap at branch creation (#1926; owner direction 2026-12-07, set at eight lanes on
-    # 2026-12-08; twenty-four on 2026-12-10; thirty on 2026-12-13, #2008/#2066). The count is pinned through
+    # 2026-12-08; twenty-four on 2026-12-10; thirty on 2026-12-13; fifty on 2026-12-15, #2008/#2066). The count is pinned through
     # WIP_LANE_COUNT -- the hook's documented test/emergency path -- so no case touches GitHub,
     # and the override log is a temp file.
     # @verify=WIPCAP.1 the cap admits the live queue: cap-1 lanes admitted, cap refused
@@ -437,7 +437,7 @@ def main() -> int:
         and project_wip.cap_state(project_wip.LANE_CAP + 1)["over"]
     )
     print(
-        f"{'PASS' if boundary_ok else 'FAIL':4} {'cap30-module-boundary':34} "
+        f"{'PASS' if boundary_ok else 'FAIL':4} {'cap50-module-boundary':34} "
         f"cap={project_wip.LANE_CAP}"
     )
     if not boundary_ok:
@@ -474,11 +474,14 @@ def main() -> int:
             "cap of twenty-four",
             "twenty-four active lanes",
             "currently twenty-four",
+            "cap of thirty",
+            "thirty active lanes",
+            "currently thirty",
         ):
             if phrase in text:
                 stale.append(f"{path}: {phrase}")
-        if path == "docs/plans/03-DELIVERY.md" and "thirty" not in text:
-            stale.append(f"{path}: does not name thirty")
+        if path == "docs/plans/03-DELIVERY.md" and "fifty" not in text:
+            stale.append(f"{path}: does not name fifty")
     stale_ok = not stale
     print(f"{'PASS' if stale_ok else 'FAIL':4} {'cap-documents-match':34} stale={stale or 'none'}")
     if not stale_ok:

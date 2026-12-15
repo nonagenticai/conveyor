@@ -940,6 +940,7 @@ mod tests {
             issuer: String::new(),
             client_id: "conveyor-web".to_owned(),
             dev_auth: false,
+            game_url: None,
         };
         let response = crate::web::serve(&config, Some(&root), None, &Method::GET, &uri)
             .await
