@@ -431,6 +431,9 @@ DATA=(
   "bash scripts/ci/tests/portfolio_board.sh"
   # conveyor#2505: the slice prose caps stay met and the registers name the delivered CCR.
   "python3 -I scripts/ci/tests/slice_prose_caps.py"
+  # conveyor#2796 (C2-D5): the Data governance destination — four views, the four states, the
+  # served data.* operations, the UI map/BDD tags and the C2 typed architecture record.
+  "bash scripts/ci/tests/data_app_surface.sh"
 )
 
 # PRECHECK — the admission-control subset (#2657). `checks-shard` needs `design-precheck`
