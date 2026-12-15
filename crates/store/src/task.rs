@@ -429,6 +429,10 @@ pub async fn copy_task_lists_tx(
 
 // ── tasks ───────────────────────────────────────────────────────────────────────────────
 
+/// Row from the task-owner validation query: position status, scope kind, scope project id,
+/// scope work package id, and the card's board project id.
+type TaskOwnerRow = (String, String, Option<Uuid>, Option<Uuid>, Uuid);
+
 /// Validate that `position_id` is an active seat in `tenant` whose scope is the card's project
 /// or the work package linked to the card.
 pub async fn ensure_task_owner_tx(
@@ -437,7 +441,7 @@ pub async fn ensure_task_owner_tx(
     card_id: Uuid,
     position_id: Uuid,
 ) -> Result<(), TaskOwnerError> {
-    let row: Option<(String, String, Option<Uuid>, Option<Uuid>, Uuid)> = sqlx::query_as(
+    let row: Option<TaskOwnerRow> = sqlx::query_as(
         "SELECT p.status, p.scope_kind, p.project_id, p.work_package_id, b.project_id
            FROM position p
            JOIN card c ON c.tenant_id = p.tenant_id AND c.id = $3

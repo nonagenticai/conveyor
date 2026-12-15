@@ -1346,7 +1346,7 @@ const EXCLUDED_ROLE_KEYS: [&str; 12] = [
 ];
 
 /// The agent key out of a principal's deterministic subject (`agent:<tenant>:<key>`).
-fn agent_key_for<'a>(tenant: TenantId, oidc_subject: Option<&'a str>) -> Option<&'a str> {
+fn agent_key_for(tenant: TenantId, oidc_subject: Option<&str>) -> Option<&str> {
     let prefix = format!("agent:{}:", tenant.as_uuid());
     let subject = oidc_subject?;
     let key = subject.strip_prefix(&prefix)?;
