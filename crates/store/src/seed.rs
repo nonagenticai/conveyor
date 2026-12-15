@@ -1443,7 +1443,7 @@ async fn seed_eval(
 /// One seat per agent room in the game's building, in `building.json` order.
 /// The ids and names mirror `crates/walk-game/data/building.json` (its room ids are
 /// stable slugs); the game joins a figure to its seat by `meta.station`, never by name.
-const GAME_SEATS: [(&str, &str, &str); 71] = [
+const GAME_SEATS: [(&str, &str, &str); 72] = [
     ("ceo", "Ada Chen", "CEO"),
     ("bmc", "Jonas Beck", "Chief strategy officer"),
     ("om", "Mira Shah", "Chief operating officer"),
@@ -1525,6 +1525,7 @@ const GAME_SEATS: [(&str, &str, &str); 71] = [
     ("op7", "Tess May", "Standards review agent"),
     ("op8", "Jae Hill", "Domain modelling agent"),
     ("op9", "Lily Banks", "Solution design agent"),
+    ("customer", "Cora Lane", "Customer"),
     ("team0", "Nico Moss", "Research team coordinator"),
     ("team1", "Finn Birch", "Media & analysis team coordinator"),
     ("team2", "Rae Cruz", "Engineering team coordinator"),

@@ -102,7 +102,6 @@ pub const BUILDING: &[Floor] = &[
         ],
         change: &[
             room("Portfolio", "/portfolio"),
-            room("Programme", "/programme"),
             room("Improve", "/improve"),
             room("Evals", "/evals"),
             room("Improvement", "/evals/improvement"),
@@ -119,6 +118,7 @@ pub const BUILDING: &[Floor] = &[
         ],
         change: &[
             room("Plan", "/plan"),
+            room("Programme", "/programme"),
             room("Validation", "/validation"),
             room("Execution room", "/execution"),
             room("Decisions", "/decisions"),
@@ -1077,7 +1077,7 @@ fn BuildingDirectory() -> impl IntoView {
                                                     let exact = dest.map(|d| d.exact).unwrap_or(false);
                                                     view! {
                                                         <li>
-                                                            <A href=href attr:exact=exact>
+                                                            <A href=href exact=exact>
                                                                 <span class="palette-item" data-current=current.to_string() on:click=move |_| ctx.map_open.set(false)>
                                                                     <span>{room.label}</span>
                                                                     <span class="muted mono">{href}</span>
