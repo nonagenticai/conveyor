@@ -8,11 +8,13 @@ name. Run: python3 scripts/ci/tests/queue-heal.py
 
 import sys
 import contextlib
+import subprocess
 import importlib.util
 import io
 import os
 import unittest
 from pathlib import Path
+from types import SimpleNamespace
 from unittest import mock
 
 HERE = Path(__file__).resolve().parent
@@ -283,6 +285,60 @@ class HealBatchTest(unittest.TestCase):
         pr, refusal = heal.choose_heal_pr(self.entries(), changed, blobs, "cargo fmt", log)
         self.assertEqual(pr, 998)
         self.assertEqual(refusal, "")
+
+
+class RefusalAndFallbackTest(unittest.TestCase):
+    """Regression tests for the validator findings: no wrong label, no unverified heal."""
+
+    def test_batch_refusal_comments_without_labelling(self):
+        calls = []
+
+        def fake_sh(cmd, **kw):
+            calls.append(cmd)
+            return subprocess.CompletedProcess(cmd, 0, "", "")
+
+        args = SimpleNamespace(repo="test/repo", pr=999, dry_run=False)
+        with mock.patch.object(heal, "sh", side_effect=fake_sh):
+            heal.refuse(args, {"labels": []}, "batch ambiguous",
+                        "served-spec lock (a stale lock must not merge)", add_label=False)
+        flat = [" ".join(c) for c in calls]
+        self.assertFalse(any("--add-label" in f or "label create" in f for f in flat), flat)
+        self.assertTrue(any(f.startswith("gh pr comment 999") for f in flat), flat)
+
+    def test_commit_less_entry_is_not_healed_unverified(self):
+        GE = heal.queue_alarm.GroupEntry
+        pr, refusal = heal.choose_heal_pr(
+            (GE(998, "", ""),), {998: {"served-spec.lock.json": "b1"}}, {998: None},
+            "served-spec lock (a stale lock must not merge)", "")
+        self.assertIsNone(pr)
+        self.assertIn("could not be verified", refusal)
+
+    def test_unreadable_group_falls_back_to_a_refusal_not_a_heal(self):
+        base = "a" * 40
+        run = {"event": "merge_group", "conclusion": "failure",
+               "head_branch": f"gh-readonly-queue/main/pr-999-{base}",
+               "head_sha": "c" * 40}
+
+        def fake_gh_json(args):
+            if args[:2] == ["api", f"repos/{r}/actions/runs/123"]:
+                return run
+            return {}
+
+        def fake_sh(cmd, **kw):
+            if cmd[:2] == ["gh", "run"]:
+                return subprocess.CompletedProcess(cmd, 0, "cargo fmt failed\n", "")
+            return subprocess.CompletedProcess(cmd, 0, "", "")
+
+        r = "test/repo"
+        failed = subprocess.CompletedProcess(["gh"], 1, "", "boom")
+        with mock.patch.object(heal, "gh_json", side_effect=fake_gh_json), \
+                mock.patch.object(heal, "sh", side_effect=fake_sh), \
+                mock.patch.object(heal.queue_alarm, "sh", return_value=failed):
+            got = heal.derive_from_run(r, "123")
+        self.assertIsNotNone(got)
+        pr, _sha, _step, _cls, refusal = got
+        self.assertEqual(pr, 999)
+        self.assertIn("could not be resolved", refusal)
 
 
 if __name__ == "__main__":

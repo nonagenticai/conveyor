@@ -280,16 +280,17 @@ def choose_heal_pr(entries: tuple[queue_alarm.GroupEntry, ...],
             f"the run was a batch of {len(entries)} PRs and the mechanical fix implicates "
             f"{named}; refusing to push to any branch")
     entry = next(e for e in entries if e.pr == implicated[0])
-    if entry.commit:
-        if head_matches is not None and entry.pr in head_matches:
-            match = head_matches[entry.pr]
-        else:
-            match = queue_alarm.blobs_match(entry_blobs_by_pr.get(entry.pr),
-                                            changed_by_pr.get(entry.pr))
-        if match is not True:
-            return None, (
-                f"PR #{entry.pr} is implicated but its current head does not match the queued "
-                "commit (or could not be verified); nothing is pushed")
+    if head_matches is not None and entry.pr in head_matches:
+        match = head_matches[entry.pr]
+    elif entry.commit:
+        match = queue_alarm.blobs_match(entry_blobs_by_pr.get(entry.pr),
+                                        changed_by_pr.get(entry.pr))
+    else:
+        match = None
+    if match is not True:
+        return None, (
+            f"PR #{entry.pr} is implicated but its current head does not match the queued "
+            "commit (or could not be verified); nothing is pushed")
     return entry.pr, ""
 
 
@@ -342,31 +343,39 @@ def derive_from_run(repo: str, run_id: str) -> tuple[int, str, str, str, str] | 
     cls, step, _reason = queue_alarm.classify(log_text)
     if cls == "infra":
         return ref_pr, "", step, cls, ""
+    if group.source == "ref-fallback":
+        return ref_pr, "", step, cls, (
+            "the merge group could not be resolved from the queue commit; refusing to heal")
     if len(group.entries) == 1:
         entry = group.entries[0]
-        if entry.commit:
-            changed = queue_alarm.pr_file_blobs(repo, entry.pr)
-            pr_head = pr_head_sha(repo, entry.pr) or ""
-            match = queue_alarm.entry_head_match(repo, base_sha, entry, pr_head, changed)
-            if match is not True:
-                return entry.pr, "", step, cls, (
-                    "the PR's current head does not match the queued commit (or could not be "
-                    "verified); nothing is pushed")
+        if not entry.commit:
+            return entry.pr, "", step, cls, (
+                "the entry's queued commit could not be resolved; refusing to heal")
+        changed = queue_alarm.pr_file_blobs(repo, entry.pr)
+        pr_head = pr_head_sha(repo, entry.pr) or ""
+        match = queue_alarm.entry_head_match(repo, base_sha, entry, pr_head, changed)
+        if match is not True:
+            return entry.pr, "", step, cls, (
+                "the PR's current head does not match the queued commit (or could not be "
+                "verified); nothing is pushed")
         return entry.pr, "", step, cls, ""
     changed_by_pr = {e.pr: queue_alarm.pr_file_blobs(repo, e.pr) for e in group.entries}
     entry_blobs_by_pr = {e.pr: queue_alarm.entry_file_blobs(repo, e) for e in group.entries}
-    head_matches = {
-        e.pr: queue_alarm.entry_head_match(repo, base_sha, e,
-                                           pr_head_sha(repo, e.pr) or "",
-                                           changed_by_pr.get(e.pr))
-        for e in group.entries
-    }
+    head_matches: dict[int, bool | None] = {}
+    earlier_changed: set[str] = set()
+    for e in group.entries:
+        changed = changed_by_pr.get(e.pr)
+        head_matches[e.pr] = queue_alarm.entry_head_match(
+            repo, base_sha, e, pr_head_sha(repo, e.pr) or "", changed,
+            extra_changed=earlier_changed)
+        if changed:
+            earlier_changed |= set(changed)
     pr, refusal = choose_heal_pr(group.entries, changed_by_pr, entry_blobs_by_pr, step,
                                  log_text, head_matches=head_matches)
     return (pr if pr is not None else ref_pr), "", step, cls, refusal
 
 
-def refuse(args, state: dict, reason: str, step: str) -> int:
+def refuse(args, state: dict, reason: str, step: str, *, add_label: bool = True) -> int:
     """Push nothing; comment and label only when a heal class was actually refused.
 
     An UNCLASSIFIED red is not this script's business: the alarm already reported the failing
@@ -374,6 +383,8 @@ def refuse(args, state: dict, reason: str, step: str) -> int:
     on every PR. So an unclassified step prints and stops. A matched class that could not push
     (fork, repeat, gate failure) does comment, because the reader is left wondering why the
     mechanical fix did not arrive — and it keeps `queue-red`, so the janitor does not re-enqueue.
+    `add_label=False` is for a batch/ambiguous refusal: the alarm owns labelling and the ref PR
+    may be a victim, so the refusal only comments.
     """
     entry = class_for_step(step)
     if entry is None:
@@ -383,7 +394,9 @@ def refuse(args, state: dict, reason: str, step: str) -> int:
             print("nothing pushed; one comment only for a matched class")
         return 0
     fix = f"The fix, when a session runs it, is `{' '.join(entry.fix)}`."
-    body = ("**Queue heal refused.** Nothing was pushed and `queue-red` stays.\n\n"
+    label_note = ("and `queue-red` stays." if add_label
+                  else "and no `queue-red` label is applied by this refusal.")
+    body = (f"**Queue heal refused.** Nothing was pushed {label_note}\n\n"
             f"- failing step: `{step or '(unknown)'}`\n"
             f"- reason: {reason}\n"
             f"- {fix}")
@@ -393,7 +406,7 @@ def refuse(args, state: dict, reason: str, step: str) -> int:
         print(f"queue_heal: would refuse — {reason}", file=sys.stderr)
         return 0
     names = [l.get("name") for l in state.get("labels") or []]
-    if "queue-red" not in names:
+    if add_label and "queue-red" not in names:
         sh(["gh", "label", "create", "queue-red", "-R", args.repo, "--color", "B60205",
             "--description", "merge-group build failed at this head; not re-enqueued"])
         sh(["gh", "pr", "edit", str(args.pr), "-R", args.repo, "--add-label", "queue-red"])
@@ -517,7 +530,7 @@ def main(argv: list[str]) -> int:
     if refusal:
         return refuse(args, state, refusal, step)
     if derived_refusal:
-        return refuse(args, state, derived_refusal, step)
+        return refuse(args, state, derived_refusal, step, add_label=False)
 
     sha = (sha or state.get("headRefOid") or "").lower()
     if stale_head(state, sha):

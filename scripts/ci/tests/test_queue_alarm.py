@@ -71,12 +71,12 @@ class ParseFailed(unittest.TestCase):
 
 
 class QueueRef(unittest.TestCase):
-    def test_the_pr_and_the_measured_head_are_read_from_the_merge_queue_ref(self):
+    def test_the_pr_and_the_group_base_are_read_from_the_merge_queue_ref(self):
         m = qa.REF_RE.search("gh-readonly-queue/main/pr-1210-22004695bea0a8caab04dcb74ce6b1d3376a41be")
         self.assertIsNotNone(m)
         self.assertEqual(m.group("n"), "1210")
-        # The ref's trailing sha is the PR head at enqueue — what the run measured. The run's
-        # own headSha is the synthetic merge-group commit and is never compared (#1421).
+        # The ref's trailing sha is the group BASE commit (measured live 2026-12-15 on PRs
+        # 2612/2564/2572); the run's headSha is the synthetic squash chain tip.
         self.assertEqual(m.group("sha"), "22004695bea0a8caab04dcb74ce6b1d3376a41be")
         self.assertIsNone(qa.REF_RE.search("issue/1210-licence-erase"))
 
@@ -239,6 +239,14 @@ class HeadMatchBaseModified(unittest.TestCase):
         self.assertFalse(qa.head_matches_blobs(entry, {"crates/foo/src.rs": "x"}, {"shared.txt"}))
         self.assertIsNone(qa.head_matches_blobs(None, pr, set()))
         self.assertIsNone(qa.head_matches_blobs(entry, pr, None))
+        # A later entry's merge can also differ from its PR head when an EARLIER entry touched
+        # the same file; the caller passes those earlier files in the ignored set too.
+        earlier = {"shared.txt", "shared-by-entry1.md"}
+        self.assertTrue(qa.head_matches_blobs(entry, pr, {"shared.txt"}))
+        self.assertTrue(qa.head_matches_blobs(
+            {"shared-by-entry1.md": "merged", "crates/foo/src.rs": "x"},
+            {"shared-by-entry1.md": "pr2", "crates/foo/src.rs": "x"},
+            earlier))
 
 
 if __name__ == "__main__":

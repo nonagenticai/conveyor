@@ -377,15 +377,23 @@ def base_changed_files(repo: str, base_sha: str, pr_head: str) -> set[str] | Non
 
 
 def entry_head_match(repo: str, base_sha: str, entry: GroupEntry, pr_head: str,
-                     changed: dict[str, str] | None) -> bool | None:
-    """Whether the PR's current head still matches the queued content for this entry."""
+                     changed: dict[str, str] | None,
+                     extra_changed: set[str] | None = None) -> bool | None:
+    """Whether the PR's current head still matches the queued content for this entry.
+
+    `extra_changed` holds files modified by EARLIER entries of the same group: the entry's
+    squash commit sits on their result, so those blobs are merge results too and their sha
+    cannot be compared with the PR head blob."""
     if not entry.commit or not entry.parent or not base_sha or not pr_head or changed is None:
         return None
     entry_blobs = entry_file_blobs(repo, entry)
     if entry_blobs is None or set(entry_blobs) != set(changed):
         return None if entry_blobs is None else False
+    base_changed = base_changed_files(repo, base_sha, pr_head)
+    if base_changed is None:
+        return None
     return head_matches_blobs(entry_blobs, changed,
-                              base_changed_files(repo, base_sha, pr_head))
+                              base_changed | set(extra_changed or ()))
 
 
 @dataclass(frozen=True)
@@ -413,12 +421,6 @@ def blame_entry(entry: GroupEntry, state: dict, changed: dict[str, str] | None,
     else:
         implicated = None
     return Blame(entry.pr, entry, state, current, files, implicated, None)
-
-
-def unique_culprit(blames: list[Blame]) -> Blame | None:
-    """The one implicated entry, only when exactly one exists; else None (ambiguous)."""
-    hit = [b for b in blames if b.implicated is True]
-    return hit[0] if len(hit) == 1 else None
 
 
 def plan_attribution(entries: tuple[GroupEntry, ...], states: dict[int, dict],
@@ -632,8 +634,11 @@ def infra_failed(args, run: dict, pr: int, state: dict, stale: bool, replayed: b
         if not replayed:
             print(f"--- PR #{pr} (dry run): infra red at `{step or '?'}` ({reason}); would apply "
                   f"{INFRA_LABEL} and re-run {rid} once ---")
-        else:
+        elif group_size == 1 and head_match is True:
             print(f"--- PR #{pr} (dry run): infra re-run still red; would switch to queue-red ---")
+        else:
+            print(f"--- PR #{pr} (dry run): infra re-run still red; would NOT label queue-red "
+                  f"(group_size={group_size}, head_verified={head_match is True}) ---")
         return 0
     if not replayed:
         ok, err = add_label(args.repo, pr, INFRA_LABEL, "1D76DB",
@@ -749,6 +754,10 @@ def main(argv: list[str]) -> int:
     ref_pr = int(m.group("n"))
     base_sha = m.group("sha")
     head_sha = run.get("headSha") or ""
+    if conclusion == "success" and attempt <= 1:
+        # An ordinary green queue build: nothing to do, and no extra gh reads.
+        print(f"run {args.run}: green (attempt {attempt}); no pending infra action")
+        return 0
     group = resolve_group(args.repo, ref_pr, base_sha, head_sha)
 
     states: dict[int, dict] = {}
@@ -781,20 +790,22 @@ def main(argv: list[str]) -> int:
         print(f"PR #{ref_entry.pr}: the PR's head is unreadable; nothing is labelled or posted",
               file=sys.stderr)
         return 1
+    if conclusion == "success":
+        # A green run only matters when it is a re-run of an infra failure.
+        bodies = comment_bodies(ref_state)
+        replay = has_marker(bodies, INFRA_REPLAY.format(run=args.run))
+        if not replay or has_marker(bodies, INFRA_DONE.format(run=args.run)):
+            print(f"run {args.run}: green (attempt {attempt}); no pending infra action")
+            return 0
+        ref_changed = pr_file_blobs(args.repo, ref_entry.pr)
+        ref_head_match = entry_head_match(args.repo, base_sha, ref_entry, ref_current,
+                                          ref_changed)
+        return infra_green(args, run, ref_entry.pr, ref_state, ref_current, ref_current,
+                           head_match=ref_head_match, group_size=len(group.entries))
+
     ref_changed = pr_file_blobs(args.repo, ref_entry.pr)
     ref_head_match = entry_head_match(args.repo, base_sha, ref_entry, ref_current, ref_changed)
     ref_stale = ref_head_match is False
-
-    if conclusion == "success":
-        # A green run only matters when it is a re-run of an infra failure. attempt == 1 means an
-        # ordinary green queue build: nothing to do (and no extra gh read beyond the PR state).
-        bodies = comment_bodies(ref_state)
-        replay = has_marker(bodies, INFRA_REPLAY.format(run=args.run))
-        if attempt <= 1 or not replay or has_marker(bodies, INFRA_DONE.format(run=args.run)):
-            print(f"run {args.run}: green (attempt {attempt}); no pending infra action")
-            return 0
-        return infra_green(args, run, ref_entry.pr, ref_state, ref_current, ref_current,
-                           head_match=ref_head_match, group_size=len(group.entries))
 
     failed_jobs = [j.get("name") or "" for j in run.get("jobs") or []
                    if (j.get("conclusion") or "") == "failure"]
@@ -822,12 +833,15 @@ def main(argv: list[str]) -> int:
             parsed["dir"] = directory
 
     changed_by_pr = {e.pr: pr_file_blobs(args.repo, e.pr) for e in group.entries}
-    head_matches = {
-        e.pr: entry_head_match(args.repo, base_sha, e,
-                               (states[e.pr].get("headRefOid") or "").lower(),
-                               changed_by_pr.get(e.pr))
-        for e in group.entries
-    }
+    head_matches: dict[int, bool | None] = {}
+    earlier_changed: set[str] = set()
+    for e in group.entries:
+        changed = changed_by_pr.get(e.pr)
+        head_matches[e.pr] = entry_head_match(
+            args.repo, base_sha, e, (states[e.pr].get("headRefOid") or "").lower(),
+            changed, extra_changed=earlier_changed)
+        if changed:
+            earlier_changed |= set(changed)
     blames, roles, culprit_pr = plan_attribution(
         group.entries, states, changed_by_pr, {}, directory, head_matches=head_matches)
     allowed_label = label_target(blames, culprit_pr)
