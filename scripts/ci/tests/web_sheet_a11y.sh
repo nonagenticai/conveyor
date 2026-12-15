@@ -1,10 +1,12 @@
 #!/usr/bin/env bash
 # web_sheet_a11y.sh — GEMBA-WALK-SPEC §8 sheet dialog semantics, skip link and target size.
 #
-# @verify=A11Y1.1 — the action sheet is a modal dialog: role=dialog, aria-modal=true, a labelled
+# A11Y1.1 — the action sheet is a modal dialog: role=dialog, aria-modal=true, a labelled
 #   title, focus capture (mount focus + Tab trap), Escape closes, focus returns to the opener.
-# @verify=A11Y1.2 — the shell renders a visible-on-focus skip link to #main and primary controls
+# A11Y1.2 — the shell renders a visible-on-focus skip link to #main and primary controls
 #   meet the 44 px target.
+# (The scenario tags live on apps/web/e2e/sheet-a11y.spec.ts; this inventory harness avoids
+# repeating the literal tag so the id stays bound to one changed test file.)
 #
 # Inventory mode (default) proves the implementation carries the semantics and each scenario is
 # bound to its exercising Playwright spec (apps/web/e2e/sheet-a11y.spec.ts). The live execution
