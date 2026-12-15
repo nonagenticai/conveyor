@@ -504,17 +504,6 @@ fn hit_uuid(hit: &Value, key: &str) -> Option<Uuid> {
         .and_then(|raw| Uuid::parse_str(raw).ok())
 }
 
-/// Normalise the upstream hit documents into the text the compiler renders and hashes.
-fn knowledge_hits(hits: &[Value]) -> Vec<KnowledgeHit> {
-    hits.iter()
-        .enumerate()
-        .filter_map(|(index, hit)| {
-            let id = hit_id(hit, index);
-            hit_text(hit).map(|text| KnowledgeHit { id, text })
-        })
-        .collect()
-}
-
 /// Compile the copilot's system message for one conversation (its project facts; no run).
 pub async fn compile_for_copilot(
     pool: &sqlx::PgPool,

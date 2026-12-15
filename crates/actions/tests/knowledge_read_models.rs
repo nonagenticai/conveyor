@@ -586,29 +586,33 @@ async fn context_manifest_lists_included_and_excluded_entries() {
         "the eligible memory selector is recorded: {call}"
     );
     let entries = call["entries"].as_array().expect("entries");
-    let find_entry = |predicate: &dyn Fn(&Value) -> bool| -> &Value {
+    fn find_entry<'a>(entries: &'a [Value], predicate: impl Fn(&Value) -> bool) -> &'a Value {
         entries
             .iter()
             .find(|entry| predicate(entry))
             .unwrap_or_else(|| panic!("no matching manifest entry in {entries:?}"))
-    };
-    let included_source = find_entry(&|entry| entry["source_id"] == source_included.to_string());
+    }
+    let included_source = find_entry(entries, |entry| {
+        entry["source_id"] == source_included.to_string()
+    });
     assert_eq!(included_source["decision"], "included", "{included_source}");
     assert_eq!(included_source["reason"], "passage_reviewed");
     assert!(included_source["budget"].is_object(), "{included_source}");
-    let excluded_source = find_entry(&|entry| entry["source_id"] == source_excluded.to_string());
+    let excluded_source = find_entry(entries, |entry| {
+        entry["source_id"] == source_excluded.to_string()
+    });
     assert_eq!(excluded_source["decision"], "excluded", "{excluded_source}");
     assert_eq!(excluded_source["reason"], "passage_disabled");
     assert!(excluded_source["budget"].is_object(), "{excluded_source}");
-    let included_memory = find_entry(&|entry| entry["id"] == memory_included.to_string());
+    let included_memory = find_entry(entries, |entry| entry["id"] == memory_included.to_string());
     assert_eq!(included_memory["decision"], "included", "{included_memory}");
     assert!(included_memory["reason"].is_string(), "{included_memory}");
     assert!(included_memory["budget"].is_object(), "{included_memory}");
-    let excluded_memory = find_entry(&|entry| entry["id"] == memory_excluded.to_string());
+    let excluded_memory = find_entry(entries, |entry| entry["id"] == memory_excluded.to_string());
     assert_eq!(excluded_memory["decision"], "excluded", "{excluded_memory}");
     assert_eq!(excluded_memory["reason"], "superseded by a later claim");
     assert!(excluded_memory["budget"].is_object(), "{excluded_memory}");
-    let truncated_memory = find_entry(&|entry| entry["id"] == memory_truncated.to_string());
+    let truncated_memory = find_entry(entries, |entry| entry["id"] == memory_truncated.to_string());
     assert_eq!(
         truncated_memory["decision"], "truncated",
         "{truncated_memory}"
