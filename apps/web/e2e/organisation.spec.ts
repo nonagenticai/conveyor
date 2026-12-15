@@ -88,7 +88,7 @@ async function stubOrgReads(page: Page, status: number, body: unknown) {
 test("[four-state][empty] an empty tenant says so, never a fixture", async ({ page }) => {
   await stubOrgReads(page, 200, { output: { items: [], next_cursor: null } });
   await page.goto("/organisation");
-  await expect(page.getByRole("heading", { name: "Organisation" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Organisation", level: 1 })).toBeVisible();
   await expect(page.getByText(/No .+ in this tenant yet\./).first()).toBeVisible();
   await expect(page.locator(".problem")).toHaveCount(0);
 });
