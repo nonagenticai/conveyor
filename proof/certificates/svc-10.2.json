@@ -5,7 +5,11 @@
   "grade": "refined",
   "method": "aeneas",
   "theorem": "svc_10_2_holds",
-  "axioms": [],
+  "axioms": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+  ],
   "contract_digest": "cbfff580449377d92f936593688ad8dde8e8c050882ff3dbc7e7e53349af25e4",
   "theory_digest": "26b1febf8c21c9be2e05889975e2bf9383ad23be3a0cc7d54d965a5c9d1a3b0b",
   "implementation_digest": "cd5b85b3e86fc91bcb584ec713d58271812ec19e04ba455abd10da48735bc06c",
