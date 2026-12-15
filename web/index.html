@@ -8,7 +8,15 @@
     <link rel="stylesheet" href="./game.css" />
   </head>
   <body>
-    <canvas id="walk-game-canvas" tabindex="0"></canvas>
+    <canvas id="walk-game-canvas" tabindex="0" aria-label="Gemba Walk game"></canvas>
+    <main class="game-loading" id="game-loading">
+      <div class="game-loading__content">
+        <h1>Gemba <em>Walk</em></h1>
+        <p id="game-loading-status" role="status">Loading the building</p>
+        <button id="game-retry" type="button" hidden>Reload game</button>
+        <noscript><p>Enable JavaScript to play Gemba Walk.</p></noscript>
+      </div>
+    </main>
     <script type="module" src="./boot.js"></script>
   </body>
 </html>

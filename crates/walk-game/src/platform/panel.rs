@@ -6,15 +6,15 @@
 //! e2e spec the real rectangle to click. The panel is deliberately not a destination screen:
 //! P6 replaces it with the 49 destinations, and this panel becomes their status strip.
 
+use bevy::input_focus::tab_navigation::TabGroup;
 use bevy::prelude::*;
 use bevy::ui::GlobalZIndex;
-use bevy::ui_widgets::Activate;
+use bevy::ui_widgets::{Activate, ScrollArea};
 
 use crate::platform::runtime::{self, Status};
 use crate::ui::render::Theme;
 use crate::ui::render::style::{self, TextRole};
 use crate::ui::render::widgets::button::{self, ButtonKind, ButtonSpec};
-use crate::ui::render::widgets::panel::{self, PanelSpec};
 use crate::ui::tokens::Tokens;
 
 /// The panel's root (rebuilt whenever the runtime's revision moves).
@@ -33,45 +33,33 @@ pub fn sync(
     mut commands: Commands,
     theme: Res<Theme>,
     existing: Query<Entity, With<PlatformRoot>>,
-    mut last: Local<u64>,
+    windows: Query<&Window>,
+    scale: Res<UiScale>,
+    mut last: Local<Option<(u64, bool)>>,
 ) {
-    let revision = runtime::revision();
-    if !existing.is_empty() && *last == revision && !theme.is_changed() {
+    let layout = (
+        runtime::revision(),
+        style::compact_viewport(&windows, &scale),
+    );
+    if !existing.is_empty() && *last == Some(layout) && !theme.is_changed() {
         return;
     }
-    *last = revision;
+    *last = Some(layout);
     for entity in &existing {
         commands.entity(entity).despawn();
     }
-    spawn(&mut commands, &theme.tokens);
+    spawn(&mut commands, &theme.tokens, layout.1);
 }
 
-fn spawn(commands: &mut Commands, tokens: &Tokens) {
-    let root = commands
-        .spawn((
-            PlatformRoot,
-            GlobalZIndex(20),
-            Node {
-                position_type: PositionType::Absolute,
-                // Below the game bar (the HUD is top-full-width) and clear of the aisle the
-                // world specs click to focus the canvas (bottom-left).
-                top: Val::Px(60.0),
-                right: Val::Px(tokens.space[2]),
-                width: Val::Px(276.0),
-                flex_direction: FlexDirection::Column,
-                ..default()
-            },
-        ))
-        .id();
-
+fn spawn(commands: &mut Commands, tokens: &Tokens, narrow: bool) {
     let (status, title, subtitle) = runtime::with(|rt| {
         let title = match (&rt.principal, rt.status) {
-            (_, Status::TenantRequired) => "Choose a tenant".to_string(),
-            (Some((display, _)), _) if !display.is_empty() => display.clone(),
+            (_, Status::TenantRequired) => "Choose a workspace".to_string(),
+            (Some((display, _)), Status::SignedIn) if !display.is_empty() => display.clone(),
             _ => match rt.status {
-                Status::Booting => "Connecting…".to_string(),
-                Status::SignedOut => "Not signed in".to_string(),
-                Status::TenantRequired => "Choose a tenant".to_string(),
+                Status::Booting => "Connecting".to_string(),
+                Status::SignedOut => "Guest session".to_string(),
+                Status::TenantRequired => unreachable!(),
                 Status::SignedIn => "Signed in".to_string(),
                 Status::Error => "Sign-in unavailable".to_string(),
             },
@@ -80,17 +68,55 @@ fn spawn(commands: &mut Commands, tokens: &Tokens) {
         (rt.status, title, subtitle)
     });
 
-    let panel = panel::spawn_panel(
-        commands,
-        root,
-        tokens,
-        PanelSpec {
-            eyebrow: None,
-            title: Some(title),
-            subtitle,
-            header: None,
-        },
-    );
+    let (background, border) = style::panel_colours(tokens);
+    let panel = commands
+        .spawn((
+            PlatformRoot,
+            TabGroup::new(2),
+            GlobalZIndex(20),
+            ScrollArea,
+            Node {
+                position_type: PositionType::Absolute,
+                top: Val::Px(if narrow { 154.0 } else { 58.0 }),
+                right: Val::Px(16.0),
+                width: Val::Px(232.0),
+                max_width: Val::Percent(88.0),
+                max_height: Val::Vh(40.0),
+                overflow: Overflow::scroll_y(),
+                ..style::panel_node(tokens, 9.0)
+            },
+            background,
+            border,
+        ))
+        .id();
+    let heading = commands.spawn(style::row_node(tokens)).id();
+    commands.entity(panel).add_child(heading);
+    let dot = commands
+        .spawn((
+            Node {
+                width: Val::Px(6.0),
+                height: Val::Px(6.0),
+                flex_shrink: 0.0,
+                border_radius: BorderRadius::all(Val::Percent(50.0)),
+                ..default()
+            },
+            BackgroundColor(style::color(match status {
+                Status::SignedIn => tokens.success,
+                Status::Error => tokens.danger,
+                _ => tokens.sunset,
+            })),
+        ))
+        .id();
+    commands.entity(heading).add_child(dot);
+    let label = style::spawn_line(commands, heading, tokens, TextRole::Body, title);
+    commands.entity(label).insert(Node {
+        flex_grow: 1.0,
+        min_width: Val::Px(0.0),
+        ..default()
+    });
+    if let Some(subtitle) = subtitle {
+        style::spawn_line(commands, panel, tokens, TextRole::Hint, subtitle);
+    }
 
     if let Some(problem) = runtime::with(|rt| rt.problem.as_ref().map(|problem| problem.text())) {
         style::spawn_line(commands, panel, tokens, TextRole::Hint, problem);
