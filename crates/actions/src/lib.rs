@@ -223,3 +223,6 @@ pub use views::{
     ActionManifest, ActionManifestEntry, ActionSpecView, InvocationBody, InvocationResponse, Page,
     PageIn,
 };
+
+// #2744: `media.prepare_image` — crop, split, downscale and re-encode a stored screenshot.
+pub mod media_image;

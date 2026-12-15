@@ -2988,6 +2988,7 @@ dependencies = [
  "conveyor-zipstore",
  "futures-util",
  "http-body-util",
+ "image",
  "object_store",
  "reqwest",
  "serde",
