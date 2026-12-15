@@ -1,7 +1,7 @@
 //! T0 — the organisation spine (SPEC_V2 §4, §10.3; issue #34).
 //!
 //! @verify=SAFE-P6.1 the nine SAFe roles are seeded as draft jobs (`definition: {}`), releases
-//! stay five and the organisation limits stay five.
+//! stay nine and the organisation limits stay nine.
 //!
 //! `cargo test -p conveyor-store --test organisation -- --nocapture`.
 //!
@@ -682,8 +682,8 @@ async fn seed_organisation_is_idempotent_and_the_seeded_anatomy_compiles() {
         .first()
         .map(|(_, counts)| *counts)
         .expect("one tenant");
-    assert_eq!(counts.created, 37, "1 industry + 5 departments + 31 jobs");
-    assert_eq!(counts.releases_published, 5, "the five described jobs");
+    assert_eq!(counts.created, 38, "1 industry + 5 departments + 32 jobs");
+    assert_eq!(counts.releases_published, 9, "the nine described jobs");
 
     let second = seed_organisation(&db.super_pool, Some("nonagentic"))
         .await
@@ -693,7 +693,7 @@ async fn seed_organisation_is_idempotent_and_the_seeded_anatomy_compiles() {
         .map(|(_, counts)| *counts)
         .expect("one tenant");
     assert_eq!(counts.created, 0, "a second run creates nothing");
-    assert_eq!(counts.skipped, 37);
+    assert_eq!(counts.skipped, 38);
     assert_eq!(counts.releases_published, 0);
 
     let anatomy: serde_json::Value = sqlx::query_scalar(
@@ -724,7 +724,7 @@ async fn seed_organisation_is_idempotent_and_the_seeded_anatomy_compiles() {
             .and_then(|value| value.as_array())
             .and_then(|values| values.first())
             .and_then(|value| value.as_str()),
-        Some("delivery")
+        Some("development")
     );
     let grants = anatomy
         .get("grants")
@@ -760,7 +760,7 @@ async fn seed_organisation_is_idempotent_and_the_seeded_anatomy_compiles() {
         "SELECT count(*)
            FROM job_release jr
            JOIN job_catalogue j ON j.id = jr.job_id AND j.tenant_id = jr.tenant_id
-          WHERE j.tenant_id = $1 AND j.job_key = 'product_owner'",
+          WHERE j.tenant_id = $1 AND j.job_key = 'tech_lead'",
     )
     .bind(
         sqlx::query_scalar::<_, Uuid>("SELECT id FROM tenant WHERE slug = 'nonagentic'")

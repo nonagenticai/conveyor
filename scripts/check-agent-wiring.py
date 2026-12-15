@@ -7,7 +7,7 @@ are the issue's four plus the wiring invariants the P1 and #2591 decisions recor
   R1 dispositions — every `status: active` job in `seed/organisation.json` and every programme
      governance job in `seed/programme-definition.json` carries exactly one disposition in
      `seed/role-dispositions.json`; every disposition names a seeded role; the recorded
-     3 bound / 4 governance-only / 19 standby counts hold; `grant_subject` agrees with
+     9 bound / 4 governance-only / 14 standby counts hold; `grant_subject` agrees with
      `seed/agent-grants.json`; and every bound role has a `bound_roles` entry.
   R2 grants — every agent that declares `tools.call` (an `agents[]` entry of
      `seed/role-agents.json`, an agent line of `seed/processes/named.yaml`, or the top-level
@@ -47,7 +47,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 EFFECTS = ("read", "write", "spend", "destructive")
 DISPOSITIONS = ("bound", "governance-only", "standby")
-RECORDED_COUNTS = {"bound": 3, "governance-only": 4, "standby": 19}
+RECORDED_COUNTS = {"bound": 9, "governance-only": 4, "standby": 14}
 CODING_AGENTS = (
     "rewrite_slice",
     "rewrite_parity_qa",
