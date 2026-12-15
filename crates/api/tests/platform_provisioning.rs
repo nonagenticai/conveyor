@@ -412,3 +412,109 @@ async fn billing_is_readable_by_the_tenant_admin_and_refused_to_a_member() {
         .await;
     assert_eq!(status, 403, "a member must not read spend: {body}");
 }
+
+/// @verify=TR.1
+#[tokio::test]
+async fn provisioned_tenant_has_process_catalogue_and_is_schedulable() {
+    let pg = support::Pg::fresh().await;
+    support::seed(&pg, "dev-a", "alice", "Alice").await;
+    make_super_admin(&pg, "alice").await;
+
+    let (stub, provisioning_tenant_id) = start_stub(false).await;
+    let running = support::Running::start_with_config(config_with_services(&pg, &stub)).await;
+
+    let (status, body) = running
+        .http(
+            reqwest::Method::POST,
+            "/api/platform/tenants",
+            Some("dev:alice"),
+            &[],
+            Some(json!({
+                "name": "Provisioned Catalogue",
+                "slug": "prov-cat",
+                "admin_email": "owner@prov-cat.example",
+                "admin_name": "Prov Owner"
+            })),
+        )
+        .await;
+    assert_eq!(status, 201, "create provisions the tenant: {body}");
+    let tenant = conveyor_domain::TenantId::from_uuid(provisioning_tenant_id).expect("tenant");
+
+    let mut tx = conveyor_store::begin_scoped(&pg.owner, tenant)
+        .await
+        .expect("scope");
+    let published_processes: i64 = sqlx::query_scalar(
+        "SELECT count(*) FROM process WHERE tenant_id = $1 AND status = 'published'",
+    )
+    .bind(tenant.as_uuid())
+    .fetch_one(&mut *tx)
+    .await
+    .expect("count published processes");
+    let active_prompts: i64 = sqlx::query_scalar(
+        "SELECT count(*) FROM prompt WHERE tenant_id = $1 AND status = 'active'",
+    )
+    .bind(tenant.as_uuid())
+    .fetch_one(&mut *tx)
+    .await
+    .expect("count active prompts");
+    tx.commit().await.expect("commit");
+    assert!(
+        published_processes > 0,
+        "the provisioned tenant owns published processes"
+    );
+    assert!(
+        active_prompts > 0,
+        "the provisioned tenant owns active prompts"
+    );
+    let missing = conveyor_store::schedule::missing_default_schedules(&pg.owner, tenant)
+        .await
+        .expect("read default schedules");
+    assert!(
+        missing.is_empty(),
+        "the provisioned tenant owns its default schedules: {missing:?}"
+    );
+
+    // The tenant readiness read reports it schedulable with no gaps.
+    let (status, body) = running
+        .http(
+            reqwest::Method::GET,
+            &format!("/api/platform/tenants/{provisioning_tenant_id}/readiness"),
+            Some("dev:alice"),
+            &[],
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{body}");
+    assert_eq!(
+        body["schedulable"], true,
+        "the provisioned tenant is schedulable: {body}"
+    );
+    assert_eq!(body["gaps"], json!([]), "no gaps: {body}");
+
+    // A retry converges the catalogue without duplicating it.
+    let (status, body) = running
+        .http(
+            reqwest::Method::POST,
+            &format!("/api/platform/tenants/{provisioning_tenant_id}/retry"),
+            Some("dev:alice"),
+            &[],
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "retry converges: {body}");
+    let mut tx = conveyor_store::begin_scoped(&pg.owner, tenant)
+        .await
+        .expect("scope");
+    let published_after: i64 = sqlx::query_scalar(
+        "SELECT count(*) FROM process WHERE tenant_id = $1 AND status = 'published'",
+    )
+    .bind(tenant.as_uuid())
+    .fetch_one(&mut *tx)
+    .await
+    .expect("count published processes after retry");
+    tx.commit().await.expect("commit");
+    assert_eq!(
+        published_after, published_processes,
+        "a retry duplicates no process"
+    );
+}

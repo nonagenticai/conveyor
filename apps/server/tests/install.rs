@@ -10,7 +10,9 @@ mod common;
 use std::collections::BTreeSet;
 
 use conveyor_server::admin::action::ActionCaller;
-use conveyor_server::admin::install::{InstallArgs, InstallError, run, verify_default_schedules};
+use conveyor_server::admin::install::{
+    InstallArgs, InstallError, run, verify_default_schedules, verify_tenant_catalogue,
+};
 use conveyor_store as store;
 use conveyor_store::schedule::DEFAULT_SCHEDULES;
 
@@ -228,5 +230,53 @@ async fn install_verifies_missing_schedule() {
             )
         }
         other => panic!("expected MissingSchedules, got {other:?}"),
+    }
+}
+
+/// @verify=TR.2
+#[tokio::test]
+async fn install_verifies_missing_catalogue() {
+    let db = common::TestDb::fresh().await;
+    let pool = &db.super_pool;
+
+    run(pool, &args("install-catalogue"), "conveyor")
+        .await
+        .expect("the install");
+    let tenant = store::tenants::id_by_slug(pool, "install-catalogue")
+        .await
+        .expect("look up the tenant")
+        .expect("the tenant exists");
+    verify_tenant_catalogue(pool, tenant)
+        .await
+        .expect("a complete install verifies its catalogue");
+
+    // Remove the published process catalogue, as an operator edit or a failed step might leave it.
+    let removed = sqlx::query("DELETE FROM process WHERE tenant_id = $1 AND status = 'published'")
+        .bind(tenant.as_uuid())
+        .execute(pool)
+        .await
+        .expect("remove the published processes")
+        .rows_affected();
+    assert!(
+        removed > 0,
+        "the installed tenant had published processes to remove"
+    );
+
+    let error = verify_tenant_catalogue(pool, tenant)
+        .await
+        .expect_err("verification must fail on a missing process catalogue");
+    let message = error.to_string();
+    assert!(
+        message.contains("process_catalogue"),
+        "the error names the process-catalogue gap: {message}"
+    );
+    match error {
+        InstallError::MissingCatalogue { gaps } => {
+            assert!(
+                gaps.iter().any(|gap| gap == "process_catalogue"),
+                "the process-catalogue gap is named: {gaps:?}"
+            );
+        }
+        other => panic!("expected MissingCatalogue, got {other:?}"),
     }
 }

@@ -114,6 +114,9 @@ renderer is useless if only a crate that may not exist yet can call it. `render`
 - POST accepts `Idempotency-Key`, scoped `(tenant_id, action_or_route, key)`, 24 h TTL; replay returns the
   original status and body.
 - Health: `/health`, `/health/live`, `/health/ready`. `/health/ready` checks Postgres.
+  Tenant schedulability is a separate read, `GET /api/platform/tenants/{id}/readiness` — whether
+  one tenant owns its default schedules, published process catalogue and active prompts. A
+  tenant's content gap is reported there and never changes `/health/ready`'s status (#2692).
 
 ## 6. Actions
 
