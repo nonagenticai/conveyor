@@ -11,7 +11,7 @@ use axum::body::Body;
 use axum::extract::State;
 use axum::http::{Request, StatusCode};
 use axum::response::IntoResponse;
-use axum::routing::post;
+use axum::routing::post as post_route;
 use http_body_util::BodyExt;
 use serde_json::{Value, json};
 use tower::ServiceExt;
@@ -105,7 +105,7 @@ fn the_extension_is_not_part_of_the_captured_contract() {
 async fn a_query_returns_titled_deduplicated_http_results() {
     let stub = Stub::default();
     let router = Router::new()
-        .route("/html/", post(ddg))
+        .route("/html/", post_route(ddg))
         .with_state(stub.clone());
     let base = serve(router).await;
 
@@ -138,7 +138,7 @@ async fn a_query_returns_titled_deduplicated_http_results() {
 #[tokio::test]
 async fn the_limit_caps_the_answer() {
     let router = Router::new()
-        .route("/html/", post(ddg))
+        .route("/html/", post_route(ddg))
         .with_state(Stub::default());
     let base = serve(router).await;
     let (status, body) = post(app(base), json!({ "query": "bread", "limit": 1 })).await;
@@ -161,7 +161,7 @@ async fn malformed_queries_are_refused_before_any_fetch() {
 
 #[tokio::test]
 async fn an_upstream_failure_is_a_named_502() {
-    let router = Router::new().route("/html/", post(broken));
+    let router = Router::new().route("/html/", post_route(broken));
     let base = serve(router).await;
     let (status, body) = post(app(base), json!({ "query": "unreachable topic" })).await;
     assert_eq!(status, StatusCode::BAD_GATEWAY, "{body}");
