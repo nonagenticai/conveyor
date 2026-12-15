@@ -411,7 +411,11 @@ gate.
   the final ready-lane head — the full gate once, not per push. The Rust compile verdict remains
   preflight. On m4, `GATE_AFFECTED_REMOTE=m1 bash scripts/ci/gate-affected.sh` runs the same gate
   on m1 over tailnet (private cargo target, ephemeral PostgreSQL 19 + Redis, one gate at a time)
-  and writes the local `conveyor-gate-ok` stamp on success; self-test modes stay local.
+  and writes the local `conveyor-gate-ok` stamp on success; self-test modes stay local. On m4,
+  `GATE_FULL_REMOTE=m1 bash scripts/ci/gate.sh` (or `bash scripts/ci/gate-remote-full.sh --host m1`)
+  runs the full gate on m1 over tailnet with host PostgreSQL 19 + two Redis instances, bounded
+  concurrency, required betterleaks 1.10.1 and one gate at a time, returning its exact exit code;
+  the local Docker path stays the default.
 
 | stack | gate |
 |---|---|
