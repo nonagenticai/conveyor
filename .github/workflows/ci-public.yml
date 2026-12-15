@@ -75,7 +75,9 @@ jobs:
     permissions:
       contents: read
       pull-requests: read
+      actions: read
     outputs:
+      merge_proven: ${{ steps.mergeproven.outputs.merge_proven }}
       docs_only: ${{ steps.classify.outputs.docs_only }}
       generated_only: ${{ steps.classify.outputs.generated_only }}
       image_needed: ${{ steps.classify.outputs.image_needed }}
@@ -192,6 +194,27 @@ jobs:
           if [ "$non_docs" -eq 0 ]; then
             echo "docs_only=true" >> "$GITHUB_OUTPUT"
           fi
+      # #2684: on a push to main, ask whether the merge queue proved this exact SHA. Fail safe:
+      # any lookup error or non-true answer writes false, so every gate still runs.
+      - id: mergeproven
+        if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          SHA: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          if out=$(python3 scripts/ci/merge_proven.py --repo "$REPO" --sha "$SHA" 2>&1); then
+            result="$(printf '%s\n' "$out" | head -1)"
+            if [ "$result" = "true" ]; then
+              echo "merge_proven=true" >> "$GITHUB_OUTPUT"
+            else
+              echo "merge_proven=false" >> "$GITHUB_OUTPUT"
+            fi
+          else
+            echo "::warning title=merge_proven lookup failed::$out"
+            echo "merge_proven=false" >> "$GITHUB_OUTPUT"
+          fi
 
   # The Lean delivery model and its negative controls (#1756). The model is core Lean and lives
   # under docs/, so this job is deliberately not path-filtered: a docs-only PR can change it, and
@@ -250,8 +273,9 @@ jobs:
   checks-fast:
     needs: classify
     # Generated-only changes take the fast path on a PR and the queue (classify proves the JSON);
-    # a push to main always runs the gates, because it builds the image that carries the data.
-    if: ${{ !github.event.repository.private && needs.classify.outputs.docs_only != 'true' && (github.event_name == 'push' || needs.classify.outputs.generated_only != 'true') && github.event_name != 'merge_group' }}
+    # a push to main always runs the gates, because it builds the image that carries the data —
+    # unless the merge queue proved this exact SHA (#2684). The queue now runs this job too.
+    if: ${{ !github.event.repository.private && needs.classify.outputs.docs_only != 'true' && (github.event_name == 'push' || needs.classify.outputs.generated_only != 'true') && !(github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.classify.outputs.merge_proven == 'true') }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     env:
@@ -305,7 +329,7 @@ jobs:
           set -euo pipefail
           uv run --no-project --python 3.14.10 python -c 'import sys; assert sys.version_info >= (3, 14, 6), sys.version'
           PYTHONPATH=scripts/ci uv run --no-project --python 3.14.10 python -m conveyor_ci selftest --all
-          uvx ruff==0.17.6 check scripts/ci/conveyor_ci scripts/ci/ci_timing.py scripts/ci/merge_verdict.py scripts/ci/gh_shards.py
+          uvx ruff==0.17.6 check scripts/ci/conveyor_ci scripts/ci/ci_timing.py scripts/ci/merge_verdict.py scripts/ci/merge_proven.py scripts/ci/gh_shards.py
           uvx ruff==0.17.6 format --check scripts/ci/conveyor_ci
           uvx ty==0.0.115 check scripts/ci/conveyor_ci
           # Mutation control: a linter that cannot fail has gated nothing. An unused import must
@@ -408,6 +432,9 @@ jobs:
 
       - name: BDD-gap census fixtures
         run: bash scripts/ci/tests/classify_bdd_gaps.sh
+
+      - name: merge-proven lookup fixtures (#2684)
+        run: bash scripts/ci/tests/merge_proven.sh
 
       - name: merge verdict fixtures
         run: bash scripts/ci/tests/merge_verdict.sh
@@ -563,7 +590,8 @@ jobs:
   # Secret scan. Dir-mode fingerprints are what `.betterleaksignore` holds (see its header), and a
   # full-tree scan is the honest one for a repo whose whole point is being public.
   secret-scan:
-    if: ${{ !github.event.repository.private }}
+    needs: classify
+    if: ${{ !github.event.repository.private && !(github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.classify.outputs.merge_proven == 'true') }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -604,7 +632,7 @@ jobs:
     needs: classify
     # Runs on the queue too: a required context that never reports on `merge_group` stalls every
     # entry until timeout, so the DCO step could not become required until this job ran there.
-    if: ${{ !github.event.repository.private }}
+    if: ${{ !github.event.repository.private && !(github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.classify.outputs.merge_proven == 'true') }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     permissions:
@@ -816,7 +844,8 @@ jobs:
   # the other half of the rule: internal hostnames, tailnet addresses and private repo paths.
   # Run the same script locally before pushing: `bash scripts/ci/no-private-refs.sh`.
   no-private-refs:
-    if: ${{ !github.event.repository.private }}
+    needs: classify
+    if: ${{ !github.event.repository.private && !(github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.classify.outputs.merge_proven == 'true') }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -849,7 +878,7 @@ jobs:
   # remains a required context, and its failure still reds `checks`.
   design-precheck:
     needs: classify
-    if: ${{ !github.event.repository.private && needs.classify.outputs.design_needed == 'true' }}
+    if: ${{ !github.event.repository.private && needs.classify.outputs.design_needed == 'true' && !(github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.classify.outputs.merge_proven == 'true') }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
@@ -873,7 +902,7 @@ jobs:
     # (measured 2026-12-14; ruleset 27178695 contributes only the merge queue). A red design-pack
     # also reds `checks` through the skipped-shard branch. The setup measurement and the three
     # killed runs are in the block above.
-    if: ${{ !github.event.repository.private && (needs.classify.outputs.design_needed == 'true' || (github.event_name == 'push' && github.ref == 'refs/heads/main')) }}
+    if: ${{ !github.event.repository.private && (needs.classify.outputs.design_needed == 'true' || (github.event_name == 'push' && github.ref == 'refs/heads/main')) && !(github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.classify.outputs.merge_proven == 'true') }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     # #1675 re-audit: the dry run writes the control snapshot the publish would commit, so it
@@ -1553,9 +1582,14 @@ jobs:
           DESIGN_PACK_RESULT: ${{ needs.design-pack.result }}
           DOCS_ONLY: ${{ needs.classify.outputs.docs_only }}
           GENERATED_ONLY: ${{ needs.classify.outputs.generated_only }}
+          MERGE_PROVEN: ${{ needs.classify.outputs.merge_proven }}
           EVENT_NAME: ${{ github.event_name }}
         run: |
           set -euo pipefail
+          proven_push=false
+          if [ "${EVENT_NAME}" = "push" ] && [ "${MERGE_PROVEN}" = "true" ]; then
+            proven_push=true
+          fi
           # A needed job `cancelled` by concurrency supersession is NOT a verdict: a newer run on
           # the same ref carries the real one, and GitHub reads the latest check per name. Only a
           # `failure` is red here, so a superseded run never posts a false aggregate red (measured
@@ -1563,9 +1597,9 @@ jobs:
           # below and is not folded into the tolerance.)
           # The ratchet is checked before the docs-only short-circuit on purpose: a standard
           # change is docs/data-only, and that is exactly when the ratchet must speak.
-          # These three (checks-fast, lean-model, pr-contract) are advisory and skip by design on
-          # `merge_group`; on a pull_request they skip only on the documented docs-only/
-          # generated-only paths, so `skipped` is never a failure signal for them (measured
+          # `checks-fast` now runs on `merge_group` (#2684); `lean-model` and `pr-contract` are
+          # advisory and skip by design on `merge_group`; on a pull_request the fast gate skips
+          # only on the documented docs-only/generated-only paths (measured
           # 2026-12-11: PR #2251's merge generation was all-success-or-skipped and `checks` still
           # failed). `policy` is not advisory: it runs on every non-private event and must pass.
           # #2470: one policy job carries lint, dco, the evidence ratchet and the
@@ -1588,7 +1622,7 @@ jobs:
               echo "::error::policy failed but its report declares no failing gate"
               exit 1
             fi
-          elif [ "${POLICY_RESULT}" != "success" ] && [ "${POLICY_RESULT}" != "cancelled" ]; then
+          elif [ "${POLICY_RESULT}" != "success" ] && [ "${POLICY_RESULT}" != "cancelled" ] && ! { [ "${proven_push}" = "true" ] && [ "${POLICY_RESULT}" = "skipped" ]; }; then
             echo "::error::policy finished '${POLICY_RESULT}', not 'success' (lint, dco, evidence-ratchet, delivery-governance)"
             exit 1
           fi
@@ -1654,6 +1688,12 @@ jobs:
               echo "::error::scenario-attest finished '${SCENARIO_RESULT}' on the merge queue; expected skipped"
               exit 1
             fi
+            # #2684: the fast static gate runs on the queue too and must pass (skipped only on
+            # the generated-only path, which returned above).
+            if [ "${FAST_RESULT}" != "success" ] && [ "${FAST_RESULT}" != "cancelled" ]; then
+              echo "::error::checks-fast finished '${FAST_RESULT}' on the merge queue, not 'success'"
+              exit 1
+            fi
             echo "merge queue: the package-partitioned shards passed on the merged diff"
             exit 0
           fi
@@ -1666,7 +1706,11 @@ jobs:
               echo "::error::checks-shard finished '${SHARD_RESULT}' on a push, not 'skipped'"
               exit 1
             fi
-            echo "push: checks-shard skipped; the merge queue proved the merged tree (#2635)"
+            if [ "${proven_push}" = "true" ]; then
+              echo "push: merge_proven=true — the merge queue proved this SHA; gate jobs skipped and merge-verdict checks the proof (#2684)"
+            else
+              echo "push: checks-shard skipped; the merge queue proved the merged tree (#2635)"
+            fi
           else
             if [ "${SHARD_RESULT}" = "skipped" ] && [ "${EVENT_NAME}" = "pull_request" ]; then
               # The shard waits on the fast gates (#B3) — `policy` (lint, dco, ratchet and the
@@ -1743,7 +1787,7 @@ jobs:
   # still red, and a merge queue that never ran is not green. `always()` so a red run still
   # carries the named verdict. This job is not part of the required `checks` context.
   merge-verdict:
-    needs: [classify, checks-shard]
+    needs: [classify]
     if: ${{ always() && !github.event.repository.private && github.event_name == 'push' && github.ref == 'refs/heads/main' }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
