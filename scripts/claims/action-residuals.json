@@ -393,6 +393,12 @@
       "owner": "release-manager",
       "review_at": "2027-01-12"
     },
+    "data.lineage_query": {
+      "class": "intake",
+      "reason": "not served by the deployed manifest yet: the action is new on this branch (#2783); its test in crates/actions/tests/data_lineage.rs proves the behaviour, and the live read probe runs after the next deploy",
+      "owner": "release-manager",
+      "review_at": "2027-01-12"
+    },
     "decision_options.get": {
       "class": "fixture",
       "reason": "input fixture absent (resource not found): the action answered 404 to the synthesised input (no decision_option_set in this tenant)",

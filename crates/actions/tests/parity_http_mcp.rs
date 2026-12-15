@@ -4877,6 +4877,7 @@ fn samples(ctx: &Ctx) -> Vec<Sample> {
         plain("cards.remove_feature", json!({}), None),
         plain("conversations.import_turns", json!({}), None),
         plain("conversations.upsert", json!({}), None),
+        plain("data.lineage_query", json!({}), None),
         plain("decks.animate", json!({}), None),
         plain("decks.slide_preview", json!({}), None),
         plain("decks.templates", json!({}), None),

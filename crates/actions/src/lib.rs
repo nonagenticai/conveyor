@@ -57,6 +57,8 @@ pub mod control;
 // conveyor#2568 (owner plan U3): the platform transcript store — external conversation upsert
 // and idempotent turn import over the S10 conversation tables.
 pub mod conversations;
+// H1-D3 (conveyor#2783): the `data.lineage_query` read model over the record's ledgers.
+pub mod data;
 // #161 P3: the deck toolkit — one action rendering the model to .pptx, PDF or PNG.
 pub mod deck;
 // #1976 DS4: `decks.animate` — the detached composer that turns a deck into timed clips and a

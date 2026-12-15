@@ -11,14 +11,14 @@
   },
   "counts": {
     "routes": 71,
-    "actions": 956,
-    "attrs": 901,
+    "actions": 957,
+    "attrs": 902,
     "manual": 55
   },
   "provenance": {
     "app_sha256": "089675ece0c7a3f320e549bac2dc0da0ca9162031d22ec76b1dd9d5d80b95c77",
-    "actions_sha256": "740d0b5ade9e8e3409da0833e8dfe7c986438b8d617bd123747b93ba366d30b2",
-    "actions_json_sha256": "3a886f02040f2f036f9ab4a4c586604e8e5cef2da45726910ea54fb2f25066b4",
+    "actions_sha256": "6fbe8f7f36f069a8e33edfdf84db726b7862766262d55de7bd9c0a76c412f222",
+    "actions_json_sha256": "fc5b9a512cc2c7bbee60981c39b168ede4a30207bdeba778017e8bd7a006bc33",
     "scope_map_entries": 83
   },
   "routes": [
@@ -4392,6 +4392,21 @@
       "timeout_ms": 30000,
       "scopes": [
         "boards:write"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "data.lineage_query",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "read",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
+      "timeout_ms": 30000,
+      "scopes": [
+        "governance:read"
       ],
       "metadata_complete": true,
       "status": "absent"

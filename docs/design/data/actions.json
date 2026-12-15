@@ -249,6 +249,7 @@
     "custom_fields.delete",
     "custom_fields.set_value",
     "custom_fields.update",
+    "data.lineage_query",
     "decision_options.create",
     "decision_options.get",
     "decision_options.publish",
