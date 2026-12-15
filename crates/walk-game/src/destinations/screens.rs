@@ -513,6 +513,17 @@ pub fn rows(value: &Value) -> Vec<&Value> {
 
 /// One cell's text from a row: a dotted path, values rendered plainly, objects as compact
 /// JSON. Missing values read as an em dash — the JS tables' own "no value" glyph.
+/// A row's value at a dotted key (`version`, `card.version`); `None` when a segment is absent.
+/// A literal GET read answers a record view whose fields nest (`CardView.card`), so the version
+/// a screen action sends as If-Match is named the same way a column key is.
+pub fn row_value<'a>(row: &'a Value, key: &str) -> Option<&'a Value> {
+    let mut current = row;
+    for segment in key.split('.').filter(|segment| !segment.is_empty()) {
+        current = current.get(segment)?;
+    }
+    Some(current)
+}
+
 pub fn cell(row: &Value, key: &str) -> String {
     let mut current = row;
     for segment in key.split('.').filter(|segment| !segment.is_empty()) {

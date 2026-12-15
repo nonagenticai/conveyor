@@ -40,6 +40,7 @@ test("the in-flight count and set come from portfolio.in_flight", async ({ page,
 
   // The set, not only the number: the panel names every server row. The key is matched
   // exactly — one seeded key can be a prefix of another (E2E-PAGING-PROJECT-…-5 vs -50).
+  await page.getByTestId("portfolio-tab-in-flight").click();
   const panel = page.locator("#in-flight");
   for (const item of before.items) {
     await expect(panel.getByText(item.key, { exact: true })).toBeVisible();
@@ -50,6 +51,7 @@ test("the in-flight count and set come from portfolio.in_flight", async ({ page,
   const after = await invoke<InFlight>(request, "portfolio.in_flight", {});
   expect(after.items.length).toBe(before.items.length + 1);
   await page.reload();
+  await page.getByTestId("portfolio-tab-overview").click();
   await expect(tile).toHaveText(String(after.items.length));
 });
 
@@ -58,11 +60,12 @@ test("a manifest without portfolio.in_flight names the absent read", async ({ pa
   await withoutAction(page, "portfolio.in_flight");
   await page.goto("/portfolio");
 
+  const tile = page.locator(".tile", { hasText: "In flight" }).locator(".tv");
+  await expect(tile).toHaveText("—");
+  await page.getByTestId("portfolio-tab-in-flight").click();
   const panel = page.locator("#in-flight");
   await expect(panel).toContainText("portfolio.in_flight is unavailable to this role");
   await expect(panel).toContainText("no client-derived count");
-  const tile = page.locator(".tile", { hasText: "In flight" }).locator(".tv");
-  await expect(tile).toHaveText("—");
 });
 
 // read-truth.6 — programmes.list absent is "unavailable", granted-but-zero is "empty tenant".

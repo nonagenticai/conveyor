@@ -3,11 +3,38 @@
 #
 #   bash scripts/ci/gate.sh
 #   bash scripts/ci/gate.sh --print-route     # print the build route and exit
+#   bash scripts/ci/gate.sh --native-services # PostgreSQL 19 + 2 Redis from the host, no Docker
+#   bash scripts/ci/gate.sh --no-fetch        # design pack from local refs only
+#   GATE_FULL_REMOTE=m1 bash scripts/ci/gate.sh   # run the full gate on m1 over tailnet
 #
 # Requires: the toolchain from rust-toolchain.toml, cargo-nextest, and Docker with a running
-# daemon. cargo-audit and betterleaks are optional and reported as skipped when absent.
+# daemon (or --native-services with host postgresql@19 and redis-server). cargo-audit is optional
+# and reported as skipped when absent; betterleaks is optional locally unless
+# --native-services/--require-betterleaks requires 1.10.1.
 set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
+
+PRINT_ROUTE=0
+NATIVE_SERVICES=0
+NO_FETCH=0
+REQUIRE_BETTERLEAKS=0
+for arg in "$@"; do
+  case "$arg" in
+    --print-route) PRINT_ROUTE=1 ;;
+    --native-services) NATIVE_SERVICES=1; REQUIRE_BETTERLEAKS=1 ;;
+    --no-fetch) NO_FETCH=1 ;;
+    --require-betterleaks) REQUIRE_BETTERLEAKS=1 ;;
+    -h|--help) sed -n '2,13p' "$0"; exit 0 ;;
+    *) echo "gate: unknown argument: $arg" >&2; exit 2 ;;
+  esac
+done
+
+# Opt-in remote route (m4 -> m1 over tailnet). --print-route, --native-services (the host side)
+# and the host-side GATE_REMOTE_INNER sentinel always run locally.
+if [ -z "${GATE_REMOTE_INNER:-}" ] && [ -n "${GATE_FULL_REMOTE:-}" ] \
+   && [ "$PRINT_ROUTE" = 0 ] && [ "$NATIVE_SERVICES" = 0 ]; then
+  exec bash "$(git rev-parse --show-toplevel)/scripts/ci/gate-remote-full.sh" --host "$GATE_FULL_REMOTE" "$@"
+fi
 
 need() {
   command -v "$1" >/dev/null 2>&1 || { echo "missing $1: $2" >&2; exit 1; }
@@ -37,7 +64,7 @@ fi
 export CARGO_TARGET_DIR="$TARGET"
 echo "==> build route: $ROUTE; target $TARGET"
 
-if [ "${1:-}" = "--print-route" ]; then
+if [ "$PRINT_ROUTE" = 1 ]; then
   exit 0
 fi
 
@@ -65,8 +92,13 @@ guard_run() {
 # The design pack first: the cheapest checks, and the same list CI's design-pack job runs —
 # scripts/ci/design-pack.sh is the one source (#1086). Before this step the header's claim
 # "the same checks the repository's CI runs" was false for the thirty data checks.
-echo "==> design pack (data): the list ci-public runs"
-bash scripts/ci/design-pack.sh --data
+if [ "$NO_FETCH" = 1 ]; then
+  echo "==> design pack (data): local refs only (--no-fetch)"
+  bash scripts/ci/design-pack.sh --data --no-fetch
+else
+  echo "==> design pack (data): the list ci-public runs"
+  bash scripts/ci/design-pack.sh --data
+fi
 
 # The retry proof is sub-second and local (loopback only): a transient GitHub 618 must not
 # red a required check, and the flag set that prevents it is tested here, not in production.
@@ -109,49 +141,105 @@ if [ "$guarded" = 1 ]; then
   guard_run metadata --no-deps --format-version 1 >/dev/null
 fi
 
-need docker "install Docker and start the daemon"
 command -v cargo-nextest >/dev/null 2>&1 \
   || { echo "missing cargo-nextest: cargo install cargo-nextest --locked" >&2; exit 1; }
 
 PG=""
 RD=""
 RP=""
+PGDIR=""
+RDLOG=""
+RPLOG=""
+PGBIN="${GATE_PG_BIN:-/opt/homebrew/opt/postgresql@19/bin}"
 cleanup() {
   [ -n "$PG" ] && docker rm -f "$PG" >/dev/null 2>&1 || true
   [ -n "$RD" ] && docker rm -f "$RD" >/dev/null 2>&1 || true
   [ -n "$RP" ] && docker rm -f "$RP" >/dev/null 2>&1 || true
+  if [ -n "$PGDIR" ]; then
+    "$PGBIN/pg_ctl" -D "$PGDIR" -m immediate stop >/dev/null 2>&1 || true
+    rm -rf "$PGDIR"
+  fi
+  if [ -n "$RDLOG" ]; then
+    [ -f "$RDLOG/redis.pid" ] && kill "$(cat "$RDLOG/redis.pid" 2>/dev/null || true)" 2>/dev/null || true
+    rm -rf "$RDLOG"
+  fi
+  if [ -n "$RPLOG" ]; then
+    [ -f "$RPLOG/redis.pid" ] && kill "$(cat "$RPLOG/redis.pid" 2>/dev/null || true)" 2>/dev/null || true
+    rm -rf "$RPLOG"
+  fi
 }
 trap cleanup EXIT
 
-echo "==> starting Postgres 19 and Redis on random local ports"
-PG=$(docker run -d --rm -e POSTGRES_PASSWORD=postgres --tmpfs /var/lib/postgresql \
-  -p 127.0.0.1::5432 postgres:19 -c fsync=off -c max_connections=300)
-RD=$(docker run -d --rm --tmpfs /data -p 127.0.0.1::6379 library/redis:8.10.1-alpine)
-# The FLUSHALL rehearsal's private server: the wipe cannot reach the shared one, and the test
-# starts no container of its own.
-RP=$(docker run -d --rm --tmpfs /data -p 127.0.0.1::6379 library/redis:8.10.1-alpine)
+if [ "$NATIVE_SERVICES" = 1 ]; then
+  [ -x "$PGBIN/postgres" ] && [ -x "$PGBIN/initdb" ] && [ -x "$PGBIN/pg_ctl" ] \
+    || { echo "missing postgresql@19 at $PGBIN (native services need initdb/pg_ctl/postgres)" >&2; exit 1; }
+  command -v redis-server >/dev/null 2>&1 \
+    || { echo "missing redis-server: native services require it on PATH" >&2; exit 1; }
+  echo "==> starting native Postgres 19 and two Redis servers on random local ports"
+  PGDIR=$(mktemp -d "${TMPDIR:-/tmp}/gate-pg.XXXXXX")
+  RDLOG=$(mktemp -d "${TMPDIR:-/tmp}/gate-redis.XXXXXX")
+  RPLOG=$(mktemp -d "${TMPDIR:-/tmp}/gate-redis-private.XXXXXX")
+  PGPORT=$(( 15000 + RANDOM % 10000 ))
+  RDPORT=$(( 25000 + RANDOM % 10000 ))
+  RPPORT=$(( 25000 + RANDOM % 10000 ))
+  while [ "$RPPORT" = "$RDPORT" ] || [ "$RPPORT" = "$PGPORT" ]; do
+    RPPORT=$(( 25000 + RANDOM % 10000 ))
+  done
+  "$PGBIN/initdb" -D "$PGDIR" -U postgres --auth=trust -E UTF8 >/dev/null
+  "$PGBIN/pg_ctl" -D "$PGDIR" -l "$PGDIR/log" \
+    -o "-p $PGPORT -k $PGDIR -c fsync=off -c max_connections=300 -c listen_addresses=127.0.0.1" start >/dev/null
+  for _ in $(seq 1 60); do
+    "$PGBIN/pg_isready" -h 127.0.0.1 -p "$PGPORT" -U postgres >/dev/null 2>&1 && break
+    sleep 1
+  done
+  "$PGBIN/pg_isready" -h 127.0.0.1 -p "$PGPORT" -U postgres >/dev/null
+  redis-server --port "$RDPORT" --save '' --appendonly no --bind 127.0.0.1 \
+    --dir "$RDLOG" --daemonize yes --pidfile "$RDLOG/redis.pid" >/dev/null
+  # The FLUSHALL rehearsal's private server: the wipe cannot reach the shared one.
+  redis-server --port "$RPPORT" --save '' --appendonly no --bind 127.0.0.1 \
+    --dir "$RPLOG" --daemonize yes --pidfile "$RPLOG/redis.pid" >/dev/null
+  for _ in $(seq 1 60); do
+    redis-cli -p "$RDPORT" ping >/dev/null 2>&1 && break
+    sleep 1
+  done
+  redis-cli -p "$RDPORT" ping >/dev/null
+  for _ in $(seq 1 60); do
+    redis-cli -p "$RPPORT" ping >/dev/null 2>&1 && break
+    sleep 1
+  done
+  redis-cli -p "$RPPORT" ping >/dev/null
+else
+  need docker "install Docker and start the daemon"
+  echo "==> starting Postgres 19 and Redis on random local ports"
+  PG=$(docker run -d --rm -e POSTGRES_PASSWORD=postgres --tmpfs /var/lib/postgresql \
+    -p 127.0.0.1::5432 postgres:19 -c fsync=off -c max_connections=300)
+  RD=$(docker run -d --rm --tmpfs /data -p 127.0.0.1::6379 library/redis:8.10.1-alpine)
+  # The FLUSHALL rehearsal's private server: the wipe cannot reach the shared one, and the test
+  # starts no container of its own.
+  RP=$(docker run -d --rm --tmpfs /data -p 127.0.0.1::6379 library/redis:8.10.1-alpine)
 
-for _ in $(seq 1 60); do
-  docker exec "$PG" pg_isready -h 127.0.0.1 -U postgres >/dev/null 2>&1 && break
-  sleep 1
-done
-docker exec "$PG" pg_isready -h 127.0.0.1 -U postgres >/dev/null
+  for _ in $(seq 1 60); do
+    docker exec "$PG" pg_isready -h 127.0.0.1 -U postgres >/dev/null 2>&1 && break
+    sleep 1
+  done
+  docker exec "$PG" pg_isready -h 127.0.0.1 -U postgres >/dev/null
 
-for _ in $(seq 1 60); do
-  docker exec "$RD" redis-cli ping >/dev/null 2>&1 && break
-  sleep 1
-done
-docker exec "$RD" redis-cli ping >/dev/null
+  for _ in $(seq 1 60); do
+    docker exec "$RD" redis-cli ping >/dev/null 2>&1 && break
+    sleep 1
+  done
+  docker exec "$RD" redis-cli ping >/dev/null
 
-for _ in $(seq 1 60); do
-  docker exec "$RP" redis-cli ping >/dev/null 2>&1 && break
-  sleep 1
-done
-docker exec "$RP" redis-cli ping >/dev/null
+  for _ in $(seq 1 60); do
+    docker exec "$RP" redis-cli ping >/dev/null 2>&1 && break
+    sleep 1
+  done
+  docker exec "$RP" redis-cli ping >/dev/null
 
-PGPORT=$(docker port "$PG" 5432/tcp | head -1 | sed 's/.*://')
-RDPORT=$(docker port "$RD" 6379/tcp | head -1 | sed 's/.*://')
-RPPORT=$(docker port "$RP" 6379/tcp | head -1 | sed 's/.*://')
+  PGPORT=$(docker port "$PG" 5432/tcp | head -1 | sed 's/.*://')
+  RDPORT=$(docker port "$RD" 6379/tcp | head -1 | sed 's/.*://')
+  RPPORT=$(docker port "$RP" 6379/tcp | head -1 | sed 's/.*://')
+fi
 export TEST_DATABASE_URL="postgres://postgres:postgres@127.0.0.1:${PGPORT}/postgres"
 export REDIS_URL="redis://127.0.0.1:${RDPORT}/"
 export TEST_REDIS_PRIVATE_URL="redis://127.0.0.1:${RPPORT}/"
@@ -173,7 +261,11 @@ else
 fi
 
 echo "==> cargo nextest"
-guard_run nextest run --no-tests=fail --color never --locked
+NEXTEST_ARGS=(nextest run --no-tests=fail --color never --locked)
+if [ -n "${GATE_NEXTEST_THREADS:-}" ]; then
+  NEXTEST_ARGS+=(-j "$GATE_NEXTEST_THREADS")
+fi
+guard_run "${NEXTEST_ARGS[@]}"
 guard_run test --doc --locked
 
 # One source with CI's `checks-fast` and gate-affected.sh (#2201): the served-spec lock is
@@ -188,8 +280,37 @@ python3 scripts/check-egress.py --check
 echo "==> no private references"
 bash scripts/ci/no-private-refs.sh
 
+echo "==> evidence ratchet"
+RATCHET_BASE="${BASE:-origin/main}"
+if [ -f scripts/check-evidence-ratchet.py ] && [ -f docs/design/data/standards.js ] \
+   && git rev-parse --verify --quiet "$RATCHET_BASE" >/dev/null 2>&1; then
+  if git cat-file -e "$RATCHET_BASE:docs/design/data/standards.js" 2>/dev/null \
+     || git cat-file -e "refs/heads/design-pack-live:docs/design/data/standards.js" 2>/dev/null; then
+    python3 scripts/check-evidence-ratchet.py --base "$RATCHET_BASE"
+  else
+    echo "    skip: neither $RATCHET_BASE nor refs/heads/design-pack-live carries the standards record"
+  fi
+else
+  echo "    skip: evidence ratchet unavailable (script, base ref or built standards record missing)"
+fi
+
+echo "==> registry invariants"
+if [ -f scripts/check-registry-invariants.py ]; then
+  python3 scripts/check-registry-invariants.py --repo . --quiet
+else
+  echo "    skip: scripts/check-registry-invariants.py not present"
+fi
+
 echo "==> betterleaks"
 if command -v betterleaks >/dev/null 2>&1; then
+  if [ "$REQUIRE_BETTERLEAKS" = 1 ]; then
+    BLV="$(betterleaks version 2>/dev/null | head -1 | tr -d '[:space:]' || true)"
+    echo "    betterleaks ${BLV:-unknown}"
+    if [ "$BLV" != "1.10.1" ]; then
+      echo "betterleaks 1.10.1 is required in native/remote mode (found '${BLV:-unknown}')" >&2
+      exit 1
+    fi
+  fi
   # The SAME scanner, config and ignore file as `ci-public.yml`'s secret-scan job. gitleaks was
   # retired: it is a different scanner with different defaults, so a green gitleaks run said
   # nothing about the gate that actually blocks a merge.
@@ -205,6 +326,9 @@ if command -v betterleaks >/dev/null 2>&1; then
   # CI is worse than no gate: it trains you to ignore the step.
   git ls-files -z | xargs -0 -r betterleaks dir --redact --exit-code 1 --no-banner \
     --config=.betterleaks.toml --gitleaks-ignore-path .betterleaksignore --
+elif [ "$REQUIRE_BETTERLEAKS" = 1 ]; then
+  echo "missing betterleaks 1.10.1: required in native/remote mode (https://github.com/betterleaks/betterleaks)" >&2
+  exit 1
 else
   echo "    skip: betterleaks not installed (https://github.com/betterleaks/betterleaks)"
 fi
