@@ -47,19 +47,16 @@ pub fn WalkReads(title: String, actions: Vec<&'static str>) -> impl IntoView {
                         </p>
                     }.into_any(),
                     Some(rows) => view! {
-                        <div class="rows">
+                        <div class="walk-reads-body">
                             {rows.into_iter().map(|(action, result)| {
                                 let line = match result {
                                     Ok(rows) => format!("{} row(s)", rows.len()),
                                     Err(error) => error.to_string(),
                                 };
                                 view! {
-                                    <article class="row-card">
-                                        <div class="row-main">
-                                            <div class="row-title mono">{action}</div>
-                                            <div class="row-sub"><span class="muted">{line}</span></div>
-                                        </div>
-                                    </article>
+                                    <p class="muted mono" data-testid="walk-read-row">
+                                        {action} " · " {line}
+                                    </p>
                                 }
                             }).collect_view()}
                         </div>
