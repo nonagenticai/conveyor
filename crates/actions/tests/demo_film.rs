@@ -1,0 +1,954 @@
+//! #2711 U2 (P2) — `produce.demo_film` composes ordered chapters (animated slides, recorded
+//! clips and stills), per-chapter narration, captions, aligned marks and a standalone deck into
+//! one film.
+//!
+//! The composer is a detached handler: it holds the pool, never the invocation transaction, so
+//! it can enqueue media jobs and read their completion back while the stub worker below finishes
+//! each one. The stub marks every composed media job succeeded with an artefact carrying the
+//! job's own declared output name and content type — the same minimum the sibling
+//! `walkthrough_chain.rs` and `deck_animate.rs` suites use.
+//!
+//! Invocations go through `conveyor_actions::invoke` with `Authority::Internal`, the detached
+//! arm's only door.
+
+mod support;
+
+use std::sync::Arc;
+use std::sync::atomic::{AtomicUsize, Ordering};
+use std::time::Duration;
+
+use conveyor_actions::invoke::{Authority, InvokeRequest};
+use serde_json::{Value, json};
+use sqlx::PgPool;
+use uuid::Uuid;
+
+/// The fixture's environment is process-global; the tests run one at a time.
+static SERIAL: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
+
+const ACTION: &str = "produce.demo_film";
+const PRODUCE_VIDEO_KIND: &str = "media.produce_video";
+const COMPILE_KIND: &str = "media.compile_video";
+const RENDER_KIND: &str = "media.render_timeline";
+const CAPTIONS_KIND: &str = "media.export_captions";
+const MUX_KIND: &str = "media.mux_video";
+
+const PNG_1X1: &str =
+    "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=";
+
+const PPTX: &str = "application/vnd.openxmlformats-officedocument.presentationml.presentation";
+
+fn request(seeded: &support::Seeded, input: Value) -> InvokeRequest {
+    InvokeRequest {
+        action: ACTION.to_owned(),
+        input,
+        precondition: None,
+        idempotency_key: None,
+        approval_id: None,
+        actor_id: seeded.user_id,
+        actor_kind: "service".to_owned(),
+        role: conveyor_auth::Role::KataExecutor,
+        policy: Default::default(),
+        authority: Authority::Internal,
+        request_id: Some("demo-film".to_owned()),
+        trace_id: None,
+        depth: 0,
+        app_key: "conveyor".to_owned(),
+        usage: None,
+        credential_alias: None,
+    }
+}
+
+/// A minimal runner worker: every composed media job becomes a succeeded attempt whose single
+/// `runner_artefact` is the file the job's instruction declared, with the declared content type.
+fn spawn_worker(pg: &support::Pg, tenant_id: Uuid) -> tokio::task::JoinHandle<()> {
+    let pool = pg.super_pool.clone();
+    tokio::spawn(async move {
+        loop {
+            let jobs: Vec<(Uuid, String, String, String)> = sqlx::query_as(
+                "SELECT id, kind,
+                        coalesce(payload -> 'outputs' -> 0 ->> 'name', 'out.bin'),
+                        coalesce(payload -> 'outputs' -> 0 ->> 'content_type', 'video/mp4')
+                   FROM job
+                  WHERE tenant_id = $1
+                    AND status IN ('pending', 'running')
+                    AND kind IN ($2, $3, $4, $5, $6)
+                  ORDER BY created_at, id",
+            )
+            .bind(tenant_id)
+            .bind(PRODUCE_VIDEO_KIND)
+            .bind(COMPILE_KIND)
+            .bind(RENDER_KIND)
+            .bind(CAPTIONS_KIND)
+            .bind(MUX_KIND)
+            .fetch_all(&pool)
+            .await
+            .expect("the stub reads the composed jobs");
+            for (job_id, _kind, name, content_type) in jobs {
+                finish_with_artefact(&pool, tenant_id, job_id, &name, &content_type).await;
+            }
+            tokio::time::sleep(Duration::from_millis(25)).await;
+        }
+    })
+}
+
+/// Mark one job succeeded with a stored artefact, in one transaction.
+async fn finish_with_artefact(
+    pool: &PgPool,
+    tenant_id: Uuid,
+    job_id: Uuid,
+    name: &str,
+    content_type: &str,
+) {
+    let mut tx = pool.begin().await.expect("the stub's transaction");
+    let run_id: Uuid = sqlx::query_scalar(
+        "INSERT INTO runner_run
+             (tenant_id, job_id, attempt, image, namespace, job_name, instruction, status)
+         VALUES ($1, $2, 1, 'stub-media', 'stub', 'stub-job', '{}'::jsonb, 'succeeded')
+         RETURNING id",
+    )
+    .bind(tenant_id)
+    .bind(job_id)
+    .fetch_one(&mut *tx)
+    .await
+    .expect("the stub's succeeded attempt");
+    sqlx::query(
+        "INSERT INTO runner_artefact
+             (tenant_id, run_id, name, sha256, bytes, content_type, object_key)
+         VALUES ($1, $2, $3, $4, 4096, $5, $6)",
+    )
+    .bind(tenant_id)
+    .bind(run_id)
+    .bind(name)
+    .bind("ab".repeat(32))
+    .bind(content_type)
+    .bind(format!("tenant/{tenant_id}/jobs/{job_id}/1/{name}"))
+    .execute(&mut *tx)
+    .await
+    .expect("the stub's stored artefact");
+    sqlx::query(
+        "UPDATE job SET status = 'succeeded', last_error = NULL, updated_at = now() WHERE id = $1",
+    )
+    .bind(job_id)
+    .execute(&mut *tx)
+    .await
+    .expect("the stub finishes the job");
+    tx.commit().await.expect("the stub commits the finish");
+}
+
+fn base64(bytes: &[u8]) -> String {
+    use base64::Engine as _;
+    base64::engine::general_purpose::STANDARD.encode(bytes)
+}
+
+fn png_bytes() -> Vec<u8> {
+    use base64::Engine as _;
+    base64::engine::general_purpose::STANDARD
+        .decode(PNG_1X1)
+        .expect("the 1x1 PNG fixture decodes")
+}
+
+/// A 16-byte ISO-BMFF header: the `ftyp` box is what `video/mp4` is verified by.
+fn tiny_mp4() -> Vec<u8> {
+    let mut bytes = vec![0x00, 0x00, 0x00, 0x18];
+    bytes.extend_from_slice(b"ftypisom");
+    bytes.extend_from_slice(&[0x00, 0x00, 0x02, 0x00]);
+    bytes
+}
+
+/// A complete RIFF/WAVE file declaring exactly `seconds` at 8 kHz 8-bit mono. The action's WAV
+/// duration reader measures the data chunk against the fmt byte rate, so the declared length is
+/// what aligns the chapter.
+fn wav_seconds(seconds: f64) -> Vec<u8> {
+    let data_len = (seconds * 8000.0).round() as u32;
+    let mut bytes = Vec::with_capacity(44 + data_len as usize);
+    bytes.extend_from_slice(b"RIFF");
+    bytes.extend_from_slice(&(36 + data_len).to_le_bytes());
+    bytes.extend_from_slice(b"WAVE");
+    bytes.extend_from_slice(b"fmt ");
+    bytes.extend_from_slice(&16u32.to_le_bytes());
+    bytes.extend_from_slice(&1u16.to_le_bytes()); // PCM
+    bytes.extend_from_slice(&1u16.to_le_bytes()); // mono
+    bytes.extend_from_slice(&8000u32.to_le_bytes()); // sample rate
+    bytes.extend_from_slice(&8000u32.to_le_bytes()); // byte rate
+    bytes.extend_from_slice(&1u16.to_le_bytes()); // block align
+    bytes.extend_from_slice(&8u16.to_le_bytes()); // bits
+    bytes.extend_from_slice(b"data");
+    bytes.extend_from_slice(&data_len.to_le_bytes());
+    bytes.resize(bytes.len() + data_len as usize, 0);
+    bytes
+}
+
+/// The narration host's stub: answers the speech route with a WAV of `seconds` and counts calls.
+async fn stub_speech_host(seconds: f64) -> (String, Arc<AtomicUsize>) {
+    let hits = Arc::new(AtomicUsize::new(0));
+    let counter = hits.clone();
+    let encoded = base64(&wav_seconds(seconds));
+    let app = axum::Router::new().route(
+        "/api/tts/synthesize",
+        axum::routing::post(move || {
+            let counter = counter.clone();
+            let encoded = encoded.clone();
+            async move {
+                counter.fetch_add(1, Ordering::SeqCst);
+                axum::Json(json!({
+                    "audio_base64": encoded,
+                    "sample_rate": 8000,
+                    "duration_sec": 3.0,
+                    "format": "wav",
+                }))
+            }
+        }),
+    );
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0")
+        .await
+        .expect("bind the speech stub");
+    let base = format!("http://{}", listener.local_addr().expect("addr"));
+    tokio::spawn(async move {
+        let _ = axum::serve(listener, app).await;
+    });
+    (base, hits)
+}
+
+/// Seal the tenant's `licence.token`, the credential the speech host's gate introspects.
+async fn seal_licence_token(pg: &support::Pg, seeded: &support::Seeded) {
+    let mut tx = conveyor_store::begin_scoped(&pg.runtime, seeded.tenant)
+        .await
+        .expect("scoped tx");
+    conveyor_store::secret::create_secret_tx(
+        &mut tx,
+        seeded.tenant,
+        "licence.token",
+        b"test-licence-token",
+        "tenant",
+    )
+    .await
+    .expect("seal the licence token");
+    tx.commit().await.expect("commit the licence token");
+}
+
+async fn create_document(
+    running: &support::Running,
+    title: &str,
+    content_type: &str,
+    bytes: &[u8],
+) -> String {
+    let (status, body) = running
+        .invoke(
+            "documents.create",
+            "dev:alice",
+            json!({
+                "title": title,
+                "content_type": content_type,
+                "content_base64": base64(bytes),
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 201, "{body}");
+    body["output"]["id"]
+        .as_str()
+        .expect("the document id")
+        .to_owned()
+}
+
+async fn document_bytes(pg: &support::Pg, tenant: conveyor_domain::TenantId, id: Uuid) -> Vec<u8> {
+    let mut tx = conveyor_store::begin_scoped(&pg.runtime, tenant)
+        .await
+        .expect("scope the document read");
+    let loaded =
+        conveyor_actions::documents::actions::fetch_bytes(&mut tx, tenant, id, "demo_film_test")
+            .await
+            .expect("fetch the stored document bytes");
+    tx.commit().await.expect("commit the document read");
+    loaded.bytes
+}
+
+async fn document_row(pg: &support::Pg, tenant_id: Uuid, id: Uuid) -> (String, String, Value) {
+    sqlx::query_as("SELECT kind, status, meta FROM document WHERE tenant_id = $1 AND id = $2")
+        .bind(tenant_id)
+        .bind(id)
+        .fetch_one(&pg.super_pool)
+        .await
+        .expect("the stored document row")
+}
+
+/// Every composed media job, in creation order, with its payload.
+async fn composed_jobs(pool: &PgPool, tenant_id: Uuid) -> Vec<(String, String, Value)> {
+    sqlx::query_as(
+        "SELECT kind, status, payload
+           FROM job
+          WHERE tenant_id = $1 AND kind IN ($2, $3, $4, $5, $6)
+          ORDER BY created_at, id",
+    )
+    .bind(tenant_id)
+    .bind(PRODUCE_VIDEO_KIND)
+    .bind(COMPILE_KIND)
+    .bind(RENDER_KIND)
+    .bind(CAPTIONS_KIND)
+    .bind(MUX_KIND)
+    .fetch_all(pool)
+    .await
+    .expect("the composed media jobs")
+}
+
+async fn plan_document(pg: &support::Pg, seeded: &support::Seeded) -> Value {
+    let plan_id: Uuid = sqlx::query_scalar(
+        "SELECT id FROM document
+          WHERE tenant_id = $1
+            AND meta ->> 'action' = $2
+            AND meta ->> 'step' = 'plan'",
+    )
+    .bind(seeded.tenant_id)
+    .bind(ACTION)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("the stored render plan document");
+    let bytes = document_bytes(pg, seeded.tenant, plan_id).await;
+    serde_json::from_slice(&bytes).expect("the plan document is JSON")
+}
+
+fn assert_close(actual: f64, expected: f64, what: &str) {
+    assert!(
+        (actual - expected).abs() < 1e-6,
+        "{what}: expected {expected}, found {actual}"
+    );
+}
+
+/// DF-U2.1 — animated slides and a recorded clip interleave into one film at the requested
+/// geometry and cadence; the plan's segments are the chapters in order.
+// @verify=DF-U2.1
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn slides_and_clips_compose_one_film() {
+    let _serial = SERIAL.lock().await;
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    let running = support::Running::start(&pg).await;
+
+    let clip_id = create_document(&running, "recorded clip", "video/mp4", &tiny_mp4()).await;
+
+    let worker = spawn_worker(&pg, seeded.tenant_id);
+    let outcome = conveyor_actions::invoke(
+        &pg.runtime,
+        conveyor_actions::registry(),
+        seeded.tenant,
+        request(
+            &seeded,
+            json!({
+                "chapters": [
+                    {"kind": "slide", "source": "0", "seconds": 2.0},
+                    {"kind": "clip", "source": clip_id, "seconds": 3.0},
+                    {"kind": "slide", "source": "1", "seconds": 2.5},
+                    {"kind": "slide", "source": "Closing", "seconds": 2.0},
+                ],
+                "deck": {
+                    "title": "Demo deck",
+                    "theme": "conveyor",
+                    "slides": [
+                        {"layout": "title", "title": "Demo title"},
+                        {"layout": "bullets", "title": "Section", "bullets": ["one", "two"]},
+                        {"layout": "title", "title": "Closing"},
+                    ],
+                },
+                "output": {"width": 1280, "height": 720, "fps": 24},
+            }),
+        ),
+    )
+    .await
+    .expect("the composer succeeds");
+    worker.abort();
+
+    assert_eq!(outcome.status, 200, "{}", outcome.body);
+    let output = &outcome.body["output"];
+    let film_id = output["film_document_id"]
+        .as_str()
+        .and_then(|id| Uuid::parse_str(id).ok())
+        .expect("the film document id");
+    assert_close(
+        output["duration_s"].as_f64().expect("duration_s"),
+        9.5,
+        "the chapter sum",
+    );
+    assert!(
+        output
+            .get("captions_srt_document_id")
+            .is_none_or(Value::is_null)
+    );
+    assert_eq!(
+        output["chapters"].as_array().map(|chapters| chapters.len()),
+        Some(4)
+    );
+
+    // The film is the render job's stored `video/mp4` artefact.
+    let (kind, status, meta) = document_row(&pg, seeded.tenant_id, film_id).await;
+    assert_eq!((kind.as_str(), status.as_str()), ("document", "active"));
+    assert_eq!(meta["content_type"], json!("video/mp4"));
+    assert_eq!(meta["action"], json!(ACTION));
+    assert_eq!(meta["step"], json!("render"));
+
+    // The plan's segments are the four chapters in order, at 1280x720 24 fps.
+    let plan = plan_document(&pg, &seeded).await;
+    assert_eq!(plan["schema"], json!("studio.render-plan/1"));
+    assert_eq!(plan["settings"]["width"], json!(1280));
+    assert_eq!(plan["settings"]["height"], json!(720));
+    assert_eq!(plan["settings"]["fps"], json!(24));
+    assert_eq!(plan["settings"]["sample_rate"], json!(48000));
+    let segments = plan["segments"].as_array().expect("plan segments");
+    assert_eq!(segments.len(), 4, "{plan}");
+    let expected = [
+        ("inputs/chapter-0001.mp4", 0_u64, 180_000_u64),
+        ("inputs/chapter-0002.mp4", 180_000, 450_000),
+        ("inputs/chapter-0003.mp4", 450_000, 675_000),
+        ("inputs/chapter-0004.mp4", 675_000, 855_000),
+    ];
+    for (index, (source, start, end)) in expected.iter().enumerate() {
+        let segment = &segments[index];
+        assert_eq!(segment["index"], json!(index as u32));
+        assert_eq!(segment["start_ticks"], json!(start));
+        assert_eq!(segment["end_ticks"], json!(end));
+        assert_eq!(
+            segment["key"].as_str().map(str::len),
+            Some(64),
+            "a segment key is a sha256"
+        );
+        let video = &segment["edl"]["tracks"][0];
+        assert_eq!(video["kind"], json!("video"));
+        assert_eq!(video["clips"][0]["source"], json!(source));
+    }
+    // The clip chapter's plan source is the caller's document; the slide chapters are the clips
+    // `decks.animate` stored.
+    let sources = plan["sources"].as_array().expect("plan sources");
+    let clip_source = sources
+        .iter()
+        .find(|source| source["name"] == json!("inputs/chapter-0002.mp4"))
+        .expect("the clip chapter's source");
+    assert_eq!(clip_source["document_id"], json!(clip_id));
+
+    // Three slide chapters render through `decks.animate` (one `media.produce_video` each), then
+    // the timeline render joins all four chapters.
+    let jobs = composed_jobs(&pg.super_pool, seeded.tenant_id).await;
+    let kinds: Vec<&str> = jobs.iter().map(|job| job.0.as_str()).collect();
+    let expected_kinds = vec![
+        PRODUCE_VIDEO_KIND,
+        PRODUCE_VIDEO_KIND,
+        PRODUCE_VIDEO_KIND,
+        RENDER_KIND,
+    ];
+    assert_eq!(kinds, expected_kinds, "{jobs:?}");
+    assert!(jobs.iter().all(|job| job.1 == "succeeded"), "{jobs:?}");
+    for (index, duration_ms) in [2000_u64, 2500, 2000].iter().enumerate() {
+        let params = &jobs[index].2["params"];
+        assert_eq!(params["duration_ms"], json!(duration_ms));
+        assert_eq!(params["fps"], json!(24));
+        assert_eq!(params["width"], json!(1280));
+        assert_eq!(params["height"], json!(720));
+    }
+    let render = &jobs[3].2;
+    assert_eq!(render["params"]["quality"], json!("final"));
+    assert_eq!(render["params"]["settings"]["width"], json!(1280));
+    assert_eq!(render["params"]["settings"]["height"], json!(720));
+    assert_eq!(render["params"]["settings"]["fps"], json!(24));
+    let input_names: Vec<&str> = render["inputs"]
+        .as_array()
+        .expect("the render job's inputs")
+        .iter()
+        .map(|input| input["name"].as_str().expect("an input name"))
+        .collect();
+    for name in [
+        "plan",
+        "chapter-0001.mp4",
+        "chapter-0002.mp4",
+        "chapter-0003.mp4",
+        "chapter-0004.mp4",
+    ] {
+        assert!(input_names.contains(&name), "no {name} input in {render}");
+    }
+    assert_eq!(input_names.len(), 5, "{render}");
+
+    // No captions were requested: neither caption export nor the subtitle-only mux ran.
+    assert!(
+        !kinds_contains(&jobs, CAPTIONS_KIND) && !kinds_contains(&jobs, MUX_KIND),
+        "{jobs:?}"
+    );
+}
+
+fn kinds_contains(jobs: &[(String, String, Value)], kind: &str) -> bool {
+    jobs.iter().any(|job| job.0.as_str() == kind)
+}
+
+/// DF-U2.2 — text and supplied-WAV narration are muxed per chapter, captions export as srt/vtt
+/// sidecars with a soft subtitle stream, a longer narration stretches its chapter, and marks are
+/// aligned to the final timeline.
+// @verify=DF-U2.2
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn narration_subtitles_and_marks_align() {
+    let _serial = SERIAL.lock().await;
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    let running = support::Running::start(&pg).await;
+    seal_licence_token(&pg, &seeded).await;
+    let (speech, speech_hits) = stub_speech_host(3.0).await;
+    support::set_env("CONVEYOR_EXTERNAL_TTS_URL", &speech);
+
+    let clip_id = create_document(&running, "recorded clip", "video/mp4", &tiny_mp4()).await;
+    let audio_id = create_document(
+        &running,
+        "supplied narration",
+        "audio/wav",
+        &wav_seconds(2.5),
+    )
+    .await;
+    let png_id = create_document(&running, "still image", "image/png", &png_bytes()).await;
+
+    let worker = spawn_worker(&pg, seeded.tenant_id);
+    let outcome = conveyor_actions::invoke(
+        &pg.runtime,
+        conveyor_actions::registry(),
+        seeded.tenant,
+        request(
+            &seeded,
+            json!({
+                "chapters": [
+                    {
+                        "kind": "slide",
+                        "source": "0",
+                        "seconds": 2.0,
+                        "narration": {"text": "Welkom bij de demo", "language": "en-US"},
+                        "captions": "Welkom bij de demo",
+                        "marks": [{"key": "intro", "at_seconds": 1.0}],
+                    },
+                    {
+                        "kind": "clip",
+                        "source": clip_id,
+                        "seconds": 2.5,
+                        "narration": {"audio_document": audio_id},
+                        "captions": "Het scherm",
+                        "marks": [{"key": "screen", "at_seconds": 0.5}],
+                    },
+                    {
+                        "kind": "still",
+                        "source": png_id,
+                        "seconds": 1.0,
+                        "captions": "Het slot",
+                        "marks": [{"key": "end", "at_seconds": 0.2}],
+                    },
+                ],
+                "deck": {
+                    "title": "Narration deck",
+                    "slides": [{"layout": "title", "title": "Welcome"}],
+                },
+                "output": {"width": 1280, "height": 720, "fps": 30},
+            }),
+        ),
+    )
+    .await
+    .expect("the narration composer succeeds");
+    worker.abort();
+
+    assert_eq!(outcome.status, 200, "{}", outcome.body);
+    assert_eq!(
+        speech_hits.load(Ordering::SeqCst),
+        1,
+        "one synthesis for the one text narration; the supplied WAV skips synthesis"
+    );
+    let output = &outcome.body["output"];
+    assert_close(
+        output["duration_s"].as_f64().expect("duration_s"),
+        6.5,
+        "the stretched chapter sum",
+    );
+    let chapters = output["chapters"].as_array().expect("chapters");
+    assert_eq!(chapters.len(), 3);
+    assert_close(
+        chapters[0]["duration_s"].as_f64().unwrap(),
+        3.0,
+        "chapter 0 stretch",
+    );
+    assert_eq!(chapters[0]["stretched"], json!(true));
+    assert_close(
+        chapters[1]["duration_s"].as_f64().unwrap(),
+        2.5,
+        "chapter 1",
+    );
+    assert_eq!(chapters[1]["stretched"], json!(false));
+    assert_close(
+        chapters[2]["duration_s"].as_f64().unwrap(),
+        1.0,
+        "chapter 2 still",
+    );
+    assert_eq!(chapters[2]["stretched"], json!(false));
+
+    // Marks align to the final timeline: chapter 0's 1.0s mark stretches with the 2s→3s chapter
+    // (1.5s); chapter 1 starts at 3.0s and marks at +0.5s; chapter 2 starts at 5.5s and marks at
+    // +0.2s.
+    let expected_marks = [
+        (0_u64, "intro", 1.5_f64),
+        (1, "screen", 3.5),
+        (2, "end", 5.7),
+    ];
+    let marks = output["marks"].as_array().expect("output marks");
+    assert_eq!(marks.len(), 3, "{marks:?}");
+    for (index, (chapter, key, at)) in expected_marks.iter().enumerate() {
+        assert_eq!(marks[index]["chapter"], json!(chapter));
+        assert_eq!(marks[index]["key"], json!(*key));
+        assert_close(marks[index]["at_seconds"].as_f64().unwrap(), *at, *key);
+    }
+    let marks_document_id = output["marks_document_id"]
+        .as_str()
+        .and_then(|id| Uuid::parse_str(id).ok())
+        .expect("the marks document id");
+    let stored_marks: Value =
+        serde_json::from_slice(&document_bytes(&pg, seeded.tenant, marks_document_id).await)
+            .expect("the stored marks JSON");
+    assert_eq!(
+        stored_marks, output["marks"],
+        "the marks document holds the aligned marks"
+    );
+
+    // The plan stretches chapter 0 and puts each narration on its own segment's audio track.
+    let plan = plan_document(&pg, &seeded).await;
+    let segments = plan["segments"].as_array().expect("segments");
+    assert_eq!(segments.len(), 3);
+    let bounds = [(0_u64, 270_000_u64), (270_000, 495_000), (495_000, 585_000)];
+    for (index, (start, end)) in bounds.iter().enumerate() {
+        assert_eq!(segments[index]["start_ticks"], json!(start));
+        assert_eq!(segments[index]["end_ticks"], json!(end));
+    }
+    let segment0_tracks = segments[0]["edl"]["tracks"].as_array().expect("tracks");
+    assert_eq!(
+        segment0_tracks.len(),
+        2,
+        "picture + narration: {:?}",
+        segment0_tracks
+    );
+    assert_eq!(segment0_tracks[1]["kind"], json!("audio"));
+    assert_eq!(
+        segment0_tracks[1]["clips"][0]["source"],
+        json!("inputs/narration-0001.wav")
+    );
+    let segment1_tracks = segments[1]["edl"]["tracks"].as_array().expect("tracks");
+    assert_eq!(
+        segment1_tracks[1]["clips"][0]["source"],
+        json!("inputs/narration-0002.wav")
+    );
+    let segment2_tracks = segments[2]["edl"]["tracks"].as_array().expect("tracks");
+    assert_eq!(segment2_tracks.len(), 1, "the still has no narration");
+
+    let jobs = composed_jobs(&pg.super_pool, seeded.tenant_id).await;
+    // The supplied WAV is the second chapter's narration input, not a synthesis output.
+    let render_job = jobs
+        .iter()
+        .find(|job| job.0.as_str() == RENDER_KIND)
+        .expect("the timeline render job");
+    let narration_input = render_job.2["inputs"]
+        .as_array()
+        .expect("render inputs")
+        .iter()
+        .find(|input| input["name"] == json!("narration-0002.wav"))
+        .expect("the narration-0002 input");
+    assert_eq!(narration_input["document_id"], json!(audio_id));
+
+    // Caption sidecars: one srt and one vtt job with the stretched chapter cues.
+    let caption_jobs: Vec<&(String, String, Value)> = jobs
+        .iter()
+        .filter(|job| job.0.as_str() == CAPTIONS_KIND)
+        .collect();
+    assert_eq!(caption_jobs.len(), 2, "{jobs:?}");
+    let formats: Vec<&str> = caption_jobs
+        .iter()
+        .map(|job| job.2["params"]["format"].as_str().expect("caption format"))
+        .collect();
+    assert!(
+        formats.contains(&"srt") && formats.contains(&"vtt"),
+        "{formats:?}"
+    );
+    for job in &caption_jobs {
+        assert_eq!(job.1, "succeeded", "{job:?}");
+        let cues = job.2["params"]["cues"].as_array().expect("caption cues");
+        assert_eq!(cues.len(), 3, "{cues:?}");
+        let expected_cues = [
+            (0_u64, 270_000_u64, "Welkom bij de demo"),
+            (270_000, 495_000, "Het scherm"),
+            (495_000, 585_000, "Het slot"),
+        ];
+        for (index, (start, end, text)) in expected_cues.iter().enumerate() {
+            assert_eq!(cues[index]["start_ticks"], json!(start));
+            assert_eq!(cues[index]["end_ticks"], json!(end));
+            assert_eq!(cues[index]["text"], json!(text));
+        }
+    }
+
+    // The caption documents exist as active sidecars with their declared MIME types.
+    let srt_id = output["captions_srt_document_id"]
+        .as_str()
+        .and_then(|id| Uuid::parse_str(id).ok())
+        .expect("the srt document id");
+    let vtt_id = output["captions_vtt_document_id"]
+        .as_str()
+        .and_then(|id| Uuid::parse_str(id).ok())
+        .expect("the vtt document id");
+    let (_, srt_status, srt_meta) = document_row(&pg, seeded.tenant_id, srt_id).await;
+    assert_eq!(srt_status, "active");
+    assert_eq!(srt_meta["content_type"], json!("application/x-subrip"));
+    assert_eq!(srt_meta["step"], json!("captions-srt"));
+    let (_, vtt_status, vtt_meta) = document_row(&pg, seeded.tenant_id, vtt_id).await;
+    assert_eq!(vtt_status, "active");
+    assert_eq!(vtt_meta["content_type"], json!("text/vtt"));
+    assert_eq!(vtt_meta["step"], json!("captions-vtt"));
+
+    // The subtitle-only mux joins the rendered film and the SRT with no narration audio input;
+    // its artefact is the returned film document.
+    let mux_job = jobs
+        .iter()
+        .find(|job| job.0.as_str() == MUX_KIND)
+        .expect("the subtitle mux job");
+    assert_eq!(mux_job.1, "succeeded", "{mux_job:?}");
+    assert_eq!(mux_job.2["params"]["video_url"], json!("inputs/video.mp4"));
+    assert_eq!(
+        mux_job.2["params"]["subtitle_url"],
+        json!("inputs/subtitles.srt")
+    );
+    assert_eq!(mux_job.2["params"]["name"], json!("demo-film.mp4"));
+    assert!(
+        mux_job.2["params"].get("audio_url").is_none(),
+        "the rendered film's audio track is kept: {}",
+        mux_job.2
+    );
+    let mux_inputs = mux_job.2["inputs"].as_array().expect("mux inputs");
+    assert_eq!(mux_inputs.len(), 2, "{mux_job:?}");
+    let subtitle_input = mux_inputs
+        .iter()
+        .find(|input| input["name"] == json!("subtitles.srt"))
+        .expect("the subtitle input");
+    assert_eq!(subtitle_input["document_id"], json!(srt_id.to_string()));
+    let film_id = output["film_document_id"]
+        .as_str()
+        .and_then(|id| Uuid::parse_str(id).ok())
+        .expect("the film document id");
+    let (_, film_status, film_meta) = document_row(&pg, seeded.tenant_id, film_id).await;
+    assert_eq!(film_status, "active");
+    assert_eq!(film_meta["content_type"], json!("video/mp4"));
+    assert_eq!(film_meta["step"], json!("mux"));
+}
+
+/// DF-U2.3 — the standalone deck is emitted as `.pptx` and `.pdf` documents beside the film, the
+/// output names the film, captions, marks and deck documents, and the action is advertised.
+// @verify=DF-U2.3
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn the_deck_is_emitted_and_capabilities_advertise() {
+    let _serial = SERIAL.lock().await;
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    let running = support::Running::start(&pg).await;
+
+    // The action is registered as a detached, spending, tenant-scoped internal action.
+    let spec = conveyor_actions::registry()
+        .get(ACTION)
+        .expect("produce.demo_film is registered");
+    assert_eq!(spec.kind, conveyor_actions::ActionKind::Internal);
+    assert_eq!(spec.effect.as_str(), "spend");
+    assert_eq!(spec.timeout_ms, 900_000);
+    assert!(
+        matches!(spec.handler, conveyor_actions::HandlerRef::Detached(_)),
+        "the composer must hold the pool, not an invocation transaction"
+    );
+
+    let png_id = create_document(&running, "screenshot", "image/png", &png_bytes()).await;
+
+    let worker = spawn_worker(&pg, seeded.tenant_id);
+    let outcome = conveyor_actions::invoke(
+        &pg.runtime,
+        conveyor_actions::registry(),
+        seeded.tenant,
+        request(
+            &seeded,
+            json!({
+                "chapters": [{
+                    "kind": "slide",
+                    "source": "0",
+                    "seconds": 2.0,
+                    "captions": "Opening",
+                    "marks": [{"key": "open", "at_seconds": 0.0}],
+                }],
+                "deck": {
+                    "title": "Demo deck",
+                    "theme": "conveyor",
+                    "animation": {
+                        "animations": {
+                            "slide_3": [{
+                                "shape": "body",
+                                "type": "fade",
+                                "trigger": "on_click",
+                                "duration_ms": 400,
+                                "order": 1,
+                            }],
+                        },
+                        "transitions": {
+                            "slide_1": {"type": "fade", "duration_ms": 500},
+                        },
+                    },
+                    "slides": [
+                        {"layout": "title", "title": "Opening"},
+                        {
+                            "layout": "image",
+                            "title": "Screen",
+                            "image_document": png_id,
+                            "caption": "Main screen",
+                            "notes": "Point at the chart\nSay the metric",
+                        },
+                        {"layout": "bullets", "title": "Agenda", "bullets": ["one", "two"]},
+                    ],
+                },
+                "output": {"width": 1920, "height": 1080, "fps": 30},
+            }),
+        ),
+    )
+    .await
+    .expect("the deck composer succeeds");
+    worker.abort();
+
+    assert_eq!(outcome.status, 200, "{}", outcome.body);
+    let output = &outcome.body["output"];
+    assert!(
+        output["film_document_id"].as_str().is_some(),
+        "the output names the film: {}",
+        outcome.body
+    );
+    assert!(
+        output["captions_srt_document_id"].as_str().is_some()
+            && output["captions_vtt_document_id"].as_str().is_some(),
+        "the output names both caption sidecars: {}",
+        outcome.body
+    );
+    assert!(
+        output["marks_document_id"].as_str().is_some(),
+        "the output names the marks document: {}",
+        outcome.body
+    );
+    let pptx_id = output["deck_pptx_document_id"]
+        .as_str()
+        .and_then(|id| Uuid::parse_str(id).ok())
+        .expect("the deck pptx document id");
+    let pdf_id = output["deck_pdf_document_id"]
+        .as_str()
+        .and_then(|id| Uuid::parse_str(id).ok())
+        .expect("the deck pdf document id");
+
+    // The deck documents are active, carry the declared MIME types and real package bytes.
+    let (_, pptx_status, pptx_meta) = document_row(&pg, seeded.tenant_id, pptx_id).await;
+    assert_eq!(pptx_status, "active");
+    assert_eq!(pptx_meta["content_type"], json!(PPTX));
+    let (_, pdf_status, pdf_meta) = document_row(&pg, seeded.tenant_id, pdf_id).await;
+    assert_eq!(pdf_status, "active");
+    assert_eq!(pdf_meta["content_type"], json!("application/pdf"));
+    let pptx = document_bytes(&pg, seeded.tenant, pptx_id).await;
+    assert!(pptx.starts_with(b"PK\x03\x04"), "a pptx is a ZIP package");
+    let pdf = document_bytes(&pg, seeded.tenant, pdf_id).await;
+    assert!(pdf.starts_with(b"%PDF-"), "a pdf starts with %PDF-");
+
+    // The registry exposes the action; `media.capabilities` reads the registry catalogue.
+    assert!(
+        conveyor_actions::registry().names().contains(&ACTION),
+        "the registry names produce.demo_film"
+    );
+    let capabilities = conveyor_actions::media::capabilities();
+    let advertised: Vec<&str> = capabilities
+        .kinds
+        .iter()
+        .map(|view| view.kind.as_str())
+        .collect();
+    assert!(
+        advertised.contains(&ACTION),
+        "media.capabilities must advertise produce.demo_film; `capabilities()` in \
+         crates/actions/src/media.rs filters to `media.*` and needs produce.demo_film added \
+         (owned by the media.rs slice): {advertised:?}"
+    );
+}
+
+/// Field-scoped refusals with no side effects: empty chapters, an unknown kind, a missing source,
+/// invalid seconds, both/neither narration fields, and an unknown output field.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn refusals_are_field_scoped_with_no_side_effects() {
+    let _serial = SERIAL.lock().await;
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    let some_uuid = Uuid::now_v7();
+
+    let cases: Vec<(Value, &str, &str)> = vec![
+        (json!({"chapters": []}), "chapters", "empty"),
+        (
+            json!({"chapters": [{"kind": "video", "source": "x"}]}),
+            "chapters.0.kind",
+            "invalid_value",
+        ),
+        (
+            json!({"chapters": [{"kind": "clip", "source": "  "}]}),
+            "chapters.0.source",
+            "missing",
+        ),
+        (
+            json!({"chapters": [{"kind": "clip", "source": some_uuid, "seconds": 0.0}]}),
+            "chapters.0.seconds",
+            "invalid_value",
+        ),
+        (
+            json!({"chapters": [{
+                "kind": "clip",
+                "source": some_uuid,
+                "narration": {"text": "a", "audio_document": some_uuid},
+            }]}),
+            "chapters.0.narration.audio_document",
+            "one_of",
+        ),
+        (
+            json!({"chapters": [{
+                "kind": "clip",
+                "source": some_uuid,
+                "narration": {},
+            }]}),
+            "chapters.0.narration.text",
+            "one_of",
+        ),
+        (
+            json!({
+                "chapters": [{"kind": "clip", "source": some_uuid}],
+                "output": {"bogus": 1},
+            }),
+            "output.bogus",
+            "unknown_field",
+        ),
+    ];
+    for (input, field, code) in cases {
+        let error = conveyor_actions::invoke(
+            &pg.runtime,
+            conveyor_actions::registry(),
+            seeded.tenant,
+            request(&seeded, input.clone()),
+        )
+        .await
+        .expect_err("the input is refused");
+        assert_eq!(error.status, 422, "{input}: {error:?}");
+        let first = error
+            .errors
+            .first()
+            .unwrap_or_else(|| panic!("the refusal is field-scoped: {input}: {error:?}"));
+        assert_eq!(
+            (first.field.as_str(), first.code.as_str()),
+            (field, code),
+            "{input}: {error:?}"
+        );
+    }
+    let jobs: i64 = sqlx::query_scalar("SELECT count(*) FROM job WHERE tenant_id = $1")
+        .bind(seeded.tenant_id)
+        .fetch_one(&pg.super_pool)
+        .await
+        .expect("count the jobs");
+    assert_eq!(jobs, 0, "a refused input enqueues no job");
+    let documents: i64 = sqlx::query_scalar("SELECT count(*) FROM document WHERE tenant_id = $1")
+        .bind(seeded.tenant_id)
+        .fetch_one(&pg.super_pool)
+        .await
+        .expect("count the documents");
+    assert_eq!(documents, 0, "a refused input stores no document");
+}

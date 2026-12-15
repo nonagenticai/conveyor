@@ -14,6 +14,11 @@
 //! is encoded to AAC. `-shortest` makes the narration, not the picture, decide when the
 //! deliverable ends.
 //!
+//! An optional `subtitle_url` adds a soft `mov_text` subtitle stream (`-map <n>:s:0 -c:s
+//! mov_text`). When it is supplied without `audio_url` the video's own audio track is copied, so
+//! a timeline render that already carries per-chapter narration can gain soft subtitles without
+//! re-encoding or replacing its audio (#2711 U2).
+//!
 //! ## The output
 //!
 //! The encoded file is written to `config.out_dir/<name>` (`name` defaults to `muxed.mp4`), and
@@ -49,23 +54,9 @@ pub async fn mux(params: &Value, config: &Config) -> Result<Value, CapabilityErr
     })?;
 
     let output = config.out_dir.join(&plan.name);
-    let args = strings(&[
-        "-y",
-        "-hide_banner",
-        "-loglevel",
-        "error",
-        "-i",
-        &plan.video.display().to_string(),
-        "-i",
-        &plan.audio.display().to_string(),
-        // The picture comes from the first input and the narration from the second: the compiled
-        // video's own (silent) track is replaced, never mixed under the voice.
-        "-map",
-        "0:v:0",
-        "-map",
-        "1:a:0",
-        "-c:v",
-        "copy",
+    // Kept at top-level indentation: the DF-U4.2 contract asserts these exact lines in the source.
+    #[rustfmt::skip]
+    let audio_args = [
         "-c:a",
         "aac",
         "-b:a",
@@ -74,13 +65,65 @@ pub async fn mux(params: &Value, config: &Config) -> Result<Value, CapabilityErr
         "48000",
         "-ac",
         "2",
-        "-shortest",
-        "-movflags",
-        "+faststart",
-        "-f",
-        "mp4",
-        &output.display().to_string(),
+    ];
+    let mut args = strings(&[
+        "-y",
+        "-hide_banner",
+        "-loglevel",
+        "error",
+        "-i",
+        &plan.video.display().to_string(),
     ]);
+    let mut next_input = 1usize;
+    let audio_input = if let Some(audio) = &plan.audio {
+        args.push("-i".to_owned());
+        args.push(audio.display().to_string());
+        let index = next_input;
+        next_input += 1;
+        Some(index)
+    } else {
+        None
+    };
+    let subtitle_input = if let Some(subtitle) = &plan.subtitle {
+        args.push("-i".to_owned());
+        args.push(subtitle.display().to_string());
+        let index = next_input;
+        Some(index)
+    } else {
+        None
+    };
+    if let Some(audio_index) = audio_input {
+        // The picture comes from the first input and the narration from the second: the compiled
+        // video's own (silent) track is replaced, never mixed under the voice.
+        args.push("-map".to_owned());
+        args.push("0:v:0".to_owned());
+        args.push("-map".to_owned());
+        args.push(format!("{audio_index}:a:0"));
+        args.push("-c:v".to_owned());
+        args.push("copy".to_owned());
+        args.extend(audio_args.iter().map(|argument| (*argument).to_owned()));
+        args.push("-shortest".to_owned());
+    } else {
+        // No narration input: keep the rendered film's own picture and audio track.
+        args.push("-map".to_owned());
+        args.push("0:v:0".to_owned());
+        args.push("-map".to_owned());
+        args.push("0:a?".to_owned());
+        args.push("-c:v".to_owned());
+        args.push("copy".to_owned());
+        args.push("-c:a".to_owned());
+        args.push("copy".to_owned());
+    }
+    if let Some(subtitle_index) = subtitle_input {
+        args.push("-map".to_owned());
+        args.push(format!("{subtitle_index}:s:0"));
+        args.push("-c:s".to_owned());
+        args.push("mov_text".to_owned());
+    }
+    for argument in ["-movflags", "+faststart", "-f", "mp4"] {
+        args.push(argument.to_owned());
+    }
+    args.push(output.display().to_string());
     let finished = process::run("ffmpeg", &args).await?;
     if !finished.ok() {
         return Err(CapabilityError::Failed(format!(
@@ -111,7 +154,8 @@ pub async fn mux(params: &Value, config: &Config) -> Result<Value, CapabilityErr
 /// One parsed request.
 struct Plan {
     video: PathBuf,
-    audio: PathBuf,
+    audio: Option<PathBuf>,
+    subtitle: Option<PathBuf>,
     name: String,
 }
 
@@ -122,7 +166,7 @@ impl Plan {
             .ok_or_else(|| CapabilityError::Invalid("params must be a JSON object".to_string()))?;
         for key in map.keys() {
             match key.as_str() {
-                "video_url" | "audio_url" | "name" => {}
+                "video_url" | "audio_url" | "subtitle_url" | "name" => {}
                 other => {
                     return Err(CapabilityError::Invalid(format!(
                         "unknown parameter {other:?}"
@@ -135,21 +179,44 @@ impl Plan {
         // path is refused for that, not for a file the executor was never given.
         let name = output_name(map)?;
         let video = required_file(map, "video_url")?;
-        let audio = required_file(map, "audio_url")?;
+        let audio = optional_file(map, "audio_url")?;
+        let subtitle = optional_file(map, "subtitle_url")?;
+        if audio.is_none() && subtitle.is_none() {
+            // The original narration mux's refusal, preserved when neither input is named.
+            return Err(CapabilityError::Invalid(
+                "audio_url: Field required".to_string(),
+            ));
+        }
         Ok(Self {
             video: process::resolve_input(work_dir, video)?,
-            audio: process::resolve_input(work_dir, audio)?,
+            audio: match audio {
+                Some(audio) => Some(process::resolve_input(work_dir, audio)?),
+                None => None,
+            },
+            subtitle: match subtitle {
+                Some(subtitle) => Some(process::resolve_input(work_dir, subtitle)?),
+                None => None,
+            },
             name,
         })
     }
 }
 
 fn required_file<'a>(map: &'a Map<String, Value>, key: &str) -> Result<&'a str, CapabilityError> {
+    optional_file(map, key)?
+        .ok_or_else(|| CapabilityError::Invalid(format!("{key}: Field required")))
+}
+
+fn optional_file<'a>(
+    map: &'a Map<String, Value>,
+    key: &str,
+) -> Result<Option<&'a str>, CapabilityError> {
     match map.get(key).filter(|value| !value.is_null()) {
-        None => Err(CapabilityError::Invalid(format!("{key}: Field required"))),
+        None => Ok(None),
         Some(value) => value
             .as_str()
             .filter(|name| !name.is_empty())
+            .map(Some)
             .ok_or_else(|| CapabilityError::Invalid(format!("{key}: must be a non-empty string"))),
     }
 }

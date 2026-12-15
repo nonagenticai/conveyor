@@ -12,6 +12,7 @@
 //! | [`deliver`] | `produce.deliver` — assembles a delivery manifest from its active documents |
 //! | [`redesign`] | `produce.redesign` — a typed redesign proposal for a captured site |
 //! | [`walkthrough`] | `produce.walkthrough` — the detached one-run composer (#1802): record, compile, narrate/mux, upload |
+//! | [`demo_film`] | `produce.demo_film` — the detached composed demo film (#2711 U2): slides, clips, stills, narration, captions, marks, deck |
 //! | [`blueprint`] | `produce.blueprints` — the sixteen committed production blueprints, served for a client (#2064) |
 //! | [`run`] | `produce.run` — compile a committed blueprint into a published workflow and start a run (#2064) |
 //! | [`speech_voices`] | `speech.voices` — the canonical Kokoro voice catalogue (#2345) |
@@ -33,6 +34,7 @@ mod blueprint;
 mod brief;
 pub(crate) mod compose;
 mod deliver;
+mod demo_film;
 mod qc;
 mod redesign;
 mod run;

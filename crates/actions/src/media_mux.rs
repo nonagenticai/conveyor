@@ -45,6 +45,10 @@ pub const MUX_VIDEO: &str = "media.mux_video";
 const VIDEO_INPUT: &str = "video.mp4";
 /// The work-directory name of the narration input.
 const AUDIO_INPUT: &str = "narration.wav";
+/// The work-directory name of an SRT subtitle input.
+const SUBTITLE_SRT_INPUT: &str = "subtitles.srt";
+/// The work-directory name of a WebVTT subtitle input.
+const SUBTITLE_VTT_INPUT: &str = "subtitles.vtt";
 /// The output name when the caller names none.
 const DEFAULT_OUTPUT: &str = "muxed.mp4";
 
@@ -55,13 +59,25 @@ const MAX_ATTEMPTS: i32 = 2;
 const MAX_ARTEFACT_BYTES: i64 = 256 * 1024 * 1024;
 
 /// `media.mux_video` input.
+///
+/// At least one of `audio_document` and `subtitle_document` is required. With no
+/// `subtitle_document` the job is the original narration mux. With a `subtitle_document` the job
+/// adds a soft `mov_text` subtitle stream; when `audio_document` is absent the video's own audio
+/// track is kept unchanged (the composer's timeline render already carries the per-chapter
+/// narration).
 #[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct MuxVideoIn {
     /// The stored `video/mp4` the picture comes from; the job stream-copies it, never re-encodes.
     pub video_document: Uuid,
-    /// The stored narration audio the mux encodes as the deliverable's AAC track.
-    pub audio_document: Uuid,
+    /// The stored narration audio the mux encodes as the deliverable's AAC track. When absent the
+    /// video's existing audio track is kept and the job only adds a soft subtitle track.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub audio_document: Option<Uuid>,
+    /// A stored `application/x-subrip` or `text/vtt` subtitle document to add as a soft
+    /// `mov_text` subtitle stream.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub subtitle_document: Option<Uuid>,
     /// The output file name; a bare name, at most 128 characters. Defaults to `muxed.mp4`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub output_name: Option<String>,
@@ -107,11 +123,68 @@ async fn media_mux_video(
     input: MuxVideoIn,
 ) -> Result<MediaJobOut, ActionError> {
     let name = input.output_name()?;
-    let documents = BTreeMap::from([
-        (VIDEO_INPUT.to_owned(), input.video_document),
-        (AUDIO_INPUT.to_owned(), input.audio_document),
-    ]);
-    enqueue_job(tx, &ctx, &name, documents).await
+    if input.audio_document.is_none() && input.subtitle_document.is_none() {
+        return Err(ActionError::invalid_input(vec![FieldError {
+            field: "audio_document".to_owned(),
+            code: "one_of".to_owned(),
+            detail: "pass at least one of audio_document and subtitle_document".to_owned(),
+        }]));
+    }
+    let mut documents = BTreeMap::new();
+    documents.insert(VIDEO_INPUT.to_owned(), input.video_document);
+    if let Some(audio_document) = input.audio_document {
+        documents.insert(AUDIO_INPUT.to_owned(), audio_document);
+    }
+    let mut subtitle_input = None;
+    if let Some(subtitle_document) = input.subtitle_document {
+        let record = store::document::get_document_tx(&mut *tx, ctx.tenant, subtitle_document)
+            .await
+            .map_err(|error| {
+                tracing::error!(%error, %subtitle_document, "media.mux_video: read the subtitle document");
+                ActionError::internal()
+            })?
+            .ok_or_else(|| {
+                ActionError::invalid_input(vec![FieldError {
+                    field: "subtitle_document".to_owned(),
+                    code: "not_found".to_owned(),
+                    detail: "names a document this tenant does not have".to_owned(),
+                }])
+            })?;
+        if record.status != "active" || record.object_key.is_none() {
+            return Err(ActionError::invalid_input(vec![FieldError {
+                field: "subtitle_document".to_owned(),
+                code: "not_active".to_owned(),
+                detail: "the subtitle document is not active or has no stored bytes".to_owned(),
+            }]));
+        }
+        let content_type = record
+            .meta
+            .get("content_type")
+            .and_then(Value::as_str)
+            .unwrap_or("application/octet-stream");
+        let input_name = match content_type {
+            "application/x-subrip" => SUBTITLE_SRT_INPUT,
+            "text/vtt" => SUBTITLE_VTT_INPUT,
+            other => {
+                return Err(ActionError::invalid_input(vec![FieldError {
+                    field: "subtitle_document".to_owned(),
+                    code: "invalid_value".to_owned(),
+                    detail: format!("must be application/x-subrip or text/vtt, not {other:?}"),
+                }]));
+            }
+        };
+        documents.insert(input_name.to_owned(), subtitle_document);
+        subtitle_input = Some(input_name);
+    }
+    enqueue_job(
+        tx,
+        &ctx,
+        &name,
+        documents,
+        input.audio_document.is_some(),
+        subtitle_input,
+    )
+    .await
 }
 
 /// Enqueue one `media.mux_video` job and return its id, or the live job this call joined.
@@ -123,15 +196,22 @@ async fn enqueue_job(
     ctx: &HandlerCtx,
     output_name: &str,
     documents: BTreeMap<String, Uuid>,
+    with_audio: bool,
+    subtitle_input: Option<&str>,
 ) -> Result<MediaJobOut, ActionError> {
     let inputs = declared_inputs(tx, ctx, documents).await?;
-    let params = json!({
+    let mut params = json!({
         // The executor resolves these inside its work directory; the runner downloads the
         // declared documents to `inputs/<name>` before dispatch.
         "video_url": format!("inputs/{VIDEO_INPUT}"),
-        "audio_url": format!("inputs/{AUDIO_INPUT}"),
         "name": output_name,
     });
+    if with_audio {
+        params["audio_url"] = json!(format!("inputs/{AUDIO_INPUT}"));
+    }
+    if let Some(subtitle_input) = subtitle_input {
+        params["subtitle_url"] = json!(format!("inputs/{subtitle_input}"));
+    }
     let outputs = vec![Output {
         name: output_name.to_owned(),
         content_type: "video/mp4".to_owned(),
