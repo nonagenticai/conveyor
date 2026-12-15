@@ -218,6 +218,15 @@ class GroupBlame(unittest.TestCase):
         self.assertIn("#998", body)
         self.assertIn("#999", body)
 
+    def test_an_unverified_culprit_head_names_no_label(self):
+        body = qa.comment_body(
+            {"databaseId": 1, "url": "u", "headSha": "abc"}, 998, ["checks-shard (1)"],
+            {"crate": "conveyor-foo", "binary": "x", "test": "t", "dir": "crates/foo"},
+            True, "test/repo", "c" * 40, "d" * 40, role="culprit", head_match=None,
+            group_source="compare+title", dir_name="crates/foo")
+        self.assertIn("could not be verified", body)
+        self.assertNotIn("likely cause", body)
+
 
 class HeadMatchBaseModified(unittest.TestCase):
     def test_a_base_modified_shared_file_is_not_a_false_stale(self):

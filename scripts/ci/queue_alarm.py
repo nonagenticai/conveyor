@@ -501,6 +501,11 @@ def comment_body(run: dict, pr: int, failed_jobs: list[str], parsed: dict, culpr
             "The merge group's entries could not be resolved from the queue commit "
             f"(`{group_source}`); this comment is informational, no PR is attributed and no "
             "`queue-red` is applied.")
+    elif head_match is None and role == "culprit":
+        lines.append(
+            "The PR's current head could not be verified against the queued commit; no "
+            "`queue-red` label is applied. Check the run and re-queue after confirming the "
+            "head.")
     elif role == "culprit" or (culprit is True and head_match is None and not group_source):
         lines.append(f"This PR's diff touches `{dir_name}`, so it is the likely cause. "
                      "The `queue-red` label stops the queue re-enqueueing this head; push a fix "
@@ -638,10 +643,15 @@ def infra_failed(args, run: dict, pr: int, state: dict, stale: bool, replayed: b
         cp = sh(["gh", "run", "rerun", str(rid), "-R", args.repo, "--failed"], timeout=180)
         if cp.returncode != 0:
             detail = cp.stderr.strip()[:240] or "no stderr"
-            add_label(args.repo, pr, "queue-red", "B60205",
-                      "merge-group build failed at this head; not re-enqueued")
-            print(f"PR #{pr}: the infra re-run was refused ({detail}); queue-red applied. "
-                  "The token may lack actions:write — re-run by hand.", file=sys.stderr)
+            if group_size == 1 and head_match is True:
+                add_label(args.repo, pr, "queue-red", "B60205",
+                          "merge-group build failed at this head; not re-enqueued")
+                print(f"PR #{pr}: the infra re-run was refused ({detail}); queue-red applied. "
+                      "The token may lack actions:write — re-run by hand.", file=sys.stderr)
+            else:
+                print(f"PR #{pr}: the infra re-run was refused ({detail}); no queue-red applied "
+                      f"(group_size={group_size}, head_verified={head_match is True}). "
+                      "The token may lack actions:write — re-run by hand.", file=sys.stderr)
             return 0
         body = (INFRA_REPLAY.format(run=rid).strip() + "\n"
                 f"**Infra flake — re-run in flight.** `{step or '?'}` failed with an "
