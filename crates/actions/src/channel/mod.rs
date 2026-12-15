@@ -35,7 +35,7 @@ pub mod connectors;
 /// long-lived and unattended, so "an admin may do it" is not a reason to expose it. The
 /// human-only actions (`eval_signoffs.*`, `eval_runs.start|cancel`, `eval_results.label`) and
 /// the held-out reads stay out — see [`crate::spec::ActionSpec::machine_forbidden`].
-pub const MCP_DEFAULT_ACTIONS: [&str; 48] = [
+pub const MCP_DEFAULT_ACTIONS: [&str; 50] = [
     "approvals.decide",
     "approvals.list",
     "approvals.request",
@@ -46,6 +46,8 @@ pub const MCP_DEFAULT_ACTIONS: [&str; 48] = [
     "capability_agents.list",
     "cards.create",
     "cards.get",
+    "conversations.import_turns",
+    "conversations.upsert",
     "eval_audits.get",
     "eval_cases.create",
     "eval_cases.list",
