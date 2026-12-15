@@ -33,8 +33,9 @@ pub fn WalkReads(title: String, actions: Vec<&'static str>) -> impl IntoView {
         }
     });
 
+    let label = title.clone();
     view! {
-        <section class="walk-reads" data-testid="walk-reads" aria-label=title.clone()>
+        <section class="walk-reads" data-testid="walk-reads" aria-label=label>
             <div class="row-title">{title}</div>
             <p class="muted">"the walk screen's reads on this route"</p>
             <div class="walk-reads-body">
