@@ -12,7 +12,7 @@ use std::collections::BTreeMap;
 use std::net::{IpAddr, Ipv4Addr, Ipv6Addr};
 use std::time::Duration;
 
-use reqwest::header::{COOKIE, USER_AGENT};
+use reqwest::header::{CONTENT_TYPE, COOKIE, USER_AGENT};
 use reqwest::redirect::Policy;
 use url::{Host, Url};
 
@@ -77,7 +77,34 @@ fn decode_body(body: &[u8], charset: Option<&str>) -> String {
 
 pub async fn fetch_page(url: &str, options: &FetchOptions<'_>) -> Result<FetchedPage, FetchError> {
     let validated = assert_allowed_url(url, options.allowed_hosts).await?;
+    let client = build_client(options)?;
+    let request = apply_options(client.get(validated), options);
+    let response = send(request).await?;
+    read_page(response, options.max_body_bytes).await
+}
 
+/// A form-encoded `POST` through the same SSRF guard, redirect policy and body cap
+/// as [`fetch_page`]. Used by the DuckDuckGo search extension, whose HTML endpoint
+/// expects `POST` with `application/x-www-form-urlencoded` (`q=<query>`).
+pub async fn fetch_form_post(
+    url: &str,
+    query: &str,
+    options: &FetchOptions<'_>,
+) -> Result<FetchedPage, FetchError> {
+    let validated = assert_allowed_url(url, options.allowed_hosts).await?;
+    let client = build_client(options)?;
+    let encoded: String = url::form_urlencoded::byte_serialize(query.as_bytes()).collect();
+    let body = format!("q={encoded}");
+    let request = client
+        .post(validated)
+        .header(CONTENT_TYPE, "application/x-www-form-urlencoded")
+        .body(body);
+    let request = apply_options(request, options);
+    let response = send(request).await?;
+    read_page(response, options.max_body_bytes).await
+}
+
+fn build_client(options: &FetchOptions<'_>) -> Result<reqwest::Client, FetchError> {
     // The contract bounds `timeout` to 1..=300 seconds. Clamp here as well:
     // `Duration::from_secs_f64` panics on NaN/infinity/absurd values, and this
     // is a request-controlled field.
@@ -87,13 +114,17 @@ pub async fn fetch_page(url: &str, options: &FetchOptions<'_>) -> Result<Fetched
         30.0
     };
     let timeout = Duration::from_secs_f64(timeout_seconds);
-    let client = reqwest::Client::builder()
+    reqwest::Client::builder()
         .timeout(timeout)
         .redirect(redirect_policy(options.allowed_hosts.to_vec()))
         .build()
-        .map_err(|error| FetchError::Transport(error.to_string()))?;
+        .map_err(|error| FetchError::Transport(error.to_string()))
+}
 
-    let mut request = client.get(validated);
+fn apply_options(
+    mut request: reqwest::RequestBuilder,
+    options: &FetchOptions<'_>,
+) -> reqwest::RequestBuilder {
     if let Some(user_agent) = options.user_agent {
         request = request.header(USER_AGENT, user_agent);
     }
@@ -112,15 +143,23 @@ pub async fn fetch_page(url: &str, options: &FetchOptions<'_>) -> Result<Fetched
             .join("; ");
         request = request.header(COOKIE, header);
     }
+    request
+}
 
-    let response = request.send().await.map_err(|error| {
+async fn send(request: reqwest::RequestBuilder) -> Result<reqwest::Response, FetchError> {
+    request.send().await.map_err(|error| {
         if error.is_timeout() {
             FetchError::Timeout(error.to_string())
         } else {
             FetchError::Transport(error.to_string())
         }
-    })?;
+    })
+}
 
+async fn read_page(
+    mut response: reqwest::Response,
+    max_body_bytes: usize,
+) -> Result<FetchedPage, FetchError> {
     let status = response.status();
     let final_url = response.url().to_string();
     let charset = response
@@ -131,14 +170,13 @@ pub async fn fetch_page(url: &str, options: &FetchOptions<'_>) -> Result<Fetched
         .map(str::to_string);
 
     // Read in chunks and stop at the cap: the oversized body is never buffered.
-    let mut response = response;
     let mut body: Vec<u8> = Vec::new();
     loop {
         match response.chunk().await {
             Ok(Some(chunk)) => {
-                if body.len().saturating_add(chunk.len()) > options.max_body_bytes {
+                if body.len().saturating_add(chunk.len()) > max_body_bytes {
                     return Err(FetchError::TooLarge {
-                        limit: options.max_body_bytes,
+                        limit: max_body_bytes,
                     });
                 }
                 body.extend_from_slice(&chunk);
