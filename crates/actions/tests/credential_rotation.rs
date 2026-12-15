@@ -55,8 +55,12 @@ impl Stub {
             hits: Arc::new(AtomicUsize::new(0)),
             refuse: Arc::new(AtomicBool::new(true)),
         };
+        // The external action is declared `POST /api/jobs` (crates/actions/src/integrations/
+        // external.rs): only that method and path answer; anything else is 404, so a wrong path
+        // or method cannot pass this test through a catch-all.
         let app = axum::Router::new()
-            .fallback(answer)
+            .route("/api/jobs", axum::routing::post(answer))
+            .fallback(|| async { StatusCode::NOT_FOUND })
             .with_state(state.clone());
         let listener = tokio::net::TcpListener::bind("127.0.0.1:0")
             .await
