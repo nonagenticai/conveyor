@@ -105,6 +105,7 @@ shard_condition, shard_end = job_condition("checks-shard")
 merge_condition, _merge_end = job_condition("checks-merge")
 checks_fast_condition, _ = job_condition("checks-fast")
 policy_condition, _ = job_condition("policy")
+design_precheck_condition, _ = job_condition("design-precheck")
 design_pack_condition, _ = job_condition("design-pack")
 image_condition, _ = job_condition("image")
 service_image_condition, _ = job_condition("service-image")
@@ -129,6 +130,11 @@ shard_start = next(
 shard_text = "\n".join(lines[shard_start:shard_end])
 if not re.search(r"^\s+shard:\s*\[1,\s*2,\s*3,\s*4\]\s*$", shard_text, re.M):
     fail("checks-shard does not run the four matrix shards [1, 2, 3, 4]")
+# #2657: the shards wait on the fast precheck, never on the full design pack.
+if "needs: [classify, policy, no-private-refs, design-precheck]" not in shard_text:
+    fail("checks-shard does not need design-precheck")
+if "needs.design-pack.result" in shard_condition:
+    fail("checks-shard still waits on the full design-pack")
 exemptions = [
     f"line {shard_start + 1 + offset}: {line.strip()}"
     for offset, line in enumerate(lines[shard_start:shard_end])
@@ -166,6 +172,7 @@ if not block:
             "checks-merge": merge_condition,
             "checks-fast": checks_fast_condition,
             "policy": policy_condition,
+            "design-precheck": design_precheck_condition,
             "design-pack": design_pack_condition,
             "image": image_condition,
             "service-image": service_image_condition,
@@ -368,16 +375,29 @@ CASES = [
         True,
     ),
     ("checks-shard", "a private repository selects nothing", True, "false", "false", "pull_request", False),
-    # #2101: a red design data check skips the shards — `checks` is already red for that PR
-    # through the skipped-shard branch.
+    # #2101/#2657: a red design precheck skips the shards — `checks` is already red for that PR
+    # through the skipped-shard branch. A red full design-pack after the precheck passed leaves
+    # the shards selected: the pack is no longer a shard need.
     (
         "checks-shard",
-        "a red design-pack skips the shards",
+        "a red design-precheck skips the shards",
         False,
         "false",
         "false",
         "pull_request",
         False,
+        "success",
+        "failure",
+    ),
+    (
+        "checks-shard",
+        "a red design-pack does not skip the shards once the precheck passed",
+        False,
+        "false",
+        "false",
+        "pull_request",
+        True,
+        "success",
         "success",
         "failure",
     ),
@@ -393,6 +413,7 @@ conditions = {
     "checks-merge": merge_condition,
     "checks-fast": checks_fast_condition,
     "policy": policy_condition,
+    "design-precheck": design_precheck_condition,
     "design-pack": design_pack_condition,
     "image": image_condition,
     "service-image": service_image_condition,
@@ -416,10 +437,11 @@ for job, name, private, docs, gen, event, expected, *contract in CASES:
         # contract must leave the shard's selection alone. The value is still modelled, with the
         # per-event default, so the matrix would fail if the clause were ever re-added.
         "needs.pr-contract.result": contract[0] if contract else ("success" if event == "pull_request" else "skipped"),
-        # `design-pack` is a shard need since #2101 (c0d5edf): a red design data check must skip
-        # the shards, because `checks` is already red for those PRs through the skipped-shard
-        # branch.
-        "needs.design-pack.result": contract[1] if len(contract) > 1 else "success",
+        # `design-precheck` has been the shard need since #2657: a red precheck skips the shards
+        # (#2101's admission control), while the full `design-pack` runs in parallel. contract[1]
+        # is the precheck result, contract[2] the design-pack result (default success).
+        "needs.design-precheck.result": contract[1] if len(contract) > 1 else "success",
+        "needs.design-pack.result": contract[2] if len(contract) > 2 else "success",
         "needs.policy.result": "success",
         "needs.no-private-refs.result": "success",
     }
@@ -479,6 +501,7 @@ BASE=(
   GENERATED_ONLY=false
   EVENT_NAME=pull_request
   NO_PRIVATE_REFS_RESULT=success
+  DESIGN_PRECHECK_RESULT=success
   DESIGN_PACK_RESULT=success
 )
 
@@ -521,6 +544,11 @@ run_case 1 "a merge_group whose design-pack failed is red" "design-pack" \
   "${BASE[@]}" EVENT_NAME=merge_group CHECKS_MERGE_RESULT=success PR_CONTRACT_RESULT=skipped DESIGN_PACK_RESULT=failure
 run_case 1 "a pull request whose design-pack failed is red" "design-pack" \
   "${BASE[@]}" SHARD_RESULT=success DESIGN_PACK_RESULT=failure
+# #2657: a red precheck reds `checks` and names itself even when the shards were skipped.
+run_case 1 "a red design-precheck is red and named" "design-precheck" \
+  "${BASE[@]}" DESIGN_PRECHECK_RESULT=failure
+run_case 0 "a skipped design-precheck is legitimate on a non-design change" "" \
+  "${BASE[@]}" SHARD_RESULT=success DESIGN_PRECHECK_RESULT=skipped
 run_case 1 "a merge_group whose attestation ran and failed is red" "scenario-attest" \
   "${BASE[@]}" EVENT_NAME=merge_group CHECKS_MERGE_RESULT=success PR_CONTRACT_RESULT=skipped SCENARIO_RESULT=failure
 # #2635 CI-COST.3: a push to main skips checks-shard; checks is green when the other gates pass
@@ -718,4 +746,12 @@ fi
 echo "ok: CI-COST.2 checks-shard passes only shard S's package and test-target arguments and fails when it selects none"
 echo "ok: CI-COST.3 a push to main skips checks-shard; checks-fast, policy, design-pack, image and service-image still run and checks is green"
 echo "ok: CI-COST.4 a merge_group runs the four checks-shard legs and checks-merge is red unless all four succeed"
+# #2657 @verify=ci-flow.precheck.1 — a design change selects the precheck; checks-shard needs it
+# and not design-pack; design-pack still selects in parallel.
+# @verify=ci-flow.precheck.2 — a red precheck skips the shards and names itself; a red pack
+# after the precheck passed still reds checks and leaves the shards selected.
+if [ "$fail" -eq 0 ]; then
+  echo "ok: ci-flow.precheck.1 a design change selects design-precheck and checks-shard needs it, not design-pack"
+  echo "ok: ci-flow.precheck.2 a red design-precheck skips the shards; a red pack after shard start still reds checks"
+fi
 echo "ci_shard_contract: passed"
