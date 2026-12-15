@@ -84,8 +84,9 @@ pub async fn fetch_page(url: &str, options: &FetchOptions<'_>) -> Result<Fetched
 }
 
 /// A form-encoded `POST` through the same SSRF guard, redirect policy and body cap
-/// as [`fetch_page`]. Used by the DuckDuckGo search extension, whose HTML endpoint
-/// expects `POST` with `application/x-www-form-urlencoded` (`q=<query>`).
+/// as [`fetch_page`]. Used by the search extension, whose HTML endpoints
+/// (Bing and DuckDuckGo) expect `POST` with `application/x-www-form-urlencoded`
+/// (`q=<query>`).
 pub async fn fetch_form_post(
     url: &str,
     query: &str,
