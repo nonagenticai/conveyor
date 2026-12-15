@@ -5,7 +5,10 @@ use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 
 use clap::{Parser, Subcommand};
-use conveyor_spec_ir::{build, check_committed, check_generated, write, write_generated};
+use conveyor_spec_ir::{
+    build, build_contracts, check_committed, check_contracts_outputs, check_generated, write,
+    write_contracts_outputs, write_generated,
+};
 
 #[derive(Parser)]
 #[command(
@@ -61,6 +64,24 @@ enum Command {
         #[arg(long)]
         check: bool,
     },
+    /// Compile the acceptance contracts and Lean scenarios, or check the committed files.
+    Contracts {
+        /// Directory of committed AS-*.md service architecture documents.
+        #[arg(long, default_value = "docs/plans/architecture/services")]
+        services: PathBuf,
+        /// Directory of acceptance step binding files (*.toml).
+        #[arg(long, default_value = "proof/bindings")]
+        bindings: PathBuf,
+        /// The contracts document to write or check.
+        #[arg(long, default_value = "proof/contracts/contracts.json")]
+        out: PathBuf,
+        /// The generated Lean scenarios file to write or check.
+        #[arg(long, default_value = "proof/lean/Conveyor/Scenarios.lean")]
+        lean_out: PathBuf,
+        /// Rebuild in memory and fail when either committed file is absent or differs; write nothing.
+        #[arg(long)]
+        check: bool,
+    },
 }
 
 fn main() -> ExitCode {
@@ -83,6 +104,70 @@ fn main() -> ExitCode {
             vocabulary,
             check,
         } => emit_lean_command(&features, &out, &manifest, &vocabulary, check),
+        Command::Contracts {
+            services,
+            bindings,
+            out,
+            lean_out,
+            check,
+        } => contracts_command(&services, &bindings, &out, &lean_out, check),
+    }
+}
+
+fn contracts_command(
+    services: &Path,
+    bindings: &Path,
+    out: &Path,
+    lean_out: &Path,
+    check: bool,
+) -> ExitCode {
+    let root = match std::env::current_dir() {
+        Ok(root) => root,
+        Err(error) => {
+            eprintln!("spec-ir: {error}");
+            return ExitCode::FAILURE;
+        }
+    };
+    let document = match build_contracts(services, bindings, &root) {
+        Ok(document) => document,
+        Err(error) => {
+            eprintln!("spec-ir: {error}");
+            return ExitCode::FAILURE;
+        }
+    };
+
+    if check {
+        return match check_contracts_outputs(&document, out, lean_out) {
+            Ok(()) => {
+                println!(
+                    "{} and {} are up to date",
+                    out.display(),
+                    lean_out.display()
+                );
+                ExitCode::SUCCESS
+            }
+            Err(error) => {
+                eprintln!("spec-ir: {error}");
+                ExitCode::from(1)
+            }
+        };
+    }
+
+    match write_contracts_outputs(&document, out, lean_out) {
+        Ok(()) => {
+            println!(
+                "wrote {} ({} contract(s), {} gap(s))",
+                out.display(),
+                document.contracts.len(),
+                document.gaps.len()
+            );
+            println!("wrote {}", lean_out.display());
+            ExitCode::SUCCESS
+        }
+        Err(error) => {
+            eprintln!("spec-ir: {error}");
+            ExitCode::FAILURE
+        }
     }
 }
 
