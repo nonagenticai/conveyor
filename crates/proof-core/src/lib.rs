@@ -8,6 +8,9 @@
 use std::fmt;
 use std::str::FromStr;
 
+/// The board move decision leaf (`cards.move`, AS-10 `svc-10.2`, #2665).
+pub mod board;
+
 /// One step of the delivery path, in order (§9.1 3–8).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum Step {

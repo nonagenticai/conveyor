@@ -60,6 +60,13 @@ add_items "conveyor_proof_core::Scope::" granted_to
 add_items "conveyor_proof_core::" wip_slots
 # The coding action surface (#2780): the enum and its route/method/write decisions.
 add_items "conveyor_proof_core::CodingAction::" ALL action_name method path is_write
+# Board move decision leaf (S1, #2665): `cards.move` / svc-10.2. The function lives in the
+# board module, so check that file rather than lib.rs before adding the start-from item.
+if grep -qE "pub fn decide_move[^A-Za-z0-9_]" "${REPO_ROOT}/crates/proof-core/src/board.rs"; then
+  START_FROM+=("conveyor_proof_core::board::decide_move")
+else
+  echo "note: decide_move is absent from crates/proof-core/src/board.rs; skipping its --start-from" >&2
+fi
 
 if [ "${#START_FROM[@]}" -eq 0 ]; then
   echo "error: none of the extraction items are present in ${SRC}" >&2

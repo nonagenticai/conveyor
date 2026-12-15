@@ -52,7 +52,7 @@ const COUNTS: Array<Record<string, number>> = [
   { desk: 11, board: 1, council: 3, server: 0 },
   { desk: 5, board: 3, council: 2, server: 0 },
   { desk: 7, board: 3, council: 0, server: 0 },
-  { desk: 13, board: 3, council: 0, server: 0 },
+  { desk: 14, board: 3, council: 0, server: 0 },
   { desk: 0, board: 2, council: 0, server: 2 },
   { desk: 0, board: 1, council: 0, server: 3 },
   { desk: 0, board: 1, council: 0, server: 3 },
