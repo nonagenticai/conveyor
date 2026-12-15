@@ -1,7 +1,8 @@
 # Wave 8 — the execution and settings floors act on their records — unit #2396 evidence
 
-Code head of record: `issue/2396-wave8-actions@622a06604c` (the evidence commit follows it).
-Baseline `origin/main@08a4d91c1a`. Scenario ids `W8.1`–`W8.4` in the unit issue. Parity:
+Code head of record: `issue/2396-wave8-actions@38ee372ea7` (the contract-correction commit
+`9da5abaff2` merged with `origin/main@a956e1c3cc`; the evidence commit follows it). Baseline
+`origin/main@08a4d91c1a`. Scenario ids `W8.1`–`W8.4` in the unit issue. Parity:
 `apps/walk/src/destinations/{execution,meetings,runs,approvals,settings,programme,validation,platform,search}.js`
 at `origin/main`.
 
@@ -74,10 +75,13 @@ The file's W8.1/W8.2 said `runs.cancel` sends `If-Match: 4` from the run row's `
 handlers say otherwise, and the issue body was corrected to the measured contract:
 
 - `runs.cancel`, `runs.nudge`, `approvals.decide`, `approvals.request`, `approval_policies.set`,
-  `invites.*`, `members.remove`, `roles.policy_*`, `service_endpoint.*`, `meetings.close` and
-  `meetings.position` are state-guarded: none calls `require_precondition_with` or reads
-  `ctx.version` (`crates/actions/src/control/runs.rs` and the family files). The wave's row
-  actions therefore send no `If-Match`.
+  `invites.*`, `members.remove`, `roles.policy_*`, `service_endpoint.*`, `meetings.close`,
+  `meetings.position`, `meetings.open` and `runs.cancel` are state-guarded: none calls
+  `require_precondition_with` (`crates/actions/src/control/runs.rs` and the family files), and
+  only `tenants.update_settings` and `members.set_role` refuse without `ctx.version`. The
+  wave's row actions therefore send no `If-Match`. (`meetings.open` forwards an *optional*
+  `ctx.version` to `store::meetings::open_tx`; the catalog declares no `if_match_key` because
+  the parity control sends none and the handler requires none.)
 - **`tenants.update_settings`** (`crates/actions/src/handlers.rs:436`) and **`members.set_role`**
   (`handlers.rs:547`) require `If-Match`: both refuse with `precondition` when `ctx.version` is
   absent and compare it to the row's `version` (`TenantView.version`, `MemberView.version`). They
@@ -107,24 +111,25 @@ handlers say otherwise, and the issue body was corrected to the measured contrac
 
 ## Verification
 
-Measured at `622a06604c`:
+Measured at `38ee372ea7`:
 
 - `preflight.yml`
-  [49391169580](https://github.com/nonagenticai/conveyor/actions/runs/49391169580)
+  [49399783806](https://github.com/nonagenticai/conveyor/actions/runs/49399783806)
   **success** (fmt + clippy `--all-targets -D warnings`).
+- Push run (`bevy.yml`)
+  [49399782827](https://github.com/nonagenticai/conveyor/actions/runs/49399782827): **native
+  success · wasm success · e2e success**.
 - Interaction dispatch
-  [49391199685](https://github.com/nonagenticai/conveyor/actions/runs/49391199685)
+  [49399821245](https://github.com/nonagenticai/conveyor/actions/runs/49399821245)
   (`bevy.yml`, `e2e_profile=full`, `e2e_project=interaction`, `e2e_grep=@verify=W8`):
-  **native success · wasm success · e2e success — 3 passed (5.3 m)**.
-- Push run 49391168743 (`bevy.yml`): native success · wasm success · e2e smoke in progress at
-  the time of writing.
+  **native success · wasm success · e2e success — 3 passed (6.3 m)**.
 
 | Scenario | Result |
 |---|---|
-| W8.1 | PASS — `wave8_catalog` 8 tests in the native job of run 49391199685; coverage `routes 71 · actions 932 · gaps 0` |
-| W8.2 | PASS 3.5 m — `runs.cancel` row action sent the run row's `id` and no `If-Match`; the destructive gate carried the approval id on the envelope |
-| W8.3 | PASS 1.3 m — the withheld `invites.revoke` drew no control and issued nothing; exactly the granted screen actions drew |
-| W8.4 | PASS 25.1 s — the signed-out demo drew no execution control and made zero `/api` requests |
+| W8.1 | PASS — `wave8_catalog` 9 tests in the native job of run 49399821245; coverage `routes 71 · actions 938 · gaps 0` |
+| W8.2 | PASS 3.8 m — the `runs.cancel` row action sent the run row's `id`, drew no approval-id field and sent no `If-Match` and no `approval_id` |
+| W8.3 | PASS 1.9 m — the withheld `invites.revoke` drew no control and issued nothing; exactly the granted screen actions drew |
+| W8.4 | PASS 34.7 s — the signed-out demo drew no execution control and made zero `/api` requests |
 
 ## Known boundaries (recorded, not hidden)
 
@@ -163,14 +168,21 @@ Measured at `622a06604c`:
 
 ## Independent verdict
 
-PENDING — a fresh verifier checks the diff, the catalog↔server contract, W8.1–W8.4 (native + CI
-logs), the evidence/DoD and the scope boundaries before the PR is enqueued.
+The first fresh `validator-deep` pass returned NO on the pre-correction head `f1542e78f3`
+(two findings: the twelve destructive flags contradicted the handlers' `effect = "write"` and
+the parity rule, and the `service_endpoint.test` row action was dead over the `{services}`
+wrapper). Both were corrected at `9da5abaff2`. A second fresh pass at `38ee372ea7` confirmed
+the corrections and the contract, and returned NO only on this file's then-stale counts and
+W8.2 line (fixed in the evidence commit). A third fresh pass checks the final head before the
+PR is enqueued.
 
 ## Non-compiling local gates
 
 `cargo fmt --all -- --check` 0 · `cargo metadata --locked` 0 · `bash
 scripts/ci/tests/walk_game_e2e.sh` 0 · `bash scripts/ci/tests/walk_wave8_e2e.sh` 0 · `git diff
---check` 0 · `python3 scripts/build-walk-coverage.py --check --game` `routes 71 · actions 932 ·
+--check` 0 · `python3 scripts/build-walk-coverage.py --check --game` `routes 71 · actions 938 ·
 gaps 0` · `python3 -I scripts/ci/walk-grounding-check.py --routes --record
-docs/evidence/walk-census.json` 71 routes grounded · `cargo test -p walk-game --test
-wave8_catalog` 8 passed (through cargo-guard).
+docs/evidence/walk-census.json` 71 routes grounded · `bash scripts/ci/tests/walk_grounding.sh`
+and `bash scripts/ci/tests/walk_coverage.sh` 0 · `wave8_catalog` 9 passed in the native job of
+run 49399821245 (local compile through cargo-guard not repeated after the merge; the GitHub
+preflight and native job are the compile verdict).
