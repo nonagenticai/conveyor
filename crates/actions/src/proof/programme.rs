@@ -58,7 +58,7 @@ use super::render;
 /// model is still unchanged, so this remains a spec re-pin. Re-pinned at #2650 for the owner's
 /// scope statement rescued verbatim into the document's title area; the model is unchanged,
 /// so this is a spec re-pin, not a model edit.
-pub const SPEC_V2_SHA256: &str = "3fbf44237115b8eda49715810ba9650767b969ecd248bbc3685cf09c4bd8e4f9";
+pub const SPEC_V2_SHA256: &str = "b51fcaff41c9a8ef1114a627d1033806dd512fee687b1d5c96e3826ecbb77feb";
 
 /// The slices the programme is delivered as, per `docs/SPEC_V2.md` §12.
 ///

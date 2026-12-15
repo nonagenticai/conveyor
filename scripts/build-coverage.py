@@ -167,7 +167,7 @@ SLICE_EVIDENCE = {
     "C2": {
         "status": "planned",
         "evidence": ["docs/plans/maturity/C2-data-governance-and-management.md"],
-        "gap": "registered; the four roadmap units (#2781-#2784) are open",
+        "gap": "registered; the four data units (#2781-#2784) and the application-surface unit (#2796) are open",
     },
     "BLOG-PROGRAMME": {
         "status": "partial",

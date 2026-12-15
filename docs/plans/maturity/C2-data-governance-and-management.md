@@ -17,9 +17,9 @@ depends_on: [T9, T11]
 
 Make the conveyor's data — the record database, the external service stores, `strata`, MinIO, the
 served record and the execution references — **catalogued, governed, traceable, identity-resolved
-and measured** to target maturity levels, through four ordered units: metadata management (H0),
-data governance and data lineage (H1), master data management (H2), and a standing measured loop
-(H3). C2 is the programme home for the data-management capability approved by the owner on
+and measured** to target maturity levels, through four ordered data units: metadata management
+(H0), data governance and data lineage (H1), master data management (H2), and a standing measured
+loop (H3), delivered as a feature of the conveyor application (#2796). C2 is the programme home for the data-management capability approved by the owner on
 2026-12-15 (D87); the standing roadmap and the measured review are its plan sources.
 
 ## 2. Starting state
@@ -41,8 +41,9 @@ Measured 2026-12-15 at `main@cb09be41de` in
 | Integration and dissemination | L3 | transactional outbox, typed actions, pinned references, MinIO contract, served snapshot/pages |
 | Measurement and improvement | L1 | no data maturity, quality or retention measures; `metrics.maturity` is C0–C5 process maturity |
 
-The four units filed from the roadmap are open: #2781 (metadata management), #2782 (data
-governance, blocked by #2781), #2783 (data lineage) and #2784 (master data management).
+The units filed from the roadmap are open: #2781 (metadata management), #2782 (data governance,
+blocked by #2781), #2783 (data lineage), #2784 (master data management) and #2796 (the application
+surface).
 
 ## 3. Scope
 
@@ -132,10 +133,10 @@ benefit profile or map edge is added; the benefit map stays 12 profiles / 15 lin
 The project gate, recorded in the roadmap and D87:
 
 > every catalogued table resolves to an owner, classification and retention class; every column
-> has a definition; a lineage query returns the provenance path or names the missing edge; the
-> four roadmap units are the C2 plan's acceptance
+> has a definition; a lineage query returns the provenance path or names the missing edge; every
+> roadmap unit is accepted through its own Gherkin scenarios
 
-Verify at build, per deliverable: the four acceptance lines in §4, each as the named test or
+Verify at build, per deliverable: the five acceptance lines in §4, each as the named test or
 harness of its unit's issue. No test is claimed to pass here.
 
 ## 10. Programme artefacts and the application surface
@@ -184,5 +185,5 @@ C2 relates to the architecture artefacts already produced for the programme and 
   evidence-anchored maturity levels; it does not claim an external assessment.
 - No runtime change, migration or live publish in the registration unit; the seed installs on the
   next `migrate --seed` and the design pack rebuilds from source.
-- No unit is claimed built; the four units (#2781–#2784) are open in the queue.
+- No unit is claimed built; the five units (#2781–#2784 and #2796) are open in the queue.
 - No benefit profile, map edge or tranche authorisation is created by C2's registration.

@@ -238,6 +238,6 @@ run C2REG.3 "SPEC_V2 rows, D87 heading and digest pin" check_C2REG.3
 run C2REG.4 "plan, inception, dossier and index name C2" check_C2REG.4
 run C2REG.5 "scope, architecture docs and diagrams include C2" check_C2REG.5
 run C2REG.6 "Rust seed tests and actions tests use 71/72/70" check_C2REG.6
-run C2REG.7 "the four C2 units are attached in seed, registry and dossier" check_C2REG.7
+run C2REG.7 "the five C2 units are attached in seed, registry and dossier" check_C2REG.7
 
 [ "$fail" -eq 0 ]

@@ -73,7 +73,8 @@ H3 is proposed; it needs the owner decision noted in `data-maturity-roadmap.md` 
 
 - **D87 (owner, 2026-12-15):** C2 — Data governance and management is registered as a standing
   project in the maturity track at tranche 15, with plan
-  `docs/plans/maturity/C2-data-governance-and-management.md` and the four units #2781–#2784.
+  `docs/plans/maturity/C2-data-governance-and-management.md`, the four data units #2781–#2784 and
+  the application-surface unit #2796.
 - **Reuse the catalogue and the ledgers** (P7–P13 of the review): metadata is data; lineage is a
   derived read model; governance is rows; master data once with a pinned crosswalk; lifecycle is
   declared and verified; dissemination is evidenced; external stores are in the inventory.
@@ -85,10 +86,10 @@ H3 is proposed; it needs the owner decision noted in `data-maturity-roadmap.md` 
 The C2 project gate, verbatim from SPEC_V2 §12 C2:
 
 > every catalogued table resolves to an owner, classification and retention class; every column
-> has a definition; a lineage query returns the provenance path or names the missing edge; the
-> four roadmap units are the C2 plan's acceptance
+> has a definition; a lineage query returns the provenance path or names the missing edge; every
+> roadmap unit is accepted through its own Gherkin scenarios
 
-Each unit's own Gherkin scenarios and `Verify:` routes live in its issue (#2781–#2784).
+Each unit's own Gherkin scenarios and `Verify:` routes live in its issue (#2781–#2784, #2796).
 
 ## Artefact set
 

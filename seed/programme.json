@@ -3854,7 +3854,7 @@
           "definition-of-ready",
           "definition-of-done"
         ],
-        "gate": "every catalogued table resolves to an owner, classification and retention class; every column has a definition; a lineage query returns the provenance path or names the missing edge",
+        "gate": "every catalogued table resolves to an owner, classification and retention class; every column has a definition; a lineage query returns the provenance path or names the missing edge; every roadmap unit is accepted through its own Gherkin scenarios",
         "issues": [
           2781,
           2782,
