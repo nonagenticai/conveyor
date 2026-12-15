@@ -1716,32 +1716,26 @@ async fn a_string_typed_member_and_a_non_json_string_are_untouched() {
     assert_eq!(errors[0]["field"], "payload", "{errors:?}");
     assert_eq!(errors[0]["code"], "invalid_type", "{errors:?}");
 
-    let (status, input): (String, Option<Value>) = {
+    // svc-25.2: a schema-invalid call is refused with 422 before the backend and writes no
+    // tool_call row; the two strings stayed strings (only `payload` is reported invalid_type).
+    let rows: i64 = {
         let mut tx = begin_scoped(&_pg.runtime, _seeded.tenant)
             .await
             .expect("scope");
-        let row = sqlx::query_as(
-            "SELECT status, input FROM tool_call WHERE tenant_id = $1 AND run_id = $2",
+        let count: i64 = sqlx::query_scalar(
+            "SELECT count(*) FROM tool_call WHERE tenant_id = $1 AND run_id = $2",
         )
         .bind(_seeded.tenant.as_uuid())
         .bind(run)
         .fetch_one(&mut *tx)
         .await
-        .expect("the refused call's ledger row");
+        .expect("count the refused call's ledger rows");
         tx.commit().await.expect("commit");
-        row
+        count
     };
     assert_eq!(
-        status, "refused",
-        "the non-JSON string is refused, not coerced"
-    );
-    assert_eq!(
-        input,
-        Some(json!({
-            "message": "{\"looks\":1}",
-            "payload": "not json"
-        })),
-        "both strings are exactly as the model sent them"
+        rows, 0,
+        "a schema-invalid call is refused with 422 and writes no tool_call row"
     );
 }
 

@@ -217,17 +217,28 @@ pub async fn rules_for_move_tx(
 ) -> Result<CardTypeRules, ActionError> {
     let mut matrix = matrix_tx(&mut *conn, tenant, project_type_code).await?;
     if from == to
-        && let Some(rows) = matrix
-            .get_mut(card_type.code.as_str())
-            .and_then(Value::as_object_mut)
-        && let Some(Value::Array(destinations)) = rows.get_mut(from.as_str())
+        && let Some(root) = matrix.as_object_mut()
     {
-        let label = to.as_str();
-        if !destinations
-            .iter()
-            .any(|destination| destination.as_str() == Some(label))
-        {
-            destinations.push(json!(label));
+        // A same-kind reorder is not a matrix transition: a card type (or leaving kind) the
+        // project matrix does not list still moves within its own kind, as it did before the
+        // kernel decided every move. Synthesize only that destination so the kernel still
+        // sees the archived and card-type facts; a malformed entry is left for `from_entry`.
+        let rows = root
+            .entry(card_type.code.as_str().to_owned())
+            .or_insert_with(|| json!({}));
+        if let Some(rows) = rows.as_object_mut() {
+            let destinations = rows
+                .entry(from.as_str().to_owned())
+                .or_insert_with(|| json!([]));
+            if let Some(destinations) = destinations.as_array_mut() {
+                let label = to.as_str();
+                if !destinations
+                    .iter()
+                    .any(|destination| destination.as_str() == Some(label))
+                {
+                    destinations.push(json!(label));
+                }
+            }
         }
     }
     rules_from_matrix(card_type, project_type_code, matrix)
