@@ -856,6 +856,13 @@
    "expires": "2027-03-06"
   },
   {
+   "surface": "metrics.maturity",
+   "disposition": "exempt",
+   "reason": "web-only: the console's metering page reads metrics.maturity for the capability-scope maturity view (conveyor#2768); the walk has no metering station",
+   "signer": "conveyor#2781 delivery author",
+   "expires": "2027-03-15"
+  },
+  {
    "surface": "metrics.flow",
    "disposition": "exempt",
    "reason": "web-only: metrics.flow is the console's live flow KPI; the walk reads programme metrics",
