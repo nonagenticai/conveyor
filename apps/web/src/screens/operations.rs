@@ -17,6 +17,7 @@ use crate::api::{ApiError, InvokeOptions};
 use crate::approvals::{Destructive, EvidenceRef, run_destructive_with_evidence};
 use crate::components::{Empty, StatusPill};
 use crate::screens::v2_data::{int, rows, text};
+use crate::screens::walk_reads::WalkReads;
 use crate::state::AppCtx;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -302,6 +303,7 @@ pub fn Operations() -> impl IntoView {
                 }
                 .into_any()
             }}
+        <WalkReads title="Operations".to_owned() actions=vec!["ops.events", "ops.ci_status"]/>
         </section>
     }
 }

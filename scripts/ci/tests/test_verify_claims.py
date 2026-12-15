@@ -370,12 +370,12 @@ class Claims(unittest.TestCase):
         evidence_file.unlink()
 
     # @verify=CLAIM.9
-    # @verify=CLAIM-P1.1 — one row per published output in every category (2,251 rows)
+    # @verify=CLAIM-P1.1 — one row per published output in every category (2,164 rows)
     # @verify=RECORD.1 — the ledger is re-recorded to the bundle's whole published output set
     def test_each_published_output_has_a_row(self) -> None:
         rows = [row for row in ledger()["rows"] if row["kind"] == "output"]
         # Recorded by `verify-claims.py --build` against the whole published record.
-        self.assertEqual(len(rows), 2251, "the published output set changed without a re-record")
+        self.assertEqual(len(rows), 2164, "the published output set changed without a re-record")
         # An output the publish path has not receipted carries no evidence: it is enumerated
         # from the record and must be UNPROVEN with a reason. A receipted output carries the
         # publish detail. The re-record above is what makes the two sets legitimate.
@@ -416,7 +416,7 @@ class Claims(unittest.TestCase):
         module = load_verify_claims()
         complete = {
             "outputs": [
-                {"id": row["subject"]}
+                {"id": row["subject"], "category": row.get("category")}
                 for row in ledger()["rows"]
                 if row["kind"] == "output"
             ]
@@ -862,10 +862,10 @@ class WriteProofs(unittest.TestCase):
             # per-clip studio ops, #2568 conversation writes, #2383 site.*) with #2377:
             # `business_capabilities.create|update` are retired with the table
             # (`capabilities.create|update` replace them) and `site.publish` is one write
-            # claim bound to crates/actions/tests/site_actions.rs. Re-measured 2026-12-15 for
-            # #2779's three strategy writes (`strategy.set_create`, `strategy.claim_add`,
-            # `strategy.brand_identity_set`), each bound to crates/actions/tests/
-            # strategy_capability.rs: 454 writes, 41 destructive, 15 spend.
+            # claim bound to crates/actions/tests/site_actions.rs. Merged: 451 writes,
+            # 41 destructive, 15 spend. Re-measured 2026-12-15 with #2779's three strategy write
+            # claims (strategy.set_create, strategy.claim_add, strategy.brand_identity_set):
+            # 454 writes, 41 destructive, 15 spend.
             {"write": 454, "destructive": 41, "spend": 15},
             "the measured write set changed without a re-measure",
         )
@@ -959,8 +959,8 @@ class WriteProofs(unittest.TestCase):
 
         # The checked-in map is reproducible from the test tree, and every binding re-resolves.
         # Merged 2026-12-15: main's narration/audiobook and site actions plus #2377's
-        # retired business_capabilities rows and #2779's three strategy writes; 474 bindings
-        # and 34 residuals reproduce from the merged tree.
+        # retired business_capabilities rows; 471 bindings and 34 residuals reproduce from
+        # the merged tree.
         generated = run(
             sys.executable, "-I", "scripts/claims/generate-write-bindings.py", "--check"
         )

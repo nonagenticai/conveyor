@@ -1,0 +1,256 @@
+{
+  "schema": "design-scope/v1",
+  "measured_at": "2026-12-13",
+  "spec": "docs/SPEC_V2.md",
+  "decisions": [
+    "D80",
+    "D81",
+    "D82",
+    "D83",
+    "D84",
+    "D85",
+    "D86"
+  ],
+  "layers": [
+    {
+      "name": "Strategy",
+      "purpose": "Mandate, portfolio, programme, benefits and tranches — the objectives and the money.",
+      "rows": "programme, portfolio, benefit_profile, programme_tranche",
+      "projects": [
+        "P0",
+        "T1",
+        "T10",
+        "T11"
+      ]
+    },
+    {
+      "name": "Tactical programme and architecture management",
+      "purpose": "Blueprint, ADM phases and plateaus, contracts, compliance, change and the chain of command.",
+      "rows": "architecture_artifact, architecture_contract, governance_body",
+      "projects": [
+        "T9",
+        "T16",
+        "T20"
+      ]
+    },
+    {
+      "name": "Operational project execution",
+      "purpose": "Charter, WBS, baseline, gates, meetings and closure — projects that start and finish on evidence.",
+      "rows": "project, wbs_node, project_baseline, approval",
+      "projects": [
+        "T3",
+        "T4",
+        "T6",
+        "T7",
+        "T19",
+        "T19F"
+      ]
+    },
+    {
+      "name": "Operational work-package completion",
+      "purpose": "Story, scenarios, DoR/DoD, card, run and proof — the work itself, measured.",
+      "rows": "card, run, action_invocation, event",
+      "projects": [
+        "T0",
+        "T2",
+        "T5",
+        "T8",
+        "T12",
+        "T13",
+        "T14",
+        "T15"
+      ]
+    }
+  ],
+  "surfaces": [
+    {
+      "name": "Leptos web UI",
+      "where": "apps/web",
+      "stack": "Leptos CSR, the same binary on :8930",
+      "contract": "tenant session + the action registry"
+    },
+    {
+      "name": "Bevy Gemba Walk",
+      "where": "apps/walk",
+      "stack": "Bevy / bevy_ecs, a wasm world layer",
+      "contract": "the same registry and the P6 parity gate"
+    },
+    {
+      "name": "MCP",
+      "where": "/mcp",
+      "stack": "JSON-RPC, task-level",
+      "contract": "projects.execute; approvals as task input requests"
+    }
+  ],
+  "products": [
+    {
+      "name": "conveyor",
+      "role": "the framework's own estate",
+      "scope": "self-development (T6), operations (T7), the public programme site",
+      "note": "the first tenant; it builds and runs itself under its own gates"
+    },
+    {
+      "name": "merqi.nl",
+      "role": "marketing application",
+      "scope": "M3/M4 campaigns, M5A–M5C content, W1 website content",
+      "note": "a read-only input; no runtime dependency (D4)"
+    },
+    {
+      "name": "raisemytickets.com",
+      "role": "ticketing sales",
+      "scope": "M3 sales work and W1 website content",
+      "note": "the separate agent platform runs its customer conversation (D81)"
+    },
+    {
+      "name": "w2v",
+      "role": "media estate",
+      "scope": "M5A/M5T/M5V content production toolset",
+      "note": "the toolset is absorbed as conveyor tools and projects"
+    },
+    {
+      "name": "future tenants",
+      "role": "any application",
+      "scope": "the same projects, per tenant",
+      "note": "tenant configuration, not code (P11)"
+    }
+  ],
+  "domains": [
+    {
+      "name": "Organisational management",
+      "projects": [
+        "T0",
+        "T1",
+        "T2",
+        "T3",
+        "T4",
+        "T7",
+        "T8",
+        "T9",
+        "T10",
+        "T11",
+        "T12",
+        "T19",
+        "T19F",
+        "T20"
+      ]
+    },
+    {
+      "name": "Software delivery",
+      "projects": [
+        "T6",
+        "T13",
+        "T14",
+        "T15",
+        "T16",
+        "T17"
+      ]
+    },
+    {
+      "name": "Marketing and sales",
+      "projects": [
+        "M0",
+        "M1",
+        "M2",
+        "M3",
+        "M4",
+        "M6",
+        "M7"
+      ]
+    },
+    {
+      "name": "Content, web and media",
+      "projects": [
+        "M5A",
+        "M5B",
+        "M5C",
+        "M5T",
+        "M5V",
+        "W1",
+        "BLOG-PROGRAMME",
+        "ASSET"
+      ]
+    },
+    {
+      "name": "Measurement and improvement",
+      "projects": [
+        "T11",
+        "S17",
+        "S18",
+        "S19",
+        "S20",
+        "S21",
+        "C1"
+      ]
+    }
+  ],
+  "loop": [
+    {
+      "step": "Baseline",
+      "records": "run, approval, eval*, benchmark*, inference_call",
+      "note": "the process-performance baseline the change is measured against"
+    },
+    {
+      "step": "Causal analysis",
+      "records": "kata, coach card, decision",
+      "note": "the measured deviation, its cause and the candidate change"
+    },
+    {
+      "step": "Configuration change",
+      "records": "procedure, prompt, job and tool versions",
+      "note": "versioned, never an edit in place"
+    },
+    {
+      "step": "Adoption",
+      "records": "decision + instrument evidence",
+      "note": "a person adopts; the change is kept only while the measurement holds"
+    }
+  ],
+  "non_goals": [
+    "Video and render production stay deferred (D84); the content scope is text/documents, stills, audio and website content.",
+    "The agent platform is not absorbed — a separate product and MCP consumer (D81, D59).",
+    "Customer care remains the agent platform's product (D48).",
+    "Tenant provisioning stays with the estate's provisioning automation."
+  ],
+  "assessments": [
+    [
+      "Programme architecture",
+      "The programme-level target architecture across the layers",
+      "docs/plans/architecture/programme-architecture.html"
+    ],
+    [
+      "Capability model",
+      "Capabilities C-01…C-17, their resources and the layered service map",
+      "docs/plans/architecture/capability-model.html"
+    ],
+    [
+      "Resource-gap analysis",
+      "The ranked resource gaps against the updated plans, with the plan-impact table",
+      "docs/plans/architecture/resource-gap-analysis.html"
+    ],
+    [
+      "Service catalogue and BDD",
+      "The layered services, their contracts and the per-service BDD handoff",
+      "docs/plans/architecture/service-catalogue.html"
+    ],
+    [
+      "Current state (TOGAF B–D)",
+      "The measured as-is across business, application, data and technology",
+      "docs/plans/architecture/current-state.html"
+    ],
+    [
+      "Future state (TOGAF E)",
+      "The target across the same four domains and the gap-closure matrix",
+      "docs/plans/architecture/future-state.html"
+    ],
+    [
+      "State by tranche and project",
+      "Every tranche 0–16 and every project's current → future state",
+      "docs/plans/architecture/state-by-tranche.html"
+    ],
+    [
+      "Plateau plan",
+      "The programme, tranche and project plateaus and their transitions",
+      "docs/plans/architecture/plateau-plan.html"
+    ]
+  ]
+}
