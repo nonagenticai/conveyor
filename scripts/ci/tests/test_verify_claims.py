@@ -370,12 +370,12 @@ class Claims(unittest.TestCase):
         evidence_file.unlink()
 
     # @verify=CLAIM.9
-    # @verify=CLAIM-P1.1 — one row per published output in every category (2,251 rows)
+    # @verify=CLAIM-P1.1 — one row per published output in every category (2,164 rows)
     # @verify=RECORD.1 — the ledger is re-recorded to the bundle's whole published output set
     def test_each_published_output_has_a_row(self) -> None:
         rows = [row for row in ledger()["rows"] if row["kind"] == "output"]
         # Recorded by `verify-claims.py --build` against the whole published record.
-        self.assertEqual(len(rows), 2251, "the published output set changed without a re-record")
+        self.assertEqual(len(rows), 2164, "the published output set changed without a re-record")
         # An output the publish path has not receipted carries no evidence: it is enumerated
         # from the record and must be UNPROVEN with a reason. A receipted output carries the
         # publish detail. The re-record above is what makes the two sets legitimate.
@@ -413,10 +413,11 @@ class Claims(unittest.TestCase):
         self.assertIn("output:published-only", result.stderr)
 
         # The positive control: the committed ledger carries every output of its own index.
+        # The index item carries its category too, because a category row is a published claim.
         module = load_verify_claims()
         complete = {
             "outputs": [
-                {"id": row["subject"]}
+                {"id": row["subject"], "category": row.get("category")}
                 for row in ledger()["rows"]
                 if row["kind"] == "output"
             ]
