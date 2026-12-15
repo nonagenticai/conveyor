@@ -508,6 +508,7 @@ async fn corpus_and_browser_pass_documents_are_stored_without_secrets() {
             "url": "https://app.example.test/home",
             "scene_id": "home"
         }],
+        "allow_network": true,
         "selectors": [
             {"id": "heading", "page": "home", "element": "Heading", "selector": "#heading"},
             {

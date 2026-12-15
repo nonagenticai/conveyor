@@ -1835,7 +1835,9 @@ async fn run(
                 .filter(|row| row.page == page.id && !row.is_pending())
             {
                 let observation = match gherkin::probe_locator(&row.selector) {
-                    Ok(locator) => evaluate_row(browser, &locator).await,
+                    Ok(locator) => evaluate_row(browser, &locator)
+                        .await
+                        .map_err(|error| error.to_string()),
                     Err(error) => Err(error.to_string()),
                 };
                 let row_snapshot = match observation {
