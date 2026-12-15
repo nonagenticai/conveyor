@@ -24,6 +24,7 @@ use crate::models::{
     ProcessSummary, PromptAudit, PromptAuditDetail, PromptCheck, PromptFinding, TenantView,
     UsageReport,
 };
+use crate::screens::walk_reads::WalkReads;
 use crate::state::AppCtx;
 
 /// The three surfaces, with the spelling the action accepts.
@@ -193,6 +194,7 @@ pub fn PromptAuditScreen() -> impl IntoView {
                 }
                 .into_any()
             }}
+        <WalkReads title="Prompt audit".to_owned() actions=vec!["prompt_findings.list"]/>
         </section>
     }
 }
