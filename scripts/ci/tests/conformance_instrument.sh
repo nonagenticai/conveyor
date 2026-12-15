@@ -67,10 +67,8 @@ import json
 import sys
 
 rework = json.load(open(sys.argv[1]))
-packages = rework.get("packages")
-# A clean live register carries zero packages (measured 2026-12-15 after #2722 and #2487 closed
-# the last nine): the shape is still checked, and every package present is held to the rule.
-assert isinstance(packages, list), "the rework register carries no packages list"
+packages = rework.get("packages") or []
+assert packages, "the rework register carries no packages"
 for package in packages:
     key = str(package.get("key") or "")
     if key.startswith("reg-"):

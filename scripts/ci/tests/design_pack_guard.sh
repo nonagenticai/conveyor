@@ -97,12 +97,6 @@ rm -f "$tmp/docs/design/data/standards.json" "$tmp/docs/design/data/standards.js
 manifest_before="$(git hash-object "$tmp/docs/design/data/manifest.json")"
 register_before="$(git hash-object "$tmp/docs/design/data/rework.json")"
 
-# The outrun fixture must derive more than ten packages whatever the live register carries
-# today (the register reached 0 open packages on 2026-12-15): a snapshot with no published
-# outputs derives the declared-output and closure gaps for every project. Restore the real index
-# before the carry run below.
-cp "$tmp/docs/design/docs/outputs.js" "$tmp/outputs.real"
-printf 'window.CONVEYOR_OUTPUTS = {"schema":"design-outputs/v1","outputs":[]};\n' > "$tmp/docs/design/docs/outputs.js"
 cd "$tmp"
 if bash docs/design/scripts/publish-standards.sh > "$tmp/guard.log" 2>&1; then
   echo "FAIL: the write guard accepted a snapshot that outruns the published register" >&2
@@ -147,9 +141,7 @@ fi
 }
 
 # @verify=pubreg.1 — #2000: the pack builder carries the register its own audit derived. The same
-# outrun fixture, run with the builder's flag, installs the derived register instead of refusing;
-# the empty-outputs fixture stays so the derived set remains larger than ten whatever the live
-# register carries.
+# outrun fixture, run with the builder's flag, installs the derived register instead of refusing.
 printf '{"schema":"conveyor-rework/v1","packages":[]}\n' > "$tmp/docs/design/data/rework.json"
 rm -f "$tmp/docs/design/data/standards.json" "$tmp/docs/design/data/standards.js"
 rm -rf "$tmp/docs/design/docs/standards"
