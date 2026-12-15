@@ -55,8 +55,10 @@ use super::render;
 /// #2418, whose §10.4 studio row lists the three per-clip operations; merged with main's
 /// #2099 amendment, #2423 and #2359: the model is unchanged, so this is a spec re-pin, not a
 /// model edit. §5.8's acceptance-route table (#2512) re-pins it over the merged main; the
-/// model is still unchanged, so this remains a spec re-pin.
-pub const SPEC_V2_SHA256: &str = "20aceec11aedb0f83e0e06d459fb3ddb6396c391ef1cde6268bdbc86d9fa190a";
+/// model is still unchanged, so this remains a spec re-pin. Re-pinned at #2650 for the owner's
+/// scope statement rescued verbatim into the document's title area; the model is unchanged,
+/// so this is a spec re-pin, not a model edit.
+pub const SPEC_V2_SHA256: &str = "127b96d475685ee01f4a0b5fd9095aa17426d6a8261abd5d4db743d628a0ded1";
 
 /// The slices the programme is delivered as, per `docs/SPEC_V2.md` §12.
 ///
