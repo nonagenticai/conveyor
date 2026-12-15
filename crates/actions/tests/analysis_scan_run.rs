@@ -194,7 +194,17 @@ async fn a_scan_assess_report_run_stores_its_findings() {
                     "analyse": {"document_id": page, "url": source, "rubric": "site"},
                     // The slide plan re-reads the assessed page; the slides render a deck the
                     // deck toolkit accepts (no image slide, so the base is never read).
-                    "slide_plan": {"document_id": page, "url": source, "rubric": "site"},
+                    "slide_plan": {
+                        "document_id": page,
+                        "url": source,
+                        "rubric": "site",
+                        "slide_count": 6,
+                        "theme": "editorial",
+                        "aspect": "16:9",
+                        "title_card": false,
+                        "ken_burns": false,
+                        "source": "script"
+                    },
                     "slides": {
                         "deck": {
                             "title": "Site assessment",
@@ -203,7 +213,16 @@ async fn a_scan_assess_report_run_stores_its_findings() {
                             ]
                         },
                         "format": "pptx",
-                        "base": "."
+                        "base": ".",
+                        "theme": "editorial",
+                        "aspect": "16:9",
+                        "presenter_notes": true,
+                        "captions_policy": "burned_in",
+                        "source": "script",
+                        "title_card": false,
+                        "ken_burns": false,
+                        "slide_durations_ms": [4000],
+                        "title_card_duration_ms": 2000
                     },
                     "report": {"document_id": page, "claims": []}
                 }

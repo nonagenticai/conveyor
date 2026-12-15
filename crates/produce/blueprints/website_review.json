@@ -5,8 +5,8 @@
   "phases": [
     { "id": "capture", "action": "analyse.site", "params": {} },
     { "id": "analyse", "action": "analyse.assess", "params": {} },
-    { "id": "slide_plan", "action": "analyse.assess", "params": {} },
-    { "id": "slides", "action": "decks.render", "params": {} },
+    { "id": "slide_plan", "action": "analyse.assess", "params": {"document_id": "{{ run.inputs.phases.slide_plan.document_id }}", "url": "{{ run.inputs.phases.slide_plan.url }}", "rubric": "{{ run.inputs.phases.slide_plan.rubric }}", "slide_count": "{{ run.inputs.phases.slide_plan.slide_count }}", "theme": "{{ run.inputs.phases.slide_plan.theme }}", "aspect": "{{ run.inputs.phases.slide_plan.aspect }}", "title_card": "{{ run.inputs.phases.slide_plan.title_card }}", "ken_burns": "{{ run.inputs.phases.slide_plan.ken_burns }}", "source": "{{ run.inputs.phases.slide_plan.source }}"} },
+    { "id": "slides", "action": "decks.render", "params": {"deck": "{{ run.inputs.phases.slides.deck }}", "format": "{{ run.inputs.phases.slides.format }}", "base": "{{ run.inputs.phases.slides.base }}", "theme": "{{ run.inputs.phases.slides.theme }}", "aspect": "{{ run.inputs.phases.slides.aspect }}", "presenter_notes": "{{ run.inputs.phases.slides.presenter_notes }}", "captions_policy": "{{ run.inputs.phases.slides.captions_policy }}", "source": "{{ run.inputs.phases.slides.source }}", "title_card": "{{ run.inputs.phases.slides.title_card }}", "ken_burns": "{{ run.inputs.phases.slides.ken_burns }}", "slide_durations_ms": "{{ run.inputs.phases.slides.slide_durations_ms }}", "title_card_duration_ms": "{{ run.inputs.phases.slides.title_card_duration_ms }}"} },
     { "id": "report", "action": "analyse.report", "params": {} },
     {
       "id": "store",

@@ -13,6 +13,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use conveyor_produce::manifest;
+use serde_json::Value;
 
 /// One M1 slide row: its inventory id, the blueprint carrying it, the phase and the action.
 const ROWS: [(&str, &str, &str, &str); 7] = [
@@ -190,4 +191,125 @@ fn no_second_deck_renderer_exists() {
             }
         }
     }
+}
+
+/// @verify=U3.P3.1
+#[test]
+fn the_slide_plan_params_are_authored_and_the_slides_bind_the_renderer() {
+    let manifest = loaded();
+    let website_review = manifest
+        .blueprints
+        .iter()
+        .find(|blueprint| blueprint.key == "website_review")
+        .expect("website_review is committed");
+    let slide_plan = website_review
+        .phases
+        .iter()
+        .find(|phase| phase.id == "slide_plan")
+        .expect("website_review carries slide_plan");
+    assert_eq!(slide_plan.action, "analyse.assess");
+    let plan_params = slide_plan
+        .params
+        .as_object()
+        .expect("slide_plan params is an object");
+    for key in [
+        "document_id",
+        "url",
+        "rubric",
+        "slide_count",
+        "theme",
+        "aspect",
+        "title_card",
+        "ken_burns",
+        "source",
+    ] {
+        let expected = format!("{{{{ run.inputs.phases.slide_plan.{key} }}}}");
+        assert_eq!(
+            plan_params.get(key).and_then(Value::as_str),
+            Some(expected.as_str()),
+            "slide_plan.{key} must read the caller's authored plan value"
+        );
+    }
+
+    let slides = website_review
+        .phases
+        .iter()
+        .find(|phase| phase.id == "slides")
+        .expect("website_review carries slides");
+    assert_eq!(
+        slides.action, "decks.render",
+        "the website_review slides bind the offline deck renderer"
+    );
+    let slide_params = slides
+        .params
+        .as_object()
+        .expect("slides params is an object");
+    for key in [
+        "deck",
+        "format",
+        "base",
+        "theme",
+        "aspect",
+        "presenter_notes",
+        "captions_policy",
+        "source",
+        "title_card",
+        "ken_burns",
+        "slide_durations_ms",
+        "title_card_duration_ms",
+    ] {
+        let expected = format!("{{{{ run.inputs.phases.slides.{key} }}}}");
+        assert_eq!(
+            slide_params.get(key).and_then(Value::as_str),
+            Some(expected.as_str()),
+            "slides.{key} must read the caller's authored slide value"
+        );
+    }
+
+    // Every slide row in the seed carries non-empty authored params and binds its declared tool;
+    // the website-review plan row carries its plan params.
+    let path = format!(
+        "{}/../../seed/content-stages.json",
+        env!("CARGO_MANIFEST_DIR")
+    );
+    let raw = std::fs::read_to_string(&path).unwrap_or_else(|error| panic!("read {path}: {error}"));
+    let stages: Value =
+        serde_json::from_str(&raw).unwrap_or_else(|error| panic!("parse {path}: {error}"));
+    let rows = stages["rows"].as_array().expect("content-stages rows");
+    let mut slide_rows = 0;
+    for row in rows {
+        let stage = row["stage"].as_str().expect("a stage name");
+        if !stage.ends_with("_slides") && stage != "website_review_slide_plan" {
+            continue;
+        }
+        let id = row["id"].as_str().expect("a row id");
+        let params = row["params"]
+            .as_object()
+            .unwrap_or_else(|| panic!("{id} ({stage}): params is not an object"));
+        assert!(
+            !params.is_empty(),
+            "{id} ({stage}): params must be non-empty"
+        );
+        if stage == "website_review_slide_plan" {
+            assert_eq!(
+                row["action"].as_str(),
+                Some("analyse.assess"),
+                "{id}: the plan row"
+            );
+            for key in ["slide_count", "theme", "aspect", "source"] {
+                assert!(
+                    params.get(key).is_some(),
+                    "{id}: the plan row carries {key}"
+                );
+            }
+        } else {
+            assert_eq!(
+                row["action"].as_str(),
+                Some("decks.render"),
+                "{id}: slides bind the offline deck renderer"
+            );
+            slide_rows += 1;
+        }
+    }
+    assert_eq!(slide_rows, 6, "the six slide rows bind the renderer");
 }

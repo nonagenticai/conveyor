@@ -26,15 +26,7 @@
     {
       "id": "motion_graphics",
       "action": "media.record_browser",
-      "params": {
-        "url": "{{ run.inputs.phases.motion_graphics.url }}",
-        "session": "{{ run.inputs.phases.motion_graphics.session }}",
-        "duration_ms": "{{ run.inputs.phases.motion_graphics.duration_ms }}",
-        "fps": "{{ run.inputs.phases.motion_graphics.fps }}",
-        "width": "{{ run.inputs.phases.motion_graphics.width }}",
-        "height": "{{ run.inputs.phases.motion_graphics.height }}",
-        "allow_network": true
-      }
+      "params": {"url": "{{ run.inputs.phases.motion_graphics.url }}", "session": "{{ run.inputs.phases.motion_graphics.session }}", "duration_ms": "{{ run.inputs.phases.motion_graphics.duration_ms }}", "fps": "{{ run.inputs.phases.motion_graphics.fps }}", "width": "{{ run.inputs.phases.motion_graphics.width }}", "height": "{{ run.inputs.phases.motion_graphics.height }}", "allow_network": true, "part_id": "{{ run.inputs.phases.motion_graphics.part_id }}", "motion_html": "{{ run.inputs.phases.motion_graphics.motion_html }}", "html": "{{ run.inputs.phases.motion_graphics.motion_html }}", "renderer": "media.record_browser", "title_card": "{{ run.inputs.phases.motion_graphics.title_card }}", "ken_burns": "{{ run.inputs.phases.motion_graphics.ken_burns }}", "slide_durations_ms": "{{ run.inputs.phases.motion_graphics.slide_durations_ms }}", "title_card_duration_ms": "{{ run.inputs.phases.motion_graphics.title_card_duration_ms }}"}
     },
     { "id": "narration", "action": "produce.speech", "params": {} },
     { "id": "render", "action": "media.compile_video", "params": {} }
