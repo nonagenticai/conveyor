@@ -15,8 +15,13 @@ gate refuses you, `conveyor-refusals` names the sanctioned route.
 
 ```bash
 cd .worktrees/issue-N && git rev-parse HEAD
-bash scripts/ci/gate-affected.sh
+GATE_AFFECTED_REMOTE=m1 bash scripts/ci/gate-affected.sh   # on m4: run the gate on m1 over tailnet
 ```
+
+`GATE_AFFECTED_REMOTE=<ssh-host>` routes the gate to a private target there (ephemeral PostgreSQL
+19 + Redis, one gate at a time) and returns its exact exit code; on success the wrapper writes the
+worktree's `conveyor-gate-ok` stamp. A normal run without the variable stays local, and
+`--self-test`/`--walk-check`/`--check-report-selftest` always stay local.
 
 Dispatch `conveyor-gate` to run it when the gate is long or the log will be large: the card
 returns the command, the exit and the SHA, plus at most the first error block — the log never

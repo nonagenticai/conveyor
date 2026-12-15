@@ -1,0 +1,86 @@
+{
+  "buckets": {
+    "blocked": 0,
+    "needs-authoring": 2,
+    "readyauthor": 0,
+    "skip": 0
+  },
+  "dry_run": false,
+  "evidence": "docs/evidence/reauthor/2026-12-14/tranche-02-authoring/reauth.json.evidence.md",
+  "failed": [],
+  "gate": "documents.publish",
+  "generated_at": "2026-12-14T13:05:08+00:00",
+  "items": [
+    {
+      "approval_id": "01a274a8-5978-7b64-a93e-7e339d721f75",
+      "authoring_artefact": "worklist:docs/evidence/reauthor/2026-12-14/worklist",
+      "body_sha256": "7c65d787bfe6115618ab871823cd07d02b70b5289015d5585acedf2058ad1bbd",
+      "bucket": "needs-authoring",
+      "category": "decision",
+      "claim_id": "output:01a1ff58-b79a-70dc-a429-20345ad49214",
+      "decision": null,
+      "document_id": "01a274a8-3aff-74a7-b50f-fcd4135f070d",
+      "owner_member_id": "01a1efd4-c3e5-7b74-b32b-1b15683a8c4e",
+      "publish_requested_at": "2026-12-14T13:05:15.420467Z",
+      "published_at": null,
+      "published_version": null,
+      "recovered": {
+        "body_file": "docs/evidence/reauthor/2026-12-14/tranche-02-authoring/bodies/01a1ff58-b79a-70dc-a429-20345ad49214.md",
+        "rationale": "authored by a fresh authoring agent from the live document; validated by a fresh independent validator",
+        "sha256": "7c65d787bfe6115618ab871823cd07d02b70b5289015d5585acedf2058ad1bbd",
+        "source": "worklist:docs/evidence/reauthor/2026-12-14/worklist"
+      },
+      "request_version": 1,
+      "requested_by": "01a1efd4-c3e5-7b74-b32b-1b15683a8c4e",
+      "required_headings": [
+        "Context",
+        "Decision",
+        "Consequences",
+        "Evidence"
+      ],
+      "source_id": "01a1ff58-b79a-70dc-a429-20345ad49214",
+      "state": "in review: approval pending",
+      "title": "Correction \u2014 conformance baseline v4's snapshot hash (2026-11-21)",
+      "version": 1
+    },
+    {
+      "approval_id": "01a274a8-8ddf-7d07-8cf7-63b059c5da20",
+      "authoring_artefact": "worklist:docs/evidence/reauthor/2026-12-14/worklist",
+      "body_sha256": "7c65d787bfe6115618ab871823cd07d02b70b5289015d5585acedf2058ad1bbd",
+      "bucket": "needs-authoring",
+      "category": "decision",
+      "claim_id": "output:01a26649-76dc-741f-802e-0426b974265e",
+      "decision": null,
+      "document_id": "01a274a8-6cb5-7199-939f-88383aaf4b9a",
+      "owner_member_id": "01a1efd4-c3e5-7b74-b32b-1b15683a8c4e",
+      "publish_requested_at": "2026-12-14T13:05:28.389700Z",
+      "published_at": null,
+      "published_version": null,
+      "recovered": {
+        "body_file": "docs/evidence/reauthor/2026-12-14/tranche-02-authoring/bodies/01a26649-76dc-741f-802e-0426b974265e.md",
+        "rationale": "authored by a fresh authoring agent from the live document; validated by a fresh independent validator",
+        "sha256": "7c65d787bfe6115618ab871823cd07d02b70b5289015d5585acedf2058ad1bbd",
+        "source": "worklist:docs/evidence/reauthor/2026-12-14/worklist"
+      },
+      "request_version": 1,
+      "requested_by": "01a1efd4-c3e5-7b74-b32b-1b15683a8c4e",
+      "required_headings": [
+        "Context",
+        "Decision",
+        "Consequences",
+        "Evidence"
+      ],
+      "source_id": "01a26649-76dc-741f-802e-0426b974265e",
+      "state": "in review: approval pending",
+      "title": "Correction \u2014 conformance baseline v4's snapshot hash (2026-11-21)",
+      "version": 1
+    }
+  ],
+  "limit": 2,
+  "population": 2,
+  "recover": "docs/evidence/reauthor/2026-12-14/tranche-02-authoring/recover.json",
+  "schema": "reauthor-receipt/v2",
+  "skipped": [],
+  "tenant": "nonagentic",
+  "worklist": "docs/evidence/reauthor/2026-12-14/worklist"
+}

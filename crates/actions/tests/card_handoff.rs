@@ -1242,3 +1242,69 @@ async fn assigning_a_ready_work_package_starts_the_run() {
     assert_eq!(stored_binding, Some(binding), "the card names the binding");
     assert_eq!(runs, 1, "exactly one run was started");
 }
+
+/// #2604 P3 — `cards.assign` shares `runs.create`'s root-run path, so a paused project refuses
+/// the handoff with the same `409 project_not_active` and writes no run, binding or memory.
+#[tokio::test]
+async fn a_handoff_on_a_paused_project_is_refused() {
+    let (pg, seeded, running) = fixture().await;
+    let (board, lane) = board_and_lane(&running).await;
+    let board_uuid = Uuid::parse_str(&board).expect("board id");
+    let project_id: Uuid =
+        sqlx::query_scalar("SELECT project_id FROM board WHERE tenant_id = $1 AND id = $2")
+            .bind(seeded.tenant_id)
+            .bind(board_uuid)
+            .fetch_one(&pg.super_pool)
+            .await
+            .expect("the board's project");
+    let (binding, _) =
+        seed_binding(&pg, seeded.tenant, "handoff-paused", BindingStatus::Active).await;
+    let artifact = seed_artifact(&pg, seeded.tenant).await;
+    let (status, card) = create_card(&running, &board, &lane, None).await;
+    assert_eq!(status, 201, "{card}");
+    let card_id = Uuid::parse_str(&text(output(&card), "id")).expect("card id");
+    let etag = etag_of_card(&running, card_id).await;
+
+    let (status, paused) = running
+        .invoke(
+            "projects.pause",
+            TOKEN,
+            json!({"id": project_id}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{paused}");
+
+    let (status, refused) = running
+        .invoke(
+            "cards.assign",
+            TOKEN,
+            json!({
+                "card_id": card_id,
+                "job_binding_id": binding,
+                "note": "the project is paused",
+                "acceptance": ["the handoff is refused"],
+                "artifact_ids": [artifact],
+            }),
+            Some(&etag),
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 409, "{refused}");
+    assert_eq!(refused["type"], "project_not_active", "{refused}");
+    assert!(
+        refused["detail"]
+            .as_str()
+            .unwrap_or_default()
+            .contains("not active"),
+        "{refused}"
+    );
+    let (stored_binding, runs, jobs, memories) = stored(&pg, seeded.tenant, card_id).await;
+    assert_eq!(stored_binding, None, "the refused handoff wrote no binding");
+    assert_eq!(runs, 0, "the refused handoff wrote no run");
+    assert_eq!(jobs, 0, "the refused handoff wrote no job");
+    assert_eq!(memories, 0, "the refused handoff wrote no memory");
+}

@@ -9,6 +9,7 @@ use serde_json::{Value, json};
 
 use crate::api::{ApiError, InvokeOptions};
 use crate::components::{Empty, ErrorPanel, StatusPill, Tile, fmt_int};
+use crate::jobs_start::start_run;
 use crate::screens::v2_data::{int, read_rows, text};
 use crate::state::AppCtx;
 
@@ -291,27 +292,27 @@ fn JobDetailBody(detail: JobDetail, job_id: String, refresh: Callback<()>) -> im
         }
     };
 
-    let start = move |binding_id: String| {
+    let start = move |binding: Value| {
         let ctx = ctx;
         let card = card_id.get();
         let hash = expected_hash.get();
         leptos::task::spawn_local(async move {
-            let mut input = json!({ "card_id": card, "job_binding_id": binding_id });
-            if !hash.is_empty() {
-                input["release_hash"] = json!(hash);
-            }
-            match ctx
-                .invoke("runs.create", input, InvokeOptions::default())
-                .await
-            {
-                Ok(invocation) => {
-                    notice.set(Some(format!(
-                        "Run {} started.",
-                        text(&invocation.output, "id")
-                    )));
-                }
-                Err(error) => notice.set(Some(error.to_string())),
-            }
+            let outcome = start_run(
+                |action, input| async move {
+                    ctx.invoke(action, input, InvokeOptions::default())
+                        .await
+                        .map(|invocation| invocation.output)
+                        .map_err(|error| error.to_string())
+                },
+                &card,
+                &binding,
+                &hash,
+            )
+            .await;
+            let notice_text = match outcome {
+                Ok(notice) | Err(notice) => notice,
+            };
+            notice.set(Some(notice_text));
         });
     };
 
@@ -348,15 +349,14 @@ fn JobDetailBody(detail: JobDetail, job_id: String, refresh: Callback<()>) -> im
                     <thead><tr><th>"Pinned release"</th><th>"Executor"</th><th>"Status"</th><th>"Start a run"</th></tr></thead>
                     <tbody>
                         {bindings.into_iter().map(|row| {
-                            let binding_id = text(&row, "id");
-                            let start_id = binding_id.clone();
+                            let start_row = row.clone();
                             view! {
                                 <tr>
                                     <td class="mono" title=text(&row, "release_hash")>{short(text(&row, "release_hash"))}</td>
                                     <td>{text(&row, "executor_kind")}</td>
                                     <td><StatusPill status=text(&row, "status")/></td>
                                     <td>
-                                        <button class="btn small" on:click=move |_| start(start_id.clone())>
+                                        <button class="btn small" on:click=move |_| start(start_row.clone())>
                                             "Start run"
                                         </button>
                                     </td>

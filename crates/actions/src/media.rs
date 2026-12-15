@@ -65,6 +65,8 @@ pub const OCR: &str = "media.ocr";
 pub const PRODUCE_VIDEO: &str = "media.produce_video";
 /// A browser page stepped through virtual time and encoded into a video.
 pub const RECORD_BROWSER: &str = "media.record_browser";
+/// Crawl an app's pages through a browser and archive a screenshot of each.
+pub const INSPECT_APP: &str = "media.inspect_app";
 /// The one work-directory name `media.record_browser` resolves its session to.
 ///
 /// The session is a write-only payload sealed into the tenant secret store; the job carries only
@@ -151,7 +153,7 @@ pub const GHERKIN_REPORT: &str = "report.json";
 /// `media.mux_video` lives in [`crate::media_mux`] because it was delivered alongside a
 /// concurrent edit of this file (#1802 P4); it is still one of this group's job kinds, so the
 /// probe's test names it here.
-pub const KINDS: [&str; 15] = [
+pub const KINDS: [&str; 16] = [
     RENDER_HTML,
     COMPILE_VIDEO,
     THUMBNAIL,
@@ -167,6 +169,7 @@ pub const KINDS: [&str; 15] = [
     RENDER_SEGMENT,
     EXPORT_CAPTIONS,
     crate::media_mux::MUX_VIDEO,
+    INSPECT_APP,
 ];
 
 /// `media.generate_image` — the one capability served by an external model host rather than by the
@@ -204,7 +207,7 @@ pub const DIRECT_KINDS: [&str; 5] = [
 ];
 
 /// The kinds that produce an artefact. The other four only measure.
-pub const WRITE_KINDS: [&str; 11] = [
+pub const WRITE_KINDS: [&str; 12] = [
     RENDER_HTML,
     COMPILE_VIDEO,
     THUMBNAIL,
@@ -216,6 +219,7 @@ pub const WRITE_KINDS: [&str; 11] = [
     RENDER_SEGMENT,
     EXPORT_CAPTIONS,
     crate::media_mux::MUX_VIDEO,
+    INSPECT_APP,
 ];
 
 /// The kinds served directly (no executor envelope, no job row) that **write** the store without
@@ -301,13 +305,37 @@ const MAX_ARTEFACT_BYTES: i64 = 256 * 1024 * 1024;
 ///
 /// A payload that declares `limits` must state every one of them, so a media envelope cannot
 /// declare only `max_output_bytes` and leave the rest at a zero the executor would read as
-/// "unbounded". These three mirror the dispatcher's defaults; only the output total is widened,
-/// to cover the whole declared artefact set.
+/// "unbounded". These three mirror the dispatcher's defaults and every non-heavy kind declares
+/// them; a heavy ffmpeg kind ([`heavy_kind`]) declares the `HEAVY_*` caps instead. The output
+/// total is widened in both cases, to cover the whole declared artefact set.
 const JOB_CPU_MILLIS: u32 = 500;
 /// `runner_dispatch::default_limits`' memory default, restated.
 const JOB_MEMORY_BYTES: i64 = 512 * 1024 * 1024;
 /// `runner_dispatch::default_limits`' wall-clock default, restated.
 const JOB_WALL_SECS: i64 = 900;
+
+/// The limits the ffmpeg render kinds declare instead of the dispatcher defaults.
+///
+/// Measured 2026-12-13 on the runner node: a render job was memcg-OOM-killed with `task=ffmpeg` and
+/// `anon-rss 517752 kB`, already past the 512 MiB `JOB_MEMORY_BYTES` default before the render
+/// finished. 2 GiB is the first cap with headroom for a 1080p two-segment render; the CPU and
+/// wall-clock caps rise with it so the runner does not kill a render the larger memory allows.
+const HEAVY_CPU_MILLIS: u32 = 2000;
+const HEAVY_MEMORY_BYTES: i64 = 2 * 1024 * 1024 * 1024;
+const HEAVY_WALL_SECS: i64 = 1800;
+
+/// The media kinds whose executor runs ffmpeg over whole segments and therefore needs `HEAVY_*`.
+///
+/// The runner's defaults cap every job at 512 MiB. A timeline render decodes and concatenates
+/// every segment, and a segment/compile/produce render re-encodes a whole stream; ffmpeg's frame
+/// buffers for that work do not fit the default (measured `anon-rss 517752 kB`, 2026-12-13).
+/// Probe, analysis and OCR kinds keep the dispatcher defaults.
+fn heavy_kind(kind: &str) -> bool {
+    kind == RENDER_TIMELINE
+        || kind == RENDER_SEGMENT
+        || kind == COMPILE_VIDEO
+        || kind == PRODUCE_VIDEO
+}
 
 /// The typed envelope the runner dispatch reads: the params, the inputs and the closed output set.
 ///
@@ -322,16 +350,21 @@ const JOB_WALL_SECS: i64 = 900;
 /// (`crates/domain/src/runner.rs`). With every artefact at `MAX_ARTEFACT_BYTES`, the total is the
 /// sum of the declared set — one artefact's worth when the set is empty, so an empty declaration
 /// still states the same ceiling it was built with.
-fn job_payload(params: Value, inputs: Vec<Input>, outputs: Vec<Output>) -> JobEnvelope {
+fn job_payload(kind: &str, params: Value, inputs: Vec<Input>, outputs: Vec<Output>) -> JobEnvelope {
     let max_output_bytes = MAX_ARTEFACT_BYTES.saturating_mul(outputs.len().max(1) as i64);
+    let (cpu_millis, memory_bytes, wall_secs) = if heavy_kind(kind) {
+        (HEAVY_CPU_MILLIS, HEAVY_MEMORY_BYTES, HEAVY_WALL_SECS)
+    } else {
+        (JOB_CPU_MILLIS, JOB_MEMORY_BYTES, JOB_WALL_SECS)
+    };
     JobEnvelope {
         params: Some(params),
         inputs,
         outputs,
         limits: Some(Limits {
-            cpu_millis: JOB_CPU_MILLIS,
-            memory_bytes: JOB_MEMORY_BYTES,
-            wall_secs: JOB_WALL_SECS,
+            cpu_millis,
+            memory_bytes,
+            wall_secs,
             max_output_bytes,
         }),
         correlation_id: None,
@@ -516,6 +549,14 @@ fn declared_outputs(kind: &str, params: &Value) -> Vec<Declared> {
             name: "waveform.json".to_owned(),
             content_type: "application/json",
         }],
+        // apps/media's browser crawler archives one `screenshots.zip` for every run: the job
+        // always writes it, so it is always declared. The runner refuses a declared-but-missing
+        // output, and a crawl's individual screen count is unknown at enqueue; one fixed archive
+        // name is the honest declaration.
+        INSPECT_APP => vec![Declared {
+            name: "screenshots.zip".to_owned(),
+            content_type: "application/zip",
+        }],
         // ⛔ NOT DECLARED, with the reason, because a silent `[]` is how an artefact goes missing:
         //
         // `media.thumbnail` and `media.concat_audio` write under `{namespace}/` (thumbnail.rs:88,
@@ -614,7 +655,8 @@ pub(crate) async fn enqueue_job(
             max_bytes: MAX_ARTEFACT_BYTES,
         })
         .collect();
-    let payload = serde_json::to_value(job_payload(params, inputs, outputs)).map_err(|error| {
+    let envelope = job_payload(kind, params, inputs, outputs);
+    let payload = serde_json::to_value(envelope).map_err(|error| {
         tracing::error!(%error, kind, "media: the job payload does not serialise");
         ActionError::internal()
     })?;
@@ -656,6 +698,344 @@ pub(crate) async fn enqueue_job(
         job_id,
         kind: kind.to_owned(),
     })
+}
+
+// ── deliverable video documents ──────────────────────────────────────────────────────────
+
+/// A 422 on the delivery list, named by the action that asked for the document.
+fn delivery_refusal(code: &str, detail: impl Into<String>) -> ActionError {
+    ActionError::invalid_input(vec![FieldError {
+        field: "documents".to_owned(),
+        code: code.to_owned(),
+        detail: detail.into(),
+    }])
+}
+
+/// The stored document's title for one job's video artefact.
+///
+/// The kind names what the job did; the artefact's own file name keeps the output identifiable.
+fn video_document_title(kind: &str, artefact_name: &str) -> String {
+    let label = if kind == crate::media_mux::MUX_VIDEO {
+        "Narrated video"
+    } else if kind == COMPILE_VIDEO {
+        "Compiled video"
+    } else if kind == RECORD_BROWSER {
+        "Recorded video"
+    } else if kind == PRODUCE_VIDEO {
+        "Produced video"
+    } else if kind == RENDER_TIMELINE {
+        "Rendered video"
+    } else if kind == RENDER_SEGMENT {
+        "Rendered segment"
+    } else {
+        "Video"
+    };
+    format!("{label} {artefact_name}")
+}
+
+/// One job's rendered video artefact, whether read from the runner's stored artefact row or
+/// from the capability result document the job carries on `payload.result`.
+struct DeliverableVideo {
+    name: String,
+    sha256: String,
+    bytes: i64,
+    content_type: String,
+    object_key: String,
+}
+
+/// The capability's own result document on a job payload, when it carries one.
+///
+/// A runner report stores the result document bare (`payload.result.output`, ...); a recorded
+/// run-result wrapper nests it under `result` beside a `status` of `succeeded`/`failed`.
+fn capability_result(payload: &Value) -> Option<&Value> {
+    let result = payload.get("result")?;
+    let wrapped = result
+        .get("result")
+        .filter(|inner| inner.is_object())
+        .filter(|_| {
+            matches!(
+                result.get("status").and_then(Value::as_str),
+                Some("succeeded") | Some("failed")
+            )
+        });
+    if wrapped.is_some() {
+        wrapped
+    } else if result.is_object() {
+        Some(result)
+    } else {
+        None
+    }
+}
+
+/// Store one succeeded media job's rendered video as an active tenant document.
+///
+/// The bytes already live in conveyor's own object store: the runner wrote them and bound a
+/// `runner_artefact` row to the job's latest succeeded attempt. This function writes a `document`
+/// row naming that object key and hash — it never copies the bytes — with `content_type =
+/// video/mp4`, and carries the job id, the job kind and the artefact name in the document's
+/// metadata. The artefact is the job's first declared `video/mp4` output the attempt stored, so a
+/// `media.render_timeline` job's final render wins over its per-segment files.
+///
+/// A job completed through the store's result channel without a runner attempt carries the
+/// executor's result document on `payload.result`; its `output`, `sha256`, `bytes` and content
+/// type identify the artefact and the object key follows the runner's upload-path convention for
+/// the job's attempt (the first attempt when the job was never claimed).
+///
+/// The document id is derived from the tenant, the job and the artefact's sha256, so a re-run
+/// reuses the same active row instead of writing a second copy. Every refusal is a typed 422 on
+/// `documents`: an unknown id (the same `not_found` refusal a missing document gets), a job that
+/// has not succeeded, a failed latest attempt, or a job that stored no video/mp4 artefact.
+pub async fn store_video_artefact_tx(
+    tx: &mut PgConnection,
+    ctx: &HandlerCtx,
+    job_id: Uuid,
+    action: &'static str,
+) -> Result<store::document::DocumentRecord, ActionError> {
+    let job = store::jobs::get_tx(&mut *tx, ctx.tenant, job_id)
+        .await
+        .map_err(|error| {
+            tracing::error!(%error, %job_id, action, "media: read the delivery job");
+            ActionError::internal()
+        })?
+        .ok_or_else(|| {
+            delivery_refusal(
+                "not_found",
+                format!("document {job_id} is not in this tenant"),
+            )
+        })?;
+    if job.status != "succeeded" {
+        return Err(delivery_refusal(
+            "not_succeeded",
+            format!(
+                "job {job_id} has status {}; only a succeeded job can be delivered",
+                job.status
+            ),
+        ));
+    }
+    let run = store::runner::latest_tx(&mut *tx, ctx.tenant, job_id)
+        .await
+        .map_err(|error| {
+            tracing::error!(%error, %job_id, action, "media: read the delivery job's attempt");
+            ActionError::internal()
+        })?;
+    if let Some(run) = &run
+        && !matches!(run.status.as_str(), "succeeded" | "reported")
+    {
+        return Err(delivery_refusal(
+            "not_succeeded",
+            format!(
+                "job {job_id}'s latest attempt has status {}, not succeeded",
+                run.status
+            ),
+        ));
+    }
+    let declared_video_names: Vec<&str> = job
+        .payload
+        .get("outputs")
+        .and_then(Value::as_array)
+        .map(|outputs| {
+            outputs
+                .iter()
+                .filter(|output| {
+                    output
+                        .get("content_type")
+                        .and_then(Value::as_str)
+                        .is_some_and(|content_type| content_type.eq_ignore_ascii_case("video/mp4"))
+                })
+                .filter_map(|output| output.get("name").and_then(Value::as_str))
+                .collect()
+        })
+        .unwrap_or_default();
+    let mut artefact: Option<DeliverableVideo> = None;
+    if let Some(run) = &run {
+        let artefacts = store::runner::artefacts_tx(&mut *tx, run.id)
+            .await
+            .map_err(|error| {
+                tracing::error!(%error, %job_id, action, "media: read the delivery job's artefacts");
+                ActionError::internal()
+            })?;
+        let stored = declared_video_names
+            .iter()
+            .find_map(|name| {
+                artefacts.iter().find(|artefact| {
+                    artefact.name.as_str() == *name
+                        && artefact.content_type.eq_ignore_ascii_case("video/mp4")
+                })
+            })
+            .or_else(|| {
+                artefacts
+                    .iter()
+                    .find(|artefact| artefact.content_type.eq_ignore_ascii_case("video/mp4"))
+            });
+        if let Some(row) = stored {
+            artefact = Some(DeliverableVideo {
+                name: row.name.clone(),
+                sha256: row.sha256.clone(),
+                bytes: row.bytes,
+                content_type: row.content_type.clone(),
+                object_key: row.object_key.clone(),
+            });
+        }
+    }
+    // A job completed through the store's result channel without a runner attempt (the test
+    // harness' `complete_job`, or an in-process capability) carries the executor's result
+    // document on `payload.result`: its `output`, `sha256`, `bytes` and content type are the
+    // artefact's identity, and the object key is the runner's own upload-path convention for the
+    // job's attempt (the first attempt when the job was never claimed).
+    let result = if artefact.is_none() {
+        capability_result(&job.payload)
+    } else {
+        None
+    };
+    if let Some(result) = result {
+        let name = result
+            .get("output")
+            .or_else(|| result.get("name"))
+            .and_then(Value::as_str)
+            .filter(|name| {
+                !name.is_empty()
+                    && *name != "."
+                    && *name != ".."
+                    && !name.contains('/')
+                    && !name.contains('\\')
+            });
+        let sha256 = result
+            .get("sha256")
+            .and_then(Value::as_str)
+            .filter(|sha| sha.len() == 64 && sha.chars().all(|c| c.is_ascii_hexdigit()));
+        let bytes = result
+            .get("bytes")
+            .and_then(Value::as_i64)
+            .filter(|bytes| *bytes > 0);
+        if let (Some(name), Some(sha256), Some(bytes)) = (name, sha256, bytes) {
+            let content_type = result
+                .get("content_type")
+                .and_then(Value::as_str)
+                .or_else(|| {
+                    job.payload
+                        .get("outputs")
+                        .and_then(Value::as_array)
+                        .and_then(|outputs| {
+                            outputs.iter().find(|output| {
+                                output.get("name").and_then(Value::as_str) == Some(name)
+                            })
+                        })
+                        .and_then(|output| output.get("content_type").and_then(Value::as_str))
+                })
+                .unwrap_or("video/mp4");
+            if content_type.eq_ignore_ascii_case("video/mp4") {
+                let attempt = run
+                    .as_ref()
+                    .map(|run| run.attempt)
+                    .unwrap_or(if job.attempts > 0 { job.attempts } else { 1 });
+                let object_key = format!(
+                    "tenant/{}/jobs/{job_id}/{attempt}/{name}",
+                    ctx.tenant.as_uuid()
+                );
+                artefact = Some(DeliverableVideo {
+                    name: name.to_owned(),
+                    sha256: sha256.to_owned(),
+                    bytes,
+                    content_type: content_type.to_owned(),
+                    object_key,
+                });
+            }
+        }
+    }
+    let artefact = artefact.ok_or_else(|| {
+        delivery_refusal(
+            "no_video_artefact",
+            format!("job {job_id} ({}) stored no video/mp4 artefact", job.kind),
+        )
+    })?;
+
+    let job_text = job_id.to_string();
+    let document_id = Uuid::new_v5(
+        &Uuid::NAMESPACE_URL,
+        format!(
+            "conveyor:media-video:{}:{job_id}:{}",
+            ctx.tenant.as_uuid(),
+            artefact.sha256
+        )
+        .as_bytes(),
+    );
+    let recorded_by = (!ctx.actor_id.is_nil()).then_some(ctx.actor_id);
+    if let Some(existing) = store::document::get_document_tx(&mut *tx, ctx.tenant, document_id)
+        .await
+        .map_err(|error| {
+            tracing::error!(%error, %job_id, action, "media: read the existing video document");
+            ActionError::internal()
+        })?
+    {
+        let same_job = existing
+            .meta
+            .get("job_id")
+            .and_then(Value::as_str)
+            .is_some_and(|id| id == job_text.as_str());
+        let same_hash = existing.content_hash.as_deref() == Some(artefact.sha256.as_str());
+        if existing.status == "active" && same_job && same_hash {
+            return Ok(existing);
+        }
+        return Err(delivery_refusal(
+            "document_conflict",
+            format!(
+                "the video document for job {job_id} already exists as {} ({})",
+                existing.id, existing.status
+            ),
+        ));
+    }
+
+    let title = video_document_title(&job.kind, &artefact.name);
+    let meta = serde_json::json!({
+        "content_type": artefact.content_type.clone(),
+        "size_bytes": artefact.bytes,
+        "sha256": artefact.sha256.clone(),
+        "job_id": job_text,
+        "job_kind": job.kind.clone(),
+        "artefact": artefact.name.clone(),
+        "action": action,
+    });
+    let record = store::document::create_document_tx(
+        &mut *tx,
+        ctx.tenant,
+        &store::document::NewDocument {
+            id: document_id,
+            project_id: None,
+            card_id: None,
+            parent_document_id: None,
+            kind: "document".to_owned(),
+            title,
+            status: "active".to_owned(),
+            object_key: Some(artefact.object_key.clone()),
+            content_hash: Some(artefact.sha256.clone()),
+            body: None,
+            external_ref: None,
+            meta,
+            publishable: false,
+            category: None,
+            unit: None,
+            created_by: recorded_by,
+            updated_by: recorded_by,
+        },
+    )
+    .await
+    .map_err(|error| {
+        tracing::error!(%error, %job_id, action, "media: store the video document");
+        ActionError::internal()
+    })?;
+    store::document::write_document_revision_tx(
+        &mut *tx,
+        ctx.tenant,
+        &record,
+        "created",
+        recorded_by,
+    )
+    .await
+    .map_err(|error| {
+        tracing::error!(%error, %job_id, action, "media: append the video document revision");
+        ActionError::internal()
+    })?;
+    Ok(record)
 }
 
 // ── views ────────────────────────────────────────────────────────────────────────────────
@@ -1338,6 +1718,30 @@ impl ProduceVideoIn {
             ));
         }
         serde_json::to_value(self).map_err(|_| ActionError::internal())
+    }
+}
+
+// ── media.inspect_app ───────────────────────────────────────────────────────────────────
+
+/// `media.inspect_app` input.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct InspectAppIn {
+    /// The app's entry page; a crawl starts here and follows the app's own links.
+    pub url: String,
+    /// The crawl's page budget. The executor applies its own default when absent.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub max_pages: Option<u32>,
+}
+
+impl InspectAppIn {
+    fn params(self) -> Result<Value, ActionError> {
+        let parsed =
+            url::Url::parse(&self.url).map_err(|_| invalid("url", "must be an absolute URL"))?;
+        if !matches!(parsed.scheme(), "http" | "https") {
+            return Err(invalid("url", "must be an http or https URL"));
+        }
+        Ok(serde_json::json!({"url": self.url, "max_pages": self.max_pages}))
     }
 }
 
@@ -2332,6 +2736,27 @@ async fn media_record_browser(
     enqueue_job(tx, &ctx, RECORD_BROWSER, params, documents).await
 }
 
+/// Crawl an app's pages through a browser and archive a screenshot of each.
+#[crate::action(
+    name = "media.inspect_app",
+    version = 1,
+    kind = "internal",
+    scopes = ["capabilities:write"],
+    idempotent = true,
+    timeout_ms = 30000,
+    effect = "write",
+    confirm = "none",
+    tenancy = "tenant"
+)]
+async fn media_inspect_app(
+    tx: &mut PgConnection,
+    ctx: HandlerCtx,
+    input: InspectAppIn,
+) -> Result<MediaJobOut, ActionError> {
+    let params = input.params()?;
+    enqueue_job(tx, &ctx, INSPECT_APP, params, None).await
+}
+
 /// Run a Gherkin feature against one page.
 #[crate::action(
     name = "media.run_gherkin",
@@ -2439,7 +2864,7 @@ mod tests {
                 max_bytes: MAX_ARTEFACT_BYTES,
             },
         ];
-        let envelope = job_payload(json!({}), Vec::new(), outputs.clone());
+        let envelope = job_payload(RENDER_TIMELINE, json!({}), Vec::new(), outputs.clone());
         let max_output_bytes = envelope.limits.expect("limits declared").max_output_bytes;
         assert_eq!(max_output_bytes, 2 * MAX_ARTEFACT_BYTES);
         assert!(
@@ -2447,8 +2872,28 @@ mod tests {
             "the declared total must cover every artefact: {max_output_bytes}"
         );
 
-        let empty = job_payload(json!({}), Vec::new(), Vec::new());
+        let empty = job_payload(RENDER_TIMELINE, json!({}), Vec::new(), Vec::new());
         assert_eq!(empty.limits.unwrap().max_output_bytes, MAX_ARTEFACT_BYTES);
+    }
+
+    #[test]
+    // @verify=MEM.P1.1
+    fn the_render_kinds_declare_their_memory() {
+        let output = Output {
+            name: "render.mp4".to_owned(),
+            content_type: "video/mp4".to_owned(),
+            max_bytes: MAX_ARTEFACT_BYTES,
+        };
+        let render = job_payload(RENDER_TIMELINE, json!({}), Vec::new(), vec![output]);
+        let limits = render.limits.expect("limits declared");
+        assert_eq!(limits.memory_bytes, 2 * 1024 * 1024 * 1024);
+        assert_eq!(limits.wall_secs, 1800);
+        assert_eq!(limits.cpu_millis, 2000);
+
+        let light = job_payload(OCR, json!({}), Vec::new(), Vec::new());
+        let limits = light.limits.expect("limits declared");
+        assert_eq!(limits.memory_bytes, 512 * 1024 * 1024);
+        assert_eq!(limits.wall_secs, 900);
     }
 
     #[test]
@@ -2836,8 +3281,9 @@ mod declared {
     ///
     /// M5V W5 added the three timeline kinds below; each declares the one file §6.3 names, so
     /// this table had to grow with them. W6 adds the proxy and waveform kinds, whose executors
-    /// write one file each.
-    const ONE_ARTEFACT: [&str; 10] = [
+    /// write one file each. `media.inspect_app` archives one `screenshots.zip` per run, so it
+    /// writes exactly one artefact too.
+    const ONE_ARTEFACT: [&str; 11] = [
         RENDER_HTML,
         COMPILE_VIDEO,
         PRODUCE_VIDEO,
@@ -2848,6 +3294,7 @@ mod declared {
         EXPORT_CAPTIONS,
         PROXY,
         WAVEFORM,
+        INSPECT_APP,
     ];
 
     #[test]

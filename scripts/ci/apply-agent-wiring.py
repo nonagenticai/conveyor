@@ -99,6 +99,64 @@ def field(body: dict, name: str):
     return out.get(name) if isinstance(out, dict) else None
 
 
+def _parse_scalar(value: str) -> str:
+    return value.strip().strip("'\"")
+
+
+def _parse_flow_list(value: str) -> list[str]:
+    value = value.strip()
+    if not (value.startswith("[") and value.endswith("]")):
+        return []
+    inner = value[1:-1].strip()
+    if not inner:
+        return []
+    return [
+        item.strip().strip("'\"")
+        for item in inner.split(",")
+        if item.strip().strip("'\"")
+    ]
+
+
+def process_agents(root: Path) -> list[dict]:
+    """The top-level `agent:` block of each seed/processes/types/*.yaml, as declarations."""
+    agents: list[dict] = []
+    for path in sorted((root / "seed" / "processes" / "types").glob("*.yaml")):
+        inside = False
+        key = None
+        model = None
+        allowed: list[str] = []
+        for raw in path.read_text(encoding="utf-8").splitlines():
+            if not inside:
+                if raw.strip() == "agent:" and not raw[:1].isspace():
+                    inside = True
+                continue
+            stripped = raw.strip()
+            if not stripped or stripped.startswith("#"):
+                continue
+            if not raw[:1].isspace():
+                inside = False
+                continue
+            name, _, value = stripped.partition(":")
+            if name == "key":
+                key = _parse_scalar(value)
+            elif name == "model":
+                model = _parse_scalar(value)
+            elif name == "allowed_actions":
+                allowed = _parse_flow_list(value)
+        if key is None:
+            continue
+        agents.append(
+            {
+                "key": key,
+                "model": model,
+                "allowed_actions": allowed,
+                "tools_call": "tools.call" in allowed,
+                "source": f"seed/processes/types/{path.name}",
+            }
+        )
+    return agents
+
+
 tenant = os.environ.get("TENANT", "nonagentic")
 actor = os.environ.get("ACTOR_ID", "").strip()
 if not actor:
@@ -170,6 +228,54 @@ for key, text in sorted(role_text.items()):
             "allowed_actions": out.get("allowed_actions"),
             "model_ref": out.get("model_ref"),
             "prompt_ref": out.get("prompt_ref"),
+        }
+    )
+
+# conveyor#2591: the engineering process agents of `seed/processes/types/*.yaml` that declare
+# `tools.call` reconcile the declaration's allowed_actions onto the live process agent. The
+# grants loop below also ensures `tools.call` on every granted agent.
+recorded_process_agents: list[dict] = []
+for declared_agent in process_agents(ROOT):
+    if not declared_agent["tools_call"]:
+        continue
+    key = declared_agent["key"]
+    agent = agents.get(key)
+    if agent is None:
+        fail(f"{key}: declared process agent is not in this tenant (install the catalogue first)")
+    agent_id = agent["id"]
+    read = invoke("capability_agents.get", {"agent_id": agent_id})
+    out = read.get("output", read)
+    allowed = list(out.get("allowed_actions") or [])
+    desired = list(declared_agent["allowed_actions"])
+    if "tools.call" not in desired:
+        desired.append("tools.call")
+    changed = False
+    for action in desired:
+        if action not in allowed:
+            allowed.append(action)
+            changed = True
+    if changed:
+        invoke(
+            "capability_agents.update",
+            {
+                "agent_id": agent_id,
+                "_version": out.get("version"),
+                "allowed_actions": allowed,
+            },
+        )
+        read = invoke("capability_agents.get", {"agent_id": agent_id})
+        out = read.get("output", read)
+        allowed = list(out.get("allowed_actions") or [])
+    missing = [action for action in desired if action not in allowed]
+    if missing:
+        fail(f"{key}: allowed_actions did not round-trip; missing {missing}")
+    recorded_process_agents.append(
+        {
+            "agent_key": key,
+            "agent_id": agent_id,
+            "allowed_actions": allowed,
+            "declared_allowed_actions": desired,
+            "source": declared_agent["source"],
         }
     )
 
@@ -317,6 +423,7 @@ payload = {
     "recorded_at": recorded_at,
     "declaration": str(DECLARATION.relative_to(ROOT)),
     "agents": recorded,
+    "process_agents": recorded_process_agents,
     "grant_declaration": str(GRANTS.relative_to(ROOT)),
     "grants": recorded_grants,
 }
@@ -338,6 +445,6 @@ payload = {
     encoding="utf-8",
 )
 print(
-    f"OK: {len(recorded)} role texts applied, {len(recorded_grants)} grants applied; "
-    f"evidence {evidence_dir}"
+    f"OK: {len(recorded)} role texts applied, {len(recorded_process_agents)} process agents "
+    f"reconciled, {len(recorded_grants)} grants applied; evidence {evidence_dir}"
 )

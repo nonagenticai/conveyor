@@ -80,3 +80,64 @@ theorem wave1_approval : Wave1Approval := by
 theorem wave1_version : Wave1Version := by
   intro c
   cases c <;> simp [conveyor_proof_core.tolerated, documentedTolerated]
+
+/-! ## Wave 2 (#2579): the effect ceiling, the scope authorisation table and WIP admission
+
+The statements are generated into `generated/Spec.lean` from `proof/vocabulary.toml`
+(`Wave2Effect`, `Wave2Scope`, `Wave2Wip`) and `#check`-pinned to the Aeneas translation in
+`extracted/ProofCore.lean`. -/
+
+/-- WAVE2-EFFECT: the extracted `Effect.rank` carries the documented order and the extracted
+    `ceiling_permits` permits exactly the requests at or below the ceiling's rank. -/
+theorem wave2_effect : Wave2Effect := by
+  constructor
+  · intro e
+    cases e <;> simp [Effect.rank, documentedRankU8]
+  · intro ceiling requested
+    cases ceiling <;> cases requested <;>
+      simp [conveyor_proof_core.ceiling_permits, Effect.rank,
+        documentedCeilingPermits, documentedEffectRank]
+
+/-- WAVE2-SCOPE: the extracted `Scope.granted_to` equals the documented role rule for every
+    (scope, role) pair. -/
+theorem wave2_scope : Wave2Scope := by
+  intro scope role
+  cases scope <;> cases role <;>
+    simp [Scope.granted_to, documentedGrant, documentedScopeClass, documentedRoleAllows]
+
+/-- Helper for WAVE2-WIP: the Aeneas `u32::saturating_sub` is `max(0, cap - busy)` in Nat.
+    Written without `simp` over `UScalar.val`, which recurses under this Aeneas version. -/
+private theorem sat_sub_val (cap busy : U32) :
+    (core.num.U32.saturating_sub cap busy).val = cap.val - busy.val := by
+  have hcap : cap.val < 2 ^ 32 := by
+    have := cap.hBounds
+    simpa using this
+  have hbound : cap.val - busy.val < 2 ^ 32 := by omega
+  have hbound' : cap.bv.toNat - busy.bv.toNat < 2 ^ UScalarTy.U32.numBits := by
+    change cap.bv.toNat - busy.bv.toNat < 2 ^ 32
+    change cap.val - busy.val < 2 ^ 32
+    exact hbound
+  unfold core.num.U32.saturating_sub UScalar.saturating_sub
+  change (BitVec.ofNat UScalarTy.U32.numBits
+      (max 0 (cap.bv.toNat - busy.bv.toNat))).toNat = cap.bv.toNat - busy.bv.toNat
+  rw [BitVec.toNat_ofNat]
+  rw [Nat.max_eq_right (Nat.zero_le _)]
+  rw [Nat.mod_eq_of_lt hbound']
+
+/-- WAVE2-WIP: an uncapped lane admits without a limit and a capped lane admits
+    `max(0, cap - busy)` slots and never more than its cap. -/
+theorem wave2_wip : Wave2Wip := by
+  intro limit busy slots h
+  cases limit with
+  | Unlimited =>
+    simp [conveyor_proof_core.wip_slots] at h
+    subst slots
+    simp [documentedWipSlots]
+  | Capped cap =>
+    simp [conveyor_proof_core.wip_slots, lift] at h
+    subst slots
+    simp only [documentedWipSlots]
+    constructor
+    · exact sat_sub_val cap busy
+    · rw [sat_sub_val cap busy]
+      exact Nat.sub_le _ _

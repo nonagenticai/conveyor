@@ -1445,11 +1445,20 @@ async fn a_granted_tool_above_the_grant_ceiling_is_not_offered() {
 
 // ── the refusal path: field errors, the record, the call shape (P1–P3) ─────────────────────
 
-/// A destination stub for a registered external action: any path answers 200.
+/// A destination stub for the bound `fixtures.echo` tool: routes its declared `/echo` path
+/// explicitly and refuses any other path 404 (#2594, EXT.PATH.3).
 async fn destination_stub() -> String {
-    let app = axum::Router::new().fallback(axum::routing::any(|| async {
-        axum::Json(json!({"stub": true}))
-    }));
+    let app = axum::Router::new()
+        .route(
+            "/echo",
+            axum::routing::post(|| async { axum::Json(json!({"stub": true})) }),
+        )
+        .fallback(|| async {
+            (
+                axum::http::StatusCode::NOT_FOUND,
+                axum::Json(json!({"error": "undeclared destination stub path"})),
+            )
+        });
     let listener = tokio::net::TcpListener::bind("127.0.0.1:0")
         .await
         .expect("bind the destination stub");
@@ -2388,4 +2397,426 @@ async fn every_internal_agent_call_records_a_64_hex_hash() {
     .await;
     assert_eq!(calls, 1, "one call");
     assert_eq!(hashed, calls, "the call carries a compiled prompt's hash");
+}
+
+// ── #2605: a bound agent step carries its input and records its declared scenario keys ─────
+
+/// The work-package spec these tests author: one scenario named `P1.1`, whose stable scenario
+/// key is the name slug `p1-1` (the key the run plan and the step record).
+const AGENT_FEATURE: &str = r#"Feature: the agent step evidence
+
+  @verify=P1.1
+  Scenario: P1.1
+    Given a bound agent step
+    When the step executes
+    Then the scenario is evidenced
+"#;
+
+fn ready_dor() -> Value {
+    json!({
+        "independent": {"met": true, "evidence": "no blocked-by link"},
+        "negotiable": {"met": true, "evidence": "outcome fixed; approach settled at delivery"},
+        "valuable": {"met": true, "evidence": "the story's so-that names the benefit"},
+        "estimable": {"met": true, "evidence": "baseline and every file are named"},
+        "small": {"met": true, "evidence": "one work package, one run"},
+        "testable": {"met": true, "evidence": "every scenario carries @verify"},
+    })
+}
+
+/// A `delivery` card type and the matrix row that lets it move `active → done`.
+async fn seed_delivery_card_type(pg: &support::Pg, seeded: &support::Seeded) {
+    sqlx::query(
+        "INSERT INTO card_type (tenant_id, code, label)
+         VALUES ($1, 'delivery', 'Delivery')
+         ON CONFLICT (tenant_id, code) DO NOTHING",
+    )
+    .bind(seeded.tenant_id)
+    .execute(&pg.super_pool)
+    .await
+    .expect("the delivery card type");
+    sqlx::query(
+        "UPDATE catalogue_entry
+            SET meta = jsonb_set(meta, '{matrix,delivery}',
+                                 '{\"intake\": [\"active\"], \"active\": [\"done\"]}'::jsonb)
+          WHERE tenant_id = $1 AND kind = 'project_type' AND code = 'delivery'",
+    )
+    .bind(seeded.tenant_id)
+    .execute(&pg.super_pool)
+    .await
+    .expect("the delivery matrix");
+    conveyor_actions::board::matrix::clear_cache_for(seeded.tenant);
+}
+
+async fn create_delivery_card(running: &support::Running, board: &str, lane: &str) -> String {
+    let (status, created) = running
+        .invoke(
+            "cards.create",
+            TOKEN,
+            json!({
+                "board_id": board,
+                "list_id": lane,
+                "name": format!("Work package {}", Uuid::now_v7().simple()),
+                "card_type_code": "delivery",
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 201, "{created}");
+    text(output(&created), "id")
+}
+
+async fn put_work_package_spec(running: &support::Running, card: &str, feature: &str) {
+    let (status, stored) = running
+        .invoke(
+            "cards.spec_put",
+            TOKEN,
+            json!({
+                "card_id": card,
+                "story_persona": "a delivery team",
+                "story_action": "the work package to carry its acceptance",
+                "story_benefit": "done is judged per scenario, not by a checkbox",
+                "feature": feature,
+                "dor": ready_dor(),
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{stored}");
+}
+
+/// Start a bound agent run, optionally naming a §5.8 scenario plan and carrying step inputs.
+async fn start_agent_run(
+    running: &support::Running,
+    card: &str,
+    binding: Uuid,
+    scenario_keys: Option<Vec<&str>>,
+    inputs: Value,
+) -> Uuid {
+    let mut payload = json!({ "card_id": card, "job_binding_id": binding, "inputs": inputs });
+    if let Some(keys) = scenario_keys {
+        payload["scenario_keys"] = json!(keys);
+    }
+    let (status, created) = running
+        .invoke("runs.create", TOKEN, payload, None, None, None)
+        .await;
+    assert_eq!(status, 201, "{created}");
+    Uuid::parse_str(&text(output(&created), "id")).expect("a run id")
+}
+
+/// @verify=AG5.1 — a bound agent step receives its card id, spec version and step inputs.
+#[tokio::test]
+async fn bound_agent_step_receives_input() {
+    let _guard = STUBS.lock().await;
+    let (pg, seeded, running) = fixture().await;
+    let (router, requests) = stub_router_capturing().await;
+    support::set_env("CONVEYOR_EXTERNAL_INFERENCE_URL", &router);
+    seed_delivery_card_type(&pg, &seeded).await;
+    let (capability, agent) = seed_agent(&pg, &seeded, Some("agent@1"), "router/medium").await;
+    let (job, release) = seed_job(
+        &pg,
+        &seeded,
+        "evidence_job_receives",
+        json!({"executor_kind": "internal_agent", "prompt_recipe": "agent@1",
+               "model_ref": "router/release", "title": "Evidence job",
+               "charter": "produce the evidence"}),
+    )
+    .await;
+    let binding = bind(&pg, &seeded, job, release, agent, capability).await;
+    let (board, lane) = board_and_lane(&running).await;
+    let card = create_delivery_card(&running, &board, &lane).await;
+    put_work_package_spec(&running, &card, AGENT_FEATURE).await;
+    let step_inputs = json!({"brief": "close the work package", "ticket": 2605});
+    let run = start_agent_run(
+        &running,
+        &card,
+        binding,
+        Some(vec!["p1-1"]),
+        step_inputs.clone(),
+    )
+    .await;
+
+    execute(&pg, &seeded, run).await;
+
+    let status: String = scalar(
+        &pg,
+        seeded.tenant,
+        "SELECT status FROM run WHERE tenant_id = $1 AND id = $2",
+        run,
+    )
+    .await;
+    assert_eq!(status, "succeeded", "the bound step completes");
+
+    let captured = requests.lock().expect("requests");
+    assert_eq!(captured.len(), 1, "one model call");
+    let user = captured[0]["messages"]
+        .as_array()
+        .expect("messages")
+        .iter()
+        .find(|message| message["role"] == "user")
+        .unwrap_or_else(|| panic!("the agent loop received a user message: {}", captured[0]));
+    let content = user["content"].as_str().expect("a string content");
+    let context: Value = serde_json::from_str(content)
+        .unwrap_or_else(|error| panic!("the context message is JSON ({error}): {content}"));
+    assert_eq!(context["card_id"], json!(card), "{context}");
+    assert_eq!(
+        context["work_package_spec_version"],
+        json!(1),
+        "the step carries the pinned spec version: {context}"
+    );
+    assert_eq!(context["inputs"], step_inputs, "{context}");
+    assert_eq!(context["scenario_keys"], json!(["p1-1"]), "{context}");
+}
+
+/// @verify=AG5.2 — the step row's recorded input equals the envelope dispatched to the loop.
+#[tokio::test]
+async fn agent_step_input_is_recorded() {
+    let _guard = STUBS.lock().await;
+    let (pg, seeded, running) = fixture().await;
+    let (router, requests) = stub_router_capturing().await;
+    support::set_env("CONVEYOR_EXTERNAL_INFERENCE_URL", &router);
+    seed_delivery_card_type(&pg, &seeded).await;
+    let (capability, agent) = seed_agent(&pg, &seeded, Some("agent@1"), "router/medium").await;
+    let (job, release) = seed_job(
+        &pg,
+        &seeded,
+        "evidence_job_recorded",
+        json!({"executor_kind": "internal_agent", "prompt_recipe": "agent@1",
+               "model_ref": "router/release", "title": "Evidence job",
+               "charter": "produce the evidence"}),
+    )
+    .await;
+    let binding = bind(&pg, &seeded, job, release, agent, capability).await;
+    let (board, lane) = board_and_lane(&running).await;
+    let card = create_delivery_card(&running, &board, &lane).await;
+    put_work_package_spec(&running, &card, AGENT_FEATURE).await;
+    let step_inputs = json!({"brief": "record the dispatched envelope"});
+    let run = start_agent_run(
+        &running,
+        &card,
+        binding,
+        Some(vec!["p1-1"]),
+        step_inputs.clone(),
+    )
+    .await;
+
+    execute(&pg, &seeded, run).await;
+
+    let (recorded, recorded_hash): (Value, Option<String>) = {
+        let mut tx = begin_scoped(&pg.runtime, seeded.tenant)
+            .await
+            .expect("scope");
+        let row: (Value, Option<String>) = sqlx::query_as(
+            "SELECT input, input_hash FROM run_step
+              WHERE tenant_id = $1 AND run_id = $2 AND position = 1 AND attempt = 1",
+        )
+        .bind(seeded.tenant.as_uuid())
+        .bind(run)
+        .fetch_one(&mut *tx)
+        .await
+        .expect("the step row");
+        tx.commit().await.expect("commit");
+        row
+    };
+    assert!(
+        !recorded
+            .as_object()
+            .expect("a step input object")
+            .is_empty(),
+        "the recorded input is non-empty"
+    );
+    assert_eq!(recorded["card_id"], json!(card), "{recorded}");
+    assert_eq!(
+        recorded["work_package_spec_version"],
+        json!(1),
+        "{recorded}"
+    );
+    assert_eq!(recorded["inputs"], step_inputs, "{recorded}");
+    let expected_hash = conveyor_workflow::trace::hash_value(&recorded);
+    assert_eq!(
+        recorded_hash.as_deref(),
+        Some(expected_hash.as_str()),
+        "the step's input hash matches its recorded input"
+    );
+
+    // The loop received the recorded envelope's message, so the value recorded on the step is
+    // the envelope dispatched to the agent loop.
+    let captured = requests.lock().expect("requests");
+    assert_eq!(captured.len(), 1, "one model call");
+    let content = captured[0]["messages"]
+        .as_array()
+        .expect("messages")
+        .iter()
+        .find(|message| message["role"] == "user")
+        .and_then(|message| message["content"].as_str())
+        .expect("the context message the loop was handed");
+    assert_eq!(
+        Some(content),
+        recorded["messages"][0]["content"].as_str(),
+        "the message the loop received is the one recorded in the step input"
+    );
+    let dispatched: Value = serde_json::from_str(content).expect("the context message is JSON");
+    assert_eq!(dispatched["card_id"], recorded["card_id"], "{dispatched}");
+    assert_eq!(
+        dispatched["work_package_spec_version"], recorded["work_package_spec_version"],
+        "{dispatched}"
+    );
+    assert_eq!(dispatched["inputs"], recorded["inputs"], "{dispatched}");
+}
+
+/// @verify=AG5.4 — an undeclared bound agent step records no keys and invents no evidence.
+#[tokio::test]
+async fn undeclared_agent_step_records_no_keys() {
+    let _guard = STUBS.lock().await;
+    let (pg, seeded, running) = fixture().await;
+    let (router, requests) = stub_router_capturing().await;
+    support::set_env("CONVEYOR_EXTERNAL_INFERENCE_URL", &router);
+    seed_delivery_card_type(&pg, &seeded).await;
+    let (capability, agent) = seed_agent(&pg, &seeded, Some("agent@1"), "router/medium").await;
+    let (job, release) = seed_job(
+        &pg,
+        &seeded,
+        "evidence_job_undeclared",
+        json!({"executor_kind": "internal_agent", "prompt_recipe": "agent@1",
+               "model_ref": "router/release", "title": "Evidence job",
+               "charter": "produce the evidence"}),
+    )
+    .await;
+    let binding = bind(&pg, &seeded, job, release, agent, capability).await;
+    let (board, lane) = board_and_lane(&running).await;
+    let card = create_delivery_card(&running, &board, &lane).await;
+    put_work_package_spec(&running, &card, AGENT_FEATURE).await;
+    // The card's spec really declares the `p1-1` scenario; only the run's plan is empty.
+    let (status, spec) = running
+        .invoke(
+            "cards.spec_get",
+            TOKEN,
+            json!({"card_id": card}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{spec}");
+    let spec_keys: Vec<String> = output(&spec)["scenarios"]
+        .as_array()
+        .expect("the spec's parsed scenarios")
+        .iter()
+        .filter_map(|scenario| scenario["key"].as_str().map(str::to_owned))
+        .collect();
+    assert_eq!(
+        spec_keys,
+        vec!["p1-1".to_owned()],
+        "the card's spec declares the scenario even though the run declares none: {spec}"
+    );
+    // No `scenario_keys` on the run: the step declares nothing, even though the card's spec
+    // has a scenario. The executor must not copy the spec's key onto the step.
+    let run = start_agent_run(&running, &card, binding, None, json!({})).await;
+
+    execute(&pg, &seeded, run).await;
+
+    let status: String = scalar(
+        &pg,
+        seeded.tenant,
+        "SELECT status FROM run WHERE tenant_id = $1 AND id = $2",
+        run,
+    )
+    .await;
+    assert_eq!(status, "succeeded", "the bound step completes");
+    let (step_id, keys, input): (Uuid, Vec<String>, Value) = {
+        let mut tx = begin_scoped(&pg.runtime, seeded.tenant)
+            .await
+            .expect("scope");
+        let row: (Uuid, Vec<String>, Value) = sqlx::query_as(
+            "SELECT id, scenario_keys, input FROM run_step
+              WHERE tenant_id = $1 AND run_id = $2 AND position = 1 AND attempt = 1",
+        )
+        .bind(seeded.tenant.as_uuid())
+        .bind(run)
+        .fetch_one(&mut *tx)
+        .await
+        .expect("the step row");
+        tx.commit().await.expect("commit");
+        row
+    };
+    assert!(
+        keys.is_empty(),
+        "an undeclared step records no keys: {keys:?}"
+    );
+    // The strengthened base-failing half: the step still carries the bound-step context with
+    // an empty declared plan (`work_package_spec_version` + `scenario_keys: []`), not `{}` and
+    // not the spec's key. Base recorded the old envelope and dispatched `{}`.
+    assert!(
+        !input
+            .as_object()
+            .expect("a recorded step input object")
+            .is_empty(),
+        "the recorded step input is non-empty: {input}"
+    );
+    assert_eq!(input["card_id"], json!(&card), "{input}");
+    assert_eq!(
+        input["work_package_spec_version"],
+        json!(1),
+        "the step input carries the card's pinned spec version: {input}"
+    );
+    assert_eq!(
+        input["scenario_keys"],
+        json!([]),
+        "the step input carries the empty declared plan: {input}"
+    );
+    assert_eq!(
+        input["inputs"],
+        json!({}),
+        "the step input carries the run's empty step inputs: {input}"
+    );
+    {
+        let captured = requests.lock().expect("requests");
+        assert_eq!(captured.len(), 1, "one model call");
+        let content = captured[0]["messages"]
+            .as_array()
+            .expect("messages")
+            .iter()
+            .find(|message| message["role"] == "user")
+            .and_then(|message| message["content"].as_str())
+            .expect("the agent loop received the bound-step context");
+        let context: Value = serde_json::from_str(content).expect("the context message is JSON");
+        assert_eq!(context["card_id"], json!(&card), "{context}");
+        assert_eq!(context["work_package_spec_version"], json!(1), "{context}");
+        assert_eq!(context["scenario_keys"], json!([]), "{context}");
+        assert_eq!(context["inputs"], json!({}), "{context}");
+    }
+    let card_id = Uuid::parse_str(&card).expect("card id");
+    let mut tx = begin_scoped(&pg.runtime, seeded.tenant)
+        .await
+        .expect("scope");
+    let steps = conveyor_store::work_package_spec::succeeded_steps_for_card_tx(
+        &mut tx,
+        seeded.tenant,
+        card_id,
+    )
+    .await
+    .expect("the automatic evidence steps");
+    tx.commit().await.expect("commit");
+    assert!(
+        steps.is_empty(),
+        "no automatic evidence is derived from an undeclared step: {steps:?}"
+    );
+    let mut tx = begin_scoped(&pg.runtime, seeded.tenant)
+        .await
+        .expect("scope");
+    let verified = conveyor_store::work_package_spec::evidence_on_card_tx(
+        &mut tx,
+        seeded.tenant,
+        card_id,
+        "p1-1",
+        None,
+        Some(step_id),
+    )
+    .await
+    .expect("the evidence read");
+    tx.commit().await.expect("commit");
+    assert!(!verified, "an empty step verifies no scenario");
 }

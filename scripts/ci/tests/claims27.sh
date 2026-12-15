@@ -1,0 +1,39 @@
+#!/usr/bin/env bash
+# Bare-checkout check for the claim ledger's published-output enumeration (#2621).
+set -euo pipefail
+cd "$(git rev-parse --show-toplevel)"
+fail=0
+bad() { echo "FAIL: CLAIMS27.1 $1"; fail=1; }
+if ! out=$(python3 -I scripts/ci/tests/test_verify_claims.py Claims.test_every_published_output_has_a_ledger_row 2>&1); then
+  bad "tagged ledger test failed: $(printf '%s' "$out" | tail -5 | tr '\n' ' ')"
+fi
+if ! why=$(python3 -I - <<'PY'
+import json, pathlib, re, sys
+try:
+    doc = json.loads(pathlib.Path("docs/evidence/claims.json").read_text(encoding="utf-8"))
+except Exception as error:
+    print(f"claims.json is not valid JSON: {error}"); sys.exit(1)
+if doc.get("schema") != "claims/v1":
+    print(f"schema is {doc.get('schema')!r}, expected 'claims/v1'"); sys.exit(1)
+rows = doc.get("rows")
+if not isinstance(rows, list) or not rows:
+    print("rows is missing or empty"); sys.exit(1)
+ids = [r.get("id") for r in rows]
+if len(ids) != len(set(ids)):
+    print("the ledger repeats a row id"); sys.exit(1)
+pub = re.compile(r"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$")
+outs = [r for r in rows if r.get("kind") == "output"]
+if len(outs) != 2248:
+    print(f"expected 2248 output rows, found {len(outs)}"); sys.exit(1)
+cats = {r.get("subject") for r in rows if r.get("kind") == "output-category"}
+for r in outs:
+    s = r.get("subject")
+    if not isinstance(s, str) or not pub.fullmatch(s) or r.get("id") != f"output:{s}":
+        print(f"output row {r.get('id')!r} is not a published-id shape"); sys.exit(1)
+    if r.get("category") not in cats:
+        print(f"{r.get('id')} category {r.get('category')!r} has no output-category row"); sys.exit(1)
+PY
+); then
+  bad "${why:-the claim ledger structure check failed}"
+fi
+if [ "$fail" = 0 ]; then echo "ok: CLAIMS27.1 the claim ledger parses and its tagged test passes"; else exit 1; fi

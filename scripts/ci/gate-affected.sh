@@ -50,6 +50,14 @@ for arg in "$@"; do
   esac
 done
 
+# ── remote route (opt-in) ────────────────────────────────────────────────────────────────────
+# GATE_AFFECTED_REMOTE=<ssh-host> runs this gate on another host through scripts/ci/gate-remote.sh
+# (an isolated target, ephemeral Postgres/Redis, one gate at a time) instead of the shared local
+# target. Self-test/seam modes and the host-side sentinel GATE_REMOTE_INNER always stay local.
+if [ -z "${GATE_REMOTE_INNER:-}" ] && [ -n "${GATE_AFFECTED_REMOTE:-}" ] && [ -z "$MODE" ]; then
+  exec bash "$ROOT/scripts/ci/gate-remote.sh" "$@"
+fi
+
 # ── pure extractors (self-tested below; no git, no cargo) ─────────────────────────────────────
 
 # Removed `const NAME ... = <value>` lines from a unified diff, one `NAME value` per number.
@@ -554,6 +562,15 @@ if printf '%s\n' "$CHANGED" | grep -Eq '^(scripts/verify-claims\.py|scripts/buil
   echo "check 5: action residuals tests"; python3 -I scripts/ci/tests/test_action_residuals.py || failed=1
 else
   echo "check 5: claims ledger (no claim source in the diff)"
+fi
+# #2414: the re-authoring batch, decision driver and publish driver are fixtures too; the
+# diff-scoped check runs them when a reauthor source or the owner seed changes.
+if printf '%s\n' "$CHANGED" | grep -Eq '^(scripts/reauthor-outputs\.py|scripts/decide-gates\.py|scripts/publish-reauth\.py|seed/reauthor-owners\.json|scripts/ci/tests/test_reauthor_outputs\.py|scripts/ci/tests/test_decide_gates\.py|scripts/ci/tests/test_publish_reauth\.py)$'; then
+  echo "check 5: reauthor outputs"; python3 -I scripts/ci/tests/test_reauthor_outputs.py || failed=1
+  echo "check 5: decide gates"; python3 -I scripts/ci/tests/test_decide_gates.py || failed=1
+  echo "check 5: publish reauth"; python3 -I scripts/ci/tests/test_publish_reauth.py || failed=1
+else
+  echo "check 5: reauthor outputs (no reauthor source in the diff)"
 fi
 echo "check 5: collect_units"; python3 scripts/proof/collect_units.py --self-test || failed=1
 echo "check 5: release-fetch retry"; python3 scripts/ci/check-release-fetch.py --self-test || failed=1

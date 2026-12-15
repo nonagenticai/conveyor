@@ -985,6 +985,85 @@ pub async fn publish_sop(running: &Running, key: &str) -> String {
     id
 }
 
+/// Publish a ready `project_start_request_analysis.READY` process for `login`'s tenant (#2609).
+///
+/// One `cards.comment` step over a fresh published SOP, with no capability binding that could
+/// make the start unready. The start process is tenant content, so each tenant that calls
+/// `projects.execute` in a fixture needs this row.
+pub async fn publish_start_process(running: &Running, login: &str) -> String {
+    let sop_key = format!("start-sop-{}", Uuid::now_v7().simple());
+    let (status, body) = running
+        .invoke(
+            "procedures.create",
+            login,
+            json!({
+                "key": sop_key,
+                "title": sop_key,
+                "definition_of_ready": {},
+                "definition_of_done": {},
+                "acceptance_criteria": ["the output is present"],
+                "inspection": {"kind": "checker", "rule": "non_empty"},
+                "outputs": [],
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 201, "procedures.create {sop_key}: {body}");
+    let sop = body["output"]["id"]
+        .as_str()
+        .unwrap_or_else(|| panic!("no procedure id in {body}"))
+        .to_owned();
+    let (status, body) = running
+        .invoke(
+            "procedures.publish",
+            login,
+            json!({"procedure_id": sop}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "procedures.publish {sop_key}: {body}");
+    let (status, body) = running
+        .invoke(
+            "processes.create",
+            login,
+            json!({
+                "key": "project_start_request_analysis.READY",
+                "title": "Project start request analysis",
+                "card_type_code": "project_start_request_analysis",
+                "steps": [{
+                    "action": "cards.comment",
+                    "procedure_id": sop,
+                    "input_template": {"id": "{{card.id}}", "body": "start"},
+                }],
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 201, "processes.create start process: {body}");
+    let id = body["output"]["id"]
+        .as_str()
+        .unwrap_or_else(|| panic!("no process id in {body}"))
+        .to_owned();
+    let (status, body) = running
+        .invoke(
+            "processes.publish",
+            login,
+            json!({"process_id": id}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "processes.publish start process: {body}");
+    id
+}
+
 /// Publish `procedure.author`, the SOP-conversion process, in the shape
 /// `seed/processes/named.yaml` ships: one computed step invoking `procedures.convert_source`, the
 /// intake job (`run.inputs.job`) as its input.
@@ -1427,10 +1506,60 @@ pub struct Stub {
     task: tokio::task::JoinHandle<()>,
 }
 
+/// Every external action's declared `(service, method, path)` on the wire, committed as a
+/// literal table independent of the registry (#2594). A declared path that changes or is added
+/// must be added here deliberately; `crates/actions/tests/external_paths.rs` asserts both
+/// directions against the registry, so a typo'd path inside a service's prefix cannot pass.
+pub const EXTERNAL_ROUTES: &[(&str, &str, &str)] = &[
+    ("fixtures", "POST", "/echo"),
+    ("fixtures", "POST", "/slow"),
+    ("fixtures", "POST", "/fail"),
+    ("fixtures", "POST", "/timeout"),
+    ("webscraper", "POST", "/api/scrape/url"),
+    ("webscraper", "POST", "/api/scrape/bulk"),
+    ("coding", "POST", "/api/jobs"),
+    ("coding", "POST", "/api/jobs/status"),
+    ("coding", "POST", "/api/workspaces"),
+    ("coding", "POST", "/api/workspaces/status"),
+    ("coding", "POST", "/api/workspaces/tree"),
+    ("coding", "POST", "/api/workspaces/read"),
+    ("coding", "POST", "/api/workspaces/search"),
+    ("coding", "POST", "/api/workspaces/apply"),
+    ("coding", "POST", "/api/workspaces/import"),
+    ("coding", "POST", "/api/workspaces/diff"),
+    ("coding", "POST", "/api/workspaces/symbols"),
+    ("strata_rag", "POST", "/api/query"),
+    ("billing_shim", "POST", "/api/usage/rollup"),
+    ("scientific", "POST", "/api/stats/meta-analysis"),
+    ("scientific", "POST", "/api/stats/confidence-interval"),
+    ("scientific", "POST", "/api/stats/trend"),
+    ("scientific", "POST", "/api/formal/translate"),
+    ("scientific", "POST", "/api/formal/verify"),
+    ("lean4", "POST", "/api/check"),
+    ("lean4", "POST", "/api/elaborate"),
+    ("lean4", "POST", "/api/prove"),
+    ("discovery", "GET", "/api/discovery/sources"),
+    ("discovery", "POST", "/api/discovery/search"),
+    ("discovery", "POST", "/api/discovery/papers/read"),
+    ("discovery", "POST", "/api/discovery/papers/references"),
+    ("discovery", "POST", "/api/discovery/papers/citations"),
+    ("media_discovery", "GET", "/api/search/sources"),
+    ("media_discovery", "POST", "/api/search"),
+    ("media_discovery", "GET", "/api/collections"),
+    ("media_discovery", "POST", "/api/collections"),
+    ("media_discovery", "POST", "/api/score"),
+    ("tts", "POST", "/api/tts/synthesize"),
+    ("asr", "POST", "/v1/audio/transcriptions"),
+    ("inference", "POST", "/api/chat/completions"),
+    ("image_gen", "POST", "/v1/images/generations"),
+    ("unlimited_svg", "POST", "/api/svg"),
+    ("laya", "POST", "/v1/systemone"),
+];
+
 impl Stub {
     pub async fn start() -> Stub {
         let hits = StubHits::default();
-        let app = Router::new()
+        let mut app: Router<StubHits> = Router::new()
             .route("/echo", post(echo))
             .route("/slow", post(slow))
             .route("/fail", post(fail))
@@ -1442,11 +1571,38 @@ impl Stub {
             .route("/api/ingest/jobs", post(ingest_accepted))
             // M5T S10: the video provider accepts the job and answers a terminal succeeded document,
             // so a parity sample exercises the real transport and the stored clip rather than a refusal.
-            .route("/v1/videos", post(video_submit))
-            // S09's external displays: one catch-all answers every path with the same small document, so a
-            // parity sample exercises the real call (timeout, breaker, JSON decode) instead of an unconfigured
-            // refusal. The body names the path, which is how a test can tell the services apart.
-            .fallback(any(external_answer))
+            .route("/v1/videos", post(video_submit));
+        // One explicit route per declared external path (#2594): the catch-all is gone. A fixture
+        // path keeps its dedicated handler above; every other declared path answers the small
+        // document naming its path. An undeclared path is 404, so a path-plumbing typo fails the
+        // test that makes the call instead of passing silently.
+        let mut by_path: std::collections::BTreeMap<
+            &'static str,
+            std::collections::BTreeSet<&'static str>,
+        > = std::collections::BTreeMap::new();
+        for &(_, method, path) in EXTERNAL_ROUTES {
+            if matches!(path, "/echo" | "/slow" | "/fail" | "/timeout") {
+                continue;
+            }
+            by_path.entry(path).or_default().insert(method);
+        }
+        for (path, methods) in by_path {
+            let has_get = methods.contains("GET");
+            let has_post = methods.contains("POST");
+            app = match (has_get, has_post) {
+                (true, true) => app.route(path, get(external_answer).post(external_answer)),
+                (true, false) => app.route(path, get(external_answer)),
+                (false, true) => app.route(path, post(external_answer)),
+                (false, false) => unreachable!("every declared external route names a method"),
+            };
+        }
+        let app = app
+            .fallback(|| async {
+                (
+                    StatusCode::NOT_FOUND,
+                    axum::Json(json!({"error": "undeclared stub path"})),
+                )
+            })
             .with_state(hits.clone());
         let listener = tokio::net::TcpListener::bind("127.0.0.1:0")
             .await

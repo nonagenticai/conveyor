@@ -32,7 +32,9 @@ repo's `proof/` directory bind-mounted at `/proof`, copies the image's Aeneas
 Lean backend sources into `proof/aeneas-lean`, then runs `lake update`,
 `lake exe cache get` and `lake build`. `proof/lakefile.lean` requires the
 `aeneas` package from that copied directory; `proof/Proof.lean` imports
-`ProofCore` and proves `PROOF-ORDER` over the extracted `Step.requires`.
+`ProofCore` and proves `PROOF-ORDER` over the extracted `Step.requires`, the three wave-1
+statements (`WAVE1-RUN-STATUS`, `WAVE1-APPROVAL`, `WAVE1-VERSION`) and the three wave-2
+statements (`WAVE2-EFFECT`, `WAVE2-SCOPE`, `WAVE2-WIP`).
 
 ## Where the Lean toolchain and package cache live
 
@@ -67,7 +69,8 @@ Run from the repo root (the `$PWD` mount is the worktree, `/work` inside):
 
 ```bash
 # 1. Charon: extract the shipped crate to `.llbc`. The extraction is scoped to
-#    the inherent `Step` items the proof is about; see "Dropped" below.
+#    the items named in `proof/scripts/extract.sh` (the `Step` lines below plus
+#    the wave 1 and wave 2 items; see "Dropped" below).
 docker run --rm -v "$PWD:/work" -w /work conveyor-proof:local bash -lc 'cd /work && \
   charon cargo --preset=aeneas \
     --dest-file /work/proof/extracted/proof_core.llbc \
@@ -97,16 +100,16 @@ toolchain the Charon build needs); the workspace's `rust-toolchain.toml`
 
 | Path | What |
 |---|---|
-| `proof/extracted/proof_core.llbc` | Charon's LLBC, 220 KB |
-| `proof/extracted/ProofCore.lean` | Aeneas' Lean translation, 89 lines |
+| `proof/extracted/proof_core.llbc` | Charon's LLBC, 560 KB |
+| `proof/extracted/ProofCore.lean` | Aeneas' Lean translation, 581 lines |
 
 The file is `module`-level and imports only `Aeneas`; the Lean module is
 `ProofCore`. `lakefile.lean` declares a default-target `lean_lib «ProofExtracted»`
 with `srcDir := "extracted"`, so `lake build` elaborates it and it is imported
 as `import ProofCore` (not `extracted.ProofCore`).
 
-`lake build` result: `Build completed successfully (3616 jobs)`, with
-`ProofCore` built in 3.8 s. `lake env lean` on a scratch file importing
+`lake build` result: `Build completed successfully (3619 jobs)`, with
+`ProofCore` built in 9.0 s (wave 2). `lake env lean` on a scratch file importing
 `ProofCore` checks `Step.requires` and reduces `Step.requires Step.Branch` /
 `Step.requires Step.Deploy` by `rfl`.
 
@@ -139,23 +142,50 @@ constants. `requires` is a total `match` returning `Result (Slice Step)`; the
 `Result` wrapper is Aeneas' standard monadic translation, not a Rust error path.
 The `[]` arm becomes `Array.to_slice (Std.Array.empty Step)`.
 
+Wave 1 (#2422) adds `RunStatus` (`may_transition_to`, `is_terminal`), `ApprovalStatus`,
+`DecisionKind`, `DecideRefusal` and `decide`, and `AppliedVersionCase` and `tolerated`.
+Wave 2 (#2579) adds:
+
+```lean
+inductive Effect where | Read | Write | Spend | Destructive
+def Effect.rank (self : Effect) : Result U8
+def ceiling_permits (ceiling requested : Effect) : Result Bool
+
+inductive Role where | Admin | Member | Viewer | KataExecutor
+inductive Scope where  -- 83 constructors
+def Scope.granted_to (self : Scope) (role : Role) : Result Bool
+
+inductive WipLimit where | Unlimited | Capped (U32)
+inductive WipSlots where | Unlimited | Remaining (U32)
+def wip_slots (limit : WipLimit) (busy : U32) : Result WipSlots
+```
+
+The Lean spellings of payload constructors and the `U32` scalar follow the pinned
+Aeneas output in `extracted/ProofCore.lean`; the generated `Spec.lean` `#check`s pin the three
+linked declarations (`ceiling_permits`, `Scope.granted_to`, `wip_slots`).
+
 ### Dropped / opaque
 
-The extraction is `--start-from`-scoped to the inherent `Step` items
-(`requires`, `as_str`, `ALL`, `REQUIRED_FOR_CLOSURE`) because a whole-crate
-extraction does not elaborate against the pinned Aeneas Lean library:
+The extraction is `--start-from`-scoped to the proved items in
+`proof/scripts/extract.sh` (`Step`, wave 1's `RunStatus`/`ApprovalStatus`/`DecisionKind`/`decide`/
+`tolerated`, and wave 2's `Effect::rank`, `ceiling_permits`, `Role::ALL`/`as_str`/`is_admin`/
+`is_kata_executor`, `Scope::granted_to`, `wip_slots`) because a whole-crate extraction does not
+elaborate against the pinned Aeneas Lean library:
 
-- `impl FromStr for Step` calls `Iterator::find`, and Aeneas emits
-  `core.iter.traits.iterator.Iterator.find.default` as an external axiom. The
-  pinned `aeneas-lean` model has no `find` field on its `Iterator` structure, so
-  `lake build` fails with `'find' is not a field of structure
-  core.iter.traits.iterator.Iterator`. Scoping the extraction to the inherent
-  impl removes the reference; the trait impls (`FromStr`, `Debug`, `Display`,
-  `Clone`, `Copy`, `Hash`, `Eq`, `Ord`) are consequently **not** translated.
+- `impl FromStr for Step`, `Role::parse` and `Scope::parse` call `Iterator::find`, and Aeneas
+  emits `core.iter.traits.iterator.Iterator.find.default` as an external axiom. The pinned
+  `aeneas-lean` model has no `find` field on its `Iterator` structure, so `lake build` fails
+  with `'find' is not a field of structure core.iter.traits.iterator.Iterator`. Not starting
+  those items removes the reference; the trait impls (`FromStr`, `Debug`, `Display`, `Clone`,
+  `Copy`, `Hash`, `Eq`, `Ord`) and the two `parse` helpers are consequently **not** translated.
+  `Effect::parse` and `Scope::as_str` are likewise not started (the theorem does not need them).
+- The wave-2 `Scope::granted_to` match is translated in full: all 83 `Scope` constructors and
+  the four `Role` constructors are finite case splits, which is what lets the theorem quantify
+  over every pair.
 - No axioms or `opaque` definitions remain in the committed `ProofCore.lean`;
   it is all definitions over `Aeneas.Std` primitives.
-- `Display`/`Debug`/`FromStr` string handling is not modelled here and is not
-  part of the decision function the theorem covers.
+- `Display`/`Debug`/`FromStr`/`parse` string handling is not modelled here and is not
+  part of the decision function the theorems cover.
 
 ## The theorem: PROOF-ORDER
 
@@ -203,7 +233,11 @@ surface; the translation is.
 | Script | Mutation | Assertion |
 |---|---|---|
 | `proof/scripts/negative-control.sh` (P2) | rename `pub fn requires` → `requires_renamed` | the `#check` link is gone, so `lake build` **fails** |
-| `proof/scripts/mutation-check.sh` (P4) | `Ci` requires `Merge` (index 3) instead of `PullRequest` (index 1) | `requires_precedes` is violated, so `lake build` **fails** |
+| `proof/scripts/mutation-check.sh` (P4) | one mutation per extracted decision (`Ci` requires `Merge`; wave 1's `run`, `approval`, `version`; wave 2's `effect` `<=`→`<`, `scope` `EvalsApprove` Admin→false, `wip` capped returns `cap`) | the corresponding statement is violated, so `lake build` **fails** |
+
+Wave 2's mutations mutate `ceiling_permits` (`<=` becomes `<`), `Scope::granted_to` (the literal
+`EvalsApprove` Admin arm becomes false) and `wip_slots` (the capped `saturating_sub(busy)` becomes
+`cap`), then re-extract and rebuild exactly as the earlier controls do.
 
 Each script exits 0 only when the mutated build fails *and* the restored build
 is green *and* the restored `git diff` is empty for the source (and, for
@@ -261,9 +295,16 @@ and the totals.
 
 | Backend | What the statement is tied to | Plane | Evidence |
 |---|---|---|---|
-| `extracted` | a shipped Rust function through Charon → Aeneas (`Step.requires`; `RunStatus.may_transition_to` and `is_terminal`; `conveyor_proof_core::decide`; `conveyor_proof_core::tolerated`) | plane 2 | `lake build` |
-| `traced` | any language, through an argued translation (future, not built) | plane 1 | none yet |
+| `extracted` | a shipped Rust function through Charon → Aeneas (`Step.requires`; `RunStatus.may_transition_to` and `is_terminal`; `conveyor_proof_core::decide`; `conveyor_proof_core::tolerated`; `Effect.rank` and `conveyor_proof_core::ceiling_permits`; `Scope.granted_to`; `conveyor_proof_core::wip_slots`) | plane 2 | `lake build` |
+| `traced` | any language, through a recorded JSON-Lines trace of the observed run checked against `proof/trace/TraceModel.lean` (#2580); proves the observed run conforms, **not** the program | plane 1 | `lake env lean` / `lean4.check` over the trace certificate (`bash proof/tests/test_trace.sh`, `crates/actions/tests/proof_trace.rs`) |
 | `model` | a hand-written Lean definition | plane 1 | `lake build` over the model |
+
+The trace tier is built: a `kind: "trace"` facts document carries the events, the scenario's
+requirement predicates and the `TraceModel.lean` digest; `proofs.record` derives
+`link_grade = traced` from the facts kind (never from a caller field) and the rendered per-run
+theorem is closed by `by decide`. Its scope is honest: it certifies that the **observed** run's
+recorded events satisfy the requirements, not that every run or the implementation does. The
+producer is `scripts/proof/trace.py`; see `proof/trace/README.md`.
 
 `link_grade` on a certificate (`proof.link_grade`,
 `migrations/0173_proof_link_grade.sql`) is a **separate axis**: `extracted`,

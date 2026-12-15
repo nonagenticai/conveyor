@@ -360,8 +360,18 @@ jobs:
       - name: issue content contract fixtures
         run: bash scripts/ci/tests/issue_dor.sh
 
+      - name: issue-dor dispatchable trigger fixture
+        run: bash scripts/ci/tests/issue_dor_dispatch.sh
+
       - name: PR contract fixtures
         run: bash scripts/ci/tests/pr_contract.sh
+
+      # The route rule's own matrix (#2512): the classifier, the claim refusal, the executed
+      # harness/script routes, the head-bound produced record and the merge-time command equality.
+      # It runs here as well as through the attestation so the rule has a home outside a unit's
+      # own `@verify` ids.
+      - name: acceptance route fixtures
+        run: bash scripts/ci/tests/acceptance_routes.sh
 
       - name: checks-merge test profile carries no debug info
         run: bash scripts/ci/tests/checks_merge_profile.sh
@@ -834,11 +844,11 @@ jobs:
   design-pack:
     needs: classify
     # Runs when a design input changed, and on the merge queue so the pack is checked on the
-    # exact queued tree (#789). It is NOT a required context: classic protection on `main` requires
-    # checks, image, no-private-refs, secret-scan, service-image, walk-gate and web-gate (live
-    # 2026-12-13; ruleset 27178695 contributes only the merge queue). A red design-pack still reds
-    # `checks` through the skipped-shard branch. The setup measurement and the three killed runs
-    # are in the block above.
+    # exact queued tree (#789). Classic protection on `main` requires the live nine contexts:
+    # no-private-refs, image, secret-scan, service-image, walk-gate, web-gate, design-pack, checks-fast and checks
+    # (measured 2026-12-14; ruleset 27178695 contributes only the merge queue). A red design-pack
+    # also reds `checks` through the skipped-shard branch. The setup measurement and the three
+    # killed runs are in the block above.
     if: ${{ !github.event.repository.private && (needs.classify.outputs.design_needed == 'true' || (github.event_name == 'push' && github.ref == 'refs/heads/main')) }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
@@ -895,6 +905,12 @@ jobs:
       # #1056/#1057/#1058 all passed their local gate and failed `design-pack` here).
       - name: the pack's data and claims
         env:
+          # #2414: the rolling design-pack-live ref can lag the live record while a record PR is
+          # in flight, making the ledger fail against old output ids. Validate against the
+          # database-derived bundle (the same ref the publisher installs on dispatch) so the
+          # check compares the ledger to the live snapshot, not a stale shared snapshot. Push
+          # main also uses this bundle so a merge cannot red on a lagging live ref.
+          PACK_DATA_REF: refs/heads/design-pack-data
           # #1675: report every failing gate, not only the first, so one PR-time run names all
           # of them. The publish and local gates keep the fail-fast default.
           DESIGN_PACK_REPORT_ALL: "1"
@@ -986,33 +1002,36 @@ jobs:
     # same run. The contract still gates merge: the `checks` aggregate below requires it on
     # `pull_request`; only the shard's ordering changed.
     needs: [classify, policy, no-private-refs, design-pack]
-    # THE PR, MAIN AND QUEUE SUITE (#1152, extended to the PR by #1489, narrowed by #1885,
-    # re-scoped onto the queue by #2575). It runs on `pull_request` (the PR's required verdict),
-    # `push` to main (the deploy gate), a manual dispatch, and `merge_group` — the merge queue's
-    # thin `checks-merge` aggregate below requires these four package-partitioned shards to pass
-    # on the synthetic merged tree (the whole-workspace `checks-merge` build hit ~117 GB against
-    # ~114 GB free, run 49219288642). The suite is skipped on a docs-only or generated-only pull
-    # request; it still runs on a push to main, because the Dockerfile bakes the design data and
-    # the seed into the image that is built there.
+    # THE PR AND QUEUE SUITE (#1152, extended to the PR by #1489, narrowed by #1885,
+    # re-scoped onto the queue by #2575, stopped re-running on push-to-main by #2635). It runs on
+    # `pull_request` (the PR's required verdict), a manual dispatch, and `merge_group` — the merge
+    # queue's thin `checks-merge` aggregate below requires these four package-partitioned shards
+    # to pass on the synthetic merged tree (the whole-workspace `checks-merge` build hit ~117 GB
+    # against ~114 GB free, run 49219288642). A `push` to main skips it: the merge queue already
+    # proved the same four shards on the exact merged commit (#2635), and `merge-verdict` verifies
+    # the push against that merge-queue run. The suite is also skipped on a docs-only or
+    # generated-only pull request.
     # Admission control (#2101): 22 of the 35 open PRs are red on design-pack from one base
     # defect; 4 shards each is ~88 job-slots spent on runs that cannot merge, and `checks` is
     # already red for those PRs because design-pack is a required check.
-    if: ${{ always() && needs.classify.result == 'success' && !github.event.repository.private && needs.classify.outputs.docs_only != 'true' && (github.event_name == 'push' || needs.classify.outputs.generated_only != 'true') && (needs.policy.result == 'success' || needs.policy.result == 'skipped') && (needs.no-private-refs.result == 'success' || needs.no-private-refs.result == 'skipped') && (needs.design-pack.result == 'success' || needs.design-pack.result == 'skipped') }}
+    if: ${{ always() && needs.classify.result == 'success' && !github.event.repository.private && github.event_name != 'push' && needs.classify.outputs.docs_only != 'true' && needs.classify.outputs.generated_only != 'true' && (needs.policy.result == 'success' || needs.policy.result == 'skipped') && (needs.no-private-refs.result == 'success' || needs.no-private-refs.result == 'skipped') && (needs.design-pack.result == 'success' || needs.design-pack.result == 'skipped') }}
     # GitHub-hosted only. The 2026-11-30 estate-pool routing was reverted 2026-12-01 on
     # measurement (#1152): the single max=1 estate runner was 1.8x slower per shard (2930 s vs
     # 1656 s for the same work) and queued concurrent jobs 5-17 min, while GitHub-hosted starts
     # were at most 50 s.
     runs-on: ubuntu-latest
     timeout-minutes: 120
-    # FOUR SHARDS, PARTITIONED BY PACKAGE (#1268, changed by #2546). The shard wall is compile +
-    # tests, and until #2546 every shard compiled the whole workspace: `--partition count:N/4`
-    # divided the test CASES, not the binaries, so all four built the same ~826 test executables
-    # (~117 GB against ~114 GB free on the 145 GB runner) and died ENOSPC (measured 2026-12-14,
-    # run 49219288642). Each shard now builds and runs only its package group
-    # (`scripts/ci/shard_packages.py`), so the compile is divided too. The groups are disjoint and
-    # cover every workspace member (`scripts/ci/tests/shard_package_split.sh`). The required
-    # `checks` context is the aggregator below, deliberately independent of the shard count. The
-    # static checks (fmt, clippy, doctests, the audit, the contract fixtures) live in `checks-fast`.
+    # FOUR SHARDS, PARTITIONED BY PACKAGE AND TARGET (#1268, #2546, rebalanced #2635). The shard
+    # wall is compile + tests, and until #2546 every shard compiled the whole workspace:
+    # `--partition count:N/4` divided the test CASES, not the binaries, so all four built the same
+    # ~826 test executables (~117 GB against ~114 GB free on the 145 GB runner) and died ENOSPC
+    # (measured 2026-12-14, run 49219288642). Each shard now builds and runs only its assigned
+    # targets (`scripts/ci/shard_packages.py`): `conveyor-actions`' test targets are sliced across
+    # all four shards (shard weights ~219/219/219/218 rather than 375 against ~165), and the other
+    # packages stay whole and balanced. The groups are disjoint and cover every workspace test
+    # target (`scripts/ci/tests/shard_package_split.sh`). The required `checks` context is the
+    # aggregator below, deliberately independent of the shard count. The static checks (fmt,
+    # clippy, doctests, the audit, the contract fixtures) live in `checks-fast`.
     strategy:
       fail-fast: false
       matrix:
@@ -1203,19 +1222,42 @@ jobs:
             "https://github.com/nextest-rs/nextest/releases/download/cargo-nextest-0.9.150/cargo-nextest-0.9.150-x86_64-unknown-linux-gnu.tar.gz"
           echo "b0959bc64232974224cf9fb22c915845398c0e8668fa7831eb5b43fb1eef781f  $RUNNER_TEMP/nextest.tgz" | sha256sum -c -
           tar -xzf "$RUNNER_TEMP/nextest.tgz" -C "$RUNNER_TEMP" cargo-nextest
-          # #2546: build and run only this shard's packages. The workspace has ~826 test
+          # #2546 / #2635: build and run only this shard's targets. The workspace has ~844 test
           # executables (each `tests/*.rs` is its own binary), ~117 GB of build output against
           # ~114 GB free; a TEST-CASE partition (`--partition count:N/4`) partitions which tests
           # run, not which binaries compile, so every shard still built the whole set and the
-          # disk died (measured 2026-12-14, run 49219288642). The split is a pure function of
-          # `cargo metadata`, identical on every shard, and `scripts/ci/tests/shard_package_split.sh`
-          # proves its four groups are disjoint and cover the workspace.
-          # `--no-tests=fail` keeps a shard that selected nothing visible as a red rather than a
-          # silent pass. `--profile ci` adds the JUnit file the scenario attestation reads
-          # (#2472); it inherits `default`, so the serial test groups apply unchanged.
-          read -r -a package_args <<< "$(python3 -I scripts/ci/shard_packages.py --shard "$SHARD" --of 4)"
-          "$RUNNER_TEMP/cargo-nextest" nextest run --profile ci --no-tests=fail --color never --locked \
-            "${package_args[@]}"
+          # disk died (measured 2026-12-14, run 49219288642). Each shard now selects its whole
+          # packages (one argv line) and, where `conveyor-actions` is split, its explicit test
+          # targets / lib (a second argv line): cargo's `--test`/`--lib` are global to the selected
+          # packages, so the two groups cannot share one invocation without restricting the whole
+          # packages. `scripts/ci/shard_packages.py` is a pure function of `cargo metadata`,
+          # identical on every shard, and `scripts/ci/tests/shard_package_split.sh` proves the
+          # four groups are disjoint, cover every workspace test target and balance within 1.5x.
+          # `--no-tests=fail` keeps an invocation that selected nothing visible as a red rather
+          # than a silent pass. `--profile ci` adds the JUnit file the scenario attestation reads
+          # (#2472); it inherits `default`, so the serial test groups apply unchanged. Each
+          # invocation writes its own JUnit file so a second pass does not overwrite the first.
+          shard_args="$RUNNER_TEMP/shard-args.txt"
+          python3 -I scripts/ci/shard_packages.py --shard "$SHARD" --of 4 > "$shard_args"
+          mapfile -t arg_lines < "$shard_args"
+          if [ "${#arg_lines[@]}" -eq 0 ]; then
+            echo "::error::shard ${SHARD} selected no nextest arguments"
+            exit 1
+          fi
+          part=0
+          for arg_line in "${arg_lines[@]}"; do
+            read -r -a nextest_args <<< "$arg_line"
+            if [ "${#nextest_args[@]}" -eq 0 ]; then
+              echo "::error::shard ${SHARD} produced an empty nextest argument line"
+              exit 1
+            fi
+            "$RUNNER_TEMP/cargo-nextest" nextest run --profile ci --no-tests=fail --color never --locked \
+              "${nextest_args[@]}"
+            part=$((part + 1))
+            if [ -f target/nextest/ci/junit.xml ]; then
+              mv target/nextest/ci/junit.xml "target/nextest/ci/junit-${part}.xml"
+            fi
+          done
 
       # The scenario attestation (#2472) proves each DoD row's `@verify` id against the test that
       # actually ran. Each shard publishes its own file; the attestation job merges them.
@@ -1224,7 +1266,7 @@ jobs:
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: junit-${{ matrix.shard }}
-          path: target/nextest/ci/junit.xml
+          path: target/nextest/ci/junit-*.xml
           if-no-files-found: ignore
           retention-days: 1
 
@@ -1272,6 +1314,10 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
+          # The proof runs on the commit the record names. The default pull-request checkout is
+          # the synthetic merge of base+head, so a `harness`/`script` route would execute the
+          # merged tree while its row claims `head.sha` (#2512).
+          ref: ${{ github.event.pull_request.head.sha }}
           persist-credentials: false
       - name: fetch the PR base branch (the DORGATE baseline ref)
         # The DORGATE harnesses derive the `main@<sha>` baseline from `origin/main`; a
@@ -1307,10 +1353,12 @@ jobs:
           fi
           gh issue view "$number" --repo "$REPO" --json body --jq .body > "$WORK/issue.md"
           args=(--issue-body "$WORK/issue.md" --pr-body "$WORK/pr.md" --head-sha "$HEAD_SHA")
-          # The DORGATE rows are proved by `scripts/ci/tests/*.sh` harnesses, not JUnit nodes:
-          # without the flag they are reported unrun and the gate can never pass.
-          args+=(--run-harness)
-          for file in "$JUNIT_DIR"/junit-*/junit.xml; do
+          # The proof routes (#2512): `--run-exec` executes the declared harness and repository
+          # script routes bounded from the checkout; the JUnit files below prove `test:rust` and
+          # `test:web` rows. A `produced` row needs a record at this head from an allow-listed
+          # job, or an `acceptance-blocked-by` in the issue (then it is deferred, never passed).
+          args+=(--run-exec)
+          for file in "$JUNIT_DIR"/junit-*/junit-*.xml; do
             if [ -e "$file" ]; then
               args+=(--junit "$file")
             fi
@@ -1576,17 +1624,29 @@ jobs:
             echo "merge queue: the package-partitioned shards passed on the merged diff"
             exit 0
           fi
-          if [ "${SHARD_RESULT}" = "skipped" ] && [ "${EVENT_NAME}" = "pull_request" ]; then
-            # The shard waits on the fast gates (#B3) — `policy` (lint, dco, ratchet and the
-            # data-architecture gate) and `no-private-refs`; `pr-contract` is deliberately NOT a
-            # need (#1910, the PR #1909 deadlock) and is read on its own above. Name the gate
-            # that failed rather than reporting a bare skip.
-            echo "::error::checks-shard did not run: an upstream gate finished (policy=${POLICY_RESULT}, no-private-refs=${NO_PRIVATE_REFS_RESULT})"
-            exit 1
-          fi
-          if [ "${SHARD_RESULT}" != "success" ] && [ "${SHARD_RESULT}" != "cancelled" ]; then
-            echo "::error::checks-shard finished '${SHARD_RESULT}', not 'success'"
-            exit 1
+          # #2635: on a push to main the four shards are skipped by design. The merge queue already
+          # proved them on the merged tree; `merge-verdict` checks this push against that
+          # merge-queue run, and the other push-main gates (`checks-fast`, `policy`, `design-pack`,
+          # `image`, `service-image`) still have to pass here.
+          if [ "${EVENT_NAME}" = "push" ]; then
+            if [ "${SHARD_RESULT}" != "skipped" ] && [ "${SHARD_RESULT}" != "success" ] && [ "${SHARD_RESULT}" != "cancelled" ]; then
+              echo "::error::checks-shard finished '${SHARD_RESULT}' on a push, not 'skipped'"
+              exit 1
+            fi
+            echo "push: checks-shard skipped; the merge queue proved the merged tree (#2635)"
+          else
+            if [ "${SHARD_RESULT}" = "skipped" ] && [ "${EVENT_NAME}" = "pull_request" ]; then
+              # The shard waits on the fast gates (#B3) — `policy` (lint, dco, ratchet and the
+              # data-architecture gate) and `no-private-refs`; `pr-contract` is deliberately NOT a
+              # need (#1910, the PR #1909 deadlock) and is read on its own above. Name the gate
+              # that failed rather than reporting a bare skip.
+              echo "::error::checks-shard did not run: an upstream gate finished (policy=${POLICY_RESULT}, no-private-refs=${NO_PRIVATE_REFS_RESULT})"
+              exit 1
+            fi
+            if [ "${SHARD_RESULT}" != "success" ] && [ "${SHARD_RESULT}" != "cancelled" ]; then
+              echo "::error::checks-shard finished '${SHARD_RESULT}', not 'success'"
+              exit 1
+            fi
           fi
           # The attestation is a pull_request gate; a push to main has no PR body to attest.
           if [ "${EVENT_NAME}" = "push" ]; then
@@ -1642,11 +1702,13 @@ jobs:
             --jobs-json "${jobs_json}" \
             --summary "${GITHUB_STEP_SUMMARY}" || echo "queue_wait_s=unmeasured"
 
-  # The merge verdict (#1475): the push run at the merge commit and its `checks-shard` jobs.
-  # Even with the stricter aggregate (#1489), the verdict is read from the shard jobs themselves:
-  # a skipped, failed or missing shard is not green, and the job names it and its run. `always()`
-  # so a red run still carries the named verdict. This job is not part of the required `checks`
-  # context.
+  # The merge verdict (#1475, #2635): the push run at the merge commit. Since #2635 a push to
+  # main skips `checks-shard` (the merge queue already proved the same four shards on this exact
+  # merge commit), so when this run's shards are absent/skipped the verdict verifies the
+  # `merge_group` `ci` run at the same head SHA instead — its four shards (or its generated-only
+  # skip) and its `checks-merge` aggregate must have passed. A failed shard in this push run is
+  # still red, and a merge queue that never ran is not green. `always()` so a red run still
+  # carries the named verdict. This job is not part of the required `checks` context.
   merge-verdict:
     needs: [classify, checks-shard]
     if: ${{ always() && !github.event.repository.private && github.event_name == 'push' && github.ref == 'refs/heads/main' }}
@@ -1659,13 +1721,13 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
-      - name: the merged change's verdict is this run's checks-shard jobs
+      - name: the merged change's verdict is the merge queue's shards on this commit
         env:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
           RUN_ID: ${{ github.run_id }}
           DOCS_ONLY: ${{ needs.classify.outputs.docs_only }}
-        run: python3 scripts/ci/merge_verdict.py --repo "$REPO" --run-id "$RUN_ID" --docs-only "$DOCS_ONLY"
+        run: python3 scripts/ci/merge_verdict.py --repo "$REPO" --run-id "$RUN_ID" --docs-only "$DOCS_ONLY" --push-main-skip
 
   # The image that deploys. On a PR this is a build+smoke check only (fork tokens are read-only).
   # On main it also pushes to ghcr.io with the automatic token — no stored credential.

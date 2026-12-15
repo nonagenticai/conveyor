@@ -56,9 +56,10 @@ Whether the project delivered its acceptance, on its evidence, and the decision 
 ## Open items
 
 - The tranche-6 review owns the closure row and the benefit B7's incremental realisation.
-- The strict conformance publish is the follow-on conformance unit (#726): it reconciles the
-  programme-wide ledger and the declared records, and this review does not claim it.
 - The tranche 2→4 authorisation chain is #526's unit; T19F adds no ledger entry of its own.
+
+(Recorded 2026-12-14, #2592: the strict conformance publish is delivered — #726 ran the strict
+publish and the strict audit is OK at 2026-11-25T09:52Z; PR #731 `cf82a8fe`.)
 
 ## Decision
 

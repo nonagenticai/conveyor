@@ -37,7 +37,7 @@ use crate::tenants;
 /// The checked-in programme document.
 pub const PROGRAMME_EXPORT: &str = include_str!("../../../seed/programme.json");
 
-/// The buildout's own MSP definition: the seven benefit profiles, their map, the fourteen tranches
+/// The buildout's own MSP definition: the twelve benefit profiles, their map, the seventeen tranches
 /// and every project's ADM phase/programme stage (`scripts/check-programme-definition.py` validates it).
 pub const PROGRAMME_DEFINITION_EXPORT: &str =
     include_str!("../../../seed/programme-definition.json");
@@ -284,6 +284,14 @@ async fn seed_export_tx(
     // The projects were upserted before the tranches existed, and a tenant seeded after 0134
     // never saw that migration's backfill: this is the seed's half of the same link.
     bind_project_tranches(&mut *conn, tenant_id, programme_id).await?;
+    // #2604: the seed's declared `meta.depends_on` becomes typed `blocks` edges, the one
+    // dependency authority every start path reads; the backfill is idempotent on re-seed.
+    crate::spine::backfill_project_dependency_blocks_tx(&mut *conn, tenant)
+        .await
+        .map_err(|error| match error {
+            crate::spine::PlanStoreError::Database(database) => SeedError::Database(database),
+            other => SeedError::ProgrammeDocument(format!("project dependency backfill: {other}")),
+        })?;
     Ok(counts)
 }
 

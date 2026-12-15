@@ -366,6 +366,11 @@ pub async fn create(pool: &PgPool, new: NewTenant<'_>) -> Result<CreatedTenant, 
     .execute(&mut *tx)
     .await?;
 
+    // Every provisioned tenant owns its default recovery schedules at birth (#2608). Seeding
+    // in the same scoped transaction is idempotent, so a retry converges instead of
+    // duplicating, and a tenant never exists without its `DEFAULT_SCHEDULES` rows.
+    crate::schedule::seed_defaults_for_tenant_tx(&mut tx, tenant).await?;
+
     audit::record(
         &mut tx,
         tenant,

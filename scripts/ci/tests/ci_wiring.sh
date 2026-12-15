@@ -12,6 +12,7 @@
 # @verify=ci-policy.static.1 the four sub-second static checks run in the always-on policy job
 # @verify=ci-policy.fastfail.1 the cheap invariants refuse before the compile and the suites
 # @verify=ci-policy.fastfail.2 the merge gate needs policy, so a policy red skips the compile
+# @verify=CI-HK.2 the required-set contract names the live nine contexts (workflow, DELIVERY, stale seven refused)
 #
 # Before #2032 both controls ran only inside a local gate a session can skip: no workflow
 # referenced `check-skills.py` or `test-guards.py`. This fixture asserts the workflow carries both
@@ -20,6 +21,9 @@ set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
 
 fail=0
+# #2636: checks-fast runs this script, so the design-pack-publish main-only guard fixture is
+# wired into CI through it (ci-public.yml job bodies are owned by #2635).
+bash scripts/ci/tests/design_pack_publish_guard.sh || fail=1
 grep -q 'python3 -I scripts/check-skills.py --check' .github/workflows/ci-public.yml \
   || { echo "FAIL: ci-public.yml does not run check-skills in a CI step"; fail=1; }
 grep -q 'python3 -I .claude/hooks/tests/test-guards.py' .github/workflows/ci-public.yml \
@@ -83,7 +87,7 @@ job_block() {
     $0 ~ "^  " job ":$" {f=1; next} f && /^  [A-Za-z0-9_-]+:$/ {exit} f' "$2"
 }
 staging_gaps() {
-  local wf="$1" out=""
+  local wf="$1" doc="${2:-docs/plans/03-DELIVERY.md}" out=""
   grep -qx '  policy:' "$wf" || out+="no policy job; "
   for gone in lint dco evidence-ratchet delivery-governance; do
     grep -qx "  $gone:" "$wf" && out+="job $gone still exists; "
@@ -123,9 +127,22 @@ staging_gaps() {
     || out+="lean-model carries no lean_needed gate; "
   grep -q 'classify_paths.py design' "$wf" || out+="classify does not compute design_needed; "
   grep -q 'classify_paths.py lean' "$wf" || out+="classify does not compute lean_needed; "
-  grep -q 'checks, image, no-private-refs, secret-scan, service-image, walk-gate and web-gate' "$wf" \
-    || out+="the required-set comment does not name seven contexts; "
-  grep -q 'ruleset 27178695 (active) requires' "$wf" \
+  local required stale flat_wf flat_doc
+  required='no-private-refs, image, secret-scan, service-image, walk-gate, web-gate, design-pack, checks-fast and checks'
+  stale='checks, image, no-private-refs, secret-scan, service-image, walk-gate and web-gate'
+  # Collapse line wrapping and comment markers so the assertion tests the contract text, not its
+  # line breaks; the mutation controls still substitute the exact phrase on one line.
+  flat_wf="$(sed 's/^[[:space:]]*#\{1,2\}[[:space:]]*//' "$wf" | tr '\n' ' ' | tr -s ' ')"
+  flat_doc="$(sed 's/^[[:space:]]*//' "$doc" | tr '\n' ' ' | tr -s ' ')"
+  grep -qF -- "$required" <<<"$flat_wf" \
+    || out+="the required-set comment does not name the live nine contexts; "
+  grep -qF -- "$required" <<<"$flat_doc" \
+    || out+="docs/plans/03-DELIVERY.md does not name the live nine contexts; "
+  grep -qF -- "$stale" <<<"$flat_wf" \
+    && out+="the old seven-context required list is back in the workflow; "
+  grep -qF -- "$stale" <<<"$flat_doc" \
+    && out+="the old seven-context required list is back in docs/plans/03-DELIVERY.md; "
+  grep -q 'ruleset 27178695 (active) requires' <<<"$flat_wf" \
     && out+="the stale required-set claim is back; "
   [ -z "$out" ] || { echo "$out"; return 1; }
 }
@@ -163,10 +180,22 @@ if staging_gaps "$tmpd/no-merge-gate.yml" >/dev/null; then
   echo "FAIL: mutation control (h) was not refused"; fail=1
 fi
 # Mutation (c): the stale required-set claim reintroduced -> the comment case must fail.
-sed 's/checks, image, no-private-refs, secret-scan, service-image, walk-gate and web-gate/ruleset 27178695 (active) requires lint/' \
+sed 's/no-private-refs, image, secret-scan, service-image, walk-gate, web-gate, design-pack, checks-fast and checks/ruleset 27178695 (active) requires lint/' \
   "$workflow" > "$tmpd/stale-set.yml"
 if staging_gaps "$tmpd/stale-set.yml" >/dev/null; then
   echo "FAIL: mutation control (c) was not refused"; fail=1
+fi
+# Mutation (i): the old seven-context list reintroduced -> refused even though it names contexts.
+sed 's/no-private-refs, image, secret-scan, service-image, walk-gate, web-gate, design-pack, checks-fast and checks/checks, image, no-private-refs, secret-scan, service-image, walk-gate and web-gate/' \
+  "$workflow" > "$tmpd/old-seven.yml"
+if staging_gaps "$tmpd/old-seven.yml" >/dev/null; then
+  echo "FAIL: mutation control (i) was not refused"; fail=1
+fi
+# Mutation (j): docs/plans/03-DELIVERY.md drops the live nine -> the doc case must fail.
+sed 's/no-private-refs, image, secret-scan, service-image, walk-gate, web-gate, design-pack, checks-fast and checks/checks, image, no-private-refs, secret-scan, service-image, walk-gate and web-gate/' \
+  docs/plans/03-DELIVERY.md > "$tmpd/doc-old-seven.md"
+if staging_gaps "$workflow" "$tmpd/doc-old-seven.md" >/dev/null; then
+  echo "FAIL: mutation control (j) was not refused"; fail=1
 fi
 
 # ---- #2510 follow-up: the cheap invariants refuse before the compile and the two suites -------
@@ -206,4 +235,5 @@ awk -v s="$gl" 'NR>s && /^[[:space:]]*exit 1$/ && !done {done=1; next} {print}' 
 [ -n "$(fastfail_gaps "$tmpd/exit-moved.sh")" ] || { echo "FAIL: mutation control (f) was not refused"; fail=1; }
 
 [ "$fail" -eq 0 ] || exit 1
+echo "ok: CI-HK.2 the required-set contract names the live nine contexts in the workflow and DELIVERY and refuses the old seven"
 echo "ci_wiring: OK"

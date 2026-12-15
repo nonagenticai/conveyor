@@ -8,9 +8,11 @@
 //! interpreter:
 //!
 //! 1. the committed blueprint is loaded and validated against the live registry;
-//! 2. `conveyor_produce::define::build` turns its phases into serial `action` nodes — one stable
-//!    definition per blueprint, with each empty-param phase reading its input from
-//!    `{{ run.inputs.phases.<id> }}` so a repeat call reuses the published workflow;
+//! 2. `conveyor_produce::define::build` turns its phases into serial nodes — a phase bound to a
+//!    published procedure becomes a `procedure` node carrying its key, and every other phase is
+//!    an `action` node — one stable definition per blueprint, with each empty-param phase reading
+//!    its input from `{{ run.inputs.phases.<id> }}` so a repeat call reuses the published
+//!    workflow;
 //! 3. `conveyor_workflow::validate_publish` is applied against live facts (the registry's actions
 //!    and idempotency, the tenant's published procedure keys and gate codes) — this action is the
 //!    first caller outside the workflow crate, so a document the engine cannot execute is refused
@@ -23,12 +25,18 @@
 //! **What this action is not.** It does not author a blueprint's parameter defaults and does not
 //! implement the M5A–M5C flows those flows need; the committed `params` stay `{}` and the caller
 //! supplies each phase's input. A phase whose input is wrong is refused by that phase's own action
-//! with its own typed error on the step — never a fabricated success.
+//! or bound procedure with its own typed error on the step — never a fabricated success.
 //!
 //! **Run scoping.** `project_id` is required; `card_id` is optional. A card-less run is
 //! project-scoped, so the partial unique index `uq_run_project_live` (migration 0023) permits one
 //! live run per project and a second concurrent start is a 409. That is the store's rule, surfaced
 //! here rather than hidden.
+//!
+//! A blueprint with a procedure-bound phase starts its child procedure under the parent run,
+//! which the workflow executor requires to be card-scoped (`start_procedure`). A card-less
+//! `produce.run` for such a blueprint is therefore refused up front with
+//! `produce.procedure_requires_card` naming the phase — before any workflow or run row is written,
+//! not left to fail on the first tick. An unbound blueprint stays card-less capable.
 
 use std::collections::BTreeMap;
 
@@ -41,7 +49,7 @@ use conveyor_domain::process::ActionFacts;
 use conveyor_produce::{define, manifest};
 use conveyor_store as store;
 use conveyor_store::workflow::WorkflowStoreError;
-use conveyor_workflow::definition::{PublishError, PublishFacts, validate_publish};
+use conveyor_workflow::definition::{NodeKindTag, PublishError, PublishFacts, validate_publish};
 
 use crate::control::RunOut;
 use crate::invoke::{ActionError, HandlerCtx};
@@ -65,7 +73,9 @@ pub struct RunIn {
     pub blueprint: String,
     /// The project the run belongs to.
     pub project_id: Uuid,
-    /// The card the run executes, when it is card-scoped. Absent means project-scoped.
+    /// The card the run executes, when it is card-scoped. Absent means project-scoped; a
+    /// blueprint with a procedure-bound phase requires `card_id`
+    /// (`produce.procedure_requires_card`).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub card_id: Option<Uuid>,
     /// The input for each phase keyed by phase id. Every phase whose committed params are empty
@@ -161,14 +171,14 @@ async fn produce_run(
     let blueprint = load_blueprint(&names, &input.blueprint)?;
 
     let definition = define::build(&blueprint, &input.phases).map_err(define_error)?;
+    let all_definition = define::build_all(&blueprint).map_err(define_error)?;
     let document = serde_json::to_value(&definition).map_err(|error| {
         tracing::error!(%error, action = ACTION, "serialise the workflow definition");
         ActionError::internal()
     })?;
 
-    // The facts `validate_publish` needs from the live tenant. A definition made only of `action`
-    // nodes consults the registry, but the two other slices are gathered anyway: the day the
-    // builder emits a procedure or gate node, the check is already honest.
+    // The facts `validate_publish` needs from the live tenant: the registry actions, the
+    // tenant's published procedure keys for any bound `procedure` phase, and the gate codes.
     let actions: Vec<ActionFacts> = crate::registry::registry()
         .iter()
         .map(|spec| ActionFacts {
@@ -207,22 +217,34 @@ async fn produce_run(
     .map(|sop| sop.key)
     .collect();
 
-    validate_publish(
-        &definition,
-        &PublishFacts {
-            actions: &actions,
-            procedures: &procedures,
-            gates: &gates,
-        },
-    )
-    .map_err(|error| match error {
-        PublishError::UnknownAction { node, action } => stage_action_unknown(&node, &action),
-        other => invalid(
-            "definition",
-            "produce.definition_invalid",
-            format!("the compiled blueprint is not a publishable workflow: {other}"),
-        ),
-    })?;
+    let facts = PublishFacts {
+        actions: &actions,
+        procedures: &procedures,
+        gates: &gates,
+    };
+    validate_publish(&definition, &facts).map_err(publish_error)?;
+    // A phase the caller's inputs deselect is still a committed declaration: validate the
+    // all-phases definition too so its action, retry policy and templates are checked.
+    validate_publish(&all_definition, &facts).map_err(publish_error)?;
+
+    // A procedure node starts a child procedure under this run and step, and the workflow
+    // executor requires a card for that edge. Refuse a card-less start before writing a workflow
+    // or a run row rather than failing on the first tick.
+    if input.card_id.is_none()
+        && let Some(node) = definition
+            .nodes
+            .iter()
+            .find(|node| node.kind == NodeKindTag::Procedure)
+    {
+        return Err(invalid(
+            "card_id",
+            "produce.procedure_requires_card",
+            format!(
+                "blueprint {:?} phase {:?} is a procedure step and needs a card-scoped run; name card_id",
+                blueprint.key, node.id
+            ),
+        ));
+    }
 
     let key = format!("produce.{}", blueprint.key);
     // Two callers racing to publish the same blueprint would both compute the same next version;
@@ -318,6 +340,18 @@ async fn publish_new(
     Ok(outcome.workflow)
 }
 
+/// A publish refusal as a 422 on the field the caller can fix.
+fn publish_error(error: PublishError) -> ActionError {
+    match error {
+        PublishError::UnknownAction { node, action } => stage_action_unknown(&node, &action),
+        other => invalid(
+            "definition",
+            "produce.definition_invalid",
+            format!("the compiled blueprint is not a publishable workflow: {other}"),
+        ),
+    }
+}
+
 /// A compile refusal as a 422 on the field the caller can fix.
 fn define_error(error: define::DefineError) -> ActionError {
     use define::DefineError as E;
@@ -337,5 +371,16 @@ fn define_error(error: define::DefineError) -> ActionError {
             "produce.phase_input_not_accepted",
             error.to_string(),
         ),
+        E::WhenInvalid { .. } => {
+            invalid("blueprint", "produce.phase_when_invalid", error.to_string())
+        }
+        E::WhenUnevaluable { .. } => invalid(
+            "phases",
+            "produce.phase_when_unevaluable",
+            error.to_string(),
+        ),
+        E::NoSelectedPhases { .. } => {
+            invalid("phases", "produce.no_phases_selected", error.to_string())
+        }
     }
 }

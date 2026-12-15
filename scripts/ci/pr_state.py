@@ -7,8 +7,10 @@ no CodeQL analysis on the head, or a required context that never reported, is in
 
   * state / mergeStateStatus / mergeable, and whether auto-merge is armed;
   * the merge-queue entry (position, state) via GraphQL — `--auto` can arm with no entry;
-  * every context in ruleset `main`'s required set (fetched, never hard-coded) with its latest
-    conclusion on the head SHA, ABSENT when no check run carries that name;
+  * every context in the required set (fetched, never hard-coded): classic branch protection's
+    `required_status_checks.contexts` on the base branch unioned with any ruleset
+    `required_status_checks` contexts, each with its latest conclusion on the head SHA, ABSENT
+    when no check run carries that name;
   * whether the ruleset's code-scanning tool (CodeQL) is present, pending or missing on the head;
   * divergence from the base branch (compare status + ahead/behind);
   * a deleted head ref as a named blocker, with every other section still printed.
@@ -178,6 +180,42 @@ def ruleset_facts(detail: dict) -> tuple[list[str], list[str], bool]:
     return contexts, tools, merge_queue
 
 
+def dedupe(items: list[str]) -> list[str]:
+    """Preserve first-seen order while dropping blanks and duplicates."""
+    seen: set[str] = set()
+    out: list[str] = []
+    for item in items:
+        if item and item not in seen:
+            seen.add(item)
+            out.append(item)
+    return out
+
+
+def classic_protection_contexts(repo: str, branch: str) -> tuple[list[str], str | None]:
+    """Classic branch protection's required contexts for `branch`.
+
+    The live `main` protection is classic (ruleset `main` carries only the merge queue), so the
+    ruleset alone reports zero required contexts. A branch without classic protection (404) is
+    an empty set, not a reporter failure; the error is surfaced in the report.
+    """
+    try:
+        data = gh_json(["api", f"repos/{repo}/branches/{branch}/protection"])
+    except GhError as exc:
+        return [], str(exc)
+    req = data.get("required_status_checks") if isinstance(data, dict) else None
+    if not isinstance(req, dict):
+        return [], None
+    contexts: list[str] = []
+    for c in req.get("contexts") or []:
+        if isinstance(c, str):
+            contexts.append(c)
+    # The modern API repeats the same names under `checks`; include any new-style-only entries.
+    for c in req.get("checks") or []:
+        if isinstance(c, dict) and c.get("context"):
+            contexts.append(c["context"])
+    return dedupe(contexts), None
+
+
 def scanning_state(tools: list[str], latest: dict[str, dict]) -> tuple[str, list[str]]:
     """The code-scanning tool's state on the head. The aggregate check is the tool name; the
     per-language `Analyze (...)` jobs count too (a successful analysis is what the rule reads)."""
@@ -217,7 +255,9 @@ def collect(pr: int, repo: str, ruleset_name: str) -> dict:
     if chosen is None:
         raise GhError(f"no ruleset named {ruleset_name!r} on {repo}")
     detail = gh_json(["api", f"repos/{repo}/rulesets/{chosen['id']}"])
-    required, scan_tools, has_merge_queue = ruleset_facts(detail)
+    ruleset_required, scan_tools, has_merge_queue = ruleset_facts(detail)
+    classic_required, classic_error = classic_protection_contexts(repo, base_ref)
+    required = dedupe([*classic_required, *ruleset_required])
 
     latest = latest_check_runs(repo, head_sha) if head_sha else {}
 
@@ -274,9 +314,14 @@ def collect(pr: int, repo: str, ruleset_name: str) -> dict:
         "ruleset": {
             "name": chosen.get("name"),
             "id": chosen.get("id"),
-            "required_contexts": required,
+            "required_contexts": ruleset_required,
             "code_scanning_tools": scan_tools,
             "merge_queue_rule": has_merge_queue,
+        },
+        "classic_protection": {
+            "branch": base_ref,
+            "required_contexts": classic_required,
+            "error": classic_error,
         },
         "required_contexts": [],
         "code_scanning": {},
@@ -383,7 +428,13 @@ def render(report: dict) -> str:
         f"code_scanning ({', '.join(rs['code_scanning_tools']) or 'none'}), "
         f"merge_queue rule {'yes' if rs['merge_queue_rule'] else 'no'}"
     )
-    lines.append("  required contexts (latest on the head):")
+    cp = report.get("classic_protection") or {}
+    if cp:
+        cp_detail = f"required contexts ({len(cp.get('required_contexts', []))})"
+        if cp.get("error"):
+            cp_detail += f", read failed: {cp['error']}"
+        lines.append(f"  classic branch protection ({cp.get('branch')}): {cp_detail}")
+    lines.append("  required contexts (classic protection + ruleset, latest on the head):")
     for row in report["required_contexts"]:
         lines.append(f"    {row['state']:<8} {row['context']}")
     scan = report.get("code_scanning") or {}

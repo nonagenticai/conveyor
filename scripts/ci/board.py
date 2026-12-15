@@ -133,6 +133,7 @@ INVEST_SINCE = contract.INVEST_SINCE
 INVEST_CRITERIA = contract.INVEST_CRITERIA
 STORY_SINCE = contract.STORY_SINCE
 STORY_EXEMPT = contract.STORY_EXEMPT
+ROUTE_SINCE = contract.ROUTE_SINCE
 CONTRACT_SECTIONS = contract.CONTRACT_SECTIONS
 SECTION_RE = contract.SECTION_RE
 VERIFY_RE = contract.VERIFY_RE
@@ -937,6 +938,7 @@ def readiness_verdict(
         body,
         require_invest=created >= INVEST_SINCE,
         require_story=story_required(created, number),
+        require_routes=created >= ROUTE_SINCE,
     )
     if gaps:
         return 1, gaps, f"#{number}: not ready — {', '.join(gaps)}"
@@ -2320,7 +2322,7 @@ def main() -> int:
                 # The DoD evidence cell is deliberately not required here: it is filled at the PR
                 # head, and `pr_contract.py` refuses it unfilled where it can be judged (#2472).
                 gaps = contract_gaps(
-                    handle.read(), require_invest=True, require_story=True
+                    handle.read(), require_invest=True, require_story=True, require_routes=True
                 )
         except OSError as error:
             print(f"board: {error}", file=sys.stderr)

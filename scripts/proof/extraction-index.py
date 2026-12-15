@@ -12,9 +12,13 @@ The index is a BUILD OUTPUT, never a tracked file: `scripts/ci/build-design-pack
 it, and the publish's manifest rehash names it. A hand edit is caught by `--check`, which
 regenerates the bytes in memory and refuses to agree with a stale or forged file.
 
-`gaps` are carried verbatim from each manifest's `gaps` list, with the manifest that named them.
-A gap is a scenario the pipeline could not formalise — it is publishable as an absence and is
-never promoted into `extractions`: the index must not turn "not proved" into "proved".
+`gaps` are carried verbatim from each manifest's `gaps` list, with the manifest that named them,
+plus the #2581 conformance audit's rows from `proof/audit/conformance.json`, each carrying
+`{verify, reason, kind, source, evidence}` where `kind` is the audit classification
+(`proven`, `extraction-wall`, `unimplemented`, `contradicted`). A gap is a scenario the proof
+pipeline could not formalise or an audited acceptance criterion — it is publishable as an
+absence and is never promoted into `extractions`: the index must not turn "not proved" into
+"proved", and an audit row whose verify has an extraction is dropped rather than shadowing it.
 
 Determinism. Every array is sorted by its own key (manifest path, then `verify`), every object is
 serialised with sorted keys, and the two-space indentation plus trailing newline match the other
@@ -44,6 +48,11 @@ from pathlib import Path
 SCHEMA = "conveyor-extraction/v1"
 OUTPUT = Path("docs") / "design" / "data" / "extraction.json"
 MANIFEST_GLOB = ("proof", "generated")
+# #2581: the conformance audit's typed gaps, merged into `gaps` beside the manifest gaps. Each
+# row contributes `{verify, reason, kind, source, evidence}` verbatim — `kind` is the audit
+# classification (`proven`, `extraction-wall`, `unimplemented`, `contradicted`).
+AUDIT_CONFORMANCE = Path("proof") / "audit" / "conformance.json"
+AUDIT_GAP_FIELDS = ("verify", "reason", "kind", "source", "evidence")
 
 # The fields a manifest scenario contributes, in the order the issue names them. A missing field is
 # written as null rather than omitted, so every row has one shape a reader can rely on.
@@ -94,6 +103,23 @@ def _relative_source(root: Path, manifest: Path) -> str:
         return manifest.as_posix()
 
 
+def audit_rows(root: Path) -> list[dict]:
+    """The committed conformance audit's gap rows, or [] when no audit result exists."""
+    path = root / AUDIT_CONFORMANCE
+    if not path.is_file():
+        return []
+    document = json.loads(path.read_text(encoding="utf-8"))
+    rows: list[dict] = []
+    for row in document.get("scenarios") or []:
+        missing = [field for field in AUDIT_GAP_FIELDS if field not in row]
+        if missing:
+            raise ValueError(f"{AUDIT_CONFORMANCE.as_posix()}: audit row missing {missing}")
+        if not row["verify"]:
+            raise ValueError(f"{AUDIT_CONFORMANCE.as_posix()}: audit row with empty verify")
+        rows.append({field: row[field] for field in AUDIT_GAP_FIELDS})
+    return rows
+
+
 def build(root: Path, environ: dict[str, str] | None = None) -> dict:
     """Build the index document for `root` and the given environment (default: this process')."""
     environ = environ if environ is not None else dict(os.environ)
@@ -121,6 +147,10 @@ def build(root: Path, environ: dict[str, str] | None = None) -> dict:
                     "source": source,
                 }
             )
+
+    # #2581: the conformance audit's typed gaps join the same list; a hand-edited or missing
+    # audit file is caught by `--check` because its rows are part of the deterministic input.
+    gaps.extend(audit_rows(root))
 
     # The gap list must never shadow a proof: a `verify` that has an extraction is not a gap, and
     # if a manifest said both the extraction wins (the pipeline proved it) — but the contradiction

@@ -38,11 +38,11 @@ Whether the project delivered its acceptance, on its evidence, and the decision 
 
 ## Open items
 
-- The dependency order is refused at the draft attempt (`v2-coverage.md`), not at publish — this
-  review does not claim a publish-time check.
-- The intake brief's readability before #655 is corrected by #655/PR #687; this review cites the
-  corrected record.
 - The tranche-5 authorisation is **not** claimed here; it is the #526 programme chain's act.
+
+(Recorded 2026-12-14, #2592: the earlier bullets are delivered — the publish-time dependency check
+is `crates/store/src/authoring.rs::asset_publish_tx` + `scripts/check-claims.py --publish-order`;
+#655/PR #687 is cited; the T17 gate command is `bash scripts/ci/tests/t17_gate.sh`.)
 
 ## Decision
 
