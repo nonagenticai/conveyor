@@ -1218,6 +1218,8 @@ async fn admin(command: AdminCommand) -> Result<(), RunError> {
             // `conveyor-channel` (the session client) for the standalone `conveyor` app licence.
             // Neither falls back to the backend credential. A credential that is absent is
             // passed as None; `fill` refuses the service that needs it with the named setting.
+            let mut bundle_error: Option<String> = None;
+            let mut session_error: Option<String> = None;
             let (bundle_minter, session_client) = match &source {
                 admin::upstream_tokens::TokenSource::Mint => {
                     let base = config.licences_base_url.as_deref().ok_or_else(|| {
@@ -1226,7 +1228,9 @@ async fn admin(command: AdminCommand) -> Result<(), RunError> {
                                 .to_owned(),
                         )
                     })?;
-                    let client_for = |creds: Result<conveyor_auth::ClientCredentials, String>| -> Result<
+                    let client_for = |creds: Result<conveyor_auth::ClientCredentials, String>,
+                                      error_slot: &mut Option<String>|
+                     -> Result<
                         Option<conveyor_auth::LicenceSyncClient>,
                         RunError,
                     > {
@@ -1238,12 +1242,15 @@ async fn admin(command: AdminCommand) -> Result<(), RunError> {
                                         RunError::Refused(format!("licences client: {error}"))
                                     })
                             }
-                            Err(_) => Ok(None),
+                            Err(error) => {
+                                *error_slot = Some(error);
+                                Ok(None)
+                            }
                         }
                     };
                     (
-                        client_for(config.bundle_minter_credentials())?,
-                        client_for(config.session_client_credentials())?,
+                        client_for(config.bundle_minter_credentials(), &mut bundle_error)?,
+                        client_for(config.session_client_credentials(), &mut session_error)?,
                     )
                 }
                 admin::upstream_tokens::TokenSource::Byo(_) => (None, None),
@@ -1251,6 +1258,8 @@ async fn admin(command: AdminCommand) -> Result<(), RunError> {
             let clients = admin::upstream_tokens::MintClients {
                 bundle_minter: bundle_minter.as_ref(),
                 session_client: session_client.as_ref(),
+                bundle_minter_error: bundle_error.as_deref(),
+                session_client_error: session_error.as_deref(),
             };
             let filled = admin::upstream_tokens::fill(&pool, clients, &tenant, service, source)
                 .await

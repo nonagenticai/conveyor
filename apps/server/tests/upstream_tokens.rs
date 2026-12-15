@@ -25,6 +25,7 @@ fn mint_clients<'a>(
     MintClients {
         bundle_minter,
         session_client,
+        ..Default::default()
     }
 }
 
@@ -192,6 +193,8 @@ async fn a_minted_token_is_sealed_as_the_envelope() {
 
 /// @verify=IMG.P1.1 — the image_gen mint reads the tenant's active conveyor licence and mints on
 /// it through the session client, never through bundle-token.
+/// @verify=IMG.P4.1 — the mint seals the bearer `media.generate_image` sends through its row;
+/// the live 512x512 receipt through the public row is recorded on #2441.
 ///
 /// The image host's public `/image-gen/` gate admits only the `conveyor` app, which is a
 /// standalone provisioned licence (not a bundle member). Its mint reads the active licence as
@@ -263,8 +266,9 @@ async fn the_image_gen_token_mints_on_the_conveyor_app_and_seals_under_its_own_n
     );
     assert!(
         calls.iter().any(|call| call.starts_with("POST ")
-            && call.contains("/licenses/lic-conveyor/tokens")),
-        "the mint posts to the licence-token route: {calls:?}"
+            && call.contains("/licenses/lic-conveyor/tokens")
+            && call.contains("expires_days=1")),
+        "the mint posts to the licence-token route for a one-day token: {calls:?}"
     );
     assert!(
         !calls.iter().any(|call| call.contains("/bundle-token")),
@@ -299,6 +303,19 @@ async fn an_image_gen_mint_without_an_active_conveyor_licence_is_refused_and_wri
     });
     let client = LicenceSyncClient::new(&base).expect("licences client");
 
+    // An existing row is left untouched: a refused mint neither creates nor rotates it.
+    fill(
+        &db.super_pool,
+        MintClients::default(),
+        "tok-image-gen-unlicensed",
+        UpstreamService::ImageGen,
+        TokenSource::Byo(b"preexisting-image-token".to_vec()),
+    )
+    .await
+    .expect("seed an existing row");
+    let before = open(&db, tenant, "image_gen.token").await;
+    let before_version = versions(&db, tenant, "image_gen.token").await;
+
     let error = fill(
         &db.super_pool,
         mint_clients(None, Some(&client)),
@@ -310,12 +327,16 @@ async fn an_image_gen_mint_without_an_active_conveyor_licence_is_refused_and_wri
     .expect_err("a tenant without an active conveyor licence cannot mint");
     assert!(error.contains("no active"), "{error}");
     assert!(error.contains("conveyor"), "{error}");
-    let rows: i64 = sqlx::query_scalar("SELECT count(*) FROM secret WHERE tenant_id = $1")
-        .bind(tenant)
-        .fetch_one(&db.super_pool)
-        .await
-        .expect("count the secret rows");
-    assert_eq!(rows, 0, "a refused mint writes nothing");
+    assert_eq!(
+        open(&db, tenant, "image_gen.token").await,
+        before,
+        "a refused mint leaves the existing row byte-identical"
+    );
+    assert_eq!(
+        versions(&db, tenant, "image_gen.token").await,
+        before_version,
+        "a refused mint does not rotate the existing row"
+    );
 }
 
 /// An image_gen mint with no session client is refused, names the setting and writes nothing —

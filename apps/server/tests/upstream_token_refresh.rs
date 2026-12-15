@@ -196,6 +196,7 @@ async fn minted_tokens_are_rotated_and_byo_rows_are_untouched() {
     let clients = MintClients {
         bundle_minter: Some(&client),
         session_client: Some(&client),
+        ..Default::default()
     };
 
     let report = refresh_minted_tokens(&db.runtime, clients, tenant).await;
@@ -278,7 +279,19 @@ async fn minted_tokens_are_rotated_and_byo_rows_are_untouched() {
     );
 }
 
-/// @verify=IMG.P2.2 — a fresh image_gen envelope is left byte-identical on the next tick.
+/// A minted image_gen envelope expiring in `hours` from now.
+fn envelope_expiring_in(hours: i64, token: &str) -> String {
+    json!({
+        "token": token,
+        "expires_at": (chrono::Utc::now() + chrono::Duration::hours(hours)).to_rfc3339(),
+        "source": "licences",
+        "licence_id": "lic-conveyor"
+    })
+    .to_string()
+}
+
+/// @verify=IMG.P2.2 — a fresh image_gen envelope is left byte-identical on the next tick; a
+/// near-expiry one (inside the six-hour window) is re-minted on the licence route.
 ///
 /// A minted licence-token envelope that is still well within its day is left byte-identical:
 /// the 15-minute walk must not re-mint ~96 one-day tokens per tenant per day.
@@ -287,13 +300,7 @@ async fn a_fresh_image_gen_envelope_is_kept_until_near_expiry() {
     set_kek();
     let db = common::TestDb::fresh().await;
     let tenant = a_tenant(&db).await;
-    let fresh = json!({
-        "token": "still-fresh-token",
-        "expires_at": "2030-01-01T00:00:00Z",
-        "source": "licences",
-        "licence_id": "lic-conveyor"
-    })
-    .to_string();
+    let fresh = envelope_expiring_in(7, "still-fresh-token");
     seed_secret(&db, tenant, "image_gen.token", &fresh).await;
     seed_secret(&db, tenant, "lean4.token", &minted_envelope()).await;
 
@@ -302,6 +309,7 @@ async fn a_fresh_image_gen_envelope_is_kept_until_near_expiry() {
     let clients = MintClients {
         bundle_minter: Some(&client),
         session_client: Some(&client),
+        ..Default::default()
     };
 
     let report = refresh_minted_tokens(&db.runtime, clients, tenant).await;
@@ -326,6 +334,47 @@ async fn a_fresh_image_gen_envelope_is_kept_until_near_expiry() {
             .any(|uri| uri.contains("/bundle-token") && uri.contains("app=lean4-prover")),
         "the short-lived bundle token still refreshes every tick: {calls:?}"
     );
+
+    // Inside the six-hour window the same row IS re-minted on the licence route.
+    let near_tenant = a_tenant(&db).await;
+    let near = envelope_expiring_in(5, "near-expiry-token");
+    seed_secret(&db, near_tenant, "image_gen.token", &near).await;
+    seed_secret(&db, near_tenant, "lean4.token", &minted_envelope()).await;
+    let before = stub.calls().len();
+
+    let near_report = refresh_minted_tokens(&db.runtime, clients, near_tenant).await;
+
+    assert!(near_report.kept.is_empty(), "{near_report:?}");
+    assert!(
+        near_report
+            .refreshed
+            .iter()
+            .any(|filled| filled.secret == "image_gen.token"),
+        "the near-expiry image_gen row is re-minted: {near_report:?}"
+    );
+    assert!(near_report.failed.is_empty(), "{near_report:?}");
+    let image_after: Value = serde_json::from_slice(
+        &open_secret(&db, near_tenant, "image_gen.token")
+            .await
+            .expect("the image_gen row"),
+    )
+    .expect("a JSON envelope");
+    assert_eq!(image_after["token"], "fresh-licence-token");
+    assert_eq!(image_after["licence_id"], "lic-conveyor");
+    let mut all_calls = stub.calls();
+    let new_calls = all_calls.split_off(before);
+    assert!(
+        new_calls
+            .iter()
+            .any(|uri| uri.contains("/licenses/active") && uri.contains("app_key=conveyor")),
+        "the near-expiry mint reads the active conveyor licence: {new_calls:?}"
+    );
+    assert!(
+        new_calls
+            .iter()
+            .any(|uri| uri.contains("/licenses/lic-conveyor/tokens")),
+        "the near-expiry mint posts to the licence-token route: {new_calls:?}"
+    );
 }
 
 /// @verify=token-refresh-refused
@@ -342,6 +391,7 @@ async fn a_refused_mint_leaves_the_row_unchanged() {
     let clients = MintClients {
         bundle_minter: Some(&client),
         session_client: Some(&client),
+        ..Default::default()
     };
 
     let report = refresh_minted_tokens(&db.runtime, clients, tenant).await;

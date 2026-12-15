@@ -914,16 +914,22 @@ async fn dispatch(
             // The standalone `conveyor` licence token mints as the session client. An absent
             // credential is not fatal to the whole tick: the other rows still refresh and the
             // `image_gen.token` row reports the named refusal.
+            let mut session_error: Option<String> = None;
             let session_client =
                 match config.session_client_credentials() {
                     Ok(creds) => Some(LicenceSyncClient::with_credentials(base, creds).map_err(
                         |error| JobFailure::permanent(format!("session client: {error}")),
                     )?),
-                    Err(_) => None,
+                    Err(error) => {
+                        session_error = Some(error);
+                        None
+                    }
                 };
             let clients = crate::admin::upstream_tokens::MintClients {
                 bundle_minter: Some(&minter),
                 session_client: session_client.as_ref(),
+                bundle_minter_error: None,
+                session_client_error: session_error.as_deref(),
             };
             let report =
                 crate::admin::upstream_tokens::refresh_minted_tokens(pool, clients, tenant).await;

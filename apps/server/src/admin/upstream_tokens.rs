@@ -162,6 +162,10 @@ pub struct MintClients<'a> {
     pub bundle_minter: Option<&'a LicenceSyncClient>,
     /// `conveyor-channel` — the licence-token mint for the standalone `conveyor` app licence.
     pub session_client: Option<&'a LicenceSyncClient>,
+    /// Why `bundle_minter` is absent when a caller passed a Config error (names the setting).
+    pub bundle_minter_error: Option<&'a str>,
+    /// Why `session_client` is absent when a caller passed a Config error (names the setting).
+    pub session_client_error: Option<&'a str>,
 }
 
 /// Mint a token for `service` on the route its app requires.
@@ -176,9 +180,12 @@ async fn mint_token(
     service: UpstreamService,
 ) -> Result<MintedToken, String> {
     if service.uses_active_licence() {
-        let client = clients
-            .session_client
-            .ok_or_else(|| SESSION_CLIENT_NOT_CONFIGURED.to_owned())?;
+        let client = clients.session_client.ok_or_else(|| {
+            clients
+                .session_client_error
+                .map(str::to_owned)
+                .unwrap_or_else(|| SESSION_CLIENT_NOT_CONFIGURED.to_owned())
+        })?;
         let app = service.licences_app();
         let licence_id = client
             .active_license_id(tenant_id, app)
@@ -192,9 +199,12 @@ async fn mint_token(
             .await
             .map_err(|error| format!("licences mint: {error}"));
     }
-    let client = clients
-        .bundle_minter
-        .ok_or_else(|| MINTER_NOT_CONFIGURED.to_owned())?;
+    let client = clients.bundle_minter.ok_or_else(|| {
+        clients
+            .bundle_minter_error
+            .map(str::to_owned)
+            .unwrap_or_else(|| MINTER_NOT_CONFIGURED.to_owned())
+    })?;
     client
         .mint_bundle_token(tenant_id, service.licences_app(), 60)
         .await
