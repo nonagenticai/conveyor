@@ -583,11 +583,11 @@ async fn dev_release_requests_the_deploy_gate() {
     assert_eq!(refused_release.status, 409, "{}", refused_release.detail);
 }
 
+static OPS_ENV: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
+
 // @verify=dev-family.6 — P3.1 ────────────────────────────────────────────────────────────
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
-static OPS_ENV: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
-
 async fn dev_rollback_records_the_rollback() {
     let _ops_env = OPS_ENV.lock().await;
     let pg = support::Pg::fresh().await;
