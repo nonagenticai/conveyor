@@ -1,7 +1,7 @@
 {
   "version": 1,
   "operations": {
-    "GET /api/actions": "09e884d8825dc5d0e850f3dbf75aae8cc63381a3f55508d5f33932ab8ffb8509",
+    "GET /api/actions": "c3399792ae65c49fe146955af5cad132c32d836e02968f64bca2380844f152b8",
     "GET /api/boards/{id}": "e1a5ad504ea61c9f6f4c9940f6bce0a13a06587c4545d9d52616852f0e67fa5b",
     "GET /api/boards/{id}/cards": "be3ca9f8fea011aa8b097206310d24ba4641698d2a8d239c5b2df6c48b784502",
     "GET /api/boards/{id}/webhooks": "5b77b802ff044156108b56072acb99bed0e2f9dfb5f2dc667b000af191cffd1b",
@@ -20,6 +20,7 @@
     "GET /api/models/{id}/xmi": "c4a15583c1652bf75a2b6cdd8788dadd68ef06e673a08578d0c23ade6f90b7fe",
     "GET /api/platform/tenants": "ee81ad11e661404e6c62d9ad64c680c9e7f3c3e0f060918135e920190be4fee8",
     "GET /api/platform/tenants/{id}": "40ab550277f94d910495d2d37bebb626be2f7cceb1ffa4ec8b8483280f35597f",
+    "GET /api/platform/tenants/{id}/readiness": "44631562e1a4186007767e3fade0123958811a007ca70abe1bc2a6e6860a5696",
     "GET /api/projects": "a5057594cae82befd6763b96f68d3633bab9a768c1551fc3a412880796edbfd3",
     "GET /api/projects/{id}": "5378ce0a8e206c67fd28f79288e3ab1df10af9073efe776b68f29ceda439e299",
     "GET /api/tenants/{id}/billing": "473cd5162f1a6212c1eb075d77645202558a823cde2b8203e05f62a9cc6a2891",
@@ -822,6 +823,9 @@
     "POST /api/actions/service_endpoint.test/invocations": "4367885634bff6c176cf6035d8c65df44c20d956a1bd89417d97275134269e75",
     "POST /api/actions/sheets.export/invocations": "9dd8f6c9c896e6a107938eef65190f73f899c06ab5e9fde69ac66e7d1097d323",
     "POST /api/actions/sheets.import/invocations": "cbe3ac9584784beebd7c5589f9043384c034adb46302f4007677d15ca4b0b662",
+    "POST /api/actions/site.plan/invocations": "6045d0ab3e45879b2edeb56ea953a2db5e09ea4e1541b382f2d5b22fe83a831a",
+    "POST /api/actions/site.publish/invocations": "dba7afe12297e51910629ed7dc5db5ef33eed8a21b153005c3d018647f469cd0",
+    "POST /api/actions/site.verify/invocations": "d2d9aa90874193ece311b694d7fa4b3e6a0afafe9f1203cd31518c3949a760d7",
     "POST /api/actions/speech.voices/invocations": "8f689759d4369adc9adf28c555255a82c8107166e4c6f5567158f89b49e26e32",
     "POST /api/actions/stakeholders.create/invocations": "d6eac4ed02ebf6e0fa29b3109088da721e9d50501558cbf29d7c7292018bf737",
     "POST /api/actions/stakeholders.delete/invocations": "dbc2439a9e88b630734c1c17f028844c511b147a8e98c418077af6ab84b1d132",

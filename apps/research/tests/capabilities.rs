@@ -83,6 +83,7 @@ fn app(max_response_bytes: usize) -> Router {
         enable_docs: false,
         ssrf_allowed_hosts: vec![HOST.to_string()],
         max_response_bytes,
+        search_base_url: conveyor_research::search::DEFAULT_SEARCH_BASE_URL.to_string(),
         service_name: "webscraper-service".to_string(),
         version: "1.0.0".to_string(),
     }))
