@@ -200,9 +200,10 @@ use serde_json::{Value, json};
 /// `tools.progress` actions, #2418's three internal per-clip studio operations
 /// (`studio.clip_regenerate|clip_renarrate|clip_voiceover`), #2416's narration and
 /// audiobook actions, #2409's internal `media.inspect_app` action, #2588's nine external
-/// `coding_workspaces.*` actions, and conveyor#2568's `conversations.import_turns|upsert`
-/// at the 2026-12-15 merge: **953 actions, 906 internal + 47 external**.
-const EXPECTED: [&str; 953] = [
+/// `coding_workspaces.*` actions, conveyor#2568's `conversations.import_turns|upsert`
+/// actions, and this lane's internal `site.plan`, `site.publish` and `site.verify` actions at
+/// the 2026-12-15 merge: **956 actions, 909 internal + 47 external**.
+const EXPECTED: [&str; 956] = [
     "actions.available",
     "actions.describe",
     "actions.list",
@@ -994,6 +995,9 @@ const EXPECTED: [&str; 953] = [
     "service_endpoint.test",
     "sheets.export",
     "sheets.import",
+    "site.plan",
+    "site.publish",
+    "site.verify",
     "speech.voices",
     "stakeholders.create",
     "stakeholders.delete",
@@ -1321,9 +1325,10 @@ fn the_registry_is_exactly_the_declared_set() {
     // internal `run.gate` and `tools.progress` actions, the #2418 lane's three internal per-clip
     // studio operations (`studio.clip_regenerate|clip_renarrate|clip_voiceover`), #2416's
     // narration and audiobook actions, #2409's internal `media.inspect_app` action, #2588's nine
-    // external `coding_workspaces.*` actions, and conveyor#2568's two internal conversation
-    // actions at the 2026-12-15 merge: 906 internal + 47 external = 953.
-    assert_eq!((internal, external), (906, 47));
+    // external `coding_workspaces.*` actions, conveyor#2568's two internal conversation actions
+    // (`conversations.import_turns|upsert`), and this lane's internal `site.plan`, `site.publish`
+    // and `site.verify` actions at the 2026-12-15 merge: 909 internal + 47 external = 956.
+    assert_eq!((internal, external), (909, 47));
     println!(
         "registry: {} actions ({} internal, {} external), all consistent",
         registry.len(),
