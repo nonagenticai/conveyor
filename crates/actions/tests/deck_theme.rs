@@ -254,7 +254,7 @@ async fn incomplete_theme_is_refused_and_absent_theme_is_unchanged() {
         .expect("palette object")
         .remove("text");
     let mut deck = plain_deck();
-    deck["theme"] = incomplete.clone();
+    deck["theme"] = incomplete;
     let error = invoke(
         &pg.runtime,
         registry(),
@@ -867,7 +867,8 @@ async fn oversized_deck_is_stored_as_a_document() {
         "the rendered package crosses the inline cap: {reported_bytes}"
     );
     assert_eq!(
-        output["base64"], "",
+        output["base64"].as_str(),
+        Some(""),
         "document mode carries no inline bytes"
     );
     let document_id: Uuid = output["document_id"]

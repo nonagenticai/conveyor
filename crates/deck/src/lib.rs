@@ -92,7 +92,7 @@ pub struct Deck {
 #[derive(Serialize)]
 struct DeckWire<'a> {
     title: &'a str,
-    slides: &'a Vec<Slide>,
+    slides: &'a [Slide],
     #[serde(skip_serializing_if = "AnimationMetadata::is_empty")]
     animation: &'a AnimationMetadata,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -113,7 +113,7 @@ impl Serialize for Deck {
     fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
         DeckWire {
             title: &self.title,
-            slides: &self.slides,
+            slides: self.slides.as_slice(),
             animation: &self.animation,
             theme: self.theme(),
         }
