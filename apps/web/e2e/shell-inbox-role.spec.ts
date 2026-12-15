@@ -92,7 +92,7 @@ test("the inbox renders notifications and the role preset never grants authority
   // gates still decide every control (the super-admin-only destination stays absent).
   await expect(authority).toHaveText(authorityBefore);
   await expect(page.locator('.sidebar a[href="/platform"]')).toHaveCount(0);
-  await expect(page.locator('.sidebar a[href="/tools"]')).toHaveCount(1);
+  await expect(page.locator('.sidebar a[href="/approvals"]')).toHaveCount(1);
 
   // The manifest still gates every control, the new inbox included: remove notifications.list
   // from the served manifest and reload; the control disappears while the view preset persists.
