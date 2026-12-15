@@ -1389,6 +1389,10 @@
       "class": "write",
       "target": "crates/actions/tests/rework_path.rs::an_existing_project_is_chartered_then_baselined"
     },
+    "projects.clone": {
+      "class": "write",
+      "target": "crates/actions/tests/project_lifecycle.rs::clone_copies_configuration_without_runs"
+    },
     "projects.close": {
       "class": "destructive",
       "target": "crates/actions/tests/board.rs::the_twelve_board_actions_work_over_http"
@@ -1401,9 +1405,33 @@
       "class": "write",
       "target": "crates/api/tests/copilot_approve.rs::approval_gates_execution_and_a_second_decision_changes_nothing"
     },
+    "projects.deliverable_create": {
+      "class": "write",
+      "target": "crates/actions/tests/project_lifecycle.rs::deliverable_crud_round_trip"
+    },
+    "projects.deliverable_delete": {
+      "class": "destructive",
+      "target": "crates/actions/tests/project_lifecycle.rs::deliverable_crud_round_trip"
+    },
+    "projects.deliverable_start": {
+      "class": "write",
+      "target": "crates/actions/tests/project_lifecycle.rs::audio_only_deliverable_starts"
+    },
+    "projects.deliverable_update": {
+      "class": "write",
+      "target": "crates/actions/tests/project_lifecycle.rs::deliverable_crud_round_trip"
+    },
+    "projects.draft": {
+      "class": "write",
+      "target": "crates/actions/tests/project_lifecycle.rs::draft_is_inert_until_activated"
+    },
     "projects.execute": {
       "class": "write",
       "target": "crates/api/tests/mcp_tasks.rs::mcp_tasks_lifecycle_is_the_run_lifecycle"
+    },
+    "projects.from_intent": {
+      "class": "write",
+      "target": "crates/actions/tests/project_lifecycle.rs::from_intent_derives_a_draft"
     },
     "projects.pause": {
       "class": "write",
@@ -1416,6 +1444,14 @@
     "projects.reopen": {
       "class": "write",
       "target": "crates/actions/tests/rework_path.rs::a_rework_verdict_reopens_a_closed_project_exactly_once"
+    },
+    "projects.reorder_children": {
+      "class": "write",
+      "target": "crates/actions/tests/project_lifecycle.rs::children_reorder_persists"
+    },
+    "projects.set_parent": {
+      "class": "write",
+      "target": "crates/actions/tests/project_lifecycle.rs::child_cycle_is_refused"
     },
     "projects.update": {
       "class": "write",
