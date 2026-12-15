@@ -178,6 +178,22 @@ pub struct KataView {
     pub instrument_kind: Option<String>,
     /// The pinned instrument id — a benchmark suite or a published tool, by kind.
     pub instrument_id: Option<String>,
+    /// The pinned instrument version string (a benchmark suite's dataset revision, …).
+    pub instrument_version: Option<String>,
+    /// The pinned held-out split (`test`), when the baseline names one.
+    pub split: Option<String>,
+    /// The digest of the locked held-out split, copied from the instrument at open.
+    pub split_sha256: Option<String>,
+    /// The baseline's recorded noise band, when pinned at open.
+    pub noise_band: Option<f64>,
+    /// The `metric_threshold` version the baseline reads, when pinned at open.
+    pub threshold_version: Option<i64>,
+    /// The pre-registered prediction payload / baseline metadata document.
+    pub prediction_payload: Option<Value>,
+    /// The pinned configuration references the change measures against.
+    pub base_ref: Option<Value>,
+    /// The causal-analysis record written by `kata.analyse` (`kata.problem`).
+    pub problem: Option<Value>,
     /// The success threshold (P4 requires it at open; P2 reads it at measure).
     pub threshold: Option<f64>,
     /// The textual threshold of a contract instrument (`instrument_kind = contract`, 0115).
@@ -311,6 +327,22 @@ async fn view_tx(
         instrument_version_id: row.instrument_version_id.map(hex),
         instrument_kind: row.instrument_kind.clone(),
         instrument_id: row.instrument_id.map(hex),
+        instrument_version: row.instrument_version.clone(),
+        split: row.split.clone(),
+        split_sha256: row.split_sha256.clone(),
+        noise_band: row
+            .prediction_payload
+            .as_ref()
+            .and_then(|payload| payload.get("noise_band"))
+            .and_then(Value::as_f64),
+        threshold_version: row
+            .prediction_payload
+            .as_ref()
+            .and_then(|payload| payload.get("threshold_version"))
+            .and_then(Value::as_i64),
+        prediction_payload: row.prediction_payload.clone(),
+        base_ref: row.base_ref.clone(),
+        problem: row.problem.clone(),
         threshold: row.threshold,
         threshold_text: row.threshold_text.clone(),
         baseline_version_id: row.baseline_version_id.map(hex),
@@ -517,7 +549,13 @@ pub struct KataOpenIn {
     /// The pre-registered prediction payload (the lane's record; an object).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub prediction: Option<Value>,
-    /// The target version the kata measures against.
+    /// The baseline's noise band (C1-D1), recorded in `prediction_payload`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub noise_band: Option<f64>,
+    /// The `metric_threshold` version the baseline read (C1-D1), recorded in `prediction_payload`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub threshold_version: Option<i64>,
+    /// The target version the kata measures against (pinned configuration refs).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub base_ref: Option<Value>,
 }
@@ -555,6 +593,15 @@ pub struct KataAnalyseIn {
     pub kata_id: Uuid,
     /// The problem statement, with its data.
     pub problem_statement: String,
+    /// The cause the analysis identifies (C1-D2).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub cause: Option<String>,
+    /// The measured deviation that opened the analysis (C1-D2).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub deviation: Option<Value>,
+    /// The observed signal against the pinned instrument (C1-D2).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub observed_signal: Option<String>,
 }
 
 /// `kata.hypothesise` — the pre-registration, before the candidate exists.
@@ -666,6 +713,24 @@ async fn kata_open(
             "must be one of procedure, prompt, knowledge, tool, job_config, code",
         ));
     };
+    if let Some(noise_band) = input.noise_band
+        && !(noise_band.is_finite() && noise_band >= 0.0)
+    {
+        return Err(invalid(
+            "noise_band",
+            "invalid_value",
+            "must be a finite number >= 0",
+        ));
+    }
+    if let Some(threshold_version) = input.threshold_version
+        && threshold_version <= 0
+    {
+        return Err(invalid(
+            "threshold_version",
+            "invalid_value",
+            "must be a positive metric_threshold version",
+        ));
+    }
 
     // The kata is its own tenant (D45, conveyor#975): the row and every Get are written under
     // tenant `kata`, whose approvals, autonomy policy and budget the loop runs with. The caller
@@ -704,6 +769,8 @@ async fn kata_open(
     let mut benchmark: Option<(Uuid, String, String, String, Value)> = None;
     // (tool id, threshold text) for the contract instrument class (v1-p119-1).
     let mut contract: Option<(Uuid, String)> = None;
+    // The locked eval version's held-out split digest, copied onto the kata at open (C1-D1).
+    let mut eval_split_sha256: Option<String> = None;
     let (instrument_version_id, threshold) = match kind {
         "eval" => {
             let mut missing = Vec::new();
@@ -727,9 +794,11 @@ async fn kata_open(
             let instrument_version_id = input.instrument_version_id.expect("checked above");
             // The named instrument must exist and its split must already be locked: the kata
             // opens against a held-out instrument, never a split that can still be drawn.
-            store::kata::instrument_tx(&mut *tx, ctx.tenant, instrument_version_id, None)
-                .await
-                .map_err(|error| kata_error(error, "kata.open"))?;
+            let instrument =
+                store::kata::instrument_tx(&mut *tx, ctx.tenant, instrument_version_id, None)
+                    .await
+                    .map_err(|error| kata_error(error, "kata.open"))?;
+            eval_split_sha256 = Some(instrument.split_sha256);
             (Some(instrument_version_id), input.threshold)
         }
         "benchmark" => {
@@ -903,6 +972,37 @@ async fn kata_open(
         }
     };
 
+    // C1-D1: the baseline's noise band and metric_threshold version live on the existing
+    // `prediction_payload` jsonb; the live schema carries the baseline by composition without a
+    // new column or table.
+    let mut prediction_payload = match (benchmark.as_ref(), input.prediction.clone()) {
+        (Some(benchmark), _) => Some(benchmark.4.clone()),
+        (None, Some(value)) => {
+            if !value.is_object() {
+                return Err(invalid(
+                    "prediction",
+                    "invalid_value",
+                    "a prediction payload must be a JSON object",
+                ));
+            }
+            Some(value)
+        }
+        (None, None) => None,
+    };
+    if input.noise_band.is_some() || input.threshold_version.is_some() {
+        let mut object = prediction_payload
+            .take()
+            .and_then(|value| value.as_object().cloned())
+            .unwrap_or_default();
+        if let Some(noise_band) = input.noise_band {
+            object.insert("noise_band".to_owned(), json!(noise_band));
+        }
+        if let Some(threshold_version) = input.threshold_version {
+            object.insert("threshold_version".to_owned(), json!(threshold_version));
+        }
+        prediction_payload = Some(Value::Object(object));
+    }
+
     // P2: pin the procedure version that is live now, so a measured regression restores
     // exactly the pre-kata state. A non-procedure surface (or a free-form target reference)
     // has no procedure row to pin; `target_ref` stays the evidence.
@@ -985,9 +1085,15 @@ async fn kata_open(
                 .map(|benchmark| benchmark.0)
                 .or_else(|| contract.as_ref().map(|contract| contract.0)),
             instrument_version: benchmark.as_ref().map(|benchmark| benchmark.1.clone()),
-            split: benchmark.as_ref().map(|benchmark| benchmark.2.clone()),
-            split_sha256: benchmark.as_ref().map(|benchmark| benchmark.3.clone()),
-            prediction_payload: benchmark.as_ref().map(|benchmark| benchmark.4.clone()),
+            split: benchmark
+                .as_ref()
+                .map(|benchmark| benchmark.2.clone())
+                .or_else(|| eval_split_sha256.as_ref().map(|_| "test".to_owned())),
+            split_sha256: benchmark
+                .as_ref()
+                .map(|benchmark| benchmark.3.clone())
+                .or(eval_split_sha256),
+            prediction_payload,
             base_ref: input.base_ref.clone(),
             target_tenant_id: Some(input.target_tenant_id),
         },
@@ -1084,12 +1190,44 @@ async fn kata_analyse(
             "must not be empty",
         ));
     }
+    let kata = store::kata::get_tx(&mut *tx, ctx.tenant, input.kata_id)
+        .await
+        .map_err(|error| kata_error(error, "kata.analyse"))?;
+    let cause = input
+        .cause
+        .as_deref()
+        .map(str::trim)
+        .filter(|value| !value.is_empty());
+    let observed_signal = input
+        .observed_signal
+        .as_deref()
+        .map(str::trim)
+        .filter(|value| !value.is_empty());
+    let mut problem = json!({
+        "problem_statement": statement,
+        "instrument": {
+            "kind": kata.instrument_kind.clone().unwrap_or_else(|| "eval".to_owned()),
+            "version_id": kata.instrument_version_id.map(hex),
+            "id": kata.instrument_id.map(hex),
+            "version": kata.instrument_version.clone(),
+            "split_sha256": kata.split_sha256.clone(),
+        },
+    });
+    if let Some(cause) = cause {
+        problem["cause"] = json!(cause);
+    }
+    if let Some(deviation) = input.deviation {
+        problem["deviation"] = deviation;
+    }
+    if let Some(observed_signal) = observed_signal {
+        problem["observed_signal"] = json!(observed_signal);
+    }
     let row = store::kata::record_get_tx(
         &mut *tx,
         ctx.tenant,
         input.kata_id,
         Get::Analyse,
-        json!({ "problem_statement": statement }),
+        problem,
         Some(ctx.actor_id),
     )
     .await
@@ -1995,6 +2133,106 @@ fn target_kata_adopt(input: &KataAdoptIn) -> Result<String, String> {
     Ok(format!("kata/{}", input.kata_id))
 }
 
+/// Whether the kata itself pins an instrument: an eval version or a benchmark/contract id.
+fn kata_has_instrument(kata: &KataRow) -> bool {
+    kata.instrument_version_id.is_some() || kata.instrument_id.is_some()
+}
+
+/// Whether the measurement names the instrument that produced its number.
+fn measurement_has_instrument(measurement: &KataMeasurementRow) -> bool {
+    measurement.instrument_version_id.is_some()
+        || measurement.instrument_id.is_some()
+        || measurement.instrument_kind.is_some()
+}
+
+/// The adoption decision's metadata: instrument, before/after pair and the keep/revert rule.
+fn adoption_decision_meta(
+    kata: &KataRow,
+    measurement: &KataMeasurementRow,
+    approval_id: Uuid,
+    adopted_by: Uuid,
+    note: &str,
+    verdict: &str,
+    candidate_ref: Option<&str>,
+) -> Value {
+    let instrument = json!({
+        "kind": kata.instrument_kind.clone().unwrap_or_else(|| "eval".to_owned()),
+        "version_id": kata.instrument_version_id.map(hex),
+        "id": kata.instrument_id.map(hex),
+        "version": kata.instrument_version.clone(),
+        "split": kata.split.clone(),
+        "split_sha256": kata.split_sha256.clone(),
+        "noise_band": kata
+            .prediction_payload
+            .as_ref()
+            .and_then(|payload| payload.get("noise_band"))
+            .cloned(),
+        "threshold_version": kata
+            .prediction_payload
+            .as_ref()
+            .and_then(|payload| payload.get("threshold_version"))
+            .cloned(),
+    });
+    let before = json!({
+        "run_id": measurement.baseline_run_id.or(measurement.baseline_benchmark_run_id).map(hex),
+        "version_id": kata.baseline_version_id.map(hex),
+        "cases": measurement.baseline_cases,
+        "score": measurement.baseline_score,
+    });
+    let after = json!({
+        "run_id": measurement.candidate_run_id.or(measurement.candidate_benchmark_run_id).map(hex),
+        "version_ref": candidate_ref,
+        "cases": measurement.candidate_cases,
+        "score": measurement.candidate_score,
+    });
+    let threshold = measurement
+        .result
+        .get("threshold")
+        .cloned()
+        .or_else(|| kata.threshold.map(|value| json!(value)))
+        .unwrap_or(Value::Null);
+    let improvement_verdict = measurement
+        .result
+        .get("improvement_verdict")
+        .and_then(Value::as_str);
+    let directed_delta = measurement
+        .result
+        .get("directed_delta")
+        .and_then(Value::as_f64)
+        .unwrap_or(measurement.delta);
+    let keep_or_revert_rule = match improvement_verdict {
+        Some(recorded) => json!({
+            "rule": "the improvement job's recorded keep/revert verdict governs adoption",
+            "improvement_verdict": recorded,
+            "threshold": threshold,
+            "verdict": verdict,
+        }),
+        None => json!({
+            "rule": "keep when the held-out directed delta is positive; revert when it regresses \
+                     past the recorded threshold",
+            "threshold": threshold,
+            "verdict": verdict,
+            "directed_delta": directed_delta,
+        }),
+    };
+    json!({
+        "kata_id": kata.id.to_string(),
+        "signature": kata.signature.clone(),
+        "target_surface": kata.target_surface.clone(),
+        "target_ref": kata.target_ref.clone(),
+        "instrument": instrument,
+        "measurement_id": measurement.id.to_string(),
+        "before": before,
+        "after": after,
+        "delta": measurement.delta,
+        "verdict": verdict,
+        "keep_or_revert_rule": keep_or_revert_rule,
+        "approval_id": approval_id.to_string(),
+        "adopted_by": adopted_by.to_string(),
+        "note": note,
+    })
+}
+
 /// Adopt a measured improvement — a person's gate (P3, §9.3, D31/D45).
 ///
 /// ⛔ This action declares `evals:approve`, which `Scope::granted_to` gives to `Role::Admin`
@@ -2062,12 +2300,33 @@ async fn kata_adopt(
         .await
         .map_err(|error| kata_error(error, "kata.adopt"))?
         .ok_or_else(|| {
+            // C1-D4/C1-ADOPT: an adoption without a before/after pair is refused. The schema's
+            // `kata_measurement_instrument_shape` CHECK forbids a stored measurement row without
+            // both sides, so the absent measurement is the one state that carries no pair.
             ActionError::new(
                 409,
-                "kata_not_adoptable",
-                "kata.adopt: the kata has no measurement; adopt nothing",
+                "before_after_missing",
+                format!(
+                    "kata.adopt: kata {} has no before/after pair; an adoption without its \
+                     evidence is refused",
+                    kata.id
+                ),
             )
         })?;
+    // C1-D1/C1-REFUSAL: a change without an instrument pin, or a measurement that names no
+    // instrument, is refused at adoption. The check is the adoption gate's own guarantee, so a
+    // legacy or hand-written row cannot be adopted unmeasured.
+    if !kata_has_instrument(&kata) || !measurement_has_instrument(&measurement) {
+        return Err(ActionError::new(
+            409,
+            "instrument_missing",
+            format!(
+                "kata.adopt: kata {} carries no instrument pin; a change without an instrument \
+                 is refused",
+                kata.id
+            ),
+        ));
+    }
     let verdict = measurement
         .result
         .get("verdict")
@@ -2118,6 +2377,84 @@ async fn kata_adopt(
     let (row, _adoption) = store::kata::adopt_tx(&mut *tx, ctx.tenant, kata.id, note, adopted_by)
         .await
         .map_err(|error| kata_error(error, "kata.adopt"))?;
+    // C1-D4/D5: the adoption is a person's decision, recorded as one `decision` row carrying
+    // the before/after pair and the keep/revert rule — the one decision store (§10.1), never a
+    // second one, and written in the same transaction as the adoption row.
+    let candidate_ref = store::kata::candidate_ref_tx(&mut *tx, ctx.tenant, kata.id)
+        .await
+        .map_err(|error| kata_error(error, "kata.adopt"))?;
+    let meta = adoption_decision_meta(
+        &kata,
+        &measurement,
+        approval_id,
+        adopted_by,
+        note,
+        verdict,
+        candidate_ref.as_deref(),
+    );
+    let decision = store::ladder::record_decision_tx(
+        &mut *tx,
+        ctx.tenant,
+        &store::ladder::NewDecision {
+            kind: "kata.adoption".to_owned(),
+            rung: conveyor_domain::ladder::Rung::Human,
+            project_id: kata.project_id,
+            card_id: None,
+            question: format!("Adopt kata {} ({})?", kata.id, kata.title),
+            answer: "adopt".to_owned(),
+            option_set_id: None,
+            option_set_version: None,
+            option_set_hash: None,
+            option_refinement_hashes: Vec::new(),
+            probabilities: json!({}),
+            confidence: None,
+            input_hash: None,
+            policy_id: None,
+            policy_version: None,
+            policy_refinement_id: None,
+            refinement_version: None,
+            laya_config_id: None,
+            laya_config_version: None,
+            laya_invocation_id: None,
+            laya_request_hash: None,
+            laya_response_hash: None,
+            actor_kind: "user".to_owned(),
+            actor_id: Some(adopted_by),
+            approval_id: Some(approval_id),
+            latency_ms: None,
+            outcome: conveyor_domain::ladder::Outcome::Accepted,
+            decided_at: Some(Utc::now()),
+            meta,
+            options: Vec::new(),
+        },
+    )
+    .await
+    .map_err(|error| {
+        tracing::error!(%error, "kata.adopt: record the adoption decision");
+        ActionError::internal()
+    })?;
+    store::outbox::append(
+        &mut *tx,
+        ctx.tenant,
+        &store::NewEvent {
+            topic: format!("decision:{}", decision.id),
+            event_type: "decision.changed".to_owned(),
+            aggregate_type: "decision".to_owned(),
+            aggregate_id: decision.id,
+            payload: json!({
+                "entity": "decision",
+                "id": decision.id.to_string(),
+                "op": "recorded",
+            }),
+            correlation_id: None,
+            causation_id: None,
+        },
+    )
+    .await
+    .map_err(|error| {
+        tracing::error!(%error, "kata.adopt: append the decision event");
+        ActionError::internal()
+    })?;
     let view = view_tx(&mut *tx, ctx.tenant, row).await?;
     emit(&mut *tx, &ctx, kata.id, "kata.adopted", &view.status).await?;
     Ok(HandlerOutput::created(view))
