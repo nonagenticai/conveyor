@@ -155,8 +155,8 @@ pub fn load_blueprint(names: &[&str], key: &str) -> Result<manifest::Blueprint, 
 /// Refuse a card-less `produce.run` whose compiled definition has a procedure node.
 ///
 /// A procedure node starts a child procedure under this run and step, and the workflow executor
-/// requires a card for that edge. This is the whole of `produce.run`'s card refusal, extracted
-/// so the refusal is proved through the handler's own code: call it with a procedure-bound
+/// requires a card for that edge. This is the whole of `produce.run`'s card refusal, called
+/// directly by the handler before any workflow or run write: call it with a procedure-bound
 /// blueprint, its compiled definition and no `card_id`, and the refusal names the blueprint and
 /// the procedure-bound phase (`produce.procedure_requires_card`).
 pub fn procedure_requires_card(
