@@ -18,7 +18,7 @@ use scraper::{Html, Selector};
 use serde::{Deserialize, Serialize};
 use url::Url;
 
-use crate::fetch::{FetchOptions, fetch_page};
+use crate::fetch::{FetchOptions, fetch_form_post};
 
 /// The DuckDuckGo HTML endpoint. `q` is appended by [`search_web`].
 pub const DEFAULT_SEARCH_BASE_URL: &str = "https://html.duckduckgo.com/html/";
@@ -30,12 +30,15 @@ pub const DEFAULT_LIMIT: usize = 5;
 pub const MAX_LIMIT: usize = 10;
 
 const SEARCH_TIMEOUT_SECONDS: f64 = 10.0;
-const MAX_SEARCH_BYTES: usize = 512 * 1024;
+const MAX_SEARCH_BYTES: usize = 1_000_000;
 const CACHE_TTL: Duration = Duration::from_secs(300);
 const MAX_CACHE_ENTRIES: usize = 100;
 const MAX_TITLE_CHARS: usize = 200;
 const MAX_SNIPPET_CHARS: usize = 300;
-const USER_AGENT: &str = "conveyor-research/1.0 (+https://nonagentic.ai)";
+// DuckDuckGo serves the HTML result list to a desktop browser UA (the same
+// value the specralabs DuckDuckGo client uses); a bare bot UA can get an empty
+// or challenge page.
+const USER_AGENT: &str = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36";
 
 #[derive(Debug, Clone, Deserialize)]
 pub struct SearchRequest {
@@ -107,7 +110,7 @@ pub fn validate(query: &str, limit: Option<usize>) -> Result<(String, usize), St
 pub fn parse_results(html: &str, limit: usize) -> Vec<SearchResult> {
     let document = Html::parse_document(html);
     let block_selector = Selector::parse("div.result").expect("static selector");
-    let link_selector = Selector::parse("a.result__a").expect("static selector");
+    let link_selector = Selector::parse("a.result__a, a.result__url").expect("static selector");
     let snippet_selector = Selector::parse(".result__snippet").expect("static selector");
 
     let mut results: Vec<SearchResult> = Vec::new();
@@ -190,7 +193,7 @@ fn decode_href(href: &str) -> Option<String> {
         if is_duckduckgo(&parsed) && (parsed.path().starts_with("/l/") || parsed.path() == "/l") {
             parsed
                 .query_pairs()
-                .find(|(name, _)| name == "uddg")
+                .find(|(name, _)| name == "uddg" || name == "u")
                 .map(|(_, value)| value.into_owned())?
         } else {
             absolute
@@ -277,12 +280,14 @@ pub async fn search_web(
         });
     }
 
-    let mut url = Url::parse(base_url)
+    let url = Url::parse(base_url)
         .map_err(|error| SearchError::Fetch(format!("search base url is invalid: {error}")))?;
-    url.query_pairs_mut().append_pair("q", query);
 
-    let page = fetch_page(
+    // DuckDuckGo's HTML endpoint answers `POST` with a form-encoded `q` (the
+    // request shape the specralabs DuckDuckGo client uses).
+    let page = fetch_form_post(
         url.as_str(),
+        query,
         &FetchOptions {
             timeout_seconds: SEARCH_TIMEOUT_SECONDS,
             user_agent: Some(USER_AGENT),
@@ -352,6 +357,10 @@ mod tests {
         assert_eq!(
             decode_href("//duckduckgo.com/l/?uddg=https%3A%2F%2Fexample.com%2Fa&amp;rut=x"),
             Some("https://example.com/a".to_string())
+        );
+        assert_eq!(
+            decode_href("//duckduckgo.com/l/?u=https%3A%2F%2Fexample.com%2Fb"),
+            Some("https://example.com/b".to_string())
         );
     }
 }

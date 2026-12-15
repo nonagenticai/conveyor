@@ -8,10 +8,10 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 
 use axum::Router;
 use axum::body::Body;
-use axum::extract::{RawQuery, State};
+use axum::extract::State;
 use axum::http::{Request, StatusCode};
 use axum::response::IntoResponse;
-use axum::routing::get;
+use axum::routing::post;
 use http_body_util::BodyExt;
 use serde_json::{Value, json};
 use tower::ServiceExt;
@@ -25,8 +25,8 @@ struct Stub {
     hits: Arc<AtomicUsize>,
 }
 
-async fn ddg(State(stub): State<Stub>, RawQuery(query): RawQuery) -> impl IntoResponse {
-    if !query.unwrap_or_default().contains("q=") {
+async fn ddg(State(stub): State<Stub>, body: String) -> impl IntoResponse {
+    if !body.contains("q=") {
         return (StatusCode::BAD_REQUEST, "missing q").into_response();
     }
     stub.hits.fetch_add(1, Ordering::SeqCst);
@@ -105,7 +105,7 @@ fn the_extension_is_not_part_of_the_captured_contract() {
 async fn a_query_returns_titled_deduplicated_http_results() {
     let stub = Stub::default();
     let router = Router::new()
-        .route("/html/", get(ddg))
+        .route("/html/", post(ddg))
         .with_state(stub.clone());
     let base = serve(router).await;
 
@@ -138,7 +138,7 @@ async fn a_query_returns_titled_deduplicated_http_results() {
 #[tokio::test]
 async fn the_limit_caps_the_answer() {
     let router = Router::new()
-        .route("/html/", get(ddg))
+        .route("/html/", post(ddg))
         .with_state(Stub::default());
     let base = serve(router).await;
     let (status, body) = post(app(base), json!({ "query": "bread", "limit": 1 })).await;
@@ -161,7 +161,7 @@ async fn malformed_queries_are_refused_before_any_fetch() {
 
 #[tokio::test]
 async fn an_upstream_failure_is_a_named_502() {
-    let router = Router::new().route("/html/", get(broken));
+    let router = Router::new().route("/html/", post(broken));
     let base = serve(router).await;
     let (status, body) = post(app(base), json!({ "query": "unreachable topic" })).await;
     assert_eq!(status, StatusCode::BAD_GATEWAY, "{body}");
