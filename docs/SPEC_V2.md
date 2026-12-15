@@ -1,5 +1,20 @@
 # SPEC V2 — conveyor: the organisational operating model
 
+ "when in doubt take the least efficient route
+  and actually do the entire fully and durable work, the extra mile, the full confirmation of correctly used procedures and the full confirmation of quality"
+
+ gradually i have increased the program scope of the conveyor buildout to also include Movies/nogenticai/agent/ and to conceptually include my merqi.nl and raisemytickets.com and w2v application capabilities.
+  with w2v and merqi capabilities I mean that the conveyor becomes a multi-agent framework that is capable of everything necessary to create strategy, tactical program/architecture management, operational
+  project execution, operational work package completion.
+  the result is that when the conveyor is fully implemented, the framework will be capable of doing marketing and sales work for all my applications (and those of other tenants in the future), including
+  management and authoring of the websites for the different apps, as well as all software related work to create and manage and evolve the applications (including the conveyor application itself) and be capable
+  of creating all multi-media content necessary to do the (pull-based) marketing and sales activities.
+  the conveyor has 3 ways a user can interact with it: 1. leptos ui, 2. bevy game ui, 3. mcp (used by agent platform).
+  the conveyor is capable of full top-down management with bottom-up continuous improvement (through kanban-coach and kata), and has the ability to evaluate/benchmark its configuration (roles/process/procedures
+  in database) using eval and benchmark tools. the conveyor is capable of end to end achievement of real outcomes with strong error correction. the conveyor is applies architecture, program and project
+  management processes and principles the way a human organization would. the conveyor has strong telemetry that is used to improve the configuration (prompts, agents, tools, processes, procedures) and is CMMI
+  level 5 (continuously improve based on measurements) by design from day 1.
+
 **Repo:** `nonagenticai/conveyor` · **Host:** `conveyor.nonagentic.ai` · **Port:** 8930 (existing; no new port)
 **Date:** 2026-11-11 · **Status:** adopted 2026-11-26 · the V2 model is implemented and operating
 **Relationship to `SPEC.md`:** V1 (2026-11-07) remains the build record and stays binding for the slices it defines.
