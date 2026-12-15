@@ -1722,6 +1722,20 @@
    "reason": "agent-only GitHub gateway tool: not a walk UI surface; exercised by crates/actions/tests/github_toolkit.rs",
    "signer": "conveyor#2679 delivery author",
    "expires": "2027-03-15"
+  },
+  {
+   "surface": "meetings.schedule",
+   "disposition": "exempt",
+   "reason": "web-only: meetings are scheduled from the tenants meeting type in the web UI; the walk does not click it",
+   "signer": "conveyor#2679 delivery author",
+   "expires": "2027-03-15"
+  },
+  {
+   "surface": "metrics.maturity",
+   "disposition": "exempt",
+   "reason": "web-only: metrics maturity is rendered on the metering page; the walk reads the page, not the action",
+   "signer": "conveyor#2679 delivery author",
+   "expires": "2027-03-15"
   }
  ]
 }
