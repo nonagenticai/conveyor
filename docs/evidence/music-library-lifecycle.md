@@ -1,7 +1,8 @@
 # The tenant music library's whole lifecycle — unit #2434 evidence
 
-Branch `issue/2434-music-library`; baseline `origin/main@08a4d91c1a` (measured 2026-12-14).
-Behaviour source: `w2v_orchestrator@7826376` `src/api/routes/tenancy/music.py`,
+Branch `issue/2434-music-library`; claim baseline `origin/main@08a4d91c1a` (measured 2026-12-14),
+merged with `origin/main@fa3f6da2fb` (2026-12-15). Behaviour source:
+`w2v_orchestrator@7826376` `src/api/routes/tenancy/music.py`,
 `src/api/schemas/tenant_music.py` and `src/services/tenant_sound_library.py`. Scenario ids
 `MUS.P1.1`–`MUS.P3.3` in the unit issue.
 
@@ -15,8 +16,9 @@ description or limits, and `migrations/0155_music_track.sql` had none of those c
 
 ## The change
 
-- **`migrations/0182_music_library_lifecycle.sql`** (forward-only, expand-only; renumbered from
-  0181 at the merge over #2416's `0181_narration.sql`) adds to
+- **`migrations/0186_music_library_lifecycle.sql`** (forward-only, expand-only; renumbered from
+  0181 over #2416's `0181_narration.sql` at the 2026-12-14 merge and from 0182 over main's
+  `0182_schedule_identity.sql`–`0185_tool_retirement.sql` at the 2026-12-15 merge) adds to
   `music_track`: `sound_id`, `category` (default `music`, CHECK in the four w2v categories),
   `description` (≤500), `content_type`, `format`, `duration_s`, `byte_len`,
   `rights_attested_by`, `updated_at`, `retired_at`; a unique `(tenant_id, sound_id)` index (NULL
@@ -57,18 +59,20 @@ description or limits, and `migrations/0155_music_track.sql` had none of those c
   be stored through the one document path.
 - **`crates/actions/tests/music_library.rs`** — nine new tests, one per scenario, each tagged
   with its `@verify=MUS.*` id; real container fixtures for all four formats.
-- **Mirrors** — `registry` EXPECTED 942 (904 internal + 38 external) and the API count, the
+- **Mirrors** — `registry` EXPECTED 955 (908 internal + 47 external) and the API count, the
   parity samples, `docs/design/data/actions.json` (all by
   `scripts/check-registry-invariants.py --root . --write`), `served-spec.lock.json` (built
-  binary via cargo-guard), `docs/evidence/claims.json` (four rows: the three writes bound in
+  binary via a lane-unique cargo-guard profile, verified by its openapi containing `music.upload`),
+  `docs/evidence/claims.json` (four rows: the three writes bound in
   `scripts/claims/write-bindings.json`, `music.content` in
   `scripts/claims/action-residuals.json` class `intake`), `docs/evidence/walk-census.json` +
-  `apps/walk/data/world.json` (re-frozen 942 actions), and four `plan` rows in
+  `apps/walk/data/world.json` (re-frozen 955 actions), and four `plan` rows in
   `docs/evidence/walk-exemptions.json` (web-first: the Studio Music pane; the walk renders no
   media station yet).
-- **`crates/store/src/migrate.rs`** — the embedded-migration ledger gains `(181, "narration")`
-  from the merged `origin/main` and `(182, "music library lifecycle")` (renumbered from 0181 at
-  the merge over #2416's `0181_narration.sql`, and the migration's header updated).
+- **`crates/store/src/migrate.rs`** — the embedded-migration ledger carries `(181, "narration")`
+  and the merged main entries `(182, "schedule identity")`, `(183, "project dependency
+  backfill")`, `(184, "worker heartbeat")`, `(185, "tool retirement")` plus `(186, "music
+  library lifecycle")` (renumbered from 0182 at the 2026-12-15 merge, header updated).
 
 ## Acceptance routes (scenario attestation)
 
@@ -90,18 +94,18 @@ scenario:
 Measured at `HEAD_SHA_PLACEHOLDER`:
 
 - `preflight.yml` run `RUN_ID_PLACEHOLDER` — **PENDING** (fmt + clippy `--all-targets -D warnings`).
-- the `conveyor-actions` `music_library` suite through cargo-guard — 20 passed (11 existing +
-  9 new), 0 failed, at the pre-merge branch commit `1b7322dfea` (run at `304a2d576c`, before
-  the two merge commits).
-- `python3 scripts/check-registry-invariants.py --root . --check` — 942 actions consistent
+- the `conveyor-actions` `music_library` suite through cargo-guard — 15 passed (6 existing +
+  9 new), 0 failed, at the pre-merge branch commit `304a2d576c`; the post-merge head is
+  measured by `gate-affected.sh` and the PR's CI run below.
+- `python3 scripts/check-registry-invariants.py --root . --check` — 955 actions consistent
   across EXPECTED, the API count, the parity samples and the actions dump.
-- `python3 scripts/check-migration-ledger.py --check` — 179 migrations match the ledger.
-- `python3 -I scripts/claims/action-residuals.py --check` — 180 named, exact and complete.
+- `python3 scripts/check-migration-ledger.py --check` — 183 migrations match the ledger.
+- `python3 -I scripts/claims/action-residuals.py --check` — 193 named, exact and complete.
 - `python3 scripts/verify-claims.py --writes --bindings scripts/claims/write-bindings.json` —
   509 writes (write 453, destructive 41, spend 15), bound 476, residual 33, unbound 0, every
   target resolves; `python3 -I scripts/claims/generate-write-bindings.py --check` — 472
   bindings and 35 residuals reproduce from the test tree.
-- `python3 scripts/build-walk-coverage.py --check --game` — routes 71, actions 942, gaps 0;
+- `python3 scripts/build-walk-coverage.py --check --game` — routes 71, actions 955, gaps 0;
   `bash scripts/ci/tests/walk_grounding.sh` and `scripts/ci/tests/walk_coverage.sh` — PASS (at
   the post-merge head, with the regenerated served-spec lock).
 - `cargo fmt --all -- --check`, `cargo metadata --locked --format-version 1`, `git diff --check`
@@ -130,7 +134,7 @@ Measured at `HEAD_SHA_PLACEHOLDER`:
 - **`music.register` measures no duration.** It is the legacy attach-only entry over an
   already-stored document and keeps accepting a 44-byte header-only WAV (the existing
   `documents.create` test fixture) with `duration_s: 0.0`; the new `music.upload` path is the
-  measured one. Legacy rows backfilled by 0182 also keep `duration_s: 0` (no invented figure)
+  measured one. Legacy rows backfilled by 0186 also keep `duration_s: 0` (no invented figure)
   and any document-derived content type/byte length the document's meta carried.
 - **A retired row is kept, not purged.** w2v purges retired rows when no run is active; conveyor
   keeps the row so an attachment pinned to it keeps resolving, and `music.list` filters it out.
@@ -140,6 +144,10 @@ Measured at `HEAD_SHA_PLACEHOLDER`:
   is a transport concern outside this unit.
 - **No w2v tenant rows were migrated and no dual-write exists.** The former w2v application
   keeps its data; conveyor's library starts from its own rows.
+- **Re-categorising pins no old category.** w2v keeps a re-categorised track's previous
+  category in `pinned_categories` while a run is active; conveyor's `music.update` changes the
+  category at once and the attachment snapshot (claim and attestation, not category) is
+  unchanged. The issue's P2 scenario requires only that the snapshot stays intact.
 
 ## Independent verdict
 
@@ -152,7 +160,7 @@ before the PR is enqueued.
 `python3 scripts/check-registry-invariants.py --root . --check` 0 ·
 `python3 scripts/check-migration-ledger.py --check` 0 ·
 `python3 -I scripts/claims/action-residuals.py --check` 0 ·
-`python3 scripts/verify-claims.py --check` 0 (3362 observations) ·
+`python3 scripts/verify-claims.py --check` 0 (3375 observations) ·
 `python3 scripts/verify-claims.py --writes --bindings scripts/claims/write-bindings.json` 0 ·
 `python3 -I scripts/claims/generate-write-bindings.py --check` 0 (472 bindings) ·
 `python3 scripts/build-walk-coverage.py --check --game` 0 · `git diff --check` 0.

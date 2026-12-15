@@ -599,6 +599,7 @@ fn ogg() -> Vec<u8> {
 const MUSIC_CATEGORIES: [&str; 4] = ["music", "ambient", "accent", "transition"];
 
 /// Upload one track as `seeded` through the real action surface; 201 Created is the success.
+#[allow(clippy::too_many_arguments)]
 async fn upload_track(
     pg: &support::Pg,
     seeded: &support::Seeded,
@@ -659,7 +660,7 @@ async fn list_tracks(pg: &support::Pg, seeded: &support::Seeded) -> Value {
     call(pg, seeded, "music.list", json!({})).await
 }
 
-fn track_by_id<'a>(list: &'a Value, id: Uuid) -> &'a Value {
+fn track_by_id(list: &Value, id: Uuid) -> &Value {
     list["tracks"]
         .as_array()
         .expect("the tracks array")
