@@ -392,8 +392,9 @@ async fn unknown_blueprint_and_missing_phase_input_are_typed_refusals() {
 }
 
 /// A card-less `produce.run` of a blueprint whose phase binds a published procedure is refused
-/// up front with `produce.procedure_requires_card`, naming the blueprint and the phase — before
-/// any workflow or run row is written.
+/// up front with `produce.procedure_requires_card`, naming the blueprint and the phase. The
+/// handler calls this guard before any workflow or run write; the test drives the guard directly
+/// because no committed blueprint binds a procedure.
 ///
 /// @verify=UF4.1 — a card-less procedure-bound blueprint is refused by name.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
