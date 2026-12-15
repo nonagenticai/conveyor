@@ -136,6 +136,14 @@ SLICE_EVIDENCE = {
         "evidence": ["docs/plans/merqi/M0/briefs/M7-cutover-decommission.md"],
         "gap": "tranche 16; not started",
     },
+    "M8": {
+        "status": "planned",
+        "evidence": [
+            "docs/plans/merqi/M8/strategy-capability.md",
+            "docs/plans/merqi/V2-ROADMAP.md",
+        ],
+        "gap": "the strategy capability is not built yet; M8's first delivery is the strategy and brand set (positioning, ICP, personas, evidence-backed claims, messaging and brand identity)",
+    },
     "M5A": {
         "status": "partial",
         "evidence": ["docs/plans/merqi/M0/briefs/M5A-content-creation.md"],

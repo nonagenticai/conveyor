@@ -837,6 +837,7 @@ mod tests {
                 // conveyor#2377 (D12, U2): coaching conversations and sessions over the existing
                 // chat channel, plus the coaching turn flags (0199_book_coaching.sql).
                 (199, "book coaching".to_owned()),
+                (200, "strategy capability".to_owned()),
             ],
             "the embedded migration set is {embedded:?}; a wrong sqlx::migrate! path or a \
              file outside the set changes it"

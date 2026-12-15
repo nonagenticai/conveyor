@@ -1140,6 +1140,9 @@ async fn documents_update(
             category_final.as_deref(),
             body.as_deref().or(current.body.as_deref()),
         )?;
+        // M8 (#2779 P3): a strategy set or brand-identity document may enter the public window
+        // only once every claim and the identity it carries are person-approved.
+        crate::strategy::require_publishable_tx(&mut *tx, ctx.tenant, input.id, action).await?;
         let target = format!("document/{}", input.id);
         gate = Some(
             store::approval::approved_for_target_tx(
