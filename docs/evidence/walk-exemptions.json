@@ -289,6 +289,13 @@
    "expires": "2027-06-10"
   },
   {
+   "surface": "boards.get",
+   "disposition": "exempt",
+   "reason": "app-only: the console's Blueprints pane creates a run card for a procedure-bound blueprint phase through projects.get -> boards.get -> card_types.list -> cards.create (#2606); the walk starts blueprints without a card",
+   "signer": "conveyor#2606 delivery author",
+   "expires": "2027-03-14"
+  },
+  {
    "surface": "cadences.approve_plan",
    "disposition": "plan",
    "reason": "web-first: the studio's programme-cadence surface; the walk's portfolio wing adopts it with the portfolio destination",
@@ -401,6 +408,13 @@
    "expires": "2027-03-09"
   },
   {
+   "surface": "card_types.list",
+   "disposition": "exempt",
+   "reason": "app-only: the console's Blueprints pane creates a run card for a procedure-bound blueprint phase through projects.get -> boards.get -> card_types.list -> cards.create (#2606); the walk starts blueprints without a card",
+   "signer": "conveyor#2606 delivery author",
+   "expires": "2027-03-14"
+  },
+  {
    "surface": "cards.comment",
    "disposition": "exempt",
    "reason": "web-only: commenting is the board's affordance; the walk hosts no board (\u00a713 out of scope)",
@@ -462,6 +476,34 @@
    "reason": "server-side: the platform transcript store (#2568) \u2014 the agent platform upserts conversations over MCP/ConveyorClient; the walk hosts no conversation surface",
    "signer": "conveyor#2568 delivery author",
    "expires": "2027-03-14"
+  },
+  {
+   "surface": "data.catalog_get",
+   "disposition": "plan",
+   "reason": "conveyor#2781 metadata catalogue read; the #2796 Data governance destination renders it and the walk adopts the action when the destination lands",
+   "signer": "conveyor#2781 delivery author",
+   "expires": "2027-03-15"
+  },
+  {
+   "surface": "data.catalog_list",
+   "disposition": "plan",
+   "reason": "conveyor#2781 metadata catalogue read; the #2796 Data governance destination renders it and the walk adopts the action when the destination lands",
+   "signer": "conveyor#2781 delivery author",
+   "expires": "2027-03-15"
+  },
+  {
+   "surface": "data.glossary_get",
+   "disposition": "plan",
+   "reason": "conveyor#2781 metadata catalogue read; the #2796 Data governance destination renders it and the walk adopts the action when the destination lands",
+   "signer": "conveyor#2781 delivery author",
+   "expires": "2027-03-15"
+  },
+  {
+   "surface": "data.glossary_list",
+   "disposition": "plan",
+   "reason": "conveyor#2781 metadata catalogue read; the #2796 Data governance destination renders it and the walk adopts the action when the destination lands",
+   "signer": "conveyor#2781 delivery author",
+   "expires": "2027-03-15"
   },
   {
    "surface": "decisions.list",
@@ -944,6 +986,13 @@
    "disposition": "plan",
    "reason": "web-only: the Portfolio workspace's Dependencies tab reads project_dependencies.list; the walk's portfolio floor renders the same typed edges when wave 7 lands (#2395)",
    "signer": "conveyor#2598 delivery author",
+   "expires": "2027-03-14"
+  },
+  {
+   "surface": "projects.get",
+   "disposition": "exempt",
+   "reason": "app-only: the console's Blueprints pane creates a run card for a procedure-bound blueprint phase through projects.get -> boards.get -> card_types.list -> cards.create (#2606); the walk starts blueprints without a card",
+   "signer": "conveyor#2606 delivery author",
    "expires": "2027-03-14"
   },
   {
@@ -1442,27 +1491,6 @@
    "reason": "web-only: the runtime panel reads workers.leases; the full worker roster is the console's admin read",
    "signer": "conveyor#1457 delivery author",
    "expires": "2027-03-04"
-  },
-  {
-   "surface": "boards.get",
-   "disposition": "exempt",
-   "reason": "app-only: the console's Blueprints pane creates a run card for a procedure-bound blueprint phase through projects.get -> boards.get -> card_types.list -> cards.create (#2606); the walk starts blueprints without a card",
-   "signer": "conveyor#2606 delivery author",
-   "expires": "2027-03-14"
-  },
-  {
-   "surface": "card_types.list",
-   "disposition": "exempt",
-   "reason": "app-only: the console's Blueprints pane creates a run card for a procedure-bound blueprint phase through projects.get -> boards.get -> card_types.list -> cards.create (#2606); the walk starts blueprints without a card",
-   "signer": "conveyor#2606 delivery author",
-   "expires": "2027-03-14"
-  },
-  {
-   "surface": "projects.get",
-   "disposition": "exempt",
-   "reason": "app-only: the console's Blueprints pane creates a run card for a procedure-bound blueprint phase through projects.get -> boards.get -> card_types.list -> cards.create (#2606); the walk starts blueprints without a card",
-   "signer": "conveyor#2606 delivery author",
-   "expires": "2027-03-14"
   }
  ]
 }

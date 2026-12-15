@@ -10,6 +10,8 @@
 #   @verify=DATA-META.4  the external-store inventory names every external store with owner,
 #                         boundary, retention class and access path; a store missing its owner
 #                         (and an uncatalogued store) is refused by name
+#   @verify=DATA-META.5  the catalogue and glossary reads are served `data.*` operations in the
+#                         OpenAPI lock and the action registry the web application reads through
 #
 # Run from anywhere in the repository:
 #   bash scripts/ci/tests/data_metadata_management.sh
@@ -258,6 +260,42 @@ PY
   return 0
 }
 if check_meta4; then verdict DATA-META.4 "the inventory names every external store with an owner and access path" 0; else verdict DATA-META.4 "the inventory names every external store with an owner and access path" 1; fi
+
+# ── P4 — the served application surface ───────────────────────────────────────────────────────
+# @verify=DATA-META.5
+check_meta5() {
+  python3 -I - "$ROOT/served-spec.lock.json" "$ROOT/docs/design/data/actions.json" \
+    "$ROOT/apps/web/src/api.rs" <<'PY' || return 1
+import json
+import sys
+
+lock_path, actions_path, api_client_path = sys.argv[1:4]
+required = ["data.catalog_get", "data.catalog_list", "data.glossary_get", "data.glossary_list"]
+operations = json.load(open(lock_path, encoding="utf-8")).get("operations", {})
+missing_ops = [
+    f"POST /api/actions/{name}/invocations"
+    for name in required
+    if f"POST /api/actions/{name}/invocations" not in operations
+]
+if missing_ops:
+    print("  served OpenAPI lock is missing:", ", ".join(missing_ops), file=sys.stderr)
+    raise SystemExit(1)
+registry = json.load(open(actions_path, encoding="utf-8")).get("actions", [])
+missing_actions = [name for name in required if name not in registry]
+if missing_actions:
+    print("  action registry dump is missing:", ", ".join(missing_actions), file=sys.stderr)
+    raise SystemExit(1)
+api_client = open(api_client_path, encoding="utf-8").read()
+if "/api/actions" not in api_client or "/api/actions/{name}/invocations" not in api_client:
+    print("  the web application does not read its actions through the registry", file=sys.stderr)
+    raise SystemExit(1)
+if "/api/data/" in api_client:
+    print("  the web application names a private data endpoint", file=sys.stderr)
+    raise SystemExit(1)
+PY
+  return 0
+}
+if check_meta5; then verdict DATA-META.5 "the catalogue and glossary reads are served operations for the application" 0; else verdict DATA-META.5 "the catalogue and glossary reads are served operations for the application" 1; fi
 
 printf 'data-metadata-management: %d passed, %d failed\n' "$pass" "$fail"
 [ "$fail" -eq 0 ]

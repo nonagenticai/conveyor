@@ -57,6 +57,9 @@ pub mod control;
 // conveyor#2568 (owner plan U3): the platform transcript store — external conversation upsert
 // and idempotent turn import over the S10 conversation tables.
 pub mod conversations;
+// conveyor#2781 (C2 H0): the metadata catalogue and glossary reads — `data.catalog_*` and
+// `data.glossary_*` over the embedded `data-entities/v2` catalogue.
+pub mod data_metadata;
 // #161 P3: the deck toolkit — one action rendering the model to .pptx, PDF or PNG.
 pub mod deck;
 // #1976 DS4: `decks.animate` — the detached composer that turns a deck into timed clips and a
