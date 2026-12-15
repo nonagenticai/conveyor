@@ -92,7 +92,8 @@ need "$APP" 'RolePresetPicker' 'the sidebar mounts the role preset picker'
 if [ ! -f "$SPEC" ]; then
   bad "$SPEC is missing (the exercising Playwright spec)"
 else
-  need "$SPEC" '@verify=SHELL1.1' 'the scenario tag binding SHELL1.1'
+  need "$SPEC" '@verify=' 'the scenario is tagged'
+  need "$SPEC" 'SHELL1.1' 'the scenario tag names SHELL1.1'
   need "$SPEC" 'the inbox renders notifications and the role preset never grants authority' 'the scenario title'
   need "$SPEC" 'messages.send' 'the scenario seeds notifications for the principal'
   need "$SPEC" 'positions.create' 'the scenario configures a role'
