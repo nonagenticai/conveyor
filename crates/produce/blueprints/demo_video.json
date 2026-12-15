@@ -20,7 +20,38 @@
     { "id": "narration", "action": "produce.speech", "params": {} },
     { "id": "slides", "action": "decks.render", "params": {} },
     { "id": "render", "action": "media.compile_video", "params": {} },
-    { "id": "publish", "action": "youtube.upload", "params": {} }
+    {
+      "id": "growth_bundle",
+      "action": "documents.compose",
+      "params": {
+        "title": "{{ run.inputs.phases.growth_bundle.title }}",
+        "project_id": "{{ run.project_id }}",
+        "body": "{{ run.inputs.phases.growth_bundle.body }}",
+        "category": "evidence",
+        "meta": {
+          "procedure": "merqi.produce.growth_bundle",
+          "source_stage": "final_critique",
+          "inputs": {
+            "analysis_title": "{{ run.inputs.phases.growth_bundle.analysis_title }}",
+            "analysis_body": "{{ run.inputs.phases.growth_bundle.analysis_body }}",
+            "brief": "{{ run.inputs.phases.growth_bundle.brief }}",
+            "target_duration_ms": "{{ run.inputs.phases.growth_bundle.target_duration_ms }}",
+            "title": "{{ run.inputs.phases.growth_bundle.title }}"
+          },
+          "output_shape": ["id", "status", "body", "meta", "category"]
+        }
+      }
+    },
+    {
+      "id": "publish",
+      "action": "youtube.upload",
+      "params": {
+        "document_id": "{{ run.inputs.phases.publish.document_id }}",
+        "title": "{{ run.inputs.phases.publish.title }}",
+        "description": "{{ run.inputs.phases.publish.description }}",
+        "privacy": "{{ run.inputs.phases.publish.privacy }}"
+      }
+    }
   ],
   "unresolved": []
 }

@@ -7,7 +7,15 @@
     { "id": "redesign", "action": "produce.redesign", "params": {} },
     { "id": "screenshot", "action": "media.render_html", "params": {} },
     { "id": "animate", "action": "decks.animate", "params": {} },
-    { "id": "deliver", "action": "produce.deliver", "params": {} }
+    {
+      "id": "deliver",
+      "action": "produce.deliver",
+      "params": {
+        "documents": "{{ run.inputs.phases.deliver.documents }}",
+        "title": "{{ run.inputs.phases.deliver.title }}",
+        "notes": "{{ run.inputs.phases.deliver.notes }}"
+      }
+    }
   ],
   "unresolved": []
 }

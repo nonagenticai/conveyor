@@ -128,7 +128,35 @@
       "stage": "growth_bundle",
       "kind": "knowledge",
       "action": null,
-      "params": {}
+      "params": {
+        "handler": "GrowthBundleStage",
+        "provider_slots": [
+          "llm",
+          "tts"
+        ],
+        "depends_on": [
+          "app_review_compile"
+        ],
+        "parallel_group": null,
+        "pause_after": false,
+        "timeout_seconds": null,
+        "procedure": "merqi.produce.growth_bundle",
+        "inputs": {
+          "source_stage": "app_review_compile",
+          "analysis_title": "{{ run.inputs.phases.growth_bundle.analysis_title }}",
+          "analysis_body": "{{ run.inputs.phases.growth_bundle.analysis_body }}",
+          "brief": "{{ run.inputs.phases.growth_bundle.brief }}",
+          "target_duration_ms": "{{ run.inputs.phases.growth_bundle.target_duration_ms }}",
+          "title": "{{ run.inputs.phases.growth_bundle.title }}"
+        },
+        "output_shape": [
+          "id",
+          "status",
+          "body",
+          "meta",
+          "category"
+        ]
+      }
     },
     {
       "id": "PR-P34",
@@ -240,7 +268,35 @@
       "stage": "growth_bundle",
       "kind": "knowledge",
       "action": null,
-      "params": {}
+      "params": {
+        "handler": "GrowthBundleStage",
+        "provider_slots": [
+          "llm",
+          "tts"
+        ],
+        "depends_on": [
+          "course_stitch"
+        ],
+        "parallel_group": null,
+        "pause_after": false,
+        "timeout_seconds": null,
+        "procedure": "merqi.produce.growth_bundle",
+        "inputs": {
+          "source_stage": "course_stitch",
+          "analysis_title": "{{ run.inputs.phases.growth_bundle.analysis_title }}",
+          "analysis_body": "{{ run.inputs.phases.growth_bundle.analysis_body }}",
+          "brief": "{{ run.inputs.phases.growth_bundle.brief }}",
+          "target_duration_ms": "{{ run.inputs.phases.growth_bundle.target_duration_ms }}",
+          "title": "{{ run.inputs.phases.growth_bundle.title }}"
+        },
+        "output_shape": [
+          "id",
+          "status",
+          "body",
+          "meta",
+          "category"
+        ]
+      }
     },
     {
       "id": "PR-P48",
@@ -432,7 +488,35 @@
       "stage": "growth_bundle",
       "kind": "knowledge",
       "action": null,
-      "params": {}
+      "params": {
+        "handler": "GrowthBundleStage",
+        "provider_slots": [
+          "llm",
+          "tts"
+        ],
+        "depends_on": [
+          "final_critique"
+        ],
+        "parallel_group": null,
+        "pause_after": false,
+        "timeout_seconds": null,
+        "procedure": "merqi.produce.growth_bundle",
+        "inputs": {
+          "source_stage": "final_critique",
+          "analysis_title": "{{ run.inputs.phases.growth_bundle.analysis_title }}",
+          "analysis_body": "{{ run.inputs.phases.growth_bundle.analysis_body }}",
+          "brief": "{{ run.inputs.phases.growth_bundle.brief }}",
+          "target_duration_ms": "{{ run.inputs.phases.growth_bundle.target_duration_ms }}",
+          "title": "{{ run.inputs.phases.growth_bundle.title }}"
+        },
+        "output_shape": [
+          "id",
+          "status",
+          "body",
+          "meta",
+          "category"
+        ]
+      }
     },
     {
       "id": "PR-P72",
@@ -528,7 +612,33 @@
       "stage": "growth_bundle",
       "kind": "knowledge",
       "action": null,
-      "params": {}
+      "params": {
+        "handler": "GrowthBundleStage",
+        "provider_slots": [
+          "llm",
+          "tts"
+        ],
+        "depends_on": [],
+        "parallel_group": null,
+        "pause_after": false,
+        "timeout_seconds": null,
+        "procedure": "merqi.produce.growth_bundle",
+        "inputs": {
+          "source_stage": "analysis_report",
+          "analysis_title": "{{ run.inputs.phases.growth_bundle.analysis_title }}",
+          "analysis_body": "{{ run.inputs.phases.growth_bundle.analysis_body }}",
+          "brief": "{{ run.inputs.phases.growth_bundle.brief }}",
+          "target_duration_ms": "{{ run.inputs.phases.growth_bundle.target_duration_ms }}",
+          "title": "{{ run.inputs.phases.growth_bundle.title }}"
+        },
+        "output_shape": [
+          "id",
+          "status",
+          "body",
+          "meta",
+          "category"
+        ]
+      }
     },
     {
       "id": "PR-P84",
@@ -680,7 +790,35 @@
       "stage": "growth_bundle",
       "kind": "knowledge",
       "action": null,
-      "params": {}
+      "params": {
+        "handler": "GrowthBundleStage",
+        "provider_slots": [
+          "llm",
+          "tts"
+        ],
+        "depends_on": [
+          "promo_review"
+        ],
+        "parallel_group": null,
+        "pause_after": false,
+        "timeout_seconds": null,
+        "procedure": "merqi.produce.growth_bundle",
+        "inputs": {
+          "source_stage": "promo_review",
+          "analysis_title": "{{ run.inputs.phases.growth_bundle.analysis_title }}",
+          "analysis_body": "{{ run.inputs.phases.growth_bundle.analysis_body }}",
+          "brief": "{{ run.inputs.phases.growth_bundle.brief }}",
+          "target_duration_ms": "{{ run.inputs.phases.growth_bundle.target_duration_ms }}",
+          "title": "{{ run.inputs.phases.growth_bundle.title }}"
+        },
+        "output_shape": [
+          "id",
+          "status",
+          "body",
+          "meta",
+          "category"
+        ]
+      }
     },
     {
       "id": "PR-P103",
@@ -976,7 +1114,35 @@
       "stage": "growth_bundle",
       "kind": "knowledge",
       "action": null,
-      "params": {}
+      "params": {
+        "handler": "GrowthBundleStage",
+        "provider_slots": [
+          "llm",
+          "tts"
+        ],
+        "depends_on": [
+          "final_critique"
+        ],
+        "parallel_group": null,
+        "pause_after": false,
+        "timeout_seconds": null,
+        "procedure": "merqi.produce.growth_bundle",
+        "inputs": {
+          "source_stage": "final_critique",
+          "analysis_title": "{{ run.inputs.phases.growth_bundle.analysis_title }}",
+          "analysis_body": "{{ run.inputs.phases.growth_bundle.analysis_body }}",
+          "brief": "{{ run.inputs.phases.growth_bundle.brief }}",
+          "target_duration_ms": "{{ run.inputs.phases.growth_bundle.target_duration_ms }}",
+          "title": "{{ run.inputs.phases.growth_bundle.title }}"
+        },
+        "output_shape": [
+          "id",
+          "status",
+          "body",
+          "meta",
+          "category"
+        ]
+      }
     },
     {
       "id": "PR-P140",
@@ -1120,7 +1286,35 @@
       "stage": "growth_bundle",
       "kind": "knowledge",
       "action": null,
-      "params": {}
+      "params": {
+        "handler": "GrowthBundleStage",
+        "provider_slots": [
+          "llm",
+          "tts"
+        ],
+        "depends_on": [
+          "website_review_compile"
+        ],
+        "parallel_group": null,
+        "pause_after": false,
+        "timeout_seconds": null,
+        "procedure": "merqi.produce.growth_bundle",
+        "inputs": {
+          "source_stage": "website_review_compile",
+          "analysis_title": "{{ run.inputs.phases.growth_bundle.analysis_title }}",
+          "analysis_body": "{{ run.inputs.phases.growth_bundle.analysis_body }}",
+          "brief": "{{ run.inputs.phases.growth_bundle.brief }}",
+          "target_duration_ms": "{{ run.inputs.phases.growth_bundle.target_duration_ms }}",
+          "title": "{{ run.inputs.phases.growth_bundle.title }}"
+        },
+        "output_shape": [
+          "id",
+          "status",
+          "body",
+          "meta",
+          "category"
+        ]
+      }
     }
   ]
 }

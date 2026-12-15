@@ -45,13 +45,14 @@ fn showcase_authored_and_generated_modes_both_compile() {
     assert_publishable(&generated);
 
     // Both variants run the same declared demo_video refactor: brief, screen capture, narration,
-    // slides, render and publish.
+    // slides, render, growth bundle and publish.
     let stages = [
         ("brief", "produce.brief"),
         ("screen_capture", "media.record_browser"),
         ("narration", "produce.speech"),
         ("slides", "decks.render"),
         ("render", "media.compile_video"),
+        ("growth_bundle", "documents.compose"),
         ("publish", "youtube.upload"),
     ];
     assert_eq!(

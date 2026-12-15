@@ -24,6 +24,28 @@
         "body": "# Growth bundle\n\nSource: {{ nodes.crawl.output.url }}\n\nThe findings and scorecard are recorded in this document's metadata.",
         "meta": "{{ nodes.report.output }}"
       }
+    },
+    {
+      "id": "growth_bundle",
+      "action": "documents.compose",
+      "params": {
+        "title": "{{ run.inputs.phases.growth_bundle.title }}",
+        "project_id": "{{ run.project_id }}",
+        "body": "{{ run.inputs.phases.growth_bundle.body }}",
+        "category": "evidence",
+        "meta": {
+          "procedure": "merqi.produce.growth_bundle",
+          "source_stage": "analysis_report",
+          "inputs": {
+            "analysis_title": "{{ run.inputs.phases.growth_bundle.analysis_title }}",
+            "analysis_body": "{{ run.inputs.phases.growth_bundle.analysis_body }}",
+            "brief": "{{ run.inputs.phases.growth_bundle.brief }}",
+            "target_duration_ms": "{{ run.inputs.phases.growth_bundle.target_duration_ms }}",
+            "title": "{{ run.inputs.phases.growth_bundle.title }}"
+          },
+          "output_shape": ["id", "status", "body", "meta", "category"]
+        }
+      }
     }
   ],
   "unresolved": []
