@@ -496,3 +496,30 @@ async fn the_web_design_v2_brand_stage_runs_from_a_url() {
         "the stored brand-facts document carries its provenance: {stored}"
     );
 }
+
+/// @verify=BRD.P3.2 — the registry mirrors name both new actions.
+#[test]
+fn the_registry_mirrors_name_both_actions() {
+    let path = format!(
+        "{}/../../docs/design/data/actions.json",
+        env!("CARGO_MANIFEST_DIR")
+    );
+    let dump: Value = serde_json::from_str(
+        &std::fs::read_to_string(&path).unwrap_or_else(|error| panic!("read {path}: {error}")),
+    )
+    .unwrap_or_else(|error| panic!("parse {path}: {error}"));
+    let actions: Vec<&str> = dump["actions"]
+        .as_array()
+        .expect("actions array")
+        .iter()
+        .filter_map(Value::as_str)
+        .collect();
+    let registered = registry().names();
+    for name in ["analyse.brand_extract", "analyse.icp"] {
+        assert!(
+            actions.contains(&name),
+            "docs/design/data/actions.json names {name}"
+        );
+        assert!(registered.contains(&name), "the registry names {name}");
+    }
+}
