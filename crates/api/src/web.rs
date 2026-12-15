@@ -72,6 +72,9 @@ pub(crate) struct SiteConfig {
     pub client_id: String,
     /// True only in a development/test environment with `CONVEYOR_DEV_AUTH` set.
     pub dev_auth: bool,
+    /// The configured Gemba Walk origin (`CONVEYOR_GAME_URL`), so the console can link to it;
+    /// `None` on the game host itself and where no URL is configured.
+    pub game_url: Option<String>,
 }
 
 /// The UI's `/config.json` view of the effective server configuration, for one host.
@@ -92,6 +95,11 @@ pub(crate) fn site_config(state: &AppState, host: &str) -> SiteConfig {
         issuer: auth.oidc_issuer.clone().unwrap_or_default(),
         client_id,
         dev_auth: auth.dev_auth && conveyor_auth::is_development_env(&state.config.app_env),
+        game_url: if state.config.is_game_host(host) {
+            None
+        } else {
+            state.config.game_public_url.clone()
+        },
     }
 }
 
@@ -517,6 +525,7 @@ fn config_response(config: &SiteConfig) -> Response {
         "issuer": config.issuer,
         "client_id": config.client_id,
         "dev_auth": config.dev_auth,
+        "game_url": config.game_url,
     });
     let mut headers = HeaderMap::new();
     headers.insert(
@@ -536,6 +545,7 @@ mod tests {
             issuer: "https://auth.example/realms/conveyor".to_owned(),
             client_id: "conveyor-web".to_owned(),
             dev_auth: false,
+            game_url: None,
         }
     }
 
@@ -948,6 +958,7 @@ mod tests {
             issuer: "https://auth.example/realms/conveyor".to_owned(),
             client_id: "conveyor-game".to_owned(),
             dev_auth: false,
+            game_url: None,
         }
     }
 

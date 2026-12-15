@@ -62,7 +62,7 @@ test("the nine-floor world mounts on the operations floor", async ({ page }) => 
   expect(state.floorCode).toBe("O1");
   expect(state.floorTitle).toBe("Operations floor 1");
   expect(state.loadedLevels).toEqual([5]);
-  expect(state.roomsOnFloor).toBe(16);
+  expect(state.roomsOnFloor).toBe(17);
   expect(state.sheetOpen).toBe(false);
   expect(errors).toEqual([]);
 });
@@ -158,5 +158,5 @@ test("the avatar moves, a desk opens its sheet, and the floor changes", async ({
 
   const back = await snapshot(page);
   expect(back.loadedLevels).toEqual([5]);
-  expect(back.roomsOnFloor).toBe(16);
+  expect(back.roomsOnFloor).toBe(17);
 });
