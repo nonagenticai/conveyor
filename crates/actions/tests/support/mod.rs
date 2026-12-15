@@ -1554,6 +1554,8 @@ pub const EXTERNAL_ROUTES: &[(&str, &str, &str)] = &[
     ("image_gen", "POST", "/v1/images/generations"),
     ("unlimited_svg", "POST", "/api/svg"),
     ("laya", "POST", "/v1/systemone"),
+    ("ocr", "POST", "/v1/ocr"),
+    ("vlm", "POST", "/v1/chat/completions"),
 ];
 
 impl Stub {
