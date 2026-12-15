@@ -304,6 +304,7 @@ struct ComputedCut {
     speed: f64,
 }
 
+#[derive(Clone)]
 enum ShotSource {
     /// A supplied clip. `cut` is `Some` once an edit that changes the duration is resolved.
     Video {
@@ -1992,17 +1993,18 @@ async fn encode_shot(
     // Per-shot effects: named animation, motion preset, background image and logo overlay.
     let mut video_label = "[v]".to_string();
     let mut fx = 0usize;
-    if let Some(animation) = &shot.animation {
-        if !animation.is_empty() && animation != "none" {
-            let fade = (shot.duration / 2.0).min(0.4).max(0.04);
-            let next = format!("[vfx{fx}]");
-            fx += 1;
-            filters.push(format!(
-                "{video_label}fade=t=in:st=0:d={}{next}",
-                seconds_text(fade)
-            ));
-            video_label = next;
-        }
+    if let Some(animation) = &shot.animation
+        && !animation.is_empty()
+        && animation != "none"
+    {
+        let fade = (shot.duration / 2.0).min(0.4).max(0.04);
+        let next = format!("[vfx{fx}]");
+        fx += 1;
+        filters.push(format!(
+            "{video_label}fade=t=in:st=0:d={}{next}",
+            seconds_text(fade)
+        ));
+        video_label = next;
     }
     if let Some((path, _)) = &shot.background_image {
         let input_index = args.iter().filter(|arg| arg.as_str() == "-i").count();
@@ -2043,16 +2045,16 @@ async fn encode_shot(
         video_label = next;
         fx += 1;
     }
-    if let Some(preset) = &shot.motion_preset {
-        if !preset.is_empty() && preset != "none" {
-            let next = format!("[vfx{fx}]");
-            fx += 1;
-            filters.push(format!(
-                "{video_label}zoompan=z='min(1+0.002*on,1.2)':x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':d=1:s={}x{}:fps={},setsar=1{next}",
-                plan.width, plan.height, plan.fps
-            ));
-            video_label = next;
-        }
+    if let Some(preset) = &shot.motion_preset
+        && !preset.is_empty()
+        && preset != "none"
+    {
+        let next = format!("[vfx{fx}]");
+        filters.push(format!(
+            "{video_label}zoompan=z='min(1+0.002*on,1.2)':x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':d=1:s={}x{}:fps={},setsar=1{next}",
+            plan.width, plan.height, plan.fps
+        ));
+        video_label = next;
     }
     if video_label != "[v]" {
         if let Some(map) = maps.iter_mut().find(|label| label.as_str() == "[v]") {

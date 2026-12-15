@@ -1809,9 +1809,9 @@ impl Session {
                 if origins.is_empty() {
                     return Err(malformed("the session document carries no cookies"));
                 }
-                Vec::new()
+                &[][..]
             }
-            Some(Value::Array(cookies)) => cookies,
+            Some(Value::Array(cookies)) => cookies.as_slice(),
             Some(_) => return Err(malformed("cookies must be a list")),
         };
         if cookies.is_empty() && origins.is_empty() {
