@@ -8,12 +8,20 @@
 //! a differing `model_ref`, `knowledge`, `memory`, `executor_kind` or `prompt_recipe` is a real
 //! divergence in the tenant's rows, shown with both values. Nothing is invented: a position with
 //! no release says "draft", and a department with no other position says "no comparison".
+//!
+//! conveyor#2736: the effective configuration keeps Current release, Draft and Compare as
+//! distinct views over the real release snapshot and the position's draft definition; the
+//! knowledge-contract editor reads `capabilities.get` and binds a pack through
+//! `capabilities.bind_knowledge`, and the memory-policy editor saves the draft `memory` value on
+//! the position definition through `job_catalogue.update` (never mutating a published release).
+//! Each editor is gated by the manifest and names the absent action rather than inventing a write.
 
 use std::collections::HashMap;
 
 use leptos::prelude::*;
 use serde_json::Value;
 
+use crate::api::{ApiError, InvokeOptions};
 use crate::components::{Empty, ErrorPanel, Planned, StatusPill};
 use crate::screens::v2_data::{read_rows, text};
 use crate::state::AppCtx;
@@ -28,11 +36,148 @@ const COMPARED_KEYS: [&str; 5] = [
     "prompt_recipe",
 ];
 
+/// The three configuration views the studio keeps distinct.
+const CONFIG_VIEWS: [(&str, &str); 3] = [
+    ("current", "Current release"),
+    ("draft", "Draft"),
+    ("compare", "Compare"),
+];
+
+fn value_text(value: &Value) -> String {
+    match value {
+        Value::String(text) => text.clone(),
+        other => other.to_string(),
+    }
+}
+
+/// The anatomy a release freezes: the compiled snapshot's `anatomy` (falling back to an older
+/// `definition` key when present), never the mutable draft row.
+fn release_anatomy(release: &Value) -> Value {
+    release
+        .get("release_snapshot")
+        .and_then(|snapshot| snapshot.get("anatomy"))
+        .cloned()
+        .filter(|value| !value.is_null())
+        .or_else(|| {
+            release
+                .get("definition")
+                .cloned()
+                .filter(|value| !value.is_null())
+        })
+        .unwrap_or(Value::Null)
+}
+
+fn sorted_definition_rows(definition: &Value) -> Vec<(String, String)> {
+    let mut rows: Vec<(String, String)> = definition
+        .as_object()
+        .map(|object| {
+            object
+                .iter()
+                .map(|(key, value)| (key.clone(), value.to_string()))
+                .collect()
+        })
+        .unwrap_or_default();
+    rows.sort_by(|left, right| left.0.cmp(&right.0));
+    rows
+}
+
+/// One row per setting in either definition: current value, draft value and the change class.
+fn compare_definitions(current: &Value, draft: &Value) -> Vec<(String, String, String, String)> {
+    let mut keys: Vec<String> = Vec::new();
+    for source in [current, draft] {
+        if let Some(object) = source.as_object() {
+            for key in object.keys() {
+                if !keys.contains(key) {
+                    keys.push(key.clone());
+                }
+            }
+        }
+    }
+    keys.sort();
+    keys.into_iter()
+        .map(|key| {
+            let before = current.get(&key).cloned().unwrap_or(Value::Null);
+            let after = draft.get(&key).cloned().unwrap_or(Value::Null);
+            let change = if before.is_null() && !after.is_null() {
+                "new in draft"
+            } else if !before.is_null() && after.is_null() {
+                "removed in draft"
+            } else if before == after {
+                "unchanged"
+            } else {
+                "changed"
+            };
+            (
+                key,
+                if before.is_null() {
+                    "—".to_owned()
+                } else {
+                    before.to_string()
+                },
+                if after.is_null() {
+                    "—".to_owned()
+                } else {
+                    after.to_string()
+                },
+                change.to_owned(),
+            )
+        })
+        .collect()
+}
+
+/// The resolved layer values a release snapshot records: setting, originating layer, effective
+/// value and requirement.
+fn release_layer_rows(release: &Value) -> Vec<(String, String, String, String)> {
+    let rows = release
+        .get("release_snapshot")
+        .and_then(|snapshot| snapshot.get("layer_values"))
+        .and_then(Value::as_array)
+        .cloned()
+        .unwrap_or_default();
+    rows.into_iter()
+        .map(|row| {
+            let kind = text(&row, "kind");
+            let source = row.get("source").cloned().unwrap_or(Value::Null);
+            let origin = source
+                .get("layer")
+                .and_then(Value::as_str)
+                .map(str::to_owned)
+                .unwrap_or_else(|| source.to_string());
+            let value = row
+                .get("value")
+                .map(value_text)
+                .unwrap_or_else(|| "—".to_owned());
+            let required = row
+                .get("required")
+                .and_then(Value::as_bool)
+                .unwrap_or(false);
+            (
+                kind,
+                origin,
+                value,
+                if required { "required" } else { "optional" }.to_owned(),
+            )
+        })
+        .collect()
+}
+
 #[component]
 pub fn KnowledgeScreen() -> impl IntoView {
     let ctx = expect_context::<AppCtx>();
     let refresh = RwSignal::new(0_u32);
     let selected_job = RwSignal::new(Option::<String>::None);
+    let config_view = RwSignal::new("current".to_owned());
+    let selected_capability = RwSignal::new(Option::<String>::None);
+    let pack_key = RwSignal::new(String::new());
+    let pack_version = RwSignal::new(String::new());
+    let min_score = RwSignal::new(String::new());
+    let required_pack = RwSignal::new(false);
+    let contract_busy = RwSignal::new(false);
+    let contract_notice = RwSignal::new(Option::<String>::None);
+    let memory_draft = RwSignal::new(String::new());
+    let memory_job = RwSignal::new(Option::<String>::None);
+    let memory_busy = RwSignal::new(false);
+    let memory_notice = RwSignal::new(Option::<String>::None);
 
     let jobs = LocalResource::new(move || {
         let _tenant = ctx.tenant.get();
@@ -92,7 +237,135 @@ pub fn KnowledgeScreen() -> impl IntoView {
         }
     });
 
+    let capabilities = LocalResource::new(move || {
+        let _tenant = ctx.tenant.get();
+        let _ = refresh.get();
+        let client = ctx.client();
+        async move {
+            if !ctx.has_action("capabilities.list") {
+                return Ok(Vec::new());
+            }
+            read_rows(
+                &client,
+                "capabilities.list",
+                serde_json::json!({ "limit": 100 }),
+            )
+            .await
+        }
+    });
+
+    Effect::new(move |_| {
+        let Some(Ok(rows)) = capabilities.get() else {
+            return;
+        };
+        let current = selected_capability.get_untracked();
+        let still_there = current
+            .as_deref()
+            .is_some_and(|id| rows.iter().any(|row| text(row, "id") == id));
+        if !still_there {
+            selected_capability.set(rows.first().map(|row| text(row, "id")));
+        }
+    });
+
+    let capability_detail = LocalResource::new(move || {
+        let capability = selected_capability.get();
+        let _tenant = ctx.tenant.get();
+        let _ = refresh.get();
+        let client = ctx.client();
+        async move {
+            let Some(capability) = capability else {
+                return Ok::<Value, ApiError>(Value::Null);
+            };
+            if !ctx.has_action("capabilities.get") {
+                return Ok::<Value, ApiError>(Value::Null);
+            }
+            let invocation = client
+                .invoke(
+                    "capabilities.get",
+                    serde_json::json!({ "capability_id": capability }),
+                    InvokeOptions::default(),
+                )
+                .await?;
+            Ok::<Value, ApiError>(invocation.output)
+        }
+    });
+
+    // Keep the memory-policy editor's input in step with the selected position's draft definition
+    // without overwriting what the operator is typing for the same position.
+    Effect::new(move |_| {
+        let selected = selected_job.get();
+        let rows = match jobs.get() {
+            Some(Ok(rows)) => rows,
+            _ => return,
+        };
+        if memory_job.get_untracked() == selected {
+            return;
+        }
+        memory_job.set(selected.clone());
+        let value = selected
+            .as_deref()
+            .and_then(|id| rows.iter().find(|row| text(row, "id") == id))
+            .and_then(|row| {
+                row.get("definition")
+                    .and_then(|definition| definition.get("memory"))
+                    .cloned()
+            })
+            .map(|value| match value {
+                Value::String(inner) => inner,
+                other => other.to_string(),
+            })
+            .unwrap_or_default();
+        memory_draft.set(value);
+    });
+
     let retry = Callback::new(move |_| refresh.update(|n| *n += 1));
+
+    let bind_pack = move |_| {
+        let Some(capability_id) = selected_capability.get_untracked() else {
+            contract_notice.set(Some("Choose a capability first.".to_owned()));
+            return;
+        };
+        let key = pack_key.get_untracked().trim().to_owned();
+        let version = pack_version
+            .get_untracked()
+            .trim()
+            .parse::<i32>()
+            .unwrap_or(0);
+        let min = min_score.get_untracked().trim().parse::<f64>().ok();
+        let required = required_pack.get_untracked();
+        let mut input = serde_json::json!({
+            "capability_id": capability_id,
+            "pack_key": key,
+            "pack_version": version,
+            "required": required,
+        });
+        if let Some(score) = min {
+            input["min_score"] = serde_json::json!(score);
+        }
+        let client = ctx.client();
+        contract_busy.set(true);
+        leptos::task::spawn_local(async move {
+            match client
+                .invoke(
+                    "capabilities.bind_knowledge",
+                    input,
+                    InvokeOptions::default(),
+                )
+                .await
+            {
+                Ok(_) => {
+                    contract_notice.set(Some(
+                        "Knowledge contract updated: the pack binding is recorded for new runs; live run pins are unchanged."
+                            .to_owned(),
+                    ));
+                    refresh.update(|n| *n += 1);
+                }
+                Err(error) => contract_notice.set(Some(format!("Refused · {error}"))),
+            }
+            contract_busy.set(false);
+        });
+    };
+
     let department_names = move || -> HashMap<String, String> {
         match departments.get() {
             Some(Ok(rows)) => rows
@@ -153,43 +426,132 @@ pub fn KnowledgeScreen() -> impl IntoView {
                         <div class="grid two">
                             <div class="panel" data-testid="knowledge-effective">
                                 <h2>"The effective configuration"</h2>
+                                <p class="muted">
+                                    "Current release, Draft and Compare are distinct views: a published
+                                    release is immutable, a draft is the editable position definition, and
+                                    a release is never mutated."
+                                </p>
+                                <nav class="tabs" role="tablist" aria-label="Effective configuration views" data-testid="knowledge-config-tabs">
+                                    {CONFIG_VIEWS.into_iter().map(|(key, label)| view! {
+                                        <button
+                                            type="button"
+                                            class="tab"
+                                            role="tab"
+                                            class:selected=move || config_view.get() == key
+                                            aria-selected=move || (config_view.get() == key).to_string()
+                                            data-testid=format!("knowledge-config-{key}")
+                                            on:click=move |_| config_view.set(key.to_owned())
+                                        >
+                                            {label}
+                                        </button>
+                                    }).collect_view()}
+                                </nav>
                                 {move || match releases.get() {
                                     None => view! { <p class="muted">"Reading releases…"</p> }.into_any(),
                                     Some(Err(error)) => view! { <ErrorPanel error=error on_retry=retry/> }.into_any(),
                                     Some(Ok(rows)) => {
                                         let job = selected_job.get();
                                         let job_row = match jobs.get() {
-                                            Some(Ok(rows)) => rows.into_iter().find(|row| Some(text(row, "id")) == job),
+                                            Some(Ok(job_rows)) => job_rows.into_iter().find(|row| Some(text(row, "id")) == job),
                                             _ => None,
                                         };
                                         let latest = rows.into_iter().next();
-                                        let (definition, label) = match latest {
-                                            Some(release) => (
-                                                release.get("definition").cloned().unwrap_or(Value::Null),
-                                                format!("release {} · {}", text(&release, "release_hash"), text(&release, "created_at")),
-                                            ),
-                                            None => (
-                                                job_row.as_ref().and_then(|row| row.get("definition").cloned()).unwrap_or(Value::Null),
-                                                "draft — no release is published for this position yet".to_owned(),
-                                            ),
+                                        let draft_definition = job_row
+                                            .as_ref()
+                                            .and_then(|row| row.get("definition").cloned())
+                                            .unwrap_or(Value::Null);
+                                        let current_definition = latest
+                                            .as_ref()
+                                            .map(release_anatomy)
+                                            .unwrap_or(Value::Null);
+                                        let view = config_view.get();
+                                        let (definition, label) = if view == "draft" {
+                                            (
+                                                draft_definition.clone(),
+                                                "draft — the position's editable definition".to_owned(),
+                                            )
+                                        } else {
+                                            match &latest {
+                                                Some(release) => (
+                                                    current_definition.clone(),
+                                                    format!("release {} · {}", text(release, "release_hash"), text(release, "created_at")),
+                                                ),
+                                                None => (
+                                                    draft_definition.clone(),
+                                                    "draft — no release is published for this position yet".to_owned(),
+                                                ),
+                                            }
                                         };
-                                        if definition.is_null() {
+                                        if definition.is_null() && view != "compare" {
                                             return view! {
                                                 <Empty message="This position carries no anatomy yet. A release freezes it; the effective configuration appears here once it exists.".to_owned()/>
                                             }.into_any();
                                         }
-                                        let rows_view = match definition.as_object() {
-                                            Some(object) => object
-                                                .iter()
-                                                .map(|(key, value)| view! {
+                                        if view == "compare" {
+                                            let compare_source = if latest.is_some() {
+                                                "Current release snapshot vs the position's draft definition".to_owned()
+                                            } else {
+                                                "No published release to compare; the draft is the only definition".to_owned()
+                                            };
+                                            let rows_view = compare_definitions(&current_definition, &draft_definition)
+                                                .into_iter()
+                                                .map(|(key, current, draft, change)| view! {
                                                     <tr>
-                                                        <td class="mono">{key.clone()}</td>
-                                                        <td>{value.to_string()}</td>
+                                                        <td class="mono">{key}</td>
+                                                        <td>{current}</td>
+                                                        <td>{draft}</td>
+                                                        <td>{change}</td>
                                                     </tr>
                                                 })
-                                                .collect_view()
-                                                .into_any(),
-                                            None => view! { <tr><td colspan="2">"—"</td></tr> }.into_any(),
+                                                .collect_view();
+                                            return view! {
+                                                <p class="muted" data-testid="knowledge-compare-source">{compare_source}</p>
+                                                <div class="tablewrap">
+                                                    <table class="table" data-testid="knowledge-compare">
+                                                        <thead><tr><th>"Setting"</th><th>"Current release"</th><th>"Draft"</th><th>"Change"</th></tr></thead>
+                                                        <tbody>{rows_view}</tbody>
+                                                    </table>
+                                                </div>
+                                            }.into_any();
+                                        }
+                                        let rows_view = sorted_definition_rows(&definition)
+                                            .into_iter()
+                                            .map(|(key, value)| view! {
+                                                <tr>
+                                                    <td class="mono">{key}</td>
+                                                    <td>{value}</td>
+                                                </tr>
+                                            })
+                                            .collect_view();
+                                        let layers = latest
+                                            .as_ref()
+                                            .map(release_layer_rows)
+                                            .unwrap_or_default();
+                                        let layers_view = if view == "current" && !layers.is_empty() {
+                                            view! {
+                                                <h3>"Layer resolution"</h3>
+                                                <table class="table" data-testid="knowledge-layers">
+                                                    <thead><tr><th>"Setting"</th><th>"Originating layer"</th><th>"Effective value"</th><th>"Requirement"</th></tr></thead>
+                                                    <tbody>
+                                                        {layers.into_iter().map(|(kind, origin, value, required)| view! {
+                                                            <tr>
+                                                                <td class="mono">{kind}</td>
+                                                                <td>{origin}</td>
+                                                                <td>{value}</td>
+                                                                <td>{required}</td>
+                                                            </tr>
+                                                        }).collect_view()}
+                                                    </tbody>
+                                                </table>
+                                            }.into_any()
+                                        } else if view == "current" {
+                                            view! {
+                                                <p class="muted">"No published release layer resolution exists for this position yet; the draft anatomy is shown as the effective configuration."</p>
+                                            }.into_any()
+                                        } else {
+                                            view! {
+                                                <p class="muted">"The draft anatomy is the catalogue definition; a release freezes it and pins the layer sources."</p>
+                                            }.into_any()
                                         };
                                         view! {
                                             <p class="muted" data-testid="knowledge-source">{label}</p>
@@ -197,6 +559,7 @@ pub fn KnowledgeScreen() -> impl IntoView {
                                                 <thead><tr><th>"Key"</th><th>"Value"</th></tr></thead>
                                                 <tbody>{rows_view}</tbody>
                                             </table>
+                                            {layers_view}
                                         }.into_any()
                                     }
                                 }}
@@ -279,6 +642,268 @@ pub fn KnowledgeScreen() -> impl IntoView {
                                             }}
                                         }.into_any()
                                     }
+                                }}
+                            </div>
+                        </div>
+
+                        <div class="grid two">
+                            <div class="panel" data-testid="knowledge-contract">
+                                <h2>"Knowledge contract"</h2>
+                                <p class="muted">
+                                    "The capability contract is the packs the capability pins as layered
+                                    kinds and a versioned capability pack. Binding a pack applies to
+                                    future runs; a live run keeps its pinned version."
+                                </p>
+                                {move || {
+                                    if !ctx.has_action("capabilities.list") {
+                                        return view! {
+                                            <Planned title="Knowledge contract".to_owned() detail="capabilities.list is not in this role's manifest; the contract editor appears when the action lands.".to_owned()/>
+                                        }.into_any();
+                                    }
+                                    view! {
+                                        <label class="field">
+                                            <span>"Capability"</span>
+                                            <select on:change=move |event| {
+                                                let value = event_target_value(&event);
+                                                selected_capability.set((!value.is_empty()).then_some(value));
+                                            }>
+                                                <option value="">"Choose a capability"</option>
+                                                {move || match capabilities.get() {
+                                                    Some(Ok(rows)) => rows.into_iter().map(|row| {
+                                                        let id = text(&row, "id");
+                                                        let label = format!("{} · {}", text(&row, "code"), text(&row, "label"));
+                                                        let id_for_selected = id.clone();
+                                                        view! {
+                                                            <option value=id selected=move || selected_capability.get().as_deref() == Some(id_for_selected.as_str())>
+                                                                {label}
+                                                            </option>
+                                                        }
+                                                    }).collect_view().into_any(),
+                                                    _ => view! { <option value="">"Reading capabilities…"</option> }.into_any(),
+                                                }}
+                                            </select>
+                                        </label>
+                                        {move || match capability_detail.get() {
+                                            None => view! { <p class="muted">"Reading the capability contract…"</p> }.into_any(),
+                                            Some(Err(error)) => view! { <ErrorPanel error=error on_retry=retry/> }.into_any(),
+                                            Some(Ok(detail)) if detail.is_null() => view! {
+                                                <Empty message="Choose a capability to read its contract.".to_owned()/>
+                                            }.into_any(),
+                                            Some(Ok(detail)) => {
+                                                let code = text(&detail, "code");
+                                                let label = text(&detail, "label");
+                                                let status = text(&detail, "status");
+                                                let ready = detail.get("ready").and_then(Value::as_bool).unwrap_or(false);
+                                                let readiness_line = format!(
+                                                    "{code} · {label} · {status} · {}",
+                                                    if ready { "ready" } else { "blocked" }
+                                                );
+                                                let blocking: Vec<String> = detail
+                                                    .get("blocking")
+                                                    .and_then(Value::as_array)
+                                                    .map(|rows| rows.iter().map(|row| format!("{}: {}", text(row, "field"), text(row, "detail"))).collect())
+                                                    .unwrap_or_default();
+                                                let knowledge = detail.get("knowledge").and_then(Value::as_array).cloned().unwrap_or_default();
+                                                let readiness = view! {
+                                                    <p class="muted" data-testid="knowledge-contract-readiness">{readiness_line}</p>
+                                                }.into_any();
+                                                let blocking_view = (!blocking.is_empty()).then(|| view! {
+                                                    <ul class="muted">{blocking.into_iter().map(|line| view! { <li>{line}</li> }).collect_view()}</ul>
+                                                });
+                                                let packs_view = if knowledge.is_empty() {
+                                                    view! {
+                                                        <Empty message="No pack is bound to this capability: a required run refuses before the first step.".to_owned()/>
+                                                    }.into_any()
+                                                } else {
+                                                    view! {
+                                                        <table class="table" data-testid="knowledge-contract-packs">
+                                                            <thead><tr><th>"Pack"</th><th class="num">"Version"</th><th>"Required"</th><th class="num">"Min score"</th></tr></thead>
+                                                            <tbody>
+                                                                {knowledge.into_iter().map(|row| {
+                                                                    let pack = text(&row, "pack_key");
+                                                                    let version = row.get("pack_version").and_then(Value::as_i64).map(|value| value.to_string()).unwrap_or_else(|| "—".to_owned());
+                                                                    let required = if row.get("required").and_then(Value::as_bool).unwrap_or(false) { "required" } else { "optional" };
+                                                                    let min = row.get("min_score").and_then(Value::as_f64).map(|value| format!("{value:.2}")).unwrap_or_else(|| "—".to_owned());
+                                                                    view! {
+                                                                        <tr>
+                                                                            <td class="mono">{pack}</td>
+                                                                            <td class="num">{version}</td>
+                                                                            <td>{required}</td>
+                                                                            <td class="num">{min}</td>
+                                                                        </tr>
+                                                                    }
+                                                                }).collect_view()}
+                                                            </tbody>
+                                                        </table>
+                                                    }.into_any()
+                                                };
+                                                view! {
+                                                    {readiness}
+                                                    {blocking_view}
+                                                    {packs_view}
+                                                }.into_any()
+                                            }
+                                        }}
+                                        {move || {
+                                            if !ctx.has_action("capabilities.bind_knowledge") {
+                                                return view! {
+                                                    <p class="muted" data-testid="knowledge-contract-gate">
+                                                        "capabilities.bind_knowledge is not in this role's manifest; the contract editor is read-only until it lands."
+                                                    </p>
+                                                }.into_any();
+                                            }
+                                            view! {
+                                                <h3>"Bind a pack"</h3>
+                                                <form class="toolbar" on:submit=move |event| {
+                                                    event.prevent_default();
+                                                    bind_pack(());
+                                                }>
+                                                    <label class="field">
+                                                        <span>"Pack key"</span>
+                                                        <input type="text" placeholder="capability pack key"
+                                                            prop:value=move || pack_key.get()
+                                                            on:input=move |event| pack_key.set(event_target_value(&event))/>
+                                                    </label>
+                                                    <label class="field">
+                                                        <span>"Pack version"</span>
+                                                        <input type="number" min="1"
+                                                            prop:value=move || pack_version.get()
+                                                            on:input=move |event| pack_version.set(event_target_value(&event))/>
+                                                    </label>
+                                                    <label class="field">
+                                                        <span>"Min score (optional)"</span>
+                                                        <input type="number" step="0.01"
+                                                            prop:value=move || min_score.get()
+                                                            on:input=move |event| min_score.set(event_target_value(&event))/>
+                                                    </label>
+                                                    <label class="field">
+                                                        <span>"Required"</span>
+                                                        <input type="checkbox"
+                                                            prop:checked=move || required_pack.get()
+                                                            on:change=move |event| required_pack.set(event_target_checked(&event))/>
+                                                    </label>
+                                                    <button class="btn" type="submit" disabled=move || contract_busy.get()>"Bind pack"</button>
+                                                </form>
+                                                {move || contract_notice.get().map(|message| view! {
+                                                    <p class="muted" data-testid="knowledge-contract-notice">{message}</p>
+                                                })}
+                                            }.into_any()
+                                        }}
+                                    }.into_any()
+                                }}
+                            </div>
+
+                            <div class="panel" data-testid="knowledge-memory-policy">
+                                <h2>"Memory policy"</h2>
+                                <p class="muted">
+                                    "The job release carries the memory policy — recall scope, hot/cold
+                                    and write rules. The effective value is read from the current
+                                    release; the editor saves the position's draft definition, never a
+                                    published release."
+                                </p>
+                                {move || {
+                                    let selected = selected_job.get();
+                                    let rows = match jobs.get() {
+                                        Some(Ok(rows)) => rows,
+                                        Some(Err(error)) => return view! { <ErrorPanel error=error on_retry=retry/> }.into_any(),
+                                        None => return view! { <p class="muted">"Reading positions…"</p> }.into_any(),
+                                    };
+                                    let Some(selected_id) = selected else {
+                                        return view! { <Empty message="Choose a position to read its memory policy.".to_owned()/> }.into_any();
+                                    };
+                                    let Some(job_row) = rows.into_iter().find(|row| text(row, "id") == selected_id) else {
+                                        return view! { <Empty message="That position is not in the tenant's catalogue.".to_owned()/> }.into_any();
+                                    };
+                                    let effective = match releases.get() {
+                                        Some(Ok(release_rows)) => release_rows
+                                            .into_iter()
+                                            .next()
+                                            .and_then(|release| release_anatomy(&release).get("memory").cloned()),
+                                        _ => None,
+                                    };
+                                    let draft_value = job_row
+                                        .get("definition")
+                                        .and_then(|definition| definition.get("memory"))
+                                        .cloned();
+                                    let effective_text = effective
+                                        .as_ref()
+                                        .map(value_text)
+                                        .unwrap_or_else(|| "—".to_owned());
+                                    let draft_text = draft_value
+                                        .as_ref()
+                                        .map(value_text)
+                                        .unwrap_or_else(|| "—".to_owned());
+                                    let policy_line = format!("Effective policy: {effective_text} · Draft: {draft_text}");
+                                    let job_id = text(&job_row, "id");
+                                    let version = job_row.get("version").and_then(Value::as_i64).unwrap_or(0);
+                                    let base_definition = job_row
+                                        .get("definition")
+                                        .cloned()
+                                        .filter(|value| value.is_object())
+                                        .unwrap_or_else(|| serde_json::json!({}));
+                                    let id_for_click = job_id.clone();
+                                    let editor = if ctx.has_action("job_catalogue.update") {
+                                        view! {
+                                            <form class="toolbar" on:submit=move |event| {
+                                                event.prevent_default();
+                                                let raw = memory_draft.get_untracked();
+                                                let value = serde_json::from_str::<Value>(&raw)
+                                                    .unwrap_or(Value::String(raw));
+                                                let mut next_definition = base_definition.clone();
+                                                if let Some(object) = next_definition.as_object_mut() {
+                                                    object.insert("memory".to_owned(), value);
+                                                }
+                                                let update_id = id_for_click.clone();
+                                                let client = ctx.client();
+                                                memory_busy.set(true);
+                                                leptos::task::spawn_local(async move {
+                                                    match client
+                                                        .invoke(
+                                                            "job_catalogue.update",
+                                                            serde_json::json!({
+                                                                "id": update_id,
+                                                                "version": version,
+                                                                "definition": next_definition,
+                                                            }),
+                                                            InvokeOptions::default(),
+                                                        )
+                                                        .await
+                                                    {
+                                                        Ok(_) => {
+                                                            memory_notice.set(Some(
+                                                                "Memory policy draft saved on the position definition; the published release is unchanged until a new release is published."
+                                                                    .to_owned(),
+                                                            ));
+                                                            refresh.update(|n| *n += 1);
+                                                        }
+                                                        Err(error) => memory_notice.set(Some(format!("Refused · {error}"))),
+                                                    }
+                                                    memory_busy.set(false);
+                                                });
+                                            }>
+                                                <label class="field">
+                                                    <span>"Draft memory policy"</span>
+                                                    <input type="text" placeholder="same-card hot rows + cold digest"
+                                                        prop:value=move || memory_draft.get()
+                                                        on:input=move |event| memory_draft.set(event_target_value(&event))/>
+                                                </label>
+                                                <button class="btn" type="submit" disabled=move || memory_busy.get()>"Save memory policy draft"</button>
+                                            </form>
+                                        }.into_any()
+                                    } else {
+                                        view! {
+                                            <p class="muted" data-testid="knowledge-memory-policy-gate">
+                                                "job_catalogue.update is not in this role's manifest; the memory policy editor is read-only until it lands."
+                                            </p>
+                                        }.into_any()
+                                    };
+                                    view! {
+                                        <p class="muted" data-testid="knowledge-memory-policy-effective">{policy_line}</p>
+                                        {editor}
+                                        {move || memory_notice.get().map(|message| view! {
+                                            <p class="muted" data-testid="knowledge-memory-policy-notice">{message}</p>
+                                        })}
+                                    }.into_any()
                                 }}
                             </div>
                         </div>

@@ -2,18 +2,32 @@
 //! review → promote path to doctrine (T18-5, #566; SPEC_V2 §10.5.2).
 //!
 //! `memory.recall` returns the card's hot rows (the record) and, when asked, the semantic cold
-//! hits (the derived digest). The lesson family exposes `lessons.propose|review|promote` only —
-//! there is no `lessons.list` read in this build — so the screen shows the lesson each action
-//! returns and says so; it never invents a list. A proposal with fewer than two independent
-//! evidence refs is the server's `422 lesson_evidence_insufficient`, shown verbatim.
+//! hits (the derived digest). The lesson family exposes `lessons.propose|review|promote` (and the
+//! `lessons.list` register the improve screen reads); this screen shows the lesson each action
+//! returns. A proposal with fewer than two independent evidence refs is the server's
+//! `422 lesson_evidence_insufficient`, shown verbatim.
+//!
+//! conveyor#2736: the record lifecycle renders the memory-record taxonomy and the
+//! Current / History / Derivation views from `memory.records_list` / `memory.record_get` (the
+//! record model served by #2671). History shows the successor and the exclusion reason; a
+//! correction adds a successor (`memory.record_supersede`) and an exclusion requires a reason
+//! (`memory.record_exclude`). An absent action is a named fail-closed gate, never an invented
+//! history.
 
 use leptos::prelude::*;
 use serde_json::{Value, json};
 
 use crate::api::{ApiError, InvokeOptions};
-use crate::components::{Empty, ErrorPanel, StatusPill};
-use crate::screens::v2_data::{int, text};
+use crate::components::{Empty, ErrorPanel, Planned, StatusPill, short_id};
+use crate::screens::v2_data::{int, read_rows, text};
 use crate::state::AppCtx;
+
+/// The record views the studio keeps distinct.
+const RECORD_VIEWS: [(&str, &str); 3] = [
+    ("current", "Current"),
+    ("history", "History"),
+    ("derivation", "Derivation"),
+];
 
 #[component]
 pub fn MemoryScreen() -> impl IntoView {
@@ -33,6 +47,19 @@ pub fn MemoryScreen() -> impl IntoView {
     let (decision, set_decision) = signal("approve".to_owned());
     let (note, set_note) = signal(String::new());
     let (lesson, set_lesson) = signal(Option::<Result<Value, ApiError>>::None);
+
+    // conveyor#2736 — the memory-record lifecycle (Current / History / Derivation).
+    let record_view = RwSignal::new("current".to_owned());
+    let records_filter = RwSignal::new(String::new());
+    let records_applied = RwSignal::new(String::new());
+    let record_id_input = RwSignal::new(String::new());
+    let selected_record = RwSignal::new(Option::<String>::None);
+    let record_refresh = RwSignal::new(0_u32);
+    let record_busy = RwSignal::new(false);
+    let record_notice = RwSignal::new(Option::<String>::None);
+    let exclude_reason = RwSignal::new(String::new());
+    let successor_body = RwSignal::new(String::new());
+    let successor_reason = RwSignal::new(String::new());
 
     let recall_fn = move |_| {
         let client = ctx.client();
@@ -133,10 +160,132 @@ pub fn MemoryScreen() -> impl IntoView {
         });
     };
 
+    let records = LocalResource::new(move || {
+        let _tenant = ctx.tenant.get();
+        let filter = records_applied.get();
+        let _ = record_refresh.get();
+        let client = ctx.client();
+        async move {
+            if !ctx.has_action("memory.records_list") {
+                return Ok(Vec::new());
+            }
+            let mut input = json!({ "limit": 100 });
+            let trimmed = filter.trim();
+            if !trimmed.is_empty() {
+                input["card_id"] = Value::String(trimmed.to_owned());
+            }
+            read_rows(&client, "memory.records_list", input).await
+        }
+    });
+
+    let record_detail = LocalResource::new(move || {
+        let record = selected_record.get();
+        let _tenant = ctx.tenant.get();
+        let _ = record_refresh.get();
+        let client = ctx.client();
+        async move {
+            let Some(record) = record else {
+                return Ok::<Value, ApiError>(Value::Null);
+            };
+            if !ctx.has_action("memory.record_get") {
+                return Ok::<Value, ApiError>(Value::Null);
+            }
+            let invocation = client
+                .invoke(
+                    "memory.record_get",
+                    json!({ "record_id": record }),
+                    InvokeOptions::default(),
+                )
+                .await?;
+            Ok::<Value, ApiError>(invocation.output)
+        }
+    });
+
+    let load_records = move |_| {
+        records_applied.set(records_filter.get_untracked());
+    };
+
+    let open_record = move |_| {
+        let id = record_id_input.get_untracked().trim().to_owned();
+        if id.is_empty() {
+            record_notice.set(Some(
+                "Name the record id to read its Current, History and Derivation views.".to_owned(),
+            ));
+            return;
+        }
+        record_notice.set(None);
+        selected_record.set(Some(id));
+    };
+
+    let exclude_record = move |_| {
+        let Some(record_id) = selected_record.get_untracked() else {
+            record_notice.set(Some("Choose a record first.".to_owned()));
+            return;
+        };
+        let reason = exclude_reason.get_untracked();
+        let client = ctx.client();
+        record_busy.set(true);
+        leptos::task::spawn_local(async move {
+            match client
+                .invoke(
+                    "memory.record_exclude",
+                    json!({ "record_id": record_id, "reason": reason }),
+                    InvokeOptions::default(),
+                )
+                .await
+            {
+                Ok(_) => {
+                    record_notice.set(Some(
+                        "Excluded from recall: the exclusion is recorded with its reason and the original row is retained."
+                            .to_owned(),
+                    ));
+                    exclude_reason.set(String::new());
+                    record_refresh.update(|n| *n += 1);
+                }
+                Err(error) => record_notice.set(Some(format!("Refused · {error}"))),
+            }
+            record_busy.set(false);
+        });
+    };
+
+    let add_successor = move |_| {
+        let Some(record_id) = selected_record.get_untracked() else {
+            record_notice.set(Some("Choose a record first.".to_owned()));
+            return;
+        };
+        let body = successor_body.get_untracked();
+        let reason = successor_reason.get_untracked();
+        let client = ctx.client();
+        record_busy.set(true);
+        leptos::task::spawn_local(async move {
+            match client
+                .invoke(
+                    "memory.record_supersede",
+                    json!({ "record_id": record_id, "body": body, "reason": reason }),
+                    InvokeOptions::default(),
+                )
+                .await
+            {
+                Ok(_) => {
+                    record_notice.set(Some(
+                        "Successor recorded: the original row is retained and the correction is history."
+                            .to_owned(),
+                    ));
+                    successor_body.set(String::new());
+                    successor_reason.set(String::new());
+                    record_refresh.update(|n| *n += 1);
+                }
+                Err(error) => record_notice.set(Some(format!("Refused · {error}"))),
+            }
+            record_busy.set(false);
+        });
+    };
+
     let retry = Callback::new(move |_| {
         set_recall.set(None);
         set_lesson.set(None);
     });
+    let record_retry = Callback::new(move |_| record_refresh.update(|n| *n += 1));
 
     view! {
         <section class="screen" data-testid="memory-workbench">
@@ -223,8 +372,8 @@ pub fn MemoryScreen() -> impl IntoView {
                 <div class="panel" data-testid="memory-lessons">
                     <h2>"The lesson lifecycle"</h2>
                     <p class="muted">
-                        "No lessons.list read exists in this build; the family exposes propose, review
-                        and promote, so the screen shows the lesson each call returns (T8)."
+                        "The lesson family exposes propose, review and promote; the screen shows the
+                        lesson each call returns (T8)."
                     </p>
                     <form class="toolbar" on:submit=move |event| {
                         event.prevent_default();
@@ -306,6 +455,321 @@ pub fn MemoryScreen() -> impl IntoView {
                         }.into_any(),
                     }}
                 </div>
+            </div>
+
+            <div class="panel" data-testid="memory-record-lifecycle">
+                <h2>"Memory records and lifecycle"</h2>
+                <p class="muted">
+                    "Every record exposes its taxonomy — observation, claim, verdict, decision,
+                    blocker, summary, lesson candidate — and Current, History and Derivation are
+                    distinct views. A correction adds a successor (the original is retained); exclude
+                    from recall requires a reason and keeps history."
+                </p>
+                {move || {
+                    if !ctx.has_action("memory.records_list") && !ctx.has_action("memory.record_get") {
+                        return view! {
+                            <div data-testid="memory-records-gate">
+                                <Planned
+                                    title="Memory record lifecycle".to_owned()
+                                    detail="memory.records_list and memory.record_get are not in this role's manifest: the record taxonomy and Current/History/Derivation views read the memory record model served by #2671. No record history is invented before the actions land.".to_owned()
+                                />
+                            </div>
+                        }.into_any();
+                    }
+                    view! {
+                        {move || {
+                            if !ctx.has_action("memory.records_list") {
+                                return view! {
+                                    <p class="muted" data-testid="memory-records-list-gate">
+                                        "memory.records_list is not in this role's manifest; read a record by id below."
+                                    </p>
+                                }.into_any();
+                            }
+                            view! {
+                                <form class="toolbar" on:submit=move |event| {
+                                    event.prevent_default();
+                                    load_records(());
+                                }>
+                                    <label class="field">
+                                        <span>"Card filter (optional)"</span>
+                                        <input type="text" placeholder="work package UUID"
+                                            prop:value=move || records_filter.get()
+                                            on:input=move |event| records_filter.set(event_target_value(&event))/>
+                                    </label>
+                                    <button class="btn" type="submit" disabled=move || record_busy.get()>"Load records"</button>
+                                </form>
+                                {move || match records.get() {
+                                    None => view! { <p class="muted">"Reading records…"</p> }.into_any(),
+                                    Some(Err(error)) => view! { <ErrorPanel error=error on_retry=record_retry/> }.into_any(),
+                                    Some(Ok(rows)) if rows.is_empty() => view! {
+                                        <Empty message="No memory record exists for this filter. A memory.remember row or a lesson creates one.".to_owned()/>
+                                    }.into_any(),
+                                    Some(Ok(rows)) => view! {
+                                        <div class="tablewrap">
+                                            <table class="table" data-testid="memory-records-table">
+                                                <thead><tr><th>"Record"</th><th>"Kind"</th><th>"Taxonomy"</th><th>"Status"</th><th>"Body"</th><th>""</th></tr></thead>
+                                                <tbody>
+                                                    {rows.into_iter().map(|row| {
+                                                        let id = text(&row, "id");
+                                                        let id_for_click = id.clone();
+                                                        let short = short_id(Some(&id));
+                                                        let kind = text(&row, "record_kind");
+                                                        let taxonomy = text(&row, "taxonomy");
+                                                        let status = text(&row, "status");
+                                                        let body = text(&row, "body");
+                                                        view! {
+                                                            <tr data-testid="memory-record-row">
+                                                                <td class="mono">{short}</td>
+                                                                <td>{kind}</td>
+                                                                <td>{taxonomy}</td>
+                                                                <td><StatusPill status=status/></td>
+                                                                <td>{body}</td>
+                                                                <td>
+                                                                    <button class="btn small" type="button"
+                                                                        on:click=move |_| {
+                                                                            record_notice.set(None);
+                                                                            selected_record.set(Some(id_for_click.clone()));
+                                                                        }>
+                                                                        "Inspect"
+                                                                    </button>
+                                                                </td>
+                                                            </tr>
+                                                        }
+                                                    }).collect_view()}
+                                                </tbody>
+                                            </table>
+                                        </div>
+                                    }.into_any(),
+                                }}
+                            }.into_any()
+                        }}
+                        <form class="toolbar" on:submit=move |event| {
+                            event.prevent_default();
+                            open_record(());
+                        }>
+                            <label class="field">
+                                <span>"Record id"</span>
+                                <input type="text" placeholder="the memory or lesson record UUID"
+                                    prop:value=move || record_id_input.get()
+                                    on:input=move |event| record_id_input.set(event_target_value(&event))/>
+                            </label>
+                            <button class="btn" type="submit">"Read record"</button>
+                        </form>
+                        {move || record_notice.get().map(|message| view! {
+                            <p class="muted" data-testid="memory-record-notice">{message}</p>
+                        })}
+                        {move || {
+                            if selected_record.get().is_none() {
+                                return view! {
+                                    <p class="muted">"Choose a record to read its Current, History and Derivation views."</p>
+                                }.into_any();
+                            }
+                            if !ctx.has_action("memory.record_get") {
+                                return view! {
+                                    <p class="muted" data-testid="memory-record-get-gate">
+                                        "memory.record_get is not in this role's manifest; the record view appears when the action lands."
+                                    </p>
+                                }.into_any();
+                            }
+                            match record_detail.get() {
+                                None => view! { <p class="muted">"Reading the record…"</p> }.into_any(),
+                                Some(Err(error)) => view! { <ErrorPanel error=error on_retry=record_retry/> }.into_any(),
+                                Some(Ok(detail)) if detail.is_null() => view! {
+                                    <Empty message="The record read returned no record.".to_owned()/>
+                                }.into_any(),
+                                Some(Ok(detail)) => {
+                                    let record = detail.get("record").cloned().unwrap_or(Value::Null);
+                                    let successors = detail.get("successors").and_then(Value::as_array).cloned().unwrap_or_default();
+                                    let successor = detail.get("successor").cloned()
+                                        .filter(|value| !value.is_null())
+                                        .or_else(|| successors.first().cloned());
+                                    let exclusion = detail.get("exclusion").cloned()
+                                        .or_else(|| record.get("exclusion").cloned())
+                                        .unwrap_or(Value::Null);
+                                    let exclusion_reason = detail.get("exclusion_reason").and_then(Value::as_str).map(str::to_owned)
+                                        .or_else(|| exclusion.get("reason").and_then(Value::as_str).map(str::to_owned));
+
+                                    let record_id = text(&record, "id");
+                                    let record_kind = text(&record, "record_kind");
+                                    let taxonomy = text(&record, "taxonomy");
+                                    let status = text(&record, "status");
+                                    let body_text = text(&record, "body");
+                                    let card_id = text(&record, "card_id");
+                                    let run_id = text(&record, "run_id");
+                                    let capability_id = text(&record, "capability_id");
+                                    let source = text(&record, "source");
+                                    let created_at = text(&record, "created_at");
+                                    let origin_text = record.get("origin").map(|value| value.to_string()).unwrap_or_else(|| "—".to_owned());
+                                    let validity = record.get("validity").cloned().unwrap_or(Value::Null);
+                                    let supersession = record.get("supersession").cloned().unwrap_or(Value::Null);
+                                    let recorded_at = text(&validity, "recorded_at");
+                                    let valid_from = text(&validity, "valid_from");
+                                    let valid_until = text(&validity, "valid_until");
+                                    let supersedes_id = text(&supersession, "supersedes_id");
+                                    let superseded_by = text(&supersession, "superseded_by");
+
+                                    let recall_state = if exclusion_reason.is_some() { "excluded" } else { "eligible unless excluded" };
+                                    let what = format!("{record_kind} · {taxonomy} · {status} · {body_text}");
+                                    let where_origin = format!("card {card_id} · run {run_id} · capability {capability_id} · origin {origin_text}");
+                                    let when_applicable = format!("recorded {recorded_at} · valid {valid_from} → {valid_until}");
+                                    let what_changed = format!("supersedes {supersedes_id} · superseded by {superseded_by}");
+                                    let who_can_use = format!("human inspection: authorised view · agent recall: {recall_state}");
+                                    let did_it_help = format!("recorded at {created_at} · source {source}");
+
+                                    let current_view = view! {
+                                        <div data-testid="memory-record-current">
+                                            <table class="table">
+                                                <thead><tr><th>"Question"</th><th>"Information"</th></tr></thead>
+                                                <tbody>
+                                                    <tr><td>"What is this?"</td><td>{what}</td></tr>
+                                                    <tr><td>"Where did it originate?"</td><td>{where_origin}</td></tr>
+                                                    <tr><td>"When was it applicable?"</td><td>{when_applicable}</td></tr>
+                                                    <tr><td>"What changed?"</td><td>{what_changed}</td></tr>
+                                                    <tr><td>"Who can use it?"</td><td>{who_can_use}</td></tr>
+                                                    <tr><td>"Did it help?"</td><td>{did_it_help}</td></tr>
+                                                </tbody>
+                                            </table>
+                                        </div>
+                                    }.into_any();
+
+                                    let successor_id = successor.as_ref().map(|row| text(row, "id")).unwrap_or_else(|| "—".to_owned());
+                                    let successor_body_text = successor.as_ref().map(|row| text(row, "body")).unwrap_or_else(|| "No successor recorded".to_owned());
+                                    let successor_reason_text = successor.as_ref().and_then(|row| {
+                                        row.get("supersession").and_then(|value| value.get("supersedes_reason")).and_then(Value::as_str)
+                                            .or_else(|| row.get("supersedes_reason").and_then(Value::as_str))
+                                    }).map(str::to_owned).unwrap_or_else(|| "—".to_owned());
+                                    let exclusion_reason_text = exclusion_reason.clone().unwrap_or_else(|| "No exclusion recorded".to_owned());
+                                    let exclusion_at = text(&exclusion, "excluded_at");
+                                    let exclusion_by = text(&exclusion, "excluded_by");
+                                    let exclusion_recorded = format!("at {exclusion_at} · by {exclusion_by}");
+                                    let successor_line = format!("{successor_id} · supersedes {record_id} · {successor_body_text}");
+                                    let history_note = if successor.is_some() {
+                                        "Successor recorded: the original remains the record of truth for its time; corrections add a successor, never overwrite.".to_owned()
+                                    } else {
+                                        "No corrections yet: corrections are added as successors, never overwrites; the original and its validity period are retained.".to_owned()
+                                    };
+                                    let history_successor = format!("successor: {successor_body_text}");
+                                    let history_exclusion = format!("exclusion reason: {exclusion_reason_text}");
+                                    let history_view = view! {
+                                        <div data-testid="memory-record-history">
+                                            <p class="muted">{history_note}</p>
+                                            <table class="table">
+                                                <thead><tr><th>"Field"</th><th>"Value"</th></tr></thead>
+                                                <tbody>
+                                                    <tr><td>"Original"</td><td>{body_text.clone()}</td></tr>
+                                                    <tr><td>"Recorded"</td><td>{recorded_at.clone()}</td></tr>
+                                                    <tr><td>"Supersedes"</td><td>{supersedes_id.clone()}</td></tr>
+                                                    <tr><td>"Successor"</td><td>{successor_line.clone()}</td></tr>
+                                                    <tr><td>"Supersession reason"</td><td>{successor_reason_text.clone()}</td></tr>
+                                                    <tr><td>"Original retained"</td><td>"yes · never overwritten"</td></tr>
+                                                    <tr><td>"Exclusion reason"</td><td>{exclusion_reason_text.clone()}</td></tr>
+                                                    <tr><td>"Exclusion recorded"</td><td>{exclusion_recorded.clone()}</td></tr>
+                                                </tbody>
+                                            </table>
+                                            <p data-testid="memory-record-successor">{history_successor}</p>
+                                            <p data-testid="memory-record-exclusion-reason">{history_exclusion}</p>
+                                        </div>
+                                    }.into_any();
+
+                                    let derivation_note = "Cold digest · derived, never the record of truth. The hot rows are the record; a rebuild is a dry-run diff with explicit confirmation.".to_owned();
+                                    let derivation_origin = format!("origin {origin_text} · card {card_id} · recorded {recorded_at}");
+                                    let derivation_digest_gate = "No digest-rebuild action is in this role's manifest; the derived digest stays a read of memory.recall.".to_owned();
+                                    let derivation_view = view! {
+                                        <div data-testid="memory-record-derivation">
+                                            <p class="muted">{derivation_note}</p>
+                                            <p class="muted">{derivation_origin}</p>
+                                            <p class="muted" data-testid="memory-digest-gate">{derivation_digest_gate}</p>
+                                            <p class="muted">
+                                                "Included and omitted hot rows, conflicts and the rebuild dry-run diff belong beside the record; the Recall panel above reads the live hot rows and the cold digest."
+                                            </p>
+                                        </div>
+                                    }.into_any();
+
+                                    let view_key = record_view.get();
+                                    let body_view = match view_key.as_str() {
+                                        "history" => history_view,
+                                        "derivation" => derivation_view,
+                                        _ => current_view,
+                                    };
+
+                                    let exclude_form = if ctx.has_action("memory.record_exclude") {
+                                        view! {
+                                            <h4>"Exclude from recall"</h4>
+                                            <form class="toolbar" on:submit=move |event| {
+                                                event.prevent_default();
+                                                exclude_record(());
+                                            }>
+                                                <label class="field">
+                                                    <span>"Exclusion reason"</span>
+                                                    <input type="text" placeholder="why this record is excluded (required)"
+                                                        prop:value=move || exclude_reason.get()
+                                                        on:input=move |event| exclude_reason.set(event_target_value(&event))/>
+                                                </label>
+                                                <button class="btn" type="submit" disabled=move || record_busy.get()>"Exclude from recall"</button>
+                                            </form>
+                                        }.into_any()
+                                    } else {
+                                        view! {
+                                            <p class="muted" data-testid="memory-record-exclude-gate">
+                                                "memory.record_exclude is not in this role's manifest; exclusion is read-only until it lands."
+                                            </p>
+                                        }.into_any()
+                                    };
+                                    let successor_form = if ctx.has_action("memory.record_supersede") {
+                                        view! {
+                                            <h4>"Correct by adding a successor"</h4>
+                                            <form class="toolbar" on:submit=move |event| {
+                                                event.prevent_default();
+                                                add_successor(());
+                                            }>
+                                                <label class="field">
+                                                    <span>"Successor body"</span>
+                                                    <input type="text" placeholder="the corrected statement"
+                                                        prop:value=move || successor_body.get()
+                                                        on:input=move |event| successor_body.set(event_target_value(&event))/>
+                                                </label>
+                                                <label class="field">
+                                                    <span>"Supersession reason"</span>
+                                                    <input type="text" placeholder="why the successor is added (required)"
+                                                        prop:value=move || successor_reason.get()
+                                                        on:input=move |event| successor_reason.set(event_target_value(&event))/>
+                                                </label>
+                                                <button class="btn" type="submit" disabled=move || record_busy.get()>"Add successor"</button>
+                                            </form>
+                                        }.into_any()
+                                    } else {
+                                        view! {
+                                            <p class="muted" data-testid="memory-record-supersede-gate">
+                                                "memory.record_supersede is not in this role's manifest; the record is read-only until it lands."
+                                            </p>
+                                        }.into_any()
+                                    };
+
+                                    let subject = format!("Record {}", short_id(Some(&record_id)));
+                                    view! {
+                                        <div data-testid="memory-record-inspector">
+                                            <h3>{subject}</h3>
+                                            <nav class="tabs" role="tablist" aria-label="Record views" data-testid="memory-record-views">
+                                                {RECORD_VIEWS.into_iter().map(|(key, label)| view! {
+                                                    <button type="button" class="tab" role="tab"
+                                                        class:selected=move || record_view.get() == key
+                                                        aria-selected=move || (record_view.get() == key).to_string()
+                                                        data-testid=format!("memory-record-view-{key}")
+                                                        on:click=move |_| record_view.set(key.to_owned())>
+                                                        {label}
+                                                    </button>
+                                                }).collect_view()}
+                                            </nav>
+                                            {body_view}
+                                            {exclude_form}
+                                            {successor_form}
+                                        </div>
+                                    }.into_any()
+                                }
+                            }
+                        }}
+                    }.into_any()
+                }}
             </div>
         </section>
     }
