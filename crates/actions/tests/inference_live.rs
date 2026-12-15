@@ -7,7 +7,8 @@
 //!
 //! The caller's licence token is read from `CONVEYOR_LIVE_ROUTER_TOKEN` at run time — no
 //! checked-in file carries it — and it is never logged or printed. `CONVEYOR_LIVE_ROUTER_URL`
-//! overrides the internal router.
+//! names the internal router base; it has no checked-in default because this repository is
+//! public (`scripts/ci/no-private-refs.sh`).
 //!
 //! The token is minted on a scratch tenant of the licensing service (create → bundle ensure →
 //! a 60-minute `bundle-token` for app `inference-router` as the bundle minter), used once here,
@@ -33,13 +34,36 @@ use uuid::Uuid;
 /// weights (`apps/inference-router/src/policy.rs`, `PLATFORM_MODEL`).
 const MODEL: &str = "local-llm";
 
-/// The default router base for this live rehearsal: the tailnet route, not the public edge.
-const DEFAULT_ROUTER_URL: &str = "https://inference-router.internal";
+/// The router base for this live rehearsal, resolved from the environment.
+///
+/// There is no checked-in default: the internal tailnet hostname must not appear in this public
+/// tree, and falling back to the public edge is the ~100 s timeout trap this test removes.
+fn live_router_url_from(env: Option<String>) -> Result<String, &'static str> {
+    match env.as_deref().map(str::trim) {
+        Some(url) if !url.is_empty() => Ok(url.to_owned()),
+        _ => Err(
+            "CONVEYOR_LIVE_ROUTER_URL must name the internal inference-router base; no default \
+             is checked in because this repository is public",
+        ),
+    }
+}
+
+fn live_router_url() -> String {
+    live_router_url_from(std::env::var("CONVEYOR_LIVE_ROUTER_URL").ok())
+        .unwrap_or_else(|message| panic!("{message}"))
+}
 
 /// @verify=IRINTERNAL.1
 #[test]
 fn default_router_url_is_the_internal_route() {
-    assert_eq!(DEFAULT_ROUTER_URL, "https://inference-router.internal");
+    // The route is caller-supplied and has no checked-in default: an absent or empty variable is
+    // refused rather than silently falling back to the public edge.
+    assert!(live_router_url_from(None).is_err());
+    assert!(live_router_url_from(Some("   ".to_owned())).is_err());
+    assert_eq!(
+        live_router_url_from(Some(" https://router.example.com ".to_owned())).unwrap(),
+        "https://router.example.com"
+    );
 }
 
 /// The two live scenarios this run evidences (conveyor#2317).
@@ -56,8 +80,7 @@ async fn one_real_call_through_the_router_writes_one_ledger_row_with_a_served_mo
              to run this ignored test (the value is never printed)"
         ),
     };
-    let router =
-        std::env::var("CONVEYOR_LIVE_ROUTER_URL").unwrap_or_else(|_| DEFAULT_ROUTER_URL.to_owned());
+    let router = live_router_url();
     // Set before any client is constructed: the action resolves its base URL from the process
     // environment, and the engine appends `/api/chat/completions`.
     support::set_env("CONVEYOR_EXTERNAL_INFERENCE_URL", &router);
