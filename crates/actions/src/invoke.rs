@@ -3061,7 +3061,15 @@ async fn invoke_external(
             client.post(url.as_str()).multipart(form)
         }
         None => {
-            let mut body = external_body(call, &input);
+            let mut body = if call.name == "produce.speech" {
+                match serde_json::from_value::<crate::integrations::audio::SpeechIn>(input.clone())
+                {
+                    Ok(speech) => Some(crate::integrations::audio::speech_request_body(&speech)?),
+                    Err(_) => external_body(call, &input),
+                }
+            } else {
+                external_body(call, &input)
+            };
             if streams_completion {
                 // A model call asks for SSE: the public path's CDN answers 524 to an origin that
                 // stays silent for ~100 s, and the largest generations take longer (#972). The
