@@ -7,7 +7,7 @@
 //! `/api/boards/{id}/cards`) and the existing actions (`programmes.list`,
 //! `inference_usage.report`).
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 
 use chrono::{Duration, Utc};
 use leptos::prelude::*;
@@ -364,6 +364,103 @@ pub(crate) fn NotYetLive(slice: &'static str, detail: &'static str) -> impl Into
     }
 }
 
+// ── the portfolio workspace ─────────────────────────────────────────────────────────────────
+
+/// The portfolio tabs: six URL-state sections; `tab=` is the URL facet and an unknown value
+/// opens `overview`.
+const PORTFOLIO_TABS: [(&str, &str); 6] = [
+    ("overview", "Overview"),
+    ("in-flight", "In flight"),
+    ("dependencies", "Dependencies"),
+    ("programme", "Programme"),
+    ("backlog", "Backlog"),
+    ("delivery", "Delivery"),
+];
+
+fn portfolio_tab(value: &str) -> String {
+    if PORTFOLIO_TABS.iter().any(|(key, _)| *key == value) {
+        value.to_owned()
+    } else {
+        "overview".to_owned()
+    }
+}
+
+/// One typed project dependency edge, as `project_dependencies.list` returns it.
+#[derive(Clone, Debug, Default)]
+struct DependencyEdge {
+    id: String,
+    programme_id: Option<String>,
+    from_project: String,
+    to_project: String,
+    kind: String,
+}
+
+/// Read every in-scope project's dependency edges concurrently (cap 4), deduplicate by edge id
+/// and, when a programme scope is selected, keep only edges whose `programme_id` matches the
+/// scope or that join two in-scope projects.
+async fn load_dependencies(
+    ctx: AppCtx,
+    project_ids: Vec<String>,
+    scope: Option<String>,
+) -> Result<Vec<DependencyEdge>, ApiError> {
+    let client = ctx.client();
+    let in_scope: HashSet<String> = project_ids.iter().cloned().collect();
+    let mut seen: HashSet<String> = HashSet::new();
+    let mut edges: Vec<DependencyEdge> = Vec::new();
+    for chunk in project_ids.chunks(4) {
+        let reads = chunk.iter().map(|project_id| {
+            let client = client.clone();
+            let project_id = project_id.clone();
+            async move {
+                let rows = read_rows(
+                    &client,
+                    "project_dependencies.list",
+                    json!({ "project_id": project_id }),
+                )
+                .await;
+                (project_id, rows)
+            }
+        });
+        let results = futures_util::future::join_all(reads).await;
+        for (_project_id, rows) in results {
+            for row in rows? {
+                let id = text(&row, "id");
+                if !seen.insert(id.clone()) {
+                    continue;
+                }
+                let edge = DependencyEdge {
+                    id,
+                    programme_id: row
+                        .get("programme_id")
+                        .and_then(Value::as_str)
+                        .map(str::to_owned),
+                    from_project: text(&row, "from_project"),
+                    to_project: text(&row, "to_project"),
+                    kind: text(&row, "kind"),
+                };
+                if let Some(scope_id) = scope.as_deref() {
+                    let programme_matches = edge.programme_id.as_deref() == Some(scope_id);
+                    let joins_in_scope = in_scope.contains(&edge.from_project)
+                        && in_scope.contains(&edge.to_project);
+                    if !programme_matches && !joins_in_scope {
+                        continue;
+                    }
+                }
+                edges.push(edge);
+            }
+        }
+    }
+    edges.sort_by(|left, right| {
+        (&left.from_project, &left.to_project, &left.kind, &left.id).cmp(&(
+            &right.from_project,
+            &right.to_project,
+            &right.kind,
+            &right.id,
+        ))
+    });
+    Ok(edges)
+}
+
 #[component]
 pub fn PortfolioScreen() -> impl IntoView {
     let ctx = expect_context::<AppCtx>();
@@ -397,7 +494,7 @@ pub fn PortfolioScreen() -> impl IntoView {
             <header class="screen-head">
                 <div>
                     <h1 id="portfolio-title">"Portfolio"</h1>
-                    <p class="muted">"The in-flight set and the L1–L4 delivery view, from the tenant's own rows."</p>
+                    <p class="muted">"The in-flight set, typed dependencies and the L1–L4 delivery view, from the tenant's own rows."</p>
                 </div>
                 <button class="btn" on:click=move |_| data.refetch()>"Refresh"</button>
             </header>
@@ -412,7 +509,7 @@ pub fn PortfolioScreen() -> impl IntoView {
                         });
                     }
                     view! {
-                        <PortfolioBody data=data selected=selected detail=detail scoped=scope.is_some()/>
+                        <PortfolioBody data=data selected=selected detail=detail scope=scope/>
                     }.into_any()
                 }
             }}
@@ -425,8 +522,42 @@ fn PortfolioBody(
     data: PortfolioData,
     selected: RwSignal<Option<String>>,
     detail: LocalResource<Result<Option<DeliveryDetail>, ApiError>>,
-    #[prop(optional)] scoped: bool,
+    scope: Option<String>,
 ) -> impl IntoView {
+    let query = use_query_map();
+    let navigate = use_navigate();
+    let initial = query.get_untracked();
+    let tab = RwSignal::new(portfolio_tab(&initial.get("tab").unwrap_or_default()));
+    let base_path = match scope.as_deref() {
+        Some(id) => format!("/portfolio/{id}"),
+        None => "/portfolio".to_owned(),
+    };
+    // The URL is the state in both directions: an external change (back button, deep link) sets
+    // the signal, and the effect below mirrors a tab click back into the URL facet.
+    Effect::new(move |_| {
+        let query = query.get();
+        let requested = portfolio_tab(&query.get("tab").unwrap_or_default());
+        if requested != tab.get_untracked() {
+            tab.set(requested);
+        }
+    });
+    Effect::new(move |_| {
+        let tab = tab.get();
+        let current = query.get_untracked();
+        let current_tab = portfolio_tab(&current.get("tab").unwrap_or_default());
+        if current_tab == tab {
+            return;
+        }
+        let target = format!("{base_path}?tab={tab}");
+        navigate(
+            &target,
+            NavigateOptions {
+                replace: true,
+                ..NavigateOptions::default()
+            },
+        );
+    });
+
     let mut projects = data.projects;
     projects.sort_by(|left, right| left.key.cmp(&right.key));
     let programmes = data.programmes;
@@ -434,8 +565,7 @@ fn PortfolioBody(
     let spend = data.spend;
     let in_flight = data.in_flight;
     let backlog = data.backlog;
-    // The in-flight lookup is taken before `in_flight` is consumed by the panel below; the
-    // capacity table reads the same server set without a second call.
+    let scoped = scope.is_some();
     let in_flight_status: HashMap<String, String> = in_flight
         .as_ref()
         .map(|set| {
@@ -445,11 +575,23 @@ fn PortfolioBody(
                 .collect()
         })
         .unwrap_or_default();
-    let ctx = expect_context::<AppCtx>();
+    let project_keys: HashMap<String, String> = projects
+        .iter()
+        .map(|project| (project.id.clone(), project.key.clone()))
+        .collect();
     let cadence_programmes: Vec<(String, String)> = programmes
         .iter()
         .map(|programme| (programme.id.clone(), programme.name.clone()))
         .collect();
+    let projects = StoredValue::new(projects);
+    let programmes = StoredValue::new(programmes);
+    let portfolios = StoredValue::new(portfolios);
+    let spend = StoredValue::new(spend);
+    let in_flight = StoredValue::new(in_flight);
+    let backlog = StoredValue::new(backlog);
+    let in_flight_status = StoredValue::new(in_flight_status);
+    let project_keys = StoredValue::new(project_keys);
+    let ctx = expect_context::<AppCtx>();
     let cadence_programme = RwSignal::new(
         cadence_programmes
             .first()
@@ -495,59 +637,345 @@ fn PortfolioBody(
         cadences.refetch();
         credits.refetch();
     });
-    let programme_name = |project: &ProjectOut| -> String {
-        match project.programme_id.as_ref() {
-            // D78: a project with no programme is a solo project of its portfolio.
-            None => "solo".to_owned(),
-            Some(id) => programmes
-                .iter()
-                .find(|programme| &programme.id == id)
-                .map(|programme| programme.name.clone())
-                .unwrap_or_else(|| "—".to_owned()),
-        }
-    };
-    let portfolio_name = |project: &ProjectOut| -> String {
-        project
-            .portfolio_id
-            .as_ref()
-            .and_then(|id| portfolios.iter().find(|portfolio| &portfolio.id == id))
-            .map(|portfolio| portfolio.name.clone())
-            .unwrap_or_else(|| "—".to_owned())
-    };
-    let programme_count = |id: &str| {
-        projects
-            .iter()
-            .filter(|project| project.programme_id.as_deref() == Some(id))
-            .count()
-    };
-    let project_key = |id: &str| -> String {
-        projects
-            .iter()
-            .find(|project| project.id == id)
-            .map(|project| project.key.clone())
-            .unwrap_or_else(|| "—".to_owned())
-    };
-    let project_rows = projects.clone();
-    let programme_rows = programmes.clone();
-    let portfolio_rows = portfolios.clone();
     let detail_retry = Callback::new(move |_| detail.refetch());
 
     view! {
-        <div class="grid-3">
-            <Tile label="Projects".to_owned() value=fmt_int(projects.len() as i64) detail="tenant rows".to_owned()/>
-            {match in_flight.as_ref() {
-                Some(set) => view! {
-                    <Tile label="In flight".to_owned() value=fmt_int(set.items.len() as i64) detail="portfolio.in_flight".to_owned()/>
-                }.into_any(),
-                None => view! {
-                    <Tile label="In flight".to_owned() value="—".to_owned() detail="portfolio.in_flight unavailable to this role".to_owned()/>
-                }.into_any(),
-            }}
-            <Tile label="Programmes".to_owned() value=fmt_int(programmes.len() as i64) detail="tenant rows".to_owned()/>
-        </div>
+        <nav class="tabs" aria-label="Portfolio tabs">
+            {PORTFOLIO_TABS
+                .into_iter()
+                .map(|(key, label)| {
+                    let active = move || tab.get() == key;
+                    view! {
+                        <button
+                            type="button"
+                            class="tab"
+                            class:selected=active
+                            data-testid=format!("portfolio-tab-{key}")
+                            on:click=move |_| {
+                                tab.set(key.to_owned());
+                            }
+                        >
+                            {label}
+                        </button>
+                    }
+                })
+                .collect_view()}
+        </nav>
+        {move || match tab.get().as_str() {
+            "in-flight" => view! {
+                <InFlightPanel in_flight=in_flight.get_value()/>
+            }.into_any(),
+            "dependencies" => view! {
+                <PortfolioDependencies
+                    projects=projects.get_value()
+                    programmes=programmes.get_value()
+                    scope=scope.clone()
+                />
+            }.into_any(),
+            "programme" => view! {
+                <PortfolioProgrammeTab
+                    projects=projects.get_value()
+                    programmes=programmes.get_value()
+                    portfolios=portfolios.get_value()
+                    in_flight=in_flight.get_value()
+                />
+            }.into_any(),
+            "backlog" => {
+                let projects_now = projects.get_value();
+                let backlog_now = backlog.get_value();
+                let in_flight_status_now = in_flight_status.get_value();
+                let spend_now = spend.get_value();
+                let project_keys_now = project_keys.get_value();
+                let cadence_programmes_now = cadence_programmes.clone();
+                view! {
+                    // #2095 UI.7 — the WSJF-backlog tab: live ranked WBS rows, never a fixture. The read is
+                    // `wbs.list`; the score is the server's computed `wsjf` (never stored, never re-derived).
+                    <section class="panel" id="wsjf-backlog">
+                        <div class="panel-head">
+                            <h2>"WSJF backlog"</h2>
+                        </div>
+                        {if backlog_now.is_empty() {
+                            view! {
+                                <p class="muted" data-testid="portfolio-wsjf-empty">
+                                    "No open deliverable carries the four WSJF inputs yet, so there is no ranked backlog to show. WSJF is computed on read from each node's business value, time criticality, risk reduction and job size; no score is invented here."
+                                </p>
+                            }.into_any()
+                        } else {
+                            view! {
+                                <table class="table" data-testid="portfolio-wsjf-backlog">
+                                    <thead>
+                                        <tr><th>"#"</th><th>"Item"</th><th>"Project"</th><th>"WSJF"</th><th>"Status"</th></tr>
+                                    </thead>
+                                    <tbody>
+                                        {backlog_now.iter().enumerate().map(|(index, row)| {
+                                            let project = project_keys_now
+                                                .get(&row.project_id)
+                                                .cloned()
+                                                .unwrap_or_else(|| "—".to_owned());
+                                            view! {
+                                                <tr data-wsjf-node=row.id.clone()>
+                                                    <td>{(index + 1).to_string()}</td>
+                                                    <td>{row.title.clone()}</td>
+                                                    <td class="mono">{project}</td>
+                                                    <td><strong>{format!("{:.2}", row.wsjf)}</strong></td>
+                                                    <td><StatusPill status=row.status.clone()/></td>
+                                                </tr>
+                                            }
+                                        }).collect_view()}
+                                    </tbody>
+                                </table>
+                            }.into_any()
+                        }}
+                    </section>
+                    // #2095 UI.9 — the capacity tab reads live values: each project's open backlog (the same
+                    // WSJF read), its in-flight status (the server's `portfolio.in_flight`) and its priced
+                    // 30-day spend (the inference report). No percentage and no count is invented.
+                    <section class="panel" id="capacity">
+                        <div class="panel-head">
+                            <h2>"Capacity"</h2>
+                        </div>
+                        <p class="muted" data-testid="capacity-note">
+                            "There is no separate capacity action: the PI plan approval (cadences.approve_plan) is the capacity-commitment gate. Per-project spend (30 days) is the inference report in L1 above."
+                        </p>
+                        <table class="table" data-testid="portfolio-capacity">
+                            <thead>
+                                <tr><th>"Project"</th><th>"Open backlog"</th><th>"In flight"</th><th>"Spend (30d)"</th></tr>
+                            </thead>
+                            <tbody>
+                                {projects_now.iter().map(|project| {
+                                    let open = backlog_now.iter().filter(|row| row.project_id == project.id).count();
+                                    let status = in_flight_status_now
+                                        .get(&project.key)
+                                        .cloned()
+                                        .unwrap_or_else(|| "not in flight".to_owned());
+                                    let (amount, note) = spend_label(spend_now.get(&project.id));
+                                    view! {
+                                        <tr data-project-id=project.id.clone()>
+                                            <td class="mono">{project.key.clone()}</td>
+                                            <td>{open.to_string()}</td>
+                                            <td>{status}</td>
+                                            <td><span class="mono">{amount}</span> <span class="muted">{note}</span></td>
+                                        </tr>
+                                    }
+                                }).collect_view()}
+                            </tbody>
+                        </table>
+                    </section>
+                    {move || (!cadence_programmes_now.is_empty()).then(|| view! {
+                        <section class="panel" id="cadence" data-testid="portfolio-cadence">
+                            <div class="panel-head">
+                                <h2>"Cadence"</h2>
+                            </div>
+                            <label class="field">
+                                <span>"Cadence programme"</span>
+                                <select on:change=move |event| {
+                                    cadence_programme.set(select_value(&event));
+                                    credit_target.set(String::new());
+                                    cadence_record.set(None);
+                                }>
+                                    {cadence_programmes_now
+                                        .iter()
+                                        .map(|(id, name)| view! { <option value=id.clone()>{name.clone()}</option> })
+                                        .collect_view()}
+                                </select>
+                            </label>
+                            <div class="panel-head">
+                                {move || ctx.has_action("cadences.create").then(|| {
+                                    let programme_id = cadence_programme.get();
+                                    view! {
+                                        <button
+                                            class="btn"
+                                            data-testid="create-cadence"
+                                            on:click=move |_| sheet.set(Some(SheetOpen {
+                                                action: "cadences.create".to_owned(),
+                                                binding: Some(RecordBinding {
+                                                    fields: vec![("programme_id".to_owned(), programme_id.clone())],
+                                                    version: Signal::derive(|| None::<i64>),
+                                                }),
+                                            }))
+                                        >"Create cadence"</button>
+                                    }
+                                })}
+                            </div>
+                            {move || if !ctx.has_action("cadences.list") {
+                                view! {
+                                    <p class="muted" role="note">
+                                        "cadences.list is not in this role's manifest, so the cadence is unavailable to your role."
+                                    </p>
+                                }.into_any()
+                            } else {
+                                match cadences.get() {
+                                    None => view! { <p class="muted">"Loading…"</p> }.into_any(),
+                                    Some(Err(error)) => view! { <ErrorPanel error=error on_retry=retry_cadences/> }.into_any(),
+                                    Some(Ok(rows)) if rows.is_empty() => view! {
+                                        <Empty message="No cadence on this programme yet.".to_owned()/>
+                                    }.into_any(),
+                                    Some(Ok(rows)) => view! {
+                                        <table class="table" data-testid="portfolio-cadences">
+                                            <thead>
+                                                <tr>
+                                                    <th>"Kind"</th><th>"Period"</th><th>"State"</th>
+                                                    <th>"Meeting type"</th><th>"Version"</th><th></th>
+                                                </tr>
+                                            </thead>
+                                            <tbody>
+                                                {rows.into_iter().map(|row| {
+                                                    let record = RecordSel {
+                                                        version: version_of(&row).unwrap_or(0),
+                                                        title: format!("{} {}", dash(&row, "kind"), dash(&row, "period")),
+                                                        headline: dash(&row, "state"),
+                                                        fields: vec![
+                                                            ("id".to_owned(), dash(&row, "id")),
+                                                            ("cadence_id".to_owned(), dash(&row, "id")),
+                                                        ],
+                                                        candidates: manifest_actions(&ctx, &[
+                                                            "cadences.update",
+                                                            "cadences.delete",
+                                                            "cadences.approve_plan",
+                                                            "cadences.materialise",
+                                                            "cadences.credit_demo",
+                                                        ]),
+                                                    };
+                                                    let open = record.clone();
+                                                    let credit_id = dash(&row, "id");
+                                                    view! {
+                                                        <tr>
+                                                            <td>{dash(&row, "kind")}</td>
+                                                            <td>{dash(&row, "period")}</td>
+                                                            <td><StatusPill status=dash(&row, "state")/></td>
+                                                            <td>{dash(&row, "meeting_type_key")}</td>
+                                                            <td class="num">{version_of(&row).unwrap_or(0).to_string()}</td>
+                                                            <td>
+                                                                <button
+                                                                    class="btn small"
+                                                                    data-testid="open-cadence"
+                                                                    on:click=move |_| cadence_record.set(Some(open.clone()))
+                                                                >"Open"</button>
+                                                                <button
+                                                                    class="btn small"
+                                                                    data-testid="cadence-credits"
+                                                                    on:click=move |_| credit_target.set(credit_id.clone())
+                                                                >"Credits"</button>
+                                                            </td>
+                                                        </tr>
+                                                    }
+                                                }).collect_view()}
+                                            </tbody>
+                                        </table>
+                                    }.into_any(),
+                                }
+                            }}
+                            {move || cadence_record.get().map(|sel| {
+                                let title = sel.title.clone();
+                                let headline = sel.headline.clone();
+                                let version = sel.version;
+                                let binding = RecordBinding {
+                                    fields: sel.fields.clone(),
+                                    version: Signal::derive(move || Some(version)),
+                                };
+                                view! {
+                                    <div class="panel" data-testid="cadence-record">
+                                        <div class="panel-head">
+                                            <h4>"Cadence record"</h4>
+                                            <button class="btn small" on:click=move |_| cadence_record.set(None)>
+                                                "Close"
+                                            </button>
+                                        </div>
+                                        <RecordSheet
+                                            title=Signal::derive(move || title.clone())
+                                            headline=Signal::derive(move || headline.clone())
+                                            version=Signal::derive(move || Some(version))
+                                            record=binding
+                                            actions=sel.candidates.clone()
+                                            on_refresh=refresh_cadences
+                                        />
+                                    </div>
+                                }
+                            })}
+                            {move || (!credit_target.get().is_empty()).then(|| view! {
+                                <section>
+                                    <h4>"Demo credits"</h4>
+                                    {move || if !ctx.has_action("cadences.credit_list") {
+                                        view! {
+                                            <p class="muted" role="note">"cadences.credit_list is not in this role's manifest."</p>
+                                        }.into_any()
+                                    } else {
+                                        match credits.get() {
+                                            None => view! { <p class="muted">"Loading…"</p> }.into_any(),
+                                            Some(Err(error)) => view! { <ErrorPanel error=error on_retry=retry_credits/> }.into_any(),
+                                            Some(Ok(rows)) if rows.is_empty() => view! {
+                                                <Empty message="No demo credit recorded for this cadence.".to_owned()/>
+                                            }.into_any(),
+                                            Some(Ok(rows)) => view! {
+                                                <table class="table" data-testid="portfolio-credits">
+                                                    <thead>
+                                                        <tr><th>"Deliverable"</th><th>"Credited at"</th><th>"Version"</th></tr>
+                                                    </thead>
+                                                    <tbody>
+                                                        {rows.into_iter().map(|row| view! {
+                                                            <tr>
+                                                                <td class="mono">{dash(&row, "deliverable_id")}</td>
+                                                                <td>{dash(&row, "credited_at")}</td>
+                                                                <td class="num">{version_of(&row).unwrap_or(0).to_string()}</td>
+                                                            </tr>
+                                                        }).collect_view()}
+                                                    </tbody>
+                                                </table>
+                                            }.into_any(),
+                                        }
+                                    }}
+                                </section>
+                            })}
+                        </section>
+                    })}
+                    {move || sheet.get().map(|open| {
+                        let action = open.action.clone();
+                        let binding = open.binding.clone();
+                        view! {
+                            <div class="palette-backdrop" on:click=move |_| sheet.set(None)>
+                                <div class="palette sheet-modal" on:click=move |event| event.stop_propagation()>
+                                    <ActionSheet
+                                        action=action
+                                        binding=binding
+                                        on_refresh=Some(refresh_cadences)
+                                        on_close=Callback::new(move |_| sheet.set(None))
+                                    />
+                                </div>
+                            </div>
+                        }
+                    })}
+                }.into_any()
+            }
+            "delivery" => view! {
+                <PortfolioDeliveryTab
+                    projects=projects.get_value()
+                    programmes=programmes.get_value()
+                    portfolios=portfolios.get_value()
+                    spend=spend.get_value()
+                    selected=selected
+                    detail=detail
+                    detail_retry=detail_retry
+                    scope=scope.clone()
+                />
+            }.into_any(),
+            _ => view! {
+                <PortfolioOverview
+                    project_count=projects.get_value().len()
+                    in_flight=in_flight.get_value()
+                    programme_count=programmes.get_value().len()
+                    scoped=scoped
+                />
+            }.into_any(),
+        }}
+    }
+}
+
+#[component]
+fn InFlightPanel(in_flight: Option<InFlightView>) -> impl IntoView {
+    view! {
         {match in_flight {
             None => view! {
-                <section class="panel" id="in-flight">
+                <section class="panel" id="in-flight" data-testid="in-flight-panel">
                     <header class="panel-head">
                         <h2>"In flight"</h2>
                     </header>
@@ -557,7 +985,7 @@ fn PortfolioBody(
                 </section>
             }.into_any(),
             Some(set) if set.items.is_empty() => view! {
-                <section class="panel" id="in-flight">
+                <section class="panel" id="in-flight" data-testid="in-flight-panel">
                     <header class="panel-head">
                         <h2>"In flight"</h2>
                     </header>
@@ -565,7 +993,7 @@ fn PortfolioBody(
                 </section>
             }.into_any(),
             Some(set) => view! {
-                <section class="panel" id="in-flight">
+                <section class="panel" id="in-flight" data-testid="in-flight-panel">
                     <header class="panel-head">
                         <h2>"In flight"</h2>
                         <p class="muted">"portfolio.in_flight"</p>
@@ -581,376 +1009,552 @@ fn PortfolioBody(
                 </section>
             }.into_any(),
         }}
-        <h2 id="portfolios">"Portfolios"</h2>
-        {if portfolio_rows.is_empty() {
-            view! { <Empty message="No first-class portfolios in this tenant yet.".to_owned()/> }.into_any()
+    }
+}
+
+#[component]
+fn PortfolioOverview(
+    project_count: usize,
+    in_flight: Option<InFlightView>,
+    programme_count: usize,
+    scoped: bool,
+) -> impl IntoView {
+    let empty_message = if project_count == 0 {
+        Some(if scoped {
+            "No projects in this programme yet."
         } else {
-            view! {
-                <table class="table">
-                    <thead>
-                        <tr>
-                            <th>"Key"</th><th>"Name"</th><th>"Status"</th><th>"Owner"</th><th>"Version"</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        {portfolio_rows.into_iter().map(|portfolio| {
-                            let owner = portfolio.owner_user_id.unwrap_or_else(|| "—".to_owned());
-                            view! {
-                                <tr>
-                                    <td class="mono">{portfolio.key}</td>
-                                    <td>{portfolio.name}</td>
-                                    <td><StatusPill status=portfolio.status/></td>
-                                    <td class="mono">{owner}</td>
-                                    <td>{fmt_int(portfolio.version)}</td>
-                                </tr>
-                            }
-                        }).collect_view()}
-                    </tbody>
-                </table>
-            }.into_any()
-        }}
-        <h2 id="l1">"L1 · Portfolio"</h2>
-        {if project_rows.is_empty() {
-            let message = if scoped {
-                "No projects in this programme yet."
-            } else {
-                "No projects in this tenant yet."
-            };
-            view! { <Empty message=message.to_owned()/> }.into_any()
-        } else {
-            view! {
-                <table class="table" id="l1-projects">
-                    <thead>
-                        <tr>
-                            <th>"Key"</th><th>"Project"</th><th>"Status"</th><th>"Programme"</th>
-                            <th>"Portfolio"</th><th>"Plan"</th><th>"Spend (30d)"</th><th></th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        {project_rows.into_iter().map(|project| {
-                            let id = project.id.clone();
-                            let plan = plan_label(&project);
-                            let (amount, note) = spend_label(spend.get(&project.id));
-                            let programme = programme_name(&project);
-                            let portfolio = portfolio_name(&project);
-                            view! {
-                                <tr data-project-id=project.id.clone()>
-                                    <td class="mono">{project.key.clone()}</td>
-                                    <td>{project.name.clone()}</td>
-                                    <td><StatusPill status=project.status.clone()/></td>
-                                    <td>{programme}</td>
-                                    <td>{portfolio}</td>
-                                    <td>{plan}</td>
-                                    <td>
-                                        <span class="mono">{amount}</span>
-                                        <span class="muted">" · "</span>
-                                        <span class="muted">{note}</span>
-                                    </td>
-                                    <td>
-                                        <button class="btn small" on:click=move |_| selected.set(Some(id.clone()))>
-                                            "Open"
-                                        </button>
-                                    </td>
-                                </tr>
-                            }
-                        }).collect_view()}
-                    </tbody>
-                </table>
-            }.into_any()
-        }}
-        <h2 id="l2">"L2 · Programme"</h2>
-        {if programme_rows.is_empty() {
-            view! {
-                <NotYetLive
-                    slice="T10"
-                    detail="No programme is readable for this principal; the programme definition read is absent"
-                />
-            }.into_any()
-        } else {
-            view! {
-                <table class="table">
-                    <thead><tr><th>"Programme"</th><th>"Status"</th><th>"Projects"</th><th>"Owner"</th></tr></thead>
-                    <tbody>
-                        {programme_rows.into_iter().map(|programme| {
-                            let count = programme_count(&programme.id);
-                            let owner = programme.owner_user_id.clone().unwrap_or_else(|| "—".to_owned());
-                            view! {
-                                <tr>
-                                    <td>{programme.name.clone()}</td>
-                                    <td><StatusPill status=programme.status.clone()/></td>
-                                    <td>{fmt_int(count as i64)}</td>
-                                    <td class="mono">{owner}</td>
-                                </tr>
-                            }
-                        }).collect_view()}
-                    </tbody>
-                </table>
-            }.into_any()
-        }}
-        {move || match detail.get() {
-            None => view! {
-                <p class="muted">"Choose a project's Open to load its board and work packages."</p>
-            }.into_any(),
-            Some(Err(error)) => view! {
-                <ErrorPanel error=error on_retry=detail_retry/>
-            }.into_any(),
-            Some(Ok(None)) => view! {
-                <p class="muted">"Choose a project's Open to load its board and work packages."</p>
-            }.into_any(),
-            Some(Ok(Some(detail))) => view! {
-                <DeliveryLevels detail=detail/>
-            }.into_any(),
-        }}
-        // #2095 UI.7 — the WSJF-backlog tab: live ranked WBS rows, never a fixture. The read is
-        // `wbs.list`; the score is the server's computed `wsjf` (never stored, never re-derived).
-        <section class="panel" id="wsjf-backlog">
-            <div class="panel-head">
-                <h2>"WSJF backlog"</h2>
+            "No projects in this tenant yet."
+        })
+    } else {
+        None
+    };
+    view! {
+        <div data-testid="portfolio-overview">
+            <div class="grid-3">
+                <Tile label="Projects".to_owned() value=fmt_int(project_count as i64) detail="tenant rows".to_owned()/>
+                {match in_flight {
+                    Some(set) => view! {
+                        <Tile label="In flight".to_owned() value=fmt_int(set.items.len() as i64) detail="portfolio.in_flight".to_owned()/>
+                    }.into_any(),
+                    None => view! {
+                        <Tile label="In flight".to_owned() value="—".to_owned() detail="portfolio.in_flight unavailable to this role".to_owned()/>
+                    }.into_any(),
+                }}
+                <Tile label="Programmes".to_owned() value=fmt_int(programme_count as i64) detail="tenant rows".to_owned()/>
             </div>
-            {if backlog.is_empty() {
-                view! {
-                    <p class="muted" data-testid="portfolio-wsjf-empty">
-                        "No open deliverable carries the four WSJF inputs yet, so there is no ranked backlog to show. WSJF is computed on read from each node's business value, time criticality, risk reduction and job size; no score is invented here."
-                    </p>
-                }.into_any()
+            {empty_message.map(|message| view! { <Empty message=message.to_owned()/> })}
+        </div>
+    }
+}
+
+#[component]
+fn PortfolioProgrammeTab(
+    projects: Vec<ProjectOut>,
+    programmes: Vec<ProgrammeOut>,
+    portfolios: Vec<PortfolioOut>,
+    in_flight: Option<InFlightView>,
+) -> impl IntoView {
+    let programme_counts: HashMap<String, usize> = programmes
+        .iter()
+        .map(|programme| {
+            let count = projects
+                .iter()
+                .filter(|project| project.programme_id.as_deref() == Some(programme.id.as_str()))
+                .count();
+            (programme.id.clone(), count)
+        })
+        .collect();
+    let programme_rows = programmes;
+    let portfolio_rows = portfolios;
+    view! {
+        <div data-testid="portfolio-programme">
+            <InFlightPanel in_flight=in_flight/>
+            <h2 id="portfolios">"Portfolios"</h2>
+            {if portfolio_rows.is_empty() {
+                view! { <Empty message="No first-class portfolios in this tenant yet.".to_owned()/> }.into_any()
             } else {
                 view! {
-                    <table class="table" data-testid="portfolio-wsjf-backlog">
+                    <table class="table">
                         <thead>
-                            <tr><th>"#"</th><th>"Item"</th><th>"Project"</th><th>"WSJF"</th><th>"Status"</th></tr>
+                            <tr>
+                                <th>"Key"</th><th>"Name"</th><th>"Status"</th><th>"Owner"</th><th>"Version"</th>
+                            </tr>
                         </thead>
                         <tbody>
-                            {backlog.iter().enumerate().map(|(index, row)| view! {
-                                <tr data-wsjf-node=row.id.clone()>
-                                    <td>{(index + 1).to_string()}</td>
-                                    <td>{row.title.clone()}</td>
-                                    <td class="mono">{project_key(&row.project_id)}</td>
-                                    <td><strong>{format!("{:.2}", row.wsjf)}</strong></td>
-                                    <td><StatusPill status=row.status.clone()/></td>
-                                </tr>
+                            {portfolio_rows.into_iter().map(|portfolio| {
+                                let owner = portfolio.owner_user_id.unwrap_or_else(|| "—".to_owned());
+                                view! {
+                                    <tr>
+                                        <td class="mono">{portfolio.key}</td>
+                                        <td>{portfolio.name}</td>
+                                        <td><StatusPill status=portfolio.status/></td>
+                                        <td class="mono">{owner}</td>
+                                        <td>{fmt_int(portfolio.version)}</td>
+                                    </tr>
+                                }
                             }).collect_view()}
                         </tbody>
                     </table>
                 }.into_any()
             }}
-        </section>
-        // #2095 UI.9 — the capacity tab reads live values: each project's open backlog (the same
-        // WSJF read), its in-flight status (the server's `portfolio.in_flight`) and its priced
-        // 30-day spend (the inference report). No percentage and no count is invented.
-        <section class="panel" id="capacity">
+            <h2 id="l2">"L2 · Programme"</h2>
+            {if programme_rows.is_empty() {
+                view! {
+                    <NotYetLive
+                        slice="T10"
+                        detail="No programme is readable for this principal; the programme definition read is absent"
+                    />
+                }.into_any()
+            } else {
+                view! {
+                    <table class="table">
+                        <thead><tr><th>"Programme"</th><th>"Status"</th><th>"Projects"</th><th>"Owner"</th></tr></thead>
+                        <tbody>
+                            {programme_rows.into_iter().map(|programme| {
+                                let count = programme_counts.get(&programme.id).copied().unwrap_or(0);
+                                let owner = programme.owner_user_id.clone().unwrap_or_else(|| "—".to_owned());
+                                view! {
+                                    <tr>
+                                        <td>{programme.name.clone()}</td>
+                                        <td><StatusPill status=programme.status.clone()/></td>
+                                        <td>{fmt_int(count as i64)}</td>
+                                        <td class="mono">{owner}</td>
+                                    </tr>
+                                }
+                            }).collect_view()}
+                        </tbody>
+                    </table>
+                }.into_any()
+            }}
+        </div>
+    }
+}
+
+#[component]
+fn PortfolioDependencies(
+    projects: Vec<ProjectOut>,
+    programmes: Vec<ProgrammeOut>,
+    scope: Option<String>,
+) -> impl IntoView {
+    let ctx = expect_context::<AppCtx>();
+    let available = ctx.has_action("project_dependencies.list");
+    let fixed_scope = scope.is_some();
+    let options: Vec<(String, String)> = match scope.as_deref() {
+        Some(id) => vec![(
+            id.to_owned(),
+            programmes
+                .iter()
+                .find(|programme| programme.id == id)
+                .map(|programme| programme.name.clone())
+                .unwrap_or_else(|| id.to_owned()),
+        )],
+        None => programmes
+            .iter()
+            .map(|programme| (programme.id.clone(), programme.name.clone()))
+            .collect(),
+    };
+    let selected = RwSignal::new(scope.clone().unwrap_or_default());
+    let project_labels: HashMap<String, (String, String)> = projects
+        .iter()
+        .map(|project| {
+            (
+                project.id.clone(),
+                (project.key.clone(), project.name.clone()),
+            )
+        })
+        .collect();
+    let project_labels = StoredValue::new(project_labels);
+    let projects_store = StoredValue::new(projects);
+    let edges = LocalResource::new(move || {
+        let _tenant = ctx.tenant.get();
+        let chosen = selected.get();
+        async move {
+            if !available {
+                return Ok(Vec::new());
+            }
+            let all = projects_store.get_value();
+            let (ids, filter_scope): (Vec<String>, Option<String>) = if chosen.is_empty() {
+                (all.iter().map(|project| project.id.clone()).collect(), None)
+            } else {
+                (
+                    all.iter()
+                        .filter(|project| project.programme_id.as_deref() == Some(chosen.as_str()))
+                        .map(|project| project.id.clone())
+                        .collect(),
+                    Some(chosen),
+                )
+            };
+            load_dependencies(ctx, ids, filter_scope).await
+        }
+    });
+    let retry = Callback::new(move |_| edges.refetch());
+    view! {
+        <section class="panel" id="dependencies" data-testid="portfolio-dependencies">
             <div class="panel-head">
-                <h2>"Capacity"</h2>
+                <h2>"Dependencies"</h2>
+                <p class="muted">"project_dependencies.list"</p>
             </div>
-            <p class="muted" data-testid="capacity-note">
-                "There is no separate capacity action: the PI plan approval (cadences.approve_plan) is the capacity-commitment gate. Per-project spend (30 days) is the inference report in L1 above."
-            </p>
-            <table class="table" data-testid="portfolio-capacity">
-                <thead>
-                    <tr><th>"Project"</th><th>"Open backlog"</th><th>"In flight"</th><th>"Spend (30d)"</th></tr>
-                </thead>
-                <tbody>
-                    {projects.iter().map(|project| {
-                        let open = backlog.iter().filter(|row| row.project_id == project.id).count();
-                        let status = in_flight_status
-                            .get(&project.key)
-                            .cloned()
-                            .unwrap_or_else(|| "not in flight".to_owned());
-                        let (amount, note) = spend_label(spend.get(&project.id));
-                        view! {
-                            <tr data-project-id=project.id.clone()>
-                                <td class="mono">{project.key.clone()}</td>
-                                <td>{open.to_string()}</td>
-                                <td>{status}</td>
-                                <td><span class="mono">{amount}</span> <span class="muted">{note}</span></td>
-                            </tr>
-                        }
-                    }).collect_view()}
-                </tbody>
-            </table>
-        </section>
-        {move || (!cadence_programmes.is_empty()).then(|| view! {
-            <section class="panel" id="cadence" data-testid="portfolio-cadence">
-                <div class="panel-head">
-                    <h2>"Cadence"</h2>
-                </div>
-                <label class="field">
-                    <span>"Cadence programme"</span>
-                    <select on:change=move |event| {
-                        cadence_programme.set(select_value(&event));
-                        credit_target.set(String::new());
-                        cadence_record.set(None);
-                    }>
-                        {cadence_programmes
+            {if !available {
+                view! {
+                    <p class="muted" role="note" data-testid="dependencies-absent">
+                        "project_dependencies.list is not in this role's manifest, so no dependency edge is shown."
+                    </p>
+                }.into_any()
+            } else {
+                view! {
+                    {(!fixed_scope && !options.is_empty()).then(|| {
+                        let option_rows = options
                             .iter()
                             .map(|(id, name)| view! { <option value=id.clone()>{name.clone()}</option> })
-                            .collect_view()}
-                    </select>
-                </label>
-                <div class="panel-head">
-                    {move || ctx.has_action("cadences.create").then(|| {
-                        let programme_id = cadence_programme.get();
+                            .collect_view();
                         view! {
-                            <button
-                                class="btn"
-                                data-testid="create-cadence"
-                                on:click=move |_| sheet.set(Some(SheetOpen {
-                                    action: "cadences.create".to_owned(),
-                                    binding: Some(RecordBinding {
-                                        fields: vec![("programme_id".to_owned(), programme_id.clone())],
-                                        version: Signal::derive(|| None::<i64>),
-                                    }),
-                                }))
-                            >"Create cadence"</button>
+                            <label class="field">
+                                <span>"Dependency programme"</span>
+                                <select
+                                    data-testid="dependency-programme"
+                                    prop:value=move || selected.get()
+                                    on:change=move |event| selected.set(select_value(&event))
+                                >
+                                    <option value="">"All programmes"</option>
+                                    {option_rows}
+                                </select>
+                            </label>
                         }
                     })}
-                </div>
-                {move || if !ctx.has_action("cadences.list") {
+                    {move || match edges.get() {
+                        None => view! { <p class="muted">"Loading…"</p> }.into_any(),
+                        Some(Err(error)) => view! { <ErrorPanel error=error on_retry=retry/> }.into_any(),
+                        Some(Ok(list)) if list.is_empty() => view! {
+                            <p class="muted" data-testid="dependencies-empty">
+                                "No dependency edge is recorded for this scope."
+                            </p>
+                        }.into_any(),
+                        Some(Ok(list)) => {
+                            let labels = project_labels.get_value();
+                            view! {
+                                <table class="table" data-testid="dependencies-table">
+                                    <thead>
+                                        <tr><th>"From"</th><th>"To"</th><th>"Kind"</th></tr>
+                                    </thead>
+                                    <tbody>
+                                        {list.into_iter().map(|edge| {
+                                            let from = labels
+                                                .get(&edge.from_project)
+                                                .map(|(key, name)| format!("{key} · {name}"))
+                                                .unwrap_or_else(|| edge.from_project.clone());
+                                            let to = labels
+                                                .get(&edge.to_project)
+                                                .map(|(key, name)| format!("{key} · {name}"))
+                                                .unwrap_or_else(|| edge.to_project.clone());
+                                            view! {
+                                                <tr
+                                                    data-testid="dependency-edge"
+                                                    data-edge-id=edge.id.clone()
+                                                    data-from=edge.from_project.clone()
+                                                    data-to=edge.to_project.clone()
+                                                >
+                                                    <td class="mono">{from}</td>
+                                                    <td class="mono">{to}</td>
+                                                    <td><span class="mono">{edge.kind.clone()}</span></td>
+                                                </tr>
+                                            }
+                                        }).collect_view()}
+                                    </tbody>
+                                </table>
+                            }.into_any()
+                        }
+                    }}
+                }.into_any()
+            }}
+        </section>
+    }
+}
+
+#[component]
+fn PortfolioDeliveryTab(
+    projects: Vec<ProjectOut>,
+    programmes: Vec<ProgrammeOut>,
+    portfolios: Vec<PortfolioOut>,
+    spend: HashMap<String, Spend>,
+    selected: RwSignal<Option<String>>,
+    detail: LocalResource<Result<Option<DeliveryDetail>, ApiError>>,
+    detail_retry: Callback<()>,
+    scope: Option<String>,
+) -> impl IntoView {
+    let programme_options: Vec<(String, String)> = match scope.as_deref() {
+        Some(id) => programmes
+            .iter()
+            .filter(|programme| programme.id == id)
+            .map(|programme| (programme.id.clone(), programme.name.clone()))
+            .collect(),
+        None => programmes
+            .iter()
+            .map(|programme| (programme.id.clone(), programme.name.clone()))
+            .collect(),
+    };
+    let initial_programme = match scope.as_deref() {
+        Some(id) => id.to_owned(),
+        None => programme_options
+            .first()
+            .map(|(id, _)| id.clone())
+            .unwrap_or_default(),
+    };
+    let level = RwSignal::new("portfolio".to_owned());
+    let delivery_programme = RwSignal::new(initial_programme);
+    let delivery_project = RwSignal::new(String::new());
+    let programme_names: HashMap<String, String> = programmes
+        .iter()
+        .map(|programme| (programme.id.clone(), programme.name.clone()))
+        .collect();
+    let portfolio_names: HashMap<String, String> = portfolios
+        .into_iter()
+        .map(|portfolio| (portfolio.id, portfolio.name))
+        .collect();
+    let programmes_store = StoredValue::new(programmes);
+    let programme_options = StoredValue::new(programme_options);
+    let programme_names = StoredValue::new(programme_names);
+    let portfolio_names = StoredValue::new(portfolio_names);
+    let projects_store = StoredValue::new(projects);
+    let spend_store = StoredValue::new(spend);
+    let visible_projects = move || -> Vec<ProjectOut> {
+        let level_now = level.get();
+        let programme_now = delivery_programme.get();
+        let project_now = delivery_project.get();
+        let all = projects_store.get_value();
+        match level_now.as_str() {
+            "programme" => all
+                .into_iter()
+                .filter(|project| {
+                    programme_now.is_empty()
+                        || project.programme_id.as_deref() == Some(programme_now.as_str())
+                })
+                .collect(),
+            "project" => all
+                .into_iter()
+                .filter(|project| {
+                    if !project_now.is_empty() {
+                        project.id == project_now
+                    } else {
+                        programme_now.is_empty()
+                            || project.programme_id.as_deref() == Some(programme_now.as_str())
+                    }
+                })
+                .collect(),
+            _ => all,
+        }
+    };
+    let visible_programmes = move || -> Vec<ProgrammeOut> {
+        let level_now = level.get();
+        if level_now == "portfolio" {
+            programmes_store.get_value()
+        } else {
+            let programme_now = delivery_programme.get();
+            programmes_store
+                .get_value()
+                .into_iter()
+                .filter(|programme| programme_now.is_empty() || programme.id == programme_now)
+                .collect()
+        }
+    };
+    view! {
+        <div data-testid="portfolio-delivery">
+            <div class="panel-head">
+                <h2 id="delivery">"Delivery"</h2>
+            </div>
+            <label class="field">
+                <span>"Level"</span>
+                <select
+                    data-testid="delivery-level"
+                    prop:value=move || level.get()
+                    on:change=move |event| level.set(select_value(&event))
+                >
+                    <option value="portfolio">"Portfolio"</option>
+                    <option value="programme">"Programme"</option>
+                    <option value="project">"Project"</option>
+                </select>
+            </label>
+            {move || (level.get() != "portfolio").then(|| {
+                let options = programme_options.get_value();
+                view! {
+                    <label class="field">
+                        <span>"Delivery programme"</span>
+                        <select
+                            data-testid="delivery-programme"
+                            prop:value=move || delivery_programme.get()
+                            on:change=move |event| {
+                                delivery_programme.set(select_value(&event));
+                                delivery_project.set(String::new());
+                            }
+                        >
+                            {options.into_iter().map(|(id, name)| view! {
+                                <option value=id>{name}</option>
+                            }).collect_view()}
+                        </select>
+                    </label>
+                }
+            })}
+            {move || (level.get() == "project").then(|| {
+                let programme_now = delivery_programme.get();
+                let options: Vec<(String, String)> = projects_store
+                    .get_value()
+                    .into_iter()
+                    .filter(|project| {
+                        programme_now.is_empty()
+                            || project.programme_id.as_deref() == Some(programme_now.as_str())
+                    })
+                    .map(|project| (project.id, project.name))
+                    .collect();
+                view! {
+                    <label class="field">
+                        <span>"Delivery project"</span>
+                        <select
+                            data-testid="delivery-project"
+                            prop:value=move || delivery_project.get()
+                            on:change=move |event| {
+                                let id = select_value(&event);
+                                delivery_project.set(id.clone());
+                                if !id.is_empty() {
+                                    selected.set(Some(id));
+                                }
+                            }
+                        >
+                            <option value="">"Choose a project"</option>
+                            {options.into_iter().map(|(id, name)| view! {
+                                <option value=id>{name}</option>
+                            }).collect_view()}
+                        </select>
+                    </label>
+                }
+            })}
+            <h2 id="l1">"L1 · Portfolio"</h2>
+            {move || {
+                let rows = visible_projects();
+                if rows.is_empty() {
+                    let scoped_now = scope.is_some() || level.get() != "portfolio";
+                    let message = if scoped_now {
+                        "No projects in this programme yet."
+                    } else {
+                        "No projects in this tenant yet."
+                    };
+                    view! { <Empty message=message.to_owned()/> }.into_any()
+                } else {
+                    let names = programme_names.get_value();
+                    let portfolios_now = portfolio_names.get_value();
+                    let spend_now = spend_store.get_value();
                     view! {
-                        <p class="muted" role="note">
-                            "cadences.list is not in this role's manifest, so the cadence is unavailable to your role."
-                        </p>
+                        <table class="table" id="l1-projects">
+                            <thead>
+                                <tr>
+                                    <th>"Key"</th><th>"Project"</th><th>"Status"</th><th>"Programme"</th>
+                                    <th>"Portfolio"</th><th>"Plan"</th><th>"Spend (30d)"</th><th></th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {rows.into_iter().map(|project| {
+                                    let id = project.id.clone();
+                                    let plan = plan_label(&project);
+                                    let (amount, note) = spend_label(spend_now.get(&project.id));
+                                    let programme = match project.programme_id.as_ref() {
+                                        None => "solo".to_owned(),
+                                        Some(programme_id) => names
+                                            .get(programme_id)
+                                            .cloned()
+                                            .unwrap_or_else(|| "—".to_owned()),
+                                    };
+                                    let portfolio = project
+                                        .portfolio_id
+                                        .as_ref()
+                                        .and_then(|portfolio_id| portfolios_now.get(portfolio_id).cloned())
+                                        .unwrap_or_else(|| "—".to_owned());
+                                    let open_id = id.clone();
+                                    view! {
+                                        <tr data-project-id=project.id.clone()>
+                                            <td class="mono">{project.key.clone()}</td>
+                                            <td>{project.name.clone()}</td>
+                                            <td><StatusPill status=project.status.clone()/></td>
+                                            <td>{programme}</td>
+                                            <td>{portfolio}</td>
+                                            <td>{plan}</td>
+                                            <td>
+                                                <span class="mono">{amount}</span>
+                                                <span class="muted">" · "</span>
+                                                <span class="muted">{note}</span>
+                                            </td>
+                                            <td>
+                                                <button
+                                                    class="btn small"
+                                                    on:click=move |_| {
+                                                        delivery_project.set(open_id.clone());
+                                                        selected.set(Some(open_id.clone()));
+                                                    }
+                                                >
+                                                    "Open"
+                                                </button>
+                                            </td>
+                                        </tr>
+                                    }
+                                }).collect_view()}
+                            </tbody>
+                        </table>
+                    }.into_any()
+                }
+            }}
+            <h2 id="l2">"L2 · Programme"</h2>
+            {move || {
+                let rows = visible_programmes();
+                if rows.is_empty() {
+                    view! {
+                        <NotYetLive
+                            slice="T10"
+                            detail="No programme is readable for this principal; the programme definition read is absent"
+                        />
                     }.into_any()
                 } else {
-                    match cadences.get() {
-                        None => view! { <p class="muted">"Loading…"</p> }.into_any(),
-                        Some(Err(error)) => view! { <ErrorPanel error=error on_retry=retry_cadences/> }.into_any(),
-                        Some(Ok(rows)) if rows.is_empty() => view! {
-                            <Empty message="No cadence on this programme yet.".to_owned()/>
-                        }.into_any(),
-                        Some(Ok(rows)) => view! {
-                            <table class="table" data-testid="portfolio-cadences">
-                                <thead>
-                                    <tr>
-                                        <th>"Kind"</th><th>"Period"</th><th>"State"</th>
-                                        <th>"Meeting type"</th><th>"Version"</th><th></th>
-                                    </tr>
-                                </thead>
-                                <tbody>
-                                    {rows.into_iter().map(|row| {
-                                        let record = RecordSel {
-                                            version: version_of(&row).unwrap_or(0),
-                                            title: format!("{} {}", dash(&row, "kind"), dash(&row, "period")),
-                                            headline: dash(&row, "state"),
-                                            fields: vec![
-                                                ("id".to_owned(), dash(&row, "id")),
-                                                ("cadence_id".to_owned(), dash(&row, "id")),
-                                            ],
-                                            candidates: manifest_actions(&ctx, &[
-                                                "cadences.update",
-                                                "cadences.delete",
-                                                "cadences.approve_plan",
-                                                "cadences.materialise",
-                                                "cadences.credit_demo",
-                                            ]),
-                                        };
-                                        let open = record.clone();
-                                        let credit_id = dash(&row, "id");
-                                        view! {
-                                            <tr>
-                                                <td>{dash(&row, "kind")}</td>
-                                                <td>{dash(&row, "period")}</td>
-                                                <td><StatusPill status=dash(&row, "state")/></td>
-                                                <td>{dash(&row, "meeting_type_key")}</td>
-                                                <td class="num">{version_of(&row).unwrap_or(0).to_string()}</td>
-                                                <td>
-                                                    <button
-                                                        class="btn small"
-                                                        data-testid="open-cadence"
-                                                        on:click=move |_| cadence_record.set(Some(open.clone()))
-                                                    >"Open"</button>
-                                                    <button
-                                                        class="btn small"
-                                                        data-testid="cadence-credits"
-                                                        on:click=move |_| credit_target.set(credit_id.clone())
-                                                    >"Credits"</button>
-                                                </td>
-                                            </tr>
-                                        }
-                                    }).collect_view()}
-                                </tbody>
-                            </table>
-                        }.into_any(),
-                    }
-                }}
-                {move || cadence_record.get().map(|sel| {
-                    let title = sel.title.clone();
-                    let headline = sel.headline.clone();
-                    let version = sel.version;
-                    let binding = RecordBinding {
-                        fields: sel.fields.clone(),
-                        version: Signal::derive(move || Some(version)),
-                    };
+                    let all_projects = projects_store.get_value();
                     view! {
-                        <div class="panel" data-testid="cadence-record">
-                            <div class="panel-head">
-                                <h4>"Cadence record"</h4>
-                                <button class="btn small" on:click=move |_| cadence_record.set(None)>
-                                    "Close"
-                                </button>
-                            </div>
-                            <RecordSheet
-                                title=Signal::derive(move || title.clone())
-                                headline=Signal::derive(move || headline.clone())
-                                version=Signal::derive(move || Some(version))
-                                record=binding
-                                actions=sel.candidates.clone()
-                                on_refresh=refresh_cadences
-                            />
-                        </div>
-                    }
-                })}
-                {move || (!credit_target.get().is_empty()).then(|| view! {
-                    <section>
-                        <h4>"Demo credits"</h4>
-                        {move || if !ctx.has_action("cadences.credit_list") {
-                            view! {
-                                <p class="muted" role="note">"cadences.credit_list is not in this role's manifest."</p>
-                            }.into_any()
-                        } else {
-                            match credits.get() {
-                                None => view! { <p class="muted">"Loading…"</p> }.into_any(),
-                                Some(Err(error)) => view! { <ErrorPanel error=error on_retry=retry_credits/> }.into_any(),
-                                Some(Ok(rows)) if rows.is_empty() => view! {
-                                    <Empty message="No demo credit recorded for this cadence.".to_owned()/>
-                                }.into_any(),
-                                Some(Ok(rows)) => view! {
-                                    <table class="table" data-testid="portfolio-credits">
-                                        <thead>
-                                            <tr><th>"Deliverable"</th><th>"Credited at"</th><th>"Version"</th></tr>
-                                        </thead>
-                                        <tbody>
-                                            {rows.into_iter().map(|row| view! {
-                                                <tr>
-                                                    <td class="mono">{dash(&row, "deliverable_id")}</td>
-                                                    <td>{dash(&row, "credited_at")}</td>
-                                                    <td class="num">{version_of(&row).unwrap_or(0).to_string()}</td>
-                                                </tr>
-                                            }).collect_view()}
-                                        </tbody>
-                                    </table>
-                                }.into_any(),
-                            }
-                        }}
-                    </section>
-                })}
-            </section>
-        })}
-        {move || sheet.get().map(|open| {
-            let action = open.action.clone();
-            let binding = open.binding.clone();
-            view! {
-                <div class="palette-backdrop" on:click=move |_| sheet.set(None)>
-                    <div class="palette sheet-modal" on:click=move |event| event.stop_propagation()>
-                        <ActionSheet
-                            action=action
-                            binding=binding
-                            on_refresh=Some(refresh_cadences)
-                            on_close=Callback::new(move |_| sheet.set(None))
-                        />
-                    </div>
-                </div>
-            }
-        })}
+                        <table class="table">
+                            <thead><tr><th>"Programme"</th><th>"Status"</th><th>"Projects"</th><th>"Owner"</th></tr></thead>
+                            <tbody>
+                                {rows.into_iter().map(|programme| {
+                                    let count = all_projects
+                                        .iter()
+                                        .filter(|project| {
+                                            project.programme_id.as_deref() == Some(programme.id.as_str())
+                                        })
+                                        .count();
+                                    let owner = programme
+                                        .owner_user_id
+                                        .clone()
+                                        .unwrap_or_else(|| "—".to_owned());
+                                    view! {
+                                        <tr>
+                                            <td>{programme.name.clone()}</td>
+                                            <td><StatusPill status=programme.status.clone()/></td>
+                                            <td>{fmt_int(count as i64)}</td>
+                                            <td class="mono">{owner}</td>
+                                        </tr>
+                                    }
+                                }).collect_view()}
+                            </tbody>
+                        </table>
+                    }.into_any()
+                }
+            }}
+            {move || match detail.get() {
+                None => view! {
+                    <p class="muted">"Choose a project's Open to load its board and work packages."</p>
+                }.into_any(),
+                Some(Err(error)) => view! {
+                    <ErrorPanel error=error on_retry=detail_retry/>
+                }.into_any(),
+                Some(Ok(None)) => view! {
+                    <p class="muted">"Choose a project's Open to load its board and work packages."</p>
+                }.into_any(),
+                Some(Ok(Some(detail))) => view! {
+                    <DeliveryLevels detail=detail/>
+                }.into_any(),
+            }}
+        </div>
     }
 }
 

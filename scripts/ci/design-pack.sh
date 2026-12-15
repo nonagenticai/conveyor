@@ -258,6 +258,9 @@ DATA=(
   # #2586: the remote (m1) gate route — pinned-commit push, exact exit-code propagation, dirty
   # refusal, unreachable-host fail-closed, self-test locality and the inner sentinel.
   "bash scripts/ci/tests/gate_remote.sh"
+  # #2610: the full-gate remote wrapper/runner, native-services mode in gate.sh, required
+  # betterleaks 1.10.1 and the offline parity checks in gate-affected check 5.
+  "bash scripts/ci/tests/gate_remote_full.sh"
   # #1708: the study freshness checker's parity/drift fixture, run beside the other gate fixtures.
   "bash scripts/ci/tests/check_study_freshness.sh"
   # #1755: the study re-measure acceptance — the three sections against the newest evidence and the page.
@@ -449,11 +452,13 @@ SURFACES=(
 
 MODE=""
 LIST=0
+NO_FETCH=0
 for arg in "$@"; do
   case "$arg" in
     --data|--surfaces) MODE="$arg" ;;
     --list) LIST=1 ;;
     --self-test) MODE="self-test" ;;
+    --no-fetch) NO_FETCH=1 ;;
     -h|--help) sed -n '2,21p' "$0"; exit 0 ;;
     *) echo "design-pack: unknown argument: $arg" >&2; exit 2 ;;
   esac
@@ -682,6 +687,14 @@ run_parallel_list() {
 
 build_pack() {
   [ "${DESIGN_PACK_PREBUILT:-0}" = "1" ] && return 0
+  # --no-fetch (the remote full gate on a host with no origin) materialises the pack from a
+  # local ref only — fetch-design-pack.sh --offline reads refs/heads/design-pack-live or an
+  # existing main/HEAD — and rebuilds from source without touching the network.
+  if [ "${NO_FETCH:-0}" = "1" ]; then
+    bash scripts/ci/fetch-design-pack.sh --offline
+    bash scripts/ci/build-design-pack.sh --no-fetch
+    return 0
+  fi
   # PACK_DATA_REF — the publish dispatch's `data_ref` (#2285) — installs the database-derived
   # bundle between the carried ref's fetch and the source-derived build. The fetch runs here
   # (rather than inside build-design-pack.sh) so the installer layers the bundle on exactly the
