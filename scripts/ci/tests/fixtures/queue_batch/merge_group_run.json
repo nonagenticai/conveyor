@@ -1,9 +1,9 @@
 {
- "id": 49500000000,
+ "id": 49531875346,
  "event": "merge_group",
- "conclusion": "failure",
- "head_sha": "cccccccccccccccccccccccccccccccccccccccc",
- "head_branch": "gh-readonly-queue/main/pr-101-1111111111111111111111111111111111111111",
- "base_sha": "1111111111111111111111111111111111111111",
- "source": "HEADGREEN chained shape measured live 2026-12-15 (run 49507344634, five-entry group 04a8025540): the ref names the last entry, its suffix is the PREVIOUS entry's commit, and compare main...head lists the whole stack; replaced by the two-entry pilot capture"
+ "conclusion": "success",
+ "head_sha": "c09a37112da1a58dc054f65cbcf363be28a9e957",
+ "head_branch": "gh-readonly-queue/main/pr-2695-cb7ba750491318ee26195a535069929eed565f9d",
+ "base_sha": "cb7ba750491318ee26195a535069929eed565f9d",
+ "source": "captured live pilot 2026-12-15: two-entry batch #2677 (cb7ba750) + #2695 (c09a3711) merged as two commits; one push run 49541258813 at the same head_sha"
 }

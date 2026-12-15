@@ -26,11 +26,12 @@ pushes = json.loads((fix / "push_runs.json").read_text())["workflow_runs"]
 
 m = qa.REF_RE.search(run["head_branch"])
 assert m, "the ref does not parse"
-assert int(m.group("n")) == 101, "the ref names the last entry"
+assert int(m.group("n")) == 2695, "the ref names the last entry"
 assert m.group("sha") == run["base_sha"], "the ref suffix is the previous entry's commit"
+assert m.group("sha") == compare["commits"][0]["sha"], "the ref suffix is entry 1's commit"
 qa.sh = lambda *a, **k: subprocess.CompletedProcess(a, 0, json.dumps(compare), "")
-group = qa.resolve_group("test/repo", 101, run["base_sha"], run["head_sha"], base_branch="main")
-assert [e.pr for e in group.entries] == [100, 101], group.entries
+group = qa.resolve_group("test/repo", 2695, run["base_sha"], run["head_sha"], base_branch="main")
+assert [e.pr for e in group.entries] == [2677, 2695], group.entries
 assert group.source == "compare+title", group.source
 assert group.entries[0].commit == compare["commits"][0]["sha"]
 assert group.entries[0].parent == compare["merge_base_commit"]["sha"]
