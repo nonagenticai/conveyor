@@ -246,6 +246,28 @@ async fn run(request: RunRequest<'_>) -> Result<(), ExecutorFailure> {
     }
 
     // ── the one step ────────────────────────────────────────────────────────────────────────
+    // SPEC_V2 §5.8: the run row is the creation snapshot of the scenario plan it executes and
+    // the work-package spec version it pinned. The step records that declared plan verbatim —
+    // a run that named none records none — and carries the card/spec/step-input context in the
+    // one envelope dispatched to the agent loop and recorded as `run_step.input`.
+    let run_record = match store::run::get_run_record_tx(&mut tx, tenant, run_id).await {
+        Ok(Some(record)) => record,
+        Ok(None) => {
+            return Err(ExecutorFailure::permanent(
+                "the run row disappeared before its step was recorded",
+            ));
+        }
+        Err(error) => {
+            return Err(ExecutorFailure::retryable(format!("database: {error}")));
+        }
+    };
+    let context = json!({
+        "card_id": run.card_id,
+        "project_id": run.project_id,
+        "work_package_spec_version": run_record.work_package_spec_version,
+        "scenario_keys": &run_record.scenario_keys,
+        "inputs": &run.inputs,
+    });
     let envelope = json!({
         "executor": "internal_agent",
         "job_binding_id": binding.id.to_string(),
@@ -262,6 +284,15 @@ async fn run(request: RunRequest<'_>) -> Result<(), ExecutorFailure> {
         "gate": { "kind": GATE_KIND, "gate": anatomy.gate },
         "card_id": run.card_id,
         "project_id": run.project_id,
+        "work_package_spec_version": run_record.work_package_spec_version,
+        "scenario_keys": &run_record.scenario_keys,
+        "inputs": &run.inputs,
+        // The bound loop reads its conversation from `messages`; this is the card/spec/step
+        // context the agent receives instead of the empty object the step used to pass.
+        "messages": [{
+            "role": "user",
+            "content": context.to_string(),
+        }],
     });
     let step_id = match store::workflow::run::start_step_tx(
         &mut tx,
@@ -274,9 +305,9 @@ async fn run(request: RunRequest<'_>) -> Result<(), ExecutorFailure> {
             action: "agent.run".to_owned(),
             input: envelope.clone(),
             input_hash: Some(hash_value(&envelope)),
-            // The agent's envelope names no scenario keys; a run that binds a plan leaves the
-            // step's verification to a caller that names them.
-            scenario_keys: Vec::new(),
+            // The run's plan is the declaration this one-step executor carries out; a run that
+            // named no plan records none, never a guessed or spec-copied key.
+            scenario_keys: run_record.scenario_keys.clone(),
         },
     )
     .await
@@ -302,7 +333,7 @@ async fn run(request: RunRequest<'_>) -> Result<(), ExecutorFailure> {
         Some(&prefix),
         0,
         &anatomy,
-        &json!({}),
+        &envelope,
     )
     .await
     {

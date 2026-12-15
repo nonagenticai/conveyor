@@ -505,6 +505,9 @@ async fn the_health_and_metrics_routes_are_not_licence_gated() {
     conveyor_server::seed::dev(&db.owner)
         .await
         .expect("seed dev");
+    conveyor_store::worker_heartbeat::record(&db.runtime)
+        .await
+        .expect("record a fresh worker heartbeat");
     let state = dev_state(&db).await;
     let app = app(state);
 

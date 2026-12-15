@@ -20,5 +20,5 @@ pub mod provision;
 pub mod retire_plan_seed;
 pub mod trace_diff;
 /// `conveyor admin upstream-token` — seal a tenant's BYO bearer for `laya` / `inference` /
-/// `speech` / `strata`.
+/// `speech` / `strata` / `lean4` / `image_gen`.
 pub mod upstream_tokens;

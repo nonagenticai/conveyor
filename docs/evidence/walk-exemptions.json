@@ -1603,6 +1603,27 @@
    "reason": "web-only: the programme workspace's health tiles read metrics.programme; the walk's programme floor renders the same counts when wave 7 lands (#2395)",
    "signer": "conveyor#2444 delivery author",
    "expires": "2027-03-13"
+  },
+  {
+   "surface": "boards.get",
+   "disposition": "exempt",
+   "reason": "app-only: the console's Blueprints pane creates a run card for a procedure-bound blueprint phase through projects.get -> boards.get -> card_types.list -> cards.create (#2606); the walk starts blueprints without a card",
+   "signer": "conveyor#2606 delivery author",
+   "expires": "2027-03-14"
+  },
+  {
+   "surface": "card_types.list",
+   "disposition": "exempt",
+   "reason": "app-only: the console's Blueprints pane creates a run card for a procedure-bound blueprint phase through projects.get -> boards.get -> card_types.list -> cards.create (#2606); the walk starts blueprints without a card",
+   "signer": "conveyor#2606 delivery author",
+   "expires": "2027-03-14"
+  },
+  {
+   "surface": "projects.get",
+   "disposition": "exempt",
+   "reason": "app-only: the console's Blueprints pane creates a run card for a procedure-bound blueprint phase through projects.get -> boards.get -> card_types.list -> cards.create (#2606); the walk starts blueprints without a card",
+   "signer": "conveyor#2606 delivery author",
+   "expires": "2027-03-14"
   }
  ]
 }

@@ -811,7 +811,16 @@
       "why": "the shell palette lists every served action from GET /api/actions and opens its schema sheet; this step opens the palette",
       "actions": [
         "coding_jobs.create",
-        "coding_jobs.get"
+        "coding_jobs.get",
+        "coding_workspaces.apply",
+        "coding_workspaces.create",
+        "coding_workspaces.diff",
+        "coding_workspaces.import",
+        "coding_workspaces.read",
+        "coding_workspaces.search",
+        "coding_workspaces.status",
+        "coding_workspaces.symbols",
+        "coding_workspaces.tree"
       ]
     },
     {
@@ -2023,7 +2032,11 @@
       "step": "I click \".button\"",
       "why": "the shell palette lists every served action from GET /api/actions and opens its schema sheet; this step opens the palette",
       "actions": [
+        "tools.absence_probe",
+        "tools.caller_matrix",
         "tools.contract_check",
+        "tools.drop_register",
+        "tools.drop_sign",
         "tools.dispatch",
         "tools.get",
         "tools.resume",

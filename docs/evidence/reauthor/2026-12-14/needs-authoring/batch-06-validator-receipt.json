@@ -1,0 +1,1269 @@
+{
+  "schema": "authoring-validation/v1",
+  "generated_at": "2026-12-14",
+  "validator": "fresh general-purpose validator agent (batch-06, separate from the authoring agents)",
+  "items": [
+    {
+      "source_id": "01a25220-76d0-7354-8e98-d5f6618b095a",
+      "sha256": "77ceb42267e2289e74d45cd15f0aca89a59ebb28d3fd57c7f48f62533399cf5a",
+      "category": "architecture-artifact-instance",
+      "verdict": "PASS",
+      "section_lengths": {
+        "Metadata": 773,
+        "Entries": 2140,
+        "Links": 394,
+        "Document": 397
+      },
+      "skeleton": false,
+      "boilerplate": false,
+      "facts_preserved": true,
+      "missing_uuids": [],
+      "invented_uuids": [],
+      "notes": "all checks passed"
+    },
+    {
+      "source_id": "01a25c0b-abfa-74e7-8021-65538d2740e0",
+      "sha256": "1930c39dfb18cc957fbba9875b87b125bef2f006bf7dfc9276e5e519fc776a63",
+      "category": "project-dossier",
+      "verdict": "PASS",
+      "section_lengths": {
+        "Why": 299,
+        "What was delivered": 350,
+        "Outcome": 332,
+        "Links": 265
+      },
+      "skeleton": false,
+      "boilerplate": false,
+      "facts_preserved": true,
+      "missing_uuids": [],
+      "invented_uuids": [],
+      "notes": "all checks passed"
+    },
+    {
+      "source_id": "01a25c0f-3794-7315-9e23-2574b767f7f4",
+      "sha256": "d65648a5e703342e259e822d0c71b4f5d5e36f1525d6f9fdc5d7d5368a3ebcaa",
+      "category": "tranche-summary",
+      "verdict": "PASS",
+      "section_lengths": {
+        "Decisions": 605,
+        "Reviews": 910,
+        "Metrics": 1054,
+        "Exceptions": 353
+      },
+      "skeleton": false,
+      "boilerplate": false,
+      "facts_preserved": true,
+      "missing_uuids": [],
+      "invented_uuids": [],
+      "notes": "all checks passed"
+    },
+    {
+      "source_id": "01a25c0f-59ef-754c-b7b4-7bb0c5112fdb",
+      "sha256": "ba17fc5191ca891bbeecfb37df92beb860cc06b2a9a8cbec3f28a509267ad7eb",
+      "category": "tranche-summary",
+      "verdict": "PASS",
+      "section_lengths": {
+        "Decisions": 699,
+        "Reviews": 1232,
+        "Metrics": 1054,
+        "Exceptions": 353
+      },
+      "skeleton": false,
+      "boilerplate": false,
+      "facts_preserved": true,
+      "missing_uuids": [],
+      "invented_uuids": [],
+      "notes": "all checks passed"
+    },
+    {
+      "source_id": "01a25c0f-7b42-731e-a982-47947aa3980b",
+      "sha256": "b5a7a55bce65444d7ac0008cebc4156ce35e0402e13572e4257c7fe7c013e556",
+      "category": "tranche-summary",
+      "verdict": "PASS",
+      "section_lengths": {
+        "Decisions": 701,
+        "Reviews": 1232,
+        "Metrics": 1054,
+        "Exceptions": 353
+      },
+      "skeleton": false,
+      "boilerplate": false,
+      "facts_preserved": true,
+      "missing_uuids": [],
+      "invented_uuids": [],
+      "notes": "all checks passed"
+    },
+    {
+      "source_id": "01a25c0f-8d7b-74be-8eb5-a1be454e3249",
+      "sha256": "a41aca4d21dfad949be0834c038b2433e0c84d1321efa6234b48587a6fe425ee",
+      "category": "tranche-summary",
+      "verdict": "PASS",
+      "section_lengths": {
+        "Decisions": 701,
+        "Reviews": 1338,
+        "Metrics": 1054,
+        "Exceptions": 353
+      },
+      "skeleton": false,
+      "boilerplate": false,
+      "facts_preserved": true,
+      "missing_uuids": [],
+      "invented_uuids": [],
+      "notes": "all checks passed"
+    },
+    {
+      "source_id": "01a25c0f-9fb2-721a-9579-ea46aa1aec91",
+      "sha256": "d04788f3f42d76a023361d8480d1850198c16bb1c3eff7cd71cc6c8c836ef970",
+      "category": "tranche-summary",
+      "verdict": "PASS",
+      "section_lengths": {
+        "Decisions": 701,
+        "Reviews": 938,
+        "Metrics": 1054,
+        "Exceptions": 353
+      },
+      "skeleton": false,
+      "boilerplate": false,
+      "facts_preserved": true,
+      "missing_uuids": [],
+      "invented_uuids": [],
+      "notes": "all checks passed"
+    },
+    {
+      "source_id": "01a25c0f-b05a-74a6-bb20-84140bd94892",
+      "sha256": "cf00751b70801a00b5fcf352f9318103f5525264e7cf9fc22e66596354252874",
+      "category": "tranche-summary",
+      "verdict": "PASS",
+      "section_lengths": {
+        "Decisions": 701,
+        "Reviews": 910,
+        "Metrics": 1054,
+        "Exceptions": 353
+      },
+      "skeleton": false,
+      "boilerplate": false,
+      "facts_preserved": true,
+      "missing_uuids": [],
+      "invented_uuids": [],
+      "notes": "all checks passed"
+    },
+    {
+      "source_id": "01a25c0f-c2f4-77d4-b612-1cb8a8c5332a",
+      "sha256": "aa7fca9bc7290e4de35c9783823957c425708c061c2ab3cb82196ac9e4304333",
+      "category": "tranche-summary",
+      "verdict": "PASS",
+      "section_lengths": {
+        "Decisions": 701,
+        "Reviews": 938,
+        "Metrics": 1054,
+        "Exceptions": 353
+      },
+      "skeleton": false,
+      "boilerplate": false,
+      "facts_preserved": true,
+      "missing_uuids": [],
+      "invented_uuids": [],
+      "notes": "all checks passed"
+    },
+    {
+      "source_id": "01a25c0f-d38b-76f9-a562-b7d078e509ec",
+      "sha256": "934ee10f07b2854b4f156526fb923ecaa23db162c7e16069f6fe23d319567573",
+      "category": "tranche-summary",
+      "verdict": "PASS",
+      "section_lengths": {
+        "Decisions": 701,
+        "Reviews": 779,
+        "Metrics": 1056,
+        "Exceptions": 354
+      },
+      "skeleton": false,
+      "boilerplate": false,
+      "facts_preserved": true,
+      "missing_uuids": [],
+      "invented_uuids": [],
+      "notes": "all checks passed"
+    },
+    {
+      "source_id": "01a25c0f-e484-7488-a5ed-33bc0e9aa440",
+      "sha256": "176bbc778d85a2900c97c870309acc02a09b4fa32cff369f29f372b4fff58bb2",
+      "category": "tranche-summary",
+      "verdict": "PASS",
+      "section_lengths": {
+        "Decisions": 701,
+        "Reviews": 939,
+        "Metrics": 1056,
+        "Exceptions": 354
+      },
+      "skeleton": false,
+      "boilerplate": false,
+      "facts_preserved": true,
+      "missing_uuids": [],
+      "invented_uuids": [],
+      "notes": "all checks passed"
+    },
+    {
+      "source_id": "01a25c0f-f516-7196-ac75-0627c40605ed",
+      "sha256": "cc844b2e42d3d5c724f023c8c28f62ba89a2502b96b1b562dba93708b1b52b67",
+      "category": "tranche-summary",
+      "verdict": "PASS",
+      "section_lengths": {
+        "Decisions": 701,
+        "Reviews": 591,
+        "Metrics": 1056,
+        "Exceptions": 354
+      },
+      "skeleton": false,
+      "boilerplate": false,
+      "facts_preserved": true,
+      "missing_uuids": [],
+      "invented_uuids": [],
+      "notes": "all checks passed"
+    },
+    {
+      "source_id": "01a25c10-1768-70f0-861d-da66590ac0a8",
+      "sha256": "501ca6a9f5389ee0eb2ffbe289dedb67f94907e1ff49265dc24d7a5d76cc35e9",
+      "category": "tranche-summary",
+      "verdict": "PASS",
+      "section_lengths": {
+        "Decisions": 400,
+        "Reviews": 362,
+        "Metrics": 991,
+        "Exceptions": 354
+      },
+      "skeleton": false,
+      "boilerplate": false,
+      "facts_preserved": true,
+      "missing_uuids": [],
+      "invented_uuids": [],
+      "notes": "all checks passed"
+    },
+    {
+      "source_id": "01a25c10-27e4-7723-9a35-657ae3547d10",
+      "sha256": "44b65ed8b0a6bff71e243b7a28b368a77ac33e36f2213268e84a508aa6da6c17",
+      "category": "tranche-summary",
+      "verdict": "PASS",
+      "section_lengths": {
+        "Decisions": 387,
+        "Reviews": 362,
+        "Metrics": 991,
+        "Exceptions": 354
+      },
+      "skeleton": false,
+      "boilerplate": false,
+      "facts_preserved": true,
+      "missing_uuids": [],
+      "invented_uuids": [],
+      "notes": "all checks passed"
+    },
+    {
+      "source_id": "01a25c10-38fc-74a7-849b-1884e2b87e37",
+      "sha256": "8c5c9b81a199026651ce46a7d770ed65f7b6381757a8df1464ff8f9c96c16040",
+      "category": "tranche-summary",
+      "verdict": "PASS",
+      "section_lengths": {
+        "Decisions": 387,
+        "Reviews": 362,
+        "Metrics": 991,
+        "Exceptions": 354
+      },
+      "skeleton": false,
+      "boilerplate": false,
+      "facts_preserved": true,
+      "missing_uuids": [],
+      "invented_uuids": [],
+      "notes": "all checks passed"
+    },
+    {
+      "source_id": "01a25f0e-1618-7599-ad69-59e6c3e93f48",
+      "sha256": "0939c3113417e7c65d24e11aedcbb22b8456a0dea4d7d6d1e9143c8658f4a5a0",
+      "category": "information-plan",
+      "verdict": "PASS",
+      "section_lengths": {
+        "Schedule": 719,
+        "Reviews and templates": 402,
+        "Responsibilities": 357,
+        "Monitoring": 298
+      },
+      "skeleton": false,
+      "boilerplate": false,
+      "facts_preserved": true,
+      "missing_uuids": [],
+      "invented_uuids": [],
+      "notes": "all checks passed"
+    },
+    {
+      "source_id": "01a25f0e-29eb-72be-99ae-862fb8986b46",
+      "sha256": "ea4a50b177a8db3f0e73247ed72c5a4cd5dd68d5091e744aeaf54dda53d7aaa9",
+      "category": "communications-plan",
+      "verdict": "PASS",
+      "section_lengths": {
+        "Schedule": 244,
+        "Audience and reaction": 260,
+        "Effort and cost": 409,
+        "Sources of record": 423
+      },
+      "skeleton": false,
+      "boilerplate": false,
+      "facts_preserved": true,
+      "missing_uuids": [],
+      "invented_uuids": [],
+      "notes": "all checks passed"
+    },
+    {
+      "source_id": "01a25f0e-3c89-7724-b7b0-dd1d0a8cf2bf",
+      "sha256": "c5fc8842bf3e048523256784c2d7e6f83e4bc08fcee987a4bff4db3ab7ef93a3",
+      "category": "quality-plan",
+      "verdict": "PASS",
+      "section_lengths": {
+        "Schedule": 680,
+        "Assigned activities": 493,
+        "Audits and health checks": 441,
+        "Monitoring and cost": 249
+      },
+      "skeleton": false,
+      "boilerplate": false,
+      "facts_preserved": true,
+      "missing_uuids": [],
+      "invented_uuids": [],
+      "notes": "all checks passed"
+    },
+    {
+      "source_id": "01a25f0e-4fcf-73ae-b798-cb402f222237",
+      "sha256": "93ed6729d79f7b5887bca44d95d12c4ad40783716024e7c2d9ee722b9d18922c",
+      "category": "resource-plan",
+      "verdict": "PASS",
+      "section_lengths": {
+        "Schedule": 364,
+        "Responsibilities": 376,
+        "Pooled resources": 396,
+        "Effort and cost": 245
+      },
+      "skeleton": false,
+      "boilerplate": false,
+      "facts_preserved": true,
+      "missing_uuids": [],
+      "invented_uuids": [],
+      "notes": "all checks passed"
+    },
+    {
+      "source_id": "01a26147-e63d-717f-a801-c82d5de2f150",
+      "sha256": "2d23ab5409061e3b08d35d36c75b37e2fba6a9ab3cfb39ab29eb9067281c1497",
+      "category": "architecture-artifact-instance",
+      "verdict": "PASS",
+      "section_lengths": {
+        "Metadata": 728,
+        "Entries": 998,
+        "Links": 326,
+        "Document": 422
+      },
+      "skeleton": false,
+      "boilerplate": false,
+      "facts_preserved": true,
+      "missing_uuids": [],
+      "invented_uuids": [],
+      "notes": "all checks passed"
+    },
+    {
+      "source_id": "01a26149-88b0-751c-99b9-81db35c863b3",
+      "sha256": "e38d238782188b56d34cc7e0f309b5d127eac382609b3d8f3a056de2564922b2",
+      "category": "architecture-artifact-instance",
+      "verdict": "PASS",
+      "section_lengths": {
+        "Metadata": 752,
+        "Entries": 1684,
+        "Links": 334,
+        "Document": 438
+      },
+      "skeleton": false,
+      "boilerplate": false,
+      "facts_preserved": true,
+      "missing_uuids": [],
+      "invented_uuids": [],
+      "notes": "all checks passed"
+    },
+    {
+      "source_id": "01a268fe-0da5-7041-99e2-5b9fdb755012",
+      "sha256": "ca87866000ec229d46f28febda842ef341f48933ae31d879e8de2799143a3efe",
+      "category": "statement-of-intent",
+      "verdict": "PASS",
+      "section_lengths": {
+        "Intended use": 812,
+        "Ownership": 2889,
+        "Measures of effectiveness": 844
+      },
+      "skeleton": false,
+      "boilerplate": false,
+      "facts_preserved": true,
+      "missing_uuids": [],
+      "invented_uuids": [],
+      "notes": "all checks passed"
+    },
+    {
+      "source_id": "01a26900-a1f2-77ec-a12c-94909f5df378",
+      "sha256": "cd1534c8a0bf0a79a8394d81e0dbf6f7e09cafe4091c2040ecc81fc07b09fad2",
+      "category": "waiver",
+      "verdict": "PASS",
+      "section_lengths": {
+        "Deviation": 700,
+        "Accepting owner": 749,
+        "Reason and impact": 454,
+        "Reassessment": 403
+      },
+      "skeleton": false,
+      "boilerplate": false,
+      "facts_preserved": true,
+      "missing_uuids": [],
+      "invented_uuids": [],
+      "notes": "author UUID 01a1efd4-c3e5-7b74-b32b-1b15683a8c4e is the row owner_member_id from worklist metadata"
+    },
+    {
+      "source_id": "01a26900-a425-7143-88f2-1840ca7bbb2a",
+      "sha256": "2f2ce88185d206e103fcc0806f7e8b7828e9e407fc1db31342a304dc1b8dcd63",
+      "category": "waiver",
+      "verdict": "PASS",
+      "section_lengths": {
+        "Deviation": 700,
+        "Accepting owner": 749,
+        "Reason and impact": 454,
+        "Reassessment": 403
+      },
+      "skeleton": false,
+      "boilerplate": false,
+      "facts_preserved": true,
+      "missing_uuids": [],
+      "invented_uuids": [],
+      "notes": "author UUID 01a1efd4-c3e5-7b74-b32b-1b15683a8c4e is the row owner_member_id from worklist metadata"
+    },
+    {
+      "source_id": "01a26900-a5e4-76f0-b35e-8faee08894a5",
+      "sha256": "7720e56d77bdc564b995df973a8fd7e19e354037c1828c72ea062597f26b3cad",
+      "category": "waiver",
+      "verdict": "PASS",
+      "section_lengths": {
+        "Deviation": 700,
+        "Accepting owner": 749,
+        "Reason and impact": 454,
+        "Reassessment": 403
+      },
+      "skeleton": false,
+      "boilerplate": false,
+      "facts_preserved": true,
+      "missing_uuids": [],
+      "invented_uuids": [],
+      "notes": "author UUID 01a1efd4-c3e5-7b74-b32b-1b15683a8c4e is the row owner_member_id from worklist metadata"
+    },
+    {
+      "source_id": "01a26900-a7e0-7403-8b91-8c347a7c9e8e",
+      "sha256": "fd89a9fc56188d413d8a641f260ee41fabc2c3db494b9a11ef0d5ca3b3896df8",
+      "category": "waiver",
+      "verdict": "PASS",
+      "section_lengths": {
+        "Deviation": 698,
+        "Accepting owner": 749,
+        "Reason and impact": 453,
+        "Reassessment": 403
+      },
+      "skeleton": false,
+      "boilerplate": false,
+      "facts_preserved": true,
+      "missing_uuids": [],
+      "invented_uuids": [],
+      "notes": "author UUID 01a1efd4-c3e5-7b74-b32b-1b15683a8c4e is the row owner_member_id from worklist metadata"
+    },
+    {
+      "source_id": "01a26900-a99f-7792-8525-41be347f530d",
+      "sha256": "f16f1b434927e90e3466f406525bdc3c5b9482ba2376229d3e745ce651da33bd",
+      "category": "waiver",
+      "verdict": "PASS",
+      "section_lengths": {
+        "Deviation": 698,
+        "Accepting owner": 749,
+        "Reason and impact": 453,
+        "Reassessment": 403
+      },
+      "skeleton": false,
+      "boilerplate": false,
+      "facts_preserved": true,
+      "missing_uuids": [],
+      "invented_uuids": [],
+      "notes": "author UUID 01a1efd4-c3e5-7b74-b32b-1b15683a8c4e is the row owner_member_id from worklist metadata"
+    },
+    {
+      "source_id": "01a26900-ab87-73e6-902c-fef47d31881c",
+      "sha256": "e70a5e0e100e5ec6470f1fd56187061cac85965cb1515a5e4c35b56baabb302d",
+      "category": "waiver",
+      "verdict": "PASS",
+      "section_lengths": {
+        "Deviation": 700,
+        "Accepting owner": 749,
+        "Reason and impact": 454,
+        "Reassessment": 403
+      },
+      "skeleton": false,
+      "boilerplate": false,
+      "facts_preserved": true,
+      "missing_uuids": [],
+      "invented_uuids": [],
+      "notes": "author UUID 01a1efd4-c3e5-7b74-b32b-1b15683a8c4e is the row owner_member_id from worklist metadata"
+    },
+    {
+      "source_id": "01a26900-adcc-7102-9675-1ce4f34dcd1a",
+      "sha256": "4440613ea4eae15d208ab4fac86eeeaf3f770e52f79d5d2af2204816210888a3",
+      "category": "waiver",
+      "verdict": "PASS",
+      "section_lengths": {
+        "Deviation": 698,
+        "Accepting owner": 749,
+        "Reason and impact": 453,
+        "Reassessment": 403
+      },
+      "skeleton": false,
+      "boilerplate": false,
+      "facts_preserved": true,
+      "missing_uuids": [],
+      "invented_uuids": [],
+      "notes": "author UUID 01a1efd4-c3e5-7b74-b32b-1b15683a8c4e is the row owner_member_id from worklist metadata"
+    },
+    {
+      "source_id": "01a26900-afc7-718f-aa21-c1b6a9f8d21e",
+      "sha256": "73681ca8881f1105fabf0620f661f731b0dbfccfc7e1c203e7fcfbe47d355f75",
+      "category": "waiver",
+      "verdict": "PASS",
+      "section_lengths": {
+        "Deviation": 696,
+        "Accepting owner": 748,
+        "Reason and impact": 452,
+        "Reassessment": 402
+      },
+      "skeleton": false,
+      "boilerplate": false,
+      "facts_preserved": true,
+      "missing_uuids": [],
+      "invented_uuids": [],
+      "notes": "author UUID 01a1efd4-c3e5-7b74-b32b-1b15683a8c4e is the row owner_member_id from worklist metadata"
+    },
+    {
+      "source_id": "01a26900-b19f-7097-b830-6d73743f7214",
+      "sha256": "041bb402c22e375683097621c0908a3798fb500c0ce94bc1964e553479cd33c6",
+      "category": "waiver",
+      "verdict": "PASS",
+      "section_lengths": {
+        "Deviation": 696,
+        "Accepting owner": 748,
+        "Reason and impact": 452,
+        "Reassessment": 402
+      },
+      "skeleton": false,
+      "boilerplate": false,
+      "facts_preserved": true,
+      "missing_uuids": [],
+      "invented_uuids": [],
+      "notes": "author UUID 01a1efd4-c3e5-7b74-b32b-1b15683a8c4e is the row owner_member_id from worklist metadata"
+    },
+    {
+      "source_id": "01a26900-b3b7-7358-812e-7d58b50de070",
+      "sha256": "e7fa4a5c63fde3bd3d51e77f536ccbf56733757909a128ee4b76132950d75455",
+      "category": "waiver",
+      "verdict": "PASS",
+      "section_lengths": {
+        "Deviation": 696,
+        "Accepting owner": 748,
+        "Reason and impact": 452,
+        "Reassessment": 402
+      },
+      "skeleton": false,
+      "boilerplate": false,
+      "facts_preserved": true,
+      "missing_uuids": [],
+      "invented_uuids": [],
+      "notes": "author UUID 01a1efd4-c3e5-7b74-b32b-1b15683a8c4e is the row owner_member_id from worklist metadata"
+    },
+    {
+      "source_id": "01a26900-b5bb-7154-a80e-f282176c508d",
+      "sha256": "f63976ba01bd40a16ec8879102aa963e1db816c2a6aacca6318076086a81467b",
+      "category": "statement-of-intent",
+      "verdict": "PASS",
+      "section_lengths": {
+        "Intended use": 4072,
+        "Ownership": 3602,
+        "Measures of effectiveness": 3938
+      },
+      "skeleton": false,
+      "boilerplate": false,
+      "facts_preserved": true,
+      "missing_uuids": [],
+      "invented_uuids": [],
+      "notes": "all checks passed"
+    },
+    {
+      "source_id": "01a26900-b888-7052-846b-0d4ece169a20",
+      "sha256": "92754becfa258ae31661838e9cf4873ca0ee1c60ce79100c4bb28d7563705402",
+      "category": "statement-of-intent",
+      "verdict": "PASS",
+      "section_lengths": {
+        "Intended use": 3897,
+        "Ownership": 3568,
+        "Measures of effectiveness": 3574
+      },
+      "skeleton": false,
+      "boilerplate": false,
+      "facts_preserved": true,
+      "missing_uuids": [],
+      "invented_uuids": [],
+      "notes": "all checks passed"
+    },
+    {
+      "source_id": "01a26900-bad3-74ad-ba38-4d77d98e97f0",
+      "sha256": "9bd2531ca0b83268bacfe86958721c484f01fee235b76255523eebcf2cddf1c2",
+      "category": "statement-of-intent",
+      "verdict": "PASS",
+      "section_lengths": {
+        "Intended use": 3556,
+        "Ownership": 3125,
+        "Measures of effectiveness": 3226
+      },
+      "skeleton": false,
+      "boilerplate": false,
+      "facts_preserved": true,
+      "missing_uuids": [],
+      "invented_uuids": [],
+      "notes": "all checks passed"
+    },
+    {
+      "source_id": "01a26900-bd1a-7231-beb3-df17e7cb2491",
+      "sha256": "76b9cb3441d07bc976346db6ef9ecbdf428d25f16010f4106d6c3bead1938cc0",
+      "category": "statement-of-intent",
+      "verdict": "PASS",
+      "section_lengths": {
+        "Intended use": 762,
+        "Ownership": 2826,
+        "Measures of effectiveness": 907
+      },
+      "skeleton": false,
+      "boilerplate": false,
+      "facts_preserved": true,
+      "missing_uuids": [],
+      "invented_uuids": [],
+      "notes": "all checks passed"
+    },
+    {
+      "source_id": "01a26900-bf15-762f-a969-edb3039e3ead",
+      "sha256": "aa324c346dd58713308ca14c62f3b75879980bad1925d578036186a2b19b6c28",
+      "category": "statement-of-intent",
+      "verdict": "PASS",
+      "section_lengths": {
+        "Intended use": 3437,
+        "Ownership": 3129,
+        "Measures of effectiveness": 3339
+      },
+      "skeleton": false,
+      "boilerplate": false,
+      "facts_preserved": true,
+      "missing_uuids": [],
+      "invented_uuids": [],
+      "notes": "all checks passed"
+    },
+    {
+      "source_id": "01a26900-c0ee-737f-8f25-e3153c71e0ab",
+      "sha256": "76bf90cd79eca67ef9705297a09d0689a68cacb3f387a686b51d988678951010",
+      "category": "statement-of-intent",
+      "verdict": "PASS",
+      "section_lengths": {
+        "Intended use": 789,
+        "Ownership": 2954,
+        "Measures of effectiveness": 927
+      },
+      "skeleton": false,
+      "boilerplate": false,
+      "facts_preserved": true,
+      "missing_uuids": [],
+      "invented_uuids": [],
+      "notes": "all checks passed"
+    },
+    {
+      "source_id": "01a26900-c2f9-7682-a66b-69fbc55afade",
+      "sha256": "ed14cad1eb95ae9b52c3ab8801c085397a9ceec3f448a37cf50dd607b3e722eb",
+      "category": "statement-of-intent",
+      "verdict": "PASS",
+      "section_lengths": {
+        "Intended use": 742,
+        "Ownership": 2855,
+        "Measures of effectiveness": 954
+      },
+      "skeleton": false,
+      "boilerplate": false,
+      "facts_preserved": true,
+      "missing_uuids": [],
+      "invented_uuids": [],
+      "notes": "all checks passed"
+    },
+    {
+      "source_id": "01a26900-c4f1-73af-bd13-79bece4e5f94",
+      "sha256": "488b754c27ad6645172f9d91296707f409c615fe657ae93001275ac9d75550ff",
+      "category": "statement-of-intent",
+      "verdict": "PASS",
+      "section_lengths": {
+        "Intended use": 3314,
+        "Ownership": 2991,
+        "Measures of effectiveness": 3178
+      },
+      "skeleton": false,
+      "boilerplate": false,
+      "facts_preserved": true,
+      "missing_uuids": [],
+      "invented_uuids": [],
+      "notes": "all checks passed"
+    },
+    {
+      "source_id": "01a26900-c6a6-7213-a584-dc7c4c152786",
+      "sha256": "9b8a4c1ee598dd975986efbb458126642d616d15dadea18f4ea3bed8af9e3ff2",
+      "category": "statement-of-intent",
+      "verdict": "PASS",
+      "section_lengths": {
+        "Intended use": 738,
+        "Ownership": 2879,
+        "Measures of effectiveness": 973
+      },
+      "skeleton": false,
+      "boilerplate": false,
+      "facts_preserved": true,
+      "missing_uuids": [],
+      "invented_uuids": [],
+      "notes": "all checks passed"
+    },
+    {
+      "source_id": "01a26900-c8b2-763b-9eb9-f3ee3e689729",
+      "sha256": "dd40437d04f362746153e4f445ce1929fd86728bdb94b8b0042fcc17d86497e8",
+      "category": "statement-of-intent",
+      "verdict": "PASS",
+      "section_lengths": {
+        "Intended use": 3463,
+        "Ownership": 3182,
+        "Measures of effectiveness": 3318
+      },
+      "skeleton": false,
+      "boilerplate": false,
+      "facts_preserved": true,
+      "missing_uuids": [],
+      "invented_uuids": [],
+      "notes": "all checks passed"
+    },
+    {
+      "source_id": "01a26900-ca80-7090-8dfe-f5a24f4f5800",
+      "sha256": "ecbb3006b032ec7eeb5deb3024d10df7c1ec088f00ad1ca4c8a4fa53fb913b9b",
+      "category": "statement-of-intent",
+      "verdict": "PASS",
+      "section_lengths": {
+        "Intended use": 780,
+        "Ownership": 2937,
+        "Measures of effectiveness": 971
+      },
+      "skeleton": false,
+      "boilerplate": false,
+      "facts_preserved": true,
+      "missing_uuids": [],
+      "invented_uuids": [],
+      "notes": "all checks passed"
+    },
+    {
+      "source_id": "01a26900-cc75-72d0-993c-5cbec383c366",
+      "sha256": "196208c000df8fd7e09908003f3c9b98653ced8911ddf9c3bcdfe317eee82008",
+      "category": "statement-of-intent",
+      "verdict": "PASS",
+      "section_lengths": {
+        "Intended use": 3625,
+        "Ownership": 3177,
+        "Measures of effectiveness": 3357
+      },
+      "skeleton": false,
+      "boilerplate": false,
+      "facts_preserved": true,
+      "missing_uuids": [],
+      "invented_uuids": [],
+      "notes": "all checks passed"
+    },
+    {
+      "source_id": "01a26900-ce7f-7342-9d55-d35ef2be2bb5",
+      "sha256": "bf7a57004a3ae2d3c380ddb7f29e45c3fde7909b038d12877da0db928bf9914e",
+      "category": "statement-of-intent",
+      "verdict": "PASS",
+      "section_lengths": {
+        "Intended use": 3449,
+        "Ownership": 3036,
+        "Measures of effectiveness": 3286
+      },
+      "skeleton": false,
+      "boilerplate": false,
+      "facts_preserved": true,
+      "missing_uuids": [],
+      "invented_uuids": [],
+      "notes": "all checks passed"
+    },
+    {
+      "source_id": "01a26900-d0be-7216-b45d-ea509acf1e0e",
+      "sha256": "77e0cc33e55335f2cb2c8cd6c222721737fadbfe76b7dc52406b4a7fa58ec315",
+      "category": "statement-of-intent",
+      "verdict": "PASS",
+      "section_lengths": {
+        "Intended use": 3580,
+        "Ownership": 3264,
+        "Measures of effectiveness": 3548
+      },
+      "skeleton": false,
+      "boilerplate": false,
+      "facts_preserved": true,
+      "missing_uuids": [],
+      "invented_uuids": [],
+      "notes": "all checks passed"
+    },
+    {
+      "source_id": "01a26900-d388-75f0-afbe-351b22f250e6",
+      "sha256": "fe63370656b6092c8ff8c19775e70348b432bfe88f48ac61fbd3a2e810ab5903",
+      "category": "statement-of-intent",
+      "verdict": "PASS",
+      "section_lengths": {
+        "Intended use": 3675,
+        "Ownership": 3259,
+        "Measures of effectiveness": 3589
+      },
+      "skeleton": false,
+      "boilerplate": false,
+      "facts_preserved": true,
+      "missing_uuids": [],
+      "invented_uuids": [],
+      "notes": "all checks passed"
+    },
+    {
+      "source_id": "01a26900-d5b9-73ce-99e4-4f454675898f",
+      "sha256": "13c8bb1cf1d573d33694d1fe79e7c6e3a7a7d275135ea25c56b7df5f7eb009a2",
+      "category": "statement-of-intent",
+      "verdict": "PASS",
+      "section_lengths": {
+        "Intended use": 3699,
+        "Ownership": 3336,
+        "Measures of effectiveness": 3707
+      },
+      "skeleton": false,
+      "boilerplate": false,
+      "facts_preserved": true,
+      "missing_uuids": [],
+      "invented_uuids": [],
+      "notes": "all checks passed"
+    },
+    {
+      "source_id": "01a26900-d7e0-763b-a5b2-41a1e4488f06",
+      "sha256": "588f197368389fade07837a04ada7c57972e6cec4679a5cb4a32ad8c76029fbd",
+      "category": "statement-of-intent",
+      "verdict": "PASS",
+      "section_lengths": {
+        "Intended use": 3394,
+        "Ownership": 3135,
+        "Measures of effectiveness": 3150
+      },
+      "skeleton": false,
+      "boilerplate": false,
+      "facts_preserved": true,
+      "missing_uuids": [],
+      "invented_uuids": [],
+      "notes": "all checks passed"
+    },
+    {
+      "source_id": "01a26900-da65-73a3-b875-14ffda4ce698",
+      "sha256": "e39815de294e4fde5099114f70d1ea46769fb2b97a47fa53206f4b8c4fd6333e",
+      "category": "statement-of-intent",
+      "verdict": "PASS",
+      "section_lengths": {
+        "Intended use": 3662,
+        "Ownership": 3304,
+        "Measures of effectiveness": 3585
+      },
+      "skeleton": false,
+      "boilerplate": false,
+      "facts_preserved": true,
+      "missing_uuids": [],
+      "invented_uuids": [],
+      "notes": "all checks passed"
+    },
+    {
+      "source_id": "01a26900-dc84-775f-861d-3ee6683f1cc6",
+      "sha256": "c7eb9d00d94e457e02a69d18a851c0ac7c9ff1e9d6264e88a2e6bc996603f6db",
+      "category": "statement-of-intent",
+      "verdict": "PASS",
+      "section_lengths": {
+        "Intended use": 3948,
+        "Ownership": 3610,
+        "Measures of effectiveness": 3872
+      },
+      "skeleton": false,
+      "boilerplate": false,
+      "facts_preserved": true,
+      "missing_uuids": [],
+      "invented_uuids": [],
+      "notes": "all checks passed"
+    },
+    {
+      "source_id": "01a26900-de7c-7341-995e-d7ceb9267bd7",
+      "sha256": "9405a6c8472127d73ba0126faded90d6d88b5f816889e45fbe6ec7721287d1c9",
+      "category": "statement-of-intent",
+      "verdict": "PASS",
+      "section_lengths": {
+        "Intended use": 3575,
+        "Ownership": 3161,
+        "Measures of effectiveness": 3210
+      },
+      "skeleton": false,
+      "boilerplate": false,
+      "facts_preserved": true,
+      "missing_uuids": [],
+      "invented_uuids": [],
+      "notes": "all checks passed"
+    },
+    {
+      "source_id": "01a26900-e048-77d7-99dd-649ceea8a6d7",
+      "sha256": "eb0ca8bcfbf1d4458ae66928dca52731f880404df80f5b215d4eb91694b90330",
+      "category": "statement-of-intent",
+      "verdict": "PASS",
+      "section_lengths": {
+        "Intended use": 822,
+        "Ownership": 2927,
+        "Measures of effectiveness": 974
+      },
+      "skeleton": false,
+      "boilerplate": false,
+      "facts_preserved": true,
+      "missing_uuids": [],
+      "invented_uuids": [],
+      "notes": "all checks passed"
+    },
+    {
+      "source_id": "01a26900-e221-76e2-9ae2-f39351a80318",
+      "sha256": "132bd185d5c6fa7ad5c2000470c70bb0f74dcb8a9ff18087fb5945ecf519d4cb",
+      "category": "statement-of-intent",
+      "verdict": "PASS",
+      "section_lengths": {
+        "Intended use": 3631,
+        "Ownership": 3199,
+        "Measures of effectiveness": 3388
+      },
+      "skeleton": false,
+      "boilerplate": false,
+      "facts_preserved": true,
+      "missing_uuids": [],
+      "invented_uuids": [],
+      "notes": "all checks passed"
+    },
+    {
+      "source_id": "01a26900-e3c9-771e-819f-7f540e1446f3",
+      "sha256": "31feb4444acba16ce15a0c27584fae54c9f1099b5bc366c48be427c14f9e65f1",
+      "category": "statement-of-intent",
+      "verdict": "PASS",
+      "section_lengths": {
+        "Intended use": 3909,
+        "Ownership": 3444,
+        "Measures of effectiveness": 3509
+      },
+      "skeleton": false,
+      "boilerplate": false,
+      "facts_preserved": true,
+      "missing_uuids": [],
+      "invented_uuids": [],
+      "notes": "all checks passed"
+    },
+    {
+      "source_id": "01a26900-e5a6-77f9-adeb-cc8ba31d7b6a",
+      "sha256": "96e26689e3e9068969f41a153d85d6ffdb5bb7a3bc55e1797614861653870f01",
+      "category": "statement-of-intent",
+      "verdict": "PASS",
+      "section_lengths": {
+        "Intended use": 825,
+        "Ownership": 2643,
+        "Measures of effectiveness": 620
+      },
+      "skeleton": false,
+      "boilerplate": false,
+      "facts_preserved": true,
+      "missing_uuids": [],
+      "invented_uuids": [],
+      "notes": "all checks passed"
+    },
+    {
+      "source_id": "01a26900-e777-7092-9c4c-50ffc28eaba0",
+      "sha256": "414597a4120fdf646511e2975219a0868044cbbe49bbd4e44d3b667a93b8e401",
+      "category": "statement-of-intent",
+      "verdict": "PASS",
+      "section_lengths": {
+        "Intended use": 803,
+        "Ownership": 2751,
+        "Measures of effectiveness": 769
+      },
+      "skeleton": false,
+      "boilerplate": false,
+      "facts_preserved": true,
+      "missing_uuids": [],
+      "invented_uuids": [],
+      "notes": "all checks passed"
+    },
+    {
+      "source_id": "01a26900-e96b-743c-a288-f4db39b2d735",
+      "sha256": "d3300d71d3d5afaa5b54e9afdcdec11e786c1d60f8d2c4af3cceaa2b144ccca4",
+      "category": "statement-of-intent",
+      "verdict": "PASS",
+      "section_lengths": {
+        "Intended use": 803,
+        "Ownership": 2625,
+        "Measures of effectiveness": 685
+      },
+      "skeleton": false,
+      "boilerplate": false,
+      "facts_preserved": true,
+      "missing_uuids": [],
+      "invented_uuids": [],
+      "notes": "all checks passed"
+    },
+    {
+      "source_id": "01a26900-eb4d-711f-9346-81113be37c55",
+      "sha256": "035700e1e0ef692b1080531ab2a732b42b17b00ffe770c2bb694a83bdfe828fa",
+      "category": "statement-of-intent",
+      "verdict": "PASS",
+      "section_lengths": {
+        "Intended use": 885,
+        "Ownership": 2630,
+        "Measures of effectiveness": 632
+      },
+      "skeleton": false,
+      "boilerplate": false,
+      "facts_preserved": true,
+      "missing_uuids": [],
+      "invented_uuids": [],
+      "notes": "all checks passed"
+    },
+    {
+      "source_id": "01a26900-ed10-71b1-b489-405154d3a11a",
+      "sha256": "df0eedf139bfccede575c9f583f956c31ca26ac01ecee16224c07d385b705898",
+      "category": "statement-of-intent",
+      "verdict": "PASS",
+      "section_lengths": {
+        "Intended use": 907,
+        "Ownership": 2564,
+        "Measures of effectiveness": 606
+      },
+      "skeleton": false,
+      "boilerplate": false,
+      "facts_preserved": true,
+      "missing_uuids": [],
+      "invented_uuids": [],
+      "notes": "all checks passed"
+    },
+    {
+      "source_id": "01a26900-f010-756d-b346-6f6bdd74ce64",
+      "sha256": "0b8875790adc8b79918317475997fb45e96c5778618f301053da8af6290d08a2",
+      "category": "statement-of-intent",
+      "verdict": "PASS",
+      "section_lengths": {
+        "Intended use": 816,
+        "Ownership": 2619,
+        "Measures of effectiveness": 679
+      },
+      "skeleton": false,
+      "boilerplate": false,
+      "facts_preserved": true,
+      "missing_uuids": [],
+      "invented_uuids": [],
+      "notes": "all checks passed"
+    },
+    {
+      "source_id": "01a26900-f1b2-7575-95cf-ea9c83e1fb44",
+      "sha256": "0b1e8ed848766325c6f26a5efeea58e48d0184b4786fd4028d226c85be7f108e",
+      "category": "statement-of-intent",
+      "verdict": "PASS",
+      "section_lengths": {
+        "Intended use": 888,
+        "Ownership": 2876,
+        "Measures of effectiveness": 721
+      },
+      "skeleton": false,
+      "boilerplate": false,
+      "facts_preserved": true,
+      "missing_uuids": [],
+      "invented_uuids": [],
+      "notes": "all checks passed"
+    },
+    {
+      "source_id": "01a26900-f3b8-7082-8f4d-8c207db466bd",
+      "sha256": "3b32648722528b43b2c57ff8e45c73045c62744f583d3bff7c9975b3a7de0827",
+      "category": "statement-of-intent",
+      "verdict": "PASS",
+      "section_lengths": {
+        "Intended use": 840,
+        "Ownership": 2871,
+        "Measures of effectiveness": 884
+      },
+      "skeleton": false,
+      "boilerplate": false,
+      "facts_preserved": true,
+      "missing_uuids": [],
+      "invented_uuids": [],
+      "notes": "all checks passed"
+    },
+    {
+      "source_id": "01a26900-f5b8-7737-8084-52b863196ce6",
+      "sha256": "c2130514d3fe823afc1149db62ff0b69fc65aed9c70ebdf95d35181f064c9ed8",
+      "category": "statement-of-intent",
+      "verdict": "PASS",
+      "section_lengths": {
+        "Intended use": 3589,
+        "Ownership": 3178,
+        "Measures of effectiveness": 3255
+      },
+      "skeleton": false,
+      "boilerplate": false,
+      "facts_preserved": true,
+      "missing_uuids": [],
+      "invented_uuids": [],
+      "notes": "all checks passed"
+    },
+    {
+      "source_id": "01a26900-f7b3-7021-8bcb-913dc7c5da48",
+      "sha256": "81ae7f36e4531354e8e605c6dced14e75b3828654e9971fe82fd3e640f78e4cc",
+      "category": "statement-of-intent",
+      "verdict": "PASS",
+      "section_lengths": {
+        "Intended use": 3924,
+        "Ownership": 3495,
+        "Measures of effectiveness": 3898
+      },
+      "skeleton": false,
+      "boilerplate": false,
+      "facts_preserved": true,
+      "missing_uuids": [],
+      "invented_uuids": [],
+      "notes": "all checks passed"
+    },
+    {
+      "source_id": "01a26900-f974-76c2-864c-f9907160ac4a",
+      "sha256": "dfaeb731625f62d094db9b1ed03d6f7bfb00a861246441114349d845a3671ac6",
+      "category": "statement-of-intent",
+      "verdict": "PASS",
+      "section_lengths": {
+        "Intended use": 778,
+        "Ownership": 2593,
+        "Measures of effectiveness": 617
+      },
+      "skeleton": false,
+      "boilerplate": false,
+      "facts_preserved": true,
+      "missing_uuids": [],
+      "invented_uuids": [],
+      "notes": "all checks passed"
+    },
+    {
+      "source_id": "01a26900-fb3b-70a1-8c7e-d026566980b4",
+      "sha256": "d0e6a623d314459dd8e8a053717fc4e141ea18066b32c854d329b15a1527c3bf",
+      "category": "statement-of-intent",
+      "verdict": "PASS",
+      "section_lengths": {
+        "Intended use": 675,
+        "Ownership": 2276,
+        "Measures of effectiveness": 485
+      },
+      "skeleton": false,
+      "boilerplate": false,
+      "facts_preserved": true,
+      "missing_uuids": [],
+      "invented_uuids": [],
+      "notes": "all checks passed"
+    },
+    {
+      "source_id": "01a26900-fce3-71f5-881b-af7f025ee195",
+      "sha256": "e003283a10a7ec56ecc6736ff054aa3683e5cd48b77353926b1e42f45ef0af2b",
+      "category": "statement-of-intent",
+      "verdict": "PASS",
+      "section_lengths": {
+        "Intended use": 669,
+        "Ownership": 2421,
+        "Measures of effectiveness": 545
+      },
+      "skeleton": false,
+      "boilerplate": false,
+      "facts_preserved": true,
+      "missing_uuids": [],
+      "invented_uuids": [],
+      "notes": "all checks passed"
+    },
+    {
+      "source_id": "01a26900-feb7-7088-b741-dc74f0c99373",
+      "sha256": "2ac49199a66b60ef2646bc3fa1e6d3499702c12b71a24f6f32bdcd46d01e0108",
+      "category": "statement-of-intent",
+      "verdict": "PASS",
+      "section_lengths": {
+        "Intended use": 719,
+        "Ownership": 2609,
+        "Measures of effectiveness": 597
+      },
+      "skeleton": false,
+      "boilerplate": false,
+      "facts_preserved": true,
+      "missing_uuids": [],
+      "invented_uuids": [],
+      "notes": "all checks passed"
+    },
+    {
+      "source_id": "01a26901-00f4-715b-b6d0-2f5ba315ebb9",
+      "sha256": "3bec69de1c385a09f0dc5f9904b6447c17f21a1484644c3378094ff18d2e5cd1",
+      "category": "statement-of-intent",
+      "verdict": "PASS",
+      "section_lengths": {
+        "Intended use": 3432,
+        "Ownership": 3099,
+        "Measures of effectiveness": 3137
+      },
+      "skeleton": false,
+      "boilerplate": false,
+      "facts_preserved": true,
+      "missing_uuids": [],
+      "invented_uuids": [],
+      "notes": "all checks passed"
+    },
+    {
+      "source_id": "01a26f94-540f-7729-a382-34a35e30ec0a",
+      "sha256": "542ab5b368a9ca493af4bb812f9e9bb3ee2a757b1bdf51463d4d1ba1c50e723f",
+      "category": "project-brief",
+      "verdict": "PASS",
+      "section_lengths": {
+        "Outcome": 388,
+        "Boundary": 1000,
+        "Reuse sources": 1025,
+        "Inception units": 260,
+        "Dependencies": 655,
+        "Acceptance": 543,
+        "Capabilities": 234,
+        "Plan": 374
+      },
+      "skeleton": false,
+      "boilerplate": false,
+      "facts_preserved": true,
+      "missing_uuids": [],
+      "invented_uuids": [],
+      "notes": "all checks passed"
+    },
+    {
+      "source_id": "01a26f94-ab0b-7054-9a5c-c16c8c19c007",
+      "sha256": "9a4118341b429edd04a48ac486468a147c5dddeee13f9f9379b2fc69631eb092",
+      "category": "statement-of-architecture-work",
+      "verdict": "PASS",
+      "section_lengths": {
+        "Assignment": 628,
+        "Scope": 833,
+        "Responsibilities": 792,
+        "Acceptance criteria": 486,
+        "Contract": 588
+      },
+      "skeleton": false,
+      "boilerplate": false,
+      "facts_preserved": true,
+      "missing_uuids": [],
+      "invented_uuids": [],
+      "notes": "all checks passed"
+    }
+  ]
+}

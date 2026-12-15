@@ -123,11 +123,7 @@ pub fn analyse_with_ux(evidence: &PageEvidence, claims: &[ux::UxClaim]) -> Repor
     findings.extend(ux::guard(&evidence.document, claims));
     let findings = dedupe(findings);
     let scorecard = scorecard(&findings);
-    Report {
-        url: evidence.document.url.clone(),
-        findings,
-        scorecard,
-    }
+    Report::new(evidence.document.url.clone(), findings, scorecard)
 }
 
 /// Score a rendered artifact (the source's `/api/brand/score-artifact`): the SEO base scan, the
@@ -142,11 +138,7 @@ pub fn score_artifact(document: &Document) -> Report {
     findings.extend(perf::scan(&evidence));
     let findings = dedupe(findings);
     let scorecard = scorecard(&findings);
-    Report {
-        url: document.url.clone(),
-        findings,
-        scorecard,
-    }
+    Report::new(document.url.clone(), findings, scorecard)
 }
 
 /// The before/after delta of two rendered artifacts (the source's `/api/brand/score-delta`).
@@ -350,11 +342,7 @@ pub fn coverage(routes: &[RouteEvidence], pages: &[Document]) -> Report {
     // No dedupe: each destination is a distinct item, and the rubric's dedupe keys on `check_id`,
     // so it would collapse two missing destinations into one finding.
     let scorecard = scorecard(&findings);
-    Report {
-        url: String::new(),
-        findings,
-        scorecard,
-    }
+    Report::new(String::new(), findings, scorecard)
 }
 
 fn coverage_finding(

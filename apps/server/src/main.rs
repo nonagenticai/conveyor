@@ -302,7 +302,7 @@ enum AdminCommand {
         write: Option<PathBuf>,
     },
     /// Seal a tenant's BYO token for an upstream service (`laya`, `inference`, `speech`, `strata`,
-    /// `lean4`). Never prints it.
+    /// `lean4`, `image_gen`). Never prints it.
     UpstreamToken {
         /// The tenant slug.
         #[arg(long)]

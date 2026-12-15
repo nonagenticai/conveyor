@@ -1,0 +1,42 @@
+{
+ "laya.classify": {
+  "answers": {
+   "decision": {
+    "choice": "pass",
+    "confidence": 0.6326,
+    "probabilities": {
+     "fail": 0.1837,
+     "pass": 0.8163
+    },
+    "type": "choice"
+   }
+  },
+  "confidence": 0.6326,
+  "model": "laya-english-0.4.2"
+ },
+ "media.transcribe": {
+  "document": {
+   "content_type": "text/plain",
+   "id": "01a27399-6fdb-7589-8632-51891f10ac02",
+   "size_bytes": 87
+  },
+  "text": "Convey are live proof, 2026-12-14. The remaining tools answer through the tenant rouse."
+ },
+ "produce.script": {
+  "first_shot": "The camera pans in from the top of the screen to reveal a close\u2011up of the conveyor logo on a blue card.",
+  "model": null,
+  "shots": 8
+ },
+ "produce.speech": {
+  "audio_base64_omitted_chars": 419372,
+  "document": {
+   "content_type": "audio/wav",
+   "id": "01a27399-0b8b-7378-908c-278250d05c3b",
+   "size_bytes": 314528
+  },
+  "duration_sec": 6.551041666666666,
+  "format": "wav",
+  "provider": "kokoro",
+  "voice": "af_heart"
+ }
+}

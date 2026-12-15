@@ -172,6 +172,10 @@ pub struct ProjectReopenIn {
     pub reason: String,
     /// The decision that authorises the reopen; recorded under `meta.reopen_decision_ref`.
     pub decision_ref: String,
+    /// The measured cost of the reopen; recorded under `meta.reopen_cost`.
+    pub cost: String,
+    /// What the reopen covers; recorded under `meta.reopen_scope`.
+    pub scope: String,
 }
 
 /// `projects.close` — a status-guarded transition, not a version-guarded edit.
@@ -225,10 +229,11 @@ pub struct ProjectUpdateIn {
     pub meta: Option<Value>,
 }
 
-/// `projects.execute` — start (or re-attach to) the project's durable execution task.
+/// `projects.execute` — start (or re-attach to) the project's start-process run on its start
+/// card (#2609).
 ///
 /// The action is S06c's task *start*: over `/mcp` it returns `resultType:"task"` whose task id
-/// is the run it created. Over HTTP it returns the run itself.
+/// is the start-card run it started (or re-attached to). Over HTTP it returns the run itself.
 #[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
 pub struct ProjectExecuteIn {
     /// The project to execute.

@@ -657,7 +657,7 @@ async fn resolve_bound(
                 let Some(grant) = anatomy.enabled_grant(&canonical) else {
                     continue;
                 };
-                if !effect.admitted_by(grant.max_side_effect) {
+                if !crate::spec::admitted_by(effect, grant.max_side_effect) {
                     continue;
                 }
             }

@@ -5,10 +5,9 @@
 //! package relies on: a call step starts a published procedure under the parent's own step, and
 //! the tree refuses a fifth level with a typed refusal rather than a second scheduler.
 //!
-//! P11.3.2's blueprint-procedure-step form is BLOCKED on #2064's executor: the merged builder
-//! compiles a blueprint's phases into `action` nodes (`crates/produce/src/define.rs:153`), so no
-//! phase is a procedure step yet. That test is `#[ignore]`d with the block in its reason, so a
-//! green suite is never read as a pass for it.
+//! P11.3.2's blueprint-procedure-step form is live: a blueprint phase that binds a published
+//! procedure compiles to a `procedure` node carrying its key and caller input, while an unbound
+//! phase stays an `action` node (`crates/produce/src/define.rs`).
 
 mod support;
 
@@ -418,12 +417,8 @@ async fn a_call_step_starts_a_child_procedure_under_the_parent() {
 }
 
 /// @verify=P11.3.2
-///
-/// BLOCKED, not passed: the merged #2064 executor compiles a blueprint's phases into serial
-/// `action` nodes (`crates/produce/src/define.rs:153`), so no phase is a procedure step on this
-/// tree. The test states the scenario's intended shape; the day the executor emits procedure
-/// nodes, removing the `ignore` is the whole change.
-#[ignore = "#2064's executor emits action nodes (crates/produce/src/define.rs:153), so no blueprint phase is a procedure step yet"]
+/// @verify=BP7.1
+/// @verify=BP7.2
 #[test]
 fn a_blueprint_phase_runs_as_a_procedure_step() {
     use std::collections::BTreeMap;
@@ -447,9 +442,29 @@ fn a_blueprint_phase_runs_as_a_procedure_step() {
         }
     }
 
+    const PROCEDURE: &str = "merqi.produce.authoring";
+
+    // The seed publishes the authoring procedure the bound test blueprint names.
+    let root = env!("CARGO_MANIFEST_DIR");
+    let seed_path = format!("{root}/../../seed/content-produce-procedures.json");
+    let raw = std::fs::read_to_string(&seed_path)
+        .unwrap_or_else(|error| panic!("read {seed_path}: {error}"));
+    let seed: Value =
+        serde_json::from_str(&raw).unwrap_or_else(|error| panic!("parse {seed_path}: {error}"));
+    assert!(
+        seed.get("procedures")
+            .and_then(Value::as_array)
+            .expect("procedures is an array")
+            .iter()
+            .any(|row| row["key"] == PROCEDURE),
+        "the seed publishes {PROCEDURE}"
+    );
+
     let names = conveyor_actions::registry().names();
     let loaded = manifest::load_all(&names).expect("the committed blueprints load");
-    let mut compiled = None;
+
+    // No committed production blueprint binds a procedure until the seed installs it by default,
+    // so every committed phase still compiles to an action node.
     for blueprint in loaded
         .blueprints
         .iter()
@@ -461,19 +476,327 @@ fn a_blueprint_phase_runs_as_a_procedure_step() {
             .filter(|phase| needs_caller_input(phase))
             .map(|phase| (phase.id.clone(), json!({})))
             .collect();
-        if let Ok(definition) = conveyor_produce::define::build(blueprint, &inputs) {
-            compiled = Some(definition);
-            break;
+        let definition = conveyor_produce::define::build(blueprint, &inputs)
+            .unwrap_or_else(|error| panic!("{}: {error}", blueprint.key));
+        for (node, phase) in definition.nodes.iter().zip(&blueprint.phases) {
+            assert_eq!(
+                node.kind,
+                NodeKindTag::Action,
+                "{} phase {:?} stays an action node",
+                blueprint.key,
+                phase.id
+            );
+            assert_eq!(node.action.as_deref(), Some(phase.action.as_str()));
+            assert!(node.procedure_key.is_none());
         }
     }
-    let definition = compiled.expect("a production blueprint compiles");
-    assert!(!definition.nodes.is_empty(), "a blueprint has phases");
-    for node in &definition.nodes {
-        assert_eq!(
-            node.kind,
-            NodeKindTag::Procedure,
-            "phase {:?} runs as a procedure step, not an action node",
-            node.id
-        );
+
+    // BP7.1: a blueprint whose phases bind the published procedure compiles them as procedure
+    // steps, while its unbound phases stay action nodes.
+    for (key, bound_ids) in [
+        ("action_reel", vec!["brief"]),
+        ("generic", vec!["brief", "script", "storyboard"]),
+    ] {
+        let mut blueprint = loaded
+            .blueprints
+            .iter()
+            .find(|blueprint| blueprint.key == key)
+            .unwrap_or_else(|| panic!("{key} is committed"))
+            .clone();
+        for id in &bound_ids {
+            let phase = blueprint
+                .phases
+                .iter_mut()
+                .find(|phase| phase.id == *id)
+                .unwrap_or_else(|| panic!("{key} has phase {id}"));
+            phase.procedure_key = Some(PROCEDURE.to_owned());
+        }
+        let inputs: BTreeMap<String, Value> = blueprint
+            .phases
+            .iter()
+            .filter(|phase| needs_caller_input(phase))
+            .map(|phase| (phase.id.clone(), json!({})))
+            .collect();
+        let definition = conveyor_produce::define::build(&blueprint, &inputs)
+            .unwrap_or_else(|error| panic!("{key}: {error}"));
+        assert_eq!(definition.nodes.len(), blueprint.phases.len());
+        for (node, phase) in definition.nodes.iter().zip(&blueprint.phases) {
+            if bound_ids.contains(&phase.id.as_str()) {
+                assert_eq!(
+                    node.kind,
+                    NodeKindTag::Procedure,
+                    "phase {:?} binds {PROCEDURE:?} and runs as a procedure step, not an action node",
+                    node.id
+                );
+                assert_eq!(
+                    node.procedure_key.as_deref(),
+                    Some(PROCEDURE),
+                    "phase {:?} carries its procedure key",
+                    node.id
+                );
+                assert!(
+                    node.inputs.is_some(),
+                    "phase {:?} carries its caller input template",
+                    node.id
+                );
+                assert!(
+                    node.action.is_none(),
+                    "phase {:?} is a procedure step, not an action node",
+                    node.id
+                );
+            } else {
+                assert_eq!(
+                    node.kind,
+                    NodeKindTag::Action,
+                    "unbound phase {:?} stays an action node",
+                    node.id
+                );
+                assert_eq!(
+                    node.action.as_deref(),
+                    Some(phase.action.as_str()),
+                    "phase {:?} keeps its action",
+                    node.id
+                );
+                assert!(
+                    node.procedure_key.is_none(),
+                    "unbound phase {:?} names no procedure",
+                    node.id
+                );
+            }
+        }
+        assert_eq!(definition.edges.len(), blueprint.phases.len() - 1);
     }
+}
+
+/// A bound blueprint phase executes through the workflow executor as a procedure step: the
+/// compiled definition starts the published procedure as a child run under the phase's step.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_bound_blueprint_phase_executes_as_a_procedure_step() {
+    use std::collections::BTreeMap;
+
+    use conveyor_domain::process::ActionFacts;
+    use conveyor_produce::{define, manifest};
+    use conveyor_workflow::definition::{NodeKindTag, PublishFacts, validate_publish};
+
+    const PROCEDURE: &str = "merqi.produce.authoring";
+
+    let (pg, running, seeded) = fixture().await;
+
+    // Publish both halves the procedure step needs: the SOP key the definition validator checks
+    // and the published process key `start_procedure` starts at runtime.
+    let sop = support::publish_sop(&running, PROCEDURE).await;
+    let process = create_process(
+        &running,
+        TOKEN,
+        PROCEDURE,
+        &sop,
+        json!([{"action": "cards.get", "input_template": {"id": "{{card.id}}"}}]),
+    )
+    .await;
+    publish(&running, TOKEN, &process).await;
+
+    // Compile an in-memory blueprint whose brief phase binds the published procedure.
+    let names = conveyor_actions::registry().names();
+    let loaded = manifest::load_all(&names).expect("the committed blueprints load");
+    let mut blueprint = loaded
+        .blueprints
+        .iter()
+        .find(|blueprint| blueprint.key == "action_reel")
+        .expect("action_reel is committed")
+        .clone();
+    blueprint
+        .phases
+        .iter_mut()
+        .find(|phase| phase.id == "brief")
+        .expect("action_reel has a brief phase")
+        .procedure_key = Some(PROCEDURE.to_owned());
+    let inputs: BTreeMap<String, Value> = blueprint
+        .phases
+        .iter()
+        .map(|phase| (phase.id.clone(), json!({})))
+        .collect();
+    let definition = define::build(&blueprint, &inputs).expect("the bound blueprint compiles");
+    assert_eq!(definition.nodes[0].kind, NodeKindTag::Procedure);
+
+    // Publish validation accepts the definition because the bound procedure key is published.
+    let facts: Vec<ActionFacts> = conveyor_actions::registry()
+        .iter()
+        .map(|spec| ActionFacts {
+            name: spec.name.to_string(),
+            idempotent: spec.idempotent,
+        })
+        .collect();
+    let procedures = vec![PROCEDURE.to_owned()];
+    validate_publish(
+        &definition,
+        &PublishFacts {
+            actions: &facts,
+            procedures: &procedures,
+            gates: &[],
+        },
+    )
+    .expect("the bound procedure key is published");
+
+    // Store and publish the compiled definition as a workflow.
+    let definition_doc = serde_json::to_value(&definition).expect("definition serializes");
+    let (status, body) = running
+        .invoke(
+            "workflows.create",
+            TOKEN,
+            json!({
+                "key": format!("fabric-bound-{}", Uuid::now_v7().simple()),
+                "title": "Bound blueprint procedure step",
+                "definition": definition_doc,
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 201, "{body}");
+    let workflow_id = text(output(&body), "workflow_id");
+    let (status, body) = running
+        .invoke(
+            "workflows.publish",
+            TOKEN,
+            json!({"workflow_id": workflow_id}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{body}");
+
+    let (board, lane) = board_and_lane(&running, TOKEN).await;
+    let card = create_card(&running, TOKEN, &board, &lane).await;
+    let project: Uuid = sqlx::query_scalar("SELECT project_id FROM board WHERE id = $1")
+        .bind(Uuid::parse_str(&board).expect("board id"))
+        .fetch_one(&pg.super_pool)
+        .await
+        .expect("the board's project");
+    let (status, body) = running
+        .invoke(
+            "workflow_runs.start",
+            TOKEN,
+            json!({
+                "workflow_id": workflow_id,
+                "project_id": project,
+                "card_id": card,
+                "inputs": define::run_inputs(&inputs),
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 201, "{body}");
+    let run_id = text(output(&body), "id");
+    let run_uuid = Uuid::parse_str(&run_id).expect("run id");
+
+    // One tick runs the bound brief phase: it starts the child procedure and parks on it.
+    conveyor_actions::workflow::node::execute_node(
+        &pg.runtime,
+        seeded.tenant,
+        "conveyor",
+        run_uuid,
+    )
+    .await
+    .unwrap_or_else(|failure| panic!("workflow tick: {}", failure.message));
+
+    let (node_id, action, status, step_id, step_output): (
+        Option<String>,
+        String,
+        String,
+        Uuid,
+        Value,
+    ) = sqlx::query_as(
+        "SELECT node_id, action, status, id, output FROM run_step
+          WHERE tenant_id = $1 AND run_id = $2 AND position = 1 AND attempt = 1",
+    )
+    .bind(seeded.tenant_id)
+    .bind(run_uuid)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("the brief run_step row");
+    assert_eq!(node_id.as_deref(), Some("brief"));
+    assert_eq!(
+        action, PROCEDURE,
+        "the procedure step records its procedure key"
+    );
+    assert_eq!(
+        status, "running",
+        "the bound phase is parked on its child procedure"
+    );
+    let child_id = step_output["child_run_id"]
+        .as_str()
+        .expect("the step records its child run id")
+        .to_owned();
+    let child_uuid = Uuid::parse_str(&child_id).expect("child run id");
+
+    let (parent_run, child_workflow_step, depth, child_status, child_step): (
+        Option<Uuid>,
+        Option<Uuid>,
+        i32,
+        String,
+        Option<Uuid>,
+    ) = sqlx::query_as(
+        "SELECT parent_run_id, workflow_step_id, depth, status, step_id FROM run
+          WHERE tenant_id = $1 AND id = $2",
+    )
+    .bind(seeded.tenant_id)
+    .bind(child_uuid)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("the child procedure run");
+    assert_eq!(
+        parent_run,
+        Some(run_uuid),
+        "the child procedure runs under the blueprint run"
+    );
+    assert_eq!(
+        child_workflow_step,
+        Some(step_id),
+        "the run-tree edge names the bound phase's run_step"
+    );
+    assert_eq!(depth, 1, "a child sits one level below its parent");
+    assert_eq!(child_status, "running");
+    assert_eq!(
+        child_step, None,
+        "a workflow child names no process_step (the edge is a run_step, 0037)"
+    );
+
+    // Execute the child procedure's step, then tick the parent once: the bound phase settles.
+    conveyor_actions::process::step::execute_step(
+        &pg.runtime,
+        seeded.tenant,
+        "conveyor",
+        child_uuid,
+        1,
+        1,
+    )
+    .await
+    .unwrap_or_else(|failure| panic!("child step: {}", failure.message));
+    conveyor_actions::workflow::node::execute_node(
+        &pg.runtime,
+        seeded.tenant,
+        "conveyor",
+        run_uuid,
+    )
+    .await
+    .unwrap_or_else(|failure| panic!("settling tick: {}", failure.message));
+
+    let (status, output): (String, Value) = sqlx::query_as(
+        "SELECT status, output FROM run_step
+          WHERE tenant_id = $1 AND run_id = $2 AND position = 1 AND attempt = 1",
+    )
+    .bind(seeded.tenant_id)
+    .bind(run_uuid)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("the settled brief row");
+    assert_eq!(
+        status, "succeeded",
+        "the bound phase succeeds once its child procedure does"
+    );
+    assert_eq!(output["child_run_id"], json!(child_id));
 }
