@@ -13,6 +13,7 @@ use serde_json::{Value, json};
 use crate::api::{ApiError, InvokeOptions, Page};
 use crate::components::{Empty, ErrorPanel, Planned, StatusPill, age, short_id};
 use crate::records::RecordsPanel;
+use crate::screens::walk_reads::WalkReads;
 use crate::sheet::ActionSheet;
 use crate::state::AppCtx;
 
@@ -451,6 +452,7 @@ pub fn AdminScreen() -> impl IntoView {
                 }
                 .into_any()
             }}
+        <WalkReads title="Admin".to_owned() actions=vec!["tenants.get"]/>
         </section>
     }
 }

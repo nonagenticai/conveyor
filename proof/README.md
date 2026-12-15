@@ -34,7 +34,10 @@ Lean backend sources into `proof/aeneas-lean`, then runs `lake update`,
 `aeneas` package from that copied directory; `proof/Proof.lean` imports
 `ProofCore` and proves `PROOF-ORDER` over the extracted `Step.requires`, the three wave-1
 statements (`WAVE1-RUN-STATUS`, `WAVE1-APPROVAL`, `WAVE1-VERSION`) and the three wave-2
-statements (`WAVE2-EFFECT`, `WAVE2-SCOPE`, `WAVE2-WIP`).
+statements (`WAVE2-EFFECT`, `WAVE2-SCOPE`, `WAVE2-WIP`). It also proves the first acceptance
+scenario theorem, `svc_10_2_holds`: the extracted `board::decide_move` kernel refines the
+normative `Conveyor.Domain.Board` theory and discharges the compiled AS-10 `cards.move`
+contract; `proof/scripts/verify-slice.sh svc_10_2_holds` checks its standard-axiom footprint.
 
 ## Where the Lean toolchain and package cache live
 
@@ -382,3 +385,15 @@ already reads from `proofs.list`, including the recorded source and canonical fa
 
 Publication is read-only — `proofs.json` and `proofs.catalogue` render recorded rows and compute
 no verdict — so it adds no gate and changes none.
+
+## Acceptance contracts (#2649)
+
+`docs/plans/proof-bridge.md` is the design for taking the service acceptance Gherkin as the
+input instead of hand-written `[[obligation]]` rows. `conveyor-spec-ir contracts` compiles the
+57 `@verify=svc-*` scenarios in `docs/plans/architecture/services/AS-*.md` through
+`proof/bindings/*.toml` into `proof/contracts/contracts.json` and
+`proof/lean/Conveyor/Scenarios.lean`; every scenario is either a contract or a named gap, and
+`--check` fails on a stale or hand-edited output. The generated Lean carries the
+`Scenario.WellFormed` structural proposition only; domain theory and semantic obligations arrive
+with the Rust bridge slice. `proof/scripts/verify-lean.py` is the verifier control that refuses
+`sorry`, custom axioms and per-proof native axioms by reading `#print axioms`.

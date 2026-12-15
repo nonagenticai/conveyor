@@ -75,7 +75,9 @@ jobs:
     permissions:
       contents: read
       pull-requests: read
+      actions: read
     outputs:
+      merge_proven: ${{ steps.mergeproven.outputs.merge_proven }}
       docs_only: ${{ steps.classify.outputs.docs_only }}
       generated_only: ${{ steps.classify.outputs.generated_only }}
       image_needed: ${{ steps.classify.outputs.image_needed }}
@@ -192,6 +194,27 @@ jobs:
           if [ "$non_docs" -eq 0 ]; then
             echo "docs_only=true" >> "$GITHUB_OUTPUT"
           fi
+      # #2684: on a push to main, ask whether the merge queue proved this exact SHA. Fail safe:
+      # any lookup error or non-true answer writes false, so every gate still runs.
+      - id: mergeproven
+        if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          SHA: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          if out=$(python3 scripts/ci/merge_proven.py --repo "$REPO" --sha "$SHA" 2>&1); then
+            result="$(printf '%s\n' "$out" | head -1)"
+            if [ "$result" = "true" ]; then
+              echo "merge_proven=true" >> "$GITHUB_OUTPUT"
+            else
+              echo "merge_proven=false" >> "$GITHUB_OUTPUT"
+            fi
+          else
+            echo "::warning title=merge_proven lookup failed::$out"
+            echo "merge_proven=false" >> "$GITHUB_OUTPUT"
+          fi
 
   # The Lean delivery model and its negative controls (#1756). The model is core Lean and lives
   # under docs/, so this job is deliberately not path-filtered: a docs-only PR can change it, and
@@ -250,8 +273,9 @@ jobs:
   checks-fast:
     needs: classify
     # Generated-only changes take the fast path on a PR and the queue (classify proves the JSON);
-    # a push to main always runs the gates, because it builds the image that carries the data.
-    if: ${{ !github.event.repository.private && needs.classify.outputs.docs_only != 'true' && (github.event_name == 'push' || needs.classify.outputs.generated_only != 'true') && github.event_name != 'merge_group' }}
+    # a push to main always runs the gates, because it builds the image that carries the data —
+    # unless the merge queue proved this exact SHA (#2684). The queue now runs this job too.
+    if: ${{ !github.event.repository.private && needs.classify.outputs.docs_only != 'true' && (github.event_name == 'push' || needs.classify.outputs.generated_only != 'true') && !(github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.classify.outputs.merge_proven == 'true') }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     env:
@@ -305,7 +329,7 @@ jobs:
           set -euo pipefail
           uv run --no-project --python 3.14.10 python -c 'import sys; assert sys.version_info >= (3, 14, 6), sys.version'
           PYTHONPATH=scripts/ci uv run --no-project --python 3.14.10 python -m conveyor_ci selftest --all
-          uvx ruff==0.17.6 check scripts/ci/conveyor_ci scripts/ci/ci_timing.py scripts/ci/merge_verdict.py scripts/ci/gh_shards.py
+          uvx ruff==0.17.6 check scripts/ci/conveyor_ci scripts/ci/ci_timing.py scripts/ci/merge_verdict.py scripts/ci/merge_proven.py scripts/ci/gh_shards.py
           uvx ruff==0.17.6 format --check scripts/ci/conveyor_ci
           uvx ty==0.0.115 check scripts/ci/conveyor_ci
           # Mutation control: a linter that cannot fail has gated nothing. An unused import must
@@ -363,6 +387,9 @@ jobs:
       - name: issue-dor dispatchable trigger fixture
         run: bash scripts/ci/tests/issue_dor_dispatch.sh
 
+      - name: per-path destination stub fixtures
+        run: bash scripts/ci/tests/stub_paths.sh
+
       - name: PR contract fixtures
         run: bash scripts/ci/tests/pr_contract.sh
 
@@ -408,6 +435,9 @@ jobs:
 
       - name: BDD-gap census fixtures
         run: bash scripts/ci/tests/classify_bdd_gaps.sh
+
+      - name: merge-proven lookup fixtures (#2684)
+        run: bash scripts/ci/tests/merge_proven.sh
 
       - name: merge verdict fixtures
         run: bash scripts/ci/tests/merge_verdict.sh
@@ -563,7 +593,8 @@ jobs:
   # Secret scan. Dir-mode fingerprints are what `.betterleaksignore` holds (see its header), and a
   # full-tree scan is the honest one for a repo whose whole point is being public.
   secret-scan:
-    if: ${{ !github.event.repository.private }}
+    needs: classify
+    if: ${{ !github.event.repository.private && !(github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.classify.outputs.merge_proven == 'true') }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -604,7 +635,7 @@ jobs:
     needs: classify
     # Runs on the queue too: a required context that never reports on `merge_group` stalls every
     # entry until timeout, so the DCO step could not become required until this job ran there.
-    if: ${{ !github.event.repository.private }}
+    if: ${{ !github.event.repository.private && !(github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.classify.outputs.merge_proven == 'true') }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     permissions:
@@ -734,6 +765,13 @@ jobs:
         run: |
           set -euo pipefail
           bash scripts/ci/fetch-design-pack.sh
+          # #2414: the rolling design-pack-live ref can lag the live record while a record PR is
+          # in flight. The design-precheck and design-pack jobs materialise the database-derived
+          # bundle (refs/heads/design-pack-data) so the registers and the ledger compare against
+          # the live snapshot, not a stale shared snapshot; policy must read the same bundle or
+          # a new register row (ADR, decision) fails gov_registers here until the live ref is
+          # republished, which itself requires the row's source on main.
+          bash scripts/ci/install-design-pack-data.sh refs/heads/design-pack-data
           # PACK_CARRY_REGISTER=1 matches the design-pack builder (#2005): a register-advancing
           # branch (a new SPEC decision with no seeded row yet) derives packages the fetched ref,
           # which only a prior publish can advance, cannot carry — the strict write guard deadlocks
@@ -816,7 +854,8 @@ jobs:
   # the other half of the rule: internal hostnames, tailnet addresses and private repo paths.
   # Run the same script locally before pushing: `bash scripts/ci/no-private-refs.sh`.
   no-private-refs:
-    if: ${{ !github.event.repository.private }}
+    needs: classify
+    if: ${{ !github.event.repository.private && !(github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.classify.outputs.merge_proven == 'true') }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -841,6 +880,30 @@ jobs:
   # design-pack-publish's 30, and ONE pinned cache carries both install paths so a warm run pays
   # seconds for setup. `scripts/ci/tests/design_pack_cap.sh` asserts the cap, the single cache
   # step and the per-check timing at the head; it runs in the data list below.
+  # The admission-control precheck (#2657): a fast, path-gated subset of the design-pack data list
+  # (scripts/ci/design-pack.sh --precheck) that gates the four package shards, so a design change
+  # starts them at minute ~2 instead of after the ~12-minute full pack. It materialises only the
+  # database-derived snapshot (fetch + install; no source-derived rebuild, no playwright) and runs
+  # the ~8 s tree/schema/claims checks. The full `design-pack` job below still runs in parallel,
+  # remains a required context, and its failure still reds `checks`.
+  design-precheck:
+    needs: classify
+    if: ${{ !github.event.repository.private && needs.classify.outputs.design_needed == 'true' && !(github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.classify.outputs.merge_proven == 'true') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - name: the pack's fast schema and claims precheck
+        timeout-minutes: 3
+        env:
+          # The same database-derived bundle the design-pack data step validates against (#2414).
+          PACK_DATA_REF: refs/heads/design-pack-data
+        run: bash scripts/ci/design-pack.sh --precheck
+
   design-pack:
     needs: classify
     # Runs when a design input changed, and on the merge queue so the pack is checked on the
@@ -849,7 +912,7 @@ jobs:
     # (measured 2026-12-14; ruleset 27178695 contributes only the merge queue). A red design-pack
     # also reds `checks` through the skipped-shard branch. The setup measurement and the three
     # killed runs are in the block above.
-    if: ${{ !github.event.repository.private && (needs.classify.outputs.design_needed == 'true' || (github.event_name == 'push' && github.ref == 'refs/heads/main')) }}
+    if: ${{ !github.event.repository.private && (needs.classify.outputs.design_needed == 'true' || (github.event_name == 'push' && github.ref == 'refs/heads/main')) && !(github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.classify.outputs.merge_proven == 'true') }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     # #1675 re-audit: the dry run writes the control snapshot the publish would commit, so it
@@ -1001,7 +1064,7 @@ jobs:
     # passing result ... for db-guard.1 / db-guard.2" while `checks-shard` was `skipping` on the
     # same run. The contract still gates merge: the `checks` aggregate below requires it on
     # `pull_request`; only the shard's ordering changed.
-    needs: [classify, policy, no-private-refs, design-pack]
+    needs: [classify, policy, no-private-refs, design-precheck]
     # THE PR AND QUEUE SUITE (#1152, extended to the PR by #1489, narrowed by #1885,
     # re-scoped onto the queue by #2575, stopped re-running on push-to-main by #2635). It runs on
     # `pull_request` (the PR's required verdict), a manual dispatch, and `merge_group` — the merge
@@ -1013,8 +1076,10 @@ jobs:
     # generated-only pull request.
     # Admission control (#2101): 22 of the 35 open PRs are red on design-pack from one base
     # defect; 4 shards each is ~88 job-slots spent on runs that cannot merge, and `checks` is
-    # already red for those PRs because design-pack is a required check.
-    if: ${{ always() && needs.classify.result == 'success' && !github.event.repository.private && github.event_name != 'push' && needs.classify.outputs.docs_only != 'true' && needs.classify.outputs.generated_only != 'true' && (needs.policy.result == 'success' || needs.policy.result == 'skipped') && (needs.no-private-refs.result == 'success' || needs.no-private-refs.result == 'skipped') && (needs.design-pack.result == 'success' || needs.design-pack.result == 'skipped') }}
+    # already red for those PRs because design-pack is a required check. Since #2657 the gate is
+    # the fast `design-precheck` (subset of the data list, ~1 min with snapshot materialisation),
+    # not the full `design-pack`: the pack runs in parallel and no longer delays shard start.
+    if: ${{ always() && needs.classify.result == 'success' && !github.event.repository.private && github.event_name != 'push' && needs.classify.outputs.docs_only != 'true' && needs.classify.outputs.generated_only != 'true' && (needs.policy.result == 'success' || needs.policy.result == 'skipped') && (needs.no-private-refs.result == 'success' || needs.no-private-refs.result == 'skipped') && (needs.design-precheck.result == 'success' || needs.design-precheck.result == 'skipped') }}
     # GitHub-hosted only. The 2026-11-30 estate-pool routing was reverted 2026-12-01 on
     # measurement (#1152): the single max=1 estate runner was 1.8x slower per shard (2930 s vs
     # 1656 s for the same work) and queued concurrent jobs 5-17 min, while GitHub-hosted starts
@@ -1483,7 +1548,7 @@ jobs:
   checks:
     # #2470 consolidates the retired evidence-ratchet/delivery-governance/lint jobs into `policy`;
     # scenario-attest and policy are both existing jobs in this file. No source conflict lost.
-    needs: [classify, checks-fast, checks-shard, scenario-attest, checks-merge, policy, design-pack, pr-contract, lean-model, no-private-refs]
+    needs: [classify, checks-fast, checks-shard, scenario-attest, checks-merge, policy, design-precheck, design-pack, pr-contract, lean-model, no-private-refs]
     if: ${{ always() && !github.event.repository.private }}
     # Only a push to main, or a PR headed in this repository, runs the trusted pool. NOT merge_group:
     # its ref carries the pull request's own workflow file, and a fork can edit `runs-on` inside it,
@@ -1523,12 +1588,18 @@ jobs:
           PR_CONTRACT_RESULT: ${{ needs.pr-contract.result }}
           LEAN_RESULT: ${{ needs.lean-model.result }}
           NO_PRIVATE_REFS_RESULT: ${{ needs.no-private-refs.result }}
+          DESIGN_PRECHECK_RESULT: ${{ needs.design-precheck.result }}
           DESIGN_PACK_RESULT: ${{ needs.design-pack.result }}
           DOCS_ONLY: ${{ needs.classify.outputs.docs_only }}
           GENERATED_ONLY: ${{ needs.classify.outputs.generated_only }}
+          MERGE_PROVEN: ${{ needs.classify.outputs.merge_proven }}
           EVENT_NAME: ${{ github.event_name }}
         run: |
           set -euo pipefail
+          proven_push=false
+          if [ "${EVENT_NAME}" = "push" ] && [ "${MERGE_PROVEN}" = "true" ]; then
+            proven_push=true
+          fi
           # A needed job `cancelled` by concurrency supersession is NOT a verdict: a newer run on
           # the same ref carries the real one, and GitHub reads the latest check per name. Only a
           # `failure` is red here, so a superseded run never posts a false aggregate red (measured
@@ -1536,15 +1607,21 @@ jobs:
           # below and is not folded into the tolerance.)
           # The ratchet is checked before the docs-only short-circuit on purpose: a standard
           # change is docs/data-only, and that is exactly when the ratchet must speak.
-          # These three (checks-fast, lean-model, pr-contract) are advisory and skip by design on
-          # `merge_group`; on a pull_request they skip only on the documented docs-only/
-          # generated-only paths, so `skipped` is never a failure signal for them (measured
+          # `checks-fast` now runs on `merge_group` (#2684); `lean-model` and `pr-contract` are
+          # advisory and skip by design on `merge_group`; on a pull_request the fast gate skips
+          # only on the documented docs-only/generated-only paths (measured
           # 2026-12-11: PR #2251's merge generation was all-success-or-skipped and `checks` still
           # failed). `policy` is not advisory: it runs on every non-private event and must pass.
           # #2470: one policy job carries lint, dco, the evidence ratchet and the
           # data-architecture gate. It runs on every non-private event and must pass; a `skipped`
           # policy is a defect, never a pass. Read before the docs-only short-circuit because the
           # catalogue is docs/data and a docs-only change must still be checked.
+          # #2684: on a proven push the gate jobs are skipped by design; fold policy's
+          # intentional skip into the pass verdict so the single policy rule below still reads
+          # "any other result is red" (and the data-architecture wiring check finds its exit).
+          if [ "${proven_push}" = "true" ] && [ "${POLICY_RESULT}" = "skipped" ]; then
+            POLICY_RESULT=success
+          fi
           if [ "${POLICY_RESULT}" = "failure" ]; then
             # #2470: name every failing gate from the policy job's own report in ONE red.
             # `set -e` would abort on the aggregate's non-zero verdict, so capture the exit
@@ -1570,6 +1647,12 @@ jobs:
           # are skipped by design and no other job would carry the failure (#789/#2101).
           if [ "${DESIGN_PACK_RESULT}" != "success" ] && [ "${DESIGN_PACK_RESULT}" != "skipped" ] && [ "${DESIGN_PACK_RESULT}" != "cancelled" ]; then
             echo "::error::design-pack finished '${DESIGN_PACK_RESULT}', not 'success'"
+            exit 1
+          fi
+          # The fast admission-control precheck is path-gated (`design_needed`), so `skipped` is
+          # legitimate; a failure reds `checks` and names itself rather than a bare skipped shard.
+          if [ "${DESIGN_PRECHECK_RESULT}" != "success" ] && [ "${DESIGN_PRECHECK_RESULT}" != "skipped" ] && [ "${DESIGN_PRECHECK_RESULT}" != "cancelled" ]; then
+            echo "::error::design-precheck finished '${DESIGN_PRECHECK_RESULT}', not 'success'"
             exit 1
           fi
           # The PR contract is read before the docs-only/generated short-circuit on purpose: a
@@ -1621,6 +1704,12 @@ jobs:
               echo "::error::scenario-attest finished '${SCENARIO_RESULT}' on the merge queue; expected skipped"
               exit 1
             fi
+            # #2684: the fast static gate runs on the queue too and must pass (skipped only on
+            # the generated-only path, which returned above).
+            if [ "${FAST_RESULT}" != "success" ] && [ "${FAST_RESULT}" != "cancelled" ]; then
+              echo "::error::checks-fast finished '${FAST_RESULT}' on the merge queue, not 'success'"
+              exit 1
+            fi
             echo "merge queue: the package-partitioned shards passed on the merged diff"
             exit 0
           fi
@@ -1633,14 +1722,18 @@ jobs:
               echo "::error::checks-shard finished '${SHARD_RESULT}' on a push, not 'skipped'"
               exit 1
             fi
-            echo "push: checks-shard skipped; the merge queue proved the merged tree (#2635)"
+            if [ "${proven_push}" = "true" ]; then
+              echo "push: merge_proven=true — the merge queue proved this SHA; gate jobs skipped and merge-verdict checks the proof (#2684)"
+            else
+              echo "push: checks-shard skipped; the merge queue proved the merged tree (#2635)"
+            fi
           else
             if [ "${SHARD_RESULT}" = "skipped" ] && [ "${EVENT_NAME}" = "pull_request" ]; then
               # The shard waits on the fast gates (#B3) — `policy` (lint, dco, ratchet and the
               # data-architecture gate) and `no-private-refs`; `pr-contract` is deliberately NOT a
               # need (#1910, the PR #1909 deadlock) and is read on its own above. Name the gate
               # that failed rather than reporting a bare skip.
-              echo "::error::checks-shard did not run: an upstream gate finished (policy=${POLICY_RESULT}, no-private-refs=${NO_PRIVATE_REFS_RESULT})"
+              echo "::error::checks-shard did not run: an upstream gate finished (policy=${POLICY_RESULT}, no-private-refs=${NO_PRIVATE_REFS_RESULT}, design-precheck=${DESIGN_PRECHECK_RESULT})"
               exit 1
             fi
             if [ "${SHARD_RESULT}" != "success" ] && [ "${SHARD_RESULT}" != "cancelled" ]; then
@@ -1710,7 +1803,7 @@ jobs:
   # still red, and a merge queue that never ran is not green. `always()` so a red run still
   # carries the named verdict. This job is not part of the required `checks` context.
   merge-verdict:
-    needs: [classify, checks-shard]
+    needs: [classify]
     if: ${{ always() && !github.event.repository.private && github.event_name == 'push' && github.ref == 'refs/heads/main' }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
