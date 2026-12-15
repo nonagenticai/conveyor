@@ -16,7 +16,15 @@ use serde_json::json;
 use uuid::Uuid;
 
 const URL: &str = "http://strata-rag:8092";
-const TOKEN: &str = "conveyor-strata-dev";
+/// `CONVEYOR_STRATA_RAG_TOKEN` overrides the compose profile's local test credential (the
+/// deployed instance admits a wildcard service token; never commit a real one).
+fn token() -> &'static str {
+    static TOKEN: std::sync::OnceLock<String> = std::sync::OnceLock::new();
+    TOKEN.get_or_init(|| {
+        std::env::var("CONVEYOR_STRATA_RAG_TOKEN")
+            .unwrap_or_else(|_| "conveyor-strata-dev".to_owned())
+    })
+}
 const TENANT: Uuid = Uuid::from_u128(0x0197_a0c0_0000_7000_8000_0000_0000_00a1);
 
 #[tokio::test]
@@ -32,7 +40,7 @@ async fn a_document_is_ingested_queried_and_pruned_for_one_source() {
 
     let name = format!("s15-live-{}", Uuid::now_v7().simple());
     let store = client
-        .create_root_store(TOKEN, tenant, &name)
+        .create_root_store(token(), tenant, &name)
         .await
         .expect("create a store");
     let source = format!("conveyor:work:{}", Uuid::now_v7());
@@ -47,7 +55,7 @@ async fn a_document_is_ingested_queried_and_pruned_for_one_source() {
     ] {
         client
             .ingest_document(
-                TOKEN,
+                token(),
                 tenant,
                 store,
                 &json!({
@@ -64,7 +72,7 @@ async fn a_document_is_ingested_queried_and_pruned_for_one_source() {
 
     let results = client
         .query(
-            TOKEN,
+            token(),
             tenant,
             &json!({
                 "query": "what is a work package",
@@ -79,7 +87,7 @@ async fn a_document_is_ingested_queried_and_pruned_for_one_source() {
     assert_eq!(hits.len(), 2, "{results}");
 
     let pruned = client
-        .prune_source(TOKEN, tenant, &source, "run-2")
+        .prune_source(token(), tenant, &source, "run-2")
         .await
         .expect("prune");
     assert_eq!(pruned["deleted"], json!(1), "{pruned}");
@@ -87,7 +95,7 @@ async fn a_document_is_ingested_queried_and_pruned_for_one_source() {
 
     let after = client
         .query(
-            TOKEN,
+            token(),
             tenant,
             &json!({
                 "query": "what is a work package",
@@ -145,7 +153,7 @@ async fn owner_call(
 ) -> (u16, serde_json::Value) {
     let mut request = client
         .request(method, format!("{url}{path}"))
-        .bearer_auth(TOKEN)
+        .bearer_auth(token())
         .header("x-tenant-id", TENANT.to_string())
         .header("accept", "application/json");
     if let Some(body) = &body {
@@ -242,7 +250,7 @@ async fn pinned_version_does_not_change_pinned_hits() {
 
     publish_pack_version(&owner, &url, &key, 1, "the pinned version one document").await;
     let leaves_v1 = client
-        .pack_leaves(TOKEN, tenant, &key, 1)
+        .pack_leaves(token(), tenant, &key, 1)
         .await
         .expect("v1 leaves");
     assert_eq!(leaves_v1.len(), 1, "one leaf for v1");
@@ -252,7 +260,7 @@ async fn pinned_version_does_not_change_pinned_hits() {
         "leaf_ids": leaves_v1,
         "metadata": {"capability": "pinned"},
     });
-    let hits_v1 = client.query(TOKEN, tenant, &body).await.expect("v1 hits");
+    let hits_v1 = client.query(token(), tenant, &body).await.expect("v1 hits");
     assert!(
         !hits_v1.as_array().map(Vec::is_empty).unwrap_or(true),
         "v1 recorded hits: {hits_v1}"
@@ -262,7 +270,7 @@ async fn pinned_version_does_not_change_pinned_hits() {
     publish_pack_version(&owner, &url, &key, 2, "the pinned version two document").await;
 
     let leaves_again = client
-        .pack_leaves(TOKEN, tenant, &key, 1)
+        .pack_leaves(token(), tenant, &key, 1)
         .await
         .expect("v1 leaves again");
     assert_eq!(leaves_again, leaves_v1, "the pinned leaves did not move");
@@ -273,7 +281,7 @@ async fn pinned_version_does_not_change_pinned_hits() {
         "metadata": {"capability": "pinned"},
     });
     let hits_again = client
-        .query(TOKEN, tenant, &body_again)
+        .query(token(), tenant, &body_again)
         .await
         .expect("v1 hits again");
     assert_eq!(hits_again, hits_v1, "the pinned hits are byte-identical");
@@ -308,7 +316,7 @@ async fn two_cards_yield_two_documents() {
     let tenant = TenantId::from_uuid(TENANT).expect("non-nil tenant");
     let store = client
         .create_root_store(
-            TOKEN,
+            token(),
             tenant,
             &format!("s15-dedupe-{}", Uuid::now_v7().simple()),
         )
@@ -321,7 +329,7 @@ async fn two_cards_yield_two_documents() {
     for card in [card_a, card_b] {
         client
             .ingest_document(
-                TOKEN,
+                token(),
                 tenant,
                 store,
                 &json!({
@@ -342,7 +350,7 @@ async fn two_cards_yield_two_documents() {
         "leaf_ids": [store],
         "metadata": {"capability": "dedupe"},
     });
-    let results = client.query(TOKEN, tenant, &query).await.expect("query");
+    let results = client.query(token(), tenant, &query).await.expect("query");
     let hits = results.as_array().expect("results array");
     assert_eq!(
         hits.len(),
@@ -361,12 +369,12 @@ async fn two_cards_yield_two_documents() {
 
     // Pruning one card's source must not delete the other card's shared body.
     let pruned = client
-        .prune_source(TOKEN, tenant, &format!("conveyor:work:{card_a}"), "run-1")
+        .prune_source(token(), tenant, &format!("conveyor:work:{card_a}"), "run-1")
         .await
         .expect("prune card A");
     assert_eq!(pruned["deleted"], json!(1), "{pruned}");
     let after = client
-        .query(TOKEN, tenant, &query)
+        .query(token(), tenant, &query)
         .await
         .expect("query after prune");
     let remaining = after.as_array().expect("results array");

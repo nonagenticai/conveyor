@@ -167,3 +167,40 @@ the three keys reported earlier were absent rendered pages, not open work. The a
 longer depends on a missing CLI, so its only remaining gate is the human mitigation approval. S21
 is a licensing act; the rest are gated on a sealed token, a second system, an ops window, or an
 owner decision. No GATED row is counted as met; no receipt is invented.
+
+## Re-measure at the 2026-12-15 deployment (`fa3f6da2fb`)
+
+Measured 2026-12-15T04:20–04:50Z at `CONVEYOR_GIT_SHA` `fa3f6da2fb350f00c7049eccaa9f2069f14ff692`
+(image `sha256:26d09414cf78…`, `conveyor` 2/2 ready, `conveyor-worker` 1/1 ready).
+
+- **RESL.4 native acceptance** — `python3 -I scripts/acceptance.py --sha fa3f6da2fb350f00c7049eccaa9f2069f14ff692
+  --base-url https://conveyor.nonagentic.ai --skip-commands` → `PASS — contexts, probes all proved`
+  (9/9 required contexts, 7/7 probes 200/401). The manifest had drifted from the live branch
+  protection (`lint` and `dco` are no longer required contexts and no longer run; `checks-fast`
+  became required and concludes `skipped` on a main push): `acceptance/native.toml` was corrected
+  and the run is green. The manifest now covers all 9 live `required_status_checks`.
+- **RESL.4 health/auth** — `/health` 200, `/health/ready` 200, `/design/` 200,
+  `/design/data/coverage.json` 200, `/mcp` 401, `/api/me` 401, `/api/issues` 401 (the probes above).
+- **RESL.4 andon** — the full lifecycle ran live through the deployed engine (tenant `nonagentic`):
+  injected `ops-proof` crash-loop Deployment in `nonagentic-ops`; `ops.incident` card
+  `01a277f9-1b6a-7260-8cce-def0592d8cc5`; `ops.triage` with published runbook
+  `ops.crash-loop.runbook` `01a1f7f4-73c9-7048-b522-a456390a7434`; `approvals.request` for
+  `ops.mitigate` `01a277fb-3991-7398-88cc-ce4209500797` decided `approved` by the designated
+  `conveyor-approver` user; `ops.restart` dry run recorded under its own approval
+  `01a27801-b09f-7545-b430-5c746f14b63b`; `ops.mitigate` executed in `conveyor-worker` (the serve
+  container has no service-account token) → mitigated `04:44:36Z`; `ops.postmortem`
+  `01a27804-5490-738e-8cc9-889f63f47609`; `ops.resolve` resolved `04:44:41Z`; `assert` passed with
+  all seven meta keys; fixture cleaned up. Script fixes on this branch: the admin CLI now receives
+  the `{"input": …}` envelope, the request carries an `evidence_waiver_reason`, and the default
+  deploy target is `deploy/conveyor-worker` for the gated write.
+- **RESL.4 coexistence** — `kubectl -n conveyor get deploy,svc` shows only the conveyor service's
+  own resources (`conveyor` 2/2, `conveyor-worker` 1/1, `conveyor-record-worker` 1/1,
+  `svc/conveyor` 8930); the old host `fr.nonagentic.ai` no longer resolves (old services retired),
+  so nothing waits on it and no cutover is owed. Recorded as measured coexistence.
+- **RESL.7 T7a** — the deployed revision carries the T7 content (`fa0ba44ace` ancestor of
+  `fa3f6da2fb`); the destructive mitigation approval was granted through the sanctioned
+  `conveyor-approver` path and the write read back (above).
+- **T17 / T19F** — live programme read-backs recorded in
+  `docs/evidence/receipts/2237/programme-live-readback.md`: tranche-5 authorisation set by review
+  `01a2241f-e3dd-7079-b4c6-40cbed252f8b`; tranche 2→4 chain reviews `01a1ffa9`, `01a20227`,
+  `01a22231`; T19F `closed`; B7 post measurement `1.0` (`01a2426b-4fcb-7bfc-ac2c-7378bf1e14c2`).

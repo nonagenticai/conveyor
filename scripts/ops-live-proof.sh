@@ -51,7 +51,9 @@ SNAPSHOT_TIMEOUT=${SNAPSHOT_TIMEOUT:-120}
 : "${CONVEYOR_SSH_KEY:=}"
 : "${CONVEYOR_HOST:=}"
 CONVEYOR_NAMESPACE=${CONVEYOR_NAMESPACE:-conveyor}
-CONVEYOR_DEPLOY=${CONVEYOR_DEPLOY:-deploy/conveyor}
+# The ops writes need the service-account token; the serve container mounts none and the
+# worker container does (measured 2026-12-15: `ops.restart` 503 on serve, success in worker).
+CONVEYOR_DEPLOY=${CONVEYOR_DEPLOY:-deploy/conveyor-worker}
 KUBECTL_SSH=(ssh -i "$CONVEYOR_SSH_KEY" -o ConnectTimeout=10 "$CONVEYOR_HOST")
 KUBECTL=(sudo KUBECONFIG=/etc/rancher/k3s/k3s.yaml kubectl)
 
@@ -77,7 +79,7 @@ ctl() { # action [document] — the document defaults to stdin
   if [ -z "$doc" ]; then
     doc=$(cat)
   fi
-  input=$(printf '%s' "$doc" | python3 -c 'import json,sys; d=json.load(sys.stdin); print(json.dumps(d.get("input", d)))')
+  input=$(printf '%s' "$doc" | python3 -c 'import json,sys; d=json.load(sys.stdin); print(json.dumps({"input": d.get("input", d)}))')
   "${KUBECTL_SSH[@]}" \
     "sudo KUBECONFIG=/etc/rancher/k3s/k3s.yaml kubectl -n ${CONVEYOR_NAMESPACE:-conveyor} exec -i ${CONVEYOR_DEPLOY:-deploy/conveyor} -- conveyor admin action invoke --tenant $TENANT --name $action --input /dev/stdin" \
     <<<"$input"
@@ -87,11 +89,13 @@ ctl() { # action [document] — the document defaults to stdin
 # it, so this is the raw documented form).
 invoke_gated() {
   local action="$1" approval="$2" input="$3"
+  local wrapped
+  wrapped=$(printf '%s' "$input" | python3 -c 'import json,sys; d=json.load(sys.stdin); print(json.dumps({"input": d}))')
   ssh -i "$CONVEYOR_SSH_KEY" -o ConnectTimeout=10 "$CONVEYOR_HOST" \
     sudo KUBECONFIG=/etc/rancher/k3s/k3s.yaml kubectl -n "${CONVEYOR_NAMESPACE:-conveyor}" \
     exec -i "${CONVEYOR_DEPLOY:-deploy/conveyor}" -- \
     conveyor admin action invoke --tenant "$TENANT" --name "$action" \
-    --input /dev/stdin --approval-id "$approval" <<<"$input"
+    --input /dev/stdin --approval-id "$approval" <<<"$wrapped"
 }
 
 # The board/list: the T9 architecture project's board carries the programme's operational cards.
@@ -701,7 +705,8 @@ mitigation = {"incident_id": sys.argv[2], "action": "ops.restart",
 # The CLI unwraps a top-level "input" member, so the document is nested once more.
 json.dump({"input": {"gate": "ops.mitigate", "kind": "ops", "card_id": sys.argv[2],
                      "description": "Restart the injected workload after the crash-loop runbook selected it",
-                     "action": "ops.mitigate", "input": mitigation}}, open(sys.argv[1],"w"))
+                     "action": "ops.mitigate", "input": mitigation,
+                     "evidence_waiver_reason": "ops drill on the injected disposable fixture in nonagentic-ops: the crash-loop runbook is the evidence and no governed baseline asset applies"}}, open(sys.argv[1],"w"))
 PY
   local out; out=$(ctl approvals.request "$(cat "$doc")") || die "approvals.request refused"
   APPROVAL_ID=$(printf '%s' "$out" | python3 -c 'import json,sys; print(json.load(sys.stdin)["id"])')
