@@ -1463,6 +1463,13 @@
    "reason": "app-only: the console's Blueprints pane creates a run card for a procedure-bound blueprint phase through projects.get -> boards.get -> card_types.list -> cards.create (#2606); the walk starts blueprints without a card",
    "signer": "conveyor#2606 delivery author",
    "expires": "2027-03-14"
+  },
+  {
+   "surface": "notifications.list",
+   "disposition": "exempt",
+   "reason": "walk-parity: the Bevy game's shell/inbox.rs reads notifications.list for the HUD inbox; the retired JS porting source does not name the action, and the console shell now carries the same inbox (conveyor#2737)",
+   "signer": "conveyor#2737 delivery author",
+   "expires": "2027-03-15"
   }
  ]
 }
