@@ -20,6 +20,7 @@ mod approvals;
 mod auth;
 #[cfg(target_arch = "wasm32")]
 mod components;
+mod idempotency;
 pub mod jobs_start;
 #[cfg(target_arch = "wasm32")]
 mod models;
