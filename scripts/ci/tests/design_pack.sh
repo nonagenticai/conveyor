@@ -18,6 +18,11 @@ chk() {
 wf=.github/workflows/ci-public.yml
 chk "the workflow calls the data list" "$(grep -cF 'scripts/ci/design-pack.sh --data' "$wf" 2>/dev/null || true)" "1"
 chk "the workflow calls the surfaces list" "$(grep -cF 'scripts/ci/design-pack.sh --surfaces' "$wf" 2>/dev/null || true)" "1"
+# #2414: the PR/merge-queue data check must validate the ledger against the database-derived
+# bundle, not the lagging rolling design-pack-live ref; the data step carries PACK_DATA_REF.
+data_step="$(awk '/- name: the pack.s data and claims/{f=1} f{print} /run: bash scripts\/ci\/design-pack.sh --data/{f=0}' "$wf")"
+chk "the data step installs the database-derived bundle (#2414)" \
+  "$(printf '%s\n' "$data_step" | grep -cF 'PACK_DATA_REF: refs/heads/design-pack-data' || true)" "1"
 # The one-source rule: a command literal in an executed step is the drift that reds the queue.
 # Comment lines are exempt — the workflow's own notes may name a check without running it.
 chk "no data command is copied into the workflow" \

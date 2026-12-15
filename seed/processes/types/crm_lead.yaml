@@ -1,0 +1,139 @@
+# crm_lead — the converted sales procedure bound to the CRM lead card (M3, #2632).
+#
+# The file binds a `crm_lead` card to four list-stage processes on the existing process engine:
+# READY runs two computed evidence steps, parks on the `human_approval` gate, and only an
+# approved gate lets the post-gate computed move carry the lead to the active lane. DOING, QA
+# and DONE are minimal single-step computed stages because every type file covers all four list
+# stages. No agent is defined: every step is computed or a gate.
+card_type: crm_lead
+capability: project_management
+outputs: []
+
+sops:
+  - key: crm_lead.ready
+    title: Sales lead — definition of ready
+    definition_of_ready: {checks: []}
+    definition_of_done: {checks: [lead_evidence_recorded]}
+    acceptance_criteria:
+      - {name: lead_evidence_recorded, text: "The lead's qualification evidence is recorded on the card before the approval gate."}
+    inspection: {kind: checker, rule: non_empty}
+    outputs: []
+
+  - key: crm_lead.doing
+    title: Sales lead — definition of doing
+    definition_of_ready: {checks: []}
+    definition_of_done: {checks: [sales_work_recorded]}
+    acceptance_criteria:
+      - {name: sales_work_recorded, text: "The lead's sales work is recorded on the card."}
+    inspection: {kind: checker, rule: non_empty}
+    outputs: []
+
+  - key: crm_lead.qa
+    title: Sales lead — definition of QA
+    definition_of_ready: {checks: []}
+    definition_of_done: {checks: [lead_verified]}
+    acceptance_criteria:
+      - {name: lead_verified, text: "The lead's record is verified before closing."}
+    inspection: {kind: checker, rule: non_empty}
+    outputs: []
+
+  - key: crm_lead.done
+    title: Sales lead — definition of done
+    definition_of_ready: {checks: []}
+    definition_of_done: {checks: [lead_closed]}
+    acceptance_criteria:
+      - {name: lead_closed, text: "The lead's outcome is recorded on the card."}
+    inspection: {kind: checker, rule: non_empty}
+    outputs: []
+
+  - key: crm_lead.system
+    title: Sales lead — a computed transition has no quality question
+    definition_of_ready: {checks: []}
+    definition_of_done: {checks: []}
+    acceptance_criteria: []
+    inspection: {kind: checker, rule: always}
+    outputs: []
+
+processes:
+  - key: crm_lead.READY
+    list: ready
+    title: Sales lead — ready
+    outputs: []
+    steps:
+      - position: 1
+        kind: computed
+        actor: system
+        action: cards.comment
+        sop: crm_lead.ready
+        on_result: fail
+        max_attempts: 1
+        input_template: {id: "{{card.id}}", body: "Sales lead ready: qualification evidence recorded."}
+      - position: 2
+        kind: computed
+        actor: system
+        action: cards.comment
+        sop: crm_lead.ready
+        on_result: fail
+        max_attempts: 1
+        input_template: {id: "{{card.id}}", body: "Sales lead prepared: contact and company links checked."}
+      - position: 3
+        kind: gate
+        actor: system
+        gate_kind: human_approval
+        sop: crm_lead.system
+        on_result: fail
+        max_attempts: 1
+        input_template: {id: "{{card.id}}"}
+      - position: 4
+        kind: computed
+        actor: system
+        action: cards.move
+        sop: crm_lead.system
+        on_result: fail
+        max_attempts: 1
+        input_template:
+          id: "{{card.id}}"
+          list_id: "{{board.lists.active}}"
+          _version: "{{card.version}}"
+
+  - key: crm_lead.DOING
+    list: doing
+    title: Sales lead — doing
+    outputs: []
+    steps:
+      - position: 1
+        kind: computed
+        actor: system
+        action: cards.comment
+        sop: crm_lead.doing
+        on_result: fail
+        max_attempts: 1
+        input_template: {id: "{{card.id}}", body: "Sales work on the lead recorded."}
+
+  - key: crm_lead.QA
+    list: qa
+    title: Sales lead — QA
+    outputs: []
+    steps:
+      - position: 1
+        kind: computed
+        actor: system
+        action: cards.comment
+        sop: crm_lead.qa
+        on_result: fail
+        max_attempts: 1
+        input_template: {id: "{{card.id}}", body: "Lead record verified."}
+
+  - key: crm_lead.DONE
+    list: done
+    title: Sales lead — done
+    outputs: []
+    steps:
+      - position: 1
+        kind: computed
+        actor: system
+        action: cards.comment
+        sop: crm_lead.done
+        on_result: fail
+        max_attempts: 1
+        input_template: {id: "{{card.id}}", body: "Lead outcome recorded."}

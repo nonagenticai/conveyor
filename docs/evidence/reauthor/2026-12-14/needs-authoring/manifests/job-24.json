@@ -1,0 +1,44 @@
+{
+  "01a21a0f-8cbd-704f-a05d-9e58fcdd842c": {
+    "body_file": "docs/evidence/reauthor/2026-12-14/needs-authoring/bodies/01a21a0f-8cbd-704f-a05d-9e58fcdd842c.md",
+    "category": "project-baseline",
+    "sha256": "b61648a7216784f0ba42a8f75d8069217c1bd6383342f0e29d665e2ffc0198e7",
+    "source_id": "01a21a0f-8cbd-704f-a05d-9e58fcdd842c"
+  },
+  "01a21a0f-b573-7535-8f46-1214a5d2dbba": {
+    "body_file": "docs/evidence/reauthor/2026-12-14/needs-authoring/bodies/01a21a0f-b573-7535-8f46-1214a5d2dbba.md",
+    "category": "project-baseline",
+    "sha256": "0ab87c96969b81f03b617854c9a0ab098aa764c99c643538082b26bd0577d719",
+    "source_id": "01a21a0f-b573-7535-8f46-1214a5d2dbba"
+  },
+  "01a21a0f-de75-715a-87a4-3240adfe824e": {
+    "body_file": "docs/evidence/reauthor/2026-12-14/needs-authoring/bodies/01a21a0f-de75-715a-87a4-3240adfe824e.md",
+    "category": "project-baseline",
+    "sha256": "3f58a056ee6c98801e903cb12545d7b5ce9c8cac9b6a4736aefa0bd8109edccb",
+    "source_id": "01a21a0f-de75-715a-87a4-3240adfe824e"
+  },
+  "01a21a12-9040-725f-be69-0c634222c10c": {
+    "body_file": "docs/evidence/reauthor/2026-12-14/needs-authoring/bodies/01a21a12-9040-725f-be69-0c634222c10c.md",
+    "category": "project-baseline",
+    "sha256": "94bd44bcb4e46c1992bd671d9a65c45dc3e6db116960c0ec24f9c9191751f0f2",
+    "source_id": "01a21a12-9040-725f-be69-0c634222c10c"
+  },
+  "01a2284d-adbf-72b8-898d-2ced84396ef7": {
+    "body_file": "docs/evidence/reauthor/2026-12-14/needs-authoring/bodies/01a2284d-adbf-72b8-898d-2ced84396ef7.md",
+    "category": "project-baseline",
+    "sha256": "e5b2bae5c23ff4b6e9431eb7c0f4b583a3819c858d6a389a8e48564d203850f9",
+    "source_id": "01a2284d-adbf-72b8-898d-2ced84396ef7"
+  },
+  "01a22ba9-f2f5-767b-a4a1-a2ee09563ca1": {
+    "body_file": "docs/evidence/reauthor/2026-12-14/needs-authoring/bodies/01a22ba9-f2f5-767b-a4a1-a2ee09563ca1.md",
+    "category": "project-baseline",
+    "sha256": "ff6eefc60f4ed66d7e0a447eb83f15d1e8e12d97d937e819370bbdc104d13ea5",
+    "source_id": "01a22ba9-f2f5-767b-a4a1-a2ee09563ca1"
+  },
+  "01a22bb5-d3be-72a3-94cc-11a07d1379d7": {
+    "body_file": "docs/evidence/reauthor/2026-12-14/needs-authoring/bodies/01a22bb5-d3be-72a3-94cc-11a07d1379d7.md",
+    "category": "project-baseline",
+    "sha256": "18952f0a2c6fd327746f7e7184b42cb5be4f95038632c46bf27dabe3ba3ad791",
+    "source_id": "01a22bb5-d3be-72a3-94cc-11a07d1379d7"
+  }
+}

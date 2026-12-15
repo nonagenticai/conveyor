@@ -8,8 +8,10 @@
 //!
 //! `analyse.site` is `effect = read` and `idempotent = true`: it writes no row and emits no event,
 //! so a replay returns the same report and the engine's idempotency claim is not needed to make
-//! that true. Fetching is not done here either — `apps/research` owns the fetch contract, and a
-//! caller that wants a live page scrapes it into a document first.
+//! that true. Its optional crawl inputs (`sitemap_crawl`, `sitemap`, `competitor_urls`) expand the
+//! sitemap and named pages through the `webscraper` service inside the allow-list; with no new
+//! input the action still reads only the stored document. `analyse.assess` can spend via its
+//! optional `include_llm` model leg, so it declares `effect = spend` and the `model:write` scope.
 
 pub mod actions;
 pub mod app;

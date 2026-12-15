@@ -1,0 +1,1290 @@
+{
+  "schema": "authoring-validation/v1",
+  "generated_at": "2026-12-14",
+  "validator": "fresh general-purpose validator agent (batch-03, separate from the authoring agents)",
+  "items": [
+    {
+      "source_id": "01a22874-6175-7197-b6a6-24b4fb585b33",
+      "sha256": "10805ad00d7ed9624f75939bc47efed6a761c6cd1bd78cf7583d126739ba24d2",
+      "category": "change-control",
+      "verdict": "PASS",
+      "section_lengths": {
+        "Change requests": 2070,
+        "Impact": 3291,
+        "Decisions": 1945
+      },
+      "skeleton": false,
+      "boilerplate": false,
+      "facts_preserved": true,
+      "missing_uuids": [],
+      "invented_uuids": [],
+      "notes": "body exists and sha256 matches recover.json; all required headings present with >=120 chars of prose; no skeleton/boilerplate; all live UUIDs preserved and no invented UUIDs"
+    },
+    {
+      "source_id": "01a22874-ae40-705a-bde1-ac6f2b18b3ad",
+      "sha256": "4b65fffc4f8ba89a3d301c0b63ebda365a5d1f448445abcf6e0bc5a8a401b1e7",
+      "category": "delivery-contract",
+      "verdict": "PASS",
+      "section_lengths": {
+        "Commitments": 4700,
+        "Compliance method": 4535,
+        "Approval": 5524
+      },
+      "skeleton": false,
+      "boilerplate": false,
+      "facts_preserved": true,
+      "missing_uuids": [],
+      "invented_uuids": [],
+      "notes": "body exists and sha256 matches recover.json; all required headings present with >=120 chars of prose; no skeleton/boilerplate; all live UUIDs preserved and no invented UUIDs"
+    },
+    {
+      "source_id": "01a22874-d4c2-77fe-9de0-ff63a41c6355",
+      "sha256": "11bd8e477e0c4be785d91773dfba6e0320af0ca64ccc3963859a9724e9750dc7",
+      "category": "project-baseline",
+      "verdict": "PASS",
+      "section_lengths": {
+        "Scope": 3766,
+        "Schedule": 1380,
+        "Cost": 1380,
+        "Approval": 1869
+      },
+      "skeleton": false,
+      "boilerplate": false,
+      "facts_preserved": true,
+      "missing_uuids": [],
+      "invented_uuids": [],
+      "notes": "body exists and sha256 matches recover.json; all required headings present with >=120 chars of prose; no skeleton/boilerplate; all live UUIDs preserved and no invented UUIDs; spot-read confirmed authored prose preserving all live facts (all 80 distinct live JSON string values appear in the body); minor non-blocking formatting quirks: first line is '# # Project Baseline...', and Scope has a stray closing quote line and a leading space before one paragraph"
+    },
+    {
+      "source_id": "01a22874-fc2a-70d8-a6c0-eaff98ff06a6",
+      "sha256": "2fdd5c5a5a16444fe22036122a89ac9df8c5ae99c08f94ed158226f225f58b75",
+      "category": "project-registers",
+      "verdict": "PASS",
+      "section_lengths": {
+        "Risks": 6200,
+        "Issues": 4617,
+        "Assumptions": 5436,
+        "Dependencies": 3711,
+        "Benefits": 5405,
+        "Changes": 2549
+      },
+      "skeleton": false,
+      "boilerplate": false,
+      "facts_preserved": true,
+      "missing_uuids": [],
+      "invented_uuids": [],
+      "notes": "body exists and sha256 matches recover.json; all required headings present with >=120 chars of prose; no skeleton/boilerplate; all live UUIDs preserved and no invented UUIDs"
+    },
+    {
+      "source_id": "01a22875-2323-7332-bd53-9120ea0f5359",
+      "sha256": "555db94cc2777d1e1dff83e455aeedcc53fe5bf2433277ff4b87e318f8f9daa9",
+      "category": "project-wbs",
+      "verdict": "PASS",
+      "section_lengths": {
+        "Work packages": 2022,
+        "Acceptance": 562,
+        "Status": 527
+      },
+      "skeleton": false,
+      "boilerplate": false,
+      "facts_preserved": true,
+      "missing_uuids": [],
+      "invented_uuids": [],
+      "notes": "body exists and sha256 matches recover.json; all required headings present with >=120 chars of prose; no skeleton/boilerplate; all live UUIDs preserved and no invented UUIDs"
+    },
+    {
+      "source_id": "01a22876-70b8-73db-9b61-010aca8e708c",
+      "sha256": "372abd56a09386f48768aa9bf0d35afd8af5fd42ed769f1a7f392e37a567b2d9",
+      "category": "change-control",
+      "verdict": "PASS",
+      "section_lengths": {
+        "Change requests": 2072,
+        "Impact": 3293,
+        "Decisions": 1946
+      },
+      "skeleton": false,
+      "boilerplate": false,
+      "facts_preserved": true,
+      "missing_uuids": [],
+      "invented_uuids": [],
+      "notes": "body exists and sha256 matches recover.json; all required headings present with >=120 chars of prose; no skeleton/boilerplate; all live UUIDs preserved and no invented UUIDs"
+    },
+    {
+      "source_id": "01a22876-be80-753d-b771-17de17a660fd",
+      "sha256": "703a6429c997f64f1759bd335b359aef1271bfcfce15c9a007f8b104f232a797",
+      "category": "delivery-contract",
+      "verdict": "PASS",
+      "section_lengths": {
+        "Commitments": 5819,
+        "Compliance method": 5710,
+        "Approval": 4949
+      },
+      "skeleton": false,
+      "boilerplate": false,
+      "facts_preserved": true,
+      "missing_uuids": [],
+      "invented_uuids": [],
+      "notes": "body exists and sha256 matches recover.json; all required headings present with >=120 chars of prose; no skeleton/boilerplate; all live UUIDs preserved and no invented UUIDs"
+    },
+    {
+      "source_id": "01a22876-e544-7684-b54e-a6fe7f10984b",
+      "sha256": "53d089ac7fea5140b1876550fd61b9cc3904e7d4fd61d3acf4280edb1cb8accf",
+      "category": "project-baseline",
+      "verdict": "PASS",
+      "section_lengths": {
+        "Scope": 25223,
+        "Schedule": 25513,
+        "Cost": 25339,
+        "Approval": 21621
+      },
+      "skeleton": false,
+      "boilerplate": false,
+      "facts_preserved": true,
+      "missing_uuids": [],
+      "invented_uuids": [],
+      "notes": "body exists and sha256 matches recover.json; all required headings present with >=120 chars of prose; no skeleton/boilerplate; all live UUIDs preserved and no invented UUIDs"
+    },
+    {
+      "source_id": "01a22877-0b81-7536-8d6c-46cb0cea50ee",
+      "sha256": "6bcaa390da7e9566617bee9bbdd1152e14149c681580af63e33407f99c231092",
+      "category": "project-registers",
+      "verdict": "PASS",
+      "section_lengths": {
+        "Risks": 5949,
+        "Issues": 6568,
+        "Assumptions": 5733,
+        "Dependencies": 3915,
+        "Benefits": 5575,
+        "Changes": 2569
+      },
+      "skeleton": false,
+      "boilerplate": false,
+      "facts_preserved": true,
+      "missing_uuids": [],
+      "invented_uuids": [],
+      "notes": "body exists and sha256 matches recover.json; all required headings present with >=120 chars of prose; no skeleton/boilerplate; all live UUIDs preserved and no invented UUIDs"
+    },
+    {
+      "source_id": "01a22877-317f-77e2-8b8e-be98a481d62d",
+      "sha256": "9304fa58327e2ed3e6e3287987e4569c6c664e71ab320d7b77fbe6da1ff2d497",
+      "category": "project-wbs",
+      "verdict": "PASS",
+      "section_lengths": {
+        "Work packages": 2030,
+        "Acceptance": 563,
+        "Status": 528
+      },
+      "skeleton": false,
+      "boilerplate": false,
+      "facts_preserved": true,
+      "missing_uuids": [],
+      "invented_uuids": [],
+      "notes": "body exists and sha256 matches recover.json; all required headings present with >=120 chars of prose; no skeleton/boilerplate; all live UUIDs preserved and no invented UUIDs"
+    },
+    {
+      "source_id": "01a22881-777a-7569-b7e4-da7d22952acd",
+      "sha256": "e84bb60ac62e7c1652aa56339e941f7351ea33803a852368d482ffdddf5264ab",
+      "category": "change-control",
+      "verdict": "PASS",
+      "section_lengths": {
+        "Change requests": 2068,
+        "Impact": 3287,
+        "Decisions": 1942
+      },
+      "skeleton": false,
+      "boilerplate": false,
+      "facts_preserved": true,
+      "missing_uuids": [],
+      "invented_uuids": [],
+      "notes": "body exists and sha256 matches recover.json; all required headings present with >=120 chars of prose; no skeleton/boilerplate; all live UUIDs preserved and no invented UUIDs"
+    },
+    {
+      "source_id": "01a22881-c4f0-7750-b8ab-5eb54b251bc5",
+      "sha256": "fa613804633a9a7173013780436c618f9bede9b072d3b7f934df99db037c6a53",
+      "category": "delivery-contract",
+      "verdict": "PASS",
+      "section_lengths": {
+        "Commitments": 7741,
+        "Compliance method": 6683,
+        "Approval": 5373
+      },
+      "skeleton": false,
+      "boilerplate": false,
+      "facts_preserved": true,
+      "missing_uuids": [],
+      "invented_uuids": [],
+      "notes": "body exists and sha256 matches recover.json; all required headings present with >=120 chars of prose; no skeleton/boilerplate; all live UUIDs preserved and no invented UUIDs"
+    },
+    {
+      "source_id": "01a22881-ec00-752e-9212-2da76daeb16e",
+      "sha256": "d77def177b7397bafce3aef6c0c9b02d2eea140e305789b1bcbba6b637ce5d83",
+      "category": "project-baseline",
+      "verdict": "PASS",
+      "section_lengths": {
+        "Scope": 32961,
+        "Schedule": 32797,
+        "Cost": 32781,
+        "Approval": 28236
+      },
+      "skeleton": false,
+      "boilerplate": false,
+      "facts_preserved": true,
+      "missing_uuids": [],
+      "invented_uuids": [],
+      "notes": "body exists and sha256 matches recover.json; all required headings present with >=120 chars of prose; no skeleton/boilerplate; all live UUIDs preserved and no invented UUIDs"
+    },
+    {
+      "source_id": "01a22882-13d6-70b7-97d4-9643f06fc51e",
+      "sha256": "b42b44fe80dab6ba51f386b4f81b431c017fb16e7f484c119b7886cc331ebf49",
+      "category": "project-registers",
+      "verdict": "PASS",
+      "section_lengths": {
+        "Risks": 10864,
+        "Issues": 10968,
+        "Assumptions": 7464,
+        "Dependencies": 5892,
+        "Benefits": 9187,
+        "Changes": 2442
+      },
+      "skeleton": false,
+      "boilerplate": false,
+      "facts_preserved": true,
+      "missing_uuids": [],
+      "invented_uuids": [],
+      "notes": "body exists and sha256 matches recover.json; all required headings present with >=120 chars of prose; no skeleton/boilerplate; all live UUIDs preserved and no invented UUIDs"
+    },
+    {
+      "source_id": "01a22882-3b63-76f1-bec3-b4ec37bf6cd2",
+      "sha256": "8d780183e1ed4868ebbe32d21ffd88956f454987e597c750111d4407bfd707d4",
+      "category": "project-wbs",
+      "verdict": "PASS",
+      "section_lengths": {
+        "Work packages": 1376,
+        "Acceptance": 1251,
+        "Status": 1193
+      },
+      "skeleton": false,
+      "boilerplate": false,
+      "facts_preserved": true,
+      "missing_uuids": [],
+      "invented_uuids": [],
+      "notes": "body exists and sha256 matches recover.json; all required headings present with >=120 chars of prose; no skeleton/boilerplate; all live UUIDs preserved and no invented UUIDs"
+    },
+    {
+      "source_id": "01a22882-8986-70e7-a514-0ec98402aaab",
+      "sha256": "fe5e875608b018a5a2b0d170393c3e554f3777c0a99fa9b402c0055ef23f9519",
+      "category": "change-control",
+      "verdict": "PASS",
+      "section_lengths": {
+        "Change requests": 2068,
+        "Impact": 3287,
+        "Decisions": 1942
+      },
+      "skeleton": false,
+      "boilerplate": false,
+      "facts_preserved": true,
+      "missing_uuids": [],
+      "invented_uuids": [],
+      "notes": "body exists and sha256 matches recover.json; all required headings present with >=120 chars of prose; no skeleton/boilerplate; all live UUIDs preserved and no invented UUIDs"
+    },
+    {
+      "source_id": "01a22882-d5d9-7080-8a91-b559a016383d",
+      "sha256": "39b2e9f2120c90cc56a5b86a9e9a9b62aab6771e04617bec9e6fc10b8b361d5b",
+      "category": "delivery-contract",
+      "verdict": "PASS",
+      "section_lengths": {
+        "Commitments": 6965,
+        "Compliance method": 6846,
+        "Approval": 5239
+      },
+      "skeleton": false,
+      "boilerplate": false,
+      "facts_preserved": true,
+      "missing_uuids": [],
+      "invented_uuids": [],
+      "notes": "body exists and sha256 matches recover.json; all required headings present with >=120 chars of prose; no skeleton/boilerplate; all live UUIDs preserved and no invented UUIDs"
+    },
+    {
+      "source_id": "01a22882-fc89-7409-9d74-928b364d0304",
+      "sha256": "75d7042480993e2b8178bd37106c2e52c38ae2c60da834daf02492d2580e353b",
+      "category": "project-baseline",
+      "verdict": "PASS",
+      "section_lengths": {
+        "Scope": 30120,
+        "Schedule": 29333,
+        "Cost": 29621,
+        "Approval": 25210
+      },
+      "skeleton": false,
+      "boilerplate": false,
+      "facts_preserved": true,
+      "missing_uuids": [],
+      "invented_uuids": [],
+      "notes": "body exists and sha256 matches recover.json; all required headings present with >=120 chars of prose; no skeleton/boilerplate; all live UUIDs preserved and no invented UUIDs"
+    },
+    {
+      "source_id": "01a22883-23be-7167-8496-3431059f7b2a",
+      "sha256": "0b70c196f91e957989bfbb2db15b9f5fc7efd37dbcfd685876d88f39118a37f5",
+      "category": "project-registers",
+      "verdict": "PASS",
+      "section_lengths": {
+        "Risks": 8278,
+        "Issues": 9286,
+        "Assumptions": 7604,
+        "Dependencies": 6058,
+        "Benefits": 7311,
+        "Changes": 2432
+      },
+      "skeleton": false,
+      "boilerplate": false,
+      "facts_preserved": true,
+      "missing_uuids": [],
+      "invented_uuids": [],
+      "notes": "body exists and sha256 matches recover.json; all required headings present with >=120 chars of prose; no skeleton/boilerplate; all live UUIDs preserved and no invented UUIDs"
+    },
+    {
+      "source_id": "01a22883-4b1b-719b-ba08-9cb289774166",
+      "sha256": "da9bfd1db8610eecc663ade90fad5d81e9d0ac5c34d2e776206b17da0402ef7c",
+      "category": "project-wbs",
+      "verdict": "PASS",
+      "section_lengths": {
+        "Work packages": 2059,
+        "Acceptance": 560,
+        "Status": 525
+      },
+      "skeleton": false,
+      "boilerplate": false,
+      "facts_preserved": true,
+      "missing_uuids": [],
+      "invented_uuids": [],
+      "notes": "body exists and sha256 matches recover.json; all required headings present with >=120 chars of prose; no skeleton/boilerplate; all live UUIDs preserved and no invented UUIDs"
+    },
+    {
+      "source_id": "01a2289f-8cf7-7180-a801-a347f22d9a7f",
+      "sha256": "560540554fd3f20f25094d0c2dced0b3ad9876cb32313ce925c7fcd2fbc3bee2",
+      "category": "tranche-review",
+      "verdict": "PASS",
+      "section_lengths": {
+        "Evidence": 1263,
+        "Benefit status": 496,
+        "Risk and issue register": 357,
+        "Decision": 766
+      },
+      "skeleton": false,
+      "boilerplate": false,
+      "facts_preserved": true,
+      "missing_uuids": [],
+      "invented_uuids": [],
+      "notes": "body exists and sha256 matches recover.json; all required headings present with >=120 chars of prose; no skeleton/boilerplate; all live UUIDs preserved and no invented UUIDs"
+    },
+    {
+      "source_id": "01a22914-f2e8-77ea-b73e-00cdc52a86eb",
+      "sha256": "851edff7f94efb0387bc4811078ebb9e63cac9790476567257e2d7d003b557c3",
+      "category": "change-control",
+      "verdict": "PASS",
+      "section_lengths": {
+        "Change requests": 2068,
+        "Impact": 3287,
+        "Decisions": 1942
+      },
+      "skeleton": false,
+      "boilerplate": false,
+      "facts_preserved": true,
+      "missing_uuids": [],
+      "invented_uuids": [],
+      "notes": "body exists and sha256 matches recover.json; all required headings present with >=120 chars of prose; no skeleton/boilerplate; all live UUIDs preserved and no invented UUIDs"
+    },
+    {
+      "source_id": "01a22915-41e5-7697-9997-d0cd5b140438",
+      "sha256": "76a059a76d6845c1af0693cf72355aac2d12d033bca6009b43224028450b7963",
+      "category": "delivery-contract",
+      "verdict": "PASS",
+      "section_lengths": {
+        "Commitments": 5394,
+        "Compliance method": 5106,
+        "Approval": 4761
+      },
+      "skeleton": false,
+      "boilerplate": false,
+      "facts_preserved": true,
+      "missing_uuids": [],
+      "invented_uuids": [],
+      "notes": "body exists and sha256 matches recover.json; all required headings present with >=120 chars of prose; no skeleton/boilerplate; all live UUIDs preserved and no invented UUIDs"
+    },
+    {
+      "source_id": "01a22915-69eb-766b-bb99-05fe16dc0337",
+      "sha256": "fd59cdee29f7ad8736951c092ac3cf3b383a6fd4acec018312b0449f7424e8f2",
+      "category": "project-baseline",
+      "verdict": "PASS",
+      "section_lengths": {
+        "Scope": 12744,
+        "Schedule": 9254,
+        "Cost": 9213,
+        "Approval": 24707
+      },
+      "skeleton": false,
+      "boilerplate": false,
+      "facts_preserved": true,
+      "missing_uuids": [],
+      "invented_uuids": [],
+      "notes": "body exists and sha256 matches recover.json; all required headings present with >=120 chars of prose; no skeleton/boilerplate; all live UUIDs preserved and no invented UUIDs"
+    },
+    {
+      "source_id": "01a22915-92d7-758e-91af-09cde0eb14d2",
+      "sha256": "8d8b7904b958bd4bf0bbc1342272c83b01b937a7ef0ff87c75829cb99a2517b6",
+      "category": "project-registers",
+      "verdict": "PASS",
+      "section_lengths": {
+        "Risks": 6658,
+        "Issues": 5293,
+        "Assumptions": 5689,
+        "Dependencies": 4364,
+        "Benefits": 5981,
+        "Changes": 2138
+      },
+      "skeleton": false,
+      "boilerplate": false,
+      "facts_preserved": true,
+      "missing_uuids": [],
+      "invented_uuids": [],
+      "notes": "body exists and sha256 matches recover.json; all required headings present with >=120 chars of prose; no skeleton/boilerplate; all live UUIDs preserved and no invented UUIDs"
+    },
+    {
+      "source_id": "01a22915-bc19-719c-abc1-3e5fe5fff8e4",
+      "sha256": "0368bdb43ea85cca8af4f4cf7096d6e348a4944f2b515884ee0bc6d97668249b",
+      "category": "project-wbs",
+      "verdict": "PASS",
+      "section_lengths": {
+        "Work packages": 2356,
+        "Acceptance": 560,
+        "Status": 525
+      },
+      "skeleton": false,
+      "boilerplate": false,
+      "facts_preserved": true,
+      "missing_uuids": [],
+      "invented_uuids": [],
+      "notes": "body exists and sha256 matches recover.json; all required headings present with >=120 chars of prose; no skeleton/boilerplate; all live UUIDs preserved and no invented UUIDs"
+    },
+    {
+      "source_id": "01a2291c-43b2-70f5-ac37-fa6919f138cd",
+      "sha256": "2dfc405e727cc6daffffa1522127e714978d19d844ede8cece68a614f8cbbf82",
+      "category": "change-control",
+      "verdict": "PASS",
+      "section_lengths": {
+        "Change requests": 2072,
+        "Impact": 3293,
+        "Decisions": 1946
+      },
+      "skeleton": false,
+      "boilerplate": false,
+      "facts_preserved": true,
+      "missing_uuids": [],
+      "invented_uuids": [],
+      "notes": "body exists and sha256 matches recover.json; all required headings present with >=120 chars of prose; no skeleton/boilerplate; all live UUIDs preserved and no invented UUIDs"
+    },
+    {
+      "source_id": "01a2291c-9376-775e-87ba-672706f99903",
+      "sha256": "fa423594f03fb933852a26977e52a3003997f0d3510497679b5d1f7c9f35b5ca",
+      "category": "delivery-contract",
+      "verdict": "PASS",
+      "section_lengths": {
+        "Commitments": 5227,
+        "Compliance method": 5090,
+        "Approval": 4655
+      },
+      "skeleton": false,
+      "boilerplate": false,
+      "facts_preserved": true,
+      "missing_uuids": [],
+      "invented_uuids": [],
+      "notes": "body exists and sha256 matches recover.json; all required headings present with >=120 chars of prose; no skeleton/boilerplate; all live UUIDs preserved and no invented UUIDs"
+    },
+    {
+      "source_id": "01a2291c-bbab-75e5-919a-5f8ac38db904",
+      "sha256": "cb9a932d7caad93911c4420e9341fa5a09f0e0a6adb81a185dcf9ce1903e5b4b",
+      "category": "project-baseline",
+      "verdict": "PASS",
+      "section_lengths": {
+        "Scope": 33036,
+        "Schedule": 31452,
+        "Cost": 30324,
+        "Approval": 26331
+      },
+      "skeleton": false,
+      "boilerplate": false,
+      "facts_preserved": true,
+      "missing_uuids": [],
+      "invented_uuids": [],
+      "notes": "body exists and sha256 matches recover.json; all required headings present with >=120 chars of prose; no skeleton/boilerplate; all live UUIDs preserved and no invented UUIDs"
+    },
+    {
+      "source_id": "01a2291c-e440-760c-a2bb-e2eb2e1cd487",
+      "sha256": "3ef7698aec99bdae2f6609acaf6b6558ad50a039cc1a56b828a5e6391554a772",
+      "category": "project-registers",
+      "verdict": "PASS",
+      "section_lengths": {
+        "Risks": 7587,
+        "Issues": 7714,
+        "Assumptions": 6309,
+        "Dependencies": 4907,
+        "Benefits": 7176,
+        "Changes": 2433
+      },
+      "skeleton": false,
+      "boilerplate": false,
+      "facts_preserved": true,
+      "missing_uuids": [],
+      "invented_uuids": [],
+      "notes": "body exists and sha256 matches recover.json; all required headings present with >=120 chars of prose; no skeleton/boilerplate; all live UUIDs preserved and no invented UUIDs"
+    },
+    {
+      "source_id": "01a2291d-0c7f-711f-bd2d-73616f1b3167",
+      "sha256": "fcf4dce1acdf83a0f8d9c4eea89ac682c1b662c90e82f6b72722197e92fb5e0f",
+      "category": "project-wbs",
+      "verdict": "PASS",
+      "section_lengths": {
+        "Work packages": 2201,
+        "Acceptance": 563,
+        "Status": 528
+      },
+      "skeleton": false,
+      "boilerplate": false,
+      "facts_preserved": true,
+      "missing_uuids": [],
+      "invented_uuids": [],
+      "notes": "body exists and sha256 matches recover.json; all required headings present with >=120 chars of prose; no skeleton/boilerplate; all live UUIDs preserved and no invented UUIDs"
+    },
+    {
+      "source_id": "01a2291d-3374-71fd-b0c4-3d13d6f71036",
+      "sha256": "22a31152f9c90be170bae877d2211ad8566f5127f651a378300eb8961f589e3a",
+      "category": "change-control",
+      "verdict": "PASS",
+      "section_lengths": {
+        "Change requests": 2068,
+        "Impact": 3287,
+        "Decisions": 1942
+      },
+      "skeleton": false,
+      "boilerplate": false,
+      "facts_preserved": true,
+      "missing_uuids": [],
+      "invented_uuids": [],
+      "notes": "body exists and sha256 matches recover.json; all required headings present with >=120 chars of prose; no skeleton/boilerplate; all live UUIDs preserved and no invented UUIDs"
+    },
+    {
+      "source_id": "01a2291d-8268-75fe-8108-cf0289a80ae1",
+      "sha256": "cf630cacbf9dae9de4761f08a681e0d5d1885c94abbc17faec6286e7b8dc3233",
+      "category": "delivery-contract",
+      "verdict": "PASS",
+      "section_lengths": {
+        "Commitments": 5129,
+        "Compliance method": 4985,
+        "Approval": 4648
+      },
+      "skeleton": false,
+      "boilerplate": false,
+      "facts_preserved": true,
+      "missing_uuids": [],
+      "invented_uuids": [],
+      "notes": "body exists and sha256 matches recover.json; all required headings present with >=120 chars of prose; no skeleton/boilerplate; all live UUIDs preserved and no invented UUIDs"
+    },
+    {
+      "source_id": "01a2291d-aa0f-70f6-a27f-c214503f5632",
+      "sha256": "8421d0fdabb0660e7b00b977b2e9c91f16c8ff358981cc768ee0a2fc82a36822",
+      "category": "project-baseline",
+      "verdict": "PASS",
+      "section_lengths": {
+        "Scope": 33544,
+        "Schedule": 31230,
+        "Cost": 31086,
+        "Approval": 26741
+      },
+      "skeleton": false,
+      "boilerplate": false,
+      "facts_preserved": true,
+      "missing_uuids": [],
+      "invented_uuids": [],
+      "notes": "body exists and sha256 matches recover.json; all required headings present with >=120 chars of prose; no skeleton/boilerplate; all live UUIDs preserved and no invented UUIDs"
+    },
+    {
+      "source_id": "01a2291d-d2aa-721e-87e9-703b0e2d4b5a",
+      "sha256": "d675e8e949c4ecbfc3521c9476f2a41d0c8dd8a2e319cee6ed4048c15da5b084",
+      "category": "project-registers",
+      "verdict": "PASS",
+      "section_lengths": {
+        "Risks": 7807,
+        "Issues": 7774,
+        "Assumptions": 6439,
+        "Dependencies": 4765,
+        "Benefits": 7124,
+        "Changes": 2413
+      },
+      "skeleton": false,
+      "boilerplate": false,
+      "facts_preserved": true,
+      "missing_uuids": [],
+      "invented_uuids": [],
+      "notes": "body exists and sha256 matches recover.json; all required headings present with >=120 chars of prose; no skeleton/boilerplate; all live UUIDs preserved and no invented UUIDs"
+    },
+    {
+      "source_id": "01a2291d-fb37-7073-ac8d-029245406d4a",
+      "sha256": "7c20defefaa499c96f89968dba5c8b752958b78bcfb5da404e65ddc1beebb311",
+      "category": "project-wbs",
+      "verdict": "PASS",
+      "section_lengths": {
+        "Work packages": 2203,
+        "Acceptance": 560,
+        "Status": 525
+      },
+      "skeleton": false,
+      "boilerplate": false,
+      "facts_preserved": true,
+      "missing_uuids": [],
+      "invented_uuids": [],
+      "notes": "body exists and sha256 matches recover.json; all required headings present with >=120 chars of prose; no skeleton/boilerplate; all live UUIDs preserved and no invented UUIDs"
+    },
+    {
+      "source_id": "01a22929-cce0-7699-a27b-d386b2fce7a2",
+      "sha256": "2e021b7cff99e3c0f14fa7ad240b6533c3583583589566a28b9f79ecff7f3061",
+      "category": "tranche-review",
+      "verdict": "PASS",
+      "section_lengths": {
+        "Evidence": 1237,
+        "Benefit status": 496,
+        "Risk and issue register": 355,
+        "Decision": 766
+      },
+      "skeleton": false,
+      "boilerplate": false,
+      "facts_preserved": true,
+      "missing_uuids": [],
+      "invented_uuids": [],
+      "notes": "body exists and sha256 matches recover.json; all required headings present with >=120 chars of prose; no skeleton/boilerplate; all live UUIDs preserved and no invented UUIDs"
+    },
+    {
+      "source_id": "01a22932-6f92-7187-a147-9337e312bae8",
+      "sha256": "d370fdf83884fdf207f10a0deff38f637749d09f78780b5e26d6ab5e980e2581",
+      "category": "change-control",
+      "verdict": "PASS",
+      "section_lengths": {
+        "Change requests": 2072,
+        "Impact": 3293,
+        "Decisions": 1946
+      },
+      "skeleton": false,
+      "boilerplate": false,
+      "facts_preserved": true,
+      "missing_uuids": [],
+      "invented_uuids": [],
+      "notes": "body exists and sha256 matches recover.json; all required headings present with >=120 chars of prose; no skeleton/boilerplate; all live UUIDs preserved and no invented UUIDs"
+    },
+    {
+      "source_id": "01a22932-bd8a-7707-b52b-250fd82d5c7e",
+      "sha256": "a1a4f8fbda0c68b2634e69841c8443a8e7db1d8399a50828768a7585901e74bd",
+      "category": "delivery-contract",
+      "verdict": "PASS",
+      "section_lengths": {
+        "Commitments": 6572,
+        "Compliance method": 5861,
+        "Approval": 4946
+      },
+      "skeleton": false,
+      "boilerplate": false,
+      "facts_preserved": true,
+      "missing_uuids": [],
+      "invented_uuids": [],
+      "notes": "body exists and sha256 matches recover.json; all required headings present with >=120 chars of prose; no skeleton/boilerplate; all live UUIDs preserved and no invented UUIDs"
+    },
+    {
+      "source_id": "01a22932-e4e8-70c6-8416-c3490b784a79",
+      "sha256": "eebba460e48a62fab570103a0338fd2f427110b825b69e2f9d3e1bbddd178585",
+      "category": "project-baseline",
+      "verdict": "PASS",
+      "section_lengths": {
+        "Scope": 29872,
+        "Schedule": 25801,
+        "Cost": 25826,
+        "Approval": 24128
+      },
+      "skeleton": false,
+      "boilerplate": false,
+      "facts_preserved": true,
+      "missing_uuids": [],
+      "invented_uuids": [],
+      "notes": "body exists and sha256 matches recover.json; all required headings present with >=120 chars of prose; no skeleton/boilerplate; all live UUIDs preserved and no invented UUIDs"
+    },
+    {
+      "source_id": "01a22933-0bba-7737-8e8e-ea346efd0523",
+      "sha256": "2e58ff73bc1fb0d2717f57f61b6a5d9f60a6564b66a1d4313cb63db84cf0c654",
+      "category": "project-registers",
+      "verdict": "PASS",
+      "section_lengths": {
+        "Risks": 6912,
+        "Issues": 7851,
+        "Assumptions": 5051,
+        "Dependencies": 3948,
+        "Benefits": 5278,
+        "Changes": 2142
+      },
+      "skeleton": false,
+      "boilerplate": false,
+      "facts_preserved": true,
+      "missing_uuids": [],
+      "invented_uuids": [],
+      "notes": "body exists and sha256 matches recover.json; all required headings present with >=120 chars of prose; no skeleton/boilerplate; all live UUIDs preserved and no invented UUIDs"
+    },
+    {
+      "source_id": "01a22933-3266-71fd-b11f-6540190e0d70",
+      "sha256": "952f40ee8746b2294b83a350fc8543c7be89d172d4eb5f1e87753d1e0de7a7ec",
+      "category": "project-wbs",
+      "verdict": "PASS",
+      "section_lengths": {
+        "Work packages": 2237,
+        "Acceptance": 563,
+        "Status": 528
+      },
+      "skeleton": false,
+      "boilerplate": false,
+      "facts_preserved": true,
+      "missing_uuids": [],
+      "invented_uuids": [],
+      "notes": "body exists and sha256 matches recover.json; all required headings present with >=120 chars of prose; no skeleton/boilerplate; all live UUIDs preserved and no invented UUIDs"
+    },
+    {
+      "source_id": "01a2293b-8297-7426-8129-028627f02b36",
+      "sha256": "7d3d23bf2df635287e34aa7e02232e35497cb47da2707fa458fe82c6b8e2e67d",
+      "category": "change-control",
+      "verdict": "PASS",
+      "section_lengths": {
+        "Change requests": 2068,
+        "Impact": 3287,
+        "Decisions": 1942
+      },
+      "skeleton": false,
+      "boilerplate": false,
+      "facts_preserved": true,
+      "missing_uuids": [],
+      "invented_uuids": [],
+      "notes": "body exists and sha256 matches recover.json; all required headings present with >=120 chars of prose; no skeleton/boilerplate; all live UUIDs preserved and no invented UUIDs"
+    },
+    {
+      "source_id": "01a2293b-ced5-70ad-a5a7-61b59624b76d",
+      "sha256": "8f5725cd0c3d2f1f73b83d230d99b3bbdcd7505ff75702e75445dd0486aac6b1",
+      "category": "delivery-contract",
+      "verdict": "PASS",
+      "section_lengths": {
+        "Commitments": 7395,
+        "Compliance method": 6392,
+        "Approval": 5310
+      },
+      "skeleton": false,
+      "boilerplate": false,
+      "facts_preserved": true,
+      "missing_uuids": [],
+      "invented_uuids": [],
+      "notes": "body exists and sha256 matches recover.json; all required headings present with >=120 chars of prose; no skeleton/boilerplate; all live UUIDs preserved and no invented UUIDs"
+    },
+    {
+      "source_id": "01a2293b-f564-7058-910f-31ba5d542583",
+      "sha256": "b1e8022ee3e0a8a8e50e1f778958af67172ad1079c5b29f60bec0daa563f4926",
+      "category": "project-baseline",
+      "verdict": "PASS",
+      "section_lengths": {
+        "Scope": 29977,
+        "Schedule": 29210,
+        "Cost": 29393,
+        "Approval": 25098
+      },
+      "skeleton": false,
+      "boilerplate": false,
+      "facts_preserved": true,
+      "missing_uuids": [],
+      "invented_uuids": [],
+      "notes": "body exists and sha256 matches recover.json; all required headings present with >=120 chars of prose; no skeleton/boilerplate; all live UUIDs preserved and no invented UUIDs"
+    },
+    {
+      "source_id": "01a2293c-1cb2-75d5-bde8-283ad5d48188",
+      "sha256": "340e0ef607637b40fefcdeefe0536be826e6cdb84c50bc4d8c6e02d296892ef1",
+      "category": "project-registers",
+      "verdict": "PASS",
+      "section_lengths": {
+        "Risks": 8726,
+        "Issues": 7371,
+        "Assumptions": 7358,
+        "Dependencies": 7105,
+        "Benefits": 7755,
+        "Changes": 2522
+      },
+      "skeleton": false,
+      "boilerplate": false,
+      "facts_preserved": true,
+      "missing_uuids": [],
+      "invented_uuids": [],
+      "notes": "body exists and sha256 matches recover.json; all required headings present with >=120 chars of prose; no skeleton/boilerplate; all live UUIDs preserved and no invented UUIDs"
+    },
+    {
+      "source_id": "01a2293c-43cb-735c-adb7-bdeadd1f2674",
+      "sha256": "60a441457553ec137e956b230ec071ee78e2112c588dd2b5b4be96968f4f22f6",
+      "category": "project-wbs",
+      "verdict": "PASS",
+      "section_lengths": {
+        "Work packages": 2140,
+        "Acceptance": 560,
+        "Status": 525
+      },
+      "skeleton": false,
+      "boilerplate": false,
+      "facts_preserved": true,
+      "missing_uuids": [],
+      "invented_uuids": [],
+      "notes": "body exists and sha256 matches recover.json; all required headings present with >=120 chars of prose; no skeleton/boilerplate; all live UUIDs preserved and no invented UUIDs"
+    },
+    {
+      "source_id": "01a22944-771f-7224-bf69-23289cf5ea85",
+      "sha256": "51d5d7f5bf5701d27e0da8a9b2d00578ed51f394b90aefff0839a2d171061f31",
+      "category": "change-control",
+      "verdict": "PASS",
+      "section_lengths": {
+        "Change requests": 2068,
+        "Impact": 3287,
+        "Decisions": 1942
+      },
+      "skeleton": false,
+      "boilerplate": false,
+      "facts_preserved": true,
+      "missing_uuids": [],
+      "invented_uuids": [],
+      "notes": "body exists and sha256 matches recover.json; all required headings present with >=120 chars of prose; no skeleton/boilerplate; all live UUIDs preserved and no invented UUIDs"
+    },
+    {
+      "source_id": "01a22944-c461-748d-9cf3-446fd0d62cb4",
+      "sha256": "465cb6539482cce13cd2446491faef01ac87b79f587af5433222bb2805525b90",
+      "category": "delivery-contract",
+      "verdict": "PASS",
+      "section_lengths": {
+        "Commitments": 7188,
+        "Compliance method": 6696,
+        "Approval": 5398
+      },
+      "skeleton": false,
+      "boilerplate": false,
+      "facts_preserved": true,
+      "missing_uuids": [],
+      "invented_uuids": [],
+      "notes": "body exists and sha256 matches recover.json; all required headings present with >=120 chars of prose; no skeleton/boilerplate; all live UUIDs preserved and no invented UUIDs"
+    },
+    {
+      "source_id": "01a22944-ea87-71fb-b06d-3cbcca3e6a16",
+      "sha256": "4308ebd8a171127f58e1aac6c6491ebe0872237ed4c55a05c07e14e148d2b798",
+      "category": "project-baseline",
+      "verdict": "PASS",
+      "section_lengths": {
+        "Scope": 35437,
+        "Schedule": 33632,
+        "Cost": 32439,
+        "Approval": 27802
+      },
+      "skeleton": false,
+      "boilerplate": false,
+      "facts_preserved": true,
+      "missing_uuids": [],
+      "invented_uuids": [],
+      "notes": "body exists and sha256 matches recover.json; all required headings present with >=120 chars of prose; no skeleton/boilerplate; all live UUIDs preserved and no invented UUIDs"
+    },
+    {
+      "source_id": "01a22945-123b-7512-b59f-c366d7640e6b",
+      "sha256": "1788b0a85197bd28316d5a5cc438a74df1dc60016fecbafcdbd0d386bbb2534d",
+      "category": "project-registers",
+      "verdict": "PASS",
+      "section_lengths": {
+        "Risks": 10918,
+        "Issues": 9607,
+        "Assumptions": 7912,
+        "Dependencies": 5901,
+        "Benefits": 8461,
+        "Changes": 2392
+      },
+      "skeleton": false,
+      "boilerplate": false,
+      "facts_preserved": true,
+      "missing_uuids": [],
+      "invented_uuids": [],
+      "notes": "body exists and sha256 matches recover.json; all required headings present with >=120 chars of prose; no skeleton/boilerplate; all live UUIDs preserved and no invented UUIDs"
+    },
+    {
+      "source_id": "01a22945-3931-71f2-ad16-809faf4ef850",
+      "sha256": "92153570b296561b1f0ffeabf2dfa48a35e4ae7631ca934ad85b75d4dc18709b",
+      "category": "project-wbs",
+      "verdict": "PASS",
+      "section_lengths": {
+        "Work packages": 2506,
+        "Acceptance": 560,
+        "Status": 525
+      },
+      "skeleton": false,
+      "boilerplate": false,
+      "facts_preserved": true,
+      "missing_uuids": [],
+      "invented_uuids": [],
+      "notes": "body exists and sha256 matches recover.json; all required headings present with >=120 chars of prose; no skeleton/boilerplate; all live UUIDs preserved and no invented UUIDs"
+    },
+    {
+      "source_id": "01a22b28-d304-7171-97fc-e5b27c40cf05",
+      "sha256": "a324676685ba3b3bd24360561beea59552ba7b322d577b32599873cc28dbfd01",
+      "category": "change-control",
+      "verdict": "PASS",
+      "section_lengths": {
+        "Change requests": 2068,
+        "Impact": 3287,
+        "Decisions": 1942
+      },
+      "skeleton": false,
+      "boilerplate": false,
+      "facts_preserved": true,
+      "missing_uuids": [],
+      "invented_uuids": [],
+      "notes": "body exists and sha256 matches recover.json; all required headings present with >=120 chars of prose; no skeleton/boilerplate; all live UUIDs preserved and no invented UUIDs"
+    },
+    {
+      "source_id": "01a22b29-344e-7055-9f7f-60e2b9101417",
+      "sha256": "6c95bc75abf751653787b69935b92aa4342d9b0f9e1cb052f58f0ded9a6e7c95",
+      "category": "delivery-contract",
+      "verdict": "PASS",
+      "section_lengths": {
+        "Commitments": 7894,
+        "Compliance method": 6774,
+        "Approval": 5504
+      },
+      "skeleton": false,
+      "boilerplate": false,
+      "facts_preserved": true,
+      "missing_uuids": [],
+      "invented_uuids": [],
+      "notes": "body exists and sha256 matches recover.json; all required headings present with >=120 chars of prose; no skeleton/boilerplate; all live UUIDs preserved and no invented UUIDs"
+    },
+    {
+      "source_id": "01a22b29-6404-712b-b728-491c90750f33",
+      "sha256": "7ebf9764e5e52a319f59199ab7a5cdc822a93f236242a37997e6f4dded84df6f",
+      "category": "project-baseline",
+      "verdict": "PASS",
+      "section_lengths": {
+        "Scope": 34533,
+        "Schedule": 31919,
+        "Cost": 31778,
+        "Approval": 27004
+      },
+      "skeleton": false,
+      "boilerplate": false,
+      "facts_preserved": true,
+      "missing_uuids": [],
+      "invented_uuids": [],
+      "notes": "body exists and sha256 matches recover.json; all required headings present with >=120 chars of prose; no skeleton/boilerplate; all live UUIDs preserved and no invented UUIDs"
+    },
+    {
+      "source_id": "01a22b29-97bc-75e6-98f1-de3123eb7b0b",
+      "sha256": "18c46aa1927c060bc9c79253b006d1ad575dbf7008516b3d44a05486ee3badbf",
+      "category": "project-registers",
+      "verdict": "PASS",
+      "section_lengths": {
+        "Risks": 10836,
+        "Issues": 7039,
+        "Assumptions": 8217,
+        "Dependencies": 6208,
+        "Benefits": 6727,
+        "Changes": 2407
+      },
+      "skeleton": false,
+      "boilerplate": false,
+      "facts_preserved": true,
+      "missing_uuids": [],
+      "invented_uuids": [],
+      "notes": "body exists and sha256 matches recover.json; all required headings present with >=120 chars of prose; no skeleton/boilerplate; all live UUIDs preserved and no invented UUIDs"
+    },
+    {
+      "source_id": "01a22b29-c8bc-724f-9d2a-12d48f45fe3f",
+      "sha256": "0d7460fcb144095b64234ba55f3669386ea2e6c9dac29940e1411a31ca5f2fe4",
+      "category": "project-wbs",
+      "verdict": "PASS",
+      "section_lengths": {
+        "Work packages": 2656,
+        "Acceptance": 560,
+        "Status": 525
+      },
+      "skeleton": false,
+      "boilerplate": false,
+      "facts_preserved": true,
+      "missing_uuids": [],
+      "invented_uuids": [],
+      "notes": "body exists and sha256 matches recover.json; all required headings present with >=120 chars of prose; no skeleton/boilerplate; all live UUIDs preserved and no invented UUIDs"
+    },
+    {
+      "source_id": "01a22b33-8235-74bf-9818-98e37e19c19f",
+      "sha256": "dd6ae335cf6a90ebb2df056403697547c4a18956a8243b8d62188012e9477886",
+      "category": "change-control",
+      "verdict": "PASS",
+      "section_lengths": {
+        "Change requests": 2068,
+        "Impact": 3287,
+        "Decisions": 1942
+      },
+      "skeleton": false,
+      "boilerplate": false,
+      "facts_preserved": true,
+      "missing_uuids": [],
+      "invented_uuids": [],
+      "notes": "body exists and sha256 matches recover.json; all required headings present with >=120 chars of prose; no skeleton/boilerplate; all live UUIDs preserved and no invented UUIDs"
+    },
+    {
+      "source_id": "01a22b33-e675-75cf-b673-267f586de6aa",
+      "sha256": "f5277c1f4ffc307685770b8ab790315cf852032320e29fbac6d4c0c1a850e8dc",
+      "category": "delivery-contract",
+      "verdict": "PASS",
+      "section_lengths": {
+        "Commitments": 5674,
+        "Compliance method": 5881,
+        "Approval": 4922
+      },
+      "skeleton": false,
+      "boilerplate": false,
+      "facts_preserved": true,
+      "missing_uuids": [],
+      "invented_uuids": [],
+      "notes": "body exists and sha256 matches recover.json; all required headings present with >=120 chars of prose; no skeleton/boilerplate; all live UUIDs preserved and no invented UUIDs"
+    },
+    {
+      "source_id": "01a22b34-1948-762d-af8e-7c5b5f25384d",
+      "sha256": "cb44e3510049d66a29bf3afc12e591bc0e7a5b351cdb7957156becc77cdef339",
+      "category": "project-baseline",
+      "verdict": "PASS",
+      "section_lengths": {
+        "Scope": 12953,
+        "Schedule": 9254,
+        "Cost": 9215,
+        "Approval": 24935
+      },
+      "skeleton": false,
+      "boilerplate": false,
+      "facts_preserved": true,
+      "missing_uuids": [],
+      "invented_uuids": [],
+      "notes": "body exists and sha256 matches recover.json; all required headings present with >=120 chars of prose; no skeleton/boilerplate; all live UUIDs preserved and no invented UUIDs"
+    },
+    {
+      "source_id": "01a22b34-4fed-7477-a388-868ac6072109",
+      "sha256": "94ad1c34ce69008dd8d26671ebf0285ded401e9c58929a5a58adc18c1bd6985e",
+      "category": "project-registers",
+      "verdict": "PASS",
+      "section_lengths": {
+        "Risks": 9813,
+        "Issues": 6985,
+        "Assumptions": 5458,
+        "Dependencies": 5510,
+        "Benefits": 7015,
+        "Changes": 2394
+      },
+      "skeleton": false,
+      "boilerplate": false,
+      "facts_preserved": true,
+      "missing_uuids": [],
+      "invented_uuids": [],
+      "notes": "body exists and sha256 matches recover.json; all required headings present with >=120 chars of prose; no skeleton/boilerplate; all live UUIDs preserved and no invented UUIDs"
+    },
+    {
+      "source_id": "01a22b34-8376-74c2-b537-b14d55effa68",
+      "sha256": "e517e1cd24eed3d2037050285ce86b2d6950aba556e79d683a16c07363b3778c",
+      "category": "project-wbs",
+      "verdict": "PASS",
+      "section_lengths": {
+        "Work packages": 2135,
+        "Acceptance": 559,
+        "Status": 524
+      },
+      "skeleton": false,
+      "boilerplate": false,
+      "facts_preserved": true,
+      "missing_uuids": [],
+      "invented_uuids": [],
+      "notes": "body exists and sha256 matches recover.json; all required headings present with >=120 chars of prose; no skeleton/boilerplate; all live UUIDs preserved and no invented UUIDs"
+    },
+    {
+      "source_id": "01a22b40-80b4-75e4-8eaf-c462873a1f5f",
+      "sha256": "cb5f5d45dc7d5431807a8e34c2447d048d4cd36002e0be1ddc876cedaf05d3b1",
+      "category": "change-control",
+      "verdict": "PASS",
+      "section_lengths": {
+        "Change requests": 2068,
+        "Impact": 3287,
+        "Decisions": 1942
+      },
+      "skeleton": false,
+      "boilerplate": false,
+      "facts_preserved": true,
+      "missing_uuids": [],
+      "invented_uuids": [],
+      "notes": "body exists and sha256 matches recover.json; all required headings present with >=120 chars of prose; no skeleton/boilerplate; all live UUIDs preserved and no invented UUIDs"
+    },
+    {
+      "source_id": "01a22b40-e1fa-7484-af1f-2914a4e46466",
+      "sha256": "727cfacd50e5b4097956d713ed495962a633421ee5351d48a5f1ce37dc4c8cde",
+      "category": "delivery-contract",
+      "verdict": "PASS",
+      "section_lengths": {
+        "Commitments": 7790,
+        "Compliance method": 8014,
+        "Approval": 5681
+      },
+      "skeleton": false,
+      "boilerplate": false,
+      "facts_preserved": true,
+      "missing_uuids": [],
+      "invented_uuids": [],
+      "notes": "body exists and sha256 matches recover.json; all required headings present with >=120 chars of prose; no skeleton/boilerplate; all live UUIDs preserved and no invented UUIDs"
+    },
+    {
+      "source_id": "01a22b41-11a3-7057-a789-33ce3e464703",
+      "sha256": "18e1195564215972efc4da37eced1ffb8f84a2249c6a159b3f4c94e3b5a6f7e2",
+      "category": "project-baseline",
+      "verdict": "PASS",
+      "section_lengths": {
+        "Scope": 29347,
+        "Schedule": 29353,
+        "Cost": 29345,
+        "Approval": 23515
+      },
+      "skeleton": false,
+      "boilerplate": false,
+      "facts_preserved": true,
+      "missing_uuids": [],
+      "invented_uuids": [],
+      "notes": "body exists and sha256 matches recover.json; all required headings present with >=120 chars of prose; no skeleton/boilerplate; all live UUIDs preserved and no invented UUIDs"
+    },
+    {
+      "source_id": "01a22b41-44e4-72c5-b74e-911297ba36b5",
+      "sha256": "874bbc197b1468b2eddd9185c0a7ba29faa360aeb2f66cbaf6733ad463a8c20c",
+      "category": "project-registers",
+      "verdict": "PASS",
+      "section_lengths": {
+        "Risks": 8900,
+        "Issues": 7667,
+        "Assumptions": 6271,
+        "Dependencies": 6250,
+        "Benefits": 9054,
+        "Changes": 2422
+      },
+      "skeleton": false,
+      "boilerplate": false,
+      "facts_preserved": true,
+      "missing_uuids": [],
+      "invented_uuids": [],
+      "notes": "body exists and sha256 matches recover.json; all required headings present with >=120 chars of prose; no skeleton/boilerplate; all live UUIDs preserved and no invented UUIDs"
+    },
+    {
+      "source_id": "01a22b41-7751-70e6-b9bc-147c205a4cf8",
+      "sha256": "4f2c3c7e3d58b8996be21114c97cc86a63a36ce5355a2f58c3502845a63c69d7",
+      "category": "project-wbs",
+      "verdict": "PASS",
+      "section_lengths": {
+        "Work packages": 2920,
+        "Acceptance": 560,
+        "Status": 525
+      },
+      "skeleton": false,
+      "boilerplate": false,
+      "facts_preserved": true,
+      "missing_uuids": [],
+      "invented_uuids": [],
+      "notes": "body exists and sha256 matches recover.json; all required headings present with >=120 chars of prose; no skeleton/boilerplate; all live UUIDs preserved and no invented UUIDs"
+    },
+    {
+      "source_id": "01a22b4a-1177-72f8-aea4-e428cf4f1cc0",
+      "sha256": "4b2f7f886da72797edf10509e7b22be29d19d72e921d20242a92783b3f93cde2",
+      "category": "tranche-review",
+      "verdict": "PASS",
+      "section_lengths": {
+        "Evidence": 1237,
+        "Benefit status": 496,
+        "Risk and issue register": 357,
+        "Decision": 768
+      },
+      "skeleton": false,
+      "boilerplate": false,
+      "facts_preserved": true,
+      "missing_uuids": [],
+      "invented_uuids": [],
+      "notes": "body exists and sha256 matches recover.json; all required headings present with >=120 chars of prose; no skeleton/boilerplate; all live UUIDs preserved and no invented UUIDs"
+    },
+    {
+      "source_id": "01a22b5f-15ca-74f4-8fbc-85bafcab75e3",
+      "sha256": "e609ad1fcae97c89a13748cb8b357ec652bd703b18c99ca99ff752086efd295f",
+      "category": "change-control",
+      "verdict": "PASS",
+      "section_lengths": {
+        "Change requests": 2066,
+        "Impact": 3285,
+        "Decisions": 1940
+      },
+      "skeleton": false,
+      "boilerplate": false,
+      "facts_preserved": true,
+      "missing_uuids": [],
+      "invented_uuids": [],
+      "notes": "body exists and sha256 matches recover.json; all required headings present with >=120 chars of prose; no skeleton/boilerplate; all live UUIDs preserved and no invented UUIDs"
+    },
+    {
+      "source_id": "01a22b5f-6448-7441-8de5-edd956131c98",
+      "sha256": "0bb2d3c8e4841e221400de591051aa4d969ebe5587c98d1c2bf96b61ff0f6099",
+      "category": "delivery-contract",
+      "verdict": "PASS",
+      "section_lengths": {
+        "Commitments": 4922,
+        "Compliance method": 5361,
+        "Approval": 4471
+      },
+      "skeleton": false,
+      "boilerplate": false,
+      "facts_preserved": true,
+      "missing_uuids": [],
+      "invented_uuids": [],
+      "notes": "body exists and sha256 matches recover.json; all required headings present with >=120 chars of prose; no skeleton/boilerplate; all live UUIDs preserved and no invented UUIDs; spot-read confirmed authored prose preserving live facts; minor non-blocking typo 'step 11..' (double period)"
+    },
+    {
+      "source_id": "01a22b5f-8bf9-7089-9844-cce1bc2552c0",
+      "sha256": "58c17293f6bc94ff900f09e3f57da3ed76933f32a88566873d28702c889c66e5",
+      "category": "project-baseline",
+      "verdict": "PASS",
+      "section_lengths": {
+        "Scope": 26361,
+        "Schedule": 25457,
+        "Cost": 24579,
+        "Approval": 22383
+      },
+      "skeleton": false,
+      "boilerplate": false,
+      "facts_preserved": true,
+      "missing_uuids": [],
+      "invented_uuids": [],
+      "notes": "body exists and sha256 matches recover.json; all required headings present with >=120 chars of prose; no skeleton/boilerplate; all live UUIDs preserved and no invented UUIDs"
+    },
+    {
+      "source_id": "01a22b5f-b415-7024-abb5-f4b66cfb5614",
+      "sha256": "7808c184b363dfc7d2fde815f7eb4a56ded95308af61ab4f3287d49a63f0f906",
+      "category": "project-registers",
+      "verdict": "PASS",
+      "section_lengths": {
+        "Risks": 6246,
+        "Issues": 5062,
+        "Assumptions": 5001,
+        "Dependencies": 4387,
+        "Benefits": 4464,
+        "Changes": 2520
+      },
+      "skeleton": false,
+      "boilerplate": false,
+      "facts_preserved": true,
+      "missing_uuids": [],
+      "invented_uuids": [],
+      "notes": "body exists and sha256 matches recover.json; all required headings present with >=120 chars of prose; no skeleton/boilerplate; all live UUIDs preserved and no invented UUIDs"
+    }
+  ]
+}

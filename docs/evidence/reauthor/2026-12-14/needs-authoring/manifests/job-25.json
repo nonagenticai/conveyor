@@ -1,0 +1,20 @@
+{
+  "01a22413-99c1-7171-a36b-90326c1524f3": {
+    "body_file": "docs/evidence/reauthor/2026-12-14/needs-authoring/bodies/01a22413-99c1-7171-a36b-90326c1524f3.md",
+    "category": "project-baseline",
+    "sha256": "189da07a5254111cec927ae95a016ce4584bce113e00bfac74243699a2b9b525",
+    "source_id": "01a22413-99c1-7171-a36b-90326c1524f3"
+  },
+  "01a2283b-097a-71dd-9b19-51a5a5f460f7": {
+    "body_file": "docs/evidence/reauthor/2026-12-14/needs-authoring/bodies/01a2283b-097a-71dd-9b19-51a5a5f460f7.md",
+    "category": "project-baseline",
+    "sha256": "9d8b78a10b2bcbe231e6b25cb7747a751ebdf2a9c2ccd65340666a2f4a6b5d0f",
+    "source_id": "01a2283b-097a-71dd-9b19-51a5a5f460f7"
+  },
+  "01a22845-7b97-739a-9bd1-9a2e7bfa6452": {
+    "body_file": "docs/evidence/reauthor/2026-12-14/needs-authoring/bodies/01a22845-7b97-739a-9bd1-9a2e7bfa6452.md",
+    "category": "project-baseline",
+    "sha256": "4e550555f085db47780397f33e7f595264a0f983adfc9fb7b57b36c93d8ab95c",
+    "source_id": "01a22845-7b97-739a-9bd1-9a2e7bfa6452"
+  }
+}

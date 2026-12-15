@@ -43,6 +43,10 @@ pub struct PhaseOut {
     pub action: String,
     /// The action's input, verbatim (`{}` until the flows author it).
     pub params: Value,
+    /// The optional compile-time `when` guard that selects this phase from the run's phase inputs,
+    /// as committed. Absent when the phase always runs.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub when: Option<Value>,
 }
 
 /// One deliverable blueprint.
@@ -111,24 +115,23 @@ async fn produce_blueprints(
         blueprints: loaded
             .blueprints
             .into_iter()
-            .map(|blueprint| BlueprintOut {
-                key: blueprint.key,
-                title: blueprint.title,
-                family: match blueprint.family {
-                    manifest::Family::Analysis => "analysis".to_owned(),
-                    manifest::Family::Production => "production".to_owned(),
-                },
-                phases: blueprint
+            .map(|blueprint| -> Result<BlueprintOut, ActionError> {
+                let phases = blueprint
                     .phases
                     .into_iter()
-                    .map(|phase| PhaseOut {
-                        id: phase.id,
-                        action: phase.action,
-                        params: phase.params,
-                    })
-                    .collect(),
+                    .map(phase_out)
+                    .collect::<Result<Vec<_>, ActionError>>()?;
+                Ok(BlueprintOut {
+                    key: blueprint.key,
+                    title: blueprint.title,
+                    family: match blueprint.family {
+                        manifest::Family::Analysis => "analysis".to_owned(),
+                        manifest::Family::Production => "production".to_owned(),
+                    },
+                    phases,
+                })
             })
-            .collect(),
+            .collect::<Result<Vec<_>, ActionError>>()?,
         unresolved: loaded
             .unresolved
             .into_iter()
@@ -138,5 +141,24 @@ async fn produce_blueprints(
                 action: row.action,
             })
             .collect(),
+    })
+}
+
+/// One committed phase as served; a `when` guard is carried as its committed JSON document.
+fn phase_out(phase: manifest::Phase) -> Result<PhaseOut, ActionError> {
+    let when = phase
+        .when
+        .as_ref()
+        .map(serde_json::to_value)
+        .transpose()
+        .map_err(|error| {
+            tracing::error!(%error, action = ACTION, "serialise a phase `when` guard");
+            ActionError::internal()
+        })?;
+    Ok(PhaseOut {
+        id: phase.id,
+        action: phase.action,
+        params: phase.params,
+        when,
     })
 }

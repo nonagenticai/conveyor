@@ -45,8 +45,23 @@ the PRs' `preflight`, `ci-public` and `web` at the merge commits.
   `02-architecture-design.md`
 - Issues #87, #629, #655; PRs #632, #659, #687; `docs/evidence/v2-coverage.md`.
 
+## Gate
+
+The five gate clauses are reproduced by one command:
+
+```sh
+bash scripts/ci/tests/t17_gate.sh
+```
+
+The command asserts the clause test targets exist in the tree (brief/draft, reviewed catalogue,
+no self-publish, no grant widening), that this document carries the Gate section naming it, and
+that the publish-time dependency check exists.
+
 ## Gap
 
-The dependency order is refused at the draft attempt, not at publish — no publish-time check is
-claimed. The live procedure/policy ingestion is T16's capability; this project proves the linked
-drafts and the refusals. No tool-grant widening is possible and none is claimed.
+The dependency order is refused at the draft attempt and re-checked at publish:
+`crates/store/src/authoring.rs::asset_publish_tx` re-checks `ensure_dependencies_published`, with
+`scripts/check-claims.py --publish-order` (STD.3) and `scripts/ci/tests/asset_authoring_register.sh`
+holding the publish-time refusal. The live procedure/policy ingestion is T16's capability; this
+project proves the linked drafts and the refusals. No tool-grant widening is possible and none is
+claimed.

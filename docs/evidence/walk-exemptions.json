@@ -324,6 +324,13 @@
       "expires": "2027-06-14"
     },
     {
+      "surface": "boards.get",
+      "disposition": "exempt",
+      "reason": "app-only: the console's Blueprints pane creates a run card for a procedure-bound blueprint phase through projects.get -> boards.get -> card_types.list -> cards.create (#2606); the walk starts blueprints without a card",
+      "signer": "conveyor#2606 delivery author",
+      "expires": "2027-03-14"
+    },
+    {
       "surface": "cadences.approve_plan",
       "disposition": "plan",
       "reason": "web-first: the studio's programme-cadence surface; the walk's portfolio wing adopts it with the portfolio destination",
@@ -434,6 +441,13 @@
       "reason": "web-only: the Agents screen's use columns (runs by outcome, last run, bound tool grants, principal); the walk does not visit the usage view",
       "signer": "conveyor#1921 delivery author",
       "expires": "2027-03-09"
+    },
+    {
+      "surface": "card_types.list",
+      "disposition": "exempt",
+      "reason": "app-only: the console's Blueprints pane creates a run card for a procedure-bound blueprint phase through projects.get -> boards.get -> card_types.list -> cards.create (#2606); the walk starts blueprints without a card",
+      "signer": "conveyor#2606 delivery author",
+      "expires": "2027-03-14"
     },
     {
       "surface": "cards.comment",
@@ -959,6 +973,13 @@
       "reason": "server-side: \u00a710.4's name over programmes.update's shared_config patch (#2318); the walk's /programme room writes through programmes.update, so the alias has no separate surface",
       "signer": "conveyor#2318 delivery author",
       "expires": "2027-03-11"
+    },
+    {
+      "surface": "projects.get",
+      "disposition": "exempt",
+      "reason": "app-only: the console's Blueprints pane creates a run card for a procedure-bound blueprint phase through projects.get -> boards.get -> card_types.list -> cards.create (#2606); the walk starts blueprints without a card",
+      "signer": "conveyor#2606 delivery author",
+      "expires": "2027-03-14"
     },
     {
       "surface": "prompt_recipes.activate",
