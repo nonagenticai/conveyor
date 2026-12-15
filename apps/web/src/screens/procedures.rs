@@ -612,6 +612,10 @@ fn ProceduresBody(
                                                                 selected_procedure.set(Some(select_id.clone()));
                                                                 tab.set(Tab::Publish);
                                                             }>"Select"</button>
+                                                            " "
+                                                            <A href=format!("/evals?subject=process&id={id}") attr:class="btn small">
+                                                                "Evaluate"
+                                                            </A>
                                                         </td>
                                                     </tr>
                                                 }

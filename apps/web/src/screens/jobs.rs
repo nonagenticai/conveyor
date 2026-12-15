@@ -5,6 +5,7 @@
 //! never guesses client-side: the server's own refusal is what is shown.
 
 use leptos::prelude::*;
+use leptos_router::components::A;
 use serde_json::{Value, json};
 
 use crate::api::{ApiError, InvokeOptions};
@@ -211,6 +212,10 @@ fn JobsBody(data: JobsData, selected: RwSignal<Option<String>>) -> impl IntoView
                                         <button class="btn small" on:click=move |_| selected.set(Some(open.clone()))>
                                             "Open"
                                         </button>
+                                        " "
+                                        <A href=format!("/evals?subject=agent_run&id={id}") attr:class="btn small">
+                                            "Evaluate"
+                                        </A>
                                     </td>
                                 </tr>
                             }
