@@ -14,16 +14,16 @@
     "M5T-project (P0): the snapshot has no project 'M5T'"
   ],
   "gate": null,
-  "generated_at": "2026-12-14T20:36:50.908544+00:00",
+  "generated_at": "2026-12-15T06:59:45.647650+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/M5T.toml",
   "name": null,
   "project": "M5T",
   "schema": "project-acceptance/v1",
   "snapshot": {
-    "generated_at": "2026-12-13T12:36:18.572809+00:00",
-    "git_sha": "0e64230ebca73fadd29aa4f7a7ec4583da5a451c",
-    "path": "retained-snapshot/0e64230ebca73fadd29aa4f7a7ec4583da5a451c"
+    "generated_at": "2026-12-15T05:14:48.146263+00:00",
+    "git_sha": "c406d46854a98824d764e4c3dc6fe31bf829d2f1",
+    "path": "docs/design/data"
   },
   "verdict": "red",
   "warnings": []

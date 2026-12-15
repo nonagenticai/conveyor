@@ -709,6 +709,10 @@ def build(root: pathlib.Path, index: dict | None) -> dict:
                 "remediation_issue",
             )
         }
+        # The re-author provenance (#2414/#2628) rides on the observation: a rebuild keeps it.
+        for key in ("reauth", "disposition"):
+            if key in row:
+                kept[key] = row[key]
         # A document-only project is HONEST-EMPTY even when an earlier probe left a verdict
         # behind: the plan declares no executable acceptance, so no receipt can witness it. The
         # claim, not the stale observation, is authoritative here (#2167, PROJ.2).
@@ -3070,10 +3074,23 @@ def probe_projects(ledger: dict, root: pathlib.Path, now: dt.datetime | None = N
             continue
         key = row.get("subject") or row["id"].split(":", 1)[1]
         # A project with no acceptance manifest is HONEST-EMPTY (its reason names the absent
-        # manifest, output and gate); there is no manifest receipt to probe.
+        # manifest, output and gate); there is no manifest receipt to probe. The probe owns the
+        # verdict, so a ledger row inherited as UNPROVEN from a plan's prose is re-derived here.
         if not project_manifest(root, key).is_file():
-            if row.get("verdict") == "HONEST-EMPTY":
-                row["remediation_issue"] = PROJECT_REMEDIATION
+            plan = str(row.get("plan") or "")
+            gate = "none readable"
+            if plan and (root / plan.partition("#")[0]).exists():
+                gate = gate_of(read(root / plan.partition("#")[0]), key)
+            row["verdict"] = "HONEST-EMPTY"
+            row["reason"] = (
+                f"the acceptance manifest acceptance/programme/{key}.toml is absent; "
+                f'output: "{row.get("title") or key}"; gate: {gate}'
+            )
+            row["evidence"] = None
+            row["verified_by"] = None
+            row.pop("receipt", None)
+            row.pop("execution", None)
+            row["remediation_issue"] = PROJECT_REMEDIATION
             continue
         relative = pathlib.PurePosixPath("docs", "evidence", "rework", f"{key}.json")
         receipt_path = root / relative
