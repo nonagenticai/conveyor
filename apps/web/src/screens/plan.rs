@@ -113,9 +113,9 @@ pub fn PlanScreen() -> impl IntoView {
                 <button class="btn" on:click=move |_| data.refetch()>"Refresh"</button>
             </header>
             <nav class="tabs" aria-label="Tabs" data-testid="plan-tabs">
-                <button type="button" class="tab" class:selected=move || tab.get() == "work" data-testid=format!("plan-tab-work")
+                <button type="button" class="tab" class:selected=move || tab.get() == "work" data-testid="plan-tab-work"
                     on:click=move |_| go_tab.run("/plan".to_owned())>Plan</button>
-                <button type="button" class="tab" class:selected=move || tab.get() == "contribute" data-testid=format!("plan-tab-contribute")
+                <button type="button" class="tab" class:selected=move || tab.get() == "contribute" data-testid="plan-tab-contribute"
                     on:click=move |_| go_tab.run("/plan?tab=contribute".to_owned())>Contribute</button>
             </nav>
             {move || if tab.get() != "work" { view! { <crate::screens::pack::ContributeTab/> }.into_any() } else { view! {

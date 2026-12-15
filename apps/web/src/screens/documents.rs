@@ -330,9 +330,9 @@ pub fn DocumentsScreen() -> impl IntoView {
                 <button class="btn" on:click=move |_| list.refetch()>"Refresh"</button>
             </header>
             <nav class="tabs" aria-label="Tabs" data-testid="documents-tabs">
-                <button type="button" class="tab" class:selected=move || tab.get() == "library" data-testid=format!("documents-tab-library")
+                <button type="button" class="tab" class:selected=move || tab.get() == "library" data-testid="documents-tab-library"
                     on:click=move |_| go_tab.run("/documents".to_owned())>Library</button>
-                <button type="button" class="tab" class:selected=move || tab.get() == "standards" data-testid=format!("documents-tab-standards")
+                <button type="button" class="tab" class:selected=move || tab.get() == "standards" data-testid="documents-tab-standards"
                     on:click=move |_| go_tab.run("/documents?tab=standards".to_owned())>Standards</button>
             </nav>
             {move || if tab.get() != "library" { view! { <crate::screens::pack::StandardsTab/> }.into_any() } else { view! {

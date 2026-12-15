@@ -73,9 +73,9 @@ pub fn ValidationScreen() -> impl IntoView {
                 <button class="btn" on:click=move |_| data.refetch()>"Refresh"</button>
             </header>
             <nav class="tabs" aria-label="Tabs" data-testid="validation-tabs">
-                <button type="button" class="tab" class:selected=move || tab.get() == "evidence" data-testid=format!("validation-tab-evidence")
+                <button type="button" class="tab" class:selected=move || tab.get() == "evidence" data-testid="validation-tab-evidence"
                     on:click=move |_| go_tab.run("/validation".to_owned())>Evidence</button>
-                <button type="button" class="tab" class:selected=move || tab.get() == "control" data-testid=format!("validation-tab-control")
+                <button type="button" class="tab" class:selected=move || tab.get() == "control" data-testid="validation-tab-control"
                     on:click=move |_| go_tab.run("/validation?tab=control".to_owned())>Control</button>
             </nav>
             {move || if tab.get() != "evidence" { view! { <crate::screens::pack::ControlTab/> }.into_any() } else { view! {

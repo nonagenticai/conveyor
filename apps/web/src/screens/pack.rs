@@ -272,7 +272,7 @@ pub fn StandardsTab() -> impl IntoView {
                                     {standards.iter().map(|s| {
                                         let s = s.clone();
                                         let selected = s == standard_now;
-                                        view! { <option value=s.clone() selected=selected>{s}</option> }
+                                        view! { <option value=s.clone() selected=selected>{s.clone()}</option> }
                                     }).collect_view()}
                                 </select>
                             </label>
