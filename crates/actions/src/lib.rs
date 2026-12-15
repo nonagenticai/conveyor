@@ -173,7 +173,7 @@ pub mod service_endpoint;
 pub mod spec;
 pub mod spine;
 // conveyor#2671: the source transformation read (`sources.list` / `sources.get`).
-pub mod sources;
+pub mod source_actions;
 // #1804: the tenant-scoped, versioned storyboard panel board and its per-line voice-over.
 pub mod storyboard;
 pub mod storyboard_branches;
