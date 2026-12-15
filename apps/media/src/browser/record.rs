@@ -47,25 +47,29 @@
 //! | `url` | a `file://` document, or an `http(s)` URL with `allow_network: true` |
 //! | `part_id` | the captured part identifier; also the output name (pattern `^[a-zA-Z0-9_\-\.]+$`) |
 //! | `name` | the output base name (`name` wins when both are given) |
-//! | `duration_ms` / `duration_seconds` | the clip's length (100–120000 ms; exactly one) |
+//! | `duration_ms` / `duration_seconds` | the clip's length (100–600000 ms; exactly one; for `steps` the wall-clock ceiling) |
 //! | `fps` | 1–60; defaults to 25, the reference's own measured recording cadence |
-//! | `session` | a work-directory file holding a Playwright `storageState` JSON; its cookies are applied before the first frame and the file is deleted after the read |
+//! | `steps` | scripted interactions recorded live-time (`apps/media/src/browser/steps.rs`); absent keeps the virtual-time path |
+//! | `crf` / `quality_preset` | the H.264 CRF (`0..=51`) and named preset default |
+//! | `capture_scale`, `color_scheme`, `slow_mo`, `timeout_ms` | capture options honoured for a scripted `steps` recording (`capture_scale` also scales the virtual-time capture) |
+//! | `bypass_csp`, `hide_css`, `hide_selectors` | document injection options for a scripted `steps` recording |
+//! | `session` | a work-directory file holding a Playwright `storageState` JSON; its cookies (and `origins` localStorage via a bootstrap page) are applied before the first frame and the file is deleted after the read |
 //! | `login` | a work-directory file holding `{url, username, password, selectors, otp?}`; the executor drives the form over CDP before the first frame and deletes the file after the read |
 //! | `otp` | the work-directory file (`inputs/otp.json`) the one-time code is served into when `login.otp` declares a challenge; it does not exist until a person answers |
 //! | `width` / `height`, `recording_config.viewport_{width,height}` | the viewport (required, even pixels) |
 //! | `recording_config.output_format` | `mp4` (the only container this kind encodes) |
 //! | `recording_config.headless` | `true`/absent (the image has no display) |
-//! | `recording_config.color_scheme` | `light`/absent (the browser default) |
+//! | `recording_config.color_scheme` | `light`/absent, or `dark` for a scripted `steps` recording |
 //!
 //! Duration and viewport carry no default: the capture pins none (the one measured recording's
 //! 1.8 s came from its scroll config, and its 320×240 viewport was passed explicitly), so
 //! `duration_ms`/`duration_seconds`, `width` and `height` are required. `fps` defaults to 25,
 //! which the capture does pin: the measured reference recording is "320×240, 1.8 s @ 25 fps" with
-//! no rate in the request. Every other captured field — the scroll
-//! config, scripted-part `scripts_dir`, screenshot `steps`/`record_clips`, `webhook_url`, and the
-//! recording-config knobs this port cannot honour (capture scale, interaction steps, retries,
-//! slow-mo, quality presets, post-load delay, `timeout_ms`, `wait_for_selector`) — is **refused by
-//! a stable code**, never accepted and silently ignored.
+//! no rate in the request. Every other captured field — the scroll config, scripted-part
+//! `scripts_dir`, screenshot `record_clips`/`clip_dwell_ms`, `webhook_url`, `headful`, non-mp4
+//! `output_format`, and the recording-config knobs this port cannot honour (interaction steps,
+//! retries, post-load delay, `wait_for_selector`) — is **refused by a stable code**, never
+//! accepted and silently ignored.
 //!
 //! ## Authenticated sessions
 //!
@@ -78,8 +82,9 @@
 //! job params or the result. A missing, malformed or non-cookie session document is a typed
 //! refusal (`session_*` codes), never a silent unauthenticated recording. Inline `auth_config` /
 //! `auth_info` in the params stay refused: a cookie payload belongs in the document, not in a job
-//! parameter a log can carry. `origins` (localStorage) cannot be seeded into a profile without
-//! loading the origin, so a non-empty `origins` list is refused by name rather than half-applied.
+//! parameter a log can carry. A session's `origins` list (localStorage) is seeded by loading each
+//! origin once in the same bootstrap browser and writing the entries into that origin's
+//! localStorage; the profile then carries them into the recording browser.
 //!
 //! ## A one-time-code pause
 //!
@@ -107,7 +112,7 @@ use sha2::{Digest, Sha256};
 
 use crate::common::{CapabilityError, Config, OTP_PENDING_FILE, process};
 
-use super::cdp;
+use super::{cdp, steps};
 
 /// The kind slug this module implements.
 pub const KIND: &str = "media.record_browser";
@@ -155,6 +160,12 @@ pub mod code {
     pub const TIMEOUT: &str = "timeout_ms_not_supported";
     pub const WAIT_SELECTOR: &str = "wait_for_selector_not_supported";
     pub const BROWSER: &str = "browser_not_available";
+    /// `bypass_csp` was requested without a scripted `steps` recording.
+    pub const BYPASS_CSP: &str = "bypass_csp_not_supported";
+    /// `hide_css`/`hide_selectors` was requested without a scripted `steps` recording.
+    pub const HIDE_CSS: &str = "hide_css_not_supported";
+    /// The live-time recording browser could not be closed cleanly.
+    pub const RECORDING: &str = "recording_failed";
 }
 
 /// The browser binary. The image installs Chromium at `/usr/bin/chromium`; a developer box points
@@ -169,9 +180,12 @@ const CHROME_DEVELOPER: &str = "/Applications/Google Chrome.app/Contents/MacOS/G
 const DEFAULT_FPS: u32 = 25;
 
 /// The captured ranges: `RecordAnimationRequest.duration_ms` / `.fps`, and
-/// `RecordingConfigInput.viewport_{width,height}`.
+/// `RecordingConfigInput.viewport_{width,height}`. The ceiling is higher for a scripted `steps`
+/// recording (a demo flow can run for several minutes); the virtual-time capture keeps the
+/// captured range.
 const DURATION_MIN_MS: u64 = 100;
-const DURATION_MAX_MS: u64 = 120_000;
+const DURATION_MAX_MS: u64 = 600_000;
+const VIRTUAL_DURATION_MAX_MS: u64 = 120_000;
 const MIN_FPS: u32 = 1;
 const MAX_FPS: u32 = 60;
 const WIDTH_MIN: u32 = 320;
@@ -201,17 +215,19 @@ pub async fn record(params: &Value, config: &Config) -> Result<Value, Capability
     })?;
 
     // The page argument. Inline HTML is written into the job's own work directory, so the
-    // `file://` load can only reach a document the job itself supplied.
-    let page = match &plan.page {
+    // `file://` load can only reach a document the job itself supplied. A steps-only request has
+    // no initial page; its first `goto` step names the page.
+    let page: Option<String> = match &plan.page {
+        Page::Blank => None,
         Page::Html(html) => {
             let path = config.work_dir.join(format!("{}.html", plan.stem));
             std::fs::write(&path, html).map_err(|error| {
                 CapabilityError::Failed(format!("cannot write {path:?}: {error}"))
             })?;
-            format!("file://{}", path.display())
+            Some(format!("file://{}", path.display()))
         }
-        Page::File(path) => format!("file://{}", path.display()),
-        Page::Remote(url) => url.clone(),
+        Page::File(path) => Some(format!("file://{}", path.display())),
+        Page::Remote(url) => Some(url.clone()),
     };
 
     // One PNG per frame, all sized by the same viewport so the encoder needs no scaling.
@@ -222,9 +238,10 @@ pub async fn record(params: &Value, config: &Config) -> Result<Value, Capability
     let profile = config.work_dir.join(format!("{}.profile", plan.stem));
     // An applied session or login leaves its cookies (and, for a login, its localStorage) in this
     // profile. The guard deletes the profile when `record` returns — success or failure — so the
-    // credentials do not outlive the recording.
-    let _profile_guard =
-        (plan.session.is_some() || plan.login.is_some()).then(|| SessionProfile(profile.clone()));
+    // credentials do not outlive the recording. A live-time steps recording uses the profile too
+    // and cleans it up.
+    let _profile_guard = (plan.session.is_some() || plan.login.is_some() || !plan.steps.is_empty())
+        .then(|| SessionProfile(profile.clone()));
     if let Some(session) = &plan.session {
         session.apply(&chrome, &profile).await?;
     }
@@ -238,6 +255,10 @@ pub async fn record(params: &Value, config: &Config) -> Result<Value, Capability
             )
             .await?;
     }
+    if !plan.steps.is_empty() {
+        return record_live(plan, page, chrome, profile, config).await;
+    }
+    let page = page.expect("the virtual-time path always has a page source");
     for index in 0..plan.frames {
         let frame = frames_dir.join(format!("frame-{index:05}.png"));
         let args = chrome_args(
@@ -247,6 +268,7 @@ pub async fn record(params: &Value, config: &Config) -> Result<Value, Capability
             budget_ms(index, plan.fps),
             &frame,
             &page,
+            plan.capture_scale,
         );
         let finished = process::run(&chrome, &args).await?;
         if !finished.ok() {
@@ -270,55 +292,9 @@ pub async fn record(params: &Value, config: &Config) -> Result<Value, Capability
         }
     }
 
-    let pattern = frames_dir.join("frame-%05d.png");
     let output = config.out_dir.join(&plan.file_name);
-    let fps = plan.fps.to_string();
-    let pattern_text = pattern.display().to_string();
-    let output_text = output.display().to_string();
-    let args: Vec<String> = [
-        "-y",
-        "-hide_banner",
-        "-loglevel",
-        "error",
-        "-framerate",
-        &fps,
-        "-i",
-        &pattern_text,
-        "-c:v",
-        "libx264",
-        "-preset",
-        "veryfast",
-        "-crf",
-        "23",
-        "-pix_fmt",
-        "yuv420p",
-        "-r",
-        &fps,
-        "-movflags",
-        "+faststart",
-        &output_text,
-    ]
-    .into_iter()
-    .map(str::to_string)
-    .collect();
-    let finished = process::run("ffmpeg", &args).await?;
-    if !finished.ok() {
-        return Err(CapabilityError::Failed(format!(
-            "ffmpeg could not encode the recorded frames: {}",
-            finished.tail()
-        )));
-    }
-
-    let bytes = std::fs::read(&output).map_err(|error| {
-        CapabilityError::Failed(format!(
-            "ffmpeg reported success but wrote no video at {output:?}: {error}"
-        ))
-    })?;
-    if bytes.is_empty() {
-        return Err(CapabilityError::Failed(
-            "ffmpeg wrote an empty video".to_string(),
-        ));
-    }
+    let scale = (plan.capture_scale != 1.0).then_some((plan.width, plan.height));
+    let bytes = encode_frames(&frames_dir, &output, plan.fps, plan.crf, scale).await?;
 
     let mut result = json!({
         "output": plan.file_name,
@@ -330,6 +306,7 @@ pub async fn record(params: &Value, config: &Config) -> Result<Value, Capability
         "duration_seconds": round_seconds(plan.frames as f64 / f64::from(plan.fps)),
         "frames": plan.frames,
         "capture": "virtual_time",
+        "crf": plan.crf,
     });
     if let Some(session) = &plan.session {
         // The counts, never a name or a value: the result is stored and served.
@@ -338,6 +315,157 @@ pub async fn record(params: &Value, config: &Config) -> Result<Value, Capability
     if plan.login.is_some() {
         // Never the username or the one-time code: the result is stored and served. `otp` is a
         // boolean — the only fact the composed run needs about the pause.
+        result["login"] = match &plan.login {
+            Some(login) if login.otp.is_some() => json!({"applied": true, "otp": true}),
+            _ => json!({"applied": true}),
+        };
+    }
+    Ok(result)
+}
+
+/// Encode one numbered PNG frame sequence into an H.264 yuv420p MP4 and return its bytes.
+///
+/// `scale` forces the output dimensions even when the captured frames came from a scaled device
+/// pixel ratio or a `set_viewport` step; the capture cadence and requested canvas stay fixed.
+async fn encode_frames(
+    frames_dir: &Path,
+    output: &Path,
+    fps: u32,
+    crf: u32,
+    scale: Option<(u32, u32)>,
+) -> Result<Vec<u8>, CapabilityError> {
+    let pattern = frames_dir.join("frame-%05d.png");
+    let pattern_text = pattern.display().to_string();
+    let output_text = output.display().to_string();
+    let fps_text = fps.to_string();
+    let crf_text = crf.to_string();
+    let mut args: Vec<String> = vec![
+        "-y".to_string(),
+        "-hide_banner".to_string(),
+        "-loglevel".to_string(),
+        "error".to_string(),
+        "-framerate".to_string(),
+        fps_text.clone(),
+        "-i".to_string(),
+        pattern_text,
+    ];
+    if let Some((width, height)) = scale {
+        args.push("-vf".to_string());
+        args.push(format!("scale={width}:{height}:flags=lanczos"));
+    }
+    args.extend(
+        [
+            "-c:v",
+            "libx264",
+            "-preset",
+            "veryfast",
+            "-crf",
+            crf_text.as_str(),
+            "-pix_fmt",
+            "yuv420p",
+            "-r",
+            fps_text.as_str(),
+            "-movflags",
+            "+faststart",
+            output_text.as_str(),
+        ]
+        .into_iter()
+        .map(str::to_string),
+    );
+    let finished = process::run("ffmpeg", &args).await?;
+    if !finished.ok() {
+        return Err(CapabilityError::Failed(format!(
+            "ffmpeg could not encode the recorded frames: {}",
+            finished.tail()
+        )));
+    }
+    let bytes = std::fs::read(output).map_err(|error| {
+        CapabilityError::Failed(format!(
+            "ffmpeg reported success but wrote no video at {output:?}: {error}"
+        ))
+    })?;
+    if bytes.is_empty() {
+        return Err(CapabilityError::Failed(
+            "ffmpeg wrote an empty video".to_string(),
+        ));
+    }
+    Ok(bytes)
+}
+
+/// A scripted `steps` recording: live-time frames captured over the CDP session while the steps
+/// run, then encoded into the same H.264 MP4.
+async fn record_live(
+    plan: Plan,
+    page: Option<String>,
+    chrome: String,
+    profile: PathBuf,
+    config: &Config,
+) -> Result<Value, CapabilityError> {
+    let frames_dir = config.work_dir.join(format!("{}-frames", plan.stem));
+    let headless_args = vec![
+        format!("--window-size={},{}", plan.width, plan.height),
+        "--hide-scrollbars".to_string(),
+    ];
+    let (mut child, mut browser) = cdp::Session::launch(&chrome, &profile, &headless_args).await?;
+    let options = steps::LiveOptions {
+        width: plan.width,
+        height: plan.height,
+        fps: plan.fps,
+        capture_scale: plan.capture_scale,
+        slow_mo: plan.slow_mo,
+        default_timeout: plan.step_timeout,
+        max_duration: Duration::from_millis(plan.duration_ms),
+        bypass_csp: plan.bypass_csp,
+        color_scheme: plan.color_scheme.clone(),
+        hide_css: plan.hide_css.clone(),
+        hide_selectors: plan.hide_selectors.clone(),
+        out_dir: config.out_dir.clone(),
+        frames_dir: frames_dir.clone(),
+    };
+    let executed =
+        steps::execute_scripted(&mut browser, page.as_deref(), &plan.steps, &options).await;
+    let closed = close_and_wait(
+        &mut child,
+        &mut browser,
+        code::RECORDING,
+        "the recording browser",
+    )
+    .await;
+    let outcome = executed?;
+    closed?;
+
+    let output = config.out_dir.join(&plan.file_name);
+    let bytes = encode_frames(
+        &frames_dir,
+        &output,
+        plan.fps,
+        plan.crf,
+        Some((plan.width, plan.height)),
+    )
+    .await?;
+
+    let marks: Vec<Value> = outcome.marks.iter().map(steps::Mark::to_json).collect();
+    let mut result = json!({
+        "output": plan.file_name,
+        "bytes": bytes.len(),
+        "sha256": hex(&Sha256::digest(&bytes)),
+        "width": plan.width,
+        "height": plan.height,
+        "fps": plan.fps,
+        "duration_seconds": round_seconds(outcome.frames as f64 / f64::from(plan.fps)),
+        "frames": outcome.frames,
+        "capture": "live_time",
+        "crf": plan.crf,
+        "marks": marks,
+        "steps": outcome.steps,
+    });
+    if !outcome.screenshots.is_empty() {
+        result["screenshots"] = json!(outcome.screenshots);
+    }
+    if let Some(session) = &plan.session {
+        result["session"] = json!({"applied": true, "cookies": session.cookies.len()});
+    }
+    if plan.login.is_some() {
         result["login"] = match &plan.login {
             Some(login) if login.otp.is_some() => json!({"applied": true, "otp": true}),
             _ => json!({"applied": true}),
@@ -364,8 +492,28 @@ struct Plan {
     width: u32,
     height: u32,
     fps: u32,
-    /// The frames the request asks for (`duration × fps`, at least one).
+    /// The requested duration / live-time ceiling in milliseconds.
+    duration_ms: u64,
+    /// The frames the virtual-time request asks for (`duration × fps`, at least one).
     frames: u64,
+    /// The parsed scripted steps; empty keeps the virtual-time path unchanged.
+    steps: Vec<steps::Step>,
+    /// The H.264 CRF (`-crf`) the encoder is given.
+    crf: u32,
+    /// The device scale factor the capture applies; output dimensions stay `width × height`.
+    capture_scale: f64,
+    /// `light` or `dark`, emulated via CDP for a live-time steps recording.
+    color_scheme: String,
+    /// Extra pause after each scripted step.
+    slow_mo: Duration,
+    /// Default timeout for `wait_for_selector` / `wait_for_text`.
+    step_timeout: Duration,
+    /// Let the page load despite its CSP header (`Page.setBypassCSP`).
+    bypass_csp: bool,
+    /// Additional CSS injected into every document.
+    hide_css: Option<String>,
+    /// Selectors hidden with `display: none !important` in every document.
+    hide_selectors: Vec<String>,
 }
 
 /// The document the browser loads.
@@ -376,6 +524,8 @@ enum Page {
     File(PathBuf),
     /// An `http(s)` URL the request explicitly opted into reaching.
     Remote(String),
+    /// No initial page: the first `goto` step names the page.
+    Blank,
 }
 
 impl Plan {
@@ -383,6 +533,14 @@ impl Plan {
         let map = params
             .as_object()
             .ok_or_else(|| CapabilityError::Invalid("params must be a JSON object".to_string()))?;
+
+        // Parse the scripted steps before the refusal pass: an empty list keeps the virtual-time
+        // path unchanged, and a malformed step fails before any browser or file is touched.
+        let steps = match map.get("steps") {
+            None | Some(Value::Null) => Vec::new(),
+            Some(value) => steps::parse_steps(value)?,
+        };
+        let has_steps = !steps.is_empty();
 
         // The refusal pass runs before any source is resolved, so an unsupported captured field is
         // named even when the page it accompanies is missing. `null` (and a value the reference
@@ -408,7 +566,19 @@ impl Plan {
                 | "login"
                 | "login_secret"
                 | "otp"
-                | "otp_secret" => {}
+                | "otp_secret"
+                | "steps"
+                | "capture_scale"
+                | "color_scheme"
+                | "headful"
+                | "slow_mo"
+                | "slow_mo_ms"
+                | "timeout_ms"
+                | "quality_preset"
+                | "crf"
+                | "bypass_csp"
+                | "hide_css"
+                | "hide_selectors" => {}
                 "scroll_config" => scroll_refusal(value)?,
                 "output_format" => match value {
                     Value::Null => {}
@@ -428,7 +598,6 @@ impl Plan {
                         ));
                     }
                 },
-                "quality_preset" => refuse_when_present(value, code::QUALITY, "quality_preset")?,
                 "webhook_url" => refuse_when_present(value, code::WEBHOOK, "webhook_url")?,
                 "auth_info" | "auth_config" => {
                     // Inline auth stays refused: a credential payload is a secret, and the
@@ -464,7 +633,6 @@ impl Plan {
                         ));
                     }
                 },
-                "steps" => no_op_or_refuse(value, code::SCREENS, "steps", is_empty_list)?,
                 "record_clips" => match value {
                     Value::Null | Value::Bool(false) => {}
                     Value::Bool(true) => {
@@ -509,9 +677,30 @@ impl Plan {
         // The recording-config block is the second half of the refusal pass; validating it here
         // keeps an unsupported knob reported even when the page source is missing.
         let recording = recording_config(map)?;
-        let page = page_source(map, work_dir, allow_network, allow_private_network)?;
+        let options = parse_record_options(map, recording, has_steps)?;
+        for (index, step) in steps.iter().enumerate() {
+            if let steps::StepAction::Goto { url } = &step.action {
+                if !allow_network {
+                    return Err(refuse(
+                        code::EGRESS_DENIED,
+                        format!(
+                            "steps.{index}.url {url:?} needs network egress; pass \
+                             allow_network: true only when the deployment grants this kind egress"
+                        ),
+                    ));
+                }
+                network_target(url, allow_private_network)?;
+            }
+        }
+        let page = page_source(
+            map,
+            work_dir,
+            allow_network,
+            allow_private_network,
+            has_steps,
+        )?;
         let (width, height) = viewport(map, recording)?;
-        let duration = duration_ms(map)?;
+        let duration = duration_ms_request(map, has_steps)?;
         let fps = fps(map)?;
         let frames = ((duration as f64 / 1000.0) * f64::from(fps))
             .round()
@@ -521,6 +710,19 @@ impl Plan {
         // validated here, so a session or login that cannot be applied never becomes an
         // unauthenticated recording.
         let session = session_document(map, work_dir)?;
+        if let Some(session) = &session {
+            for origin in &session.origins {
+                if !allow_network {
+                    return Err(refuse(
+                        code::EGRESS_DENIED,
+                        "a session origin (localStorage) needs network egress to load its \
+                         bootstrap page; pass allow_network: true only when the deployment grants \
+                         this kind egress",
+                    ));
+                }
+                network_target(&origin.origin, allow_private_network)?;
+            }
+        }
         let login = login_document(map, work_dir)?;
         // A login page is reached over the same network grant the recorded page rides. The
         // login document's URL is validated here, after it is read and deleted, so a private or
@@ -576,7 +778,17 @@ impl Plan {
             width,
             height,
             fps,
+            duration_ms: duration,
             frames,
+            steps,
+            crf: options.crf,
+            capture_scale: options.capture_scale,
+            color_scheme: options.color_scheme,
+            slow_mo: options.slow_mo,
+            step_timeout: options.timeout_ms,
+            bypass_csp: options.bypass_csp,
+            hide_css: options.hide_css,
+            hide_selectors: options.hide_selectors,
         })
     }
 }
@@ -621,6 +833,7 @@ fn page_source(
     work_dir: &Path,
     allow_network: bool,
     allow_private_network: bool,
+    allow_blank: bool,
 ) -> Result<Page, CapabilityError> {
     let html = string_field(map, "html")?;
     let html_content = string_field(map, "html_content")?;
@@ -637,6 +850,9 @@ fn page_source(
     .filter(|present| *present)
     .count();
     if present == 0 {
+        if allow_blank {
+            return Ok(Page::Blank);
+        }
         return Err(CapabilityError::Invalid(
             "one of html, html_content, input or url is required".to_string(),
         ));
@@ -813,6 +1029,95 @@ const SESSION_SHUTDOWN: Duration = Duration::from_secs(30);
 /// A validated Playwright `storageState` session.
 struct Session {
     cookies: Vec<SessionCookie>,
+    origins: Vec<SessionOrigin>,
+}
+
+/// One Playwright storage-state origin and the localStorage entries it seeds.
+struct SessionOrigin {
+    origin: String,
+    entries: Vec<SessionStorageEntry>,
+}
+
+/// One `localStorage` `{name, value}` pair.
+struct SessionStorageEntry {
+    name: String,
+    value: String,
+}
+
+impl SessionOrigin {
+    fn parse(index: usize, value: &Value) -> Result<Self, CapabilityError> {
+        let map = value
+            .as_object()
+            .ok_or_else(|| malformed(format!("origin {index} must be a JSON object")))?;
+        for key in map.keys() {
+            if !matches!(key.as_str(), "origin" | "localStorage") {
+                return Err(malformed(format!(
+                    "unknown origin field {key:?} in origin {index}"
+                )));
+            }
+        }
+        let origin = match map.get("origin") {
+            Some(Value::String(origin)) if !origin.is_empty() => origin.clone(),
+            Some(Value::String(_)) => {
+                return Err(malformed(format!("origin {index} must not be empty")));
+            }
+            None | Some(Value::Null) => {
+                return Err(malformed(format!("origin {index} has no origin")));
+            }
+            Some(_) => {
+                return Err(malformed(format!(
+                    "origin {index} must name a string origin"
+                )));
+            }
+        };
+        if !origin.starts_with("http://") && !origin.starts_with("https://") {
+            return Err(malformed(format!(
+                "origin {index} must be an http(s) origin"
+            )));
+        }
+        let storage = match map.get("localStorage") {
+            None | Some(Value::Null) => Vec::new(),
+            Some(Value::Array(items)) => items,
+            Some(_) => {
+                return Err(malformed(format!(
+                    "origin {index}: localStorage must be a list"
+                )));
+            }
+        };
+        let mut entries = Vec::with_capacity(storage.len());
+        for (entry_index, entry) in storage.iter().enumerate() {
+            let item = entry.as_object().ok_or_else(|| {
+                malformed(format!(
+                    "origin {index} localStorage entry {entry_index} must be an object"
+                ))
+            })?;
+            for key in item.keys() {
+                if !matches!(key.as_str(), "name" | "value") {
+                    return Err(malformed(format!(
+                        "unknown localStorage field {key:?} in origin {index} entry {entry_index}"
+                    )));
+                }
+            }
+            let name = match item.get("name") {
+                Some(Value::String(name)) => name.clone(),
+                _ => {
+                    return Err(malformed(format!(
+                        "origin {index} localStorage entry {entry_index} has no name"
+                    )));
+                }
+            };
+            let value = match item.get("value") {
+                Some(Value::String(value)) => value.clone(),
+                _ => {
+                    return Err(malformed(format!(
+                        "origin {index} localStorage entry {entry_index} has no value"
+                    )));
+                }
+            };
+            entries.push(SessionStorageEntry { name, value });
+        }
+        Ok(Self { origin, entries })
+    }
 }
 
 /// One Playwright storage-state cookie, in the shape CDP's `Storage.setCookies` takes.
@@ -870,30 +1175,25 @@ impl Session {
             }
         }
 
-        // localStorage cannot be seeded into a profile without loading the origin, and doing that
-        // would navigate the bootstrap browser to the authenticated app. Refuse by name rather
-        // than half-apply the state.
-        match map.get("origins") {
-            None | Some(Value::Null) => {}
-            Some(Value::Array(origins)) if origins.is_empty() => {}
-            Some(Value::Array(_)) => {
-                return Err(refuse(
-                    code::SESSION_ORIGINS,
-                    "the session document carries origins (localStorage); this port applies \
-                     cookies only — export a cookies-only storage state",
-                ));
-            }
+        // localStorage origins are seeded by loading each origin once in the bootstrap browser
+        // and writing the entries into that origin's localStorage; the profile then carries them
+        // into the recording browser.
+        let origins = match map.get("origins") {
+            None | Some(Value::Null) => Vec::new(),
+            Some(Value::Array(origins)) => origins
+                .iter()
+                .enumerate()
+                .map(|(index, origin)| SessionOrigin::parse(index, origin))
+                .collect::<Result<Vec<_>, _>>()?,
             Some(_) => return Err(malformed("origins must be a list")),
-        }
+        };
 
         let cookies = match map.get("cookies") {
-            None | Some(Value::Null) => {
-                return Err(malformed("the session document carries no cookies"));
-            }
-            Some(Value::Array(cookies)) => cookies,
+            None | Some(Value::Null) => Vec::new(),
+            Some(Value::Array(cookies)) => cookies.clone(),
             Some(_) => return Err(malformed("cookies must be a list")),
         };
-        if cookies.is_empty() {
+        if cookies.is_empty() && origins.is_empty() {
             return Err(malformed("the session document carries no cookies"));
         }
         let cookies = cookies
@@ -901,7 +1201,7 @@ impl Session {
             .enumerate()
             .map(|(index, cookie)| SessionCookie::parse(index, cookie))
             .collect::<Result<Vec<_>, _>>()?;
-        Ok(Self { cookies })
+        Ok(Self { cookies, origins })
     }
 
     /// The `Storage.setCookies` parameter list. Returns the cookies without a value anywhere.
@@ -949,19 +1249,57 @@ impl Session {
         let (mut child, mut browser) = cdp::Session::launch(chrome, profile, &[])
             .await
             .map_err(session_unapplied)?;
-        browser
-            .call("Storage.setCookies", self.cdp_params())
-            .await
-            .map_err(session_unapplied)?;
+        let applied = self.apply_in(&mut browser).await;
         // `Browser.close` is a browser-domain method; the flattened page session still routes it
         // (measured against this image's Chromium, 2026-12-07).
-        close_and_wait(
+        let closed = close_and_wait(
             &mut child,
             &mut browser,
             code::SESSION_UNAPPLIED,
             "the session browser",
         )
-        .await
+        .await;
+        applied?;
+        closed
+    }
+
+    /// Apply the cookies and seed each origin's localStorage, keeping the bootstrap browser open
+    /// until the caller closes it (the shutdown flushes the profile).
+    async fn apply_in(&self, browser: &mut cdp::Session) -> Result<(), CapabilityError> {
+        if !self.cookies.is_empty() {
+            browser
+                .call("Storage.setCookies", self.cdp_params())
+                .await
+                .map_err(session_unapplied)?;
+        }
+        for origin in &self.origins {
+            browser
+                .navigate(&origin.origin)
+                .await
+                .map_err(session_unapplied)?;
+            if origin.entries.is_empty() {
+                continue;
+            }
+            let entries: Vec<Value> = origin
+                .entries
+                .iter()
+                .map(|entry| json!([entry.name, entry.value]))
+                .collect();
+            let entries = serde_json::to_string(&entries).map_err(|_| {
+                refuse(
+                    code::SESSION_UNAPPLIED,
+                    "the session origins could not be serialised",
+                )
+            })?;
+            let script = format!(
+                "(() => {{ const entries = {entries}; for (const [name, value] of entries) {{ localStorage.setItem(name, value); }} return true; }})()"
+            );
+            browser
+                .evaluate(&script, "session")
+                .await
+                .map_err(session_unapplied)?;
+        }
+        Ok(())
     }
 }
 
@@ -1728,13 +2066,7 @@ fn recording_config(
             },
             "color_scheme" => match value.as_str() {
                 None if value.is_null() => {}
-                Some("light") => {}
-                Some("dark") => {
-                    return Err(refuse(
-                        code::COLOUR_SCHEME,
-                        "color_scheme=dark is not implemented; light is the browser default",
-                    ));
-                }
+                Some("light") | Some("dark") => {}
                 Some(other) => {
                     return Err(CapabilityError::Invalid(format!(
                         "color_scheme must be \"light\" or \"dark\", not {other:?}"
@@ -1749,12 +2081,9 @@ fn recording_config(
             "interaction_steps" => {
                 no_op_or_refuse(value, code::INTERACTION, key, is_empty_list)?;
             }
-            "capture_scale" => refuse_when_present(value, code::CAPTURE_SCALE, key)?,
+            "capture_scale" | "quality_preset" | "slow_mo_ms" | "timeout_ms" | "crf" => {}
             "max_retries" => refuse_when_present(value, code::RETRIES, key)?,
             "post_load_delay_ms" => refuse_when_present(value, code::POST_LOAD_DELAY, key)?,
-            "quality_preset" => refuse_when_present(value, code::QUALITY, key)?,
-            "slow_mo_ms" => refuse_when_present(value, code::SLOW_MO, key)?,
-            "timeout_ms" => refuse_when_present(value, code::TIMEOUT, key)?,
             "wait_for_selector" => refuse_when_present(value, code::WAIT_SELECTOR, key)?,
             other => {
                 return Err(CapabilityError::Invalid(format!(
@@ -1764,6 +2093,234 @@ fn recording_config(
         }
     }
     Ok(Some(config))
+}
+
+/// The validated capture options shared by the flat top-level spelling and `recording_config`.
+struct RecordOptions {
+    crf: u32,
+    capture_scale: f64,
+    color_scheme: String,
+    slow_mo: Duration,
+    timeout_ms: Duration,
+    bypass_csp: bool,
+    hide_css: Option<String>,
+    hide_selectors: Vec<String>,
+}
+
+fn option_value<'a>(
+    map: &'a Map<String, Value>,
+    recording: Option<&'a Map<String, Value>>,
+    top_keys: &[&str],
+    nested: &str,
+) -> Option<&'a Value> {
+    if let Some(value) = top_keys
+        .iter()
+        .find_map(|key| map.get(*key).filter(|value| !value.is_null()))
+    {
+        return Some(value);
+    }
+    recording
+        .and_then(|recording| recording.get(nested))
+        .filter(|value| !value.is_null())
+}
+
+fn parse_record_options<'a>(
+    map: &'a Map<String, Value>,
+    recording: Option<&'a Map<String, Value>>,
+    has_steps: bool,
+) -> Result<RecordOptions, CapabilityError> {
+    if let Some(value) = map.get("headful").filter(|value| !value.is_null()) {
+        match value.as_bool() {
+            Some(false) => {}
+            Some(true) => {
+                return Err(refuse(
+                    code::HEADFUL,
+                    "headful is not implemented; the image has no display",
+                ));
+            }
+            None => {
+                return Err(CapabilityError::Invalid(
+                    "headful must be a boolean".to_string(),
+                ));
+            }
+        }
+    }
+    let capture_scale = match option_value(map, recording, &["capture_scale"], "capture_scale") {
+        None => 1.0,
+        Some(value) => value
+            .as_f64()
+            .filter(|scale| scale.is_finite() && (1.0..=3.0).contains(scale))
+            .ok_or_else(|| {
+                CapabilityError::Invalid("capture_scale must be a number in [1.0, 3.0]".to_string())
+            })?,
+    };
+    let color_scheme = match option_value(map, recording, &["color_scheme"], "color_scheme") {
+        None => "light".to_string(),
+        Some(value) => match value.as_str() {
+            Some("light") => "light".to_string(),
+            Some("dark") => {
+                if !has_steps {
+                    return Err(refuse(
+                        code::COLOUR_SCHEME,
+                        "color_scheme=dark requires a scripted steps recording; light is the \
+                         browser default",
+                    ));
+                }
+                "dark".to_string()
+            }
+            Some(other) => {
+                return Err(CapabilityError::Invalid(format!(
+                    "color_scheme must be \"light\" or \"dark\", not {other:?}"
+                )));
+            }
+            None => {
+                return Err(CapabilityError::Invalid(
+                    "color_scheme must be a string".to_string(),
+                ));
+            }
+        },
+    };
+    let slow_mo_ms = match option_value(map, recording, &["slow_mo_ms", "slow_mo"], "slow_mo_ms") {
+        None => 0,
+        Some(value) => {
+            let ms = value.as_u64().filter(|ms| *ms <= 10_000).ok_or_else(|| {
+                CapabilityError::Invalid(
+                    "slow_mo_ms must be an integer in [0, 10000] milliseconds".to_string(),
+                )
+            })?;
+            if !has_steps {
+                return Err(refuse(
+                    code::SLOW_MO,
+                    "slow_mo_ms is not implemented without scripted steps",
+                ));
+            }
+            ms
+        }
+    };
+    let timeout_ms = match option_value(map, recording, &["timeout_ms"], "timeout_ms") {
+        None => 30_000,
+        Some(value) => {
+            let ms = value
+                .as_u64()
+                .filter(|ms| (1_000..=600_000).contains(ms))
+                .ok_or_else(|| {
+                    CapabilityError::Invalid(
+                        "timeout_ms must be an integer in [1000, 600000]".to_string(),
+                    )
+                })?;
+            if !has_steps {
+                return Err(refuse(
+                    code::TIMEOUT,
+                    "timeout_ms is not implemented without scripted steps",
+                ));
+            }
+            ms
+        }
+    };
+    let bypass_csp = match map.get("bypass_csp").filter(|value| !value.is_null()) {
+        None => false,
+        Some(value) => {
+            let flag = value.as_bool().ok_or_else(|| {
+                CapabilityError::Invalid("bypass_csp must be a boolean".to_string())
+            })?;
+            if flag && !has_steps {
+                return Err(refuse(
+                    code::BYPASS_CSP,
+                    "bypass_csp requires a scripted steps recording",
+                ));
+            }
+            flag
+        }
+    };
+    let hide_css = match map.get("hide_css").filter(|value| !value.is_null()) {
+        None => None,
+        Some(value) => {
+            let css = value
+                .as_str()
+                .ok_or_else(|| CapabilityError::Invalid("hide_css must be a string".to_string()))?;
+            if !css.is_empty() && !has_steps {
+                return Err(refuse(
+                    code::HIDE_CSS,
+                    "hide_css requires a scripted steps recording",
+                ));
+            }
+            Some(css.to_string())
+        }
+    };
+    let hide_selectors = match map.get("hide_selectors").filter(|value| !value.is_null()) {
+        None => Vec::new(),
+        Some(value) => {
+            let items = value.as_array().ok_or_else(|| {
+                CapabilityError::Invalid("hide_selectors must be a list of selectors".to_string())
+            })?;
+            let mut selectors = Vec::with_capacity(items.len());
+            for item in items {
+                let selector = item
+                    .as_str()
+                    .filter(|selector| !selector.trim().is_empty())
+                    .ok_or_else(|| {
+                        CapabilityError::Invalid(
+                            "hide_selectors entries must be non-empty strings".to_string(),
+                        )
+                    })?;
+                selectors.push(selector.to_string());
+            }
+            if !selectors.is_empty() && !has_steps {
+                return Err(refuse(
+                    code::HIDE_CSS,
+                    "hide_selectors requires a scripted steps recording",
+                ));
+            }
+            selectors
+        }
+    };
+    let quality_preset = match option_value(map, recording, &["quality_preset"], "quality_preset") {
+        None => None,
+        Some(value) => match value.as_str() {
+            Some(preset)
+                if matches!(
+                    preset,
+                    "preview" | "standard" | "high_quality" | "2k" | "4k"
+                ) =>
+            {
+                Some(preset.to_string())
+            }
+            Some(other) => {
+                return Err(CapabilityError::Invalid(format!(
+                    "quality_preset must be one of preview, standard, high_quality, 2k, 4k, not \
+                     {other:?}"
+                )));
+            }
+            None => {
+                return Err(CapabilityError::Invalid(
+                    "quality_preset must be a string".to_string(),
+                ));
+            }
+        },
+    };
+    let explicit_crf = match option_value(map, recording, &["crf"], "crf") {
+        None => None,
+        Some(value) => Some(value.as_u64().filter(|crf| *crf <= 51).ok_or_else(|| {
+            CapabilityError::Invalid("crf must be an integer in [0, 51]".to_string())
+        })? as u32),
+    };
+    let crf = explicit_crf.unwrap_or_else(|| match quality_preset.as_deref() {
+        Some("preview") => 28,
+        Some("high_quality") => 18,
+        Some("2k") => 20,
+        Some("4k") => 18,
+        _ => 23,
+    });
+    Ok(RecordOptions {
+        crf,
+        capture_scale,
+        color_scheme,
+        slow_mo: Duration::from_millis(slow_mo_ms),
+        timeout_ms: Duration::from_millis(timeout_ms),
+        bypass_csp,
+        hide_css,
+        hide_selectors,
+    })
 }
 
 /// Accept an auto-scroll block only when it asks for no scrolling; a scrolling session defines a
@@ -1799,7 +2356,7 @@ fn scroll_refusal(value: &Value) -> Result<(), CapabilityError> {
     }
 }
 
-fn duration_ms(map: &Map<String, Value>) -> Result<u64, CapabilityError> {
+fn duration_ms_request(map: &Map<String, Value>, has_steps: bool) -> Result<u64, CapabilityError> {
     let millis = match (
         map.get("duration_ms").filter(|value| !value.is_null()),
         map.get("duration_seconds").filter(|value| !value.is_null()),
@@ -1824,15 +2381,21 @@ fn duration_ms(map: &Map<String, Value>) -> Result<u64, CapabilityError> {
             // `as u64` saturates, so an out-of-range value lands on the range check below.
             (seconds * 1000.0).round() as u64
         }
+        (None, None) if has_steps => DURATION_MAX_MS,
         (None, None) => {
             return Err(CapabilityError::Invalid(
                 "one of duration_ms or duration_seconds is required".to_string(),
             ));
         }
     };
-    if !(DURATION_MIN_MS..=DURATION_MAX_MS).contains(&millis) {
+    let max = if has_steps {
+        DURATION_MAX_MS
+    } else {
+        VIRTUAL_DURATION_MAX_MS
+    };
+    if !(DURATION_MIN_MS..=max).contains(&millis) {
         return Err(CapabilityError::Invalid(format!(
-            "duration must be between {DURATION_MIN_MS} and {DURATION_MAX_MS} milliseconds"
+            "duration must be between {DURATION_MIN_MS} and {max} milliseconds"
         )));
     }
     Ok(millis)
@@ -1967,6 +2530,7 @@ fn chrome_args(
     budget_ms: u64,
     screenshot: &Path,
     page: &str,
+    capture_scale: f64,
 ) -> Vec<String> {
     vec![
         "--headless=new".to_string(),
@@ -1979,7 +2543,7 @@ fn chrome_args(
         // A virtual-time frame must not capture a half-composited page, and the encoded pixels
         // must be exactly the requested viewport on every host.
         "--run-all-compositor-stages-before-draw".to_string(),
-        "--force-device-scale-factor=1".to_string(),
+        format!("--force-device-scale-factor={capture_scale}"),
         format!("--virtual-time-budget={budget_ms}"),
         format!("--user-data-dir={}", profile.display()),
         format!("--window-size={width},{height}"),
@@ -2470,10 +3034,10 @@ mod tests {
                 r#"{"cookies":[{"name":"session","value":"SECRET-1802","domain":"example.test","secret":true}]}"#,
                 "session_malformed",
             ),
-            // localStorage cannot be seeded without loading the origin.
+            // A malformed localStorage entry is refused without echoing its value.
             (
-                r#"{"cookies":[{"name":"session","value":"SECRET-1802","domain":"example.test"}],"origins":[{"origin":"https://example.test","localStorage":[{"name":"token","value":"SECRET-1802"}]}]}"#,
-                "session_origins_not_supported",
+                r#"{"cookies":[{"name":"session","value":"SECRET-1802","domain":"example.test"}],"origins":[{"origin":"https://example.test","localStorage":[{"name":"token"}]}]}"#,
+                "session_malformed",
             ),
         ] {
             std::fs::write(&path, body).expect("rewrite the session document");

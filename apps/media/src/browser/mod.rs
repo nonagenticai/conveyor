@@ -15,6 +15,7 @@ pub mod inspect;
 pub mod produce;
 pub mod record;
 pub mod render;
+pub mod steps;
 
 use futures_util::future::BoxFuture;
 use serde_json::Value;

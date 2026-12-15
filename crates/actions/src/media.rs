@@ -30,7 +30,7 @@ use conveyor_domain::runner::{Input, JobEnvelope, Limits, Output};
 use conveyor_store as store;
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
-use serde_json::Value;
+use serde_json::{Map, Value};
 use sqlx::PgConnection;
 use uuid::Uuid;
 
@@ -486,10 +486,28 @@ fn declared_outputs(kind: &str, params: &Value) -> Vec<Declared> {
             } else {
                 format!("{base}.mp4")
             };
-            vec![Declared {
+            let mut declared = vec![Declared {
                 name,
                 content_type: "video/mp4",
-            }]
+            }];
+            if let Some(steps) = params.get("steps").and_then(Value::as_array) {
+                for step in steps {
+                    if step.get("kind").and_then(Value::as_str) == Some("screenshot")
+                        && let Some(raw) = step.get("name").and_then(Value::as_str)
+                    {
+                        let name = if raw.to_ascii_lowercase().ends_with(".png") {
+                            raw.to_owned()
+                        } else {
+                            format!("{raw}.png")
+                        };
+                        declared.push(Declared {
+                            name,
+                            content_type: "image/png",
+                        });
+                    }
+                }
+            }
+            declared
         }
         // browser/gherkin.rs writes the per-scenario report to `report.json`; a failing scenario
         // now fails the job, so this fixed file is the run's durable verdict. The per-scenario
@@ -1057,7 +1075,47 @@ pub struct MediaCapabilityView {
     /// `read`, `write` or `spend`: the action's declared effect, or `write` for an
     /// executor-only kind (§6.3) that has no public action.
     pub effect: String,
+    /// Input fields this build accepts for the kind, when the probe advertises them. Additive:
+    /// absent/empty for kinds whose schema is discovered through the action registry.
+    #[serde(default)]
+    pub inputs: Vec<String>,
 }
+
+/// The `media.record_browser` input fields the probe advertises (the #2438 capture options plus
+/// the scripted `steps` flow).
+const RECORD_BROWSER_INPUTS: [&str; 31] = [
+    "documents",
+    "session",
+    "login",
+    "html",
+    "input",
+    "url",
+    "part_id",
+    "duration_ms",
+    "fps",
+    "width",
+    "height",
+    "allow_network",
+    "allow_private_network",
+    "steps",
+    "crf",
+    "quality_preset",
+    "output_format",
+    "recording_config",
+    "capture_scale",
+    "color_scheme",
+    "headful",
+    "slow_mo",
+    "slow_mo_ms",
+    "timeout_ms",
+    "scroll_config",
+    "record_clips",
+    "clip_dwell_ms",
+    "webhook_url",
+    "bypass_csp",
+    "hide_css",
+    "hide_selectors",
+];
 
 /// `media.capabilities` output — this build's media catalogue.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
@@ -1077,10 +1135,19 @@ pub fn capabilities() -> MediaCapabilitiesOut {
         .map(|spec| MediaCapabilityView {
             kind: spec.name.to_string(),
             effect: spec.effect.as_str().to_owned(),
+            inputs: if spec.name == RECORD_BROWSER {
+                RECORD_BROWSER_INPUTS
+                    .iter()
+                    .map(|field| (*field).to_owned())
+                    .collect()
+            } else {
+                Vec::new()
+            },
         })
         .chain(EXECUTOR_ONLY_KINDS.iter().map(|kind| MediaCapabilityView {
             kind: (*kind).to_owned(),
             effect: "write".to_owned(),
+            inputs: Vec::new(),
         }))
         .collect();
     kinds.sort_by(|left, right| left.kind.cmp(&right.kind));
@@ -1793,8 +1860,10 @@ pub struct RecordBrowserIn {
     /// The output stem; the captured part id when the request carries one.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub part_id: Option<String>,
-    /// The clip's length in milliseconds.
-    pub duration_ms: u64,
+    /// The clip's length in milliseconds. Required for the virtual-time path; for a scripted
+    /// `steps` recording it is the wall-clock ceiling (defaults to the maximum when omitted).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub duration_ms: Option<u64>,
     /// The cadence; defaults to the capture's measured 25.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub fps: Option<u32>,
@@ -1802,6 +1871,67 @@ pub struct RecordBrowserIn {
     pub width: u32,
     /// The viewport height.
     pub height: u32,
+    /// Scripted interactions executed while recording live-time video. Each step is
+    /// `{"kind": "<kind>", ...}` with a closed kind set (`goto`, `click`, `fill`, `type`, `press`,
+    /// `select`, `scroll`, `hover`, `wait_for_selector`, `wait_for_text`, `wait_ms`, `screenshot`,
+    /// `mark`, `set_viewport`). An unknown kind is refused with a field-scoped code.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub steps: Option<Vec<Value>>,
+    /// The encoder's constant-rate factor (`0..=51`); defaults to the quality preset or 23.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub crf: Option<u32>,
+    /// A named encoder preset (`preview`, `standard`, `high_quality`, `2k`, `4k`) selecting the
+    /// default CRF; an explicit `crf` wins.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub quality_preset: Option<String>,
+    /// The output container; `mp4` (H.264) is the only one implemented.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub output_format: Option<String>,
+    /// The recording-config block (the captured shape): viewport, headless, color scheme, capture
+    /// scale, quality preset, slow-mo, timeout and the refused knobs.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub recording_config: Option<Value>,
+    /// The device scale factor (`1.0..=3.0`) used for the capture; output dimensions stay
+    /// `width × height`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub capture_scale: Option<f64>,
+    /// `light` (default) or `dark`, emulated for a scripted `steps` recording.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub color_scheme: Option<String>,
+    /// Run the browser with a window; refused because the image has no display.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub headful: Option<bool>,
+    /// Extra pause after each scripted step, in milliseconds (`0..=10000`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub slow_mo: Option<u64>,
+    /// `slow_mo` in the recording-config spelling, in milliseconds.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub slow_mo_ms: Option<u64>,
+    /// The default wait timeout for step waits, in milliseconds (`1000..=600000`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub timeout_ms: Option<u64>,
+    /// The captured auto-scroll block; a scrolling session is refused while no scroll timeline is
+    /// recorded.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub scroll_config: Option<Value>,
+    /// A captured screenshot-capture flag; refused outside screenshot capture.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub record_clips: Option<bool>,
+    /// A captured clip dwell; refused with `record_clips`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub clip_dwell_ms: Option<u64>,
+    /// A captured completion webhook; refused.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub webhook_url: Option<String>,
+    /// Let the page load despite its CSP header (scripted `steps` recordings).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub bypass_csp: Option<bool>,
+    /// Extra CSS injected into every document (scripted `steps` recordings).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub hide_css: Option<String>,
+    /// Selectors hidden with `display: none !important` in every document (scripted `steps`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub hide_selectors: Option<Vec<String>>,
     /// The deployment's explicit permission to reach an `http(s)` URL.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub allow_network: Option<bool>,
@@ -1827,6 +1957,21 @@ impl std::fmt::Debug for RecordBrowserIn {
             .field("fps", &self.fps)
             .field("width", &self.width)
             .field("height", &self.height)
+            .field("steps", &self.steps)
+            .field("crf", &self.crf)
+            .field("quality_preset", &self.quality_preset)
+            .field("output_format", &self.output_format)
+            .field("capture_scale", &self.capture_scale)
+            .field("color_scheme", &self.color_scheme)
+            .field("headful", &self.headful)
+            .field("slow_mo", &self.slow_mo)
+            .field("timeout_ms", &self.timeout_ms)
+            .field("scroll_config", &self.scroll_config)
+            .field("record_clips", &self.record_clips)
+            .field("webhook_url", &self.webhook_url)
+            .field("bypass_csp", &self.bypass_csp)
+            .field("hide_css", &self.hide_css)
+            .field("hide_selectors", &self.hide_selectors)
             .field("allow_network", &self.allow_network)
             .field("allow_private_network", &self.allow_private_network)
             .finish()
@@ -1835,6 +1980,11 @@ impl std::fmt::Debug for RecordBrowserIn {
 
 impl RecordBrowserIn {
     fn params(self) -> Result<Value, ActionError> {
+        let steps = self.steps.as_deref().unwrap_or(&[]);
+        let has_steps = !steps.is_empty();
+        if has_steps {
+            validate_record_steps(steps)?;
+        }
         let sources = [
             self.html.is_some(),
             self.input.is_some(),
@@ -1843,7 +1993,11 @@ impl RecordBrowserIn {
         .iter()
         .filter(|set| **set)
         .count();
-        if sources != 1 {
+        if has_steps {
+            if sources > 1 {
+                return Err(invalid("html", "pass at most one of html, input or url"));
+            }
+        } else if sources != 1 {
             return Err(invalid("html", "pass exactly one of html, input or url"));
         }
         if let Some(input) = &self.input {
@@ -1860,6 +2014,61 @@ impl RecordBrowserIn {
                     "a network URL requires allow_network: true; the deployment grants it per kind",
                 ));
             }
+        }
+        if let Some(crf) = self.crf
+            && crf > 51
+        {
+            return Err(invalid("crf", "must be an integer in [0, 51]"));
+        }
+        if let Some(preset) = &self.quality_preset
+            && !matches!(
+                preset.as_str(),
+                "preview" | "standard" | "high_quality" | "2k" | "4k"
+            )
+        {
+            return Err(invalid(
+                "quality_preset",
+                "must be one of preview, standard, high_quality, 2k, 4k",
+            ));
+        }
+        if let Some(format) = &self.output_format
+            && !matches!(format.as_str(), "mp4" | "webm")
+        {
+            return Err(invalid("output_format", "must be \"mp4\" or \"webm\""));
+        }
+        if let Some(scale) = self.capture_scale
+            && !(scale.is_finite() && (1.0..=3.0).contains(&scale))
+        {
+            return Err(invalid("capture_scale", "must be a number in [1.0, 3.0]"));
+        }
+        if let Some(scheme) = &self.color_scheme
+            && !matches!(scheme.as_str(), "light" | "dark")
+        {
+            return Err(invalid("color_scheme", "must be \"light\" or \"dark\""));
+        }
+        if let Some(slow_mo) = self.slow_mo
+            && slow_mo > 10_000
+        {
+            return Err(invalid("slow_mo", "must be an integer in [0, 10000]"));
+        }
+        if let Some(slow_mo) = self.slow_mo_ms
+            && slow_mo > 10_000
+        {
+            return Err(invalid("slow_mo_ms", "must be an integer in [0, 10000]"));
+        }
+        if let Some(timeout) = self.timeout_ms
+            && !(1_000..=600_000).contains(&timeout)
+        {
+            return Err(invalid(
+                "timeout_ms",
+                "must be an integer in [1000, 600000]",
+            ));
+        }
+        if self.headful == Some(true) {
+            return Err(invalid(
+                "headful",
+                "headful is not implemented; the image has no display",
+            ));
         }
         if let Some(session) = &self.session
             && !session.is_object()
@@ -1901,6 +2110,254 @@ impl RecordBrowserIn {
         }
         Ok(params)
     }
+}
+
+/// The closed set of `media.record_browser` step kinds (also parsed by the executor's shared
+/// `conveyor_media::browser::steps` module).
+const RECORD_STEP_KINDS: [&str; 14] = [
+    "goto",
+    "click",
+    "fill",
+    "type",
+    "press",
+    "select",
+    "scroll",
+    "hover",
+    "wait_for_selector",
+    "wait_for_text",
+    "wait_ms",
+    "screenshot",
+    "mark",
+    "set_viewport",
+];
+
+fn record_step_string<'a>(
+    map: &'a Map<String, Value>,
+    index: usize,
+    field: &str,
+) -> Result<&'a str, ActionError> {
+    match map.get(field) {
+        Some(Value::String(text)) if !text.is_empty() => Ok(text.as_str()),
+        Some(Value::String(_)) => Err(invalid(
+            &format!("steps.{index}.{field}"),
+            "must not be empty",
+        )),
+        Some(_) => Err(invalid(
+            &format!("steps.{index}.{field}"),
+            "must be a string",
+        )),
+        None => Err(invalid(&format!("steps.{index}.{field}"), "is required")),
+    }
+}
+
+fn record_step_optional_string<'a>(
+    map: &'a Map<String, Value>,
+    index: usize,
+    field: &str,
+) -> Result<Option<&'a str>, ActionError> {
+    match map.get(field) {
+        None | Some(Value::Null) => Ok(None),
+        Some(Value::String(text)) if !text.is_empty() => Ok(Some(text.as_str())),
+        Some(Value::String(_)) => Err(invalid(
+            &format!("steps.{index}.{field}"),
+            "must not be empty",
+        )),
+        Some(_) => Err(invalid(
+            &format!("steps.{index}.{field}"),
+            "must be a string",
+        )),
+    }
+}
+
+fn validate_record_steps(steps: &[Value]) -> Result<(), ActionError> {
+    for (index, step) in steps.iter().enumerate() {
+        let Some(map) = step.as_object() else {
+            return Err(invalid(&format!("steps.{index}"), "must be a JSON object"));
+        };
+        let Some(kind) = map.get("kind").and_then(Value::as_str) else {
+            return Err(invalid(
+                &format!("steps.{index}.kind"),
+                "is required and must be a string naming a step kind",
+            ));
+        };
+        if !RECORD_STEP_KINDS.contains(&kind) {
+            return Err(invalid(
+                &format!("steps.{index}.kind"),
+                format!(
+                    "unknown step kind {kind:?}; expected one of {}",
+                    RECORD_STEP_KINDS.join(", ")
+                ),
+            ));
+        }
+        for key in map.keys() {
+            let allowed = match kind {
+                "goto" => matches!(key.as_str(), "kind" | "url"),
+                "click" | "hover" => matches!(key.as_str(), "kind" | "selector"),
+                "fill" | "type" => matches!(
+                    key.as_str(),
+                    "kind" | "selector" | "text" | "value" | "delay_ms"
+                ),
+                "press" => matches!(key.as_str(), "kind" | "key" | "selector"),
+                "select" => matches!(key.as_str(), "kind" | "selector" | "value"),
+                "scroll" => matches!(key.as_str(), "kind" | "dy" | "pixels"),
+                "wait_for_selector" => {
+                    matches!(key.as_str(), "kind" | "selector" | "timeout_ms")
+                }
+                "wait_for_text" => matches!(key.as_str(), "kind" | "text" | "timeout_ms"),
+                "wait_ms" => matches!(key.as_str(), "kind" | "ms"),
+                "screenshot" => matches!(key.as_str(), "kind" | "name"),
+                "mark" => matches!(key.as_str(), "kind" | "key"),
+                "set_viewport" => matches!(key.as_str(), "kind" | "width" | "height"),
+                _ => false,
+            };
+            if !allowed {
+                return Err(invalid(
+                    &format!("steps.{index}.{key}"),
+                    format!("unknown field {key:?} for step kind {kind:?}"),
+                ));
+            }
+        }
+        let optional_u64 = |field: &str| -> Result<Option<u64>, ActionError> {
+            match map.get(field) {
+                None | Some(Value::Null) => Ok(None),
+                Some(value) => value.as_u64().map(Some).ok_or_else(|| {
+                    invalid(
+                        &format!("steps.{index}.{field}"),
+                        "must be a non-negative integer",
+                    )
+                }),
+            }
+        };
+        match kind {
+            "goto" => {
+                let url = record_step_string(map, index, "url")?;
+                if !url.starts_with("http://") && !url.starts_with("https://") {
+                    return Err(invalid(
+                        &format!("steps.{index}.url"),
+                        "must be an http(s) URL",
+                    ));
+                }
+            }
+            "click" | "hover" => {
+                let _ = record_step_string(map, index, "selector")?;
+            }
+            "fill" | "type" => {
+                let _ = record_step_string(map, index, "selector")?;
+                match (map.get("text"), map.get("value")) {
+                    (Some(Value::String(_)), _) => {}
+                    (None | Some(Value::Null), Some(Value::String(_))) => {}
+                    (Some(Value::Null) | None, Some(_)) => {
+                        return Err(invalid(&format!("steps.{index}.value"), "must be a string"));
+                    }
+                    (Some(_), _) => {
+                        return Err(invalid(&format!("steps.{index}.text"), "must be a string"));
+                    }
+                    (None, None) => {
+                        return Err(invalid(&format!("steps.{index}.text"), "is required"));
+                    }
+                }
+                if let Some(delay) = optional_u64("delay_ms")?
+                    && delay > 10_000
+                {
+                    return Err(invalid(
+                        &format!("steps.{index}.delay_ms"),
+                        "must be at most 10000",
+                    ));
+                }
+            }
+            "press" => {
+                let _ = record_step_string(map, index, "key")?;
+                let _ = record_step_optional_string(map, index, "selector")?;
+            }
+            "select" => {
+                let _ = record_step_string(map, index, "selector")?;
+                match map.get("value") {
+                    Some(Value::String(_)) => {}
+                    Some(_) => {
+                        return Err(invalid(&format!("steps.{index}.value"), "must be a string"));
+                    }
+                    None => {
+                        return Err(invalid(&format!("steps.{index}.value"), "is required"));
+                    }
+                }
+            }
+            "scroll" => match (map.get("dy"), map.get("pixels")) {
+                (Some(value), _) => {
+                    if value.as_i64().is_none() {
+                        return Err(invalid(&format!("steps.{index}.dy"), "must be an integer"));
+                    }
+                }
+                (None, Some(value)) => {
+                    if value.as_i64().is_none() {
+                        return Err(invalid(
+                            &format!("steps.{index}.pixels"),
+                            "must be an integer",
+                        ));
+                    }
+                }
+                (None, None) => {
+                    return Err(invalid(&format!("steps.{index}.dy"), "is required"));
+                }
+            },
+            "wait_for_selector" => {
+                let _ = record_step_string(map, index, "selector")?;
+                if let Some(timeout) = optional_u64("timeout_ms")?
+                    && !(1..=600_000).contains(&timeout)
+                {
+                    return Err(invalid(
+                        &format!("steps.{index}.timeout_ms"),
+                        "must be an integer in [1, 600000]",
+                    ));
+                }
+            }
+            "wait_for_text" => {
+                let _ = record_step_string(map, index, "text")?;
+                if let Some(timeout) = optional_u64("timeout_ms")?
+                    && !(1..=600_000).contains(&timeout)
+                {
+                    return Err(invalid(
+                        &format!("steps.{index}.timeout_ms"),
+                        "must be an integer in [1, 600000]",
+                    ));
+                }
+            }
+            "wait_ms" => {
+                let ms = optional_u64("ms")?
+                    .ok_or_else(|| invalid(&format!("steps.{index}.ms"), "is required"))?;
+                if ms > 600_000 {
+                    return Err(invalid(
+                        &format!("steps.{index}.ms"),
+                        "must be at most 600000",
+                    ));
+                }
+            }
+            "screenshot" => {
+                let name = record_step_string(map, index, "name")?;
+                require_file_name(&format!("steps.{index}.name"), name)?;
+            }
+            "mark" => {
+                let _ = record_step_string(map, index, "key")?;
+            }
+            "set_viewport" => {
+                for (field, max) in [("width", 7680_u64), ("height", 4320_u64)] {
+                    let raw = map.get(field).and_then(Value::as_u64).ok_or_else(|| {
+                        invalid(
+                            &format!("steps.{index}.{field}"),
+                            "is required and must be an integer",
+                        )
+                    })?;
+                    if raw < 2 || !raw.is_multiple_of(2) || raw > max {
+                        return Err(invalid(
+                            &format!("steps.{index}.{field}"),
+                            format!("must be an even integer in [2, {max}]"),
+                        ));
+                    }
+                }
+            }
+            _ => {}
+        }
+    }
+    Ok(())
 }
 
 /// The OTP block a login declares, or `None` when it declares none.
@@ -2964,6 +3421,56 @@ mod tests {
                 && !serialised.contains("user@example.test")
                 && !serialised.contains("\"password\""),
             "the credentials reached the params: {serialised}"
+        );
+    }
+
+    #[test]
+    // @verify=DF-U1.3
+    fn an_unknown_record_step_kind_is_refused() {
+        // Validation runs in `params()` before the action seals any input or enqueues a job, so a
+        // refusal here never creates a `media.record_browser` row.
+        let input: RecordBrowserIn = serde_json::from_value(json!({
+            "html": "<p>a page</p>",
+            "duration_ms": 1000,
+            "width": 1280,
+            "height": 720,
+            "steps": [
+                {"kind": "click", "selector": "#first"},
+                {"kind": "teleport", "selector": "#nowhere"},
+            ],
+        }))
+        .expect("the outer input shape deserializes");
+        let error = input.params().expect_err("an unknown step kind is refused");
+        assert_eq!(error.status, 422, "{}", error.detail);
+        assert!(
+            error.errors.iter().any(|field| {
+                field.field == "steps.1.kind"
+                    && field.code == "invalid_value"
+                    && field.detail.contains("teleport")
+            }),
+            "the refusal is field-scoped to steps.1.kind: {:?}",
+            error.errors
+        );
+
+        // A known kind with an unknown field is refused with that field's path too.
+        let input: RecordBrowserIn = serde_json::from_value(json!({
+            "html": "<p>a page</p>",
+            "duration_ms": 1000,
+            "width": 1280,
+            "height": 720,
+            "steps": [{"kind": "click", "selector": "#first", "teleport": true}],
+        }))
+        .expect("the outer input shape deserializes");
+        let error = input
+            .params()
+            .expect_err("an unknown step field is refused");
+        assert!(
+            error
+                .errors
+                .iter()
+                .any(|field| field.field == "steps.0.teleport"),
+            "{:?}",
+            error.errors
         );
     }
 
