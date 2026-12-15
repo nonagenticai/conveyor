@@ -638,7 +638,7 @@ opacity semantics but may write nothing on refusal.
   caption mode so a caption-only change invalidates exactly the segments whose burned-in pixels
   change.
 
-## 7. Frontend (Leptos, `/studio/edit/:card_id`) (Leptos, `/studio/edit/:card_id`)
+## 7. Frontend (Leptos, `/studio/edit/:card_id`)
 
 ### 7.1 Route and shell
 

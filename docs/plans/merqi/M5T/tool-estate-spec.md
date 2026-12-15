@@ -420,8 +420,9 @@ analysis/website → S12 closure (`unresolved` empty, manifest, served-spec lock
 S13 live proof → S14 full gate + one PR.
 
 Each action slice includes its mirrors in the same commit. Preflight on the lane is the compile
-loop; the PR's CI and its merge are the only full runs; at most one fix run after a red. The action catalogue in §3 is the delta; the measured legacy coverage catalogue in §10
-mirrors the 325-row register (#2474) and the registry test carries the exact final count.
+loop; the PR's CI and its merge are the only full runs; at most one fix run after a red. The
+action catalogue in §3 is the delta; the measured legacy coverage catalogue in §10 mirrors the
+325-row register (#2474) and the registry test carries the exact final count.
 
 ## 10. Legacy coverage catalogue (measured register)
 
