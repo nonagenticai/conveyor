@@ -2,7 +2,7 @@
   "schema": 1,
   "baseline": {
     "date": "2026-12-15",
-    "git_sha": "0a76832a1e099006c172a0d92decbe2508967146",
+    "git_sha": "1cf086d3df35e83d668d1d944dbbc12882f0889d",
     "prior": {
       "routes": 52,
       "actions": 597,
@@ -134,6 +134,13 @@
       "room": "governance",
       "view": "CopilotScreen",
       "owner": "S2"
+    },
+    {
+      "route": "/data",
+      "walk": "/data",
+      "room": "governance",
+      "view": "DataGovernanceScreen",
+      "owner": "T15"
     },
     {
       "route": "/decisions",

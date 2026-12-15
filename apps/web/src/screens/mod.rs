@@ -8,6 +8,7 @@ pub mod billing;
 pub mod boards;
 pub mod cockpit;
 pub mod copilot;
+pub mod data_governance;
 pub mod decision_inbox;
 pub mod documents;
 pub mod evals;

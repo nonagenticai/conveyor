@@ -191,6 +191,15 @@ pub const NAV: &[Group] = &[
                 "/architecture",
                 Gate::Action("models.list"),
             ),
+            gated(
+                "Data governance",
+                "/data",
+                Gate::Any(&[
+                    "data.catalog_list",
+                    "data.lineage_query",
+                    "data.master_list",
+                ]),
+            ),
             gated("Documents", "/documents", Gate::Action("documents.list")),
             gated("Review", "/review", Gate::Action("review.artifacts")),
             gated("Admin", "/settings/admin", Gate::Action("actions.list")),

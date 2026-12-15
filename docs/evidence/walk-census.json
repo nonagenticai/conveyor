@@ -2,7 +2,7 @@
   "schema": 1,
   "baseline": {
     "date": "2026-12-15",
-    "git_sha": "0a76832a1e099006c172a0d92decbe2508967146",
+    "git_sha": "1cf086d3df35e83d668d1d944dbbc12882f0889d",
     "prior": {
       "routes": 52,
       "actions": 597,
@@ -10,14 +10,14 @@
     }
   },
   "counts": {
-    "routes": 71,
+    "routes": 72,
     "actions": 956,
     "attrs": 901,
     "manual": 55
   },
   "provenance": {
-    "app_sha256": "089675ece0c7a3f320e549bac2dc0da0ca9162031d22ec76b1dd9d5d80b95c77",
-    "actions_sha256": "740d0b5ade9e8e3409da0833e8dfe7c986438b8d617bd123747b93ba366d30b2",
+    "app_sha256": "77a1785f6e2d99dddfa90322876c7c6a65b71d464331a4f4b0b36314750c8f8f",
+    "actions_sha256": "7ffb228c19edbd9d21b77e8a8464120a2c5ed651b0c96426a9698b4584a71f7b",
     "actions_json_sha256": "3a886f02040f2f036f9ab4a4c586604e8e5cef2da45726910ea54fb2f25066b4",
     "scope_map_entries": 83
   },
@@ -137,6 +137,15 @@
       "room": "governance",
       "owner": "S2",
       "spec": "e2e/procedures-governance/copilot.spec.ts",
+      "status": "absent"
+    },
+    {
+      "pattern": "/data",
+      "walk": "/data",
+      "view": "DataGovernanceScreen",
+      "room": "governance",
+      "owner": "T15",
+      "spec": "e2e/procedures-governance/data-governance.spec.ts",
       "status": "absent"
     },
     {
