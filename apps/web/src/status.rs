@@ -122,6 +122,7 @@ pub const BUILDING: &[Floor] = &[
             room("Validation", "/validation"),
             room("Execution room", "/execution"),
             room("Decisions", "/decisions"),
+            room("Modes", "/modes"),
             room("Runs", "/runs"),
             room("Meetings", "/meetings"),
             room("Procedures", "/procedures"),
@@ -136,6 +137,7 @@ pub const BUILDING: &[Floor] = &[
             room("Outputs", "/outputs"),
             room("Measure", "/measure"),
             room("Metering", "/metering"),
+            room("Spend", "/spend"),
             room("Usage & cache", "/measure/usage"),
             room("Prompt audit", "/measure/prompt-audit"),
             room("Prompt recipes", "/recipes"),
@@ -144,7 +146,7 @@ pub const BUILDING: &[Floor] = &[
     Floor {
         code: "O2",
         title: "IT services & projects",
-        ops: &[room("Operations", "/operations")],
+        ops: &[room("Operations", "/operations"), room("Halt", "/halt")],
         change: &[room("Board", "/boards")],
     },
     Floor {
@@ -154,6 +156,7 @@ pub const BUILDING: &[Floor] = &[
             room("Today", "/"),
             room("Search", "/search"),
             room("Approvals", "/approvals"),
+            room("Audit", "/audit"),
             room("Feedback", "/feedback"),
         ],
         change: &[],
