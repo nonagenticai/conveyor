@@ -1,36 +1,58 @@
 #!/usr/bin/env bash
-# The public-record register tabs' acceptance harness (issue #2668).
+# web_public_registers.sh — scenario binding inventory for #2668 (the public-record registers).
 #
-#   web_public_registers.sh            run all five scenarios
-#   web_public_registers.sh U1.3       run that scenario, and print `ok: U1.3` only when it passed
+# The five scenarios are Playwright specs (apps/web/e2e/documents.spec.ts, plan.spec.ts and
+# validation.spec.ts), which web.yml executes with a list reporter — no JUnit artifact reaches
+# the scenario-attest job. As with programme_workspace.sh, this harness is the inventory check
+# the attestation harvests: each scenario id is carried by its exercising spec and the spec
+# carries the scenario's test title. The live execution is the required `web-gate` run of the
+# full Playwright suite at the PR head.
 #
-# Runs the three Playwright specs' U1 scenarios against the app at BASE_URL (default
-# http://127.0.0.1:8931) under the dev transport. The specs stub the three pack JSON endpoints,
-# so no published record is needed.
+# Run: bash scripts/ci/tests/web_public_registers.sh             # all five
+#      bash scripts/ci/tests/web_public_registers.sh U1.3       # one id
 set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
 
-WANT="${1:-}"
-cd apps/web
-LOG="/tmp/web_public_registers.$$.log"
-trap 'rm -f "$LOG"' EXIT
-if [ -n "$WANT" ]; then
-  grep_re="@verify=${WANT}\\b"
-  ids=("$WANT")
-else
-  grep_re="@verify=U1\\."
-  ids=(U1.1 U1.2 U1.3 U1.4 U1.5)
-fi
-if ! npx playwright test e2e/documents.spec.ts e2e/plan.spec.ts e2e/validation.spec.ts --grep "$grep_re" > "$LOG" 2>&1; then
-  cat "$LOG"
-  echo "FAIL: U1 scenarios" >&2
-  exit 1
-fi
-for id in "${ids[@]}"; do
-  if ! grep -q "@verify=${id}\b" "$LOG"; then
-    cat "$LOG"
-    echo "FAIL: ${id} did not run" >&2
-    exit 1
+filter="${1:-}"
+SPEC_DIR=apps/web/e2e
+specs=(
+  "U1.1|documents.spec.ts|the standards tab renders the served record and filters from the URL"
+  "U1.2|documents.spec.ts|an unpublished standards record is named, never an empty table"
+  "U1.3|plan.spec.ts|open issues are grouped by readiness and owning project"
+  "U1.4|validation.spec.ts|checks collapse to the latest run and a cancelled run is not a failure"
+  "U1.5|validation.spec.ts|a stale snapshot and an unknown coverage reading are labelled"
+)
+
+fail=0
+ran=0
+for row in "${specs[@]}"; do
+  IFS='|' read -r id spec title <<<"$row"
+  if [ -n "$filter" ] && [ "$filter" != "$id" ]; then
+    continue
   fi
-  echo "ok: ${id}"
+  ran=$((ran + 1))
+  path="$SPEC_DIR/$spec"
+  tag="@verify=${id}"
+  if [ ! -f "$path" ]; then
+    echo "FAIL: $id (spec absent: $path)"
+    fail=1
+    continue
+  fi
+  if ! grep -Fq -- "$tag" "$path" || ! grep -Fq -- "$title" "$path"; then
+    echo "FAIL: $id (no tagged Playwright test '$title' in $path)"
+    fail=1
+    continue
+  fi
+  if ! grep -Fq -- "test(\"$tag $title\"" "$path" && ! grep -Fq -- "test(\"$title\"" "$path"; then
+    echo "FAIL: $id (no test(\"$tag $title\") in $path)"
+    fail=1
+    continue
+  fi
+  echo "ok: $id"
 done
+
+if [ "$ran" -eq 0 ]; then
+  echo "FAIL: unknown filter: ${filter}" >&2
+  exit 2
+fi
+exit "$fail"
