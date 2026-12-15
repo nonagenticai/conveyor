@@ -791,6 +791,959 @@
           "stage": "PR-P148"
         }
       ]
+    },
+    {
+      "id": "PR-P18",
+      "blueprint": "action_reel",
+      "stage": "source_ingest",
+      "kind": "procedure",
+      "action": "webscraper.scrape_bulk",
+      "key": "merqi.action_reel.source_ingest",
+      "title": "Action Reel \u2014 source ingest",
+      "description": "the source_ingest stage executes its authored source_ingest parameters; calls webscraper.scrape_bulk.",
+      "steps": [
+        {
+          "action": "webscraper.scrape_bulk",
+          "inspection": {
+            "kind": "checker",
+            "rule": "non_empty"
+          },
+          "acceptance_criteria": [
+            "the source_ingest step returns its declared outputs"
+          ],
+          "outputs": [],
+          "input_template": {
+            "urls": "{{run.inputs.urls}}",
+            "max_depth": "{{run.inputs.max_depth}}",
+            "follow_links": "{{run.inputs.follow_links}}",
+            "auth_config": "{{run.inputs.auth_config}}",
+            "allow_network": "{{run.inputs.allow_network}}",
+            "scraper_type": "{{run.inputs.scraper_type}}"
+          },
+          "stage": "PR-P18"
+        }
+      ]
+    },
+    {
+      "id": "PR-P34",
+      "blueprint": "audiobook",
+      "stage": "audiobook_ingest",
+      "kind": "procedure",
+      "action": "documents.ingest",
+      "key": "merqi.audiobook.audiobook_ingest",
+      "title": "Audiobook \u2014 audiobook ingest",
+      "description": "the audiobook_ingest stage executes its authored audiobook_ingest parameters; calls documents.ingest.",
+      "steps": [
+        {
+          "action": "documents.ingest",
+          "inspection": {
+            "kind": "checker",
+            "rule": "non_empty"
+          },
+          "acceptance_criteria": [
+            "the audiobook_ingest step returns its declared outputs"
+          ],
+          "outputs": [],
+          "input_template": {
+            "manuscript_ref": "{{run.inputs.manuscript_ref}}",
+            "chapter_mode": "{{run.inputs.chapter_mode}}",
+            "pronunciations": "{{run.inputs.pronunciations}}",
+            "propose_pronunciations": "{{run.inputs.propose_pronunciations}}"
+          },
+          "stage": "PR-P34"
+        }
+      ]
+    },
+    {
+      "id": "PR-P43",
+      "blueprint": "course",
+      "stage": "source_ingest",
+      "kind": "procedure",
+      "action": "webscraper.scrape_bulk",
+      "key": "merqi.course.source_ingest",
+      "title": "Course \u2014 source ingest",
+      "description": "the source_ingest stage executes its authored source_ingest parameters; calls webscraper.scrape_bulk.",
+      "steps": [
+        {
+          "action": "webscraper.scrape_bulk",
+          "inspection": {
+            "kind": "checker",
+            "rule": "non_empty"
+          },
+          "acceptance_criteria": [
+            "the source_ingest step returns its declared outputs"
+          ],
+          "outputs": [],
+          "input_template": {
+            "urls": "{{run.inputs.urls}}",
+            "max_depth": "{{run.inputs.max_depth}}",
+            "follow_links": "{{run.inputs.follow_links}}",
+            "auth_config": "{{run.inputs.auth_config}}",
+            "allow_network": "{{run.inputs.allow_network}}",
+            "scraper_type": "{{run.inputs.scraper_type}}"
+          },
+          "stage": "PR-P43"
+        }
+      ]
+    },
+    {
+      "id": "PR-P44",
+      "blueprint": "course",
+      "stage": "media_discovery",
+      "kind": "procedure",
+      "action": "media_discovery.search",
+      "key": "merqi.course.media_discovery",
+      "title": "Course \u2014 media discovery",
+      "description": "the media_discovery stage executes its authored media_discovery parameters; calls media_discovery.search.",
+      "steps": [
+        {
+          "action": "media_discovery.search",
+          "inspection": {
+            "kind": "checker",
+            "rule": "non_empty"
+          },
+          "acceptance_criteria": [
+            "the media_discovery step returns its declared outputs"
+          ],
+          "outputs": [],
+          "input_template": {
+            "query": "{{run.inputs.query}}",
+            "sources": "{{run.inputs.sources}}",
+            "limit": "{{run.inputs.limit}}",
+            "media_types": "{{run.inputs.media_types}}",
+            "language": "{{run.inputs.language}}",
+            "sort_by": "{{run.inputs.sort_by}}"
+          },
+          "stage": "PR-P44"
+        }
+      ]
+    },
+    {
+      "id": "PR-P48",
+      "blueprint": "course",
+      "stage": "ai_image_gen",
+      "kind": "procedure",
+      "action": "media.generate_image",
+      "key": "merqi.course.ai_image_gen",
+      "title": "Course \u2014 ai image gen",
+      "description": "the ai_image_gen stage executes its authored ai_image_gen parameters; calls media.generate_image.",
+      "steps": [
+        {
+          "action": "media.generate_image",
+          "inspection": {
+            "kind": "checker",
+            "rule": "non_empty"
+          },
+          "acceptance_criteria": [
+            "the ai_image_gen step returns its declared outputs"
+          ],
+          "outputs": [],
+          "input_template": {
+            "prompts": "{{run.inputs.prompts}}",
+            "prompt": "{{run.inputs.prompt}}",
+            "size": "{{run.inputs.size}}",
+            "provider": "{{run.inputs.provider}}",
+            "style": "{{run.inputs.style}}",
+            "negative_prompt": "{{run.inputs.negative_prompt}}",
+            "extra_params": "{{run.inputs.extra_params}}"
+          },
+          "stage": "PR-P48"
+        }
+      ]
+    },
+    {
+      "id": "PR-P50",
+      "blueprint": "cro_audit",
+      "stage": "source_ingest",
+      "kind": "procedure",
+      "action": "webscraper.scrape_bulk",
+      "key": "merqi.cro_audit.source_ingest",
+      "title": "CRO Audit \u2014 source ingest",
+      "description": "the source_ingest stage executes its authored source_ingest parameters; calls webscraper.scrape_bulk.",
+      "steps": [
+        {
+          "action": "webscraper.scrape_bulk",
+          "inspection": {
+            "kind": "checker",
+            "rule": "non_empty"
+          },
+          "acceptance_criteria": [
+            "the source_ingest step returns its declared outputs"
+          ],
+          "outputs": [],
+          "input_template": {
+            "urls": "{{run.inputs.urls}}",
+            "max_depth": "{{run.inputs.max_depth}}",
+            "follow_links": "{{run.inputs.follow_links}}",
+            "auth_config": "{{run.inputs.auth_config}}",
+            "allow_network": "{{run.inputs.allow_network}}",
+            "scraper_type": "{{run.inputs.scraper_type}}"
+          },
+          "stage": "PR-P50"
+        }
+      ]
+    },
+    {
+      "id": "PR-P59",
+      "blueprint": "demo_video",
+      "stage": "source_ingest",
+      "kind": "procedure",
+      "action": "webscraper.scrape_bulk",
+      "key": "merqi.demo_video.source_ingest",
+      "title": "Demo Video \u2014 source ingest",
+      "description": "the source_ingest stage executes its authored source_ingest parameters; calls webscraper.scrape_bulk.",
+      "steps": [
+        {
+          "action": "webscraper.scrape_bulk",
+          "inspection": {
+            "kind": "checker",
+            "rule": "non_empty"
+          },
+          "acceptance_criteria": [
+            "the source_ingest step returns its declared outputs"
+          ],
+          "outputs": [],
+          "input_template": {
+            "urls": "{{run.inputs.urls}}",
+            "max_depth": "{{run.inputs.max_depth}}",
+            "follow_links": "{{run.inputs.follow_links}}",
+            "auth_config": "{{run.inputs.auth_config}}",
+            "allow_network": "{{run.inputs.allow_network}}",
+            "scraper_type": "{{run.inputs.scraper_type}}"
+          },
+          "stage": "PR-P59"
+        }
+      ]
+    },
+    {
+      "id": "PR-P65",
+      "blueprint": "demo_video",
+      "stage": "demo_video_record",
+      "kind": "procedure",
+      "action": "media.record_browser",
+      "key": "merqi.demo_video.demo_video_record",
+      "title": "Demo Video \u2014 demo video record",
+      "description": "the demo_video_record stage executes its authored demo_video_record parameters; calls media.record_browser.",
+      "steps": [
+        {
+          "action": "media.record_browser",
+          "inspection": {
+            "kind": "checker",
+            "rule": "non_empty"
+          },
+          "acceptance_criteria": [
+            "the demo_video_record step returns its declared outputs"
+          ],
+          "outputs": [],
+          "input_template": {
+            "url": "{{run.inputs.url}}",
+            "session": "{{run.inputs.session}}",
+            "viewport": "{{run.inputs.viewport}}",
+            "auth_refs": "{{run.inputs.auth_refs}}",
+            "duration_ms": "{{run.inputs.duration_ms}}",
+            "fps": "{{run.inputs.fps}}",
+            "width": "{{run.inputs.width}}",
+            "height": "{{run.inputs.height}}",
+            "allow_network": "{{run.inputs.allow_network}}",
+            "source_refs": "{{run.inputs.source_refs}}",
+            "language": "{{run.inputs.language}}",
+            "pacing": "{{run.inputs.pacing}}",
+            "opt_in": "{{run.inputs.opt_in}}"
+          },
+          "stage": "PR-P65"
+        }
+      ]
+    },
+    {
+      "id": "PR-P78",
+      "blueprint": "generic",
+      "stage": "ai_image_gen",
+      "kind": "procedure",
+      "action": "media.generate_image",
+      "key": "merqi.generic.ai_image_gen",
+      "title": "Generic \u2014 ai image gen",
+      "description": "the ai_image_gen stage executes its authored ai_image_gen parameters; calls media.generate_image.",
+      "steps": [
+        {
+          "action": "media.generate_image",
+          "inspection": {
+            "kind": "checker",
+            "rule": "non_empty"
+          },
+          "acceptance_criteria": [
+            "the ai_image_gen step returns its declared outputs"
+          ],
+          "outputs": [],
+          "input_template": {
+            "prompts": "{{run.inputs.prompts}}",
+            "prompt": "{{run.inputs.prompt}}",
+            "size": "{{run.inputs.size}}",
+            "provider": "{{run.inputs.provider}}",
+            "style": "{{run.inputs.style}}",
+            "negative_prompt": "{{run.inputs.negative_prompt}}",
+            "extra_params": "{{run.inputs.extra_params}}"
+          },
+          "stage": "PR-P78"
+        }
+      ]
+    },
+    {
+      "id": "PR-P79",
+      "blueprint": "generic",
+      "stage": "ai_video_gen",
+      "kind": "procedure",
+      "action": "media.generate_video",
+      "key": "merqi.generic.ai_video_gen",
+      "title": "Generic \u2014 ai video gen",
+      "description": "the ai_video_gen stage executes its authored ai_video_gen parameters; calls media.generate_video.",
+      "steps": [
+        {
+          "action": "media.generate_video",
+          "inspection": {
+            "kind": "checker",
+            "rule": "non_empty"
+          },
+          "acceptance_criteria": [
+            "the ai_video_gen step returns its declared outputs"
+          ],
+          "outputs": [],
+          "input_template": {
+            "prompts": "{{run.inputs.prompts}}",
+            "prompt": "{{run.inputs.prompt}}",
+            "size": "{{run.inputs.size}}",
+            "duration_seconds": "{{run.inputs.duration_seconds}}",
+            "aspect_ratio": "{{run.inputs.aspect_ratio}}",
+            "width": "{{run.inputs.width}}",
+            "height": "{{run.inputs.height}}",
+            "provider": "{{run.inputs.provider}}",
+            "model": "{{run.inputs.model}}",
+            "dialect": "{{run.inputs.dialect}}",
+            "style": "{{run.inputs.style}}",
+            "image_url": "{{run.inputs.image_url}}",
+            "fallback_providers": "{{run.inputs.fallback_providers}}",
+            "poll_budget_ms": "{{run.inputs.poll_budget_ms}}",
+            "poll_interval_ms": "{{run.inputs.poll_interval_ms}}",
+            "job_timeout_ms": "{{run.inputs.job_timeout_ms}}",
+            "extra_params": "{{run.inputs.extra_params}}"
+          },
+          "stage": "PR-P79"
+        }
+      ]
+    },
+    {
+      "id": "PR-P81",
+      "blueprint": "generic",
+      "stage": "source_ingest",
+      "kind": "procedure",
+      "action": "webscraper.scrape_bulk",
+      "key": "merqi.generic.source_ingest",
+      "title": "Generic \u2014 source ingest",
+      "description": "the source_ingest stage executes its authored source_ingest parameters; calls webscraper.scrape_bulk.",
+      "steps": [
+        {
+          "action": "webscraper.scrape_bulk",
+          "inspection": {
+            "kind": "checker",
+            "rule": "non_empty"
+          },
+          "acceptance_criteria": [
+            "the source_ingest step returns its declared outputs"
+          ],
+          "outputs": [],
+          "input_template": {
+            "urls": "{{run.inputs.urls}}",
+            "max_depth": "{{run.inputs.max_depth}}",
+            "follow_links": "{{run.inputs.follow_links}}",
+            "auth_config": "{{run.inputs.auth_config}}",
+            "allow_network": "{{run.inputs.allow_network}}",
+            "scraper_type": "{{run.inputs.scraper_type}}"
+          },
+          "stage": "PR-P81"
+        }
+      ]
+    },
+    {
+      "id": "PR-P82",
+      "blueprint": "generic",
+      "stage": "media_discovery",
+      "kind": "procedure",
+      "action": "media_discovery.search",
+      "key": "merqi.generic.media_discovery",
+      "title": "Generic \u2014 media discovery",
+      "description": "the media_discovery stage executes its authored media_discovery parameters; calls media_discovery.search.",
+      "steps": [
+        {
+          "action": "media_discovery.search",
+          "inspection": {
+            "kind": "checker",
+            "rule": "non_empty"
+          },
+          "acceptance_criteria": [
+            "the media_discovery step returns its declared outputs"
+          ],
+          "outputs": [],
+          "input_template": {
+            "query": "{{run.inputs.query}}",
+            "sources": "{{run.inputs.sources}}",
+            "limit": "{{run.inputs.limit}}",
+            "media_types": "{{run.inputs.media_types}}",
+            "language": "{{run.inputs.language}}",
+            "sort_by": "{{run.inputs.sort_by}}"
+          },
+          "stage": "PR-P82"
+        }
+      ]
+    },
+    {
+      "id": "PR-P87",
+      "blueprint": "lesson",
+      "stage": "ai_image_gen",
+      "kind": "procedure",
+      "action": "media.generate_image",
+      "key": "merqi.lesson.ai_image_gen",
+      "title": "Lesson \u2014 ai image gen",
+      "description": "the ai_image_gen stage executes its authored ai_image_gen parameters; calls media.generate_image.",
+      "steps": [
+        {
+          "action": "media.generate_image",
+          "inspection": {
+            "kind": "checker",
+            "rule": "non_empty"
+          },
+          "acceptance_criteria": [
+            "the ai_image_gen step returns its declared outputs"
+          ],
+          "outputs": [],
+          "input_template": {
+            "prompts": "{{run.inputs.prompts}}",
+            "prompt": "{{run.inputs.prompt}}",
+            "size": "{{run.inputs.size}}",
+            "provider": "{{run.inputs.provider}}",
+            "style": "{{run.inputs.style}}",
+            "negative_prompt": "{{run.inputs.negative_prompt}}",
+            "extra_params": "{{run.inputs.extra_params}}"
+          },
+          "stage": "PR-P87"
+        }
+      ]
+    },
+    {
+      "id": "PR-P90",
+      "blueprint": "lesson",
+      "stage": "ai_video_gen",
+      "kind": "procedure",
+      "action": "media.generate_video",
+      "key": "merqi.lesson.ai_video_gen",
+      "title": "Lesson \u2014 ai video gen",
+      "description": "the ai_video_gen stage executes its authored ai_video_gen parameters; calls media.generate_video.",
+      "steps": [
+        {
+          "action": "media.generate_video",
+          "inspection": {
+            "kind": "checker",
+            "rule": "non_empty"
+          },
+          "acceptance_criteria": [
+            "the ai_video_gen step returns its declared outputs"
+          ],
+          "outputs": [],
+          "input_template": {
+            "prompts": "{{run.inputs.prompts}}",
+            "prompt": "{{run.inputs.prompt}}",
+            "size": "{{run.inputs.size}}",
+            "duration_seconds": "{{run.inputs.duration_seconds}}",
+            "aspect_ratio": "{{run.inputs.aspect_ratio}}",
+            "width": "{{run.inputs.width}}",
+            "height": "{{run.inputs.height}}",
+            "provider": "{{run.inputs.provider}}",
+            "model": "{{run.inputs.model}}",
+            "dialect": "{{run.inputs.dialect}}",
+            "style": "{{run.inputs.style}}",
+            "image_url": "{{run.inputs.image_url}}",
+            "fallback_providers": "{{run.inputs.fallback_providers}}",
+            "poll_budget_ms": "{{run.inputs.poll_budget_ms}}",
+            "poll_interval_ms": "{{run.inputs.poll_interval_ms}}",
+            "job_timeout_ms": "{{run.inputs.job_timeout_ms}}",
+            "extra_params": "{{run.inputs.extra_params}}"
+          },
+          "stage": "PR-P90"
+        }
+      ]
+    },
+    {
+      "id": "PR-P91",
+      "blueprint": "lesson",
+      "stage": "source_ingest",
+      "kind": "procedure",
+      "action": "webscraper.scrape_bulk",
+      "key": "merqi.lesson.source_ingest",
+      "title": "Lesson \u2014 source ingest",
+      "description": "the source_ingest stage executes its authored source_ingest parameters; calls webscraper.scrape_bulk.",
+      "steps": [
+        {
+          "action": "webscraper.scrape_bulk",
+          "inspection": {
+            "kind": "checker",
+            "rule": "non_empty"
+          },
+          "acceptance_criteria": [
+            "the source_ingest step returns its declared outputs"
+          ],
+          "outputs": [],
+          "input_template": {
+            "urls": "{{run.inputs.urls}}",
+            "max_depth": "{{run.inputs.max_depth}}",
+            "follow_links": "{{run.inputs.follow_links}}",
+            "auth_config": "{{run.inputs.auth_config}}",
+            "allow_network": "{{run.inputs.allow_network}}",
+            "scraper_type": "{{run.inputs.scraper_type}}"
+          },
+          "stage": "PR-P91"
+        }
+      ]
+    },
+    {
+      "id": "PR-P92",
+      "blueprint": "lesson",
+      "stage": "media_discovery",
+      "kind": "procedure",
+      "action": "media_discovery.search",
+      "key": "merqi.lesson.media_discovery",
+      "title": "Lesson \u2014 media discovery",
+      "description": "the media_discovery stage executes its authored media_discovery parameters; calls media_discovery.search.",
+      "steps": [
+        {
+          "action": "media_discovery.search",
+          "inspection": {
+            "kind": "checker",
+            "rule": "non_empty"
+          },
+          "acceptance_criteria": [
+            "the media_discovery step returns its declared outputs"
+          ],
+          "outputs": [],
+          "input_template": {
+            "query": "{{run.inputs.query}}",
+            "sources": "{{run.inputs.sources}}",
+            "limit": "{{run.inputs.limit}}",
+            "media_types": "{{run.inputs.media_types}}",
+            "language": "{{run.inputs.language}}",
+            "sort_by": "{{run.inputs.sort_by}}"
+          },
+          "stage": "PR-P92"
+        }
+      ]
+    },
+    {
+      "id": "PR-P93",
+      "blueprint": "marketing_scorecard",
+      "stage": "source_ingest",
+      "kind": "procedure",
+      "action": "webscraper.scrape_bulk",
+      "key": "merqi.marketing_scorecard.source_ingest",
+      "title": "Marketing Scorecard \u2014 source ingest",
+      "description": "the source_ingest stage executes its authored source_ingest parameters; calls webscraper.scrape_bulk.",
+      "steps": [
+        {
+          "action": "webscraper.scrape_bulk",
+          "inspection": {
+            "kind": "checker",
+            "rule": "non_empty"
+          },
+          "acceptance_criteria": [
+            "the source_ingest step returns its declared outputs"
+          ],
+          "outputs": [],
+          "input_template": {
+            "urls": "{{run.inputs.urls}}",
+            "max_depth": "{{run.inputs.max_depth}}",
+            "follow_links": "{{run.inputs.follow_links}}",
+            "auth_config": "{{run.inputs.auth_config}}",
+            "allow_network": "{{run.inputs.allow_network}}",
+            "scraper_type": "{{run.inputs.scraper_type}}"
+          },
+          "stage": "PR-P93"
+        }
+      ]
+    },
+    {
+      "id": "PR-P104",
+      "blueprint": "promo",
+      "stage": "ai_image_gen",
+      "kind": "procedure",
+      "action": "media.generate_image",
+      "key": "merqi.promo.ai_image_gen",
+      "title": "Promo \u2014 ai image gen",
+      "description": "the ai_image_gen stage executes its authored ai_image_gen parameters; calls media.generate_image.",
+      "steps": [
+        {
+          "action": "media.generate_image",
+          "inspection": {
+            "kind": "checker",
+            "rule": "non_empty"
+          },
+          "acceptance_criteria": [
+            "the ai_image_gen step returns its declared outputs"
+          ],
+          "outputs": [],
+          "input_template": {
+            "prompts": "{{run.inputs.prompts}}",
+            "prompt": "{{run.inputs.prompt}}",
+            "size": "{{run.inputs.size}}",
+            "provider": "{{run.inputs.provider}}",
+            "style": "{{run.inputs.style}}",
+            "negative_prompt": "{{run.inputs.negative_prompt}}",
+            "extra_params": "{{run.inputs.extra_params}}"
+          },
+          "stage": "PR-P104"
+        }
+      ]
+    },
+    {
+      "id": "PR-P110",
+      "blueprint": "promo",
+      "stage": "ai_video_gen",
+      "kind": "procedure",
+      "action": "media.generate_video",
+      "key": "merqi.promo.ai_video_gen",
+      "title": "Promo \u2014 ai video gen",
+      "description": "the ai_video_gen stage executes its authored ai_video_gen parameters; calls media.generate_video.",
+      "steps": [
+        {
+          "action": "media.generate_video",
+          "inspection": {
+            "kind": "checker",
+            "rule": "non_empty"
+          },
+          "acceptance_criteria": [
+            "the ai_video_gen step returns its declared outputs"
+          ],
+          "outputs": [],
+          "input_template": {
+            "prompts": "{{run.inputs.prompts}}",
+            "prompt": "{{run.inputs.prompt}}",
+            "size": "{{run.inputs.size}}",
+            "duration_seconds": "{{run.inputs.duration_seconds}}",
+            "aspect_ratio": "{{run.inputs.aspect_ratio}}",
+            "width": "{{run.inputs.width}}",
+            "height": "{{run.inputs.height}}",
+            "provider": "{{run.inputs.provider}}",
+            "model": "{{run.inputs.model}}",
+            "dialect": "{{run.inputs.dialect}}",
+            "style": "{{run.inputs.style}}",
+            "image_url": "{{run.inputs.image_url}}",
+            "fallback_providers": "{{run.inputs.fallback_providers}}",
+            "poll_budget_ms": "{{run.inputs.poll_budget_ms}}",
+            "poll_interval_ms": "{{run.inputs.poll_interval_ms}}",
+            "job_timeout_ms": "{{run.inputs.job_timeout_ms}}",
+            "extra_params": "{{run.inputs.extra_params}}"
+          },
+          "stage": "PR-P110"
+        }
+      ]
+    },
+    {
+      "id": "PR-P113",
+      "blueprint": "promo",
+      "stage": "site_capture",
+      "kind": "procedure",
+      "action": "media.record_browser",
+      "key": "merqi.promo.site_capture",
+      "title": "Promo \u2014 site capture",
+      "description": "the site_capture stage executes its authored site_capture parameters; calls media.record_browser.",
+      "steps": [
+        {
+          "action": "media.record_browser",
+          "inspection": {
+            "kind": "checker",
+            "rule": "non_empty"
+          },
+          "acceptance_criteria": [
+            "the site_capture step returns its declared outputs"
+          ],
+          "outputs": [],
+          "input_template": {
+            "url": "{{run.inputs.url}}",
+            "paths": "{{run.inputs.paths}}",
+            "max_clips": "{{run.inputs.max_clips}}",
+            "viewport": "{{run.inputs.viewport}}",
+            "scroll": "{{run.inputs.scroll}}",
+            "session": "{{run.inputs.session}}",
+            "auth_refs": "{{run.inputs.auth_refs}}",
+            "allow_network": "{{run.inputs.allow_network}}",
+            "screens": "{{run.inputs.screens}}",
+            "motion": "{{run.inputs.motion}}"
+          },
+          "stage": "PR-P113"
+        }
+      ]
+    },
+    {
+      "id": "PR-P114",
+      "blueprint": "promo",
+      "stage": "source_ingest",
+      "kind": "procedure",
+      "action": "webscraper.scrape_bulk",
+      "key": "merqi.promo.source_ingest",
+      "title": "Promo \u2014 source ingest",
+      "description": "the source_ingest stage executes its authored source_ingest parameters; calls webscraper.scrape_bulk.",
+      "steps": [
+        {
+          "action": "webscraper.scrape_bulk",
+          "inspection": {
+            "kind": "checker",
+            "rule": "non_empty"
+          },
+          "acceptance_criteria": [
+            "the source_ingest step returns its declared outputs"
+          ],
+          "outputs": [],
+          "input_template": {
+            "urls": "{{run.inputs.urls}}",
+            "max_depth": "{{run.inputs.max_depth}}",
+            "follow_links": "{{run.inputs.follow_links}}",
+            "auth_config": "{{run.inputs.auth_config}}",
+            "allow_network": "{{run.inputs.allow_network}}",
+            "scraper_type": "{{run.inputs.scraper_type}}"
+          },
+          "stage": "PR-P114"
+        }
+      ]
+    },
+    {
+      "id": "PR-P115",
+      "blueprint": "promo",
+      "stage": "media_discovery",
+      "kind": "procedure",
+      "action": "media_discovery.search",
+      "key": "merqi.promo.media_discovery",
+      "title": "Promo \u2014 media discovery",
+      "description": "the media_discovery stage executes its authored media_discovery parameters; calls media_discovery.search.",
+      "steps": [
+        {
+          "action": "media_discovery.search",
+          "inspection": {
+            "kind": "checker",
+            "rule": "non_empty"
+          },
+          "acceptance_criteria": [
+            "the media_discovery step returns its declared outputs"
+          ],
+          "outputs": [],
+          "input_template": {
+            "query": "{{run.inputs.query}}",
+            "sources": "{{run.inputs.sources}}",
+            "limit": "{{run.inputs.limit}}",
+            "media_types": "{{run.inputs.media_types}}",
+            "language": "{{run.inputs.language}}",
+            "sort_by": "{{run.inputs.sort_by}}"
+          },
+          "stage": "PR-P115"
+        }
+      ]
+    },
+    {
+      "id": "PR-P116",
+      "blueprint": "seo_audit",
+      "stage": "source_ingest",
+      "kind": "procedure",
+      "action": "webscraper.scrape_bulk",
+      "key": "merqi.seo_audit.source_ingest",
+      "title": "SEO Audit \u2014 source ingest",
+      "description": "the source_ingest stage executes its authored source_ingest parameters; calls webscraper.scrape_bulk.",
+      "steps": [
+        {
+          "action": "webscraper.scrape_bulk",
+          "inspection": {
+            "kind": "checker",
+            "rule": "non_empty"
+          },
+          "acceptance_criteria": [
+            "the source_ingest step returns its declared outputs"
+          ],
+          "outputs": [],
+          "input_template": {
+            "urls": "{{run.inputs.urls}}",
+            "max_depth": "{{run.inputs.max_depth}}",
+            "follow_links": "{{run.inputs.follow_links}}",
+            "auth_config": "{{run.inputs.auth_config}}",
+            "allow_network": "{{run.inputs.allow_network}}",
+            "scraper_type": "{{run.inputs.scraper_type}}"
+          },
+          "stage": "PR-P116"
+        }
+      ]
+    },
+    {
+      "id": "PR-P125",
+      "blueprint": "showcase",
+      "stage": "source_ingest",
+      "kind": "procedure",
+      "action": "webscraper.scrape_bulk",
+      "key": "merqi.showcase.source_ingest",
+      "title": "Showcase \u2014 source ingest",
+      "description": "the source_ingest stage executes its authored source_ingest parameters; calls webscraper.scrape_bulk.",
+      "steps": [
+        {
+          "action": "webscraper.scrape_bulk",
+          "inspection": {
+            "kind": "checker",
+            "rule": "non_empty"
+          },
+          "acceptance_criteria": [
+            "the source_ingest step returns its declared outputs"
+          ],
+          "outputs": [],
+          "input_template": {
+            "urls": "{{run.inputs.urls}}",
+            "max_depth": "{{run.inputs.max_depth}}",
+            "follow_links": "{{run.inputs.follow_links}}",
+            "auth_config": "{{run.inputs.auth_config}}",
+            "allow_network": "{{run.inputs.allow_network}}",
+            "scraper_type": "{{run.inputs.scraper_type}}"
+          },
+          "stage": "PR-P125"
+        }
+      ]
+    },
+    {
+      "id": "PR-P131",
+      "blueprint": "showcase",
+      "stage": "demo_video_record",
+      "kind": "procedure",
+      "action": "media.record_browser",
+      "key": "merqi.showcase.demo_video_record",
+      "title": "Showcase \u2014 demo video record",
+      "description": "the demo_video_record stage executes its authored demo_video_record parameters; calls media.record_browser.",
+      "steps": [
+        {
+          "action": "media.record_browser",
+          "inspection": {
+            "kind": "checker",
+            "rule": "non_empty"
+          },
+          "acceptance_criteria": [
+            "the demo_video_record step returns its declared outputs"
+          ],
+          "outputs": [],
+          "input_template": {
+            "url": "{{run.inputs.url}}",
+            "session": "{{run.inputs.session}}",
+            "viewport": "{{run.inputs.viewport}}",
+            "auth_refs": "{{run.inputs.auth_refs}}",
+            "duration_ms": "{{run.inputs.duration_ms}}",
+            "fps": "{{run.inputs.fps}}",
+            "width": "{{run.inputs.width}}",
+            "height": "{{run.inputs.height}}",
+            "allow_network": "{{run.inputs.allow_network}}",
+            "source_refs": "{{run.inputs.source_refs}}",
+            "language": "{{run.inputs.language}}",
+            "pacing": "{{run.inputs.pacing}}",
+            "opt_in": "{{run.inputs.opt_in}}"
+          },
+          "stage": "PR-P131"
+        }
+      ]
+    },
+    {
+      "id": "PR-P150",
+      "blueprint": "website_review",
+      "stage": "site_capture",
+      "kind": "procedure",
+      "action": "media.record_browser",
+      "key": "merqi.website_review.site_capture",
+      "title": "Website Review \u2014 site capture",
+      "description": "the site_capture stage executes its authored site_capture parameters; calls media.record_browser.",
+      "steps": [
+        {
+          "action": "media.record_browser",
+          "inspection": {
+            "kind": "checker",
+            "rule": "non_empty"
+          },
+          "acceptance_criteria": [
+            "the site_capture step returns its declared outputs"
+          ],
+          "outputs": [],
+          "input_template": {
+            "url": "{{run.inputs.url}}",
+            "paths": "{{run.inputs.paths}}",
+            "max_clips": "{{run.inputs.max_clips}}",
+            "viewport": "{{run.inputs.viewport}}",
+            "scroll": "{{run.inputs.scroll}}",
+            "session": "{{run.inputs.session}}",
+            "auth_refs": "{{run.inputs.auth_refs}}",
+            "allow_network": "{{run.inputs.allow_network}}",
+            "screens": "{{run.inputs.screens}}",
+            "motion": "{{run.inputs.motion}}"
+          },
+          "stage": "PR-P150"
+        }
+      ]
+    },
+    {
+      "id": "PR-P151",
+      "blueprint": "website_review",
+      "stage": "source_ingest",
+      "kind": "procedure",
+      "action": "webscraper.scrape_bulk",
+      "key": "merqi.website_review.source_ingest",
+      "title": "Website Review \u2014 source ingest",
+      "description": "the source_ingest stage executes its authored source_ingest parameters; calls webscraper.scrape_bulk.",
+      "steps": [
+        {
+          "action": "webscraper.scrape_bulk",
+          "inspection": {
+            "kind": "checker",
+            "rule": "non_empty"
+          },
+          "acceptance_criteria": [
+            "the source_ingest step returns its declared outputs"
+          ],
+          "outputs": [],
+          "input_template": {
+            "urls": "{{run.inputs.urls}}",
+            "max_depth": "{{run.inputs.max_depth}}",
+            "follow_links": "{{run.inputs.follow_links}}",
+            "auth_config": "{{run.inputs.auth_config}}",
+            "allow_network": "{{run.inputs.allow_network}}",
+            "scraper_type": "{{run.inputs.scraper_type}}"
+          },
+          "stage": "PR-P151"
+        }
+      ]
+    },
+    {
+      "id": "PR-P152",
+      "blueprint": "website_review",
+      "stage": "media_discovery",
+      "kind": "procedure",
+      "action": "media_discovery.search",
+      "key": "merqi.website_review.media_discovery",
+      "title": "Website Review \u2014 media discovery",
+      "description": "the media_discovery stage executes its authored media_discovery parameters; calls media_discovery.search.",
+      "steps": [
+        {
+          "action": "media_discovery.search",
+          "inspection": {
+            "kind": "checker",
+            "rule": "non_empty"
+          },
+          "acceptance_criteria": [
+            "the media_discovery step returns its declared outputs"
+          ],
+          "outputs": [],
+          "input_template": {
+            "query": "{{run.inputs.query}}",
+            "sources": "{{run.inputs.sources}}",
+            "limit": "{{run.inputs.limit}}",
+            "media_types": "{{run.inputs.media_types}}",
+            "language": "{{run.inputs.language}}",
+            "sort_by": "{{run.inputs.sort_by}}"
+          },
+          "stage": "PR-P152"
+        }
+      ]
     }
   ],
   "procedures": [

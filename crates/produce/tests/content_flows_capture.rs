@@ -208,6 +208,31 @@ fn every_ingest_and_capture_row_has_authored_parameters() {
     assert_eq!(ingest, 11, "the eleven source_ingest rows");
     assert_eq!(capture, 2, "the two site_capture rows");
     assert_eq!(audiobook, 1, "the one audiobook_ingest row");
+
+    // Every owned row has its executable stage binding in the procedures seed, calling the tool
+    // its stage row names.
+    let procedures = read_json(&repo_root().join("seed/content-produce-procedures.json"));
+    let bindings = procedures["stages"]
+        .as_array()
+        .expect("the procedure seed's stage bindings");
+    let mut bound = 0;
+    for (blueprint, stage) in owned_pairs() {
+        let row = stage_row(rows, &blueprint, &stage);
+        let id = row["id"].as_str().expect("a row id");
+        let action = row["action"].as_str().expect("a row action");
+        let binding = bindings
+            .iter()
+            .find(|entry| entry["id"].as_str() == Some(id))
+            .unwrap_or_else(|| panic!("{id} ({blueprint}/{stage}): no stage binding"));
+        assert_eq!(binding["action"].as_str(), Some(action));
+        let steps = binding["steps"].as_array().expect("the binding's steps");
+        assert!(!steps.is_empty(), "{id}: no executable step");
+        for step in steps {
+            assert_eq!(step["action"].as_str(), Some(action));
+        }
+        bound += 1;
+    }
+    assert_eq!(bound, 28, "every owned row has one stage binding");
 }
 
 #[test]
