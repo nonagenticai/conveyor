@@ -196,6 +196,7 @@ fn campaign_error(error: store::campaign::CampaignStoreError, action: &str) -> A
     }
 }
 
+#[allow(clippy::too_many_arguments)] // the lead's typed fields are the draft's columns
 async fn write_lead_tx(
     conn: &mut PgConnection,
     ctx: &HandlerCtx,
