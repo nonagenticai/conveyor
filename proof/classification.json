@@ -158,7 +158,11 @@
     {
       "action": "cards.move",
       "evidence": {
-        "axioms": [],
+        "axioms": [
+          "propext",
+          "Classical.choice",
+          "Quot.sound"
+        ],
         "certificate": "proof/certificates/svc-10.2.json",
         "grade": "refined",
         "method": "aeneas",

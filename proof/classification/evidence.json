@@ -101,10 +101,6 @@
       "blocker": "sqlx transaction insert + outbox event async",
       "next_leaf": "none substantial; owner/assignee is absent from CardCreateIn (summary)"
     },
-    "svc-10.2": {
-      "blocker": "DB matrix/cache + async handler",
-      "next_leaf": "conveyor_domain::board::may_move (crates/domain/src/board.rs:271)"
-    },
     "svc-10.3": {
       "blocker": "DB/HTTP/async action + Gherkin parser/String/Vec",
       "next_leaf": "validate/parse_feature/verify_id (crates/domain/src/work_package_spec.rs:159,181,471)"

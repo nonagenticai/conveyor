@@ -52,6 +52,7 @@ def main(argv: list[str]) -> int:
     command = [
         cargo,
         "test",
+        "--locked",
         "-p",
         "conveyor-actions",
         "--test",
