@@ -10,5 +10,6 @@ pub mod media;
 pub mod models;
 pub mod router;
 pub mod schema_extract;
+pub mod search;
 
 pub use router::{AppState, Config, ROUTES, build_app, openapi};

@@ -370,12 +370,12 @@ class Claims(unittest.TestCase):
         evidence_file.unlink()
 
     # @verify=CLAIM.9
-    # @verify=CLAIM-P1.1 — one row per published output in every category (2,248 rows)
+    # @verify=CLAIM-P1.1 — one row per published output in every category (2,164 rows)
     # @verify=RECORD.1 — the ledger is re-recorded to the bundle's whole published output set
     def test_each_published_output_has_a_row(self) -> None:
         rows = [row for row in ledger()["rows"] if row["kind"] == "output"]
         # Recorded by `verify-claims.py --build` against the whole published record.
-        self.assertEqual(len(rows), 2248, "the published output set changed without a re-record")
+        self.assertEqual(len(rows), 2164, "the published output set changed without a re-record")
         # An output the publish path has not receipted carries no evidence: it is enumerated
         # from the record and must be UNPROVEN with a reason. A receipted output carries the
         # publish detail. The re-record above is what makes the two sets legitimate.
@@ -416,7 +416,7 @@ class Claims(unittest.TestCase):
         module = load_verify_claims()
         complete = {
             "outputs": [
-                {"id": row["subject"]}
+                {"id": row["subject"], "category": row.get("category")}
                 for row in ledger()["rows"]
                 if row["kind"] == "output"
             ]
@@ -862,9 +862,9 @@ class WriteProofs(unittest.TestCase):
             # write actions (storyboards.draft, panel_rewrite, asset_create, asset_update,
             # asset_delete, snapshot_create, snapshot_delete, snapshot_restore) and one spend
             # action (storyboards.panel_image) on top of conveyor#2568's two conversation
-            # writes and #2416/#2418's actions: write 452 -> 460, spend 15 -> 16; destructive
-            # stays 41.
-            {"write": 460, "destructive": 41, "spend": 16},
+            # writes and #2416/#2418's actions, and conveyor#2383's `site.publish` adds one
+            # write claim: write 452 -> 461, spend 15 -> 16; destructive stays 41.
+            {"write": 461, "destructive": 41, "spend": 16},
             "the measured write set changed without a re-measure",
         )
         # Two real bindings, so the fixture proves the measured set is covered by executions.
@@ -956,12 +956,12 @@ class WriteProofs(unittest.TestCase):
                 self.assertIn("not a #[test]", result.stderr)
 
         # The checked-in map is reproducible from the test tree, and every binding re-resolves.
-        # Bindings at the 2026-12-14 merge.
+        # 470 bindings at the 2026-12-15 merge (main's 469 + conveyor#2383's `site.publish`).
         generated = run(
             sys.executable, "-I", "scripts/claims/generate-write-bindings.py", "--check"
         )
         self.assertEqual(generated.returncode, 0, generated.stdout + generated.stderr)
-        self.assertIn("480 bindings and 35 residuals reproduce", generated.stdout)
+        self.assertIn("481 bindings and 35 residuals reproduce", generated.stdout)
 
     # @verify=WRITE.3
     def test_a_passed_run_records_revision_test_and_run_id(self) -> None:

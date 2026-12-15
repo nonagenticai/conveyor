@@ -131,6 +131,7 @@ fn api_router() -> OpenApiRouter<AppState> {
         // is a tenant-admin-or-super-admin projection with no invocation semantics.
         .routes(routes!(routes::platform::list))
         .routes(routes!(routes::platform::detail))
+        .routes(routes!(routes::platform::readiness))
         .routes(routes!(routes::platform::create))
         .routes(routes!(routes::platform::invite_admin))
         .routes(routes!(routes::platform::retry))
@@ -487,13 +488,14 @@ mod tests {
         // merge; #2347 adds the two internal `webdesign.redesign|refine` actions at the
         // 2026-12-13 merge, with #2423's `proofs.catalogue`, the #2359 lane's `run.gate` and
         // (`studio.clip_regenerate|clip_renarrate|clip_voiceover`), #2416's narration and
-        // audiobook actions, #2409's internal `media.inspect_app` action, #2588's nine
-        // external `coding_workspaces.*` actions, conveyor#2568's conversations.import_turns|upsert,
-        // and #2433's twelve internal storyboard authoring actions at the 2026-12-15 merge:
-        // 918 internal + 47 external = 965.
+        // audiobook actions, #2409's internal `media.inspect_app` action, #2588's nine external
+        // `coding_workspaces.*` actions, conveyor#2568's `conversations.import_turns|upsert`,
+        // main's internal `site.plan`, `site.publish` and `site.verify` actions, and #2433's
+        // twelve internal storyboard authoring actions at the 2026-12-15 merge:
+        // 921 internal + 47 external = 968.
         assert_eq!(
             registry.len(),
-            965,
+            968,
             "the live registry: S04–S11 + S16 (216) + S17's 8 benchmark actions (224) + S13's 6 \
              workflows actions (230) + S19 Part B's 7 eval actions (237) + S13's 3 workflow_runs \
              (240) + S15's 3 knowledge/memory actions (243) + S15 step 5's 7 capability actions \

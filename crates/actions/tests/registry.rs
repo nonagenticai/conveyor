@@ -201,11 +201,12 @@ use serde_json::{Value, json};
 /// (`studio.clip_regenerate|clip_renarrate|clip_voiceover`), #2416's narration and
 /// audiobook actions, #2409's internal `media.inspect_app` action, #2588's nine external
 /// `coding_workspaces.*` actions, conveyor#2568's `conversations.import_turns|upsert`
-/// actions, and #2433's twelve internal storyboard authoring actions
+/// actions, main's internal `site.plan`, `site.publish` and `site.verify` actions, and #2433's
+/// twelve internal storyboard authoring actions
 /// (`storyboards.draft|panel_rewrite|panel_image|asset_create|asset_update|asset_delete|
 /// asset_list|events|snapshot_create|snapshot_delete|snapshot_restore|snapshot_list`) at the
-/// 2026-12-15 merge: **965 actions, 918 internal + 47 external**.
-const EXPECTED: [&str; 965] = [
+/// 2026-12-15 merge: **968 actions, 921 internal + 47 external**.
+const EXPECTED: [&str; 968] = [
     "actions.available",
     "actions.describe",
     "actions.list",
@@ -997,6 +998,9 @@ const EXPECTED: [&str; 965] = [
     "service_endpoint.test",
     "sheets.export",
     "sheets.import",
+    "site.plan",
+    "site.publish",
+    "site.verify",
     "speech.voices",
     "stakeholders.create",
     "stakeholders.delete",
@@ -1336,10 +1340,11 @@ fn the_registry_is_exactly_the_declared_set() {
     // internal `run.gate` and `tools.progress` actions, the #2418 lane's three internal per-clip
     // studio operations (`studio.clip_regenerate|clip_renarrate|clip_voiceover`), #2416's
     // narration and audiobook actions, #2409's internal `media.inspect_app` action, #2588's nine
-    // external `coding_workspaces.*` actions, conveyor#2568's two internal conversation
-    // actions, and #2433's twelve internal storyboard authoring actions at the 2026-12-15
-    // merge: 918 internal + 47 external = 965.
-    assert_eq!((internal, external), (918, 47));
+    // external `coding_workspaces.*` actions, conveyor#2568's two internal conversation actions
+    // (`conversations.import_turns|upsert`), main's internal `site.plan`, `site.publish` and
+    // `site.verify` actions, and #2433's twelve internal storyboard authoring actions at the
+    // 2026-12-15 merge: 921 internal + 47 external = 968.
+    assert_eq!((internal, external), (921, 47));
     println!(
         "registry: {} actions ({} internal, {} external), all consistent",
         registry.len(),
