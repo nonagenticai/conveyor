@@ -10,7 +10,7 @@
 //! @verify=DF-U1.4 — capture options, session origins and document injection apply.
 
 use std::io::{Read, Write};
-use std::path::{Path, PathBuf};
+use std::path::Path;
 use std::sync::{Arc, Mutex, OnceLock};
 use std::time::{SystemTime, UNIX_EPOCH};
 
