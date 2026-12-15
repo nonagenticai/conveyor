@@ -5094,6 +5094,7 @@ fn samples(ctx: &Ctx) -> Vec<Sample> {
             ),
             200,
         ),
+        // @verify=U8.P4.2
         // #2484: no tenant vlm/ocr row and no CONVEYOR_EXTERNAL_VLM_URL / OCR_URL in the parity
         // environment, so both transports answer the SAME typed unconfigured 503 naming the
         // service — the declared-external parity property, never a guessed default host.
