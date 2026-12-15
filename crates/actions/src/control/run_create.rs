@@ -179,6 +179,15 @@ pub(crate) async fn create_bound_run_tx(
         .map_err(|error| store_error(error, action))?
         .ok_or_else(|| ActionError::resource_not_found("board"))?;
 
+    // #2604: this is the one root-run path for `runs.create` and `cards.assign`; the same
+    // project-start authority every launch path calls (active status, authorised tranche, typed
+    // `blocks` dependencies, inception outputs) refuses an ungoverned start before any write.
+    crate::programme::assert_project_can_start(&mut *tx, ctx.tenant, board.project_id).await?;
+
+    // A card materialised from the WBS only runs under the project that owns its node; a card
+    // sitting on another project's board is refused before any write, so no run row lands.
+    assert_card_wbs_project_tx(&mut *tx, ctx.tenant, card.id, board.project_id, action).await?;
+
     ensure_andon_tx(
         &mut *tx,
         ctx.tenant,
@@ -306,6 +315,60 @@ pub(crate) async fn create_bound_run_tx(
     .await?;
 
     Ok((record, out))
+}
+
+/// Refuse a run when the card carries a `wbs_node_id` whose node belongs to another project.
+///
+/// Materialisation cards the deliverable on its own project's board; this is the execution-time
+/// guard that a card moved or created on another project's board cannot start a run scoped to a
+/// project other than the one that owns the WBS node (issue #2601). A card with no
+/// `wbs_node_id` in its meta — or a link to a node that no longer exists — is untouched.
+pub(crate) async fn assert_card_wbs_project_tx(
+    conn: &mut PgConnection,
+    tenant: conveyor_store::TenantId,
+    card_id: Uuid,
+    board_project_id: Uuid,
+    action: &str,
+) -> Result<(), ActionError> {
+    let card_meta: Option<serde_json::Value> =
+        sqlx::query_scalar("SELECT meta FROM card WHERE tenant_id = $1 AND id = $2")
+            .bind(tenant.as_uuid())
+            .bind(card_id)
+            .fetch_optional(&mut *conn)
+            .await
+            .map_err(|error| store_error(error, action))?;
+    let Some(card_meta) = card_meta else {
+        return Ok(());
+    };
+    let Some(node_id) = card_meta
+        .get("wbs_node_id")
+        .and_then(serde_json::Value::as_str)
+        .and_then(|raw| Uuid::parse_str(raw).ok())
+    else {
+        return Ok(());
+    };
+    let node_project: Option<Uuid> =
+        sqlx::query_scalar("SELECT project_id FROM wbs_node WHERE tenant_id = $1 AND id = $2")
+            .bind(tenant.as_uuid())
+            .bind(node_id)
+            .fetch_optional(&mut *conn)
+            .await
+            .map_err(|error| store_error(error, action))?;
+    let Some(node_project) = node_project else {
+        return Ok(());
+    };
+    if node_project != board_project_id {
+        return Err(ActionError::new(
+            409,
+            "project_mismatch",
+            format!(
+                "card {card_id} sits on project {board_project_id}'s board but its wbs_node \
+                 {node_id} belongs to project {node_project}; a run cannot be scoped to a \
+                 different project than its work package node"
+            ),
+        ));
+    }
+    Ok(())
 }
 
 /// The §5.8 plan a run records: the parsed spec's scenario keys and the version they came from.

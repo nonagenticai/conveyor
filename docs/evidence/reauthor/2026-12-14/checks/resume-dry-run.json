@@ -1,0 +1,120 @@
+{
+  "buckets": {
+    "blocked": 0,
+    "needs-authoring": 0,
+    "readyauthor": 0,
+    "skip": 0
+  },
+  "dry_run": true,
+  "failed": [],
+  "gate": "documents.publish",
+  "generated_at": "2026-12-14T13:10:53+00:00",
+  "items": [],
+  "limit": 25,
+  "population": 25,
+  "schema": "reauthor-receipt/v2",
+  "skipped": [
+    {
+      "reason": "composed in the resume receipt",
+      "source_id": "01a2221e-cf05-71cb-9b28-d1424dd24c16"
+    },
+    {
+      "reason": "composed in the resume receipt",
+      "source_id": "01a2221e-f52c-75ad-850d-9d453ab1c7e0"
+    },
+    {
+      "reason": "composed in the resume receipt",
+      "source_id": "01a2221f-1d4d-7377-9299-980f6706600d"
+    },
+    {
+      "reason": "composed in the resume receipt",
+      "source_id": "01a2221f-44c6-7046-bf9c-043d17e3ac19"
+    },
+    {
+      "reason": "composed in the resume receipt",
+      "source_id": "01a2221f-6d03-73f8-a2a0-bd790e6370f4"
+    },
+    {
+      "reason": "composed in the resume receipt",
+      "source_id": "01a2221f-9296-7045-8761-704cbc27c822"
+    },
+    {
+      "reason": "composed in the resume receipt",
+      "source_id": "01a2221f-b9bb-7119-b438-12d815cff06d"
+    },
+    {
+      "reason": "composed in the resume receipt",
+      "source_id": "01a22223-ebac-734f-a8ed-0dfd15656126"
+    },
+    {
+      "reason": "composed in the resume receipt",
+      "source_id": "01a22224-1336-75fc-a686-8018842ee6bb"
+    },
+    {
+      "reason": "composed in the resume receipt",
+      "source_id": "01a22224-39b9-759d-b841-2afdee5abf0e"
+    },
+    {
+      "reason": "composed in the resume receipt",
+      "source_id": "01a22224-6011-75a2-933d-ea02314fc35d"
+    },
+    {
+      "reason": "composed in the resume receipt",
+      "source_id": "01a22224-8794-7054-9950-19be528e99e2"
+    },
+    {
+      "reason": "composed in the resume receipt",
+      "source_id": "01a22224-b171-7174-aab4-91e414ca373b"
+    },
+    {
+      "reason": "composed in the resume receipt",
+      "source_id": "01a22224-dbcd-73bc-9eaf-8228acfb07b0"
+    },
+    {
+      "reason": "composed in the resume receipt",
+      "source_id": "01a2222b-26f5-7063-82b2-7ec2ee9251e7"
+    },
+    {
+      "reason": "composed in the resume receipt",
+      "source_id": "01a2222b-5297-73c6-842e-785273773e14"
+    },
+    {
+      "reason": "composed in the resume receipt",
+      "source_id": "01a2222b-77b1-772e-99b9-d284190da39c"
+    },
+    {
+      "reason": "composed in the resume receipt",
+      "source_id": "01a2222b-9c71-72bf-8e02-777f120cb8d2"
+    },
+    {
+      "reason": "composed in the resume receipt",
+      "source_id": "01a2222b-c125-725e-9291-817179cc722b"
+    },
+    {
+      "reason": "composed in the resume receipt",
+      "source_id": "01a2222b-e599-7357-b223-a8449014fe1c"
+    },
+    {
+      "reason": "composed in the resume receipt",
+      "source_id": "01a2222c-0b81-7510-a151-97ae142a25a0"
+    },
+    {
+      "reason": "composed in the resume receipt",
+      "source_id": "01a2239b-98cd-7667-8b7f-cbd30330dfc4"
+    },
+    {
+      "reason": "composed in the resume receipt",
+      "source_id": "01a2239b-d8a1-768e-919f-14988d705d34"
+    },
+    {
+      "reason": "composed in the resume receipt",
+      "source_id": "01a2239c-18a3-7499-abca-c7aba9fb0900"
+    },
+    {
+      "reason": "composed in the resume receipt",
+      "source_id": "01a2239c-5830-77d7-aeba-834ab303e9a9"
+    }
+  ],
+  "tenant": "nonagentic",
+  "worklist": "docs/evidence/reauthor/2026-12-14/worklist"
+}

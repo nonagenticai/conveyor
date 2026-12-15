@@ -1,0 +1,44 @@
+{
+  "01a22231-50dc-7622-b366-62d26d796dd6": {
+    "body_file": "docs/evidence/reauthor/2026-12-14/needs-authoring/bodies/01a22231-50dc-7622-b366-62d26d796dd6.md",
+    "category": "tranche-review",
+    "sha256": "63fc6b22f2cf3954e1f8d1d2a3bfbeb4c62ae63b10220bcb428b99f949b5a1c8",
+    "source_id": "01a22231-50dc-7622-b366-62d26d796dd6"
+  },
+  "01a2241f-e9b1-772c-bc39-170d913f5497": {
+    "body_file": "docs/evidence/reauthor/2026-12-14/needs-authoring/bodies/01a2241f-e9b1-772c-bc39-170d913f5497.md",
+    "category": "tranche-review",
+    "sha256": "bb8f69c34f8688cc74e60a9b7d94da611f48bf627eab83bca2c13a0c0728d4f9",
+    "source_id": "01a2241f-e9b1-772c-bc39-170d913f5497"
+  },
+  "01a2285b-0d6d-739d-8645-72236d0d73fb": {
+    "body_file": "docs/evidence/reauthor/2026-12-14/needs-authoring/bodies/01a2285b-0d6d-739d-8645-72236d0d73fb.md",
+    "category": "tranche-review",
+    "sha256": "5bce0804a398508d3e399a53155cd3d660e8f22853970fe1bcb3e54ee2d5acfa",
+    "source_id": "01a2285b-0d6d-739d-8645-72236d0d73fb"
+  },
+  "01a2289f-8cf7-7180-a801-a347f22d9a7f": {
+    "body_file": "docs/evidence/reauthor/2026-12-14/needs-authoring/bodies/01a2289f-8cf7-7180-a801-a347f22d9a7f.md",
+    "category": "tranche-review",
+    "sha256": "560540554fd3f20f25094d0c2dced0b3ad9876cb32313ce925c7fcd2fbc3bee2",
+    "source_id": "01a2289f-8cf7-7180-a801-a347f22d9a7f"
+  },
+  "01a22929-cce0-7699-a27b-d386b2fce7a2": {
+    "body_file": "docs/evidence/reauthor/2026-12-14/needs-authoring/bodies/01a22929-cce0-7699-a27b-d386b2fce7a2.md",
+    "category": "tranche-review",
+    "sha256": "2e021b7cff99e3c0f14fa7ad240b6533c3583583589566a28b9f79ecff7f3061",
+    "source_id": "01a22929-cce0-7699-a27b-d386b2fce7a2"
+  },
+  "01a22b4a-1177-72f8-aea4-e428cf4f1cc0": {
+    "body_file": "docs/evidence/reauthor/2026-12-14/needs-authoring/bodies/01a22b4a-1177-72f8-aea4-e428cf4f1cc0.md",
+    "category": "tranche-review",
+    "sha256": "4b2f7f886da72797edf10509e7b22be29d19d72e921d20242a92783b3f93cde2",
+    "source_id": "01a22b4a-1177-72f8-aea4-e428cf4f1cc0"
+  },
+  "01a22b81-bf67-71c3-a762-fc93a79fe226": {
+    "body_file": "docs/evidence/reauthor/2026-12-14/needs-authoring/bodies/01a22b81-bf67-71c3-a762-fc93a79fe226.md",
+    "category": "tranche-review",
+    "sha256": "66ebbd9f9f4b1b0ea672b2e12f56f664b22f4ef089d7196ceb90487119c07877",
+    "source_id": "01a22b81-bf67-71c3-a762-fc93a79fe226"
+  }
+}

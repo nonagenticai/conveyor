@@ -1,8 +1,13 @@
 //! Liveness and readiness (CONTRACT §5).
 //!
 //! `/health` and `/health/live` answer without touching the database: a database outage
-//! must not make the orchestrator restart a healthy process. `/health/ready` is the one
-//! probe that checks Postgres, through the runtime pool.
+//! must not make the orchestrator restart a healthy process. `/health/ready` checks Postgres
+//! through the runtime pool, the action-registry surface, and the worker's heartbeat (#2607):
+//! a 200 reports the `database`, `action_registry` and `worker` components `ok`, while an
+//! absent or stale heartbeat returns 503 naming the worker, so a fresh API with no live worker
+//! is not reported ready for execution. The trade-off (documented in #2607) is that a worker
+//! outage also turns API pods NotReady — the readiness signal is deliberate, not an outage of
+//! the serving path.
 
 use std::sync::Mutex;
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
@@ -289,6 +294,49 @@ impl Health {
     }
 }
 
+/// One readiness component's state.
+#[derive(Debug, Serialize, ToSchema)]
+pub struct ComponentHealth {
+    /// `ok`, `stale` or `absent`.
+    pub status: String,
+}
+
+/// The `/health/ready` document: the dependency components and the worker.
+#[derive(Debug, Serialize, ToSchema)]
+pub struct ReadyHealth {
+    /// `ok` when every component answered.
+    pub status: String,
+    /// The database, action-registry and worker components.
+    pub components: ReadyComponents,
+}
+
+/// The three components `/health/ready` checks.
+#[derive(Debug, Serialize, ToSchema)]
+pub struct ReadyComponents {
+    /// Postgres through the runtime pool.
+    pub database: ComponentHealth,
+    /// Every active tenant's approved action surface.
+    pub action_registry: ComponentHealth,
+    /// The worker heartbeat freshness.
+    pub worker: ComponentHealth,
+}
+
+impl ReadyHealth {
+    fn ok() -> Self {
+        let ok = || ComponentHealth {
+            status: "ok".to_owned(),
+        };
+        Self {
+            status: "ok".to_owned(),
+            components: ReadyComponents {
+                database: ok(),
+                action_registry: ok(),
+                worker: ok(),
+            },
+        }
+    }
+}
+
 /// Liveness: the process is serving HTTP. No database.
 #[utoipa::path(
     get,
@@ -311,17 +359,17 @@ pub async fn live() -> Json<Health> {
     Json(Health::ok())
 }
 
-/// Readiness: one `store::ping` through the runtime pool (so it also proves the pooler path).
+/// Readiness: Postgres, the action surface and the worker heartbeat.
 #[utoipa::path(
     get,
     path = "/health/ready",
     tag = "health",
     responses(
-        (status = 200, description = "The database answered", body = Health),
-        (status = 503, description = "The database did not answer", body = crate::error::ProblemDetail)
+        (status = 200, description = "The database and action surface answered and the worker is fresh", body = ReadyHealth),
+        (status = 503, description = "A dependency or the worker is not ready", body = crate::error::ProblemDetail)
     )
 )]
-pub async fn ready(State(state): State<AppState>) -> Result<Json<Health>, ApiError> {
+pub async fn ready(State(state): State<AppState>) -> Result<Json<ReadyHealth>, ApiError> {
     if let Err(error) = conveyor_store::ping(&state.pool).await {
         tracing::warn!(error = %error, "readiness probe failed");
         return Err(ApiError::service_unavailable("database is not ready"));
@@ -354,7 +402,7 @@ pub async fn ready(State(state): State<AppState>) -> Result<Json<Health>, ApiErr
         },
     };
     if let Some(result) = state.readiness.fresh(&fingerprint) {
-        return answer(result);
+        return answer(&state, result).await;
     }
     // The registry is unchanged and only the TTL lapsed: refresh off the request path and
     // answer with the last result, so the probe's budget never waits on the sweep. The
@@ -380,7 +428,7 @@ pub async fn ready(State(state): State<AppState>) -> Result<Json<Health>, ApiErr
             });
         }
         return match state.readiness.last() {
-            Some(result) => answer(result),
+            Some(result) => answer(&state, result).await,
             None => Err(ApiError::service_unavailable(
                 "the action surface has not been verified yet",
             )),
@@ -396,7 +444,7 @@ pub async fn ready(State(state): State<AppState>) -> Result<Json<Health>, ApiErr
     // sweeps and answers from that sweep; the ones racing it answer the last result.
     if !state.readiness.begin_refresh() {
         return match state.readiness.last() {
-            Some(result) => answer(result),
+            Some(result) => answer(&state, result).await,
             None => Err(ApiError::service_unavailable(
                 "the action surface is being verified after a registry change",
             )),
@@ -411,7 +459,7 @@ pub async fn ready(State(state): State<AppState>) -> Result<Json<Health>, ApiErr
         )),
     };
     state.readiness.store(fingerprint, result.clone());
-    answer(result)
+    answer(&state, result).await
 }
 
 /// Releases the cache's refresh slot however the spawned sweep ends.
@@ -463,12 +511,42 @@ impl Drop for FingerprintRefreshSlot {
     }
 }
 
-/// The probe's answer for a sweep result: 200 when the surface resolved, 503 with the detail.
-fn answer(result: Result<(), String>) -> Result<Json<Health>, ApiError> {
-    match result {
-        Ok(()) => Ok(Json(Health::ok())),
-        Err(detail) => {
-            tracing::warn!(detail = %detail, "readiness: the action surface is not ready");
+/// The probe's answer for a sweep result: 503 on a failed surface, then the worker liveness
+/// check (#2607): 200 with all components ok when a fresh heartbeat exists, 503 naming the worker
+/// when the heartbeat is absent or stale.
+async fn answer(
+    state: &AppState,
+    result: Result<(), String>,
+) -> Result<Json<ReadyHealth>, ApiError> {
+    if let Err(detail) = result {
+        tracing::warn!(detail = %detail, "readiness: the action surface is not ready");
+        return Err(ApiError::service_unavailable(detail));
+    }
+    let heartbeat = match conveyor_store::worker_heartbeat::read(&state.pool).await {
+        Ok(heartbeat) => heartbeat,
+        Err(error) => {
+            tracing::warn!(error = %error, "readiness: the worker heartbeat is unreadable");
+            return Err(ApiError::service_unavailable(
+                "the worker is not ready: heartbeat could not be read",
+            ));
+        }
+    };
+    match heartbeat.state {
+        conveyor_store::worker_heartbeat::HeartbeatState::Ok => Ok(Json(ReadyHealth::ok())),
+        conveyor_store::worker_heartbeat::HeartbeatState::Stale => {
+            let age = heartbeat.age_secs.unwrap_or_default();
+            let detail = format!(
+                "the worker is not ready: heartbeat is stale (last seen {age}s ago, \
+                 freshness window {}s)",
+                conveyor_store::worker_heartbeat::FRESHNESS.as_secs()
+            );
+            tracing::warn!(detail = %detail, "readiness: the worker is stale");
+            Err(ApiError::service_unavailable(detail))
+        }
+        conveyor_store::worker_heartbeat::HeartbeatState::Absent => {
+            let detail =
+                "the worker is not ready: heartbeat is absent (no worker has reported)".to_owned();
+            tracing::warn!(detail = %detail, "readiness: the worker is absent");
             Err(ApiError::service_unavailable(detail))
         }
     }

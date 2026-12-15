@@ -1,0 +1,80 @@
+{
+  "01a20204-5e61-742d-bc9f-b5389b3e13b3": {
+    "body_file": "docs/evidence/reauthor/2026-12-14/needs-authoring/bodies/01a20204-5e61-742d-bc9f-b5389b3e13b3.md",
+    "category": "compliance-review",
+    "sha256": "dbc75d6901cac17b1ad1736eb1d57d05960ad1f439ed965fb2368cc2f32d0241",
+    "source_id": "01a20204-5e61-742d-bc9f-b5389b3e13b3"
+  },
+  "01a2268a-7848-77ab-9d64-722550356f6b": {
+    "body_file": "docs/evidence/reauthor/2026-12-14/needs-authoring/bodies/01a2268a-7848-77ab-9d64-722550356f6b.md",
+    "category": "compliance-review",
+    "sha256": "88635e0e1b0ac958fad6f5b9e3ae0ab1001dbdd16bd71830eb9c6b3f4b146792",
+    "source_id": "01a2268a-7848-77ab-9d64-722550356f6b"
+  },
+  "01a24187-aa9d-75c3-b7fb-410b40876285": {
+    "body_file": "docs/evidence/reauthor/2026-12-14/needs-authoring/bodies/01a24187-aa9d-75c3-b7fb-410b40876285.md",
+    "category": "compliance-review",
+    "sha256": "3ea4e9cbadd07d04889eb5c601fa6c43093b52554f9fdd35da6b6c538b1ca057",
+    "source_id": "01a24187-aa9d-75c3-b7fb-410b40876285"
+  },
+  "01a24187-cdb8-7550-896d-4b117722dfe9": {
+    "body_file": "docs/evidence/reauthor/2026-12-14/needs-authoring/bodies/01a24187-cdb8-7550-896d-4b117722dfe9.md",
+    "category": "compliance-review",
+    "sha256": "4c8cee1e3678d3ef229924b18161cf344ff3bcea98c57b3c49847431945551a9",
+    "source_id": "01a24187-cdb8-7550-896d-4b117722dfe9"
+  },
+  "01a24187-da19-7445-8cca-aa0e84e334c3": {
+    "body_file": "docs/evidence/reauthor/2026-12-14/needs-authoring/bodies/01a24187-da19-7445-8cca-aa0e84e334c3.md",
+    "category": "compliance-review",
+    "sha256": "2b4ff30f6206ff709497001a1846c9d79028314114208b65b45182d258e03474",
+    "source_id": "01a24187-da19-7445-8cca-aa0e84e334c3"
+  },
+  "01a24187-eef9-747e-b2d6-2d057b455dd5": {
+    "body_file": "docs/evidence/reauthor/2026-12-14/needs-authoring/bodies/01a24187-eef9-747e-b2d6-2d057b455dd5.md",
+    "category": "compliance-review",
+    "sha256": "499367ff5881bddee8e07f62d88759dcdea4cc9cfa60b045514755397bd9d86a",
+    "source_id": "01a24187-eef9-747e-b2d6-2d057b455dd5"
+  },
+  "01a24188-039d-76d7-9604-e917c0ccf4c0": {
+    "body_file": "docs/evidence/reauthor/2026-12-14/needs-authoring/bodies/01a24188-039d-76d7-9604-e917c0ccf4c0.md",
+    "category": "compliance-review",
+    "sha256": "9afc1d447fa4f84d9de7f6347cc121c5708e32997b39ad7190d3bfb4bef8b9e6",
+    "source_id": "01a24188-039d-76d7-9604-e917c0ccf4c0"
+  },
+  "01a24188-17a4-77e5-8c0d-161769239a4c": {
+    "body_file": "docs/evidence/reauthor/2026-12-14/needs-authoring/bodies/01a24188-17a4-77e5-8c0d-161769239a4c.md",
+    "category": "compliance-review",
+    "sha256": "384a2f9ce2a2e6f707ebfbf10b6cb0813c1a45d4ea44eb34c2bc68e9a370b001",
+    "source_id": "01a24188-17a4-77e5-8c0d-161769239a4c"
+  },
+  "01a24188-2e03-7662-8087-b89d6b6a3c72": {
+    "body_file": "docs/evidence/reauthor/2026-12-14/needs-authoring/bodies/01a24188-2e03-7662-8087-b89d6b6a3c72.md",
+    "category": "compliance-review",
+    "sha256": "93c2f3269bf20c2896dfbc24ecfffaa09d69a0f2ffb15201275ddbfa2fff9b1a",
+    "source_id": "01a24188-2e03-7662-8087-b89d6b6a3c72"
+  },
+  "01a24188-42cb-7668-8a10-e96db2d135b4": {
+    "body_file": "docs/evidence/reauthor/2026-12-14/needs-authoring/bodies/01a24188-42cb-7668-8a10-e96db2d135b4.md",
+    "category": "compliance-review",
+    "sha256": "a88a92ebfa1636d75235250186c35eefa67b44ac8b53fd4793c64796a183c514",
+    "source_id": "01a24188-42cb-7668-8a10-e96db2d135b4"
+  },
+  "01a24188-5781-742b-bbb1-4a6e078dc6c3": {
+    "body_file": "docs/evidence/reauthor/2026-12-14/needs-authoring/bodies/01a24188-5781-742b-bbb1-4a6e078dc6c3.md",
+    "category": "compliance-review",
+    "sha256": "c584500cab8b7c0d4a9eadaa5f3811d54859dc5676b1da203d50383ee66eddd6",
+    "source_id": "01a24188-5781-742b-bbb1-4a6e078dc6c3"
+  },
+  "01a24188-6a91-71fc-a7bd-b8305427d019": {
+    "body_file": "docs/evidence/reauthor/2026-12-14/needs-authoring/bodies/01a24188-6a91-71fc-a7bd-b8305427d019.md",
+    "category": "compliance-review",
+    "sha256": "a412aad007c375ad90ee777fce4eab3230f21cead3a3b78081c2c8615a13827c",
+    "source_id": "01a24188-6a91-71fc-a7bd-b8305427d019"
+  },
+  "01a24188-7998-72e5-a5ca-a22965b07a1a": {
+    "body_file": "docs/evidence/reauthor/2026-12-14/needs-authoring/bodies/01a24188-7998-72e5-a5ca-a22965b07a1a.md",
+    "category": "compliance-review",
+    "sha256": "468f09a4a0c4185ac99ed9f7e9a76c239d3c468efafce78df7c8147df62fc4e1",
+    "source_id": "01a24188-7998-72e5-a5ca-a22965b07a1a"
+  }
+}

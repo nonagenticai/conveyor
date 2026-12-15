@@ -15,8 +15,13 @@ gate refuses you, `conveyor-refusals` names the sanctioned route.
 
 ```bash
 cd .worktrees/issue-N && git rev-parse HEAD
-bash scripts/ci/gate-affected.sh
+GATE_AFFECTED_REMOTE=m1 bash scripts/ci/gate-affected.sh   # on m4: run the gate on m1 over tailnet
 ```
+
+`GATE_AFFECTED_REMOTE=<ssh-host>` routes the gate to a private target there (ephemeral PostgreSQL
+19 + Redis, one gate at a time) and returns its exact exit code; on success the wrapper writes the
+worktree's `conveyor-gate-ok` stamp. A normal run without the variable stays local, and
+`--self-test`/`--walk-check`/`--check-report-selftest` always stay local.
 
 Dispatch `conveyor-gate` to run it when the gate is long or the log will be large: the card
 returns the command, the exit and the SHA, plus at most the first error block — the log never
@@ -27,8 +32,12 @@ enters this context. Run it inline when the answer is already known to be short.
   the migration version collision against `origin/main`, the migration-ledger name check, the
   stale-rlib retry. It **refuses a branch that does not include `origin/main`** (CI checks the
   merge ref) and runs the design-pack data checks CI runs.
-- `gate.sh` is the full gate; the browser surfaces are `bash scripts/ci/design-pack.sh --surfaces`
-  (needs the pinned `playwright@1.62.1` in the checkout; CI always runs them).
+- `gate.sh` is the full gate; on m4, `GATE_FULL_REMOTE=m1 bash scripts/ci/gate.sh` (or
+  `bash scripts/ci/gate-remote-full.sh --host m1`) runs it on m1 over tailnet with host
+  PostgreSQL 19 + two Redis instances, bounded concurrency, required betterleaks 1.10.1 and one
+  gate at a time, returning its exact exit code (the local Docker path stays the default). The
+  browser surfaces are `bash scripts/ci/design-pack.sh --surfaces` (needs the pinned
+  `playwright@1.62.1` in the checkout; CI always runs them).
 - Docs/skills: `git diff --check`, every relative Markdown link resolves, and
   `python3 scripts/check-skills.py --check` when a skill or agent changed.
 - Paste command, result and SHA. **The PR does not open until this exits 0.**

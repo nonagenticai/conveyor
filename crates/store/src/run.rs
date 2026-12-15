@@ -620,6 +620,30 @@ pub async fn set_run_plan_tx(
     Ok(())
 }
 
+/// Record the external job reference a run's dispatched work returned (conveyor#2591 §5.3).
+///
+/// Updates `run.external_ref` and `updated_at` when the tenant owns the run, without touching
+/// `version`: the ref is bookkeeping on the run's own work, not a caller precondition. Returns
+/// whether a row matched (false when the tenant has no such run).
+pub async fn set_external_ref_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    run_id: Uuid,
+    external_ref: &str,
+) -> Result<bool, sqlx::Error> {
+    let result = sqlx::query(
+        "UPDATE run
+            SET external_ref = $3, updated_at = now()
+          WHERE tenant_id = $1 AND id = $2",
+    )
+    .bind(tenant.as_uuid())
+    .bind(run_id)
+    .bind(external_ref)
+    .execute(&mut *conn)
+    .await?;
+    Ok(result.rows_affected() > 0)
+}
+
 /// Insert a CHILD run under a live parent, inside the caller's scoped transaction.
 ///
 /// The tree's rules are checked here and then enforced by the database: the parent must be

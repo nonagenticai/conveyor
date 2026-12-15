@@ -622,6 +622,36 @@ def dod_gaps(
     return gaps
 
 
+def _normalise_command(command: str) -> str:
+    """A `Verify:` command as it is compared: emphasis and whitespace only, never semantics."""
+    return " ".join(command.replace("`", "").replace("*", "").split())
+
+
+def verify_consistency_gaps(issue_body: str, pr_body: str) -> list[str]:
+    """Every PR DoD row whose `Verify` is not the command the issue declared (#2512).
+
+    The issue is the contract; the PR is the evidence. Without this comparison a session can
+    restate the DoD with a trivially passing command at the head, and the attested id proves a
+    different thing than the one the DoR admitted.
+    """
+    issued = contract.scenario_verify_commands(issue_body)
+    gaps: list[str] = []
+    for row in contract._dod_detail(pr_body):
+        declared = issued.get(row["scenario"])
+        if declared is None:
+            continue
+        stated = row.get("verify") or ""
+        if not stated:
+            gaps.append(f"a `Verify` command in the Definition-of-done row for `{row['scenario']}`")
+            continue
+        if _normalise_command(stated) != _normalise_command(declared):
+            gaps.append(
+                f"`unit_scenario_rewritten`: the Definition-of-done row for `{row['scenario']}` "
+                f"verifies `{stated}` but the issue declares `{declared}`"
+            )
+    return gaps
+
+
 def contract_gaps(
     pr_body: str,
     issue_body: str,
@@ -632,6 +662,7 @@ def contract_gaps(
     runs: Path | None = None,
     changed_files: frozenset[str] | None = None,
     require_evidence: bool = False,
+    require_routes: bool = False,
 ) -> list[str]:
     """Every artefact or key the PR body owes the linked issue and does not carry."""
     issue_ids = contract.scenario_verify_ids(issue_body)
@@ -640,6 +671,8 @@ def contract_gaps(
         # The DoD's evidence is filled where it can be judged — on the PR body at the head, never
         # on the issue at authoring time (#2472). `scenario_attest.py` proves it was executed.
         gaps.extend(f"`unit_dod_unfilled`: {gap}" for gap in contract.dod_evidence_gaps(pr_body))
+    if require_routes:
+        gaps.extend(verify_consistency_gaps(issue_body, pr_body))
     if not issue_ids:
         gaps.append("Gherkin `@verify` ids on the linked issue to evidence")
     gaps.extend(story_gaps(pr_body, issue_body))
@@ -829,6 +862,8 @@ def main(argv: list[str] | None = None) -> int:
         runs=Path(args.runs) if args.runs else None,
         changed_files=changed_files,
         require_evidence=created >= DOR_GATE_SINCE,
+        # The issue's `Verify:` is the accepted command (#2512); forward-only on its own date.
+        require_routes=created >= contract.ROUTE_SINCE,
     )
     if gaps:
         print(f"not carried — missing: {'; '.join(gaps)}")

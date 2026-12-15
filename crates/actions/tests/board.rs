@@ -1008,8 +1008,8 @@ async fn projects_create_without_a_board_template_is_a_409_and_writes_nothing() 
     running.shutdown().await;
 }
 
-/// The programme's declared order is enforced at the project task: a project whose
-/// `meta.depends_on` names an open project cannot start a run; closing the dependency unblocks.
+/// The programme's declared order is enforced at the project task: a typed `blocks` edge from
+/// an open project stops the dependent's run; closing the blocker unblocks.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn projects_execute_refuses_an_open_dependency() {
     let (pg, running, seeded) = fixture().await;
@@ -1041,22 +1041,29 @@ async fn projects_execute_refuses_an_open_dependency() {
     assert_eq!(status, 201, "{dependent}");
     let dependent_id = id_of(output(&dependent), "id");
 
-    let mut tx = begin_scoped(&pg.owner, seeded.tenant)
-        .await
-        .expect("scoped transaction");
-    sqlx::query("UPDATE project SET meta = meta || $2::jsonb WHERE id = $1")
-        .bind(Uuid::parse_str(&dependent_id).expect("project uuid"))
-        .bind(json!({"depends_on": [&dependency_key]}).to_string())
-        .execute(&mut *tx)
-        .await
-        .expect("merge depends_on");
-    tx.commit().await.expect("commit depends_on");
+    // #2604: the dependency authority is the typed `project_dependency` `blocks` edge, source
+    // (`dependency`) blocking target (`dependent`).
+    let (status, edge) = running
+        .invoke(
+            "project_dependencies.create",
+            "dev:alice",
+            json!({
+                "from_project": &dependency_id,
+                "to_project": &dependent_id,
+                "kind": "blocks",
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 201, "{edge}");
 
     let (status, body) = running
         .invoke(
             "projects.execute",
             "dev:alice",
-            json!({"project_id": dependent_id}),
+            json!({"project_id": &dependent_id}),
             None,
             None,
             None,
@@ -1079,17 +1086,20 @@ async fn projects_execute_refuses_an_open_dependency() {
             seeded.tenant,
             "projects.close",
             "dev:alice",
-            json!({"id": dependency_id, "reason": "dependency met for the test"}),
+            json!({"id": &dependency_id, "reason": "dependency met for the test"}),
             None,
         )
         .await;
     assert_eq!(status, 200, "{closed}");
 
+    // #2609: `projects.execute` now dispatches the tenant's published start process; publish
+    // the ready start process so the unblocked execute has real work to start.
+    publish_start_process(&running).await;
     let (status, body) = running
         .invoke(
             "projects.execute",
             "dev:alice",
-            json!({"project_id": dependent_id}),
+            json!({"project_id": &dependent_id}),
             None,
             None,
             None,
@@ -1208,4 +1218,1047 @@ async fn re_kinding_a_populated_lane_to_done_is_refused() {
         .await;
     assert_eq!(status, 200, "{done}");
     assert_eq!(output(&done)["kind"], "done", "{done}");
+}
+
+/// @verify=PS2.3
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn run_creation_refuses_card_node_project_mismatch() {
+    let (pg, running, seeded) = fixture().await;
+
+    let (status, created) = running
+        .invoke(
+            "projects.create",
+            "dev:alice",
+            json!({
+                "title": format!("Mismatch A {}", Uuid::now_v7().simple()),
+                "project_type_code": "delivery"
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 201, "{created}");
+    let project_a = id_of(output(&created), "id");
+    let (status, created) = running
+        .invoke(
+            "projects.create",
+            "dev:alice",
+            json!({
+                "title": format!("Mismatch B {}", Uuid::now_v7().simple()),
+                "project_type_code": "delivery"
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 201, "{created}");
+    let project_b = id_of(output(&created), "id");
+
+    // The WBS deliverable is owned by project B.
+    let (status, node) = running
+        .invoke(
+            "wbs.create",
+            "dev:alice",
+            json!({
+                "project_id": project_b,
+                "kind": "deliverable",
+                "title": "Project B deliverable",
+                "business_value": 1,
+                "time_criticality": 0,
+                "risk_reduction": 0,
+                "job_size": 1,
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 201, "{node}");
+    let node_id = id_of(output(&node), "id");
+
+    // The card carrying that node sits on project A's board.
+    let (status, view) = running
+        .invoke(
+            "projects.get",
+            "dev:alice",
+            json!({"id": project_a}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{view}");
+    let board_a = id_of(&output(&view)["boards"][0], "id");
+    let (active, _) = lane_by_kind(&running, &board_a, "active").await;
+    let (status, card) = running
+        .invoke(
+            "cards.create",
+            "dev:alice",
+            json!({
+                "board_id": board_a,
+                "list_id": active,
+                "name": "Project B work on project A's board",
+                "card_type_code": "feature",
+                "meta": {"wbs_node_id": node_id},
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 201, "{card}");
+    let card_id = id_of(output(&card), "id");
+    let card_uuid = Uuid::parse_str(&card_id).expect("card uuid");
+
+    let before: i64 =
+        sqlx::query_scalar("SELECT count(*) FROM run WHERE tenant_id = $1 AND card_id = $2")
+            .bind(seeded.tenant_id)
+            .bind(card_uuid)
+            .fetch_one(&pg.super_pool)
+            .await
+            .expect("count the card's runs before");
+    assert_eq!(before, 0, "the card starts with no run row");
+
+    let (status, refused) = running
+        .invoke(
+            "runs.create",
+            "dev:alice",
+            json!({"card_id": card_id}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 409, "the project mismatch is refused: {refused}");
+    assert_eq!(refused["type"], "project_mismatch", "{refused}");
+    let detail = refused["detail"].as_str().unwrap_or_default();
+    assert!(
+        detail.contains("project") && detail.contains(&project_b),
+        "the refusal names the project mismatch: {refused}"
+    );
+
+    let after: i64 =
+        sqlx::query_scalar("SELECT count(*) FROM run WHERE tenant_id = $1 AND card_id = $2")
+            .bind(seeded.tenant_id)
+            .bind(card_uuid)
+            .fetch_one(&pg.super_pool)
+            .await
+            .expect("count the card's runs after");
+    assert_eq!(after, 0, "the refusal writes no run row");
+
+    running.shutdown().await;
+}
+
+// ── #2609 — starting a project dispatches real work or names what is missing ───────────────
+
+const START_CARD_TYPE: &str = "project_start_request_analysis";
+const START_PROCESS_KEY: &str = "project_start_request_analysis.READY";
+
+/// Publish a ready `project_start_request_analysis.READY` process for the fixture tenant: two
+/// `cards.comment` steps over a published SOP, with no capability binding that could make the
+/// start unready.
+async fn publish_start_process(running: &support::Running) -> String {
+    publish_start_process_with_card_type(running, START_CARD_TYPE).await
+}
+
+async fn publish_start_process_with_card_type(
+    running: &support::Running,
+    card_type: &str,
+) -> String {
+    let sop =
+        support::publish_sop(running, &format!("start-sop-{}", Uuid::now_v7().simple())).await;
+    let steps = json!([
+        {
+            "action": "cards.comment",
+            "procedure_id": &sop,
+            "input_template": {"id": "{{card.id}}", "body": "start step one"}
+        },
+        {
+            "action": "cards.comment",
+            "procedure_id": &sop,
+            "input_template": {"id": "{{card.id}}", "body": "start step two"}
+        }
+    ]);
+    let (status, body) = running
+        .invoke(
+            "processes.create",
+            "dev:alice",
+            json!({
+                "key": START_PROCESS_KEY,
+                "title": "Project start request analysis",
+                "card_type_code": card_type,
+                "steps": steps,
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 201, "processes.create start process: {body}");
+    let id = id_of(output(&body), "id");
+    let (status, body) = running
+        .invoke(
+            "processes.publish",
+            "dev:alice",
+            json!({"process_id": id}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "processes.publish start process: {body}");
+    id
+}
+
+/// Bind an unready capability (an allowed action the registry does not carry) to the published
+/// start process, making `process_runs.start` refuse `409 capability_not_ready`.
+async fn make_start_capability_unready(
+    pg: &support::Pg,
+    tenant: conveyor_domain::TenantId,
+    process_id: &str,
+) {
+    let capability: Uuid = sqlx::query_scalar(
+        "INSERT INTO capability (tenant_id, code, label, status)
+         VALUES ($1, $2, 'Unready start', 'active') RETURNING id",
+    )
+    .bind(tenant.as_uuid())
+    .bind(format!("unready-start-{}", Uuid::now_v7().simple()))
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("insert unready capability");
+    sqlx::query(
+        "INSERT INTO capability_agent
+             (tenant_id, capability_id, key, role, status, model_ref, prompt_ref, allowed_actions)
+         VALUES ($1, $2, $3, 'tool_agent', 'active', 'local-llm', NULL, $4)",
+    )
+    .bind(tenant.as_uuid())
+    .bind(capability)
+    .bind(format!("agent-{}", Uuid::now_v7().simple()))
+    .bind(vec!["does.not_exist".to_owned()])
+    .execute(&pg.super_pool)
+    .await
+    .expect("insert unready agent");
+    sqlx::query("UPDATE process SET capability_id = $3 WHERE tenant_id = $1 AND id = $2")
+        .bind(tenant.as_uuid())
+        .bind(Uuid::parse_str(process_id).expect("process id"))
+        .bind(capability)
+        .execute(&pg.super_pool)
+        .await
+        .expect("bind unready capability");
+}
+
+async fn start_card_of(pg: &support::Pg, tenant_id: Uuid, project_id: &str) -> Uuid {
+    sqlx::query_scalar(
+        "SELECT c.id
+           FROM card c
+           JOIN board b ON b.tenant_id = c.tenant_id AND b.id = c.board_id
+           JOIN card_type t ON t.tenant_id = c.tenant_id AND t.id = c.card_type_id
+          WHERE c.tenant_id = $1 AND b.project_id = $2 AND t.code = $3
+            AND c.archived_at IS NULL
+          ORDER BY c.id
+          LIMIT 1",
+    )
+    .bind(tenant_id)
+    .bind(Uuid::parse_str(project_id).expect("project id"))
+    .bind(START_CARD_TYPE)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("the project's start card")
+}
+
+async fn card_lane(pg: &support::Pg, tenant_id: Uuid, card: Uuid) -> String {
+    sqlx::query_scalar(
+        "SELECT l.kind FROM card c
+           JOIN list l ON l.tenant_id = c.tenant_id AND l.id = c.list_id
+          WHERE c.tenant_id = $1 AND c.id = $2",
+    )
+    .bind(tenant_id)
+    .bind(card)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("read the card's lane")
+}
+
+async fn project_run_count(pg: &support::Pg, tenant_id: Uuid, project_id: &str) -> i64 {
+    sqlx::query_scalar("SELECT count(*) FROM run WHERE tenant_id = $1 AND project_id = $2")
+        .bind(tenant_id)
+        .bind(Uuid::parse_str(project_id).expect("project id"))
+        .fetch_one(&pg.super_pool)
+        .await
+        .expect("count the project's runs")
+}
+
+async fn zero_step_running_runs(pg: &support::Pg, tenant_id: Uuid, project_id: &str) -> i64 {
+    sqlx::query_scalar(
+        "SELECT count(*)
+           FROM run r
+          WHERE r.tenant_id = $1 AND r.project_id = $2 AND r.status = 'running'
+            AND NOT EXISTS (
+                SELECT 1 FROM run_step s
+                 WHERE s.tenant_id = r.tenant_id AND s.run_id = r.id
+            )",
+    )
+    .bind(tenant_id)
+    .bind(Uuid::parse_str(project_id).expect("project id"))
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("count zero-step running runs")
+}
+
+async fn create_programme(running: &support::Running, name: &str) -> String {
+    let (status, body) = running
+        .invoke(
+            "programmes.create",
+            "dev:alice",
+            json!({"name": name}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 201, "{body}");
+    id_of(output(&body), "id")
+}
+
+/// Put a programme-bound project in an authorised tranche and activate it.
+async fn authorise_and_activate_project(
+    pg: &support::Pg,
+    running: &support::Running,
+    seeded: &support::Seeded,
+    project_id: &str,
+    programme_id: &str,
+) {
+    let programme_uuid = Uuid::parse_str(programme_id).expect("programme uuid");
+    let tranche: Uuid = sqlx::query_scalar(
+        "INSERT INTO programme_tranche (tenant_id, programme_id, number, name, state)
+         VALUES ($1, $2, 1, 'Tranche 1', 'authorised') RETURNING id",
+    )
+    .bind(seeded.tenant_id)
+    .bind(programme_uuid)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("insert the authorised tranche");
+    let review: Uuid = sqlx::query_scalar(
+        "INSERT INTO programme_tranche_review (tenant_id, tranche_id, decision, evidence,
+                                               reviewed_by)
+         VALUES ($1, $2, 'continue', '{\"acceptance\": \"fixture\"}'::jsonb, $3)
+         RETURNING id",
+    )
+    .bind(seeded.tenant_id)
+    .bind(tranche)
+    .bind(seeded.user_id)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("insert the authorising review");
+    sqlx::query(
+        "UPDATE programme_tranche SET authorisation_review_id = $2
+          WHERE tenant_id = $1 AND id = $3",
+    )
+    .bind(seeded.tenant_id)
+    .bind(review)
+    .bind(tranche)
+    .execute(&pg.super_pool)
+    .await
+    .expect("link the review");
+    sqlx::query(
+        "UPDATE project SET meta = meta || '{\"tranche\": 1}'::jsonb
+          WHERE tenant_id = $1 AND id = $2",
+    )
+    .bind(seeded.tenant_id)
+    .bind(Uuid::parse_str(project_id).expect("project uuid"))
+    .execute(&pg.super_pool)
+    .await
+    .expect("name the project's tranche");
+    let (status, activated) = running
+        .invoke(
+            "projects.activate",
+            "dev:alice",
+            json!({"id": project_id}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{activated}");
+}
+
+/// The approved human PI-plan gate `materialise_pi_tx` requires.
+async fn approve_plan(pg: &support::Pg, tenant: conveyor_domain::TenantId, cadence: Uuid) {
+    let mut tx = conveyor_store::begin_scoped(&pg.owner, tenant)
+        .await
+        .expect("scope");
+    let mut new = conveyor_store::approval::NewApproval::new(
+        conveyor_store::spine::PI_PLAN_APPROVAL_GATE,
+        "plan",
+    );
+    new.meta = json!({ "target": cadence.to_string() });
+    let approval = conveyor_store::approval::insert_approval_tx(&mut tx, tenant, &new)
+        .await
+        .expect("insert the plan gate");
+    let approver: Uuid =
+        sqlx::query_scalar("INSERT INTO app_user (display_name) VALUES ('Approver') RETURNING id")
+            .fetch_one(&mut *tx)
+            .await
+            .expect("insert the approver");
+    conveyor_store::approval::record_decision_tx(
+        &mut tx,
+        tenant,
+        approval.id,
+        &conveyor_domain::Decision::approve(approver),
+        false,
+    )
+    .await
+    .expect("approve the plan");
+    tx.commit().await.expect("commit the plan gate");
+}
+
+/// @verify=PX8.1 — execute with a ready start process runs real steps; a second call re-attaches.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn project_execute_dispatches_start_process() {
+    let (pg, running, seeded) = fixture().await;
+    // Create while the tenant has no start process: the project is born with a pending start.
+    let (status, created) = running
+        .invoke(
+            "projects.create",
+            "dev:alice",
+            json!({
+                "title": format!("Execute start {}", Uuid::now_v7().simple()),
+                "project_type_code": "delivery",
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 201, "{created}");
+    let project_id = id_of(output(&created), "id");
+    let start_card = start_card_of(&pg, seeded.tenant_id, &project_id).await;
+    let process_id = publish_start_process(&running).await;
+
+    let (status, body) = running
+        .invoke(
+            "projects.execute",
+            "dev:alice",
+            json!({"project_id": &project_id}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{body}");
+    let run = output(&body);
+    let run_id = id_of(run, "id");
+    let run_uuid = Uuid::parse_str(&run_id).expect("run id");
+    assert_eq!(run["status"], "running", "{run}");
+    assert_eq!(run["card_id"], json!(start_card.to_string()), "{run}");
+    assert_eq!(run["project_id"], json!(project_id), "{run}");
+
+    let (process_of_run, card_of_run, parent): (Option<Uuid>, Option<Uuid>, Option<Uuid>) =
+        sqlx::query_as(
+            "SELECT process_id, card_id, parent_run_id
+               FROM run WHERE tenant_id = $1 AND id = $2",
+        )
+        .bind(seeded.tenant_id)
+        .bind(run_uuid)
+        .fetch_one(&pg.super_pool)
+        .await
+        .expect("the run row");
+    assert_eq!(
+        process_of_run,
+        Some(Uuid::parse_str(&process_id).expect("process id")),
+        "the run is bound to the published start process"
+    );
+    assert_eq!(
+        card_of_run,
+        Some(start_card),
+        "the run runs on the start card"
+    );
+    assert_eq!(parent, None, "the start run is a root run");
+
+    let steps: Vec<(i32, String, String)> = sqlx::query_as(
+        "SELECT position, action, status
+           FROM run_step WHERE tenant_id = $1 AND run_id = $2 ORDER BY position",
+    )
+    .bind(seeded.tenant_id)
+    .bind(run_uuid)
+    .fetch_all(&pg.super_pool)
+    .await
+    .expect("the run steps");
+    assert_eq!(
+        steps.len(),
+        2,
+        "both start-process steps materialised: {steps:?}"
+    );
+    assert_eq!(steps[0].2, "queued");
+    let step_jobs: i64 = sqlx::query_scalar(
+        "SELECT count(*) FROM job
+          WHERE tenant_id = $1 AND kind = 'process.step' AND payload->>'run_id' = $2",
+    )
+    .bind(seeded.tenant_id)
+    .bind(&run_id)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("count process.step jobs");
+    assert_eq!(step_jobs, 1, "the first step job is enqueued");
+    let drivers: i64 = sqlx::query_scalar(
+        "SELECT count(*) FROM job
+          WHERE tenant_id = $1 AND kind = 'run.execute' AND dedupe_key = $2",
+    )
+    .bind(seeded.tenant_id)
+    .bind(format!("run:{run_id}"))
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("count run.execute jobs");
+    assert_eq!(
+        drivers, 0,
+        "a process run is driven by process.step, not run.execute"
+    );
+
+    // The real step executor runs the first step; the run stays live on its remaining step.
+    conveyor_actions::process::step::execute_step(
+        &pg.runtime,
+        seeded.tenant,
+        "conveyor",
+        run_uuid,
+        1,
+        1,
+    )
+    .await
+    .unwrap_or_else(|failure| panic!("step failed: {}", failure.message));
+    let (step_status, step_error): (String, Option<String>) = sqlx::query_as(
+        "SELECT status, error FROM run_step
+          WHERE tenant_id = $1 AND run_id = $2 AND position = 1 AND attempt = 1",
+    )
+    .bind(seeded.tenant_id)
+    .bind(run_uuid)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("the executed step");
+    assert_eq!(step_status, "succeeded", "{step_error:?}");
+
+    // A second call re-attaches to the same live run instead of creating another.
+    let (status, again) = running
+        .invoke(
+            "projects.execute",
+            "dev:alice",
+            json!({"project_id": &project_id}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{again}");
+    assert_eq!(
+        id_of(output(&again), "id"),
+        run_id,
+        "the second execute re-attaches to the same live run"
+    );
+    assert_eq!(
+        project_run_count(&pg, seeded.tenant_id, &project_id).await,
+        1,
+        "exactly one start-process run exists"
+    );
+    running.shutdown().await;
+}
+
+/// @verify=PX8.2 — execute with a missing or unready start process refuses 409 and leaves no
+/// running zero-step run.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn project_execute_refuses_missing_start_process() {
+    let (pg, running, seeded) = fixture().await;
+    let (status, created) = running
+        .invoke(
+            "projects.create",
+            "dev:alice",
+            json!({
+                "title": format!("Refuse start {}", Uuid::now_v7().simple()),
+                "project_type_code": "delivery",
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 201, "{created}");
+    let project_id = id_of(output(&created), "id");
+
+    // Missing: no published start process exists in this tenant.
+    let (status, body) = running
+        .invoke(
+            "projects.execute",
+            "dev:alice",
+            json!({"project_id": &project_id}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 409, "{body}");
+    assert_eq!(body["type"], "start_process_missing", "{body}");
+    assert!(
+        body["detail"]
+            .as_str()
+            .unwrap_or_default()
+            .contains(START_PROCESS_KEY),
+        "the refusal names the missing start process: {body}"
+    );
+    assert_eq!(
+        project_run_count(&pg, seeded.tenant_id, &project_id).await,
+        0,
+        "a missing start process creates no run"
+    );
+    assert_eq!(
+        zero_step_running_runs(&pg, seeded.tenant_id, &project_id).await,
+        0,
+        "no running zero-step run is left"
+    );
+
+    // Unready: the published start process's capability names an unregistered action.
+    let process_id = publish_start_process(&running).await;
+    make_start_capability_unready(&pg, seeded.tenant, &process_id).await;
+    let (status, body) = running
+        .invoke(
+            "projects.execute",
+            "dev:alice",
+            json!({"project_id": &project_id}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 409, "{body}");
+    assert_eq!(body["type"], "capability_not_ready", "{body}");
+    assert!(
+        !body["detail"].as_str().unwrap_or_default().is_empty(),
+        "the refusal names the unready capability: {body}"
+    );
+    assert_eq!(
+        project_run_count(&pg, seeded.tenant_id, &project_id).await,
+        0,
+        "an unready capability creates no run"
+    );
+    assert_eq!(
+        zero_step_running_runs(&pg, seeded.tenant_id, &project_id).await,
+        0,
+        "no running zero-step run is left"
+    );
+    running.shutdown().await;
+}
+
+/// @verify=PX8.3 — create records a pending start with its reason; activation starts exactly one
+/// run once the start capability is ready.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn project_create_records_pending_start() {
+    let (pg, running, seeded) = fixture().await;
+    let (status, created) = running
+        .invoke(
+            "projects.create",
+            "dev:alice",
+            json!({
+                "title": format!("Pending start {}", Uuid::now_v7().simple()),
+                "project_type_code": "delivery",
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 201, "{created}");
+    let project = output(&created);
+    let project_id = id_of(project, "id");
+    assert_eq!(
+        project["meta"]["start_state"], "pending",
+        "creation records an explicit pending start: {project}"
+    );
+    assert_eq!(
+        project["meta"]["start_reason"], "start_process_missing",
+        "the pending start names its reason: {project}"
+    );
+    assert!(
+        project["meta"]["start_card_id"].is_string(),
+        "the project records which card is its start card: {project}"
+    );
+    assert_eq!(
+        project_run_count(&pg, seeded.tenant_id, &project_id).await,
+        0,
+        "no run exists while the start is pending"
+    );
+
+    // Make the capability ready after a pause, then activate: the handoff starts one run.
+    let (status, paused) = running
+        .invoke(
+            "projects.pause",
+            "dev:alice",
+            json!({"id": &project_id}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{paused}");
+    let process_id = publish_start_process(&running).await;
+    let (status, activated) = running
+        .invoke(
+            "projects.activate",
+            "dev:alice",
+            json!({"id": &project_id}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{activated}");
+    let activated_project = &output(&activated)["project"];
+    assert_eq!(
+        activated_project["meta"]["start_state"], "started",
+        "activation starts the pending start: {activated}"
+    );
+    assert!(
+        activated_project["meta"]
+            .get("start_reason")
+            .is_none_or(|value| value.is_null()),
+        "the pending reason clears once started: {activated}"
+    );
+    assert_eq!(
+        project_run_count(&pg, seeded.tenant_id, &project_id).await,
+        1,
+        "activation starts exactly one start-process run"
+    );
+    let start_card = start_card_of(&pg, seeded.tenant_id, &project_id).await;
+    let (run_process, run_card): (Option<Uuid>, Option<Uuid>) = sqlx::query_as(
+        "SELECT process_id, card_id FROM run
+          WHERE tenant_id = $1 AND project_id = $2",
+    )
+    .bind(seeded.tenant_id)
+    .bind(Uuid::parse_str(&project_id).expect("project id"))
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("the one start run");
+    assert_eq!(
+        run_process,
+        Some(Uuid::parse_str(&process_id).expect("process id"))
+    );
+    assert_eq!(run_card, Some(start_card));
+
+    // A second handoff (pause then activate again) starts no second run.
+    let (status, paused) = running
+        .invoke(
+            "projects.pause",
+            "dev:alice",
+            json!({"id": &project_id}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{paused}");
+    let (status, activated) = running
+        .invoke(
+            "projects.activate",
+            "dev:alice",
+            json!({"id": &project_id}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{activated}");
+    assert_eq!(
+        project_run_count(&pg, seeded.tenant_id, &project_id).await,
+        1,
+        "a pending start begins once"
+    );
+    running.shutdown().await;
+}
+
+/// @verify=PX8.4 — wip.pull hands a cadence-materialised card to the project start seam.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn wip_pull_starts_materialised_card() {
+    let (pg, running, seeded) = fixture().await;
+    let programme_id = create_programme(
+        &running,
+        &format!("WIP pull programme {}", Uuid::now_v7().simple()),
+    )
+    .await;
+    let (status, created) = running
+        .invoke(
+            "projects.create",
+            "dev:alice",
+            json!({
+                "title": format!("WIP pull project {}", Uuid::now_v7().simple()),
+                "project_type_code": "delivery",
+                "programme_id": programme_id,
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 201, "{created}");
+    let project_id = id_of(output(&created), "id");
+    authorise_and_activate_project(&pg, &running, &seeded, &project_id, &programme_id).await;
+
+    let (status, view) = running
+        .invoke(
+            "projects.get",
+            "dev:alice",
+            json!({"id": &project_id}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{view}");
+    let board_id = id_of(&output(&view)["boards"][0], "id");
+
+    let (status, deliverable) = running
+        .invoke(
+            "wbs.create",
+            "dev:alice",
+            json!({
+                "project_id": &project_id,
+                "kind": "deliverable",
+                "title": "Cadence increment",
+                "business_value": 3,
+                "time_criticality": 1,
+                "risk_reduction": 1,
+                "job_size": 1,
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 201, "{deliverable}");
+
+    let cadence: Uuid = sqlx::query_scalar(
+        "INSERT INTO programme_cadence (tenant_id, programme_id, kind, period, meta)
+         VALUES ($1, $2, 'pi', 'PI 1', $3) RETURNING id",
+    )
+    .bind(seeded.tenant_id)
+    .bind(Uuid::parse_str(&programme_id).expect("programme id"))
+    .bind(json!({"board_id": board_id, "card_type_code": "feature"}))
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("insert the PI cadence");
+    approve_plan(&pg, seeded.tenant, cadence).await;
+
+    let (status, planned) = running
+        .invoke(
+            "cadences.plan",
+            "dev:alice",
+            json!({"cadence_id": cadence}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{planned}");
+    let card_ids = output(&planned)["card_ids"]
+        .as_array()
+        .expect("the drafted card ids");
+    assert_eq!(
+        card_ids.len(),
+        1,
+        "the cadence materialised one card: {planned}"
+    );
+    let materialised_id = card_ids[0].as_str().expect("card id").to_owned();
+    let materialised_uuid = Uuid::parse_str(&materialised_id).expect("card uuid");
+
+    assert_eq!(
+        card_lane(&pg, seeded.tenant_id, materialised_uuid).await,
+        "intake",
+        "the materialised card starts in intake"
+    );
+
+    // Materialisation called the seam: with no start process yet, the start is pending.
+    let (status, before) = running
+        .invoke(
+            "projects.get",
+            "dev:alice",
+            json!({"id": &project_id}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{before}");
+    assert_eq!(
+        output(&before)["project"]["meta"]["start_state"],
+        "pending",
+        "cadence materialisation called the start seam and recorded pending: {before}"
+    );
+    assert_eq!(
+        project_run_count(&pg, seeded.tenant_id, &project_id).await,
+        0,
+        "no run exists while the start process is missing"
+    );
+
+    let process_id = publish_start_process(&running).await;
+
+    let outcome = conveyor_actions::board::pull::wip_pull(
+        &pg.runtime,
+        "conveyor",
+        seeded.tenant,
+        Uuid::parse_str(&board_id).expect("board id"),
+    )
+    .await
+    .expect("wip.pull");
+    assert!(
+        outcome.moved >= 1,
+        "the materialised card moved to active: {outcome:?}"
+    );
+    assert_eq!(
+        card_lane(&pg, seeded.tenant_id, materialised_uuid).await,
+        "active",
+        "wip.pull moved the materialised card to active"
+    );
+
+    let (status, after) = running
+        .invoke(
+            "projects.get",
+            "dev:alice",
+            json!({"id": &project_id}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{after}");
+    let meta = &output(&after)["project"]["meta"];
+    assert_eq!(
+        meta["start_state"], "started",
+        "wip.pull handed the card to the start seam: {after}"
+    );
+    assert!(
+        meta.get("start_reason").is_none_or(|value| value.is_null()),
+        "no pending reason remains after the handoff: {after}"
+    );
+    assert_eq!(
+        project_run_count(&pg, seeded.tenant_id, &project_id).await,
+        1,
+        "exactly one start-process run exists"
+    );
+    let start_card = start_card_of(&pg, seeded.tenant_id, &project_id).await;
+    let (run_process, run_card): (Option<Uuid>, Option<Uuid>) = sqlx::query_as(
+        "SELECT process_id, card_id FROM run
+          WHERE tenant_id = $1 AND project_id = $2",
+    )
+    .bind(seeded.tenant_id)
+    .bind(Uuid::parse_str(&project_id).expect("project id"))
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("the one start run");
+    assert_eq!(
+        run_process,
+        Some(Uuid::parse_str(&process_id).expect("process id"))
+    );
+    assert_eq!(run_card, Some(start_card));
+    running.shutdown().await;
+}
+
+/// #2609 — two concurrent `projects.execute` calls serialise on the start card and re-attach to
+/// the one live run; neither loses to `LiveRunExists` nor overwrites the started state.
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn concurrent_project_execute_reattaches_one_start_run() {
+    let (pg, running, seeded) = fixture().await;
+    let (status, created) = running
+        .invoke(
+            "projects.create",
+            "dev:alice",
+            json!({
+                "title": format!("Concurrent execute {}", Uuid::now_v7().simple()),
+                "project_type_code": "delivery",
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 201, "{created}");
+    let project_id = id_of(output(&created), "id");
+    publish_start_process(&running).await;
+
+    let left = running.invoke(
+        "projects.execute",
+        "dev:alice",
+        json!({"project_id": &project_id}),
+        None,
+        None,
+        None,
+    );
+    let right = running.invoke(
+        "projects.execute",
+        "dev:alice",
+        json!({"project_id": &project_id}),
+        None,
+        None,
+        None,
+    );
+    let ((left_status, left_body), (right_status, right_body)) = tokio::join!(left, right);
+    assert_eq!(left_status, 200, "{left_body}");
+    assert_eq!(right_status, 200, "{right_body}");
+    let left_run = id_of(output(&left_body), "id");
+    let right_run = id_of(output(&right_body), "id");
+    assert_eq!(
+        left_run, right_run,
+        "concurrent execute calls re-attach to the same live run"
+    );
+    assert_eq!(
+        project_run_count(&pg, seeded.tenant_id, &project_id).await,
+        1,
+        "exactly one start-process run exists"
+    );
+    let (status, view) = running
+        .invoke(
+            "projects.get",
+            "dev:alice",
+            json!({"id": &project_id}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{view}");
+    assert_eq!(
+        output(&view)["project"]["meta"]["start_state"],
+        "started",
+        "the race does not overwrite the started state back to pending: {view}"
+    );
+    running.shutdown().await;
+}
+
+/// #2609 — a handoff does not swallow a non-pending refusal: a published start process for the
+/// wrong card type fails the creation instead of recording a pending start over it.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn project_create_surfaces_a_non_pending_start_refusal() {
+    let (pg, running, seeded) = fixture().await;
+    publish_start_process_with_card_type(&running, "feature").await;
+    let (status, body) = running
+        .invoke(
+            "projects.create",
+            "dev:alice",
+            json!({"title": "Mismatched start process"}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 409, "{body}");
+    assert_eq!(body["type"], "process.card_type_mismatch", "{body}");
+    let projects: i64 = sqlx::query_scalar(
+        "SELECT count(*) FROM project
+          WHERE tenant_id = $1 AND name = 'Mismatched start process'",
+    )
+    .bind(seeded.tenant_id)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("count projects");
+    assert_eq!(
+        projects, 0,
+        "a non-pending start refusal rolls the creation back"
+    );
+    running.shutdown().await;
 }

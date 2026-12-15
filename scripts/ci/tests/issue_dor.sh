@@ -55,7 +55,7 @@ ${level} Parts and acceptance criteria
     Given a state
     When an act
     Then an outcome
-  Verify: \`true\`
+  Verify: \`bash scripts/ci/tests/issue_dor.sh P1.1\`
 
 ${level} Dependencies
 | Relation | Issue | Why | State |
@@ -74,7 +74,7 @@ ${level} Definition of done
 
 | Acceptance scenario | Evidence at completion | Verify: |
 |---|---|---|
-| P1.1 | to fill | \`true\` |
+| P1.1 | to fill | \`bash scripts/ci/tests/issue_dor.sh P1.1\` |
 EOF
 }
 
@@ -148,7 +148,7 @@ fi
 # 5. One Verify line in a multi-part body is refused: the rule is per part (#865).
 body="$tmp/two-parts-one-verify.md"
 write_body "###" "$body"
-awk '{print} /^  Verify: `true`$/ && !done {
+awk '{print} /^  Verify: `bash scripts\/ci\/tests\/issue_dor.sh P1.1`$/ && !done {
   print ""; print "### P2 — the second part"
   print "- **P2.1** Given a state, when an act, then an outcome."; done=1
 }' "$body" >"$body.new" && mv "$body.new" "$body"
@@ -163,7 +163,7 @@ fi
 # 6. A Verify line, a Gherkin scenario with `@verify` and a DoD row on every part passes.
 body="$tmp/two-parts-two-verify.md"
 write_body "###" "$body"
-awk '{print} /^  Verify: `true`$/ && !done {
+awk '{print} /^  Verify: `bash scripts\/ci\/tests\/issue_dor.sh P1.1`$/ && !done {
   print ""; print "### P2 — the second part"
   print "- **P2.1** Given a state, when an act, then an outcome."
   print "  @verify=P2.1"
@@ -171,14 +171,26 @@ awk '{print} /^  Verify: `true`$/ && !done {
   print "    Given a state"
   print "    When an act"
   print "    Then an outcome"
-  print "  Verify: `true`"; done=1
+  print "  Verify: `bash scripts/ci/tests/issue_dor.sh P2.1`"; done=1
 } /^\| P1\.1 \| to fill \|/ {
-  print "| P2.1 | to fill | `true` |"
+  print "| P2.1 | to fill | `bash scripts/ci/tests/issue_dor.sh P2.1` |"
 }' "$body" >"$body.new" && mv "$body.new" "$body"
 if out=$($B --contract-body "$body" 2>&1); then
   ok "a scenario and a DoD row for every part passes"
 else
   bad "a scenario and a DoD row for every part failed: $out"
+fi
+
+# 6b. The route rule at the body preview (#2512): an inline acceptance cannot be proven at the
+# head, so the preview refuses it and names the move into a repository harness.
+body="$tmp/inline-acceptance.md"
+write_body "###" "$body" && sed -i.bak 's|Verify: `bash scripts/ci/tests/issue_dor.sh P1.1`|Verify: `true`|g' "$body"
+rc=0
+out=$($B --contract-body "$body" 2>&1) || rc=$?
+if [ "$rc" -eq 1 ] && [[ "$out" == *"scripts/ci/tests"* ]]; then
+  ok "an inline acceptance is refused at the preview and names the repair"
+else
+  bad "an inline acceptance was not refused with its repair: $out"
 fi
 
 # 7. A missing `## User story` is refused and named.

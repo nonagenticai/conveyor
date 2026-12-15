@@ -1,0 +1,30 @@
+{
+  "01a1ff58-b79a-70dc-a429-20345ad49214": {
+    "body_file": "docs/evidence/reauthor/2026-12-14/tranche-02-authoring/bodies/01a1ff58-b79a-70dc-a429-20345ad49214.md",
+    "category": "decision",
+    "rationale": "authored by a fresh authoring agent from the live document; validated by a fresh independent validator",
+    "required_headings": [
+      "Context",
+      "Decision",
+      "Consequences",
+      "Evidence"
+    ],
+    "sha256": "7c65d787bfe6115618ab871823cd07d02b70b5289015d5585acedf2058ad1bbd",
+    "source": "worklist:docs/evidence/reauthor/2026-12-14/worklist",
+    "validator": "PASS (fresh validator, 2026-12-14)"
+  },
+  "01a26649-76dc-741f-802e-0426b974265e": {
+    "body_file": "docs/evidence/reauthor/2026-12-14/tranche-02-authoring/bodies/01a26649-76dc-741f-802e-0426b974265e.md",
+    "category": "decision",
+    "rationale": "authored by a fresh authoring agent from the live document; validated by a fresh independent validator",
+    "required_headings": [
+      "Context",
+      "Decision",
+      "Consequences",
+      "Evidence"
+    ],
+    "sha256": "7c65d787bfe6115618ab871823cd07d02b70b5289015d5585acedf2058ad1bbd",
+    "source": "worklist:docs/evidence/reauthor/2026-12-14/worklist",
+    "validator": "PASS (fresh validator, 2026-12-14)"
+  }
+}
