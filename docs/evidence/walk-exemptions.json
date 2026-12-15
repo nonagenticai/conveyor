@@ -779,6 +779,13 @@
    "expires": "2027-03-10"
   },
   {
+   "surface": "meetings.schedule",
+   "disposition": "plan",
+   "reason": "web-first: the programme workspace schedules a meeting from its type; the walk's meetings destination adopts the schedule affordance with the meeting destination",
+   "signer": "conveyor#2780 delivery author",
+   "expires": "2027-03-15"
+  },
+  {
    "surface": "messages.list",
    "disposition": "plan",
    "reason": "web-first: the studio's thread surface; the walk's organisation wing adopts it with the meeting destination",
