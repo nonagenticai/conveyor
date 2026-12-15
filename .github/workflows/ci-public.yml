@@ -1606,6 +1606,12 @@ jobs:
           # data-architecture gate. It runs on every non-private event and must pass; a `skipped`
           # policy is a defect, never a pass. Read before the docs-only short-circuit because the
           # catalogue is docs/data and a docs-only change must still be checked.
+          # #2684: on a proven push the gate jobs are skipped by design; fold policy's
+          # intentional skip into the pass verdict so the single policy rule below still reads
+          # "any other result is red" (and the data-architecture wiring check finds its exit).
+          if [ "${proven_push}" = "true" ] && [ "${POLICY_RESULT}" = "skipped" ]; then
+            POLICY_RESULT=success
+          fi
           if [ "${POLICY_RESULT}" = "failure" ]; then
             # #2470: name every failing gate from the policy job's own report in ONE red.
             # `set -e` would abort on the aggregate's non-zero verdict, so capture the exit
@@ -1622,7 +1628,7 @@ jobs:
               echo "::error::policy failed but its report declares no failing gate"
               exit 1
             fi
-          elif [ "${POLICY_RESULT}" != "success" ] && [ "${POLICY_RESULT}" != "cancelled" ] && ! { [ "${proven_push}" = "true" ] && [ "${POLICY_RESULT}" = "skipped" ]; }; then
+          elif [ "${POLICY_RESULT}" != "success" ] && [ "${POLICY_RESULT}" != "cancelled" ]; then
             echo "::error::policy finished '${POLICY_RESULT}', not 'success' (lint, dco, evidence-ratchet, delivery-governance)"
             exit 1
           fi
