@@ -450,6 +450,20 @@
    "expires": "2027-03-04"
   },
   {
+   "surface": "conversations.import_turns",
+   "disposition": "exempt",
+   "reason": "server-side: the platform transcript store (#2568) \u2014 the agent platform writes turns over MCP/ConveyorClient; the walk hosts no conversation surface",
+   "signer": "conveyor#2568 delivery author",
+   "expires": "2027-03-14"
+  },
+  {
+   "surface": "conversations.upsert",
+   "disposition": "exempt",
+   "reason": "server-side: the platform transcript store (#2568) \u2014 the agent platform upserts conversations over MCP/ConveyorClient; the walk hosts no conversation surface",
+   "signer": "conveyor#2568 delivery author",
+   "expires": "2027-03-14"
+  },
+  {
    "surface": "decisions.list",
    "disposition": "plan",
    "reason": "\u00a74.2 Portfolio wing has the /decisions room; the register read lands with the room, which today renders the ladder and the policies",
@@ -924,6 +938,13 @@
    "reason": "server-side: \u00a710.4's name over programmes.update's shared_config patch (#2318); the walk's /programme room writes through programmes.update, so the alias has no separate surface",
    "signer": "conveyor#2318 delivery author",
    "expires": "2027-03-11"
+  },
+  {
+   "surface": "project_dependencies.list",
+   "disposition": "plan",
+   "reason": "web-only: the Portfolio workspace's Dependencies tab reads project_dependencies.list; the walk's portfolio floor renders the same typed edges when wave 7 lands (#2395)",
+   "signer": "conveyor#2598 delivery author",
+   "expires": "2027-03-14"
   },
   {
    "surface": "prompt_recipes.activate",
