@@ -334,9 +334,9 @@
       "review_at": "2027-01-12"
     },
     "coding_github.call": {
-      "class": "intake",
-      "reason": "not served by the deployed manifest the last sweep measured; its branch scenario is the proof recorded, awaiting a run at a served revision",
-      "owner": "release-manager",
+      "class": "unclassified",
+      "reason": "new static coding route covered by the coding_wiring branch test; awaiting a deployed revision sweep",
+      "owner": "operations",
       "review_at": "2027-01-12"
     },
     "coding_jobs.cancel": {
