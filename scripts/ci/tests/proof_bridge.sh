@@ -1,9 +1,16 @@
 #!/usr/bin/env bash
 # Acceptance harness for the proof bridge (#2649):
-# @verify=BRIDGE-KERNEL-1 — the compiled contract emits a Lean Scenario + structural obligation and
+#   BRIDGE-KERNEL-1   the compiled contract emits a Lean Scenario + structural obligation and
 #                     the generated module imports only the contract (and, later, domain) layer
-# @verify=BRIDGE-VERIFIER-1 — sorry / custom axioms are refused and the offending axiom is named
+#   BRIDGE-VERIFIER-1 sorry / custom axioms are refused and the offending axiom is named
 #
+# @verify=BRIDGE-KERNEL-1 — the compiled contract emits a Lean Scenario + structural obligation
+# @verify=BRIDGE-VERIFIER-1 — sorry / custom axioms are refused and the offending axiom is named
+# @verify=BRIDGE-S1-THEORY-1 — svc-10.2 contract lowers to a semantic Lean obligation
+# @verify=BRIDGE-S1-KERNEL-1 — the runtime refusal path uses the extracted kernel
+# @verify=BRIDGE-S1-THEOREM-1 — svc_10_2_holds is declared and the axiom verifier runs
+# @verify=BRIDGE-S1-CONTROLS-1 — mutation and rename controls exist and are wired
+# @verify=BRIDGE-S1-CERT-1 — the acceptance certificate verifies
 # No network, no compile: BRIDGE-KERNEL-1 is a static check of the committed generated Lean and
 # the import layering; the real `lake build Conveyor` runs in proof.yml (`proof/scripts/check.sh`).
 set -uo pipefail
@@ -60,6 +67,144 @@ if runs BRIDGE-VERIFIER-1; then
     ok BRIDGE-VERIFIER-1
   else
     bad BRIDGE-VERIFIER-1
+  fi
+fi
+
+if runs BRIDGE-S1-THEORY-1; then
+  if python3 -I - <<'PY'
+from pathlib import Path
+import re, sys
+
+problems = []
+scenarios = Path("proof/lean/Conveyor/Scenarios.lean").read_text(encoding="utf-8")
+board = Path("proof/lean/Conveyor/Domain/Board.lean")
+if not board.is_file():
+    problems.append("Conveyor/Domain/Board.lean is missing")
+else:
+    board_text = board.read_text(encoding="utf-8")
+    for needle in ("def decide", "def refusalStatus", "def Acceptance.HoldsWith"):
+        if needle not in board_text:
+            problems.append(f"Domain/Board.lean is missing `{needle}`")
+    for token in ("sorry", "native_decide", "axiom "):
+        if re.search(rf"(?<![A-Za-z0-9_.]){re.escape(token.strip())}(?![A-Za-z0-9_.])", board_text):
+            problems.append(f"Domain/Board.lean contains `{token.strip()}`")
+imports = [m.group(1).strip() for m in re.finditer(r"^import\s+(\S+)", scenarios, re.M)]
+for name in imports:
+    if name != "Conveyor.Contract" and not name.startswith("Conveyor.Domain."):
+        problems.append(f"Scenarios.lean imports outside the allowed layers: {name}")
+if "Conveyor.Domain.Board" not in imports:
+    problems.append("Scenarios.lean does not import Conveyor.Domain.Board")
+for needle in (
+    "def svc_10_2_boardAcceptance : Conveyor.Domain.Board.Acceptance :=",
+    "def svc_10_2_semantics (decide : Conveyor.Domain.Board.Facts → Conveyor.Domain.Board.Decision) : Prop :=",
+    "Conveyor.Domain.Board.Acceptance.HoldsWith decide svc_10_2_boardAcceptance",
+):
+    if needle not in scenarios:
+        problems.append(f"Scenarios.lean is missing `{needle}`")
+if not re.search(r"refusedStatus := 409\b", scenarios):
+    problems.append("svc-10.2 acceptance does not lower to refusedStatus := 409")
+if not re.search(r"rowUnchanged := true\b", scenarios):
+    problems.append("svc-10.2 acceptance does not lower to rowUnchanged := true")
+for p in problems:
+    print(f"FAIL: {p}", file=sys.stderr)
+sys.exit(1 if problems else 0)
+PY
+  then ok BRIDGE-S1-THEORY-1; else bad BRIDGE-S1-THEORY-1; fi
+fi
+
+if runs BRIDGE-S1-KERNEL-1; then
+  if python3 -I - <<'PY'
+from pathlib import Path
+import sys
+
+problems = []
+kernel = Path("crates/proof-core/src/board.rs")
+if not kernel.is_file():
+    problems.append("crates/proof-core/src/board.rs is missing")
+else:
+    text = kernel.read_text(encoding="utf-8")
+    for needle in ("pub enum MoveDecision", "pub fn decide_move", "MoveDecision::Archived", "MoveDecision::UnknownCardType", "MoveDecision::NoEntry", "MoveDecision::NotAllowed"):
+        if needle not in text:
+            problems.append(f"board kernel is missing `{needle}`")
+lib = Path("crates/proof-core/src/lib.rs").read_text(encoding="utf-8")
+if "pub mod board;" not in lib:
+    problems.append("proof-core does not declare the board module")
+domain = Path("crates/domain/src/board.rs").read_text(encoding="utf-8")
+if "conveyor_proof_core::board::decide_move(" not in domain:
+    problems.append("domain::board::may_move does not call the extracted kernel")
+if "if card.archived_at.is_some()" in domain.split("pub fn may_move", 1)[-1].split("pub fn", 1)[0]:
+    problems.append("domain::board::may_move still carries a second decision copy")
+matrix = Path("crates/actions/src/board/matrix.rs").read_text(encoding="utf-8")
+if "may_move(card, from, to, rules)" not in matrix:
+    problems.append("matrix::ensure_move no longer calls may_move")
+workflow = Path(".github/workflows/proof.yml").read_text(encoding="utf-8")
+if "cargo test --locked -p conveyor-proof-core --lib board" not in workflow:
+    problems.append("proof.yml does not run the board kernel tests")
+for p in problems:
+    print(f"FAIL: {p}", file=sys.stderr)
+sys.exit(1 if problems else 0)
+PY
+  then ok BRIDGE-S1-KERNEL-1; else bad BRIDGE-S1-KERNEL-1; fi
+fi
+
+if runs BRIDGE-S1-THEOREM-1; then
+  if python3 -I - <<'PY'
+from pathlib import Path
+import re, sys
+
+problems = []
+proof = Path("proof/Proof.lean").read_text(encoding="utf-8")
+if not re.search(r"^theorem svc_10_2_holds\b", proof, re.M):
+    problems.append("proof/Proof.lean does not declare theorem svc_10_2_holds")
+if "conveyor_proof_core.board.decide_move" not in proof:
+    problems.append("proof/Proof.lean has no #check/refinement link to the extracted decide_move")
+for token in ("sorry", "native_decide", "axiom "):
+    if re.search(rf"(?<![-A-Za-z0-9_.]){re.escape(token.strip())}(?![A-Za-z0-9_.])", proof):
+        problems.append(f"proof/Proof.lean contains `{token.strip()}`")
+verifier = Path("proof/scripts/verify-slice.sh")
+if not verifier.is_file() or not verifier.stat().st_mode & 0o111:
+    problems.append("proof/scripts/verify-slice.sh is missing or not executable")
+workflow = Path(".github/workflows/proof.yml").read_text(encoding="utf-8")
+if "bash proof/scripts/verify-slice.sh svc_10_2_holds" not in workflow:
+    problems.append("proof.yml does not run verify-slice.sh svc_10_2_holds")
+for p in problems:
+    print(f"FAIL: {p}", file=sys.stderr)
+sys.exit(1 if problems else 0)
+PY
+  then ok BRIDGE-S1-THEOREM-1; else bad BRIDGE-S1-THEOREM-1; fi
+fi
+
+if runs BRIDGE-S1-CONTROLS-1; then
+  if python3 -I - <<'PY'
+from pathlib import Path
+import sys
+
+problems = []
+mutation = Path("proof/scripts/mutation-check.sh").read_text(encoding="utf-8")
+for needle in ("board.rs", "decide_move", "Domain.Board", "refusedStatus"):
+    if needle not in mutation:
+        problems.append(f"mutation-check.sh lacks the `{needle}` control")
+negative = Path("proof/scripts/negative-control.sh").read_text(encoding="utf-8")
+if "decide_move" not in negative:
+    problems.append("negative-control.sh lacks the decide_move rename control")
+workflow = Path(".github/workflows/proof.yml").read_text(encoding="utf-8")
+if "bash proof/scripts/mutation-check.sh" not in workflow:
+    problems.append("proof.yml does not run mutation-check.sh")
+if "bash proof/scripts/negative-control.sh" not in workflow:
+    problems.append("proof.yml does not run negative-control.sh")
+for p in problems:
+    print(f"FAIL: {p}", file=sys.stderr)
+sys.exit(1 if problems else 0)
+PY
+  then ok BRIDGE-S1-CONTROLS-1; else bad BRIDGE-S1-CONTROLS-1; fi
+fi
+
+if runs BRIDGE-S1-CERT-1; then
+  if python3 -I scripts/proof/tests/test_certificate.py >/dev/null 2>&1 \
+    && python3 -I scripts/proof/certificate.py --check >/dev/null 2>&1; then
+    ok BRIDGE-S1-CERT-1
+  else
+    bad BRIDGE-S1-CERT-1
   fi
 fi
 
