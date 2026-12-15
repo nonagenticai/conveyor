@@ -44,3 +44,7 @@ pub mod webdesign;
 // #2345: the Kokoro speech catalogue — the 54 live voice ids and their display facts. Pure data;
 // the action in `conveyor-actions` owns the registration and the wire schema.
 pub mod speech;
+
+// #2739: the scene-keyed voice-over pack — validation, timing math and storyboard alignment.
+// Pure: the action in `conveyor-actions` owns synthesis, WAV measurement and document storage.
+pub mod vo_pack;
