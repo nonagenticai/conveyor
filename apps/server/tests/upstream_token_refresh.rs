@@ -361,6 +361,7 @@ async fn a_refused_mint_leaves_the_row_unchanged() {
 }
 
 /// @verify=token-refresh-scheduled
+/// @verify=IMG.P3.1
 #[tokio::test]
 async fn the_refresh_runs_from_the_schedule_and_the_dispatch_arm() {
     set_kek();
@@ -375,6 +376,7 @@ async fn the_refresh_runs_from_the_schedule_and_the_dispatch_arm() {
     let db = common::TestDb::fresh().await;
     let tenant = a_tenant(&db).await;
     seed_secret(&db, tenant, "lean4.token", &minted_envelope()).await;
+    seed_secret(&db, tenant, "image_gen.token", &minted_envelope()).await;
 
     let stub = Stub::start(false).await;
     let config = conveyor_server::Config::from_lookup({
@@ -386,6 +388,8 @@ async fn the_refresh_runs_from_the_schedule_and_the_dispatch_arm() {
             "SERVICE_TOKEN_URL" => Some(format!("{base}/token")),
             "BUNDLE_MINTER_CLIENT_ID" => Some("conveyor-bundle-minter".into()),
             "BUNDLE_MINTER_CLIENT_SECRET" => Some("stub-secret".into()),
+            "CONVEYOR_SESSION_CLIENT_ID" => Some("conveyor-channel".into()),
+            "CONVEYOR_SESSION_CLIENT_SECRET" => Some("session-secret".into()),
             "APP_KEY" => Some("conveyor".into()),
             _ => None,
         }
@@ -411,15 +415,38 @@ async fn the_refresh_runs_from_the_schedule_and_the_dispatch_arm() {
     .expect("a JSON envelope");
     assert_eq!(after["token"], "fresh-token");
 
+    // The same dispatch arm, with the session client configured as the deployed worker carries
+    // it, re-mints the standalone conveyor licence token on the licence route.
+    let image_after: Value = serde_json::from_slice(
+        &open_secret(&db, tenant, "image_gen.token")
+            .await
+            .expect("the image_gen row"),
+    )
+    .expect("a JSON envelope");
+    assert_eq!(image_after["token"], "fresh-licence-token");
+    assert_eq!(image_after["licence_id"], "lic-conveyor");
+
     let calls = stub.calls();
     assert!(
         calls.iter().any(|uri| uri == "/token"),
-        "the bundle-minter client authenticated: {calls:?}"
+        "the licences credentials authenticated: {calls:?}"
     );
     assert!(
         calls
             .iter()
             .any(|uri| uri.contains("/bundle-token") && uri.contains("app=lean4-prover")),
         "the dispatch arm minted lean4: {calls:?}"
+    );
+    assert!(
+        calls
+            .iter()
+            .any(|uri| uri.contains("/licenses/active") && uri.contains("app_key=conveyor")),
+        "the dispatch arm read the active conveyor licence: {calls:?}"
+    );
+    assert!(
+        calls
+            .iter()
+            .any(|uri| uri.contains("/licenses/lic-conveyor/tokens")),
+        "the dispatch arm minted image_gen on the active licence: {calls:?}"
     );
 }
