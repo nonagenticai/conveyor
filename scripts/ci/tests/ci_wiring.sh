@@ -13,6 +13,7 @@
 # @verify=ci-policy.fastfail.1 the cheap invariants refuse before the compile and the suites
 # @verify=ci-policy.fastfail.2 the merge gate needs policy, so a policy red skips the compile
 # @verify=CI-HK.2 the required-set contract names the live nine contexts (workflow, DELIVERY, stale seven refused)
+# @verify=ci-flow.push-proof.5 checks-fast runs on merge_group and the proven-push gate skip is wired
 #
 # Before #2032 both controls ran only inside a local gate a session can skip: no workflow
 # referenced `check-skills.py` or `test-guards.py`. This fixture asserts the workflow carries both
@@ -150,6 +151,37 @@ staging_gaps() {
     && out+="the stale required-set claim is back; "
   [ -z "$out" ] || { echo "$out"; return 1; }
 }
+# ── #2684: checks-fast runs on the merge queue; a merge-proven push skips the gate jobs ───────
+proven_gaps() { # <workflow> -> missing parts, one per line
+  local wf="$1" out="" g cf
+  cf="$(job_block checks-fast "$wf")"
+  if grep -q "^    if:.*event_name != 'merge_group'" <<<"$cf"; then
+    out+="checks-fast still skips merge_group"$'\n'
+  fi
+  grep -q 'merge_proven: ${{ steps.mergeproven.outputs.merge_proven }}' "$wf" \
+    || out+="classify has no merge_proven output"$'\n'
+  grep -q 'checks-fast finished .* on the merge queue' "$wf" \
+    || out+="checks does not require checks-fast on merge_group"$'\n'
+  for g in checks-fast policy design-pack design-precheck secret-scan no-private-refs; do
+    grep -q "^    if:.*merge_proven == 'true'" <<<"$(job_block "$g" "$wf")" \
+      || out+="$g has no merge-proven push skip"$'\n'
+  done
+  printf '%s' "$out"
+}
+pgaps="$(proven_gaps "$workflow")"
+if [ -z "$pgaps" ]; then
+  echo "ok: ci-flow.push-proof.5 checks-fast runs on merge_group and the proven-push gate skip is wired"
+else
+  printf '%s' "$pgaps"; fail=1
+fi
+# Mutation: drop the proven-push clause -> the positive checks above must refuse it.
+pmut="$(mktemp -d)"
+sed "s/ && !(github.event_name == 'push' && github.ref == 'refs\/heads\/main' && needs.classify.outputs.merge_proven == 'true')//g" \
+  "$workflow" > "$pmut/no-proven-skip.yml"
+[ -n "$(proven_gaps "$pmut/no-proven-skip.yml")" ] \
+  || { echo "FAIL: mutation control: a missing merge-proven skip was not refused"; fail=1; }
+rm -rf "$pmut"
+
 staging_gaps "$workflow" || fail=1
 tmpd="$(mktemp -d)"
 trap 'rm -rf "$tmpd"' EXIT
