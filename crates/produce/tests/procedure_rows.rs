@@ -893,9 +893,9 @@ fn the_six_evaluation_modules_are_published_rows_bound_by_their_qa_phases() {
             !named.is_empty(),
             "{id}: the QA phase names at least one evaluation module"
         );
-        for key in named {
+        for key in &named {
             assert!(
-                published_keys.contains(key),
+                published_keys.contains(*key),
                 "{id}: named evaluation row {key} is not published"
             );
         }
