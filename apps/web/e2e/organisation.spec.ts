@@ -69,6 +69,8 @@ const ORG_READS = [
   "refinements.list",
   "laya_configs.list",
   "ladder.list",
+  "job_authorities.get",
+  "authority.list",
 ];
 
 async function stubOrgReads(page: Page, status: number, body: unknown) {
@@ -144,6 +146,8 @@ test("@verify=D1.department.1 the organisation writes through its actions", asyn
   await expect(page.locator('[data-testid="organisation-departments"]')).toContainText(
     departmentName,
   );
+  await page.getByTestId("organisation-tab-approval-policies").click();
+  await expect(page).toHaveURL(/[?&]tab=approval-policies\b/);
   await expect(page.locator('[data-testid="organisation-approval-policies"]')).toContainText(
     "cards.archive",
   );
@@ -325,4 +329,97 @@ test("the request list follows next_cursor", async ({ page, request }) => {
   const output = (await pageTwo.json()).output as { items: unknown[] };
   expect(output.items.length).toBeGreaterThan(0);
   await expect.poll(async () => rows.count()).toBe(50 + output.items.length);
+});
+
+// @verify=ORG1.1 conveyor#2730 — the organisation page carries the studio's five tabs: the
+// authority matrix renders from the tenant rows, the decision ledger and job performance render
+// from their own reads, and an absent authority read names its gate instead of an empty matrix.
+test("@verify=ORG1.1 the authority matrix renders from tenant rows and an absent read names its gate", async ({
+  page,
+  request,
+}) => {
+  // Given a tenant with positions and decisions.
+  const industryName = unique("e2e authority industry");
+  const industryId = await industry(request, `e2e_authority_${Date.now()}`, industryName);
+  const departmentName = unique("e2e authority department");
+  const departmentId = await department(request, departmentName, industryId);
+  const title = unique("e2e authority position");
+  await position(request, title, industryId, departmentId);
+  const caseKind = `e2e_org_case_${Date.now()}`;
+  await invoke(request, "decision_policies.create", {
+    kind: caseKind,
+    threshold: 0.5,
+    fail_policy: "closed",
+    action: "handover",
+  });
+
+  // The screen asks the tenant-scoped authority matrix and ladder reads when it mounts.
+  const matrixRead = page.waitForResponse((response) =>
+    response.url().includes("/api/actions/job_authorities.get/invocations"),
+  );
+  const ladderRead = page.waitForResponse((response) =>
+    response.url().includes("/api/actions/ladder.list/invocations"),
+  );
+
+  // When the operator opens /organisation?tab=authority ...
+  await page.goto("/organisation?tab=authority");
+  await expect(page.getByRole("heading", { name: "Organisation", level: 1 })).toBeVisible();
+  await expect(
+    page.getByRole("tab", { name: "Authority matrix", exact: true }),
+  ).toHaveAttribute("aria-selected", "true");
+  expect((await matrixRead).ok()).toBeTruthy();
+  expect((await ladderRead).ok()).toBeTruthy();
+
+  // Then the authority matrix renders from the tenant rows.
+  const matrix = page.getByTestId("organisation-authority-matrix");
+  await expect(matrix).toBeVisible();
+  await expect(matrix).toContainText("PM");
+  await expect(matrix).toContainText("Delivery job");
+  await expect(matrix.locator("tbody tr").first()).toContainText(/granted|withheld/);
+  await expect(matrix).toContainText("cards.create");
+
+  // The decision ladder tab renders the decision ledger from the tenant's ladder rows.
+  await page.getByRole("tab", { name: "Decision ladder", exact: true }).click();
+  await expect(page).toHaveURL(/[?&]tab=ladder\b/);
+  await expect(page.getByRole("heading", { name: "Decision ledger" })).toBeVisible();
+  await expect(
+    page
+      .getByTestId("organisation-decision-ledger")
+      .or(page.getByText(/No ladder decisions in this tenant yet/)),
+  ).toBeVisible();
+
+  // Refinements & laya config renders the tenant's decision policies, refinements and laya rows.
+  await page.getByRole("tab", { name: "Refinements & laya config", exact: true }).click();
+  await expect(page).toHaveURL(/[?&]tab=refinements\b/);
+  await expect(page.getByTestId("organisation-decision-policies")).toContainText(caseKind);
+  await expect(
+    page
+      .getByTestId("organisation-laya-configs")
+      .or(page.getByText(/No laya configurations in this tenant yet/)),
+  ).toBeVisible();
+
+  // Job performance renders the execution rows and the positions from the tenant's own reads.
+  await page.getByRole("tab", { name: "Job performance", exact: true }).click();
+  await expect(page).toHaveURL(/[?&]tab=performance\b/);
+  await expect(
+    page
+      .getByTestId("organisation-performance")
+      .or(page.getByText(/No job execution rows in this tenant yet/)),
+  ).toBeVisible();
+  await expect(page.getByTestId("organisation-performance-jobs")).toContainText(title);
+  await expect(page.getByRole("link", { name: "Open metering" })).toBeVisible();
+
+  // And an absent read names its gate: with job_authorities.get off the manifest the matrix is
+  // replaced by the gate naming it, never an empty table.
+  await page.route(/\/api\/actions$/, async (route) => {
+    const response = await route.fetch();
+    const body = (await response.json()) as { actions?: { name: string }[] };
+    body.actions = (body.actions ?? []).filter((entry) => entry.name !== "job_authorities.get");
+    await route.fulfill({ response, body: JSON.stringify(body) });
+  });
+  await page.goto("/organisation?tab=authority");
+  const gate = page.getByTestId("organisation-authority-gate");
+  await expect(gate).toBeVisible();
+  await expect(gate).toContainText("job_authorities.get is not in this role's manifest");
+  await expect(page.getByTestId("organisation-authority-matrix")).toHaveCount(0);
 });
