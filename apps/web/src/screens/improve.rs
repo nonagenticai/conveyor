@@ -1,9 +1,16 @@
 //! Improve — the kata, the coach's path and the lesson lifecycle (SPEC_V2 §10.5.4; T18-4, #565).
 //!
+//! conveyor#2728: the studio's five tabs — Kata queue, Six Gets, Coach, Lessons and Adoption.
+//! The Six Gets render from the kata's recorded Gets and the kata lifecycle is exposed
+//! (`kata.observe|analyse|hypothesise|propose|measure|standardise|sustain|stretch|adopt`), with
+//! `coach.interrupt` on the Coach tab. The Adoption controls are gated by the manifest: the
+//! button renders only when `kata.adopt` is in this role's manifest, and an adopt decision is
+//! recorded through `kata.adopt`.
+//!
 //! Every write is an existing action: `kata.open|get|observe|analyse|hypothesise|propose|measure|
-//! adopt`, `coach.triage|remedy|escalate` and `lessons.propose|review|promote`. The kata's
-//! unmeasurable refusal is the server's own `422 kata_not_measurable`, shown with its sentence —
-//! the screen never pre-empts or rewrites it.
+//! standardise|sustain|stretch|adopt`, `coach.interrupt|triage|remedy|escalate` and
+//! `lessons.propose|review|promote`. The kata's unmeasurable refusal is the server's own
+//! `422 kata_not_measurable`, shown with its sentence — the screen never pre-empts or rewrites it.
 //!
 //! conveyor#975: a kata opens only in tenant `kata` (the row and every Get live there), and the
 //! open form names the tenant the kata coaches as a pinned reference. The panel says both; the
@@ -24,15 +31,36 @@ use crate::state::AppCtx;
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum Tab {
     Kata,
+    SixGets,
     Coach,
     Lessons,
+    Adoption,
 }
 
-const TABS: [(Tab, &str); 3] = [
-    (Tab::Kata, "Kata"),
+const TABS: [(Tab, &str); 5] = [
+    (Tab::Kata, "Kata queue"),
+    (Tab::SixGets, "Six Gets"),
     (Tab::Coach, "Coach"),
     (Tab::Lessons, "Lessons"),
+    (Tab::Adoption, "Adoption"),
 ];
+
+/// The six Gets in the procedure's order: (recorded key, display label, lifecycle action).
+const SIX_GETS: [(&str, &str, &str); 6] = [
+    ("observe", "Go to See", "kata.observe"),
+    ("analyse", "Grasp the Situation", "kata.analyse"),
+    ("solution", "Get to Solution", "kata.propose"),
+    (
+        "standardisation",
+        "Get to Standardization",
+        "kata.standardise",
+    ),
+    ("sustainability", "Get to Sustainability", "kata.sustain"),
+    ("stretch", "Get to Stretch", "kata.stretch"),
+];
+
+/// The §6.2 flow inputs `coach.interrupt` accepts (a failed run carries its own shape).
+const FLOW_TRIGGER_KINDS: [&str; 4] = ["wip_breach", "stale_lease", "gate_timeout", "board_event"];
 
 /// The instrument kinds `kata.open` accepts (conveyor#1187); `eval` is the server default.
 const INSTRUMENT_KINDS: [&str; 3] = ["eval", "benchmark", "contract"];
@@ -86,6 +114,27 @@ struct Form {
     lesson_id: RwSignal<String>,
     decision: RwSignal<String>,
     note: RwSignal<String>,
+    // Six Gets lifecycle (conveyor#2728) and the adoption decision.
+    observation: RwSignal<String>,
+    problem_statement: RwSignal<String>,
+    hypothesis_prediction: RwSignal<String>,
+    hypothesis_instrument: RwSignal<String>,
+    candidate_ref: RwSignal<String>,
+    candidate_description: RwSignal<String>,
+    candidate_run_id: RwSignal<String>,
+    baseline_run_id: RwSignal<String>,
+    metric_key: RwSignal<String>,
+    standard_ref: RwSignal<String>,
+    standard_description: RwSignal<String>,
+    monitoring: RwSignal<String>,
+    regression_guard: RwSignal<String>,
+    stretch_targets: RwSignal<String>,
+    adopt_note: RwSignal<String>,
+    // coach.interrupt.
+    coach_run_id: RwSignal<String>,
+    coach_card_id: RwSignal<String>,
+    coach_trigger_kind: RwSignal<String>,
+    coach_signature: RwSignal<String>,
 }
 
 impl Form {
@@ -119,6 +168,25 @@ impl Form {
             lesson_id: RwSignal::new(String::new()),
             decision: RwSignal::new("approve".to_owned()),
             note: RwSignal::new(String::new()),
+            observation: RwSignal::new(String::new()),
+            problem_statement: RwSignal::new(String::new()),
+            hypothesis_prediction: RwSignal::new(String::new()),
+            hypothesis_instrument: RwSignal::new(String::new()),
+            candidate_ref: RwSignal::new(String::new()),
+            candidate_description: RwSignal::new(String::new()),
+            candidate_run_id: RwSignal::new(String::new()),
+            baseline_run_id: RwSignal::new(String::new()),
+            metric_key: RwSignal::new(String::new()),
+            standard_ref: RwSignal::new(String::new()),
+            standard_description: RwSignal::new(String::new()),
+            monitoring: RwSignal::new(String::new()),
+            regression_guard: RwSignal::new(String::new()),
+            stretch_targets: RwSignal::new(String::new()),
+            adopt_note: RwSignal::new(String::new()),
+            coach_run_id: RwSignal::new(String::new()),
+            coach_card_id: RwSignal::new(String::new()),
+            coach_trigger_kind: RwSignal::new("wip_breach".to_owned()),
+            coach_signature: RwSignal::new(String::new()),
         }
     }
 }
@@ -186,6 +254,94 @@ fn error_text(error: &ApiError) -> String {
     }
 }
 
+fn kata_id(row: &Value) -> String {
+    row.get("id")
+        .and_then(Value::as_str)
+        .unwrap_or("")
+        .to_owned()
+}
+
+fn selected_kata_id(kata: RwSignal<Option<Value>>) -> String {
+    kata.get()
+        .as_ref()
+        .and_then(|row| row.get("id"))
+        .and_then(Value::as_str)
+        .unwrap_or("")
+        .to_owned()
+}
+
+/// Write a kata view back to the tab's selected kata and its list row (inserting when the
+/// list has not seen it yet). Every kata write returns the whole `KataView`.
+fn apply_kata(katas: RwSignal<Vec<Value>>, kata: RwSignal<Option<Value>>, output: Value) {
+    let id = output.get("id").and_then(Value::as_str).map(str::to_owned);
+    if let Some(id) = id {
+        katas.update(|rows| {
+            if let Some(slot) = rows
+                .iter_mut()
+                .find(|row| row.get("id").and_then(Value::as_str) == Some(id.as_str()))
+            {
+                *slot = output.clone();
+            } else {
+                rows.insert(0, output.clone());
+            }
+        });
+    }
+    kata.set(Some(output));
+}
+
+/// One recorded Get by its wire key.
+fn get_record(kata: &Value, key: &str) -> Option<Value> {
+    kata.get("gets").and_then(Value::as_array).and_then(|gets| {
+        gets.iter()
+            .find(|row| row.get("get").and_then(Value::as_str) == Some(key))
+            .cloned()
+    })
+}
+
+/// A Get's recorded content as readable text (its fields, not raw JSON).
+fn get_content_text(record: &Value) -> String {
+    let Some(content) = record.get("content") else {
+        return "—".to_owned();
+    };
+    match content {
+        Value::Object(map) => map
+            .iter()
+            .map(|(key, value)| match value {
+                Value::String(text) => format!("{key}: {text}"),
+                other => format!("{key}: {other}"),
+            })
+            .collect::<Vec<_>>()
+            .join(" · "),
+        Value::Null => "—".to_owned(),
+        other => other.to_string(),
+    }
+}
+
+fn measurement_summary(measurement: &Value) -> String {
+    if measurement.is_null() {
+        return "—".to_owned();
+    }
+    let verdict = text(measurement, "verdict");
+    let delta = measurement
+        .get("delta")
+        .and_then(Value::as_f64)
+        .map(|value| format!("{value:+.3}"))
+        .unwrap_or_else(|| "—".to_owned());
+    format!("{verdict} · Δ {delta}")
+}
+
+fn adoption_gate(adoption: &Value, revert: &Value) -> String {
+    if let Some(reason) = revert.get("reason").and_then(Value::as_str) {
+        return format!("Reverted: {reason}");
+    }
+    if !adoption.is_null() {
+        let by = text(adoption, "adopted_by");
+        let note = text(adoption, "note");
+        return format!("Adopted by {by}: {note}");
+    }
+    "Human gate pending".to_owned()
+}
+
 /// One mutation: run it, show its outcome, and hand the output back for rendering.
 fn run_action(
     ctx: AppCtx,
@@ -212,9 +368,48 @@ pub fn Improve() -> impl IntoView {
     let tab = RwSignal::new(Tab::Kata);
     let notice = RwSignal::new(Option::<String>::None);
     let kata = RwSignal::new(Option::<Value>::None);
+    let katas = RwSignal::new(Vec::<Value>::new());
+    let kata_list_error = RwSignal::new(Option::<String>::None);
     let lesson = RwSignal::new(Option::<Value>::None);
     let interruption = RwSignal::new(Option::<Value>::None);
     let form = Form::new();
+
+    // conveyor#2728: the Six Gets and Adoption tabs read the tenant's katas through `kata.list`.
+    // The effect subscribes to the active tenant and the manifest so switching either reloads
+    // the list; an absent kata.list leaves each tab to read the kata its own write returned.
+    Effect::new(move |_| {
+        let _tenant = ctx.tenant.get();
+        if !ctx.has_action("kata.list") {
+            return;
+        }
+        leptos::task::spawn_local(async move {
+            match ctx
+                .invoke("kata.list", json!({}), InvokeOptions::default())
+                .await
+            {
+                Ok(invocation) => {
+                    let items = match invocation.output {
+                        Value::Array(items) => items,
+                        other => other
+                            .get("items")
+                            .and_then(Value::as_array)
+                            .cloned()
+                            .unwrap_or_default(),
+                    };
+                    if kata.get_untracked().is_none() {
+                        if let Some(first) = items.first() {
+                            kata.set(Some(first.clone()));
+                        }
+                    }
+                    katas.set(items);
+                    kata_list_error.set(None);
+                }
+                Err(error) => {
+                    kata_list_error.set(Some(format!("kata.list refused: {}", error_text(&error))))
+                }
+            }
+        });
+    });
 
     view! {
         <section class="screen" aria-labelledby="improve-title">
@@ -224,7 +419,7 @@ pub fn Improve() -> impl IntoView {
                         <div>
                             <h1 id="improve-title">"Improve"</h1>
                             <p class="muted">
-                                "the coach's interruption path, the kata that measures a systemic finding, and the lesson that carries it. A kata opens only with a named instrument and a success threshold; the server's refusal is shown with its own sentence."
+                                "the coach's interruption path, the kata that measures a systemic finding, the six Gets it records, its human adoption and the lesson that carries it. A kata opens only with a named instrument and a success threshold; the server's refusal is shown with its own sentence."
                             </p>
                         </div>
                     </header>
@@ -245,9 +440,25 @@ pub fn Improve() -> impl IntoView {
                         }).collect_view()}
                     </div>
                     {move || match tab.get() {
-                        Tab::Kata => kata_panel(form, ctx, notice, kata),
+                        Tab::Kata => kata_panel(form, ctx, notice, kata, katas),
+                        Tab::SixGets => six_gets_panel(
+                            form,
+                            ctx,
+                            notice,
+                            kata,
+                            katas,
+                            kata_list_error,
+                        ),
                         Tab::Coach => coach_panel(form, ctx, notice, interruption),
                         Tab::Lessons => lessons_panel(form, ctx, notice, lesson),
+                        Tab::Adoption => adoption_panel(
+                            form,
+                            ctx,
+                            notice,
+                            kata,
+                            katas,
+                            kata_list_error,
+                        ),
                     }}
                 }
                 .into_any()
@@ -261,6 +472,7 @@ fn kata_panel(
     ctx: AppCtx,
     notice: RwSignal<Option<String>>,
     kata: RwSignal<Option<Value>>,
+    katas: RwSignal<Vec<Value>>,
 ) -> AnyView {
     // #1308 (U10): the kata's own topic keeps the panel live. A frame refetches the row it
     // names; the effect re-subscribes only when the looked-up kata changes, and cleanup aborts.
@@ -418,7 +630,7 @@ fn kata_panel(
             "kata.open",
             payload,
             notice,
-            move |output| kata.set(Some(output)),
+            move |output| apply_kata(katas, kata, output),
             "Kata opened; its Gets and measurement follow.",
         );
     };
@@ -436,7 +648,7 @@ fn kata_panel(
             {
                 Ok(invocation) => {
                     notice.set(Some("Kata read.".to_owned()));
-                    kata.set(Some(invocation.output));
+                    apply_kata(katas, kata, invocation.output);
                 }
                 Err(error) => notice.set(Some(format!("kata.get refused: {}", error_text(&error)))),
             }
@@ -550,7 +762,7 @@ fn kata_panel(
                 <button class="btn small" on:click=lookup>"Read the kata"</button>
                 {move || match kata.get() {
                     None => view! {
-                        <Empty message="No kata read in this session. kata.list exists but is not wired into this panel, so the screen takes the id the open response or the board names.".to_owned()/>
+                        <Empty message="No kata read in this session. kata.list feeds the Six Gets and Adoption tabs; open or read a kata to show it here.".to_owned()/>
                     }.into_any(),
                     Some(view) => view! {
                         <div data-testid="kata-view">
@@ -683,6 +895,34 @@ fn coach_panel(
             "Escalated to a human approval.",
         );
     };
+    let interrupt = move |_event: web_sys::MouseEvent| {
+        let run_id = form.coach_run_id.get().trim().to_owned();
+        let payload = if !run_id.is_empty() {
+            json!({ "run_id": run_id })
+        } else {
+            let card_id = form.coach_card_id.get().trim().to_owned();
+            let signature = form.coach_signature.get().trim().to_owned();
+            if card_id.is_empty() || signature.is_empty() {
+                notice.set(Some(
+                    "A flow interruption needs its card id, trigger kind and signature".to_owned(),
+                ));
+                return;
+            }
+            json!({
+                "card_id": card_id,
+                "trigger_kind": form.coach_trigger_kind.get(),
+                "signature": signature,
+            })
+        };
+        run_action(
+            ctx,
+            "coach.interrupt",
+            payload,
+            notice,
+            move |output| interruption.set(Some(output)),
+            "Interruption recorded.",
+        );
+    };
 
     view! {
         <div class="grid-2" style="margin-top:12px">
@@ -731,6 +971,33 @@ fn coach_panel(
                 {(ctx.has_action("coach.triage")).then(|| view! {
                     <button class="btn small" on:click=escalate>"Escalate"</button>
                 })}
+                <div class="ph" style="margin-top:12px"><span>"Open an interruption"</span><span class="muted">"coach.interrupt"</span></div>
+                <label class="field"><span>"Failed run id (optional)"</span>
+                    <input class="inp" aria-label="Failed run id" prop:value=move || form.coach_run_id.get()
+                        on:input=move |event| form.coach_run_id.set(input_value(&event))/></label>
+                <div class="grid-2">
+                    <label class="field"><span>"Card id (for a flow trigger)"</span>
+                        <input class="inp" aria-label="Interruption card id" prop:value=move || form.coach_card_id.get()
+                            on:input=move |event| form.coach_card_id.set(input_value(&event))/></label>
+                    <label class="field"><span>"Flow trigger kind"</span>
+                        <select aria-label="Flow trigger kind" prop:value=move || form.coach_trigger_kind.get()
+                            on:change=move |event| form.coach_trigger_kind.set(select_value(&event))>
+                            {FLOW_TRIGGER_KINDS.iter().map(|kind| view! {
+                                <option value=*kind>{*kind}</option>
+                            }).collect_view()}
+                        </select></label>
+                </div>
+                <label class="field"><span>"Signature"</span>
+                    <input class="inp" aria-label="Interruption signature" prop:value=move || form.coach_signature.get()
+                        on:input=move |event| form.coach_signature.set(input_value(&event))/></label>
+                {(ctx.has_action("coach.interrupt")).then(|| view! {
+                    <button class="btn small" on:click=interrupt>"Record the interruption"</button>
+                })}
+                {(!ctx.has_action("coach.interrupt")).then(|| view! {
+                    <p class="muted" role="note" data-testid="permission-absent">
+                        "coach.interrupt is not in this role's manifest, so an interruption cannot be opened from here."
+                    </p>
+                })}
                 {if !can_queue {
                     Some(view! {
                         <p class="muted">
@@ -767,15 +1034,566 @@ fn coach_panel(
                 <div class="ph"><span>"Last response"</span></div>
                 {move || match interruption.get() {
                     None => view! { <Empty message="No coach action in this session; the form's action returns the interruption row it wrote.".to_owned()/> }.into_any(),
-                    Some(row) => view! {
-                        <dl class="kv" data-testid="interruption-view">
-                            <dt>"Interruption"</dt><dd class="mono">{short_id(Some(&text(&row, "id")))}</dd>
-                            <dt>"Coach card"</dt><dd class="mono">{short_id(Some(&text(&row, "coach_card_id")))}</dd>
-                            <dt>"Class"</dt><dd>{text(&row, "triage_class")}</dd>
-                            <dt>"State"</dt><dd><StatusPill status=text(&row, "state")/></dd>
-                        </dl>
-                    }.into_any(),
+                    Some(row) => {
+                        let id = row
+                            .get("id")
+                            .or_else(|| row.get("interruption_id"))
+                            .and_then(Value::as_str)
+                            .map(str::to_owned);
+                        let state = if let Some(state) = row.get("state").and_then(Value::as_str) {
+                            state.to_owned()
+                        } else if row.get("escalated").and_then(Value::as_bool).unwrap_or(false) {
+                            "escalated".to_owned()
+                        } else if row.get("created").and_then(Value::as_bool).unwrap_or(false) {
+                            "open".to_owned()
+                        } else {
+                            "—".to_owned()
+                        };
+                        view! {
+                            <dl class="kv" data-testid="interruption-view">
+                                <dt>"Interruption"</dt><dd class="mono">{short_id(id.as_deref())}</dd>
+                                <dt>"Coach card"</dt><dd class="mono">{short_id(row.get("coach_card_id").and_then(Value::as_str))}</dd>
+                                <dt>"Class"</dt><dd>{text(&row, "triage_class")}</dd>
+                                <dt>"State"</dt><dd><StatusPill status=state/></dd>
+                            </dl>
+                        }.into_any()
+                    }
                 }}
+            </section>
+        </div>
+    }
+    .into_any()
+}
+
+fn six_gets_panel(
+    form: Form,
+    ctx: AppCtx,
+    notice: RwSignal<Option<String>>,
+    kata: RwSignal<Option<Value>>,
+    katas: RwSignal<Vec<Value>>,
+    kata_list_error: RwSignal<Option<String>>,
+) -> AnyView {
+    let select_kata = move |event: web_sys::Event| {
+        let id = select_value(&event);
+        if let Some(row) = katas
+            .get_untracked()
+            .into_iter()
+            .find(|row| kata_id(row) == id)
+        {
+            form.kata_id.set(id);
+            kata.set(Some(row));
+        }
+    };
+    let lookup = move |_event: web_sys::MouseEvent| {
+        let id = form.kata_id.get().trim().to_owned();
+        if id.is_empty() {
+            notice.set(Some("Name the kata id".to_owned()));
+            return;
+        }
+        leptos::task::spawn_local(async move {
+            match ctx
+                .invoke("kata.get", json!({ "id": id }), InvokeOptions::default())
+                .await
+            {
+                Ok(invocation) => {
+                    notice.set(Some("Kata read.".to_owned()));
+                    apply_kata(katas, kata, invocation.output);
+                }
+                Err(error) => notice.set(Some(format!("kata.get refused: {}", error_text(&error)))),
+            }
+        });
+    };
+    let observe = move |_event: web_sys::MouseEvent| {
+        let id = selected_kata_id(kata);
+        let observation = form.observation.get().trim().to_owned();
+        if id.is_empty() || observation.is_empty() {
+            notice.set(Some(
+                "An observation needs a selected kata and its observation text".to_owned(),
+            ));
+            return;
+        }
+        run_action(
+            ctx,
+            "kata.observe",
+            json!({ "kata_id": id, "observation": observation }),
+            notice,
+            move |output| apply_kata(katas, kata, output),
+            "Observation recorded.",
+        );
+    };
+    let analyse = move |_event: web_sys::MouseEvent| {
+        let id = selected_kata_id(kata);
+        let problem_statement = form.problem_statement.get().trim().to_owned();
+        if id.is_empty() || problem_statement.is_empty() {
+            notice.set(Some(
+                "An analysis needs a selected kata and its problem statement".to_owned(),
+            ));
+            return;
+        }
+        run_action(
+            ctx,
+            "kata.analyse",
+            json!({ "kata_id": id, "problem_statement": problem_statement }),
+            notice,
+            move |output| apply_kata(katas, kata, output),
+            "Problem statement recorded.",
+        );
+    };
+    let hypothesise = move |_event: web_sys::MouseEvent| {
+        let id = selected_kata_id(kata);
+        let prediction = form.hypothesis_prediction.get().trim().to_owned();
+        if id.is_empty() || prediction.is_empty() {
+            notice.set(Some(
+                "A hypothesis needs a selected kata and its prediction".to_owned(),
+            ));
+            return;
+        }
+        let mut payload = json!({ "kata_id": id, "prediction": prediction });
+        insert_optional(
+            &mut payload,
+            "instrument_version_id",
+            form.hypothesis_instrument.get(),
+        );
+        run_action(
+            ctx,
+            "kata.hypothesise",
+            payload,
+            notice,
+            move |output| apply_kata(katas, kata, output),
+            "Hypothesis pre-registered.",
+        );
+    };
+    let propose = move |_event: web_sys::MouseEvent| {
+        let id = selected_kata_id(kata);
+        let candidate_ref = form.candidate_ref.get().trim().to_owned();
+        if id.is_empty() || candidate_ref.is_empty() {
+            notice.set(Some(
+                "A candidate needs a selected kata and its candidate reference".to_owned(),
+            ));
+            return;
+        }
+        let mut payload = json!({ "kata_id": id, "candidate_ref": candidate_ref });
+        insert_optional(
+            &mut payload,
+            "description",
+            form.candidate_description.get(),
+        );
+        run_action(
+            ctx,
+            "kata.propose",
+            payload,
+            notice,
+            move |output| apply_kata(katas, kata, output),
+            "Candidate proposed.",
+        );
+    };
+    let measure = move |_event: web_sys::MouseEvent| {
+        let id = selected_kata_id(kata);
+        let candidate_run_id = form.candidate_run_id.get().trim().to_owned();
+        let baseline_run_id = form.baseline_run_id.get().trim().to_owned();
+        if id.is_empty() || candidate_run_id.is_empty() || baseline_run_id.is_empty() {
+            notice.set(Some(
+                "A measurement needs a selected kata, the candidate run and the baseline run"
+                    .to_owned(),
+            ));
+            return;
+        }
+        let mut payload = json!({
+            "kata_id": id,
+            "candidate_run_id": candidate_run_id,
+            "baseline_run_id": baseline_run_id,
+        });
+        insert_optional(&mut payload, "metric_key", form.metric_key.get());
+        run_action(
+            ctx,
+            "kata.measure",
+            payload,
+            notice,
+            move |output| apply_kata(katas, kata, output),
+            "Measurement recorded on the held-out split.",
+        );
+    };
+    let standardise = move |_event: web_sys::MouseEvent| {
+        let id = selected_kata_id(kata);
+        let standard_ref = form.standard_ref.get().trim().to_owned();
+        if id.is_empty() || standard_ref.is_empty() {
+            notice.set(Some(
+                "Standardisation needs a selected kata and the standard reference".to_owned(),
+            ));
+            return;
+        }
+        let mut payload = json!({ "kata_id": id, "standard_ref": standard_ref });
+        insert_optional(&mut payload, "description", form.standard_description.get());
+        run_action(
+            ctx,
+            "kata.standardise",
+            payload,
+            notice,
+            move |output| apply_kata(katas, kata, output),
+            "Standardisation recorded.",
+        );
+    };
+    let sustain = move |_event: web_sys::MouseEvent| {
+        let id = selected_kata_id(kata);
+        let monitoring = form.monitoring.get().trim().to_owned();
+        let regression_guard = form.regression_guard.get().trim().to_owned();
+        if id.is_empty() || monitoring.is_empty() || regression_guard.is_empty() {
+            notice.set(Some(
+                "Sustainability needs a selected kata, its monitoring and its regression guard"
+                    .to_owned(),
+            ));
+            return;
+        }
+        run_action(
+            ctx,
+            "kata.sustain",
+            json!({
+                "kata_id": id,
+                "monitoring": monitoring,
+                "regression_guard": regression_guard,
+            }),
+            notice,
+            move |output| apply_kata(katas, kata, output),
+            "Sustainability recorded.",
+        );
+    };
+    let stretch = move |_event: web_sys::MouseEvent| {
+        let id = selected_kata_id(kata);
+        let targets: Vec<String> = form
+            .stretch_targets
+            .get()
+            .split(|ch: char| ch == '\n' || ch == ',')
+            .map(str::trim)
+            .filter(|target| !target.is_empty())
+            .map(str::to_owned)
+            .collect();
+        if id.is_empty() || targets.is_empty() {
+            notice.set(Some(
+                "A stretch needs a selected kata and at least one target".to_owned(),
+            ));
+            return;
+        }
+        run_action(
+            ctx,
+            "kata.stretch",
+            json!({ "kata_id": id, "targets": targets }),
+            notice,
+            move |output| apply_kata(katas, kata, output),
+            "Stretch (yokoten) recorded.",
+        );
+    };
+
+    view! {
+        <div class="grid-2" style="margin-top:12px" data-testid="six-gets">
+            <section class="panel">
+                <div class="ph"><span>"Six Gets"</span><span class="muted">"T5 · evidence in the procedure's order"</span></div>
+                {move || kata_list_error.get().map(|error| view! {
+                    <p class="notice" role="alert">{error}</p>
+                })}
+                <label class="field"><span>"Kata"</span>
+                    <select aria-label="Kata" prop:value=move || selected_kata_id(kata) on:change=select_kata>
+                        {move || {
+                            let mut rows = katas.get();
+                            if rows.is_empty() {
+                                if let Some(one) = kata.get() {
+                                    rows.push(one);
+                                }
+                            }
+                            rows.into_iter().map(|row| {
+                                let id = kata_id(&row);
+                                let title = text(&row, "title");
+                                view! {
+                                    <option value=id.clone()>{format!("{title} · {}", short_id(Some(&id)))}</option>
+                                }
+                            }).collect_view()
+                        }}
+                    </select></label>
+                {move || {
+                    if katas.get().is_empty() && kata.get().is_none() && kata_list_error.get().is_none() {
+                        Some(view! {
+                            <Empty message="No kata is in this tenant yet; open one in Kata queue, or name a kata id below.".to_owned()/>
+                        })
+                    } else {
+                        None
+                    }
+                }}
+                <div class="grid-2">
+                    <label class="field"><span>"Kata id"</span>
+                        <input class="inp" aria-label="Kata id" prop:value=move || form.kata_id.get()
+                            on:input=move |event| form.kata_id.set(input_value(&event))/></label>
+                    <div class="field"><span>" "</span><button class="btn small" on:click=lookup>"Read the kata"</button></div>
+                </div>
+                {move || match kata.get() {
+                    None => view! {
+                        <Empty message="Select a kata to see its six Gets.".to_owned()/>
+                    }.into_any(),
+                    Some(view) => {
+                        let id = short_id(view.get("id").and_then(Value::as_str));
+                        let title = text(&view, "title");
+                        let status = text(&view, "status");
+                        let prediction = view
+                            .get("prediction")
+                            .and_then(Value::as_str)
+                            .map(str::to_owned)
+                            .unwrap_or_else(|| "—".to_owned());
+                        let preregistration = get_record(&view, "hypothesis")
+                            .map(|record| get_content_text(&record));
+                        view! {
+                            <div data-testid="six-gets-view">
+                                <div class="ph"><span>{format!("Six Gets · {id}")}</span><StatusPill status=status/></div>
+                                <p class="muted">{title}</p>
+                                <p class="muted">
+                                    "Go to See → Grasp the Situation → Get to Solution → Get to Standardization → Get to Sustainability → Get to Stretch."
+                                </p>
+                                {SIX_GETS.into_iter().map(|(key, label, action)| {
+                                    let record = get_record(&view, key);
+                                    let recorded = record.is_some();
+                                    let evidence = record
+                                        .as_ref()
+                                        .map(get_content_text)
+                                        .unwrap_or_else(|| "Pending".to_owned());
+                                    let state = if recorded { "recorded".to_owned() } else { "pending".to_owned() };
+                                    view! {
+                                        <div class="callout" data-testid=format!("six-get-{key}")>
+                                            <div class="hd">{label}</div>
+                                            <div>{evidence}</div>
+                                            <div class="mono muted">{action}</div>
+                                            <StatusPill status=state/>
+                                        </div>
+                                    }
+                                }).collect_view()}
+                                <p class="muted" data-testid="six-gets-preregistration">
+                                    {format!("Pre-registration prediction: {prediction}")}
+                                    {preregistration.map(|text| view! {
+                                        <span>{format!(" · hypothesis evidence: {text}")}</span>
+                                    })}
+                                </p>
+                            </div>
+                        }.into_any()
+                    }
+                }}
+            </section>
+            <section class="panel">
+                <div class="ph"><span>"Kata lifecycle"</span><span class="muted">"each write is an existing action"</span></div>
+                <label class="field"><span>"Observation (Go to See)"</span>
+                    <textarea class="inp" rows="2" aria-label="Observation" prop:value=move || form.observation.get()
+                        on:input=move |event| form.observation.set(area_value(&event))></textarea></label>
+                {(ctx.has_action("kata.observe")).then(|| view! {
+                    <button class="btn small" on:click=observe>"Record the observation"</button>
+                })}
+                <label class="field"><span>"Problem statement (Grasp the Situation)"</span>
+                    <textarea class="inp" rows="2" aria-label="Problem statement" prop:value=move || form.problem_statement.get()
+                        on:input=move |event| form.problem_statement.set(area_value(&event))></textarea></label>
+                {(ctx.has_action("kata.analyse")).then(|| view! {
+                    <button class="btn small" on:click=analyse>"Record the analysis"</button>
+                })}
+                <div class="grid-2">
+                    <label class="field"><span>"Pre-registered prediction"</span>
+                        <input class="inp" aria-label="Hypothesis prediction" prop:value=move || form.hypothesis_prediction.get()
+                            on:input=move |event| form.hypothesis_prediction.set(input_value(&event))/></label>
+                    <label class="field"><span>"Instrument version id (optional)"</span>
+                        <input class="inp" aria-label="Hypothesis instrument version id" prop:value=move || form.hypothesis_instrument.get()
+                            on:input=move |event| form.hypothesis_instrument.set(input_value(&event))/></label>
+                </div>
+                {(ctx.has_action("kata.hypothesise")).then(|| view! {
+                    <button class="btn small" on:click=hypothesise>"Pre-register the hypothesis"</button>
+                })}
+                <div class="grid-2">
+                    <label class="field"><span>"Candidate reference (Get to Solution)"</span>
+                        <input class="inp" aria-label="Candidate reference" prop:value=move || form.candidate_ref.get()
+                            on:input=move |event| form.candidate_ref.set(input_value(&event))/></label>
+                    <label class="field"><span>"Candidate description (optional)"</span>
+                        <input class="inp" aria-label="Candidate description" prop:value=move || form.candidate_description.get()
+                            on:input=move |event| form.candidate_description.set(input_value(&event))/></label>
+                </div>
+                {(ctx.has_action("kata.propose")).then(|| view! {
+                    <button class="btn small" on:click=propose>"Propose the candidate"</button>
+                })}
+                <div class="grid-2">
+                    <label class="field"><span>"Candidate run id"</span>
+                        <input class="inp" aria-label="Candidate run id" prop:value=move || form.candidate_run_id.get()
+                            on:input=move |event| form.candidate_run_id.set(input_value(&event))/></label>
+                    <label class="field"><span>"Baseline run id"</span>
+                        <input class="inp" aria-label="Baseline run id" prop:value=move || form.baseline_run_id.get()
+                            on:input=move |event| form.baseline_run_id.set(input_value(&event))/></label>
+                </div>
+                <label class="field"><span>"Metric key (optional)"</span>
+                    <input class="inp" aria-label="Metric key" prop:value=move || form.metric_key.get()
+                        on:input=move |event| form.metric_key.set(input_value(&event))/></label>
+                {(ctx.has_action("kata.measure")).then(|| view! {
+                    <button class="btn small" on:click=measure>"Measure the candidate"</button>
+                })}
+                <div class="grid-2">
+                    <label class="field"><span>"Standard reference (Get to Standardization)"</span>
+                        <input class="inp" aria-label="Standard reference" prop:value=move || form.standard_ref.get()
+                            on:input=move |event| form.standard_ref.set(input_value(&event))/></label>
+                    <label class="field"><span>"Standard description (optional)"</span>
+                        <input class="inp" aria-label="Standard description" prop:value=move || form.standard_description.get()
+                            on:input=move |event| form.standard_description.set(input_value(&event))/></label>
+                </div>
+                {(ctx.has_action("kata.standardise")).then(|| view! {
+                    <button class="btn small" on:click=standardise>"Standardise"</button>
+                })}
+                <div class="grid-2">
+                    <label class="field"><span>"Monitoring (Get to Sustainability)"</span>
+                        <input class="inp" aria-label="Monitoring" prop:value=move || form.monitoring.get()
+                            on:input=move |event| form.monitoring.set(input_value(&event))/></label>
+                    <label class="field"><span>"Regression guard"</span>
+                        <input class="inp" aria-label="Regression guard" prop:value=move || form.regression_guard.get()
+                            on:input=move |event| form.regression_guard.set(input_value(&event))/></label>
+                </div>
+                {(ctx.has_action("kata.sustain")).then(|| view! {
+                    <button class="btn small" on:click=sustain>"Record sustainability"</button>
+                })}
+                <label class="field"><span>"Stretch targets (Get to Stretch — one per line or comma-separated)"</span>
+                    <textarea class="inp" rows="2" aria-label="Stretch targets" prop:value=move || form.stretch_targets.get()
+                        on:input=move |event| form.stretch_targets.set(area_value(&event))></textarea></label>
+                {(ctx.has_action("kata.stretch")).then(|| view! {
+                    <button class="btn small" on:click=stretch>"Record the stretch"</button>
+                })}
+                {(!ctx.has_action("kata.observe") || !ctx.has_action("kata.measure")).then(|| view! {
+                    <p class="muted" role="note" data-testid="lifecycle-permission-absent">
+                        "A lifecycle action absent from this role's manifest is not offered here."
+                    </p>
+                })}
+                <p class="muted">
+                    "A Get is recorded only in the procedure's order: Go to See, Grasp the Situation, the pre-registered hypothesis, Get to Solution, the held-out measurement, then adoption opens Standardization, Sustainability and Stretch."
+                </p>
+            </section>
+        </div>
+    }
+    .into_any()
+}
+
+fn adoption_panel(
+    form: Form,
+    ctx: AppCtx,
+    notice: RwSignal<Option<String>>,
+    kata: RwSignal<Option<Value>>,
+    katas: RwSignal<Vec<Value>>,
+    kata_list_error: RwSignal<Option<String>>,
+) -> AnyView {
+    let select_kata = move |event: web_sys::Event| {
+        let id = select_value(&event);
+        form.kata_id.set(id.clone());
+        if let Some(row) = katas
+            .get_untracked()
+            .into_iter()
+            .find(|row| kata_id(row) == id)
+        {
+            kata.set(Some(row));
+        }
+    };
+    let adopt = move |_event: web_sys::MouseEvent| {
+        let mut id = form.kata_id.get().trim().to_owned();
+        if id.is_empty() {
+            id = selected_kata_id(kata);
+        }
+        if id.is_empty() {
+            notice.set(Some("Name the kata to adopt".to_owned()));
+            return;
+        }
+        let note = form.adopt_note.get().trim().to_owned();
+        let mut payload = json!({ "kata_id": id });
+        if !note.is_empty() {
+            payload["note"] = Value::String(note);
+        }
+        run_action(
+            ctx,
+            "kata.adopt",
+            payload,
+            notice,
+            move |output| apply_kata(katas, kata, output),
+            "Adoption decision recorded through kata.adopt.",
+        );
+    };
+
+    view! {
+        <div class="grid-2" style="margin-top:12px" data-testid="improve-adoption">
+            <section class="panel" data-testid="adoption-panel">
+                <div class="ph"><span>"Adoption"</span><span class="muted">"T5 · a person's gate"</span></div>
+                {move || {
+                    if let Some(error) = kata_list_error.get() {
+                        return view! { <p class="notice" role="alert">{error}</p> }.into_any();
+                    }
+                    let mut rows = katas.get();
+                    if rows.is_empty() {
+                        if let Some(one) = kata.get() {
+                            rows.push(one);
+                        }
+                    }
+                    if rows.is_empty() {
+                        return view! {
+                            <Empty message="No kata is in this tenant yet; open one in Kata queue.".to_owned()/>
+                        }.into_any();
+                    }
+                    view! {
+                        <table class="table" data-testid="adoption-table">
+                            <thead><tr><th>"Kata"</th><th>"Change"</th><th>"Measurement"</th><th>"Gate"</th><th>"State"</th></tr></thead>
+                            <tbody>
+                                {rows.into_iter().map(|row| {
+                                    let measurement = row.get("measurement").cloned().unwrap_or(Value::Null);
+                                    let adoption = row.get("adoption").cloned().unwrap_or(Value::Null);
+                                    let revert = row.get("revert").cloned().unwrap_or(Value::Null);
+                                    let state = if !revert.is_null() {
+                                        "reverted".to_owned()
+                                    } else if !adoption.is_null() {
+                                        "adopted".to_owned()
+                                    } else {
+                                        text(&row, "status")
+                                    };
+                                    let id = kata_id(&row);
+                                    view! {
+                                        <tr>
+                                            <td><span class="mono">{short_id(Some(&id))}</span> <span>{text(&row, "title")}</span></td>
+                                            <td>{text(&row, "target_ref")}</td>
+                                            <td>{measurement_summary(&measurement)}</td>
+                                            <td>{adoption_gate(&adoption, &revert)}</td>
+                                            <td><StatusPill status=state/></td>
+                                        </tr>
+                                    }
+                                }).collect_view()}
+                            </tbody>
+                        </table>
+                    }.into_any()
+                }}
+                <p class="muted">
+                    "Measurement is held-out; a training-only gain is reverted and a regression triggers a revert. Adoption prepares a procedure/prompt/job version; it does not publish it or change live runs."
+                </p>
+                <p class="muted">
+                    "The kata proposes; a person adopts. An adoption needs the human gate and a dual-control approver set where the tenant configures it."
+                </p>
+            </section>
+            <section class="panel">
+                <div class="ph"><span>"Adoption decision"</span><span class="muted">"kata.adopt"</span></div>
+                <label class="field"><span>"Kata"</span>
+                    <select aria-label="Adoption kata" prop:value=move || selected_kata_id(kata) on:change=select_kata>
+                        <option value="">"Selected kata"</option>
+                        {move || katas.get().into_iter().map(|row| {
+                            let id = kata_id(&row);
+                            let title = text(&row, "title");
+                            view! {
+                                <option value=id.clone()>{format!("{title} · {}", short_id(Some(&id)))}</option>
+                            }
+                        }).collect_view()}
+                    </select></label>
+                <label class="field"><span>"Kata id"</span>
+                    <input class="inp" aria-label="Adoption kata id" prop:value=move || form.kata_id.get()
+                        on:input=move |event| form.kata_id.set(input_value(&event))/></label>
+                <label class="field"><span>"Adoption note"</span>
+                    <input class="inp" aria-label="Adoption note" prop:value=move || form.adopt_note.get()
+                        on:input=move |event| form.adopt_note.set(input_value(&event))/></label>
+                {(ctx.has_action("kata.adopt")).then(|| view! {
+                    <button class="btn primary" on:click=adopt>"Adopt the kata"</button>
+                })}
+                {(!ctx.has_action("kata.adopt")).then(|| view! {
+                    <p class="muted" role="note" data-testid="permission-absent">
+                        "kata.adopt is not in this role's manifest, so an adoption decision cannot be recorded from here."
+                    </p>
+                })}
+                <p class="muted">
+                    "An adoption is recorded through kata.adopt and names the kata it decides; the server refuses a call that names no approved adoption gate."
+                </p>
             </section>
         </div>
     }

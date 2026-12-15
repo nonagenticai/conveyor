@@ -308,3 +308,181 @@ test("without coach.list the queue panel names the read", async ({ page }) => {
   await page.getByRole("tab", { name: "Coach" }).click();
   await expect(page.getByText(/coach\.list is not in this role's manifest/)).toBeVisible();
 });
+
+// conveyor#2728 — the five Improve tabs: Six Gets render from the kata, the adoption controls
+// are gated by the manifest, and an adopt decision is recorded through kata.adopt.
+const KATA_ID = "0190a5f0-0000-7000-8000-000000002728";
+
+function kataView(overrides: Record<string, unknown> = {}): Record<string, unknown> {
+  return {
+    id: KATA_ID,
+    job_binding_id: "0190a5f0-0000-7000-8000-000000000118",
+    release_hash: "a".repeat(64),
+    signature: "e2e-improve-depth",
+    title: "Reduce rework on identity contract changes",
+    target_surface: "procedure",
+    target_ref: "process:e2e-improve",
+    target_tenant_id: "0190a5f0-0000-7000-8000-000000000002",
+    status: "measured",
+    prediction: "first-pass yield +10 pp",
+    instrument_version_id: "0190a5f0-0000-7000-8000-000000000101",
+    instrument_kind: "eval",
+    instrument_id: null,
+    threshold: 0.8,
+    threshold_text: null,
+    baseline_version_id: null,
+    gets: [
+      {
+        get: "observe",
+        content: { observation: "Observed the contract edits that caused rework." },
+        recorded_by: null,
+        recorded_at: "2026-12-15T10:00:00Z",
+      },
+      {
+        get: "analyse",
+        content: { problem_statement: "Contract edits are not re-validated." },
+        recorded_by: null,
+        recorded_at: "2026-12-15T10:01:00Z",
+      },
+      {
+        get: "hypothesis",
+        content: {
+          prediction: "first-pass yield +10 pp",
+          instrument_version_id: "0190a5f0-0000-7000-8000-000000000101",
+        },
+        recorded_by: null,
+        recorded_at: "2026-12-15T10:02:00Z",
+      },
+      {
+        get: "solution",
+        content: { candidate_ref: "procedure:v8", description: "Add validation." },
+        recorded_by: null,
+        recorded_at: "2026-12-15T10:03:00Z",
+      },
+    ],
+    measurement: {
+      id: "0190a5f0-0000-7000-8000-0000000027a1",
+      split: "test",
+      metric_key: "first_pass_yield",
+      candidate_score: 0.92,
+      baseline_score: 0.8,
+      delta: 0.12,
+      verdict: "improved",
+    },
+    revert: null,
+    adoption: null,
+    version: 3,
+    created_at: "2026-12-15T09:00:00Z",
+    updated_at: "2026-12-15T10:03:00Z",
+    ...overrides,
+  };
+}
+
+async function improveAsKataAdmin(
+  page: Page,
+  request: APIRequestContext,
+): Promise<void> {
+  const members = await memberships(request);
+  const kata = members.find((membership) => membership.slug === "kata");
+  expect(kata, "the dev seed gives fr-test the kata tenant").toBeTruthy();
+  await asFrTest(page);
+  await page.goto("/improve");
+  await expect(page.getByRole("heading", { name: "Improve" })).toBeVisible();
+  await page.getByLabel("Active tenant").selectOption(kata!.tenant_id);
+}
+
+test("@verify=IMP1.1 [four-state][happy] the Six Gets render and an adopt decision is recorded through kata.adopt", async ({
+  page,
+  request,
+}) => {
+  let adopted: { input?: Record<string, unknown> } | undefined;
+  await page.route("**/api/actions/kata.list/invocations", (route) =>
+    route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({ output: [kataView()] }),
+    }),
+  );
+  await page.route("**/api/actions/kata.adopt/invocations", async (route) => {
+    adopted = route.request().postDataJSON() as { input?: Record<string, unknown> };
+    await route.fulfill({
+      status: 201,
+      contentType: "application/json",
+      body: JSON.stringify({
+        output: kataView({
+          status: "adopted",
+          version: 4,
+          adoption: {
+            id: "0190a5f0-0000-7000-8000-0000000027a2",
+            note: "evidence-backed gain",
+            adopted_by: "fr-test",
+            recorded_at: "2026-12-15T11:00:00Z",
+          },
+        }),
+      }),
+    });
+  });
+
+  await improveAsKataAdmin(page, request);
+
+  await page.getByRole("tab", { name: "Six Gets" }).click();
+  const six = page.getByTestId("six-gets-view");
+  for (const label of [
+    "Go to See",
+    "Grasp the Situation",
+    "Get to Solution",
+    "Get to Standardization",
+    "Get to Sustainability",
+    "Get to Stretch",
+  ]) {
+    await expect(six).toContainText(label);
+  }
+  await expect(page.getByTestId("six-get-observe")).toContainText("Observed the contract edits");
+  await expect(page.getByTestId("six-get-solution")).toContainText("procedure:v8");
+  await expect(page.getByRole("button", { name: "Record the observation" })).toBeVisible();
+
+  await page.getByRole("tab", { name: "Adoption" }).click();
+  await expect(page.getByTestId("adoption-table")).toContainText(
+    "Reduce rework on identity contract changes",
+  );
+  await expect(page.getByTestId("adoption-table")).toContainText("improved");
+  await page.getByLabel("Adoption note").fill("evidence-backed gain");
+  await expect(page.getByRole("button", { name: "Adopt the kata" })).toBeVisible();
+  await page.getByRole("button", { name: "Adopt the kata" }).click();
+
+  await expect(page.getByTestId("improve-notice")).toContainText(
+    "Adoption decision recorded through kata.adopt.",
+  );
+  expect(adopted?.input?.kata_id).toBe(KATA_ID);
+  expect(adopted?.input?.note).toBe("evidence-backed gain");
+  await expect(page.getByTestId("adoption-table")).toContainText(
+    "Adopted by fr-test: evidence-backed gain",
+  );
+});
+
+test("the adoption controls are gated by the manifest: without kata.adopt no adopt button", async ({
+  page,
+  request,
+}) => {
+  await page.route(/\/api\/actions$/, async (route) => {
+    const response = await route.fetch();
+    const body = (await response.json()) as { actions?: { name: string }[] };
+    body.actions = (body.actions ?? []).filter((entry) => entry.name !== "kata.adopt");
+    await route.fulfill({ response, body: JSON.stringify(body) });
+  });
+  await page.route("**/api/actions/kata.list/invocations", (route) =>
+    route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({ output: [kataView()] }),
+    }),
+  );
+
+  await improveAsKataAdmin(page, request);
+  await page.getByRole("tab", { name: "Adoption" }).click();
+  await expect(
+    page.getByText(/kata\.adopt is not in this role's manifest/),
+  ).toBeVisible();
+  await expect(page.getByRole("button", { name: "Adopt the kata" })).toHaveCount(0);
+  await expect(page.getByTestId("adoption-table")).toContainText("improved");
+});
