@@ -407,9 +407,9 @@
     },
     {
       "evidence": [
-        "apps/web/src/screens/tools.rs:246",
+        "apps/web/src/screens/tools.rs:271",
         "apps/web/e2e/tools.spec.ts",
-        "18 action literal(s) in apps/web/src/screens/tools.rs"
+        "21 action literal(s) in apps/web/src/screens/tools.rs"
       ],
       "id": "toolkits",
       "note": "",
@@ -420,9 +420,9 @@
     },
     {
       "evidence": [
-        "apps/web/src/screens/tools.rs:246",
+        "apps/web/src/screens/tools.rs:271",
         "apps/web/e2e/tools.spec.ts",
-        "18 action literal(s) in apps/web/src/screens/tools.rs"
+        "21 action literal(s) in apps/web/src/screens/tools.rs"
       ],
       "id": "tools",
       "note": "",
