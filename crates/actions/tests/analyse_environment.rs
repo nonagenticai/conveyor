@@ -20,8 +20,6 @@ use serde_json::{Value, json};
 struct RecordedRequest {
     method: String,
     path: String,
-    #[allow(dead_code)]
-    query: Option<String>,
     authorization: Option<String>,
 }
 
@@ -107,7 +105,6 @@ async fn handle(State(state): State<FixtureState>, request: Request) -> Response
         .push(RecordedRequest {
             method,
             path: path.clone(),
-            query,
             authorization,
         });
 
@@ -299,18 +296,6 @@ fn emitted_documents(body: &Value) -> Vec<(String, String, String, String)> {
             )
         })
         .collect()
-}
-
-fn identity_input(credential_secret: Option<&str>, users: Value) -> Value {
-    json!({
-        "credential_secret": credential_secret,
-        "realm": "demo",
-        "client": "demo-web",
-        "claim_names": ["email", "role"],
-        "role_values": ["operator"],
-        "users": users,
-        "check_mfa": true
-    })
 }
 
 fn environment_documents(target_url: &str, metadata: Value) -> Value {
