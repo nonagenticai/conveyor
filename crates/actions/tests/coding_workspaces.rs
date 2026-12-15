@@ -11,7 +11,7 @@ use std::sync::Arc;
 use axum::http::Uri;
 use serde_json::{Value, json};
 
-/// @verify=P1.1
+/// @verify=CNB-P1.1
 /// @verify=CW-1.1 — every workspace action POSTs to its coding route with the caller's tenant
 /// and the body verbatim.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
@@ -142,7 +142,7 @@ async fn every_workspace_action_dispatches_to_its_coding_route_with_the_tenant()
     task.abort();
 }
 
-/// @verify=P1.2 — the create schema mirrors the extended coding input fields.
+/// @verify=CNB-P1.2 — the create schema mirrors the extended coding input fields.
 #[test]
 fn the_coding_create_schema_mirrors_the_extended_input() {
     let registry = conveyor_actions::registry::registry();

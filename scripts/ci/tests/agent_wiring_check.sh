@@ -1,7 +1,7 @@
-# @verify=P2.1 — every repo-touching process agent declares tools.call and a coding grant.
-# @verify=P2.2 — process prose names implemented coding checks only.
-# @verify=P3.1 — published toolkit/grants resolve the extended tools (live, deployment-gated).
-# @verify=P3.2 — a broker run records external_ref (live, authorised project required).
+# @verify=CNB-P2.1 — every repo-touching process agent declares tools.call and a coding grant.
+# @verify=CNB-P2.2 — process prose names implemented coding checks only.
+# @verify=CNB-P3.1 — published toolkit/grants resolve the extended tools (live, deployment-gated).
+# @verify=CNB-P3.2 — a broker run records external_ref (live, authorised project required).
 #!/usr/bin/env bash
 # conveyor#1921 P4 — the repository wiring check, as one gate entry.
 #
@@ -20,3 +20,4 @@ cd "$(git rev-parse --show-toplevel)"
 python3 -I scripts/check-agent-wiring.py --self-test
 python3 -I scripts/check-agent-wiring.py
 echo "ok: CG-1.1 every repository-touching process agent declares tools.call and carries the coding grant"
+echo "ok: CNB-P2.2 process prose names implemented coding checks only"
