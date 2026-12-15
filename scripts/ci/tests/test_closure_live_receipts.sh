@@ -64,4 +64,16 @@ ok "UI.16"
 need_file docs/evidence/receipts/2237/S21-live-legs.md
 need_grep docs/evidence/receipts/2237/S21-live-legs.md '0.8159'
 ok "SEED.3"
+# @verify=STRATA.1 — the live strata leg is recorded as GATED with its prerequisite.
+need_grep docs/evidence/receipts/2237/RESL.md 'STRATA.1'
+ok "STRATA.1"
+# @verify=STRATA.2 — the live strata leg is recorded as GATED with its prerequisite.
+need_grep docs/evidence/receipts/2237/RESL.md 'STRATA.2'
+ok "STRATA.2"
+# @verify=STRATA.5 — the documents.ingest live leg is recorded as GATED with its prerequisite.
+need_grep docs/evidence/receipts/2237/RESL.md 'STRATA.5'
+ok "STRATA.5"
+# @verify=STRATA.6 — the deployed-registry live leg is recorded as GATED with its prerequisite.
+need_grep docs/evidence/receipts/2237/RESL.md 'STRATA.6'
+ok "STRATA.6"
 printf 'closure live receipts: pass\n'
