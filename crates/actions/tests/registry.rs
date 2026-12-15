@@ -203,7 +203,7 @@ use serde_json::{Value, json};
 /// `coding_workspaces.*` actions, conveyor#2568's `conversations.import_turns|upsert`
 /// actions, and this lane's internal `site.plan`, `site.publish` and `site.verify` actions at
 /// the 2026-12-15 merge: **956 actions, 909 internal + 47 external**.
-const EXPECTED: [&str; 956] = [
+const EXPECTED: [&str; 960] = [
     "actions.available",
     "actions.describe",
     "actions.list",
@@ -381,6 +381,7 @@ const EXPECTED: [&str; 956] = [
     "cadences.refine",
     "cadences.retro",
     "cadences.update",
+    "campaign.create",
     "capabilities.bind_knowledge",
     "capabilities.design",
     "capabilities.get",
@@ -633,6 +634,7 @@ const EXPECTED: [&str; 956] = [
     "laya.judge",
     "laya_configs.create",
     "laya_configs.list",
+    "lead.intake",
     "lean4.check",
     "lean4.elaborate",
     "lean4.prove",
@@ -975,6 +977,8 @@ const EXPECTED: [&str; 956] = [
     "runs.list",
     "runs.nudge",
     "runs.start",
+    "sales.advance",
+    "sales.approve",
     "schedules.list",
     "schedules.upsert",
     "scientific_formal.translate",
@@ -1328,7 +1332,7 @@ fn the_registry_is_exactly_the_declared_set() {
     // external `coding_workspaces.*` actions, conveyor#2568's two internal conversation actions
     // (`conversations.import_turns|upsert`), and this lane's internal `site.plan`, `site.publish`
     // and `site.verify` actions at the 2026-12-15 merge: 909 internal + 47 external = 956.
-    assert_eq!((internal, external), (909, 47));
+    assert_eq!((internal, external), (913, 47));
     println!(
         "registry: {} actions ({} internal, {} external), all consistent",
         registry.len(),

@@ -2671,6 +2671,11 @@ async fn seed_arch_contract(pg: &support::Pg, ctx: &Ctx, project: Uuid) -> Uuid 
                 kind: "delivery_contract".to_owned(),
                 phase_code: "f".to_owned(),
                 title: format!("Parity contract {}", Uuid::now_v7().simple()),
+                purpose: "govern the parity delivery".to_owned(),
+                scope: "parity delivery contract".to_owned(),
+                review_date: "2027-01-15"
+                    .parse()
+                    .expect("the fixture review date parses"),
                 body: json!({ "enacting_actions": ["architecture.contracts_approve"] }),
                 // The sweep runs actions as alice; a contract she approves must be one she did
                 // not request (#508).
@@ -4872,6 +4877,7 @@ fn samples(ctx: &Ctx) -> Vec<Sample> {
         plain("cadences.plan", json!({}), None),
         plain("cadences.refine", json!({}), None),
         plain("cadences.retro", json!({}), None),
+        plain("campaign.create", json!({}), None),
         plain("capabilities.design", json!({}), None),
         plain("capabilities.publish", json!({}), None),
         plain("cards.remove_feature", json!({}), None),
@@ -4899,6 +4905,7 @@ fn samples(ctx: &Ctx) -> Vec<Sample> {
         plain("jobs.release", json!({}), None),
         plain("jobs.retire", json!({}), None),
         plain("jobs.update", json!({}), None),
+        plain("lead.intake", json!({}), None),
         plain("media.captions", json!({}), None),
         plain("media.export_captions", json!({}), None),
         plain("media.generate_deck", json!({}), None),
@@ -4957,6 +4964,8 @@ fn samples(ctx: &Ctx) -> Vec<Sample> {
         plain("review.artifacts", json!({}), None),
         plain("review.reject", json!({}), None),
         plain("review.waive", json!({}), None),
+        plain("sales.advance", json!({}), None),
+        plain("sales.approve", json!({}), None),
         plain("service_endpoint.test", json!({}), None),
         plain("site.plan", json!({}), None),
         plain("site.publish", json!({}), None),
@@ -8942,6 +8951,9 @@ fn samples(ctx: &Ctx) -> Vec<Sample> {
                     "kind": "delivery_contract",
                     "phase_code": "f",
                     "title": "Parity delivery contract",
+                    "purpose": "parity contract",
+                    "scope": "parity delivery",
+                    "review_date": "2027-01-15",
                 })
             });
             expecting(sample, 201)

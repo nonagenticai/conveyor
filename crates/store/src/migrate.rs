@@ -794,6 +794,12 @@ mod tests {
                 // (0186_conversation_external.sql; renumbered from 0182 over main's
                 // 0182_schedule_identity .. 0185_tool_retirement at this merge).
                 (186, "conversation external".to_owned()),
+                // conveyor#2719 (AS-06.3): the contract request's purpose, scope and review date
+                // (0187_architecture_contract_metadata.sql).
+                (187, "architecture contract metadata".to_owned()),
+                // conveyor#2719 (AS-31/AS-33): campaign, lead and sales-transition rows
+                // (0188_campaign_lead_sales.sql).
+                (188, "campaign lead sales".to_owned()),
             ],
             "the embedded migration set is {embedded:?}; a wrong sqlx::migrate! path or a \
              file outside the set changes it"

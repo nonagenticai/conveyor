@@ -47,6 +47,8 @@ pub mod broker;
 pub mod build;
 // S15: the capability aggregate — `capabilities.*` and `capability_agents.*`.
 pub mod capability;
+// conveyor#2719 (AS-31): marketing campaign and lead intake.
+pub mod campaign;
 // S06d: the connector standard — grants, compiled defaults, the machine floor and adapters.
 pub mod channel;
 pub mod coach;
@@ -73,6 +75,7 @@ pub mod handlers;
 pub mod sheets;
 // Website authoring: `site.plan` folds a canonical snapshot into a deterministic plan before
 // `site.publish` renders it.
+pub mod sales;
 pub mod site;
 // T14 (#83): the estate import wave, its probe and the zero-use report — the toolkit catalogue
 // `tools.call` resolves against.

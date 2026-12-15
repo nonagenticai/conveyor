@@ -269,6 +269,10 @@
       "class": "write",
       "target": "crates/actions/tests/spine_msp.rs::msp_deletes_and_refusals"
     },
+    "campaign.create": {
+      "class": "write",
+      "target": "crates/actions/tests/campaign_lead.rs::a_brief_writes_one_campaign_and_one_typed_lead"
+    },
     "capabilities.bind_knowledge": {
       "class": "write",
       "target": "crates/actions/tests/capability.rs::binding_is_an_upsert_and_appends_the_event"
@@ -868,6 +872,10 @@
     "laya_configs.create": {
       "class": "write",
       "target": "crates/actions/tests/decision_ladder.rs::a_laya_config_defaults_to_fifteen_hundred_ms"
+    },
+    "lead.intake": {
+      "class": "write",
+      "target": "crates/actions/tests/campaign_lead.rs::a_lead_without_consent_or_owner_is_refused"
     },
     "lessons.promote": {
       "class": "write",
@@ -1560,6 +1568,14 @@
     "runs.start": {
       "class": "write",
       "target": "crates/actions/tests/presence.rs::presence_names_the_working_run_and_reports_the_queued_one_as_not_working"
+    },
+    "sales.advance": {
+      "class": "write",
+      "target": "crates/actions/tests/sales_lead_order.rs::a_qualified_lead_advances_to_an_order"
+    },
+    "sales.approve": {
+      "class": "write",
+      "target": "crates/actions/tests/sales_lead_order.rs::a_job_cannot_approve_its_own_sale"
     },
     "secrets.create": {
       "class": "write",
