@@ -1356,12 +1356,12 @@ pub fn RolePresetPicker() -> impl IntoView {
             data-testid="role-preset-control"
             style="display:flex;flex-direction:column;gap:4px;margin-bottom:10px"
         >
-            <label for="role-preset-select" class="muted mono">"view preset"</label>
+            <label for="role-preset-select" class="muted mono">"perspective preset"</label>
             <select
                 id="role-preset-select"
                 data-testid="role-preset"
-                aria-label="View preset"
-                title="Role view preset"
+                aria-label="Perspective preset"
+                title="Perspective preset"
                 on:change=on_change
                 style="width:100%"
             >
