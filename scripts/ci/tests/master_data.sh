@@ -10,6 +10,7 @@
 # @verify=DATA-MDM.2 an entity declaring two systems of record is refused by name
 # @verify=DATA-MDM.3 a crosswalk lookup returns system, external id, source and approval state
 # @verify=DATA-MDM.4 an unresolved duplicate identity is reported and no copied row is stored
+# @verify=DATA-MDM.5 the master and crosswalk reads are served data.* operations
 set -uo pipefail
 
 ROOT="$(git rev-parse --show-toplevel 2>/dev/null || pwd)"
@@ -258,6 +259,57 @@ if [ "$rc" -ne 0 ] && printf '%s\n' "$out" | grep -q "copied row is refused"; th
 else
   echo "$out"
   bad "DATA-MDM.4 the copied-row fixture was not refused"
+fi
+
+# ── DATA-MDM.5 — the master and crosswalk reads are served data.* operations ────────────────
+if python3 -I - <<'PY'
+import json, pathlib, re, sys
+lock = json.load(open("served-spec.lock.json", encoding="utf-8"))["operations"]
+expected = [
+    "POST /api/actions/data.master_list/invocations",
+    "POST /api/actions/data.crosswalk_get/invocations",
+]
+for key in expected:
+    value = lock.get(key)
+    if not isinstance(value, str) or not re.fullmatch(r"[0-9a-f]{64}", value):
+        print("missing or malformed served-spec operation:", key)
+        sys.exit(1)
+dump = json.load(open("docs/design/data/actions.json", encoding="utf-8"))["actions"]
+for name in ("data.master_list", "data.crosswalk_get"):
+    if name not in dump:
+        print("missing registered action:", name)
+        sys.exit(1)
+source = pathlib.Path("crates/actions/src/data_master.rs").read_text(encoding="utf-8")
+for name in ("data.master_list", "data.crosswalk_get"):
+    if f'name = "{name}"' not in source:
+        print("action declaration absent:", name)
+        sys.exit(1)
+for token in ('kind = "internal"', 'effect = "read"', 'scopes = ["documents:read"]'):
+    if token not in source:
+        print("action declaration lacks", token)
+        sys.exit(1)
+if "http://" in source or "https://" in source or "/api/" in source:
+    print("master-data actions must not add a private endpoint")
+    sys.exit(1)
+registry = pathlib.Path("crates/actions/tests/registry.rs").read_text(encoding="utf-8")
+for name in ("data.crosswalk_get", "data.master_list"):
+    if f'"{name}"' not in registry:
+        print("registry mirror lacks", name)
+        sys.exit(1)
+store_path = pathlib.Path("crates/store/src/master_data.rs")
+if not store_path.exists():
+    print("store read seam absent")
+    sys.exit(1)
+store = store_path.read_text(encoding="utf-8")
+for table in ("master_entity", "source_of_truth_matrix", "identity_crosswalk"):
+    if table not in store:
+        print("store read seam does not read", table)
+        sys.exit(1)
+PY
+then
+  ok "DATA-MDM.5 the master and crosswalk reads are served data.* operations for the Data governance destination"
+else
+  bad "DATA-MDM.5 the master or crosswalk read is not served"
 fi
 
 echo "master_data: passed=$pass failed=$fail"

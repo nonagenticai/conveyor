@@ -203,7 +203,7 @@ use serde_json::{Value, json};
 /// `coding_workspaces.*` actions, conveyor#2568's `conversations.import_turns|upsert`
 /// actions, and this lane's internal `site.plan`, `site.publish` and `site.verify` actions at
 /// the 2026-12-15 merge: **956 actions, 909 internal + 47 external**.
-const EXPECTED: [&str; 956] = [
+const EXPECTED: [&str; 958] = [
     "actions.available",
     "actions.describe",
     "actions.list",
@@ -453,6 +453,8 @@ const EXPECTED: [&str; 956] = [
     "custom_fields.delete",
     "custom_fields.set_value",
     "custom_fields.update",
+    "data.crosswalk_get",
+    "data.master_list",
     "decision_options.create",
     "decision_options.get",
     "decision_options.publish",
@@ -1328,7 +1330,7 @@ fn the_registry_is_exactly_the_declared_set() {
     // external `coding_workspaces.*` actions, conveyor#2568's two internal conversation actions
     // (`conversations.import_turns|upsert`), and this lane's internal `site.plan`, `site.publish`
     // and `site.verify` actions at the 2026-12-15 merge: 909 internal + 47 external = 956.
-    assert_eq!((internal, external), (909, 47));
+    assert_eq!((internal, external), (911, 47));
     println!(
         "registry: {} actions ({} internal, {} external), all consistent",
         registry.len(),

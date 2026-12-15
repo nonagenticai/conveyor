@@ -206,6 +206,8 @@ pub mod retire;
 // and dismissed with a recorded reason, and reminded once after 24 hours.
 pub mod review;
 pub mod revision;
+// conveyor#2784 (C2/H2): the master entity register, source-of-truth matrix and identity crosswalk.
+pub mod master_data;
 // #1212: the served standards record's version, snapshot and refresh outbox.
 pub mod record;
 // T0 (SPEC_V2 §4, §10.3): industry, job catalogue, immutable release, binding and the
