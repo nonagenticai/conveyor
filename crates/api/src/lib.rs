@@ -488,12 +488,13 @@ mod tests {
         // 2026-12-13 merge, with #2423's `proofs.catalogue`, the #2359 lane's `run.gate` and
         // `tools.progress`, #2418's three internal per-clip studio operations
         // (`studio.clip_regenerate|clip_renarrate|clip_voiceover`), #2416's narration and
-        // audiobook actions, #2409's internal `media.inspect_app` action, and #2434's four
-        // internal `music.upload|update|delete|content` actions:
-        // 904 internal + 38 external = 942.
+        // audiobook actions, and #2409's internal `media.inspect_app` action;
+        // #2588 adds nine external `coding_workspaces.*` actions; #2634 adds four internal
+        // tools.* actions; and #2434 adds four internal `music.upload|update|delete|content`
+        // actions at the 2026-12-15 merge: 908 internal + 47 external = 955.
         assert_eq!(
             registry.len(),
-            942,
+            955,
             "the live registry: S04–S11 + S16 (216) + S17's 8 benchmark actions (224) + S13's 6 \
              workflows actions (230) + S19 Part B's 7 eval actions (237) + S13's 3 workflow_runs \
              (240) + S15's 3 knowledge/memory actions (243) + S15 step 5's 7 capability actions \

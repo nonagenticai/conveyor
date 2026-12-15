@@ -508,11 +508,7 @@ pub fn analyse(document: &Document, brand: &BrandFacts) -> Report {
     // No dedupe: each missing palette entry, unused family or voice term is a distinct item, and
     // the rubric's dedupe keys on `check_id`, so it would erase all but one of each.
     let scorecard = brand_scorecard(&findings);
-    Report {
-        url: document.url.clone(),
-        findings,
-        scorecard,
-    }
+    Report::new(document.url.clone(), findings, scorecard)
 }
 
 fn brand_finding(

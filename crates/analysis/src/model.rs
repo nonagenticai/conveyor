@@ -199,6 +199,29 @@ impl Finding {
     pub fn check_id(&self) -> &str {
         self.check_id.as_deref().unwrap_or_default()
     }
+
+    /// Record the intent the finding was produced for in its evidence, preserving any evidence
+    /// text the check already carries.
+    pub fn record_intent(&mut self, intent: &str) {
+        let marker = format!("intent: {intent}");
+        let already = self
+            .evidence
+            .as_deref()
+            .is_some_and(|evidence| evidence.contains(&marker));
+        if already {
+            return;
+        }
+        self.evidence = Some(match self.evidence.take() {
+            Some(existing) if !existing.trim().is_empty() => format!("{existing}; {marker}"),
+            _ => marker,
+        });
+    }
+
+    /// Builder form of [`Finding::record_intent`].
+    pub fn with_intent(mut self, intent: &str) -> Self {
+        self.record_intent(intent);
+        self
+    }
 }
 
 /// A letter grade, mapped from the score by [`rubric::grade`].
@@ -248,4 +271,46 @@ pub struct Report {
     pub url: String,
     pub findings: Vec<Finding>,
     pub scorecard: Scorecard,
+    /// The caller's stated intent, when the analysis was produced for one. Absent keeps the
+    /// original serialized shape unchanged.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub intent: Option<String>,
+    /// True when a requested enrichment (the LLM assessment) could not run and this report is
+    /// the deterministic fallback. A degraded report is still a successful, typed report.
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub degraded: bool,
+    /// Why the report is degraded; absent when it is not.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub degraded_reason: Option<String>,
+}
+
+fn is_false(value: &bool) -> bool {
+    !*value
+}
+
+impl Report {
+    /// A deterministic report with no intent and no degradation.
+    pub fn new(url: impl Into<String>, findings: Vec<Finding>, scorecard: Scorecard) -> Self {
+        Self {
+            url: url.into(),
+            findings,
+            scorecard,
+            intent: None,
+            degraded: false,
+            degraded_reason: None,
+        }
+    }
+
+    /// Attach the caller's stated intent.
+    pub fn with_intent(mut self, intent: Option<String>) -> Self {
+        self.intent = intent;
+        self
+    }
+
+    /// Mark the report as degraded because a requested enrichment could not run.
+    pub fn degraded(mut self, reason: impl Into<String>) -> Self {
+        self.degraded = true;
+        self.degraded_reason = Some(reason.into());
+        self
+    }
 }

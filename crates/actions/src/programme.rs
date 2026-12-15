@@ -1,21 +1,24 @@
 #![forbid(unsafe_code)]
-//! Programme ordering — a project may not start while a declared dependency is open, a delivery
+//! Programme ordering — a project may not start while a typed dependency blocks it, a delivery
 //! project may not start until its inception outputs are published, and a project may not close
 //! until every output it declares (`expected_outputs` and `closure_outputs`) is published.
 //!
-//! `project.meta.depends_on` is the programme's declared order (`seed/programme.json`, written
-//! by the seed loader) and `project.meta.expected_outputs` is its output standard. Both are
-//! enforced at the two run-start paths, never left to the UI:
+//! The dependency authority is the typed `project_dependency` table (#2604): a `blocks` edge
+//! `from A to B` says A blocks B, and B may not start until A is `closed` or `archived`. Legacy
+//! `project.meta.depends_on` rows are backfilled to those edges by `seed_programme` and migration
+//! 0182; the gate never reads the meta key. `project.meta.expected_outputs` remains the project's
+//! output standard. Both are enforced at every start path, never left to the UI:
 //!
 //! * `process_runs.start` — a card's run (`crates/actions/src/process/runs.rs`);
-//! * `projects.execute` — the project's durable execution task.
+//! * `workflow_runs.start` — a workflow run (`crates/actions/src/workflow/runs.rs`);
+//! * `projects.execute` — the project's start-process run on its start card;
+//! * `wip.pull` — the board's pull into the active lane.
 //!
 //! The closure counterpart is enforced by `projects.close` (#302): the same declared outputs are
 //! re-read at close time, so a project cannot be closed with a missing output.
 //!
 //! A dependency is met when its project is `closed` or `archived` (an archived/superseded slice
-//! cannot gate a successor forever). A key that names no project fails closed: a programme with a
-//! dangling dependency is a data defect, not an unblocked project.
+//! cannot gate a successor forever).
 
 use std::collections::{BTreeSet, HashMap};
 
@@ -31,41 +34,13 @@ use uuid::Uuid;
 
 use crate::invoke::ActionError;
 
-/// The page size while walking the tenant's projects. The programme is 49 projects today; the loop is
-/// paginated so a larger tenant measures exactly the same way.
-const PAGE: i64 = 200;
-
-/// The dependency keys a project declares, trimmed, de-duplicated and in declaration order.
+/// Refuse with `409 blocked_by` unless every typed `blocks` dependency of the project is met.
 ///
-/// An edge is a bare key (the historical seed) or a typed `{"to": <KEY>, "kind": …}` object
-/// (the typed register, #1389); both name the same prerequisite.
-pub(crate) fn dependency_keys(meta: &Value) -> Vec<String> {
-    let mut keys: Vec<String> = Vec::new();
-    if let Some(items) = meta.get("depends_on").and_then(Value::as_array) {
-        for item in items {
-            let key = match item {
-                Value::String(key) => key.trim(),
-                Value::Object(map) => map
-                    .get("to")
-                    .or_else(|| map.get("project"))
-                    .and_then(Value::as_str)
-                    .map(str::trim)
-                    .unwrap_or_default(),
-                _ => "",
-            };
-            if !key.is_empty() && !keys.iter().any(|seen| seen == key) {
-                keys.push(key.to_owned());
-            }
-        }
-    }
-    keys
-}
-
-/// Refuse with `409 blocked_by` unless every project named in `meta.depends_on` is met.
-///
-/// The error names the project and the open keys, so the console and an agent see the same
-/// reason. With no dependencies the call is a no-op and the existing start behaviour is
-/// unchanged.
+/// A `project_dependency` edge `from_project → to_project` of kind `blocks` says the source
+/// blocks the target. The dependents of `project_id` are the edges whose `to_project` is the
+/// project; each blocker's project status decides whether the edge is met (`closed` or
+/// `archived`). The error names the project and the open blockers, so the console and an agent
+/// see the same reason. With no blocking edges the call is a no-op.
 pub(crate) async fn assert_dependencies_met(
     tx: &mut PgConnection,
     tenant: TenantId,
@@ -78,43 +53,26 @@ pub(crate) async fn assert_dependencies_met(
             ActionError::internal()
         })?
         .ok_or_else(|| ActionError::resource_not_found("project"))?;
-    let waits_on = dependency_keys(&project.meta);
-    if waits_on.is_empty() {
-        return Ok(());
-    }
-
-    let mut all: Vec<Project> = Vec::new();
-    let mut after: Option<(String, Uuid)> = None;
-    loop {
-        let page = project_store::list_projects_tx(
-            &mut *tx,
-            tenant,
-            after.as_ref().map(|(key, id)| (key.as_str(), *id)),
-            PAGE,
-        )
-        .await
-        .map_err(|error| {
-            tracing::error!(%error, "programme: list projects");
-            ActionError::internal()
-        })?;
-        let count = page.len();
-        if let Some(last) = page.last() {
-            after = Some((last.key.clone(), last.id));
-        }
-        all.extend(page);
-        if count < PAGE as usize {
-            break;
-        }
-    }
-
-    let by_key: HashMap<&str, &Project> = all.iter().map(|p| (p.key.as_str(), p)).collect();
-    let open: Vec<String> = waits_on
+    let blockers: Vec<(String, String)> = sqlx::query_as(
+        "SELECT blocker.key, blocker.status
+           FROM project_dependency d
+           JOIN project blocker
+             ON blocker.tenant_id = d.tenant_id AND blocker.id = d.from_project
+          WHERE d.tenant_id = $1 AND d.to_project = $2 AND d.kind = 'blocks'
+          ORDER BY blocker.key, blocker.id",
+    )
+    .bind(tenant.as_uuid())
+    .bind(project_id)
+    .fetch_all(&mut *tx)
+    .await
+    .map_err(|error| {
+        tracing::error!(%error, "programme: read project dependencies");
+        ActionError::internal()
+    })?;
+    let open: Vec<String> = blockers
         .into_iter()
-        .filter(|key| {
-            by_key
-                .get(key.as_str())
-                .is_none_or(|dependency| !is_met(&dependency.status))
-        })
+        .filter(|(_, status)| !is_met(status))
+        .map(|(key, _)| key)
         .collect();
     if open.is_empty() {
         return Ok(());
@@ -387,13 +345,31 @@ pub(crate) async fn assert_closure_outputs_published(
     ))
 }
 
-/// The one build-start gate both run paths call, so they cannot diverge: the programme's declared
-/// order first, then the inception outputs.
+/// The one project-start authority every launch path calls, so they cannot diverge: the project
+/// must be active, then its tranche must be authorised, then its typed `blocks` dependencies
+/// must be met, then its inception outputs must be published.
 pub(crate) async fn assert_project_can_start(
     tx: &mut PgConnection,
     tenant: TenantId,
     project_id: Uuid,
 ) -> Result<(), ActionError> {
+    let project = project_store::get_project_tx(&mut *tx, tenant, project_id)
+        .await
+        .map_err(|error| {
+            tracing::error!(%error, "programme: read project");
+            ActionError::internal()
+        })?
+        .ok_or_else(|| ActionError::resource_not_found("project"))?;
+    if project.status != "active" {
+        return Err(ActionError::new(
+            409,
+            "project_not_active",
+            format!(
+                "project {} is not active ({}); only an active project can start work",
+                project.key, project.status
+            ),
+        ));
+    }
     // T10 (#82): the MSP order comes first — the sponsoring group authorises the tranche
     // before any project in it starts.
     conveyor_store::spine::assert_project_tranche_authorised_tx(&mut *tx, tenant, project_id)
@@ -417,9 +393,9 @@ pub(crate) async fn assert_project_can_start(
 
 /// The project's reopen timestamp, when the retrospective rework reopened it.
 ///
-/// `projects.reopen` writes this with the reason and the decision reference. The closure gate is
-/// per lifecycle: a gate created before the reopen cannot authorise the new close, so the close
-/// gate reads only the gates created after this instant.
+/// `projects.reopen` writes this with the reason, the decision reference, the measured cost and
+/// the scope. The closure gate is per lifecycle: a gate created before the reopen cannot
+/// authorise the new close, so the close gate reads only the gates created after this instant.
 pub(crate) fn reopened_at(project: &Project) -> Option<chrono::DateTime<chrono::Utc>> {
     project
         .meta
@@ -1261,7 +1237,7 @@ mod tests {
 
     use super::{
         architecture_track, closure_outputs, closure_review_items_are_none,
-        closure_review_open_items, dependency_keys,
+        closure_review_open_items,
     };
 
     #[test]
@@ -1276,24 +1252,6 @@ mod tests {
         assert!(!architecture_track(
             &json!({"adm_profile": "", "track": "v2"})
         ));
-    }
-
-    #[test]
-    fn dependency_keys_trims_dedupes_and_reads_typed_edges() {
-        let meta = json!({"depends_on": [
-            "S00", " S00 ", "S01", 7, "", null,
-            {"to": "S02", "kind": "needs"}, {"to": "S00", "kind": "needs"},
-        ]});
-        assert_eq!(
-            dependency_keys(&meta),
-            vec!["S00".to_owned(), "S01".to_owned(), "S02".to_owned()]
-        );
-    }
-
-    #[test]
-    fn dependency_keys_absent_is_empty() {
-        assert!(dependency_keys(&json!({})).is_empty());
-        assert!(dependency_keys(&json!({"depends_on": "S00"})).is_empty());
     }
 
     #[test]

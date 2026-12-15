@@ -339,8 +339,9 @@ pub async fn snapshot_tx(
     .await?;
     let schedules = rows(
         &mut *conn,
-        "SELECT COALESCE(jsonb_agg(to_jsonb(t) ORDER BY t.kind), '[]'::jsonb) FROM (
-             SELECT id, kind, cron, timezone, enabled, next_run_at, last_run_at, version
+        "SELECT COALESCE(jsonb_agg(to_jsonb(t) ORDER BY t.kind, t.name), '[]'::jsonb) FROM (
+             SELECT id, kind, name, catch_up_policy, cron, timezone, enabled, next_run_at,
+                    last_run_at, version
                FROM schedule WHERE tenant_id = $1
          ) t",
         tenant_id,

@@ -1,0 +1,197 @@
+{
+  "version": 1,
+  "measured": "2026-12-14",
+  "note": "M7 caller probe matrix: one row per M1 disposition-register w2v-estate service and old application. The caller column names the recorded live caller (the orchestrator or the old application), never the toolkit's destination alias; replacement names the conveyor surface that carries the capability; toolkit/service/probe name the destination whose health path is probed live.",
+  "rows": [
+    {
+      "register_id": "CI-D16",
+      "surface": "site-analysis service",
+      "caller": "w2v-orchestrator",
+      "replacement": "analyse.*",
+      "toolkit": "webscraper",
+      "service": "webscraper",
+      "probe": "/health",
+      "evidence": "docs/plans/merqi/M1/duplication-map.md DM-10/DM-12; docs/plans/merqi/M1/disposition-register.md CI-D16"
+    },
+    {
+      "register_id": "CI-D17",
+      "surface": "browser and ffmpeg producers",
+      "caller": "w2v-orchestrator",
+      "replacement": "media.*",
+      "toolkit": "media_discovery",
+      "service": "media_discovery",
+      "probe": "/health",
+      "evidence": "docs/plans/merqi/M1/duplication-map.md DM-05/DM-08; docs/plans/merqi/M1/disposition-register.md CI-D17"
+    },
+    {
+      "register_id": "CI-D18",
+      "surface": "slide/deck service",
+      "caller": "w2v-orchestrator",
+      "replacement": "decks.render, media.generate_deck",
+      "toolkit": "unlimited_svg",
+      "service": "unlimited_svg",
+      "probe": "/health",
+      "evidence": "docs/plans/merqi/M1/duplication-map.md DM-03; docs/plans/merqi/M1/disposition-register.md CI-D18"
+    },
+    {
+      "register_id": "CI-D19",
+      "surface": "content service",
+      "caller": "w2v-orchestrator",
+      "replacement": "produce.script",
+      "toolkit": "inference",
+      "service": "inference",
+      "probe": "/health",
+      "evidence": "docs/plans/merqi/M1/duplication-map.md DM-01; docs/plans/merqi/M1/disposition-register.md CI-D19"
+    },
+    {
+      "register_id": "CI-D20",
+      "surface": "the Studio SPA",
+      "caller": "w2v-orchestrator",
+      "replacement": "apps/web (conveyor client surface)",
+      "toolkit": "conveyor_web",
+      "service": "conveyor_web",
+      "probe": "/health",
+      "evidence": "docs/plans/merqi/M1/disposition-register.md CI-D20; docs/plans/merqi/M1/drop-register.md DR-01"
+    },
+    {
+      "register_id": "CI-D21",
+      "surface": "app-inspection service",
+      "caller": "w2v-orchestrator",
+      "replacement": "analyse.inspect",
+      "toolkit": "webscraper",
+      "service": "webscraper",
+      "probe": "/health",
+      "evidence": "docs/plans/merqi/M1/disposition-register.md CI-D21; docs/plans/merqi/M1/drop-register.md DR-02"
+    },
+    {
+      "register_id": "CI-D22",
+      "surface": "image/video generation fan-out service",
+      "caller": "w2v-orchestrator",
+      "replacement": "media.generate_image, media.generate_video",
+      "toolkit": "image_gen",
+      "service": "image_gen",
+      "probe": "/health",
+      "evidence": "docs/plans/merqi/M1/duplication-map.md DM-15; docs/plans/merqi/M1/disposition-register.md CI-D22"
+    },
+    {
+      "register_id": "CI-D23",
+      "surface": "video-publish operation",
+      "caller": "w2v-orchestrator",
+      "replacement": "youtube.*",
+      "toolkit": "youtube",
+      "service": "youtube",
+      "probe": "/health",
+      "evidence": "docs/plans/merqi/M1/duplication-map.md DM-17; docs/plans/merqi/M1/disposition-register.md CI-D23"
+    },
+    {
+      "register_id": "CI-D24",
+      "surface": "website-redesign service",
+      "caller": "w2v-orchestrator",
+      "replacement": "produce.redesign",
+      "toolkit": "inference",
+      "service": "inference",
+      "probe": "/health",
+      "evidence": "docs/plans/merqi/M1/disposition-register.md CI-D24; docs/plans/merqi/M1/drop-register.md DR-05"
+    },
+    {
+      "register_id": "CI-D25",
+      "surface": "six predecessor microservices",
+      "caller": "w2v-orchestrator",
+      "replacement": "analyse.*, produce.script",
+      "toolkit": "scientific",
+      "service": "scientific",
+      "probe": "/health",
+      "evidence": "docs/plans/merqi/M1/duplication-map.md DM-25; docs/plans/merqi/M2/capability-map.md §3.2"
+    },
+    {
+      "register_id": "CI-D26",
+      "surface": "shared Python library of the w2v stack",
+      "caller": "w2v-orchestrator",
+      "replacement": "crates/analysis, crates/produce",
+      "toolkit": "scientific",
+      "service": "scientific",
+      "probe": "/health",
+      "evidence": "docs/plans/merqi/M1/disposition-register.md CI-D26; docs/plans/merqi/M1/drop-register.md DR-07"
+    },
+    {
+      "register_id": "CI-D27",
+      "surface": "the orchestrator service itself",
+      "caller": "w2v-orchestrator",
+      "replacement": "procedures.*, runs.*",
+      "toolkit": "coding",
+      "service": "coding",
+      "probe": "/health",
+      "evidence": "docs/plans/merqi/M1/duplication-map.md DM-21; docs/plans/merqi/M1/disposition-register.md CI-D27"
+    },
+    {
+      "register_id": "CI-D28",
+      "surface": "thin speech fan-out service",
+      "caller": "w2v-orchestrator",
+      "replacement": "produce.speech",
+      "toolkit": "speech",
+      "service": "tts",
+      "probe": "/health",
+      "evidence": "docs/plans/merqi/M1/duplication-map.md DM-02; docs/plans/merqi/M1/disposition-register.md CI-D28"
+    },
+    {
+      "register_id": "CI-D29",
+      "surface": "video measurement service",
+      "caller": "w2v-orchestrator",
+      "replacement": "media.analyze_video, media.analyze_audio, media.ocr",
+      "toolkit": "transcription",
+      "service": "asr",
+      "probe": "/health",
+      "evidence": "docs/plans/merqi/M1/duplication-map.md DM-25; docs/plans/merqi/M1/disposition-register.md CI-D29"
+    },
+    {
+      "register_id": "CI-D30",
+      "surface": "video assembly producer",
+      "caller": "w2v-orchestrator",
+      "replacement": "media.produce_video",
+      "toolkit": "video_gen",
+      "service": "video_gen",
+      "probe": "/health",
+      "evidence": "docs/plans/merqi/M1/duplication-map.md DM-26; docs/plans/merqi/M1/disposition-register.md CI-D30"
+    },
+    {
+      "register_id": "D4-SALES",
+      "surface": "sales application",
+      "caller": "sales-application",
+      "replacement": "cards.*, documents.* (M3)",
+      "toolkit": "sales_app",
+      "service": "sales_app",
+      "probe": "/health",
+      "evidence": "docs/plans/merqi/00-INDEX.md (four source repositories, D4); docs/plans/merqi/M0/programme-brief.md §7"
+    },
+    {
+      "register_id": "D4-MARKETING",
+      "surface": "marketing application",
+      "caller": "marketing-application",
+      "replacement": "cards.*, procedures.* (M4)",
+      "toolkit": "marketing_app",
+      "service": "marketing_app",
+      "probe": "/health",
+      "evidence": "docs/plans/merqi/00-INDEX.md (four source repositories, D4); docs/plans/merqi/M0/programme-brief.md §7"
+    },
+    {
+      "register_id": "D4-GROWTH",
+      "surface": "growth application",
+      "caller": "twenty-crm",
+      "replacement": "approvals.*, capability_agents.* (M6)",
+      "toolkit": "growth_app",
+      "service": "growth_app",
+      "probe": "/health",
+      "evidence": "docs/plans/merqi/M0/decisions/D3-twenty-and-growth.md (growth runs inside Twenty); docs/plans/merqi/00-INDEX.md"
+    },
+    {
+      "register_id": "D4-TWENTY",
+      "surface": "Twenty CRM",
+      "caller": "marketing-application",
+      "replacement": "cards.* (native CRM cards, M6)",
+      "toolkit": "twenty_crm",
+      "service": "twenty_crm",
+      "probe": "/health",
+      "evidence": "docs/plans/merqi/M0/programme-brief.md §7 (marketing uses the CRM as system of record); docs/plans/merqi/M0/decisions/D3-twenty-and-growth.md"
+    }
+  ]
+}

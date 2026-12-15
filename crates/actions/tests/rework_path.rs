@@ -123,7 +123,13 @@ async fn reopen(
         .invoke(
             "projects.reopen",
             TOKEN,
-            json!({"id": id, "reason": reason, "decision_ref": decision_ref}),
+            json!({
+                "id": id,
+                "reason": reason,
+                "decision_ref": decision_ref,
+                "cost": "the measured rework cost",
+                "scope": "the retrospective rework of the project",
+            }),
             None,
             None,
             None,

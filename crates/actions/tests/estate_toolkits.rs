@@ -722,3 +722,48 @@ async fn the_research_and_lean_wave_publishes_once() {
     assert_eq!(code, 200, "{probe}");
     assert_eq!(probe["output"]["toolkits"][0]["probe"], "live", "{probe}");
 }
+
+/// @verify=CW-2.1 — the embedded coding toolkit declares the workspace tools and validates:
+/// every write tool names idempotency required and a read-back verification in the toolkit.
+#[test]
+fn the_coding_toolkit_declares_the_workspace_tools() {
+    let manifests = conveyor_actions::toolkits::manifest::manifests().expect("manifests validate");
+    let coding = manifests
+        .iter()
+        .find(|manifest| manifest.key == "coding")
+        .expect("coding toolkit");
+    let keys: Vec<&str> = coding.tools.iter().map(|tool| tool.key.as_str()).collect();
+    for expected in [
+        "jobs_create",
+        "jobs_get",
+        "workspace_create",
+        "workspace_status",
+        "workspace_tree",
+        "workspace_read",
+        "workspace_search",
+        "workspace_apply",
+        "workspace_import",
+        "workspace_diff",
+        "workspace_symbols",
+    ] {
+        assert!(
+            keys.contains(&expected),
+            "coding toolkit lacks {expected}: {keys:?}"
+        );
+    }
+    let actions = conveyor_actions::registry::registry();
+    for tool in &coding.tools {
+        let spec = actions
+            .get(tool.action.as_str())
+            .expect("tool action registered");
+        if spec.effect == conveyor_actions::spec::Effect::Write {
+            assert_eq!(
+                tool.idempotency.as_deref(),
+                Some("required"),
+                "{}",
+                tool.key
+            );
+            assert!(tool.verify.is_some(), "{} declares verification", tool.key);
+        }
+    }
+}

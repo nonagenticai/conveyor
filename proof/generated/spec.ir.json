@@ -28,6 +28,18 @@
     {
       "path": "proof/features/wave1-version.feature",
       "sha256": "efa795e593abcf760e739843c98ead8085fd717fd0582620783abb702a1cecea"
+    },
+    {
+      "path": "proof/features/wave2-effect.feature",
+      "sha256": "dc15eadb5340b40366d98ca8be53ac5756c91dabe3efb6dd81d0705bbff05d91"
+    },
+    {
+      "path": "proof/features/wave2-scope.feature",
+      "sha256": "8ea22d607a18c87b239553a5e3e31df065920d78902d2f067dc624047cac0b1d"
+    },
+    {
+      "path": "proof/features/wave2-wip.feature",
+      "sha256": "43cf45f5aba67ab064f53ec6d680b9e025d7a92f18e747756591351a602cbc84"
     }
   ],
   "scenarios": [
@@ -363,6 +375,174 @@
           "backend": "extracted",
           "name": "conveyor_proof_core.tolerated",
           "type": "AppliedVersionCase → Result Bool"
+        }
+      }
+    },
+    {
+      "verify": "WAVE2-EFFECT",
+      "key": "the-effect-order-is-ranked-and-a-binding-ceiling-narrows-only",
+      "feature": "the effect ceiling proved over the extracted Rust",
+      "file": "proof/features/wave2-effect.feature",
+      "steps": [
+        {
+          "kind": "given",
+          "text": "the Effect type and rank extracted by Aeneas from crates/proof-core",
+          "docstring": null,
+          "table": null,
+          "action": "effect.types_extracted",
+          "formal": true,
+          "reason": null
+        },
+        {
+          "kind": "when",
+          "text": "the generated statement quantifies over every ceiling and requested effect pair",
+          "docstring": null,
+          "table": null,
+          "action": "effect.pair_quantification",
+          "formal": true,
+          "reason": null
+        },
+        {
+          "kind": "then",
+          "text": "rank orders read < write < spend < destructive",
+          "docstring": null,
+          "table": null,
+          "action": "effect.rank_order",
+          "formal": true,
+          "reason": null
+        },
+        {
+          "kind": "then",
+          "text": "a binding ceiling permits exactly the requests at or below its rank",
+          "docstring": null,
+          "table": null,
+          "action": "effect.ceiling_permits",
+          "formal": true,
+          "reason": null
+        }
+      ],
+      "formal": true,
+      "obligation": {
+        "verify": "WAVE2-EFFECT",
+        "statement": "(∀ (e : Effect), Effect.rank e = Result.ok (documentedRankU8 e))\n  ∧ (∀ (ceiling requested : Effect),\n      conveyor_proof_core.ceiling_permits ceiling requested\n        = Result.ok (documentedCeilingPermits ceiling requested))\n",
+        "prologue": "/-- The four effect classes (read / write / destructive / spend) and \"a binding's ceiling\n    narrows only\" are documented in SPEC_V2 §11.4 and D45; the strict rank order\n    `read < write < spend < destructive` and the ceiling permitting exactly the requests at\n    or below its rank are documented on `Effect::rank`. This is the statement, not the\n    implementation. -/\ndef documentedEffectRank : Effect → Nat\n  | Effect.Read => 0\n  | Effect.Write => 1\n  | Effect.Spend => 2\n  | Effect.Destructive => 3\n\ndef documentedRankU8 : Effect → U8\n  | Effect.Read => 0#u8\n  | Effect.Write => 1#u8\n  | Effect.Spend => 2#u8\n  | Effect.Destructive => 3#u8\n\ndef documentedCeilingPermits (ceiling requested : Effect) : Bool :=\n  documentedEffectRank requested ≤ documentedEffectRank ceiling\n",
+        "theorem": "wave2_effect",
+        "link": {
+          "backend": "extracted",
+          "name": "conveyor_proof_core.ceiling_permits",
+          "type": "Effect → Effect → Result Bool"
+        }
+      }
+    },
+    {
+      "verify": "WAVE2-SCOPE",
+      "key": "every-scope-is-granted-to-exactly-the-roles-the-documented-rule-names",
+      "feature": "the scope authorisation table proved over the extracted Rust",
+      "file": "proof/features/wave2-scope.feature",
+      "steps": [
+        {
+          "kind": "given",
+          "text": "Role, Scope and granted_to extracted by Aeneas from crates/proof-core",
+          "docstring": null,
+          "table": null,
+          "action": "scope.types_extracted",
+          "formal": true,
+          "reason": null
+        },
+        {
+          "kind": "when",
+          "text": "the generated statement quantifies over every scope and role pair",
+          "docstring": null,
+          "table": null,
+          "action": "scope.pair_quantification",
+          "formal": true,
+          "reason": null
+        },
+        {
+          "kind": "then",
+          "text": "reads are open to viewer, member and admin",
+          "docstring": null,
+          "table": null,
+          "action": "scope.reads_open",
+          "formal": true,
+          "reason": null
+        },
+        {
+          "kind": "then",
+          "text": "writes follow the documented role rule with its eval, studio and lessons exceptions",
+          "docstring": null,
+          "table": null,
+          "action": "scope.writes_rule",
+          "formal": true,
+          "reason": null
+        }
+      ],
+      "formal": true,
+      "obligation": {
+        "verify": "WAVE2-SCOPE",
+        "statement": "(∀ (scope : Scope) (role : Role),\n  Scope.granted_to scope role = Result.ok (documentedGrant scope role))\n",
+        "prologue": "/-- The documented role→scope rule, from the `Scope::granted_to` doc comment and the\n    per-variant comments in `crates/proof-core/src/lib.rs` (with CONTRACT §20 for the\n    `evals:approve` sign-off exception, M5V §9.1 for `studio:write`/`studio:propose`, and D36\n    for `lessons:review`): reads are open to viewer, member, admin and kata_executor; work\n    writes are member/admin/kata_executor; platform-configuration writes are\n    admin/kata_executor (`kata_executor` is the synthetic admin-equivalent); and the literal\n    exceptions are `evals:approve` = Admin only, `studio:write` = Admin|Member,\n    `studio:propose` = KataExecutor, `lessons:review` = Admin|Member. This is the statement,\n    not a copy of the match arms. -/\ninductive DocumentedScopeClass where\n  | openRead : DocumentedScopeClass\n  | workWrite : DocumentedScopeClass\n  | platformWrite : DocumentedScopeClass\n  | evalsApprove : DocumentedScopeClass\n  | studioWrite : DocumentedScopeClass\n  | studioPropose : DocumentedScopeClass\n  | lessonsReview : DocumentedScopeClass\n\ndef documentedScopeClass : Scope → DocumentedScopeClass\n  | Scope.ActionsRead => .openRead\n  | Scope.MeRead => .openRead\n  | Scope.TenantsRead => .openRead\n  | Scope.MembersRead => .openRead\n  | Scope.DepartmentsRead => .openRead\n  | Scope.AuditRead => .openRead\n  | Scope.JobsRead => .openRead\n  | Scope.SchedulesRead => .openRead\n  | Scope.EventsRead => .openRead\n  | Scope.LicencesRead => .openRead\n  | Scope.ProjectsRead => .openRead\n  | Scope.BoardsRead => .openRead\n  | Scope.ListsRead => .openRead\n  | Scope.CardsRead => .openRead\n  | Scope.RunsRead => .openRead\n  | Scope.ApprovalsRead => .openRead\n  | Scope.AndonRead => .openRead\n  | Scope.NotificationsRead => .openRead\n  | Scope.GovernanceRead => .openRead\n  | Scope.CataloguesRead => .openRead\n  | Scope.RequestsRead => .openRead\n  | Scope.SearchRead => .openRead\n  | Scope.PortfolioRead => .openRead\n  | Scope.ModelRead => .openRead\n  | Scope.DocumentsRead => .openRead\n  | Scope.FeedbackRead => .openRead\n  | Scope.SecretsRead => .openRead\n  | Scope.ProcessesRead => .openRead\n  | Scope.PromptsRead => .openRead\n  | Scope.BenchmarksRead => .openRead\n  | Scope.InferenceRead => .openRead\n  | Scope.IntegrationsRead => .openRead\n  | Scope.WorkflowsRead => .openRead\n  | Scope.CapabilitiesRead => .openRead\n  | Scope.ToolsRead => .openRead\n  | Scope.OrganisationRead => .openRead\n  | Scope.CoachRead => .openRead\n  | Scope.LessonsRead => .openRead\n  | Scope.KataRead => .openRead\n  | Scope.OpsRead => .openRead\n  | Scope.StudioRead => .openRead\n  | Scope.RunsWrite => .workWrite\n  | Scope.ApprovalsWrite => .workWrite\n  | Scope.AndonWrite => .workWrite\n  | Scope.MessagesWrite => .workWrite\n  | Scope.NotificationsWrite => .workWrite\n  | Scope.GovernanceWrite => .workWrite\n  | Scope.RequestsWrite => .workWrite\n  | Scope.PortfolioWrite => .workWrite\n  | Scope.ModelWrite => .workWrite\n  | Scope.DocumentsWrite => .workWrite\n  | Scope.FeedbackWrite => .workWrite\n  | Scope.SecretsWrite => .workWrite\n  | Scope.ProcessesWrite => .workWrite\n  | Scope.BenchmarksWrite => .workWrite\n  | Scope.InferenceWrite => .workWrite\n  | Scope.IntegrationsWrite => .workWrite\n  | Scope.EvalsRead => .workWrite\n  | Scope.EvalsWrite => .workWrite\n  | Scope.WorkflowsWrite => .workWrite\n  | Scope.CapabilitiesWrite => .workWrite\n  | Scope.KataWrite => .workWrite\n  | Scope.LessonsWrite => .workWrite\n  | Scope.ChannelsWrite => .platformWrite\n  | Scope.CataloguesWrite => .platformWrite\n  | Scope.ActionsWrite => .platformWrite\n  | Scope.TenantsWrite => .platformWrite\n  | Scope.MembersWrite => .platformWrite\n  | Scope.DepartmentsWrite => .platformWrite\n  | Scope.JobsWrite => .platformWrite\n  | Scope.SchedulesWrite => .platformWrite\n  | Scope.ProjectsWrite => .platformWrite\n  | Scope.BoardsWrite => .platformWrite\n  | Scope.ListsWrite => .platformWrite\n  | Scope.CardsWrite => .platformWrite\n  | Scope.OrganisationWrite => .platformWrite\n  | Scope.ToolsWrite => .platformWrite\n  | Scope.PromptsWrite => .platformWrite\n  | Scope.OpsWrite => .platformWrite\n  | Scope.EvalsApprove => .evalsApprove\n  | Scope.StudioWrite => .studioWrite\n  | Scope.StudioPropose => .studioPropose\n  | Scope.LessonsReview => .lessonsReview\n\ndef documentedRoleAllows (cls : DocumentedScopeClass) (role : Role) : Bool :=\n  match cls with\n  | DocumentedScopeClass.openRead => true\n  | DocumentedScopeClass.workWrite =>\n    match role with\n    | Role.Admin => true\n    | Role.Member => true\n    | Role.KataExecutor => true\n    | Role.Viewer => false\n  | DocumentedScopeClass.platformWrite =>\n    match role with\n    | Role.Admin => true\n    | Role.KataExecutor => true\n    | Role.Member => false\n    | Role.Viewer => false\n  | DocumentedScopeClass.evalsApprove =>\n    match role with\n    | Role.Admin => true\n    | Role.Member => false\n    | Role.Viewer => false\n    | Role.KataExecutor => false\n  | DocumentedScopeClass.studioWrite =>\n    match role with\n    | Role.Admin => true\n    | Role.Member => true\n    | Role.Viewer => false\n    | Role.KataExecutor => false\n  | DocumentedScopeClass.studioPropose =>\n    match role with\n    | Role.KataExecutor => true\n    | Role.Admin => false\n    | Role.Member => false\n    | Role.Viewer => false\n  | DocumentedScopeClass.lessonsReview =>\n    match role with\n    | Role.Admin => true\n    | Role.Member => true\n    | Role.Viewer => false\n    | Role.KataExecutor => false\n\ndef documentedGrant (scope : Scope) (role : Role) : Bool :=\n  documentedRoleAllows (documentedScopeClass scope) role\n",
+        "theorem": "wave2_scope",
+        "link": {
+          "backend": "extracted",
+          "name": "Scope.granted_to",
+          "type": "Scope → Role → Result Bool"
+        }
+      }
+    },
+    {
+      "verify": "WAVE2-WIP",
+      "key": "admission-slots-are-uncapped-when-unlimited-and-never-exceed-the-cap",
+      "feature": "WIP admission proved over the extracted Rust",
+      "file": "proof/features/wave2-wip.feature",
+      "steps": [
+        {
+          "kind": "given",
+          "text": "the WIP slot function extracted by Aeneas from crates/proof-core",
+          "docstring": null,
+          "table": null,
+          "action": "wip.function_extracted",
+          "formal": true,
+          "reason": null
+        },
+        {
+          "kind": "when",
+          "text": "the generated statement quantifies over every cap and busy count",
+          "docstring": null,
+          "table": null,
+          "action": "wip.cap_quantification",
+          "formal": true,
+          "reason": null
+        },
+        {
+          "kind": "then",
+          "text": "an uncapped lane admits without a limit",
+          "docstring": null,
+          "table": null,
+          "action": "wip.uncapped_unlimited",
+          "formal": true,
+          "reason": null
+        },
+        {
+          "kind": "then",
+          "text": "a capped lane admits max(0, cap - busy) slots and never exceeds its cap",
+          "docstring": null,
+          "table": null,
+          "action": "wip.capped_slots",
+          "formal": true,
+          "reason": null
+        }
+      ],
+      "formal": true,
+      "obligation": {
+        "verify": "WAVE2-WIP",
+        "statement": "(∀ (limit : WipLimit) (busy : U32) (slots : WipSlots),\n  conveyor_proof_core.wip_slots limit busy = Result.ok slots →\n    documentedWipSlots limit busy slots)\n",
+        "prologue": "/-- The documented WIP admission rule: the `wip.pull` module doc in\n    `crates/actions/src/board/pull.rs` states the intake lane's live cards are selected up to\n    `wip_limit − active_count`, and the `wip_slots` doc comment in\n    `crates/proof-core/src/lib.rs` states an uncapped lane is unlimited while a capped lane\n    admits `max(0, cap - busy)` slots (Nat subtraction is truncated at zero) and never more\n    than its cap. This is the statement, not a copy of the implementation. -/\ndef documentedWipSlots (limit : WipLimit) (busy : U32) (slots : WipSlots) : Prop :=\n  match slots with\n  | WipSlots.Unlimited => limit = WipLimit.Unlimited\n  | WipSlots.Remaining n =>\n    match limit with\n    | WipLimit.Unlimited => False\n    | WipLimit.Capped cap =>\n      n.val = cap.val - busy.val ∧ n.val ≤ cap.val\n",
+        "theorem": "wave2_wip",
+        "link": {
+          "backend": "extracted",
+          "name": "conveyor_proof_core.wip_slots",
+          "type": "WipLimit → U32 → Result WipSlots"
         }
       }
     }

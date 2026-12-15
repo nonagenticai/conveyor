@@ -4,6 +4,12 @@
 //! @verify=M7-PROBE A probe proves the replacement works
 //! @verify=M7-DROP A retirement is signed and the service is retired
 //! @verify=M7-ABSENCE Absence is proven (live probe records not-found)
+//! @verify=M7-CALLER-MATRIX Every w2v-estate service and old application names its recorded live
+//! caller, a conveyor replacement, its probe and a typed probe result
+//! @verify=M7-DROP-REGISTER A drop-register entry is signed only after a passing probe, naming the
+//! probe result and the owner's decision; an entry whose probe has not passed is refused
+//! @verify=M7-LIVE-ABSENCE A live absence probe of a retired destination records not-found and
+//! closes its drop-register row, and `tools.probe` no longer walks the retired toolkit
 //!
 //! `cargo test -p conveyor-actions --test m7`.
 //!
@@ -17,6 +23,7 @@
 
 mod support;
 
+use std::collections::BTreeSet;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicUsize, Ordering};
 
@@ -123,6 +130,67 @@ async fn destination_stub() -> (String, Arc<AtomicUsize>) {
         let _ = axum::serve(listener, app).await;
     });
     (base, hits)
+}
+
+/// A loopback destination that answers every path with `status` and counts its requests.
+async fn status_stub(status: u16) -> (String, Arc<AtomicUsize>) {
+    let hits = Arc::new(AtomicUsize::new(0));
+    let recorded = Arc::clone(&hits);
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0")
+        .await
+        .expect("bind the status stub");
+    let base = format!(
+        "http://{}/",
+        listener.local_addr().expect("the status stub address")
+    );
+    let code = axum::http::StatusCode::from_u16(status).expect("a valid status");
+    let app = axum::Router::new().fallback(move || {
+        let recorded = Arc::clone(&recorded);
+        async move {
+            recorded.fetch_add(1, Ordering::SeqCst);
+            code
+        }
+    });
+    tokio::spawn(async move {
+        let _ = axum::serve(listener, app).await;
+    });
+    (base, hits)
+}
+
+/// Read the drop register through the action, returning its entries.
+async fn drop_register(running: &support::Running, input: Value) -> Vec<Value> {
+    let (status, body) = running
+        .invoke("tools.drop_register", TOKEN, input, None, None, None)
+        .await;
+    assert_eq!(status, 200, "the drop register: {body}");
+    output(&body)["entries"]
+        .as_array()
+        .expect("the drop register answers its entries")
+        .clone()
+}
+
+/// The latest toolkit row's status, read from the register surface.
+async fn toolkit_status(running: &support::Running, key: &str) -> String {
+    let (status, body) = running
+        .invoke(
+            "toolkits.list",
+            TOKEN,
+            json!({"page": {"limit": 200}}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "the toolkit register: {body}");
+    output(&body)["items"]
+        .as_array()
+        .expect("the toolkit register's items")
+        .iter()
+        .find(|row| row["key"] == key)
+        .unwrap_or_else(|| panic!("the toolkit {key} is in the register: {body}"))["status"]
+        .as_str()
+        .expect("the toolkit row's status")
+        .to_owned()
 }
 
 /// Retire the published `coding` toolkit under a real owner decision (`tools.retire`).
@@ -457,4 +525,515 @@ async fn m7_absence_proof() {
         .find(|row| row["key"] == CODING)
         .unwrap_or_else(|| panic!("the closed row is in the register: {closed}"));
     assert_eq!(row["status"], "retired", "{closed}");
+}
+
+/// @verify=M7-CALLER-MATRIX — the w2v caller probe matrix names the recorded live caller, a
+/// conveyor replacement, its probe and a typed probe result for every w2v-estate service and old
+/// application in the M1 disposition register.
+///
+/// The matrix is read from `tools.caller_matrix`'s own output. Every row's `caller` is a recorded
+/// live caller (the w2v orchestrator or an old application), asserted distinct from the toolkit's
+/// destination alias (`destination`/`toolkit`); every row names a replacement and a probe path;
+/// and `probe_result` is in the closed vocabulary `live | unreachable | unconfigured` with at
+/// least one of each exercised by a live loopback stub (200), a failing stub (500) and an unset
+/// destination. The stubs' hit counters prove one bounded HTTP request per stubbed row.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn m7_caller_matrix() {
+    let _serial = SERIAL.lock().await;
+    let (_pg, running, _seeded) = fixture().await;
+    publish_catalogue(&running).await;
+
+    // Every destination the seed names starts unset, so the unconfigured rows are deterministic
+    // whatever the host environment carries; three are then pointed at loopback stubs.
+    for key in [
+        "WEBSCRAPER",
+        "MEDIA_DISCOVERY",
+        "UNLIMITED_SVG",
+        "INFERENCE",
+        "CONVEYOR_WEB",
+        "IMAGE_GEN",
+        "YOUTUBE",
+        "CODING",
+        "TTS",
+        "ASR",
+        "SCIENTIFIC",
+        "VIDEO_GEN",
+        "SALES_APP",
+        "MARKETING_APP",
+        "GROWTH_APP",
+        "TWENTY_CRM",
+    ] {
+        support::unset_env(&format!("CONVEYOR_EXTERNAL_{key}_URL"));
+    }
+    let (live_base, live_hits) = destination_stub().await;
+    let (broken_base, broken_hits) = status_stub(500).await;
+    support::set_env("CONVEYOR_EXTERNAL_WEBSCRAPER_URL", &live_base);
+    support::set_env(CODING_URL, &live_base);
+    support::set_env("CONVEYOR_EXTERNAL_MEDIA_DISCOVERY_URL", &broken_base);
+    let (status, matrix) = running
+        .invoke("tools.caller_matrix", TOKEN, json!({}), None, None, None)
+        .await;
+    support::unset_env("CONVEYOR_EXTERNAL_WEBSCRAPER_URL");
+    support::unset_env(CODING_URL);
+    support::unset_env("CONVEYOR_EXTERNAL_MEDIA_DISCOVERY_URL");
+    assert_eq!(status, 200, "the caller matrix: {matrix}");
+
+    let out = output(&matrix);
+    assert!(
+        !text(out, "measured").is_empty(),
+        "the matrix records its measurement date: {matrix}"
+    );
+    let rows = out["rows"].as_array().expect("the matrix rows");
+    let recorded_callers = [
+        "w2v-orchestrator",
+        "sales-application",
+        "marketing-application",
+        "growth-application",
+        "twenty-crm",
+    ];
+    let mut register_ids = BTreeSet::new();
+    let mut live_rows = 0usize;
+    let mut unreachable_rows = 0usize;
+    let mut unconfigured_rows = 0usize;
+    for row in rows {
+        let register_id = text(row, "register_id");
+        assert!(
+            register_ids.insert(register_id.clone()),
+            "the register row {register_id} appears once: {matrix}"
+        );
+        let caller = text(row, "caller");
+        let destination = text(row, "destination");
+        let toolkit = text(row, "toolkit");
+        let replacement = text(row, "replacement");
+        let probe = text(row, "probe");
+        let result = text(row, "probe_result");
+        assert!(
+            !text(row, "surface").is_empty(),
+            "the row names the surface: {row}"
+        );
+        assert!(
+            recorded_callers.contains(&caller.as_str()),
+            "the caller is a recorded live caller, not a destination alias: {row}"
+        );
+        assert_ne!(
+            caller, destination,
+            "the caller column is the recorded live caller, not the toolkit destination alias: {row}"
+        );
+        assert_ne!(
+            caller, toolkit,
+            "the caller column is not the toolkit key: {row}"
+        );
+        assert!(
+            !replacement.is_empty(),
+            "every row names its conveyor replacement: {row}"
+        );
+        assert_eq!(probe, "/health", "the row names its health probe: {row}");
+        match result.as_str() {
+            "live" => {
+                live_rows += 1;
+                assert_eq!(row["http_status"].as_i64(), Some(200), "{row}");
+                assert!(row["latency_ms"].is_number(), "the probe timed: {row}");
+            }
+            "unreachable" => {
+                unreachable_rows += 1;
+                assert_eq!(row["http_status"].as_i64(), Some(500), "{row}");
+                assert!(row["detail"].is_string(), "the refusal names why: {row}");
+            }
+            "unconfigured" => {
+                unconfigured_rows += 1;
+                assert!(row.get("http_status").is_none(), "{row}");
+                assert!(
+                    text(row, "detail").contains("CONVEYOR_EXTERNAL_"),
+                    "the unconfigured row names the missing destination variable: {row}"
+                );
+            }
+            other => panic!("the probe result is a closed vocabulary word, got {other:?}: {row}"),
+        }
+    }
+    for id in [
+        "CI-D16",
+        "CI-D17",
+        "CI-D18",
+        "CI-D19",
+        "CI-D20",
+        "CI-D21",
+        "CI-D22",
+        "CI-D23",
+        "CI-D24",
+        "CI-D25",
+        "CI-D26",
+        "CI-D27",
+        "CI-D28",
+        "CI-D29",
+        "CI-D30",
+        "D4-SALES",
+        "D4-MARKETING",
+        "D4-GROWTH",
+        "D4-TWENTY",
+    ] {
+        assert!(
+            register_ids.contains(id),
+            "the matrix covers {id}: {matrix}"
+        );
+    }
+    assert!(live_rows >= 2, "the live stub proved live rows: {matrix}");
+    assert!(
+        unreachable_rows >= 1,
+        "the failing stub proved unreachable rows: {matrix}"
+    );
+    assert!(
+        unconfigured_rows >= 1,
+        "unset destinations stay typed: {matrix}"
+    );
+
+    let stubbed_live = rows
+        .iter()
+        .filter(|row| row["destination"] == "webscraper" || row["destination"] == "coding")
+        .count();
+    let stubbed_broken = rows
+        .iter()
+        .filter(|row| row["destination"] == "media_discovery")
+        .count();
+    assert_eq!(
+        live_hits.load(Ordering::SeqCst),
+        stubbed_live,
+        "one bounded probe per row against the live stub"
+    );
+    assert_eq!(
+        broken_hits.load(Ordering::SeqCst),
+        stubbed_broken,
+        "one bounded probe per row against the failing stub"
+    );
+}
+
+/// @verify=M7-DROP-REGISTER — a separate signed drop-register entry is recorded only after the
+/// service's retirement probe has passed, naming the probe result and the owner's decision; a
+/// drop entry whose probe has not passed is refused without retiring the service.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn m7_drop_register() {
+    let _serial = SERIAL.lock().await;
+    let (pg, running, seeded) = fixture().await;
+    publish_catalogue(&running).await;
+    let decision = owner_decision(&pg, &seeded).await;
+
+    // No recorded probe: the drop is refused without a drop entry or a status change.
+    let (status, refused) = running
+        .invoke(
+            "tools.drop_sign",
+            TOKEN,
+            json!({"toolkit_key": CODING, "decision_ref": decision}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 409, "{refused}");
+    assert_eq!(
+        output(&refused)["type"],
+        "probe_not_passed",
+        "a drop without a passing probe is refused, typed: {refused}"
+    );
+    assert!(
+        drop_register(&running, json!({})).await.is_empty(),
+        "a refused drop writes no drop-register entry"
+    );
+    assert_eq!(
+        toolkit_status(&running, CODING).await,
+        "published",
+        "a refused drop does not retire the service"
+    );
+
+    // A recorded unreachable probe is not passing either.
+    let (broken_base, _) = status_stub(500).await;
+    support::set_env(CODING_URL, &broken_base);
+    let (status, probe) = running
+        .invoke(
+            "tools.probe",
+            TOKEN,
+            json!({"toolkit": CODING}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    support::unset_env(CODING_URL);
+    assert_eq!(status, 200, "{probe}");
+    assert_eq!(
+        output(&probe)["toolkits"][0]["probe"],
+        "unreachable",
+        "{probe}"
+    );
+    let (status, refused) = running
+        .invoke(
+            "tools.drop_sign",
+            TOKEN,
+            json!({"toolkit_key": CODING, "decision_ref": decision}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 409, "{refused}");
+    assert_eq!(output(&refused)["type"], "probe_not_passed", "{refused}");
+    assert!(drop_register(&running, json!({})).await.is_empty());
+    assert_eq!(toolkit_status(&running, CODING).await, "published");
+
+    // A live probe passes; the owner decision is still validated.
+    let (base, hits) = destination_stub().await;
+    support::set_env(CODING_URL, &base);
+    let (status, probe) = running
+        .invoke(
+            "tools.probe",
+            TOKEN,
+            json!({"toolkit": CODING}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    support::unset_env(CODING_URL);
+    assert_eq!(status, 200, "{probe}");
+    assert_eq!(output(&probe)["toolkits"][0]["probe"], "live", "{probe}");
+    assert_eq!(hits.load(Ordering::SeqCst), 1, "one bounded health request");
+
+    let (status, refused) = running
+        .invoke(
+            "tools.drop_sign",
+            TOKEN,
+            json!({"toolkit_key": CODING, "decision_ref": Uuid::now_v7()}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 422, "{refused}");
+    assert_eq!(
+        output(&refused)["type"],
+        "decision_ref_invalid",
+        "a drop without its owner decision is refused, typed: {refused}"
+    );
+    assert!(drop_register(&running, json!({})).await.is_empty());
+
+    // Signed: a separate drop-register entry records the service, passing probe and decision,
+    // and the toolkit is retired in the same transaction.
+    let (status, signed) = running
+        .invoke(
+            "tools.drop_sign",
+            TOKEN,
+            json!({"toolkit_key": CODING, "decision_ref": decision}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "the signed drop: {signed}");
+    let entry = output(&signed);
+    assert_eq!(entry["toolkit_key"], CODING, "{signed}");
+    assert_eq!(entry["decision_ref"], json!(decision), "{signed}");
+    assert_eq!(entry["probe_result"], "live", "{signed}");
+    assert_eq!(entry["probe_http_status"].as_i64(), Some(200), "{signed}");
+    assert_eq!(entry["status"], "signed", "{signed}");
+    assert!(entry["id"].is_string(), "{signed}");
+    assert!(entry["signed_at"].is_string(), "{signed}");
+
+    let entries = drop_register(&running, json!({"toolkit_key": CODING})).await;
+    assert_eq!(entries.len(), 1, "the register carries the signed entry");
+    assert_eq!(entries[0]["id"], entry["id"], "the entry is read back");
+    assert_eq!(entries[0]["status"], "signed");
+    assert_eq!(entries[0]["decision_ref"], json!(decision));
+    assert_eq!(entries[0]["probe_result"], "live");
+    assert_eq!(
+        toolkit_status(&running, CODING).await,
+        "retired",
+        "the service is retired with its signed drop entry"
+    );
+
+    let (status, published) = running
+        .invoke(
+            "toolkits.list",
+            TOKEN,
+            json!({"status": "published", "page": {"limit": 200}}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{published}");
+    assert!(
+        output(&published)["items"]
+            .as_array()
+            .expect("the published page's items")
+            .iter()
+            .all(|row| row["key"] != CODING),
+        "a retired service is not on the published register: {published}"
+    );
+}
+
+/// @verify=M7-LIVE-ABSENCE — a live absence probe of a retired destination records not-found and
+/// closes its drop-register row, and `tools.probe` no longer walks the retired toolkit.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn m7_live_absence() {
+    let _serial = SERIAL.lock().await;
+    let (pg, running, seeded) = fixture().await;
+    publish_catalogue(&running).await;
+
+    // Record a live probe and sign the drop entry.
+    let (base, _) = destination_stub().await;
+    support::set_env(CODING_URL, &base);
+    let (status, probe) = running
+        .invoke(
+            "tools.probe",
+            TOKEN,
+            json!({"toolkit": CODING}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    support::unset_env(CODING_URL);
+    assert_eq!(status, 200, "{probe}");
+    assert_eq!(output(&probe)["toolkits"][0]["probe"], "live", "{probe}");
+    let decision = owner_decision(&pg, &seeded).await;
+    let (status, signed) = running
+        .invoke(
+            "tools.drop_sign",
+            TOKEN,
+            json!({"toolkit_key": CODING, "decision_ref": decision}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "the signed drop: {signed}");
+    assert_eq!(output(&signed)["status"], "signed", "{signed}");
+
+    // `tools.probe` no longer walks the retired toolkit: named, it is the typed unknown refusal;
+    // in the catalogue walk, it is absent.
+    let (status, refused) = running
+        .invoke(
+            "tools.probe",
+            TOKEN,
+            json!({"toolkit": CODING}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 422, "{refused}");
+    assert_eq!(
+        output(&refused)["type"],
+        "action-invalid-input",
+        "{refused}"
+    );
+    assert_eq!(
+        output(&refused)["errors"][0]["field"],
+        "toolkit",
+        "{refused}"
+    );
+    assert_eq!(
+        output(&refused)["errors"][0]["code"],
+        "unknown",
+        "{refused}"
+    );
+    let (status, walked) = running
+        .invoke(
+            "tools.probe",
+            TOKEN,
+            json!({"dry_run": true}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{walked}");
+    assert!(
+        output(&walked)["toolkits"]
+            .as_array()
+            .expect("the probe rows")
+            .iter()
+            .all(|row| row["key"] != CODING),
+        "the retired toolkit is no longer walked: {walked}"
+    );
+
+    // Unset destination: a typed unconfigured refusal leaving the entry signed.
+    let (status, refused) = running
+        .invoke(
+            "tools.absence_probe",
+            TOKEN,
+            json!({"toolkit_key": CODING}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 409, "{refused}");
+    assert_eq!(
+        output(&refused)["type"],
+        "destination_unconfigured",
+        "an unset retired destination is a typed refusal: {refused}"
+    );
+    let entries = drop_register(&running, json!({"toolkit_key": CODING})).await;
+    assert_eq!(entries[0]["status"], "signed");
+
+    // A destination still serving 2xx refuses to close the row and leaves it signed.
+    let (serving_base, serving_hits) = status_stub(200).await;
+    support::set_env(CODING_URL, &serving_base);
+    let (status, refused) = running
+        .invoke(
+            "tools.absence_probe",
+            TOKEN,
+            json!({"toolkit_key": CODING}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    support::unset_env(CODING_URL);
+    assert_eq!(status, 409, "{refused}");
+    assert_eq!(
+        output(&refused)["type"],
+        "destination_still_serving",
+        "a still-serving destination is a typed refusal: {refused}"
+    );
+    assert_eq!(
+        serving_hits.load(Ordering::SeqCst),
+        1,
+        "one bounded GET for the absence probe"
+    );
+    let entries = drop_register(&running, json!({"toolkit_key": CODING})).await;
+    assert_eq!(entries[0]["status"], "signed", "the row stays signed");
+    assert!(entries[0].get("closed_at").is_none());
+
+    // Destination gone: the 404 records not_found and closes the drop-register row.
+    let (absent_base, absent_hits) = status_stub(404).await;
+    support::set_env(CODING_URL, &absent_base);
+    let (status, closed) = running
+        .invoke(
+            "tools.absence_probe",
+            TOKEN,
+            json!({"toolkit_key": CODING}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    support::unset_env(CODING_URL);
+    assert_eq!(status, 200, "the live absence probe: {closed}");
+    let entry = output(&closed);
+    assert_eq!(entry["status"], "closed", "{closed}");
+    assert_eq!(entry["absence_result"], "not_found", "{closed}");
+    assert_eq!(entry["absence_http_status"].as_i64(), Some(404), "{closed}");
+    assert!(entry["absence_probed_at"].is_string(), "{closed}");
+    assert!(entry["closed_at"].is_string(), "{closed}");
+    assert_eq!(
+        absent_hits.load(Ordering::SeqCst),
+        1,
+        "one bounded GET for the absence probe"
+    );
+
+    let entries = drop_register(&running, json!({"toolkit_key": CODING})).await;
+    assert_eq!(entries.len(), 1);
+    assert_eq!(entries[0]["status"], "closed");
+    assert_eq!(entries[0]["absence_result"], "not_found");
+    assert!(entries[0]["closed_at"].is_string());
 }

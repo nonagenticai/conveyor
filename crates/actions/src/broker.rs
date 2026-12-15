@@ -39,7 +39,7 @@ use crate::invoke::{
     ActionError, Authority, HandlerCtx, InvokeOutcome, InvokeRequest, UsageContext, invoke,
 };
 use crate::registry::registry;
-use crate::spec::{ActionKind, Effect, FieldError, validate_input};
+use crate::spec::{ActionKind, Effect, FieldError, ceiling_permits, validate_input};
 use conveyor_domain::organisation::{ReleaseAnatomy, parse_release_anatomy};
 
 /// The largest destination body the broker passes through. A bigger answer is refused rather
@@ -522,7 +522,7 @@ async fn invoke_call(
             format!("the binding for {} carries an unknown ceiling", call.tool),
         )
     })?;
-    if effect.rank() > ceiling.rank() {
+    if !ceiling_permits(ceiling, effect) {
         return Err(ActionError::new(
             403,
             "tool_effect_forbidden",
@@ -724,27 +724,6 @@ async fn invoke_call(
     let request_bytes = serde_json::to_vec(&call.input)
         .ok()
         .and_then(|bytes| i32::try_from(bytes.len()).ok());
-    // A spend call must leave a cost-bearing ledger row, and the cost is derived from the
-    // handler's `inference_call`. The row is attributed to the run being budgeted: a caller that
-    // sent no usage context (a direct admin call) gets one, and a mis-named run is overridden.
-    // Non-spend tools keep the caller's own context: they write no priced row.
-    let mut usage = request.usage.clone();
-    if effect == Effect::Spend {
-        let usage = usage.get_or_insert(UsageContext {
-            caller_kind: conveyor_domain::inference::CallerKind::Other,
-            run_id: None,
-            run_step_id: None,
-            conversation_turn_id: None,
-            eval_run_id: None,
-            prompt_ref: None,
-            prompt_version: None,
-            prompt_sha256: None,
-            correlation_id: None,
-            benchmark_case_id: None,
-        });
-        usage.run_id = Some(run.run_id);
-        usage.run_step_id = run.run_step_id;
-    }
     // An estate tool's external action receives the tool's own input. A registered destination
     // receives the pinned source and operation — never a URL, never a caller's destination.
     let target_input = if registered {
@@ -760,12 +739,13 @@ async fn invoke_call(
         call.input.clone()
     };
     // A spend call must leave a cost-bearing ledger row, and the cost is derived from the
-    // handler's `inference_call`. The row is attributed to the run being budgeted: a caller that
-    // sent no usage context (a direct admin call) gets one, and a mis-named run is overridden.
-    // Non-spend tools keep the caller's own context: they write no priced row.
+    // handler's `inference_call`. A coding job call records its job id on the run's
+    // `external_ref`: a caller with no usage context (a direct HTTP/MCP call) gets one carrying
+    // the run the broker resolved from the body. Other non-spend tools keep the caller's own
+    // context so read/write authority checks stay exactly as the caller requested.
     let mut usage = request.usage.clone();
-    if effect == Effect::Spend {
-        let usage = usage.get_or_insert(UsageContext {
+    if effect == Effect::Spend || tool.handler_action == "coding_jobs.create" {
+        let target_usage = usage.get_or_insert(UsageContext {
             caller_kind: conveyor_domain::inference::CallerKind::Other,
             run_id: None,
             run_step_id: None,
@@ -777,8 +757,8 @@ async fn invoke_call(
             correlation_id: None,
             benchmark_case_id: None,
         });
-        usage.run_id = Some(run.run_id);
-        usage.run_step_id = run.run_step_id;
+        target_usage.run_id = Some(run.run_id);
+        target_usage.run_step_id = run.run_step_id;
     }
     let target_request = InvokeRequest {
         action: tool.handler_action.clone(),
