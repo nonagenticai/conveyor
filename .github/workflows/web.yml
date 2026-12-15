@@ -56,6 +56,7 @@ jobs:
           PUSH_BEFORE: ${{ github.event.before }}
           PUSH_HEAD: ${{ github.sha }}
           MQ_BASE: ${{ github.event.merge_group.base_sha }}
+          MQ_BASE_REF: ${{ github.event.merge_group.base_ref }}
           MQ_HEAD: ${{ github.event.merge_group.head_sha }}
         run: |
           set -euo pipefail
@@ -63,7 +64,17 @@ jobs:
           case "$EVENT_NAME" in
             pull_request) diff_range="${PR_BASE}...${PR_HEAD}" ;;
             push)         diff_range="${PUSH_BEFORE}..${PUSH_HEAD}" ;;
-            merge_group)  diff_range="${MQ_BASE}..${MQ_HEAD}" ;;
+            # #2674: HEADGREEN chains the queue commits (each entry on the previous entry), so
+            # base_sha..head sees only the last entry. Diff the whole stack from the base branch
+            # merge-base; an unreadable range falls through to the fail-safe gate=true branch.
+            merge_group)
+              mq_base="${MQ_BASE_REF#refs/heads/}"
+              if [ -n "$mq_base" ] && mb="$(git merge-base "origin/$mq_base" "$MQ_HEAD" 2>/dev/null)"; then
+                diff_range="${mb}..${MQ_HEAD}"
+              else
+                diff_range=""
+              fi
+              ;;
             workflow_dispatch) echo "ui=true" >> "$GITHUB_OUTPUT"; exit 0 ;;
             *)            exit 0 ;;
           esac

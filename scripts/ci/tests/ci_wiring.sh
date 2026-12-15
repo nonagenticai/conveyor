@@ -322,6 +322,85 @@ grep -qx 'generated_only=true' <<<"$c_mut" \
   || { echo "FAIL: mutation control did not reproduce the old single-entry classification: $c_mut"; fail=1; }
 echo "ok: ci-flow.queue-batch.6 merge_group classify diffs the whole HEADGREEN stack from the base branch"
 
+# The same HEADGREEN range rule applies to the walk and web classifiers: a multi-entry group
+# whose last entry touches neither apps/walk nor apps/web must still run the gate when an
+# EARLIER entry changed that tree.
+step_script() { # <workflow> <step-id> <outfile> -> the step's run: | block, dedented
+  python3 - "$1" "$2" "$3" <<'PYSTEP'
+import sys
+from pathlib import Path
+lines = Path(sys.argv[1]).read_text().splitlines()
+step_id, out = sys.argv[2], sys.argv[3]
+starts = [i for i, l in enumerate(lines) if l.strip() == f"- id: {step_id}"]
+if len(starts) != 1:
+    raise SystemExit(f"expected one step - id: {step_id}, found {len(starts)}")
+j = starts[0]
+while j < len(lines) and lines[j].strip() != "run: |":
+    j += 1
+if j >= len(lines):
+    raise SystemExit("step has no run: | block")
+indent = len(lines[j]) - len(lines[j].lstrip())
+k = j + 1
+body = []
+while k < len(lines) and (lines[k].strip() == "" or len(lines[k]) - len(lines[k].lstrip()) > indent):
+    body.append(lines[k][indent + 2 :] if lines[k].strip() else "")
+    k += 1
+Path(out).write_text("\n".join(body) + "\n")
+PYSTEP
+}
+
+gate_fixture() { # <workflow> <dir> <code-path> <out-key>
+  local wf="$1" dir="$2" code="$3" key="$4"
+  mkdir -p "$dir"
+  step_script "$wf" changed "$dir/classify.sh" || return 1
+  rm -rf "$dir/repo"
+  mkdir -p "$dir/repo/$(dirname "$code")"
+  (
+    cd "$dir/repo"
+    git init -q
+    git config user.email t@example.invalid
+    git config user.name t
+    echo main > readme.txt
+    git add -A && git commit -qm "main"
+    M="$(git rev-parse HEAD)"
+    echo code > "$code"
+    git add -A && git commit -qm "first entry (#100)"
+    C1="$(git rev-parse HEAD)"
+    echo more >> readme.txt
+    git add -A && git commit -qm "second entry (#101)"
+    C2="$(git rev-parse HEAD)"
+    git update-ref refs/remotes/origin/main "$M"
+    : > "$dir/out.txt"
+    env -i PATH="$PATH" HOME="$HOME" EVENT_NAME=merge_group MQ_BASE="$C1" MQ_HEAD="$C2" \
+      MQ_BASE_REF=refs/heads/main GITHUB_OUTPUT="$dir/out.txt" \
+      bash "$dir/classify.sh"
+  ) || return 1
+  cat "$dir/out.txt"
+}
+
+for spec in "web.yml:apps/web/src/app.js:ui" "walk.yml:apps/walk/src/app.js:walk"; do
+  wname="${spec%%:*}"; rest="${spec#*:}"; code="${rest%:*}"; key="${rest##*:}"
+  gate_wf=".github/workflows/$wname"
+  g_real="$(gate_fixture "$gate_wf" "$tmpd/gate-$key" "$code" "$key")" \
+    || { echo "FAIL: $wname classify fixture did not run"; fail=1; }
+  grep -qx "$key=true" <<<"$g_real" \
+    || { echo "FAIL: $wname classify missed an earlier entry's change in a chained stack: $g_real"; fail=1; }
+  python3 - "$gate_wf" "$tmpd/old-$key.yml" <<'PYMUT'
+import sys
+from pathlib import Path
+text = Path(sys.argv[1]).read_text()
+old = 'mb="$(git merge-base "origin/$mq_base" "$MQ_HEAD" 2>/dev/null)"'
+if old not in text:
+    raise SystemExit("mutation anchor not found")
+Path(sys.argv[2]).write_text(text.replace(old, 'mb="$MQ_BASE"', 1))
+PYMUT
+  g_mut="$(gate_fixture "$tmpd/old-$key.yml" "$tmpd/gate-mut-$key" "$code" "$key")" \
+    || { echo "FAIL: $wname mutant fixture did not run"; fail=1; }
+  grep -qx "$key=true" <<<"$g_mut" \
+    && { echo "FAIL: $wname mutation control did not reproduce the single-entry classification: $g_mut"; fail=1; }
+done
+echo "ok: ci-flow.queue-batch.6 walk and web classify the whole HEADGREEN stack too"
+
 # ---- #2510 follow-up: the cheap invariants refuse before the compile and the two suites -------
 # A 0.045 s static check refused `checks-merge` at minute 73 (run 49120702549) because the block
 # ran last. The order is the gate: a static failure must refuse before the compile, and the early
