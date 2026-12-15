@@ -118,6 +118,10 @@ ALLOW: dict[str, str] = {
     "apps/inference-router/src/provider/openai.rs": "service client: inference-router",
     "apps/licenses/src/billing/metering.rs": "service client: licenses",
     "apps/media/src/common/runner.rs": "service client: media",
+    # #2438 browser produce/record webhook delivery: one bounded 10 s POST to the request's
+    # webhook_url with a sha256 signature header; the media service's own client, not the
+    # conveyor server's egress.
+    "apps/media/src/browser/mod.rs": "service client: media",
     "apps/research/src/fetch.rs": "service client: research",
     # The discovery service's vendor clients: nine published scholarly APIs, every call
     # through one shared client with a per-source token-bucket rate limit and circuit
