@@ -17,8 +17,19 @@ Branch: `issue/2711-demo-film` · Worktree: `.worktrees/issue-2711` · Plan: [PL
 | U5 gherkin locators/session | 2 | U1 | done | m4 wave2 | 680fcea83c | DF-U5.1..3 tests added |
 | U6 TOTP login + trim | 3 | U1, U2 | done | m4 wave3 | 61046adc0c | DF-U6.1..2 tests added; produce.demo_film advertised in media.capabilities |
 | U7 poll_http + wait_until | 3 | U1, U5 | done | m4 wave3 | 3e8122499e | DF-U7.1..2 tests added |
-| INT mirrors/gate/PR | 4 | U1–U8 | claimed | m4 wave4 | - | mirrors + lock + census/exemption green; workspace check + clippy green; full gate blocked on busy shared build slots (exit 75, waited 600s); PR pending |
+| INT mirrors/gate/PR | 4 | U1–U8 | done | m4 wave4 | 86c1d8ca9c | mirrors + lock + census/exemption green; workspace check + clippy green; full gate was blocked on busy shared build slots (exit 75) — carried into INT2 |
 | U9 Dutch TTS companion | — | U4 contract | todo (separate repo) | — | — | — |
+| F1 #2738 film storyboards/timelines/plan | A | — | todo | — | — | — |
+| F2 #2739 VO pack timing | A | U4 | todo | — | — | — |
+| F3 #2740 static-insert capture/render | A | — | todo | — | — | — |
+| F6 #2744 prepare_image crop/split/downscale | A | — | todo | — | — | — |
+| F8 #2746 scene plan/readiness | A | — | todo | — | — | — |
+| F10 #2748 package manifest/ZIP | A | — | todo | — | — | — |
+| F4 #2742 deck theme/.thmx/.potx/persisted | B | U3 | todo | — | — | — |
+| F7 #2745 selector verification | B | U5 | todo | — | — | — |
+| F9 #2747 environment probe | B | F3 | todo | — | — | — |
+| F5 #2743 design tokens theme profile | C | F4 | todo | — | — | — |
+| INT2 mirrors/gate/DoD/PR (follow-ups) | D | F1–F10 | claimed | orchestrator | - | pending |
 
 ## Notes / coordination
 

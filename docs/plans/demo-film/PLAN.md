@@ -1,7 +1,8 @@
 # Demo-film work package — multi-session plan (issue #2711)
 
 **Work package issue:** #2711 · **Branch:** `issue/2711-demo-film` · **Worktree:**
-`.worktrees/issue-2711` · **One PR** closing #2711 and #2438.
+`.worktrees/issue-2711` · **One PR** closing #2711, #2438 and the ten demo-package follow-ups
+(#2738, #2739, #2740, #2742, #2743, #2744, #2745, #2746, #2747, #2748).
 
 This file is self-contained: a fresh session or agent reads this plus
 [`STATUS.md`](STATUS.md) and starts on the next unblocked slice without re-deriving the plan.
@@ -276,13 +277,44 @@ prove `produce.speech` with `language: "nl-NL"` and record the live probe. Code 
 `nonagenticai/mlx-inference-server` (or a new Dutch TTS service) on its own branch/PR; the agent
 prepares evidence and the owner signs the verdict.
 
+## Follow-up slices F1–F10 + INT2 (same branch, same PR)
+
+Owner direction 2026-12-15: the ten demo-package follow-up issues land in this same lane branch
+and the same single PR (no extra lanes or PRs). Each follow-up remains the acceptance source for
+its own `@verify` ids; #2711's body remains the PR contract. Slice agents work in temporary
+slice worktrees (`slice/2711-f<n>`, pushed claims, preflight only) and the orchestrator merges
+them into this lane and owns `STATUS.md`, shared registration files and generated mirrors.
+
+| Slice | Issue | Scope / actions | Owned files (exclusive) | Tests (`@verify`) | Deps | Wave |
+|---|---|---|---|---|---|---|
+| F1 | #2738 | `produce.film_storyboard`, `produce.film_timeline`, `produce.film_plan` | new `crates/produce/src/film_{storyboard,timeline,plan}.rs`, new `crates/actions/src/produce/film_{storyboard,timeline,plan}.rs`, tests `crates/{produce,actions}/tests/film_{storyboard,timeline,plan}.rs` | FST-1.1–3.2 (8) | — | A |
+| F2 | #2739 | `produce.vo_pack` (scene WAVs, timing manifest, alignment) | new `crates/produce/src/vo_pack.rs`, new `crates/actions/src/produce/vo_pack.rs`, tests `crates/{produce,actions}/tests/vo_pack.rs` | VOP-1.1–3.2 (8) | U4 | A |
+| F3 | #2740 | `media.capture_static_insert`, `media.render_static_insert` | new `crates/produce/src/static_insert.rs`, new `crates/actions/src/produce/static_insert.rs`, tests `crates/{produce,actions}/tests/static_insert.rs` | INS-1.1–2.2 (5) | — | A |
+| F4 | #2742 | deck theme model, themed renders, `.thmx`/`.potx`, theme input, persisted render | `crates/deck/src/{lib,ooxml,svg,theme}.rs`, `crates/actions/src/deck.rs`, new `crates/deck/tests/theme.rs`, new `crates/actions/tests/deck_theme.rs` | DECK-TH.1.1–5.1 (12) | U3 | B |
+| F5 | #2743 | `analyse.design_tokens` (CSS tokens → theme profile) | new `crates/analysis/src/design_tokens.rs`, new `crates/actions/src/analysis/design_tokens.rs`, tests `crates/{analysis,actions}/tests/design_tokens.rs` | DT.P1.1–P3.2 (8) | F4 | C |
+| F6 | #2744 | `media.prepare_image` (crop/split/downscale) | new `crates/actions/src/media_image.rs`, new `apps/media` image module, tests `crates/actions/tests/image_prepare.rs` | IMG-PREP.1.1–3.2 (8) | — | A |
+| F7 | #2745 | `media.verify_selectors` (selector probe) | new `apps/media/src/browser/selector_probe.rs`, new `crates/actions/src/media_selectors.rs`, tests `crates/actions/tests/media_selectors.rs`, `apps/media/tests/selector_probe.rs` | SEL.1–6 (6) | U5 | B |
+| F8 | #2746 | `produce.scene_plan` (manifests, Gherkin, readiness) | new `crates/produce/src/scene_plan.rs`, new `crates/actions/src/produce/scene_plan.rs`, tests `crates/actions/tests/scene_plan.rs` | SPL.1–6 (6) | — | A |
+| F9 | #2747 | `analyse.environment` (probe, Mailpit, windows) | new `crates/analysis/src/environment.rs`, new `crates/actions/src/analysis/environment.rs`, tests `crates/actions/tests/analyse_environment.rs` | ENV.1–6 (6) | F3 | B |
+| F10 | #2748 | `produce.package` (manifest, scan, ZIP) | new `crates/produce/src/package.rs`, new `crates/actions/src/produce/package.rs`, tests `crates/actions/tests/produce_package.rs` | PKG.1–6 (6) | — | A |
+| INT2 | — | merge slices/main, regenerate all mirrors for 12 new actions, full gate, fill #2711 + follow-up DoD, single PR (first line `Closes #2711`, then `Closes #2438`, then one `Closes #<n>` per follow-up) | generated mirrors, `docs/plans/demo-film/*` | — | F1–F10 | D |
+
+Waves: **A** F1, F2, F3, F6, F8, F10 (parallel) → **B** F4, F7, F9 → **C** F5 → **INT2**.
+Slices append only their own files and `mod` declaration lines in the crate `lib.rs`/family
+`mod.rs`; the orchestrator resolves mod-line unions and owns every generated mirror. INT2-only
+files: `crates/actions/tests/{registry,parity_http_mcp}.rs`, `crates/api/src/lib.rs` count,
+`docs/design/data/actions.json`, `served-spec.lock.json`, `docs/SPEC_V2.md` §10.4,
+`docs/evidence/walk-census.json`, `docs/evidence/walk-exemptions.json`, pinned walk literals,
+media contract/capabilities parity files.
+
 ## Verification
 
 - Per slice: every `@verify` id for the slice is literally tagged in an owned test file that the
   PR changes; preflight conclusion `success` on the pushed branch; `STATUS.md` row updated.
 - End: `conveyor-pr-gate.sh 2711` exit 0 at the PR head; `board.py --contract 2711` and
   `--dor 2711` exit 0; offline `pr_contract.py` check exit 0; `git diff --check` clean; one open
-  PR whose first `Closes` is `#2711` and which also carries `Closes #2438`.
+  PR whose first `Closes` is `#2711` and which also carries `Closes #2438` and one `Closes` line
+  per follow-up.
 - Browser-driven tests need Chrome and the machine-wide browser lease (`browser-testing` skill);
   media executor tests skip honestly when Chrome/ffmpeg/ffprobe are absent.
 

@@ -823,3 +823,56 @@ async fn wait_until_sets_run_after_for_the_window() {
         "the refused waits enqueued nothing; only the scheduled recording exists"
     );
 }
+
+/// @verify=DF-U1.3 — an unknown recording step kind (or an unknown field on a known kind) is
+/// refused with a field-scoped code before any input is sealed or a job enqueued.
+#[test]
+fn an_unknown_record_step_kind_is_refused() {
+    use conveyor_actions::media::RecordBrowserIn;
+
+    // Validation runs in `params()` before the action seals any input or enqueues a job, so a
+    // refusal here never creates a `media.record_browser` row.
+    let input: RecordBrowserIn = serde_json::from_value(json!({
+        "html": "<p>a page</p>",
+        "duration_ms": 1000,
+        "width": 1280,
+        "height": 720,
+        "steps": [
+            {"kind": "click", "selector": "#first"},
+            {"kind": "teleport", "selector": "#nowhere"},
+        ],
+    }))
+    .expect("the outer input shape deserializes");
+    let error = input.params().expect_err("an unknown step kind is refused");
+    assert_eq!(error.status, 422, "{}", error.detail);
+    assert!(
+        error.errors.iter().any(|field| {
+            field.field == "steps.1.kind"
+                && field.code == "invalid_value"
+                && field.detail.contains("teleport")
+        }),
+        "the refusal is field-scoped to steps.1.kind: {:?}",
+        error.errors
+    );
+
+    // A known kind with an unknown field is refused with that field's path too.
+    let input: RecordBrowserIn = serde_json::from_value(json!({
+        "html": "<p>a page</p>",
+        "duration_ms": 1000,
+        "width": 1280,
+        "height": 720,
+        "steps": [{"kind": "click", "selector": "#first", "teleport": true}],
+    }))
+    .expect("the outer input shape deserializes");
+    let error = input
+        .params()
+        .expect_err("an unknown step field is refused");
+    assert!(
+        error
+            .errors
+            .iter()
+            .any(|field| field.field == "steps.0.teleport"),
+        "{:?}",
+        error.errors
+    );
+}

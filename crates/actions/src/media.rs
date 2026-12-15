@@ -2055,7 +2055,11 @@ impl std::fmt::Debug for RecordBrowserIn {
 }
 
 impl RecordBrowserIn {
-    fn params(self) -> Result<Value, ActionError> {
+    /// Validate the input exactly as the action does before sealing or enqueuing a job.
+    ///
+    /// Public so the integration contract test (`DF-U1.3`) can prove the field-scoped refusals
+    /// without opening a database or enqueuing anything.
+    pub fn params(self) -> Result<Value, ActionError> {
         let steps = self.steps.as_deref().unwrap_or(&[]);
         let has_steps = !steps.is_empty();
         if has_steps {
@@ -3950,56 +3954,6 @@ mod tests {
                 && !serialised.contains("user@example.test")
                 && !serialised.contains("\"password\""),
             "the credentials reached the params: {serialised}"
-        );
-    }
-
-    #[test]
-    // @verify=DF-U1.3
-    fn an_unknown_record_step_kind_is_refused() {
-        // Validation runs in `params()` before the action seals any input or enqueues a job, so a
-        // refusal here never creates a `media.record_browser` row.
-        let input: RecordBrowserIn = serde_json::from_value(json!({
-            "html": "<p>a page</p>",
-            "duration_ms": 1000,
-            "width": 1280,
-            "height": 720,
-            "steps": [
-                {"kind": "click", "selector": "#first"},
-                {"kind": "teleport", "selector": "#nowhere"},
-            ],
-        }))
-        .expect("the outer input shape deserializes");
-        let error = input.params().expect_err("an unknown step kind is refused");
-        assert_eq!(error.status, 422, "{}", error.detail);
-        assert!(
-            error.errors.iter().any(|field| {
-                field.field == "steps.1.kind"
-                    && field.code == "invalid_value"
-                    && field.detail.contains("teleport")
-            }),
-            "the refusal is field-scoped to steps.1.kind: {:?}",
-            error.errors
-        );
-
-        // A known kind with an unknown field is refused with that field's path too.
-        let input: RecordBrowserIn = serde_json::from_value(json!({
-            "html": "<p>a page</p>",
-            "duration_ms": 1000,
-            "width": 1280,
-            "height": 720,
-            "steps": [{"kind": "click", "selector": "#first", "teleport": true}],
-        }))
-        .expect("the outer input shape deserializes");
-        let error = input
-            .params()
-            .expect_err("an unknown step field is refused");
-        assert!(
-            error
-                .errors
-                .iter()
-                .any(|field| field.field == "steps.0.teleport"),
-            "{:?}",
-            error.errors
         );
     }
 
