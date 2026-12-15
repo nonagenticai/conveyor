@@ -25,6 +25,7 @@ fn config() -> AgentConfig {
         messages: vec![Message::text("system", "you are a test")],
         tools: vec![json!({"name": "cards.move"})],
         broker_tools: BTreeMap::new(),
+        broker_schemas: BTreeMap::new(),
         max_turns: None,
         max_tool_calls: None,
         timeout_ms: None,

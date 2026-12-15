@@ -123,9 +123,29 @@ jobs:
 
       - name: the harness can refuse
         run: python3 scripts/acceptance.py --self-test
+      # The job's `github.token` cannot read the required-check authority: the nine required
+      # contexts live in classic branch protection, and the token answers 403 ("Resource not
+      # accessible by integration") on `/rulesets` and `/branches/main/protection` (measured on
+      # run 49442792667, 2026-12-15, after the 2026-12-14 move from the ruleset). The ci-bot App
+      # reads it; the token is scoped to `administration: read` and passed ONLY as the harness's
+      # authority token — check-run reads keep the job token.
+      - name: mint the ci-bot App token (required-check authority read)
+        id: app-token
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        with:
+          # zizmor: ignore[secrets-outside-env] — the ci-bot App credentials are repository
+          # secrets by design (no environment holds them); the publish jobs and queue-alarm are
+          # their other consumers.
+          app-id: ${{ secrets.CI_BOT_APP_ID }}
+          # zizmor: ignore[secrets-outside-env] — same credential, same reason as `app-id` above.
+          private-key: ${{ secrets.CI_BOT_APP_PRIVATE_KEY }}
+          # Scoped to the one authority read; the token never inherits the app's blanket
+          # installation permissions (zizmor github-app).
+          permission-administration: read
       - name: the release is reachable
         env:
           GH_TOKEN: ${{ github.token }}
+          ACCEPTANCE_AUTHORITY_TOKEN: ${{ steps.app-token.outputs.token }}
         run: |
           python3 scripts/acceptance.py \
             --sha "${{ github.sha }}" \
