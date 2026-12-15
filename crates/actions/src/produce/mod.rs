@@ -51,3 +51,8 @@ mod webdesign;
 // #2345: the Kokoro speech catalogue — registration and the wire schema.
 mod speech_voices;
 pub use speech_voices::{VoicesIn, VoicesOut};
+
+// #2738 F1: scene-level film storyboards, chapter timelines and the persona-film plan.
+mod film_plan;
+mod film_storyboard;
+mod film_timeline;
