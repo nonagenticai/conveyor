@@ -1197,16 +1197,14 @@ async fn probe_paths(ctx: &ProbeCtx, base: &str, paths: &[PathPlan<'_>]) -> Path
                 } else {
                     CheckState::Mismatch
                 };
+                let notes_suffix = if notes.is_empty() {
+                    String::new()
+                } else {
+                    format!(" ({})", notes.join("; "))
+                };
                 let evidence = ctx.redact(format!(
                     "GET {} -> {}{}{}",
-                    plan.path,
-                    response.status,
-                    location_text,
-                    if notes.is_empty() {
-                        String::new()
-                    } else {
-                        format!(" ({})", notes.join("; "))
-                    }
+                    plan.path, response.status, location_text, notes_suffix
                 ));
                 let owner_action = (state != CheckState::Ok).then(|| {
                     format!(
