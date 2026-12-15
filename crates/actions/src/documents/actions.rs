@@ -1441,9 +1441,8 @@ fn bytes_match_type(content_type: &str, bytes: &[u8]) -> bool {
         // ISO-BMFF and RIFF cases above — the declared type is the claim and the container is
         // the proof.
         "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
-        | "application/vnd.openxmlformats-officedocument.presentationml.presentation" => {
-            bytes.starts_with(b"PK\x03\x04")
-        }
+        | "application/vnd.openxmlformats-officedocument.presentationml.presentation"
+        | "application/zip" => bytes.starts_with(b"PK\x03\x04"),
         _ => false,
     }
 }

@@ -35,6 +35,8 @@ conveyor-analysis = { path = "../analysis" }
 # The three exchange actions (S08 B2) call the pure renderer; CONTRACT §1 records the edge.
 conveyor-render = { path = "../render" }
 conveyor-store = { path = "../store" }
+# #2748: the deterministic stored-ZIP writer behind the package archive export.
+conveyor-zipstore = { path = "../zipstore" }
 # #1735 P2/P3: the per-case benchmark session's exec transport (Session/ExecOut). The sandbox
 # tools dispatch on the pool through this client; the crate is transport-only and imports no
 # action, so the edge is one-way.

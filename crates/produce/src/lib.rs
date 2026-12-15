@@ -44,3 +44,7 @@ pub mod webdesign;
 // #2345: the Kokoro speech catalogue — the 54 live voice ids and their display facts. Pure data;
 // the action in `conveyor-actions` owns the registration and the wire schema.
 pub mod speech;
+
+// #2748 (F10): the demo package manifest — pure derivation, drift checks, scanning and the
+// deterministic archive entry spec; the action in `conveyor-actions` owns persistence.
+pub mod package;

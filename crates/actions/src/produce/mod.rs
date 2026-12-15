@@ -51,3 +51,6 @@ mod webdesign;
 // #2345: the Kokoro speech catalogue — registration and the wire schema.
 mod speech_voices;
 pub use speech_voices::{VoicesIn, VoicesOut};
+
+// #2748 (F10): the demo package manifest, secret scan and deterministic ZIP export.
+mod package;
