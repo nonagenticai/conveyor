@@ -34,12 +34,10 @@ pub fn WalkReads(title: String, actions: Vec<&'static str>) -> impl IntoView {
     });
 
     view! {
-        <section class="panel" data-testid="walk-reads">
-            <div class="panel-head">
-                <h2>{title}</h2>
-                <span class="muted">"the walk screen's reads on this route"</span>
-            </div>
-            <div class="panel-body">
+        <section class="walk-reads" data-testid="walk-reads" aria-label=title.clone()>
+            <div class="row-title">{title}</div>
+            <p class="muted">"the walk screen's reads on this route"</p>
+            <div class="walk-reads-body">
                 {move || match reads.get() {
                     None => view! { <p class="muted">"Reading…"</p> }.into_any(),
                     Some(rows) if rows.is_empty() => view! {

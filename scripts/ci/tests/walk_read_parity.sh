@@ -6,6 +6,7 @@
 #
 # Every walk screen read is either named by the console screen for the same route (following the
 # screens modules the screen imports one hop) or recorded below with its reason.
+# @verify=U7.1 — every walk read is reached by the console screen or exempt with a reason.
 set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
 WANT="${1:-}"
