@@ -1,0 +1,17 @@
+{
+ "commits": [
+  {
+   "sha": "1111111111111111111111111111111111111111",
+   "commit": {
+    "message": "first: entry (#100)\n"
+   }
+  },
+  {
+   "sha": "cccccccccccccccccccccccccccccccccccccccc",
+   "commit": {
+    "message": "second: entry (#101)\n"
+   }
+  }
+ ],
+ "files": []
+}

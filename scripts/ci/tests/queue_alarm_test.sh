@@ -24,16 +24,15 @@ fi
 TMP="$(mktemp -d "${TMPDIR:-/tmp}/queue-alarm.XXXXXX")"
 trap 'rm -rf "$TMP"' EXIT
 
-A=1111111111111111111111111111111111111111   # the head the failed run measured (the ref's sha)
-B=2222222222222222222222222222222222222222   # the PR's current head, pushed after that run
-M=3333333333333333333333333333333333333333   # the run's headSha: the synthetic merge-group commit
+BASE=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa   # the ref's trailing sha: the group base commit
+M=3333333333333333333333333333333333333333      # the run's headSha: the synthetic group commit
+B=2222222222222222222222222222222222222222      # the PR's current head
 
 FIX="$TMP/fixture"
 STATE="$FIX/state"
 mkdir -p "$FIX/crates/foo" "$STATE" "$FIX/bin"
 printf '[package]\nname = "conveyor-foo"\nversion = "0.0.0"\n' > "$FIX/crates/foo/Cargo.toml"
 printf 'pub fn f() {}\n' > "$FIX/crates/foo/src.rs"
-printf 'crates/foo/src.rs\n' > "$STATE/files.txt"
 printf '{"comments":[]}\n' > "$STATE/issue.json"
 cat > "$STATE/log.txt" <<EOF
 checks-shard (2)\tcargo nextest\t2026-12-04T05:00:00Z         FAIL [   0.5s] (  7/100) conveyor-foo::bar the_test
@@ -60,7 +59,12 @@ case "${1:-}" in
       comment) cat > "$FAKE_STATE/issue_comment.md" ;;
       *) echo "fake gh: unhandled issue $*" >&2; exit 1 ;;
     esac ;;
-  api)   cat "$FAKE_STATE/files.txt" ;;
+  api)
+    case "${2:-}" in
+      *compare/*) cat "$FAKE_STATE/compare.json" ;;
+      *pulls/*/files) cat "$FAKE_STATE/files.json" ;;
+      *) cat "$FAKE_STATE/files.json" ;;
+    esac ;;
   label) exit 0 ;;
   *) echo "fake gh: unhandled $*" >&2; exit 1 ;;
 esac
@@ -79,13 +83,19 @@ expect_not() {
   esac
 }
 
-set_state() {  # $1 = the PR's current head, $2 = labels JSON, $3 = comments JSON
+set_state() {  # $1 = the PR's current head, $2 = labels JSON, $3 = comments JSON, $4 = blob sha
+  local blob="${4:-blobA}"
   cat > "$STATE/run.json" <<EOF
 {"databaseId":999,"event":"merge_group","conclusion":"failure",
- "headBranch":"gh-readonly-queue/main/pr-999-$A",
+ "headBranch":"gh-readonly-queue/main/pr-999-$BASE",
  "headSha":"$M","url":"https://example.invalid/run/999",
  "jobs":[{"name":"checks-shard (2)","conclusion":"failure"}]}
 EOF
+  cat > "$STATE/compare.json" <<EOF
+{"commits":[{"sha":"$M","commit":{"message":"fix: the failing thing (#999)"}}],
+ "files":[{"filename":"crates/foo/src.rs","sha":"blobA"}]}
+EOF
+  printf '[[{"filename":"crates/foo/src.rs","sha":"%s"}]]' "$blob" > "$STATE/files.json"
   printf '%s' "{\"headRefOid\":\"$1\",\"labels\":$2,\"body\":\"Closes #999\",\"comments\":$3}" \
     > "$STATE/pr.json"
   : > "$STATE/calls.log"
@@ -97,10 +107,10 @@ run_alarm() {  # runs the alarm against the fixture; extra args pass through (e.
         --log-file "$STATE/log.txt" "$@" )
 }
 
-# 1. a run measured on an older head: dry-run names both heads and writes nothing.
-set_state "$B" '[{"name":"queue-red"}]' '[]'
+# 1. the PR head moved off the queued content: dry-run names the queued commit and current head.
+set_state "$B" '[{"name":"queue-red"}]' '[]' blobB
 run_alarm --dry-run > "$STATE/out.txt"
-expect_has "$A" "$STATE/out.txt" "stale dry-run names the run's measured head"
+expect_has "$M" "$STATE/out.txt" "stale dry-run names the queued commit"
 expect_has "$B" "$STATE/out.txt" "stale dry-run names the PR's current head"
 expect_not '^pr edit' "$STATE/calls.log" "stale dry-run must not touch labels"
 expect_not '^pr comment' "$STATE/calls.log" "stale dry-run must not post"
@@ -108,18 +118,18 @@ expect_not '^label create' "$STATE/calls.log" "stale dry-run must not create the
 echo "ok - stale dry-run: names both heads, writes nothing"
 
 # 2. the same run in acting mode: no label is applied and the stale queue-red is removed.
-set_state "$B" '[{"name":"queue-red"}]' '[]'
+set_state "$B" '[{"name":"queue-red"}]' '[]' blobB
 run_alarm > /dev/null
 expect_has '^pr edit 999 -R test/repo --remove-label queue-red$' "$STATE/calls.log" \
   "stale acting must remove queue-red"
 expect_not '--add-label' "$STATE/calls.log" "stale acting must never add queue-red"
 expect_has '^pr comment 999 ' "$STATE/calls.log" "stale acting posts the alarm comment"
-expect_has "$A" "$STATE/pr_comment.md" "the comment names the run's measured head"
+expect_has "$M" "$STATE/pr_comment.md" "the comment names the queued commit"
 expect_has "$B" "$STATE/pr_comment.md" "the comment names the PR's current head"
 echo "ok - stale acting: label refused, stale queue-red removed"
 
-# 3. a run measured on the current head with the diff touching the failed crate labels as before.
-set_state "$A" '[]' '[]'
+# 3. the queued content still matches the PR head: the implicated PR is labelled.
+set_state "$B" '[]' '[]' blobA
 run_alarm > /dev/null
 expect_has '^pr edit 999 -R test/repo --add-label queue-red$' "$STATE/calls.log" \
   "a current-head culprit must be labelled"
@@ -128,7 +138,7 @@ echo "ok - current head culprit: queue-red applied"
 
 # 4. an already-alarmed run (comment deduped) still clears a stale label.
 set_state "$B" '[{"name":"queue-red"}]' \
-  "[{\"body\":\"<!-- queue-alarm $M -->\"}]"
+  "[{\"body\":\"<!-- queue-alarm $M -->\"}]" blobB
 run_alarm > /dev/null
 expect_not '^pr comment' "$STATE/calls.log" "a deduped comment must not re-post"
 expect_has '^pr edit 999 -R test/repo --remove-label queue-red$' "$STATE/calls.log" \

@@ -7,9 +7,11 @@ The fixtures are the real shapes: a `checks-shard (2)` log line from run 4684279
 """
 
 import importlib.util
+import subprocess
 import sys
 import unittest
 from pathlib import Path
+from unittest import mock
 
 HERE = Path(__file__).resolve().parent
 MODULE = HERE.parent / "queue_alarm.py"
@@ -129,6 +131,92 @@ class Attribution(unittest.TestCase):
             ["apps/server/src/lib.rs", "docs/README.md"], "apps/licenses"))
         # A sibling directory sharing the prefix must not match.
         self.assertFalse(qa.changed_under(["apps/licenses2/x.rs"], "apps/licenses"))
+
+
+BASE = "a" * 40
+C1 = "1" * 40
+C2 = "2" * 40
+
+
+def two_pr_compare():
+    """The captured batch shape: two squash commits on base, oldest first, ref names the last."""
+    return {
+        "commits": [
+            {"sha": C1, "commit": {"message": "foo: first entry (#998)\n"}},
+            {"sha": C2, "commit": {"message": "bar: second entry (#999)\n"}},
+        ]
+    }
+
+
+def states_for(*prs):
+    return {n: {"headRefOid": f"{n:040x}", "labels": [], "comments": [], "body": "",
+                "state": "OPEN", "headRefName": f"issue/{n}-x"} for n in prs}
+
+
+class GroupBlame(unittest.TestCase):
+    def test_a_red_in_the_first_entry_of_a_two_pr_batch_blames_that_entry(self):
+        """Verify: ci-flow.queue-batch.1 — ref names the last PR, blame lands on the first."""
+        entries = tuple(qa.entries_from_compare(999, BASE, two_pr_compare()))
+        self.assertEqual([e.pr for e in entries], [998, 999])
+        self.assertEqual(entries[0].parent, BASE)
+        self.assertEqual(entries[1].parent, C1)
+        changed = {998: {"crates/foo/src.rs": "blob1"}, 999: {"docs/readme.md": "blob2"}}
+        blobs = {998: {"crates/foo/src.rs": "blob1"}, 999: {"docs/readme.md": "blob2"}}
+        blames, roles, culprit = qa.plan_attribution(
+            entries, states_for(998, 999), changed, blobs, "crates/foo")
+        self.assertEqual(culprit, 998)
+        self.assertEqual(roles[998], "culprit")
+        self.assertEqual(roles[999], "victim")
+        self.assertEqual(qa.label_target(blames, culprit), 998)
+        # Mutation control: remove the culprit entry's touching file — no label may be chosen.
+        changed2 = {998: {"docs/readme.md": "blobX"}, 999: {"docs/readme.md": "blob2"}}
+        blobs2 = {998: {"docs/readme.md": "blobX"}, 999: {"docs/readme.md": "blob2"}}
+        blames2, _roles2, culprit2 = qa.plan_attribution(
+            entries, states_for(998, 999), changed2, blobs2, "crates/foo")
+        self.assertIsNone(culprit2)
+        self.assertIsNone(qa.label_target(blames2, culprit2))
+
+    def test_unreadable_group_api_falls_back_to_the_ref_without_a_label(self):
+        """Verify: ci-flow.queue-batch.2 — ref fallback records the source and labels nothing."""
+        failed = subprocess.CompletedProcess(["gh"], 1, "", "boom")
+        with mock.patch.object(qa, "sh", return_value=failed):
+            group = qa.resolve_group("test/repo", 999, BASE, C2)
+        self.assertEqual(group.source, "ref-fallback")
+        self.assertEqual([e.pr for e in group.entries], [999])
+        self.assertEqual(group.entries[0].commit, "")
+        changed = {999: {"crates/foo/src.rs": "blob1"}}
+        blobs = {999: None}
+        blames, _roles, culprit = qa.plan_attribution(
+            group.entries, states_for(999), changed, blobs, "crates/foo")
+        self.assertIsNone(blames[0].head_match)
+        self.assertIsNone(qa.label_target(blames, culprit))
+        # Mutation control: if the fallback were treated as verified, the ref PR WOULD be labelled.
+        fake_blames = [qa.Blame(b.pr, b.entry, b.state, b.current, b.files, b.implicated, True)
+                       for b in blames]
+        self.assertEqual(qa.label_target(fake_blames, culprit), 999)
+
+    def test_ambiguous_batch_comments_without_labelling_either_pr(self):
+        """Verify: ci-flow.queue-batch.3 — two implicated entries: comments only, no label."""
+        entries = tuple(qa.entries_from_compare(999, BASE, two_pr_compare()))
+        changed = {998: {"crates/foo/a.rs": "b1"}, 999: {"crates/foo/b.rs": "b2"}}
+        blobs = {998: {"crates/foo/a.rs": "b1"}, 999: {"crates/foo/b.rs": "b2"}}
+        blames, roles, culprit = qa.plan_attribution(
+            entries, states_for(998, 999), changed, blobs, "crates/foo")
+        self.assertIsNone(culprit)
+        self.assertEqual(roles[998], "ambiguous")
+        self.assertEqual(roles[999], "ambiguous")
+        self.assertIsNone(qa.label_target(blames, culprit))
+        rows = [{"pr": b.pr, "implicated": b.implicated, "head_match": b.head_match}
+                for b in blames]
+        body = qa.comment_body(
+            {"databaseId": 1, "url": "u", "headSha": C2}, 998, ["checks-shard (1)"],
+            {"crate": "conveyor-foo", "binary": "x", "test": "t", "dir": "crates/foo"},
+            True, "test/repo", C1, blames[0].current, group_rows=rows,
+            role="ambiguous", head_match=True, group_source="compare+title",
+            dir_name="crates/foo")
+        self.assertIn("More than one entry", body)
+        self.assertIn("#998", body)
+        self.assertIn("#999", body)
 
 
 if __name__ == "__main__":

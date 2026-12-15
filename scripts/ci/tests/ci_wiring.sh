@@ -125,6 +125,13 @@ staging_gaps() {
     || out+="design-pack carries no design_needed gate; "
   grep -q 'needs.classify.outputs.lean_needed' <<<"$(job_block lean-model "$wf")" \
     || out+="lean-model carries no lean_needed gate; "
+  local img svc
+  img="$(job_block image "$wf")"
+  svc="$(job_block service-image "$wf")"
+  grep -q "^    if:.*github.event_name != 'merge_group'" <<<"$img" \
+    || out+="image still runs on merge_group; "
+  grep -q "^    if:.*github.event_name != 'merge_group'" <<<"$svc" \
+    || out+="service-image still runs on merge_group; "
   grep -q 'classify_paths.py design' "$wf" || out+="classify does not compute design_needed; "
   grep -q 'classify_paths.py lean' "$wf" || out+="classify does not compute lean_needed; "
   local required stale flat_wf flat_doc
@@ -146,7 +153,11 @@ staging_gaps() {
     && out+="the stale required-set claim is back; "
   [ -z "$out" ] || { echo "$out"; return 1; }
 }
-staging_gaps "$workflow" || fail=1
+if staging_gaps "$workflow"; then
+  echo "ok: ci-flow.queue-batch.6 image and service-image skip at job level on merge_group"
+else
+  fail=1
+fi
 tmpd="$(mktemp -d)"
 trap 'rm -rf "$tmpd"' EXIT
 # Mutation (a): the policy job removed -> the first case must fail.
@@ -196,6 +207,12 @@ sed 's/no-private-refs, image, secret-scan, service-image, walk-gate, web-gate, 
   docs/plans/03-DELIVERY.md > "$tmpd/doc-old-seven.md"
 if staging_gaps "$workflow" "$tmpd/doc-old-seven.md" >/dev/null; then
   echo "FAIL: mutation control (j) was not refused"; fail=1
+fi
+
+# Mutation (k): image/service-image lose the merge_group job skip -> the queue-job case fails.
+sed "s/ && github.event_name != 'merge_group'//g" "$workflow" > "$tmpd/no-queue-skip.yml"
+if staging_gaps "$tmpd/no-queue-skip.yml" >/dev/null; then
+  echo "FAIL: mutation control (k) was not refused"; fail=1
 fi
 
 # ---- #2510 follow-up: the cheap invariants refuse before the compile and the two suites -------

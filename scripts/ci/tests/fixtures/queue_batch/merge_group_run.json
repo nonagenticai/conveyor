@@ -1,0 +1,9 @@
+{
+ "id": 49500000000,
+ "event": "merge_group",
+ "conclusion": "failure",
+ "head_sha": "cccccccccccccccccccccccccccccccccccccccc",
+ "head_branch": "gh-readonly-queue/main/pr-101-bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+ "base_sha": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+ "source": "shape recorded from live singleton runs 2026-12-15 (PR 2612, 2564); replaced by the two-PR pilot capture"
+}

@@ -232,5 +232,58 @@ class MarkerFailureTest(unittest.TestCase):
         self.assertEqual(err, "")
 
 
+class HealBatchTest(unittest.TestCase):
+    """Verify: ci-flow.queue-batch.4 — a batch is healed only for exactly one verified PR."""
+
+    def entries(self):
+        GE = heal.queue_alarm.GroupEntry
+        return (GE(998, "1" * 40, "a" * 40), GE(999, "2" * 40, "1" * 40))
+
+    def test_one_implicated_pr_is_chosen_when_its_head_matches(self):
+        changed = {998: {"served-spec.lock.json": "b1"}, 999: {"docs/x.md": "b2"}}
+        blobs = {998: {"served-spec.lock.json": "b1"}, 999: {"docs/x.md": "b2"}}
+        pr, refusal = heal.choose_heal_pr(
+            self.entries(), changed, blobs,
+            "served-spec lock (a stale lock must not merge)", "")
+        self.assertEqual(pr, 998)
+        self.assertEqual(refusal, "")
+
+    def test_two_implicated_prs_refuse_to_push(self):
+        changed = {998: {"served-spec.lock.json": "b1"}, 999: {"served-spec.lock.json": "b2"}}
+        blobs = dict(changed)
+        pr, refusal = heal.choose_heal_pr(
+            self.entries(), changed, blobs,
+            "served-spec lock (a stale lock must not merge)", "")
+        self.assertIsNone(pr)
+        self.assertIn("batch of 2 PRs", refusal)
+        self.assertIn("#998", refusal)
+        self.assertIn("#999", refusal)
+        # Mutation control: flip the second PR off the lock file — now the first is uniquely
+        # implicated, so the same helper must choose it instead of refusing.
+        changed2 = {998: {"served-spec.lock.json": "b1"}, 999: {"docs/x.md": "b2"}}
+        pr2, refusal2 = heal.choose_heal_pr(
+            self.entries(), changed2, changed2,
+            "served-spec lock (a stale lock must not merge)", "")
+        self.assertEqual(pr2, 998)
+        self.assertEqual(refusal2, "")
+
+    def test_an_implicated_pr_moved_off_the_queued_commit_is_refused(self):
+        changed = {998: {"served-spec.lock.json": "b1-new"}, 999: {"docs/x.md": "b2"}}
+        blobs = {998: {"served-spec.lock.json": "b1-old"}, 999: {"docs/x.md": "b2"}}
+        pr, refusal = heal.choose_heal_pr(
+            self.entries(), changed, blobs,
+            "served-spec lock (a stale lock must not merge)", "")
+        self.assertIsNone(pr)
+        self.assertIn("does not match the queued commit", refusal)
+
+    def test_fmt_batch_uses_the_log_paths_to_pick_the_owner(self):
+        changed = {998: {"crates/foo/src.rs": "b1"}, 999: {"crates/bar/src.rs": "b2"}}
+        blobs = {998: {"crates/foo/src.rs": "b1"}, 999: {"crates/bar/src.rs": "b2"}}
+        log = "Diff in /home/runner/work/conveyor/conveyor/crates/foo/src.rs at line 3:\n"
+        pr, refusal = heal.choose_heal_pr(self.entries(), changed, blobs, "cargo fmt", log)
+        self.assertEqual(pr, 998)
+        self.assertEqual(refusal, "")
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)
