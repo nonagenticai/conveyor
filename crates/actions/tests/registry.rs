@@ -196,13 +196,11 @@ use serde_json::{Value, json};
 /// one external — at this merge. The union with #2276's seven internal cadence-cycle/MSP-track
 /// verbs, #2345's internal `speech.voices` catalogue and main's `decks.slide_preview|templates`
 /// additions at the 2026-12-12 merge, plus #2347's two internal `webdesign.redesign|refine`
-/// actions at the 2026-12-13 merge, together with #2423's internal `proofs.catalogue` and the
-/// #2359 lane's internal `run.gate` and `tools.progress` actions, plus the #2418 lane's three
-/// internal per-clip studio operations
-/// (`studio.clip_regenerate|clip_renarrate|clip_voiceover`), and #2377 retiring
-/// `business_capabilities.*` in favour of the merged `capabilities.*` and
-/// `capability_domains.*`, plus #2377 U3's five internal actions (`site.plan|publish|verify`,
-/// `lead.capture`, `email.send`): **961 actions, 923 internal + 38 external**.
+/// actions, #2423's internal `proofs.catalogue`, the #2359 lane's internal `run.gate` and
+/// `tools.progress` actions, #2418's three internal per-clip studio operations
+/// (`studio.clip_regenerate|clip_renarrate|clip_voiceover`), #2416's narration and
+/// audiobook actions, and #2409's internal `media.inspect_app` action at the 2026-12-14
+/// merge: **938 actions, 900 internal + 38 external**.
 const EXPECTED: [&str; 981] = [
     "actions.available",
     "actions.describe",
@@ -1347,12 +1345,11 @@ fn the_registry_is_exactly_the_declared_set() {
     // and capabilities verbs (eight internal, one external) at this merge: 875 internal + 38
     // external = 913. #2276, #2345 and main's decks additions land together here, then #2347's
     // two internal `webdesign.*` actions, #2423's internal `proofs.catalogue`, the #2359 lane's
-    // internal `run.gate` and `tools.progress` actions, plus the #2418 lane's three internal
-    // `studio.clip_regenerate|clip_renarrate|clip_voiceover` operations, and #2377 replacing
-    // `business_capabilities.*` by `capabilities.*` and `capability_domains.*` at the
-    // 2026-12-13 merge: 897 internal + 38 external = 935. #2377 U3 adds five internal actions
-    // (`site.plan|publish|verify`, `lead.capture`, `email.send`, 21 `book.*`): 923 internal + 38 external
-    // = 940.
+    // internal `run.gate` and `tools.progress` actions, the #2418 lane's three internal per-clip
+    // studio operations (`studio.clip_regenerate|clip_renarrate|clip_voiceover`), #2416's
+    // narration and audiobook actions, #2409's internal `media.inspect_app` action at the
+    // 2026-12-14 merge, and #2588's nine external `coding_workspaces.*` actions:
+    // 900 internal + 47 external = 947.
     assert_eq!((internal, external), (934, 47));
     println!(
         "registry: {} actions ({} internal, {} external), all consistent",
@@ -2045,6 +2042,32 @@ fn journal_inputs_match_their_action_schemas() {
         // replay would resolve, so the schema is still checked against every other field.
         if action == "wbs.update" && input.get("id").is_none() {
             input["id"] = json!("00000000-0000-0000-0000-000000000000");
+        }
+        // projects.reopen gained the measured `cost` and `scope` fields (conveyor#2633). The
+        // journal keeps the recording-time input; the replay supplies the same labelled
+        // historical note for an older row (`scripts/promote-record.py`, `remap_payload`), so
+        // the schema is checked against every other field and the journal is never edited.
+        if action == "projects.reopen" {
+            let natural_key = entry
+                .get("natural_key")
+                .and_then(Value::as_str)
+                .unwrap_or("project:reopen:<project id>");
+            let blank = |input: &Value, field: &str| {
+                input
+                    .get(field)
+                    .and_then(Value::as_str)
+                    .is_none_or(|value| value.trim().is_empty())
+            };
+            if blank(&input, "cost") {
+                input["cost"] = json!(format!(
+                    "unmeasured: historical record replay of {natural_key}; the recorded reopen carried no measured cost"
+                ));
+            }
+            if blank(&input, "scope") {
+                input["scope"] = json!(format!(
+                    "historical record replay of {natural_key}; the recorded reopen carried no scope"
+                ));
+            }
         }
         // The union renamed the lane's programme lessons register out of SPEC §D36's
         // `lessons.*` family; the journal keeps the recording-time name, and the schema the
