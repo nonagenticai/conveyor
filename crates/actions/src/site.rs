@@ -125,6 +125,7 @@ pub struct PageSpecDraft {
 
 /// The stored page spec inside `document.meta.page_spec`.
 #[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
 pub struct PageSpec {
     /// The schema marker (`site.page_spec/1`).
     pub schema: String,
@@ -189,13 +190,28 @@ pub(crate) async fn prepare_page_spec_tx(
     let Some(raw) = meta.get(PAGE_SPEC_KEY).cloned() else {
         return Ok(None);
     };
-    let mut draft: PageSpecDraft = serde_json::from_value(raw).map_err(|error| {
-        invalid(
-            "meta.page_spec",
-            "invalid_page_spec",
-            format!("the page spec does not match the required shape: {error}"),
-        )
-    })?;
+    // A caller may send the draft half, or a stored server-shaped spec echoed back by a
+    // get-modify-write or kept in the merged meta of an unrelated `documents.update`. Accept
+    // both strict shapes; server-owned fields are always re-derived below.
+    let mut draft: PageSpecDraft = match serde_json::from_value::<PageSpecDraft>(raw.clone()) {
+        Ok(draft) => draft,
+        Err(draft_error) => match serde_json::from_value::<PageSpec>(raw) {
+            Ok(stored) if stored.schema == PAGE_SPEC_SCHEMA => PageSpecDraft {
+                domain: stored.domain,
+                locale: stored.locale,
+                brief: stored.brief,
+                sections: stored.sections,
+                assets: stored.assets,
+            },
+            _ => {
+                return Err(invalid(
+                    "meta.page_spec",
+                    "invalid_page_spec",
+                    format!("the page spec does not match the required shape: {draft_error}"),
+                ));
+            }
+        },
+    };
     let domain = normalise_domain(&draft.domain);
     if domain.is_empty() {
         return Err(invalid(

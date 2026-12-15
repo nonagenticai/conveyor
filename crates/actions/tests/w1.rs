@@ -460,6 +460,71 @@ async fn w1_brief_drafts_versioned_page_spec() {
     running.shutdown().await;
 }
 
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn w1_page_spec_survives_unrelated_update() {
+    let pg = support::Pg::fresh().await;
+    let _seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    let running = support::Running::start(&pg).await;
+    let (id, version, page_spec) = draft_page_spec(&running, TOKEN, "merqi.nl").await;
+
+    // A body-only update keeps the stored server-shaped page spec and does not refuse it.
+    let (status, updated) = running
+        .invoke(
+            "documents.update",
+            TOKEN,
+            json!({"id": id, "body": "# Page\n\nUpdated copy.\n"}),
+            Some(&format!("\"{version}\"")),
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "body-only documents.update: {updated}");
+    let out = output(&updated);
+    assert_eq!(out["version"], json!(version + 1));
+    assert_eq!(out["meta"]["page_spec"], page_spec, "{updated}");
+
+    // An unrelated meta key merges without re-sending the page spec.
+    let next = version + 1;
+    let (status, updated) = running
+        .invoke(
+            "documents.update",
+            TOKEN,
+            json!({"id": id, "meta": {"note": "kept"}}),
+            Some(&format!("\"{next}\"")),
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "meta-only documents.update: {updated}");
+    let out = output(&updated);
+    assert_eq!(out["version"], json!(next + 1));
+    assert_eq!(out["meta"]["note"], json!("kept"), "{updated}");
+    assert_eq!(out["meta"]["page_spec"], page_spec, "{updated}");
+
+    // A get-modify-write that echoes the stored spec back is accepted, with the server-owned
+    // tenant and review status re-derived rather than trusted from the caller.
+    let next = next + 1;
+    let mut echoed = page_spec.clone();
+    echoed["tenant"] = json!("other-tenant");
+    echoed["review_status"] = json!("reviewed");
+    let (status, updated) = running
+        .invoke(
+            "documents.update",
+            TOKEN,
+            json!({"id": id, "meta": {"page_spec": echoed}}),
+            Some(&format!("\"{next}\"")),
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "echoed-spec documents.update: {updated}");
+    let out = output(&updated);
+    assert_eq!(out["version"], json!(next + 1));
+    assert_eq!(out["meta"]["page_spec"], page_spec, "{updated}");
+
+    running.shutdown().await;
+}
+
 // @verify=W1-PUBLISH
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn w1_publish_is_gated_and_versioned() {
