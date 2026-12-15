@@ -1038,7 +1038,56 @@ async fn c1_adoption_has_before_after_and_gate() {
         )
         .await;
     assert_eq!(status, 409, "{refused}");
-    assert_eq!(refused["type"], "kata_not_adoptable", "{refused}");
+    assert_eq!(refused["type"], "before_after_missing", "{refused}");
+    let (status, still_measured) = running
+        .invoke(
+            "kata.get",
+            anchor.token,
+            json!({"id": no_pair}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{still_measured}");
+    assert_eq!(
+        output(&still_measured)["status"],
+        "measured",
+        "{still_measured}"
+    );
+    assert_eq!(
+        output(&still_measured)["adoption"],
+        json!(null),
+        "{still_measured}"
+    );
+
+    // The schema itself forbids a stored measurement without both sides of the pair, so a
+    // missing measurement is the one state an adoption can observe without before/after.
+    let mut tx = begin_scoped(&pg.owner, anchor.seeded.tenant)
+        .await
+        .expect("scope the pair-less measurement fixture");
+    let pairless = sqlx::query(
+        "INSERT INTO kata_measurement
+             (tenant_id, kata_id, instrument_version_id, metric_key, candidate_run_id,
+              baseline_run_id, candidate_cases, baseline_cases, candidate_score, baseline_score,
+              delta, result)
+         VALUES ($1, $2, $3, 'pass', NULL, $4, $5, $5, 0.9, 0.4, 0.5, $6)",
+    )
+    .bind(anchor.seeded.tenant_id)
+    .bind(no_pair_id)
+    .bind(instrument.version_id)
+    .bind(instrument.baseline_run_id)
+    .bind(instrument.held_out_cases as i32)
+    .bind(json!({"verdict": "improved"}))
+    .execute(&mut *tx)
+    .await;
+    let message = pairless
+        .expect_err("the schema refuses a measurement without both runs")
+        .to_string();
+    assert!(
+        message.contains("kata_measurement_instrument_shape"),
+        "the shape constraint refuses the pair-less measurement: {message}"
+    );
 
     running.shutdown().await;
 }

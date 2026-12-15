@@ -2145,13 +2145,6 @@ fn measurement_has_instrument(measurement: &KataMeasurementRow) -> bool {
         || measurement.instrument_kind.is_some()
 }
 
-/// Whether the measurement carries both sides of its comparison.
-fn measurement_has_before_after(measurement: &KataMeasurementRow) -> bool {
-    (measurement.candidate_run_id.is_some() && measurement.baseline_run_id.is_some())
-        || (measurement.candidate_benchmark_run_id.is_some()
-            && measurement.baseline_benchmark_run_id.is_some())
-}
-
 /// The adoption decision's metadata: instrument, before/after pair and the keep/revert rule.
 fn adoption_decision_meta(
     kata: &KataRow,
@@ -2307,32 +2300,28 @@ async fn kata_adopt(
         .await
         .map_err(|error| kata_error(error, "kata.adopt"))?
         .ok_or_else(|| {
+            // C1-D4/C1-ADOPT: an adoption without a before/after pair is refused. The schema's
+            // `kata_measurement_instrument_shape` CHECK forbids a stored measurement row without
+            // both sides, so the absent measurement is the one state that carries no pair.
             ActionError::new(
                 409,
-                "kata_not_adoptable",
-                "kata.adopt: the kata has no measurement; adopt nothing",
+                "before_after_missing",
+                format!(
+                    "kata.adopt: kata {} has no before/after pair; an adoption without its \
+                     evidence is refused",
+                    kata.id
+                ),
             )
         })?;
     // C1-D1/C1-REFUSAL: a change without an instrument pin, or a measurement that names no
-    // instrument or no before/after pair, is refused at adoption. The check is the adoption
-    // gate's own guarantee, so a legacy or hand-written row cannot be adopted unmeasured.
+    // instrument, is refused at adoption. The check is the adoption gate's own guarantee, so a
+    // legacy or hand-written row cannot be adopted unmeasured.
     if !kata_has_instrument(&kata) || !measurement_has_instrument(&measurement) {
         return Err(ActionError::new(
             409,
             "instrument_missing",
             format!(
                 "kata.adopt: kata {} carries no instrument pin; a change without an instrument \
-                 is refused",
-                kata.id
-            ),
-        ));
-    }
-    if !measurement_has_before_after(&measurement) {
-        return Err(ActionError::new(
-            409,
-            "before_after_missing",
-            format!(
-                "kata.adopt: kata {} has no before/after pair; an adoption without its evidence \
                  is refused",
                 kata.id
             ),
