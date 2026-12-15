@@ -272,7 +272,8 @@ procedure step executor runs as. `AGENT_TOOLS` grows to **22**: `projects.execut
 `procedures.*`/`procedure_runs.start` install surface, and `runs.cancel`/`runs.finish` — the agent platform runs
 project work and installs the improvements it designs; the allowlist remains the authorization. **S06c is BUILT**
 (MCP tasks, SEP-2663): `ActionSpec.task_capable` + the derive `task = true`, `projects.execute`
-(create-or-return the project's live card-less run, task id = run id), `tasks/get|update|cancel` backed by the
+(start-or-reattach the project's start-process run on its start card, task id = run id; #2609
+replaced the original card-less run), `tasks/get|update|cancel` backed by the
 run and answered through `approvals.decide`/`runs.cancel`, migration `0023_s06c_mcp_tasks` (the
 `uq_run_project_live` partial index + `approval_project_idx`), and the reaper now skips card-less runs. S11's
 procedure seed is **DEFERRED** (George 2026-11-09); the tenant-scoped count is 0 by decision. Counts:

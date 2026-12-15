@@ -116,6 +116,17 @@ pub async fn wip_pull(
         limit,
         ..PullOutcome::default()
     };
+    // #2654 P2: moving cards toward active is a handoff — call the one project-start seam once
+    // BEFORE moving any card. The seam may refuse with a non-pending error (for example a start
+    // process bound to the wrong card type, an open dependency or an engaged andon cord); run
+    // first, that refusal leaves no card moved into Active without a run or a pending reason,
+    // and surfaces to the caller. A pull that selected nothing (empty intake or no WIP slots)
+    // does not invoke the seam at all, and a pending prerequisite is recorded on the project by
+    // the seam itself rather than failing the pull.
+    if !selected.is_empty() {
+        crate::board::projects::handoff_project_start(pool, app_key, tenant, board.project_id)
+            .await?;
+    }
     for (card_id, version) in selected {
         let request = InvokeRequest {
             credential_alias: None,
@@ -152,15 +163,6 @@ pub async fn wip_pull(
                 outcome.skipped += 1;
             }
         }
-    }
-    // #2609: moving cards toward active is a handoff — call the one project-start seam once
-    // this pull actually moved a card. A project whose start was pending starts its start
-    // process once when the content is ready; otherwise the seam records the named pending
-    // prerequisite, so no card is left moved with neither a run nor a reason. A refusal other
-    // than a pending prerequisite, or a database failure, is surfaced.
-    if outcome.moved > 0 {
-        crate::board::projects::handoff_project_start(pool, app_key, tenant, board.project_id)
-            .await?;
     }
     Ok(outcome)
 }
