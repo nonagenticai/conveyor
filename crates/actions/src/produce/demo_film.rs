@@ -43,8 +43,10 @@
 //! - A `slide` chapter names a `deck` slide (0-based index or exact title) with a text layout
 //!   (`title`, `bullets`, `notes`); an `image` deck slide is refused for a film chapter (it is
 //!   emitted in the standalone deck instead) while a `still` chapter holds an image document.
-//! - `trim` applies to a `clip` chapter's source window (`start_seconds` / `end_seconds`); the
-//!   marks-between-marks idle trim belongs to U6.
+//! - `trim` on a `clip` chapter is either a source window (`start_seconds` / `end_seconds`) or
+//!   an idle-span removal between two of the chapter's marks (`from_mark` / `to_mark`). Mark
+//!   trim removes the span from the rendered clip, shortens the chapter by its duration and
+//!   shifts later marks, captions and chapters on the final timeline by the removed duration.
 //! - Per-chapter `transition` is carried into the slide's animation metadata; cross-segment video
 //!   transitions are not implemented yet.
 
@@ -205,7 +207,9 @@ pub struct MarkIn {
     pub at_seconds: f64,
 }
 
-/// A `clip` chapter's source trim, in source seconds.
+/// A `clip` chapter's source trim: either a source window in seconds (`start_seconds` /
+/// `end_seconds`) or an idle-span removal between two of the chapter's marks (`from_mark` /
+/// `to_mark`). The two forms cannot be combined.
 #[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct TrimIn {
@@ -215,6 +219,22 @@ pub struct TrimIn {
     /// The source end in seconds; must exceed `start_seconds`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub end_seconds: Option<f64>,
+    /// The chapter mark key where the removed idle span starts (in declared-chapter seconds).
+    /// Requires `to_mark` and cannot be combined with `start_seconds`/`end_seconds`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub from_mark: Option<String>,
+    /// The chapter mark key where the removed idle span ends (in declared-chapter seconds).
+    /// Requires `from_mark` and must name a mark after `from_mark`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub to_mark: Option<String>,
+}
+
+/// A validated mark-key trim: the span `[from_seconds, to_seconds)` of the declared chapter the
+/// composer removes, in declared-chapter seconds.
+#[derive(Clone, Debug)]
+struct MarkTrim {
+    from_seconds: f64,
+    to_seconds: f64,
 }
 
 /// The management deck block.
@@ -414,6 +434,7 @@ struct PlannedChapter {
     captions: Option<String>,
     marks: Vec<MarkIn>,
     trim: Option<TrimIn>,
+    mark_trim: Option<MarkTrim>,
 }
 
 struct Plan {
@@ -779,6 +800,50 @@ impl Plan {
                             "must be greater than trim.start_seconds",
                         ));
                     }
+                    let has_mark_trim = trim.from_mark.is_some() || trim.to_mark.is_some();
+                    if has_mark_trim {
+                        if trim.start_seconds.is_some() || trim.end_seconds.is_some() {
+                            return Err(invalid(
+                                &format!("{at}.trim.from_mark"),
+                                "invalid_value",
+                                "cannot combine seconds trim with mark trim; pass either start_seconds/end_seconds or from_mark/to_mark",
+                            ));
+                        }
+                        if trim
+                            .from_mark
+                            .as_deref()
+                            .map(str::trim)
+                            .unwrap_or("")
+                            .is_empty()
+                        {
+                            return Err(invalid(
+                                &format!("{at}.trim.from_mark"),
+                                if trim.from_mark.is_some() {
+                                    "invalid_value"
+                                } else {
+                                    "required"
+                                },
+                                "trim.from_mark and trim.to_mark must both name chapter marks",
+                            ));
+                        }
+                        if trim
+                            .to_mark
+                            .as_deref()
+                            .map(str::trim)
+                            .unwrap_or("")
+                            .is_empty()
+                        {
+                            return Err(invalid(
+                                &format!("{at}.trim.to_mark"),
+                                if trim.to_mark.is_some() {
+                                    "invalid_value"
+                                } else {
+                                    "required"
+                                },
+                                "trim.from_mark and trim.to_mark must both name chapter marks",
+                            ));
+                        }
+                    }
                     Some(trim)
                 }
                 None => None,
@@ -939,6 +1004,61 @@ impl Plan {
                     ));
                 }
             }
+            let mark_trim = match trim.as_ref() {
+                Some(trim) if trim.from_mark.is_some() || trim.to_mark.is_some() => {
+                    let from_key = trim.from_mark.as_deref().unwrap_or("").trim();
+                    let to_key = trim.to_mark.as_deref().unwrap_or("").trim();
+                    let from = marks
+                        .iter()
+                        .find(|mark| mark.key.trim() == from_key)
+                        .ok_or_else(|| {
+                            invalid(
+                                &format!("{at}.trim.from_mark"),
+                                "unknown_mark",
+                                format!("names unknown chapter mark {from_key:?}"),
+                            )
+                        })?;
+                    let to = marks
+                        .iter()
+                        .find(|mark| mark.key.trim() == to_key)
+                        .ok_or_else(|| {
+                            invalid(
+                                &format!("{at}.trim.to_mark"),
+                                "unknown_mark",
+                                format!("names unknown chapter mark {to_key:?}"),
+                            )
+                        })?;
+                    if to.at_seconds <= from.at_seconds {
+                        return Err(invalid(
+                            &format!("{at}.trim.to_mark"),
+                            "invalid_value",
+                            "must name a mark after trim.from_mark",
+                        ));
+                    }
+                    if to.at_seconds > declared_seconds {
+                        return Err(invalid(
+                            &format!("{at}.trim.to_mark"),
+                            "out_of_range",
+                            format!(
+                                "mark {to_key:?} is at {} s, past the chapter's declared {declared_seconds} s",
+                                to.at_seconds
+                            ),
+                        ));
+                    }
+                    if declared_seconds - (to.at_seconds - from.at_seconds) <= 0.0 {
+                        return Err(invalid(
+                            &format!("{at}.trim.to_mark"),
+                            "invalid_value",
+                            "must leave a positive chapter duration",
+                        ));
+                    }
+                    Some(MarkTrim {
+                        from_seconds: from.at_seconds,
+                        to_seconds: to.at_seconds,
+                    })
+                }
+                _ => None,
+            };
             let (slide_index, source_document) = match kind {
                 ChapterKind::Slide => {
                     let deck_ref = deck.as_ref().ok_or_else(|| {
@@ -1009,6 +1129,7 @@ impl Plan {
                 captions,
                 marks,
                 trim,
+                mark_trim,
             });
         }
         Ok(Plan {
@@ -1059,6 +1180,7 @@ struct ChapterRuntime {
     captions: Option<String>,
     marks: Vec<MarkIn>,
     trim: Option<TrimIn>,
+    mark_trim: Option<MarkTrim>,
     declared_seconds: f64,
     narration_speech: Option<Value>,
     narration_supplied: Option<Uuid>,
@@ -1111,6 +1233,7 @@ impl ChapterRuntime {
             captions: planned.captions,
             marks: planned.marks,
             trim: planned.trim,
+            mark_trim: planned.mark_trim,
             declared_seconds: planned.declared_seconds,
             narration_speech,
             narration_supplied,
@@ -1275,12 +1398,21 @@ async fn compose(
     let mut cursor_ticks: u64 = 0;
     for (index, chapter) in chapters.iter_mut().enumerate() {
         let declared = chapter.declared_seconds;
+        // A mark trim removes an idle span from the chapter's declared timeline before the
+        // narration stretch is applied: the trimmed base is what a narration must exceed to
+        // stretch the chapter, and the removed duration shifts later marks, captions and chapters.
+        let removed_declared = chapter
+            .mark_trim
+            .as_ref()
+            .map(|span| span.to_seconds - span.from_seconds)
+            .unwrap_or(0.0);
+        let base_seconds = (declared - removed_declared).max(0.0);
         let narration_seconds = chapter.narration_duration.unwrap_or(0.0);
-        let stretched = narration_seconds > declared;
+        let stretched = narration_seconds > base_seconds;
         let final_seconds = if stretched {
             narration_seconds
         } else {
-            declared
+            base_seconds
         };
         if chapter.kind == ChapterKind::Slide {
             let millis = (final_seconds * 1000.0).round();
@@ -1306,8 +1438,8 @@ async fn compose(
         chapter.end_ticks = cursor_ticks.saturating_add(duration_ticks);
         cursor_ticks = chapter.end_ticks;
         chapter.duration_seconds = final_seconds;
-        chapter.stretch = if declared > 0.0 {
-            final_seconds / declared
+        chapter.stretch = if base_seconds > 0.0 {
+            final_seconds / base_seconds
         } else {
             1.0
         };
@@ -1415,8 +1547,8 @@ async fn compose(
             None => source_in_ticks.saturating_add(duration_ticks),
         })
         .max(source_in_ticks.saturating_add(1));
-        let video_clip = json!({
-            "source": visual_input,
+        let single_clip = json!({
+            "source": visual_input.clone(),
             "source_in_ticks": source_in_ticks,
             "source_out_ticks": source_out_ticks,
             "start_ticks": 0,
@@ -1424,11 +1556,51 @@ async fn compose(
             "fade_in_ticks": 0,
             "fade_out_ticks": 0,
         });
+        // A mark trim removes an interior span: the source is split into the part before the
+        // trimmed span and the part after it, laid end to end so the rendered segment's total
+        // length is the shortened chapter. The later part's source window starts at the to_mark
+        // and covers the remaining timeline; both halves keep the chapter's single source input.
+        let video_clips: Vec<Value> = match &chapter.mark_trim {
+            Some(span) => {
+                let timeline_a =
+                    seconds_to_ticks(span.from_seconds * chapter.stretch).min(duration_ticks);
+                let to_ticks = seconds_to_ticks(span.to_seconds);
+                let clip_b_len = duration_ticks.saturating_sub(timeline_a);
+                let clip_b_in = source_in_ticks.saturating_add(to_ticks);
+                let clip_b_out = clip_b_in
+                    .saturating_add(clip_b_len)
+                    .max(clip_b_in.saturating_add(1));
+                let clip_b = json!({
+                    "source": visual_input.clone(),
+                    "source_in_ticks": clip_b_in,
+                    "source_out_ticks": clip_b_out,
+                    "start_ticks": timeline_a,
+                    "volume": 1.0,
+                    "fade_in_ticks": 0,
+                    "fade_out_ticks": 0,
+                });
+                if timeline_a == 0 {
+                    vec![clip_b]
+                } else {
+                    let clip_a = json!({
+                        "source": visual_input.clone(),
+                        "source_in_ticks": source_in_ticks,
+                        "source_out_ticks": source_in_ticks.saturating_add(timeline_a),
+                        "start_ticks": 0,
+                        "volume": 1.0,
+                        "fade_in_ticks": 0,
+                        "fade_out_ticks": 0,
+                    });
+                    vec![clip_a, clip_b]
+                }
+            }
+            None => vec![single_clip],
+        };
         let mut tracks: Vec<Value> = vec![json!({
             "kind": "video",
             "muted": false,
             "hidden": false,
-            "clips": [video_clip],
+            "clips": video_clips,
         })];
         if let Some(narration_document) = chapter.narration_document {
             let extension = chapter
@@ -1480,10 +1652,26 @@ async fn compose(
         }
         let chapter_start_s = chapter.start_ticks as f64 / TICKS_PER_SECOND;
         for mark in &chapter.marks {
+            // A trimmed idle span shifts marks at or after its end earlier by the removed
+            // duration; the two boundary marks stay and marks strictly inside the removed span
+            // have no frame left to point at.
+            let local_seconds = match &chapter.mark_trim {
+                Some(span) => {
+                    let removed = span.to_seconds - span.from_seconds;
+                    if mark.at_seconds <= span.from_seconds {
+                        mark.at_seconds * chapter.stretch
+                    } else if mark.at_seconds >= span.to_seconds {
+                        (mark.at_seconds - removed) * chapter.stretch
+                    } else {
+                        continue;
+                    }
+                }
+                None => mark.at_seconds * chapter.stretch,
+            };
             marks_out.push(FilmMarkOut {
                 chapter: index as u32,
                 key: mark.key.clone(),
-                at_seconds: round_seconds(chapter_start_s + mark.at_seconds * chapter.stretch),
+                at_seconds: round_seconds(chapter_start_s + local_seconds),
             });
         }
     }

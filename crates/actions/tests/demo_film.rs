@@ -866,6 +866,169 @@ async fn the_deck_is_emitted_and_capabilities_advertise() {
     );
 }
 
+/// DF-U6.2 — a chapter trimming from the pre-wait mark to the post-wait mark removes the idle
+/// span from the rendered plan, shortens the chapter, and shifts later marks and captions on the
+/// final timeline by the removed duration.
+// @verify=DF-U6.2
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn trim_between_marks_removes_the_idle_span() {
+    let _serial = SERIAL.lock().await;
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    let running = support::Running::start(&pg).await;
+
+    let clip_id = create_document(&running, "recorded clip", "video/mp4", &tiny_mp4()).await;
+
+    let worker = spawn_worker(&pg, seeded.tenant_id);
+    let outcome = conveyor_actions::invoke(
+        &pg.runtime,
+        conveyor_actions::registry(),
+        seeded.tenant,
+        request(
+            &seeded,
+            json!({
+                "chapters": [
+                    {
+                        "kind": "clip",
+                        "source": clip_id.clone(),
+                        "seconds": 10.0,
+                        "captions": "Before the login wait",
+                        "marks": [
+                            {"key": "login_wait_start", "at_seconds": 2.0},
+                            {"key": "login_wait_mid", "at_seconds": 4.5},
+                            {"key": "login_wait_end", "at_seconds": 7.0},
+                            {"key": "after_wait", "at_seconds": 8.5},
+                        ],
+                        "trim": {
+                            "from_mark": "login_wait_start",
+                            "to_mark": "login_wait_end",
+                        },
+                    },
+                    {
+                        "kind": "clip",
+                        "source": clip_id,
+                        "seconds": 2.0,
+                        "captions": "After the login wait",
+                        "marks": [{"key": "next_chapter_mark", "at_seconds": 1.0}],
+                    },
+                ],
+                "output": {"width": 1280, "height": 720, "fps": 30},
+            }),
+        ),
+    )
+    .await
+    .expect("the trimmed composer succeeds");
+    worker.abort();
+
+    assert_eq!(outcome.status, 200, "{}", outcome.body);
+    let output = &outcome.body["output"];
+    // Chapter 0 was declared 10 s with a 5 s idle span removed: 5 s, then + 2 s chapter 1.
+    assert_close(
+        output["duration_s"].as_f64().expect("duration_s"),
+        7.0,
+        "the trimmed chapter sum",
+    );
+    let chapters = output["chapters"].as_array().expect("chapters");
+    assert_eq!(chapters.len(), 2);
+    assert_close(
+        chapters[0]["start_s"].as_f64().unwrap(),
+        0.0,
+        "chapter 0 start",
+    );
+    assert_close(
+        chapters[0]["duration_s"].as_f64().unwrap(),
+        5.0,
+        "chapter 0 trimmed duration",
+    );
+    assert_close(
+        chapters[1]["start_s"].as_f64().unwrap(),
+        5.0,
+        "chapter 1 start",
+    );
+    assert_close(
+        chapters[1]["duration_s"].as_f64().unwrap(),
+        2.0,
+        "chapter 1 duration",
+    );
+
+    // The marks inside the removed span are dropped and the marks after it shift earlier by the
+    // removed 5 s: wait_start stays at 2.0, wait_end lands at 2.0, after_wait at 3.5, and chapter
+    // 1's mark at 5.0 + 1.0 = 6.0.
+    let marks = output["marks"].as_array().expect("output marks");
+    let expected_marks = [
+        (0_u64, "login_wait_start", 2.0_f64),
+        (0, "login_wait_end", 2.0),
+        (0, "after_wait", 3.5),
+        (1, "next_chapter_mark", 6.0),
+    ];
+    assert_eq!(marks.len(), expected_marks.len(), "{marks:?}");
+    for (index, (chapter, key, at)) in expected_marks.iter().enumerate() {
+        assert_eq!(marks[index]["chapter"], json!(chapter));
+        assert_eq!(marks[index]["key"], json!(*key));
+        assert_close(marks[index]["at_seconds"].as_f64().unwrap(), *at, *key);
+    }
+    let marks_document_id = output["marks_document_id"]
+        .as_str()
+        .and_then(|id| Uuid::parse_str(id).ok())
+        .expect("the marks document id");
+    let stored_marks: Value =
+        serde_json::from_slice(&document_bytes(&pg, seeded.tenant, marks_document_id).await)
+            .expect("the stored marks JSON");
+    assert_eq!(stored_marks, output["marks"]);
+
+    // The plan splits chapter 0's clip around the removed span: [0, 2s] then [7s, 10s], with the
+    // segment covering the shortened 5 s; chapter 1 starts at 5 s (450 000 ticks).
+    let plan = plan_document(&pg, &seeded).await;
+    let segments = plan["segments"].as_array().expect("segments");
+    assert_eq!(segments.len(), 2, "{plan}");
+    assert_eq!(segments[0]["start_ticks"], json!(0_u64));
+    assert_eq!(segments[0]["end_ticks"], json!(450_000_u64));
+    assert_eq!(segments[1]["start_ticks"], json!(450_000_u64));
+    assert_eq!(segments[1]["end_ticks"], json!(630_000_u64));
+    let clips = segments[0]["edl"]["tracks"][0]["clips"]
+        .as_array()
+        .expect("the trimmed chapter's video clips");
+    assert_eq!(
+        clips.len(),
+        2,
+        "the idle span splits the clip in two: {clips:?}"
+    );
+    assert_eq!(clips[0]["source"], json!("inputs/chapter-0001.mp4"));
+    assert_eq!(clips[0]["source_in_ticks"], json!(0_u64));
+    assert_eq!(clips[0]["source_out_ticks"], json!(180_000_u64));
+    assert_eq!(clips[0]["start_ticks"], json!(0_u64));
+    assert_eq!(clips[1]["source"], json!("inputs/chapter-0001.mp4"));
+    assert_eq!(clips[1]["source_in_ticks"], json!(630_000_u64));
+    assert_eq!(clips[1]["source_out_ticks"], json!(900_000_u64));
+    assert_eq!(clips[1]["start_ticks"], json!(180_000_u64));
+    let chapter1_clips = segments[1]["edl"]["tracks"][0]["clips"]
+        .as_array()
+        .expect("chapter 1's video clips");
+    assert_eq!(chapter1_clips.len(), 1);
+    assert_eq!(
+        chapter1_clips[0]["source"],
+        json!("inputs/chapter-0002.mp4")
+    );
+    assert_eq!(chapter1_clips[0]["source_out_ticks"], json!(180_000_u64));
+
+    // Caption cues shift with the chapter bounds: the second cue now begins at 5 s, not 10 s.
+    let jobs = composed_jobs(&pg.super_pool, seeded.tenant_id).await;
+    let caption_job = jobs
+        .iter()
+        .find(|job| job.0.as_str() == CAPTIONS_KIND)
+        .expect("the caption export job");
+    let cues = caption_job.2["params"]["cues"]
+        .as_array()
+        .expect("caption cues");
+    assert_eq!(cues.len(), 2, "{cues:?}");
+    assert_eq!(cues[0]["start_ticks"], json!(0_u64));
+    assert_eq!(cues[0]["end_ticks"], json!(450_000_u64));
+    assert_eq!(cues[0]["text"], json!("Before the login wait"));
+    assert_eq!(cues[1]["start_ticks"], json!(450_000_u64));
+    assert_eq!(cues[1]["end_ticks"], json!(630_000_u64));
+    assert_eq!(cues[1]["text"], json!("After the login wait"));
+}
+
 /// Field-scoped refusals with no side effects: empty chapters, an unknown kind, a missing source,
 /// invalid seconds, both/neither narration fields, and an unknown output field.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]

@@ -176,8 +176,11 @@ pub struct WalkthroughIn {
     #[serde(default, skip_serializing)]
     #[schemars(extend("x-secret" = true))]
     pub login: Option<Value>,
-    /// The parent the one-time-code gate hangs on. Required when `login.otp` declares a challenge:
-    /// the invocation context carries no `run_id`, so the gate binds to a project or a card.
+    /// The parent the one-time-code gate hangs on. Required when `login.otp` declares a
+    /// human-answered challenge (no `totp_secret`): the invocation context carries no `run_id`,
+    /// so the gate binds to a project or a card. Optional — and not opened — when the OTP block
+    /// declares a Base32 `totp_secret`, because the executor generates the RFC 6238 code itself
+    /// and no person answers.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub gate: Option<GateParent>,
     /// The recording's shape. Every member is optional; the defaults mirror the executor's.
@@ -398,6 +401,7 @@ impl Plan {
             ));
         }
         let declares_otp = login_declares_otp(input.login.as_ref());
+        let declares_totp = login_declares_totp(input.login.as_ref());
         if input.gate.is_some() && !declares_otp {
             return Err(invalid(
                 "gate",
@@ -405,7 +409,14 @@ impl Plan {
                 "only an OTP login opens a gate; none is declared",
             ));
         }
-        let otp = if declares_otp {
+        if declares_totp && input.gate.is_some() {
+            return Err(invalid(
+                "gate",
+                "invalid_value",
+                "a TOTP login generates its own code and opens no approval gate; omit gate",
+            ));
+        }
+        let otp = if declares_otp && !declares_totp {
             let login = input
                 .login
                 .as_ref()
@@ -454,6 +465,37 @@ impl Plan {
                 wait_ms,
                 parent: parent.clone(),
             })
+        } else if declares_totp {
+            let otp = input
+                .login
+                .as_ref()
+                .and_then(|login| login.get("otp"))
+                .expect("declares_totp implies the otp block");
+            if let Some(wait) = otp.get("wait_ms").filter(|value| !value.is_null()) {
+                let valid = wait
+                    .as_u64()
+                    .is_some_and(|wait| (1..=OTP_WAIT_MAX_MS).contains(&wait));
+                if !valid {
+                    return Err(invalid(
+                        "login",
+                        "invalid_value",
+                        format!("otp.wait_ms must be an integer in [1, {OTP_WAIT_MAX_MS}]"),
+                    ));
+                }
+            }
+            if !otp
+                .get("totp_secret")
+                .and_then(Value::as_str)
+                .is_some_and(totp_base32_shape_ok)
+            {
+                return Err(invalid(
+                    "login.otp.totp_secret",
+                    "invalid_value",
+                    "login.otp.totp_secret must be a non-empty RFC 4648 base32 secret (A-Z, 2-7)",
+                ));
+            }
+            // No approval gate: the executor generates the RFC 6238 code at submit time.
+            None
         } else {
             None
         };
@@ -619,6 +661,43 @@ fn login_declares_otp(login: Option<&Value>) -> bool {
     login
         .and_then(|login| login.get("otp"))
         .is_some_and(|otp| !otp.is_null())
+}
+
+/// Whether a login's `otp` block declares a Base32 `totp_secret`: the executor generates the
+/// RFC 6238 code itself and no person answers, so no approval gate is needed or opened.
+fn login_declares_totp(login: Option<&Value>) -> bool {
+    login
+        .and_then(|login| login.get("otp"))
+        .and_then(Value::as_object)
+        .and_then(|otp| otp.get("totp_secret"))
+        .is_some_and(|secret| !secret.is_null())
+}
+
+/// Whether `input` is a non-empty RFC 4648 Base32 secret (optional padding, ignored whitespace
+/// and hyphens). The value is never echoed in a refusal.
+fn totp_base32_shape_ok(input: &str) -> bool {
+    let mut data = 0usize;
+    let mut padding = false;
+    for ch in input.chars() {
+        if ch.is_ascii_whitespace() || ch == '-' {
+            if padding {
+                return false;
+            }
+            continue;
+        }
+        if ch == '=' {
+            padding = true;
+            continue;
+        }
+        if padding {
+            return false;
+        }
+        if !(ch.is_ascii_uppercase() || ch.is_ascii_lowercase() || ('2'..='7').contains(&ch)) {
+            return false;
+        }
+        data += 1;
+    }
+    data >= 2
 }
 
 // ── the handler ──────────────────────────────────────────────────────────────────────────
@@ -1529,5 +1608,87 @@ mod tests {
         assert!(!re_emitted.contains("\"login\""), "{re_emitted}");
         // The gate is not a secret; it stays visible so the run names its parent.
         assert!(re_emitted.contains("\"gate\""), "{re_emitted}");
+    }
+
+    fn walkthrough_with(otp: Value, gate: Option<Value>) -> Value {
+        let mut raw = json!({
+            "html": "<p>a page</p>",
+            "login": {
+                "url": "https://app.example.test/login",
+                "username": "alice",
+                "password": "login-secret-value",
+                "username_selector": "#email",
+                "password_selector": "#password",
+                "submit_selector": "#submit",
+                "otp": otp,
+            },
+        });
+        if let Some(gate) = gate {
+            raw["gate"] = gate;
+        }
+        raw
+    }
+
+    /// A TOTP login opens no approval gate: `gate` is optional and omitted, and a supplied gate
+    /// is refused by field. A human-answer OTP still requires its gate parent.
+    #[test]
+    fn a_totp_login_needs_no_gate_and_a_human_otp_still_does() {
+        let totp = json!({
+            "otp_selector": "#code",
+            "submit_selector": "#verify",
+            "totp_secret": "GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ",
+        });
+        let raw = walkthrough_with(totp.clone(), None);
+        let input: WalkthroughIn =
+            serde_json::from_value(raw).expect("a TOTP walkthrough input deserialises");
+        let plan = Plan::parse(input).expect("a TOTP login needs no gate");
+        assert!(plan.otp.is_none(), "no approval gate is planned");
+
+        let raw = walkthrough_with(totp.clone(), Some(json!({"project_id": Uuid::now_v7()})));
+        let input: WalkthroughIn = serde_json::from_value(raw).expect("the gate deserialises");
+        let error = Plan::parse(input).expect_err("a TOTP login opens no gate");
+        assert_eq!(error.status, 422);
+        assert!(
+            error.errors.iter().any(|field| field.field == "gate"),
+            "{:?}",
+            error.errors
+        );
+
+        // A malformed secret is refused by field without echoing it.
+        let bad = json!({"otp_selector": "#code", "totp_secret": "NOT-BASE32-SECRET-VALUE!!"});
+        let raw = walkthrough_with(bad, None);
+        let input: WalkthroughIn =
+            serde_json::from_value(raw).expect("the walkthrough input deserialises");
+        let error = Plan::parse(input).expect_err("a malformed secret is refused");
+        assert_eq!(error.status, 422);
+        assert!(
+            error
+                .errors
+                .iter()
+                .all(|field| !field.detail.contains("NOT-BASE32-SECRET-VALUE!!")),
+            "{:?}",
+            error.errors
+        );
+
+        // A human-answer OTP still requires the gate parent.
+        let human = json!({"otp_selector": "#code", "wait_ms": 30_000});
+        let raw = walkthrough_with(human.clone(), None);
+        let input: WalkthroughIn =
+            serde_json::from_value(raw).expect("a human OTP input deserialises");
+        let error = Plan::parse(input).expect_err("a human OTP needs a gate");
+        assert_eq!(error.status, 422);
+        assert!(
+            error
+                .errors
+                .iter()
+                .any(|field| field.field == "gate" && field.code == "missing"),
+            "{:?}",
+            error.errors
+        );
+        let raw = walkthrough_with(human, Some(json!({"project_id": Uuid::now_v7()})));
+        let input: WalkthroughIn =
+            serde_json::from_value(raw).expect("a gated human OTP input deserialises");
+        let plan = Plan::parse(input).expect("a human OTP with a gate is valid");
+        assert!(plan.otp.is_some(), "the human OTP schedules the gate");
     }
 }

@@ -806,3 +806,197 @@ async fn refuses_a_malformed_session() {
         "a refused session seals nothing"
     );
 }
+
+/// The Base32 of the RFC 6238 Appendix B SHA-1 secret "12345678901234567890".
+const TOTP_SECRET: &str = "GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ";
+
+/// The login as a TOTP realm needs it: the password fields, then a challenge whose code the
+/// executor generates from the sealed Base32 secret. No `wait_ms` is needed because no person
+/// answers.
+fn totp_login() -> Value {
+    let mut login = login();
+    login["otp"] = json!({
+        "otp_selector": "#otp",
+        "submit_selector": "#verify",
+        "totp_secret": TOTP_SECRET,
+    });
+    login
+}
+
+/// The browser-driving half needs Chromium and a TOTP fixture realm; it is skipped here, and the
+/// code-generation half is asserted directly against the executor's own helper.
+/// @verify=DF-U6.1 — a sealed TOTP login is sealed like any login, reserves NO `inputs/otp.json`
+/// transfer and NO `media.otp.*` secret name (so the composer opens no approval gate), never
+/// echoes the secret or password into the job or the result, refuses a malformed secret by field
+/// without echoing it, and the RFC 6238 code generator matches the published test vectors.
+#[tokio::test]
+async fn sealed_totp_login_skips_the_approval_gate() {
+    // RFC 6238 Appendix B vectors (SHA-1, 30 s step), truncated to 6 digits.
+    for (unix, expected) in [
+        (59_u64, "287082"),
+        (1_111_111_109, "081804"),
+        (1_234_567_890, "005924"),
+    ] {
+        assert_eq!(
+            conveyor_media::browser::record::totp_code_at(TOTP_SECRET, unix)
+                .expect("the TOTP vector secret decodes"),
+            expected,
+            "RFC 6238 vector T={unix}"
+        );
+    }
+
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    let running = support::Running::start(&pg).await;
+
+    // A malformed secret is refused at input time, by field, without echoing the value; nothing
+    // is enqueued or sealed.
+    let bad_secret = "NOT-BASE32-SECRET-VALUE!!";
+    let mut bad_login = login();
+    bad_login["otp"] = json!({
+        "otp_selector": "#otp",
+        "submit_selector": "#verify",
+        "totp_secret": bad_secret.clone(),
+    });
+    let (status, body) = running
+        .invoke(
+            "media.record_browser",
+            "dev:alice",
+            json!({
+                "url": "https://app.example.test/walkthrough",
+                "allow_network": true,
+                "part_id": "totp002",
+                "duration_ms": 1000,
+                "width": 320,
+                "height": 240,
+                "login": bad_login,
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 422, "{body}");
+    let refusal = body.to_string();
+    assert!(
+        refusal.contains("totp_secret"),
+        "the refusal names the secret's field: {body}"
+    );
+    assert!(
+        !refusal.contains(bad_secret) && !refusal.contains(LOGIN_PASSWORD_VALUE),
+        "no refusal may echo the secret or password: {body}"
+    );
+    assert_eq!(
+        job_count(&pg, seeded.tenant).await,
+        0,
+        "a malformed TOTP secret enqueues nothing"
+    );
+    assert!(
+        secret_rows(&pg, seeded.tenant).await.is_empty(),
+        "a malformed TOTP secret seals nothing"
+    );
+
+    // The sealed TOTP login: the login document carries the secret into the encrypted job secret,
+    // and the job declares no OTP transfer and no OTP secret name.
+    let (status, body) = running
+        .invoke(
+            "media.record_browser",
+            "dev:alice",
+            json!({
+                "url": "https://app.example.test/walkthrough",
+                "allow_network": true,
+                "part_id": "totp001",
+                "duration_ms": 1000,
+                "width": 320,
+                "height": 240,
+                "login": totp_login(),
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{body}");
+    let result = body.to_string();
+    assert!(
+        !result.contains(TOTP_SECRET)
+            && !result.contains(LOGIN_PASSWORD_VALUE)
+            && !result.contains(LOGIN_USERNAME_VALUE),
+        "the action's result must not echo the login or its TOTP secret: {body}"
+    );
+
+    let payload = latest_payload(&pg, seeded.tenant, "media.record_browser").await;
+    let params = &payload["params"];
+    assert_eq!(params["login"], json!("inputs/login.json"), "{payload}");
+    let login_secret = params["login_secret"]
+        .as_str()
+        .expect("the job names the sealed login");
+    assert!(
+        login_secret.starts_with(LOGIN_SECRET_PREFIX),
+        "the reserved prefix is the name's contract: {login_secret}"
+    );
+    assert!(
+        params.get("otp").is_none(),
+        "a TOTP login awaits no human-answer document: {payload}"
+    );
+    assert!(
+        params.get("otp_secret").is_none(),
+        "a TOTP login reserves no late answer secret and opens no approval gate: {payload}"
+    );
+    let serialised = payload.to_string();
+    for leaked in [
+        TOTP_SECRET,
+        LOGIN_PASSWORD_VALUE,
+        LOGIN_USERNAME_VALUE,
+        "totp_secret",
+        "otp_selector",
+    ] {
+        assert!(
+            !serialised.contains(leaked),
+            "the login payload leaked {leaked:?} into the job: {serialised}"
+        );
+    }
+
+    // Only the login itself is sealed at rest, job-scoped, and the ciphertext carries neither the
+    // secret nor the password in plaintext.
+    let secrets = secret_rows(&pg, seeded.tenant).await;
+    assert_eq!(secrets.len(), 1, "only the login secret is sealed");
+    let (name, scope, ciphertext) = &secrets[0];
+    assert_eq!(name.as_str(), login_secret);
+    assert_eq!(scope.as_str(), "job");
+    for plain in [TOTP_SECRET, LOGIN_PASSWORD_VALUE] {
+        assert!(
+            !ciphertext
+                .windows(plain.len())
+                .any(|window| window == plain.as_bytes()),
+            "the value must be sealed, not stored in plaintext"
+        );
+    }
+
+    // The pod materialises exactly the login document (with its totp secret) and leaves no
+    // residue; the login document is the only credential transfer.
+    let mut tx = begin_scoped(&pg.runtime, seeded.tenant)
+        .await
+        .expect("scope");
+    let bytes = take_named_tx(&mut tx, seeded.tenant, login_secret)
+        .await
+        .expect("the sealed login opens");
+    tx.commit().await.expect("commit the read");
+    assert_eq!(
+        serde_json::from_slice::<Value>(&bytes).expect("the login is JSON"),
+        totp_login(),
+        "the pod materialises the login with its sealed TOTP secret"
+    );
+    assert!(
+        secret_rows(&pg, seeded.tenant).await.is_empty(),
+        "no residue may remain after materialisation"
+    );
+
+    // No approval row was opened for the TOTP login.
+    let approvals: i64 = sqlx::query_scalar("SELECT count(*) FROM approval WHERE tenant_id = $1")
+        .bind(seeded.tenant_id)
+        .fetch_one(&pg.super_pool)
+        .await
+        .expect("count the tenant's approvals");
+    assert_eq!(approvals, 0, "a sealed TOTP login opens no approval gate");
+}

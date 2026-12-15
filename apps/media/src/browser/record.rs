@@ -97,6 +97,13 @@
 //! the success condition. The code never enters a log line, an error, the result or the params. An
 //! answer that never comes is `otp_timeout`; an answer the site does not accept is `otp_refused`.
 //!
+//! When the `otp` block instead carries a Base32 `totp_secret`, no person is asked and no
+//! `inputs/otp.json` transfer is reserved or awaited: the executor decodes the RFC 4648 secret,
+//! generates the RFC 6238 code (HMAC-SHA1, 30 s step, 6 digits) for the current time at submit
+//! time, types it into `otp_selector`, submits it (respecting `submit_selector`) and waits for the
+//! success condition. The secret and the code never enter a log line, an error, the result or the
+//! params; a malformed secret is refused by the field name alone, never echoed.
+//!
 //! The output is `config.out_dir/<name>.mp4`; the result document is
 //! `{"output","bytes","sha256","width","height","fps","duration_seconds","frames","capture"}` with
 //! `capture` naming the mechanism (`virtual_time`), plus `session` when one was applied and
@@ -761,7 +768,15 @@ impl Plan {
                 Some(name.to_owned())
             }
         };
-        if login.as_ref().is_some_and(|login| login.otp.is_some()) && otp_document.is_none() {
+        // A TOTP challenge generates its own code at submit time and awaits no human answer, so
+        // it needs no reserved `inputs/otp.json` transfer; a human-answer challenge still does.
+        let needs_answer = login.as_ref().is_some_and(|login| {
+            login
+                .otp
+                .as_ref()
+                .is_some_and(|otp| otp.totp_secret.is_none())
+        });
+        if needs_answer && otp_document.is_none() {
             return Err(login_malformed(
                 "the login declares otp but the request declares no otp document; the action \
                  reserves inputs/otp.json and its secret name together",
@@ -1422,7 +1437,14 @@ struct Otp {
     /// `None` when the challenge form submits itself once the code is complete.
     submit_selector: Option<String>,
     wait: Duration,
+    /// The decoded RFC 4648 Base32 TOTP secret, when the challenge is answered by generating the
+    /// RFC 6238 code rather than by waiting for a person's answer. It implements no `Debug` and
+    /// is never printed, logged, echoed in an error or stored in the result.
+    totp_secret: Option<TotpSecret>,
 }
+
+/// A decoded TOTP secret with one reader. No `Debug`, so no error or log line can print it.
+struct TotpSecret(Vec<u8>);
 
 /// A validated interactive login: the site, the credentials and the selectors the flow drives.
 ///
@@ -1612,6 +1634,9 @@ impl Login {
         // so its wait decides; the click's error is carried only when the wait also fails.
         let clicked = browser.click(&self.submit_selector).await;
         match &self.otp {
+            Some(otp) if otp.totp_secret.is_some() => {
+                self.answer_totp(browser, otp, &clicked).await
+            }
             Some(otp) => {
                 let document = otp_document.ok_or_else(|| {
                     login_malformed(
@@ -1669,6 +1694,73 @@ impl Login {
                     tokio::time::sleep(Duration::from_millis(100)).await;
                 }
             }
+        }
+    }
+
+    /// The automated challenge: wait for the challenge field, generate the RFC 6238 code from the
+    /// sealed TOTP secret at submit time, enter and submit it, and wait for the success condition.
+    ///
+    /// No `otp.pending` marker is written and no `inputs/otp.json` document is awaited: there is no
+    /// human answer and therefore no approval gate. The secret and the generated code live only in
+    /// this function's stack frame and never enter a log line, an error or the result.
+    async fn answer_totp(
+        &self,
+        browser: &mut cdp::Session,
+        otp: &Otp,
+        clicked: &Result<(), CapabilityError>,
+    ) -> Result<(), CapabilityError> {
+        if let Err(error) = browser.wait_for(&otp.otp_selector, self.timeout).await {
+            let detail = match clicked {
+                Err(click) => format!("the submit click reported {click}; "),
+                Ok(()) => String::new(),
+            };
+            return Err(refuse(
+                code::OTP_TIMEOUT,
+                format!(
+                    "{detail}the one-time-code challenge did not appear after the password \
+                     submit: {error}"
+                ),
+            ));
+        }
+        let secret = otp
+            .totp_secret
+            .as_ref()
+            .ok_or_else(|| login_malformed("login.otp.totp_secret is required for a TOTP login"))?;
+        let unix_seconds = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .map_err(|_| {
+                refuse(
+                    code::OTP_REFUSED,
+                    "the system clock is before the Unix epoch; a TOTP code cannot be generated",
+                )
+            })?
+            .as_secs();
+        let code = totp_code(&secret.0, unix_seconds);
+        browser
+            .type_text(&otp.otp_selector, &code)
+            .await
+            .map_err(|error| {
+                refuse(
+                    code::OTP_REFUSED,
+                    format!("the one-time code could not be entered: {error}"),
+                )
+            })?;
+        let submitted = match &otp.submit_selector {
+            Some(selector) => browser.click(selector).await,
+            // The form submits itself once the code is complete.
+            None => Ok(()),
+        };
+        match self.wait_landed(browser).await {
+            Ok(()) => Ok(()),
+            Err(error) => Err(refuse(
+                code::OTP_REFUSED,
+                match submitted {
+                    Err(click) => format!(
+                        "the code submit reported {click}; the success check then failed: {error}"
+                    ),
+                    Ok(()) => format!("the site did not accept the one-time code: {error}"),
+                },
+            )),
         }
     }
 
@@ -1754,7 +1846,10 @@ impl Otp {
             .as_object()
             .ok_or_else(|| login_malformed("login.otp must be the challenge object"))?;
         for key in map.keys() {
-            if !matches!(key.as_str(), "otp_selector" | "submit_selector" | "wait_ms") {
+            if !matches!(
+                key.as_str(),
+                "otp_selector" | "submit_selector" | "wait_ms" | "totp_secret"
+            ) {
                 return Err(login_malformed(format!("unknown login.otp field {key:?}")));
             }
         }
@@ -1779,21 +1874,217 @@ impl Otp {
                 ));
             }
         };
-        let wait_ms = map
-            .get("wait_ms")
-            .and_then(Value::as_u64)
-            .filter(|ms| (1..=OTP_WAIT_MAX_MS).contains(ms))
-            .ok_or_else(|| {
-                login_malformed(format!(
+        let totp_secret = match map.get("totp_secret") {
+            None | Some(Value::Null) => None,
+            Some(Value::String(text)) => Some(TotpSecret(decode_base32(text).map_err(|_| {
+                login_malformed("login.otp.totp_secret must be a non-empty RFC 4648 base32 secret")
+            })?)),
+            Some(_) => {
+                return Err(login_malformed(
+                    "login.otp.totp_secret must be a base32 string",
+                ));
+            }
+        };
+        let wait_ms = match map.get("wait_ms").filter(|value| !value.is_null()) {
+            Some(value) => value
+                .as_u64()
+                .filter(|ms| (1..=OTP_WAIT_MAX_MS).contains(ms))
+                .ok_or_else(|| {
+                    login_malformed(format!(
+                        "login.otp.wait_ms must be an integer in [1, {OTP_WAIT_MAX_MS}]"
+                    ))
+                })?,
+            // A TOTP login asks no person, so it has no answer wait to bound.
+            None if totp_secret.is_some() => LOGIN_DEFAULT_TIMEOUT_MS,
+            None => {
+                return Err(login_malformed(format!(
                     "login.otp.wait_ms must be an integer in [1, {OTP_WAIT_MAX_MS}]"
-                ))
-            })?;
+                )));
+            }
+        };
         Ok(Self {
             otp_selector,
             submit_selector,
             wait: Duration::from_millis(wait_ms),
+            totp_secret,
         })
     }
+}
+
+// ── RFC 6238 TOTP (HMAC-SHA1, 30 s step, 6 digits) and RFC 4648 base32 ───────────────────
+
+/// Whether `input` is a non-empty RFC 4648 Base32 secret: the A-Z2-7 alphabet, with optional
+/// trailing `=` padding and ignored ASCII whitespace or hyphens. The value is never echoed in a
+/// refusal.
+fn base32_shape_ok(input: &str) -> bool {
+    let mut data = 0usize;
+    let mut padding = false;
+    for ch in input.chars() {
+        if ch.is_ascii_whitespace() || ch == '-' {
+            if padding {
+                return false;
+            }
+            continue;
+        }
+        if ch == '=' {
+            padding = true;
+            continue;
+        }
+        if padding {
+            return false;
+        }
+        if !(ch.is_ascii_uppercase() || ch.is_ascii_lowercase() || ('2'..='7').contains(&ch)) {
+            return false;
+        }
+        data += 1;
+    }
+    data >= 2
+}
+
+/// Decode an RFC 4648 Base32 secret into the raw HMAC key bytes. Refuses an empty or malformed
+/// secret without carrying the value into the error.
+fn decode_base32(input: &str) -> Result<Vec<u8>, ()> {
+    if !base32_shape_ok(input) {
+        return Err(());
+    }
+    let mut bits: u32 = 0;
+    let mut count: u32 = 0;
+    let mut out = Vec::new();
+    for ch in input.chars() {
+        if ch.is_ascii_whitespace() || ch == '-' || ch == '=' {
+            continue;
+        }
+        let upper = ch.to_ascii_uppercase();
+        let value = match upper {
+            'A'..='Z' => upper as u32 - 'A' as u32,
+            '2'..='7' => upper as u32 - '2' as u32 + 26,
+            _ => return Err(()),
+        };
+        bits = (bits << 5) | value;
+        count += 5;
+        if count >= 8 {
+            count -= 8;
+            out.push((bits >> count) as u8);
+            bits &= if count == 0 { 0 } else { (1u32 << count) - 1 };
+        }
+    }
+    if out.is_empty() {
+        return Err(());
+    }
+    Ok(out)
+}
+
+/// The RFC 6238 code for a decoded secret at a UNIX timestamp: HMAC-SHA1 over the 30-second
+/// counter, dynamically truncated and reduced to 6 digits.
+fn totp_code(secret: &[u8], unix_seconds: u64) -> String {
+    let counter = unix_seconds / 30;
+    let mac = hmac_sha1(secret, &counter.to_be_bytes());
+    let offset = usize::from(mac[19] & 0x0f);
+    let binary = (u32::from(mac[offset] & 0x7f) << 24)
+        | (u32::from(mac[offset + 1]) << 16)
+        | (u32::from(mac[offset + 2]) << 8)
+        | u32::from(mac[offset + 3]);
+    format!("{:06}", binary % 1_000_000)
+}
+
+/// Generate the 6-digit RFC 6238 code for a Base32 secret at a UNIX timestamp.
+///
+/// Exposed so the action-layer fixture can assert the same RFC 6238 vector without a browser.
+pub fn totp_code_at(secret_base32: &str, unix_seconds: u64) -> Result<String, CapabilityError> {
+    let secret = decode_base32(secret_base32).map_err(|_| {
+        login_malformed("login.otp.totp_secret must be a non-empty RFC 4648 base32 secret")
+    })?;
+    Ok(totp_code(&secret, unix_seconds))
+}
+
+/// HMAC-SHA1 (`RFC 2104`) over `message` with `key`.
+fn hmac_sha1(key: &[u8], message: &[u8]) -> [u8; 20] {
+    let mut block = [0u8; 64];
+    if key.len() > 64 {
+        block[..20].copy_from_slice(&sha1(key));
+    } else {
+        block[..key.len()].copy_from_slice(key);
+    }
+    let mut inner_pad = [0x36u8; 64];
+    let mut outer_pad = [0x5cu8; 64];
+    for index in 0..64 {
+        inner_pad[index] ^= block[index];
+        outer_pad[index] ^= block[index];
+    }
+    let mut inner = Vec::with_capacity(64 + message.len());
+    inner.extend_from_slice(&inner_pad);
+    inner.extend_from_slice(message);
+    let inner_hash = sha1(&inner);
+    let mut outer = Vec::with_capacity(64 + inner_hash.len());
+    outer.extend_from_slice(&outer_pad);
+    outer.extend_from_slice(&inner_hash);
+    sha1(&outer)
+}
+
+/// SHA-1 (`FIPS 180-4`) over `data`.
+fn sha1(data: &[u8]) -> [u8; 20] {
+    let mut state: [u32; 5] = [
+        0x6745_2301,
+        0xefcd_ab89,
+        0x98ba_dcfe,
+        0x1032_5476,
+        0xc3d2_e1f0,
+    ];
+    let bit_len = (data.len() as u64).wrapping_mul(8);
+    let mut message = data.to_vec();
+    message.push(0x80);
+    while message.len() % 64 != 56 {
+        message.push(0);
+    }
+    message.extend_from_slice(&bit_len.to_be_bytes());
+    for chunk in message.chunks_exact(64) {
+        let mut words = [0u32; 80];
+        for (index, word) in words.iter_mut().take(16).enumerate() {
+            let start = index * 4;
+            *word = u32::from_be_bytes([
+                chunk[start],
+                chunk[start + 1],
+                chunk[start + 2],
+                chunk[start + 3],
+            ]);
+        }
+        for index in 16..80 {
+            words[index] =
+                (words[index - 3] ^ words[index - 8] ^ words[index - 14] ^ words[index - 16])
+                    .rotate_left(1);
+        }
+        let (mut a, mut b, mut c, mut d, mut e) =
+            (state[0], state[1], state[2], state[3], state[4]);
+        for (index, word) in words.iter().enumerate() {
+            let (f, k) = match index {
+                0..=19 => ((b & c) | ((!b) & d), 0x5a82_7999),
+                20..=39 => (b ^ c ^ d, 0x6ed9_eba1),
+                40..=59 => ((b & c) | (b & d) | (c & d), 0x8f1b_bcdc),
+                _ => (b ^ c ^ d, 0xca62_c1d6),
+            };
+            let temp = a
+                .rotate_left(5)
+                .wrapping_add(f)
+                .wrapping_add(e)
+                .wrapping_add(k)
+                .wrapping_add(*word);
+            e = d;
+            d = c;
+            c = b.rotate_left(30);
+            b = a;
+            a = temp;
+        }
+        state[0] = state[0].wrapping_add(a);
+        state[1] = state[1].wrapping_add(b);
+        state[2] = state[2].wrapping_add(c);
+        state[3] = state[3].wrapping_add(d);
+        state[4] = state[4].wrapping_add(e);
+    }
+    let mut out = [0u8; 20];
+    for (index, word) in state.iter().enumerate() {
+        out[index * 4..index * 4 + 4].copy_from_slice(&word.to_be_bytes());
+    }
+    out
 }
 
 /// One answer's code: a secret with one reader and no `Debug`, so no error, log line or result
@@ -3270,6 +3561,94 @@ mod tests {
             assert!(
                 !message.contains("SECRET-LOGIN-PASSWORD"),
                 "no refusal may repeat a password: {message}"
+            );
+        }
+    }
+
+    /// RFC 6238 Appendix B test vectors (SHA-1, 30 s step), truncated to the 6 digits this
+    /// executor types. The secret is the Base32 of the ASCII "12345678901234567890".
+    #[test]
+    fn totp_codes_match_rfc_6238_vectors() {
+        const SECRET: &str = "GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ";
+        for (unix, expected) in [
+            (59_u64, "287082"),
+            (1_111_111_109, "081804"),
+            (1_234_567_890, "005924"),
+            (2_000_000_000, "279037"),
+        ] {
+            assert_eq!(
+                totp_code_at(SECRET, unix).expect("the vector secret decodes"),
+                expected,
+                "T={unix}"
+            );
+        }
+        // Whitespace and hyphens are accepted in the sealed secret; lowercase is normalised.
+        assert_eq!(
+            totp_code_at("GEZD GNBV GY3T QOJQ GEZD GNBV GY3T QOJQ", 59)
+                .expect("a grouped secret decodes"),
+            "287082"
+        );
+        assert_eq!(
+            totp_code_at("gezdgnbvgy3tqojqgezdgnbvgy3tqojq", 59)
+                .expect("a lowercase secret decodes"),
+            "287082"
+        );
+        // A malformed secret is refused and the error never carries the value.
+        let error = totp_code_at("NOT-BASE32-SECRET-VALUE!!", 59)
+            .expect_err("a malformed secret is refused");
+        let message = error.to_string();
+        assert!(message.contains("login.otp.totp_secret"), "{message}");
+        assert!(
+            !message.contains("NOT-BASE32-SECRET-VALUE!!"),
+            "no refusal may echo the secret: {message}"
+        );
+        assert!(totp_code_at("", 59).is_err());
+        assert!(totp_code_at("A", 59).is_err());
+    }
+
+    /// A TOTP challenge needs no reserved `inputs/otp.json` and no `wait_ms`; its secret is
+    /// parsed into the decoded key and a malformed secret is refused by field without echoing it.
+    #[test]
+    fn a_totp_login_needs_no_otp_document_and_refuses_a_malformed_secret() {
+        let config = scratch("totp-parse");
+        let mut login = otp_login();
+        login["otp"] = json!({
+            "otp_selector": "#code",
+            "submit_selector": "#verify",
+            "totp_secret": "GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ",
+        });
+        write_login(&config, &login.to_string());
+        let plan = Plan::parse(&login_plan(), &config.work_dir)
+            .expect("a TOTP login parses without an otp document");
+        assert!(plan.otp_document.is_none(), "no human answer document");
+        let otp = plan
+            .login
+            .expect("the login is present")
+            .otp
+            .expect("the challenge is declared");
+        assert!(otp.totp_secret.is_some(), "the secret decoded");
+        assert_eq!(otp.wait, Duration::from_millis(LOGIN_DEFAULT_TIMEOUT_MS));
+
+        for bad in [json!("NOT-BASE32-SECRET-VALUE!!"), json!(""), json!(42)] {
+            let config = scratch("totp-bad");
+            let mut login = otp_login();
+            login["otp"] = json!({
+                "otp_selector": "#code",
+                "totp_secret": bad.clone(),
+            });
+            write_login(&config, &login.to_string());
+            let error = Plan::parse(&login_plan(), &config.work_dir)
+                .err()
+                .expect("a malformed TOTP secret is refused");
+            let message = error.to_string();
+            assert!(
+                message.contains("login.otp.totp_secret"),
+                "{bad}: {message}"
+            );
+            assert!(message.contains("login_malformed"), "{bad}: {message}");
+            assert!(
+                !message.contains("NOT-BASE32-SECRET-VALUE!!"),
+                "no refusal may echo the secret: {message}"
             );
         }
     }

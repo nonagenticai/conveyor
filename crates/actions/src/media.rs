@@ -261,6 +261,14 @@ pub const WRITE_KINDS: [&str; 12] = [
 /// these write alone. Both are listed by the probe because it reads the registry, not [`KINDS`].
 pub const STORED_KINDS: [&str; 1] = [crate::deck::GENERATE_DECK];
 
+/// `produce.demo_film` — the detached composed demo-film action (#2711 U2/P2). It spends the
+/// tenant's money (narration synthesis and media jobs), and the media probe advertises it beside
+/// the timeline actions it composes.
+pub const DEMO_FILM_KIND: &str = "produce.demo_film";
+
+/// The non-`media.*` kinds the media probe advertises alongside its own.
+pub const COMPOSED_KINDS: [&str; 1] = [DEMO_FILM_KIND];
+
 /// One dispatch plus the single infrastructure retry the runner ledger allows.
 const MAX_ATTEMPTS: i32 = 2;
 
@@ -1188,7 +1196,10 @@ pub struct MediaCapabilitiesOut {
 pub fn capabilities() -> MediaCapabilitiesOut {
     let mut kinds: Vec<MediaCapabilityView> = crate::registry::registry()
         .iter()
-        .filter(|spec| spec.name.starts_with("media.") && spec.name != CAPABILITIES)
+        .filter(|spec| {
+            (spec.name.starts_with("media.") || spec.name.as_ref() == DEMO_FILM_KIND)
+                && spec.name != CAPABILITIES
+        })
         .map(|spec| MediaCapabilityView {
             kind: spec.name.to_string(),
             effect: spec.effect.as_str().to_owned(),
@@ -1894,14 +1905,17 @@ pub struct RecordBrowserIn {
     /// The tenant's login: a JSON object `{url, username, password, username_selector,
     /// password_selector, submit_selector, success_selector?, timeout_ms?, otp?}` the executor
     /// drives over CDP before the first frame. `otp` — `{otp_selector, submit_selector?,
-    /// wait_ms}` — declares a one-time-code challenge; the code itself never travels in this
-    /// object: the job reserves an `inputs/otp.json` transfer and a `media.otp.<uuid>` secret
-    /// NAME, the pod reports `awaiting_otp`, and a person's answer is sealed under that name and
-    /// served once. Write-only and never a tenant document — the action seals the login in the
-    /// tenant secret store under a generated [`LOGIN_SECRET_PREFIX`] name, and only that NAME
-    /// (plus the work-directory path `login: "inputs/login.json"`) reaches the job. The pod
-    /// materialises the file from the byte route, which deletes the secret as it serves it, and
-    /// the executor deletes the work-directory copy as it reads it.
+    /// wait_ms?, totp_secret?}` — declares a one-time-code challenge. Without `totp_secret` the
+    /// code itself never travels in this object: the job reserves an `inputs/otp.json` transfer
+    /// and a `media.otp.<uuid>` secret NAME, the pod reports `awaiting_otp`, and a person's
+    /// answer is sealed under that name and served once. With `totp_secret` (a Base32 RFC 4648
+    /// secret) the executor generates the RFC 6238 code at submit time and no human answer, no
+    /// `otp` transfer and no approval gate is reserved. A malformed secret is refused by field
+    /// without echoing its value. Write-only and never a tenant document — the action seals the
+    /// login in the tenant secret store under a generated [`LOGIN_SECRET_PREFIX`] name, and only
+    /// that NAME (plus the work-directory path `login: "inputs/login.json"`) reaches the job. The
+    /// pod materialises the file from the byte route, which deletes the secret as it serves it,
+    /// and the executor deletes the work-directory copy as it reads it.
     #[serde(default, skip_serializing)]
     #[schemars(extend("x-secret" = true))]
     pub login: Option<Value>,
@@ -2149,9 +2163,11 @@ impl RecordBrowserIn {
             ));
         }
         // An OTP block is validated to the depth the enqueue side owns — an object with a
-        // `wait_ms` the pod may wait inside the job's wall clock. The executor validates the
-        // rest of the document (selectors, unknown fields) when the pod reads it.
-        let otp = login_otp(self.login.as_ref())?.is_some();
+        // `wait_ms` the pod may wait inside the job's wall clock (optional when a `totp_secret`
+        // is supplied) and a well-formed Base32 TOTP secret when present. The executor validates
+        // the rest of the document (selectors, unknown fields) when the pod reads it.
+        let otp_needs_answer =
+            login_otp(self.login.as_ref())?.is_some_and(|otp| !otp_declares_totp(otp));
         // The executor receives the session, the login and the one-time code as work-directory
         // files the pod materialises from the sealed job secrets — never the payloads, never the
         // secrets' bytes.
@@ -2164,7 +2180,7 @@ impl RecordBrowserIn {
         if login {
             params["login"] = Value::String(format!("inputs/{LOGIN_DOCUMENT}"));
         }
-        if otp {
+        if otp_needs_answer {
             // The declaration the pod waits on: the work-directory file the executor reads once a
             // person has answered. The generated secret NAME (`otp_secret`) is added at enqueue,
             // not here — this builder carries no generated name.
@@ -2686,25 +2702,87 @@ fn login_otp(login: Option<&Value>) -> Result<Option<&Value>, ActionError> {
     let Some(object) = otp.as_object() else {
         return Err(invalid(
             "login",
-            "otp must be the object {otp_selector, submit_selector?, wait_ms}",
+            "otp must be the object {otp_selector, submit_selector?, wait_ms?, totp_secret?}",
         ));
     };
-    let wait = object
-        .get("wait_ms")
-        .and_then(Value::as_u64)
-        .ok_or_else(|| {
-            invalid(
+    if let Some(secret) = object.get("totp_secret").filter(|secret| !secret.is_null()) {
+        validate_totp_secret(secret)?;
+    }
+    match object.get("wait_ms").filter(|value| !value.is_null()) {
+        Some(value) => {
+            let wait = value.as_u64().ok_or_else(|| {
+                invalid(
+                    "login",
+                    format!("otp.wait_ms must be an integer in [1, {OTP_WAIT_MAX_MS}]"),
+                )
+            })?;
+            if !(1..=OTP_WAIT_MAX_MS).contains(&wait) {
+                return Err(invalid(
+                    "login",
+                    format!("otp.wait_ms must be an integer in [1, {OTP_WAIT_MAX_MS}]"),
+                ));
+            }
+        }
+        None if otp_declares_totp(otp) => {}
+        None => {
+            return Err(invalid(
                 "login",
                 format!("otp.wait_ms is required and must be an integer in [1, {OTP_WAIT_MAX_MS}]"),
-            )
-        })?;
-    if !(1..=OTP_WAIT_MAX_MS).contains(&wait) {
-        return Err(invalid(
-            "login",
-            format!("otp.wait_ms must be an integer in [1, {OTP_WAIT_MAX_MS}]"),
-        ));
+            ));
+        }
     }
     Ok(Some(otp))
+}
+
+/// Whether an `otp` block declares a Base32 `totp_secret` (a non-null value). A TOTP login
+/// generates its code at submit time and needs no human answer, so no OTP transfer is reserved.
+fn otp_declares_totp(otp: &Value) -> bool {
+    otp.get("totp_secret")
+        .is_some_and(|secret| !secret.is_null())
+}
+
+/// Validate a sealed TOTP secret's shape at input time: a non-empty RFC 4648 Base32 string
+/// (A-Z, 2-7, optional trailing padding, ignored whitespace/hyphens). A refusal names the field
+/// only and never echoes the secret.
+fn validate_totp_secret(secret: &Value) -> Result<(), ActionError> {
+    let Some(text) = secret.as_str() else {
+        return Err(invalid(
+            "login.otp.totp_secret",
+            "login.otp.totp_secret must be a base32 string",
+        ));
+    };
+    if !totp_base32_shape_ok(text) {
+        return Err(invalid(
+            "login.otp.totp_secret",
+            "login.otp.totp_secret must be a non-empty RFC 4648 base32 secret (A-Z, 2-7)",
+        ));
+    }
+    Ok(())
+}
+
+fn totp_base32_shape_ok(input: &str) -> bool {
+    let mut data = 0usize;
+    let mut padding = false;
+    for ch in input.chars() {
+        if ch.is_ascii_whitespace() || ch == '-' {
+            if padding {
+                return false;
+            }
+            continue;
+        }
+        if ch == '=' {
+            padding = true;
+            continue;
+        }
+        if padding {
+            return false;
+        }
+        if !(ch.is_ascii_uppercase() || ch.is_ascii_lowercase() || ('2'..='7').contains(&ch)) {
+            return false;
+        }
+        data += 1;
+    }
+    data >= 2
 }
 
 // ── media.run_gherkin ───────────────────────────────────────────────────────────────────
@@ -3574,9 +3652,9 @@ async fn media_record_browser(
     }
     let session = input.session.clone();
     let login = input.login.clone();
-    // Whether the login pauses on a site's one-time-code challenge. `params()` validated the
-    // block's wait; the declaration is what reserves the late transfer below.
-    let otp = login_otp(input.login.as_ref())?.is_some();
+    // Whether the login pauses on a human-answered one-time-code challenge. `params()` validated
+    // the block's shape; a TOTP challenge needs no late transfer and opens no approval gate.
+    let otp = login_otp(input.login.as_ref())?.is_some_and(|otp| !otp_declares_totp(otp));
     let documents = input.documents.clone();
     let mut params = input.params()?;
     if let Some(session) = session {
@@ -4086,7 +4164,11 @@ mod tests {
         let probe = capabilities();
         assert_eq!(
             probe.kinds.len(),
-            KINDS.len() + DIRECT_KINDS.len() + EXECUTOR_ONLY_KINDS.len() + STORED_KINDS.len(),
+            KINDS.len()
+                + DIRECT_KINDS.len()
+                + EXECUTOR_ONLY_KINDS.len()
+                + STORED_KINDS.len()
+                + COMPOSED_KINDS.len(),
             "{:?}",
             probe.kinds
         );
@@ -4097,6 +4179,7 @@ mod tests {
             .chain(DIRECT_KINDS.iter())
             .chain(EXECUTOR_ONLY_KINDS.iter())
             .chain(STORED_KINDS.iter())
+            .chain(COMPOSED_KINDS.iter())
             .copied()
             .collect();
         expected.sort_unstable();
@@ -4106,7 +4189,9 @@ mod tests {
             // tenant's money rather than enqueueing an executor job. An executor-only kind writes
             // bytes and has no action of its own, and `media.generate_deck` writes a stored
             // document without spending.
-            let expected = if DIRECT_KINDS.contains(&view.kind.as_str()) {
+            let expected = if DIRECT_KINDS.contains(&view.kind.as_str())
+                || COMPOSED_KINDS.contains(&view.kind.as_str())
+            {
                 "spend"
             } else if WRITE_KINDS.contains(&view.kind.as_str())
                 || EXECUTOR_ONLY_KINDS.contains(&view.kind.as_str())
