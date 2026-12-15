@@ -23,7 +23,7 @@ fn catalogue() -> Result<&'static Value, ActionError> {
     static PARSED: OnceLock<Result<Value, ()>> = OnceLock::new();
     match PARSED.get_or_init(|| serde_json::from_str(CATALOGUE_JSON).map_err(|_| ())) {
         Ok(value) => Ok(value),
-        Err(()) => Err(ActionError::internal()),
+        Err(_) => Err(ActionError::internal()),
     }
 }
 
@@ -220,7 +220,7 @@ async fn data_glossary_list(
         .map(str::to_lowercase);
     let mut terms = Vec::new();
     for entry in glossary_terms(catalogue) {
-        if let Some(query) = &query {
+        if let Some(query) = query.as_deref() {
             let term = entry
                 .get("term")
                 .and_then(Value::as_str)
