@@ -282,9 +282,9 @@ fn assert_no_secret(text: &str, secrets: &[&str]) {
 fn emitted_documents(body: &Value) -> Vec<(String, String, String, String)> {
     let documents = &body["output"]["documents"];
     ["descriptor", "accounts", "prerequisites", "setup_log"]
-        .iter()
+        .into_iter()
         .map(|key| {
-            let entry = &documents[*key];
+            let entry = &documents[key];
             (
                 entry["name"].as_str().unwrap_or_default().to_owned(),
                 entry["document_id"].as_str().unwrap_or_default().to_owned(),
@@ -539,17 +539,18 @@ async fn identity_checks_use_sealed_credentials_without_echoing_secrets() {
         "the MFA evidence carries the observed requirement: {mfa_evidence}"
     );
 
+    let expected_bearer = format!("Bearer {token}");
     assert!(
         server.requests().iter().any(|request| {
             request.path.contains("/users/demo.operator")
-                && request.authorization.as_deref() == Some(&format!("Bearer {token}"))
+                && request.authorization.as_deref() == Some(expected_bearer.as_str())
         }),
         "the sealed token is used as the bearer on the identity read"
     );
     assert!(
         server.requests().iter().any(|request| {
             request.path.contains("/protocol/openid-connect/auth")
-                && request.authorization.as_deref() == Some(&format!("Bearer {token}"))
+                && request.authorization.as_deref() == Some(expected_bearer.as_str())
         }),
         "the sealed token is used as the bearer on the MFA check"
     );
