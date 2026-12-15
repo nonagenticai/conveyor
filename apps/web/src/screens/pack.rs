@@ -364,37 +364,22 @@ fn label_names(issue: &Value) -> Vec<String> {
 pub fn ContributeTab() -> impl IntoView {
     let ctx = expect_context::<AppCtx>();
     let read = LocalResource::new(move || async move {
+        let _tenant = ctx.tenant.get();
         let projects: std::collections::HashMap<i64, String> = {
             let client = ctx.client();
-            if ctx.has_action("projects.list") {
-                match client
-                    .invoke(
-                        "projects.list",
-                        json!({"limit": 200}),
-                        InvokeOptions::default(),
-                    )
-                    .await
-                {
-                    Ok(inv) => {
-                        let mut map = std::collections::HashMap::new();
-                        for project in list_at(&inv.output, "items")
-                            .iter()
-                            .chain(list_at(&inv.output, "projects").iter())
-                        {
-                            let key = text(project, "key");
-                            for n in list_at(project.get("meta").unwrap_or(&Value::Null), "issues")
-                            {
-                                if let Some(number) = n.as_i64() {
-                                    map.insert(number, key.clone());
-                                }
+            match crate::screens::v2::load_projects(&client).await {
+                Ok(rows) => {
+                    let mut map = std::collections::HashMap::new();
+                    for project in rows {
+                        for n in list_at(&project.meta, "issues") {
+                            if let Some(number) = n.as_i64() {
+                                map.insert(number, project.key.clone());
                             }
                         }
-                        map
                     }
-                    Err(_) => std::collections::HashMap::new(),
+                    map
                 }
-            } else {
-                std::collections::HashMap::new()
+                Err(_) => std::collections::HashMap::new(),
             }
         };
         (get("/design/data/issues.json").await, projects)
@@ -416,9 +401,15 @@ pub fn ContributeTab() -> impl IntoView {
                         .collect();
                     let source = record
                         .body
-                        .get("provenance")
-                        .and_then(|p| p.get("source"))
+                        .get("source")
                         .and_then(Value::as_str)
+                        .or_else(|| {
+                            record
+                                .body
+                                .get("provenance")
+                                .and_then(|p| p.get("source"))
+                                .and_then(Value::as_str)
+                        })
                         .unwrap_or("unknown")
                         .to_owned();
                     let stale = record.body.get("stale").and_then(Value::as_bool).unwrap_or(false);
@@ -635,7 +626,37 @@ pub fn ControlTab() -> impl IntoView {
                         Some(false) => "disagree".to_owned(),
                         None => "unknown".to_owned(),
                     };
-                    let pulls = list_at(body, "pull_requests").to_vec();
+                    let pulls_known = body
+                        .get("pull_requests")
+                        .is_some_and(|value| !value.is_null());
+                    let pulls = if pulls_known {
+                        list_at(body, "pull_requests").to_vec()
+                    } else {
+                        Vec::new()
+                    };
+                    let errors: Vec<String> = list_at(body, "errors")
+                        .iter()
+                        .filter_map(Value::as_str)
+                        .map(str::to_owned)
+                        .collect();
+                    let queue_entries = body
+                        .get("merge_queue")
+                        .and_then(|q| q.get("entries"))
+                        .and_then(Value::as_array)
+                        .cloned()
+                        .unwrap_or_default();
+                    let claim_branches = body
+                        .get("claims")
+                        .and_then(|c| c.get("branches"))
+                        .and_then(Value::as_array)
+                        .cloned()
+                        .unwrap_or_default();
+                    let unit_rows = body
+                        .get("units")
+                        .and_then(|u| u.get("items"))
+                        .and_then(Value::as_array)
+                        .cloned()
+                        .unwrap_or_default();
                     let grouped: Vec<(&str, &str, Vec<Value>)> = CONTROL_GROUPS
                         .iter()
                         .map(|group| {
@@ -670,8 +691,68 @@ pub fn ControlTab() -> impl IntoView {
                                 <tr><th>"Record agreement"</th><td data-testid="control-agreement">{agreement_text}</td></tr>
                             </tbody>
                         </table>
+                        {(!errors.is_empty()).then(|| view! {
+                            <div class="notice" role="alert" data-testid="control-errors">
+                                <strong>"Unread fields at publish time"</strong>
+                                <ul>
+                                    {errors.into_iter().map(|e| view! { <li>{e}</li> }).collect_view()}
+                                </ul>
+                            </div>
+                        })}
+                        <h2>"Merge queue"</h2>
+                        {if queue_entries.is_empty() {
+                            view! { <p class="muted" data-testid="control-queue">"No merge-queue entry measured."</p> }.into_any()
+                        } else {
+                            view! {
+                                <table class="table" data-testid="control-queue">
+                                    <thead><tr><th>"Pos"</th><th>"Pull request"</th><th>"State"</th></tr></thead>
+                                    <tbody>
+                                        {queue_entries.into_iter().map(|e| view! {
+                                            <tr><td>{text(&e, "position")}</td><td>{format!("#{} {}", text(&e, "number"), text(&e, "title"))}</td><td>{text(&e, "state")}</td></tr>
+                                        }).collect_view()}
+                                    </tbody>
+                                </table>
+                            }.into_any()
+                        }}
+                        <h2>"Claim branches"</h2>
+                        {if claim_branches.is_empty() {
+                            view! { <p class="muted" data-testid="control-claims">"No claim branch measured."</p> }.into_any()
+                        } else {
+                            view! {
+                                <table class="table" data-testid="control-claims">
+                                    <thead><tr><th>"Branch"</th><th>"Issue"</th><th>"Head"</th></tr></thead>
+                                    <tbody>
+                                        {claim_branches.into_iter().map(|b| view! {
+                                            <tr><td class="mono">{text(&b, "ref")}</td><td>{format!("#{}", text(&b, "issue"))}</td><td class="mono">{text(&b, "head_sha")}</td></tr>
+                                        }).collect_view()}
+                                    </tbody>
+                                </table>
+                            }.into_any()
+                        }}
+                        <h2>"Open units"</h2>
+                        {if unit_rows.is_empty() {
+                            view! { <p class="muted" data-testid="control-units">"No open unit measured."</p> }.into_any()
+                        } else {
+                            view! {
+                                <table class="table" data-testid="control-units">
+                                    <thead><tr><th>"Unit"</th><th>"Title"</th><th>"Status"</th></tr></thead>
+                                    <tbody>
+                                        {unit_rows.into_iter().map(|u| view! {
+                                            <tr><td>{format!("#{}", text(&u, "number"))}</td><td>{text(&u, "title")}</td><td>{text(&u, "status")}</td></tr>
+                                        }).collect_view()}
+                                    </tbody>
+                                </table>
+                            }.into_any()
+                        }}
                         <h2>"Pull requests by check state"</h2>
-                        {grouped.into_iter().map(|(group, _, rows)| {
+                        {if !pulls_known {
+                            view! {
+                                <p class="notice" role="alert" data-testid="control-pulls-unknown">
+                                    "The open pull requests could not be read at publish time; no queue state is stated."
+                                </p>
+                            }.into_any()
+                        } else {
+                        grouped.into_iter().map(|(group, _, rows)| {
                             view! {
                                 <h3 data-testid=format!("control-group-{group}")>{format!("{group} ({})", rows.len())}</h3>
                                 {if rows.is_empty() {
@@ -704,7 +785,8 @@ pub fn ControlTab() -> impl IntoView {
                                     }.into_any()
                                 }}
                             }
-                        }).collect_view()}
+                        }).collect_view().into_any()
+                        }}
                     }.into_any()
                 }
             }}

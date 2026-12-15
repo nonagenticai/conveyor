@@ -114,8 +114,9 @@ test("@verify=U1.3 open issues are grouped by readiness and owning project", asy
       contentType: "application/json",
       body: JSON.stringify({
         schema: "issue-registry/v1",
+        source: "file",
         provenance: {
-          source: "file",
+          source: "committed-file",
           generated_at: "2026-12-15T00:00:00Z",
         },
         issues: [
@@ -128,12 +129,13 @@ test("@verify=U1.3 open issues are grouped by readiness and owning project", asy
       }),
     }),
   );
-  await page.route(/\/api\/actions\/projects\.list\/invocations/, (route) =>
+  await page.route(/\/api\/projects\?limit=200/, (route) =>
     route.fulfill({
       status: 200,
       contentType: "application/json",
       body: JSON.stringify({
-        output: { items: [{ key: "P0", meta: { issues: [11, 12] } }] },
+        items: [{ key: "P0", meta: { issues: [11, 12] } }],
+        next_cursor: null,
       }),
     }),
   );
