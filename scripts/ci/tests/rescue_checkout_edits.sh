@@ -90,20 +90,12 @@ EOF
 # RESCUE-3.1 — the evidence page needs no rescue and is untouched.
 EVIDENCE="docs/design/docs/evidence/2026-11-28-p31-yield.html"
 EXPECTED_EVIDENCE="f48ff0f8bb94eb61a588f386a2c8acb59bd99892c8f3df79dba144e501bbeeab"
-if git rev-parse --verify --quiet origin/main >/dev/null 2>&1; then
-  head_blob="$(git rev-parse "HEAD:$EVIDENCE" 2>/dev/null || true)"
-  main_blob="$(git rev-parse "origin/main:$EVIDENCE" 2>/dev/null || true)"
-  if [ -n "$head_blob" ] && [ "$head_blob" = "$main_blob" ]; then
-    ok "RESCUE-3.1 $EVIDENCE blob equals origin/main ($head_blob)"
-  else
-    bad "RESCUE-3.1 $EVIDENCE blob differs from origin/main (head=$head_blob main=$main_blob)"
-  fi
+EXPECTED_BLOB="5a081eb29f6a74aa2d4d18e452c3d809d9823a39"
+head_blob="$(git rev-parse "HEAD:$EVIDENCE" 2>/dev/null || true)"
+if [ "$head_blob" = "$EXPECTED_BLOB" ]; then
+  ok "RESCUE-3.1 $EVIDENCE blob stays at the baseline origin/main blob ($head_blob)"
 else
-  if [ -f "$EVIDENCE" ] && [ "$(sha_file "$EVIDENCE")" = "$EXPECTED_EVIDENCE" ]; then
-    ok "RESCUE-3.1 $EVIDENCE is byte-identical to the recorded origin/main sha256"
-  else
-    bad "RESCUE-3.1 $EVIDENCE is missing or differs from $EXPECTED_EVIDENCE"
-  fi
+  bad "RESCUE-3.1 $EVIDENCE blob differs from baseline $EXPECTED_BLOB (got $head_blob)"
 fi
 if [ -f "$EVIDENCE" ]; then
   work_sha="$(sha_file "$EVIDENCE")"
@@ -112,6 +104,8 @@ if [ -f "$EVIDENCE" ]; then
   else
     bad "RESCUE-3.1 $EVIDENCE working copy differs: $work_sha"
   fi
+else
+  bad "RESCUE-3.1 $EVIDENCE working copy is missing"
 fi
 
 if [ "$fail" -ne 0 ]; then
