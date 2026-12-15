@@ -544,7 +544,7 @@ async fn children_reorder_persists() {
             .await,
         );
     }
-    let reordered = [
+    let reordered = vec![
         child_ids[2].clone(),
         child_ids[0].clone(),
         child_ids[1].clone(),
