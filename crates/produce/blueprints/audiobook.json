@@ -4,7 +4,7 @@
   "family": "production",
   "phases": [
     { "id": "script", "action": "produce.script", "params": {} },
-    { "id": "narration", "action": "produce.speech", "params": {} },
+    { "id": "narration", "action": "produce.speech", "params": { "text": "{{ run.inputs.phases.narration.text }}", "voice": "{{ run.inputs.phases.narration.voice }}", "speed": "{{ run.inputs.phases.narration.speed }}", "voice_acting": "{{ run.inputs.phases.narration.voice_acting }}", "lexicon": "{{ run.inputs.phases.narration.lexicon }}" } },
     { "id": "compile", "action": "media.concat_audio", "params": {} }
   ],
   "unresolved": []

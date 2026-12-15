@@ -5,6 +5,7 @@
   "phases": [
     { "id": "brief", "action": "produce.brief", "params": {} },
     { "id": "script", "action": "produce.script", "params": {} },
+    { "id": "promo_narrate", "action": "produce.speech", "params": { "text": "{{ run.inputs.phases.promo_narrate.text }}", "voice": "{{ run.inputs.phases.promo_narrate.voice }}", "speed": "{{ run.inputs.phases.promo_narrate.speed }}", "voice_acting": "{{ run.inputs.phases.promo_narrate.voice_acting }}", "lexicon": "{{ run.inputs.phases.promo_narrate.lexicon }}" } },
     { "id": "source_ingest", "action": "webscraper.scrape_bulk", "params": {} },
     { "id": "asset_search", "action": "media_discovery.search", "params": {} },
     { "id": "slides", "action": "decks.render", "params": {} },

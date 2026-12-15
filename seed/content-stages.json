@@ -40,7 +40,32 @@
       "stage": "music_select",
       "kind": "procedure",
       "action": "music.list",
-      "params": {}
+      "params": {
+        "handler": "MusicSelectStage",
+        "provider_slots": [
+          "llm"
+        ],
+        "depends_on": [
+          "source_ingest"
+        ],
+        "parallel_group": null,
+        "pause_after": true,
+        "timeout_seconds": null,
+        "library": "tenant",
+        "tenant_scoped": true,
+        "duck_under": "narration",
+        "track_id": "{{ run.inputs.phases.music_select.track_id }}",
+        "query": "{{ run.inputs.phases.music_select.query }}",
+        "category": "{{ run.inputs.phases.music_select.category }}",
+        "mood": "{{ run.inputs.phases.music_select.mood }}",
+        "duration_ms": "{{ run.inputs.phases.music_select.duration_ms }}",
+        "duck_db": "{{ run.inputs.phases.music_select.duck_db }}",
+        "duck_attack_ms": "{{ run.inputs.phases.music_select.duck_attack_ms }}",
+        "duck_release_ms": "{{ run.inputs.phases.music_select.duck_release_ms }}",
+        "duck_threshold": "{{ run.inputs.phases.music_select.duck_threshold }}",
+        "music_offset_lu": "{{ run.inputs.phases.music_select.music_offset_lu }}",
+        "gain_db": "{{ run.inputs.phases.music_select.gain_db }}"
+      }
     },
     {
       "id": "PR-P23",
@@ -64,7 +89,30 @@
       "stage": "narrate",
       "kind": "procedure",
       "action": "produce.speech",
-      "params": {}
+      "params": {
+        "handler": "ActionReelNarrateStage",
+        "provider_slots": [
+          "tts"
+        ],
+        "depends_on": [
+          "cut_plan"
+        ],
+        "parallel_group": null,
+        "pause_after": false,
+        "timeout_seconds": 3700,
+        "text": "{{ run.inputs.phases.narrate.text }}",
+        "script": "{{ run.inputs.phases.narrate.script }}",
+        "voice": "{{ run.inputs.phases.narrate.voice }}",
+        "speed": "{{ run.inputs.phases.narrate.speed }}",
+        "voice_acting": "{{ run.inputs.phases.narrate.voice_acting }}",
+        "lexicon": "{{ run.inputs.phases.narrate.lexicon }}",
+        "language": "{{ run.inputs.phases.narrate.language }}",
+        "pacing": "{{ run.inputs.phases.narrate.pacing }}",
+        "tone": "{{ run.inputs.phases.narrate.tone }}",
+        "opt_in": "{{ run.inputs.phases.narrate.opt_in }}",
+        "music_track_id": "{{ run.inputs.phases.narrate.music_track_id }}",
+        "target_duration_ms": "{{ run.inputs.phases.narrate.target_duration_ms }}"
+      }
     },
     {
       "id": "PR-P26",
@@ -160,7 +208,30 @@
       "stage": "audiobook_cast",
       "kind": "knowledge",
       "action": null,
-      "params": {}
+      "params": {
+        "handler": "AudiobookCastStage",
+        "provider_slots": [
+          "llm"
+        ],
+        "depends_on": [
+          "audiobook_segment"
+        ],
+        "parallel_group": null,
+        "pause_after": true,
+        "timeout_seconds": null,
+        "voice": "{{ run.inputs.phases.audiobook_cast.voice }}",
+        "cast": "{{ run.inputs.phases.audiobook_cast.cast }}",
+        "chapter_mode": "{{ run.inputs.phases.audiobook_cast.chapter_mode }}",
+        "two_voice": "{{ run.inputs.phases.audiobook_cast.two_voice }}",
+        "voice_acting": "{{ run.inputs.phases.audiobook_cast.voice_acting }}",
+        "acting_granularity": "{{ run.inputs.phases.audiobook_cast.acting_granularity }}",
+        "pronunciations": "{{ run.inputs.phases.audiobook_cast.pronunciations }}",
+        "lexicon": "{{ run.inputs.phases.audiobook_cast.lexicon }}",
+        "language": "{{ run.inputs.phases.audiobook_cast.language }}",
+        "pacing": "{{ run.inputs.phases.audiobook_cast.pacing }}",
+        "tone": "{{ run.inputs.phases.audiobook_cast.tone }}",
+        "opt_in": "{{ run.inputs.phases.audiobook_cast.opt_in }}"
+      }
     },
     {
       "id": "PR-P38",
@@ -168,7 +239,35 @@
       "stage": "audiobook_direct",
       "kind": "procedure",
       "action": "produce.speech",
-      "params": {}
+      "params": {
+        "handler": "AudiobookDirectStage",
+        "provider_slots": [
+          "llm"
+        ],
+        "depends_on": [
+          "audiobook_cast"
+        ],
+        "parallel_group": null,
+        "pause_after": false,
+        "timeout_seconds": null,
+        "text": "{{ run.inputs.phases.audiobook_direct.text }}",
+        "script": "{{ run.inputs.phases.audiobook_direct.script }}",
+        "voice": "{{ run.inputs.phases.audiobook_direct.voice }}",
+        "speed": "{{ run.inputs.phases.audiobook_direct.speed }}",
+        "voice_acting": "{{ run.inputs.phases.audiobook_direct.voice_acting }}",
+        "lexicon": "{{ run.inputs.phases.audiobook_direct.lexicon }}",
+        "language": "{{ run.inputs.phases.audiobook_direct.language }}",
+        "pacing": "{{ run.inputs.phases.audiobook_direct.pacing }}",
+        "tone": "{{ run.inputs.phases.audiobook_direct.tone }}",
+        "opt_in": "{{ run.inputs.phases.audiobook_direct.opt_in }}",
+        "cast": "{{ run.inputs.phases.audiobook_direct.cast }}",
+        "chapter_mode": "{{ run.inputs.phases.audiobook_direct.chapter_mode }}",
+        "two_voice": "{{ run.inputs.phases.audiobook_direct.two_voice }}",
+        "direction": "{{ run.inputs.phases.audiobook_direct.direction }}",
+        "acting_granularity": "{{ run.inputs.phases.audiobook_direct.acting_granularity }}",
+        "pause_for_review": "{{ run.inputs.phases.audiobook_direct.pause_for_review }}",
+        "pronunciations": "{{ run.inputs.phases.audiobook_direct.pronunciations }}"
+      }
     },
     {
       "id": "PR-P39",
@@ -176,7 +275,36 @@
       "stage": "audiobook_narrate",
       "kind": "procedure",
       "action": "produce.speech",
-      "params": {}
+      "params": {
+        "handler": "AudiobookNarrateStage",
+        "provider_slots": [
+          "tts"
+        ],
+        "depends_on": [
+          "audiobook_cast",
+          "audiobook_direct"
+        ],
+        "parallel_group": null,
+        "pause_after": false,
+        "timeout_seconds": 7500,
+        "text": "{{ run.inputs.phases.audiobook_narrate.text }}",
+        "script": "{{ run.inputs.phases.audiobook_narrate.script }}",
+        "voice": "{{ run.inputs.phases.audiobook_narrate.voice }}",
+        "speed": "{{ run.inputs.phases.audiobook_narrate.speed }}",
+        "voice_acting": "{{ run.inputs.phases.audiobook_narrate.voice_acting }}",
+        "lexicon": "{{ run.inputs.phases.audiobook_narrate.lexicon }}",
+        "language": "{{ run.inputs.phases.audiobook_narrate.language }}",
+        "pacing": "{{ run.inputs.phases.audiobook_narrate.pacing }}",
+        "tone": "{{ run.inputs.phases.audiobook_narrate.tone }}",
+        "opt_in": "{{ run.inputs.phases.audiobook_narrate.opt_in }}",
+        "cast": "{{ run.inputs.phases.audiobook_narrate.cast }}",
+        "chapter_mode": "{{ run.inputs.phases.audiobook_narrate.chapter_mode }}",
+        "two_voice": "{{ run.inputs.phases.audiobook_narrate.two_voice }}",
+        "direction": "{{ run.inputs.phases.audiobook_narrate.direction }}",
+        "acting_granularity": "{{ run.inputs.phases.audiobook_narrate.acting_granularity }}",
+        "pause_for_review": "{{ run.inputs.phases.audiobook_narrate.pause_for_review }}",
+        "pronunciations": "{{ run.inputs.phases.audiobook_narrate.pronunciations }}"
+      }
     },
     {
       "id": "PR-P40",
@@ -296,7 +424,30 @@
       "stage": "cro_audit_narrate",
       "kind": "procedure",
       "action": "produce.speech",
-      "params": {}
+      "params": {
+        "handler": "CroAuditNarrateStage",
+        "provider_slots": [
+          "tts"
+        ],
+        "depends_on": [
+          "cro_audit_slides"
+        ],
+        "parallel_group": null,
+        "pause_after": false,
+        "timeout_seconds": 1300,
+        "text": "{{ run.inputs.phases.cro_audit_narrate.text }}",
+        "script": "{{ run.inputs.phases.cro_audit_narrate.script }}",
+        "voice": "{{ run.inputs.phases.cro_audit_narrate.voice }}",
+        "speed": "{{ run.inputs.phases.cro_audit_narrate.speed }}",
+        "voice_acting": "{{ run.inputs.phases.cro_audit_narrate.voice_acting }}",
+        "lexicon": "{{ run.inputs.phases.cro_audit_narrate.lexicon }}",
+        "language": "{{ run.inputs.phases.cro_audit_narrate.language }}",
+        "pacing": "{{ run.inputs.phases.cro_audit_narrate.pacing }}",
+        "tone": "{{ run.inputs.phases.cro_audit_narrate.tone }}",
+        "opt_in": "{{ run.inputs.phases.cro_audit_narrate.opt_in }}",
+        "rubric": "{{ run.inputs.phases.cro_audit_narrate.rubric }}",
+        "duration_ms": "{{ run.inputs.phases.cro_audit_narrate.duration_ms }}"
+      }
     },
     {
       "id": "PR-P55",
@@ -376,7 +527,30 @@
       "stage": "demo_video_narrate",
       "kind": "procedure",
       "action": "produce.speech",
-      "params": {}
+      "params": {
+        "handler": "DemoVideoNarrateStage",
+        "provider_slots": [
+          "tts"
+        ],
+        "depends_on": [
+          "voice_director"
+        ],
+        "parallel_group": null,
+        "pause_after": false,
+        "timeout_seconds": 1300,
+        "text": "{{ run.inputs.phases.demo_video_narrate.text }}",
+        "script": "{{ run.inputs.phases.demo_video_narrate.script }}",
+        "voice": "{{ run.inputs.phases.demo_video_narrate.voice }}",
+        "speed": "{{ run.inputs.phases.demo_video_narrate.speed }}",
+        "voice_acting": "{{ run.inputs.phases.demo_video_narrate.voice_acting }}",
+        "lexicon": "{{ run.inputs.phases.demo_video_narrate.lexicon }}",
+        "language": "{{ run.inputs.phases.demo_video_narrate.language }}",
+        "pacing": "{{ run.inputs.phases.demo_video_narrate.pacing }}",
+        "tone": "{{ run.inputs.phases.demo_video_narrate.tone }}",
+        "opt_in": "{{ run.inputs.phases.demo_video_narrate.opt_in }}",
+        "dialogue": "{{ run.inputs.phases.demo_video_narrate.dialogue }}",
+        "personas": "{{ run.inputs.phases.demo_video_narrate.personas }}"
+      }
     },
     {
       "id": "PR-P65",
@@ -472,7 +646,30 @@
       "stage": "narrate",
       "kind": "procedure",
       "action": "produce.speech",
-      "params": {}
+      "params": {
+        "handler": "NarrateStage",
+        "provider_slots": [
+          "tts"
+        ],
+        "depends_on": [
+          "script_draft"
+        ],
+        "parallel_group": null,
+        "pause_after": false,
+        "timeout_seconds": 1300,
+        "text": "{{ run.inputs.phases.narrate.text }}",
+        "script": "{{ run.inputs.phases.narrate.script }}",
+        "voice": "{{ run.inputs.phases.narrate.voice }}",
+        "speed": "{{ run.inputs.phases.narrate.speed }}",
+        "voice_acting": "{{ run.inputs.phases.narrate.voice_acting }}",
+        "lexicon": "{{ run.inputs.phases.narrate.lexicon }}",
+        "language": "{{ run.inputs.phases.narrate.language }}",
+        "pacing": "{{ run.inputs.phases.narrate.pacing }}",
+        "tone": "{{ run.inputs.phases.narrate.tone }}",
+        "opt_in": "{{ run.inputs.phases.narrate.opt_in }}",
+        "angle": "{{ run.inputs.phases.narrate.angle }}",
+        "source_refs": "{{ run.inputs.phases.narrate.source_refs }}"
+      }
     },
     {
       "id": "PR-P77",
@@ -552,7 +749,30 @@
       "stage": "lesson_narrate",
       "kind": "procedure",
       "action": "produce.speech",
-      "params": {}
+      "params": {
+        "handler": "LessonNarrateStage",
+        "provider_slots": [
+          "tts"
+        ],
+        "depends_on": [
+          "lesson_slides"
+        ],
+        "parallel_group": null,
+        "pause_after": false,
+        "timeout_seconds": 1300,
+        "text": "{{ run.inputs.phases.lesson_narrate.text }}",
+        "script": "{{ run.inputs.phases.lesson_narrate.script }}",
+        "voice": "{{ run.inputs.phases.lesson_narrate.voice }}",
+        "speed": "{{ run.inputs.phases.lesson_narrate.speed }}",
+        "voice_acting": "{{ run.inputs.phases.lesson_narrate.voice_acting }}",
+        "lexicon": "{{ run.inputs.phases.lesson_narrate.lexicon }}",
+        "language": "{{ run.inputs.phases.lesson_narrate.language }}",
+        "pacing": "{{ run.inputs.phases.lesson_narrate.pacing }}",
+        "tone": "{{ run.inputs.phases.lesson_narrate.tone }}",
+        "opt_in": "{{ run.inputs.phases.lesson_narrate.opt_in }}",
+        "audience": "{{ run.inputs.phases.lesson_narrate.audience }}",
+        "course_id": "{{ run.inputs.phases.lesson_narrate.course_id }}"
+      }
     },
     {
       "id": "PR-P87",
@@ -648,7 +868,30 @@
       "stage": "promo_narrate",
       "kind": "procedure",
       "action": "produce.speech",
-      "params": {}
+      "params": {
+        "handler": "PromoNarrateStage",
+        "provider_slots": [
+          "tts"
+        ],
+        "depends_on": [
+          "promo_script"
+        ],
+        "parallel_group": null,
+        "pause_after": false,
+        "timeout_seconds": 1300,
+        "text": "{{ run.inputs.phases.promo_narrate.text }}",
+        "script": "{{ run.inputs.phases.promo_narrate.script }}",
+        "voice": "{{ run.inputs.phases.promo_narrate.voice }}",
+        "speed": "{{ run.inputs.phases.promo_narrate.speed }}",
+        "voice_acting": "{{ run.inputs.phases.promo_narrate.voice_acting }}",
+        "lexicon": "{{ run.inputs.phases.promo_narrate.lexicon }}",
+        "language": "{{ run.inputs.phases.promo_narrate.language }}",
+        "pacing": "{{ run.inputs.phases.promo_narrate.pacing }}",
+        "tone": "{{ run.inputs.phases.promo_narrate.tone }}",
+        "opt_in": "{{ run.inputs.phases.promo_narrate.opt_in }}",
+        "cta": "{{ run.inputs.phases.promo_narrate.cta }}",
+        "link": "{{ run.inputs.phases.promo_narrate.link }}"
+      }
     },
     {
       "id": "PR-P99",
@@ -824,7 +1067,30 @@
       "stage": "seo_audit_narrate",
       "kind": "procedure",
       "action": "produce.speech",
-      "params": {}
+      "params": {
+        "handler": "SeoAuditNarrateStage",
+        "provider_slots": [
+          "tts"
+        ],
+        "depends_on": [
+          "seo_audit_slides"
+        ],
+        "parallel_group": null,
+        "pause_after": false,
+        "timeout_seconds": 1300,
+        "text": "{{ run.inputs.phases.seo_audit_narrate.text }}",
+        "script": "{{ run.inputs.phases.seo_audit_narrate.script }}",
+        "voice": "{{ run.inputs.phases.seo_audit_narrate.voice }}",
+        "speed": "{{ run.inputs.phases.seo_audit_narrate.speed }}",
+        "voice_acting": "{{ run.inputs.phases.seo_audit_narrate.voice_acting }}",
+        "lexicon": "{{ run.inputs.phases.seo_audit_narrate.lexicon }}",
+        "language": "{{ run.inputs.phases.seo_audit_narrate.language }}",
+        "pacing": "{{ run.inputs.phases.seo_audit_narrate.pacing }}",
+        "tone": "{{ run.inputs.phases.seo_audit_narrate.tone }}",
+        "opt_in": "{{ run.inputs.phases.seo_audit_narrate.opt_in }}",
+        "rubric": "{{ run.inputs.phases.seo_audit_narrate.rubric }}",
+        "duration_ms": "{{ run.inputs.phases.seo_audit_narrate.duration_ms }}"
+      }
     },
     {
       "id": "PR-P121",
@@ -904,7 +1170,30 @@
       "stage": "demo_video_narrate",
       "kind": "procedure",
       "action": "produce.speech",
-      "params": {}
+      "params": {
+        "handler": "DemoVideoNarrateStage",
+        "provider_slots": [
+          "tts"
+        ],
+        "depends_on": [
+          "voice_director"
+        ],
+        "parallel_group": null,
+        "pause_after": false,
+        "timeout_seconds": 1300,
+        "text": "{{ run.inputs.phases.demo_video_narrate.text }}",
+        "script": "{{ run.inputs.phases.demo_video_narrate.script }}",
+        "voice": "{{ run.inputs.phases.demo_video_narrate.voice }}",
+        "speed": "{{ run.inputs.phases.demo_video_narrate.speed }}",
+        "voice_acting": "{{ run.inputs.phases.demo_video_narrate.voice_acting }}",
+        "lexicon": "{{ run.inputs.phases.demo_video_narrate.lexicon }}",
+        "language": "{{ run.inputs.phases.demo_video_narrate.language }}",
+        "pacing": "{{ run.inputs.phases.demo_video_narrate.pacing }}",
+        "tone": "{{ run.inputs.phases.demo_video_narrate.tone }}",
+        "opt_in": "{{ run.inputs.phases.demo_video_narrate.opt_in }}",
+        "dialogue": "{{ run.inputs.phases.demo_video_narrate.dialogue }}",
+        "personas": "{{ run.inputs.phases.demo_video_narrate.personas }}"
+      }
     },
     {
       "id": "PR-P131",

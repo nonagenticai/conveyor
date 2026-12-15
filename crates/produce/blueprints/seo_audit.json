@@ -32,7 +32,13 @@
     {
       "id": "narrate",
       "action": "produce.speech",
-      "params": {},
+      "params": {
+        "text": "{{ run.inputs.phases.narrate.text }}",
+        "voice": "{{ run.inputs.phases.narrate.voice }}",
+        "speed": "{{ run.inputs.phases.narrate.speed }}",
+        "voice_acting": "{{ run.inputs.phases.narrate.voice_acting }}",
+        "lexicon": "{{ run.inputs.phases.narrate.lexicon }}"
+      },
       "when": {
         "op": "and",
         "of": [

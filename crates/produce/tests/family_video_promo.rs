@@ -41,10 +41,12 @@ fn promo_runs_the_full_stage_list() {
     let definition = compile("promo", &inputs);
     assert_publishable(&definition);
 
-    // The full stage list: brief, script, source ingest, asset search, slides and render.
+    // The full stage list: brief, script, narration, source ingest, asset search, slides and
+    // render.
     let stages = [
         ("brief", "produce.brief"),
         ("script", "produce.script"),
+        ("promo_narrate", "produce.speech"),
         ("source_ingest", "webscraper.scrape_bulk"),
         ("asset_search", "media_discovery.search"),
         ("slides", "decks.render"),
@@ -53,7 +55,7 @@ fn promo_runs_the_full_stage_list() {
     assert_eq!(
         definition.nodes.len(),
         stages.len(),
-        "the definition carries exactly the six declared promo stages"
+        "the definition carries exactly the seven declared promo stages"
     );
     for &(id, action) in &stages {
         assert_eq!(

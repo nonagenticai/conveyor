@@ -36,7 +36,7 @@
         "allow_network": true
       }
     },
-    { "id": "narration", "action": "produce.speech", "params": {} },
+    { "id": "narration", "action": "produce.speech", "params": { "text": "{{ run.inputs.phases.narration.text }}", "voice": "{{ run.inputs.phases.narration.voice }}", "speed": "{{ run.inputs.phases.narration.speed }}", "voice_acting": "{{ run.inputs.phases.narration.voice_acting }}", "lexicon": "{{ run.inputs.phases.narration.lexicon }}" } },
     { "id": "render", "action": "media.compile_video", "params": {} }
   ],
   "unresolved": []

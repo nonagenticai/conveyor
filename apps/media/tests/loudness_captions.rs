@@ -6,6 +6,8 @@
 //! @verify=MED.P5.1 — one real film masters to -14 LUFS with burned-in captions: a frame at a
 //!   cue's window carries the cue's pixels, no subtitle stream exists, and the delivered file
 //!   measures -14 LUFS within 0.5 LU.
+//! @verify=U4.P3.2 — a rendered narration mix meets the loudness contract: integrated loudness
+//!   -14 ±0.5 LUFS and true peak at most -1 dBTP.
 //!
 //! The integration loudness is measured with the same `loudnorm` filter the master applies, so
 //! the assertion is the delivered file's own measurement, not the result document echoing itself.
@@ -80,9 +82,9 @@ async fn narrated_clip(directory: &Path, name: &str, colour: &str) {
     .await;
 }
 
-/// The delivered file's integrated loudness, measured with the same `loudnorm` first pass the
-/// master itself uses.
-async fn measured_lufs(path: &Path) -> f64 {
+/// The delivered file's integrated loudness and true peak, measured with the same `loudnorm`
+/// first pass the master itself uses.
+async fn measured_loudness(path: &Path) -> (f64, f64) {
     let finished = process::run(
         "ffmpeg",
         &strings(&[
@@ -112,11 +114,36 @@ async fn measured_lufs(path: &Path) -> f64 {
         .unwrap_or_else(|| panic!("loudnorm printed an unterminated JSON object"));
     let value: Value =
         serde_json::from_str(&finished.stderr[start..=end]).expect("loudnorm's JSON parses");
-    value["input_i"]
-        .as_str()
-        .expect("loudnorm reports input_i")
-        .parse()
-        .expect("input_i is a number")
+    let number = |key: &str| -> f64 {
+        value[key]
+            .as_str()
+            .unwrap_or_else(|| panic!("loudnorm reports {key}"))
+            .parse()
+            .unwrap_or_else(|_| panic!("{key} is a number"))
+    };
+    (number("input_i"), number("input_tp"))
+}
+
+/// A two-second 220 Hz music bed at -6 dBFS peak, mixed under the narration.
+async fn music_bed(directory: &Path, name: &str) {
+    run(strings(&[
+        "-y",
+        "-hide_banner",
+        "-loglevel",
+        "error",
+        "-f",
+        "lavfi",
+        "-i",
+        "sine=frequency=220:duration=2:sample_rate=48000",
+        "-af",
+        "volume=12dB",
+        "-ar",
+        "48000",
+        "-ac",
+        "2",
+        &directory.join(name).display().to_string(),
+    ]))
+    .await;
 }
 
 /// One decoded frame as packed RGB24, captured from ffmpeg's stdout.
@@ -211,11 +238,17 @@ async fn a_film_masters_to_minus_fourteen_lufs() {
     let output = config.out_dir.join("mastered.mp4");
     assert!(output.is_file(), "the mastered film lands in out_dir");
 
-    let measured = measured_lufs(&output).await;
-    eprintln!("mastered film measures {measured:.2} LUFS (target -14)");
+    let (measured, true_peak) = measured_loudness(&output).await;
+    eprintln!(
+        "mastered film measures {measured:.2} LUFS, true peak {true_peak:.2} dBTP (target -14)"
+    );
     assert!(
         (measured - -14.0).abs() <= 0.5,
         "the delivered film must measure -14 LUFS within 0.5 LU, measured {measured:.2}"
+    );
+    assert!(
+        true_peak <= -1.0,
+        "the delivered film's true peak must be at most -1 dBTP, measured {true_peak:.2}"
     );
 
     let recorded = result["mastered_lufs"]
@@ -261,11 +294,17 @@ async fn a_film_masters_to_minus_fourteen_lufs_with_burned_in_captions() {
     assert!(output.is_file(), "the film lands in out_dir");
 
     // The loudness half: the delivered file, measured where it is written.
-    let measured = measured_lufs(&output).await;
-    eprintln!("captioned film measures {measured:.2} LUFS (target -14)");
+    let (measured, true_peak) = measured_loudness(&output).await;
+    eprintln!(
+        "captioned film measures {measured:.2} LUFS, true peak {true_peak:.2} dBTP (target -14)"
+    );
     assert!(
         (measured - -14.0).abs() <= 0.5,
         "the captioned film must still measure -14 LUFS within 0.5 LU, measured {measured:.2}"
+    );
+    assert!(
+        true_peak <= -1.0,
+        "the captioned film's true peak must be at most -1 dBTP, measured {true_peak:.2}"
     );
 
     // The caption half: the cue's pixels are in the picture, at the cue's window only.
@@ -292,5 +331,49 @@ async fn a_film_masters_to_minus_fourteen_lufs_with_burned_in_captions() {
         subtitle_streams(&output).await,
         "",
         "a burned-in render must carry no separate subtitle stream"
+    );
+}
+
+// @verify=U4.P3.2
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_rendered_narration_mix_meets_the_loudness_contract() {
+    if !(process::available("ffmpeg") && process::available("ffprobe")) {
+        eprintln!("ffmpeg/ffprobe not installed; skipping the end-to-end case");
+        return;
+    }
+    let config = scratch("narration-mix");
+    narrated_clip(&config.work_dir, "one.mp4", "red").await;
+    narrated_clip(&config.work_dir, "two.mp4", "blue").await;
+    music_bed(&config.work_dir, "bed.wav").await;
+
+    let params = json!({
+        "name": "narration-mix.mp4",
+        "master_lufs": -14,
+        "music": {"url": "bed.wav", "gain_db": -20.0},
+        "shots": [
+            {"id": "s1", "seconds": 1.0, "video_url": "one.mp4"},
+            {"id": "s2", "seconds": 1.0, "video_url": "two.mp4"}
+        ]
+    });
+    let result = compile(&params, &config)
+        .await
+        .expect("a rendered narration mix compiles and masters");
+    assert_eq!(result["status"], json!("completed"));
+
+    let output = config.out_dir.join("narration-mix.mp4");
+    assert!(output.is_file(), "the mastered mix lands in out_dir");
+
+    let (integrated, true_peak) = measured_loudness(&output).await;
+    eprintln!(
+        "narration mix measures {integrated:.2} LUFS, true peak {true_peak:.2} dBTP \
+         (contract -14 ±0.5 LUFS, true peak at most -1 dBTP)"
+    );
+    assert!(
+        (integrated - -14.0).abs() <= 0.5,
+        "the rendered mix must measure -14 LUFS within 0.5 LU, measured {integrated:.2}"
+    );
+    assert!(
+        true_peak <= -1.0,
+        "the rendered mix's true peak must be at most -1 dBTP, measured {true_peak:.2}"
     );
 }

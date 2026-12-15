@@ -5377,6 +5377,7 @@
           "brief",
           "source_ingest",
           "asset_search",
+          "narrate",
           "render"
         ],
         "card_types": [],
@@ -5594,6 +5595,7 @@
         "phases": [
           "brief",
           "script",
+          "promo_narrate",
           "source_ingest",
           "asset_search",
           "slides",
