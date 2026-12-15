@@ -17,7 +17,7 @@ if [ "$WANT" != "U6.1" ]; then
   echo "FAIL: unknown scenario ${WANT}" >&2
   exit 2
 fi
-node docs/design/scripts/build-scope-json.cjs --check
+node scripts/build-scope-json.cjs --check
 spec=apps/web/e2e/programme.spec.ts
 title="the capability scope renders the envelope with measured status, or not measured when the record is absent"
 tag_prefix='@verify='

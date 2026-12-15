@@ -625,7 +625,7 @@ test("@verify=U6.1 the capability scope renders the envelope with measured statu
   request,
 }) => {
   const programme = await makeProgramme(request, `Scope ${Date.now()}`);
-  await page.route("**/design/scope.json", (route) =>
+  await page.route("**/scope.json", (route) =>
     route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(SCOPE_FIXTURE) }),
   );
   await page.route("**/design/data/coverage.json", (route) =>

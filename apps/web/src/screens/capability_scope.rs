@@ -1,8 +1,8 @@
 //! Capability scope — the programme envelope (SPEC_V2 §0, D80–D86) on `/programme?tab=scope`.
 //!
 //! Two same-origin public records, no action and no route of its own:
-//! - `/design/scope.json` — the authored envelope (`design-scope/v1`), generated from
-//!   `docs/design/scope.js` by `docs/design/scripts/build-scope-json.cjs`;
+//! - `/scope.json` — the authored envelope (`design-scope/v1`), generated from
+//!   `docs/design/scope.js` by `scripts/build-scope-json.cjs` and served with the web bundle;
 //! - `/design/data/coverage.json` — the measured programme coverage record (a build output;
 //!   404/410/503 means it has not been built here).
 //!
@@ -125,7 +125,7 @@ struct ScopeData {
 }
 
 async fn load() -> Result<ScopeData, ScopeError> {
-    let scope = get_json("/design/scope.json").await?;
+    let scope = get_json("/scope.json").await?;
     let coverage = match get_json("/design/data/coverage.json").await {
         Ok(document) => Coverage::from_document(&document),
         Err(ScopeError::Published { .. }) => None,
