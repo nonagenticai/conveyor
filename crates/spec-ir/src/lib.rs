@@ -19,8 +19,14 @@ use conveyor_domain::work_package_spec::{SpecError, parse_feature};
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 
+pub mod contracts;
 mod vocabulary;
 
+pub use contracts::{
+    CONTRACTS_SCHEMA, Clause, Contract, ContractGap, ContractSource, Contracts, ContractsError,
+    build_contracts, check_contracts_outputs, emit_scenarios_lean, render_contracts,
+    write_contracts_outputs,
+};
 pub use vocabulary::{StepEntry, Vocabulary, load as load_vocabulary};
 
 /// The IR schema version written into every document.

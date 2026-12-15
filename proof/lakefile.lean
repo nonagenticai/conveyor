@@ -32,3 +32,11 @@ lean_lib «ProofExtracted» where
 lean_lib «Spec» where
   srcDir := "generated"
   roots := #[`Spec]
+
+-- #2649: the acceptance-contract kernel (`lean/Conveyor/Contract.lean`) and the generated
+-- scenario values (`lean/Conveyor/Scenarios.lean`, emitted by
+-- `cargo run -p conveyor-spec-ir -- contracts`). Pure core Lean: imports nothing.
+@[default_target]
+lean_lib «Conveyor» where
+  srcDir := "lean"
+  roots := #[`Conveyor.Contract, `Conveyor.Scenarios]
