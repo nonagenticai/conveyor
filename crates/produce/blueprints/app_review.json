@@ -3,10 +3,12 @@
   "title": "An application assessment",
   "family": "analysis",
   "phases": [
-    { "id": "capture", "action": "analyse.app", "params": {} },
-    { "id": "inspect", "action": "analyse.inspect", "params": {} },
-    { "id": "analyse", "action": "analyse.assess", "params": {} },
-    { "id": "report", "action": "analyse.report", "params": {} }
+    {"id": "capture", "action": "analyse.app", "params": {}},
+    {"id": "inspect", "action": "analyse.inspect", "params": {}},
+    {"id": "analyse", "action": "analyse.assess", "params": {}},
+    {"id": "app_review_script", "action": "produce.script", "params": {"topic": "{{ run.inputs.phases.app_review_script.topic }}", "tone": "{{ run.inputs.phases.app_review_script.tone }}", "target_duration_ms": "{{ run.inputs.phases.app_review_script.target_duration_ms }}", "audience": "{{ run.inputs.phases.app_review_script.audience }}", "source_refs": "{{ run.inputs.phases.app_review_script.source_refs }}", "language": "{{ run.inputs.phases.app_review_script.language }}", "pacing": "{{ run.inputs.phases.app_review_script.pacing }}", "opt_in": "{{ run.inputs.phases.app_review_script.opt_in }}"}},
+    {"id": "app_review_record", "action": "media.record_browser", "params": {"source_refs": "{{ run.inputs.phases.app_review_record.source_refs }}", "duration_ms": "{{ run.inputs.phases.app_review_record.duration_ms }}", "language": "{{ run.inputs.phases.app_review_record.language }}", "pacing": "{{ run.inputs.phases.app_review_record.pacing }}", "opt_in": "{{ run.inputs.phases.app_review_record.opt_in }}"}},
+    {"id": "report", "action": "analyse.report", "params": {}}
   ],
   "unresolved": []
 }
