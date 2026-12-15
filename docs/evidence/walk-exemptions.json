@@ -1568,6 +1568,48 @@
    "reason": "app-only: the console's metering screen references metrics.maturity; the walk has no operator maturity-surface yet",
    "signer": "conveyor#2768 delivery author",
    "expires": "2027-03-15"
+  },
+  {
+   "surface": "kata.list",
+   "disposition": "exempt",
+   "reason": "app-only: the console's improve screen loads the Six Gets and Adoption flows through kata.list (#2728); the walk has no improve destination yet",
+   "signer": "conveyor#2728 delivery author",
+   "expires": "2027-03-15"
+  },
+  {
+   "surface": "projects.activate",
+   "disposition": "exempt",
+   "reason": "app-only: the console's projects index moves a project through its lifecycle with projects.activate (#2726); the walk's projects destination has no lifecycle controls",
+   "signer": "conveyor#2726 delivery author",
+   "expires": "2027-03-15"
+  },
+  {
+   "surface": "projects.archive",
+   "disposition": "exempt",
+   "reason": "app-only: the console's projects index moves a project through its lifecycle with projects.archive (#2726); the walk's projects destination has no lifecycle controls",
+   "signer": "conveyor#2726 delivery author",
+   "expires": "2027-03-15"
+  },
+  {
+   "surface": "projects.close",
+   "disposition": "exempt",
+   "reason": "app-only: the console's projects index moves a project through its lifecycle with projects.close (#2726); the walk's projects destination has no lifecycle controls",
+   "signer": "conveyor#2726 delivery author",
+   "expires": "2027-03-15"
+  },
+  {
+   "surface": "projects.pause",
+   "disposition": "exempt",
+   "reason": "app-only: the console's projects index moves a project through its lifecycle with projects.pause (#2726); the walk's projects destination has no lifecycle controls",
+   "signer": "conveyor#2726 delivery author",
+   "expires": "2027-03-15"
+  },
+  {
+   "surface": "projects.update",
+   "disposition": "exempt",
+   "reason": "app-only: the console's projects index edits a project with projects.update (#2726); the walk's projects destination has no lifecycle controls",
+   "signer": "conveyor#2726 delivery author",
+   "expires": "2027-03-15"
   }
  ]
 }
