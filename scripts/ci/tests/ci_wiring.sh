@@ -207,6 +207,8 @@ sed 's/needs: \[classify, policy, no-private-refs, design-precheck\]/needs: [cla
 if staging_gaps "$tmpd/old-serial-need.yml" >/dev/null; then
   echo "FAIL: mutation control (k) was not refused"; fail=1
 fi
+# #2657 @verify=ci-flow.precheck.5 — the wiring fixture refuses the restored serial design-pack
+# need and a missing design-precheck gate.
 if [ "$fail" -eq 0 ]; then
   echo "ok: ci-flow.precheck.5 the wiring fixture refuses checks-shard needing design-pack and a missing precheck gate"
 fi
