@@ -147,7 +147,11 @@ need(
     "status.rs NAV lacks the Data governance destination",
 )
 need(
-    "Gate::Any(&[\"data.catalog_list\", \"data.lineage_query\", \"data.master_list\"])" in status_rs,
+    re.search(
+        r'Gate::Any\(&\s*\[\s*"data\.catalog_list"\s*,\s*"data\.lineage_query"\s*,\s*"data\.master_list"\s*,?\s*\]\)',
+        status_rs,
+    )
+    is not None,
     "status.rs NAV lacks the manifest gate on the data reads",
 )
 
