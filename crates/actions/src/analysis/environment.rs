@@ -2256,7 +2256,7 @@ async fn store_environment_document(
     Ok(EmittedDocumentOut {
         name: doc.file_name.to_owned(),
         id: doc.id.clone(),
-        document_id: stored.id.clone(),
+        document_id: stored.id,
         title,
         content_type: doc.content_type.to_owned(),
         content_hash: stored.content_hash.unwrap_or_else(|| doc.hash.clone()),
