@@ -268,7 +268,7 @@ pub fn StandardsTab() -> impl IntoView {
                             <label class="filter">
                                 <span>"Standard"</span>
                                 <select on:change=move |ev| go.run(("standard", event_target_value(&ev)))>
-                                    <option value="" selected=standard_now.is_empty()>"all"</option>
+                                    <option value="" selected={standard_now.is_empty()}>"all"</option>
                                     {standards.iter().map(|s| {
                                         let s = s.clone();
                                         let selected = s == standard_now;
@@ -279,7 +279,7 @@ pub fn StandardsTab() -> impl IntoView {
                             <label class="filter">
                                 <span>"Status"</span>
                                 <select on:change=move |ev| go.run(("status", event_target_value(&ev)))>
-                                    <option value="" selected=status_now.is_empty()>"all"</option>
+                                    <option value="" selected={status_now.is_empty()}>"all"</option>
                                     {["evidenced", "partial", "absent"].into_iter().map(|s| {
                                         view! { <option value=s selected={s == status_now}>{s}</option> }
                                     }).collect_view()}
@@ -288,7 +288,7 @@ pub fn StandardsTab() -> impl IntoView {
                             <label class="filter">
                                 <span>"Due"</span>
                                 <select on:change=move |ev| go.run(("due", event_target_value(&ev)))>
-                                    <option value="" selected=due_now.is_empty()>"all"</option>
+                                    <option value="" selected={due_now.is_empty()}>"all"</option>
                                     {["due", "scheduled"].into_iter().map(|s| {
                                         view! { <option value=s selected={s == due_now}>{s}</option> }
                                     }).collect_view()}
@@ -297,7 +297,7 @@ pub fn StandardsTab() -> impl IntoView {
                             <label class="filter">
                                 <span>"Mandatory"</span>
                                 <select on:change=move |ev| go.run(("mandatory", event_target_value(&ev)))>
-                                    <option value="" selected=mandatory_now.is_empty()>"all"</option>
+                                    <option value="" selected={mandatory_now.is_empty()}>"all"</option>
                                     {["required", "optional"].into_iter().map(|s| {
                                         view! { <option value=s selected={s == mandatory_now}>{s}</option> }
                                     }).collect_view()}
@@ -522,14 +522,14 @@ fn check_bucket(check: &Value) -> String {
     if status != "completed" {
         return "in-progress".to_owned();
     }
-    match conclusion {
+    let bucket = match conclusion {
         "success" => "success",
         "cancelled" => "cancelled",
         "failure" | "timed_out" | "startup_failure" | "action_required" => "failure",
         "skipped" | "neutral" | "stale" => "skipped",
         _ => "unknown",
-    }
-    .to_owned()
+    };
+    bucket.to_owned()
 }
 
 /// Collapse repeated runs of one check to the latest: by completed_at, started_at, then id.
