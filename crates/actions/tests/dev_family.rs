@@ -101,6 +101,14 @@ async fn coder(pg: &support::Pg, tenant: TenantId) -> Uuid {
     id
 }
 
+/// A deterministic, distinct issue number for each test fixture tag: one tenant may charter
+/// each issue once, so two projects in one fixture cannot share `#1420`.
+fn issue_number(tag: &str) -> u64 {
+    1420 + tag.bytes().fold(0_u64, |acc, byte| {
+        acc.wrapping_mul(31).wrapping_add(u64::from(byte))
+    }) % 900_000
+}
+
 /// Open a project through `dev.open` — the composition of the charter path.
 async fn open(
     pg: &support::Pg,
@@ -109,6 +117,7 @@ async fn open(
     implementer: Uuid,
     tag: &str,
 ) -> Value {
+    let number = issue_number(tag);
     ok(
         pg,
         tenant,
@@ -117,8 +126,8 @@ async fn open(
         json!({
             "title": format!("#1420 dev family {tag} {}", Uuid::now_v7().simple()),
             "repo": "nonagenticai/conveyor",
-            "lane": format!("issue/1420-{tag}-{}", Uuid::now_v7().simple()),
-            "issue_ref": "nonagenticai/conveyor#1420",
+            "lane": format!("issue/{number}-{tag}-{}", Uuid::now_v7().simple()),
+            "issue_ref": format!("nonagenticai/conveyor#{number}"),
             "implementer_id": implementer,
             "acceptance_command": "cargo test -p conveyor-actions --test dev_family",
         }),
@@ -304,7 +313,7 @@ async fn deployed(
         &id,
         "rollback_plan",
         json!({
-            "prior_digest": "sha256:0000000000000000000000000000000000000000000000000000000000000000",
+            "prior_digest": RESTORED,
             "method": "flux: pin the image digest back to the previous release",
             "tested": true,
             "backward_compatible": true,
@@ -362,10 +371,11 @@ async fn dev_open_composes_the_charter() {
 
     let project = open(&pg, alice.tenant, alice.user_id, implementer, "p11").await;
     assert_eq!(project["repo"], json!("nonagenticai/conveyor"));
+    let p11_prefix = format!("issue/{}-p11-", issue_number("p11"));
     assert!(
         project["lane"]
             .as_str()
-            .is_some_and(|lane| lane.starts_with("issue/1420-p11-")),
+            .is_some_and(|lane| lane.starts_with(p11_prefix.as_str())),
         "{project}"
     );
 

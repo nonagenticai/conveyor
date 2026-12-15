@@ -65,7 +65,7 @@ async fn done_uses_the_pinned_spec_version() {
     let refused = move_to_done(&pg, &seeded, &card, version, &done)
         .await
         .expect_err("evidence from the superseded spec version cannot close the edited DoD");
-    assert_eq!(refused.status, 422, "{}", refused.detail);
+    assert_eq!(refused.status, 409, "{}", refused.detail);
     assert_eq!(refused.code, "work_package_evidence_unmet");
 }
 

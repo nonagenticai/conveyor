@@ -991,7 +991,7 @@ async fn typed_evidence_still_opens_a_specs_card_done() {
     )
     .await
     .expect_err("an unverified spec has no derived evidence");
-    assert_eq!(refused.status, 409, "{}", refused.detail);
+    assert_eq!(refused.status, 422, "{}", refused.detail);
     assert_eq!(refused.code, "work_package_evidence_unmet");
 
     // Typed evidence is evidence: the derivation must not run and overrule it. The typed list

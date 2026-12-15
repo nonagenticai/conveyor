@@ -777,7 +777,10 @@ async fn a_duplicate_is_deleted_and_the_superseded_row_retained() {
         None,
     )
     .await;
-    assert_eq!(retained["status"], "approved", "{retained}");
+    assert_eq!(
+        retained["status"], "draft",
+        "the predecessor row is unchanged by a supersede (AS-06 svc-06.4): {retained}"
+    );
 
     let listed = arch::ok(
         &f.running,
