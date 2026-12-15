@@ -26,7 +26,7 @@ Branch: `issue/2711-demo-film` · Worktree: `.worktrees/issue-2711` · Plan: [PL
 | F8 #2746 scene plan/readiness | A | — | done | agent F8 | c4bd3ff7db | SPL.1..6 tests added; preflight 49532128815 queued (verdict pending) |
 | F10 #2748 package manifest/ZIP | A | — | done | agent F10 | ca358cf9ec | PKG.1..8 tests added; preflight 49534593762 success |
 | F4 #2742 deck theme/.thmx/.potx/persisted | B | U3 | claimed | agent F4 | 2bb9178ab4 | preflight pending |
-| F7 #2745 selector verification | B | U5 | claimed | agent F7 | 6d59b745e9 | preflight pending |
+| F7 #2745 selector verification | B | U5 | done | agent F7 | 4b42c5366e | SEL.1..6 tests added; preflight 49543365298 success; F3/F8 clippy fixes carried |
 | F9 #2747 environment probe | B | F3 | claimed | agent F9 | 66061aec89 | preflight pending |
 | F5 #2743 design tokens theme profile | C | F4 | todo | — | — | — |
 | INT2 mirrors/gate/DoD/PR (follow-ups) | D | F1–F10 | claimed | orchestrator | - | pending |
