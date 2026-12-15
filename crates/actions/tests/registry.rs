@@ -201,7 +201,7 @@ use serde_json::{Value, json};
 /// (`studio.clip_regenerate|clip_renarrate|clip_voiceover`), #2416's narration and
 /// audiobook actions, and #2409's internal `media.inspect_app` action at the 2026-12-14
 /// merge: **938 actions, 900 internal + 38 external**.
-const EXPECTED: [&str; 951] = [
+const EXPECTED: [&str; 953] = [
     "actions.available",
     "actions.describe",
     "actions.list",
@@ -209,8 +209,10 @@ const EXPECTED: [&str; 951] = [
     "analyse.app",
     "analyse.assess",
     "analyse.brand",
+    "analyse.brand_extract",
     "analyse.content",
     "analyse.extract_frames",
+    "analyse.icp",
     "analyse.inspect",
     "analyse.report",
     "analyse.site",
@@ -1320,7 +1322,7 @@ fn the_registry_is_exactly_the_declared_set() {
     // narration and audiobook actions, #2409's internal `media.inspect_app` action at the
     // 2026-12-14 merge, and #2588's nine external `coding_workspaces.*` actions:
     // 900 internal + 47 external = 947.
-    assert_eq!((internal, external), (904, 47));
+    assert_eq!((internal, external), (906, 47));
     println!(
         "registry: {} actions ({} internal, {} external), all consistent",
         registry.len(),
@@ -1345,14 +1347,16 @@ fn the_analysis_family_is_the_nine_declared_verbs() {
             "analyse.app",
             "analyse.assess",
             "analyse.brand",
+            "analyse.brand_extract",
             "analyse.content",
             "analyse.extract_frames",
+            "analyse.icp",
             "analyse.inspect",
             "analyse.report",
             "analyse.site",
             "analyse.video",
         ],
-        "SPEC_V2 §10.4's six verbs plus the three S11 analysis actions"
+        "SPEC_V2 §10.4's six verbs plus the three S11 analysis actions, brand_extract and icp (#2435)"
     );
 }
 

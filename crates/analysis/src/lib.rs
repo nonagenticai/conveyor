@@ -36,6 +36,7 @@
 pub mod app;
 pub mod brand;
 pub mod content;
+pub mod icp;
 pub mod industry;
 pub mod model;
 pub mod providers;

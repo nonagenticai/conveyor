@@ -999,7 +999,7 @@
       "blueprint": "web_design_v2",
       "stage": "brand_extract",
       "kind": "procedure",
-      "action": "analyse.brand",
+      "action": "analyse.brand_extract",
       "params": {}
     },
     {
