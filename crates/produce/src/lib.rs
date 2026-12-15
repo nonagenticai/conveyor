@@ -44,3 +44,7 @@ pub mod webdesign;
 // #2345: the Kokoro speech catalogue — the 54 live voice ids and their display facts. Pure data;
 // the action in `conveyor-actions` owns the registration and the wire schema.
 pub mod speech;
+
+// #2746: `produce.scene_plan` — scene list validation, Gherkin feature rendering, readiness matrix
+// and deterministic document bytes. Pure; the action in `conveyor-actions` owns document storage.
+pub mod scene_plan;

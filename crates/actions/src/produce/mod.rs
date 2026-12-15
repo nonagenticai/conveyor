@@ -51,3 +51,6 @@ mod webdesign;
 // #2345: the Kokoro speech catalogue — registration and the wire schema.
 mod speech_voices;
 pub use speech_voices::{VoicesIn, VoicesOut};
+
+// #2746: `produce.scene_plan` — validated scene and action manifests, Gherkin features, readiness.
+mod scene_plan;
