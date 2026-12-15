@@ -396,10 +396,10 @@ pub fn Improve() -> impl IntoView {
                             .cloned()
                             .unwrap_or_default(),
                     };
-                    if kata.get_untracked().is_none() {
-                        if let Some(first) = items.first() {
-                            kata.set(Some(first.clone()));
-                        }
+                    if let Some(first) = items.first().cloned()
+                        && kata.get_untracked().is_none()
+                    {
+                        kata.set(Some(first));
                     }
                     katas.set(items);
                     kata_list_error.set(None);
@@ -1294,10 +1294,10 @@ fn six_gets_panel(
                     <select aria-label="Kata" prop:value=move || selected_kata_id(kata) on:change=select_kata>
                         {move || {
                             let mut rows = katas.get();
-                            if rows.is_empty() {
-                                if let Some(one) = kata.get() {
-                                    rows.push(one);
-                                }
+                            if let Some(one) = kata.get()
+                                && rows.is_empty()
+                            {
+                                rows.push(one);
                             }
                             rows.into_iter().map(|row| {
                                 let id = kata_id(&row);
@@ -1517,10 +1517,10 @@ fn adoption_panel(
                         return view! { <p class="notice" role="alert">{error}</p> }.into_any();
                     }
                     let mut rows = katas.get();
-                    if rows.is_empty() {
-                        if let Some(one) = kata.get() {
-                            rows.push(one);
-                        }
+                    if let Some(one) = kata.get()
+                        && rows.is_empty()
+                    {
+                        rows.push(one);
                     }
                     if rows.is_empty() {
                         return view! {
