@@ -278,3 +278,121 @@ test("the overview names the pending gates and baseline state", async ({ page, r
   await expect(readiness.getByTestId("gate-readiness-baselines")).toContainText("scope");
   await expect(readiness.getByTestId("gate-readiness-baselines")).toContainText("not approved");
 });
+
+// ── #2726: the index creates, edits and moves a project through its lifecycle ────────────────
+
+// @verify=PL1.1 — a new project is created from the index through the schema action sheet.
+test("@verify=PL1.1 a new project is created from the index and appears from the server read", async ({ page }) => {
+  const title = unique("e2e index project");
+  await page.goto("/projects");
+  const create = page.getByTestId("project-new");
+  await expect(create).toBeVisible({ timeout: 40_000 });
+  await create.click();
+
+  const sheet = page.getByTestId("action-sheet");
+  await expect(sheet).toBeVisible();
+  await sheet.getByLabel("title").fill(title);
+  await sheet.getByRole("button", { name: "Invoke" }).click();
+  await expect(sheet.getByRole("status")).toContainText("ok · request", { timeout: 30_000 });
+  await sheet.getByRole("button", { name: "Close" }).click();
+
+  // The row is not inserted optimistically: it comes from the index's refetched server read.
+  const row = page.getByTestId("projects-row").filter({ hasText: title });
+  await expect(row).toBeVisible({ timeout: 40_000 });
+});
+
+// @verify=PL1.2 — pause records through the sheet and an illegal transition shows the server's
+// refusal verbatim.
+test("@verify=PL1.2 a lifecycle transition is recorded and an illegal transition shows the server refusal", async ({ page, request }) => {
+  const title = unique("e2e lifecycle project");
+  const created = await invoke<{ id: string; status: string }>(request, "projects.create", {
+    title,
+    project_type_code: "delivery",
+    test_row: true,
+  });
+  expect(created.status).toBe("active");
+
+  await page.goto("/projects");
+  const row = page.getByTestId("projects-row").filter({ hasText: title });
+  await expect(row).toBeVisible({ timeout: 40_000 });
+  await expect(row).toContainText("active");
+
+  // Pause from the row: the sheet invokes projects.pause bound to this id.
+  await row.getByTestId("project-pause").click();
+  const sheet = page.getByTestId("action-sheet");
+  await expect(sheet).toBeVisible();
+  await expect(sheet.getByTestId("sheet-binding")).toContainText(created.id);
+  await sheet.getByRole("button", { name: "Invoke" }).click();
+  await expect(sheet.getByRole("status")).toContainText("ok · request", { timeout: 30_000 });
+  await sheet.getByRole("button", { name: "Close" }).click();
+  await expect(row).toContainText("paused", { timeout: 30_000 });
+  await expect(row.getByTestId("project-activate")).toBeVisible({ timeout: 30_000 });
+
+  // An illegal transition: open Activate on the paused row, move the project to active behind the
+  // open sheet, then invoke. The server's 409 sentence is rendered verbatim in the sheet.
+  await row.getByTestId("project-activate").click();
+  const stale = page.getByTestId("action-sheet");
+  await expect(stale).toBeVisible();
+  await invoke(request, "projects.activate", { id: created.id });
+  await stale.getByRole("button", { name: "Invoke" }).click();
+  await expect(stale.getByRole("alert")).toContainText(
+    `project ${created.id} is active; only a draft or paused project can be activated`,
+    { timeout: 30_000 },
+  );
+});
+
+// The Edit control opens projects.update bound to the row's id and version, and the refetch
+// shows the server's new name.
+test("the Edit control updates a project through the schema sheet", async ({ page, request }) => {
+  const title = unique("e2e index edit");
+  const project = await createBoardCard(request, title);
+  const renamed = unique("e2e index renamed");
+
+  await page.goto("/projects");
+  const row = page.getByTestId("projects-row").filter({ hasText: title });
+  await expect(row).toBeVisible({ timeout: 40_000 });
+  await row.getByTestId("project-edit").click();
+
+  const sheet = page.getByTestId("action-sheet");
+  await expect(sheet).toBeVisible();
+  await expect(sheet.getByTestId("sheet-binding")).toContainText(project.projectId);
+  await sheet.getByLabel("name").fill(renamed);
+  await sheet.getByRole("button", { name: "Invoke" }).click();
+  await expect(sheet.getByRole("status")).toContainText("ok · request", { timeout: 30_000 });
+  await sheet.getByRole("button", { name: "Close" }).click();
+
+  await expect(page.getByTestId("projects-row").filter({ hasText: renamed })).toBeVisible({
+    timeout: 30_000,
+  });
+});
+
+// The manifest decides which index controls exist: an action absent from /api/actions is not
+// rendered.
+test("the index hides project controls absent from the manifest", async ({ page, request }) => {
+  const title = unique("e2e index manifest");
+  await createBoardCard(request, title);
+  const hidden = [
+    "projects.create",
+    "projects.update",
+    "projects.activate",
+    "projects.pause",
+    "projects.archive",
+    "projects.close",
+  ];
+  await page.route(/\/api\/actions$/, async (route) => {
+    const response = await route.fetch();
+    const body = (await response.json()) as { actions: { name: string }[] };
+    body.actions = body.actions.filter((action) => !hidden.includes(action.name));
+    await route.fulfill({ response, json: body });
+  });
+
+  await page.goto("/projects");
+  const row = page.getByTestId("projects-row").filter({ hasText: title });
+  await expect(row).toBeVisible({ timeout: 40_000 });
+  await expect(page.getByTestId("project-new")).toHaveCount(0);
+  await expect(row.getByTestId("project-edit")).toHaveCount(0);
+  await expect(row.getByTestId("project-activate")).toHaveCount(0);
+  await expect(row.getByTestId("project-pause")).toHaveCount(0);
+  await expect(row.getByTestId("project-archive")).toHaveCount(0);
+  await expect(row.getByTestId("project-close")).toHaveCount(0);
+});
