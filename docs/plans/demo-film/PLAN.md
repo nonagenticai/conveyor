@@ -101,7 +101,7 @@ in its own repo.
 Acceptance: issue #2711 P1, `@verify=DF-U1.1–U1.4`; tests
 `apps/media/tests/browser_record.rs::scripted_steps_record_one_flow`,
 `::recording_is_h264_mp4_with_marks`, `::capture_options_and_origins_apply`,
-`crates/actions/src/media.rs::an_unknown_record_step_kind_is_refused`.
+`crates/actions/tests/media_runner_payload.rs::an_unknown_record_step_kind_is_refused`.
 
 Reuse: `apps/media/src/browser/cdp.rs` `Session` (`click`, `type_text`, `scroll`, `hover`,
 `upload`, `dump_dom`, `screenshot`, `evaluate`, `wait_for`); `record.rs` `Plan::parse` closed-key
@@ -130,7 +130,7 @@ files in sync if kinds change.
 
 Acceptance: issue #2711 P3, `@verify=DF-U3.1–U3.2`; tests
 `crates/actions/tests/generate_deck.rs::image_slides_embed_documents_and_notes`,
-`crates/deck/src/lib.rs::image_slides_keep_animation_metadata`.
+`crates/deck/tests/animation.rs::image_slides_keep_animation_metadata`.
 
 Reuse: `crates/deck/src/lib.rs` `Deck`/`Slide::Image{title,image,caption}`/`AnimationMetadata`/
 `to_pptx_in`/`to_pdf`; `crates/actions/src/deck.rs` `GenerateDeckSlide` (layouts
