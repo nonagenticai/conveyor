@@ -83,9 +83,12 @@ test("a stale binding refuses with the server code", async ({ page, request }) =
   await expect(row).toBeVisible();
   await row.getByRole("button", { name: "Open" }).click();
 
+  await page.getByTestId("jobs-tab-releases").click();
   await expect(page.locator('[data-testid="jobs-releases"]')).toContainText(
     built.releaseHash.slice(0, 14),
   );
+
+  await page.getByTestId("jobs-tab-bindings").click();
   await expect(page.locator('[data-testid="jobs-bindings"]')).toContainText("internal_agent");
 
   // The role wiring panel: the binding's meta-role, its authority cells and its executor agent's
@@ -112,4 +115,37 @@ test("a stale binding refuses with the server code", async ({ page, request }) =
 
   const alert = page.locator("p.notice[role=alert]");
   await expect(alert).toContainText("pins release");
+});
+
+// @verify=JOB1.1 conveyor#2731 — the Anatomy tab renders the release fields from the
+// immutable release snapshot; the Legacy import tab labels the 92 historical agent job seeds
+// as import material, not the live model.
+test("@verify=JOB1.1 the anatomy renders the release fields and the legacy tab labels the 92 historical seeds as import material", async ({
+  page,
+  request,
+}) => {
+  test.skip(
+    !isDevAuth(),
+    "publishing a release needs the dev seed's second principal to approve the gate",
+  );
+  const title = unique("e2e anatomy job");
+  const built = await fixture(request, title);
+
+  await page.goto(`/jobs?tab=anatomy&job=${built.jobId}`);
+  await expect(page.getByTestId("jobs-anatomy-release")).toContainText(
+    built.releaseHash.slice(0, 14),
+  );
+  const anatomy = page.locator('[data-testid="jobs-anatomy"]');
+  await expect(anatomy).toBeVisible();
+  await expect(anatomy).toContainText(title);
+  await expect(anatomy).toContainText(
+    "The e2e fixture position; publish and bind its release.",
+  );
+  await expect(anatomy).toContainText("max_iterations");
+
+  await page.getByTestId("jobs-tab-legacy-import").click();
+  await expect(page).toHaveURL(/[?&]tab=legacy-import(&|$)/);
+  const legacy = page.locator('[data-testid="jobs-legacy-import"]');
+  await expect(legacy).toContainText("92 historical");
+  await expect(legacy).toContainText("import material");
 });
