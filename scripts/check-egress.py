@@ -51,6 +51,10 @@ ALLOW: dict[str, str] = {
     # estate's connect-time address policy (loopback/link-local/metadata refused), reporting a
     # typed result and writing nothing.
     "crates/actions/src/service_endpoint/probe.rs": "declared transport: tenant service-endpoint probe",
+    # conveyor#2711 F9: `analyse.environment` — one bounded GET-only transport for target
+    # health/login-chain checks, the Keycloak/Mailpit reads and the private-network gate; it
+    # writes nothing on refusal and owns its own 15 s timeout.
+    "crates/actions/src/analysis/environment.rs": "declared transport: environment probe (health, login chain, Mailpit)",
     "crates/actions/src/board/webhooks.rs": "declared transport: board webhook delivery",
     # conveyor#2443: the usage-ledger drain sends un-drained `usage_event` rows to the declared
     # `billing.rollup` destination (`/api/usage/rollup`, `CONVEYOR_EXTERNAL_BILLING_SHIM_URL`).
@@ -113,6 +117,9 @@ ALLOW: dict[str, str] = {
     "apps/inference-router/src/provider/openai.rs": "service client: inference-router",
     "apps/licenses/src/billing/metering.rs": "service client: licenses",
     "apps/media/src/common/runner.rs": "service client: media",
+    # conveyor#2711 U7/F7: the media browser's HTTP-poll step (`poll_http`) is the media
+    # executor's own bounded client; the executor has no engine action path.
+    "apps/media/src/browser/poll.rs": "service client: media",
     "apps/research/src/fetch.rs": "service client: research",
     # The discovery service's vendor clients: nine published scholarly APIs, every call
     # through one shared client with a per-source token-bucket rate limit and circuit

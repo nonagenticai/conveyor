@@ -79,8 +79,8 @@ in its own repo.
    for non-empty commits if a commit is OOM-killed). Never claim two slices.
 4. Edit **only** your slice's owned files. Need another slice's file? Record the need in STATUS and
    stop — do not edit it.
-5. Commit often with `Signed-off-by` (`git commit -s`; `Co-Authored-By: Claude Code
-   <noreply@anthropic.com>`). Push after coherent milestones; read `preflight.yml` conclusion once
+5. Commit often with `Signed-off-by` (`git commit -s`; the Co-Authored-By
+   trailer). Push after coherent milestones; read `preflight.yml` conclusion once
    (bounded ≤10 min, no loops). Update the issue Claim HEAD after pushes.
 6. **Done** = every `@verify=DF-U<k>.<n>` test for the slice lives in a file the PR changes, carries
    the literal `@verify=DF-U<k>.<n>` tag, and passes; preflight is green; the STATUS row is `done`
