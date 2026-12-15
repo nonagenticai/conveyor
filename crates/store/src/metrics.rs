@@ -1480,6 +1480,121 @@ pub async fn rework_by_checklist_row_tx(
     )
 }
 
+/// One defect class's returns in the window: the checklist row a rejected approval named and the
+/// distinct units (cards) returned under it.
+#[derive(Debug, Clone, PartialEq, Eq, sqlx::FromRow)]
+pub struct ReworkClassUnits {
+    pub checklist_row: String,
+    /// Distinct units (cards) linked to a rejected approval naming this row.
+    pub units: i64,
+    /// Rejected approvals naming this row, linked or not.
+    pub approvals: i64,
+}
+
+/// The RQ-1 rework reading terms over `[since, until)`, derived at read time from the ledgers.
+///
+/// A unit is a card. `completed_units` is the same done-set [`flow_tx`] counts; `returned_units`
+/// is the distinct cards a rejected approval returned, linked directly (`approval.card_id`) or
+/// through its run (`run.card_id`). An approval with no unit link is counted in
+/// `unlinked_rejections`, never dropped; a rejection that names no checklist row contributes to no
+/// class, which is why the class is recorded rather than inferred. Nothing is stored (D37).
+#[derive(Debug, Clone, PartialEq)]
+pub struct ReworkReading {
+    /// Cards that reached a `done` list in the window — the metric's denominator.
+    pub completed_units: i64,
+    /// Distinct units (cards) returned by a rejected approval in the window — the numerator.
+    pub returned_units: i64,
+    /// Rejected approvals in the window, linked or not.
+    pub returned_approvals: i64,
+    /// Rejected approvals in the window with no unit link (no `card_id` and no `run.card_id`).
+    pub unlinked_rejections: i64,
+    /// Rejected approvals grouped by the checklist row their `meta` names (`C1`…`C19`).
+    pub by_defect_class: Vec<ReworkClassUnits>,
+    /// Distinct cards with a run retried (`attempt > 1`) in the window — the retry term.
+    pub retried_units: i64,
+    /// Runs in the window that were rework by [`rework_totals_tx`]'s definition.
+    pub rework_runs: i64,
+    /// Every run in the window.
+    pub total_runs: i64,
+}
+
+/// Read the RQ-1 rework terms for the tenant over a window. Writes nothing and stores no roll-up.
+pub async fn rework_reading_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    since: DateTime<Utc>,
+    until: DateTime<Utc>,
+) -> Result<ReworkReading, MetricsStoreError> {
+    let completed_units = flow_tx(&mut *conn, tenant, &FlowFilter::default(), since, until)
+        .await?
+        .throughput;
+    let (returned_approvals, returned_units, unlinked_rejections): (i64, i64, i64) =
+        sqlx::query_as(
+            "WITH rejected AS (
+                 SELECT coalesce(a.card_id, r.card_id) AS card_id
+                   FROM approval a
+                   LEFT JOIN run r ON r.id = a.run_id AND r.tenant_id = a.tenant_id
+                  WHERE a.tenant_id = $1
+                    AND a.status = 'rejected'
+                    AND a.created_at >= $2 AND a.created_at < $3
+             )
+             SELECT count(*)::bigint,
+                    count(DISTINCT card_id)::bigint,
+                    count(*) FILTER (WHERE card_id IS NULL)::bigint
+               FROM rejected",
+        )
+        .bind(tenant.as_uuid())
+        .bind(since)
+        .bind(until)
+        .fetch_one(&mut *conn)
+        .await?;
+    let by_defect_class = sqlx::query_as::<_, ReworkClassUnits>(
+        "WITH rejected AS (
+             SELECT a.meta ->> 'checklist_row' AS checklist_row,
+                    coalesce(a.card_id, r.card_id) AS card_id
+               FROM approval a
+               LEFT JOIN run r ON r.id = a.run_id AND r.tenant_id = a.tenant_id
+              WHERE a.tenant_id = $1
+                AND a.status = 'rejected'
+                AND a.created_at >= $2 AND a.created_at < $3
+                AND a.meta ->> 'checklist_row' ~ '^C([1-9]|1[0-9])$'
+         )
+         SELECT checklist_row,
+                count(DISTINCT card_id)::bigint AS units,
+                count(*)::bigint AS approvals
+           FROM rejected
+          GROUP BY checklist_row
+          ORDER BY checklist_row",
+    )
+    .bind(tenant.as_uuid())
+    .bind(since)
+    .bind(until)
+    .fetch_all(&mut *conn)
+    .await?;
+    let retried_units: i64 = sqlx::query_scalar(
+        "SELECT count(DISTINCT card_id)::bigint
+           FROM run
+          WHERE tenant_id = $1 AND created_at >= $2 AND created_at < $3
+            AND attempt > 1 AND card_id IS NOT NULL",
+    )
+    .bind(tenant.as_uuid())
+    .bind(since)
+    .bind(until)
+    .fetch_one(&mut *conn)
+    .await?;
+    let runs = rework_totals_tx(&mut *conn, tenant, None, since, until).await?;
+    Ok(ReworkReading {
+        completed_units,
+        returned_units,
+        returned_approvals,
+        unlinked_rejections,
+        by_defect_class,
+        retried_units,
+        rework_runs: runs.rework,
+        total_runs: runs.total,
+    })
+}
+
 /// The blog measures' scope. At least one id narrows the read to the blog programme/its tranche/
 /// the article project; an unscoped read is refused by the action (it is not a tenant-wide dump).
 #[derive(Debug, Clone, Default, PartialEq, Eq)]

@@ -20,6 +20,7 @@ use serde_json::{Value, json};
 
 use crate::api::{ApiError, InvokeOptions};
 use crate::components::{Empty, ErrorPanel, Planned, Tile, fmt_int, short_id};
+use crate::screens::walk_reads::WalkReads;
 use crate::state::AppCtx;
 
 /// The action's eight levels, in the order the roll-up→drill-down reads.
@@ -645,6 +646,7 @@ pub fn Metering() -> impl IntoView {
                 }
                 .into_any()
             }}
+        <WalkReads title="Metering".to_owned() actions=vec!["billing.summary"]/>
         </section>
     }
 }
