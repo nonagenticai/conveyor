@@ -13,7 +13,7 @@
   "on_origin_main": true,
   "carries_t7_content": true,
   "t7_content_check": "the #526 rework merge fa0ba44ace is an ancestor of the deployed 1edfb055 (git merge-base --is-ancestor exit 0); crates/actions/tests/destructive_gate.rs is tracked at the deployed sha",
-  "command": "ssh -i ~/.ssh/strato-vps <operator>@<control-plane-host> 'sudo KUBECONFIG=/etc/rancher/k3s/k3s.yaml kubectl -n conveyor get deploy conveyor -o custom-columns=NAME:.metadata.name,IMAGE:.spec.template.spec.containers[*].image,REPLICAS:.status.readyReplicas; kubectl -n conveyor get pods; kubectl -n conveyor exec deploy/conveyor -- printenv CONVEYOR_GIT_SHA'",
+  "command": "ssh -i ~/.ssh/<operator-key> <operator>@<control-plane-host> 'sudo KUBECONFIG=/etc/rancher/k3s/k3s.yaml kubectl -n conveyor get deploy conveyor -o custom-columns=NAME:.metadata.name,IMAGE:.spec.template.spec.containers[*].image,REPLICAS:.status.readyReplicas; kubectl -n conveyor get pods; kubectl -n conveyor exec deploy/conveyor -- printenv CONVEYOR_GIT_SHA'",
   "ghcr_tags": [
     "main-006474",
     "sha-1edfb05",
