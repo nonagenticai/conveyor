@@ -926,6 +926,13 @@
    "expires": "2027-03-11"
   },
   {
+   "surface": "project_dependencies.list",
+   "disposition": "plan",
+   "reason": "web-only: the Portfolio workspace's Dependencies tab reads project_dependencies.list; the walk's portfolio floor renders the same typed edges when wave 7 lands (#2395)",
+   "signer": "conveyor#2598 delivery author",
+   "expires": "2027-03-14"
+  },
+  {
    "surface": "prompt_recipes.activate",
    "disposition": "exempt",
    "reason": "web-only: prompt recipes are authored in the operator console (the /recipes screen); the walk hosts no prompt authoring",
