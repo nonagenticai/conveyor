@@ -3,7 +3,7 @@
 - Baseline: `main@cb09be41de`
 - Plan of record: `docs/plans/architecture/data-maturity-roadmap.md` (unit #2778)
 - Rollup parent: #2415 (T15 — tranche rollup; linked with the typed `sub_issue_id`)
-- Labels: `unit`, `T9`, and the state label per issue (`status:ready`; U2 `status:blocked` on #2781)
+- Labels: `unit`, `T9`, the state label per issue (`status:ready`; U2 `status:blocked` on #2781), and the `C2` project label added 2026-12-15 with the C2 registration (#2787)
 
 | Pillar | Issue | (DoR) check | (DoR) result |
 |---|---|---|---|

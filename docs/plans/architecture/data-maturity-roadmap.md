@@ -1,6 +1,6 @@
 # Data maturity roadmap — governance, lineage, master data and metadata
 
-- **Status:** plan of record for the data-management capability (owner decision on a project row open; see §8)
+- **Status:** plan of record for C2 — Data governance and management, the standing project registered 2026-12-15 (D87, #2787; see §8)
 - **Baseline:** `main@cb09be41de`, measured 2026-12-15
 - **Companion review:** [`data-architecture-review.md`](data-architecture-review.md) (findings `DA-R01`–`DA-R10`, full-scope landscape)
 - **Phase C reference:** [`docs/design/architecture/data-architecture.md`](../../design/architecture/data-architecture.md)
@@ -117,7 +117,7 @@ Every measure is read-time from rows (D37); no metric table is added. Gates join
 
 ## 8. Programme and governance
 
-The data-management capability is currently delivered under the existing `T9` (governance and modelling) label and tranche 15 with this roadmap as the plan of record. Whether to register a standing project row in `seed/programme.json` — for example a `C2` in the maturity track alongside `C1`, with its own brief, inception and coverage row — is an **owner decision**. This roadmap does not add a seed row, a project brief or a benefit claim; the four units carry `Benefits: enabling — no direct benefit` with the reason that they enable B1, B3 and B7 by making the record's data governable and traceable. The roadmap is the parent plan for those units; each unit's Programme table cites this document as its brief (`pending` the U0 issue until U0 merges).
+The owner approved the standing project on 2026-12-15, answering the open question this section recorded: **C2 — Data governance and management** is registered in the maturity track at tranche 15 (SPEC_V2 §12 C2, D87; issue #2787, seed/programme.json and seed/programme-definition.json). Its project plan is `docs/plans/maturity/C2-data-governance-and-management.md` with the inception set `docs/plans/inception/C2/`; this roadmap is its standing implementation plan. The four units `#2781`, `#2782`, `#2783` and `#2784` carry the `C2` label (`T9` remains the owning slice label), are sub-issues of the T15 rollup `#2415`, and carry `Benefits: enabling — no direct benefit` with the reason that they enable B1, B3 and B7 by making the record's data governable and traceable. No benefit profile or map edge is added (the map stays 12 profiles / 15 links).
 
 ## 9. Risks
 
@@ -132,5 +132,5 @@ The data-management capability is currently delivered under the existing `T9` (g
 
 - No maturity level is claimed as achieved beyond the measured as-is in §2.2; no level is advanced by this document.
 - No CMMI appraisal, no DAMA-DMBOK certification, no procurement.
-- No new project row, no seed change, no benefit profile claimed; the project-registration question is the owner's (§8).
+- No benefit profile or map edge claimed; C2's project row is the owner's 2026-12-15 decision (D87, #2787, §8), and no unit's implementation is claimed here.
 - No runtime change in U0; the four units are filed, not built, and their proposed row/action names are plans settled at their own design.
