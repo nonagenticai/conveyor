@@ -42,7 +42,7 @@ pub use conveyor_store::board::{DEFAULT_BOARD_NAME, DEFAULT_TEMPLATE_CODE};
 pub(crate) const START_CARD_TYPE_CODE: &str = "project_start_request_analysis";
 
 /// The published process the start card's root run executes (S13 §5.8).
-const START_PROCESS_KEY: &str = "project_start_request_analysis.READY";
+pub(crate) const START_PROCESS_KEY: &str = "project_start_request_analysis.READY";
 
 /// What the start card is called. The name names the work, not the project: one project, one
 /// start card, and the reader should not have to open it to know what it is.
