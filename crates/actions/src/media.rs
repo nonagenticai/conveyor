@@ -185,7 +185,7 @@ pub const GHERKIN_REPORT: &str = "report.json";
 /// `media.mux_video` lives in [`crate::media_mux`] because it was delivered alongside a
 /// concurrent edit of this file (#1802 P4); it is still one of this group's job kinds, so the
 /// probe's test names it here.
-pub const KINDS: [&str; 16] = [
+pub const KINDS: [&str; 17] = [
     RENDER_HTML,
     COMPILE_VIDEO,
     THUMBNAIL,
@@ -202,6 +202,7 @@ pub const KINDS: [&str; 16] = [
     EXPORT_CAPTIONS,
     crate::media_mux::MUX_VIDEO,
     INSPECT_APP,
+    crate::media_selectors::ACTION,
 ];
 
 /// `media.generate_image` — the one capability served by an external model host rather than by the
@@ -239,7 +240,7 @@ pub const DIRECT_KINDS: [&str; 5] = [
 ];
 
 /// The kinds that produce an artefact. The other four only measure.
-pub const WRITE_KINDS: [&str; 12] = [
+pub const WRITE_KINDS: [&str; 13] = [
     RENDER_HTML,
     COMPILE_VIDEO,
     THUMBNAIL,
@@ -252,6 +253,7 @@ pub const WRITE_KINDS: [&str; 12] = [
     EXPORT_CAPTIONS,
     crate::media_mux::MUX_VIDEO,
     INSPECT_APP,
+    crate::media_selectors::ACTION,
 ];
 
 /// The kinds served directly (no executor envelope, no job row) that **write** the store without
@@ -620,6 +622,12 @@ fn declared_outputs(kind: &str, params: &Value) -> Vec<Declared> {
             name: "screenshots.zip".to_owned(),
             content_type: "application/zip",
         }],
+        // media_selectors.rs writes the selector corpus, the browser-pass document and one
+        // screenshot per requested scene/page id; action and executor share one name derivation.
+        crate::media_selectors::ACTION => crate::media_selectors::declared_outputs(params)
+            .into_iter()
+            .map(|(name, content_type)| Declared { name, content_type })
+            .collect(),
         // ⛔ NOT DECLARED, with the reason, because a silent `[]` is how an artefact goes missing:
         //
         // `media.thumbnail` and `media.concat_audio` write under `{namespace}/` (thumbnail.rs:88,
@@ -1187,6 +1195,20 @@ const RECORD_BROWSER_INPUTS: [&str; 31] = [
     "hide_selectors",
 ];
 
+/// The `media.verify_selectors` input fields the probe advertises (#2745).
+const VERIFY_SELECTORS_INPUTS: [&str; 10] = [
+    "pages",
+    "selectors",
+    "hidden_selectors",
+    "hide_css",
+    "bypass_csp",
+    "allow_network",
+    "allow_private_network",
+    "session",
+    "login",
+    "deployed_sha",
+];
+
 /// `media.capabilities` output — this build's media catalogue.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 pub struct MediaCapabilitiesOut {
@@ -1210,6 +1232,11 @@ pub fn capabilities() -> MediaCapabilitiesOut {
             effect: spec.effect.as_str().to_owned(),
             inputs: if spec.name == RECORD_BROWSER {
                 RECORD_BROWSER_INPUTS
+                    .iter()
+                    .map(|field| (*field).to_owned())
+                    .collect()
+            } else if spec.name == crate::media_selectors::ACTION {
+                VERIFY_SELECTORS_INPUTS
                     .iter()
                     .map(|field| (*field).to_owned())
                     .collect()
@@ -2701,7 +2728,7 @@ fn validate_record_steps(
 /// uncapped wait would let a job outlive the dispatcher's own clock. The block's full shape
 /// (the challenge and submit selectors, the refusal of unknown fields) is validated by the
 /// executor when it reads the login document.
-fn login_otp(login: Option<&Value>) -> Result<Option<&Value>, ActionError> {
+pub(crate) fn login_otp(login: Option<&Value>) -> Result<Option<&Value>, ActionError> {
     let Some(otp) = login
         .and_then(|login| login.get("otp"))
         .filter(|otp| !otp.is_null())
@@ -2745,7 +2772,7 @@ fn login_otp(login: Option<&Value>) -> Result<Option<&Value>, ActionError> {
 
 /// Whether an `otp` block declares a Base32 `totp_secret` (a non-null value). A TOTP login
 /// generates its code at submit time and needs no human answer, so no OTP transfer is reserved.
-fn otp_declares_totp(otp: &Value) -> bool {
+pub(crate) fn otp_declares_totp(otp: &Value) -> bool {
     otp.get("totp_secret")
         .is_some_and(|secret| !secret.is_null())
 }
@@ -4303,7 +4330,11 @@ mod declared {
     fn every_kind_is_accounted_for() {
         for kind in KINDS.iter().chain(EXECUTOR_ONLY_KINDS.iter()) {
             let outputs = declared_outputs(kind, &json!({}));
-            let expected = usize::from(ONE_ARTEFACT.contains(kind));
+            let expected = if *kind == crate::media_selectors::ACTION {
+                2
+            } else {
+                usize::from(ONE_ARTEFACT.contains(kind))
+            };
             assert_eq!(outputs.len(), expected, "{kind} declares {outputs:?}");
         }
     }

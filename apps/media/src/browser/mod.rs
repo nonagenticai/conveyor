@@ -16,6 +16,7 @@ pub mod poll;
 pub mod produce;
 pub mod record;
 pub mod render;
+pub mod selector_probe;
 pub mod steps;
 
 use futures_util::future::BoxFuture;
@@ -35,13 +36,14 @@ pub const KINDS: &[&str] = &[
     produce::KIND,
     record::KIND,
     render::KIND,
+    selector_probe::KIND,
 ];
 
 /// The conveyor-native kinds this image implements.
 ///
 /// A conveyor-native kind is not coverage of a captured service, so it is declared here and
 /// checked separately, never added to a `capabilities.txt`.
-pub const NATIVE_KINDS: &[&str] = &[inspect::KIND];
+pub const NATIVE_KINDS: &[&str] = &[inspect::KIND, selector_probe::KIND];
 
 /// The captured contracts whose kinds this image owns.
 pub const CAPTURES: &[Capture] = &[
@@ -75,6 +77,7 @@ pub fn dispatch(
             produce::KIND => produce::produce(&params, &config).await,
             record::KIND => record::record(&params, &config).await,
             render::KIND => render::render(&params, &config).await,
+            selector_probe::KIND => selector_probe::probe(&params, &config).await,
             other => Err(CapabilityError::UnknownKind(other.to_string())),
         }
     })

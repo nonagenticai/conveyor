@@ -235,7 +235,6 @@ fn strip_handlers(input: &str) -> (String, u32) {
         if after_name >= bytes.len() {
             out.push_str(&input[copy_from..i]);
             copy_from = bytes.len();
-            i = bytes.len();
             removed += 1;
             break;
         }

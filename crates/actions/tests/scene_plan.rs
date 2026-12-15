@@ -1102,8 +1102,8 @@ async fn scene_plan_documents_are_stored_and_deterministic() {
     );
 
     for (document_key, first_entry) in &first_map {
-        let first_entry: &Value = *first_entry;
-        let second_entry: &Value = *second_map
+        let first_entry: &Value = first_entry;
+        let second_entry: &Value = second_map
             .get(document_key)
             .expect("the same document in the second run");
         assert_ne!(

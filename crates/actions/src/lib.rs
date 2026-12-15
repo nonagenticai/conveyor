@@ -226,3 +226,5 @@ pub use views::{
 
 // #2744: `media.prepare_image` — crop, split, downscale and re-encode a stored screenshot.
 pub mod media_image;
+// #2745: `media.verify_selectors` — the job-backed selector probe and browser-pass action.
+pub mod media_selectors;

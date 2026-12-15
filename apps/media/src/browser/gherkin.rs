@@ -1208,6 +1208,35 @@ fn require_selector(line: usize, argument: &str) -> Result<Selector, CapabilityE
     }
 }
 
+/// Parse one selector for the selector probe with this module's one-selector-form grammar.
+///
+/// Returns the shared `steps::Locator` the probe resolves against the live page. A compound or
+/// presence-only selector is refused with `selector_not_supported`; an unquoted accessible
+/// locator with `selector_ambiguous`. The refusal happens before any browser starts, and the
+/// probe's action validation calls the same function.
+pub fn probe_locator(text: &str) -> Result<steps::Locator, CapabilityError> {
+    match parse_selector_classified(text) {
+        Ok(selector) => Ok(selector.locator()),
+        Err(SelectorErrorKind::Ambiguous) => Err(CapabilityError::refused(
+            code::SELECTOR_AMBIGUOUS,
+            format!(
+                "selector {text:?} is ambiguous; use one selector form with quoted accessible \
+                 values (role=<role>[name=\"<text>\"], text=\"<text>\", label=\"<text>\", \
+                 testid=<id>)"
+            ),
+        )),
+        Err(SelectorErrorKind::Unsupported) => Err(CapabilityError::refused(
+            code::SELECTOR,
+            format!(
+                "selector {text:?} is outside the supported subset (#id, .class, tag, \
+                 [attr=value], role=<role>[name=\"<text>\"], text=\"<text>\", label=\"<text>\", \
+                 testid=<id>); every step uses one selector form, so a compound selector is \
+                 refused rather than resolved by the browser"
+            ),
+        )),
+    }
+}
+
 /// The quoted argument of a step, where the step is `prefix` + `"` + argument + `"` + `after`.
 /// `lower` is the ASCII-lowercased step text, so matching is case-insensitive while the returned
 /// slice keeps the caller's case.
