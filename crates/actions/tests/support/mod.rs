@@ -2510,10 +2510,10 @@ pub async fn ops_rollback_stub(
                     async move {
                         counter.fetch_add(1, Ordering::SeqCst);
                         let mut value = doc.lock().expect("deployment doc");
-                        if let Some(template) = body.pointer("/spec/template") {
-                            if let Some(slot) = value.pointer_mut("/spec/template") {
-                                *slot = template.clone();
-                            }
+                        if let Some(template) = body.pointer("/spec/template")
+                            && let Some(slot) = value.pointer_mut("/spec/template")
+                        {
+                            *slot = template.clone();
                         }
                         axum::Json(value.clone())
                     }
