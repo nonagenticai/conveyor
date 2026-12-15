@@ -31,7 +31,7 @@
     },
     {
       "path": "proof/features/wave2-effect.feature",
-      "sha256": "dc15eadb5340b40366d98ca8be53ac5756c91dabe3efb6dd81d0705bbff05d91"
+      "sha256": "8e1436b62ddc95e752e254df222c9ff8980e148fa90998e65a0603c21b822a59"
     },
     {
       "path": "proof/features/wave2-scope.feature",
@@ -404,7 +404,7 @@
         },
         {
           "kind": "then",
-          "text": "rank orders read < write < spend < destructive",
+          "text": "rank orders read < write < publish < send < spend < destructive",
           "docstring": null,
           "table": null,
           "action": "effect.rank_order",

@@ -222,7 +222,7 @@ text = "the generated statement quantifies over every ceiling and requested effe
 
 [[step]]
 id = "effect.rank_order"
-text = "rank orders read < write < spend < destructive"
+text = "rank orders read < write < publish < send < spend < destructive"
 
 [[step]]
 id = "effect.ceiling_permits"

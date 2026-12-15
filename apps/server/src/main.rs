@@ -620,14 +620,31 @@ enum RunError {
     Exit(u8, String),
 }
 
-#[tokio::main]
-async fn main() -> ExitCode {
+fn main() -> ExitCode {
     let cli = Cli::parse();
     if cli.print_openapi {
         return print_openapi_document(&cli);
     }
     telemetry::init_tracing();
-    match run(cli.command.unwrap_or(Command::Serve)).await {
+    // #2377: the worker's job dispatch future chains `process.step` -> `execute_step` -> `invoke`
+    // -> `precheck` and the action handlers; in a debug build that chain's stack frames exceed
+    // tokio's 2 MiB default worker stack (the `web` CI job's worker died with "has overflowed its
+    // stack" on the first `cards.move` process step). The integration tests already run the
+    // registry-wide future on an explicit 64 MiB thread for the same reason. Give every runtime
+    // worker the headroom; the stack is virtual memory until a frame uses it.
+    const WORKER_STACK_BYTES: usize = 16 * 1024 * 1024;
+    let runtime = match tokio::runtime::Builder::new_multi_thread()
+        .enable_all()
+        .thread_stack_size(WORKER_STACK_BYTES)
+        .build()
+    {
+        Ok(runtime) => runtime,
+        Err(error) => {
+            eprintln!("error: cannot start the async runtime: {error}");
+            return ExitCode::FAILURE;
+        }
+    };
+    match runtime.block_on(run(cli.command.unwrap_or(Command::Serve))) {
         Ok(()) => ExitCode::SUCCESS,
         Err(RunError::Exit(code, message)) => {
             eprintln!("error: {message}");
