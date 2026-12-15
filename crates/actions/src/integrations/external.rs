@@ -642,10 +642,23 @@ struct CodingJobListIn {
     /// Only jobs of this kind.
     #[serde(default)]
     kind: Option<CodingJobKind>,
-    /// Only jobs in this status (`queued`, `running`, `succeeded`, `failed`, `cancelled`,
-    /// `unsupported`, `timed_out`).
+    /// Only jobs in this status.
     #[serde(default)]
-    status: Option<String>,
+    status: Option<CodingJobStatus>,
+}
+
+/// The coding service's job lifecycle status.
+#[derive(schemars::JsonSchema)]
+#[serde(rename_all = "snake_case")]
+#[allow(dead_code)]
+enum CodingJobStatus {
+    Queued,
+    Running,
+    Succeeded,
+    Failed,
+    Cancelled,
+    Unsupported,
+    TimedOut,
 }
 
 /// `coding_jobs.files` input: page through a job's stored artifact changed files.
