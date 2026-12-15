@@ -188,9 +188,15 @@ struct CodingEvaluateSpec {
     /// Refuse a stale base with `revision_conflict` when the workspace is not at this revision.
     #[serde(default)]
     expected_revision: Option<i64>,
-    /// Toolchain to evaluate under; omitted = detected from the tree.
+    /// Toolchain to evaluate under; omitted = detected from the tree (single-source form).
     #[serde(default)]
     profile: Option<CodingProfile>,
+    /// Runnable plan to evaluate with: `check` (default), `test`, `lint` or `build`.
+    #[serde(default)]
+    kind: Option<CodingJobKind>,
+    /// Named slice whose workspace receives the trial edits (multi-source form).
+    #[serde(default)]
+    target: Option<String>,
 }
 
 /// The coding service's `RepoCreateSpec`: a new repository in an allowlisted organisation.
@@ -233,6 +239,10 @@ enum CodingEditOp {
         text: Option<String>,
         #[serde(default)]
         base64: Option<String>,
+        /// How `base64` is encoded: `base64` (default, raw bytes) or `gzip+base64` (matching a
+        /// job result's `files[].data`).
+        #[serde(default)]
+        encoding: Option<CodingWriteEncoding>,
         #[serde(default)]
         executable: Option<bool>,
     },
@@ -273,6 +283,18 @@ struct CodingReadSpec {
     /// The most tree entries to return; the service defaults to 5,000 and refuses above 20,000.
     #[serde(default)]
     limit: Option<u32>,
+}
+
+/// How a workspace `write` op's `base64` payload is encoded.
+#[derive(schemars::JsonSchema)]
+#[serde(rename_all = "snake_case")]
+#[allow(dead_code)]
+enum CodingWriteEncoding {
+    /// Raw bytes, standard padded base64.
+    Base64,
+    /// gzip-compressed bytes, standard padded base64 (a job result's `files[].data`).
+    #[serde(rename = "gzip+base64")]
+    GzipBase64,
 }
 
 /// The coding service's `Profile`.
@@ -327,6 +349,9 @@ struct CodingNamedSource {
     name: String,
     profile: CodingProfile,
     source: CodingSource,
+    /// Optional subdirectory inside the materialised tree where this slice's plan runs.
+    #[serde(default)]
+    root: Option<String>,
 }
 
 /// The delivery target for a `github_op` job.
@@ -357,6 +382,15 @@ struct CodingOutputSpec {
     /// Open the pull request as a draft.
     #[serde(default)]
     draft: Option<bool>,
+    /// Deliver only paths matching these globs.
+    #[serde(default)]
+    include: Option<Vec<String>>,
+    /// Skip paths matching these globs.
+    #[serde(default)]
+    exclude: Option<Vec<String>>,
+    /// Mark a draft pull request ready for review after delivery.
+    #[serde(default)]
+    mark_ready: Option<bool>,
 }
 
 /// The parity contract for a `parity_openapi` job.
@@ -913,6 +947,134 @@ fn coding_workspaces_symbols() -> ActionSpec {
     action
 }
 inventory::submit! { ActionRegistration::new(coding_workspaces_symbols) }
+
+/// `coding_workspaces.list` — list the tenant's workspaces.
+#[derive(schemars::JsonSchema)]
+#[serde(deny_unknown_fields)]
+#[allow(dead_code)]
+struct CodingWorkspaceListIn {
+    /// Maximum workspaces to return; default 50, at most 200.
+    #[serde(default)]
+    limit: Option<u32>,
+    /// Id cursor from the previous page's `next`.
+    #[serde(default)]
+    after: Option<String>,
+}
+
+/// `coding_workspaces.restore` — restore workspace paths from the creation snapshot.
+#[derive(schemars::JsonSchema)]
+#[serde(deny_unknown_fields)]
+#[allow(dead_code)]
+struct CodingWorkspaceRestoreIn {
+    id: String,
+    /// Exact paths to restore; omitted or empty restores the whole tree.
+    #[serde(default)]
+    paths: Option<Vec<String>>,
+    #[serde(default)]
+    expected_revision: Option<i64>,
+}
+
+/// `coding_jobs.events` — read a job's event log by id in a body.
+#[derive(schemars::JsonSchema)]
+#[serde(deny_unknown_fields)]
+#[allow(dead_code)]
+struct CodingJobEventsIn {
+    id: String,
+    #[serde(default)]
+    after: Option<i64>,
+    #[serde(default)]
+    limit: Option<u32>,
+}
+
+fn coding_workspace_list_input() -> Schema {
+    schemars::schema_for!(CodingWorkspaceListIn)
+}
+fn coding_workspace_restore_input() -> Schema {
+    schemars::schema_for!(CodingWorkspaceRestoreIn)
+}
+fn coding_job_events_input() -> Schema {
+    schemars::schema_for!(CodingJobEventsIn)
+}
+
+fn coding_workspaces_list() -> ActionSpec {
+    let mut action = spec(Target {
+        name: "coding_workspaces.list",
+        service: "coding",
+        method: "POST",
+        path: "/api/workspaces/list",
+        scopes: READ,
+        timeout_ms: 30_000,
+        effect: Effect::Read,
+        idempotent: true,
+    });
+    action.input = SchemaRef::Compiled(coding_workspace_list_input);
+    action
+}
+inventory::submit! { ActionRegistration::new(coding_workspaces_list) }
+
+fn coding_workspaces_delete() -> ActionSpec {
+    let mut action = spec(Target {
+        name: "coding_workspaces.delete",
+        service: "coding",
+        method: "POST",
+        path: "/api/workspaces/delete",
+        scopes: WRITE,
+        timeout_ms: 30_000,
+        effect: Effect::Write,
+        idempotent: false,
+    });
+    action.input = SchemaRef::Compiled(coding_workspace_id_input);
+    action
+}
+inventory::submit! { ActionRegistration::new(coding_workspaces_delete) }
+
+fn coding_workspaces_restore() -> ActionSpec {
+    let mut action = spec(Target {
+        name: "coding_workspaces.restore",
+        service: "coding",
+        method: "POST",
+        path: "/api/workspaces/restore",
+        scopes: WRITE,
+        timeout_ms: 30_000,
+        effect: Effect::Write,
+        idempotent: false,
+    });
+    action.input = SchemaRef::Compiled(coding_workspace_restore_input);
+    action
+}
+inventory::submit! { ActionRegistration::new(coding_workspaces_restore) }
+
+fn coding_jobs_cancel() -> ActionSpec {
+    let mut action = spec(Target {
+        name: "coding_jobs.cancel",
+        service: "coding",
+        method: "POST",
+        path: "/api/jobs/cancel",
+        scopes: WRITE,
+        timeout_ms: 5_000,
+        effect: Effect::Write,
+        idempotent: true,
+    });
+    action.input = SchemaRef::Compiled(coding_job_get_input);
+    action
+}
+inventory::submit! { ActionRegistration::new(coding_jobs_cancel) }
+
+fn coding_jobs_events() -> ActionSpec {
+    let mut action = spec(Target {
+        name: "coding_jobs.events",
+        service: "coding",
+        method: "POST",
+        path: "/api/jobs/events",
+        scopes: READ,
+        timeout_ms: 5_000,
+        effect: Effect::Read,
+        idempotent: true,
+    });
+    action.input = SchemaRef::Compiled(coding_job_events_input);
+    action
+}
+inventory::submit! { ActionRegistration::new(coding_jobs_events) }
 
 /// The body `retrieval.query` sends to `strata_rag`.
 ///

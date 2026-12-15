@@ -99,6 +99,21 @@ async fn every_workspace_action_dispatches_to_its_coding_route_with_the_tenant()
             "/api/workspaces/symbols",
             json!({"id": "ws-1", "path": "src/lib.rs"}),
         ),
+        (
+            "coding_workspaces.list",
+            "/api/workspaces/list",
+            json!({"limit": 10}),
+        ),
+        (
+            "coding_workspaces.delete",
+            "/api/workspaces/delete",
+            json!({"id": "ws-1"}),
+        ),
+        (
+            "coding_workspaces.restore",
+            "/api/workspaces/restore",
+            json!({"id": "ws-1", "paths": ["a.txt"]}),
+        ),
     ];
     for (action, path, body) in cases {
         let (status, response) = running

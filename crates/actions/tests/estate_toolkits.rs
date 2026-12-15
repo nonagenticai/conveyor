@@ -745,6 +745,11 @@ fn the_coding_toolkit_declares_the_workspace_tools() {
         "workspace_import",
         "workspace_diff",
         "workspace_symbols",
+        "jobs_cancel",
+        "jobs_events",
+        "workspace_list",
+        "workspace_delete",
+        "workspace_restore",
     ] {
         assert!(
             keys.contains(&expected),

@@ -13,35 +13,99 @@
       "action": "coding_jobs.create",
       "idempotency": "required",
       "verification": "jobs_get",
-      "verify": { "read_back": "jobs_get" }
+      "verify": {
+        "read_back": "jobs_get"
+      }
     },
-    { "key": "jobs_get", "action": "coding_jobs.get" },
+    {
+      "key": "jobs_get",
+      "action": "coding_jobs.get"
+    },
     {
       "key": "workspace_create",
       "action": "coding_workspaces.create",
       "idempotency": "required",
       "verification": "workspace_status",
-      "verify": { "read_back": "workspace_status" }
+      "verify": {
+        "read_back": "workspace_status"
+      }
     },
-    { "key": "workspace_status", "action": "coding_workspaces.status" },
-    { "key": "workspace_tree", "action": "coding_workspaces.tree" },
-    { "key": "workspace_read", "action": "coding_workspaces.read" },
-    { "key": "workspace_search", "action": "coding_workspaces.search" },
+    {
+      "key": "workspace_status",
+      "action": "coding_workspaces.status"
+    },
+    {
+      "key": "workspace_tree",
+      "action": "coding_workspaces.tree"
+    },
+    {
+      "key": "workspace_read",
+      "action": "coding_workspaces.read"
+    },
+    {
+      "key": "workspace_search",
+      "action": "coding_workspaces.search"
+    },
     {
       "key": "workspace_apply",
       "action": "coding_workspaces.apply",
       "idempotency": "required",
       "verification": "workspace_status",
-      "verify": { "read_back": "workspace_status" }
+      "verify": {
+        "read_back": "workspace_status"
+      }
     },
     {
       "key": "workspace_import",
       "action": "coding_workspaces.import",
       "idempotency": "required",
       "verification": "workspace_status",
-      "verify": { "read_back": "workspace_status" }
+      "verify": {
+        "read_back": "workspace_status"
+      }
     },
-    { "key": "workspace_diff", "action": "coding_workspaces.diff" },
-    { "key": "workspace_symbols", "action": "coding_workspaces.symbols" }
+    {
+      "key": "workspace_diff",
+      "action": "coding_workspaces.diff"
+    },
+    {
+      "key": "workspace_symbols",
+      "action": "coding_workspaces.symbols"
+    },
+    {
+      "key": "jobs_cancel",
+      "action": "coding_jobs.cancel",
+      "idempotency": "required",
+      "verification": "jobs_get",
+      "verify": {
+        "read_back": "jobs_get"
+      }
+    },
+    {
+      "key": "jobs_events",
+      "action": "coding_jobs.events"
+    },
+    {
+      "key": "workspace_list",
+      "action": "coding_workspaces.list"
+    },
+    {
+      "key": "workspace_delete",
+      "action": "coding_workspaces.delete",
+      "idempotency": "required",
+      "verification": "workspace_list",
+      "verify": {
+        "read_back": "workspace_list"
+      }
+    },
+    {
+      "key": "workspace_restore",
+      "action": "coding_workspaces.restore",
+      "idempotency": "required",
+      "verification": "workspace_status",
+      "verify": {
+        "read_back": "workspace_status"
+      }
+    }
   ]
 }
