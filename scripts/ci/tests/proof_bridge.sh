@@ -4,6 +4,13 @@
 #                     the generated module imports only the contract (and, later, domain) layer
 #   BRIDGE-VERIFIER-1 sorry / custom axioms are refused and the offending axiom is named
 #
+# @verify=BRIDGE-KERNEL-1 — the compiled contract emits a Lean Scenario + structural obligation
+# @verify=BRIDGE-VERIFIER-1 — sorry / custom axioms are refused and the offending axiom is named
+# @verify=BRIDGE-S1-THEORY-1 — svc-10.2 contract lowers to a semantic Lean obligation
+# @verify=BRIDGE-S1-KERNEL-1 — the runtime refusal path uses the extracted kernel
+# @verify=BRIDGE-S1-THEOREM-1 — svc_10_2_holds is declared and the axiom verifier runs
+# @verify=BRIDGE-S1-CONTROLS-1 — mutation and rename controls exist and are wired
+# @verify=BRIDGE-S1-CERT-1 — the acceptance certificate verifies
 # No network, no compile: BRIDGE-KERNEL-1 is a static check of the committed generated Lean and
 # the import layering; the real `lake build Conveyor` runs in proof.yml (`proof/scripts/check.sh`).
 set -uo pipefail
