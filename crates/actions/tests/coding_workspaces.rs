@@ -140,3 +140,23 @@ async fn every_workspace_action_dispatches_to_its_coding_route_with_the_tenant()
     running.shutdown().await;
     task.abort();
 }
+
+/// @verify=P1.2 — the create schema mirrors the extended coding input fields.
+#[test]
+fn the_coding_create_schema_mirrors_the_extended_input() {
+    let registry = conveyor_actions::registry::registry();
+    let schema = registry
+        .get("coding_jobs.create")
+        .expect("declared")
+        .input_schema()
+        .to_string();
+    for needle in [
+        "\"root\"",
+        "gzip+base64",
+        "\"mark_ready\"",
+        "\"target\"",
+        "\"kind\"",
+    ] {
+        assert!(schema.contains(needle), "{needle} missing from {schema}");
+    }
+}
