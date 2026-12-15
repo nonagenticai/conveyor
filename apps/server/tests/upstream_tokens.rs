@@ -101,19 +101,26 @@ async fn a_byo_token_is_sealed_raw_and_rotated_in_place() {
     assert_eq!(rows, 1, "a name is one secret, rotated in place");
 }
 
-/// A licences stub that answers the bundle-token route with one fixed document.
+/// A licences stub that answers the declared bundle-token route with one fixed document.
+/// `POST /internal/tenants/{tenant}/bundle-token` is the path `mint_bundle_token` calls
+/// (crates/auth/src/licence.rs); every other method or path is 404, never a catch-all.
 async fn licences_stub() -> String {
-    let app = axum::Router::new().fallback(axum::routing::post(|| async {
-        axum::Json(json!({
-            "token": "minted-token-abc",
-            "expires_at": "2026-11-10T12:00:00Z",
-            "tenant_id": "ignored",
-            "bundle": "conveyor",
-            "app": "laya",
-            "license_id": "lic-1",
-            "token_id": "tok-1"
-        }))
-    }));
+    let app = axum::Router::new()
+        .route(
+            "/internal/tenants/{tenant}/bundle-token",
+            axum::routing::post(|| async {
+                axum::Json(json!({
+                    "token": "minted-token-abc",
+                    "expires_at": "2026-11-10T12:00:00Z",
+                    "tenant_id": "ignored",
+                    "bundle": "conveyor",
+                    "app": "laya",
+                    "license_id": "lic-1",
+                    "token_id": "tok-1"
+                }))
+            }),
+        )
+        .fallback(|| async { axum::http::StatusCode::NOT_FOUND });
     let listener = tokio::net::TcpListener::bind("127.0.0.1:0")
         .await
         .expect("bind the licences stub");
