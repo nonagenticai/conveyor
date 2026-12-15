@@ -1463,6 +1463,20 @@
    "reason": "app-only: the console's Blueprints pane creates a run card for a procedure-bound blueprint phase through projects.get -> boards.get -> card_types.list -> cards.create (#2606); the walk starts blueprints without a card",
    "signer": "conveyor#2606 delivery author",
    "expires": "2027-03-14"
+  },
+  {
+   "surface": "meetings.schedule",
+   "disposition": "exempt",
+   "reason": "app-only: the console's meetings screen and manifest-driven Idempotency-Key map name meetings.schedule (#2723); the walk's meetings destination lists types and meetings and does not schedule one",
+   "signer": "conveyor#2648 delivery author",
+   "expires": "2027-03-15"
+  },
+  {
+   "surface": "metrics.maturity",
+   "disposition": "exempt",
+   "reason": "app-only: the console's metering page reads metrics.maturity for its maturity tile (#2734); the walk's measure destination reads billing.summary, metrics.usage and inference_usage.report only",
+   "signer": "conveyor#2648 delivery author",
+   "expires": "2027-03-15"
   }
  ]
 }
