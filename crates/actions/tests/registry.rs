@@ -1367,13 +1367,15 @@ fn the_analysis_family_is_the_nine_declared_verbs() {
             "analyse.assess",
             "analyse.brand",
             "analyse.content",
+            "analyse.design_tokens",
+            "analyse.environment",
             "analyse.extract_frames",
             "analyse.inspect",
             "analyse.report",
             "analyse.site",
             "analyse.video",
         ],
-        "SPEC_V2 §10.4's six verbs plus the three S11 analysis actions"
+        "SPEC_V2 §10.4's six verbs plus the three S11 and two demo-film analysis actions"
     );
 }
 
