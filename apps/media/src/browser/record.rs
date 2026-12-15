@@ -1114,7 +1114,6 @@ impl Plan {
         };
         let has_live_steps = !live_steps.is_empty();
         let has_screen_steps = screen_steps.is_some();
-        let has_steps = has_live_steps || has_screen_steps;
 
         for (key, value) in map {
             match key.as_str() {
