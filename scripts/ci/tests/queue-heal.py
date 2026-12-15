@@ -233,7 +233,7 @@ class MarkerFailureTest(unittest.TestCase):
 
 
 class HealBatchTest(unittest.TestCase):
-    """Verify: ci-flow.queue-batch.4 — a batch is healed only for exactly one verified PR."""
+    """@verify=ci-flow.queue-batch.4 — a batch is healed only for exactly one verified PR."""
 
     def entries(self):
         GE = heal.queue_alarm.GroupEntry

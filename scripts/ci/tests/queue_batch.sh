@@ -1,5 +1,8 @@
 #!/usr/bin/env bash
 # queue_batch.sh — acceptance for #2674 P1/P3: the merge-group resolver and the batch alarm.
+# @verify=ci-flow.queue-batch.5
+# @verify=ci-flow.queue-batch.1
+# @verify=ci-flow.queue-batch.3
 #
 #   bash scripts/ci/tests/queue_batch.sh
 #

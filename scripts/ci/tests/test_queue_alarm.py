@@ -155,7 +155,7 @@ def states_for(*prs):
 
 class GroupBlame(unittest.TestCase):
     def test_a_red_in_the_first_entry_of_a_two_pr_batch_blames_that_entry(self):
-        """Verify: ci-flow.queue-batch.1 — ref names the last PR, blame lands on the first."""
+        """@verify=ci-flow.queue-batch.1 — ref names the last PR, blame lands on the first."""
         entries = tuple(qa.entries_from_compare(999, BASE, two_pr_compare()))
         self.assertEqual([e.pr for e in entries], [998, 999])
         self.assertEqual(entries[0].parent, BASE)
@@ -177,7 +177,7 @@ class GroupBlame(unittest.TestCase):
         self.assertIsNone(qa.label_target(blames2, culprit2))
 
     def test_unreadable_group_api_falls_back_to_the_ref_without_a_label(self):
-        """Verify: ci-flow.queue-batch.2 — ref fallback records the source and labels nothing."""
+        """@verify=ci-flow.queue-batch.2 — ref fallback records the source and labels nothing."""
         failed = subprocess.CompletedProcess(["gh"], 1, "", "boom")
         with mock.patch.object(qa, "sh", return_value=failed):
             group = qa.resolve_group("test/repo", 999, BASE, C2)
@@ -196,7 +196,7 @@ class GroupBlame(unittest.TestCase):
         self.assertEqual(qa.label_target(fake_blames, culprit), 999)
 
     def test_ambiguous_batch_comments_without_labelling_either_pr(self):
-        """Verify: ci-flow.queue-batch.3 — two implicated entries: comments only, no label."""
+        """@verify=ci-flow.queue-batch.3 — two implicated entries: comments only, no label."""
         entries = tuple(qa.entries_from_compare(999, BASE, two_pr_compare()))
         changed = {998: {"crates/foo/a.rs": "b1"}, 999: {"crates/foo/b.rs": "b2"}}
         blobs = {998: {"crates/foo/a.rs": "b1"}, 999: {"crates/foo/b.rs": "b2"}}
