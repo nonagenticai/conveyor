@@ -169,6 +169,11 @@ async fn produce_run(
 ) -> Result<crate::spec::HandlerOutput<RunOut>, ActionError> {
     let names = crate::registry::registry().names();
     let blueprint = load_blueprint(&names, &input.blueprint)?;
+    for value in input.phases.values() {
+        if let Some(variant) = value.get("inspection_variant").and_then(Value::as_str) {
+            crate::analysis::ensure_supported_variant(Some(variant))?;
+        }
+    }
 
     let definition = define::build(&blueprint, &input.phases).map_err(define_error)?;
     let all_definition = define::build_all(&blueprint).map_err(define_error)?;

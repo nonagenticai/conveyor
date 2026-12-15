@@ -6,7 +6,26 @@
     { "id": "capture", "action": "analyse.app", "params": {} },
     { "id": "inspect", "action": "analyse.inspect", "params": {} },
     { "id": "analyse", "action": "analyse.assess", "params": {} },
-    { "id": "report", "action": "analyse.report", "params": {} }
+    {
+      "id": "report",
+      "action": "analyse.report",
+      "params": {
+        "document_id": "{{ run.inputs.phases.report.document_id }}",
+        "claims": [],
+        "reports": ["{{ nodes.capture.output }}", "{{ nodes.analyse.output }}"],
+        "snippets": true
+      }
+    },
+    {
+      "id": "store",
+      "action": "documents.compose",
+      "params": {
+        "title": "App review findings",
+        "project_id": "{{ run.project_id }}",
+        "body": "# App review\n\nApp evidence: {{ nodes.capture.output.url }}\n\nThe findings and assessment rows are recorded in this document's metadata.",
+        "meta": "{{ nodes.report.output }}"
+      }
+    }
   ],
   "unresolved": []
 }

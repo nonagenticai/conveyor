@@ -5395,7 +5395,8 @@
           "capture",
           "inspect",
           "analyse",
-          "report"
+          "report",
+          "store"
         ],
         "card_types": [],
         "matrix": {}
