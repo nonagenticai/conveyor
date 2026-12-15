@@ -48,26 +48,32 @@ acceptance tests and the live authoring of conveyor's strategy + brand set in te
 | Messaging | the message hierarchy per persona and placement, derived from the approved claims |
 | Brand identity | **name**, **voice**, **visuals**, **narrative** and the **Perceived Value Index candidate identity** |
 
-Each element is a governed conveyor document (versioned, with a category from the canonical
-`seed/output-standard.json` vocabulary) written through the existing `documents.*` path:
-`documents.compose` / `documents.request_publish` / `documents.publish` / `documents.get` /
-`documents.list`. A strategy set is the collection of the six elements for one subject tenant.
+Each element is a governed conveyor document with a version, written through the existing
+`documents.*` path: `documents.create` / `documents.compose` / `documents.request_publish` /
+`documents.publish` / `documents.get` / `documents.list`. A strategy set is one set document
+plus its claims and brand identity for one subject tenant; the strategy documents are created
+with no output-standard category (`category` null) and M8 adds no category to
+`seed/output-standard.json`.
 
 ## Design
 
 ### Actions and documents
 
-- A new `strategy` action module (`crates/actions/src/strategy/`, `#[crate::action(...)]`
+- A new `strategy` action module (`crates/actions/src/strategy.rs`, `#[crate::action(...)]`
   descriptors registered in `crates/actions/src/lib.rs`) governs authoring and reading the
-  strategy + brand set: set composition, element authorship, claim evidence, approval request and
-  the reads that consumers use. Every element is stored as a governed conveyor document with a
-  version; the strategy tables carry the element/claim links and the source references.
+  strategy + brand set: `strategy.set_create`, `strategy.set_get`, `strategy.claim_add`,
+  `strategy.claim_use` and `strategy.brand_identity_set` (set composition, claim evidence,
+  approval and the reads that consumers use). Every element is stored as a governed conveyor
+  document with a version; the strategy tables (`strategy_set`, `strategy_claim`,
+  `strategy_brand_fact`, `strategy_brand_identity`) carry the element/claim links and the source
+  references.
 - Migration `0200` (next free ledger id) creates the strategy tables: `tenant_id` defaults to
   `app_current_tenant()`, foreign key to `tenant(id)`, indexes led by `tenant_id`,
   `ENABLE` + `FORCE ROW LEVEL SECURITY`, and the `tenant_isolation` policy. Append-only tables
   carry the guarded `REVOKE UPDATE, DELETE` block in `scripts/grants-runtime.sql`.
-- Document categories reuse the canonical vocabulary in `seed/output-standard.json` (or add the
-  strategy/brand categories there); an unknown category is refused.
+- Document categories: M8 adds no category to `seed/output-standard.json`; the strategy documents
+  are created with no category and are governed through document revisions and the publish
+  approval gate rather than a programme template.
 
 ### Evidence citation
 

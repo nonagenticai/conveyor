@@ -59,7 +59,9 @@ The programme pack index is [00-INDEX.md](00-INDEX.md); the row set is
 
 Measured 2026-12-15: the published live pack (`docs/design/data/programme.json`, built from the
 live tenant snapshot) lists **58 projects**, while `seed/programme.json` carries **70 projects**.
-The 14 seed-only rows are `A1, ASSET, C1, M1, M3, M4, M5A, M5B, M5C, M5T, M5V, M6, M7, W1` — the
+This lane (#2779) adds the **M8** project row, so the seed becomes **71 projects**; after
+`programmes.refresh` the live tenant lists the 14 seed-only rows plus M8 (15 rows) with their
+boards. The 14 seed-only rows are `A1, ASSET, C1, M1, M3, M4, M5A, M5B, M5C, M5T, M5V, M6, M7, W1` — the
 #2450-registered merqi rows are not installed in the live tenant yet, so the studio Projects page
 cannot show them until `programmes.refresh` runs and the pack data is refreshed (ruling 25 / issue
 #2779 P4). The motion below is the merqi.nl ten-stage pull motion; **Lead qualification +
