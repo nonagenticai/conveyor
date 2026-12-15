@@ -5,6 +5,41 @@
    no backend. The live console reads and writes the real rows behind these screens; `?design=1`
    keeps this study, and a signed-out direct hash is a sign-in gate (docs/design/README.md). */
 "use strict";
+// One scenario row of the unit readiness panel: the route the issue's `Verify:` names and the
+// proof state its DoD row records, then the Gherkin steps. Defined outside the pack because the
+// acceptance matrix asserts the rendered row (AROUTE.12, conveyor#2512) without a browser; the
+// page calls the same function with the same typed record.
+window.v2ScenarioRow = function (scenario, route, dod) {
+  const esc = (value) =>
+    String(value == null ? "" : value).replace(
+      /[&<>"]/g,
+      (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]),
+    );
+  const line = (label, values) => {
+    const items = (Array.isArray(values) ? values : []).filter(Boolean);
+    return `<p class="readiness-line"><span class="mono">${label}</span> ${esc(
+      items.length ? items.join("; ") : "—",
+    )}</p>`;
+  };
+  const routeName = route && route.route ? route.route : "—";
+  const proof =
+    !route || route.route === "refused"
+      ? "unprovable"
+      : dod && dod.evidenced === true
+        ? "evidenced"
+        : "open";
+  const reason = route && route.reason
+    ? `<p class="readiness-line"><span class="mono">reason</span> ${esc(route.reason)}</p>`
+    : "";
+  return `<div class="readiness-scenario" data-route="${esc(routeName)}" data-proof="${esc(proof)}"><p><strong>Scenario: ${esc(
+    scenario.name,
+  )}</strong> <span class="mono muted">@verify=${esc(
+    scenario.key,
+  )}</span></p>${line("route", [routeName])}${line("proof", [proof])}${reason}${line(
+    "Given",
+    scenario.given,
+  )}${line("When", scenario.when)}${line("Then", scenario.then)}</div>`;
+};
 window.installV2 = function (api, enterprise) {
   const {
     db,
@@ -606,9 +641,10 @@ window.installV2 = function (api, enterprise) {
   }
 
   // SPEC_V2 §5.8 (D69): the public-safe readiness a `unit` registry row carries. The detail
-  // (`unit-readiness-detail/v1`) carries the story, the Gherkin scenarios, the six INVEST rows
-  // and the DoD rows; an older row carries the summary counts and booleans. Values only, never
-  // the body; an issue the registry carries no readiness for reads "—".
+  // (`unit-readiness-detail/v1`) carries the story, the Gherkin scenarios, the six INVEST rows,
+  // the DoD rows and the proof routes (conveyor#2512: `{id, route}` per scenario, `refused` with
+  // its reason); an older row carries the summary counts and booleans. Values only, never the
+  // body; an issue the registry carries no readiness for reads "—".
   const isReadinessDetail = (row) =>
     !!row &&
     typeof row === "object" &&
@@ -623,9 +659,12 @@ window.installV2 = function (api, enterprise) {
       const dod = list(row.dod);
       const met = invest.filter((item) => item && item.met === true).length;
       const evidenced = dod.filter((item) => item && item.evidenced === true).length;
+      const routes = list(row.routes);
+      const routed = routes.filter((item) => item && item.route && item.route !== "refused").length;
+      const routeText = routes.length ? ` · ${routed}/${routes.length} routed` : "";
       return `story · ${scenarios.length} scenario${
         scenarios.length === 1 ? "" : "s"
-      } · ${met}/${invest.length} INVEST · ${evidenced}/${dod.length} evidenced`;
+      } · ${met}/${invest.length} INVEST · ${evidenced}/${dod.length} evidenced${routeText}`;
     }
     const dor = row.dor || {};
     const dod = row.dod || {};
@@ -1075,23 +1114,22 @@ window.installV2 = function (api, enterprise) {
         )}`,
       );
     }
-    const line = (label, values) => {
-      const items = list(values);
-      return `<p class="readiness-line"><span class="mono">${label}</span> ${E(
-        items.length ? items.join("; ") : "—",
-      )}</p>`;
-    };
+    // Each scenario row carries its proof route and proof state (#2512), joined by id from the
+    // same typed record: `routes` is the classifier's verdict per ``@verify`` id, `dod` is the
+    // row whose evidence cell records the proof. A refused route says why.
+    const routeById = new Map(
+      list(readiness.routes)
+        .filter((row) => row && row.id)
+        .map((row) => [row.id, row]),
+    );
+    const proofById = new Map(
+      list(readiness.dod)
+        .filter((row) => row && row.scenario)
+        .map((row) => [row.scenario, row]),
+    );
     const scenarios = list(readiness.scenarios)
-      .map(
-        (scenario) =>
-          `<div class="readiness-scenario"><p><strong>Scenario: ${E(
-            scenario.name,
-          )}</strong> <span class="mono muted">@verify=${E(
-            scenario.key,
-          )}</span></p>${line("Given", scenario.given)}${line(
-            "When",
-            scenario.when,
-          )}${line("Then", scenario.then)}</div>`,
+      .map((scenario) =>
+        window.v2ScenarioRow(scenario, routeById.get(scenario.key), proofById.get(scenario.key)),
       )
       .join("");
     const invest = list(readiness.invest).map(

@@ -1,0 +1,17 @@
+{
+  "schema": "reauthor-owners/v1",
+  "programme_owner_id": "01a1efd4-c3e5-7b74-b32b-1b15683a8c4e",
+  "programme_owner_name": "georgiedekker",
+  "default_owner_id": "01a1efd4-c3e5-7b74-b32b-1b15683a8c4e",
+  "categories": {},
+  "never_owners": [
+    "FR Test",
+    "conveyor-e2e",
+    "conveyor-approver",
+    "conveyor session (issue 760)",
+    "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+    "01a1e607-17d9-77d3-98d3-a43a87c4633d",
+    "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+    "01a21820-3510-7004-8233-05c71b3279e9"
+  ]
+}

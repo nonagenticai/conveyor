@@ -59,6 +59,9 @@ APP = ROOT / "apps/web/src/app.rs"
 ACTIONS_SRC = ROOT / "crates/actions/src"
 ACTIONS_JSON = ROOT / "docs/design/data/actions.json"
 SPEC_RS = ROOT / "crates/actions/src/spec.rs"
+# `Scope`, `Effect` and `Role` moved to the dependency-free leaf for Aeneas extraction
+# (conveyor#2579); the coverage parsers read both files so they see the shipped definitions.
+PROOF_CORE_RS = ROOT / "crates/proof-core/src/lib.rs"
 EVIDENCE = ROOT / "docs/evidence"
 CENSUS = EVIDENCE / "walk-census.json"
 BUILDING = ROOT / "crates/walk-world/data/building.json"
@@ -248,6 +251,15 @@ def parse_routes(app_text: str) -> dict[str, str]:
     if not views:
         sys.exit("build-walk-coverage: the apps/web route parser found no routes")
     return views
+
+
+def spec_source() -> str:
+    """The shipped Rust text declaring `Scope` and its `as_str`/`granted_to` tables.
+
+    The leaf enums live in `crates/proof-core/src/lib.rs` after conveyor#2579, so concatenate
+    the action-spec file with the leaf: the existing parsers find `impl Scope` wherever it is.
+    """
+    return SPEC_RS.read_text() + "\n" + PROOF_CORE_RS.read_text()
 
 
 def parse_scope_map(spec_text: str) -> dict[str, str]:
@@ -1322,7 +1334,7 @@ def main(argv: list[str] | None = None) -> int:
     if args.self_test:
         return self_test()
 
-    SCOPE_MAP = parse_scope_map(SPEC_RS.read_text())
+    SCOPE_MAP = parse_scope_map(spec_source())
 
     if args.freeze:
         census = freeze(args.baseline)

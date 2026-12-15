@@ -246,6 +246,26 @@ pub async fn get_card_tx(
     Ok(row.map(Into::into))
 }
 
+/// Lock one card row for the rest of the transaction (`SELECT … FOR UPDATE`).
+///
+/// Returns `false` when the card does not exist in this tenant. The project-start seam takes
+/// this lock before checking for a live start run and before calling `process_runs_start`, so
+/// two concurrent starts on the same start card serialise and the loser re-attaches to the
+/// winner's committed run (#2609).
+pub async fn lock_card_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    id: Uuid,
+) -> Result<bool, sqlx::Error> {
+    let found: Option<Uuid> =
+        sqlx::query_scalar("SELECT id FROM card WHERE tenant_id = $1 AND id = $2 FOR UPDATE")
+            .bind(tenant.as_uuid())
+            .bind(id)
+            .fetch_optional(&mut *conn)
+            .await?;
+    Ok(found.is_some())
+}
+
 /// Claim (or renew) a card. `None` means the claim was not granted.
 ///
 /// The statement is data-architecture §4 verbatim: the version precondition makes a claim

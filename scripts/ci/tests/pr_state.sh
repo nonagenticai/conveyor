@@ -6,6 +6,8 @@
 #               plus an armed PR with no queue entry, and a queued PR (position/state)
 #   pr-state.3  the head ref was deleted (compare 404, no ls-remote ref): every other section
 #               still prints and the blocker names the deleted ref
+#   CI-HK.1     classic branch protection's nine live required contexts are unioned with the
+#               ruleset's, listed with latest state, and a failed context blocks the verdict
 #   prwait.1    --wait is ONE bounded check: it returns 0 when a pending context clears, 1 on a
 #               blocker waiting cannot clear, 124 at the deadline, and prints one report
 # Shape follows scripts/ci/tests/pr_contract.sh: mktemp, ok/bad, one fixture per case.
@@ -28,6 +30,7 @@ args="$*"
 case "$args" in
   "pr view "*) cat "$FIXTURE_DIR/pr_view.json" ;;
   "api graphql "*) cat "$FIXTURE_DIR/graphql.json" ;;
+  "api repos/"*"/branches/"*"/protection") cat "$FIXTURE_DIR/protection.json" ;;
   "api repos/"*"/rulesets/"*) cat "$FIXTURE_DIR/ruleset.json" ;;
   "api repos/"*"/rulesets") cat "$FIXTURE_DIR/rulesets.json" ;;
   "api repos/"*"/commits/"*"/check-runs"*)
@@ -71,6 +74,9 @@ fixture() {
   mkdir -p "$dir"
   cat >"$dir/rulesets.json" <<'EOF'
 [{"id":9001,"name":"main","target":"branch"},{"id":9002,"name":"machine refs","target":"branch"}]
+EOF
+  cat >"$dir/protection.json" <<'EOF'
+{"required_status_checks":{"contexts":[],"checks":[]}}
 EOF
   cat >"$dir/ruleset.json" <<'EOF'
 {"id":9001,"name":"main","rules":[
@@ -171,6 +177,63 @@ else
   ok "--gate exits 1 on a deleted head ref"
 fi
 
+# @verify=CI-HK.1
+# The live shape measured 2026-12-14: classic protection on `main` requires the nine contexts
+# and ruleset main (27178695) carries only the merge_queue rule. One required context failed.
+d="$tmp/classic-live-nine"
+fixture "$d" "completed" '"success"' 1 'null' 'null'
+cat >"$d/protection.json" <<'EOF'
+{"required_status_checks":{"contexts":["no-private-refs","image","secret-scan","service-image","walk-gate","web-gate","design-pack","checks-fast","checks"],"checks":[{"context":"no-private-refs"},{"context":"image"},{"context":"secret-scan"},{"context":"service-image"},{"context":"walk-gate"},{"context":"web-gate"},{"context":"design-pack"},{"context":"checks-fast"},{"context":"checks"}]}}
+EOF
+cat >"$d/ruleset.json" <<'EOF'
+{"id":9001,"name":"main","rules":[{"type":"non_fast_forward"},{"type":"merge_queue","parameters":{}}]}
+EOF
+cat >"$d/check_runs.json" <<'EOF'
+{"total_count":9,"check_runs":[
+ {"id":1,"name":"no-private-refs","status":"completed","conclusion":"success","html_url":""},
+ {"id":2,"name":"image","status":"completed","conclusion":"success","html_url":""},
+ {"id":3,"name":"secret-scan","status":"completed","conclusion":"success","html_url":""},
+ {"id":4,"name":"service-image","status":"completed","conclusion":"success","html_url":""},
+ {"id":5,"name":"walk-gate","status":"completed","conclusion":"success","html_url":""},
+ {"id":6,"name":"web-gate","status":"completed","conclusion":"success","html_url":""},
+ {"id":7,"name":"design-pack","status":"completed","conclusion":"failure","html_url":""},
+ {"id":8,"name":"checks-fast","status":"completed","conclusion":"success","html_url":""},
+ {"id":9,"name":"checks","status":"completed","conclusion":"success","html_url":""}
+]}
+EOF
+nine='["no-private-refs","image","secret-scan","service-image","walk-gate","web-gate","design-pack","checks-fast","checks"]'
+check "CI-HK.1 classic protection nine contexts are unioned, listed and a failed one blocks" "$d" \
+  "r[\"classic_protection\"][\"required_contexts\"] == $nine and r[\"ruleset\"][\"required_contexts\"] == [] and [c[\"context\"] for c in r[\"required_contexts\"]] == $nine and len(r[\"required_contexts\"]) == 9 and any(c[\"context\"] == \"design-pack\" and c[\"state\"] == \"FAIL\" and c[\"conclusion\"] == \"failure\" for c in r[\"required_contexts\"]) and any(\"design-pack\" in b and \"FAIL\" in b for b in r[\"blockers\"]) and r[\"verdict\"] == \"blocked\""
+human "CI-HK.1 the human report prints the failing required context" "$d" "FAIL     design-pack"
+human "CI-HK.1 the human report counts classic protection contexts" "$d" "classic branch protection (main): required contexts (9)"
+if FIXTURE_DIR="$d" $P 42 --repo nonagenticai/conveyor --gate >/dev/null 2>&1; then
+  bad "CI-HK.1 --gate exits 0 on a failed classic required context"
+else
+  ok "CI-HK.1 --gate exits 1 on a failed classic required context"
+fi
+
+# Union: classic protection and a ruleset required_status_checks rule dedupe by name.
+d="$tmp/classic-ruleset-union"
+fixture "$d" "completed" '"success"' 1 'null' 'null'
+cat >"$d/protection.json" <<'EOF'
+{"required_status_checks":{"contexts":["checks","image"]}}
+EOF
+cat >"$d/ruleset.json" <<'EOF'
+{"id":9001,"name":"main","rules":[
+ {"type":"required_status_checks","parameters":{"required_status_checks":[{"context":"checks"},{"context":"lint"}]}},
+ {"type":"merge_queue","parameters":{}}
+]}
+EOF
+cat >"$d/check_runs.json" <<'EOF'
+{"total_count":3,"check_runs":[
+ {"id":1,"name":"checks","status":"completed","conclusion":"success","html_url":""},
+ {"id":2,"name":"image","status":"completed","conclusion":"success","html_url":""},
+ {"id":3,"name":"lint","status":"completed","conclusion":"success","html_url":""}
+]}
+EOF
+check "CI-HK.1 classic protection and ruleset required contexts are unioned without duplicates" "$d" \
+  'r["classic_protection"]["required_contexts"] == ["checks","image"] and r["ruleset"]["required_contexts"] == ["checks","lint"] and [c["context"] for c in r["required_contexts"]] == ["checks","image","lint"] and r["verdict"] == "ready"'
+
 # --gate is opt-in: non-zero only when a blocker is named.
 d="$tmp/missing-context"
 if FIXTURE_DIR="$d" $P 42 --repo nonagenticai/conveyor --gate >/dev/null 2>&1; then
@@ -251,4 +314,5 @@ fi
 unset PR_STATE_WAIT_INTERVAL
 
 if [ "$fail" -ne 0 ]; then echo "pr_state fixture matrix FAILED"; exit 1; fi
+echo "ok: CI-HK.1 classic protection is read, unioned with the ruleset, listed with states and blocks on failure"
 echo "pr_state fixture matrix passed"

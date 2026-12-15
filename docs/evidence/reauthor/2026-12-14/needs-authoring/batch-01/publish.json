@@ -1,0 +1,1292 @@
+{
+  "actor_id": "01a1efd4-c3e5-7b74-b32b-1b15683a8c4e",
+  "dry_run": false,
+  "failed": [],
+  "generated_at": "2026-12-14T17:49:49+00:00",
+  "items": [
+    {
+      "approval_id": "01a275a9-d94f-74f4-9ab7-afe642dc73a3",
+      "authoring_artefact": "worklist:docs/evidence/reauthor/2026-12-14/worklist",
+      "decision": "approved",
+      "document_id": "01a275a9-afb1-77b9-861a-7980d5b0e25d",
+      "gate": "01a275a9-d94f-74f4-9ab7-afe642dc73a3",
+      "owner_member_id": "01a1efd4-c3e5-7b74-b32b-1b15683a8c4e",
+      "published_at": "2026-12-14T17:49:57.545201Z",
+      "published_version": 1,
+      "source": {
+        "source_published_at": null,
+        "source_version": 1,
+        "unpublished": true
+      },
+      "source_id": "01a1e9e0-3446-7137-9acb-ba195ba6dac6",
+      "state": "published",
+      "version": 1
+    },
+    {
+      "approval_id": "01a275a9-d93e-7a58-8d3a-79041bf70a0a",
+      "authoring_artefact": "worklist:docs/evidence/reauthor/2026-12-14/worklist",
+      "decision": "approved",
+      "document_id": "01a275a9-ae9b-773c-b475-3c1dbac4e5a2",
+      "gate": "01a275a9-d93e-7a58-8d3a-79041bf70a0a",
+      "owner_member_id": "01a1efd4-c3e5-7b74-b32b-1b15683a8c4e",
+      "published_at": "2026-12-14T17:49:57.546121Z",
+      "published_version": 1,
+      "source": {
+        "source_published_at": null,
+        "source_version": 1,
+        "unpublished": true
+      },
+      "source_id": "01a1e9e0-456c-755e-ac43-75fabcbab895",
+      "state": "published",
+      "version": 1
+    },
+    {
+      "approval_id": "01a275a9-d97f-7645-81f5-d85f94d4bf6b",
+      "authoring_artefact": "worklist:docs/evidence/reauthor/2026-12-14/worklist",
+      "decision": "approved",
+      "document_id": "01a275a9-ae73-7786-82ff-b68251c1d13e",
+      "gate": "01a275a9-d97f-7645-81f5-d85f94d4bf6b",
+      "owner_member_id": "01a1efd4-c3e5-7b74-b32b-1b15683a8c4e",
+      "published_at": "2026-12-14T17:49:57.688067Z",
+      "published_version": 1,
+      "source": {
+        "source_published_at": null,
+        "source_version": 1,
+        "unpublished": true
+      },
+      "source_id": "01a1ded3-c134-7788-983c-69702f004525",
+      "state": "published",
+      "version": 1
+    },
+    {
+      "approval_id": "01a275a9-d80a-719a-aad0-c215bae803a5",
+      "authoring_artefact": "worklist:docs/evidence/reauthor/2026-12-14/worklist",
+      "decision": "approved",
+      "document_id": "01a275a9-ad9a-7434-9097-e645fd71cc0e",
+      "gate": "01a275a9-d80a-719a-aad0-c215bae803a5",
+      "owner_member_id": "01a1efd4-c3e5-7b74-b32b-1b15683a8c4e",
+      "published_at": "2026-12-14T17:49:57.986679Z",
+      "published_version": 1,
+      "source": {
+        "source_published_at": null,
+        "source_version": 1,
+        "unpublished": true
+      },
+      "source_id": "01a1e9e0-2bb8-7516-a5bd-095dd4544712",
+      "state": "published",
+      "version": 1
+    },
+    {
+      "approval_id": "01a275a9-da21-7883-8482-dc20bc36def5",
+      "authoring_artefact": "worklist:docs/evidence/reauthor/2026-12-14/worklist",
+      "decision": "approved",
+      "document_id": "01a275a9-ae40-759c-8c40-f2f6e692eacf",
+      "gate": "01a275a9-da21-7883-8482-dc20bc36def5",
+      "owner_member_id": "01a1efd4-c3e5-7b74-b32b-1b15683a8c4e",
+      "published_at": "2026-12-14T17:49:58.367697Z",
+      "published_version": 1,
+      "source": {
+        "source_published_at": null,
+        "source_version": 1,
+        "unpublished": true
+      },
+      "source_id": "01a1e9e0-2382-718c-afb7-5b2485953e21",
+      "state": "published",
+      "version": 1
+    },
+    {
+      "approval_id": "01a275a9-da0a-7765-af2f-5a0d23fb8692",
+      "authoring_artefact": "worklist:docs/evidence/reauthor/2026-12-14/worklist",
+      "decision": "approved",
+      "document_id": "01a275a9-ae40-76a4-9ae9-1e69c94838bd",
+      "gate": "01a275a9-da0a-7765-af2f-5a0d23fb8692",
+      "owner_member_id": "01a1efd4-c3e5-7b74-b32b-1b15683a8c4e",
+      "published_at": "2026-12-14T17:49:57.791942Z",
+      "published_version": 1,
+      "source": {
+        "source_published_at": null,
+        "source_version": 1,
+        "unpublished": true
+      },
+      "source_id": "01a1e9e0-3c8b-72f0-9cea-8f9060598b6d",
+      "state": "published",
+      "version": 1
+    },
+    {
+      "approval_id": "01a275a9-d7ff-79cf-8085-0e1759e2ff6d",
+      "authoring_artefact": "worklist:docs/evidence/reauthor/2026-12-14/worklist",
+      "decision": "approved",
+      "document_id": "01a275a9-ae00-7660-b0e7-744464150301",
+      "gate": "01a275a9-d7ff-79cf-8085-0e1759e2ff6d",
+      "owner_member_id": "01a1efd4-c3e5-7b74-b32b-1b15683a8c4e",
+      "published_at": "2026-12-14T17:49:58.065468Z",
+      "published_version": 1,
+      "source": {
+        "source_published_at": null,
+        "source_version": 1,
+        "unpublished": true
+      },
+      "source_id": "01a1e686-a927-7004-8b01-f80a112e430d",
+      "state": "published",
+      "version": 1
+    },
+    {
+      "approval_id": "01a275a9-da2c-7fe2-b36a-9ab418a0fa74",
+      "authoring_artefact": "worklist:docs/evidence/reauthor/2026-12-14/worklist",
+      "decision": "approved",
+      "document_id": "01a275a9-ae9b-7277-affe-c96f76f4a955",
+      "gate": "01a275a9-da2c-7fe2-b36a-9ab418a0fa74",
+      "owner_member_id": "01a1efd4-c3e5-7b74-b32b-1b15683a8c4e",
+      "published_at": "2026-12-14T17:49:58.874195Z",
+      "published_version": 1,
+      "source": {
+        "source_published_at": null,
+        "source_version": 1,
+        "unpublished": true
+      },
+      "source_id": "01a1ff22-296c-77ce-a9bb-02f57bff8e1b",
+      "state": "published",
+      "version": 1
+    },
+    {
+      "approval_id": "01a275aa-146d-7be6-8df1-2e50469b7b3a",
+      "authoring_artefact": "worklist:docs/evidence/reauthor/2026-12-14/worklist",
+      "decision": "approved",
+      "document_id": "01a275a9-f098-756e-b221-8bd8cad2d51a",
+      "gate": "01a275aa-146d-7be6-8df1-2e50469b7b3a",
+      "owner_member_id": "01a1efd4-c3e5-7b74-b32b-1b15683a8c4e",
+      "published_at": "2026-12-14T17:50:15.626576Z",
+      "published_version": 1,
+      "source": {
+        "source_published_at": null,
+        "source_version": 1,
+        "unpublished": true
+      },
+      "source_id": "01a1ff35-e78e-7622-a878-3e76d5545189",
+      "state": "published",
+      "version": 1
+    },
+    {
+      "approval_id": "01a275aa-14d4-707e-aaef-46a2018fcc1e",
+      "authoring_artefact": "worklist:docs/evidence/reauthor/2026-12-14/worklist",
+      "decision": "approved",
+      "document_id": "01a275a9-f13c-748d-99a0-ca855e39f55c",
+      "gate": "01a275aa-14d4-707e-aaef-46a2018fcc1e",
+      "owner_member_id": "01a1efd4-c3e5-7b74-b32b-1b15683a8c4e",
+      "published_at": "2026-12-14T17:50:15.685470Z",
+      "published_version": 1,
+      "source": {
+        "source_published_at": null,
+        "source_version": 1,
+        "unpublished": true
+      },
+      "source_id": "01a1ff47-af07-76e1-a28f-79397fc636cb",
+      "state": "published",
+      "version": 1
+    },
+    {
+      "approval_id": "01a275aa-1451-7e81-bb1a-6079085c314f",
+      "authoring_artefact": "worklist:docs/evidence/reauthor/2026-12-14/worklist",
+      "decision": "approved",
+      "document_id": "01a275a9-f0c1-770e-9ac3-ecdc8a489491",
+      "gate": "01a275aa-1451-7e81-bb1a-6079085c314f",
+      "owner_member_id": "01a1efd4-c3e5-7b74-b32b-1b15683a8c4e",
+      "published_at": "2026-12-14T17:50:15.591129Z",
+      "published_version": 1,
+      "source": {
+        "source_published_at": null,
+        "source_version": 1,
+        "unpublished": true
+      },
+      "source_id": "01a1ff39-b527-7056-a57f-300ed217f58d",
+      "state": "published",
+      "version": 1
+    },
+    {
+      "approval_id": "01a275aa-1915-7848-baf4-47478871c345",
+      "authoring_artefact": "worklist:docs/evidence/reauthor/2026-12-14/worklist",
+      "decision": "approved",
+      "document_id": "01a275a9-f2f4-71a4-954e-94970345cd4f",
+      "gate": "01a275aa-1915-7848-baf4-47478871c345",
+      "owner_member_id": "01a1efd4-c3e5-7b74-b32b-1b15683a8c4e",
+      "published_at": "2026-12-14T17:50:16.212410Z",
+      "published_version": 1,
+      "source": {
+        "source_published_at": null,
+        "source_version": 1,
+        "unpublished": true
+      },
+      "source_id": "01a1ff53-9e11-76d5-9153-378cb4a2f38f",
+      "state": "published",
+      "version": 1
+    },
+    {
+      "approval_id": "01a275aa-18b4-714f-aac8-6c9dcfa4817b",
+      "authoring_artefact": "worklist:docs/evidence/reauthor/2026-12-14/worklist",
+      "decision": "approved",
+      "document_id": "01a275a9-f383-77f8-9fd0-31784dc6e89e",
+      "gate": "01a275aa-18b4-714f-aac8-6c9dcfa4817b",
+      "owner_member_id": "01a1efd4-c3e5-7b74-b32b-1b15683a8c4e",
+      "published_at": "2026-12-14T17:50:15.965731Z",
+      "published_version": 1,
+      "source": {
+        "source_published_at": null,
+        "source_version": 1,
+        "unpublished": true
+      },
+      "source_id": "01a1ff76-1ac5-7318-9d4f-2e4b5af310f1",
+      "state": "published",
+      "version": 1
+    },
+    {
+      "approval_id": "01a275aa-1951-7aff-8191-ce0db7114be7",
+      "authoring_artefact": "worklist:docs/evidence/reauthor/2026-12-14/worklist",
+      "decision": "approved",
+      "document_id": "01a275a9-f415-766d-9b97-ec6ec5f6d3c0",
+      "gate": "01a275aa-1951-7aff-8191-ce0db7114be7",
+      "owner_member_id": "01a1efd4-c3e5-7b74-b32b-1b15683a8c4e",
+      "published_at": "2026-12-14T17:50:16.309990Z",
+      "published_version": 1,
+      "source": {
+        "source_published_at": null,
+        "source_version": 1,
+        "unpublished": true
+      },
+      "source_id": "01a1ff86-5872-73e3-afd0-7eb22e3b65a8",
+      "state": "published",
+      "version": 1
+    },
+    {
+      "approval_id": "01a275aa-1899-7674-913b-d8da069ff5b7",
+      "authoring_artefact": "worklist:docs/evidence/reauthor/2026-12-14/worklist",
+      "decision": "approved",
+      "document_id": "01a275a9-f51b-73a8-9685-3ae364a7ff9b",
+      "gate": "01a275aa-1899-7674-913b-d8da069ff5b7",
+      "owner_member_id": "01a1efd4-c3e5-7b74-b32b-1b15683a8c4e",
+      "published_at": "2026-12-14T17:50:16.475503Z",
+      "published_version": 1,
+      "source": {
+        "source_published_at": null,
+        "source_version": 1,
+        "unpublished": true
+      },
+      "source_id": "01a1ff31-9ce6-76cb-8bfc-1812a99646e3",
+      "state": "published",
+      "version": 1
+    },
+    {
+      "approval_id": "01a275aa-184c-74a3-bdb7-448bcb75dd8a",
+      "authoring_artefact": "worklist:docs/evidence/reauthor/2026-12-14/worklist",
+      "decision": "approved",
+      "document_id": "01a275a9-f2f7-739b-818d-eb83523d15da",
+      "gate": "01a275aa-184c-74a3-bdb7-448bcb75dd8a",
+      "owner_member_id": "01a1efd4-c3e5-7b74-b32b-1b15683a8c4e",
+      "published_at": "2026-12-14T17:50:16.767104Z",
+      "published_version": 1,
+      "source": {
+        "source_published_at": null,
+        "source_version": 1,
+        "unpublished": true
+      },
+      "source_id": "01a1ff54-0fc0-7620-a496-adbffd2e773b",
+      "state": "published",
+      "version": 1
+    },
+    {
+      "approval_id": "01a275aa-4e47-710a-b8f4-b49116a88bb7",
+      "authoring_artefact": "worklist:docs/evidence/reauthor/2026-12-14/worklist",
+      "decision": "approved",
+      "document_id": "01a275aa-2c8e-7631-a5d1-7ccff6793060",
+      "gate": "01a275aa-4e47-710a-b8f4-b49116a88bb7",
+      "owner_member_id": "01a1efd4-c3e5-7b74-b32b-1b15683a8c4e",
+      "published_at": "2026-12-14T17:50:31.433172Z",
+      "published_version": 1,
+      "source": {
+        "source_published_at": null,
+        "source_version": 1,
+        "unpublished": true
+      },
+      "source_id": "01a1ffaa-e333-747f-80e4-3204c939471e",
+      "state": "published",
+      "version": 1
+    },
+    {
+      "approval_id": "01a275aa-50af-727a-88ce-67cbfa5f005f",
+      "authoring_artefact": "worklist:docs/evidence/reauthor/2026-12-14/worklist",
+      "decision": "approved",
+      "document_id": "01a275aa-2d5e-71b4-86ba-70c5fb3b32e5",
+      "gate": "01a275aa-50af-727a-88ce-67cbfa5f005f",
+      "owner_member_id": "01a1efd4-c3e5-7b74-b32b-1b15683a8c4e",
+      "published_at": "2026-12-14T17:50:32.746250Z",
+      "published_version": 1,
+      "source": {
+        "source_published_at": null,
+        "source_version": 1,
+        "unpublished": true
+      },
+      "source_id": "01a20204-5e61-742d-bc9f-b5389b3e13b3",
+      "state": "published",
+      "version": 1
+    },
+    {
+      "approval_id": "01a275aa-50bf-7a17-8eb2-5011028f6ea2",
+      "authoring_artefact": "worklist:docs/evidence/reauthor/2026-12-14/worklist",
+      "decision": "approved",
+      "document_id": "01a275aa-2c8e-73db-9a10-cecfb24a089a",
+      "gate": "01a275aa-50bf-7a17-8eb2-5011028f6ea2",
+      "owner_member_id": "01a1efd4-c3e5-7b74-b32b-1b15683a8c4e",
+      "published_at": "2026-12-14T17:50:32.746250Z",
+      "published_version": 1,
+      "source": {
+        "source_published_at": null,
+        "source_version": 1,
+        "unpublished": true
+      },
+      "source_id": "01a20051-62d5-76b5-9c22-a298c4c31c46",
+      "state": "published",
+      "version": 1
+    },
+    {
+      "approval_id": "01a275aa-53a6-7be5-91c8-9269785b9fda",
+      "authoring_artefact": "worklist:docs/evidence/reauthor/2026-12-14/worklist",
+      "decision": "approved",
+      "document_id": "01a275aa-31f6-7203-bb07-da90de277b08",
+      "gate": "01a275aa-53a6-7be5-91c8-9269785b9fda",
+      "owner_member_id": "01a1efd4-c3e5-7b74-b32b-1b15683a8c4e",
+      "published_at": "2026-12-14T17:50:33.061149Z",
+      "published_version": 1,
+      "source": {
+        "source_published_at": null,
+        "source_version": 2,
+        "unpublished": true
+      },
+      "source_id": "01a20525-8994-7731-84a8-bb7e310e7ba0",
+      "state": "published",
+      "version": 1
+    },
+    {
+      "approval_id": "01a275aa-54a0-70ce-8ad6-5058485977d9",
+      "authoring_artefact": "worklist:docs/evidence/reauthor/2026-12-14/worklist",
+      "decision": "approved",
+      "document_id": "01a275aa-31a3-71a5-a830-25784e43d4f9",
+      "gate": "01a275aa-54a0-70ce-8ad6-5058485977d9",
+      "owner_member_id": "01a1efd4-c3e5-7b74-b32b-1b15683a8c4e",
+      "published_at": "2026-12-14T17:50:33.286962Z",
+      "published_version": 1,
+      "source": {
+        "source_published_at": null,
+        "source_version": 2,
+        "unpublished": true
+      },
+      "source_id": "01a20525-695b-7268-82fb-b739377090f3",
+      "state": "published",
+      "version": 1
+    },
+    {
+      "approval_id": "01a275aa-5432-7773-b176-f4fb53648d23",
+      "authoring_artefact": "worklist:docs/evidence/reauthor/2026-12-14/worklist",
+      "decision": "approved",
+      "document_id": "01a275aa-3230-7263-bd17-7519c517c036",
+      "gate": "01a275aa-5432-7773-b176-f4fb53648d23",
+      "owner_member_id": "01a1efd4-c3e5-7b74-b32b-1b15683a8c4e",
+      "published_at": "2026-12-14T17:50:33.590896Z",
+      "published_version": 1,
+      "source": {
+        "source_published_at": null,
+        "source_version": 1,
+        "unpublished": true
+      },
+      "source_id": "01a219fb-d3d1-771a-b03c-345e9e6e8ebe",
+      "state": "published",
+      "version": 1
+    },
+    {
+      "approval_id": "01a275aa-54c9-7b83-aab0-e817ff32ef13",
+      "authoring_artefact": "worklist:docs/evidence/reauthor/2026-12-14/worklist",
+      "decision": "approved",
+      "document_id": "01a275aa-3326-7712-ab8f-bbdc7f288134",
+      "gate": "01a275aa-54c9-7b83-aab0-e817ff32ef13",
+      "owner_member_id": "01a1efd4-c3e5-7b74-b32b-1b15683a8c4e",
+      "published_at": "2026-12-14T17:50:33.592151Z",
+      "published_version": 1,
+      "source": {
+        "source_published_at": null,
+        "source_version": 1,
+        "unpublished": true
+      },
+      "source_id": "01a21a0f-3415-72aa-bfcb-fa9dc143cf33",
+      "state": "published",
+      "version": 1
+    },
+    {
+      "approval_id": "01a275aa-5519-7382-b6ae-a64c3fd7d62f",
+      "authoring_artefact": "worklist:docs/evidence/reauthor/2026-12-14/worklist",
+      "decision": "approved",
+      "document_id": "01a275aa-3295-75e9-b485-e89089ee4a6c",
+      "gate": "01a275aa-5519-7382-b6ae-a64c3fd7d62f",
+      "owner_member_id": "01a1efd4-c3e5-7b74-b32b-1b15683a8c4e",
+      "published_at": "2026-12-14T17:50:34.399004Z",
+      "published_version": 1,
+      "source": {
+        "source_published_at": null,
+        "source_version": 1,
+        "unpublished": true
+      },
+      "source_id": "01a21a0f-0c6e-7277-a6ce-b79b8efc8edf",
+      "state": "published",
+      "version": 1
+    },
+    {
+      "approval_id": "01a275aa-8add-7fc2-ba4f-fca44b28cd76",
+      "authoring_artefact": "worklist:docs/evidence/reauthor/2026-12-14/worklist",
+      "decision": "approved",
+      "document_id": "01a275aa-6735-7216-bff7-c06773f767c2",
+      "gate": "01a275aa-8add-7fc2-ba4f-fca44b28cd76",
+      "owner_member_id": "01a1efd4-c3e5-7b74-b32b-1b15683a8c4e",
+      "published_at": "2026-12-14T17:50:47.832342Z",
+      "published_version": 1,
+      "source": {
+        "source_published_at": null,
+        "source_version": 1,
+        "unpublished": true
+      },
+      "source_id": "01a21a0f-8cbd-704f-a05d-9e58fcdd842c",
+      "state": "published",
+      "version": 1
+    },
+    {
+      "approval_id": "01a275aa-8fe9-792c-bfee-0df42ebb94a2",
+      "authoring_artefact": "worklist:docs/evidence/reauthor/2026-12-14/worklist",
+      "decision": "approved",
+      "document_id": "01a275aa-6add-7513-a635-ddb94ff21b28",
+      "gate": "01a275aa-8fe9-792c-bfee-0df42ebb94a2",
+      "owner_member_id": "01a1efd4-c3e5-7b74-b32b-1b15683a8c4e",
+      "published_at": "2026-12-14T17:50:48.897778Z",
+      "published_version": 1,
+      "source": {
+        "source_published_at": null,
+        "source_version": 1,
+        "unpublished": true
+      },
+      "source_id": "01a21a0f-de75-715a-87a4-3240adfe824e",
+      "state": "published",
+      "version": 1
+    },
+    {
+      "approval_id": "01a275aa-8c93-73fd-9a51-3ae13eda0b8c",
+      "authoring_artefact": "worklist:docs/evidence/reauthor/2026-12-14/worklist",
+      "decision": "approved",
+      "document_id": "01a275aa-693b-74d8-b574-02678e43898d",
+      "gate": "01a275aa-8c93-73fd-9a51-3ae13eda0b8c",
+      "owner_member_id": "01a1efd4-c3e5-7b74-b32b-1b15683a8c4e",
+      "published_at": "2026-12-14T17:50:48.997449Z",
+      "published_version": 1,
+      "source": {
+        "source_published_at": null,
+        "source_version": 1,
+        "unpublished": true
+      },
+      "source_id": "01a21a0f-b573-7535-8f46-1214a5d2dbba",
+      "state": "published",
+      "version": 1
+    },
+    {
+      "approval_id": "01a275aa-92eb-78c8-8fe2-43ff4e56a1b6",
+      "authoring_artefact": "worklist:docs/evidence/reauthor/2026-12-14/worklist",
+      "decision": "approved",
+      "document_id": "01a275aa-6e33-7188-b426-9d3a1ff0e77b",
+      "gate": "01a275aa-92eb-78c8-8fe2-43ff4e56a1b6",
+      "owner_member_id": "01a1efd4-c3e5-7b74-b32b-1b15683a8c4e",
+      "published_at": "2026-12-14T17:50:49.716982Z",
+      "published_version": 1,
+      "source": {
+        "source_published_at": null,
+        "source_version": 1,
+        "unpublished": true
+      },
+      "source_id": "01a21a10-53bc-73bf-86f9-e16c9fec842a",
+      "state": "published",
+      "version": 1
+    },
+    {
+      "approval_id": "01a275aa-92a7-73a6-9931-3e2439973124",
+      "authoring_artefact": "worklist:docs/evidence/reauthor/2026-12-14/worklist",
+      "decision": "approved",
+      "document_id": "01a275aa-6e41-767a-957f-2dac4ba4dab2",
+      "gate": "01a275aa-92a7-73a6-9931-3e2439973124",
+      "owner_member_id": "01a1efd4-c3e5-7b74-b32b-1b15683a8c4e",
+      "published_at": "2026-12-14T17:50:50.067156Z",
+      "published_version": 1,
+      "source": {
+        "source_published_at": null,
+        "source_version": 1,
+        "unpublished": true
+      },
+      "source_id": "01a21a10-055d-755f-832b-f315e68e0b8c",
+      "state": "published",
+      "version": 1
+    },
+    {
+      "approval_id": "01a275aa-93dd-7913-8b48-9af6701745a1",
+      "authoring_artefact": "worklist:docs/evidence/reauthor/2026-12-14/worklist",
+      "decision": "approved",
+      "document_id": "01a275aa-6e4b-73ee-85be-83a7b26a976c",
+      "gate": "01a275aa-93dd-7913-8b48-9af6701745a1",
+      "owner_member_id": "01a1efd4-c3e5-7b74-b32b-1b15683a8c4e",
+      "published_at": "2026-12-14T17:50:50.070332Z",
+      "published_version": 1,
+      "source": {
+        "source_published_at": null,
+        "source_version": 1,
+        "unpublished": true
+      },
+      "source_id": "01a21a10-7ac6-71cb-9b97-06349d491f85",
+      "state": "published",
+      "version": 1
+    },
+    {
+      "approval_id": "01a275aa-93d0-7d4d-9500-91020a887c4c",
+      "authoring_artefact": "worklist:docs/evidence/reauthor/2026-12-14/worklist",
+      "decision": "approved",
+      "document_id": "01a275aa-6e87-717f-b8c8-8f1d533af065",
+      "gate": "01a275aa-93d0-7d4d-9500-91020a887c4c",
+      "owner_member_id": "01a1efd4-c3e5-7b74-b32b-1b15683a8c4e",
+      "published_at": "2026-12-14T17:50:50.122894Z",
+      "published_version": 1,
+      "source": {
+        "source_published_at": null,
+        "source_version": 1,
+        "unpublished": true
+      },
+      "source_id": "01a21a10-2c1d-72de-8de6-52a6b55bfb09",
+      "state": "published",
+      "version": 1
+    },
+    {
+      "approval_id": "01a275aa-9426-7d3f-8608-fec663280d9a",
+      "authoring_artefact": "worklist:docs/evidence/reauthor/2026-12-14/worklist",
+      "decision": "approved",
+      "document_id": "01a275aa-6f50-7747-9c93-e10aa31f743d",
+      "gate": "01a275aa-9426-7d3f-8608-fec663280d9a",
+      "owner_member_id": "01a1efd4-c3e5-7b74-b32b-1b15683a8c4e",
+      "published_at": "2026-12-14T17:50:51.018571Z",
+      "published_version": 1,
+      "source": {
+        "source_published_at": null,
+        "source_version": 1,
+        "unpublished": true
+      },
+      "source_id": "01a21a11-53f8-7090-9ae3-a9c65de50a6e",
+      "state": "published",
+      "version": 1
+    },
+    {
+      "approval_id": "01a275aa-cc37-73e5-9706-2f6d3422f7ce",
+      "authoring_artefact": "worklist:docs/evidence/reauthor/2026-12-14/worklist",
+      "decision": "approved",
+      "document_id": "01a275aa-a53a-7090-8adf-70c879ce2962",
+      "gate": "01a275aa-cc37-73e5-9706-2f6d3422f7ce",
+      "owner_member_id": "01a1efd4-c3e5-7b74-b32b-1b15683a8c4e",
+      "published_at": "2026-12-14T17:51:02.878944Z",
+      "published_version": 1,
+      "source": {
+        "source_published_at": null,
+        "source_version": 1,
+        "unpublished": true
+      },
+      "source_id": "01a21a11-eb81-77e9-a5b3-a9cf6b0359bb",
+      "state": "published",
+      "version": 1
+    },
+    {
+      "approval_id": "01a275aa-cbe4-77f2-8f2c-888fc4c3e97a",
+      "authoring_artefact": "worklist:docs/evidence/reauthor/2026-12-14/worklist",
+      "decision": "approved",
+      "document_id": "01a275aa-a57d-77af-a4a7-d815dfdd2e54",
+      "gate": "01a275aa-cbe4-77f2-8f2c-888fc4c3e97a",
+      "owner_member_id": "01a1efd4-c3e5-7b74-b32b-1b15683a8c4e",
+      "published_at": "2026-12-14T17:51:04.913355Z",
+      "published_version": 1,
+      "source": {
+        "source_published_at": null,
+        "source_version": 1,
+        "unpublished": true
+      },
+      "source_id": "01a21a12-141a-7050-a14b-a97fc49a8698",
+      "state": "published",
+      "version": 1
+    },
+    {
+      "approval_id": "01a275aa-d179-76ff-b731-45118b87444f",
+      "authoring_artefact": "worklist:docs/evidence/reauthor/2026-12-14/worklist",
+      "decision": "approved",
+      "document_id": "01a275aa-ab5f-76f9-899d-281917b0e923",
+      "gate": "01a275aa-d179-76ff-b731-45118b87444f",
+      "owner_member_id": "01a1efd4-c3e5-7b74-b32b-1b15683a8c4e",
+      "published_at": "2026-12-14T17:51:06.155224Z",
+      "published_version": 1,
+      "source": {
+        "source_published_at": null,
+        "source_version": 1,
+        "unpublished": true
+      },
+      "source_id": "01a21a12-611e-72c3-a685-a0df668dcd9a",
+      "state": "published",
+      "version": 1
+    },
+    {
+      "approval_id": "01a275aa-d1c3-7733-b038-d7b94c6eb31a",
+      "authoring_artefact": "worklist:docs/evidence/reauthor/2026-12-14/worklist",
+      "decision": "approved",
+      "document_id": "01a275aa-a9cd-7218-bf34-d15daaa9210f",
+      "gate": "01a275aa-d1c3-7733-b038-d7b94c6eb31a",
+      "owner_member_id": "01a1efd4-c3e5-7b74-b32b-1b15683a8c4e",
+      "published_at": "2026-12-14T17:51:05.907460Z",
+      "published_version": 1,
+      "source": {
+        "source_published_at": null,
+        "source_version": 1,
+        "unpublished": true
+      },
+      "source_id": "01a21a12-3bd5-7290-a342-f96a8a536bb0",
+      "state": "published",
+      "version": 1
+    },
+    {
+      "approval_id": "01a275aa-d45e-7fa5-8bad-b915e8f37872",
+      "authoring_artefact": "worklist:docs/evidence/reauthor/2026-12-14/worklist",
+      "decision": "approved",
+      "document_id": "01a275aa-abe3-70cb-9539-d0125e0cd285",
+      "gate": "01a275aa-d45e-7fa5-8bad-b915e8f37872",
+      "owner_member_id": "01a1efd4-c3e5-7b74-b32b-1b15683a8c4e",
+      "published_at": "2026-12-14T17:51:06.754882Z",
+      "published_version": 1,
+      "source": {
+        "source_published_at": null,
+        "source_version": 1,
+        "unpublished": true
+      },
+      "source_id": "01a21a12-9040-725f-be69-0c634222c10c",
+      "state": "published",
+      "version": 1
+    },
+    {
+      "approval_id": "01a275aa-d597-7f4b-8212-fa2d3a578340",
+      "authoring_artefact": "worklist:docs/evidence/reauthor/2026-12-14/worklist",
+      "decision": "approved",
+      "document_id": "01a275aa-add9-7726-88c4-2994c842817f",
+      "gate": "01a275aa-d597-7f4b-8212-fa2d3a578340",
+      "owner_member_id": "01a1efd4-c3e5-7b74-b32b-1b15683a8c4e",
+      "published_at": "2026-12-14T17:51:06.967257Z",
+      "published_version": 1,
+      "source": {
+        "source_published_at": null,
+        "source_version": 1,
+        "unpublished": true
+      },
+      "source_id": "01a21a12-b696-7008-919e-f4ef3d97434d",
+      "state": "published",
+      "version": 1
+    },
+    {
+      "approval_id": "01a275aa-d5c9-78ab-b27b-de3ea16c3a0e",
+      "authoring_artefact": "worklist:docs/evidence/reauthor/2026-12-14/worklist",
+      "decision": "approved",
+      "document_id": "01a275aa-ae24-72c1-abda-354c41527794",
+      "gate": "01a275aa-d5c9-78ab-b27b-de3ea16c3a0e",
+      "owner_member_id": "01a1efd4-c3e5-7b74-b32b-1b15683a8c4e",
+      "published_at": "2026-12-14T17:51:07.358020Z",
+      "published_version": 1,
+      "source": {
+        "source_published_at": null,
+        "source_version": 1,
+        "unpublished": true
+      },
+      "source_id": "01a21a12-dec1-770f-9899-508eb28822bb",
+      "state": "published",
+      "version": 1
+    },
+    {
+      "approval_id": "01a275aa-d59b-776e-8e3b-9182ce833888",
+      "authoring_artefact": "worklist:docs/evidence/reauthor/2026-12-14/worklist",
+      "decision": "approved",
+      "document_id": "01a275aa-ae46-7201-ae52-5d511204e522",
+      "gate": "01a275aa-d59b-776e-8e3b-9182ce833888",
+      "owner_member_id": "01a1efd4-c3e5-7b74-b32b-1b15683a8c4e",
+      "published_at": "2026-12-14T17:51:08.203252Z",
+      "published_version": 1,
+      "source": {
+        "source_published_at": null,
+        "source_version": 1,
+        "unpublished": true
+      },
+      "source_id": "01a21a13-2fc7-7155-a7bb-ddefa574ae76",
+      "state": "published",
+      "version": 1
+    },
+    {
+      "approval_id": "01a275ab-0a7c-7682-a923-c0c1d2e7eecf",
+      "authoring_artefact": "worklist:docs/evidence/reauthor/2026-12-14/worklist",
+      "decision": "approved",
+      "document_id": "01a275aa-e553-75fb-8f87-ae773ee4aa00",
+      "gate": "01a275ab-0a7c-7682-a923-c0c1d2e7eecf",
+      "owner_member_id": "01a1efd4-c3e5-7b74-b32b-1b15683a8c4e",
+      "published_at": "2026-12-14T17:51:19.962548Z",
+      "published_version": 1,
+      "source": {
+        "source_published_at": null,
+        "source_version": 1,
+        "unpublished": true
+      },
+      "source_id": "01a21a15-c328-72f8-8f9f-c6d2af0f56d8",
+      "state": "published",
+      "version": 1
+    },
+    {
+      "approval_id": "01a275ab-0b6b-7994-a57c-d0cae62475f4",
+      "authoring_artefact": "worklist:docs/evidence/reauthor/2026-12-14/worklist",
+      "decision": "approved",
+      "document_id": "01a275aa-e5f1-71e3-9df0-c4b686db6c1e",
+      "gate": "01a275ab-0b6b-7994-a57c-d0cae62475f4",
+      "owner_member_id": "01a1efd4-c3e5-7b74-b32b-1b15683a8c4e",
+      "published_at": "2026-12-14T17:51:21.038356Z",
+      "published_version": 1,
+      "source": {
+        "source_published_at": null,
+        "source_version": 1,
+        "unpublished": true
+      },
+      "source_id": "01a21a16-4bb3-7515-8cb9-c04fc11fda60",
+      "state": "published",
+      "version": 1
+    },
+    {
+      "approval_id": "01a275ab-0df2-7743-a227-1fc44cb09ec0",
+      "authoring_artefact": "worklist:docs/evidence/reauthor/2026-12-14/worklist",
+      "decision": "approved",
+      "document_id": "01a275aa-ea6e-7400-8b57-d2c609ee08f2",
+      "gate": "01a275ab-0df2-7743-a227-1fc44cb09ec0",
+      "owner_member_id": "01a1efd4-c3e5-7b74-b32b-1b15683a8c4e",
+      "published_at": "2026-12-14T17:51:21.283480Z",
+      "published_version": 1,
+      "source": {
+        "source_published_at": null,
+        "source_version": 1,
+        "unpublished": true
+      },
+      "source_id": "01a21a17-6427-71c1-af30-f74e08021058",
+      "state": "published",
+      "version": 1
+    },
+    {
+      "approval_id": "01a275ab-0f1b-7240-b13e-8ccc1aa61489",
+      "authoring_artefact": "worklist:docs/evidence/reauthor/2026-12-14/worklist",
+      "decision": "approved",
+      "document_id": "01a275aa-ebf5-7561-8951-a09bcda32018",
+      "gate": "01a275ab-0f1b-7240-b13e-8ccc1aa61489",
+      "owner_member_id": "01a1efd4-c3e5-7b74-b32b-1b15683a8c4e",
+      "published_at": "2026-12-14T17:51:21.586944Z",
+      "published_version": 1,
+      "source": {
+        "source_published_at": null,
+        "source_version": 1,
+        "unpublished": true
+      },
+      "source_id": "01a21a17-b375-72f0-aa0d-ccc3cb14ad09",
+      "state": "published",
+      "version": 1
+    },
+    {
+      "approval_id": "01a275ab-0fb6-76b9-a4fc-23ae86a50555",
+      "authoring_artefact": "worklist:docs/evidence/reauthor/2026-12-14/worklist",
+      "decision": "approved",
+      "document_id": "01a275aa-ecc2-73d5-a9ec-9bda813bfe38",
+      "gate": "01a275ab-0fb6-76b9-a4fc-23ae86a50555",
+      "owner_member_id": "01a1efd4-c3e5-7b74-b32b-1b15683a8c4e",
+      "published_at": "2026-12-14T17:51:22.192219Z",
+      "published_version": 1,
+      "source": {
+        "source_published_at": null,
+        "source_version": 1,
+        "unpublished": true
+      },
+      "source_id": "01a21a19-3843-7633-965e-9413272fa1d1",
+      "state": "published",
+      "version": 1
+    },
+    {
+      "approval_id": "01a275ab-10c6-7646-b7c1-2e4a365068bb",
+      "authoring_artefact": "worklist:docs/evidence/reauthor/2026-12-14/worklist",
+      "decision": "approved",
+      "document_id": "01a275aa-ef4c-749f-a27e-176b4b44eee8",
+      "gate": "01a275ab-10c6-7646-b7c1-2e4a365068bb",
+      "owner_member_id": "01a1efd4-c3e5-7b74-b32b-1b15683a8c4e",
+      "published_at": "2026-12-14T17:51:22.845601Z",
+      "published_version": 1,
+      "source": {
+        "source_published_at": null,
+        "source_version": 1,
+        "unpublished": true
+      },
+      "source_id": "01a2220b-6065-77ea-9248-ab3ae0ef3d32",
+      "state": "published",
+      "version": 1
+    },
+    {
+      "approval_id": "01a275ab-14e6-7918-9faa-e684b95477c5",
+      "authoring_artefact": "worklist:docs/evidence/reauthor/2026-12-14/worklist",
+      "decision": "approved",
+      "document_id": "01a275aa-efce-70fd-b295-9e41dc1a9a46",
+      "gate": "01a275ab-14e6-7918-9faa-e684b95477c5",
+      "owner_member_id": "01a1efd4-c3e5-7b74-b32b-1b15683a8c4e",
+      "published_at": "2026-12-14T17:51:23.268195Z",
+      "published_version": 1,
+      "source": {
+        "source_published_at": null,
+        "source_version": 1,
+        "unpublished": true
+      },
+      "source_id": "01a2220b-4f42-771f-bd8b-c58807f67545",
+      "state": "published",
+      "version": 1
+    },
+    {
+      "approval_id": "01a275ab-151c-7549-991a-fd81cb8cd56e",
+      "authoring_artefact": "worklist:docs/evidence/reauthor/2026-12-14/worklist",
+      "decision": "approved",
+      "document_id": "01a275aa-efd8-77b2-bc8e-e67025a77213",
+      "gate": "01a275ab-151c-7549-991a-fd81cb8cd56e",
+      "owner_member_id": "01a1efd4-c3e5-7b74-b32b-1b15683a8c4e",
+      "published_at": "2026-12-14T17:51:23.343762Z",
+      "published_version": 1,
+      "source": {
+        "source_published_at": null,
+        "source_version": 1,
+        "unpublished": true
+      },
+      "source_id": "01a2220b-7099-746f-adb7-e120c3af5913",
+      "state": "published",
+      "version": 1
+    },
+    {
+      "approval_id": "01a275ab-489d-744a-9509-3cc41ef21621",
+      "authoring_artefact": "worklist:docs/evidence/reauthor/2026-12-14/worklist",
+      "decision": "approved",
+      "document_id": "01a275ab-23c8-7391-a9ed-44fb4a30a158",
+      "gate": "01a275ab-489d-744a-9509-3cc41ef21621",
+      "owner_member_id": "01a1efd4-c3e5-7b74-b32b-1b15683a8c4e",
+      "published_at": "2026-12-14T17:51:36.303916Z",
+      "published_version": 1,
+      "source": {
+        "source_published_at": null,
+        "source_version": 1,
+        "unpublished": true
+      },
+      "source_id": "01a2220b-b684-72ba-a77b-3bb711dd52ae",
+      "state": "published",
+      "version": 1
+    },
+    {
+      "approval_id": "01a275ab-502f-7062-b654-c63303717fd8",
+      "authoring_artefact": "worklist:docs/evidence/reauthor/2026-12-14/worklist",
+      "decision": "approved",
+      "document_id": "01a275ab-2ace-71c9-98a9-f78e9b61ac4e",
+      "gate": "01a275ab-502f-7062-b654-c63303717fd8",
+      "owner_member_id": "01a1efd4-c3e5-7b74-b32b-1b15683a8c4e",
+      "published_at": "2026-12-14T17:51:38.356947Z",
+      "published_version": 1,
+      "source": {
+        "source_published_at": null,
+        "source_version": 1,
+        "unpublished": true
+      },
+      "source_id": "01a22214-2be9-72dd-8c21-0738c1dfb44f",
+      "state": "published",
+      "version": 1
+    },
+    {
+      "approval_id": "01a275ab-4c6c-738d-8cbf-9a91e023dfd4",
+      "authoring_artefact": "worklist:docs/evidence/reauthor/2026-12-14/worklist",
+      "decision": "approved",
+      "document_id": "01a275ab-25c1-72e0-ada6-99a6e6d8180f",
+      "gate": "01a275ab-4c6c-738d-8cbf-9a91e023dfd4",
+      "owner_member_id": "01a1efd4-c3e5-7b74-b32b-1b15683a8c4e",
+      "published_at": "2026-12-14T17:51:38.177230Z",
+      "published_version": 1,
+      "source": {
+        "source_published_at": null,
+        "source_version": 1,
+        "unpublished": true
+      },
+      "source_id": "01a2220b-c96b-7013-af88-5555d1cf59ec",
+      "state": "published",
+      "version": 1
+    },
+    {
+      "approval_id": "01a275ab-4f94-70d4-a128-3ab1e7cc847d",
+      "authoring_artefact": "worklist:docs/evidence/reauthor/2026-12-14/worklist",
+      "decision": "approved",
+      "document_id": "01a275ab-2b2a-713a-8dad-a3d710bb02ae",
+      "gate": "01a275ab-4f94-70d4-a128-3ab1e7cc847d",
+      "owner_member_id": "01a1efd4-c3e5-7b74-b32b-1b15683a8c4e",
+      "published_at": "2026-12-14T17:51:38.369189Z",
+      "published_version": 1,
+      "source": {
+        "source_published_at": null,
+        "source_version": 1,
+        "unpublished": true
+      },
+      "source_id": "01a22214-1814-720d-8dc7-f4ea5caef122",
+      "state": "published",
+      "version": 1
+    },
+    {
+      "approval_id": "01a275ab-527b-7148-9e6a-5499ac3f658b",
+      "authoring_artefact": "worklist:docs/evidence/reauthor/2026-12-14/worklist",
+      "decision": "approved",
+      "document_id": "01a275ab-2ea5-7028-9009-14627611bc5c",
+      "gate": "01a275ab-527b-7148-9e6a-5499ac3f658b",
+      "owner_member_id": "01a1efd4-c3e5-7b74-b32b-1b15683a8c4e",
+      "published_at": "2026-12-14T17:51:38.459786Z",
+      "published_version": 1,
+      "source": {
+        "source_published_at": null,
+        "source_version": 1,
+        "unpublished": true
+      },
+      "source_id": "01a22231-50dc-7622-b366-62d26d796dd6",
+      "state": "published",
+      "version": 1
+    },
+    {
+      "approval_id": "01a275ab-53ad-792c-a3a8-1bfe8025cda6",
+      "authoring_artefact": "worklist:docs/evidence/reauthor/2026-12-14/worklist",
+      "decision": "approved",
+      "document_id": "01a275ab-3128-7691-abea-4dd23b51f558",
+      "gate": "01a275ab-53ad-792c-a3a8-1bfe8025cda6",
+      "owner_member_id": "01a1efd4-c3e5-7b74-b32b-1b15683a8c4e",
+      "published_at": "2026-12-14T17:51:38.926982Z",
+      "published_version": 1,
+      "source": {
+        "source_published_at": null,
+        "source_version": 1,
+        "unpublished": true
+      },
+      "source_id": "01a223a6-7c3a-7587-a26f-bc0ccd1c69eb",
+      "state": "published",
+      "version": 1
+    },
+    {
+      "approval_id": "01a275ab-5435-7eec-8d60-9d8e4f28c5ba",
+      "authoring_artefact": "worklist:docs/evidence/reauthor/2026-12-14/worklist",
+      "decision": "approved",
+      "document_id": "01a275ab-3083-7533-9600-2cfd9e602991",
+      "gate": "01a275ab-5435-7eec-8d60-9d8e4f28c5ba",
+      "owner_member_id": "01a1efd4-c3e5-7b74-b32b-1b15683a8c4e",
+      "published_at": "2026-12-14T17:51:40.766448Z",
+      "published_version": 1,
+      "source": {
+        "source_published_at": null,
+        "source_version": 2,
+        "unpublished": true
+      },
+      "source_id": "01a2221e-2ed7-717a-8dc6-ca4468c2bfc3",
+      "state": "published",
+      "version": 1
+    },
+    {
+      "approval_id": "01a275ab-55f7-7dd7-876c-f34cb5ceda93",
+      "authoring_artefact": "worklist:docs/evidence/reauthor/2026-12-14/worklist",
+      "decision": "approved",
+      "document_id": "01a275ab-30a0-7648-b29d-da67a6ea94cb",
+      "gate": "01a275ab-55f7-7dd7-876c-f34cb5ceda93",
+      "owner_member_id": "01a1efd4-c3e5-7b74-b32b-1b15683a8c4e",
+      "published_at": "2026-12-14T17:51:40.766646Z",
+      "published_version": 1,
+      "source": {
+        "source_published_at": null,
+        "source_version": 1,
+        "unpublished": true
+      },
+      "source_id": "01a22322-14fc-76ca-ade5-b5e8cc2b9489",
+      "state": "published",
+      "version": 1
+    },
+    {
+      "approval_id": "01a275ab-865f-77a1-8f60-93ceb246ada7",
+      "authoring_artefact": "worklist:docs/evidence/reauthor/2026-12-14/worklist",
+      "decision": "approved",
+      "document_id": "01a275ab-61ed-7523-8545-031be140bc22",
+      "gate": "01a275ab-865f-77a1-8f60-93ceb246ada7",
+      "owner_member_id": "01a1efd4-c3e5-7b74-b32b-1b15683a8c4e",
+      "published_at": "2026-12-14T17:51:52.718282Z",
+      "published_version": 1,
+      "source": {
+        "source_published_at": null,
+        "source_version": 1,
+        "unpublished": true
+      },
+      "source_id": "01a223a6-8e2d-7637-bff4-59a3f89ec10d",
+      "state": "published",
+      "version": 1
+    },
+    {
+      "approval_id": "01a275ab-8d02-79b5-9190-c0ea4cac6406",
+      "authoring_artefact": "worklist:docs/evidence/reauthor/2026-12-14/worklist",
+      "decision": "approved",
+      "document_id": "01a275ab-6b01-71af-8283-6c8b56edb84e",
+      "gate": "01a275ab-8d02-79b5-9190-c0ea4cac6406",
+      "owner_member_id": "01a1efd4-c3e5-7b74-b32b-1b15683a8c4e",
+      "published_at": "2026-12-14T17:51:54.603753Z",
+      "published_version": 1,
+      "source": {
+        "source_published_at": null,
+        "source_version": 1,
+        "unpublished": true
+      },
+      "source_id": "01a223a6-c852-7442-836d-69507dcd992c",
+      "state": "published",
+      "version": 1
+    },
+    {
+      "approval_id": "01a275ab-8d9f-7435-8d19-1eb22acca58d",
+      "authoring_artefact": "worklist:docs/evidence/reauthor/2026-12-14/worklist",
+      "decision": "approved",
+      "document_id": "01a275ab-6ba4-7011-9737-ce3cca4829d7",
+      "gate": "01a275ab-8d9f-7435-8d19-1eb22acca58d",
+      "owner_member_id": "01a1efd4-c3e5-7b74-b32b-1b15683a8c4e",
+      "published_at": "2026-12-14T17:51:54.846782Z",
+      "published_version": 1,
+      "source": {
+        "source_published_at": null,
+        "source_version": 1,
+        "unpublished": true
+      },
+      "source_id": "01a223bf-d8c7-719b-828e-3844f8bab876",
+      "state": "published",
+      "version": 1
+    },
+    {
+      "approval_id": "01a275ab-8ca2-71e9-8507-581d93007ea2",
+      "authoring_artefact": "worklist:docs/evidence/reauthor/2026-12-14/worklist",
+      "decision": "approved",
+      "document_id": "01a275ab-6597-70e7-8411-2624c28180cd",
+      "gate": "01a275ab-8ca2-71e9-8507-581d93007ea2",
+      "owner_member_id": "01a1efd4-c3e5-7b74-b32b-1b15683a8c4e",
+      "published_at": "2026-12-14T17:51:55.170902Z",
+      "published_version": 1,
+      "source": {
+        "source_published_at": null,
+        "source_version": 1,
+        "unpublished": true
+      },
+      "source_id": "01a223a6-a119-74ed-a411-b29f278d23be",
+      "state": "published",
+      "version": 1
+    },
+    {
+      "approval_id": "01a275ab-913a-73cc-992a-cb1d4c4fd859",
+      "authoring_artefact": "worklist:docs/evidence/reauthor/2026-12-14/worklist",
+      "decision": "approved",
+      "document_id": "01a275ab-6db7-75fe-919f-a3466d796f4c",
+      "gate": "01a275ab-913a-73cc-992a-cb1d4c4fd859",
+      "owner_member_id": "01a1efd4-c3e5-7b74-b32b-1b15683a8c4e",
+      "published_at": "2026-12-14T17:51:56.848646Z",
+      "published_version": 1,
+      "source": {
+        "source_published_at": null,
+        "source_version": 1,
+        "unpublished": true
+      },
+      "source_id": "01a223c0-008d-7542-83f9-5fb703680793",
+      "state": "published",
+      "version": 1
+    },
+    {
+      "approval_id": "01a275ab-97b8-78c5-ad4a-408ad11d7e75",
+      "authoring_artefact": "worklist:docs/evidence/reauthor/2026-12-14/worklist",
+      "decision": "approved",
+      "document_id": "01a275ab-755b-7191-ba32-6cd161115221",
+      "gate": "01a275ab-97b8-78c5-ad4a-408ad11d7e75",
+      "owner_member_id": "01a1efd4-c3e5-7b74-b32b-1b15683a8c4e",
+      "published_at": "2026-12-14T17:51:57.449982Z",
+      "published_version": 1,
+      "source": {
+        "source_published_at": null,
+        "source_version": 1,
+        "unpublished": true
+      },
+      "source_id": "01a223c1-455b-7485-b119-0dcc51b36b21",
+      "state": "published",
+      "version": 1
+    },
+    {
+      "approval_id": "01a275ab-943a-7e30-ab97-73891571db7b",
+      "authoring_artefact": "worklist:docs/evidence/reauthor/2026-12-14/worklist",
+      "decision": "approved",
+      "document_id": "01a275ab-70e4-72c6-adff-d096eed353f6",
+      "gate": "01a275ab-943a-7e30-ab97-73891571db7b",
+      "owner_member_id": "01a1efd4-c3e5-7b74-b32b-1b15683a8c4e",
+      "published_at": "2026-12-14T17:51:56.972575Z",
+      "published_version": 1,
+      "source": {
+        "source_published_at": null,
+        "source_version": 1,
+        "unpublished": true
+      },
+      "source_id": "01a223c2-9249-71f5-a9df-3854a42d8305",
+      "state": "published",
+      "version": 1
+    },
+    {
+      "approval_id": "01a275ab-8e61-7e32-bb1c-285a09b80b92",
+      "authoring_artefact": "worklist:docs/evidence/reauthor/2026-12-14/worklist",
+      "decision": "approved",
+      "document_id": "01a275ab-6b8d-7659-84cb-0873b127d537",
+      "gate": "01a275ab-8e61-7e32-bb1c-285a09b80b92",
+      "owner_member_id": "01a1efd4-c3e5-7b74-b32b-1b15683a8c4e",
+      "published_at": "2026-12-14T17:51:57.567229Z",
+      "published_version": 1,
+      "source": {
+        "source_published_at": null,
+        "source_version": 1,
+        "unpublished": true
+      },
+      "source_id": "01a223a6-b55d-776a-9262-91854ea3fcc8",
+      "state": "published",
+      "version": 1
+    },
+    {
+      "approval_id": "01a275ab-c24f-748c-a17c-b13ff4cfb889",
+      "authoring_artefact": "worklist:docs/evidence/reauthor/2026-12-14/worklist",
+      "decision": "approved",
+      "document_id": "01a275ab-9ec0-729a-a827-8790badf699e",
+      "gate": "01a275ab-c24f-748c-a17c-b13ff4cfb889",
+      "owner_member_id": "01a1efd4-c3e5-7b74-b32b-1b15683a8c4e",
+      "published_at": "2026-12-14T17:52:08.682866Z",
+      "published_version": 1,
+      "source": {
+        "source_published_at": null,
+        "source_version": 1,
+        "unpublished": true
+      },
+      "source_id": "01a223c5-362b-7070-90df-a7d126461319",
+      "state": "published",
+      "version": 1
+    },
+    {
+      "approval_id": "01a275ab-c8f2-7d8b-819a-d04da5730d42",
+      "authoring_artefact": "worklist:docs/evidence/reauthor/2026-12-14/worklist",
+      "decision": "approved",
+      "document_id": "01a275ab-a50d-7182-ba31-9b31b46ac06b",
+      "gate": "01a275ab-c8f2-7d8b-819a-d04da5730d42",
+      "owner_member_id": "01a1efd4-c3e5-7b74-b32b-1b15683a8c4e",
+      "published_at": "2026-12-14T17:52:10.240523Z",
+      "published_version": 1,
+      "source": {
+        "source_published_at": null,
+        "source_version": 1,
+        "unpublished": true
+      },
+      "source_id": "01a223c5-5e25-76c3-8cf5-58055e4e5ef5",
+      "state": "published",
+      "version": 1
+    },
+    {
+      "approval_id": "01a275ab-c8fa-7107-9481-0aba85beb54c",
+      "authoring_artefact": "worklist:docs/evidence/reauthor/2026-12-14/worklist",
+      "decision": "approved",
+      "document_id": "01a275ab-a50a-72a3-933a-355543c7804d",
+      "gate": "01a275ab-c8fa-7107-9481-0aba85beb54c",
+      "owner_member_id": "01a1efd4-c3e5-7b74-b32b-1b15683a8c4e",
+      "published_at": "2026-12-14T17:52:11.219286Z",
+      "published_version": 1,
+      "source": {
+        "source_published_at": null,
+        "source_version": 1,
+        "unpublished": true
+      },
+      "source_id": "01a223ea-25cd-7758-bf34-b025f17e2b68",
+      "state": "published",
+      "version": 1
+    },
+    {
+      "approval_id": "01a275ab-c87c-7fef-a10d-064fb4151bae",
+      "authoring_artefact": "worklist:docs/evidence/reauthor/2026-12-14/worklist",
+      "decision": "approved",
+      "document_id": "01a275ab-a587-7793-919e-94cbeccb49ea",
+      "gate": "01a275ab-c87c-7fef-a10d-064fb4151bae",
+      "owner_member_id": "01a1efd4-c3e5-7b74-b32b-1b15683a8c4e",
+      "published_at": "2026-12-14T17:52:11.673180Z",
+      "published_version": 1,
+      "source": {
+        "source_published_at": null,
+        "source_version": 1,
+        "unpublished": true
+      },
+      "source_id": "01a223ea-49ee-701a-b354-ffffabaa6fc2",
+      "state": "published",
+      "version": 1
+    },
+    {
+      "approval_id": "01a275ab-d4aa-73b0-bff0-35b94936bbee",
+      "authoring_artefact": "worklist:docs/evidence/reauthor/2026-12-14/worklist",
+      "decision": "approved",
+      "document_id": "01a275ab-aa58-73f9-9981-a47b7855419e",
+      "gate": "01a275ab-d4aa-73b0-bff0-35b94936bbee",
+      "owner_member_id": "01a1efd4-c3e5-7b74-b32b-1b15683a8c4e",
+      "published_at": "2026-12-14T17:52:13.640781Z",
+      "published_version": 1,
+      "source": {
+        "source_published_at": null,
+        "source_version": 1,
+        "unpublished": true
+      },
+      "source_id": "01a223ea-70ca-742d-afdc-1755279c6845",
+      "state": "published",
+      "version": 1
+    },
+    {
+      "approval_id": "01a275ab-d088-7978-a92d-7569cef4b99f",
+      "authoring_artefact": "worklist:docs/evidence/reauthor/2026-12-14/worklist",
+      "decision": "approved",
+      "document_id": "01a275ab-a8c2-7175-9355-9ea61510e819",
+      "gate": "01a275ab-d088-7978-a92d-7569cef4b99f",
+      "owner_member_id": "01a1efd4-c3e5-7b74-b32b-1b15683a8c4e",
+      "published_at": "2026-12-14T17:52:13.527030Z",
+      "published_version": 1,
+      "source": {
+        "source_published_at": null,
+        "source_version": 1,
+        "unpublished": true
+      },
+      "source_id": "01a223ea-5c91-75a4-9a57-d9f05c463b2a",
+      "state": "published",
+      "version": 1
+    },
+    {
+      "approval_id": "01a275ab-d1fe-7dd0-b045-a87ff7a4b3b2",
+      "authoring_artefact": "worklist:docs/evidence/reauthor/2026-12-14/worklist",
+      "decision": "approved",
+      "document_id": "01a275ab-ac9c-73c2-9d4e-e96e39c16b24",
+      "gate": "01a275ab-d1fe-7dd0-b045-a87ff7a4b3b2",
+      "owner_member_id": "01a1efd4-c3e5-7b74-b32b-1b15683a8c4e",
+      "published_at": "2026-12-14T17:52:13.728479Z",
+      "published_version": 1,
+      "source": {
+        "source_published_at": null,
+        "source_version": 1,
+        "unpublished": true
+      },
+      "source_id": "01a223ea-8368-72da-9980-caa81e031111",
+      "state": "published",
+      "version": 1
+    }
+  ],
+  "population": 71,
+  "routed": [],
+  "schema": "reauth-publish-receipt/v2",
+  "skipped": [],
+  "tenant": "nonagentic",
+  "worklist_dir": "docs/evidence/reauthor/2026-12-14/worklist"
+}

@@ -512,6 +512,117 @@ pub async fn update_project_tx(
     }
 }
 
+/// The project's start card: a live card of `card_type_code` on one of the project's boards.
+///
+/// `preferred` is the id the project's start meta recorded at creation. It is preferred only
+/// when it still resolves to a live card of the type on this project's board; otherwise the
+/// first such card by id answers. A project with no board or no start card returns `None`.
+pub async fn project_start_card_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    project_id: Uuid,
+    card_type_code: &str,
+    preferred: Option<Uuid>,
+) -> Result<Option<Uuid>, sqlx::Error> {
+    if let Some(preferred) = preferred {
+        let found: Option<Uuid> = sqlx::query_scalar(
+            "SELECT c.id
+               FROM card c
+               JOIN board b ON b.tenant_id = c.tenant_id AND b.id = c.board_id
+               JOIN card_type t ON t.tenant_id = c.tenant_id AND t.id = c.card_type_id
+              WHERE c.tenant_id = $1 AND b.project_id = $2 AND c.id = $3
+                AND t.code = $4 AND c.archived_at IS NULL",
+        )
+        .bind(tenant.as_uuid())
+        .bind(project_id)
+        .bind(preferred)
+        .bind(card_type_code)
+        .fetch_optional(&mut *conn)
+        .await?;
+        if found.is_some() {
+            return Ok(found);
+        }
+    }
+    let found: Option<Uuid> = sqlx::query_scalar(
+        "SELECT c.id
+           FROM card c
+           JOIN board b ON b.tenant_id = c.tenant_id AND b.id = c.board_id
+           JOIN card_type t ON t.tenant_id = c.tenant_id AND t.id = c.card_type_id
+          WHERE c.tenant_id = $1 AND b.project_id = $2 AND t.code = $3
+            AND c.archived_at IS NULL
+          ORDER BY c.id
+          LIMIT 1",
+    )
+    .bind(tenant.as_uuid())
+    .bind(project_id)
+    .bind(card_type_code)
+    .fetch_optional(&mut *conn)
+    .await?;
+    Ok(found)
+}
+
+/// Whether `card_id` is this project's start card: a card of `card_type_code` on one of the
+/// project's boards. Archived cards still count, so a task reading the project's start run can
+/// still resolve after the card leaves the intake lane.
+pub async fn is_project_start_card_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    project_id: Uuid,
+    card_id: Uuid,
+    card_type_code: &str,
+) -> Result<bool, sqlx::Error> {
+    let found: bool = sqlx::query_scalar(
+        "SELECT EXISTS (
+            SELECT 1
+              FROM card c
+              JOIN board b ON b.tenant_id = c.tenant_id AND b.id = c.board_id
+              JOIN card_type t ON t.tenant_id = c.tenant_id AND t.id = c.card_type_id
+             WHERE c.tenant_id = $1 AND b.project_id = $2 AND c.id = $3 AND t.code = $4
+         )",
+    )
+    .bind(tenant.as_uuid())
+    .bind(project_id)
+    .bind(card_id)
+    .bind(card_type_code)
+    .fetch_one(&mut *conn)
+    .await?;
+    Ok(found)
+}
+
+/// Merge the engine-owned start fields into a project's `meta` without bumping its version.
+///
+/// The start state is a lifecycle fact written in the same transaction as the start card or
+/// run, not a user edit, so `projects.create` still answers version 1 after recording it. When
+/// `clear_reason` is true the pending reason fields are removed before `patch` is merged: a
+/// start that succeeded has no pending reason.
+pub async fn set_project_start_meta_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    id: Uuid,
+    patch: Value,
+    clear_reason: bool,
+) -> Result<(), sqlx::Error> {
+    sqlx::query(
+        "UPDATE project
+            SET meta = (
+                    CASE WHEN $4 THEN
+                        coalesce(meta, '{}'::jsonb) - 'start_reason' - 'start_detail'
+                    ELSE
+                        coalesce(meta, '{}'::jsonb)
+                    END
+                ) || $3::jsonb,
+                updated_at = now()
+          WHERE tenant_id = $1 AND id = $2",
+    )
+    .bind(tenant.as_uuid())
+    .bind(id)
+    .bind(patch)
+    .bind(clear_reason)
+    .execute(&mut *conn)
+    .await?;
+    Ok(())
+}
+
 // ── the S05 reads, the derived key and the close transition ─────────────────────────────
 
 /// One keyset page of projects, ordered by `(key, id)`.
@@ -685,16 +796,19 @@ pub async fn transition_project_status_tx(
 /// Reopen a closed project — the retrospective rework's one backward transition.
 ///
 /// Status-guarded exactly like [`close_project_tx`]: `None` means the project is absent or not
-/// `closed`. The reason and the decision reference are recorded under `meta.reopen_reason` and
-/// `meta.reopen_decision_ref`; the action that calls this refuses a project whose
-/// `meta.viability` is not `rework`, so the transition cannot be used to un-close a project that
-/// merely changed its mind.
+/// `closed`. The reason, the decision reference, the measured cost and the scope are recorded
+/// under `meta.reopen_reason`, `meta.reopen_decision_ref`, `meta.reopen_cost` and
+/// `meta.reopen_scope`; the action that calls this refuses a project whose `meta.viability` is
+/// not `rework`, so the transition cannot be used to un-close a project that merely changed its
+/// mind.
 pub async fn reopen_project_tx(
     conn: &mut PgConnection,
     tenant: TenantId,
     id: Uuid,
     reason: &str,
     decision_ref: &str,
+    cost: &str,
+    scope: &str,
 ) -> Result<Option<Project>, sqlx::Error> {
     let row: Option<ProjectRow> = sqlx::query_as(
         "UPDATE project
@@ -702,6 +816,8 @@ pub async fn reopen_project_tx(
                 meta = meta || jsonb_build_object(
                     'reopen_reason', $3::text,
                     'reopen_decision_ref', $4::text,
+                    'reopen_cost', $5::text,
+                    'reopen_scope', $6::text,
                     'reopened_at', now()
                 ),
                 version = version + 1,
@@ -714,6 +830,8 @@ pub async fn reopen_project_tx(
     .bind(id)
     .bind(reason)
     .bind(decision_ref)
+    .bind(cost)
+    .bind(scope)
     .fetch_optional(&mut *conn)
     .await?;
     Ok(row.map(Into::into))

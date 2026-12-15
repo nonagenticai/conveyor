@@ -155,7 +155,7 @@ async fn pi_tick_is_idempotent() {
     let db = common::TestDb::fresh().await;
     let f = fixture(&db).await;
 
-    let first = cadence::tick(&db.runtime, f.tenant)
+    let first = cadence::tick(&db.runtime, "conveyor", f.tenant)
         .await
         .expect("the first tick");
     assert_eq!(first.len(), 2, "one draft per backlog row");
@@ -169,7 +169,7 @@ async fn pi_tick_is_idempotent() {
     .expect("count drafted rows");
     assert_eq!(drafted, 2, "each draft names its backlog row");
 
-    let second = cadence::tick(&db.runtime, f.tenant)
+    let second = cadence::tick(&db.runtime, "conveyor", f.tenant)
         .await
         .expect("the second tick");
     assert!(second.is_empty(), "a second tick creates none");
