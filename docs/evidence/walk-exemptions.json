@@ -821,6 +821,13 @@
    "expires": "2027-03-10"
   },
   {
+   "surface": "meetings.schedule",
+   "disposition": "exempt",
+   "reason": "web-only: the console's idempotency-key manifest fixture names meetings.schedule (conveyor#2723); the meeting is scheduled from its type in the console's meetings screen, and the walk schedules none",
+   "signer": "conveyor#2781 delivery author",
+   "expires": "2027-03-15"
+  },
+  {
    "surface": "messages.list",
    "disposition": "plan",
    "reason": "web-first: the studio's thread surface; the walk's organisation wing adopts it with the meeting destination",
