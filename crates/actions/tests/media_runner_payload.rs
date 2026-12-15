@@ -568,3 +568,118 @@ async fn run_gherkin_card_mode_refuses_an_unknown_scenario_before_enqueue() {
     tx.commit().await.expect("commit");
     assert_eq!(jobs, 0, "a refused citation opens no browser session");
 }
+
+/// @verify=DF-U5.3 — a featured Background login, one shared context per feature and the
+/// select/upload/set_viewport/wait_for keywords reach the executor, with session and login sealed
+/// into job secrets rather than left in the payload.
+#[tokio::test]
+async fn gherkin_session_reuse_and_step_keywords() {
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    conveyor_store::seed::catalogue(&pg.owner)
+        .await
+        .expect("the catalogue seed");
+    let running = support::Running::start(&pg).await;
+
+    let feature = concat!(
+        "Feature: session reuse\n",
+        "\n",
+        "  Background:\n",
+        "    Given I open \"file:///tmp/login.html\"\n",
+        "    When I type \"alice\" into \"#user\"\n",
+        "    And I click \"#submit\"\n",
+        "\n",
+        "  Scenario: choose and upload\n",
+        "    Given I open \"file:///tmp/app.html\"\n",
+        "    When I select \"north\" from \"#region\"\n",
+        "    And I upload \"/tmp/report.txt\" into \"label=\"Upload\"\"\n",
+        "    And I set the viewport to 1280 x 720\n",
+        "    And I wait for \"text=\"Ready\"\" within 5000 ms\n",
+        "    Then I expect to see \"Uploaded\"\n",
+        "\n",
+        "  Scenario: reuse the session\n",
+        "    Given I open \"file:///tmp/app.html\"\n",
+        "    Then I expect to see \"Signed in\"\n",
+    );
+
+    let (status, body) = running
+        .invoke(
+            "media.run_gherkin",
+            "dev:alice",
+            json!({
+                "feature": feature,
+                "target_url": "file:///tmp/app.html",
+                "allow_network": true,
+                "session": {
+                    "cookies": [{
+                        "name": "sid",
+                        "value": "cookie-secret",
+                        "domain": "example.test",
+                        "path": "/"
+                    }],
+                    "origins": []
+                },
+                "login": {
+                    "url": "https://example.test/login",
+                    "username": "alice",
+                    "password": "password-secret",
+                    "username_selector": "#user",
+                    "password_selector": "#pass",
+                    "submit_selector": "#submit",
+                    "success_selector": "#home"
+                },
+                "viewport": {"width": 1280, "height": 720},
+                "video": true,
+                "marks": true
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{body}");
+
+    let payload = latest_payload(&pg, seeded.tenant, "media.run_gherkin").await;
+    let params = &payload["params"];
+    assert_eq!(
+        params["session"],
+        json!("inputs/session.storage-state.json"),
+        "the executor receives the work-directory session path: {payload}"
+    );
+    assert_eq!(
+        params["login"],
+        json!("inputs/login.json"),
+        "the executor receives the work-directory login path: {payload}"
+    );
+    let session_secret = params["session_secret"]
+        .as_str()
+        .expect("the session is sealed under a generated secret name");
+    let login_secret = params["login_secret"]
+        .as_str()
+        .expect("the login is sealed under a generated secret name");
+    assert!(session_secret.starts_with("media.session."), "{payload}");
+    assert!(login_secret.starts_with("media.login."), "{payload}");
+    let rendered = payload.to_string();
+    assert!(
+        !rendered.contains("cookie-secret"),
+        "the cookie never enters the job payload: {rendered}"
+    );
+    assert!(
+        !rendered.contains("password-secret"),
+        "the password never enters the job payload: {rendered}"
+    );
+    assert_eq!(params["viewport"]["width"], json!(1280), "{payload}");
+    assert_eq!(params["viewport"]["height"], json!(720), "{payload}");
+    assert_eq!(params["marks"], json!(true), "{payload}");
+    assert_eq!(params["video"], json!(true), "{payload}");
+    let feature = params["feature"].as_str().expect("the feature text");
+    assert!(feature.contains("Background:"), "{payload}");
+    for keyword in [
+        "I select",
+        "I upload",
+        "I set the viewport to",
+        "I wait for",
+    ] {
+        assert!(feature.contains(keyword), "{keyword}: {payload}");
+    }
+}

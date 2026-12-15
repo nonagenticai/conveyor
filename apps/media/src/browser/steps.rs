@@ -139,11 +139,12 @@ pub enum Locator {
     Role { role: String, name: Option<String> },
     Text(String),
     Label(String),
+    TestId(String),
 }
 
 impl Locator {
     /// Parse one selector string. CSS passes through (an optional `css=` prefix is stripped);
-    /// `role=`, `text=` and `label=` use the accessible locator grammar.
+    /// `role=`, `text=`, `label=` and `testid=` use the accessible locator grammar.
     pub fn parse(raw: &str) -> Result<Self, String> {
         let raw = raw.trim();
         if raw.is_empty() {
@@ -158,11 +159,198 @@ impl Locator {
         if let Some(rest) = raw.strip_prefix("label=") {
             return Ok(Locator::Label(parse_quoted(rest, "label")?));
         }
+        if let Some(rest) = raw.strip_prefix("testid=") {
+            return parse_testid(rest);
+        }
         let css = raw.strip_prefix("css=").unwrap_or(raw).trim();
         if css.is_empty() {
             return Err("must not be empty".to_string());
         }
         Ok(Locator::Css(css.to_string()))
+    }
+
+    /// A JavaScript expression evaluating to every element the locator matches, as an array.
+    pub fn find_all_js(&self) -> String {
+        match self {
+            Locator::Css(css) => {
+                format!("Array.from(document.querySelectorAll({}))", js_string(css))
+            }
+            Locator::Role { role, name } => {
+                let wanted_name = match name {
+                    Some(name) => js_string(name),
+                    None => "null".to_string(),
+                };
+                let script = r#"(() => {
+  const wantedRole = __ROLE__;
+  const wantedName = __NAME__;
+  const norm = (s) => (s || '').replace(/\s+/g, ' ').trim().toLowerCase();
+  const implicit = (el) => {
+    const explicit = el.getAttribute('role');
+    if (explicit) return explicit.toLowerCase();
+    const tag = el.tagName.toLowerCase();
+    if (tag === 'button') return 'button';
+    if (tag === 'a' && el.hasAttribute('href')) return 'link';
+    if (tag === 'input') {
+      const type = (el.getAttribute('type') || 'text').toLowerCase();
+      if (type === 'submit' || type === 'button' || type === 'reset') return 'button';
+      if (type === 'checkbox') return 'checkbox';
+      if (type === 'radio') return 'radio';
+      return 'textbox';
+    }
+    if (tag === 'textarea') return 'textbox';
+    if (tag === 'select') return 'combobox';
+    if (/^h[1-6]$/.test(tag)) return 'heading';
+    if (tag === 'img') return 'img';
+    if (tag === 'nav') return 'navigation';
+    if (tag === 'main') return 'main';
+    return null;
+  };
+  const nameOf = (el) => {
+    const aria = el.getAttribute('aria-label');
+    if (aria) return norm(aria);
+    const ids = el.getAttribute('aria-labelledby');
+    if (ids) {
+      const text = ids.split(/\s+/).map((id) => {
+        const node = document.getElementById(id);
+        return node ? node.innerText || node.textContent || '' : '';
+      }).join(' ');
+      if (norm(text)) return norm(text);
+    }
+    const tag = el.tagName.toLowerCase();
+    if (tag === 'input' || tag === 'textarea' || tag === 'select') {
+      if (el.labels && el.labels.length) {
+        const text = Array.from(el.labels).map((label) => label.innerText || '').join(' ');
+        if (norm(text)) return norm(text);
+      }
+      const placeholder = el.getAttribute('aria-placeholder') || el.getAttribute('placeholder');
+      if (placeholder) return norm(placeholder);
+    }
+    return norm(el.innerText || el.textContent || '');
+  };
+  const found = [];
+  for (const el of document.querySelectorAll('*')) {
+    if (implicit(el) !== wantedRole) continue;
+    if (wantedName !== null && nameOf(el) !== norm(wantedName)) continue;
+    found.push(el);
+  }
+  return found;
+})()"#;
+                script
+                    .replace("__ROLE__", &js_string(&role.to_ascii_lowercase()))
+                    .replace("__NAME__", &wanted_name)
+            }
+            Locator::Text(text) => {
+                let script = r#"(() => {
+  const norm = (s) => (s || '').replace(/\s+/g, ' ').trim().toLowerCase();
+  const wanted = norm(__TEXT__);
+  const matches = [];
+  for (const el of document.querySelectorAll('*')) {
+    const text = norm(el.innerText || el.textContent || '');
+    if (text.includes(wanted)) matches.push({ el: el, length: text.length });
+  }
+  if (matches.length === 0) return [];
+  let min = Infinity;
+  for (const item of matches) {
+    if (item.length < min) min = item.length;
+  }
+  const minimal = matches.filter((item) => item.length === min).map((item) => item.el);
+  return minimal.filter(
+    (el) => !minimal.some((other) => other !== el && el.contains(other))
+  );
+})()"#;
+                script.replace("__TEXT__", &js_string(text))
+            }
+            Locator::Label(label) => {
+                let script = r#"(() => {
+  const norm = (s) => (s || '').replace(/\s+/g, ' ').trim().toLowerCase();
+  const wanted = norm(__LABEL__);
+  const found = [];
+  const push = (el) => {
+    if (el && found.indexOf(el) === -1) found.push(el);
+  };
+  for (const node of document.querySelectorAll('label')) {
+    const text = norm(node.innerText || node.textContent || '');
+    if (text === wanted || text.includes(wanted)) {
+      if (node.control) push(node.control);
+      else push(node.querySelector('input,select,textarea,button,output'));
+    }
+  }
+  for (const el of document.querySelectorAll('[aria-label]')) {
+    if (norm(el.getAttribute('aria-label')) === wanted) push(el);
+  }
+  return found;
+})()"#;
+                script.replace("__LABEL__", &js_string(label))
+            }
+            Locator::TestId(id) => {
+                let script = r#"(() => {
+  const wanted = __TESTID__;
+  const found = [];
+  for (const el of document.querySelectorAll('[data-testid]')) {
+    if (el.getAttribute('data-testid') === wanted) found.push(el);
+  }
+  return found;
+})()"#;
+                script.replace("__TESTID__", &js_string(id))
+            }
+        }
+    }
+
+    /// How many elements the locator matches right now.
+    pub async fn count(&self, session: &mut Session, step: &str) -> Result<usize, CapabilityError> {
+        let script = format!(
+            "(() => {{ const list = {}; return Array.isArray(list) ? list.length : 0; }})()",
+            self.find_all_js()
+        );
+        let value = session.evaluate(&script, step).await?;
+        Ok(value.as_u64().unwrap_or(0) as usize)
+    }
+
+    /// Resolve the locator to a CSS selector the CDP input helpers can drive, refusing an
+    /// accessible locator that matches more than one element with the stable `selector_ambiguous`
+    /// code. A CSS locator is returned unchanged.
+    pub async fn resolve_unique(
+        &self,
+        session: &mut Session,
+        step: &str,
+    ) -> Result<String, CapabilityError> {
+        match self {
+            Locator::Css(css) => Ok(css.clone()),
+            other => {
+                static NEXT: AtomicU64 = AtomicU64::new(1);
+                let id = NEXT.fetch_add(1, Ordering::Relaxed);
+                let attr = id.to_string();
+                let selector = format!("[data-conveyor-loc=\"{id}\"]");
+                let script = format!(
+                    "(() => {{ const list = {}; if (!Array.isArray(list) || list.length === 0) return {{ count: 0 }}; if (list.length > 1) return {{ count: list.length }}; const el = list[0]; el.setAttribute('data-conveyor-loc', {}); return {{ count: 1, selector: {} }}; }})()",
+                    other.find_all_js(),
+                    js_string(&attr),
+                    js_string(&selector),
+                );
+                let value = session.evaluate(&script, step).await?;
+                let count = value.get("count").and_then(Value::as_u64).unwrap_or(0);
+                if count == 0 {
+                    return Err(CapabilityError::Failed(format!(
+                        "{step}: no element matched the locator"
+                    )));
+                }
+                if count > 1 {
+                    return Err(CapabilityError::refused(
+                        "selector_ambiguous",
+                        format!(
+                            "{step}: the locator matched {count} elements; use a more specific \
+                             locator"
+                        ),
+                    ));
+                }
+                match value.get("selector").and_then(Value::as_str) {
+                    Some(selector) => Ok(selector.to_string()),
+                    None => Err(CapabilityError::Failed(format!(
+                        "{step}: no element matched the locator"
+                    ))),
+                }
+            }
+        }
     }
 
     /// A JavaScript expression evaluating to the matching element or `null`.
@@ -268,6 +456,16 @@ impl Locator {
 }})()"#,
                 label = js_string(label),
             ),
+            Locator::TestId(id) => format!(
+                r#"(() => {{
+  const wanted = {id};
+  for (const el of document.querySelectorAll('[data-testid]')) {{
+    if (el.getAttribute('data-testid') === wanted) return el;
+  }}
+  return null;
+}})()"#,
+                id = js_string(id),
+            ),
         }
     }
 
@@ -355,6 +553,27 @@ fn parse_quoted(input: &str, label: &str) -> Result<String, String> {
         ));
     }
     Ok(out)
+}
+
+fn parse_testid(input: &str) -> Result<Locator, String> {
+    let input = input.trim();
+    if input.is_empty() {
+        return Err("testid= requires an id".to_string());
+    }
+    if input.starts_with('"') || input.starts_with('\'') {
+        let value = parse_quoted(input, "testid")?;
+        if value.is_empty() {
+            return Err("testid= must not be empty".to_string());
+        }
+        return Ok(Locator::TestId(value));
+    }
+    if input
+        .chars()
+        .any(|ch| ch.is_whitespace() || matches!(ch, '=' | '[' | ']' | '"' | '\''))
+    {
+        return Err("testid= requires one id token".to_string());
+    }
+    Ok(Locator::TestId(input.to_string()))
 }
 
 fn parse_role(rest: &str) -> Result<Locator, String> {

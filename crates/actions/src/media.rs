@@ -2400,8 +2400,16 @@ fn login_otp(login: Option<&Value>) -> Result<Option<&Value>, ActionError> {
 
 // ── media.run_gherkin ───────────────────────────────────────────────────────────────────
 
+/// The viewport the Gherkin browser runs at: even pixels within the documented bounds.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct GherkinViewportIn {
+    pub width: u32,
+    pub height: u32,
+}
+
 /// `media.run_gherkin` input — a Gherkin document and the page it runs against.
-#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+#[derive(Clone, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct RunGherkinIn {
     /// Stored documents this job's work directory must contain, keyed by the name the params
@@ -2440,6 +2448,55 @@ pub struct RunGherkinIn {
     /// The deployment's explicit permission to reach an `http(s)` URL.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub allow_network: Option<bool>,
+    /// A Playwright `storageState` JSON object applied to the shared browser context. Write-only:
+    /// sealed under a generated [`SESSION_SECRET_PREFIX`] name and only the work-directory path
+    /// (`inputs/session.storage-state.json`) plus the secret name reach the job.
+    #[serde(default, skip_serializing)]
+    #[schemars(extend("x-secret" = true))]
+    pub session: Option<Value>,
+    /// The login object `{url, username, password, username_selector, password_selector,
+    /// submit_selector, success_selector?, timeout_ms?}` driven once before the first scenario.
+    /// Write-only: sealed under a generated [`LOGIN_SECRET_PREFIX`] name; only the work-directory
+    /// path (`inputs/login.json`) and the secret name reach the job.
+    #[serde(default, skip_serializing)]
+    #[schemars(extend("x-secret" = true))]
+    pub login: Option<Value>,
+    /// The browser viewport `{width, height}`; alias `set_viewport` is accepted on input.
+    #[serde(
+        default,
+        alias = "set_viewport",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub viewport: Option<GherkinViewportIn>,
+    /// Request the executor's optional video output (accepted and validated).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub video: Option<bool>,
+    /// Report the scenario marks emitted by `I mark "<key>"` steps.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub marks: Option<bool>,
+}
+
+/// The session and login are secrets: no `{:?}`, log line or error may print a cookie or password.
+impl std::fmt::Debug for RunGherkinIn {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("RunGherkinIn")
+            .field("documents", &self.documents)
+            .field("card_id", &self.card_id)
+            .field("scenario", &self.scenario)
+            .field("feature", &self.feature)
+            .field("target_url", &self.target_url)
+            .field("timeout_per_test_ms", &self.timeout_per_test_ms)
+            .field("retries", &self.retries)
+            .field("screenshot_on_failure", &self.screenshot_on_failure)
+            .field("trace_on_failure", &self.trace_on_failure)
+            .field("allow_network", &self.allow_network)
+            .field("session", &self.session.as_ref().map(|_| "[redacted]"))
+            .field("login", &self.login.as_ref().map(|_| "[redacted]"))
+            .field("viewport", &self.viewport)
+            .field("video", &self.video)
+            .field("marks", &self.marks)
+            .finish()
+    }
 }
 
 impl RunGherkinIn {
@@ -2504,7 +2561,52 @@ impl RunGherkinIn {
                 "a network URL requires allow_network: true; the deployment grants it per kind",
             ));
         }
-        serde_json::to_value(self).map_err(|_| ActionError::internal())
+        if let Some(session) = &self.session
+            && !session.is_object()
+        {
+            return Err(invalid(
+                "session",
+                "must be the Playwright storageState JSON object",
+            ));
+        }
+        if let Some(login) = &self.login {
+            if !login.is_object() {
+                return Err(invalid(
+                    "login",
+                    "must be the login object the executor drives",
+                ));
+            }
+            if login.get("otp").is_some_and(|otp| !otp.is_null()) {
+                return Err(invalid(
+                    "login",
+                    "otp is not supported by media.run_gherkin; drive the challenge with steps",
+                ));
+            }
+        }
+        if let Some(viewport) = &self.viewport {
+            if viewport.width < 2 || !viewport.width.is_multiple_of(2) || viewport.width > 7680 {
+                return Err(invalid(
+                    "viewport.width",
+                    "must be an even integer in [2, 7680]",
+                ));
+            }
+            if viewport.height < 2 || !viewport.height.is_multiple_of(2) || viewport.height > 4320 {
+                return Err(invalid(
+                    "viewport.height",
+                    "must be an even integer in [2, 4320]",
+                ));
+            }
+        }
+        let session = self.session.is_some();
+        let login = self.login.is_some();
+        let mut params = serde_json::to_value(self).map_err(|_| ActionError::internal())?;
+        if session {
+            params["session"] = Value::String(format!("inputs/{SESSION_DOCUMENT}"));
+        }
+        if login {
+            params["login"] = Value::String(format!("inputs/{LOGIN_DOCUMENT}"));
+        }
+        Ok(params)
     }
 }
 
@@ -3232,8 +3334,39 @@ async fn media_run_gherkin(
     mut input: RunGherkinIn,
 ) -> Result<MediaJobOut, ActionError> {
     input.resolve(tx, ctx.tenant).await?;
+    for reserved in [SESSION_DOCUMENT, LOGIN_DOCUMENT] {
+        if input
+            .documents
+            .as_ref()
+            .is_some_and(|documents| documents.contains_key(reserved))
+        {
+            return Err(invalid(
+                "documents",
+                format!("{reserved:?} is reserved for a sealed input"),
+            ));
+        }
+    }
+    let session = input.session.clone();
+    let login = input.login.clone();
     let documents = input.documents.clone();
-    enqueue_job(tx, &ctx, RUN_GHERKIN, input.params()?, documents).await
+    let mut params = input.params()?;
+    if let Some(session) = session {
+        let name = format!("{SESSION_SECRET_PREFIX}{}", Uuid::now_v7());
+        let bytes = serde_json::to_vec(&session).map_err(|_| ActionError::internal())?;
+        store::secret::create_secret_tx(&mut *tx, ctx.tenant, &name, &bytes, SESSION_SECRET_SCOPE)
+            .await
+            .map_err(|error| crate::documents::secret_error(error, RUN_GHERKIN))?;
+        params["session_secret"] = Value::String(name);
+    }
+    if let Some(login) = login {
+        let name = format!("{LOGIN_SECRET_PREFIX}{}", Uuid::now_v7());
+        let bytes = serde_json::to_vec(&login).map_err(|_| ActionError::internal())?;
+        store::secret::create_secret_tx(&mut *tx, ctx.tenant, &name, &bytes, SESSION_SECRET_SCOPE)
+            .await
+            .map_err(|error| crate::documents::secret_error(error, RUN_GHERKIN))?;
+        params["login_secret"] = Value::String(name);
+    }
+    enqueue_job(tx, &ctx, RUN_GHERKIN, params, documents).await
 }
 
 /// Render a timeline-derived render plan: segments, concat and the audio master (M5V W5).
