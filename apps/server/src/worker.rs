@@ -911,8 +911,22 @@ async fn dispatch(
                 .map_err(JobFailure::permanent)?;
             let minter = LicenceSyncClient::with_credentials(base, creds)
                 .map_err(|error| JobFailure::permanent(format!("bundle minter client: {error}")))?;
+            // The standalone `conveyor` licence token mints as the session client. An absent
+            // credential is not fatal to the whole tick: the other rows still refresh and the
+            // `image_gen.token` row reports the named refusal.
+            let session_client =
+                match config.session_client_credentials() {
+                    Ok(creds) => Some(LicenceSyncClient::with_credentials(base, creds).map_err(
+                        |error| JobFailure::permanent(format!("session client: {error}")),
+                    )?),
+                    Err(_) => None,
+                };
+            let clients = crate::admin::upstream_tokens::MintClients {
+                bundle_minter: Some(&minter),
+                session_client: session_client.as_ref(),
+            };
             let report =
-                crate::admin::upstream_tokens::refresh_minted_tokens(pool, &minter, tenant).await;
+                crate::admin::upstream_tokens::refresh_minted_tokens(pool, clients, tenant).await;
             for filled in &report.refreshed {
                 tracing::info!(
                     tenant = %tenant,
@@ -926,6 +940,13 @@ async fn dispatch(
                     tenant = %tenant,
                     secret = *secret,
                     "upstream_token.refresh skipped a BYO/raw row"
+                );
+            }
+            for secret in &report.kept {
+                tracing::debug!(
+                    tenant = %tenant,
+                    secret = *secret,
+                    "upstream_token.refresh kept a fresh licence token"
                 );
             }
             for (secret, error) in &report.failed {

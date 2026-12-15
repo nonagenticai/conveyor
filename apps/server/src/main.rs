@@ -1214,10 +1214,11 @@ async fn admin(command: AdminCommand) -> Result<(), RunError> {
                 })?;
                 admin::upstream_tokens::TokenSource::Byo(line.trim().as_bytes().to_vec())
             };
-            // The mint authenticates as `conveyor-bundle-minter`, its own platform-owned client.
-            // The backend's credential is not a fallback: the licences mint route is owner-scoped
-            // and `conveyor-backend` belongs to a different owner, so it would be refused anyway.
-            let minter = match &source {
+            // Two licences clients: `conveyor-bundle-minter` for the bundle-held apps and
+            // `conveyor-channel` (the session client) for the standalone `conveyor` app licence.
+            // Neither falls back to the backend credential. A credential that is absent is
+            // passed as None; `fill` refuses the service that needs it with the named setting.
+            let (bundle_minter, session_client) = match &source {
                 admin::upstream_tokens::TokenSource::Mint => {
                     let base = config.licences_base_url.as_deref().ok_or_else(|| {
                         RunError::Refused(
@@ -1225,21 +1226,35 @@ async fn admin(command: AdminCommand) -> Result<(), RunError> {
                                 .to_owned(),
                         )
                     })?;
-                    let creds = config
-                        .bundle_minter_credentials()
-                        .map_err(RunError::Refused)?;
-                    Some(
-                        conveyor_auth::LicenceSyncClient::with_credentials(base, creds).map_err(
-                            |error| RunError::Refused(format!("licences client: {error}")),
-                        )?,
+                    let client_for = |creds: Result<conveyor_auth::ClientCredentials, String>| -> Result<
+                        Option<conveyor_auth::LicenceSyncClient>,
+                        RunError,
+                    > {
+                        match creds {
+                            Ok(creds) => {
+                                conveyor_auth::LicenceSyncClient::with_credentials(base, creds)
+                                    .map(Some)
+                                    .map_err(|error| {
+                                        RunError::Refused(format!("licences client: {error}"))
+                                    })
+                            }
+                            Err(_) => Ok(None),
+                        }
+                    };
+                    (
+                        client_for(config.bundle_minter_credentials())?,
+                        client_for(config.session_client_credentials())?,
                     )
                 }
-                admin::upstream_tokens::TokenSource::Byo(_) => None,
+                admin::upstream_tokens::TokenSource::Byo(_) => (None, None),
             };
-            let filled =
-                admin::upstream_tokens::fill(&pool, minter.as_ref(), &tenant, service, source)
-                    .await
-                    .map_err(RunError::Refused)?;
+            let clients = admin::upstream_tokens::MintClients {
+                bundle_minter: bundle_minter.as_ref(),
+                session_client: session_client.as_ref(),
+            };
+            let filled = admin::upstream_tokens::fill(&pool, clients, &tenant, service, source)
+                .await
+                .map_err(RunError::Refused)?;
             println!(
                 "{}",
                 serde_json::json!({

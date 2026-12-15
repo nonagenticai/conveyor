@@ -103,6 +103,11 @@ pub struct Config {
     pub bundle_minter_client_id: Option<String>,
     /// `BUNDLE_MINTER_CLIENT_SECRET` — that client's secret.
     pub bundle_minter_client_secret: Option<Secret>,
+    /// `CONVEYOR_SESSION_CLIENT_ID` — the session channel's client (`conveyor-channel`), which
+    /// holds `license-manager` and mints on a standalone app licence (`POST /licenses/{id}/tokens`).
+    pub session_client_id: Option<String>,
+    /// `CONVEYOR_SESSION_CLIENT_SECRET` — that client's secret.
+    pub session_client_secret: Option<Secret>,
     /// `PROVISIONING_BASE_URL` — the Platform wizard's provision call.
     pub provisioning_base_url: Option<String>,
     /// `BILLING_BASE_URL` — the cost/usage reads.
@@ -227,6 +232,8 @@ impl Config {
             service_client_secret: get("SERVICE_CLIENT_SECRET").map(Secret),
             bundle_minter_client_id: get("BUNDLE_MINTER_CLIENT_ID"),
             bundle_minter_client_secret: get("BUNDLE_MINTER_CLIENT_SECRET").map(Secret),
+            session_client_id: get("CONVEYOR_SESSION_CLIENT_ID"),
+            session_client_secret: get("CONVEYOR_SESSION_CLIENT_SECRET").map(Secret),
             provisioning_base_url: get("PROVISIONING_BASE_URL"),
             billing_base_url: get("BILLING_BASE_URL"),
             keycloak_admin_url: get("KEYCLOAK_ADMIN_URL"),
@@ -303,6 +310,36 @@ impl Config {
             secret,
         )
         .map_err(|error| format!("bundle minter credential: {error}"))
+    }
+
+    /// The session channel's credential (`conveyor-channel`), or the name of the setting it is
+    /// missing.
+    ///
+    /// Used to mint a standalone app licence's token (`POST /licenses/{id}/tokens`): the client
+    /// holds `license-manager` and its owner issues the `conveyor` app. A missing setting is the
+    /// error — never a fallback to [`Self::service_credentials`], which does not hold the mint
+    /// role.
+    pub fn session_client_credentials(&self) -> Result<conveyor_auth::ClientCredentials, String> {
+        let missing = |name: &str| format!("session client credential not configured: {name}");
+        let client_id = self
+            .session_client_id
+            .as_deref()
+            .map(str::trim)
+            .filter(|value| !value.is_empty())
+            .ok_or_else(|| missing("CONVEYOR_SESSION_CLIENT_ID"))?;
+        let secret = self
+            .session_client_secret
+            .as_ref()
+            .map(Secret::expose)
+            .map(str::trim)
+            .filter(|value| !value.is_empty())
+            .ok_or_else(|| missing("CONVEYOR_SESSION_CLIENT_SECRET"))?;
+        conveyor_auth::ClientCredentials::new(
+            self.service_token_url.as_deref().unwrap_or_default(),
+            client_id,
+            secret,
+        )
+        .map_err(|error| format!("session client credential: {error}"))
     }
 
     /// The realm-`conveyor` admin credential. Its token endpoint is derived from the realm
@@ -701,6 +738,43 @@ mod tests {
         assert_eq!(
             c.bundle_minter_credentials().unwrap_err(),
             "bundle minter credential not configured: BUNDLE_MINTER_CLIENT_ID"
+        );
+    }
+
+    /// The session client (conveyor-channel) is its own credential and never falls back to the
+    /// backend: a missing setting names the variable.
+    #[test]
+    fn the_session_client_uses_its_own_credential_and_refuses_without_one() {
+        const TOKEN_URL: &str =
+            "https://auth.example/realms/secure-apps/protocol/openid-connect/token";
+
+        let c = cfg(&[
+            ("SERVICE_TOKEN_URL", TOKEN_URL),
+            ("CONVEYOR_SESSION_CLIENT_ID", "conveyor-channel"),
+            ("CONVEYOR_SESSION_CLIENT_SECRET", "channel-secret"),
+        ])
+        .unwrap();
+        assert_eq!(
+            c.session_client_credentials().unwrap().client_id(),
+            "conveyor-channel"
+        );
+
+        let c = cfg(&[
+            ("SERVICE_TOKEN_URL", TOKEN_URL),
+            ("SERVICE_CLIENT_ID", "conveyor-backend"),
+            ("SERVICE_CLIENT_SECRET", "backend-secret"),
+            ("CONVEYOR_SESSION_CLIENT_ID", "conveyor-channel"),
+        ])
+        .unwrap();
+        assert_eq!(
+            c.session_client_credentials().unwrap_err(),
+            "session client credential not configured: CONVEYOR_SESSION_CLIENT_SECRET"
+        );
+
+        let c = cfg(&[("SERVICE_TOKEN_URL", TOKEN_URL)]).unwrap();
+        assert_eq!(
+            c.session_client_credentials().unwrap_err(),
+            "session client credential not configured: CONVEYOR_SESSION_CLIENT_ID"
         );
     }
 }
