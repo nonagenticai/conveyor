@@ -337,13 +337,18 @@ async fn environment_probe_reports_health_login_and_missing_user() {
                 {"path": "/admin", "kind": "login_chain", "expect_status": 302, "expect_redirect_contains": "/login"},
                 {"path": "/login", "kind": "login_chain", "expect_status": 200}
             ],
-            "identity": identity_input(
-                Some("identity-admin-missing"),
-                json!([
+            "identity": {
+                "credential_secret": "identity-admin-missing",
+                "realm": "demo",
+                "client": "demo-web",
+                "claim_names": ["email", "role"],
+                "role_values": ["operator"],
+                "users": [
                     {"username": "demo.operator", "roles": ["operator"], "groups": ["demo-staff"], "attributes": {"department": "care"}},
                     {"username": "demo.missing", "roles": ["operator"], "groups": ["demo-staff"], "attributes": {"department": "care"}}
-                ])
-            )
+                ],
+                "check_mfa": true
+            }
         }),
     )
     .await;
