@@ -134,7 +134,7 @@ impl WindowError {
     /// The input field that failed to parse.
     pub fn field(&self) -> &'static str {
         match self {
-            Self::InvalidTimestamp { field } => *field,
+            Self::InvalidTimestamp { field } => field,
         }
     }
 }
@@ -505,9 +505,7 @@ fn secret_pattern_hit(text: &str) -> bool {
 
 fn private_reference_hit(text: &str) -> bool {
     for matched in HTTP_URL.find_iter(text) {
-        let candidate = matched
-            .as_str()
-            .trim_end_matches(|character: char| matches!(character, '.' | ',' | ';' | ':'));
+        let candidate = matched.as_str().trim_end_matches(['.', ',', ';', ':']);
         if let Ok(parsed) = Url::parse(candidate)
             && let Some(host) = parsed.host_str()
         {
@@ -614,7 +612,7 @@ pub fn extract_confirmation_link(html: &str) -> Option<String> {
     CONFIRM_LINK.find(html).map(|found| {
         found
             .as_str()
-            .trim_end_matches(|character: char| matches!(character, '.' | ',' | ';' | '"' | '\''))
+            .trim_end_matches(['.', ',', ';', '"', '\''])
             .to_owned()
     })
 }
