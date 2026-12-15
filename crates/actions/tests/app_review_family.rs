@@ -810,8 +810,9 @@ async fn script_record_compile() {
         .expect("the recording job id")
         .parse()
         .expect("job uuid");
+    let record_sha = "11".repeat(32);
     fixture
-        .complete_job(record_job, "app-walkthrough.mp4", &"11".repeat(32), 2048)
+        .complete_job(record_job, "app-walkthrough.mp4", &record_sha, 2048)
         .await;
 
     // app_review_compile: the recorded walkthrough compiles into the review video.
@@ -841,8 +842,9 @@ async fn script_record_compile() {
         .expect("the compile job id")
         .parse()
         .expect("job uuid");
+    let compile_sha = "12".repeat(32);
     fixture
-        .complete_job(compile_job, "app-review.mp4", &"12".repeat(32), 4096)
+        .complete_job(compile_job, "app-review.mp4", &compile_sha, 4096)
         .await;
     let (status, delivered) = fixture
         .invoke(
