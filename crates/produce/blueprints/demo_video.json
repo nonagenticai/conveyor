@@ -19,7 +19,7 @@
     },
     { "id": "narration", "action": "produce.speech", "params": {} },
     { "id": "slides", "action": "decks.render", "params": {} },
-    { "id": "render", "action": "media.compile_video", "params": {} },
+    { "id": "render", "action": "media.compile_video", "params": {"shots": "{{ run.inputs.phases.render.shots }}", "cadence": "{{ run.inputs.phases.render.cadence }}", "width": "{{ run.inputs.phases.render.width }}", "height": "{{ run.inputs.phases.render.height }}", "name": "{{ run.inputs.phases.render.name }}"} },
     { "id": "publish", "action": "youtube.upload", "params": {} }
   ],
   "unresolved": []

@@ -72,7 +72,25 @@
       "stage": "compile",
       "kind": "procedure",
       "action": "media.compile_video",
-      "params": {}
+      "params": {
+        "handler": "ActionReelCompileStage",
+        "provider_slots": [],
+        "depends_on": [
+          "graphics_design",
+          "narrate"
+        ],
+        "parallel_group": null,
+        "pause_after": false,
+        "timeout_seconds": 11500,
+        "width": "{{ run.inputs.phases.compile.width }}",
+        "height": "{{ run.inputs.phases.compile.height }}",
+        "cadence": "{{ run.inputs.phases.compile.cadence }}",
+        "format": "{{ run.inputs.phases.compile.format }}",
+        "shots": "{{ run.inputs.phases.compile.shots }}",
+        "documents": "{{ run.inputs.phases.compile.documents }}",
+        "name": "{{ run.inputs.phases.compile.name }}",
+        "emit_shot_timeline": "{{ run.inputs.phases.compile.emit_shot_timeline }}"
+      }
     },
     {
       "id": "PR-P27",
@@ -80,7 +98,26 @@
       "stage": "render_manifest",
       "kind": "procedure",
       "action": "produce.deliver",
-      "params": {}
+      "params": {
+        "handler": "ActionReelRenderManifestStage",
+        "provider_slots": [],
+        "depends_on": [
+          "compile"
+        ],
+        "parallel_group": null,
+        "pause_after": false,
+        "timeout_seconds": 120,
+        "documents": "{{ run.inputs.phases.render_manifest.documents }}",
+        "title": "{{ run.inputs.phases.render_manifest.title }}",
+        "notes": "{{ run.inputs.phases.render_manifest.notes }}",
+        "idempotency_key": "{{ run.inputs.phases.render_manifest.idempotency_key }}",
+        "record_fields": [
+          "document_id",
+          "content_hash",
+          "size_bytes"
+        ],
+        "idempotent": true
+      }
     },
     {
       "id": "PR-P28",
@@ -120,7 +157,24 @@
       "stage": "app_review_compile",
       "kind": "procedure",
       "action": "media.compile_video",
-      "params": {}
+      "params": {
+        "handler": "AppReviewCompileStage",
+        "provider_slots": [],
+        "depends_on": [
+          "app_review_record"
+        ],
+        "parallel_group": null,
+        "pause_after": false,
+        "timeout_seconds": 11500,
+        "width": "{{ run.inputs.phases.app_review_compile.width }}",
+        "height": "{{ run.inputs.phases.app_review_compile.height }}",
+        "cadence": "{{ run.inputs.phases.app_review_compile.cadence }}",
+        "format": "{{ run.inputs.phases.app_review_compile.format }}",
+        "shots": "{{ run.inputs.phases.app_review_compile.shots }}",
+        "documents": "{{ run.inputs.phases.app_review_compile.documents }}",
+        "name": "{{ run.inputs.phases.app_review_compile.name }}",
+        "emit_shot_timeline": "{{ run.inputs.phases.app_review_compile.emit_shot_timeline }}"
+      }
     },
     {
       "id": "PR-P33",
@@ -192,7 +246,23 @@
       "stage": "audiobook_stitch",
       "kind": "procedure",
       "action": "media.concat_audio",
-      "params": {}
+      "params": {
+        "handler": "AudiobookStitchStage",
+        "provider_slots": [
+          "tts"
+        ],
+        "depends_on": [
+          "audiobook_narrate",
+          "audiobook_qa"
+        ],
+        "parallel_group": null,
+        "pause_after": false,
+        "timeout_seconds": 3600,
+        "clips": "{{ run.inputs.phases.audiobook_stitch.clips }}",
+        "output_format": "{{ run.inputs.phases.audiobook_stitch.output_format }}",
+        "gap_ms": "{{ run.inputs.phases.audiobook_stitch.gap_ms }}",
+        "container": "{{ run.inputs.phases.audiobook_stitch.container }}"
+      }
     },
     {
       "id": "PR-P42",
@@ -224,7 +294,24 @@
       "stage": "course_compile_lessons",
       "kind": "procedure",
       "action": "media.compile_video",
-      "params": {}
+      "params": {
+        "handler": "CourseCompileLessonsStage",
+        "provider_slots": [],
+        "depends_on": [
+          "course_outline"
+        ],
+        "parallel_group": null,
+        "pause_after": false,
+        "timeout_seconds": 14400,
+        "width": "{{ run.inputs.phases.course_compile_lessons.width }}",
+        "height": "{{ run.inputs.phases.course_compile_lessons.height }}",
+        "cadence": "{{ run.inputs.phases.course_compile_lessons.cadence }}",
+        "format": "{{ run.inputs.phases.course_compile_lessons.format }}",
+        "shots": "{{ run.inputs.phases.course_compile_lessons.shots }}",
+        "documents": "{{ run.inputs.phases.course_compile_lessons.documents }}",
+        "name": "{{ run.inputs.phases.course_compile_lessons.name }}",
+        "emit_shot_timeline": "{{ run.inputs.phases.course_compile_lessons.emit_shot_timeline }}"
+      }
     },
     {
       "id": "PR-P46",
@@ -232,7 +319,30 @@
       "stage": "course_stitch",
       "kind": "procedure",
       "action": "media.compile_video",
-      "params": {}
+      "params": {
+        "handler": "CourseStitchStage",
+        "provider_slots": [
+          "asr"
+        ],
+        "depends_on": [
+          "course_compile_lessons"
+        ],
+        "parallel_group": null,
+        "pause_after": false,
+        "timeout_seconds": 11500,
+        "width": "{{ run.inputs.phases.course_stitch.width }}",
+        "height": "{{ run.inputs.phases.course_stitch.height }}",
+        "cadence": "{{ run.inputs.phases.course_stitch.cadence }}",
+        "format": "{{ run.inputs.phases.course_stitch.format }}",
+        "shots": "{{ run.inputs.phases.course_stitch.shots }}",
+        "documents": "{{ run.inputs.phases.course_stitch.documents }}",
+        "name": "{{ run.inputs.phases.course_stitch.name }}",
+        "emit_shot_timeline": "{{ run.inputs.phases.course_stitch.emit_shot_timeline }}",
+        "chapter_order": "{{ run.inputs.phases.course_stitch.chapter_order }}",
+        "lesson_order": "{{ run.inputs.phases.course_stitch.lesson_order }}",
+        "transition": "{{ run.inputs.phases.course_stitch.transition }}",
+        "chapters": "{{ run.inputs.phases.course_stitch.chapters }}"
+      }
     },
     {
       "id": "PR-P47",
@@ -256,7 +366,21 @@
       "stage": "course_thumbnail",
       "kind": "procedure",
       "action": "media.thumbnail",
-      "params": {}
+      "params": {
+        "handler": "CourseThumbnailStage",
+        "provider_slots": [
+          "image"
+        ],
+        "depends_on": [
+          "course_outline"
+        ],
+        "parallel_group": null,
+        "pause_after": false,
+        "timeout_seconds": 1300,
+        "video_url": "{{ run.inputs.phases.course_thumbnail.video_url }}",
+        "count": "{{ run.inputs.phases.course_thumbnail.count }}",
+        "format": "{{ run.inputs.phases.course_thumbnail.format }}"
+      }
     },
     {
       "id": "PR-P50",
@@ -312,7 +436,25 @@
       "stage": "cro_audit_compile",
       "kind": "procedure",
       "action": "media.compile_video",
-      "params": {}
+      "params": {
+        "handler": "CroAuditCompileStage",
+        "provider_slots": [],
+        "depends_on": [
+          "cro_audit_narrate",
+          "cro_audit_record"
+        ],
+        "parallel_group": null,
+        "pause_after": false,
+        "timeout_seconds": 11500,
+        "width": "{{ run.inputs.phases.cro_audit_compile.width }}",
+        "height": "{{ run.inputs.phases.cro_audit_compile.height }}",
+        "cadence": "{{ run.inputs.phases.cro_audit_compile.cadence }}",
+        "format": "{{ run.inputs.phases.cro_audit_compile.format }}",
+        "shots": "{{ run.inputs.phases.cro_audit_compile.shots }}",
+        "documents": "{{ run.inputs.phases.cro_audit_compile.documents }}",
+        "name": "{{ run.inputs.phases.cro_audit_compile.name }}",
+        "emit_shot_timeline": "{{ run.inputs.phases.cro_audit_compile.emit_shot_timeline }}"
+      }
     },
     {
       "id": "PR-P57",
@@ -400,7 +542,30 @@
       "stage": "demo_video_compile",
       "kind": "procedure",
       "action": "media.compile_video",
-      "params": {}
+      "params": {
+        "handler": "DemoVideoCompileStage",
+        "provider_slots": [
+          "llm",
+          "tts",
+          "asr"
+        ],
+        "depends_on": [
+          "demo_video_narrate",
+          "demo_video_record",
+          "demo_video_footage_direction"
+        ],
+        "parallel_group": null,
+        "pause_after": false,
+        "timeout_seconds": 11500,
+        "width": "{{ run.inputs.phases.demo_video_compile.width }}",
+        "height": "{{ run.inputs.phases.demo_video_compile.height }}",
+        "cadence": "{{ run.inputs.phases.demo_video_compile.cadence }}",
+        "format": "{{ run.inputs.phases.demo_video_compile.format }}",
+        "shots": "{{ run.inputs.phases.demo_video_compile.shots }}",
+        "documents": "{{ run.inputs.phases.demo_video_compile.documents }}",
+        "name": "{{ run.inputs.phases.demo_video_compile.name }}",
+        "emit_shot_timeline": "{{ run.inputs.phases.demo_video_compile.emit_shot_timeline }}"
+      }
     },
     {
       "id": "PR-P68",
@@ -416,7 +581,33 @@
       "stage": "demo_video_encode_master",
       "kind": "procedure",
       "action": "media.compile_video",
-      "params": {}
+      "params": {
+        "handler": "EncodeMasterStage",
+        "provider_slots": [
+          "llm",
+          "tts",
+          "asr"
+        ],
+        "depends_on": [
+          "demo_video_footage_critique"
+        ],
+        "parallel_group": null,
+        "pause_after": false,
+        "timeout_seconds": 2500,
+        "width": "{{ run.inputs.phases.demo_video_encode_master.width }}",
+        "height": "{{ run.inputs.phases.demo_video_encode_master.height }}",
+        "cadence": "{{ run.inputs.phases.demo_video_encode_master.cadence }}",
+        "format": "{{ run.inputs.phases.demo_video_encode_master.format }}",
+        "shots": "{{ run.inputs.phases.demo_video_encode_master.shots }}",
+        "documents": "{{ run.inputs.phases.demo_video_encode_master.documents }}",
+        "name": "{{ run.inputs.phases.demo_video_encode_master.name }}",
+        "emit_shot_timeline": "{{ run.inputs.phases.demo_video_encode_master.emit_shot_timeline }}",
+        "mastering": "{{ run.inputs.phases.demo_video_encode_master.mastering }}",
+        "loudness_lufs": "{{ run.inputs.phases.demo_video_encode_master.loudness_lufs }}",
+        "true_peak_db": "{{ run.inputs.phases.demo_video_encode_master.true_peak_db }}",
+        "bitrate_mode": "{{ run.inputs.phases.demo_video_encode_master.bitrate_mode }}",
+        "codec": "{{ run.inputs.phases.demo_video_encode_master.codec }}"
+      }
     },
     {
       "id": "PR-P70",
@@ -440,7 +631,26 @@
       "stage": "render_manifest",
       "kind": "procedure",
       "action": "produce.deliver",
-      "params": {}
+      "params": {
+        "handler": "RenderManifestStage",
+        "provider_slots": [],
+        "depends_on": [
+          "final_critique"
+        ],
+        "parallel_group": null,
+        "pause_after": false,
+        "timeout_seconds": 120,
+        "documents": "{{ run.inputs.phases.render_manifest.documents }}",
+        "title": "{{ run.inputs.phases.render_manifest.title }}",
+        "notes": "{{ run.inputs.phases.render_manifest.notes }}",
+        "idempotency_key": "{{ run.inputs.phases.render_manifest.idempotency_key }}",
+        "record_fields": [
+          "document_id",
+          "content_hash",
+          "size_bytes"
+        ],
+        "idempotent": true
+      }
     },
     {
       "id": "PR-P73",
@@ -480,7 +690,30 @@
       "stage": "video_render",
       "kind": "procedure",
       "action": "media.compile_video",
-      "params": {}
+      "params": {
+        "handler": "VideoRenderStage",
+        "provider_slots": [],
+        "depends_on": [
+          "storyboard_draft",
+          "ai_image_gen",
+          "narrate",
+          "source_ingest",
+          "media_discovery",
+          "ai_video_gen",
+          "motion_graphics_gen"
+        ],
+        "parallel_group": null,
+        "pause_after": false,
+        "timeout_seconds": 11500,
+        "width": "{{ run.inputs.phases.video_render.width }}",
+        "height": "{{ run.inputs.phases.video_render.height }}",
+        "cadence": "{{ run.inputs.phases.video_render.cadence }}",
+        "format": "{{ run.inputs.phases.video_render.format }}",
+        "shots": "{{ run.inputs.phases.video_render.shots }}",
+        "documents": "{{ run.inputs.phases.video_render.documents }}",
+        "name": "{{ run.inputs.phases.video_render.name }}",
+        "emit_shot_timeline": "{{ run.inputs.phases.video_render.emit_shot_timeline }}"
+      }
     },
     {
       "id": "PR-P78",
@@ -576,7 +809,28 @@
       "stage": "lesson_compile",
       "kind": "procedure",
       "action": "media.compile_video",
-      "params": {}
+      "params": {
+        "handler": "LessonCompileStage",
+        "provider_slots": [],
+        "depends_on": [
+          "lesson_narrate",
+          "lesson_record",
+          "source_ingest",
+          "media_discovery",
+          "ai_video_gen"
+        ],
+        "parallel_group": null,
+        "pause_after": false,
+        "timeout_seconds": 11500,
+        "width": "{{ run.inputs.phases.lesson_compile.width }}",
+        "height": "{{ run.inputs.phases.lesson_compile.height }}",
+        "cadence": "{{ run.inputs.phases.lesson_compile.cadence }}",
+        "format": "{{ run.inputs.phases.lesson_compile.format }}",
+        "shots": "{{ run.inputs.phases.lesson_compile.shots }}",
+        "documents": "{{ run.inputs.phases.lesson_compile.documents }}",
+        "name": "{{ run.inputs.phases.lesson_compile.name }}",
+        "emit_shot_timeline": "{{ run.inputs.phases.lesson_compile.emit_shot_timeline }}"
+      }
     },
     {
       "id": "PR-P90",
@@ -656,7 +910,36 @@
       "stage": "promo_render",
       "kind": "procedure",
       "action": "media.compile_video",
-      "params": {}
+      "params": {
+        "handler": "PromoRenderStage",
+        "provider_slots": [],
+        "depends_on": [
+          "promo_storyboard",
+          "ai_image_gen",
+          "promo_narrate",
+          "site_capture",
+          "promo_visual_director",
+          "promo_slides",
+          "promo_html",
+          "source_ingest",
+          "media_discovery",
+          "ai_video_gen",
+          "motion_graphics_gen",
+          "promo_sound_director",
+          "promo_footage_direction"
+        ],
+        "parallel_group": null,
+        "pause_after": false,
+        "timeout_seconds": 11500,
+        "width": "{{ run.inputs.phases.promo_render.width }}",
+        "height": "{{ run.inputs.phases.promo_render.height }}",
+        "cadence": "{{ run.inputs.phases.promo_render.cadence }}",
+        "format": "{{ run.inputs.phases.promo_render.format }}",
+        "shots": "{{ run.inputs.phases.promo_render.shots }}",
+        "documents": "{{ run.inputs.phases.promo_render.documents }}",
+        "name": "{{ run.inputs.phases.promo_render.name }}",
+        "emit_shot_timeline": "{{ run.inputs.phases.promo_render.emit_shot_timeline }}"
+      }
     },
     {
       "id": "PR-P100",
@@ -736,7 +1019,23 @@
       "stage": "promo_html",
       "kind": "procedure",
       "action": "media.render_html",
-      "params": {}
+      "params": {
+        "handler": "PromoHtmlStage",
+        "provider_slots": [],
+        "depends_on": [
+          "promo_script"
+        ],
+        "parallel_group": null,
+        "pause_after": false,
+        "timeout_seconds": 1800,
+        "html": "{{ run.inputs.phases.promo_html.html }}",
+        "input": "{{ run.inputs.phases.promo_html.input }}",
+        "format": "{{ run.inputs.phases.promo_html.format }}",
+        "width": "{{ run.inputs.phases.promo_html.width }}",
+        "height": "{{ run.inputs.phases.promo_html.height }}",
+        "wait_ms": "{{ run.inputs.phases.promo_html.wait_ms }}",
+        "name": "{{ run.inputs.phases.promo_html.name }}"
+      }
     },
     {
       "id": "PR-P110",
@@ -840,7 +1139,25 @@
       "stage": "seo_audit_compile",
       "kind": "procedure",
       "action": "media.compile_video",
-      "params": {}
+      "params": {
+        "handler": "SeoAuditCompileStage",
+        "provider_slots": [],
+        "depends_on": [
+          "seo_audit_narrate",
+          "seo_audit_record"
+        ],
+        "parallel_group": null,
+        "pause_after": false,
+        "timeout_seconds": 11500,
+        "width": "{{ run.inputs.phases.seo_audit_compile.width }}",
+        "height": "{{ run.inputs.phases.seo_audit_compile.height }}",
+        "cadence": "{{ run.inputs.phases.seo_audit_compile.cadence }}",
+        "format": "{{ run.inputs.phases.seo_audit_compile.format }}",
+        "shots": "{{ run.inputs.phases.seo_audit_compile.shots }}",
+        "documents": "{{ run.inputs.phases.seo_audit_compile.documents }}",
+        "name": "{{ run.inputs.phases.seo_audit_compile.name }}",
+        "emit_shot_timeline": "{{ run.inputs.phases.seo_audit_compile.emit_shot_timeline }}"
+      }
     },
     {
       "id": "PR-P123",
@@ -944,7 +1261,32 @@
       "stage": "demo_video_compile",
       "kind": "procedure",
       "action": "media.compile_video",
-      "params": {}
+      "params": {
+        "handler": "DemoVideoCompileStage",
+        "provider_slots": [
+          "llm",
+          "tts",
+          "asr"
+        ],
+        "depends_on": [
+          "demo_video_narrate",
+          "demo_video_record",
+          "showcase_slides",
+          "demo_video_sound_director",
+          "demo_video_footage_direction"
+        ],
+        "parallel_group": null,
+        "pause_after": false,
+        "timeout_seconds": 11500,
+        "width": "{{ run.inputs.phases.demo_video_compile.width }}",
+        "height": "{{ run.inputs.phases.demo_video_compile.height }}",
+        "cadence": "{{ run.inputs.phases.demo_video_compile.cadence }}",
+        "format": "{{ run.inputs.phases.demo_video_compile.format }}",
+        "shots": "{{ run.inputs.phases.demo_video_compile.shots }}",
+        "documents": "{{ run.inputs.phases.demo_video_compile.documents }}",
+        "name": "{{ run.inputs.phases.demo_video_compile.name }}",
+        "emit_shot_timeline": "{{ run.inputs.phases.demo_video_compile.emit_shot_timeline }}"
+      }
     },
     {
       "id": "PR-P136",
@@ -960,7 +1302,33 @@
       "stage": "demo_video_encode_master",
       "kind": "procedure",
       "action": "media.compile_video",
-      "params": {}
+      "params": {
+        "handler": "EncodeMasterStage",
+        "provider_slots": [
+          "llm",
+          "tts",
+          "asr"
+        ],
+        "depends_on": [
+          "demo_video_footage_critique"
+        ],
+        "parallel_group": null,
+        "pause_after": false,
+        "timeout_seconds": 2500,
+        "width": "{{ run.inputs.phases.demo_video_encode_master.width }}",
+        "height": "{{ run.inputs.phases.demo_video_encode_master.height }}",
+        "cadence": "{{ run.inputs.phases.demo_video_encode_master.cadence }}",
+        "format": "{{ run.inputs.phases.demo_video_encode_master.format }}",
+        "shots": "{{ run.inputs.phases.demo_video_encode_master.shots }}",
+        "documents": "{{ run.inputs.phases.demo_video_encode_master.documents }}",
+        "name": "{{ run.inputs.phases.demo_video_encode_master.name }}",
+        "emit_shot_timeline": "{{ run.inputs.phases.demo_video_encode_master.emit_shot_timeline }}",
+        "mastering": "{{ run.inputs.phases.demo_video_encode_master.mastering }}",
+        "loudness_lufs": "{{ run.inputs.phases.demo_video_encode_master.loudness_lufs }}",
+        "true_peak_db": "{{ run.inputs.phases.demo_video_encode_master.true_peak_db }}",
+        "bitrate_mode": "{{ run.inputs.phases.demo_video_encode_master.bitrate_mode }}",
+        "codec": "{{ run.inputs.phases.demo_video_encode_master.codec }}"
+      }
     },
     {
       "id": "PR-P138",
@@ -984,7 +1352,26 @@
       "stage": "render_manifest",
       "kind": "procedure",
       "action": "produce.deliver",
-      "params": {}
+      "params": {
+        "handler": "RenderManifestStage",
+        "provider_slots": [],
+        "depends_on": [
+          "final_critique"
+        ],
+        "parallel_group": null,
+        "pause_after": false,
+        "timeout_seconds": 120,
+        "documents": "{{ run.inputs.phases.render_manifest.documents }}",
+        "title": "{{ run.inputs.phases.render_manifest.title }}",
+        "notes": "{{ run.inputs.phases.render_manifest.notes }}",
+        "idempotency_key": "{{ run.inputs.phases.render_manifest.idempotency_key }}",
+        "record_fields": [
+          "document_id",
+          "content_hash",
+          "size_bytes"
+        ],
+        "idempotent": true
+      }
     },
     {
       "id": "PR-P141",
@@ -1024,7 +1411,20 @@
       "stage": "assemble",
       "kind": "procedure",
       "action": "produce.deliver",
-      "params": {}
+      "params": {
+        "handler": "WebDesignAssembleStage",
+        "provider_slots": [],
+        "depends_on": [
+          "verify"
+        ],
+        "parallel_group": null,
+        "pause_after": false,
+        "timeout_seconds": 60,
+        "documents": "{{ run.inputs.phases.assemble.documents }}",
+        "title": "{{ run.inputs.phases.assemble.title }}",
+        "notes": "{{ run.inputs.phases.assemble.notes }}",
+        "ordering": "{{ run.inputs.phases.assemble.ordering }}"
+      }
     },
     {
       "id": "PR-P146",
@@ -1112,7 +1512,29 @@
       "stage": "website_review_compile",
       "kind": "procedure",
       "action": "media.compile_video",
-      "params": {}
+      "params": {
+        "handler": "WebsiteReviewCompileStage",
+        "provider_slots": [],
+        "depends_on": [
+          "website_review_record",
+          "site_capture",
+          "website_review_visual_director",
+          "website_review_slides",
+          "source_ingest",
+          "media_discovery"
+        ],
+        "parallel_group": null,
+        "pause_after": false,
+        "timeout_seconds": 11500,
+        "width": "{{ run.inputs.phases.website_review_compile.width }}",
+        "height": "{{ run.inputs.phases.website_review_compile.height }}",
+        "cadence": "{{ run.inputs.phases.website_review_compile.cadence }}",
+        "format": "{{ run.inputs.phases.website_review_compile.format }}",
+        "shots": "{{ run.inputs.phases.website_review_compile.shots }}",
+        "documents": "{{ run.inputs.phases.website_review_compile.documents }}",
+        "name": "{{ run.inputs.phases.website_review_compile.name }}",
+        "emit_shot_timeline": "{{ run.inputs.phases.website_review_compile.emit_shot_timeline }}"
+      }
     },
     {
       "id": "PR-P157",

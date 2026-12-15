@@ -111,11 +111,17 @@ fn promo_formats_and_caption_modes() {
                 Some("media.compile_video"),
                 "{format}/{captions}: the render stage compiles the video"
             );
-            assert_eq!(
-                render.input_template,
-                Some(json!("{{ run.inputs.phases.render }}")),
-                "{format}/{captions}: the render phase reads the caller's whole phase input"
-            );
+            let render_params = render
+                .input_template
+                .as_ref()
+                .expect("{format}/{captions}: the render phase carries its committed params");
+            for key in ["shots", "cadence", "width", "height", "name"] {
+                assert_eq!(
+                    render_params[key],
+                    json!(format!("{{{{ run.inputs.phases.render.{key} }}}}")),
+                    "{format}/{captions}: the render phase reads the caller's {key}"
+                );
+            }
 
             let run_inputs = define::run_inputs(&inputs);
             assert_eq!(

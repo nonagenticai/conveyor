@@ -78,11 +78,20 @@ fn course_stitches_a_four_lesson_syllabus_and_renders_its_thumbnail() {
             Some(action),
             "the `{id}` stage resolves to `{action}`"
         );
-        assert_eq!(
-            node.input_template,
-            Some(json!(format!("{{{{ run.inputs.phases.{id} }}}}"))),
-            "the `{id}` phase carries empty committed params, so it reads the caller's whole phase input"
-        );
+        if id == "outline" {
+            assert_eq!(
+                node.input_template,
+                Some(json!("{{ run.inputs.phases.outline }}")),
+                "the `outline` phase carries empty committed params, so it reads the caller's whole phase input"
+            );
+        } else {
+            assert!(
+                node.input_template
+                    .as_ref()
+                    .is_some_and(|value| value.is_object()),
+                "the `{id}` phase carries its committed params"
+            );
+        }
     }
 
     // The engine resolves each template against the caller's input for the phase it names, so the
@@ -179,11 +188,19 @@ fn course_lessons_carry_two_voice_dialogue_and_generated_b_roll() {
         Some("media.compile_video"),
         "the per-lesson compilation binds the video compiler"
     );
-    assert_eq!(
-        per_lesson.input_template,
-        Some(json!("{{ run.inputs.phases.per_lesson_compilation }}")),
-        "the per-lesson compilation reads the caller's whole phase input"
-    );
+    let compile_params = per_lesson
+        .input_template
+        .as_ref()
+        .expect("the per-lesson compilation carries its committed params");
+    for key in ["shots", "cadence", "width", "height", "name"] {
+        assert_eq!(
+            compile_params[key],
+            json!(format!(
+                "{{{{ run.inputs.phases.per_lesson_compilation.{key} }}}}"
+            )),
+            "the per-lesson compilation reads the caller's {key}"
+        );
+    }
 
     // The generated-video row must name a real registered action, not a label only.
     assert!(

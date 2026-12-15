@@ -4,9 +4,9 @@
   "family": "production",
   "phases": [
     { "id": "outline", "action": "produce.script", "params": {} },
-    { "id": "per_lesson_compilation", "action": "media.compile_video", "params": {} },
-    { "id": "stitch", "action": "media.compile_video", "params": {} },
-    { "id": "thumbnail", "action": "media.thumbnail", "params": {} }
+    { "id": "per_lesson_compilation", "action": "media.compile_video", "params": {"shots": "{{ run.inputs.phases.per_lesson_compilation.shots }}", "cadence": "{{ run.inputs.phases.per_lesson_compilation.cadence }}", "width": "{{ run.inputs.phases.per_lesson_compilation.width }}", "height": "{{ run.inputs.phases.per_lesson_compilation.height }}", "name": "{{ run.inputs.phases.per_lesson_compilation.name }}"} },
+    { "id": "stitch", "action": "media.compile_video", "params": {"shots": "{{ run.inputs.phases.stitch.shots }}", "cadence": "{{ run.inputs.phases.stitch.cadence }}", "width": "{{ run.inputs.phases.stitch.width }}", "height": "{{ run.inputs.phases.stitch.height }}", "name": "{{ run.inputs.phases.stitch.name }}"} },
+    { "id": "thumbnail", "action": "media.thumbnail", "params": {"video_url": "{{ run.inputs.phases.thumbnail.video_url }}", "count": "{{ run.inputs.phases.thumbnail.count }}", "format": "{{ run.inputs.phases.thumbnail.format }}"} }
   ],
   "unresolved": []
 }

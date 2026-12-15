@@ -5,7 +5,7 @@
   "phases": [
     { "id": "script", "action": "produce.script", "params": {} },
     { "id": "narration", "action": "produce.speech", "params": {} },
-    { "id": "compile", "action": "media.concat_audio", "params": {} }
+    { "id": "compile", "action": "media.concat_audio", "params": {"clips": "{{ run.inputs.phases.compile.clips }}", "output_format": "{{ run.inputs.phases.compile.output_format }}", "gap_ms": "{{ run.inputs.phases.compile.gap_ms }}"} }
   ],
   "unresolved": []
 }

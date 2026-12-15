@@ -68,11 +68,25 @@ fn audiobook_chapters_cast_and_qa_reach_their_phases() {
             Some(action),
             "the `{id}` stage resolves to `{action}`"
         );
-        assert_eq!(
-            node.input_template,
-            Some(json!(format!("{{{{ run.inputs.phases.{id} }}}}"))),
-            "the `{id}` phase reads the caller's whole phase input"
-        );
+        if id == "compile" {
+            let compile_params = node
+                .input_template
+                .as_ref()
+                .expect("the compile phase carries its committed params");
+            for key in ["clips", "output_format", "gap_ms"] {
+                assert_eq!(
+                    compile_params[key],
+                    json!(format!("{{{{ run.inputs.phases.compile.{key} }}}}")),
+                    "the compile phase reads the caller's {key}"
+                );
+            }
+        } else {
+            assert_eq!(
+                node.input_template,
+                Some(json!(format!("{{{{ run.inputs.phases.{id} }}}}"))),
+                "the `{id}` phase reads the caller's whole phase input"
+            );
+        }
     }
 
     // The engine resolves each template to the caller's phase input, so the chapters, cast and QA
@@ -141,11 +155,17 @@ fn audiobook_produces_each_container_format() {
             Some("media.concat_audio"),
             "the compile stage binds the audio concatenator"
         );
-        assert_eq!(
-            compile_stage.input_template,
-            Some(json!("{{ run.inputs.phases.compile }}")),
-            "the compile phase reads the caller's whole phase input"
-        );
+        let compile_params = compile_stage
+            .input_template
+            .as_ref()
+            .expect("the compile phase carries its committed params");
+        for key in ["clips", "output_format", "gap_ms"] {
+            assert_eq!(
+                compile_params[key],
+                json!(format!("{{{{ run.inputs.phases.compile.{key} }}}}")),
+                "the compile phase reads the caller's {key}"
+            );
+        }
 
         let run_inputs = define::run_inputs(&inputs);
         assert_eq!(

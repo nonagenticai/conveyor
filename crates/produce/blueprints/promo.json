@@ -8,7 +8,7 @@
     { "id": "source_ingest", "action": "webscraper.scrape_bulk", "params": {} },
     { "id": "asset_search", "action": "media_discovery.search", "params": {} },
     { "id": "slides", "action": "decks.render", "params": {} },
-    { "id": "render", "action": "media.compile_video", "params": {} }
+    { "id": "render", "action": "media.compile_video", "params": {"shots": "{{ run.inputs.phases.render.shots }}", "cadence": "{{ run.inputs.phases.render.cadence }}", "width": "{{ run.inputs.phases.render.width }}", "height": "{{ run.inputs.phases.render.height }}", "name": "{{ run.inputs.phases.render.name }}"} }
   ],
   "unresolved": []
 }

@@ -54,7 +54,13 @@
     {
       "id": "compile",
       "action": "media.compile_video",
-      "params": {},
+      "params": {
+        "shots": "{{ run.inputs.phases.compile.shots }}",
+        "cadence": "{{ run.inputs.phases.compile.cadence }}",
+        "width": "{{ run.inputs.phases.compile.width }}",
+        "height": "{{ run.inputs.phases.compile.height }}",
+        "name": "{{ run.inputs.phases.compile.name }}"
+      },
       "when": {
         "op": "and",
         "of": [
