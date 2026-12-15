@@ -249,6 +249,12 @@
       "owner": "solution-architect",
       "review_at": "2027-01-12"
     },
+    "blog.review_target": {
+      "class": "intake",
+      "reason": "not served by the deployed manifest yet: the action is new on this branch (#2574); its tests in crates/actions/tests/blog_pipeline.rs prove the behaviour, and the live receipt is recorded once a deployed build serves it",
+      "owner": "release-manager",
+      "review_at": "2027-01-12"
+    },
     "blog.split_refuse": {
       "class": "broker",
       "reason": "served read measured at the 2026-12-12T06:35:56Z manifest; it is an internal (broker-only) action, so the HTTP read proof cannot invoke it and no other probe has recorded one",
@@ -529,6 +535,12 @@
       "class": "rejected",
       "reason": "input rejected (422): the input does not match the action schema [model_id:wrong_language]",
       "owner": "solution-architect",
+      "review_at": "2027-01-12"
+    },
+    "narration.phrases_list": {
+      "class": "intake",
+      "reason": "not served by the deployed manifest yet: the action is new on this branch (#2416). the list handler runs against Postgres in phrase_rows_round_trip and derives status from the event track",
+      "owner": "release-manager",
       "review_at": "2027-01-12"
     },
     "nonfunctional_requirements.get": {

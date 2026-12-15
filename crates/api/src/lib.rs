@@ -486,14 +486,15 @@ mod tests {
         // catalogue; main adds `decks.slide_preview` and `decks.templates` at the 2026-12-12
         // merge; #2347 adds the two internal `webdesign.redesign|refine` actions at the
         // 2026-12-13 merge, with #2423's `proofs.catalogue`, the #2359 lane's `run.gate` and
-        // `tools.progress`, this lane's (#2409) `media.inspect_app`, and #2418's three internal
-        // per-clip studio operations
-        // (`studio.clip_regenerate|clip_renarrate|clip_voiceover`), plus #2574's four internal
-        // `blog.beat_slices`, `blog.contract_build`, `blog.vocabulary_fetch` and
-        // `blog.verify_start` actions: 898 internal + 38 external = 936.
+        // `tools.progress`, #2418's three internal per-clip studio operations
+        // (`studio.clip_regenerate|clip_renarrate|clip_voiceover`), #2416's narration and
+        // audiobook actions, and #2409's internal `media.inspect_app` action:
+        // 900 internal + 38 external = 938, plus #2574's five internal `blog.beat_slices`,
+        // `blog.contract_build`, `blog.vocabulary_fetch`, `blog.verify_start` and
+        // `blog.review_target` actions: 905 internal + 38 external = 943.
         assert_eq!(
             registry.len(),
-            937,
+            943,
             "the live registry: S04–S11 + S16 (216) + S17's 8 benchmark actions (224) + S13's 6 \
              workflows actions (230) + S19 Part B's 7 eval actions (237) + S13's 3 workflow_runs \
              (240) + S15's 3 knowledge/memory actions (243) + S15 step 5's 7 capability actions \

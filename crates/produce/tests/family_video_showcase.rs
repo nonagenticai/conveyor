@@ -1,0 +1,267 @@
+//! `showcase` per-type proof for the video family (conveyor#2118, VID.P7.1, VID.P7.2 and
+//! VID.P7.3).
+//!
+//! `showcase` has no blueprint of its own: it refactors onto `demo_video` (M1
+//! `procedure-inventory.md` PR-P14), and `family_support::load_blueprint` applies that alias. The
+//! `demo_video` blueprint's `brief`, `narration` and `render` phases carry empty committed params,
+//! so the compiler hands each phase the caller's whole phase input; the tests supply the authored
+//! package, the two-persona dialogue cast and the authored clip/design/motion inputs under the
+//! blueprint's real phase ids and prove each value sits at exactly the path its node template
+//! reads.
+//!
+//! The second half of VID.P7.3 — a legacy uploaded `.zip` authored package refused by name as
+//! not carried — has no assertion here: the compiled `demo_video` path has no typed package input
+//! and no key rejection (`define::build` hands an empty-params phase the caller's whole input
+//! whatever keys it carries). Inventing a refusal the code does not have would be a false
+//! proof; the refusal is recorded as NEEDS-SPLIT on conveyor#2118 instead.
+
+mod family_support;
+
+use conveyor_produce::define;
+use conveyor_workflow::definition::{Definition, Node};
+use family_support::{assert_publishable, compile, inputs_for, load_blueprint};
+use serde_json::json;
+
+/// conveyor#2118 VID.P7.1: an authored package and a generated variant both compile.
+#[test]
+// @verify=VID.P7.1 conveyor#2118: an authored showcase package and a generated variant of the same lines both compile through the demo_video refactor and resolve the same declared stages.
+fn showcase_authored_and_generated_modes_both_compile() {
+    let blueprint = load_blueprint("showcase");
+
+    let mut authored_inputs = inputs_for(&blueprint);
+    authored_inputs.insert(
+        "brief".to_owned(),
+        json!({"mode": "authored", "package": "showcase-authored"}),
+    );
+    let authored = compile("showcase", &authored_inputs);
+    assert_publishable(&authored);
+
+    let mut generated_inputs = inputs_for(&blueprint);
+    generated_inputs.insert(
+        "brief".to_owned(),
+        json!({"mode": "generated", "line_source": "generated_variant"}),
+    );
+    let generated = compile("showcase", &generated_inputs);
+    assert_publishable(&generated);
+
+    // Both variants run the same declared demo_video refactor: brief, screen capture, narration,
+    // slides, render and publish.
+    let stages = [
+        ("brief", "produce.brief"),
+        ("screen_capture", "media.record_browser"),
+        ("narration", "produce.speech"),
+        ("slides", "decks.render"),
+        ("render", "media.compile_video"),
+        ("publish", "youtube.upload"),
+    ];
+    assert_eq!(
+        authored.nodes.len(),
+        stages.len(),
+        "the authored variant carries exactly the declared showcase stages"
+    );
+    assert_eq!(
+        generated.nodes.len(),
+        stages.len(),
+        "the generated variant carries exactly the declared showcase stages"
+    );
+    for &(id, action) in &stages {
+        assert_eq!(
+            node(&authored, id).action.as_deref(),
+            Some(action),
+            "the authored variant's `{id}` stage resolves to `{action}`"
+        );
+        assert_eq!(
+            node(&generated, id).action.as_deref(),
+            Some(action),
+            "the generated variant's `{id}` stage resolves to `{action}`"
+        );
+    }
+
+    let authored_run = define::run_inputs(&authored_inputs);
+    assert_eq!(
+        authored_run["phases"]["brief"]["mode"],
+        json!("authored"),
+        "the authored mode reaches the brief phase params"
+    );
+    let generated_run = define::run_inputs(&generated_inputs);
+    assert_eq!(
+        generated_run["phases"]["brief"]["mode"],
+        json!("generated"),
+        "the generated mode reaches the brief phase params"
+    );
+}
+
+/// conveyor#2118 VID.P7.2: the showcase's two-voice dialogue reaches the compiled video.
+#[test]
+// @verify=VID.P7.2 conveyor#2118: the two-persona dialogue cast reaches the narration phase params and the render phase compiles the caller's whole phase input.
+fn showcase_two_voice_dialogue_reaches_the_narration_phase() {
+    let blueprint = load_blueprint("showcase");
+    let mut inputs = inputs_for(&blueprint);
+
+    let personas = json!([
+        {"persona_id": "guide", "speaker": "Narrator", "voice_id": "af_heart"},
+        {"persona_id": "expert", "speaker": "Guest expert", "voice_id": "am_michael"}
+    ]);
+
+    inputs.insert(
+        "brief".to_owned(),
+        json!({"mode": "authored", "dialogue": {"enabled": true}, "personas": personas.clone()}),
+    );
+    inputs.insert(
+        "narration".to_owned(),
+        json!({"dialogue": {"enabled": true, "cast": personas}}),
+    );
+
+    let definition = compile("showcase", &inputs);
+    assert_publishable(&definition);
+
+    let narration = node(&definition, "narration");
+    assert_eq!(
+        narration.action.as_deref(),
+        Some("produce.speech"),
+        "the narration stage binds the speech action"
+    );
+    assert_eq!(
+        narration.input_template,
+        Some(json!("{{ run.inputs.phases.narration }}")),
+        "the narration phase reads the caller's whole phase input"
+    );
+
+    let render = node(&definition, "render");
+    assert_eq!(
+        render.action.as_deref(),
+        Some("media.compile_video"),
+        "the render stage binds the video compiler"
+    );
+    assert_eq!(
+        render.input_template,
+        Some(json!("{{ run.inputs.phases.render }}")),
+        "the render phase compiles the caller's whole phase input"
+    );
+
+    // Each speaker's line is narrated by its assigned voice exactly when both voices sit in the
+    // narration phase params: the engine resolves the template to the caller's phase input.
+    let run_inputs = define::run_inputs(&inputs);
+    assert_eq!(
+        run_inputs["phases"]["narration"]["dialogue"]["cast"][0]["voice_id"],
+        json!("af_heart")
+    );
+    assert_eq!(
+        run_inputs["phases"]["narration"]["dialogue"]["cast"][1]["voice_id"],
+        json!("am_michael")
+    );
+    assert_ne!(
+        run_inputs["phases"]["narration"]["dialogue"]["cast"][0]["voice_id"],
+        run_inputs["phases"]["narration"]["dialogue"]["cast"][1]["voice_id"],
+        "the dialogue is two-voice, not one voice counted twice"
+    );
+}
+
+/// conveyor#2118 VID.P7.3: the authored inputs reach the declared phase params.
+#[test]
+// @verify=VID.P7.3 conveyor#2118: the authored brief's line/clip-to-beat spine, clip roster and open style, and the render's captions_only and design/motion token blocks, reach the declared phase params. The legacy uploaded .zip refusal is not present in the code and is recorded as NEEDS-SPLIT, not asserted.
+fn showcase_authored_inputs_reach_the_declared_phase_params() {
+    let blueprint = load_blueprint("showcase");
+    let mut inputs = inputs_for(&blueprint);
+
+    let lines = json!([
+        {
+            "line_id": "line-1",
+            "clip_id": "clip-1",
+            "beat": 0,
+            "text": "The problem, in one sentence."
+        },
+        {
+            "line_id": "line-2",
+            "clip_id": "clip-2",
+            "beat": 1200,
+            "text": "The mechanism, shown."
+        }
+    ]);
+    let clip_roster = json!([
+        {"clip_id": "clip-1", "kind": "footage", "source": "authored/clip-1.mp4"},
+        {"clip_id": "clip-2", "kind": "screen", "source": "authored/clip-2.mp4"}
+    ]);
+
+    inputs.insert(
+        "brief".to_owned(),
+        json!({
+            "mode": "authored",
+            "lines": lines,
+            "clip_roster": clip_roster,
+            "open_style": {"kind": "kinetic_title", "duration_ms": 1800}
+        }),
+    );
+    inputs.insert(
+        "render".to_owned(),
+        json!({
+            "captions_only": true,
+            "design_tokens": {"palette": "ink-and-sand", "type_scale": "editorial"},
+            "motion_tokens": {"easing": "cubic-bezier(0.2, 0, 0, 1)", "durations_ms": [200, 400]}
+        }),
+    );
+
+    let definition = compile("showcase", &inputs);
+    assert_publishable(&definition);
+
+    let brief = node(&definition, "brief");
+    assert_eq!(brief.action.as_deref(), Some("produce.brief"));
+    assert_eq!(
+        brief.input_template,
+        Some(json!("{{ run.inputs.phases.brief }}")),
+        "the brief phase reads the caller's whole phase input"
+    );
+
+    let render = node(&definition, "render");
+    assert_eq!(render.action.as_deref(), Some("media.compile_video"));
+    assert_eq!(
+        render.input_template,
+        Some(json!("{{ run.inputs.phases.render }}")),
+        "the render phase reads the caller's whole phase input"
+    );
+
+    // The engine resolves each template against the caller's phase input, so the authored spine
+    // and tokens reach the phase params exactly when they sit at these paths.
+    let run_inputs = define::run_inputs(&inputs);
+    assert_eq!(
+        run_inputs["phases"]["brief"]["lines"][1]["clip_id"],
+        json!("clip-2"),
+        "the second line is clipped to its beat on clip-2"
+    );
+    assert_eq!(
+        run_inputs["phases"]["brief"]["lines"][1]["beat"],
+        json!(1200)
+    );
+    assert_eq!(
+        run_inputs["phases"]["brief"]["clip_roster"][0]["kind"],
+        json!("footage"),
+        "the clip roster reaches the brief phase params"
+    );
+    assert_eq!(
+        run_inputs["phases"]["brief"]["open_style"]["kind"],
+        json!("kinetic_title"),
+        "the open style reaches the brief phase params"
+    );
+    assert_eq!(
+        run_inputs["phases"]["render"]["captions_only"],
+        json!(true),
+        "captions_only reaches the render phase params"
+    );
+    assert_eq!(
+        run_inputs["phases"]["render"]["design_tokens"]["palette"],
+        json!("ink-and-sand")
+    );
+    assert_eq!(
+        run_inputs["phases"]["render"]["motion_tokens"]["easing"],
+        json!("cubic-bezier(0.2, 0, 0, 1)")
+    );
+}
+
+/// The compiled node for a blueprint phase id.
+fn node<'a>(definition: &'a Definition, id: &str) -> &'a Node {
+    definition
+        .nodes
+        .iter()
+        .find(|node| node.id.as_str() == id)
+        .unwrap_or_else(|| panic!("the compiled definition has a `{id}` node"))
+}
