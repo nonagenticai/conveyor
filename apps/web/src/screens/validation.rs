@@ -3,6 +3,8 @@
 //! a fixture is rendered.
 
 use leptos::prelude::*;
+use leptos_router::NavigateOptions;
+use leptos_router::hooks::{use_navigate, use_query_map};
 use serde_json::{Value, json};
 
 use crate::api::ApiError;
@@ -51,6 +53,15 @@ pub fn ValidationScreen() -> impl IntoView {
         async move { load(ctx).await }
     });
     let retry = Callback::new(move |_| data.refetch());
+    let query = use_query_map();
+    let navigate = use_navigate();
+    let go_tab = Callback::new(move |href: String| {
+        navigate(&href, NavigateOptions::default());
+    });
+    let allowed: &[&str] = &["evidence", "control"];
+    let tab = Signal::derive(move || {
+        crate::screens::pack::tab_value(query.get().get("tab"), allowed, "evidence")
+    });
 
     view! {
         <section class="screen" aria-labelledby="validation-title">
@@ -61,11 +72,19 @@ pub fn ValidationScreen() -> impl IntoView {
                 </div>
                 <button class="btn" on:click=move |_| data.refetch()>"Refresh"</button>
             </header>
+            <nav class="tabs" aria-label="Tabs" data-testid="validation-tabs">
+                <button type="button" class="tab" class:selected=move || tab.get() == "evidence" data-testid=format!("validation-tab-evidence")
+                    on:click=move |_| go_tab.run("/validation".to_owned())>Evidence</button>
+                <button type="button" class="tab" class:selected=move || tab.get() == "control" data-testid=format!("validation-tab-control")
+                    on:click=move |_| go_tab.run("/validation?tab=control".to_owned())>Control</button>
+            </nav>
+            {move || if tab.get() != "evidence" { view! { <crate::screens::pack::ControlTab/> }.into_any() } else { view! {
             {move || match data.get() {
                 None => view! { <p class="muted">"Loading…"</p> }.into_any(),
                 Some(Err(error)) => view! { <ErrorPanel error=error on_retry=retry/> }.into_any(),
                 Some(Ok(data)) => view! { <ValidationBody data=data/> }.into_any(),
             }}
+            }.into_any() }}
         </section>
     }
 }

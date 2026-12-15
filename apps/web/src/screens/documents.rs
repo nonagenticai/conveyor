@@ -10,6 +10,8 @@
 //! answer that is shown, never a client-side guess at the principal's role.
 
 use leptos::prelude::*;
+use leptos_router::NavigateOptions;
+use leptos_router::hooks::{use_navigate, use_query_map};
 use serde::Deserialize;
 use serde_json::{Value, json};
 use wasm_bindgen::JsCast;
@@ -105,6 +107,15 @@ pub fn DocumentsScreen() -> impl IntoView {
     let notice = RwSignal::new(Option::<String>::None);
     let download = RwSignal::new(Option::<(String, String)>::None);
     let preview = RwSignal::new(Option::<PreviewOut>::None);
+    let query = use_query_map();
+    let navigate = use_navigate();
+    let go_tab = Callback::new(move |href: String| {
+        navigate(&href, NavigateOptions::default());
+    });
+    let allowed: &[&str] = &["library", "standards"];
+    let tab = Signal::derive(move || {
+        crate::screens::pack::tab_value(query.get().get("tab"), allowed, "library")
+    });
 
     let list = LocalResource::new(move || {
         let _tenant = ctx.tenant.get();
@@ -318,6 +329,13 @@ pub fn DocumentsScreen() -> impl IntoView {
                 </div>
                 <button class="btn" on:click=move |_| list.refetch()>"Refresh"</button>
             </header>
+            <nav class="tabs" aria-label="Tabs" data-testid="documents-tabs">
+                <button type="button" class="tab" class:selected=move || tab.get() == "library" data-testid=format!("documents-tab-library")
+                    on:click=move |_| go_tab.run("/documents".to_owned())>Library</button>
+                <button type="button" class="tab" class:selected=move || tab.get() == "standards" data-testid=format!("documents-tab-standards")
+                    on:click=move |_| go_tab.run("/documents?tab=standards".to_owned())>Standards</button>
+            </nav>
+            {move || if tab.get() != "library" { view! { <crate::screens::pack::StandardsTab/> }.into_any() } else { view! {
             {move || notice.get().map(|message| view! {
                 <p class="notice" role="alert">{message}</p>
             })}
@@ -657,6 +675,7 @@ pub fn DocumentsScreen() -> impl IntoView {
                     </div>
                 }
             })}
+            }.into_any() }}
         </section>
     }
 }

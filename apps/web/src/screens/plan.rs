@@ -5,6 +5,8 @@
 //! verbatim rather than deciding client-side.
 
 use leptos::prelude::*;
+use leptos_router::NavigateOptions;
+use leptos_router::hooks::{use_navigate, use_query_map};
 use serde_json::{Value, json};
 
 use crate::api::{ApiError, InvokeOptions};
@@ -91,6 +93,15 @@ pub fn PlanScreen() -> impl IntoView {
     });
     let retry = Callback::new(move |_| data.refetch());
     let detail_retry = Callback::new(move |_| detail.refetch());
+    let query = use_query_map();
+    let navigate = use_navigate();
+    let go_tab = Callback::new(move |href: String| {
+        navigate(&href, NavigateOptions::default());
+    });
+    let allowed: &[&str] = &["work", "contribute"];
+    let tab = Signal::derive(move || {
+        crate::screens::pack::tab_value(query.get().get("tab"), allowed, "work")
+    });
 
     view! {
         <section class="screen" aria-labelledby="plan-title">
@@ -101,6 +112,13 @@ pub fn PlanScreen() -> impl IntoView {
                 </div>
                 <button class="btn" on:click=move |_| data.refetch()>"Refresh"</button>
             </header>
+            <nav class="tabs" aria-label="Tabs" data-testid="plan-tabs">
+                <button type="button" class="tab" class:selected=move || tab.get() == "work" data-testid=format!("plan-tab-work")
+                    on:click=move |_| go_tab.run("/plan".to_owned())>Plan</button>
+                <button type="button" class="tab" class:selected=move || tab.get() == "contribute" data-testid=format!("plan-tab-contribute")
+                    on:click=move |_| go_tab.run("/plan?tab=contribute".to_owned())>Contribute</button>
+            </nav>
+            {move || if tab.get() != "work" { view! { <crate::screens::pack::ContributeTab/> }.into_any() } else { view! {
             {move || match data.get() {
                 None => view! { <p class="muted">"Loading…"</p> }.into_any(),
                 Some(Err(error)) => view! { <ErrorPanel error=error on_retry=retry/> }.into_any(),
@@ -120,6 +138,7 @@ pub fn PlanScreen() -> impl IntoView {
                     initial=None
                 />
             })}
+            }.into_any() }}
         </section>
     }
 }
