@@ -1737,6 +1737,35 @@ async fn a_string_typed_member_and_a_non_json_string_are_untouched() {
         rows, 0,
         "a schema-invalid call is refused with 422 and writes no tool_call row"
     );
+
+    // A refused call is evidence, not use: it must not inflate the usage summary, and it must
+    // not read as an unpriced call (a nonzero unpriced count makes a billing reconciliation
+    // refuse an exact verdict).
+    let summary = {
+        let mut tx = begin_scoped(&_pg.runtime, _seeded.tenant)
+            .await
+            .expect("scope");
+        let summary = conveyor_store::metrics::usage_summary_tx(
+            &mut tx,
+            _seeded.tenant,
+            chrono::Utc::now() - chrono::Duration::hours(1),
+            chrono::Utc::now() + chrono::Duration::hours(1),
+        )
+        .await
+        .expect("usage summary");
+        tx.commit().await.expect("commit");
+        summary
+    };
+    assert_eq!(
+        summary.tool_calls, 0,
+        "a refused call is not a billed tool call"
+    );
+    // The two stub model turns carry no commercial price; the refused tool call must not be a
+    // third unpriced entry — it never reached a destination, so it has no price to miss.
+    assert_eq!(
+        summary.unpriced_calls, 2,
+        "only the two stub model calls are unpriced"
+    );
 }
 
 #[tokio::test]
