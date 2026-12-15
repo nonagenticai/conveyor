@@ -239,6 +239,7 @@ async fn stored_bytes(row: &DocumentRow) -> Vec<u8> {
         .get(row.object_key.as_deref().expect("the row addresses bytes"))
         .await
         .expect("the stored bytes")
+        .to_vec()
 }
 
 // @verify=DECK-TH.1.3
