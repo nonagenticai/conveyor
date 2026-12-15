@@ -1,7 +1,7 @@
 {
   "version": 1,
   "operations": {
-    "GET /api/actions": "6fc9428e9fdf261c2903857e117616895c5b2a5f51a96f48735cfce322810a48",
+    "GET /api/actions": "ea5cd60c1f62d724c6aae534541dad51345d19ff3ccebbb63d5830c0c3d64da7",
     "GET /api/boards/{id}": "e1a5ad504ea61c9f6f4c9940f6bce0a13a06587c4545d9d52616852f0e67fa5b",
     "GET /api/boards/{id}/cards": "be3ca9f8fea011aa8b097206310d24ba4641698d2a8d239c5b2df6c48b784502",
     "GET /api/boards/{id}/webhooks": "5b77b802ff044156108b56072acb99bed0e2f9dfb5f2dc667b000af191cffd1b",
@@ -268,6 +268,8 @@
     "POST /api/actions/comments.delete/invocations": "fdd354de480c7913428838b6f988f6b65f2174f515732d76fbb2edf96271edcc",
     "POST /api/actions/comments.update/invocations": "4766e0bad11c74b45ea31c21909b767c7b089d7ddfed83d599b825183023f808",
     "POST /api/actions/completions.create/invocations": "1e47eee757b6e988ada8e3e827338b5a941a5ba14076df2905b8939f3872f5ca",
+    "POST /api/actions/conversations.import_turns/invocations": "ecb7c7d66cd780e42f97d4e7ff98e59d54289653fa76d967c48002c5ba4adde2",
+    "POST /api/actions/conversations.upsert/invocations": "3b46fc7a8ac126b6da68e89db6eb996020ff394a629ca5f4f3c4e72b7fce84b4",
     "POST /api/actions/custom_fields.clear_value/invocations": "a956b975818c03c149079de670bb071849998ebb483629411f9780e12417e6e4",
     "POST /api/actions/custom_fields.create/invocations": "f333fc823256801d7e1ae4ac1ecb918d7b7ce5fcc4ac0ba2b59a3d8a355381a7",
     "POST /api/actions/custom_fields.delete/invocations": "5f25b8257145fea8e2314e724c442cbcb38d6b4637b4f566013fdf2d4f90ac36",

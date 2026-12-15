@@ -3976,7 +3976,7 @@
     {
       "table": "storyboard_event",
       "context": "knowledge",
-      "created_in": "0186_storyboard_authoring.sql",
+      "created_in": "0187_storyboard_authoring.sql",
       "tenancy": "force",
       "lifecycle": "append-only (created, never updated)",
       "core": false,
@@ -4033,7 +4033,7 @@
     {
       "table": "storyboard_panel_image",
       "context": "knowledge",
-      "created_in": "0186_storyboard_authoring.sql",
+      "created_in": "0187_storyboard_authoring.sql",
       "tenancy": "force",
       "lifecycle": "append-only (created, never updated)",
       "core": false,
@@ -4071,7 +4071,7 @@
     {
       "table": "storyboard_snapshot",
       "context": "knowledge",
-      "created_in": "0186_storyboard_authoring.sql",
+      "created_in": "0187_storyboard_authoring.sql",
       "tenancy": "force",
       "lifecycle": "append-only (created, never updated)",
       "core": false,

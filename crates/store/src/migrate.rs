@@ -790,10 +790,15 @@ mod tests {
                 // (0185_tool_retirement.sql; renumbered from 0181 at this merge over main's
                 // 0182–0184).
                 (185, "tool retirement".to_owned()),
+                // conveyor#2568 (owner plan U3): the external-source columns on `conversation`
+                // (0186_conversation_external.sql; renumbered from 0182 over main's
+                // 0182_schedule_identity .. 0185_tool_retirement at this merge).
+                (186, "conversation external".to_owned()),
                 // conveyor#2433 M5A: storyboard authoring — board-scoped assets, panel images,
-                // named snapshots and the panel/scene event feed (0186_storyboard_authoring.sql;
-                // renumbered from 0181 above main's 0181-0185 at the 2026-12-15 merge).
-                (186, "storyboard authoring".to_owned()),
+                // named snapshots and the panel/scene event feed (0187_storyboard_authoring.sql;
+                // renumbered from 0186 above main's 0186_conversation_external at the
+                // 2026-12-15 merge).
+                (187, "storyboard authoring".to_owned()),
             ],
             "the embedded migration set is {embedded:?}; a wrong sqlx::migrate! path or a \
              file outside the set changes it"
