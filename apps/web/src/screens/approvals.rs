@@ -21,6 +21,7 @@ use crate::api::{ApiError, InvokeOptions, Page};
 use crate::components::{Empty, ErrorPanel, Planned, age, short_id};
 use crate::models::ApprovalOut;
 use crate::screens::v2_data::rows;
+use crate::screens::walk_reads::WalkReads;
 use crate::state::AppCtx;
 
 #[derive(Clone, Debug)]
@@ -387,6 +388,7 @@ pub fn Approvals() -> impl IntoView {
                     }
                 }
             }}
+        <WalkReads title="Approvals".to_owned() actions=vec!["approval_policies.list"]/>
         </section>
     }
 }
