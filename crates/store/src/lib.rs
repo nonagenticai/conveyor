@@ -229,6 +229,8 @@ pub mod storyboard;
 pub mod task;
 // T13 (SPEC_V2 §11.8): toolkit/tool/tool_binding resolution and the append-only tool_call ledger.
 pub mod tool;
+// conveyor#2634 (merqi M7): recorded toolkit probes and the signed drop register.
+pub mod tool_retirement;
 // #2443 P1: the usage ledger for non-model spend (a tool call or a turn), written in the caller's tx.
 pub mod usage;
 // T15 (#86, SPEC_V2 §11.3–§11.6, §11.8): the tool authoring drafts, the registered sources and

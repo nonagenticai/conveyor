@@ -785,6 +785,11 @@ mod tests {
                 // conveyor#2607: the worker's liveness heartbeat row, read by `/health/ready`
                 // (0184_worker_heartbeat.sql).
                 (184, "worker heartbeat".to_owned()),
+                // conveyor#2634 (merqi M7): recorded toolkit probes and the separate signed
+                // drop-register entry the live absence probe closes
+                // (0185_tool_retirement.sql; renumbered from 0181 at this merge over main's
+                // 0182–0184).
+                (185, "tool retirement".to_owned()),
             ],
             "the embedded migration set is {embedded:?}; a wrong sqlx::migrate! path or a \
              file outside the set changes it"

@@ -4249,6 +4249,25 @@
       ]
     },
     {
+      "table": "tool_drop_entry",
+      "context": "inference",
+      "created_in": "0185_tool_retirement.sql",
+      "tenancy": "force",
+      "lifecycle": "mutable (updated in place)",
+      "core": false,
+      "notes": "",
+      "relationships": [
+        {
+          "to": "tenant",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "toolkit",
+          "kind": "foreign_key"
+        }
+      ]
+    },
+    {
       "table": "tool_promotion",
       "context": "inference",
       "created_in": "0070_tool_authoring.sql",
@@ -4301,6 +4320,25 @@
       "relationships": [
         {
           "to": "tenant",
+          "kind": "foreign_key"
+        }
+      ]
+    },
+    {
+      "table": "toolkit_probe",
+      "context": "inference",
+      "created_in": "0185_tool_retirement.sql",
+      "tenancy": "force",
+      "lifecycle": "mutable",
+      "core": false,
+      "notes": "",
+      "relationships": [
+        {
+          "to": "tenant",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "toolkit",
           "kind": "foreign_key"
         }
       ]
