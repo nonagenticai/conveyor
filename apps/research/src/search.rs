@@ -199,9 +199,7 @@ fn decode_href(href: &str) -> Option<String> {
     if !matches!(target_url.scheme(), "http" | "https") {
         return None;
     }
-    if target_url.host_str().is_none() {
-        return None;
-    }
+    target_url.host_str()?;
     if is_duckduckgo(&target_url) {
         return None;
     }
@@ -229,8 +227,10 @@ fn truncate(value: &str, max: usize) -> String {
     }
 }
 
-fn cache() -> &'static Mutex<HashMap<String, (Instant, Vec<SearchResult>)>> {
-    static CACHE: OnceLock<Mutex<HashMap<String, (Instant, Vec<SearchResult>)>>> = OnceLock::new();
+type SearchCache = HashMap<String, (Instant, Vec<SearchResult>)>;
+
+fn cache() -> &'static Mutex<SearchCache> {
+    static CACHE: OnceLock<Mutex<SearchCache>> = OnceLock::new();
     CACHE.get_or_init(|| Mutex::new(HashMap::new()))
 }
 
