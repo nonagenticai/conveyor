@@ -4057,6 +4057,7 @@ mod tests {
     fn session_plan() -> Value {
         json!({
             "html": "<p>session</p>",
+            "allow_network": true,
             "part_id": "session001",
             "duration_ms": 1000,
             "width": 320,
