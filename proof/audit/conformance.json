@@ -31,7 +31,7 @@
         },
         {
           "command": "cargo test -p conveyor-actions --test portfolio",
-          "observed": "named Verification command; Postgres-backed integration test unless noted — implementation and test assertions verified statically at the cited file:line (not executed locally)"
+          "observed": "named Verification command; Postgres-backed integration test unless noted \u2014 implementation and test assertions verified statically at the cited file:line (not executed locally)"
         }
       ],
       "kind": "extraction-wall",
@@ -59,7 +59,7 @@
         },
         {
           "command": "cargo test -p conveyor-actions --test portfolio",
-          "observed": "named Verification command; Postgres-backed integration test unless noted — implementation and test assertions verified statically at the cited file:line (not executed locally)"
+          "observed": "named Verification command; Postgres-backed integration test unless noted \u2014 implementation and test assertions verified statically at the cited file:line (not executed locally)"
         }
       ],
       "kind": "extraction-wall",
@@ -70,7 +70,7 @@
     {
       "evidence": [
         {
-          "command": "python3 proof/audit/witnesses/svc-01.3.py",
+          "command": "python3 proof/audit/witnesses/proof_bridge.py svc-01.3",
           "observed": "CONTRADICTED svc-01.3 (exit 1)"
         },
         {
@@ -93,7 +93,13 @@
       "kind": "contradicted",
       "reason": "Contradicted: a missing or stale If-Match on portfolios.update is refused with HTTP 412 precondition-failed, not the scenario's 409. The version-preservation clause holds because VersionMismatch returns before any UPDATE.",
       "source": "docs/plans/architecture/services/AS-01-portfolio-and-in-flight.md",
-      "verify": "svc-01.3"
+      "verify": "svc-01.3",
+      "witness": {
+        "command": "python3 proof/audit/witnesses/proof_bridge.py svc-01.3",
+        "expect_contains": "CONTRADICTED svc-01.3",
+        "expect_exit": 1,
+        "path": "proof/audit/witnesses/proof_bridge.py"
+      }
     },
     {
       "evidence": [
@@ -115,7 +121,7 @@
         },
         {
           "command": "cargo test -p conveyor-actions --test portfolio",
-          "observed": "named Verification command; Postgres-backed integration test unless noted — implementation and test assertions verified statically at the cited file:line (not executed locally)"
+          "observed": "named Verification command; Postgres-backed integration test unless noted \u2014 implementation and test assertions verified statically at the cited file:line (not executed locally)"
         }
       ],
       "kind": "extraction-wall",
@@ -143,7 +149,7 @@
         },
         {
           "command": "cargo test -p conveyor-store --test portfolio",
-          "observed": "named Verification command; Postgres-backed integration test unless noted — implementation and test assertions verified statically at the cited file:line (not executed locally)"
+          "observed": "named Verification command; Postgres-backed integration test unless noted \u2014 implementation and test assertions verified statically at the cited file:line (not executed locally)"
         }
       ],
       "kind": "extraction-wall",
@@ -175,7 +181,7 @@
         },
         {
           "command": "cargo test -p conveyor-actions --test architecture_artifacts",
-          "observed": "named Verification command; Postgres-backed integration test unless noted — implementation and test assertions verified statically at the cited file:line (not executed locally)"
+          "observed": "named Verification command; Postgres-backed integration test unless noted \u2014 implementation and test assertions verified statically at the cited file:line (not executed locally)"
         }
       ],
       "kind": "extraction-wall",
@@ -215,7 +221,7 @@
         },
         {
           "command": "cargo test -p conveyor-actions --test togaf_phase_g",
-          "observed": "named Verification command; Postgres-backed integration test unless noted — implementation and test assertions verified statically at the cited file:line (not executed locally)"
+          "observed": "named Verification command; Postgres-backed integration test unless noted \u2014 implementation and test assertions verified statically at the cited file:line (not executed locally)"
         }
       ],
       "kind": "extraction-wall",
@@ -224,9 +230,14 @@
       "verify": "svc-06.2"
     },
     {
+      "absence": {
+        "command": "python3 scripts/proof/absence.py svc-06.3",
+        "expect_contains": "ABSENT svc-06.3",
+        "expect_exit": 0
+      },
       "evidence": [
         {
-          "command": "python3 proof/audit/witnesses/absence.py svc-06.3",
+          "command": "python3 scripts/proof/absence.py svc-06.3",
           "observed": "ABSENT svc-06.3 (exit 0)"
         },
         {
@@ -254,7 +265,7 @@
     {
       "evidence": [
         {
-          "command": "python3 proof/audit/witnesses/svc-06.4.py",
+          "command": "python3 proof/audit/witnesses/proof_bridge.py svc-06.4",
           "observed": "CONTRADICTED svc-06.4 (exit 1)"
         },
         {
@@ -281,7 +292,13 @@
       "kind": "contradicted",
       "reason": "Contradicted: the successor links to the predecessor by pinned id (supersedes_id=id), but supersede_artifact_tx also mutates the predecessor row: status='superseded', superseded_by_id set, and version = version + 1. The scenario requires the predecessor row and version to be unchanged.",
       "source": "docs/plans/architecture/services/AS-06-architecture-repository-and-adm.md",
-      "verify": "svc-06.4"
+      "verify": "svc-06.4",
+      "witness": {
+        "command": "python3 proof/audit/witnesses/proof_bridge.py svc-06.4",
+        "expect_contains": "CONTRADICTED svc-06.4",
+        "expect_exit": 1,
+        "path": "proof/audit/witnesses/proof_bridge.py"
+      }
     },
     {
       "evidence": [
@@ -303,7 +320,7 @@
         },
         {
           "command": "cargo test -p conveyor-actions --test project_types",
-          "observed": "named Verification command; Postgres-backed integration test unless noted — implementation and test assertions verified statically at the cited file:line (not executed locally)"
+          "observed": "named Verification command; Postgres-backed integration test unless noted \u2014 implementation and test assertions verified statically at the cited file:line (not executed locally)"
         }
       ],
       "kind": "extraction-wall",
@@ -339,7 +356,7 @@
         },
         {
           "command": "cargo test -p conveyor-actions --test pm_gate_proof",
-          "observed": "named Verification command; Postgres-backed integration test unless noted — implementation and test assertions verified statically at the cited file:line (not executed locally)"
+          "observed": "named Verification command; Postgres-backed integration test unless noted \u2014 implementation and test assertions verified statically at the cited file:line (not executed locally)"
         }
       ],
       "kind": "extraction-wall",
@@ -375,7 +392,7 @@
         },
         {
           "command": "cargo test -p conveyor-actions --test pm_gate_unit_proof",
-          "observed": "named Verification command; Postgres-backed integration test unless noted — implementation and test assertions verified statically at the cited file:line (not executed locally)"
+          "observed": "named Verification command; Postgres-backed integration test unless noted \u2014 implementation and test assertions verified statically at the cited file:line (not executed locally)"
         }
       ],
       "kind": "extraction-wall",
@@ -407,7 +424,7 @@
         },
         {
           "command": "cargo test -p conveyor-actions --test close_gate",
-          "observed": "named Verification command; Postgres-backed integration test unless noted — implementation and test assertions verified statically at the cited file:line (not executed locally)"
+          "observed": "named Verification command; Postgres-backed integration test unless noted \u2014 implementation and test assertions verified statically at the cited file:line (not executed locally)"
         }
       ],
       "kind": "extraction-wall",
@@ -431,7 +448,7 @@
         },
         {
           "command": "cargo test -p conveyor-actions --test board",
-          "observed": "named Verification command; Postgres-backed integration test unless noted — implementation and test assertions verified statically at the cited file:line (not executed locally)"
+          "observed": "named Verification command; Postgres-backed integration test unless noted \u2014 implementation and test assertions verified statically at the cited file:line (not executed locally)"
         }
       ],
       "kind": "extraction-wall",
@@ -467,7 +484,7 @@
         },
         {
           "command": "cargo test -p conveyor-actions --test board",
-          "observed": "named Verification command; Postgres-backed integration test unless noted — implementation and test assertions verified statically at the cited file:line (not executed locally)"
+          "observed": "named Verification command; Postgres-backed integration test unless noted \u2014 implementation and test assertions verified statically at the cited file:line (not executed locally)"
         }
       ],
       "kind": "extraction-wall",
@@ -507,7 +524,7 @@
         },
         {
           "command": "cargo test -p conveyor-server --test card_spec_refusal",
-          "observed": "named Verification command; Postgres-backed integration test unless noted — implementation and test assertions verified statically at the cited file:line (not executed locally)"
+          "observed": "named Verification command; Postgres-backed integration test unless noted \u2014 implementation and test assertions verified statically at the cited file:line (not executed locally)"
         }
       ],
       "kind": "extraction-wall",
@@ -518,7 +535,7 @@
     {
       "evidence": [
         {
-          "command": "python3 proof/audit/witnesses/svc-10.4.py",
+          "command": "python3 proof/audit/witnesses/proof_bridge.py svc-10.4",
           "observed": "CONTRADICTED svc-10.4 (exit 1)"
         },
         {
@@ -545,7 +562,13 @@
       "kind": "contradicted",
       "reason": "Contradicted: moving a card to done without required evidence is refused, but with HTTP 422 (card_done_criteria_unmet / card_done_evidence_missing / work_package_evidence_unmet), not the scenario's 409. The card is not marked done (refusal precedes the move).",
       "source": "docs/plans/architecture/services/AS-10-board-and-card.md",
-      "verify": "svc-10.4"
+      "verify": "svc-10.4",
+      "witness": {
+        "command": "python3 proof/audit/witnesses/proof_bridge.py svc-10.4",
+        "expect_contains": "CONTRADICTED svc-10.4",
+        "expect_exit": 1,
+        "path": "proof/audit/witnesses/proof_bridge.py"
+      }
     },
     {
       "evidence": [
@@ -571,7 +594,7 @@
         },
         {
           "command": "cargo test -p conveyor-api --test meetings_decision",
-          "observed": "named Verification command; Postgres-backed integration test unless noted — implementation and test assertions verified statically at the cited file:line (not executed locally)"
+          "observed": "named Verification command; Postgres-backed integration test unless noted \u2014 implementation and test assertions verified statically at the cited file:line (not executed locally)"
         }
       ],
       "kind": "extraction-wall",
@@ -599,7 +622,7 @@
         },
         {
           "command": "cargo test -p conveyor-api --test meetings_attendance",
-          "observed": "named Verification command; Postgres-backed integration test unless noted — implementation and test assertions verified statically at the cited file:line (not executed locally)"
+          "observed": "named Verification command; Postgres-backed integration test unless noted \u2014 implementation and test assertions verified statically at the cited file:line (not executed locally)"
         }
       ],
       "kind": "extraction-wall",
@@ -631,7 +654,7 @@
         },
         {
           "command": "cargo test -p conveyor-api --test meetings_policy",
-          "observed": "named Verification command; Postgres-backed integration test unless noted — implementation and test assertions verified statically at the cited file:line (not executed locally)"
+          "observed": "named Verification command; Postgres-backed integration test unless noted \u2014 implementation and test assertions verified statically at the cited file:line (not executed locally)"
         }
       ],
       "kind": "extraction-wall",
@@ -667,7 +690,7 @@
         },
         {
           "command": "cargo test -p conveyor-api --test meetings_human_seat",
-          "observed": "named Verification command; Postgres-backed integration test unless noted — implementation and test assertions verified statically at the cited file:line (not executed locally)"
+          "observed": "named Verification command; Postgres-backed integration test unless noted \u2014 implementation and test assertions verified statically at the cited file:line (not executed locally)"
         }
       ],
       "kind": "extraction-wall",
@@ -699,7 +722,7 @@
         },
         {
           "command": "cargo test -p conveyor-actions --test positions",
-          "observed": "named Verification command; Postgres-backed integration test unless noted — implementation and test assertions verified statically at the cited file:line (not executed locally)"
+          "observed": "named Verification command; Postgres-backed integration test unless noted \u2014 implementation and test assertions verified statically at the cited file:line (not executed locally)"
         }
       ],
       "kind": "extraction-wall",
@@ -727,7 +750,7 @@
         },
         {
           "command": "cargo test -p conveyor-actions --test positions",
-          "observed": "named Verification command; Postgres-backed integration test unless noted — implementation and test assertions verified statically at the cited file:line (not executed locally)"
+          "observed": "named Verification command; Postgres-backed integration test unless noted \u2014 implementation and test assertions verified statically at the cited file:line (not executed locally)"
         }
       ],
       "kind": "extraction-wall",
@@ -763,7 +786,7 @@
         },
         {
           "command": "cargo test -p conveyor-actions --test job_authority",
-          "observed": "named Verification command; Postgres-backed integration test unless noted — implementation and test assertions verified statically at the cited file:line (not executed locally)"
+          "observed": "named Verification command; Postgres-backed integration test unless noted \u2014 implementation and test assertions verified statically at the cited file:line (not executed locally)"
         }
       ],
       "kind": "extraction-wall",
@@ -791,7 +814,7 @@
         },
         {
           "command": "cargo test -p conveyor-actions --test positions",
-          "observed": "named Verification command; Postgres-backed integration test unless noted — implementation and test assertions verified statically at the cited file:line (not executed locally)"
+          "observed": "named Verification command; Postgres-backed integration test unless noted \u2014 implementation and test assertions verified statically at the cited file:line (not executed locally)"
         }
       ],
       "kind": "extraction-wall",
@@ -819,7 +842,7 @@
         },
         {
           "command": "cargo test -p conveyor-actions --test metrics",
-          "observed": "named Verification command; Postgres-backed integration test unless noted — implementation and test assertions verified statically at the cited file:line (not executed locally)"
+          "observed": "named Verification command; Postgres-backed integration test unless noted \u2014 implementation and test assertions verified statically at the cited file:line (not executed locally)"
         }
       ],
       "kind": "extraction-wall",
@@ -830,7 +853,7 @@
     {
       "evidence": [
         {
-          "command": "python3 proof/audit/witnesses/svc-20.2.py",
+          "command": "python3 proof/audit/witnesses/proof_bridge.py svc-20.2",
           "observed": "CONTRADICTED svc-20.2 (exit 1)"
         },
         {
@@ -853,7 +876,13 @@
       "kind": "contradicted",
       "reason": "Contradicted: metrics.threshold_update never looks for a crossing measurement; it validates the threshold shape and inserts a new version unconditionally. The existing test shows HTTP 200 and version 1 -> 2 -> 3 with no approvals recorded.",
       "source": "docs/plans/architecture/services/AS-20-metrics-and-metering.md",
-      "verify": "svc-20.2"
+      "verify": "svc-20.2",
+      "witness": {
+        "command": "python3 proof/audit/witnesses/proof_bridge.py svc-20.2",
+        "expect_contains": "CONTRADICTED svc-20.2",
+        "expect_exit": 1,
+        "path": "proof/audit/witnesses/proof_bridge.py"
+      }
     },
     {
       "evidence": [
@@ -871,7 +900,7 @@
         },
         {
           "command": "cargo test -p conveyor-actions --test metrics",
-          "observed": "named Verification command; Postgres-backed integration test unless noted — implementation and test assertions verified statically at the cited file:line (not executed locally)"
+          "observed": "named Verification command; Postgres-backed integration test unless noted \u2014 implementation and test assertions verified statically at the cited file:line (not executed locally)"
         }
       ],
       "kind": "extraction-wall",
@@ -895,7 +924,7 @@
         },
         {
           "command": "cargo test -p conveyor-store --test metrics_",
-          "observed": "named Verification command; Postgres-backed integration test unless noted — implementation and test assertions verified statically at the cited file:line (not executed locally)"
+          "observed": "named Verification command; Postgres-backed integration test unless noted \u2014 implementation and test assertions verified statically at the cited file:line (not executed locally)"
         }
       ],
       "kind": "extraction-wall",
@@ -927,7 +956,7 @@
         },
         {
           "command": "cargo test -p conveyor-actions --test tool_platform",
-          "observed": "named Verification command; Postgres-backed integration test unless noted — implementation and test assertions verified statically at the cited file:line (not executed locally)"
+          "observed": "named Verification command; Postgres-backed integration test unless noted \u2014 implementation and test assertions verified statically at the cited file:line (not executed locally)"
         }
       ],
       "kind": "extraction-wall",
@@ -938,7 +967,7 @@
     {
       "evidence": [
         {
-          "command": "python3 proof/audit/witnesses/svc-25.2.py",
+          "command": "python3 proof/audit/witnesses/proof_bridge.py svc-25.2",
           "observed": "CONTRADICTED svc-25.2 (exit 1)"
         },
         {
@@ -965,7 +994,13 @@
       "kind": "contradicted",
       "reason": "Contradicted: tools.call refuses schema-invalid input with 422 before the backend, but on that refusal it calls record_refusal, which inserts a tool_call row with status 'refused'. The criterion says no tool_call row occurs. The named test only unit-tests validate_input.",
       "source": "docs/plans/architecture/services/AS-25-tool-estate-and-broker.md",
-      "verify": "svc-25.2"
+      "verify": "svc-25.2",
+      "witness": {
+        "command": "python3 proof/audit/witnesses/proof_bridge.py svc-25.2",
+        "expect_contains": "CONTRADICTED svc-25.2",
+        "expect_exit": 1,
+        "path": "proof/audit/witnesses/proof_bridge.py"
+      }
     },
     {
       "evidence": [
@@ -987,7 +1022,7 @@
         },
         {
           "command": "cargo test -p conveyor-actions --test tool_execution_destructive",
-          "observed": "named Verification command; Postgres-backed integration test unless noted — implementation and test assertions verified statically at the cited file:line (not executed locally)"
+          "observed": "named Verification command; Postgres-backed integration test unless noted \u2014 implementation and test assertions verified statically at the cited file:line (not executed locally)"
         }
       ],
       "kind": "extraction-wall",
@@ -1015,7 +1050,7 @@
         },
         {
           "command": "cargo test -p conveyor-actions --test tool_credentials",
-          "observed": "named Verification command; Postgres-backed integration test unless noted — implementation and test assertions verified statically at the cited file:line (not executed locally)"
+          "observed": "named Verification command; Postgres-backed integration test unless noted \u2014 implementation and test assertions verified statically at the cited file:line (not executed locally)"
         }
       ],
       "kind": "extraction-wall",
@@ -1026,7 +1061,7 @@
     {
       "evidence": [
         {
-          "command": "python3 proof/audit/witnesses/svc-29.1.py",
+          "command": "python3 proof/audit/witnesses/proof_bridge.py svc-29.1",
           "observed": "CONTRADICTED svc-29.1 (exit 1)"
         },
         {
@@ -1061,12 +1096,18 @@
       "kind": "contradicted",
       "reason": "Contradicted: dev.verify opens the review gate requiring an already-recorded green CI step rather than recording a verdict, and the Merge step accepts any 40-hex merge_sha without binding it to the CI head; the existing integration test records a freshly random merge_sha different from the pipeline head and succeeds.",
       "source": "docs/plans/architecture/services/AS-29-development-execution.md",
-      "verify": "svc-29.1"
+      "verify": "svc-29.1",
+      "witness": {
+        "command": "python3 proof/audit/witnesses/proof_bridge.py svc-29.1",
+        "expect_contains": "CONTRADICTED svc-29.1",
+        "expect_exit": 1,
+        "path": "proof/audit/witnesses/proof_bridge.py"
+      }
     },
     {
       "evidence": [
         {
-          "command": "python3 proof/audit/witnesses/svc-29.2.py",
+          "command": "python3 proof/audit/witnesses/proof_bridge.py svc-29.2",
           "observed": "CONTRADICTED svc-29.2 (exit 1)"
         },
         {
@@ -1089,12 +1130,18 @@
       "kind": "contradicted",
       "reason": "Contradicted: when the lane has a red CI verdict (no passing verdict at its head), dev.merge is refused with 422 ci_red, not the scenario's 409; only a missing CI step returns 409 ci_missing. No merge/approval row is written on the red refusal.",
       "source": "docs/plans/architecture/services/AS-29-development-execution.md",
-      "verify": "svc-29.2"
+      "verify": "svc-29.2",
+      "witness": {
+        "command": "python3 proof/audit/witnesses/proof_bridge.py svc-29.2",
+        "expect_contains": "CONTRADICTED svc-29.2",
+        "expect_exit": 1,
+        "path": "proof/audit/witnesses/proof_bridge.py"
+      }
     },
     {
       "evidence": [
         {
-          "command": "python3 proof/audit/witnesses/svc-29.3.py",
+          "command": "python3 proof/audit/witnesses/proof_bridge.py svc-29.3",
           "observed": "CONTRADICTED svc-29.3 (exit 1)"
         },
         {
@@ -1133,12 +1180,18 @@
       "kind": "contradicted",
       "reason": "Contradicted: dev.rollback only records caller-supplied rollback evidence (a RollbackExercise step with deployed/restored digests and health_status 200); it never invokes the restore path (ops.rollback / kubectl rollout undo is a separate action) and never requires that a live probe failed, so invoking dev.rollback does not restore the previous revision. The doc's Verification command scripts/ci/tests/rollback_drill.sh is the unrelated REL.8 applier/budget receipt gate and exits 3 NEEDS-LIVE (receipt absent).",
       "source": "docs/plans/architecture/services/AS-29-development-execution.md",
-      "verify": "svc-29.3"
+      "verify": "svc-29.3",
+      "witness": {
+        "command": "python3 proof/audit/witnesses/proof_bridge.py svc-29.3",
+        "expect_contains": "CONTRADICTED svc-29.3",
+        "expect_exit": 1,
+        "path": "proof/audit/witnesses/proof_bridge.py"
+      }
     },
     {
       "evidence": [
         {
-          "command": "python3 proof/audit/witnesses/svc-29.4.py",
+          "command": "python3 proof/audit/witnesses/proof_bridge.py svc-29.4",
           "observed": "CONTRADICTED svc-29.4 (exit 1)"
         },
         {
@@ -1165,12 +1218,23 @@
       "kind": "contradicted",
       "reason": "Contradicted: dev.open composes development_projects.charter, which validates only non-empty title/repo/lane/acceptance and an optional issue_ref shape. It never checks for a claimed issue or a pushed lane; the dev_family helper opens with a fresh random lane and no issue_ref and expects success.",
       "source": "docs/plans/architecture/services/AS-29-development-execution.md",
-      "verify": "svc-29.4"
+      "verify": "svc-29.4",
+      "witness": {
+        "command": "python3 proof/audit/witnesses/proof_bridge.py svc-29.4",
+        "expect_contains": "CONTRADICTED svc-29.4",
+        "expect_exit": 1,
+        "path": "proof/audit/witnesses/proof_bridge.py"
+      }
     },
     {
+      "absence": {
+        "command": "python3 scripts/proof/absence.py svc-31.1",
+        "expect_contains": "ABSENT svc-31.1",
+        "expect_exit": 0
+      },
       "evidence": [
         {
-          "command": "python3 proof/audit/witnesses/absence.py svc-31.1",
+          "command": "python3 scripts/proof/absence.py svc-31.1",
           "observed": "ABSENT svc-31.1 (exit 0)"
         },
         {
@@ -1188,9 +1252,14 @@
       "verify": "svc-31.1"
     },
     {
+      "absence": {
+        "command": "python3 scripts/proof/absence.py svc-31.2",
+        "expect_contains": "ABSENT svc-31.2",
+        "expect_exit": 0
+      },
       "evidence": [
         {
-          "command": "python3 proof/audit/witnesses/absence.py svc-31.2",
+          "command": "python3 scripts/proof/absence.py svc-31.2",
           "observed": "ABSENT svc-31.2 (exit 0)"
         },
         {
@@ -1208,9 +1277,14 @@
       "verify": "svc-31.2"
     },
     {
+      "absence": {
+        "command": "python3 scripts/proof/absence.py svc-31.3",
+        "expect_contains": "ABSENT svc-31.3",
+        "expect_exit": 0
+      },
       "evidence": [
         {
-          "command": "python3 proof/audit/witnesses/absence.py svc-31.3",
+          "command": "python3 scripts/proof/absence.py svc-31.3",
           "observed": "ABSENT svc-31.3 (exit 0)"
         },
         {
@@ -1228,9 +1302,14 @@
       "verify": "svc-31.3"
     },
     {
+      "absence": {
+        "command": "python3 scripts/proof/absence.py svc-31.4",
+        "expect_contains": "ABSENT svc-31.4",
+        "expect_exit": 0
+      },
       "evidence": [
         {
-          "command": "python3 proof/audit/witnesses/absence.py svc-31.4",
+          "command": "python3 scripts/proof/absence.py svc-31.4",
           "observed": "ABSENT svc-31.4 (exit 0)"
         },
         {
@@ -1248,9 +1327,14 @@
       "verify": "svc-31.4"
     },
     {
+      "absence": {
+        "command": "python3 scripts/proof/absence.py svc-33.1",
+        "expect_contains": "ABSENT svc-33.1",
+        "expect_exit": 0
+      },
       "evidence": [
         {
-          "command": "python3 proof/audit/witnesses/absence.py svc-33.1",
+          "command": "python3 scripts/proof/absence.py svc-33.1",
           "observed": "ABSENT svc-33.1 (exit 0)"
         },
         {
@@ -1276,9 +1360,14 @@
       "verify": "svc-33.1"
     },
     {
+      "absence": {
+        "command": "python3 scripts/proof/absence.py svc-33.2",
+        "expect_contains": "ABSENT svc-33.2",
+        "expect_exit": 0
+      },
       "evidence": [
         {
-          "command": "python3 proof/audit/witnesses/absence.py svc-33.2",
+          "command": "python3 scripts/proof/absence.py svc-33.2",
           "observed": "ABSENT svc-33.2 (exit 0)"
         },
         {
@@ -1304,9 +1393,14 @@
       "verify": "svc-33.2"
     },
     {
+      "absence": {
+        "command": "python3 scripts/proof/absence.py svc-33.3",
+        "expect_contains": "ABSENT svc-33.3",
+        "expect_exit": 0
+      },
       "evidence": [
         {
-          "command": "python3 proof/audit/witnesses/absence.py svc-33.3",
+          "command": "python3 scripts/proof/absence.py svc-33.3",
           "observed": "ABSENT svc-33.3 (exit 0)"
         },
         {
@@ -1332,9 +1426,14 @@
       "verify": "svc-33.3"
     },
     {
+      "absence": {
+        "command": "python3 scripts/proof/absence.py svc-33.4",
+        "expect_contains": "ABSENT svc-33.4",
+        "expect_exit": 0
+      },
       "evidence": [
         {
-          "command": "python3 proof/audit/witnesses/absence.py svc-33.4",
+          "command": "python3 scripts/proof/absence.py svc-33.4",
           "observed": "ABSENT svc-33.4 (exit 0)"
         },
         {
@@ -1360,9 +1459,14 @@
       "verify": "svc-33.4"
     },
     {
+      "absence": {
+        "command": "python3 scripts/proof/absence.py svc-40.1",
+        "expect_contains": "ABSENT svc-40.1",
+        "expect_exit": 0
+      },
       "evidence": [
         {
-          "command": "python3 proof/audit/witnesses/absence.py svc-40.1",
+          "command": "python3 scripts/proof/absence.py svc-40.1",
           "observed": "ABSENT svc-40.1 (exit 0)"
         },
         {
@@ -1388,9 +1492,14 @@
       "verify": "svc-40.1"
     },
     {
+      "absence": {
+        "command": "python3 scripts/proof/absence.py svc-40.2",
+        "expect_contains": "ABSENT svc-40.2",
+        "expect_exit": 0
+      },
       "evidence": [
         {
-          "command": "python3 proof/audit/witnesses/absence.py svc-40.2",
+          "command": "python3 scripts/proof/absence.py svc-40.2",
           "observed": "ABSENT svc-40.2 (exit 0)"
         },
         {
@@ -1408,9 +1517,14 @@
       "verify": "svc-40.2"
     },
     {
+      "absence": {
+        "command": "python3 scripts/proof/absence.py svc-40.3",
+        "expect_contains": "ABSENT svc-40.3",
+        "expect_exit": 0
+      },
       "evidence": [
         {
-          "command": "python3 proof/audit/witnesses/absence.py svc-40.3",
+          "command": "python3 scripts/proof/absence.py svc-40.3",
           "observed": "ABSENT svc-40.3 (exit 0)"
         },
         {
@@ -1436,9 +1550,14 @@
       "verify": "svc-40.3"
     },
     {
+      "absence": {
+        "command": "python3 scripts/proof/absence.py svc-40.4",
+        "expect_contains": "ABSENT svc-40.4",
+        "expect_exit": 0
+      },
       "evidence": [
         {
-          "command": "python3 proof/audit/witnesses/absence.py svc-40.4",
+          "command": "python3 scripts/proof/absence.py svc-40.4",
           "observed": "ABSENT svc-40.4 (exit 0)"
         },
         {
@@ -1483,7 +1602,7 @@
         },
         {
           "command": "cargo test -p conveyor-actions --test knowledge_binding",
-          "observed": "named Verification command; Postgres-backed integration test unless noted — implementation and test assertions verified statically at the cited file:line (not executed locally)"
+          "observed": "named Verification command; Postgres-backed integration test unless noted \u2014 implementation and test assertions verified statically at the cited file:line (not executed locally)"
         }
       ],
       "kind": "extraction-wall",
@@ -1494,7 +1613,7 @@
     {
       "evidence": [
         {
-          "command": "python3 proof/audit/witnesses/svc-41.2.py",
+          "command": "python3 proof/audit/witnesses/proof_bridge.py svc-41.2",
           "observed": "CONTRADICTED svc-41.2 (exit 1)"
         },
         {
@@ -1525,12 +1644,18 @@
       "kind": "contradicted",
       "reason": "Contradicted: an unbound capability is not refused. resolve_targets_tx sets credential=None when packs.is_empty(), retrieve returns Ok(Retrieval { packs:[], hits:[], .. }), and knowledge.query answers HTTP 200 with hits: []. The parity harness explicitly encodes this empty-hit 200 behaviour.",
       "source": "docs/plans/architecture/services/AS-41-knowledge-query.md",
-      "verify": "svc-41.2"
+      "verify": "svc-41.2",
+      "witness": {
+        "command": "python3 proof/audit/witnesses/proof_bridge.py svc-41.2",
+        "expect_contains": "CONTRADICTED svc-41.2",
+        "expect_exit": 1,
+        "path": "proof/audit/witnesses/proof_bridge.py"
+      }
     },
     {
       "evidence": [
         {
-          "command": "python3 proof/audit/witnesses/svc-41.3.py",
+          "command": "python3 proof/audit/witnesses/proof_bridge.py svc-41.3",
           "observed": "CONTRADICTED svc-41.3 (exit 1)"
         },
         {
@@ -1567,9 +1692,15 @@
         }
       ],
       "kind": "contradicted",
-      "reason": "Contradicted: missing strata credential returns 422 naming strata_rag.token and missing endpoint URL returns 503 naming the service, but an unreachable strata pack is recorded as a warning and knowledge.query returns HTTP 200 degraded when the binding's required flag is false — and BindKnowledgeIn.required defaults to false. With the default binding, an unreachable strata does not fail the call. The named test strata_live_action.rs is an #[ignore] live happy-path test; required: true coverage is knowledge_degraded.rs.",
+      "reason": "Contradicted: missing strata credential returns 422 naming strata_rag.token and missing endpoint URL returns 503 naming the service, but an unreachable strata pack is recorded as a warning and knowledge.query returns HTTP 200 degraded when the binding's required flag is false \u2014 and BindKnowledgeIn.required defaults to false. With the default binding, an unreachable strata does not fail the call. The named test strata_live_action.rs is an #[ignore] live happy-path test; required: true coverage is knowledge_degraded.rs.",
       "source": "docs/plans/architecture/services/AS-41-knowledge-query.md",
-      "verify": "svc-41.3"
+      "verify": "svc-41.3",
+      "witness": {
+        "command": "python3 proof/audit/witnesses/proof_bridge.py svc-41.3",
+        "expect_contains": "CONTRADICTED svc-41.3",
+        "expect_exit": 1,
+        "path": "proof/audit/witnesses/proof_bridge.py"
+      }
     },
     {
       "evidence": [
@@ -1607,7 +1738,7 @@
         },
         {
           "command": "cargo test -p conveyor-store --test capability",
-          "observed": "named Verification command; Postgres-backed integration test unless noted — implementation and test assertions verified statically at the cited file:line (not executed locally)"
+          "observed": "named Verification command; Postgres-backed integration test unless noted \u2014 implementation and test assertions verified statically at the cited file:line (not executed locally)"
         }
       ],
       "kind": "extraction-wall",
@@ -1651,7 +1782,7 @@
         },
         {
           "command": "cargo test -p conveyor-actions --test mcp_tasks_contract",
-          "observed": "named Verification command; Postgres-backed integration test unless noted — implementation and test assertions verified statically at the cited file:line (not executed locally)"
+          "observed": "named Verification command; Postgres-backed integration test unless noted \u2014 implementation and test assertions verified statically at the cited file:line (not executed locally)"
         }
       ],
       "kind": "extraction-wall",
@@ -1687,7 +1818,7 @@
         },
         {
           "command": "cargo test -p conveyor-actions --test agent_run_resolved",
-          "observed": "named Verification command; Postgres-backed integration test unless noted — implementation and test assertions verified statically at the cited file:line (not executed locally)"
+          "observed": "named Verification command; Postgres-backed integration test unless noted \u2014 implementation and test assertions verified statically at the cited file:line (not executed locally)"
         }
       ],
       "kind": "extraction-wall",
@@ -1727,7 +1858,7 @@
         },
         {
           "command": "cargo test -p conveyor-actions --test mcp_meta",
-          "observed": "named Verification command; Postgres-backed integration test unless noted — implementation and test assertions verified statically at the cited file:line (not executed locally)"
+          "observed": "named Verification command; Postgres-backed integration test unless noted \u2014 implementation and test assertions verified statically at the cited file:line (not executed locally)"
         }
       ],
       "kind": "extraction-wall",
@@ -1775,7 +1906,7 @@
         },
         {
           "command": "cargo test -p conveyor-actions --test parity_http_mcp",
-          "observed": "named Verification command; Postgres-backed integration test unless noted — implementation and test assertions verified statically at the cited file:line (not executed locally)"
+          "observed": "named Verification command; Postgres-backed integration test unless noted \u2014 implementation and test assertions verified statically at the cited file:line (not executed locally)"
         }
       ],
       "kind": "extraction-wall",

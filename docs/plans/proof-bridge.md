@@ -51,7 +51,9 @@ scenario, and the audit records 0 of the 57 proven (33 extraction-wall, 13 unimp
 
 Deterministic: sources sorted by path, contracts and gaps by `verify`, two-space JSON with a
 trailing newline, no timestamps or absolute paths. One row per `@verify` id, either in
-`contracts` or in `gaps`.
+`contracts` or in `gaps`. A scenario may carry several When steps (`And` after `When` inherits
+`When`, e.g. `svc-06.1` and `svc-29.1`); `action` is the first action (kept for compatibility)
+and `actions` lists every resolved When action in authored order (`actions[0] == action`).
 
 ## Bindings (`proof/bindings/*.toml`)
 

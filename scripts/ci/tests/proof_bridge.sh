@@ -63,4 +63,129 @@ if runs BRIDGE-VERIFIER-1; then
   fi
 fi
 
+if runs BRIDGE-BINDINGS-1; then
+  if python3 -I - <<'PY'
+from pathlib import Path
+import json, sys
+
+problems = []
+contracts = json.loads(Path("proof/contracts/contracts.json").read_text(encoding="utf-8"))
+total = len(contracts.get("contracts", [])) + len(contracts.get("gaps", []))
+if total != 57:
+    problems.append(f"expected 57 scenarios across contracts and gaps, found {total}")
+ids = {c["verify"] for c in contracts.get("contracts", [])} | {g["verify"] for g in contracts.get("gaps", [])}
+if len(ids) != 57:
+    problems.append(f"expected 57 distinct @verify ids, found {len(ids)}")
+for gap in contracts.get("gaps", []):
+    if not str(gap.get("reason", "")).startswith("no binding for "):
+        problems.append(f"{gap.get('verify')}: gap reason is not named: {gap.get('reason')!r}")
+for contract in contracts.get("contracts", []):
+    actions = contract.get("actions") or [contract.get("action")]
+    if not all(isinstance(a, str) and a for a in actions):
+        problems.append(f"{contract.get('verify')}: empty action")
+    if contract.get("action") != actions[0]:
+        problems.append(f"{contract.get('verify')}: action is not actions[0]")
+    if not contract.get("given") or not contract.get("then"):
+        problems.append(f"{contract.get('verify')}: missing given/then clauses")
+services = {c.get("service") for c in contracts.get("contracts", [])} | {g.get("service") for g in contracts.get("gaps", [])}
+if len(services) != 14:
+    problems.append(f"expected 14 AS services in contracts/gaps, found {len(services)}")
+lean = Path("proof/lean/Conveyor/Scenarios.lean").read_text(encoding="utf-8")
+for contract in contracts.get("contracts", []):
+    ident = "".join(ch if ch.isalnum() else "_" for ch in contract["verify"])
+    if f"def {ident} : Scenario :=" not in lean:
+        problems.append(f"Scenarios.lean is missing def {ident}")
+bindings = {p.name for p in Path("proof/bindings").glob("as-*.toml")}
+if len(bindings) < 14:
+    problems.append(f"expected at least 14 binding files (one per AS service), found {len(bindings)}")
+for p in problems:
+    print(f"FAIL: {p}", file=sys.stderr)
+sys.exit(1 if problems else 0)
+PY
+  then ok BRIDGE-BINDINGS-1; else bad BRIDGE-BINDINGS-1; fi
+fi
+
+if runs BRIDGE-CLASS-1; then
+  if python3 -I scripts/proof/tests/test_bridge_report.py >/dev/null 2>&1 \
+    && python3 -I scripts/proof/bridge-report.py --check >/dev/null 2>&1; then
+    ok BRIDGE-CLASS-1
+  else
+    bad BRIDGE-CLASS-1
+  fi
+fi
+
+if runs BRIDGE-CLASS-2; then
+  if python3 -I - <<'PY'
+from pathlib import Path
+import json, re, sys
+
+problems = []
+evidence = json.loads(Path("proof/classification/evidence.json").read_text(encoding="utf-8"))
+contradicted = evidence.get("contradicted", {})
+if len(contradicted) != 11:
+    problems.append(f"expected 11 contradicted evidence rows, found {len(contradicted)}")
+runner = Path("proof/audit/witnesses/proof_bridge.py")
+if not runner.is_file():
+    problems.append("executable witness runner proof/audit/witnesses/proof_bridge.py is missing")
+else:
+    text = runner.read_text(encoding="utf-8")
+    tests_file = Path("crates/actions/tests/proof_bridge_witnesses.rs")
+    if not tests_file.is_file():
+        problems.append("crates/actions/tests/proof_bridge_witnesses.rs is missing")
+    else:
+        tests_text = tests_file.read_text(encoding="utf-8")
+        for verify in sorted(contradicted):
+            command = contradicted[verify].get("command", "")
+            if "proof/audit/witnesses/proof_bridge.py" not in command:
+                problems.append(f"{verify}: contradicted command is not the executable witness runner: {command!r}")
+            if not contradicted[verify].get("required") or not contradicted[verify].get("observed"):
+                problems.append(f"{verify}: contradicted evidence lacks required/observed")
+            if f'"{verify}": "' not in text:
+                problems.append(f"{verify}: witness runner has no test mapping")
+        for m in re.finditer(r'"svc-[0-9.]+": "([a-z0-9_]+)"', text):
+            test_fn = m.group(1)
+            if f"fn {test_fn}(" not in tests_text:
+                problems.append(f"witness test `{test_fn}` is missing from the Rust test file")
+static_witnesses = sorted(p.name for p in Path("proof/audit/witnesses").glob("svc-*.py"))
+if static_witnesses:
+    problems.append(f"static source-regex contradicted witnesses remain: {static_witnesses}")
+for p in problems:
+    print(f"FAIL: {p}", file=sys.stderr)
+sys.exit(1 if problems else 0)
+PY
+  then ok BRIDGE-CLASS-2; else bad BRIDGE-CLASS-2; fi
+fi
+
+if runs BRIDGE-CLASS-3; then
+  if python3 -I scripts/proof/absence.py --all >/dev/null 2>&1; then
+    ok BRIDGE-CLASS-3
+  else
+    bad BRIDGE-CLASS-3
+  fi
+fi
+
+if runs BRIDGE-CLASS-4; then
+  if python3 -I - <<'PY'
+from pathlib import Path
+import json, sys
+
+problems = []
+classification = json.loads(Path("proof/classification.json").read_text(encoding="utf-8"))
+verdicts = json.loads(Path("proof/audit/verdicts.json").read_text(encoding="utf-8"))
+by_class = {row["verify"]: row["status"] for row in classification["scenarios"]}
+audit = {row["verify"]: row["classification"] for row in verdicts["verdicts"]}
+if set(by_class) != set(audit):
+    problems.append(f"id sets differ: only pipeline={sorted(set(by_class)-set(audit))} only audit={sorted(set(audit)-set(by_class))}")
+status_map = {"proven": "proved", "extraction-wall": "extraction-wall", "unimplemented": "unimplemented", "contradicted": "contradicted"}
+for verify in sorted(set(by_class) & set(audit)):
+    expected = status_map.get(audit[verify], audit[verify])
+    if by_class[verify] != expected:
+        problems.append(f"{verify}: pipeline {by_class[verify]!r} != audit {audit[verify]!r}")
+for p in problems:
+    print(f"FAIL: {p}", file=sys.stderr)
+sys.exit(1 if problems else 0)
+PY
+  then ok BRIDGE-CLASS-4; else bad BRIDGE-CLASS-4; fi
+fi
+
 exit "$fail"

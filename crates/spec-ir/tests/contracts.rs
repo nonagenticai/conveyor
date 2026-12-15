@@ -116,48 +116,53 @@ fn all_fourteen_documents_and_fifty_seven_scenarios_are_accounted_for() {
     };
     assert_eq!(source_paths, sorted, "sources sorted by path");
 
-    assert_eq!(document.contracts.len(), 4, "4 AS-10 contracts");
-    assert_eq!(document.gaps.len(), 53, "53 named gaps");
+    assert_eq!(document.contracts.len(), 57, "all 57 scenarios compile");
+    assert!(
+        document.gaps.is_empty(),
+        "no gaps remain: {:?}",
+        document.gaps
+    );
     let contract_ids: Vec<&str> = document
         .contracts
         .iter()
         .map(|contract| contract.verify.as_str())
         .collect();
-    assert_eq!(
-        contract_ids,
-        ["svc-10.1", "svc-10.2", "svc-10.3", "svc-10.4"]
-    );
-    let gap_ids: Vec<&str> = document
-        .gaps
-        .iter()
-        .map(|gap| gap.verify.as_str())
-        .collect();
-    let sorted_gaps = {
-        let mut copy = gap_ids.clone();
+    let sorted_ids = {
+        let mut copy = contract_ids.clone();
         copy.sort_unstable();
         copy
     };
-    assert_eq!(gap_ids, sorted_gaps, "gaps sorted by verify");
-    for gap in &document.gaps {
-        assert!(gap.service.starts_with("AS-"), "{}", gap.service);
-        assert!(
-            !gap.scenario.is_empty(),
-            "{} has a scenario name",
-            gap.verify
-        );
-        assert!(
-            gap.reason.starts_with("no binding for "),
-            "{} has a named reason: {}",
-            gap.verify,
-            gap.reason
-        );
-        assert!(!contract_ids.contains(&gap.verify.as_str()));
+    assert_eq!(contract_ids, sorted_ids, "contracts sorted by verify");
+    for id in ["svc-10.1", "svc-10.2", "svc-10.3", "svc-10.4"] {
+        assert!(contract_ids.contains(&id), "{id} is a contract");
     }
-
-    let mut all: Vec<&str> = contract_ids.iter().chain(gap_ids.iter()).copied().collect();
-    all.sort_unstable();
-    let unique: std::collections::BTreeSet<&str> = all.iter().copied().collect();
-    assert_eq!(all.len(), 57, "every scenario appears once");
+    for contract in &document.contracts {
+        assert!(contract.service.starts_with("AS-"), "{}", contract.service);
+        assert!(
+            !contract.scenario.is_empty(),
+            "{} has a scenario name",
+            contract.verify
+        );
+        assert!(
+            !contract.action.is_empty(),
+            "{} has a primary action",
+            contract.verify
+        );
+        assert_eq!(
+            contract.actions.first().map(String::as_str),
+            Some(contract.action.as_str()),
+            "{}: action is the first of actions",
+            contract.verify
+        );
+        assert!(
+            !contract.given.is_empty(),
+            "{} has a Given",
+            contract.verify
+        );
+        assert!(!contract.then.is_empty(), "{} has a Then", contract.verify);
+    }
+    let unique: std::collections::BTreeSet<&str> = contract_ids.iter().copied().collect();
+    assert_eq!(contract_ids.len(), 57, "every scenario appears once");
     assert_eq!(unique.len(), 57, "no duplicate @verify ids");
 }
 
@@ -177,6 +182,7 @@ fn svc_10_2_contract_fields() {
         "cargo test -p conveyor-actions --test board"
     );
     assert_eq!(contract.action, "cards.move");
+    assert_eq!(contract.actions, ["cards.move"]);
     assert_eq!(contract.given.len(), 1);
     assert_eq!(contract.given[0].kind, "precondition");
     assert_eq!(contract.given[0].name, "card_unmovable");
@@ -209,6 +215,7 @@ fn svc_10_4_contract_fields_and_and_inherits_then() {
         "cargo test -p conveyor-actions --test card_done_gate"
     );
     assert_eq!(contract.action, "cards.move");
+    assert_eq!(contract.actions, ["cards.move"]);
     assert_eq!(contract.given.len(), 1);
     assert_eq!(contract.given[0].kind, "precondition");
     assert_eq!(contract.given[0].name, "completion_requires_proof");
@@ -222,6 +229,29 @@ fn svc_10_4_contract_fields_and_and_inherits_then() {
     );
     assert_eq!(contract.then[1].kind, "clause");
     assert_eq!(contract.then[1].args.get("entity"), Some(&json!("card")));
+}
+
+#[test]
+fn a_when_followed_by_and_records_all_actions_in_order() {
+    let document = fresh();
+
+    let artifact = contract(&document, "svc-06.1");
+    assert_eq!(artifact.action, "architecture.artifacts_create");
+    assert_eq!(
+        artifact.actions,
+        [
+            "architecture.artifacts_create",
+            "architecture.artifacts_approve"
+        ]
+    );
+    assert_eq!(artifact.then.len(), 2);
+    assert_eq!(artifact.then[0].name, "row_count");
+    assert_eq!(artifact.then[1].name, "field_equals");
+
+    let merge = contract(&document, "svc-29.1");
+    assert_eq!(merge.action, "dev.verify");
+    assert_eq!(merge.actions, ["dev.verify", "dev.merge"]);
+    assert_eq!(merge.then.len(), 2);
 }
 
 #[test]
@@ -426,7 +456,14 @@ fn lean_output_imports_only_the_contract_kernel_and_contains_the_definitions() {
     assert_eq!(imports, ["import Conveyor.Contract"]);
     assert!(lean.contains("namespace Conveyor.Scenarios"), "{lean}");
     assert!(lean.contains("open Conveyor.Contract"), "{lean}");
-    for identifier in ["svc_10_1", "svc_10_2", "svc_10_3", "svc_10_4"] {
+    assert_eq!(
+        lean.matches(" : Scenario :=").count(),
+        57,
+        "one Scenario definition per compiled contract: {lean}"
+    );
+    for identifier in [
+        "svc_01_1", "svc_06_1", "svc_10_1", "svc_10_2", "svc_10_3", "svc_10_4", "svc_43_4",
+    ] {
         assert!(
             lean.contains(&format!("def {identifier} : Scenario :=")),
             "must define {identifier}: {lean}"
@@ -457,7 +494,11 @@ fn lean_output_imports_only_the_contract_kernel_and_contains_the_definitions() {
         "{lean}"
     );
     assert!(
-        !lean.contains("svc-01.1"),
-        "gaps are not emitted as Lean definitions: {lean}"
+        lean.contains("verify := \"svc-01.1\""),
+        "every compiled contract is emitted, including svc-01.1: {lean}"
+    );
+    assert!(
+        lean.contains("verify := \"svc-29.1\"\n    action := \"dev.verify\""),
+        "the primary (first) When action is emitted: {lean}"
     );
 }

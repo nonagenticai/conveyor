@@ -34,7 +34,7 @@
         },
         {
           "command": "cargo test -p conveyor-actions --test portfolio",
-          "observed": "named Verification command; Postgres-backed integration test unless noted — implementation and test assertions verified statically at the cited file:line (not executed locally)"
+          "observed": "named Verification command; Postgres-backed integration test unless noted \u2014 implementation and test assertions verified statically at the cited file:line (not executed locally)"
         }
       ],
       "feature": "Portfolio and in-flight read",
@@ -68,7 +68,7 @@
         },
         {
           "command": "cargo test -p conveyor-actions --test portfolio",
-          "observed": "named Verification command; Postgres-backed integration test unless noted — implementation and test assertions verified statically at the cited file:line (not executed locally)"
+          "observed": "named Verification command; Postgres-backed integration test unless noted \u2014 implementation and test assertions verified statically at the cited file:line (not executed locally)"
         }
       ],
       "feature": "Portfolio and in-flight read",
@@ -84,7 +84,7 @@
       "classification": "contradicted",
       "evidence": [
         {
-          "command": "python3 proof/audit/witnesses/svc-01.3.py",
+          "command": "python3 proof/audit/witnesses/proof_bridge.py svc-01.3",
           "observed": "CONTRADICTED svc-01.3 (exit 1)"
         },
         {
@@ -112,10 +112,10 @@
       "verification": "cargo test -p conveyor-actions --test portfolio",
       "verify": "svc-01.3",
       "witness": {
-        "command": "python3 proof/audit/witnesses/svc-01.3.py",
+        "command": "python3 proof/audit/witnesses/proof_bridge.py svc-01.3",
         "expect_contains": "CONTRADICTED svc-01.3",
         "expect_exit": 1,
-        "path": "proof/audit/witnesses/svc-01.3.py"
+        "path": "proof/audit/witnesses/proof_bridge.py"
       }
     },
     {
@@ -140,7 +140,7 @@
         },
         {
           "command": "cargo test -p conveyor-actions --test portfolio",
-          "observed": "named Verification command; Postgres-backed integration test unless noted — implementation and test assertions verified statically at the cited file:line (not executed locally)"
+          "observed": "named Verification command; Postgres-backed integration test unless noted \u2014 implementation and test assertions verified statically at the cited file:line (not executed locally)"
         }
       ],
       "feature": "Portfolio and in-flight read",
@@ -174,7 +174,7 @@
         },
         {
           "command": "cargo test -p conveyor-store --test portfolio",
-          "observed": "named Verification command; Postgres-backed integration test unless noted — implementation and test assertions verified statically at the cited file:line (not executed locally)"
+          "observed": "named Verification command; Postgres-backed integration test unless noted \u2014 implementation and test assertions verified statically at the cited file:line (not executed locally)"
         }
       ],
       "feature": "Portfolio and in-flight read",
@@ -212,7 +212,7 @@
         },
         {
           "command": "cargo test -p conveyor-actions --test architecture_artifacts",
-          "observed": "named Verification command; Postgres-backed integration test unless noted — implementation and test assertions verified statically at the cited file:line (not executed locally)"
+          "observed": "named Verification command; Postgres-backed integration test unless noted \u2014 implementation and test assertions verified statically at the cited file:line (not executed locally)"
         }
       ],
       "feature": "Architecture repository and ADM",
@@ -258,7 +258,7 @@
         },
         {
           "command": "cargo test -p conveyor-actions --test togaf_phase_g",
-          "observed": "named Verification command; Postgres-backed integration test unless noted — implementation and test assertions verified statically at the cited file:line (not executed locally)"
+          "observed": "named Verification command; Postgres-backed integration test unless noted \u2014 implementation and test assertions verified statically at the cited file:line (not executed locally)"
         }
       ],
       "feature": "Architecture repository and ADM",
@@ -272,14 +272,14 @@
     },
     {
       "absence": {
-        "command": "python3 proof/audit/witnesses/absence.py svc-06.3",
+        "command": "python3 scripts/proof/absence.py svc-06.3",
         "expect_contains": "ABSENT svc-06.3",
         "expect_exit": 0
       },
       "classification": "unimplemented",
       "evidence": [
         {
-          "command": "python3 proof/audit/witnesses/absence.py svc-06.3",
+          "command": "python3 scripts/proof/absence.py svc-06.3",
           "observed": "ABSENT svc-06.3 (exit 0)"
         },
         {
@@ -311,7 +311,7 @@
       "classification": "contradicted",
       "evidence": [
         {
-          "command": "python3 proof/audit/witnesses/svc-06.4.py",
+          "command": "python3 proof/audit/witnesses/proof_bridge.py svc-06.4",
           "observed": "CONTRADICTED svc-06.4 (exit 1)"
         },
         {
@@ -343,10 +343,10 @@
       "verification": "cargo test -p conveyor-actions --test architecture_supersede_entries",
       "verify": "svc-06.4",
       "witness": {
-        "command": "python3 proof/audit/witnesses/svc-06.4.py",
+        "command": "python3 proof/audit/witnesses/proof_bridge.py svc-06.4",
         "expect_contains": "CONTRADICTED svc-06.4",
         "expect_exit": 1,
-        "path": "proof/audit/witnesses/svc-06.4.py"
+        "path": "proof/audit/witnesses/proof_bridge.py"
       }
     },
     {
@@ -371,7 +371,7 @@
         },
         {
           "command": "cargo test -p conveyor-actions --test project_types",
-          "observed": "named Verification command; Postgres-backed integration test unless noted — implementation and test assertions verified statically at the cited file:line (not executed locally)"
+          "observed": "named Verification command; Postgres-backed integration test unless noted \u2014 implementation and test assertions verified statically at the cited file:line (not executed locally)"
         }
       ],
       "feature": "Project lifecycle and PM",
@@ -413,7 +413,7 @@
         },
         {
           "command": "cargo test -p conveyor-actions --test pm_gate_proof",
-          "observed": "named Verification command; Postgres-backed integration test unless noted — implementation and test assertions verified statically at the cited file:line (not executed locally)"
+          "observed": "named Verification command; Postgres-backed integration test unless noted \u2014 implementation and test assertions verified statically at the cited file:line (not executed locally)"
         }
       ],
       "feature": "Project lifecycle and PM",
@@ -455,7 +455,7 @@
         },
         {
           "command": "cargo test -p conveyor-actions --test pm_gate_unit_proof",
-          "observed": "named Verification command; Postgres-backed integration test unless noted — implementation and test assertions verified statically at the cited file:line (not executed locally)"
+          "observed": "named Verification command; Postgres-backed integration test unless noted \u2014 implementation and test assertions verified statically at the cited file:line (not executed locally)"
         }
       ],
       "feature": "Project lifecycle and PM",
@@ -493,7 +493,7 @@
         },
         {
           "command": "cargo test -p conveyor-actions --test close_gate",
-          "observed": "named Verification command; Postgres-backed integration test unless noted — implementation and test assertions verified statically at the cited file:line (not executed locally)"
+          "observed": "named Verification command; Postgres-backed integration test unless noted \u2014 implementation and test assertions verified statically at the cited file:line (not executed locally)"
         }
       ],
       "feature": "Project lifecycle and PM",
@@ -523,7 +523,7 @@
         },
         {
           "command": "cargo test -p conveyor-actions --test board",
-          "observed": "named Verification command; Postgres-backed integration test unless noted — implementation and test assertions verified statically at the cited file:line (not executed locally)"
+          "observed": "named Verification command; Postgres-backed integration test unless noted \u2014 implementation and test assertions verified statically at the cited file:line (not executed locally)"
         }
       ],
       "feature": "Board and card",
@@ -565,7 +565,7 @@
         },
         {
           "command": "cargo test -p conveyor-actions --test board",
-          "observed": "named Verification command; Postgres-backed integration test unless noted — implementation and test assertions verified statically at the cited file:line (not executed locally)"
+          "observed": "named Verification command; Postgres-backed integration test unless noted \u2014 implementation and test assertions verified statically at the cited file:line (not executed locally)"
         }
       ],
       "feature": "Board and card",
@@ -611,7 +611,7 @@
         },
         {
           "command": "cargo test -p conveyor-server --test card_spec_refusal",
-          "observed": "named Verification command; Postgres-backed integration test unless noted — implementation and test assertions verified statically at the cited file:line (not executed locally)"
+          "observed": "named Verification command; Postgres-backed integration test unless noted \u2014 implementation and test assertions verified statically at the cited file:line (not executed locally)"
         }
       ],
       "feature": "Board and card",
@@ -627,7 +627,7 @@
       "classification": "contradicted",
       "evidence": [
         {
-          "command": "python3 proof/audit/witnesses/svc-10.4.py",
+          "command": "python3 proof/audit/witnesses/proof_bridge.py svc-10.4",
           "observed": "CONTRADICTED svc-10.4 (exit 1)"
         },
         {
@@ -659,10 +659,10 @@
       "verification": "cargo test -p conveyor-actions --test card_done_gate",
       "verify": "svc-10.4",
       "witness": {
-        "command": "python3 proof/audit/witnesses/svc-10.4.py",
+        "command": "python3 proof/audit/witnesses/proof_bridge.py svc-10.4",
         "expect_contains": "CONTRADICTED svc-10.4",
         "expect_exit": 1,
-        "path": "proof/audit/witnesses/svc-10.4.py"
+        "path": "proof/audit/witnesses/proof_bridge.py"
       }
     },
     {
@@ -691,7 +691,7 @@
         },
         {
           "command": "cargo test -p conveyor-api --test meetings_decision",
-          "observed": "named Verification command; Postgres-backed integration test unless noted — implementation and test assertions verified statically at the cited file:line (not executed locally)"
+          "observed": "named Verification command; Postgres-backed integration test unless noted \u2014 implementation and test assertions verified statically at the cited file:line (not executed locally)"
         }
       ],
       "feature": "Meeting",
@@ -725,7 +725,7 @@
         },
         {
           "command": "cargo test -p conveyor-api --test meetings_attendance",
-          "observed": "named Verification command; Postgres-backed integration test unless noted — implementation and test assertions verified statically at the cited file:line (not executed locally)"
+          "observed": "named Verification command; Postgres-backed integration test unless noted \u2014 implementation and test assertions verified statically at the cited file:line (not executed locally)"
         }
       ],
       "feature": "Meeting",
@@ -763,7 +763,7 @@
         },
         {
           "command": "cargo test -p conveyor-api --test meetings_policy",
-          "observed": "named Verification command; Postgres-backed integration test unless noted — implementation and test assertions verified statically at the cited file:line (not executed locally)"
+          "observed": "named Verification command; Postgres-backed integration test unless noted \u2014 implementation and test assertions verified statically at the cited file:line (not executed locally)"
         }
       ],
       "feature": "Meeting",
@@ -805,7 +805,7 @@
         },
         {
           "command": "cargo test -p conveyor-api --test meetings_human_seat",
-          "observed": "named Verification command; Postgres-backed integration test unless noted — implementation and test assertions verified statically at the cited file:line (not executed locally)"
+          "observed": "named Verification command; Postgres-backed integration test unless noted \u2014 implementation and test assertions verified statically at the cited file:line (not executed locally)"
         }
       ],
       "feature": "Meeting",
@@ -843,7 +843,7 @@
         },
         {
           "command": "cargo test -p conveyor-actions --test positions",
-          "observed": "named Verification command; Postgres-backed integration test unless noted — implementation and test assertions verified statically at the cited file:line (not executed locally)"
+          "observed": "named Verification command; Postgres-backed integration test unless noted \u2014 implementation and test assertions verified statically at the cited file:line (not executed locally)"
         }
       ],
       "feature": "Position and authority",
@@ -877,7 +877,7 @@
         },
         {
           "command": "cargo test -p conveyor-actions --test positions",
-          "observed": "named Verification command; Postgres-backed integration test unless noted — implementation and test assertions verified statically at the cited file:line (not executed locally)"
+          "observed": "named Verification command; Postgres-backed integration test unless noted \u2014 implementation and test assertions verified statically at the cited file:line (not executed locally)"
         }
       ],
       "feature": "Position and authority",
@@ -919,7 +919,7 @@
         },
         {
           "command": "cargo test -p conveyor-actions --test job_authority",
-          "observed": "named Verification command; Postgres-backed integration test unless noted — implementation and test assertions verified statically at the cited file:line (not executed locally)"
+          "observed": "named Verification command; Postgres-backed integration test unless noted \u2014 implementation and test assertions verified statically at the cited file:line (not executed locally)"
         }
       ],
       "feature": "Position and authority",
@@ -953,7 +953,7 @@
         },
         {
           "command": "cargo test -p conveyor-actions --test positions",
-          "observed": "named Verification command; Postgres-backed integration test unless noted — implementation and test assertions verified statically at the cited file:line (not executed locally)"
+          "observed": "named Verification command; Postgres-backed integration test unless noted \u2014 implementation and test assertions verified statically at the cited file:line (not executed locally)"
         }
       ],
       "feature": "Position and authority",
@@ -987,7 +987,7 @@
         },
         {
           "command": "cargo test -p conveyor-actions --test metrics",
-          "observed": "named Verification command; Postgres-backed integration test unless noted — implementation and test assertions verified statically at the cited file:line (not executed locally)"
+          "observed": "named Verification command; Postgres-backed integration test unless noted \u2014 implementation and test assertions verified statically at the cited file:line (not executed locally)"
         }
       ],
       "feature": "Metrics and metering",
@@ -1003,7 +1003,7 @@
       "classification": "contradicted",
       "evidence": [
         {
-          "command": "python3 proof/audit/witnesses/svc-20.2.py",
+          "command": "python3 proof/audit/witnesses/proof_bridge.py svc-20.2",
           "observed": "CONTRADICTED svc-20.2 (exit 1)"
         },
         {
@@ -1031,10 +1031,10 @@
       "verification": "cargo test -p conveyor-actions --test metrics",
       "verify": "svc-20.2",
       "witness": {
-        "command": "python3 proof/audit/witnesses/svc-20.2.py",
+        "command": "python3 proof/audit/witnesses/proof_bridge.py svc-20.2",
         "expect_contains": "CONTRADICTED svc-20.2",
         "expect_exit": 1,
-        "path": "proof/audit/witnesses/svc-20.2.py"
+        "path": "proof/audit/witnesses/proof_bridge.py"
       }
     },
     {
@@ -1055,7 +1055,7 @@
         },
         {
           "command": "cargo test -p conveyor-actions --test metrics",
-          "observed": "named Verification command; Postgres-backed integration test unless noted — implementation and test assertions verified statically at the cited file:line (not executed locally)"
+          "observed": "named Verification command; Postgres-backed integration test unless noted \u2014 implementation and test assertions verified statically at the cited file:line (not executed locally)"
         }
       ],
       "feature": "Metrics and metering",
@@ -1085,7 +1085,7 @@
         },
         {
           "command": "cargo test -p conveyor-store --test metrics_",
-          "observed": "named Verification command; Postgres-backed integration test unless noted — implementation and test assertions verified statically at the cited file:line (not executed locally)"
+          "observed": "named Verification command; Postgres-backed integration test unless noted \u2014 implementation and test assertions verified statically at the cited file:line (not executed locally)"
         }
       ],
       "feature": "Metrics and metering",
@@ -1123,7 +1123,7 @@
         },
         {
           "command": "cargo test -p conveyor-actions --test tool_platform",
-          "observed": "named Verification command; Postgres-backed integration test unless noted — implementation and test assertions verified statically at the cited file:line (not executed locally)"
+          "observed": "named Verification command; Postgres-backed integration test unless noted \u2014 implementation and test assertions verified statically at the cited file:line (not executed locally)"
         }
       ],
       "feature": "Tool estate and broker",
@@ -1139,7 +1139,7 @@
       "classification": "contradicted",
       "evidence": [
         {
-          "command": "python3 proof/audit/witnesses/svc-25.2.py",
+          "command": "python3 proof/audit/witnesses/proof_bridge.py svc-25.2",
           "observed": "CONTRADICTED svc-25.2 (exit 1)"
         },
         {
@@ -1171,10 +1171,10 @@
       "verification": "cargo test -p conveyor-actions --test tool_input_schema",
       "verify": "svc-25.2",
       "witness": {
-        "command": "python3 proof/audit/witnesses/svc-25.2.py",
+        "command": "python3 proof/audit/witnesses/proof_bridge.py svc-25.2",
         "expect_contains": "CONTRADICTED svc-25.2",
         "expect_exit": 1,
-        "path": "proof/audit/witnesses/svc-25.2.py"
+        "path": "proof/audit/witnesses/proof_bridge.py"
       }
     },
     {
@@ -1199,7 +1199,7 @@
         },
         {
           "command": "cargo test -p conveyor-actions --test tool_execution_destructive",
-          "observed": "named Verification command; Postgres-backed integration test unless noted — implementation and test assertions verified statically at the cited file:line (not executed locally)"
+          "observed": "named Verification command; Postgres-backed integration test unless noted \u2014 implementation and test assertions verified statically at the cited file:line (not executed locally)"
         }
       ],
       "feature": "Tool estate and broker",
@@ -1233,7 +1233,7 @@
         },
         {
           "command": "cargo test -p conveyor-actions --test tool_credentials",
-          "observed": "named Verification command; Postgres-backed integration test unless noted — implementation and test assertions verified statically at the cited file:line (not executed locally)"
+          "observed": "named Verification command; Postgres-backed integration test unless noted \u2014 implementation and test assertions verified statically at the cited file:line (not executed locally)"
         }
       ],
       "feature": "Tool estate and broker",
@@ -1249,7 +1249,7 @@
       "classification": "contradicted",
       "evidence": [
         {
-          "command": "python3 proof/audit/witnesses/svc-29.1.py",
+          "command": "python3 proof/audit/witnesses/proof_bridge.py svc-29.1",
           "observed": "CONTRADICTED svc-29.1 (exit 1)"
         },
         {
@@ -1289,17 +1289,17 @@
       "verification": "cargo test -p conveyor-actions --test dev_family",
       "verify": "svc-29.1",
       "witness": {
-        "command": "python3 proof/audit/witnesses/svc-29.1.py",
+        "command": "python3 proof/audit/witnesses/proof_bridge.py svc-29.1",
         "expect_contains": "CONTRADICTED svc-29.1",
         "expect_exit": 1,
-        "path": "proof/audit/witnesses/svc-29.1.py"
+        "path": "proof/audit/witnesses/proof_bridge.py"
       }
     },
     {
       "classification": "contradicted",
       "evidence": [
         {
-          "command": "python3 proof/audit/witnesses/svc-29.2.py",
+          "command": "python3 proof/audit/witnesses/proof_bridge.py svc-29.2",
           "observed": "CONTRADICTED svc-29.2 (exit 1)"
         },
         {
@@ -1327,17 +1327,17 @@
       "verification": "cargo test -p conveyor-actions --test dev_family",
       "verify": "svc-29.2",
       "witness": {
-        "command": "python3 proof/audit/witnesses/svc-29.2.py",
+        "command": "python3 proof/audit/witnesses/proof_bridge.py svc-29.2",
         "expect_contains": "CONTRADICTED svc-29.2",
         "expect_exit": 1,
-        "path": "proof/audit/witnesses/svc-29.2.py"
+        "path": "proof/audit/witnesses/proof_bridge.py"
       }
     },
     {
       "classification": "contradicted",
       "evidence": [
         {
-          "command": "python3 proof/audit/witnesses/svc-29.3.py",
+          "command": "python3 proof/audit/witnesses/proof_bridge.py svc-29.3",
           "observed": "CONTRADICTED svc-29.3 (exit 1)"
         },
         {
@@ -1381,17 +1381,17 @@
       "verification": "bash scripts/ci/tests/rollback_drill.sh",
       "verify": "svc-29.3",
       "witness": {
-        "command": "python3 proof/audit/witnesses/svc-29.3.py",
+        "command": "python3 proof/audit/witnesses/proof_bridge.py svc-29.3",
         "expect_contains": "CONTRADICTED svc-29.3",
         "expect_exit": 1,
-        "path": "proof/audit/witnesses/svc-29.3.py"
+        "path": "proof/audit/witnesses/proof_bridge.py"
       }
     },
     {
       "classification": "contradicted",
       "evidence": [
         {
-          "command": "python3 proof/audit/witnesses/svc-29.4.py",
+          "command": "python3 proof/audit/witnesses/proof_bridge.py svc-29.4",
           "observed": "CONTRADICTED svc-29.4 (exit 1)"
         },
         {
@@ -1423,22 +1423,22 @@
       "verification": "cargo test -p conveyor-actions --test dev_family",
       "verify": "svc-29.4",
       "witness": {
-        "command": "python3 proof/audit/witnesses/svc-29.4.py",
+        "command": "python3 proof/audit/witnesses/proof_bridge.py svc-29.4",
         "expect_contains": "CONTRADICTED svc-29.4",
         "expect_exit": 1,
-        "path": "proof/audit/witnesses/svc-29.4.py"
+        "path": "proof/audit/witnesses/proof_bridge.py"
       }
     },
     {
       "absence": {
-        "command": "python3 proof/audit/witnesses/absence.py svc-31.1",
+        "command": "python3 scripts/proof/absence.py svc-31.1",
         "expect_contains": "ABSENT svc-31.1",
         "expect_exit": 0
       },
       "classification": "unimplemented",
       "evidence": [
         {
-          "command": "python3 proof/audit/witnesses/absence.py svc-31.1",
+          "command": "python3 scripts/proof/absence.py svc-31.1",
           "observed": "ABSENT svc-31.1 (exit 0)"
         },
         {
@@ -1460,14 +1460,14 @@
     },
     {
       "absence": {
-        "command": "python3 proof/audit/witnesses/absence.py svc-31.2",
+        "command": "python3 scripts/proof/absence.py svc-31.2",
         "expect_contains": "ABSENT svc-31.2",
         "expect_exit": 0
       },
       "classification": "unimplemented",
       "evidence": [
         {
-          "command": "python3 proof/audit/witnesses/absence.py svc-31.2",
+          "command": "python3 scripts/proof/absence.py svc-31.2",
           "observed": "ABSENT svc-31.2 (exit 0)"
         },
         {
@@ -1489,14 +1489,14 @@
     },
     {
       "absence": {
-        "command": "python3 proof/audit/witnesses/absence.py svc-31.3",
+        "command": "python3 scripts/proof/absence.py svc-31.3",
         "expect_contains": "ABSENT svc-31.3",
         "expect_exit": 0
       },
       "classification": "unimplemented",
       "evidence": [
         {
-          "command": "python3 proof/audit/witnesses/absence.py svc-31.3",
+          "command": "python3 scripts/proof/absence.py svc-31.3",
           "observed": "ABSENT svc-31.3 (exit 0)"
         },
         {
@@ -1518,14 +1518,14 @@
     },
     {
       "absence": {
-        "command": "python3 proof/audit/witnesses/absence.py svc-31.4",
+        "command": "python3 scripts/proof/absence.py svc-31.4",
         "expect_contains": "ABSENT svc-31.4",
         "expect_exit": 0
       },
       "classification": "unimplemented",
       "evidence": [
         {
-          "command": "python3 proof/audit/witnesses/absence.py svc-31.4",
+          "command": "python3 scripts/proof/absence.py svc-31.4",
           "observed": "ABSENT svc-31.4 (exit 0)"
         },
         {
@@ -1547,14 +1547,14 @@
     },
     {
       "absence": {
-        "command": "python3 proof/audit/witnesses/absence.py svc-33.1",
+        "command": "python3 scripts/proof/absence.py svc-33.1",
         "expect_contains": "ABSENT svc-33.1",
         "expect_exit": 0
       },
       "classification": "unimplemented",
       "evidence": [
         {
-          "command": "python3 proof/audit/witnesses/absence.py svc-33.1",
+          "command": "python3 scripts/proof/absence.py svc-33.1",
           "observed": "ABSENT svc-33.1 (exit 0)"
         },
         {
@@ -1584,14 +1584,14 @@
     },
     {
       "absence": {
-        "command": "python3 proof/audit/witnesses/absence.py svc-33.2",
+        "command": "python3 scripts/proof/absence.py svc-33.2",
         "expect_contains": "ABSENT svc-33.2",
         "expect_exit": 0
       },
       "classification": "unimplemented",
       "evidence": [
         {
-          "command": "python3 proof/audit/witnesses/absence.py svc-33.2",
+          "command": "python3 scripts/proof/absence.py svc-33.2",
           "observed": "ABSENT svc-33.2 (exit 0)"
         },
         {
@@ -1621,14 +1621,14 @@
     },
     {
       "absence": {
-        "command": "python3 proof/audit/witnesses/absence.py svc-33.3",
+        "command": "python3 scripts/proof/absence.py svc-33.3",
         "expect_contains": "ABSENT svc-33.3",
         "expect_exit": 0
       },
       "classification": "unimplemented",
       "evidence": [
         {
-          "command": "python3 proof/audit/witnesses/absence.py svc-33.3",
+          "command": "python3 scripts/proof/absence.py svc-33.3",
           "observed": "ABSENT svc-33.3 (exit 0)"
         },
         {
@@ -1658,14 +1658,14 @@
     },
     {
       "absence": {
-        "command": "python3 proof/audit/witnesses/absence.py svc-33.4",
+        "command": "python3 scripts/proof/absence.py svc-33.4",
         "expect_contains": "ABSENT svc-33.4",
         "expect_exit": 0
       },
       "classification": "unimplemented",
       "evidence": [
         {
-          "command": "python3 proof/audit/witnesses/absence.py svc-33.4",
+          "command": "python3 scripts/proof/absence.py svc-33.4",
           "observed": "ABSENT svc-33.4 (exit 0)"
         },
         {
@@ -1695,14 +1695,14 @@
     },
     {
       "absence": {
-        "command": "python3 proof/audit/witnesses/absence.py svc-40.1",
+        "command": "python3 scripts/proof/absence.py svc-40.1",
         "expect_contains": "ABSENT svc-40.1",
         "expect_exit": 0
       },
       "classification": "unimplemented",
       "evidence": [
         {
-          "command": "python3 proof/audit/witnesses/absence.py svc-40.1",
+          "command": "python3 scripts/proof/absence.py svc-40.1",
           "observed": "ABSENT svc-40.1 (exit 0)"
         },
         {
@@ -1732,14 +1732,14 @@
     },
     {
       "absence": {
-        "command": "python3 proof/audit/witnesses/absence.py svc-40.2",
+        "command": "python3 scripts/proof/absence.py svc-40.2",
         "expect_contains": "ABSENT svc-40.2",
         "expect_exit": 0
       },
       "classification": "unimplemented",
       "evidence": [
         {
-          "command": "python3 proof/audit/witnesses/absence.py svc-40.2",
+          "command": "python3 scripts/proof/absence.py svc-40.2",
           "observed": "ABSENT svc-40.2 (exit 0)"
         },
         {
@@ -1761,14 +1761,14 @@
     },
     {
       "absence": {
-        "command": "python3 proof/audit/witnesses/absence.py svc-40.3",
+        "command": "python3 scripts/proof/absence.py svc-40.3",
         "expect_contains": "ABSENT svc-40.3",
         "expect_exit": 0
       },
       "classification": "unimplemented",
       "evidence": [
         {
-          "command": "python3 proof/audit/witnesses/absence.py svc-40.3",
+          "command": "python3 scripts/proof/absence.py svc-40.3",
           "observed": "ABSENT svc-40.3 (exit 0)"
         },
         {
@@ -1798,14 +1798,14 @@
     },
     {
       "absence": {
-        "command": "python3 proof/audit/witnesses/absence.py svc-40.4",
+        "command": "python3 scripts/proof/absence.py svc-40.4",
         "expect_contains": "ABSENT svc-40.4",
         "expect_exit": 0
       },
       "classification": "unimplemented",
       "evidence": [
         {
-          "command": "python3 proof/audit/witnesses/absence.py svc-40.4",
+          "command": "python3 scripts/proof/absence.py svc-40.4",
           "observed": "ABSENT svc-40.4 (exit 0)"
         },
         {
@@ -1855,7 +1855,7 @@
         },
         {
           "command": "cargo test -p conveyor-actions --test knowledge_binding",
-          "observed": "named Verification command; Postgres-backed integration test unless noted — implementation and test assertions verified statically at the cited file:line (not executed locally)"
+          "observed": "named Verification command; Postgres-backed integration test unless noted \u2014 implementation and test assertions verified statically at the cited file:line (not executed locally)"
         }
       ],
       "feature": "Knowledge query",
@@ -1871,7 +1871,7 @@
       "classification": "contradicted",
       "evidence": [
         {
-          "command": "python3 proof/audit/witnesses/svc-41.2.py",
+          "command": "python3 proof/audit/witnesses/proof_bridge.py svc-41.2",
           "observed": "CONTRADICTED svc-41.2 (exit 1)"
         },
         {
@@ -1907,17 +1907,17 @@
       "verification": "cargo test -p conveyor-actions --test knowledge_binding",
       "verify": "svc-41.2",
       "witness": {
-        "command": "python3 proof/audit/witnesses/svc-41.2.py",
+        "command": "python3 proof/audit/witnesses/proof_bridge.py svc-41.2",
         "expect_contains": "CONTRADICTED svc-41.2",
         "expect_exit": 1,
-        "path": "proof/audit/witnesses/svc-41.2.py"
+        "path": "proof/audit/witnesses/proof_bridge.py"
       }
     },
     {
       "classification": "contradicted",
       "evidence": [
         {
-          "command": "python3 proof/audit/witnesses/svc-41.3.py",
+          "command": "python3 proof/audit/witnesses/proof_bridge.py svc-41.3",
           "observed": "CONTRADICTED svc-41.3 (exit 1)"
         },
         {
@@ -1957,14 +1957,14 @@
       "scenario": "an unavailable knowledge service fails closed",
       "service": "AS-41",
       "source": "docs/plans/architecture/services/AS-41-knowledge-query.md",
-      "summary": "Contradicted: missing strata credential returns 422 naming strata_rag.token and missing endpoint URL returns 503 naming the service, but an unreachable strata pack is recorded as a warning and knowledge.query returns HTTP 200 degraded when the binding's required flag is false — and BindKnowledgeIn.required defaults to false. With the default binding, an unreachable strata does not fail the call. The named test strata_live_action.rs is an #[ignore] live happy-path test; required: true coverage is knowledge_degraded.rs.",
+      "summary": "Contradicted: missing strata credential returns 422 naming strata_rag.token and missing endpoint URL returns 503 naming the service, but an unreachable strata pack is recorded as a warning and knowledge.query returns HTTP 200 degraded when the binding's required flag is false \u2014 and BindKnowledgeIn.required defaults to false. With the default binding, an unreachable strata does not fail the call. The named test strata_live_action.rs is an #[ignore] live happy-path test; required: true coverage is knowledge_degraded.rs.",
       "verification": "cargo test -p conveyor-actions --test strata_live_action",
       "verify": "svc-41.3",
       "witness": {
-        "command": "python3 proof/audit/witnesses/svc-41.3.py",
+        "command": "python3 proof/audit/witnesses/proof_bridge.py svc-41.3",
         "expect_contains": "CONTRADICTED svc-41.3",
         "expect_exit": 1,
-        "path": "proof/audit/witnesses/svc-41.3.py"
+        "path": "proof/audit/witnesses/proof_bridge.py"
       }
     },
     {
@@ -2005,7 +2005,7 @@
         },
         {
           "command": "cargo test -p conveyor-store --test capability",
-          "observed": "named Verification command; Postgres-backed integration test unless noted — implementation and test assertions verified statically at the cited file:line (not executed locally)"
+          "observed": "named Verification command; Postgres-backed integration test unless noted \u2014 implementation and test assertions verified statically at the cited file:line (not executed locally)"
         }
       ],
       "feature": "Knowledge query",
@@ -2055,7 +2055,7 @@
         },
         {
           "command": "cargo test -p conveyor-actions --test mcp_tasks_contract",
-          "observed": "named Verification command; Postgres-backed integration test unless noted — implementation and test assertions verified statically at the cited file:line (not executed locally)"
+          "observed": "named Verification command; Postgres-backed integration test unless noted \u2014 implementation and test assertions verified statically at the cited file:line (not executed locally)"
         }
       ],
       "feature": "MCP task surface",
@@ -2097,7 +2097,7 @@
         },
         {
           "command": "cargo test -p conveyor-actions --test agent_run_resolved",
-          "observed": "named Verification command; Postgres-backed integration test unless noted — implementation and test assertions verified statically at the cited file:line (not executed locally)"
+          "observed": "named Verification command; Postgres-backed integration test unless noted \u2014 implementation and test assertions verified statically at the cited file:line (not executed locally)"
         }
       ],
       "feature": "MCP task surface",
@@ -2143,7 +2143,7 @@
         },
         {
           "command": "cargo test -p conveyor-actions --test mcp_meta",
-          "observed": "named Verification command; Postgres-backed integration test unless noted — implementation and test assertions verified statically at the cited file:line (not executed locally)"
+          "observed": "named Verification command; Postgres-backed integration test unless noted \u2014 implementation and test assertions verified statically at the cited file:line (not executed locally)"
         }
       ],
       "feature": "MCP task surface",
@@ -2197,7 +2197,7 @@
         },
         {
           "command": "cargo test -p conveyor-actions --test parity_http_mcp",
-          "observed": "named Verification command; Postgres-backed integration test unless noted — implementation and test assertions verified statically at the cited file:line (not executed locally)"
+          "observed": "named Verification command; Postgres-backed integration test unless noted \u2014 implementation and test assertions verified statically at the cited file:line (not executed locally)"
         }
       ],
       "feature": "MCP task surface",
