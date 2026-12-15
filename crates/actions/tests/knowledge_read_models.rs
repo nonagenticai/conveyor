@@ -586,7 +586,7 @@ async fn context_manifest_lists_included_and_excluded_entries() {
         "the eligible memory selector is recorded: {call}"
     );
     let entries = call["entries"].as_array().expect("entries");
-    fn find_entry<'a>(entries: &'a [Value], predicate: impl Fn(&Value) -> bool) -> &'a Value {
+    fn find_entry(entries: &[Value], predicate: impl Fn(&Value) -> bool) -> &Value {
         entries
             .iter()
             .find(|entry| predicate(entry))
@@ -651,7 +651,7 @@ async fn context_manifest_lists_included_and_excluded_entries() {
 /// U4.2 — a superseded record keeps its history and names the exclusion reason.
 #[tokio::test]
 async fn memory_record_lifecycle_keeps_history_and_exclusion_reason() {
-    let (pg, _seeded, running) = fixture().await;
+    let (_pg, _seeded, running) = fixture().await;
     let (_project, _board, _lane, card) = board_lane_card(&running).await;
 
     let (status, body) = running
