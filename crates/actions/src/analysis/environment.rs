@@ -509,12 +509,10 @@ async fn run(
     }
 
     let needs_target = !paths.is_empty() || input.identity.is_some();
-    let target_base = if needs_target {
+    let target_base = if needs_target || !input.base_url.trim().is_empty() {
         Some(check_endpoint("base_url", &input.base_url, allow_private)?)
-    } else if input.base_url.trim().is_empty() {
-        None
     } else {
-        Some(check_endpoint("base_url", &input.base_url, allow_private)?)
+        None
     };
 
     if let Some(identity) = &input.identity {
