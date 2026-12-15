@@ -1077,7 +1077,7 @@ impl SessionOrigin {
         }
         let storage = match map.get("localStorage") {
             None | Some(Value::Null) => Vec::new(),
-            Some(Value::Array(items)) => items,
+            Some(Value::Array(items)) => items.clone(),
             Some(_) => {
                 return Err(malformed(format!(
                     "origin {index}: localStorage must be a list"
