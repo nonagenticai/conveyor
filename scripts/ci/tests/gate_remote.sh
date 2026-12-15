@@ -64,6 +64,16 @@ chmod +x "$BIN/ssh"
 fail=0
 ok() { echo "ok: $1"; }
 bad() { echo "FAIL: $1"; fail=1; }
+make_dead_pid() {
+  local p i
+  for i in 1 2 3 4 5; do
+    /bin/sh -c 'exit 0' &
+    p=$!
+    wait "$p" 2>/dev/null || true
+    if ! kill -0 "$p" 2>/dev/null; then printf '%s\n' "$p"; return 0; fi
+  done
+  printf '999999\n'
+}
 STAMP="$REPO/.git/conveyor-gate-ok"
 
 export FAKE_SSH_RC="$RC_FILE" FAKE_SSH_UNREACHABLE="$UNREACH"
@@ -139,6 +149,128 @@ if grep -Fq 'rm -f "$GATE_DIR/.git/conveyor-gate-ok"' "$TOP/scripts/ci/gate-remo
 else
   bad "gate-remote.9 runner does not clear the host-side gate stamp"
 fi
+
+# 8. Runner direct lock safety: remove only the lock we still own; reclaim a stale lock
+# atomically without deleting a lock recreated with a live pid; keep the bounded wait.
+HOME_G="$SB/gate-home"
+GATE_RUN="$HOME_G/gate/conveyor"
+PGBIN_G="$HOME_G/pgbin"
+mkdir -p "$GATE_RUN/scripts/ci" "$HOME_G/.claude/scripts" "$HOME_G/gate/logs" \
+  "$HOME_G/.cargo/bin" "$PGBIN_G"
+cat > "$HOME_G/.claude/scripts/cargo-guard.py" <<'EOF'
+#!/usr/bin/env bash
+exit 0
+EOF
+chmod +x "$HOME_G/.claude/scripts/cargo-guard.py"
+for f in initdb postgres; do
+  printf '#!/usr/bin/env bash\nexit 0\n' > "$PGBIN_G/$f"
+done
+printf '#!/usr/bin/env bash\nexit 0\n' > "$PGBIN_G/pg_ctl"
+chmod +x "$PGBIN_G/initdb" "$PGBIN_G/postgres" "$PGBIN_G/pg_ctl"
+cat > "$HOME_G/.cargo/bin/redis-server" <<'EOF'
+#!/usr/bin/env bash
+pidfile=""; prev=""
+for a in "$@"; do
+  [ "$prev" = "--pidfile" ] && pidfile="$a"
+  prev="$a"
+done
+[ -n "$pidfile" ] && printf '%s\n' "$$" > "$pidfile"
+exit 0
+EOF
+chmod +x "$HOME_G/.cargo/bin/redis-server"
+cat > "$GATE_RUN/scripts/ci/gate-affected.sh" <<'EOF'
+#!/usr/bin/env bash
+echo "args:$* BASE=${BASE:-} HEAD=${HEAD:-}" >> "$HOME/gate/run.log"
+if [ -n "${FAKE_GATE_STEAL_PID:-}" ]; then
+  printf '%s\n' "$FAKE_GATE_STEAL_PID" > "$HOME/gate/conveyor.lock/pid"
+fi
+exit "${FAKE_GATE_RC:-0}"
+EOF
+chmod +x "$GATE_RUN/scripts/ci/gate-affected.sh"
+git -C "$GATE_RUN" init -q -b main
+git -C "$GATE_RUN" config user.email fixture@example.invalid
+git -C "$GATE_RUN" config user.name fixture
+git -C "$GATE_RUN" add -A
+git -C "$GATE_RUN" commit -q -m runner-base
+RUN_SHA="$(git -C "$GATE_RUN" rev-parse HEAD)"
+RUNNER_SCRIPT="$TOP/scripts/ci/gate-remote-runner.sh"
+
+run_runner() { # runner args after the four pinned SHAs
+  env -u BASE -u HEAD -u GATE_REMOTE_INNER -u GATE_AFFECTED_REMOTE \
+    HOME="$HOME_G" GATE_PG_BIN="$PGBIN_G" FAKE_TARGET="$SB/target" \
+    bash "$RUNNER_SCRIPT" conveyor "$RUN_SHA" "$RUN_SHA" "$RUN_SHA" "$@"
+}
+
+# @verify=gate-remote-lock.1
+sleep 120 &
+owner_pid=$!
+rm -rf "$HOME_G/gate/conveyor.lock" "$HOME_G/gate/run.log"
+out="$( export FAKE_GATE_RC=0 FAKE_GATE_STEAL_PID="$owner_pid"; run_runner 1 2>&1 )" && rc=0 || rc=$?
+if [ "$rc" -eq 0 ] && [ -f "$HOME_G/gate/conveyor.lock/pid" ] && [ "$(cat "$HOME_G/gate/conveyor.lock/pid" 2>/dev/null)" = "$owner_pid" ]; then
+  ok "gate-remote-lock.1 non-owner cleanup leaves the live owner lock in place"
+else
+  bad "gate-remote-lock.1 cleanup deleted or replaced a live owner lock (rc=$rc pid=$(cat "$HOME_G/gate/conveyor.lock/pid" 2>/dev/null || echo missing))"
+fi
+kill "$owner_pid" 2>/dev/null || true
+wait "$owner_pid" 2>/dev/null || true
+rm -rf "$HOME_G/gate/conveyor.lock"
+
+# @verify=gate-remote-lock.2
+REAL_MV="$(command -v mv)"
+cat > "$HOME_G/.cargo/bin/mv" <<EOF
+#!/usr/bin/env bash
+case "\${1:-}" in
+  */conveyor.lock)
+    if [ ! -f "\${FAKE_MV_DONE:-/nonexistent}" ] && [ -n "\${FAKE_LOCK_RACE_PID:-}" ]; then
+      : > "\$FAKE_MV_DONE"
+      printf '%s\n' "\$FAKE_LOCK_RACE_PID" > "\$HOME/gate/conveyor.lock/pid"
+    fi
+    ;;
+esac
+exec "$REAL_MV" "\$@"
+EOF
+chmod +x "$HOME_G/.cargo/bin/mv"
+dead_pid="$(make_dead_pid)"
+sleep 120 &
+owner_pid=$!
+rm -rf "$HOME_G/gate/conveyor.lock" "$HOME_G/gate/run.log" "$SB/mv-done-g"
+mkdir -p "$HOME_G/gate/conveyor.lock"
+printf '%s\n' "$dead_pid" > "$HOME_G/gate/conveyor.lock/pid"
+out="$( export FAKE_GATE_RC=0 FAKE_LOCK_RACE_PID="$owner_pid" FAKE_MV_DONE="$SB/mv-done-g"; run_runner 1 2>&1 )" && rc=0 || rc=$?
+if [ "$rc" -eq 75 ] && [ -f "$SB/mv-done-g" ] && [ -f "$HOME_G/gate/conveyor.lock/pid" ] && [ "$(cat "$HOME_G/gate/conveyor.lock/pid" 2>/dev/null)" = "$owner_pid" ] && [ ! -f "$HOME_G/gate/run.log" ]; then
+  ok "gate-remote-lock.2 stale waiter restores a lock recreated with a live pid and does not enter"
+else
+  bad "gate-remote-lock.2 stale waiter race: rc=$rc marker=$(test -f "$SB/mv-done-g" && echo yes || echo no) pid=$(cat "$HOME_G/gate/conveyor.lock/pid" 2>/dev/null || echo missing) gate_ran=$(test -f "$HOME_G/gate/run.log" && echo yes || echo no)"
+fi
+kill "$owner_pid" 2>/dev/null || true
+wait "$owner_pid" 2>/dev/null || true
+rm -rf "$HOME_G/gate/conveyor.lock" "$HOME_G/.cargo/bin/mv"
+
+# @verify=gate-remote-lock.3
+dead_pid="$(make_dead_pid)"
+rm -rf "$HOME_G/gate/conveyor.lock" "$HOME_G/gate/run.log"
+mkdir -p "$HOME_G/gate/conveyor.lock"
+printf '%s\n' "$dead_pid" > "$HOME_G/gate/conveyor.lock/pid"
+out="$( export FAKE_GATE_RC=0; run_runner 1 2>&1 )" && rc=0 || rc=$?
+if [ "$rc" -eq 0 ] && [ ! -d "$HOME_G/gate/conveyor.lock" ] && grep -q '^args:' "$HOME_G/gate/run.log" 2>/dev/null; then
+  ok "gate-remote-lock.3 dead stale lock is reclaimed and the owner releases its own lock"
+else
+  bad "gate-remote-lock.3 stale reclaim/own release: rc=$rc lock=$(test -d "$HOME_G/gate/conveyor.lock" && echo present || echo absent) out=$out"
+fi
+sleep 120 &
+owner_pid=$!
+rm -rf "$HOME_G/gate/conveyor.lock" "$HOME_G/gate/run.log"
+mkdir -p "$HOME_G/gate/conveyor.lock"
+printf '%s\n' "$owner_pid" > "$HOME_G/gate/conveyor.lock/pid"
+out="$( export FAKE_GATE_RC=0; run_runner 1 2>&1 )" && rc=0 || rc=$?
+if [ "$rc" -eq 75 ] && [ -f "$HOME_G/gate/conveyor.lock/pid" ] && [ "$(cat "$HOME_G/gate/conveyor.lock/pid" 2>/dev/null)" = "$owner_pid" ] && [ ! -f "$HOME_G/gate/run.log" ]; then
+  ok "gate-remote-lock.3 held lock exits 75 GATE BUSY and is left intact"
+else
+  bad "gate-remote-lock.3 held lock: rc=$rc lock=$(test -d "$HOME_G/gate/conveyor.lock" && echo present || echo absent) out=$out"
+fi
+kill "$owner_pid" 2>/dev/null || true
+wait "$owner_pid" 2>/dev/null || true
+rm -rf "$HOME_G/gate/conveyor.lock"
 
 [ "$fail" -eq 0 ] && echo "gate_remote: all checks passed" || echo "gate_remote: FAILED"
 exit "$fail"
