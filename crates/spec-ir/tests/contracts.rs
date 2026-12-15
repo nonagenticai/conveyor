@@ -425,9 +425,26 @@ fn lean_output_imports_only_the_contract_kernel_and_contains_the_definitions() {
         .lines()
         .filter(|line| line.starts_with("import "))
         .collect();
-    assert_eq!(imports, ["import Conveyor.Contract"]);
+    assert_eq!(
+        imports,
+        ["import Conveyor.Contract", "import Conveyor.Domain.Board"]
+    );
     assert!(lean.contains("namespace Conveyor.Scenarios"), "{lean}");
     assert!(lean.contains("open Conveyor.Contract"), "{lean}");
+    assert!(
+        lean.contains("def svc_10_2_boardAcceptance : Conveyor.Domain.Board.Acceptance :="),
+        "{lean}"
+    );
+    assert!(
+        lean.contains(
+            "def svc_10_2_semantics (decide : Conveyor.Domain.Board.Facts → Conveyor.Domain.Board.Decision) : Prop :="
+        ),
+        "{lean}"
+    );
+    assert!(
+        lean.contains("refusedStatus := 409"),
+        "svc-10.2 lowers to its 409 acceptance: {lean}"
+    );
     for identifier in ["svc_10_1", "svc_10_2", "svc_10_3", "svc_10_4"] {
         assert!(
             lean.contains(&format!("def {identifier} : Scenario :=")),

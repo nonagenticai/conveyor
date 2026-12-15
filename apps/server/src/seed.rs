@@ -63,16 +63,11 @@ pub async fn seed_process_catalogue(
     };
     let mut results = Vec::with_capacity(targets.len());
     for (id, slug) in targets {
-        // A process catalogue is only runnable against its vocabulary: a gate step names a
-        // `catalogue_entry(kind='gate')`, a card-type process names a `card_type`, and a map
-        // names a `project_type`. Install that vocabulary FIRST, idempotently, so one command
-        // yields a tenant that can actually run — before 2026-11-10 a tenant seeded with only
-        // `--process-catalogue` had processes whose gates the executor refused as unknown.
-        crate::seed::seed_catalogue(pool, Some(&slug)).await?;
+        // One store helper installs the vocabulary, the prompt catalogue and the default
+        // process catalogue (#2692), so `migrate --process-catalogue`, `admin install` and the
+        // HTTP provisioning routes converge on the same tenant facts.
         let tenant = TenantId::from_uuid(id)?;
-        let counts = conveyor_store::process_seed::apply_all(pool, tenant)
-            .await
-            .map_err(|error| SeedError::Catalogue(format!("seed/processes: {error}")))?;
+        let counts = conveyor_store::seed::install_tenant_catalogue(pool, tenant).await?;
         results.push((slug, counts));
     }
     Ok(results)

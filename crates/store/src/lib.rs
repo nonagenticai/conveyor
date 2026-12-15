@@ -227,6 +227,8 @@ pub mod snapshot;
 // and its byte-exact voice-over lines.
 pub mod storyboard;
 pub mod task;
+// #2692: whether one tenant is provisioned and schedulable, separate from the process readiness.
+pub mod tenant_readiness;
 // T13 (SPEC_V2 §11.8): toolkit/tool/tool_binding resolution and the append-only tool_call ledger.
 pub mod tool;
 // conveyor#2634 (merqi M7): recorded toolkit probes and the signed drop register.
