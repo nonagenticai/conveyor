@@ -56,7 +56,7 @@ use super::render;
 /// #2099 amendment, #2423 and #2359: the model is unchanged, so this is a spec re-pin, not a
 /// model edit. §5.8's acceptance-route table (#2512) re-pins it over the merged main; the
 /// model is still unchanged, so this remains a spec re-pin.
-pub const SPEC_V2_SHA256: &str = "20aceec11aedb0f83e0e06d459fb3ddb6396c391ef1cde6268bdbc86d9fa190a";
+pub const SPEC_V2_SHA256: &str = "4f39bd778018f2465e075384f9dcfbdeb1a40f588125f0bb4227b3b7f97fa660";
 
 /// The slices the programme is delivered as, per `docs/SPEC_V2.md` §12.
 ///
