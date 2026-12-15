@@ -361,8 +361,7 @@ fn call_example(schema: &Value) -> String {
     if let Some(example) = schema
         .get("examples")
         .and_then(Value::as_array)
-        .and_then(|examples| examples.first())
-        .filter(|value| value.is_object())
+        .and_then(|examples| examples.iter().find(|value| value.is_object()))
     {
         return serde_json::to_string(example).unwrap_or_else(|_| "{}".to_owned());
     }
@@ -382,31 +381,35 @@ fn call_example(schema: &Value) -> String {
             members = properties.iter().take(1).collect();
         }
         for (key, member) in members {
-            object.insert(key.clone(), example_member(schema, member));
+            object.insert(key.clone(), example_member(schema, member, 0));
         }
     }
     serde_json::to_string(&Value::Object(object)).unwrap_or_else(|_| "{}".to_owned())
 }
 
 /// The placeholder one schema member's example uses: a const when the schema names one (a kind),
-/// an empty object for a referenced document, otherwise a value of the declared type.
-fn example_member(schema: &Value, member: &Value) -> Value {
-    if let Some(reference) = member.get("$ref").and_then(Value::as_str) {
-        if let Some(resolved) = schema.pointer(reference.trim_start_matches('#')) {
-            return example_member(schema, resolved);
+/// a referenced document's own placeholder, otherwise a value of the declared type. One layer of
+/// `$ref` and `anyOf`/`oneOf` is resolved so a nested field keeps its shape; the depth cap keeps
+/// a recursive or malformed schema from overflowing the stack.
+fn example_member(schema: &Value, member: &Value, depth: usize) -> Value {
+    if depth < 8 {
+        if let Some(reference) = member.get("$ref").and_then(Value::as_str)
+            && let Some(resolved) = schema.pointer(reference.trim_start_matches('#'))
+        {
+            return example_member(schema, resolved, depth + 1);
         }
-    }
-    if let Some(options) = member
-        .get("anyOf")
-        .or_else(|| member.get("oneOf"))
-        .and_then(Value::as_array)
-    {
-        let option = options
-            .iter()
-            .find(|option| option.get("type").and_then(Value::as_str) != Some("null"))
-            .or_else(|| options.first());
-        if let Some(option) = option {
-            return example_member(schema, option);
+        if let Some(options) = member
+            .get("anyOf")
+            .or_else(|| member.get("oneOf"))
+            .and_then(Value::as_array)
+        {
+            let option = options
+                .iter()
+                .find(|option| option.get("type").and_then(Value::as_str) != Some("null"))
+                .or_else(|| options.first());
+            if let Some(option) = option {
+                return example_member(schema, option, depth + 1);
+            }
         }
     }
     if let Some(value) = member.get("const") {
@@ -1698,6 +1701,18 @@ mod tests {
         );
         assert_eq!(reply.usage, Some(json!({"total_tokens": 7})));
         assert!(reply.content.is_none());
+    }
+
+    #[test]
+    fn a_recursive_schema_example_terminates() {
+        let schema = json!({
+            "$defs": {"loop": {"anyOf": [{"$ref": "#/$defs/loop"}]}},
+            "type": "object",
+            "required": ["value"],
+            "properties": {"value": {"$ref": "#/$defs/loop"}}
+        });
+        let example = call_example(&schema);
+        assert_eq!(example, "{\"value\":\"<value>\"}");
     }
 
     #[test]
