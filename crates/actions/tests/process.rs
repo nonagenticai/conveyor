@@ -1129,8 +1129,8 @@ async fn a_human_mcp_publisher_uses_the_role_lane_not_machine_grants() {
         Some(true),
         "a human MCP session publishes through its role: {published}"
     );
-    assert_eq!(
-        published["structuredContent"]["output"]["status"], "published",
-        "{published}"
+    assert!(
+        published["structuredContent"]["output"]["revision_id"].is_string(),
+        "a human MCP session publishes through its role: {published}"
     );
 }
