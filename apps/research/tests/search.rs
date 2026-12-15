@@ -125,7 +125,7 @@ async fn a_query_returns_titled_deduplicated_http_results() {
     // One upstream hit, then the second identical call is answered from the
     // 5-minute cache.
     let (status, _) = post(
-        app(base),
+        app(base.clone()),
         json!({ "query": "sourdough bakery", "limit": 5 }),
     )
     .await;
