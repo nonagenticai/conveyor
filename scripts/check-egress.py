@@ -62,7 +62,7 @@ ALLOW: dict[str, str] = {
     "crates/actions/src/control/run_gate.rs": "declared transport: the per-step run gate's tenant gate endpoint",
     # W1 (conveyor#2652): the one publish seam into the shared website harness — one bounded
     # content-bundle POST from the reviewed page spec, with its own timeout and error mapping.
-    "crates/actions/src/site.rs": "declared transport: W1 publish seam into the shared website harness",
+    "crates/actions/src/site/page_spec.rs": "declared transport: W1 publish seam into the shared website harness",
     # The integrations are the product's declared external clients; each carries its own
     # timeout and is exercised through the engine's audit path.
     "crates/actions/src/integrations/audio.rs": "declared transport: integration",
@@ -84,6 +84,11 @@ ALLOW: dict[str, str] = {
     "crates/actions/src/blog/verify.rs": (
         "declared transport: blog verification reads the tenant's sealed credential and the "
         "read-only GitHub client"
+    ),
+    # U6's `site.verify` fetches the public live URL once per call under its own 20 s timeout,
+    # caps the body at 4 MiB and sends no credential, so it is a declared read transport.
+    "crates/actions/src/site/verify.rs": (
+        "declared transport: site verification fetches the live URL with a bounded body"
     ),
     # Identity-provider and licence calls: Keycloak discovery/JWKS, machine tokens, licence
     # introspection. These are authentication, not product egress through the engine.

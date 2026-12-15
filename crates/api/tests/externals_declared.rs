@@ -136,7 +136,7 @@ fn no_handler_calls_a_service_directly() {
     //     ledger surgery no `HandlerRef::External` passthrough can express; a refused send rolls
     //     the transaction back, so a failed call is retried with the row still un-drained.
     //     Added 2026-12-13.
-    //   * `site.rs` — W1's governed publish seam into the shared website harness (`site.publish`,
+    //   * `page_spec.rs` — W1's governed publish seam into the shared website harness (`site.publish_page`,
     //     conveyor#2652): one bounded content-bundle POST from a reviewed, versioned page spec.
     //     The handler owns its timeout (`HARNESS_TIMEOUT`), maps every harness failure to a typed
     //     `harness_unavailable` refusal recorded against the bundle digest, and cannot be a
@@ -165,7 +165,7 @@ fn no_handler_calls_a_service_directly() {
         "providers.rs",
         "run_gate.rs",
         "usage.rs",
-        "site.rs",
+        "page_spec.rs",
     ];
 
     let mut offenders = Vec::new();

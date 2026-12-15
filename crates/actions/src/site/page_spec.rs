@@ -1,4 +1,3 @@
-#![forbid(unsafe_code)]
 //! W1 web presence — the page spec, the site inventory and the one publish seam.
 //!
 //! The conveyor authors, reviews and versions a page spec and publishes it as a content hand-off
@@ -38,7 +37,7 @@ pub const PAGE_SPEC_SCHEMA: &str = "site.page_spec/1";
 /// The content-bundle schema marker sent to the harness.
 pub const BUNDLE_SCHEMA: &str = "site.page_bundle/1";
 /// The approval gate a page spec's review is recorded under.
-pub const PUBLISH_GATE: &str = "site.publish";
+pub const PUBLISH_GATE: &str = "site.publish_page";
 /// The environment fallback naming the shared harness endpoint.
 pub const HARNESS_ENV: &str = "CONVEYOR_SITE_HARNESS_URL";
 /// The product applications the estate serves (`docs/SPEC_V2.md` §0.4).
@@ -612,9 +611,9 @@ async fn site_inventory_list(
     Ok(SiteInventoryOut { sites })
 }
 
-// ── `site.publish` ─────────────────────────────────────────────────────────────────────────
+// ── `site.publish_page` ─────────────────────────────────────────────────────────────────────────
 
-/// `site.publish`'s input.
+/// `site.publish_page`'s input.
 #[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct SitePublishIn {
@@ -659,7 +658,7 @@ fn harness_failure(
     ActionError::new(
         409,
         "harness_unavailable",
-        format!("site.publish: {reason}"),
+        format!("site.publish_page: {reason}"),
     )
     .with_failure_event(FailureEvent {
         topic: format!("web_page_spec:{document_id}"),
@@ -679,7 +678,7 @@ fn harness_failure(
 
 /// Publish a reviewed page spec into the shared website harness through the one seam.
 ///
-/// The gate is the approval primitive: an approved `site.publish` gate for
+/// The gate is the approval primitive: an approved `site.publish_page` gate for
 /// `page_spec/<document_id>` opened after the document's latest version, decided by a principal
 /// other than the page spec's author. The conveyor sends one versioned content bundle and emits
 /// `web_page_spec.published` naming its version and digest; a harness failure is refused
@@ -687,7 +686,7 @@ fn harness_failure(
 /// rolls back. The document is never made public here: the harness serves the site, not the
 /// conveyor (D3, D82).
 #[crate::action(
-    name = "site.publish",
+    name = "site.publish_page",
     version = 1,
     kind = "internal",
     scopes = ["documents:write"],
@@ -702,7 +701,7 @@ async fn site_publish(
     ctx: HandlerCtx,
     input: SitePublishIn,
 ) -> Result<SitePublishOut, ActionError> {
-    let action = "site.publish";
+    let action = "site.publish_page";
     let document = store::document::get_document_tx(&mut *tx, ctx.tenant, input.document_id)
         .await
         .map_err(|error| crate::documents::document_error(error, action))?
@@ -712,7 +711,7 @@ async fn site_publish(
             409,
             "page_spec_not_active",
             format!(
-                "site.publish: page spec {} has status {:?}, not active",
+                "site.publish_page: page spec {} has status {:?}, not active",
                 document.id, document.status
             ),
         ));
@@ -744,7 +743,7 @@ async fn site_publish(
     let tenant = store::actions::tenant_get(&mut *tx, ctx.tenant)
         .await
         .map_err(|error| {
-            tracing::error!(%error, action, "site.publish: read tenant settings");
+            tracing::error!(%error, action, "site.publish_page: read tenant settings");
             ActionError::internal()
         })?
         .ok_or_else(ActionError::internal)?;
@@ -770,7 +769,7 @@ async fn site_publish(
             409,
             "domain_not_mapped",
             format!(
-                "site.publish: domain {domain:?} maps to {} product application(s), not exactly \
+                "site.publish_page: domain {domain:?} maps to {} product application(s), not exactly \
                  one; configure the tenant site_inventory mapping",
                 matching.len()
             ),
@@ -787,7 +786,7 @@ async fn site_publish(
     )
     .await
     .map_err(|error| {
-        tracing::error!(%error, action, "site.publish: read the review gate");
+        tracing::error!(%error, action, "site.publish_page: read the review gate");
         ActionError::internal()
     })?;
     let Some(approved) = approved else {
@@ -795,7 +794,7 @@ async fn site_publish(
             409,
             "page_spec_not_reviewed",
             format!(
-                "site.publish: page spec {} has no current approved `site.publish` review for \
+                "site.publish_page: page spec {} has no current approved `site.publish_page` review for \
                  `{target}`; request and decide one after the latest version",
                 document.id
             ),
@@ -811,7 +810,7 @@ async fn site_publish(
             409,
             "page_spec_self_approved",
             format!(
-                "site.publish: page spec {} was approved by its author or requester; a distinct \
+                "site.publish_page: page spec {} was approved by its author or requester; a distinct \
                  reviewer must decide the review",
                 document.id
             ),
@@ -863,7 +862,7 @@ async fn site_publish(
         .timeout(HARNESS_TIMEOUT)
         .build()
         .map_err(|error| {
-            tracing::error!(%error, action, "site.publish: build the harness client");
+            tracing::error!(%error, action, "site.publish_page: build the harness client");
             ActionError::internal()
         })?;
     let response = match client.post(&harness_url).json(&bundle).send().await {
@@ -921,7 +920,7 @@ async fn site_publish(
     let event_row = store::outbox::append(&mut *tx, ctx.tenant, &event)
         .await
         .map_err(|error| {
-            tracing::error!(%error, action, "site.publish: append published event");
+            tracing::error!(%error, action, "site.publish_page: append published event");
             ActionError::internal()
         })?;
     Ok(SitePublishOut {

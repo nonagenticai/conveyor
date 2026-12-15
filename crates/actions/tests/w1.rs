@@ -192,7 +192,7 @@ async fn draft_page_spec(
     (id, version, page_spec)
 }
 
-/// Request the `site.publish` review as `requester_token` and decide it as the distinct
+/// Request the `site.publish_page` review as `requester_token` and decide it as the distinct
 /// `dev:reviewer`, returning the approval id.
 async fn request_and_approve(
     running: &support::Running,
@@ -204,7 +204,7 @@ async fn request_and_approve(
             "approvals.request",
             requester_token,
             json!({
-                "gate": "site.publish",
+                "gate": "site.publish_page",
                 "kind": "gate",
                 "description": "Review the page spec before publication",
                 "target": format!("page_spec/{spec_id}"),
@@ -555,7 +555,7 @@ async fn w1_publish_is_gated_and_versioned() {
             "approvals.request",
             TOKEN,
             json!({
-                "gate": "site.publish",
+                "gate": "site.publish_page",
                 "kind": "gate",
                 "description": "Review the page spec",
                 "target": format!("page_spec/{self_id}"),
@@ -607,7 +607,7 @@ async fn w1_publish_is_gated_and_versioned() {
     tx.commit().await.expect("commit the self-approval fixture");
     let (status, refused) = running
         .invoke(
-            "site.publish",
+            "site.publish_page",
             TOKEN,
             json!({"document_id": self_id}),
             None,
@@ -627,7 +627,7 @@ async fn w1_publish_is_gated_and_versioned() {
     let _ = request_and_approve(&running, TOKEN, &unmapped_id).await;
     let (status, refused) = running
         .invoke(
-            "site.publish",
+            "site.publish_page",
             TOKEN,
             json!({"document_id": unmapped_id}),
             None,
@@ -642,7 +642,7 @@ async fn w1_publish_is_gated_and_versioned() {
     let (spec_id, version, page_spec) = draft_page_spec(&running, TOKEN, "merqi.nl").await;
     let (status, refused) = running
         .invoke(
-            "site.publish",
+            "site.publish_page",
             TOKEN,
             json!({"document_id": spec_id}),
             None,
@@ -657,7 +657,7 @@ async fn w1_publish_is_gated_and_versioned() {
     let approval_id = request_and_approve(&running, TOKEN, &spec_id).await;
     let (status, published) = running
         .invoke(
-            "site.publish",
+            "site.publish_page",
             TOKEN,
             json!({"document_id": spec_id}),
             None,
@@ -665,7 +665,7 @@ async fn w1_publish_is_gated_and_versioned() {
             None,
         )
         .await;
-    assert_eq!(status, 200, "site.publish: {published}");
+    assert_eq!(status, 200, "site.publish_page: {published}");
     let out = output(&published);
     assert_eq!(out["document_version"], json!(version), "{published}");
     assert_eq!(out["domain"], json!("merqi.nl"), "{published}");
@@ -733,7 +733,7 @@ async fn w1_publish_is_gated_and_versioned() {
     assert_eq!(next_version, version + 1);
     let (status, refused) = running
         .invoke(
-            "site.publish",
+            "site.publish_page",
             TOKEN,
             json!({"document_id": spec_id}),
             None,
@@ -747,7 +747,7 @@ async fn w1_publish_is_gated_and_versioned() {
     let second_approval = request_and_approve(&running, TOKEN, &spec_id).await;
     let (status, published) = running
         .invoke(
-            "site.publish",
+            "site.publish_page",
             TOKEN,
             json!({"document_id": spec_id}),
             None,
@@ -755,7 +755,7 @@ async fn w1_publish_is_gated_and_versioned() {
             None,
         )
         .await;
-    assert_eq!(status, 200, "site.publish v2: {published}");
+    assert_eq!(status, 200, "site.publish_page v2: {published}");
     let out = output(&published);
     assert_eq!(out["document_version"], json!(next_version), "{published}");
     assert_ne!(out["bundle_sha256"], json!(first_sha), "{published}");
@@ -799,7 +799,7 @@ async fn w1_harness_failure_is_recorded_and_not_served() {
 
     let (status, refused) = running
         .invoke(
-            "site.publish",
+            "site.publish_page",
             TOKEN,
             json!({"document_id": spec_id}),
             None,
@@ -878,7 +878,7 @@ async fn w1_harness_failure_is_recorded_and_not_served() {
         .collect();
     assert_eq!(
         site_actions,
-        vec!["site.inventory_list", "site.publish"],
+        vec!["site.inventory_list", "site.publish_page"],
         "the conveyor exposes no site-serving action"
     );
     let approval_status: String =
