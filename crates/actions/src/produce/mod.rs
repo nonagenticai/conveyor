@@ -53,3 +53,6 @@ mod speech_voices;
 // #2740: the sanitized static-insert capture and still-render actions.
 mod static_insert;
 pub use speech_voices::{VoicesIn, VoicesOut};
+
+// #2746: `produce.scene_plan` — validated scene and action manifests, Gherkin features, readiness.
+mod scene_plan;

@@ -45,6 +45,10 @@ pub mod webdesign;
 // the action in `conveyor-actions` owns the registration and the wire schema.
 pub mod speech;
 
+// #2746: `produce.scene_plan` — scene list validation, Gherkin feature rendering, readiness matrix
+// and deterministic document bytes. Pure; the action in `conveyor-actions` owns document storage.
+pub mod scene_plan;
+
 // #2740: the sanitized static-insert contract — pure sanitizer, provenance and stripped counts;
 // the actions in `conveyor-actions` own the stored document and the render job.
 pub mod static_insert;
