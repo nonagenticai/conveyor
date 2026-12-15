@@ -38,6 +38,7 @@ use crate::models::{
     default_max_depth, default_viewport_height, default_viewport_width,
 };
 use crate::schema_extract;
+use crate::search::{self, SearchRequest};
 
 /// The six operations of the captured contract, in `METHOD path` spelling.
 pub const ROUTES: &[(&str, &str)] = &[
@@ -48,6 +49,11 @@ pub const ROUTES: &[(&str, &str)] = &[
     ("POST", "/api/scrape/url"),
     ("POST", "/api/scrape/bulk"),
 ];
+
+/// Routes this crate adds beyond the captured webscraper contract. They are
+/// served and listed on `/`, never added to `ROUTES` or the locked OpenAPI
+/// document, so the capture keeps meaning exactly what it captured.
+pub const EXTENSION_ROUTES: &[(&str, &str)] = &[("POST", "/api/search")];
 
 /// The default response-body cap: 8 MiB. Stated in `contract/README.md`;
 /// `MAX_RESPONSE_BYTES` overrides it.
@@ -64,6 +70,9 @@ pub struct Config {
     /// Hard cap on a fetched body; a larger body is `413 payload_too_large`.
     /// Parsed from `MAX_RESPONSE_BYTES`.
     pub max_response_bytes: usize,
+    /// DuckDuckGo HTML endpoint used by `POST /api/search` (env
+    /// `SEARCH_BASE_URL`); `?q=` is appended per request.
+    pub search_base_url: String,
     pub service_name: String,
     pub version: String,
 }
@@ -93,6 +102,10 @@ impl Config {
                 .and_then(|value| value.parse::<usize>().ok())
                 .filter(|value| *value > 0)
                 .unwrap_or(DEFAULT_MAX_RESPONSE_BYTES),
+            search_base_url: std::env::var("SEARCH_BASE_URL")
+                .ok()
+                .filter(|value| !value.trim().is_empty())
+                .unwrap_or_else(|| search::DEFAULT_SEARCH_BASE_URL.to_string()),
             service_name: std::env::var("SERVICE_NAME")
                 .unwrap_or_else(|_| "webscraper-service".to_string()),
             version: std::env::var("SERVICE_VERSION").unwrap_or_else(|_| "1.0.0".to_string()),
@@ -133,6 +146,7 @@ pub fn build_app(state: AppState) -> Router {
         .route("/health/ready", get(health_ready))
         .route("/api/scrape/url", post(scrape_url))
         .route("/api/scrape/bulk", post(scrape_bulk))
+        .route("/api/search", post(search_web))
         .with_state(state);
 
     if enable_docs {
@@ -205,6 +219,7 @@ async fn docs_page() -> Html<&'static str> {
         "<!doctype html><html><head><title>conveyor-research</title></head><body>\
          <h1>conveyor-research</h1>\
          <p>The contract is served at <a href=\"/openapi.json\">/openapi.json</a>.</p>\
+         <p>Extension beyond the captured contract: <code>POST /api/search</code> (web search).</p>\
          </body></html>",
     )
 }
@@ -254,6 +269,39 @@ async fn scrape_url(
             started.elapsed().as_secs_f64(),
         ))
         .into_response(),
+    }
+}
+
+/// `POST /api/search` — a non-contract extension backed by DuckDuckGo's HTML
+/// endpoint. One query in, at most ten titled http(s) results out.
+async fn search_web(
+    State(state): State<AppState>,
+    payload: Result<Json<SearchRequest>, JsonRejection>,
+) -> Response {
+    let request = match payload {
+        Ok(Json(request)) => request,
+        Err(rejection) => {
+            return error_response(rejection.status(), rejection.body_text());
+        }
+    };
+    let (query, limit) = match search::validate(&request.query, request.limit) {
+        Ok(values) => values,
+        Err(message) => return error_response(StatusCode::UNPROCESSABLE_ENTITY, message),
+    };
+    match search::search_web(
+        &query,
+        limit,
+        &state.config.search_base_url,
+        &state.config.ssrf_allowed_hosts,
+    )
+    .await
+    {
+        Ok(response) => Json(response).into_response(),
+        Err(error) => error_code_response(
+            StatusCode::BAD_GATEWAY,
+            "search_unavailable",
+            error.to_string(),
+        ),
     }
 }
 
