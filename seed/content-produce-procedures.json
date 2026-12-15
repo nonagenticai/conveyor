@@ -811,9 +811,7 @@
           "acceptance_criteria": [
             "the footage_probe step returns its declared outputs"
           ],
-          "outputs": [
-            "footage_probe_result"
-          ],
+          "outputs": [],
           "input_template": {
             "source_refs": "{{run.inputs.source_refs}}",
             "language": "{{run.inputs.language}}",
@@ -843,9 +841,7 @@
           "acceptance_criteria": [
             "the graphics_design step returns its declared outputs"
           ],
-          "outputs": [
-            "graphics_design_result"
-          ],
+          "outputs": [],
           "input_template": {
             "tone": "{{run.inputs.tone}}",
             "pacing": "{{run.inputs.pacing}}",
@@ -876,9 +872,7 @@
           "acceptance_criteria": [
             "the app_review_record step returns its declared outputs"
           ],
-          "outputs": [
-            "app_review_record_result"
-          ],
+          "outputs": [],
           "input_template": {
             "source_refs": "{{run.inputs.source_refs}}",
             "duration_ms": "{{run.inputs.duration_ms}}",
@@ -909,9 +903,7 @@
           "acceptance_criteria": [
             "the audiobook_plan step returns its declared outputs"
           ],
-          "outputs": [
-            "audiobook_plan_result"
-          ],
+          "outputs": [],
           "input_template": {
             "topic": "{{run.inputs.topic}}",
             "tone": "{{run.inputs.tone}}",
@@ -945,9 +937,7 @@
           "acceptance_criteria": [
             "the course_outline step returns its declared outputs"
           ],
-          "outputs": [
-            "course_outline_result"
-          ],
+          "outputs": [],
           "input_template": {
             "topic": "{{run.inputs.topic}}",
             "tone": "{{run.inputs.tone}}",
@@ -981,9 +971,7 @@
           "acceptance_criteria": [
             "the cro_audit_scan step returns its declared outputs"
           ],
-          "outputs": [
-            "cro_audit_scan_result"
-          ],
+          "outputs": [],
           "input_template": {
             "source_refs": "{{run.inputs.source_refs}}",
             "language": "{{run.inputs.language}}",
@@ -1013,9 +1001,7 @@
           "acceptance_criteria": [
             "the cro_audit_record step returns its declared outputs"
           ],
-          "outputs": [
-            "cro_audit_record_result"
-          ],
+          "outputs": [],
           "input_template": {
             "source_refs": "{{run.inputs.source_refs}}",
             "duration_ms": "{{run.inputs.duration_ms}}",
@@ -1046,9 +1032,7 @@
           "acceptance_criteria": [
             "the demo_video_gen step returns its declared outputs"
           ],
-          "outputs": [
-            "demo_video_gen_result"
-          ],
+          "outputs": [],
           "input_template": {
             "topic": "{{run.inputs.topic}}",
             "tone": "{{run.inputs.tone}}",
@@ -1082,9 +1066,7 @@
           "acceptance_criteria": [
             "the lesson_record step returns its declared outputs"
           ],
-          "outputs": [
-            "lesson_record_result"
-          ],
+          "outputs": [],
           "input_template": {
             "source_refs": "{{run.inputs.source_refs}}",
             "duration_ms": "{{run.inputs.duration_ms}}",
@@ -1115,9 +1097,7 @@
           "acceptance_criteria": [
             "the marketing_scorecard_scan step returns its declared outputs"
           ],
-          "outputs": [
-            "marketing_scorecard_scan_result"
-          ],
+          "outputs": [],
           "input_template": {
             "source_refs": "{{run.inputs.source_refs}}",
             "language": "{{run.inputs.language}}",
@@ -1147,9 +1127,7 @@
           "acceptance_criteria": [
             "the promo_analyze step returns its declared outputs"
           ],
-          "outputs": [
-            "promo_analyze_result"
-          ],
+          "outputs": [],
           "input_template": {
             "source_refs": "{{run.inputs.source_refs}}",
             "language": "{{run.inputs.language}}",
@@ -1179,9 +1157,7 @@
           "acceptance_criteria": [
             "the promo_image_prompts step returns its declared outputs"
           ],
-          "outputs": [
-            "promo_image_prompts_result"
-          ],
+          "outputs": [],
           "input_template": {
             "tone": "{{run.inputs.tone}}",
             "pacing": "{{run.inputs.pacing}}",
@@ -1212,9 +1188,7 @@
           "acceptance_criteria": [
             "the promo_motion_brief step returns its declared outputs"
           ],
-          "outputs": [
-            "promo_motion_brief_result"
-          ],
+          "outputs": [],
           "input_template": {
             "tone": "{{run.inputs.tone}}",
             "pacing": "{{run.inputs.pacing}}",
@@ -1245,9 +1219,7 @@
           "acceptance_criteria": [
             "the seo_audit_scan step returns its declared outputs"
           ],
-          "outputs": [
-            "seo_audit_scan_result"
-          ],
+          "outputs": [],
           "input_template": {
             "source_refs": "{{run.inputs.source_refs}}",
             "language": "{{run.inputs.language}}",
@@ -1277,9 +1249,7 @@
           "acceptance_criteria": [
             "the seo_audit_record step returns its declared outputs"
           ],
-          "outputs": [
-            "seo_audit_record_result"
-          ],
+          "outputs": [],
           "input_template": {
             "source_refs": "{{run.inputs.source_refs}}",
             "duration_ms": "{{run.inputs.duration_ms}}",
@@ -1310,9 +1280,7 @@
           "acceptance_criteria": [
             "the demo_video_gen step returns its declared outputs"
           ],
-          "outputs": [
-            "demo_video_gen_result"
-          ],
+          "outputs": [],
           "input_template": {
             "topic": "{{run.inputs.topic}}",
             "tone": "{{run.inputs.tone}}",
@@ -1346,9 +1314,7 @@
           "acceptance_criteria": [
             "the website_review_record step returns its declared outputs"
           ],
-          "outputs": [
-            "website_review_record_result"
-          ],
+          "outputs": [],
           "input_template": {
             "source_refs": "{{run.inputs.source_refs}}",
             "duration_ms": "{{run.inputs.duration_ms}}",
@@ -1379,9 +1345,7 @@
           "acceptance_criteria": [
             "the website_review_visual_director step returns its declared outputs"
           ],
-          "outputs": [
-            "website_review_visual_director_result"
-          ],
+          "outputs": [],
           "input_template": {
             "tone": "{{run.inputs.tone}}",
             "pacing": "{{run.inputs.pacing}}",
