@@ -669,3 +669,249 @@ fn a_project_type_row_serves_its_phase_list() {
         }
     }
 }
+
+// ---------------------------------------------------------------------------
+// U5 (#2481) — the six evaluation modules are published rows bound by the QA phases.
+
+/// The six legacy evaluation modules and the published row class each converts to (the issue's
+/// open question 1: scoring rules are knowledge; the audiobook QA that runs them is a procedure).
+const EVALUATION_MODULES: [(&str, &str, &str); 6] = [
+    (
+        "merqi.evaluation.models",
+        "knowledge",
+        "src/services/evaluation/models.py",
+    ),
+    (
+        "merqi.evaluation.rubrics._kernel",
+        "knowledge",
+        "src/services/evaluation/rubrics/_kernel.py",
+    ),
+    (
+        "merqi.evaluation.rubrics._text",
+        "knowledge",
+        "src/services/evaluation/rubrics/_text.py",
+    ),
+    (
+        "merqi.evaluation.rubrics.script_craft",
+        "knowledge",
+        "src/services/evaluation/rubrics/script_craft.py",
+    ),
+    (
+        "merqi.evaluation.scoring",
+        "knowledge",
+        "src/services/evaluation/scoring.py",
+    ),
+    (
+        "merqi.stages.audiobook.qa",
+        "procedure",
+        "src/services/stages/audiobook/qa.py",
+    ),
+];
+
+/// @verify=U5.P2.1
+///
+/// The six evaluation modules are published rows in `seed/content-produce-procedures.json`, each
+/// carries the action, judge, acceptance criteria and outputs a published procedure needs, and
+/// each QA phase row names the evaluation modules that serve it.
+#[test]
+fn the_six_evaluation_modules_are_published_rows_bound_by_their_qa_phases() {
+    let root = env!("CARGO_MANIFEST_DIR");
+    let procedures = read_json(&format!(
+        "{root}/../../seed/content-produce-procedures.json"
+    ));
+    let published = procedures["procedures"]
+        .as_array()
+        .expect("the procedure seed's procedures array");
+    let stages = read_json(&format!("{root}/../../seed/content-stages.json"));
+    let rows = stages["rows"].as_array().expect("content-stages rows");
+    let bindings = procedures["stages"]
+        .as_array()
+        .expect("the procedure seed's stage bindings");
+    let register = read_json(&format!(
+        "{root}/../../docs/plans/merqi/M5T/coverage-register.json"
+    ));
+    let legacy = read_json(&format!(
+        "{root}/../../docs/plans/merqi/M5T/legacy-source.json"
+    ));
+
+    // Every legacy evaluation module has exactly one published row, matched by module path.
+    let legacy_modules: BTreeSet<&str> = legacy["qa_loops"]
+        .as_array()
+        .expect("legacy qa_loops")
+        .iter()
+        .filter_map(|module| module["module"].as_str())
+        .collect();
+    let expected_modules: BTreeSet<&str> = EVALUATION_MODULES
+        .iter()
+        .map(|(_, _, module)| *module)
+        .collect();
+    assert_eq!(
+        legacy_modules, expected_modules,
+        "every legacy evaluation module must convert to one published row"
+    );
+
+    let served: BTreeSet<&str> = conveyor_actions::registry().names().into_iter().collect();
+
+    // The owned QA phase stage rows from the coverage register (#2481).
+    let owned_ids: BTreeSet<String> = register["rows"]
+        .as_array()
+        .expect("coverage-register rows")
+        .iter()
+        .filter(|row| row["owner"]["issue"].as_u64() == Some(2481))
+        .filter_map(|row| row["id"].as_str())
+        .filter_map(|id| {
+            let parts: Vec<&str> = id.split('|').collect();
+            (parts.len() == 3 && parts[0] == "stage").then(|| id.to_owned())
+        })
+        .collect();
+    assert_eq!(owned_ids.len(), 10, "the ten QA phase stage rows");
+
+    fn row_by_id<'a>(rows: &'a [Value], id: &str) -> &'a Value {
+        rows.iter()
+            .find(|row| row["id"].as_str() == Some(id))
+            .unwrap_or_else(|| panic!("no content-stages row {id}"))
+    }
+    fn binding_by_id<'a>(bindings: &'a [Value], id: &str) -> &'a Value {
+        bindings
+            .iter()
+            .find(|binding| binding["id"].as_str() == Some(id))
+            .unwrap_or_else(|| panic!("no stage binding {id}"))
+    }
+
+    let mut named_by_phase: BTreeSet<String> = BTreeSet::new();
+    for (key, kind, module) in EVALUATION_MODULES {
+        let row = published
+            .iter()
+            .find(|row| row["key"].as_str() == Some(key))
+            .unwrap_or_else(|| panic!("{key}: no published procedure row"));
+        assert_eq!(
+            row["kind"].as_str(),
+            Some(kind),
+            "{key}: the row class follows the conversion rule"
+        );
+        assert_eq!(
+            row["module"].as_str(),
+            Some(module),
+            "{key}: the row preserves its legacy module path"
+        );
+        assert!(
+            row["title"]
+                .as_str()
+                .is_some_and(|title| !title.trim().is_empty()),
+            "{key}: the row carries a title"
+        );
+        assert!(
+            row["description"]
+                .as_str()
+                .is_some_and(|description| !description.trim().is_empty()),
+            "{key}: the row carries a description"
+        );
+        let serves = row["serves"]
+            .as_array()
+            .unwrap_or_else(|| panic!("{key}: serves is not an array"));
+        assert!(!serves.is_empty(), "{key}: the row serves its QA phases");
+        let steps = row["steps"].as_array().expect("the row's steps");
+        assert!(!steps.is_empty(), "{key}: the row has an executable step");
+        for step in steps {
+            let action = step["action"]
+                .as_str()
+                .unwrap_or_else(|| panic!("{key}: a step names no string action"));
+            assert!(
+                served.contains(action),
+                "{key}: step action {action} is not served by the registry"
+            );
+            assert!(
+                step["inspection"].is_object(),
+                "{key}: the step carries its inspection"
+            );
+            assert!(
+                step["acceptance_criteria"]
+                    .as_array()
+                    .is_some_and(|criteria| !criteria.is_empty()
+                        && criteria.iter().all(|item| item.is_string())),
+                "{key}: the step carries acceptance criteria"
+            );
+            assert!(
+                step["outputs"]
+                    .as_array()
+                    .is_some_and(|outputs| !outputs.is_empty()),
+                "{key}: the step names its outputs"
+            );
+            assert!(
+                step["input_template"].is_object(),
+                "{key}: the step carries an input template"
+            );
+        }
+        for served_id in serves {
+            let stage_id = served_id
+                .as_str()
+                .unwrap_or_else(|| panic!("{key}: serves holds a non-string"));
+            assert!(
+                owned_ids.contains(stage_id),
+                "{key}: serves unknown QA phase {stage_id}"
+            );
+            let phase_row = row_by_id(rows, stage_id);
+            let named: Vec<&str> = phase_row["params"]["evaluation_modules"]
+                .as_array()
+                .unwrap_or_else(|| panic!("{stage_id}: params.evaluation_modules is not an array"))
+                .iter()
+                .filter_map(Value::as_str)
+                .collect();
+            assert!(
+                named.contains(&key),
+                "{stage_id}: the QA phase must name evaluation row {key}"
+            );
+            let binding_named: Vec<&str> = binding_by_id(bindings, stage_id)["evaluations"]
+                .as_array()
+                .unwrap_or_else(|| panic!("{stage_id}: binding evaluations is not an array"))
+                .iter()
+                .filter_map(Value::as_str)
+                .collect();
+            assert!(
+                binding_named.contains(&key),
+                "{stage_id}: the stage binding must name evaluation row {key}"
+            );
+            named_by_phase.insert(stage_id.to_owned());
+        }
+    }
+
+    // Every owned QA phase names at least one published evaluation module, and every named key
+    // resolves to a published row.
+    let published_keys: BTreeSet<&str> = published
+        .iter()
+        .filter_map(|row| row["key"].as_str())
+        .collect();
+    for id in &owned_ids {
+        let row = row_by_id(rows, id);
+        let named: Vec<&str> = row["params"]["evaluation_modules"]
+            .as_array()
+            .unwrap_or_else(|| panic!("{id}: params.evaluation_modules is not an array"))
+            .iter()
+            .filter_map(Value::as_str)
+            .collect();
+        assert!(
+            !named.is_empty(),
+            "{id}: the QA phase names at least one evaluation module"
+        );
+        for key in named {
+            assert!(
+                published_keys.contains(key),
+                "{id}: named evaluation row {key} is not published"
+            );
+        }
+        let binding_named: Vec<&str> = binding_by_id(bindings, id)["evaluations"]
+            .as_array()
+            .unwrap_or_else(|| panic!("{id}: binding evaluations is not an array"))
+            .iter()
+            .filter_map(Value::as_str)
+            .collect();
+        assert_eq!(
+            binding_named, named,
+            "{id}: the stage binding and the stage row name the same evaluation modules"
+        );
+        assert!(
+            named_by_phase.contains(id),
+            "{id}: no evaluation row names this QA phase"
+        );
+    }
+}

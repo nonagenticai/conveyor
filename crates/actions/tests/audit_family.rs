@@ -715,7 +715,16 @@ async fn assert_video_delivery(
 fn website_review_phases(page: &str) -> Value {
     json!({
         "capture": {"document_id": page, "url": TARGET},
-        "analyse": {"document_id": page, "url": TARGET, "rubric": "site"},
+        "analyse": {
+            "document_id": page,
+            "url": TARGET,
+            "rubric": "site",
+            "brand": null,
+            "claims": [],
+            "intent": null,
+            "include_llm": false,
+            "auth_info": null
+        },
         "slide_plan": {"document_id": page, "url": TARGET, "rubric": "site"},
         "slides": deck(),
         "report": {"document_id": page, "claims": []}
@@ -1144,7 +1153,10 @@ async fn website_review_opt_ins() {
         "document_id": page,
         "url": TARGET,
         "rubric": "app",
+        "brand": null,
+        "claims": [],
         "intent": "site critique",
+        "include_llm": false,
         "auth_info": {"secret": "site-login-auth"}
     });
     let project = fixture.create_project("website_review").await;

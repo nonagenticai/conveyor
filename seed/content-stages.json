@@ -96,7 +96,60 @@
       "stage": "app_critique",
       "kind": "procedure",
       "action": "analyse.assess",
-      "params": {}
+      "params": {
+        "handler": "AppCritiqueStage",
+        "provider_slots": [
+          "llm"
+        ],
+        "depends_on": [
+          "app_inspect"
+        ],
+        "parallel_group": null,
+        "pause_after": true,
+        "timeout_seconds": null,
+        "criteria": [
+          "the app flow is complete from launch to outcome",
+          "interactive affordances are legible and reachable",
+          "on-screen copy matches the captured screen",
+          "no blocking usability finding is recorded"
+        ],
+        "lens": "app",
+        "thresholds": {
+          "min_score": 0.75,
+          "fail_on": "error"
+        },
+        "findings_shape": {
+          "fields": [
+            "code",
+            "severity",
+            "message"
+          ],
+          "severity_levels": [
+            "error",
+            "warning"
+          ],
+          "codes": [
+            "app-flow-incomplete",
+            "app-affordance-unclear",
+            "app-copy-mismatch"
+          ]
+        },
+        "gate_code": "app_review_app_critique_gate_failed",
+        "evaluation_modules": [
+          "merqi.evaluation.models",
+          "merqi.evaluation.rubrics._kernel",
+          "merqi.evaluation.rubrics._text",
+          "merqi.evaluation.scoring"
+        ],
+        "document_id": "{{ run.inputs.phases.app_critique.document_id }}",
+        "url": "{{ run.inputs.phases.app_critique.url }}",
+        "rubric": "{{ run.inputs.phases.app_critique.rubric }}",
+        "brand": "{{ run.inputs.phases.app_critique.brand }}",
+        "claims": "{{ run.inputs.phases.app_critique.claims }}",
+        "intent": "{{ run.inputs.phases.app_critique.intent }}",
+        "include_llm": "{{ run.inputs.phases.app_critique.include_llm }}",
+        "auth_info": "{{ run.inputs.phases.app_critique.auth_info }}"
+      }
     },
     {
       "id": "PR-P30",
@@ -184,7 +237,57 @@
       "stage": "audiobook_qa",
       "kind": "procedure",
       "action": "produce.qc",
-      "params": {}
+      "params": {
+        "handler": "AudiobookQAStage",
+        "provider_slots": [
+          "llm",
+          "tts",
+          "asr"
+        ],
+        "depends_on": [
+          "audiobook_narrate"
+        ],
+        "parallel_group": null,
+        "pause_after": false,
+        "timeout_seconds": 3600,
+        "criteria": [
+          "pronunciation matches the declared glossary",
+          "chapter pacing stays within the target duration",
+          "chapter continuity is preserved across narrators",
+          "the rendered audio is present and measured"
+        ],
+        "lens": "audiobook",
+        "thresholds": {
+          "min_score": 0.7,
+          "fail_on": "error"
+        },
+        "findings_shape": {
+          "fields": [
+            "code",
+            "severity",
+            "message"
+          ],
+          "severity_levels": [
+            "error",
+            "warning"
+          ],
+          "codes": [
+            "audio-pronunciation",
+            "audio-pacing",
+            "audio-continuity"
+          ]
+        },
+        "gate_code": "audiobook_audiobook_qa_gate_failed",
+        "evaluation_modules": [
+          "merqi.evaluation.models",
+          "merqi.evaluation.rubrics._kernel",
+          "merqi.evaluation.rubrics.script_craft",
+          "merqi.evaluation.scoring",
+          "merqi.stages.audiobook.qa"
+        ],
+        "jobs": "{{ run.inputs.phases.audiobook_qa.jobs }}",
+        "requirements": "{{ run.inputs.phases.audiobook_qa.requirements }}"
+      }
     },
     {
       "id": "PR-P41",
@@ -408,7 +511,60 @@
       "stage": "demo_video_footage_critique",
       "kind": "procedure",
       "action": "analyse.video",
-      "params": {}
+      "params": {
+        "handler": "DemoVideoFootageCritiqueStage",
+        "provider_slots": [
+          "llm",
+          "tts",
+          "asr"
+        ],
+        "depends_on": [
+          "demo_video_compile"
+        ],
+        "parallel_group": null,
+        "pause_after": false,
+        "timeout_seconds": 2500,
+        "criteria": [
+          "footage resolution meets the delivery floor",
+          "scene motion is present across the cut",
+          "audio is present in the recorded footage",
+          "captions match the narration"
+        ],
+        "lens": "footage",
+        "thresholds": {
+          "min_score": 0.7,
+          "fail_on": "error"
+        },
+        "findings_shape": {
+          "fields": [
+            "code",
+            "severity",
+            "message"
+          ],
+          "severity_levels": [
+            "error",
+            "warning"
+          ],
+          "codes": [
+            "vid-quality-low-resolution",
+            "vid-quality-low-fps",
+            "vid-quality-low-bitrate"
+          ]
+        },
+        "gate_code": "demo_video_demo_video_footage_critique_gate_failed",
+        "evaluation_modules": [
+          "merqi.evaluation.models",
+          "merqi.evaluation.rubrics._kernel",
+          "merqi.evaluation.rubrics.script_craft",
+          "merqi.evaluation.scoring"
+        ],
+        "url": "{{ run.inputs.phases.demo_video_footage_critique.url }}",
+        "container": "{{ run.inputs.phases.demo_video_footage_critique.container }}",
+        "scenes": "{{ run.inputs.phases.demo_video_footage_critique.scenes }}",
+        "ocr": "{{ run.inputs.phases.demo_video_footage_critique.ocr }}",
+        "audio": "{{ run.inputs.phases.demo_video_footage_critique.audio }}",
+        "verification": "{{ run.inputs.phases.demo_video_footage_critique.verification }}"
+      }
     },
     {
       "id": "PR-P69",
@@ -424,7 +580,57 @@
       "stage": "final_critique",
       "kind": "procedure",
       "action": "produce.qc",
-      "params": {}
+      "params": {
+        "handler": "FinalCritiqueStage",
+        "provider_slots": [
+          "llm",
+          "tts",
+          "asr"
+        ],
+        "depends_on": [
+          "demo_video_encode_master"
+        ],
+        "parallel_group": null,
+        "pause_after": false,
+        "timeout_seconds": 2500,
+        "criteria": [
+          "duration is within the target budget",
+          "resolution matches the delivery profile",
+          "audio is present and measured",
+          "no blocking finding remains over the rendered media"
+        ],
+        "lens": "delivery",
+        "thresholds": {
+          "min_score": 0.8,
+          "fail_on": "error"
+        },
+        "findings_shape": {
+          "fields": [
+            "code",
+            "severity",
+            "message"
+          ],
+          "severity_levels": [
+            "error",
+            "warning"
+          ],
+          "codes": [
+            "duration_below_min",
+            "duration_above_max",
+            "resolution_mismatch",
+            "audio_missing"
+          ]
+        },
+        "gate_code": "demo_video_final_critique_gate_failed",
+        "evaluation_modules": [
+          "merqi.evaluation.models",
+          "merqi.evaluation.rubrics._kernel",
+          "merqi.evaluation.rubrics.script_craft",
+          "merqi.evaluation.scoring"
+        ],
+        "jobs": "{{ run.inputs.phases.final_critique.jobs }}",
+        "requirements": "{{ run.inputs.phases.final_critique.requirements }}"
+      }
     },
     {
       "id": "PR-P71",
@@ -664,7 +870,59 @@
       "stage": "promo_footage_critique",
       "kind": "procedure",
       "action": "analyse.video",
-      "params": {}
+      "params": {
+        "handler": "PromoFootageCritiqueStage",
+        "provider_slots": [
+          "llm",
+          "asr"
+        ],
+        "depends_on": [
+          "promo_render"
+        ],
+        "parallel_group": null,
+        "pause_after": false,
+        "timeout_seconds": 2500,
+        "criteria": [
+          "the hook lands inside the opening seconds",
+          "footage resolution meets the delivery floor",
+          "scene motion is present across the cut",
+          "audio is present in the recorded footage"
+        ],
+        "lens": "footage",
+        "thresholds": {
+          "min_score": 0.7,
+          "fail_on": "error"
+        },
+        "findings_shape": {
+          "fields": [
+            "code",
+            "severity",
+            "message"
+          ],
+          "severity_levels": [
+            "error",
+            "warning"
+          ],
+          "codes": [
+            "vid-duration-short",
+            "vid-quality-low-resolution",
+            "vid-motion-static"
+          ]
+        },
+        "gate_code": "promo_promo_footage_critique_gate_failed",
+        "evaluation_modules": [
+          "merqi.evaluation.models",
+          "merqi.evaluation.rubrics._kernel",
+          "merqi.evaluation.rubrics.script_craft",
+          "merqi.evaluation.scoring"
+        ],
+        "url": "{{ run.inputs.phases.promo_footage_critique.url }}",
+        "container": "{{ run.inputs.phases.promo_footage_critique.container }}",
+        "scenes": "{{ run.inputs.phases.promo_footage_critique.scenes }}",
+        "ocr": "{{ run.inputs.phases.promo_footage_critique.ocr }}",
+        "audio": "{{ run.inputs.phases.promo_footage_critique.audio }}",
+        "verification": "{{ run.inputs.phases.promo_footage_critique.verification }}"
+      }
     },
     {
       "id": "PR-P101",
@@ -672,7 +930,60 @@
       "stage": "promo_review",
       "kind": "procedure",
       "action": "analyse.assess",
-      "params": {}
+      "params": {
+        "handler": "PromoReviewStage",
+        "provider_slots": [
+          "llm"
+        ],
+        "depends_on": [
+          "promo_footage_critique"
+        ],
+        "parallel_group": null,
+        "pause_after": false,
+        "timeout_seconds": null,
+        "criteria": [
+          "the message is clear from the opening frame",
+          "a call to action is present",
+          "brand facts are consistent with the brief",
+          "pacing fits the promo length"
+        ],
+        "lens": "promo",
+        "thresholds": {
+          "min_score": 0.75,
+          "fail_on": "error"
+        },
+        "findings_shape": {
+          "fields": [
+            "code",
+            "severity",
+            "message"
+          ],
+          "severity_levels": [
+            "error",
+            "warning"
+          ],
+          "codes": [
+            "promo-message-unclear",
+            "promo-cta-missing",
+            "promo-brand-drift"
+          ]
+        },
+        "gate_code": "promo_promo_review_gate_failed",
+        "evaluation_modules": [
+          "merqi.evaluation.models",
+          "merqi.evaluation.rubrics._kernel",
+          "merqi.evaluation.rubrics._text",
+          "merqi.evaluation.scoring"
+        ],
+        "document_id": "{{ run.inputs.phases.promo_review.document_id }}",
+        "url": "{{ run.inputs.phases.promo_review.url }}",
+        "rubric": "{{ run.inputs.phases.promo_review.rubric }}",
+        "brand": "{{ run.inputs.phases.promo_review.brand }}",
+        "claims": "{{ run.inputs.phases.promo_review.claims }}",
+        "intent": "{{ run.inputs.phases.promo_review.intent }}",
+        "include_llm": "{{ run.inputs.phases.promo_review.include_llm }}",
+        "auth_info": "{{ run.inputs.phases.promo_review.auth_info }}"
+      }
     },
     {
       "id": "PR-P102",
@@ -952,7 +1263,60 @@
       "stage": "demo_video_footage_critique",
       "kind": "procedure",
       "action": "analyse.video",
-      "params": {}
+      "params": {
+        "handler": "DemoVideoFootageCritiqueStage",
+        "provider_slots": [
+          "llm",
+          "tts",
+          "asr"
+        ],
+        "depends_on": [
+          "demo_video_compile"
+        ],
+        "parallel_group": null,
+        "pause_after": false,
+        "timeout_seconds": 2500,
+        "criteria": [
+          "footage resolution meets the delivery floor",
+          "scene motion is present across the cut",
+          "audio is present in the recorded footage",
+          "captions match the narration"
+        ],
+        "lens": "footage",
+        "thresholds": {
+          "min_score": 0.7,
+          "fail_on": "error"
+        },
+        "findings_shape": {
+          "fields": [
+            "code",
+            "severity",
+            "message"
+          ],
+          "severity_levels": [
+            "error",
+            "warning"
+          ],
+          "codes": [
+            "vid-quality-low-resolution",
+            "vid-quality-low-fps",
+            "vid-quality-low-bitrate"
+          ]
+        },
+        "gate_code": "showcase_demo_video_footage_critique_gate_failed",
+        "evaluation_modules": [
+          "merqi.evaluation.models",
+          "merqi.evaluation.rubrics._kernel",
+          "merqi.evaluation.rubrics.script_craft",
+          "merqi.evaluation.scoring"
+        ],
+        "url": "{{ run.inputs.phases.demo_video_footage_critique.url }}",
+        "container": "{{ run.inputs.phases.demo_video_footage_critique.container }}",
+        "scenes": "{{ run.inputs.phases.demo_video_footage_critique.scenes }}",
+        "ocr": "{{ run.inputs.phases.demo_video_footage_critique.ocr }}",
+        "audio": "{{ run.inputs.phases.demo_video_footage_critique.audio }}",
+        "verification": "{{ run.inputs.phases.demo_video_footage_critique.verification }}"
+      }
     },
     {
       "id": "PR-P137",
@@ -968,7 +1332,57 @@
       "stage": "final_critique",
       "kind": "procedure",
       "action": "produce.qc",
-      "params": {}
+      "params": {
+        "handler": "FinalCritiqueStage",
+        "provider_slots": [
+          "llm",
+          "tts",
+          "asr"
+        ],
+        "depends_on": [
+          "demo_video_encode_master"
+        ],
+        "parallel_group": null,
+        "pause_after": false,
+        "timeout_seconds": 2500,
+        "criteria": [
+          "duration is within the target budget",
+          "resolution matches the delivery profile",
+          "audio is present and measured",
+          "no blocking finding remains over the rendered media"
+        ],
+        "lens": "delivery",
+        "thresholds": {
+          "min_score": 0.8,
+          "fail_on": "error"
+        },
+        "findings_shape": {
+          "fields": [
+            "code",
+            "severity",
+            "message"
+          ],
+          "severity_levels": [
+            "error",
+            "warning"
+          ],
+          "codes": [
+            "duration_below_min",
+            "duration_above_max",
+            "resolution_mismatch",
+            "audio_missing"
+          ]
+        },
+        "gate_code": "showcase_final_critique_gate_failed",
+        "evaluation_modules": [
+          "merqi.evaluation.models",
+          "merqi.evaluation.rubrics._kernel",
+          "merqi.evaluation.rubrics.script_craft",
+          "merqi.evaluation.scoring"
+        ],
+        "jobs": "{{ run.inputs.phases.final_critique.jobs }}",
+        "requirements": "{{ run.inputs.phases.final_critique.requirements }}"
+      }
     },
     {
       "id": "PR-P139",
@@ -1016,7 +1430,52 @@
       "stage": "verify",
       "kind": "procedure",
       "action": "produce.qc",
-      "params": {}
+      "params": {
+        "handler": "WebDesignVerifyStage",
+        "provider_slots": [],
+        "depends_on": [
+          "design"
+        ],
+        "parallel_group": null,
+        "pause_after": false,
+        "timeout_seconds": 60,
+        "criteria": [
+          "the design matches the authored brief",
+          "layout integrity holds across the rendered pages",
+          "content completeness holds for every page",
+          "the delivery manifest is complete"
+        ],
+        "lens": "design",
+        "thresholds": {
+          "min_score": 0.8,
+          "fail_on": "error"
+        },
+        "findings_shape": {
+          "fields": [
+            "code",
+            "severity",
+            "message"
+          ],
+          "severity_levels": [
+            "error",
+            "warning"
+          ],
+          "codes": [
+            "design-brief-mismatch",
+            "design-layout-integrity",
+            "design-content-missing"
+          ]
+        },
+        "gate_code": "web_design_v2_verify_gate_failed",
+        "evaluation_modules": [
+          "merqi.evaluation.models",
+          "merqi.evaluation.rubrics._kernel",
+          "merqi.evaluation.rubrics.script_craft",
+          "merqi.evaluation.scoring"
+        ],
+        "jobs": "{{ run.inputs.phases.verify.jobs }}",
+        "requirements": "{{ run.inputs.phases.verify.requirements }}"
+      }
     },
     {
       "id": "PR-P145",
@@ -1032,7 +1491,57 @@
       "stage": "website_critique",
       "kind": "procedure",
       "action": "analyse.assess",
-      "params": {}
+      "params": {
+        "handler": "WebsiteCritiqueStage",
+        "provider_slots": [],
+        "depends_on": [],
+        "parallel_group": null,
+        "pause_after": false,
+        "timeout_seconds": 1400,
+        "criteria": [
+          "site structure is sound across the captured pages",
+          "content quality meets the site rubric",
+          "accessibility checks pass",
+          "the page claims are supported by its evidence"
+        ],
+        "lens": "website",
+        "thresholds": {
+          "min_score": 0.75,
+          "fail_on": "error"
+        },
+        "findings_shape": {
+          "fields": [
+            "code",
+            "severity",
+            "message"
+          ],
+          "severity_levels": [
+            "error",
+            "warning"
+          ],
+          "codes": [
+            "site-structure",
+            "content-quality",
+            "site-accessibility",
+            "report-claim-unsupported"
+          ]
+        },
+        "gate_code": "website_review_website_critique_gate_failed",
+        "evaluation_modules": [
+          "merqi.evaluation.models",
+          "merqi.evaluation.rubrics._kernel",
+          "merqi.evaluation.rubrics._text",
+          "merqi.evaluation.scoring"
+        ],
+        "document_id": "{{ run.inputs.phases.website_critique.document_id }}",
+        "url": "{{ run.inputs.phases.website_critique.url }}",
+        "rubric": "{{ run.inputs.phases.website_critique.rubric }}",
+        "brand": "{{ run.inputs.phases.website_critique.brand }}",
+        "claims": "{{ run.inputs.phases.website_critique.claims }}",
+        "intent": "{{ run.inputs.phases.website_critique.intent }}",
+        "include_llm": "{{ run.inputs.phases.website_critique.include_llm }}",
+        "auth_info": "{{ run.inputs.phases.website_critique.auth_info }}"
+      }
     },
     {
       "id": "PR-P147",

@@ -216,10 +216,13 @@
           "action": "produce.qc",
           "inspection": {
             "kind": "laya",
-            "threshold": 0.7
+            "threshold": 0.8
           },
           "acceptance_criteria": [
-            "a pass verdict carries no error finding over the rendered media"
+            "duration is within the target budget",
+            "resolution matches the delivery profile",
+            "audio is present and measured",
+            "no blocking finding remains over the rendered media"
           ],
           "outputs": [
             "verdict",
@@ -230,8 +233,15 @@
             "jobs": "{{run.inputs.jobs}}",
             "requirements": "{{run.inputs.requirements}}"
           },
+          "gate_code": "demo_video_final_critique_gate_failed",
           "stage": "PR-P70"
         }
+      ],
+      "evaluations": [
+        "merqi.evaluation.models",
+        "merqi.evaluation.rubrics._kernel",
+        "merqi.evaluation.rubrics.script_craft",
+        "merqi.evaluation.scoring"
       ]
     },
     {
@@ -642,10 +652,13 @@
           "action": "produce.qc",
           "inspection": {
             "kind": "laya",
-            "threshold": 0.7
+            "threshold": 0.8
           },
           "acceptance_criteria": [
-            "a pass verdict carries no error finding over the rendered media"
+            "duration is within the target budget",
+            "resolution matches the delivery profile",
+            "audio is present and measured",
+            "no blocking finding remains over the rendered media"
           ],
           "outputs": [
             "verdict",
@@ -656,8 +669,15 @@
             "jobs": "{{run.inputs.jobs}}",
             "requirements": "{{run.inputs.requirements}}"
           },
+          "gate_code": "showcase_final_critique_gate_failed",
           "stage": "PR-P138"
         }
+      ],
+      "evaluations": [
+        "merqi.evaluation.models",
+        "merqi.evaluation.rubrics._kernel",
+        "merqi.evaluation.rubrics.script_craft",
+        "merqi.evaluation.scoring"
       ]
     },
     {
@@ -742,10 +762,13 @@
           "action": "produce.qc",
           "inspection": {
             "kind": "laya",
-            "threshold": 0.7
+            "threshold": 0.8
           },
           "acceptance_criteria": [
-            "a pass verdict carries no error finding over the rendered media"
+            "the design matches the authored brief",
+            "layout integrity holds across the rendered pages",
+            "content completeness holds for every page",
+            "the delivery manifest is complete"
           ],
           "outputs": [
             "verdict",
@@ -756,8 +779,15 @@
             "jobs": "{{run.inputs.jobs}}",
             "requirements": "{{run.inputs.requirements}}"
           },
+          "gate_code": "web_design_v2_verify_gate_failed",
           "stage": "PR-P144"
         }
+      ],
+      "evaluations": [
+        "merqi.evaluation.models",
+        "merqi.evaluation.rubrics._kernel",
+        "merqi.evaluation.rubrics.script_craft",
+        "merqi.evaluation.scoring"
       ]
     },
     {
@@ -789,6 +819,325 @@
             "target_duration_ms": "{{run.inputs.target_duration_ms}}"
           },
           "stage": "PR-P148"
+        }
+      ]
+    },
+    {
+      "id": "PR-P29",
+      "blueprint": "app_review",
+      "stage": "app_critique",
+      "kind": "procedure",
+      "action": "analyse.assess",
+      "key": "merqi.app_review.app_critique",
+      "title": "App Review \u2014 app_critique",
+      "description": "the app_critique stage executes its authored critique parameters; calls analyse.assess.",
+      "evaluations": [
+        "merqi.evaluation.models",
+        "merqi.evaluation.rubrics._kernel",
+        "merqi.evaluation.rubrics._text",
+        "merqi.evaluation.scoring"
+      ],
+      "steps": [
+        {
+          "action": "analyse.assess",
+          "inspection": {
+            "kind": "laya",
+            "threshold": 0.75
+          },
+          "acceptance_criteria": [
+            "the app flow is complete from launch to outcome",
+            "interactive affordances are legible and reachable",
+            "on-screen copy matches the captured screen",
+            "no blocking usability finding is recorded"
+          ],
+          "outputs": [
+            "findings",
+            "scorecard"
+          ],
+          "input_template": {
+            "document_id": "{{run.inputs.document_id}}",
+            "url": "{{run.inputs.url}}",
+            "rubric": "{{run.inputs.rubric}}",
+            "brand": "{{run.inputs.brand}}",
+            "claims": "{{run.inputs.claims}}",
+            "intent": "{{run.inputs.intent}}",
+            "include_llm": "{{run.inputs.include_llm}}",
+            "auth_info": "{{run.inputs.auth_info}}"
+          },
+          "gate_code": "app_review_app_critique_gate_failed",
+          "stage": "PR-P29"
+        }
+      ]
+    },
+    {
+      "id": "PR-P40",
+      "blueprint": "audiobook",
+      "stage": "audiobook_qa",
+      "kind": "procedure",
+      "action": "produce.qc",
+      "key": "merqi.audiobook.audiobook_qa",
+      "title": "Audiobook \u2014 audiobook_qa",
+      "description": "the audiobook_qa stage executes its authored critique parameters; calls produce.qc.",
+      "evaluations": [
+        "merqi.evaluation.models",
+        "merqi.evaluation.rubrics._kernel",
+        "merqi.evaluation.rubrics.script_craft",
+        "merqi.evaluation.scoring",
+        "merqi.stages.audiobook.qa"
+      ],
+      "steps": [
+        {
+          "action": "produce.qc",
+          "inspection": {
+            "kind": "laya",
+            "threshold": 0.7
+          },
+          "acceptance_criteria": [
+            "pronunciation matches the declared glossary",
+            "chapter pacing stays within the target duration",
+            "chapter continuity is preserved across narrators",
+            "the rendered audio is present and measured"
+          ],
+          "outputs": [
+            "verdict",
+            "findings",
+            "evidence"
+          ],
+          "input_template": {
+            "jobs": "{{run.inputs.jobs}}",
+            "requirements": "{{run.inputs.requirements}}"
+          },
+          "gate_code": "audiobook_audiobook_qa_gate_failed",
+          "stage": "PR-P40"
+        }
+      ]
+    },
+    {
+      "id": "PR-P68",
+      "blueprint": "demo_video",
+      "stage": "demo_video_footage_critique",
+      "kind": "procedure",
+      "action": "analyse.video",
+      "key": "merqi.demo_video.demo_video_footage_critique",
+      "title": "Demo Video \u2014 demo_video_footage_critique",
+      "description": "the demo_video_footage_critique stage executes its authored critique parameters; calls analyse.video.",
+      "evaluations": [
+        "merqi.evaluation.models",
+        "merqi.evaluation.rubrics._kernel",
+        "merqi.evaluation.rubrics.script_craft",
+        "merqi.evaluation.scoring"
+      ],
+      "steps": [
+        {
+          "action": "analyse.video",
+          "inspection": {
+            "kind": "laya",
+            "threshold": 0.7
+          },
+          "acceptance_criteria": [
+            "footage resolution meets the delivery floor",
+            "scene motion is present across the cut",
+            "audio is present in the recorded footage",
+            "captions match the narration"
+          ],
+          "outputs": [
+            "findings",
+            "scorecard"
+          ],
+          "input_template": {
+            "url": "{{run.inputs.url}}",
+            "container": "{{run.inputs.container}}",
+            "scenes": "{{run.inputs.scenes}}",
+            "ocr": "{{run.inputs.ocr}}",
+            "audio": "{{run.inputs.audio}}",
+            "verification": "{{run.inputs.verification}}"
+          },
+          "gate_code": "demo_video_demo_video_footage_critique_gate_failed",
+          "stage": "PR-P68"
+        }
+      ]
+    },
+    {
+      "id": "PR-P100",
+      "blueprint": "promo",
+      "stage": "promo_footage_critique",
+      "kind": "procedure",
+      "action": "analyse.video",
+      "key": "merqi.promo.promo_footage_critique",
+      "title": "Promo \u2014 promo_footage_critique",
+      "description": "the promo_footage_critique stage executes its authored critique parameters; calls analyse.video.",
+      "evaluations": [
+        "merqi.evaluation.models",
+        "merqi.evaluation.rubrics._kernel",
+        "merqi.evaluation.rubrics.script_craft",
+        "merqi.evaluation.scoring"
+      ],
+      "steps": [
+        {
+          "action": "analyse.video",
+          "inspection": {
+            "kind": "laya",
+            "threshold": 0.7
+          },
+          "acceptance_criteria": [
+            "the hook lands inside the opening seconds",
+            "footage resolution meets the delivery floor",
+            "scene motion is present across the cut",
+            "audio is present in the recorded footage"
+          ],
+          "outputs": [
+            "findings",
+            "scorecard"
+          ],
+          "input_template": {
+            "url": "{{run.inputs.url}}",
+            "container": "{{run.inputs.container}}",
+            "scenes": "{{run.inputs.scenes}}",
+            "ocr": "{{run.inputs.ocr}}",
+            "audio": "{{run.inputs.audio}}",
+            "verification": "{{run.inputs.verification}}"
+          },
+          "gate_code": "promo_promo_footage_critique_gate_failed",
+          "stage": "PR-P100"
+        }
+      ]
+    },
+    {
+      "id": "PR-P101",
+      "blueprint": "promo",
+      "stage": "promo_review",
+      "kind": "procedure",
+      "action": "analyse.assess",
+      "key": "merqi.promo.promo_review",
+      "title": "Promo \u2014 promo_review",
+      "description": "the promo_review stage executes its authored critique parameters; calls analyse.assess.",
+      "evaluations": [
+        "merqi.evaluation.models",
+        "merqi.evaluation.rubrics._kernel",
+        "merqi.evaluation.rubrics._text",
+        "merqi.evaluation.scoring"
+      ],
+      "steps": [
+        {
+          "action": "analyse.assess",
+          "inspection": {
+            "kind": "laya",
+            "threshold": 0.75
+          },
+          "acceptance_criteria": [
+            "the message is clear from the opening frame",
+            "a call to action is present",
+            "brand facts are consistent with the brief",
+            "pacing fits the promo length"
+          ],
+          "outputs": [
+            "findings",
+            "scorecard"
+          ],
+          "input_template": {
+            "document_id": "{{run.inputs.document_id}}",
+            "url": "{{run.inputs.url}}",
+            "rubric": "{{run.inputs.rubric}}",
+            "brand": "{{run.inputs.brand}}",
+            "claims": "{{run.inputs.claims}}",
+            "intent": "{{run.inputs.intent}}",
+            "include_llm": "{{run.inputs.include_llm}}",
+            "auth_info": "{{run.inputs.auth_info}}"
+          },
+          "gate_code": "promo_promo_review_gate_failed",
+          "stage": "PR-P101"
+        }
+      ]
+    },
+    {
+      "id": "PR-P136",
+      "blueprint": "showcase",
+      "stage": "demo_video_footage_critique",
+      "kind": "procedure",
+      "action": "analyse.video",
+      "key": "merqi.showcase.demo_video_footage_critique",
+      "title": "Showcase \u2014 demo_video_footage_critique",
+      "description": "the demo_video_footage_critique stage executes its authored critique parameters; calls analyse.video.",
+      "evaluations": [
+        "merqi.evaluation.models",
+        "merqi.evaluation.rubrics._kernel",
+        "merqi.evaluation.rubrics.script_craft",
+        "merqi.evaluation.scoring"
+      ],
+      "steps": [
+        {
+          "action": "analyse.video",
+          "inspection": {
+            "kind": "laya",
+            "threshold": 0.7
+          },
+          "acceptance_criteria": [
+            "footage resolution meets the delivery floor",
+            "scene motion is present across the cut",
+            "audio is present in the recorded footage",
+            "captions match the narration"
+          ],
+          "outputs": [
+            "findings",
+            "scorecard"
+          ],
+          "input_template": {
+            "url": "{{run.inputs.url}}",
+            "container": "{{run.inputs.container}}",
+            "scenes": "{{run.inputs.scenes}}",
+            "ocr": "{{run.inputs.ocr}}",
+            "audio": "{{run.inputs.audio}}",
+            "verification": "{{run.inputs.verification}}"
+          },
+          "gate_code": "showcase_demo_video_footage_critique_gate_failed",
+          "stage": "PR-P136"
+        }
+      ]
+    },
+    {
+      "id": "PR-P146",
+      "blueprint": "website_review",
+      "stage": "website_critique",
+      "kind": "procedure",
+      "action": "analyse.assess",
+      "key": "merqi.website_review.website_critique",
+      "title": "Website Review \u2014 website_critique",
+      "description": "the website_critique stage executes its authored critique parameters; calls analyse.assess.",
+      "evaluations": [
+        "merqi.evaluation.models",
+        "merqi.evaluation.rubrics._kernel",
+        "merqi.evaluation.rubrics._text",
+        "merqi.evaluation.scoring"
+      ],
+      "steps": [
+        {
+          "action": "analyse.assess",
+          "inspection": {
+            "kind": "laya",
+            "threshold": 0.75
+          },
+          "acceptance_criteria": [
+            "site structure is sound across the captured pages",
+            "content quality meets the site rubric",
+            "accessibility checks pass",
+            "the page claims are supported by its evidence"
+          ],
+          "outputs": [
+            "findings",
+            "scorecard"
+          ],
+          "input_template": {
+            "document_id": "{{run.inputs.document_id}}",
+            "url": "{{run.inputs.url}}",
+            "rubric": "{{run.inputs.rubric}}",
+            "brand": "{{run.inputs.brand}}",
+            "claims": "{{run.inputs.claims}}",
+            "intent": "{{run.inputs.intent}}",
+            "include_llm": "{{run.inputs.include_llm}}",
+            "auth_info": "{{run.inputs.auth_info}}"
+          },
+          "gate_code": "website_review_website_critique_gate_failed",
+          "stage": "PR-P146"
         }
       ]
     }
@@ -885,20 +1234,27 @@
     {
       "key": "merqi.produce.final_critique_gate",
       "title": "Production QC gate \u2014 final critique before delivery",
-      "description": "PR-P70/PR-P138/PR-P144's final_critique and PR-P72's render_manifest as one procedure: produce.qc judges the run's render jobs against the caller's requirements through the final_critique SOP, and a rejected verdict stops the run before the render_manifest step calls produce.deliver.",
+      "description": "every family's final critique and QA stage (PR-P29, PR-P40, PR-P68, PR-P70, PR-P100, PR-P101, PR-P136, PR-P138, PR-P144, PR-P146) and the render_manifest delivery steps (PR-P72, PR-P140) as one procedure: produce.qc judges the run's rendered jobs against the caller's requirements through the final_critique SOP; a rejected verdict is the typed final_critique_gate_failed refusal and stops the run before the render_manifest step calls produce.deliver.",
       "serves": [
+        "PR-P29",
+        "PR-P40",
+        "PR-P68",
         "PR-P70",
         "PR-P72",
+        "PR-P100",
+        "PR-P101",
+        "PR-P136",
         "PR-P138",
         "PR-P140",
-        "PR-P144"
+        "PR-P144",
+        "PR-P146"
       ],
       "steps": [
         {
           "action": "produce.qc",
           "inspection": {
             "kind": "laya",
-            "threshold": 0.7
+            "threshold": 0.8
           },
           "acceptance_criteria": [
             "a pass verdict carries no error finding over the rendered media"
@@ -912,7 +1268,8 @@
             "jobs": "{{run.inputs.jobs}}",
             "requirements": "{{run.inputs.requirements}}"
           },
-          "stage": "PR-P70"
+          "stage": "PR-P70",
+          "gate_code": "final_critique_gate_failed"
         },
         {
           "action": "produce.deliver",
@@ -934,7 +1291,8 @@
           },
           "stage": "PR-P72"
         }
-      ]
+      ],
+      "gate_code": "final_critique_gate_failed"
     },
     {
       "key": "merqi.produce.growth_bundle",
@@ -1074,6 +1432,232 @@
             "text": "{{steps.1.output.storyline}}"
           },
           "stage": "predecessor.narrative"
+        }
+      ]
+    },
+    {
+      "key": "merqi.evaluation.models",
+      "kind": "knowledge",
+      "module": "src/services/evaluation/models.py",
+      "title": "Evaluation models \u2014 verdict, finding and scorecard shapes",
+      "description": "the shared evaluation result model: one verdict, a typed scorecard and the findings each rubric emits.",
+      "serves": [
+        "PR-P29",
+        "PR-P40",
+        "PR-P68",
+        "PR-P70",
+        "PR-P100",
+        "PR-P101",
+        "PR-P136",
+        "PR-P138",
+        "PR-P144",
+        "PR-P146"
+      ],
+      "steps": [
+        {
+          "action": "analyse.assess",
+          "inspection": {
+            "kind": "checker",
+            "rule": "non_empty"
+          },
+          "acceptance_criteria": [
+            "every evaluation carries a verdict, a scorecard and typed findings"
+          ],
+          "outputs": [
+            "verdict",
+            "findings",
+            "scorecard"
+          ],
+          "input_template": {
+            "document_id": "{{run.inputs.document_id}}",
+            "rubric": "{{run.inputs.rubric}}"
+          },
+          "stage": "PR-P29"
+        }
+      ]
+    },
+    {
+      "key": "merqi.evaluation.rubrics._kernel",
+      "kind": "knowledge",
+      "module": "src/services/evaluation/rubrics/_kernel.py",
+      "title": "Evaluation rubric kernel \u2014 severity weights and dedupe",
+      "description": "the shared rubric kernel: each finding maps to a severity weight and a check-id dedupe before scoring.",
+      "serves": [
+        "PR-P29",
+        "PR-P40",
+        "PR-P68",
+        "PR-P70",
+        "PR-P100",
+        "PR-P101",
+        "PR-P136",
+        "PR-P138",
+        "PR-P144",
+        "PR-P146"
+      ],
+      "steps": [
+        {
+          "action": "analyse.assess",
+          "inspection": {
+            "kind": "checker",
+            "rule": "non_empty"
+          },
+          "acceptance_criteria": [
+            "every finding carries one severity weight and a stable check id"
+          ],
+          "outputs": [
+            "findings",
+            "scorecard"
+          ],
+          "input_template": {
+            "document_id": "{{run.inputs.document_id}}",
+            "rubric": "{{run.inputs.rubric}}"
+          },
+          "stage": "PR-P29"
+        }
+      ]
+    },
+    {
+      "key": "merqi.evaluation.rubrics._text",
+      "kind": "knowledge",
+      "module": "src/services/evaluation/rubrics/_text.py",
+      "title": "Evaluation text rubric \u2014 clarity, structure, evidence",
+      "description": "the text-quality rubric: clarity, structure, evidence and tone scored over app, promo and website assessments.",
+      "serves": [
+        "PR-P29",
+        "PR-P101",
+        "PR-P146"
+      ],
+      "steps": [
+        {
+          "action": "analyse.assess",
+          "inspection": {
+            "kind": "checker",
+            "rule": "non_empty"
+          },
+          "acceptance_criteria": [
+            "each text criterion is scored and every miss is a typed finding"
+          ],
+          "outputs": [
+            "findings",
+            "scorecard"
+          ],
+          "input_template": {
+            "document_id": "{{run.inputs.document_id}}",
+            "rubric": "{{run.inputs.rubric}}",
+            "intent": "{{run.inputs.intent}}"
+          },
+          "stage": "PR-P29"
+        }
+      ]
+    },
+    {
+      "key": "merqi.evaluation.rubrics.script_craft",
+      "kind": "knowledge",
+      "module": "src/services/evaluation/rubrics/script_craft.py",
+      "title": "Evaluation script and media rubric \u2014 hook, pacing, continuity",
+      "description": "the script and media rubric: hook, pacing, claim support, visual clarity and audio continuity over audiobook and media critiques.",
+      "serves": [
+        "PR-P40",
+        "PR-P68",
+        "PR-P70",
+        "PR-P100",
+        "PR-P136",
+        "PR-P138",
+        "PR-P144"
+      ],
+      "steps": [
+        {
+          "action": "analyse.video",
+          "inspection": {
+            "kind": "checker",
+            "rule": "non_empty"
+          },
+          "acceptance_criteria": [
+            "every script and media criterion is scored against the authored threshold"
+          ],
+          "outputs": [
+            "findings",
+            "scorecard"
+          ],
+          "input_template": {
+            "container": "{{run.inputs.container}}",
+            "scenes": "{{run.inputs.scenes}}",
+            "audio": "{{run.inputs.audio}}"
+          },
+          "stage": "PR-P68"
+        }
+      ]
+    },
+    {
+      "key": "merqi.evaluation.scoring",
+      "kind": "knowledge",
+      "module": "src/services/evaluation/scoring.py",
+      "title": "Evaluation scoring \u2014 weighted scorecard and thresholds",
+      "description": "the scoring rule: weighted category scores produce one 0\u20131 score; an error finding fails the critique regardless of score.",
+      "serves": [
+        "PR-P29",
+        "PR-P40",
+        "PR-P68",
+        "PR-P70",
+        "PR-P100",
+        "PR-P101",
+        "PR-P136",
+        "PR-P138",
+        "PR-P144",
+        "PR-P146"
+      ],
+      "steps": [
+        {
+          "action": "analyse.assess",
+          "inspection": {
+            "kind": "checker",
+            "rule": "non_empty"
+          },
+          "acceptance_criteria": [
+            "the weighted score is between 0 and 1 and a score below the row threshold fails"
+          ],
+          "outputs": [
+            "verdict",
+            "scorecard",
+            "findings"
+          ],
+          "input_template": {
+            "document_id": "{{run.inputs.document_id}}",
+            "rubric": "{{run.inputs.rubric}}"
+          },
+          "stage": "PR-P70"
+        }
+      ]
+    },
+    {
+      "key": "merqi.stages.audiobook.qa",
+      "kind": "procedure",
+      "module": "src/services/stages/audiobook/qa.py",
+      "title": "Audiobook QA \u2014 pronunciation, pacing and continuity procedure",
+      "description": "the audiobook QA stage procedure: judges the narration against the glossary and chapter contract through produce.qc.",
+      "serves": [
+        "PR-P40"
+      ],
+      "steps": [
+        {
+          "action": "produce.qc",
+          "inspection": {
+            "kind": "checker",
+            "rule": "non_empty"
+          },
+          "acceptance_criteria": [
+            "a pass verdict carries no error finding over the narrated audio"
+          ],
+          "outputs": [
+            "verdict",
+            "findings",
+            "evidence"
+          ],
+          "input_template": {
+            "jobs": "{{run.inputs.jobs}}",
+            "requirements": "{{run.inputs.requirements}}"
+          },
+          "stage": "PR-P40"
         }
       ]
     }

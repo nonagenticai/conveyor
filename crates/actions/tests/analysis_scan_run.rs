@@ -191,7 +191,16 @@ async fn a_scan_assess_report_run_stores_its_findings() {
                 "project_id": project,
                 "phases": {
                     "capture": {"document_id": page, "url": source},
-                    "analyse": {"document_id": page, "url": source, "rubric": "site"},
+                    "analyse": {
+                        "document_id": page,
+                        "url": source,
+                        "rubric": "site",
+                        "brand": null,
+                        "claims": [],
+                        "intent": null,
+                        "include_llm": false,
+                        "auth_info": null
+                    },
                     // The slide plan re-reads the assessed page; the slides render a deck the
                     // deck toolkit accepts (no image slide, so the base is never read).
                     "slide_plan": {"document_id": page, "url": source, "rubric": "site"},
