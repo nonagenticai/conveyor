@@ -705,6 +705,12 @@
       "owner": "release-manager",
       "review_at": "2027-01-12"
     },
+    "produce.film_plan": {
+      "class": "intake",
+      "reason": "not served by the deployed manifest yet: the action is new on this branch (#2738); its tests in crates/actions/tests/film_plan.rs prove the behaviour, and the live receipt is recorded once a deployed build serves it",
+      "owner": "release-manager",
+      "review_at": "2027-01-12"
+    },
     "produce.publish_youtube": {
       "class": "intake",
       "reason": "declared at main after the 06:37 intake sweep; no probe has run against a build serving it \u2014 the next sweep intakes it",
