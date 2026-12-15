@@ -28,6 +28,7 @@ use uuid::Uuid;
 
 use crate::auth::{User, get_tenant_id, require_any_realm_role, require_tenant_id};
 use crate::db::bundle_apply_rows::{self, CreateSubjectError};
+use crate::db::catalogue_apps;
 use crate::db::issuance;
 use crate::db::user_licenses::{self, LicenseRow};
 use crate::error::Refusal;
@@ -347,32 +348,56 @@ pub struct LicenseCreate {
     /// Subject is created by this call; an existing Subject keeps its realm. Omit to keep the
     /// legacy behaviour (the caller's realm). A non-human realm is refused (422), except
     /// 'cp-tenant' for exactly 'cp-tenant:<this licence's tenant id>:a|b' (CommonPractice's
-    /// tenant-level holder; not billed as a seat).
+    /// tenant-level holder; not billed as a seat), and 'service' for exactly
+    /// 'svc:<this licence's tenant id>:<app key of the app_id>' (not billed as a seat).
     #[schema(pattern = "^[a-z0-9][a-z0-9-]{0,62}$")]
     pub subject_realm: Option<String>,
 }
 
 /// `NON_HUMAN_SUBJECT_REALMS`: realms that are machines, never people.
 const NON_HUMAN_SUBJECT_REALMS: [&str; 2] = ["service", "cp-tenant"];
-/// `STATEABLE_NON_HUMAN_SUBJECT_REALMS`: the non-human realm a minting service may state, and the
-/// `keycloak_sub` prefix its subjects carry.
-const STATEABLE_NON_HUMAN_SUBJECT_REALMS: [(&str, &str); 1] = [("cp-tenant", "cp-tenant:")];
+/// `SERVICE_SUBJECT_PREFIX`: the subject prefix the `service` realm may name.
+const SERVICE_SUBJECT_PREFIX: &str = "svc:";
+/// `STATEABLE_NON_HUMAN_SUBJECT_REALMS`: the non-human realms a minting service may state, and the
+/// `keycloak_sub` prefix their subjects carry.
+const STATEABLE_NON_HUMAN_SUBJECT_REALMS: [(&str, &str); 2] = [
+    ("cp-tenant", "cp-tenant:"),
+    ("service", SERVICE_SUBJECT_PREFIX),
+];
 /// CommonPractice's two rotation slots.
 const CP_TENANT_SUBJECT_SLOTS: [&str; 2] = ["a", "b"];
 
 /// `stated_non_human_subject_problem` (`models.py`): a stated non-human realm is honoured only for
-/// the EXACT subs it may name — `cp-tenant:<this licence's tenant id>:a|b`. A prefix check alone
-/// let a caller mint unlimited unbilled `cp-tenant:<anything>` licences.
+/// the EXACT subs it may name — `cp-tenant:<this licence's tenant id>:a|b`, and
+/// `svc:<this licence's tenant id>:<app key of the licence's app_id>`. A prefix check alone let a
+/// caller mint unlimited unbilled `cp-tenant:<anything>` licences or any service realm subject.
 fn stated_non_human_subject_problem(
     subject_realm: Option<&str>,
     subject_sub: &str,
     tenant_id: &str,
+    app_key: Option<&str>,
 ) -> Option<String> {
+    let tenant = tenant_id.trim().to_lowercase();
+    if subject_realm == Some("service") {
+        let Some(app_key) = app_key else {
+            return Some(format!(
+                "subject_realm 'service' requires subject '{SERVICE_SUBJECT_PREFIX}{tenant}:<app \
+                 key>' for this licence's app_id, but app_id does not resolve to a registered app"
+            ));
+        };
+        let allowed = format!("{SERVICE_SUBJECT_PREFIX}{tenant}:{app_key}");
+        if subject_sub == allowed {
+            return None;
+        }
+        return Some(format!(
+            "subject_realm 'service' is only valid for the exact subject '{allowed}' (this \
+             licence's tenant and the app_id's app key)"
+        ));
+    }
     let prefix = match subject_realm {
         Some("cp-tenant") => STATEABLE_NON_HUMAN_SUBJECT_REALMS[0].1,
         _ => return None,
     };
-    let tenant = tenant_id.trim().to_lowercase();
     let allowed: Vec<String> = CP_TENANT_SUBJECT_SLOTS
         .iter()
         .map(|slot| format!("{prefix}{tenant}:{slot}"))
@@ -746,10 +771,27 @@ pub async fn create_user_license(
     )
     .await?;
 
+    // A `service` realm statement needs the licence app's key to name the one exact subject it
+    // may claim: `svc:<tenant_id>:<app_key>`. Resolved only for that realm, after authorization.
+    let service_app_key = if parsed.subject_realm.as_deref() == Some("service") {
+        match catalogue_apps::get_app(pool, parsed.app_id).await {
+            Ok(app) => app.map(|app| app.key),
+            Err(error) => {
+                tracing::error!(%error, "Failed to create license");
+                return Err(internal_error_created("Failed to create license"));
+            }
+        }
+    } else {
+        None
+    };
+
     // ⛔ A stated non-human realm is honoured only for its exact subs.
-    if let Some(problem) =
-        stated_non_human_subject_problem(parsed.subject_realm.as_deref(), &subject_id, &tenant)
-    {
+    if let Some(problem) = stated_non_human_subject_problem(
+        parsed.subject_realm.as_deref(),
+        &subject_id,
+        &tenant,
+        service_app_key.as_deref(),
+    ) {
         return Err(Refusal::detail(StatusCode::UNPROCESSABLE_ENTITY, problem));
     }
     let keycloak_realm = parsed

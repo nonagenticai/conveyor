@@ -502,6 +502,15 @@ gh pr create --base main --head issue/N-<slug> \
 - **2 full pipeline runs per issue**: the PR run and the merge run, plus at most one fix run after
   a red; preflight dispatches are the compile loop and are not counted. Every run is a verdict,
   never a probe.
+- **One validation per merged tree (#2684).** On a push to `main`, `classify` runs
+  `scripts/ci/merge_proven.py` for that exact SHA (fail-closed: only a successful `merge_group`
+  `ci` run at the SHA with `checks`/`checks-merge`/shards, `policy`, `secret-scan`,
+  `no-private-refs` and `checks-fast` green (skipped only on the generated-only queue path),
+  and `design-pack`/`design-precheck` green or path-skipped). `merge_proven=true` skips `checks-fast`, `policy`, `design-pack`,
+  `design-precheck`, `secret-scan` and `no-private-refs` on that push; `merge-verdict` remains
+  the independent second opinion and `checks` names it. An unproven or direct push runs every
+  gate; `lean-model` is never skipped by `merge_proven`. `checks-fast` also runs on
+  `merge_group`, so the queue proves the static gate once.
 - **The live required set is nine contexts.** Classic branch protection on `main` requires
   no-private-refs, image, secret-scan, service-image, walk-gate, web-gate, design-pack, checks-fast and checks
   (measured 2026-12-14; ruleset 27178695 contributes only the merge queue). The workflow comment, this list and

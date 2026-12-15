@@ -34,6 +34,9 @@
 #                     and the checks aggregate is green when they pass
 # @verify=CI-COST.4 — a merge_group runs the four checks-shard legs and checks-merge is red
 #                     unless all four succeed
+# @verify=ci-flow.push-proof.3 — a proven push main skips the proven gate jobs and checks names merge-verdict
+# @verify=ci-flow.push-proof.4 — an unproven push keeps every gate and lean-model is never skipped
+# @verify=ci-flow.push-proof.6 — a generated-only merge_group skip of checks-fast is accepted; otherwise it is required
 set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
 
@@ -107,6 +110,9 @@ checks_fast_condition, _ = job_condition("checks-fast")
 policy_condition, _ = job_condition("policy")
 design_precheck_condition, _ = job_condition("design-precheck")
 design_pack_condition, _ = job_condition("design-pack")
+secret_scan_condition, _ = job_condition("secret-scan")
+no_private_refs_condition, _ = job_condition("no-private-refs")
+lean_model_condition, _ = job_condition("lean-model")
 image_condition, _ = job_condition("image")
 service_image_condition, _ = job_condition("service-image")
 publish_images_condition, _ = job_condition("publish-service-images")
@@ -174,6 +180,9 @@ if not block:
             "policy": policy_condition,
             "design-precheck": design_precheck_condition,
             "design-pack": design_pack_condition,
+            "secret-scan": secret_scan_condition,
+            "no-private-refs": no_private_refs_condition,
+            "lean-model": lean_model_condition,
             "image": image_condition,
             "service-image": service_image_condition,
             "publish-service-images": publish_images_condition,
@@ -401,6 +410,17 @@ CASES = [
         "success",
         "failure",
     ),
+    # #2684: checks-fast runs on the merge queue and on a proven push main the gate jobs skip.
+    ("checks-fast", "a merge_group selects checks-fast", False, "false", "false", "merge_group", True),
+    (
+        "checks-fast",
+        "a generated-only merge_group skips checks-fast",
+        False,
+        "false",
+        "true",
+        "merge_group",
+        False,
+    ),
     # #1885: the compile-once gate is the queue's alone.
     ("checks-merge", "a merge_group selects checks-merge", False, "false", "false", "merge_group", True),
     ("checks-merge", "a pull request skips checks-merge", False, "false", "false", "pull_request", False),
@@ -415,6 +435,9 @@ conditions = {
     "policy": policy_condition,
     "design-precheck": design_precheck_condition,
     "design-pack": design_pack_condition,
+    "secret-scan": secret_scan_condition,
+    "no-private-refs": no_private_refs_condition,
+    "lean-model": lean_model_condition,
     "image": image_condition,
     "service-image": service_image_condition,
     "publish-service-images": publish_images_condition,
@@ -429,6 +452,7 @@ for job, name, private, docs, gen, event, expected, *contract in CASES:
         "github.event_name": event,
         "github.ref": "refs/heads/main",
         "needs.classify.outputs.design_needed": "false",
+        "needs.classify.outputs.merge_proven": "false",
         "needs.classify.outputs.image_needed": "false",
         "needs.classify.outputs.service_matrix": '{"include":[{"image":"conveyor-licences"}]}',
         # The shard waits on the fast gates (#B3) — `policy` and `no-private-refs` only;
@@ -451,6 +475,55 @@ for job, name, private, docs, gen, event, expected, *contract in CASES:
         problems += 1
     else:
         print(f"ok: {name}")
+def base_case(event: str = "push", **overrides):
+    case = {
+        "github.event.repository.private": False,
+        "needs.classify.result": "success",
+        "needs.classify.outputs.docs_only": "false",
+        "needs.classify.outputs.generated_only": "false",
+        "github.event_name": event,
+        "github.ref": "refs/heads/main",
+        "needs.classify.outputs.design_needed": "false",
+        "needs.classify.outputs.lean_needed": "false",
+        "needs.classify.outputs.merge_proven": "false",
+        "needs.classify.outputs.image_needed": "false",
+        "needs.classify.outputs.service_matrix": '{"include":[{"image":"conveyor-licences"}]}',
+        "needs.pr-contract.result": "skipped",
+        "needs.design-precheck.result": "success",
+        "needs.design-pack.result": "success",
+        "needs.policy.result": "success",
+        "needs.no-private-refs.result": "success",
+    }
+    case.update(overrides)
+    return case
+
+# #2684 P2: a push main with merge_proven=true skips the six proven gate jobs; an unproven
+# push (merge_proven false) keeps them; lean-model is never gated on merge_proven.
+for job in ("checks-fast", "policy", "design-pack", "secret-scan", "no-private-refs"):
+    proven = evaluate(conditions[job], base_case(**{"needs.classify.outputs.merge_proven": "true"}))
+    unproven = evaluate(conditions[job], base_case())
+    if proven is not False or unproven is not True:
+        print(f"FAIL: proven push {job}: proven={proven} unproven={unproven}")
+        problems += 1
+    else:
+        print(f"ok: a proven push skips {job}; an unproven push runs it")
+pre_proven = evaluate(conditions["design-precheck"],
+                      base_case(**{"needs.classify.outputs.merge_proven": "true",
+                                   "needs.classify.outputs.design_needed": "true"}))
+pre_unproven = evaluate(conditions["design-precheck"],
+                        base_case(**{"needs.classify.outputs.design_needed": "true"}))
+if pre_proven is not False or pre_unproven is not True:
+    print(f"FAIL: proven push design-precheck: proven={pre_proven} unproven={pre_unproven}")
+    problems += 1
+else:
+    print("ok: a proven push skips design-precheck; an unproven design push runs it")
+lean_proven = evaluate(conditions["lean-model"],
+                       base_case(**{"needs.classify.outputs.merge_proven": "true"}))
+if lean_proven is not True:
+    print(f"FAIL: lean-model must still run on a proven push: {lean_proven}")
+    problems += 1
+else:
+    print("ok: lean-model is never skipped by merge_proven")
 if problems:
     raise SystemExit(1)
 PY
@@ -499,6 +572,7 @@ BASE=(
   LEAN_RESULT=success
   DOCS_ONLY=false
   GENERATED_ONLY=false
+  MERGE_PROVEN=false
   EVENT_NAME=pull_request
   NO_PRIVATE_REFS_RESULT=success
   DESIGN_PRECHECK_RESULT=success
@@ -542,6 +616,14 @@ run_case 0 "a merge_group with design-pack skipped is green" "merge queue" \
   "${BASE[@]}" EVENT_NAME=merge_group CHECKS_MERGE_RESULT=success PR_CONTRACT_RESULT=skipped DESIGN_PACK_RESULT=skipped
 run_case 1 "a merge_group whose design-pack failed is red" "design-pack" \
   "${BASE[@]}" EVENT_NAME=merge_group CHECKS_MERGE_RESULT=success PR_CONTRACT_RESULT=skipped DESIGN_PACK_RESULT=failure
+# #2684: the fast static gate now runs on the queue and must pass there; only the generated-only
+# short-circuit may skip it.
+run_case 1 "a merge_group whose checks-fast was skipped is red" "checks-fast" \
+  "${BASE[@]}" EVENT_NAME=merge_group CHECKS_MERGE_RESULT=success PR_CONTRACT_RESULT=skipped FAST_RESULT=skipped
+run_case 1 "a merge_group whose checks-fast failed is red" "checks-fast" \
+  "${BASE[@]}" EVENT_NAME=merge_group CHECKS_MERGE_RESULT=success PR_CONTRACT_RESULT=skipped FAST_RESULT=failure
+run_case 0 "a generated-only merge_group with checks-fast skipped is green" "generated-only" \
+  "${BASE[@]}" EVENT_NAME=merge_group CHECKS_MERGE_RESULT=success PR_CONTRACT_RESULT=skipped GENERATED_ONLY=true FAST_RESULT=skipped SHARD_RESULT=skipped
 run_case 1 "a pull request whose design-pack failed is red" "design-pack" \
   "${BASE[@]}" SHARD_RESULT=success DESIGN_PACK_RESULT=failure
 # #2657: a red precheck reds `checks` and names itself even when the shards were skipped.
@@ -567,6 +649,15 @@ run_case 1 "a push whose policy failed is red" "policy" \
   "${BASE[@]}" EVENT_NAME=push PR_CONTRACT_RESULT=skipped SCENARIO_RESULT=skipped POLICY_RESULT=failure
 run_case 1 "a push whose design-pack failed is red" "design-pack" \
   "${BASE[@]}" EVENT_NAME=push PR_CONTRACT_RESULT=skipped SCENARIO_RESULT=skipped DESIGN_PACK_RESULT=failure
+# #2684 P2: a merge-proven push accepts the skipped gate jobs and names merge-verdict; a red
+# policy still reds; an unproven push with a skipped policy is red.
+run_case 0 "a proven push with the gate jobs skipped is green and names the proof" "merge_proven=true" \
+  "${BASE[@]}" EVENT_NAME=push MERGE_PROVEN=true PR_CONTRACT_RESULT=skipped SCENARIO_RESULT=skipped \
+  FAST_RESULT=skipped POLICY_RESULT=skipped DESIGN_PACK_RESULT=skipped DESIGN_PRECHECK_RESULT=skipped SHARD_RESULT=skipped
+run_case 1 "a proven push whose policy failed is still red" "policy" \
+  "${BASE[@]}" EVENT_NAME=push MERGE_PROVEN=true PR_CONTRACT_RESULT=skipped SCENARIO_RESULT=skipped POLICY_RESULT=failure
+run_case 1 "an unproven push with a skipped policy is red" "policy" \
+  "${BASE[@]}" EVENT_NAME=push MERGE_PROVEN=false PR_CONTRACT_RESULT=skipped SCENARIO_RESULT=skipped POLICY_RESULT=skipped
 run_case 1 "a failed fast gate is red" "checks-fast" \
   "${BASE[@]}" FAST_RESULT=failure
 run_case 1 "a failed lean-model aggregate is red" "lean-model" \
@@ -753,5 +844,8 @@ echo "ok: CI-COST.4 a merge_group runs the four checks-shard legs and checks-mer
 if [ "$fail" -eq 0 ]; then
   echo "ok: ci-flow.precheck.1 a design change selects design-precheck and checks-shard needs it, not design-pack"
   echo "ok: ci-flow.precheck.2 a red design-precheck skips the shards; a red pack after shard start still reds checks"
+  echo "ok: ci-flow.push-proof.3 a proven push skips the gate jobs and checks names merge-verdict"
+  echo "ok: ci-flow.push-proof.4 an unproven push keeps every gate and lean-model is never skipped"
+  echo "ok: ci-flow.push-proof.6 a generated-only merge queue skips checks-fast; otherwise checks-fast is required"
 fi
 echo "ci_shard_contract: passed"
