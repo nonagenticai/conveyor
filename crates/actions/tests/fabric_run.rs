@@ -641,10 +641,28 @@ async fn a_bound_blueprint_phase_executes_as_a_procedure_step() {
         .find(|phase| phase.id == "brief")
         .expect("action_reel has a brief phase")
         .procedure_key = Some(PROCEDURE.to_owned());
+    // An authored phase's params read the caller's own phase input (`run.inputs.phases.<id>.<key>`),
+    // so the run must carry one concrete value per authored field: the node's template is resolved
+    // at tick time and a missing path is refused.
     let inputs: BTreeMap<String, Value> = blueprint
         .phases
         .iter()
-        .map(|phase| (phase.id.clone(), json!({})))
+        .map(|phase| {
+            let own = format!("run.inputs.phases.{}", phase.id);
+            let fields: serde_json::Map<String, Value> = match &phase.params {
+                Value::Object(params) => params
+                    .iter()
+                    .filter_map(|(key, value)| {
+                        let template = value.as_str()?;
+                        template
+                            .contains(&own)
+                            .then(|| (key.clone(), json!(format!("{}-{key}", phase.id))))
+                    })
+                    .collect(),
+                _ => serde_json::Map::new(),
+            };
+            (phase.id.clone(), Value::Object(fields))
+        })
         .collect();
     let definition = define::build(&blueprint, &inputs).expect("the bound blueprint compiles");
     assert_eq!(definition.nodes[0].kind, NodeKindTag::Procedure);
