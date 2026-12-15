@@ -143,6 +143,7 @@ fi
 if runs PROD.2; then
   body_with "$tmp/with-gate.md" "live: the deployed endpoint answers" \
     "| acceptance-blocked-by | #77 | the acceptance gate | open |"
+  body_with "$tmp/no-gate.md" "live: the deployed endpoint answers" ""
   if python3 - "$tmp/with-gate.md" <<'PY'
 import sys
 
