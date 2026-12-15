@@ -2,7 +2,7 @@
   "schema": 1,
   "baseline": {
     "date": "2026-12-15",
-    "git_sha": "d1a4720a18824cb871af462de66e81a4fd77ec85",
+    "git_sha": "9205faa2d5dd04ed9c4e15dfcfff9b1bdcd218f5",
     "prior": {
       "routes": 52,
       "actions": 597,
@@ -11,14 +11,14 @@
   },
   "counts": {
     "routes": 71,
-    "actions": 966,
-    "attrs": 909,
+    "actions": 969,
+    "attrs": 912,
     "manual": 57
   },
   "provenance": {
     "app_sha256": "089675ece0c7a3f320e549bac2dc0da0ca9162031d22ec76b1dd9d5d80b95c77",
-    "actions_sha256": "3712a3c6692d660ac8731f15b98c615e560ec7924a30ceb43d9937194624d267",
-    "actions_json_sha256": "ddd1ecb1ce281a52d54e0bb3319c2b9da15e48f7d2918170ec9eed1feccb31f8",
+    "actions_sha256": "50ea51a7c9598ff750bc7028a2ed7de87b010f79c2d0c504dcea017c4a42c867",
+    "actions_json_sha256": "dde1cecd848f7ac1c42d97d8ad55b786a57413ada0fcc29f72459155da08f36b",
     "scope_map_entries": 83
   },
   "routes": [
@@ -12680,6 +12680,51 @@
       "timeout_ms": 30000,
       "scopes": [
         "capabilities:write"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "site.plan",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "read",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
+      "timeout_ms": 30000,
+      "scopes": [
+        "documents:read"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "site.publish",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "write",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": false,
+      "timeout_ms": 120000,
+      "scopes": [
+        "projects:write"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "site.verify",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "read",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
+      "timeout_ms": 30000,
+      "scopes": [
+        "documents:read"
       ],
       "metadata_complete": true,
       "status": "absent"

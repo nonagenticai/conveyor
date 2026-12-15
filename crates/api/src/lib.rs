@@ -167,10 +167,7 @@ pub fn app(state: AppState) -> Router {
         // endpoint over an engine record, not an action, and it is not in the registry.
         .route("/api/invocations/{id}", get(invocations::get))
         // T19 (#606): the calendar read of attendance; derived, read-only, not an action.
-        .route("/api/meetings/{id}/ics", get(meetings::ics))
-        // Unauthenticated build/action discovery (demo-film U8). Kept out of the OpenAPI
-        // document like `/metrics`: it is a liveness-shaped read, not an API operation.
-        .route("/version", get(routes::version::version));
+        .route("/api/meetings/{id}/ics", get(meetings::ics));
 
     // One literal route per registered action. Static segments win over `{name}`, so the
     // fallback only ever sees a name that is not in the registry.
@@ -490,12 +487,13 @@ mod tests {
         // merge; #2347 adds the two internal `webdesign.redesign|refine` actions at the
         // 2026-12-13 merge, with #2423's `proofs.catalogue`, the #2359 lane's `run.gate` and
         // (`studio.clip_regenerate|clip_renarrate|clip_voiceover`), #2416's narration and
-        // audiobook actions, #2409's internal `media.inspect_app` action, #2588's nine
-        // external `coding_workspaces.*` actions, and conveyor#2568's
-        // conversations.import_turns|upsert: 906 internal + 47 external = 953.
+        // audiobook actions, #2409's internal `media.inspect_app` action, #2588's nine external
+        // `coding_workspaces.*` actions, conveyor#2568's `conversations.import_turns|upsert`, and
+        // this lane's internal `site.plan`, `site.publish` and `site.verify` actions at the
+        // 2026-12-15 merge: 909 internal + 47 external = 956.
         assert_eq!(
             registry.len(),
-            966,
+            969,
             "the live registry: S04–S11 + S16 (216) + S17's 8 benchmark actions (224) + S13's 6 \
              workflows actions (230) + S19 Part B's 7 eval actions (237) + S13's 3 workflow_runs \
              (240) + S15's 3 knowledge/memory actions (243) + S15 step 5's 7 capability actions \
