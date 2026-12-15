@@ -136,8 +136,14 @@ fn no_handler_calls_a_service_directly() {
     //     ledger surgery no `HandlerRef::External` passthrough can express; a refused send rolls
     //     the transaction back, so a failed call is retried with the row still un-drained.
     //     Added 2026-12-13.
+    //   * `site.rs` — W1's governed publish seam into the shared website harness (`site.publish`,
+    //     conveyor#2652): one bounded content-bundle POST from a reviewed, versioned page spec.
+    //     The handler owns its timeout (`HARNESS_TIMEOUT`), maps every harness failure to a typed
+    //     `harness_unavailable` refusal recorded against the bundle digest, and cannot be a
+    //     `HandlerRef::External` passthrough because it writes the publish event in the same
+    //     transaction. Same shape as `run_gate.rs`. Added 2026-12-15.
     // A new name here is a decision, not an accident: the list is compared exactly.
-    const ALLOWED: [&str; 21] = [
+    const ALLOWED: [&str; 22] = [
         "invoke.rs",
         "webhooks.rs",
         "channels.rs",
@@ -159,6 +165,7 @@ fn no_handler_calls_a_service_directly() {
         "providers.rs",
         "run_gate.rs",
         "usage.rs",
+        "site.rs",
     ];
 
     let mut offenders = Vec::new();
