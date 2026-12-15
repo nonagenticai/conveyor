@@ -2,7 +2,7 @@
   "schema": 1,
   "baseline": {
     "date": "2026-12-15",
-    "git_sha": "c406d46854a98824d764e4c3dc6fe31bf829d2f1",
+    "git_sha": "cd8a5c8fe485bb5bdecd385d75ea18320dbc0c58",
     "prior": {
       "routes": 52,
       "actions": 597,
@@ -11,14 +11,14 @@
   },
   "counts": {
     "routes": 71,
-    "actions": 953,
+    "actions": 955,
     "attrs": 898,
-    "manual": 55
+    "manual": 57
   },
   "provenance": {
     "app_sha256": "089675ece0c7a3f320e549bac2dc0da0ca9162031d22ec76b1dd9d5d80b95c77",
-    "actions_sha256": "40fb677fecbb7d0d4efc3f86b8c723bfec74573122d5ea407e7d7206d9a4745a",
-    "actions_json_sha256": "2241d18260e2007e21814b9670c9c02de6640c2b723ab12a2a47b7c88563e00d",
+    "actions_sha256": "1f488e9e4e3e96cb831085b7acbe9a1ccedc9383007df55df98b8f0a0552ec05",
+    "actions_json_sha256": "8c086c4df721d5650468274b294883af727c310ca7325824dc2d278079693ed5",
     "scope_map_entries": 83
   },
   "routes": [
@@ -813,6 +813,19 @@
       "status": "absent"
     },
     {
+      "name": "analyse.ocr",
+      "source": "manual",
+      "kind": "external",
+      "effect": "spend",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": false,
+      "timeout_ms": 120000,
+      "scopes": null,
+      "metadata_complete": false,
+      "status": "absent"
+    },
+    {
       "name": "analyse.report",
       "source": "attr",
       "kind": "internal",
@@ -855,6 +868,19 @@
         "documents:read"
       ],
       "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "analyse.vision",
+      "source": "manual",
+      "kind": "external",
+      "effect": "spend",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": false,
+      "timeout_ms": 120000,
+      "scopes": null,
+      "metadata_complete": false,
       "status": "absent"
     },
     {

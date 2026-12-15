@@ -1463,6 +1463,20 @@
    "reason": "app-only: the console's Blueprints pane creates a run card for a procedure-bound blueprint phase through projects.get -> boards.get -> card_types.list -> cards.create (#2606); the walk starts blueprints without a card",
    "signer": "conveyor#2606 delivery author",
    "expires": "2027-03-14"
+  },
+  {
+   "surface": "analyse.ocr",
+   "disposition": "exempt",
+   "reason": "web-only: the analysis action consumes the tenant's registered ocr endpoint for the audit and BYO-provider flows (#2484); the walk hosts no VLM/OCR surface",
+   "signer": "conveyor#2484 delivery author",
+   "expires": "2027-03-15"
+  },
+  {
+   "surface": "analyse.vision",
+   "disposition": "exempt",
+   "reason": "web-only: the analysis action consumes the tenant's registered vlm endpoint for the audit and BYO-provider flows (#2484); the walk hosts no VLM/OCR surface",
+   "signer": "conveyor#2484 delivery author",
+   "expires": "2027-03-15"
   }
  ]
 }
