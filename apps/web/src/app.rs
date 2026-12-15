@@ -195,6 +195,7 @@ fn Shell() -> impl IntoView {
     view! {
         <Router>
             <div class="app" class:nav-open=move || nav_open.get()>
+                <a class="skip-link" href="#main">"Skip to content"</a>
                 <Sidebar/>
                 <div
                     class="nav-scrim"
@@ -203,7 +204,7 @@ fn Shell() -> impl IntoView {
                 ></div>
                 <div class="shell">
                     <TopBar nav_open=nav_open/>
-                    <main class="content">
+                    <main class="content" id="main" tabindex="-1">
                         <Routes fallback=|| view! { <p class="muted">"No such page."</p> }>
                             <Route path=path!("/") view=Today/>
                             <Route path=path!("/boards") view=BoardIndex/>
