@@ -32,10 +32,43 @@ if [ ! -d "$GATE_DIR/.git" ]; then
 fi
 
 deadline=$(( $(date +%s) + WAIT ))
-while ! mkdir "$LOCK" 2>/dev/null; do
+
+# Reclaim a stale lock without deleting a lock another runner owns. Moving the directory
+# aside is atomic: only one waiter's mv can succeed. The reaped pid must still name the dead
+# pid we observed; if it names a newer live owner, we raced and grabbed a live lock, so
+# restore it when $LOCK is free and never rm it.
+reclaim_stale_lock() {
+  dead_pid="$1"
+  reap="$LOCK.reap.$$"
+  n=0
+  while [ -e "$reap" ]; do
+    n=$((n + 1))
+    reap="$LOCK.reap.$$.$n"
+  done
+  mv "$LOCK" "$reap" 2>/dev/null || return 0
+  reaped_pid="$(cat "$reap/pid" 2>/dev/null || true)"
+  if [ "$reaped_pid" = "$dead_pid" ]; then
+    rm -rf "$reap"
+    return 0
+  fi
+  if [ ! -e "$LOCK" ]; then
+    mv -n "$reap" "$LOCK" 2>/dev/null || true
+  fi
+  return 1
+}
+
+while :; do
+  if mkdir "$LOCK" 2>/dev/null; then
+    echo $$ > "$LOCK/pid"
+    break
+  fi
   if [ -f "$LOCK/pid" ]; then
     p="$(cat "$LOCK/pid" 2>/dev/null || true)"
-    if [ -n "$p" ] && ! kill -0 "$p" 2>/dev/null; then rm -rf "$LOCK"; continue; fi
+    if [ -n "$p" ] && ! kill -0 "$p" 2>/dev/null; then
+      if reclaim_stale_lock "$p"; then
+        continue
+      fi
+    fi
   fi
   if [ "$(date +%s)" -ge "$deadline" ]; then
     echo "GATE BUSY: $REPO_NAME gate lock held; waited ${WAIT}s" >&2
@@ -43,14 +76,17 @@ while ! mkdir "$LOCK" 2>/dev/null; do
   fi
   sleep 2
 done
-echo $$ > "$LOCK/pid"
 
 cleanup() {
   rc=$?
   # The gate writes a stamp naming the host checkout's HEAD; left behind it makes the next run's
   # guard fixture read this repo as already gated (`cd /tmp && gh pr create -R ...` allowed).
   rm -f "$GATE_DIR/.git/conveyor-gate-ok"
-  rm -rf "$LOCK"
+  # Remove the lock only if it still names this runner; a runner that lost or never held
+  # the current lock must not delete its owner's lock.
+  if [ "$(cat "$LOCK/pid" 2>/dev/null || true)" = "$$" ]; then
+    rm -rf "$LOCK"
+  fi
   exit "$rc"
 }
 trap cleanup EXIT
