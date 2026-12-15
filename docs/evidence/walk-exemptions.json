@@ -1470,6 +1470,13 @@
    "reason": "web-first: the console's Meetings surface schedules a meeting from its type through meetings.schedule and #2723 names the action in the console's manifest-driven idempotency rule; the walk's Meetings destination lists meetings and runs the room but carries no schedule control yet",
    "signer": "conveyor#2723 delivery author",
    "expires": "2027-03-15"
+  },
+  {
+   "surface": "metrics.maturity",
+   "disposition": "plan",
+   "reason": "web-only: the console's Metrics & maturity tab reads metrics.maturity (conveyor#2734); the walk's Measure wing has no maturity view yet",
+   "signer": "conveyor#2734 delivery author",
+   "expires": "2027-03-15"
   }
  ]
 }
