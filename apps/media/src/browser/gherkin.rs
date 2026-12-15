@@ -981,7 +981,7 @@ fn wait_for_step(text: &str, lower: &str, line: usize) -> Result<Action, Capabil
         _ => (lower, None),
     };
     let main_text = &text[..main_lower.len()];
-    if let Some(rest) = main_lower.strip_prefix("i wait for text ") {
+    if let Some(_rest) = main_lower.strip_prefix("i wait for text ") {
         let argument = raw_quoted_argument(main_text, "i wait for text ")
             .ok_or_else(|| malformed(line, "the wait step is 'I wait for text \"<text>\"'"))?;
         if argument.is_empty() {
@@ -2056,7 +2056,7 @@ async fn run_scenario(
 
     for step in background.iter().chain(scenario.steps.iter()) {
         let result = match &step.action {
-            Action::Open(url) => match crate::browser::steps::interpolate(url, &variables) {
+            Action::Open(url) => match crate::browser::poll::interpolate(url, &variables) {
                 Err(error) => StepResult {
                     text: step.text.clone(),
                     status: Status::Failed,
@@ -2155,7 +2155,7 @@ async fn run_scenario(
                 interaction(&step.text, format!("found {text:?}"), outcome)
             }
             Action::Mark(key) => {
-                let at_seconds = round_seconds(started.elapsed().as_secs_f64());
+                let at_seconds = (started.elapsed().as_secs_f64() * 1000.0).round() / 1000.0;
                 marks.push(MarkResult {
                     key: key.clone(),
                     at_seconds,
@@ -2173,7 +2173,7 @@ async fn run_scenario(
                 interval_ms,
                 timeout_ms,
             } => {
-                let outcome = match crate::browser::steps::interpolate(url, &variables) {
+                let outcome = match crate::browser::poll::interpolate(url, &variables) {
                     Err(error) => Err(error),
                     Ok(resolved) => {
                         let policy = poll::NetworkPolicy::from_flags(allow_network, false);

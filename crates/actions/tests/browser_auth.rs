@@ -856,7 +856,7 @@ async fn sealed_totp_login_skips_the_approval_gate() {
     bad_login["otp"] = json!({
         "otp_selector": "#otp",
         "submit_selector": "#verify",
-        "totp_secret": bad_secret.clone(),
+        "totp_secret": bad_secret,
     });
     let (status, body) = running
         .invoke(

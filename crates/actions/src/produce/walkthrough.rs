@@ -1646,7 +1646,9 @@ mod tests {
 
         let raw = walkthrough_with(totp.clone(), Some(json!({"project_id": Uuid::now_v7()})));
         let input: WalkthroughIn = serde_json::from_value(raw).expect("the gate deserialises");
-        let error = Plan::parse(input).expect_err("a TOTP login opens no gate");
+        let Err(error) = Plan::parse(input) else {
+            panic!("a TOTP login opens no gate");
+        };
         assert_eq!(error.status, 422);
         assert!(
             error.errors.iter().any(|field| field.field == "gate"),
@@ -1659,7 +1661,9 @@ mod tests {
         let raw = walkthrough_with(bad, None);
         let input: WalkthroughIn =
             serde_json::from_value(raw).expect("the walkthrough input deserialises");
-        let error = Plan::parse(input).expect_err("a malformed secret is refused");
+        let Err(error) = Plan::parse(input) else {
+            panic!("a malformed secret is refused");
+        };
         assert_eq!(error.status, 422);
         assert!(
             error
@@ -1675,7 +1679,9 @@ mod tests {
         let raw = walkthrough_with(human.clone(), None);
         let input: WalkthroughIn =
             serde_json::from_value(raw).expect("a human OTP input deserialises");
-        let error = Plan::parse(input).expect_err("a human OTP needs a gate");
+        let Err(error) = Plan::parse(input) else {
+            panic!("a human OTP needs a gate");
+        };
         assert_eq!(error.status, 422);
         assert!(
             error

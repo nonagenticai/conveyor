@@ -4940,6 +4940,7 @@ fn samples(ctx: &Ctx) -> Vec<Sample> {
         plain("produce.asset", json!({}), None),
         plain("produce.blueprints", json!({}), None),
         plain("produce.deck", json!({}), None),
+        plain("produce.demo_film", json!({}), None),
         plain("produce.publish_youtube", json!({}), None),
         plain("produce.render", json!({}), None),
         plain("produce.run", json!({}), None),
