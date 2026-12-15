@@ -64,7 +64,7 @@
     },
     {
       "evidence": [
-        "apps/web/src/screens/validation.rs:47"
+        "apps/web/src/screens/validation.rs:205"
       ],
       "id": "control",
       "note": "no `control` tab on /validation; the page is not a console surface yet",
@@ -433,7 +433,7 @@
     },
     {
       "evidence": [
-        "apps/web/src/screens/validation.rs:47",
+        "apps/web/src/screens/validation.rs:205",
         "apps/web/e2e/validation.spec.ts",
         "1 action literal(s) in apps/web/src/screens/validation.rs"
       ],

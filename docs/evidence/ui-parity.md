@@ -13,7 +13,7 @@ Verdicts — absent: 7, backend-absent: 1, live: 33, pack-only: 1, partial: 13.
 | game-feature | `andon-cord` | `live` | — | apps/web/src/status.rs:399 |  |
 | game-feature | `queues` | `live` | — | apps/web/src/status.rs:98 |  |
 | studio-page | `contribute` | `absent` | #2668 | apps/web/src/screens/plan.rs:65 | no `contribute` tab on /plan; the page is not a console surface yet |
-| studio-page | `control` | `absent` | #2668 | apps/web/src/screens/validation.rs:47 | no `control` tab on /validation; the page is not a console surface yet |
+| studio-page | `control` | `absent` | #2668 | apps/web/src/screens/validation.rs:205 | no `control` tab on /validation; the page is not a console surface yet |
 | studio-page | `scope` | `absent` | #2672 | apps/web/src/app.rs (no route) | no console route for the mock page (planned on /scope) |
 | studio-page | `standards` | `absent` | #2668 | apps/web/src/screens/documents.rs:95 | no `standards` tab on /documents; the page is not a console surface yet |
 | studio-page | `constraints` | `pack-only` | — | docs/design/v2.js:5449 | the mock's own banner: a design-pack study, not a console destination |
@@ -42,7 +42,7 @@ Verdicts — absent: 7, backend-absent: 1, live: 33, pack-only: 1, partial: 13.
 | studio-page | `projects` | `live` | — | apps/web/src/screens/projects.rs:59<br>apps/web/e2e/projects.spec.ts<br>5 action literal(s) in apps/web/src/screens/projects.rs |  |
 | studio-page | `toolkits` | `live` | — | apps/web/src/screens/tools.rs:246<br>apps/web/e2e/tools.spec.ts<br>18 action literal(s) in apps/web/src/screens/tools.rs |  |
 | studio-page | `tools` | `live` | — | apps/web/src/screens/tools.rs:246<br>apps/web/e2e/tools.spec.ts<br>18 action literal(s) in apps/web/src/screens/tools.rs |  |
-| studio-page | `validation` | `live` | — | apps/web/src/screens/validation.rs:47<br>apps/web/e2e/validation.spec.ts<br>1 action literal(s) in apps/web/src/screens/validation.rs |  |
+| studio-page | `validation` | `live` | — | apps/web/src/screens/validation.rs:205<br>apps/web/e2e/validation.spec.ts<br>1 action literal(s) in apps/web/src/screens/validation.rs |  |
 | walk-read | `/` | `partial` | #2673 | apps/web/src/screens/today.rs (Today)<br>crates/walk-game/data/screens.json | walk reads not named by the console screen: portfolios.list, programmes.list |
 | walk-read | `/approvals` | `partial` | #2673 | apps/web/src/screens/approvals.rs (Approvals)<br>crates/walk-game/data/screens.json | walk reads not named by the console screen: approval_policies.list |
 | walk-read | `/design/adm` | `partial` | #2673 | apps/web/src/screens/architecture.rs (ArchitectureScreen)<br>crates/walk-game/data/screens.json | walk reads not named by the console screen: architecture.board_list |
