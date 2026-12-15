@@ -20,6 +20,16 @@ trap 'rm -rf "$SB"' EXIT
 fail=0
 ok() { echo "ok: $1"; }
 bad() { echo "FAIL: $1"; fail=1; }
+make_dead_pid() {
+  local p i
+  for i in 1 2 3 4 5; do
+    /bin/sh -c 'exit 0' &
+    p=$!
+    wait "$p" 2>/dev/null || true
+    if ! kill -0 "$p" 2>/dev/null; then printf '%s\n' "$p"; return 0; fi
+  done
+  printf '999999\n'
+}
 
 CLEAN_PATH="/usr/bin:/bin:/usr/sbin:/sbin"
 BIN="$SB/bin"
@@ -410,6 +420,9 @@ cat > "$GATE_RUN/scripts/ci/gate.sh" <<'EOF'
   echo "GATE_FULL_REMOTE=${GATE_FULL_REMOTE:-}"
   echo "TASK_ARG_1=$1"
 } >> "$HOME/gate/run.log"
+if [ -n "${FAKE_GATE_STEAL_PID:-}" ]; then
+  printf '%s\n' "$FAKE_GATE_STEAL_PID" > "$HOME/gate/conveyor.lock/pid"
+fi
 exit "${FAKE_GATE_RC:-0}"
 EOF
 chmod +x "$GATE_RUN/scripts/ci/gate.sh"
@@ -460,6 +473,80 @@ rm -rf "$HOME_SB/gate/conveyor.lock"
 
 out="$( export FAKE_GATE_RC=0; run_runner "$RUN_SHA" "$RUN_SHA" "$RUN_SHA" 1 affected 2>&1 )" && rc=0 || rc=$?
 [ "$rc" -eq 2 ] && ok "runner refuses an unknown task (2)" || bad "runner unknown task exit $rc"
+
+# 6b. Lock safety: a runner removes only its own lock on exit, and a stale-lock waiter never
+# deletes a lock recreated with a live pid.
+# @verify=gate-remote-full-lock.1
+sleep 120 &
+owner_pid=$!
+rm -rf "$HOME_SB/gate/conveyor.lock" "$HOME_SB/gate/run.log"
+out="$( export FAKE_GATE_RC=0 FAKE_GATE_STEAL_PID="$owner_pid"; run_runner "$RUN_SHA" "$RUN_SHA" "$RUN_SHA" 1 gate 2>&1 )" && rc=0 || rc=$?
+if [ "$rc" -eq 0 ] && [ -f "$HOME_SB/gate/conveyor.lock/pid" ] && [ "$(cat "$HOME_SB/gate/conveyor.lock/pid" 2>/dev/null)" = "$owner_pid" ]; then
+  ok "gate-remote-full-lock.1 non-owner cleanup leaves the live owner lock in place"
+else
+  bad "gate-remote-full-lock.1 cleanup deleted or replaced a live owner lock (rc=$rc pid=$(cat "$HOME_SB/gate/conveyor.lock/pid" 2>/dev/null || echo missing))"
+fi
+kill "$owner_pid" 2>/dev/null || true
+wait "$owner_pid" 2>/dev/null || true
+rm -rf "$HOME_SB/gate/conveyor.lock"
+
+# @verify=gate-remote-full-lock.2
+REAL_MV="$(command -v mv)"
+mkdir -p "$HOME_SB/.cargo/bin"
+cat > "$HOME_SB/.cargo/bin/mv" <<EOF
+#!/usr/bin/env bash
+case "\${1:-}" in
+  */conveyor.lock)
+    if [ ! -f "\${FAKE_MV_DONE:-/nonexistent}" ] && [ -n "\${FAKE_LOCK_RACE_PID:-}" ]; then
+      : > "\$FAKE_MV_DONE"
+      printf '%s\n' "\$FAKE_LOCK_RACE_PID" > "\$HOME/gate/conveyor.lock/pid"
+    fi
+    ;;
+esac
+exec "$REAL_MV" "\$@"
+EOF
+chmod +x "$HOME_SB/.cargo/bin/mv"
+dead_pid="$(make_dead_pid)"
+sleep 120 &
+owner_pid=$!
+rm -rf "$HOME_SB/gate/conveyor.lock" "$HOME_SB/gate/run.log" "$SB/mv-done"
+mkdir -p "$HOME_SB/gate/conveyor.lock"
+printf '%s\n' "$dead_pid" > "$HOME_SB/gate/conveyor.lock/pid"
+out="$( export FAKE_GATE_RC=0 FAKE_LOCK_RACE_PID="$owner_pid" FAKE_MV_DONE="$SB/mv-done"; run_runner "$RUN_SHA" "$RUN_SHA" "$RUN_SHA" 1 gate 2>&1 )" && rc=0 || rc=$?
+if [ "$rc" -eq 75 ] && [ -f "$SB/mv-done" ] && [ -f "$HOME_SB/gate/conveyor.lock/pid" ] && [ "$(cat "$HOME_SB/gate/conveyor.lock/pid" 2>/dev/null)" = "$owner_pid" ] && [ ! -f "$HOME_SB/gate/run.log" ]; then
+  ok "gate-remote-full-lock.2 stale waiter restores a lock recreated with a live pid and does not enter"
+else
+  bad "gate-remote-full-lock.2 stale waiter race: rc=$rc marker=$(test -f "$SB/mv-done" && echo yes || echo no) pid=$(cat "$HOME_SB/gate/conveyor.lock/pid" 2>/dev/null || echo missing) gate_ran=$(test -f "$HOME_SB/gate/run.log" && echo yes || echo no)"
+fi
+kill "$owner_pid" 2>/dev/null || true
+wait "$owner_pid" 2>/dev/null || true
+rm -rf "$HOME_SB/gate/conveyor.lock" "$HOME_SB/.cargo/bin/mv"
+
+# @verify=gate-remote-full-lock.3
+dead_pid="$(make_dead_pid)"
+rm -rf "$HOME_SB/gate/conveyor.lock" "$HOME_SB/gate/run.log"
+mkdir -p "$HOME_SB/gate/conveyor.lock"
+printf '%s\n' "$dead_pid" > "$HOME_SB/gate/conveyor.lock/pid"
+out="$( export FAKE_GATE_RC=0; run_runner "$RUN_SHA" "$RUN_SHA" "$RUN_SHA" 1 gate 2>&1 )" && rc=0 || rc=$?
+if [ "$rc" -eq 0 ] && [ ! -d "$HOME_SB/gate/conveyor.lock" ] && grep -q '^args:' "$HOME_SB/gate/run.log" 2>/dev/null; then
+  ok "gate-remote-full-lock.3 dead stale lock is reclaimed and the owner releases its own lock"
+else
+  bad "gate-remote-full-lock.3 stale reclaim/own release: rc=$rc lock=$(test -d "$HOME_SB/gate/conveyor.lock" && echo present || echo absent) out=$out"
+fi
+sleep 120 &
+owner_pid=$!
+rm -rf "$HOME_SB/gate/conveyor.lock" "$HOME_SB/gate/run.log"
+mkdir -p "$HOME_SB/gate/conveyor.lock"
+printf '%s\n' "$owner_pid" > "$HOME_SB/gate/conveyor.lock/pid"
+out="$( export FAKE_GATE_RC=0; run_runner "$RUN_SHA" "$RUN_SHA" "$RUN_SHA" 1 gate 2>&1 )" && rc=0 || rc=$?
+if [ "$rc" -eq 75 ] && [ -f "$HOME_SB/gate/conveyor.lock/pid" ] && [ "$(cat "$HOME_SB/gate/conveyor.lock/pid" 2>/dev/null)" = "$owner_pid" ] && [ ! -f "$HOME_SB/gate/run.log" ]; then
+  ok "gate-remote-full-lock.3 held lock exits 75 GATE BUSY and is left intact"
+else
+  bad "gate-remote-full-lock.3 held lock: rc=$rc lock=$(test -d "$HOME_SB/gate/conveyor.lock" && echo present || echo absent) out=$out"
+fi
+kill "$owner_pid" 2>/dev/null || true
+wait "$owner_pid" 2>/dev/null || true
+rm -rf "$HOME_SB/gate/conveyor.lock"
 
 # 7. gate-affected check 5 parity checks: each offline check runs, and a failure refuses.
 # @verify=gate-remote-full.9

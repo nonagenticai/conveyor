@@ -1621,6 +1621,10 @@
       "class": "write",
       "target": "crates/actions/tests/sheets.rs::export_as_document_stores_one_object"
     },
+    "site.publish": {
+      "class": "write",
+      "target": "crates/actions/tests/site_actions.rs::one_pr_no_merge"
+    },
     "stakeholders.create": {
       "class": "write",
       "target": "crates/api/tests/portfolio_roundtrip.rs::every_family_round_trips_and_announces_one_event_per_mutation"
