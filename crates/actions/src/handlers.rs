@@ -127,6 +127,8 @@ fn schedule_view(row: &store::actions::ScheduleRowOut) -> ScheduleOut {
     ScheduleOut {
         id: row.id.to_string(),
         kind: row.kind.clone(),
+        name: row.name.clone(),
+        catch_up_policy: row.catch_up_policy.clone(),
         cron: row.cron.clone(),
         timezone: row.timezone.clone(),
         enabled: row.enabled,
@@ -872,6 +874,28 @@ async fn schedules_upsert(
     ctx: HandlerCtx,
     input: SchedulesUpsertIn,
 ) -> Result<ScheduleOut, ActionError> {
+    let name = match input.name.as_deref() {
+        Some(name) if name.trim().is_empty() => {
+            return Err(ActionError::invalid_input(vec![FieldError {
+                field: "name".into(),
+                code: "invalid_value".into(),
+                detail: "name must not be blank".into(),
+            }]));
+        }
+        Some(name) => name,
+        None => input.kind.as_str(),
+    };
+    let catch_up_policy = match input.catch_up_policy.as_deref() {
+        Some(policy) if !store::valid_catch_up_policy(policy) => {
+            return Err(ActionError::invalid_input(vec![FieldError {
+                field: "catch_up_policy".into(),
+                code: "invalid_value".into(),
+                detail: "catch_up_policy must be catch_up or skip_backlog".into(),
+            }]));
+        }
+        Some(policy) => policy.to_owned(),
+        None => store::default_catch_up_policy(&input.kind).to_owned(),
+    };
     let cron = store::Cron::parse(&input.cron).map_err(|error| {
         ActionError::invalid_input(vec![FieldError {
             field: "cron".into(),
@@ -890,11 +914,15 @@ async fn schedules_upsert(
     let row = store::actions::schedule_upsert(
         &mut *tx,
         ctx.tenant,
-        &input.kind,
-        &input.cron,
-        input.enabled,
-        next_run_at,
-        &input.payload,
+        &store::actions::ScheduleUpsert {
+            kind: &input.kind,
+            name,
+            cron: &input.cron,
+            enabled: input.enabled,
+            next_run_at,
+            payload: &input.payload,
+            catch_up_policy: &catch_up_policy,
+        },
     )
     .await
     .map_err(|error| store_error(error, "schedules.upsert"))?;

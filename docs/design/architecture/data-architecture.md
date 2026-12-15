@@ -251,7 +251,7 @@ diagram changes only when the catalogue's core set or the migrations' foreign ke
 
 <!-- BEGIN GENERATED: physical-catalogue (scripts/check-data-architecture.py --write) -->
 
-238 tables in 13 bounded contexts; 28 core entities.
+239 tables in 13 bounded contexts; 28 core entities.
 
 | Table | Context | Tenancy | Lifecycle | Created in |
 |---|---|---|---|---|
@@ -362,11 +362,11 @@ diagram changes only when the catalogue's core set or the migrations' foreign ke
 | `tool_binding` | inference | force | mutable (updated in place) | `0055_tool_platform.sql` |
 | `tool_call` | inference | force | append-only (created, never updated) | `0055_tool_platform.sql` |
 | `tool_credential_health` | inference | force | mutable (updated in place) | `0177_tool_credential_health.sql` |
-| `tool_drop_entry` | inference | force | mutable (updated in place) | `0182_tool_retirement.sql` |
+| `tool_drop_entry` | inference | force | mutable (updated in place) | `0185_tool_retirement.sql` |
 | `tool_promotion` | inference | force | mutable (updated in place) | `0070_tool_authoring.sql` |
 | `tool_source` | inference | force | mutable (updated in place) | `0070_tool_authoring.sql` |
 | `toolkit` | inference | force | mutable (updated in place) | `0055_tool_platform.sql` |
-| `toolkit_probe` | inference | force | mutable | `0182_tool_retirement.sql` |
+| `toolkit_probe` | inference | force | mutable | `0185_tool_retirement.sql` |
 | `work_package_memory` | inference | force | append-only (created, never updated) | `0020_capability.sql` |
 | `kata` | kata | force | mutable (updated in place) | `0066_kata.sql` |
 | `kata_adoption` | kata | force | append-only (created, never updated) | `0067_kata_gate.sql` |
@@ -467,6 +467,7 @@ diagram changes only when the catalogue's core set or the migrations' foreign ke
 | `tenant` | spine | none | mutable (updated in place) | `0001_platform.sql` |
 | `tenant_role_scope` | spine | force | mutable (updated in place) | `0028_rbac_provisioning.sql` |
 | `webhook_subscription` | spine | force | mutable (updated in place) | `0004_board.sql` |
+| `worker_heartbeat` | spine | none | mutable | `0184_worker_heartbeat.sql` |
 | `app_review` | work | force | mutable (updated in place) | `0165_app_review.sql` |
 | `board` | work | force | mutable (updated in place) | `0002_domain.sql` |
 | `board_membership` | work | force | mutable (updated in place) | `0004_board.sql` |

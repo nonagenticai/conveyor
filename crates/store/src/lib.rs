@@ -244,6 +244,8 @@ pub mod trace_link;
 pub mod validation;
 pub mod view;
 pub mod webhook;
+// conveyor#2607: the worker's liveness heartbeat row, read by `/health/ready`.
+pub mod worker_heartbeat;
 // S13: the workflow engine's rows — one document, its publish freeze, and the one-published-per-key
 // rule the database owns. `run_step`'s trace writes land with the executor.
 pub mod workflow;
@@ -296,7 +298,9 @@ pub use project::{NewProgramme, NewProject, ProjectStoreError};
 pub use revision::RevisionStoreError;
 pub use run::{NewRun, RunStoreError};
 pub use schedule::{
-    Cron, CronError, DEFAULT_SCHEDULES, ScheduleRow, materialise, materialise_all, seed_defaults,
+    CATCH_UP_CAP, CATCH_UP_CATCH_UP, CATCH_UP_SKIP_BACKLOG, Cron, CronError, DEFAULT_SCHEDULES,
+    ScheduleRow, default_catch_up_policy, materialise, materialise_all, missing_default_schedules,
+    seed_defaults, seed_defaults_for_tenant, seed_defaults_for_tenant_tx, valid_catch_up_policy,
 };
 pub use scope::{begin_scoped, begin_scoped_read_only, set_tenant};
 pub use search::{

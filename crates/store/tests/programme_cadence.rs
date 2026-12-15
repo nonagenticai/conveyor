@@ -288,6 +288,26 @@ async fn the_backlog_spans_the_programme() {
     .fetch_one(&db.super_pool)
     .await
     .expect("insert the sibling project");
+    // Materialisation cards each deliverable on its owning project's board, so the sibling
+    // needs its own board with an intake lane rather than borrowing the fixture's board.
+    let sibling_board: Uuid = sqlx::query_scalar(
+        "INSERT INTO board (tenant_id, project_id, name, position)
+         VALUES ($1, $2, 'Sibling board', 0) RETURNING id",
+    )
+    .bind(f.tenant.as_uuid())
+    .bind(sibling)
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("insert the sibling board");
+    sqlx::query(
+        "INSERT INTO list (tenant_id, board_id, name, position, kind, wip_limit)
+         VALUES ($1, $2, 'Intake', 0, 'intake', NULL)",
+    )
+    .bind(f.tenant.as_uuid())
+    .bind(sibling_board)
+    .execute(&db.super_pool)
+    .await
+    .expect("insert the sibling intake lane");
     let outside: Uuid = sqlx::query_scalar(
         "INSERT INTO project (tenant_id, key, name)
          VALUES ($1, $2, 'Outside') RETURNING id",

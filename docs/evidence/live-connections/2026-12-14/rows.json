@@ -1,0 +1,60 @@
+{
+ "services": [
+  {
+   "credential_present": true,
+   "platform_default_url": null,
+   "resolved_url": "https://api.nonagentic.ai/inference-router",
+   "service": "inference",
+   "source": "tenant"
+  },
+  {
+   "credential_present": true,
+   "platform_default_url": "https://api.nonagentic.ai/tts/",
+   "resolved_url": "https://api.nonagentic.ai/tts/",
+   "service": "tts",
+   "source": "tenant"
+  },
+  {
+   "credential_present": true,
+   "platform_default_url": "https://api.nonagentic.ai/asr/",
+   "resolved_url": "https://api.nonagentic.ai/asr/",
+   "service": "asr",
+   "source": "tenant"
+  },
+  {
+   "credential_present": false,
+   "platform_default_url": "https://api.nonagentic.ai/image-gen/",
+   "resolved_url": "<redacted-internal-host>",
+   "service": "image_gen",
+   "source": "env"
+  },
+  {
+   "credential_present": false,
+   "platform_default_url": null,
+   "resolved_url": null,
+   "service": "video_gen",
+   "source": "unconfigured"
+  },
+  {
+   "credential_present": false,
+   "platform_default_url": null,
+   "resolved_url": "https://api.nonagentic.ai/vlm/",
+   "service": "vlm",
+   "source": "tenant"
+  },
+  {
+   "credential_present": false,
+   "platform_default_url": null,
+   "resolved_url": "https://api.nonagentic.ai/ocr/",
+   "service": "ocr",
+   "source": "tenant"
+  },
+  {
+   "credential_present": true,
+   "platform_default_url": "https://api.nonagentic.ai/laya/",
+   "resolved_url": "https://api.nonagentic.ai/laya/",
+   "service": "laya",
+   "source": "tenant"
+  }
+ ]
+}

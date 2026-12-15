@@ -20,6 +20,7 @@ cd "$ROOT_DIR"
 readonly PG_NAME=conveyor-walk-local-pg
 readonly REDIS_NAME=conveyor-walk-local-redis
 readonly APP_NAME=conveyor-walk-local-app
+readonly WORKER_NAME=conveyor-walk-local-worker
 readonly PG_VOLUME=conveyor-walk-local-pgdata
 readonly PG_PORT=55432
 readonly REDIS_PORT=56379
@@ -59,12 +60,13 @@ walk-local — run the walk's Playwright suite against a local stack.
 Usage: scripts/walk-local.sh <command> [playwright args...]
 
 Commands:
-  up       Start Postgres 19 (127.0.0.1:55432), Redis (127.0.0.1:56379) and the conveyor
-           server (127.0.0.1:8930); create the e2e database and roles; migrate + dev-seed;
-           fetch the published wasm into apps/walk/pkg/.
+  up       Start Postgres 19 (127.0.0.1:55432), Redis (127.0.0.1:56379), the conveyor server
+           (127.0.0.1:8930) and the worker (readiness requires its heartbeat, #2607); create the
+           e2e database and roles; migrate + dev-seed; fetch the published wasm into
+           apps/walk/pkg/.
   test     Run the Playwright suite in apps/walk, then the P6 coverage instrument.
            Extra arguments go to `npx playwright test` (for example a spec path).
-  down     Remove the three conveyor-walk-local-* containers; touch nothing else.
+  down     Remove the conveyor-walk-local-* containers; touch nothing else.
   status   Show each container's state and whether :8930/health/ready answers.
 
 Ports are loopback-only. 6380 belongs to another repository's stack and is never used.
@@ -182,6 +184,21 @@ start_app() {
   echo "started $APP_NAME"
 }
 
+start_worker() {
+  if docker container inspect "$WORKER_NAME" >/dev/null 2>&1; then
+    if is_running "$WORKER_NAME"; then
+      echo "container $WORKER_NAME already running"
+      return 0
+    fi
+    docker rm -f "$WORKER_NAME" >/dev/null
+    echo "removed stopped container $WORKER_NAME"
+  fi
+  docker run -d --name "$WORKER_NAME" \
+    --add-host host.docker.internal:host-gateway \
+    "${app_env[@]}" "$APP_IMAGE" worker >/dev/null
+  echo "started $WORKER_NAME"
+}
+
 wait_for_app() {
   for _ in $(seq 1 60); do
     if curl -sf -o /dev/null -H 'authorization: Bearer dev:alice' \
@@ -241,6 +258,7 @@ cmd_up() {
   ensure_database
   run_migrate
   start_app
+  start_worker
   wait_for_app
   print_image_identity
   fetch_published_wasm
@@ -282,7 +300,7 @@ cmd_test() {
 cmd_down() {
   require_docker
   local name
-  for name in "$PG_NAME" "$REDIS_NAME" "$APP_NAME"; do
+  for name in "$PG_NAME" "$REDIS_NAME" "$APP_NAME" "$WORKER_NAME"; do
     if docker container inspect "$name" >/dev/null 2>&1; then
       docker rm -f "$name" >/dev/null
       echo "removed $name"
@@ -296,7 +314,7 @@ cmd_status() {
   require_docker
   local name state
   echo "ports: postgres ${PG_PORT}, redis ${REDIS_PORT}, server ${APP_PORT} (loopback only)"
-  for name in "$PG_NAME" "$REDIS_NAME" "$APP_NAME"; do
+  for name in "$PG_NAME" "$REDIS_NAME" "$APP_NAME" "$WORKER_NAME"; do
     state=$(docker inspect -f '{{.State.Status}}' "$name" 2>/dev/null || true)
     printf '%-32s %s\n' "$name" "${state:-absent}"
   done

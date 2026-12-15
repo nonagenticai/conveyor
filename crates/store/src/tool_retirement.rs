@@ -5,7 +5,7 @@
 //! (`tools.drop_sign`) rests on the latest recorded probe being `live` and records the owner
 //! decision beside it; the live absence probe (`tools.absence_probe`) closes the entry with a
 //! `not_found` observation. Every query carries the tenant explicitly and the tables are
-//! ENABLE/FORCE RLS with the `tenant_isolation` policy (migration 0182).
+//! ENABLE/FORCE RLS with the `tenant_isolation` policy (migration 0185).
 
 use chrono::{DateTime, Utc};
 use conveyor_domain::TenantId;

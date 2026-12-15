@@ -1,4 +1,4 @@
--- 0182_tool_retirement.sql — recorded toolkit probes and the signed drop register (conveyor#2634,
+-- 0185_tool_retirement.sql — recorded toolkit probes and the signed drop register (conveyor#2634,
 -- merqi M7: the w2v caller matrix, the signed drop-register entry and the live absence probe).
 --
 -- Two evidence tables the M7 retirement scenarios need and the tool platform did not carry:

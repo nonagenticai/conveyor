@@ -775,11 +775,21 @@ mod tests {
                 // renumbered from 0180 above main's 0180_tool_call_refused_input at the
                 // 2026-12-14 merge).
                 (181, "narration".to_owned()),
+                // conveyor#2603: a schedule is identified by (tenant_id, kind, name) and carries
+                // a stored catch-up policy (0182_schedule_identity.sql; renumbered above main's
+                // 0181_narration at the 2026-12-14 merge).
+                (182, "schedule identity".to_owned()),
+                // conveyor#2604: legacy `meta.depends_on` is backfilled to typed `blocks`
+                // `project_dependency` edges (0183_project_dependency_backfill.sql).
+                (183, "project dependency backfill".to_owned()),
+                // conveyor#2607: the worker's liveness heartbeat row, read by `/health/ready`
+                // (0184_worker_heartbeat.sql).
+                (184, "worker heartbeat".to_owned()),
                 // conveyor#2634 (merqi M7): recorded toolkit probes and the separate signed
                 // drop-register entry the live absence probe closes
-                // (0182_tool_retirement.sql; renumbered from 0181 over main's narration
-                // at this merge).
-                (182, "tool retirement".to_owned()),
+                // (0185_tool_retirement.sql; renumbered from 0181 at this merge over main's
+                // 0182–0184).
+                (185, "tool retirement".to_owned()),
             ],
             "the embedded migration set is {embedded:?}; a wrong sqlx::migrate! path or a \
              file outside the set changes it"
