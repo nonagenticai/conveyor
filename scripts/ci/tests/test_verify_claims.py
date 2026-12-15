@@ -859,10 +859,11 @@ class WriteProofs(unittest.TestCase):
             # measured set; produce.run stays named in the bindings file and bound to
             # crates/actions/tests/produce_run.rs.
             # Re-measured 2026-12-15 on the merge of main (#2416 narration/audiobook, the #2418
-            # per-clip studio operations) with conveyor#2383: `site.publish` is one additional
-            # write claim, bound in scripts/claims/write-bindings.json to its executing test in
+            # per-clip studio operations, conveyor#2568's conversation writes) with
+            # conveyor#2383: `site.publish` is one additional write claim, bound in
+            # scripts/claims/write-bindings.json to its executing test in
             # crates/actions/tests/site_actions.rs.
-            {"write": 451, "destructive": 41, "spend": 15},
+            {"write": 453, "destructive": 41, "spend": 15},
             "the measured write set changed without a re-measure",
         )
         # Two real bindings, so the fixture proves the measured set is covered by executions.
@@ -959,7 +960,7 @@ class WriteProofs(unittest.TestCase):
             sys.executable, "-I", "scripts/claims/generate-write-bindings.py", "--check"
         )
         self.assertEqual(generated.returncode, 0, generated.stdout + generated.stderr)
-        self.assertIn("470 bindings and 35 residuals reproduce", generated.stdout)
+        self.assertIn("472 bindings and 35 residuals reproduce", generated.stdout)
 
     # @verify=WRITE.3
     def test_a_passed_run_records_revision_test_and_run_id(self) -> None:
