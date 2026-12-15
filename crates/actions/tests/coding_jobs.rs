@@ -8,61 +8,221 @@
 mod support;
 
 use std::sync::Arc;
+use std::sync::atomic::{AtomicBool, Ordering};
 
+use conveyor_actions::{Authority, InvokeRequest, UsageContext, invoke, registry};
+use conveyor_auth::Role;
+use conveyor_domain::inference::CallerKind;
+use conveyor_store as store;
 use serde_json::{Value, json};
+use uuid::Uuid;
+
+/// The coding URL is process-global, so every test in this binary that sets it takes turns.
+static SERIAL: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
+
+type SeenCall = (
+    axum::http::Method,
+    axum::http::Uri,
+    axum::http::HeaderMap,
+    Value,
+);
+type Seen = Arc<tokio::sync::Mutex<Vec<SeenCall>>>;
+
+/// A stand-in for the coding service's `POST /api/jobs`: records every call, answers the
+/// configured success document, and can be flipped to a failing destination mid-test.
+struct CodingStub {
+    base: String,
+    seen: Seen,
+    fail: Arc<AtomicBool>,
+    task: tokio::task::JoinHandle<()>,
+}
+
+impl CodingStub {
+    async fn start(reply: Value) -> CodingStub {
+        let seen: Seen = Arc::new(tokio::sync::Mutex::new(Vec::new()));
+        let fail = Arc::new(AtomicBool::new(false));
+        let app = axum::Router::new()
+            .route(
+                "/api/jobs",
+                axum::routing::post({
+                    let seen = Arc::clone(&seen);
+                    let fail = Arc::clone(&fail);
+                    move |method: axum::http::Method,
+                          uri: axum::http::Uri,
+                          headers: axum::http::HeaderMap,
+                          axum::Json(body): axum::Json<Value>| {
+                        let seen = Arc::clone(&seen);
+                        let fail = Arc::clone(&fail);
+                        let reply = reply.clone();
+                        async move {
+                            seen.lock().await.push((method, uri, headers, body));
+                            if fail.load(Ordering::SeqCst) {
+                                (
+                                    axum::http::StatusCode::INTERNAL_SERVER_ERROR,
+                                    axum::Json(json!({"error": "coding stub failed"})),
+                                )
+                            } else {
+                                (axum::http::StatusCode::OK, axum::Json(reply))
+                            }
+                        }
+                    }
+                }),
+            )
+            .fallback(|| async {
+                (
+                    axum::http::StatusCode::NOT_FOUND,
+                    axum::Json(json!({"error": "undeclared coding stub path"})),
+                )
+            });
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0")
+            .await
+            .expect("bind stub");
+        let addr = listener.local_addr().expect("stub addr");
+        let task = tokio::spawn(async move {
+            let _ = axum::serve(listener, app).await;
+        });
+        CodingStub {
+            base: format!("http://{addr}"),
+            seen,
+            fail,
+            task,
+        }
+    }
+
+    async fn calls(&self) -> Vec<SeenCall> {
+        self.seen.lock().await.clone()
+    }
+
+    fn fail(&self) {
+        self.fail.store(true, Ordering::SeqCst);
+    }
+
+    fn stop(&self) {
+        self.task.abort();
+    }
+}
+
+fn coding_job_body() -> Value {
+    json!({
+        "kind": "test",
+        "input": {"source": {"kind": "inline", "files": [{"path": "src/lib.rs", "text": ""}]}},
+        "timeout_seconds": 120,
+    })
+}
+
+fn usage_for(run_id: Uuid) -> UsageContext {
+    UsageContext {
+        caller_kind: CallerKind::ProcessStep,
+        run_id: Some(run_id),
+        run_step_id: None,
+        conversation_turn_id: None,
+        eval_run_id: None,
+        prompt_ref: Some("process:coding-jobs".to_owned()),
+        prompt_version: Some("1".to_owned()),
+        prompt_sha256: None,
+        correlation_id: Some("corr-coding-jobs".to_owned()),
+        benchmark_case_id: None,
+    }
+}
+
+fn coding_request(input: Value, user_id: Uuid, usage: Option<UsageContext>) -> InvokeRequest {
+    InvokeRequest {
+        credential_alias: None,
+        action: "coding_jobs.create".to_owned(),
+        input,
+        precondition: None,
+        idempotency_key: None,
+        approval_id: None,
+        actor_id: user_id,
+        actor_kind: "user".to_owned(),
+        role: Role::Admin,
+        policy: Default::default(),
+        authority: Authority::Role,
+        request_id: Some("rid-coding-jobs".to_owned()),
+        trace_id: Some("trace-coding-jobs".to_owned()),
+        depth: 0,
+        app_key: "conveyor-test".to_owned(),
+        usage,
+    }
+}
+
+/// One active capability and one active process agent carrying `tools.call`.
+async fn seed_coding_agent(pg: &support::Pg, seeded: &support::Seeded) -> Uuid {
+    let mut tx = store::begin_scoped(&pg.owner, seeded.tenant)
+        .await
+        .expect("scope the agent fixture");
+    let capability_id: Uuid = sqlx::query_scalar(
+        "INSERT INTO capability (tenant_id, code, label, status)
+         VALUES ($1, 'cap.coding', 'Coding agent', 'active') RETURNING id",
+    )
+    .bind(seeded.tenant.as_uuid())
+    .fetch_one(&mut *tx)
+    .await
+    .expect("insert capability");
+    let allowed = vec!["tools.call".to_owned()];
+    let agent_id: Uuid = sqlx::query_scalar(
+        "INSERT INTO capability_agent
+             (tenant_id, capability_id, key, role, status, model_ref, allowed_actions,
+              max_iterations, timeout_secs)
+         VALUES ($1, $2, 'coding_process_agent', 'tool_agent', 'active', 'local-llm', $3, 12, 300)
+         RETURNING id",
+    )
+    .bind(seeded.tenant.as_uuid())
+    .bind(capability_id)
+    .bind(&allowed)
+    .fetch_one(&mut *tx)
+    .await
+    .expect("insert capability agent");
+    tx.commit().await.expect("commit the agent fixture");
+    agent_id
+}
+
+/// One running run in the tenant, optionally carrying the capability agent whose binding grants
+/// its tools.
+async fn seed_run(
+    pg: &support::Pg,
+    seeded: &support::Seeded,
+    capability_agent_id: Option<Uuid>,
+) -> Uuid {
+    let mut tx = store::begin_scoped(&pg.owner, seeded.tenant)
+        .await
+        .expect("scope the run fixture");
+    let project_id: Uuid = sqlx::query_scalar(
+        "INSERT INTO project (tenant_id, key, name) VALUES ($1, $2, $3) RETURNING id",
+    )
+    .bind(seeded.tenant.as_uuid())
+    .bind(format!("CODING-{}", Uuid::now_v7().simple()))
+    .bind("Coding jobs proof")
+    .fetch_one(&mut *tx)
+    .await
+    .expect("insert project");
+    let run_id: Uuid = sqlx::query_scalar(
+        "INSERT INTO run (tenant_id, project_id, status, capability_agent_id)
+         VALUES ($1, $2, 'running', $3) RETURNING id",
+    )
+    .bind(seeded.tenant.as_uuid())
+    .bind(project_id)
+    .bind(capability_agent_id)
+    .fetch_one(&mut *tx)
+    .await
+    .expect("insert run");
+    tx.commit().await.expect("commit the run fixture");
+    run_id
+}
 
 // @verify=EXT.PATH.3 — the coding-jobs stub routes its declared /api/jobs path explicitly
 // (an undeclared path is 404) and the test asserts the path reached on the wire.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn a_coding_job_carries_the_callers_tenant_and_verbatim_body() {
+    let _serial = SERIAL.lock().await;
     let pg = support::Pg::fresh().await;
     let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
 
-    // A stub that records the coding call's headers and body. The engine passes the input
-    // verbatim, so the body it receives is the caller's create document unchanged.
-    type Seen = Arc<
-        tokio::sync::Mutex<Option<(axum::http::Uri, axum::http::HeaderMap, serde_json::Value)>>,
-    >;
-    let seen: Seen = Arc::new(tokio::sync::Mutex::new(None));
-    // Route the declared `/api/jobs` path explicitly: an undeclared path is 404, so the call's
-    // path is proven by the route it reached rather than by a catch-all (#2594, EXT.PATH.3).
-    let app = axum::Router::new()
-        .route(
-            "/api/jobs",
-            axum::routing::post({
-                let seen = Arc::clone(&seen);
-                move |uri: axum::http::Uri,
-                      headers: axum::http::HeaderMap,
-                      axum::Json(body): axum::Json<serde_json::Value>| {
-                    let seen = Arc::clone(&seen);
-                    async move {
-                        *seen.lock().await = Some((uri, headers, body));
-                        axum::Json(json!({"id": "job-1", "status": "queued"}))
-                    }
-                }
-            }),
-        )
-        .fallback(|| async {
-            (
-                axum::http::StatusCode::NOT_FOUND,
-                axum::Json(json!({"error": "undeclared coding stub path"})),
-            )
-        });
-    let listener = tokio::net::TcpListener::bind("127.0.0.1:0")
-        .await
-        .expect("bind stub");
-    let addr = listener.local_addr().expect("stub addr");
-    let task = tokio::spawn(async move {
-        let _ = axum::serve(listener, app).await;
-    });
-    support::set_env("CONVEYOR_EXTERNAL_CODING_URL", &format!("http://{addr}"));
+    let stub = CodingStub::start(json!({"id": "job-1", "status": "queued"})).await;
+    support::set_env("CONVEYOR_EXTERNAL_CODING_URL", &stub.base);
 
     let running = support::Running::start(&pg).await;
-    let body = json!({
-        "kind": "test",
-        "input": {"source": {"kind": "inline", "files": [{"path": "src/lib.rs", "text": ""}]}},
-        "timeout_seconds": 120,
-    });
+    let body = coding_job_body();
     let (status, response) = running
         .invoke(
             "coding_jobs.create",
@@ -79,8 +239,11 @@ async fn a_coding_job_carries_the_callers_tenant_and_verbatim_body() {
         json!({"id": "job-1", "status": "queued"})
     );
 
+    let calls = stub.calls().await;
+    assert_eq!(calls.len(), 1, "the stub was called once: {calls:?}");
+    let (method, uri, headers, sent) = &calls[0];
+    assert_eq!(*method, axum::http::Method::POST);
     let expected = seeded.tenant.to_string();
-    let (uri, headers, sent) = seen.lock().await.clone().expect("the stub was called");
     assert_eq!(
         uri.path(),
         "/api/jobs",
@@ -101,10 +264,206 @@ async fn a_coding_job_carries_the_callers_tenant_and_verbatim_body() {
         headers.get("x-project-id").is_none(),
         "only model calls carry the billing project"
     );
-    assert_eq!(sent, body, "an external input is passed through verbatim");
+    assert_eq!(sent, &body, "an external input is passed through verbatim");
 
     running.shutdown().await;
-    task.abort();
+    stub.stop();
+}
+
+/// @verify=CG-1.2 — a run whose capability agent holds the coding grant calls a coding tool
+/// through the broker: the stub receives `POST /api/jobs` with the caller's tenant and body,
+/// and the `tool_call` ledger records `coding.jobs_create` on the run.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_granted_agent_reaches_coding_through_the_broker() {
+    let _serial = SERIAL.lock().await;
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    let stub = CodingStub::start(json!({"id": "job-1", "status": "queued"})).await;
+    support::set_env("CONVEYOR_EXTERNAL_CODING_URL", &stub.base);
+
+    let running = support::Running::start(&pg).await;
+    let (status, published) = running
+        .invoke("toolkits.publish", "dev:alice", json!({}), None, None, None)
+        .await;
+    assert_eq!(status, 200, "publish the toolkits: {published}");
+
+    let agent_id = seed_coding_agent(&pg, &seeded).await;
+    let run_id = seed_run(&pg, &seeded, Some(agent_id)).await;
+
+    let (status, binding) = running
+        .invoke(
+            "tool_bindings.create",
+            "dev:alice",
+            json!({
+                "capability_agent_id": agent_id,
+                "toolkit_key": "coding",
+                "effect_ceiling": "write",
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(
+        status, 200,
+        "bind the coding toolkit to the agent: {binding}"
+    );
+
+    let body = coding_job_body();
+    let (status, response) = running
+        .invoke(
+            "tools.call",
+            "dev:alice",
+            json!({
+                "run_id": run_id,
+                "tool": "coding.jobs_create",
+                "input": body.clone(),
+            }),
+            None,
+            Some("coding-job-call-1"),
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "the bound coding call: {response}");
+    assert_eq!(response["output"]["id"], json!("job-1"), "{response}");
+
+    let calls = stub.calls().await;
+    assert_eq!(
+        calls.len(),
+        1,
+        "exactly one coding destination call: {calls:?}"
+    );
+    let (method, uri, headers, sent) = &calls[0];
+    assert_eq!(*method, axum::http::Method::POST);
+    assert_eq!(uri.path(), "/api/jobs");
+    let expected = seeded.tenant.to_string();
+    assert_eq!(
+        headers
+            .get(conveyor_actions::invoke::TENANT_HEADER)
+            .and_then(|value| value.to_str().ok()),
+        Some(expected.as_str()),
+        "the coding service sees the caller's tenant"
+    );
+    assert_eq!(
+        sent, &body,
+        "the coding service receives the caller's body verbatim"
+    );
+
+    let rows: Vec<(String, String, String)> = sqlx::query_as(
+        "SELECT tool_key, toolkit_key, status FROM tool_call
+          WHERE tenant_id = $1 AND run_id = $2",
+    )
+    .bind(seeded.tenant.as_uuid())
+    .bind(run_id)
+    .fetch_all(&pg.super_pool)
+    .await
+    .expect("read the tool_call ledger");
+    assert_eq!(
+        rows,
+        vec![(
+            "coding.jobs_create".to_owned(),
+            "coding".to_owned(),
+            "ok".to_owned()
+        )],
+        "one call is one ledger row on the run"
+    );
+
+    let external_ref: Option<String> =
+        sqlx::query_scalar("SELECT external_ref FROM run WHERE tenant_id = $1 AND id = $2")
+            .bind(seeded.tenant.as_uuid())
+            .bind(run_id)
+            .fetch_one(&pg.super_pool)
+            .await
+            .expect("read the run's external_ref");
+    assert_eq!(
+        external_ref.as_deref(),
+        Some("job-1"),
+        "the broker-dispatched coding job is recorded on the run"
+    );
+
+    running.shutdown().await;
+    stub.stop();
+}
+
+/// @verify=CG-2.1 — a coding job created from a run's usage context is recorded on the run's
+/// `external_ref`, without bumping the run's version.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_coding_job_created_from_a_run_is_recorded_on_the_run() {
+    let _serial = SERIAL.lock().await;
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    let stub = CodingStub::start(json!({"id": "job-42"})).await;
+    support::set_env("CONVEYOR_EXTERNAL_CODING_URL", &stub.base);
+
+    let run_id = seed_run(&pg, &seeded, None).await;
+    let outcome = invoke(
+        &pg.runtime,
+        registry(),
+        seeded.tenant,
+        coding_request(coding_job_body(), seeded.user_id, Some(usage_for(run_id))),
+    )
+    .await
+    .expect("the coding job call");
+    assert_eq!(outcome.status, 200, "{}", outcome.body);
+    assert_eq!(outcome.body["output"], json!({"id": "job-42"}));
+
+    let (external_ref, version): (Option<String>, i64) =
+        sqlx::query_as("SELECT external_ref, version FROM run WHERE tenant_id = $1 AND id = $2")
+            .bind(seeded.tenant.as_uuid())
+            .bind(run_id)
+            .fetch_one(&pg.super_pool)
+            .await
+            .expect("the run row");
+    assert_eq!(external_ref.as_deref(), Some("job-42"));
+    assert_eq!(
+        version, 1,
+        "recording the ref does not bump the run's version"
+    );
+    stub.stop();
+}
+
+/// @verify=CG-2.2 — a call outside a run and a failed call from a run leave every run's
+/// `external_ref` untouched.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn external_ref_is_untouched_without_a_run_or_on_failure() {
+    let _serial = SERIAL.lock().await;
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    let stub = CodingStub::start(json!({"id": "job-unattributed"})).await;
+    support::set_env("CONVEYOR_EXTERNAL_CODING_URL", &stub.base);
+
+    let run_id = seed_run(&pg, &seeded, None).await;
+
+    // A call outside a run: no usage context, so even a successful job id writes nothing.
+    let outcome = invoke(
+        &pg.runtime,
+        registry(),
+        seeded.tenant,
+        coding_request(coding_job_body(), seeded.user_id, None),
+    )
+    .await
+    .expect("the call outside a run");
+    assert_eq!(outcome.status, 200, "{}", outcome.body);
+
+    // A call from the run whose destination fails.
+    stub.fail();
+    let failed = invoke(
+        &pg.runtime,
+        registry(),
+        seeded.tenant,
+        coding_request(coding_job_body(), seeded.user_id, Some(usage_for(run_id))),
+    )
+    .await;
+    assert!(failed.is_err(), "the failing destination fails the action");
+
+    let refs: Vec<Option<String>> =
+        sqlx::query_scalar("SELECT external_ref FROM run WHERE tenant_id = $1")
+            .bind(seeded.tenant.as_uuid())
+            .fetch_all(&pg.super_pool)
+            .await
+            .expect("the run rows");
+    assert_eq!(refs, vec![None], "no run was written by either call");
+    stub.stop();
 }
 
 /// @verify=CW-1.2 — the create schema mirrors the coding job contract: the kinds the service
