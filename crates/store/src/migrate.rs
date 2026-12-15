@@ -794,6 +794,11 @@ mod tests {
                 // (0186_conversation_external.sql; renumbered from 0182 over main's
                 // 0182_schedule_identity .. 0185_tool_retirement at this merge).
                 (186, "conversation external".to_owned()),
+                // conveyor#2679: task ownership, workflow status and blocker text
+                // (0187_task_owner_status_blocker.sql; the next gapless version above main's
+                // 0186. Other unmerged lanes also carry 0187–0199 and renumber at integration,
+                // as the entries above record for earlier merges).
+                (187, "task owner status blocker".to_owned()),
             ],
             "the embedded migration set is {embedded:?}; a wrong sqlx::migrate! path or a \
              file outside the set changes it"

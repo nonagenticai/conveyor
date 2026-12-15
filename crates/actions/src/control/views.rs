@@ -342,7 +342,9 @@ pub struct ApprovalDecideIn {
     pub delegation_ref: Option<Uuid>,
 }
 
-/// One acceptance scenario's proof for a work package's `card_done` gate.
+/// One acceptance scenario's evidence for a work package's `card_done` gate.
+///
+/// Exactly one of `run_id`, `step_id` or `proof_id` names what verifies the scenario.
 #[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
 pub struct ScenarioEvidenceIn {
     /// The scenario key from the card's work-package spec.
@@ -353,6 +355,9 @@ pub struct ScenarioEvidenceIn {
     /// A step of one of the gate's card's runs that exercises the scenario.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub step_id: Option<Uuid>,
+    /// A verified Lean certificate for the card's scenario contract that proves the scenario.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub proof_id: Option<Uuid>,
 }
 
 /// `approvals.request` — a question posed for a human to decide (S06b §5).
@@ -436,7 +441,7 @@ pub struct ApprovalRequestIn {
     /// The typed evidence the gate resolves against (T3, #74). Stored in `meta.evidence`.
     #[serde(default)]
     pub evidence: Vec<crate::pm::EvidenceRef>,
-    /// Per-scenario evidence for a work package's `card_done` gate: each item names a scenario and a run or step of that same card, appended to `meta.evidence` in the shape the done gate reads.
+    /// Per-scenario evidence for a work package's `card_done` gate: each item names a scenario and exactly one of a run, a step or a verified Lean proof of that same card, appended to `meta.evidence` in the shape the done gate reads.
     #[serde(default)]
     pub scenario_evidence: Vec<ScenarioEvidenceIn>,
     /// Refuse an empty evidence list when true.

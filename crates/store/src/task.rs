@@ -38,6 +38,12 @@ pub struct NewTask {
     pub name: String,
     /// Order within the checklist.
     pub position: Decimal,
+    /// The active seat that owns the item, when one is named.
+    pub owner_position_id: Option<Uuid>,
+    /// `todo | in_progress | blocked | done`.
+    pub status: String,
+    /// Why the item is blocked; required when `status = 'blocked'`.
+    pub blocker: Option<String>,
 }
 
 /// One `task_list` row.
@@ -72,10 +78,16 @@ pub struct TaskRecord {
     pub task_list_id: Uuid,
     /// Display name.
     pub name: String,
-    /// Whether the item is finished.
+    /// Whether the item is finished (legacy mirror of `status = 'done'`).
     pub done: bool,
     /// Order within the checklist.
     pub position: Decimal,
+    /// The active seat that owns the item, when one is named.
+    pub owner_position_id: Option<Uuid>,
+    /// `todo | in_progress | blocked | done`.
+    pub status: String,
+    /// Why the item is blocked; required when `status = 'blocked'`.
+    pub blocker: Option<String>,
     /// The row version.
     pub version: i64,
     /// When the row was created.
@@ -102,8 +114,14 @@ pub struct TaskListUpdate {
 pub struct TaskUpdate {
     /// Display name.
     pub name: Option<String>,
-    /// Whether the item is finished.
+    /// Whether the item is finished (`status = 'done'`).
     pub done: Option<bool>,
+    /// `Some(Some(seat))` sets the owner, `Some(None)` clears it, `None` leaves it.
+    pub owner_position_id: Option<Option<Uuid>>,
+    /// `todo | in_progress | blocked | done`.
+    pub status: Option<String>,
+    /// `Some(Some(text))` sets the blocker, `Some(None)` clears it, `None` leaves it.
+    pub blocker: Option<Option<String>>,
 }
 
 /// Failures that are more than a database error.
@@ -117,10 +135,27 @@ pub enum TaskStoreError {
     Database(#[from] sqlx::Error),
 }
 
+/// Why a task's owner seat is not valid for its card.
+#[derive(Debug, thiserror::Error)]
+pub enum TaskOwnerError {
+    /// No such position exists in the caller's tenant.
+    #[error("the owner position does not exist in this tenant")]
+    NotFound,
+    /// The position exists but is not an active seat.
+    #[error("the owner position is not active")]
+    Inactive,
+    /// The seat is neither the card's project nor its linked work package.
+    #[error("the owner position must be a project or work_package seat for this card")]
+    ScopeMismatch,
+    /// The database refused the read.
+    #[error(transparent)]
+    Database(#[from] sqlx::Error),
+}
+
 const TASK_LIST_COLUMNS: &str = "id, card_id, name, position, hide_completed, show_on_front, \
                                  version, created_at, updated_at";
-const TASK_COLUMNS: &str =
-    "id, task_list_id, name, done, position, version, created_at, updated_at";
+const TASK_COLUMNS: &str = "id, task_list_id, name, done, position, owner_position_id, \
+                            status, blocker, version, created_at, updated_at";
 
 // ── task lists ──────────────────────────────────────────────────────────────────────────
 
@@ -375,8 +410,10 @@ pub async fn copy_task_lists_tx(
         .fetch_one(&mut *conn)
         .await?;
         let rows = sqlx::query(
-            "INSERT INTO task (tenant_id, task_list_id, name, done, position)
-             SELECT tenant_id, $2, name, done, position
+            "INSERT INTO task
+                 (tenant_id, task_list_id, name, done, position, owner_position_id, status,
+                  blocker)
+             SELECT tenant_id, $2, name, done, position, owner_position_id, status, blocker
                FROM task WHERE tenant_id = $1 AND task_list_id = $3",
         )
         .bind(tenant.as_uuid())
@@ -392,6 +429,61 @@ pub async fn copy_task_lists_tx(
 
 // ── tasks ───────────────────────────────────────────────────────────────────────────────
 
+/// Validate that `position_id` is an active seat in `tenant` whose scope is the card's project
+/// or the work package linked to the card.
+pub async fn ensure_task_owner_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    card_id: Uuid,
+    position_id: Uuid,
+) -> Result<(), TaskOwnerError> {
+    let row: Option<(String, String, Option<Uuid>, Option<Uuid>, Uuid)> = sqlx::query_as(
+        "SELECT p.status, p.scope_kind, p.project_id, p.work_package_id, b.project_id
+           FROM position p
+           JOIN card c ON c.tenant_id = p.tenant_id AND c.id = $3
+           JOIN board b ON b.tenant_id = c.tenant_id AND b.id = c.board_id
+          WHERE p.tenant_id = $1 AND p.id = $2",
+    )
+    .bind(tenant.as_uuid())
+    .bind(position_id)
+    .bind(card_id)
+    .fetch_optional(&mut *conn)
+    .await?;
+    let Some((status, scope_kind, project_id, work_package_id, card_project_id)) = row else {
+        return Err(TaskOwnerError::NotFound);
+    };
+    if status != "active" {
+        return Err(TaskOwnerError::Inactive);
+    }
+    let matches = match scope_kind.as_str() {
+        "project" => project_id == Some(card_project_id),
+        "work_package" => match work_package_id {
+            Some(work_package_id) => {
+                sqlx::query_scalar(
+                    "SELECT EXISTS (
+                        SELECT 1 FROM wbs_node
+                         WHERE tenant_id = $1 AND id = $2 AND kind = 'work_package'
+                           AND project_id = $3 AND card_id = $4
+                     )",
+                )
+                .bind(tenant.as_uuid())
+                .bind(work_package_id)
+                .bind(card_project_id)
+                .bind(card_id)
+                .fetch_one(&mut *conn)
+                .await?
+            }
+            None => false,
+        },
+        _ => false,
+    };
+    if matches {
+        Ok(())
+    } else {
+        Err(TaskOwnerError::ScopeMismatch)
+    }
+}
+
 /// Insert a task inside the caller's scoped transaction.
 pub async fn insert_task_tx(
     conn: &mut PgConnection,
@@ -400,15 +492,20 @@ pub async fn insert_task_tx(
 ) -> Result<TaskRecord, TaskStoreError> {
     ensure_parent_tx(conn, tenant, Parent::TaskList, input.task_list_id).await?;
     let sql = format!(
-        "INSERT INTO task (tenant_id, task_list_id, name, position)
-         VALUES ($1, $2, $3, $4)
+        "INSERT INTO task
+             (tenant_id, task_list_id, name, done, position, owner_position_id, status, blocker)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
          RETURNING {TASK_COLUMNS}"
     );
     Ok(sqlx::query_as(sqlx::AssertSqlSafe(sql))
         .bind(tenant.as_uuid())
         .bind(input.task_list_id)
         .bind(&input.name)
+        .bind(input.status == "done")
         .bind(input.position)
+        .bind(input.owner_position_id)
+        .bind(&input.status)
+        .bind(input.blocker.as_deref())
         .fetch_one(&mut *conn)
         .await?)
 }
@@ -451,8 +548,8 @@ pub async fn list_tasks_for_card_tx(
     tenant: TenantId,
     card_id: Uuid,
 ) -> Result<Vec<TaskRecord>, sqlx::Error> {
-    let sql = "SELECT t.id, t.task_list_id, t.name, t.done, t.position, t.version,
-                t.created_at, t.updated_at
+    let sql = "SELECT t.id, t.task_list_id, t.name, t.done, t.position, t.owner_position_id,
+                t.status, t.blocker, t.version, t.created_at, t.updated_at
            FROM task t
            JOIN task_list l ON l.tenant_id = t.tenant_id AND l.id = t.task_list_id
           WHERE t.tenant_id = $1 AND l.card_id = $2
@@ -474,8 +571,8 @@ pub async fn list_tasks_for_cards_tx(
     if card_ids.is_empty() {
         return Ok(Vec::new());
     }
-    let sql = "SELECT t.id, t.task_list_id, t.name, t.done, t.position, t.version,
-                t.created_at, t.updated_at
+    let sql = "SELECT t.id, t.task_list_id, t.name, t.done, t.position, t.owner_position_id,
+                t.status, t.blocker, t.version, t.created_at, t.updated_at
            FROM task t
            JOIN task_list l ON l.tenant_id = t.tenant_id AND l.id = t.task_list_id
           WHERE t.tenant_id = $1 AND l.card_id = ANY($2)
@@ -512,20 +609,43 @@ pub async fn update_task_tx(
     expected_version: Version,
 ) -> Result<Option<TaskRecord>, sqlx::Error> {
     let expected = i64::try_from(expected_version.get()).unwrap_or(i64::MAX);
+    let (owner_present, owner) = match patch.owner_position_id {
+        Some(owner) => (true, owner),
+        None => (false, None),
+    };
+    let (blocker_present, blocker) = match &patch.blocker {
+        Some(blocker) => (true, blocker.clone()),
+        None => (false, None),
+    };
     let sql = format!(
         "UPDATE task
             SET name = coalesce($3, name),
-                done = coalesce($4, done),
+                owner_position_id = CASE WHEN $4 THEN $5 ELSE owner_position_id END,
+                status = coalesce($6, CASE
+                    WHEN $7 IS TRUE THEN 'done'
+                    WHEN $7 IS FALSE AND status = 'done' THEN 'todo'
+                    ELSE status
+                END),
+                done = coalesce($7, CASE
+                    WHEN $6 IS NOT NULL THEN ($6 = 'done')
+                    ELSE done
+                END),
+                blocker = CASE WHEN $8 THEN $9 ELSE blocker END,
                 version = version + 1,
                 updated_at = now()
-          WHERE tenant_id = $1 AND id = $2 AND version = $5
+          WHERE tenant_id = $1 AND id = $2 AND version = $10
           RETURNING {TASK_COLUMNS}"
     );
     sqlx::query_as(sqlx::AssertSqlSafe(sql))
         .bind(tenant.as_uuid())
         .bind(id)
         .bind(patch.name.as_deref())
+        .bind(owner_present)
+        .bind(owner)
+        .bind(patch.status.as_deref())
         .bind(patch.done)
+        .bind(blocker_present)
+        .bind(blocker.as_deref())
         .bind(expected)
         .fetch_optional(&mut *conn)
         .await

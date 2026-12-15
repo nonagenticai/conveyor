@@ -2706,6 +2706,7 @@ dependencies = [
  "conveyor-render",
  "conveyor-runner",
  "conveyor-sheets",
+ "conveyor-spec-ir",
  "conveyor-store",
  "conveyor-workflow",
  "flate2",

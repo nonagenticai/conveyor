@@ -480,10 +480,18 @@ pub struct TaskOut {
     pub task_list_id: String,
     /// Display name.
     pub name: String,
-    /// Whether the item is finished.
+    /// Whether the item is finished (legacy mirror of `status = "done"`).
     pub done: bool,
     /// Order within the checklist (display only).
     pub position: f64,
+    /// The active seat that owns the item, when one is named.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub owner_position_id: Option<String>,
+    /// `todo | in_progress | blocked | done`.
+    pub status: String,
+    /// Why the item is blocked, when it is blocked.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub blocker: Option<String>,
     /// The row version.
     pub version: i64,
     /// When the row was created.
@@ -692,6 +700,24 @@ pub struct TaskCreateIn {
     /// Insert immediately after this item of the checklist; absent appends.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub after_id: Option<Uuid>,
+    /// The active seat that owns the item; absent leaves it unowned.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub owner_position_id: Option<Uuid>,
+    /// `todo | in_progress | blocked | done` (default `todo`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub status: Option<String>,
+    /// Why the item is blocked; required and non-blank when `status = "blocked"`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub blocker: Option<String>,
+}
+
+/// Distinguish an absent member from an explicit `null` on a nullable patch field.
+fn deserialize_present<'de, T, D>(deserializer: D) -> Result<Option<Option<T>>, D::Error>
+where
+    T: Deserialize<'de>,
+    D: serde::Deserializer<'de>,
+{
+    Option::<T>::deserialize(deserializer).map(Some)
 }
 
 /// `tasks.update`.
@@ -702,9 +728,19 @@ pub struct TaskUpdateIn {
     /// Display name.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub name: Option<String>,
-    /// Whether the item is finished.
+    /// Whether the item is finished; `true` sets `status = "done"`, `false` moves a done item
+    /// back to `todo`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub done: Option<bool>,
+    /// The active seat that owns the item; `null` clears it, absent leaves it unchanged.
+    #[serde(default, deserialize_with = "deserialize_present")]
+    pub owner_position_id: Option<Option<Uuid>>,
+    /// `todo | in_progress | blocked | done`; absent leaves it unchanged.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub status: Option<String>,
+    /// Why the item is blocked; `null` clears it, absent leaves it unchanged.
+    #[serde(default, deserialize_with = "deserialize_present")]
+    pub blocker: Option<Option<String>>,
 }
 
 /// `tasks.move`.
@@ -1256,6 +1292,9 @@ pub fn task_out(record: &conveyor_store::task::TaskRecord) -> TaskOut {
         name: record.name.clone(),
         done: record.done,
         position: position_f64(record.position),
+        owner_position_id: record.owner_position_id.map(|id| id.to_string()),
+        status: record.status.clone(),
+        blocker: record.blocker.clone(),
         version: record.version.max(1),
         created_at: record.created_at,
         updated_at: record.updated_at,

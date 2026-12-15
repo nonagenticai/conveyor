@@ -1274,10 +1274,11 @@ fn request_delivery_error(error: store::DeliveryStoreError, action: &str) -> Act
 
 /// Resolve `approvals.request`'s per-scenario evidence into the done gate's `meta.evidence` shape.
 ///
-/// Each item names an acceptance scenario of the gated card's spec and exactly one of a run or a
-/// step of **that same card**. Ownership is checked here, at request time, so a gate can never
-/// cite another card's run and only discover it at the `done` move; the refusal names the
-/// scenario. The returned objects are `{scenario, run_id}` or `{scenario, step_id}` — exactly what
+/// Each item names an acceptance scenario of the gated card's spec and exactly one of a run, a
+/// step or a verified Lean certificate of **that same card**. Ownership is checked here, at
+/// request time, so a gate can never cite another card's run or proof and only discover it at
+/// the `done` move; the refusal names the scenario. The returned objects are `{scenario,
+/// run_id}`, `{scenario, step_id}` or `{scenario, proof_id}` — exactly what
 /// [`crate::board::work_package_specs::verified_dod_tx`] verifies.
 async fn resolve_scenario_evidence(
     conn: &mut PgConnection,
@@ -1289,13 +1290,13 @@ async fn resolve_scenario_evidence(
         return Ok(Vec::new());
     }
     // A scenario is a property of one card's spec, so the card is what anchors the evidence; a
-    // run or step alone would let the gate name a proof nobody can place.
+    // run, step or proof alone would let the gate name evidence nobody can place.
     let Some(card_id) = card_id else {
         return Err(invalid(
             "card_id",
             "missing",
-            "per-scenario evidence needs the gate's card_id; a run or step alone does not name \
-             the card whose scenario it proves",
+            "per-scenario evidence needs the gate's card_id; a run, step or proof alone does not \
+             name the card whose scenario it proves",
         ));
     };
     // SPEC_V2 §5.8: a citation may be the scenario key (the name slug) or the authored
@@ -1325,6 +1326,13 @@ async fn resolve_scenario_evidence(
         },
     )
     .map_err(|error| crate::board::work_package_specs::unsupported_stored_spec(card_id, &error))?;
+    let pinned = conveyor_domain::work_package_spec::spec_sha256(
+        &spec.story_persona,
+        &spec.story_action,
+        &spec.story_benefit,
+        &spec.feature,
+        &spec.dor,
+    );
     let mut out = Vec::with_capacity(items.len());
     for item in items {
         let scenario = item.scenario.trim();
@@ -1348,44 +1356,176 @@ async fn resolve_scenario_evidence(
                     ),
                 )
             })?;
-        let (run_id, step_id) = match (item.run_id, item.step_id) {
-            (Some(run_id), None) => (Some(run_id), None),
-            (None, Some(step_id)) => (None, Some(step_id)),
+        match (item.run_id, item.step_id, item.proof_id) {
+            (Some(run_id), None, None) => {
+                let owned = store::work_package_spec::evidence_on_card_tx(
+                    &mut *conn,
+                    tenant,
+                    card_id,
+                    &resolved.key,
+                    Some(run_id),
+                    None,
+                    None,
+                )
+                .await
+                .map_err(|error| store_error(error, "approvals.request"))?;
+                if !owned {
+                    return Err(ActionError::new(
+                        422,
+                        "gate_evidence_not_live",
+                        format!(
+                            "scenario {scenario:?} names a run that is not this card's, or one \
+                             whose recorded keys do not carry it; only a run that verifies the \
+                             scenario is its evidence"
+                        ),
+                    ));
+                }
+                out.push(json!({ "scenario": resolved.key, "run_id": run_id }));
+            }
+            (None, Some(step_id), None) => {
+                let owned = store::work_package_spec::evidence_on_card_tx(
+                    &mut *conn,
+                    tenant,
+                    card_id,
+                    &resolved.key,
+                    None,
+                    Some(step_id),
+                    None,
+                )
+                .await
+                .map_err(|error| store_error(error, "approvals.request"))?;
+                if !owned {
+                    return Err(ActionError::new(
+                        422,
+                        "gate_evidence_not_live",
+                        format!(
+                            "scenario {scenario:?} names a step that is not this card's, or one \
+                             whose recorded keys do not carry it; only a step that verifies the \
+                             scenario is its evidence"
+                        ),
+                    ));
+                }
+                out.push(json!({ "scenario": resolved.key, "step_id": step_id }));
+            }
+            (None, None, Some(proof_id)) => {
+                // Reuse the one Lean-proof resolver: tenant, verdict, pinned spec, intact
+                // certificate/facts digests and link-grade floor.
+                crate::pm::resolve_lean_proof(
+                    &mut *conn,
+                    tenant,
+                    proof_id,
+                    Some(&pinned),
+                    Some(&store::proof::LinkGrade::Assumed),
+                )
+                .await?;
+                let proof = store::proof::get_tx(&mut *conn, tenant, proof_id)
+                    .await
+                    .map_err(|error| {
+                        tracing::error!(%error, %proof_id, "approvals.request: read proof");
+                        ActionError::internal()
+                    })?
+                    .ok_or_else(|| {
+                        ActionError::new(
+                            422,
+                            "gate_evidence_not_found",
+                            format!("no proof {proof_id} in this tenant"),
+                        )
+                    })?;
+                if proof.subject_type != "card" || proof.subject_id != card_id {
+                    return Err(ActionError::new(
+                        422,
+                        "gate_evidence_proof_subject",
+                        format!(
+                            "proof {proof_id} is about {} {}, not this work-package card",
+                            proof.subject_type, proof.subject_id
+                        ),
+                    ));
+                }
+                // A scenario-contract certificate's producer records `assumed`; a rewritten
+                // link grade must not masquerade as a stronger link.
+                if store::proof::LinkGrade::parse(&proof.link_grade)
+                    != Some(store::proof::LinkGrade::Assumed)
+                {
+                    return Err(ActionError::new(
+                        422,
+                        "gate_evidence_proof_link_grade",
+                        format!(
+                            "proof {proof_id} records link_grade {}; a scenario-contract \
+                             certificate records assumed",
+                            proof.link_grade
+                        ),
+                    ));
+                }
+                let facts: Value =
+                    serde_json::from_str(&proof.facts_canonical).map_err(|error| {
+                        tracing::error!(%error, %proof_id, "approvals.request: parse proof facts");
+                        ActionError::new(
+                            422,
+                            "gate_evidence_proof_facts",
+                            format!("proof {proof_id}: facts_canonical is not JSON"),
+                        )
+                    })?;
+                if facts.get("kind").and_then(Value::as_str)
+                    != Some(crate::proof::render::SCENARIO_CONTRACT_KIND)
+                {
+                    return Err(ActionError::new(
+                        422,
+                        "gate_evidence_proof_subject",
+                        format!("proof {proof_id} is not a scenario-contract certificate"),
+                    ));
+                }
+                let covered = facts
+                    .get("scenarios")
+                    .and_then(Value::as_array)
+                    .is_some_and(|rows| {
+                        rows.iter().any(|row| {
+                            row.get("key").and_then(Value::as_str) == Some(resolved.key.as_str())
+                                || row.get("verify").and_then(Value::as_str)
+                                    == Some(resolved.verify.as_str())
+                        })
+                    });
+                if !covered {
+                    return Err(ActionError::new(
+                        422,
+                        "gate_evidence_proof_scenario",
+                        format!(
+                            "proof {proof_id} does not certify scenario {scenario:?} of this \
+                             card's spec"
+                        ),
+                    ));
+                }
+                let owned = store::work_package_spec::evidence_on_card_tx(
+                    &mut *conn,
+                    tenant,
+                    card_id,
+                    &resolved.key,
+                    None,
+                    None,
+                    Some(proof_id),
+                )
+                .await
+                .map_err(|error| store_error(error, "approvals.request"))?;
+                if !owned {
+                    return Err(ActionError::new(
+                        422,
+                        "gate_evidence_not_live",
+                        format!(
+                            "proof {proof_id} does not verify scenario {scenario:?} on this card"
+                        ),
+                    ));
+                }
+                out.push(json!({ "scenario": resolved.key, "proof_id": proof_id }));
+            }
             _ => {
                 return Err(invalid(
                     "scenario_evidence",
                     "invalid_value",
-                    format!("scenario {scenario:?} needs exactly one of run_id or step_id"),
+                    format!(
+                        "scenario {scenario:?} needs exactly one of run_id, step_id or proof_id"
+                    ),
                 ));
             }
-        };
-        let owned = store::work_package_spec::evidence_on_card_tx(
-            &mut *conn,
-            tenant,
-            card_id,
-            &resolved.key,
-            run_id,
-            step_id,
-        )
-        .await
-        .map_err(|error| store_error(error, "approvals.request"))?;
-        if !owned {
-            return Err(ActionError::new(
-                422,
-                "gate_evidence_not_live",
-                format!(
-                    "scenario {scenario:?} names a run or step that is not this card's, or \
-                     one whose recorded keys do not carry it; only a step that verifies the \
-                     scenario is its evidence"
-                ),
-            ));
         }
-        // The stored object names the resolved key, so the DoD projection matches it even when
-        // the caller cited the `@verify` id.
-        out.push(match run_id {
-            Some(run_id) => json!({ "scenario": resolved.key, "run_id": run_id }),
-            None => json!({ "scenario": resolved.key, "step_id": step_id }),
-        });
     }
     Ok(out)
 }

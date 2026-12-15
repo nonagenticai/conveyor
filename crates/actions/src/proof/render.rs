@@ -28,6 +28,54 @@ pub const MODEL_SOURCE: &str = include_str!("../../../../docs/spec/lean/Delivery
 /// The trace model (#2580), embedded verbatim at the head of every rendered `trace` source.
 pub const TRACE_MODEL_SOURCE: &str = include_str!("../../../../proof/trace/TraceModel.lean");
 
+/// The facts kind for a work-package feature's compiled acceptance contract (#2679).
+pub const SCENARIO_CONTRACT_KIND: &str = "scenario_contract";
+
+/// The #2649 contract kernel (`proof/lean/Conveyor/Contract.lean`) embedded verbatim.
+pub const SCENARIO_CONTRACT_MODEL_SOURCE: &str =
+    include_str!("../../../../proof/lean/Conveyor/Contract.lean");
+
+/// The decidable Lean checker mirroring `Conveyor.Contract.Scenario.WellFormed`.
+///
+/// `Contract.lean` only states the structural proposition; the renderer's theorem needs a
+/// Boolean checker the kernel can reduce with `by decide`. It is the same proposition, clause by
+/// clause: a non-empty verify and action, non-empty Given/Then lists, and every clause's kind
+/// non-empty.
+pub const SCENARIO_CONTRACT_CHECKER_SOURCE: &str = r#"
+namespace Conveyor.ScenarioContract
+
+open Conveyor.Contract
+
+def checkClause (c : Clause) : Bool := c.kind != ""
+
+def checkClauses : List Clause → Bool
+  | [] => true
+  | c :: rest => checkClause c && checkClauses rest
+
+def checkScenario (s : Scenario) : Bool :=
+  (s.verify != "") && (s.action != "") && !s.given.isEmpty && !s.thenClauses.isEmpty &&
+    checkClauses s.given && checkClauses s.thenClauses
+
+def checkScenarioList : List Scenario → Bool
+  | [] => true
+  | s :: rest => checkScenario s && checkScenarioList rest
+
+def checkScenarios (ss : List Scenario) : Bool :=
+  !ss.isEmpty && checkScenarioList ss
+
+end Conveyor.ScenarioContract
+"#;
+
+/// The embedded scenario-contract model source: the #2649 kernel plus its decidable checker.
+pub fn scenario_contract_model_source() -> String {
+    format!("{SCENARIO_CONTRACT_MODEL_SOURCE}\n{SCENARIO_CONTRACT_CHECKER_SOURCE}")
+}
+
+/// The digest of the embedded scenario-contract model.
+pub fn scenario_contract_model_sha256() -> String {
+    sha256_hex(scenario_contract_model_source().as_bytes())
+}
+
 /// The digest a facts document must name in `model_sha256`.
 pub fn model_sha256() -> String {
     sha256_hex(MODEL_SOURCE.as_bytes())
@@ -38,13 +86,14 @@ pub fn trace_model_sha256() -> String {
     sha256_hex(TRACE_MODEL_SOURCE.as_bytes())
 }
 
-/// The model digest a facts `kind` names: the trace model for `trace`, the delivery model for
-/// every other kind. A facts document naming the wrong model is refused, never silently rendered.
+/// The model digest a facts `kind` names: the trace model for `trace`, the embedded contract
+/// model for `scenario_contract`, the delivery model for every other kind. A facts document
+/// naming the wrong model is refused, never silently rendered.
 pub fn model_sha256_for_kind(kind: &str) -> String {
-    if kind == "trace" {
-        trace_model_sha256()
-    } else {
-        model_sha256()
+    match kind {
+        "trace" => trace_model_sha256(),
+        SCENARIO_CONTRACT_KIND => scenario_contract_model_sha256(),
+        _ => model_sha256(),
     }
 }
 
@@ -64,7 +113,7 @@ pub fn sha256_hex(bytes: &[u8]) -> String {
 /// acts on the difference between "you named the wrong model" and "your facts are incomplete".
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum RenderError {
-    /// `kind` is not `slice`, `programme`, `package`, `unit_ledger` or `unit_record`.
+    /// `kind` is not one of the renderer's facts kinds.
     UnknownKind(String),
     /// The document is not a JSON object.
     NotAnObject,
@@ -326,6 +375,9 @@ pub fn render(facts: &Value, theorem: &str) -> Result<String, RenderError> {
         // The trace tier (#2580): a language-neutral JSON-Lines run. Like the ledger, a
         // non-conforming trace still renders — the kernel (`by decide`) is what refuses it.
         "trace" => return render_trace(object, theorem),
+        // The work-package scenario-contract tier (#2679): the compiled #2649 contracts as a
+        // list of `Conveyor.Contract.Scenario` values closed by the structural checker.
+        SCENARIO_CONTRACT_KIND => return render_scenario_contract(object, &embedded, theorem),
         other => return Err(RenderError::UnknownKind(other.to_owned())),
     };
 
@@ -859,6 +911,174 @@ fn unit_literal(entry: &UnitEntry) -> String {
         option_lean(entry.story, |value| value.to_string()),
         option_lean(entry.scenarios, |value| value.to_string()),
     )
+}
+
+// ── the work-package scenario contract (#2679) ──────────────────────────────────────────────
+
+/// Render a `scenario_contract` facts document: the embedded `Conveyor.Contract` model, the
+/// compiled contract list as `Conveyor.Contract.Scenario` values, and the structural theorem the
+/// kernel closes with `by decide`.
+fn render_scenario_contract(
+    object: &Map<String, Value>,
+    embedded: &str,
+    theorem: &str,
+) -> Result<String, RenderError> {
+    let items = object
+        .get("scenarios")
+        .ok_or_else(|| RenderError::Missing("scenarios".to_owned()))?
+        .as_array()
+        .ok_or_else(|| RenderError::NotA("scenarios is not a list".to_owned()))?;
+    if items.is_empty() {
+        return Err(RenderError::Incomplete(
+            "\"scenarios\": a scenario-contract certificate needs at least one compiled contract"
+                .to_owned(),
+        ));
+    }
+    let mut literals = Vec::with_capacity(items.len());
+    for (index, item) in items.iter().enumerate() {
+        literals.push(scenario_literal(item, index)?);
+    }
+    let mut source = String::new();
+    source.push_str(embedded);
+    source.push_str("\ndef facts : List Conveyor.Contract.Scenario := ");
+    push_lean_block(&mut source, &literals);
+    source.push_str(&format!(
+        "\n\ntheorem {theorem} : Conveyor.ScenarioContract.checkScenarios facts = true := by decide\n"
+    ));
+    Ok(source)
+}
+
+fn scenario_literal(item: &Value, index: usize) -> Result<String, RenderError> {
+    let object = item
+        .as_object()
+        .ok_or_else(|| RenderError::NotA(format!("scenarios[{index}] is not an object")))?;
+    let verify = contract_text(object, index, "verify")?;
+    let action = contract_text(object, index, "action")?;
+    let given = scenario_clauses(object, index, "given", "given")?;
+    let then_clauses = if object.contains_key("thenClauses") {
+        scenario_clauses(object, index, "thenClauses", "thenClauses")?
+    } else {
+        scenario_clauses(object, index, "then", "then")?
+    };
+    Ok(format!(
+        "  {{ verify := {}, action := {}, given := [{}], thenClauses := [{}] }}",
+        lean_string_literal(&verify),
+        lean_string_literal(&action),
+        given.join(", "),
+        then_clauses.join(", ")
+    ))
+}
+
+fn contract_text(
+    object: &Map<String, Value>,
+    index: usize,
+    field: &str,
+) -> Result<String, RenderError> {
+    let value = object
+        .get(field)
+        .ok_or_else(|| RenderError::Missing(format!("scenarios[{index}].{field}")))?;
+    value
+        .as_str()
+        .map(str::to_owned)
+        .ok_or_else(|| RenderError::NotA(format!("scenarios[{index}].{field} is not a string")))
+}
+
+fn scenario_clauses(
+    object: &Map<String, Value>,
+    index: usize,
+    field: &str,
+    label: &str,
+) -> Result<Vec<String>, RenderError> {
+    let items = object
+        .get(field)
+        .ok_or_else(|| RenderError::Missing(format!("scenarios[{index}].{label}")))?
+        .as_array()
+        .ok_or_else(|| RenderError::NotA(format!("scenarios[{index}].{label} is not a list")))?;
+    let mut out = Vec::with_capacity(items.len());
+    for (clause_index, item) in items.iter().enumerate() {
+        let clause = item.as_object().ok_or_else(|| {
+            RenderError::NotA(format!(
+                "scenarios[{index}].{label}[{clause_index}] is not an object"
+            ))
+        })?;
+        let kind = clause.get("kind").and_then(Value::as_str).ok_or_else(|| {
+            RenderError::NotA(format!(
+                "scenarios[{index}].{label}[{clause_index}].kind is not a string"
+            ))
+        })?;
+        let name = match clause.get("name") {
+            None | Some(Value::Null) => "",
+            Some(Value::String(name)) => name.as_str(),
+            Some(_) => {
+                return Err(RenderError::NotA(format!(
+                    "scenarios[{index}].{label}[{clause_index}].name is not a string"
+                )));
+            }
+        };
+        let mut args: Vec<(String, String)> = Vec::new();
+        if let Some(value) = clause.get("args")
+            && !value.is_null()
+        {
+            let table = value.as_object().ok_or_else(|| {
+                RenderError::NotA(format!(
+                    "scenarios[{index}].{label}[{clause_index}].args is not an object"
+                ))
+            })?;
+            for (key, value) in table {
+                args.push((key.clone(), scenario_arg_value(value)));
+            }
+            args.sort_by(|left, right| left.0.cmp(&right.0));
+        }
+        let args_literal: Vec<String> = args
+            .iter()
+            .map(|(key, value)| {
+                format!(
+                    "({}, {})",
+                    lean_string_literal(key),
+                    lean_string_literal(value)
+                )
+            })
+            .collect();
+        out.push(format!(
+            "{{ kind := {}, name := {}, args := [{}] }}",
+            lean_string_literal(kind),
+            lean_string_literal(name),
+            args_literal.join(", ")
+        ));
+    }
+    Ok(out)
+}
+
+fn scenario_arg_value(value: &Value) -> String {
+    match value {
+        Value::String(text) => text.clone(),
+        Value::Number(number) => number.to_string(),
+        Value::Bool(boolean) => boolean.to_string(),
+        Value::Null => "null".to_owned(),
+        Value::Array(_) | Value::Object(_) => serde_json::to_string(value).unwrap_or_default(),
+    }
+}
+
+/// A Lean string literal with every quote, backslash and control character escaped, so an
+/// arbitrary `@verify` id or step-derived clause travels as data rather than as code.
+fn lean_string_literal(value: &str) -> String {
+    let mut out = String::with_capacity(value.len() + 2);
+    out.push('"');
+    for character in value.chars() {
+        match character {
+            '\\' => out.push_str("\\\\"),
+            '"' => out.push_str("\\\""),
+            '\n' => out.push_str("\\n"),
+            '\r' => out.push_str("\\r"),
+            '\t' => out.push_str("\\t"),
+            character if (character as u32) < 0x20 || character as u32 == 0x7f => {
+                out.push_str(&format!("\\u{{{:x}}}", character as u32));
+            }
+            character => out.push(character),
+        }
+    }
+    out.push('"');
+    out
 }
 
 // ── the trace tier (#2580) ────────────────────────────────────────────────────────────────
