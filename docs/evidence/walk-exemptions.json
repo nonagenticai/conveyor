@@ -1519,6 +1519,13 @@
    "reason": "web-first: the console's projects index carries the project close lifecycle control (#2726); the walk's Projects destination does not carry those controls yet",
    "signer": "conveyor#2726 delivery author",
    "expires": "2027-03-15"
+  },
+  {
+   "surface": "secrets.list",
+   "disposition": "plan",
+   "reason": "web-first: the console's tools page lists BYO credential profiles through secrets.list (#2733); the walk has no tools destination yet",
+   "signer": "conveyor#2733 delivery author",
+   "expires": "2027-03-15"
   }
  ]
 }
