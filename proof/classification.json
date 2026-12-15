@@ -1,8 +1,8 @@
 {
   "counts": {
     "contradicted": 11,
-    "extraction-wall": 33,
-    "proved": 0,
+    "extraction-wall": 32,
+    "proved": 1,
     "spec-mismatch": 0,
     "traced": 0,
     "unformalised": 0,
@@ -158,11 +158,14 @@
     {
       "action": "cards.move",
       "evidence": {
-        "blocker": "DB matrix/cache + async handler",
-        "next_leaf": "conveyor_domain::board::may_move (crates/domain/src/board.rs:271)"
+        "axioms": [],
+        "certificate": "proof/certificates/svc-10.2.json",
+        "grade": "refined",
+        "method": "aeneas",
+        "theorem": "svc_10_2_holds"
       },
       "service": "AS-10",
-      "status": "extraction-wall",
+      "status": "proved",
       "verify": "svc-10.2"
     },
     {

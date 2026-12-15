@@ -2,8 +2,8 @@
   "baseline": "fe5fea6bd546cd5077d18986f382f2873454d4e9",
   "counts": {
     "contradicted": 11,
-    "extraction-wall": 33,
-    "proven": 0,
+    "extraction-wall": 32,
+    "proven": 1,
     "unimplemented": 13
   },
   "schema": "conveyor-conformance-verdicts/v1",
@@ -537,7 +537,8 @@
     },
     {
       "blocker": "DB matrix/cache + async handler",
-      "classification": "extraction-wall",
+      "certificate": "proof/certificates/svc-10.2.json",
+      "classification": "proven",
       "evidence": [
         {
           "detail": "cards_move calls matrix::ensure_move (798) before move_card_tx (848)",
@@ -566,6 +567,10 @@
         {
           "command": "cargo test -p conveyor-actions --test board",
           "observed": "named Verification command; Postgres-backed integration test unless noted \u2014 implementation and test assertions verified statically at the cited file:line (not executed locally)"
+        },
+        {
+          "detail": "Proved: svc_10_2_holds over conveyor_proof_core.board.decide_move; certificate verifies",
+          "ref": "proof/Proof.lean + proof/certificates/svc-10.2.json"
         }
       ],
       "feature": "Board and card",
@@ -573,7 +578,8 @@
       "scenario": "an invalid transition is refused",
       "service": "AS-10",
       "source": "docs/plans/architecture/services/AS-10-board-and-card.md",
-      "summary": "Implemented: an illegal cards.move is refused 409 card-move-not-allowed by matrix::ensure_move before move_card_tx; the card's list/version stay unchanged. The named board.rs test covers unarchive/matrix unit paths; actual cards.move coverage is board_satellites.rs.",
+      "summary": "Proved: the svc-10.2 acceptance contract is discharged in Lean over the extracted cards.move decision kernel (theorem svc_10_2_holds, standard axioms only); certificate proof/certificates/svc-10.2.json.",
+      "theorem": "svc_10_2_holds",
       "verification": "cargo test -p conveyor-actions --test board",
       "verify": "svc-10.2"
     },
