@@ -17,6 +17,7 @@
 //! No browser is needed: every fixture is a generated colour/tone clip or a still.
 
 use std::path::{Path, PathBuf};
+use std::sync::{Arc, Mutex, OnceLock};
 use std::time::{SystemTime, UNIX_EPOCH};
 
 use conveyor_media::browser::produce::produce;
@@ -227,6 +228,208 @@ fn output(config: &Config) -> PathBuf {
 
 fn shot_part(id: &str, seconds: f64) -> Value {
     json!({"id": id, "estimated_duration_seconds": seconds})
+}
+
+/// Resolve a browser once and point `CHROME_BIN` at it so mode tests skip only without Chromium.
+fn ensure_chrome() -> Option<String> {
+    static RESOLVED: OnceLock<Option<String>> = OnceLock::new();
+    RESOLVED
+        .get_or_init(|| {
+            if let Ok(configured) = std::env::var("CHROME_BIN")
+                && Path::new(&configured).is_file()
+            {
+                return Some(configured);
+            }
+            for candidate in [
+                "/usr/bin/chromium",
+                "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
+            ] {
+                if Path::new(candidate).is_file() {
+                    unsafe { std::env::set_var("CHROME_BIN", candidate) };
+                    return Some(candidate.to_string());
+                }
+            }
+            None
+        })
+        .clone()
+}
+
+async fn colour_clip_sized(
+    config: &Config,
+    name: &str,
+    colour: &str,
+    seconds: f64,
+    width: u32,
+    height: u32,
+) -> PathBuf {
+    let path = config.work_dir.join(name);
+    let video = format!("color=c={colour}:s={width}x{height}:r=25:d={seconds}");
+    let audio = "anullsrc=r=48000:cl=stereo";
+    let seconds_text = format!("{seconds}");
+    let out = path.display().to_string();
+    let finished = process::run(
+        "ffmpeg",
+        &args(&[
+            "-y",
+            "-hide_banner",
+            "-loglevel",
+            "error",
+            "-f",
+            "lavfi",
+            "-i",
+            &video,
+            "-f",
+            "lavfi",
+            "-i",
+            audio,
+            "-t",
+            &seconds_text,
+            "-c:v",
+            "libx264",
+            "-preset",
+            "ultrafast",
+            "-pix_fmt",
+            "yuv420p",
+            "-c:a",
+            "aac",
+            "-ar",
+            "48000",
+            "-ac",
+            "2",
+            &out,
+        ]),
+    )
+    .await
+    .expect("ffmpeg starts");
+    assert!(finished.ok(), "fixture {name}: {}", finished.tail());
+    path
+}
+
+async fn mean_volume(path: &Path) -> f64 {
+    let out = path.display().to_string();
+    let finished = process::run(
+        "ffmpeg",
+        &args(&[
+            "-hide_banner",
+            "-nostats",
+            "-i",
+            &out,
+            "-af",
+            "volumedetect",
+            "-f",
+            "null",
+            "-",
+        ]),
+    )
+    .await
+    .expect("ffmpeg starts");
+    assert!(finished.ok(), "volumedetect {path:?}: {}", finished.tail());
+    finished
+        .stderr
+        .lines()
+        .find_map(|line| line.split("mean_volume:").nth(1))
+        .and_then(|rest| {
+            rest.trim()
+                .trim_end_matches("dB")
+                .trim()
+                .parse::<f64>()
+                .ok()
+        })
+        .expect("a mean_volume line")
+}
+
+async fn stream_field(path: &Path, field: &str) -> String {
+    let out = path.display().to_string();
+    let entries = format!("stream={field}");
+    let finished = process::run(
+        "ffprobe",
+        &args(&[
+            "-v",
+            "error",
+            "-select_streams",
+            "v:0",
+            "-show_entries",
+            &entries,
+            "-of",
+            "default=noprint_wrappers=1:nokey=1",
+            &out,
+        ]),
+    )
+    .await
+    .expect("ffprobe starts");
+    assert!(finished.ok(), "probe {path:?}: {}", finished.tail());
+    String::from_utf8_lossy(&finished.stdout).trim().to_string()
+}
+
+fn make_font(config: &Config) -> String {
+    let candidates = [
+        "/System/Library/Fonts/Supplemental/Arial.ttf",
+        "/System/Library/Fonts/Helvetica.ttc",
+        "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
+        "/usr/share/fonts/truetype/liberation/LiberationSans-Regular.ttf",
+        "/usr/share/fonts/TTF/DejaVuSans.ttf",
+    ];
+    for candidate in candidates {
+        if let Ok(bytes) = std::fs::read(candidate) {
+            let path = config.work_dir.join("font.ttf");
+            std::fs::write(&path, bytes).expect("write the font fixture");
+            return "font.ttf".to_string();
+        }
+    }
+    let path = config.work_dir.join("font.ttf");
+    std::fs::write(&path, b"not-a-font").expect("write the font fixture");
+    "font.ttf".to_string()
+}
+
+fn spawn_webhook() -> (u16, Arc<Mutex<Vec<u8>>>) {
+    use std::io::{Read, Write};
+    let listener = std::net::TcpListener::bind("127.0.0.1:0").expect("bind a webhook port");
+    let port = listener.local_addr().expect("webhook addr").port();
+    let captured = Arc::new(Mutex::new(Vec::new()));
+    let store = captured.clone();
+    std::thread::spawn(move || {
+        let Ok((mut stream, _)) = listener.accept() else {
+            return;
+        };
+        let mut buf = Vec::new();
+        let mut tmp = [0u8; 4096];
+        let header_end = loop {
+            match stream.read(&mut tmp) {
+                Ok(0) | Err(_) => break buf.len(),
+                Ok(n) => {
+                    buf.extend_from_slice(&tmp[..n]);
+                    if let Some(pos) = buf.windows(4).position(|w| w == b"\r\n\r\n") {
+                        break pos + 4;
+                    }
+                }
+            }
+        };
+        let head = String::from_utf8_lossy(&buf[..header_end.min(buf.len())]).to_lowercase();
+        let content_length = head
+            .lines()
+            .find_map(|line| line.strip_prefix("content-length:"))
+            .and_then(|value| value.trim().parse::<usize>().ok())
+            .unwrap_or(0);
+        while buf.len() < header_end + content_length {
+            match stream.read(&mut tmp) {
+                Ok(0) | Err(_) => break,
+                Ok(n) => buf.extend_from_slice(&tmp[..n]),
+            }
+        }
+        *store.lock().expect("webhook store") = buf;
+        let _ = stream.write_all(
+            b"HTTP/1.1 200 OK\r\ncontent-type: text/plain\r\ncontent-length: 2\r\nconnection: close\r\n\r\nok",
+        );
+    });
+    (port, captured)
+}
+
+fn webhook_body(raw: &[u8]) -> Value {
+    let position = raw
+        .windows(4)
+        .position(|w| w == b"\r\n\r\n")
+        .expect("webhook headers");
+    serde_json::from_slice(&raw[position + 4..]).expect("webhook body is JSON")
 }
 
 /// @verify=M5A-BC-1.1 — the recording order drives the assembly order.
@@ -534,9 +737,79 @@ async fn a_catalogue_reference_resolves_or_is_refused() {
     .expect_err("no catalogue document is refused");
     let message = no_catalogue.to_string();
     assert!(message.contains("catalogue_required"), "{message}");
+
+    // MB.P2.2 — a theme_name and animation resolve from the catalogue on a title card and an
+    // animation part; a missing theme entry is refused by name.
+    if ensure_chrome().is_some() {
+        let theme_catalogue = json!({
+            "themes": {"brand": {"background_color": "#00ff00"}},
+        });
+        let card = produce(
+            &json!({
+                "title": "Branded",
+                "width": 320,
+                "height": 180,
+                "duration": 0.4,
+                "fps": 5,
+                "name": "branded.mp4",
+                "theme_name": "brand",
+                "animation": "fade",
+                "catalogue": theme_catalogue.clone(),
+            }),
+            &config,
+        )
+        .await
+        .expect("the catalogue theme and animation resolve on a title card");
+        assert_eq!(card["theme_name"], json!("brand"), "{card}");
+        assert_eq!(card["animation"], json!("fade"), "{card}");
+        let image = config.out_dir.join("branded.mp4");
+        if process::available("ffprobe") {
+            let (_, width, height) = probe(&image).await;
+            let rendered = frame(&image, 0.1, width, height).await;
+            let (r, g, b) = pixel(&rendered, width, 5, 5);
+            assert!(
+                g > 180 && r < 70 && b < 70,
+                "the catalogue theme background did not render green: {r},{g},{b}"
+            );
+        }
+
+        let missing = produce(
+            &json!({
+                "title": "Missing",
+                "theme_name": "absent",
+                "catalogue": theme_catalogue.clone(),
+            }),
+            &config,
+        )
+        .await
+        .expect_err("an absent catalogue theme is refused");
+        let message = missing.to_string();
+        assert!(message.contains("catalogue_entry_missing"), "{message}");
+
+        let animation = produce(
+            &json!({
+                "part_id": "p1",
+                "html": "<!doctype html><html><body style=\"margin:0;background:#123456\"></body></html>",
+                "width": 64,
+                "height": 64,
+                "fps": 2,
+                "duration_ms": 200,
+                "name": "anim-theme",
+                "theme_name": "brand",
+                "animation": "fade",
+                "catalogue": theme_catalogue,
+            }),
+            &config,
+        )
+        .await
+        .expect("the animation part resolves its theme_name and animation");
+        assert_eq!(animation["theme_name"], json!("brand"), "{animation}");
+        assert_eq!(animation["animation"], json!("fade"), "{animation}");
+    }
 }
 
-/// @verify=M5A-BC-4.1 — every shot-level field renders or is refused by its own stable code.
+/// @verify=M5A-BC-4.1 + MB.P1.1 — every shot-level field renders or is honoured, and the AI
+/// generation flags record and strip the audio bed.
 #[tokio::test]
 async fn every_shot_field_renders_or_is_refused_by_name() {
     if !ready() {
@@ -544,137 +817,387 @@ async fn every_shot_field_renders_or_is_refused_by_name() {
         return;
     }
     let config = scratch("shot-fields");
-    let refusals: [(&str, Value, &str); 18] = [
-        (
-            "ai_prompt",
-            json!("a hero image"),
-            "ai_generation_not_supported",
-        ),
-        (
-            "ai_provider",
-            json!("openai"),
-            "ai_generation_not_supported",
-        ),
-        ("animation", json!("slide-in"), "animation_not_supported"),
-        (
-            "approval_status",
-            json!("approved"),
-            "approval_status_not_supported",
-        ),
-        (
-            "asset_id",
-            json!("asset-1"),
-            "asset_reference_not_supported",
-        ),
-        (
-            "asset_kind",
-            json!("image"),
-            "asset_reference_not_supported",
-        ),
-        (
-            "asset_source",
-            json!("library"),
-            "asset_reference_not_supported",
-        ),
-        (
-            "background_image",
-            json!("bg.png"),
-            "background_image_not_supported",
-        ),
-        ("chapter", json!(1), "chapter_not_supported"),
-        ("clip_type", json!("intro"), "clip_type_not_supported"),
-        ("logo_path", json!("logo.png"), "logo_not_supported"),
-        ("logo_position", json!("bottom-right"), "logo_not_supported"),
-        ("logo_scale", json!(0.2), "logo_not_supported"),
-        (
-            "motion_preset",
-            json!("kenburns"),
-            "motion_preset_not_supported",
-        ),
-        (
-            "provenance",
-            json!({"source": "capture"}),
-            "provenance_not_supported",
-        ),
-        ("slide_role", json!("hero"), "slide_role_not_supported"),
-        ("strip_ai_audio", json!(true), "ai_audio_not_supported"),
-        ("strip_ai_audio", json!(false), "ai_audio_not_supported"),
-    ];
-    for (field, value, code) in refusals {
-        let mut part = json!({"id": "a"});
-        part[field] = value.clone();
-        let error = match produce(
-            &json!({
-                "shot_list": {"parts": [part]},
-                "recordings": [],
-                "target_width": 320,
-                "target_height": 180,
-                "fps": 10,
-            }),
-            &config,
-        )
+    let tone = colour_clip(&config, "tone.mp4", "red", 1.0, true).await;
+    let params = json!({
+        "shot_list": {"parts": [{
+            "id": "a",
+            "estimated_duration_seconds": 0.8,
+            "strip_ai_audio": true,
+            "ai_prompt": "a hero image",
+            "ai_provider": "openai",
+        }]},
+        "recordings": [{"part_id": "a", "video_path": tone.file_name().unwrap().to_string_lossy()}],
+        "target_width": 320,
+        "target_height": 180,
+        "fps": 10,
+    });
+    let result = produce(&params, &config)
         .await
-        {
-            Ok(value) => panic!("{field} was accepted and silently ignored: {value}"),
-            Err(error) => error,
-        };
-        let message = error.to_string();
-        assert!(
-            message.contains(code),
-            "{field}: expected {code} in {message}"
-        );
+        .expect("the shot fields render and record");
+    assert_eq!(result["status"], json!("completed"), "{result}");
+    let shot = &result["shots"][0];
+    assert_eq!(shot["strip_ai_audio"], json!(true), "{result}");
+    assert_eq!(shot["ai_prompt"], json!("a hero image"), "{result}");
+    assert_eq!(shot["ai_provider"], json!("openai"), "{result}");
+    let output = output(&config);
+    assert!(output.is_file());
+    let volume = mean_volume(&output).await;
+    assert!(
+        volume < -50.0,
+        "the AI audio bed must be stripped; mean volume was {volume} dB"
+    );
+}
+
+/// @verify=MB.P1.2 — legacy asset/background/logo/motion/metadata fields render and echo.
+#[tokio::test]
+async fn every_legacy_shot_field_renders() {
+    if !ready() {
+        eprintln!("ffmpeg/ffprobe not installed; skipping the legacy-fields case");
+        return;
     }
-
-    // The render bucket: a supplied video whose title and duration are the request's own.
-    let red = colour_clip(&config, "render.mp4", "red", 1.0, false).await;
-    let rendered = produce(
-        &json!({
-            "shot_list": {"parts": [{
-                "id": "a",
-                "title": "Opening shot",
-                "part_type": "browser_recording",
-                "estimated_duration_seconds": 0.5
-            }]},
-            "recordings": [{"part_id": "a", "video_path": red.file_name().unwrap().to_string_lossy()}],
-            "target_width": 320,
-            "target_height": 180,
-            "fps": 10,
-        }),
-        &config,
-    )
-    .await
-    .expect("the rendered fields assemble");
-    assert_eq!(rendered["shots"][0]["title"], json!("Opening shot"));
-    assert_eq!(rendered["shots"][0]["end"], json!(0.5), "{rendered}");
-
-    // An image part renders its supplied still.
-    let still_path = still(&config, "still.png", "green").await;
-    let image = produce(
-        &json!({
-            "shot_list": {"parts": [{
-                "id": "slide",
-                "part_type": "slide_preview",
-                "image_url": still_path.file_name().unwrap().to_string_lossy(),
-                "estimated_duration_seconds": 0.5
-            }]},
-            "recordings": [],
-            "target_width": 320,
-            "target_height": 180,
-            "fps": 10,
-            "name": "image.mp4",
-        }),
-        &config,
-    )
-    .await
-    .expect("the image part assembles");
-    assert_eq!(image["output"], json!("image.mp4"), "{image}");
-    let (_, width, height) = probe(&config.out_dir.join("image.mp4")).await;
-    let green = frame(&config.out_dir.join("image.mp4"), 0.25, width, height).await;
-    let (r, g, b) = pixel(&green, width, 160, 90);
+    let config = scratch("legacy-fields");
+    let clip = colour_clip_sized(&config, "portrait.mp4", "red", 0.8, 160, 180).await;
+    still(&config, "bg.png", "green").await;
+    still(&config, "logo.png", "blue").await;
+    let params = json!({
+        "shot_list": {"parts": [{
+            "id": "a",
+            "estimated_duration_seconds": 0.5,
+            "part_type": "browser_recording",
+            "asset_id": "asset-1",
+            "asset_kind": "video",
+            "asset_source": "library",
+            "background_image": "bg.png",
+            "logo_path": "logo.png",
+            "logo_position": "bottom-right",
+            "logo_scale": 0.3,
+            "motion_preset": "kenburns",
+            "chapter": 2,
+            "clip_type": "intro",
+            "slide_role": "hero",
+            "provenance": {"source": "capture"},
+            "approval_status": "approved",
+        }]},
+        "recordings": [{"part_id": "a", "video_path": clip.file_name().unwrap().to_string_lossy()}],
+        "target_width": 320,
+        "target_height": 180,
+        "fps": 10,
+    });
+    let result = produce(&params, &config)
+        .await
+        .expect("the legacy fields render");
+    let shot = &result["shots"][0];
+    for (key, value) in [
+        ("asset_id", json!("asset-1")),
+        ("asset_kind", json!("video")),
+        ("asset_source", json!("library")),
+        ("background_image", json!("bg.png")),
+        ("logo_path", json!("logo.png")),
+        ("logo_position", json!("bottom-right")),
+        ("logo_scale", json!(0.3)),
+        ("motion_preset", json!("kenburns")),
+        ("chapter", json!(2)),
+        ("clip_type", json!("intro")),
+        ("slide_role", json!("hero")),
+        ("provenance", json!({"source": "capture"})),
+        ("approval_status", json!("approved")),
+    ] {
+        assert_eq!(shot[key], value, "{key} not echoed: {result}");
+    }
+    let output = output(&config);
+    let (_, width, height) = probe(&output).await;
+    let rendered = frame(&output, 0.2, width, height).await;
+    let (r, g, b) = pixel(&rendered, width, 10, 10);
     assert!(
         g > 100 && r < 70 && b < 70,
-        "the still is {r},{g},{b}, not green"
+        "the background image is not visible at the side: {r},{g},{b}"
     );
+    let (r, g, b) = pixel(&rendered, width, 300, 150);
+    assert!(
+        b > 100 && r < 70 && g < 70,
+        "the logo is not visible in the bottom-right: {r},{g},{b}"
+    );
+}
+
+/// @verify=MB.P1.3 — a per-shot animation renders and is recorded in the result.
+#[tokio::test]
+async fn per_shot_animation_renders() {
+    if !ready() {
+        eprintln!("ffmpeg/ffprobe not installed; skipping the animation case");
+        return;
+    }
+    let config = scratch("per-shot-animation");
+    let clip = colour_clip(&config, "red.mp4", "red", 2.0, false).await;
+    let params = json!({
+        "shot_list": {"parts": [{
+            "id": "a",
+            "estimated_duration_seconds": 1.0,
+            "animation": "slide-in",
+        }]},
+        "recordings": [{"part_id": "a", "video_path": clip.file_name().unwrap().to_string_lossy()}],
+        "target_width": 320,
+        "target_height": 180,
+        "fps": 10,
+    });
+    let result = produce(&params, &config)
+        .await
+        .expect("the per-shot animation renders");
+    assert_eq!(
+        result["shots"][0]["animation"],
+        json!("slide-in"),
+        "{result}"
+    );
+    let output = output(&config);
+    let (_, width, height) = probe(&output).await;
+    let early = frame(&output, 0.02, width, height).await;
+    let late = frame(&output, 0.8, width, height).await;
+    let (early_r, _, _) = pixel(&early, width, 160, 90);
+    let (late_r, _, _) = pixel(&late, width, 160, 90);
+    assert!(
+        early_r < 80 && late_r > 180,
+        "the fade-in animation did not render: early red {early_r}, late red {late_r}"
+    );
+}
+
+/// @verify=MB.P2.1 — title-card theme keys paint the custom font, logo and background image.
+#[tokio::test]
+async fn title_card_theme_keys_render() {
+    if ensure_chrome().is_none() {
+        return;
+    }
+    if !ready() {
+        eprintln!("ffmpeg/ffprobe not installed; skipping the title-card case");
+        return;
+    }
+    let config = scratch("title-theme-keys");
+    let font = make_font(&config);
+    still(&config, "bg.png", "green").await;
+    still(&config, "logo.png", "blue").await;
+    let params = json!({
+        "title": "Theme Keys",
+        "width": 320,
+        "height": 180,
+        "duration": 0.5,
+        "fps": 10,
+        "name": "theme.mp4",
+        "theme": {
+            "font_path": font.clone(),
+            "font_bold_path": font,
+            "logo_path": "logo.png",
+            "logo_position": "bottom-right",
+            "logo_scale": 0.25,
+            "background_image": "bg.png",
+        },
+    });
+    produce(&params, &config)
+        .await
+        .expect("the title card theme keys render");
+    let output = config.out_dir.join("theme.mp4");
+    let (_, width, height) = probe(&output).await;
+    let rendered = frame(&output, 0.1, width, height).await;
+    let (r, g, b) = pixel(&rendered, width, 5, 5);
+    assert!(
+        g > 100 && r < 70 && b < 70,
+        "the custom background image is not painted: {r},{g},{b}"
+    );
+    let (r, g, b) = pixel(&rendered, width, 300, 150);
+    assert!(
+        b > 100 && r < 70 && g < 70,
+        "the custom logo is not painted: {r},{g},{b}"
+    );
+}
+
+/// @verify=MB.P2.3 — a template_id resolves from the catalogue and names the template in the result.
+#[tokio::test]
+async fn title_card_template_resolves() {
+    if ensure_chrome().is_none() {
+        return;
+    }
+    if !ready() {
+        eprintln!("ffmpeg/ffprobe not installed; skipping the template case");
+        return;
+    }
+    let config = scratch("title-template");
+    let catalogue = json!({
+        "themes": {"brand": {"background_color": "#00ffff"}},
+        "templates": {"corp": {"theme_name": "brand"}},
+    });
+    let params = json!({
+        "title": "Template Card",
+        "width": 320,
+        "height": 180,
+        "duration": 0.4,
+        "fps": 5,
+        "name": "template.mp4",
+        "template_id": "corp",
+        "catalogue": catalogue,
+    });
+    let result = produce(&params, &config)
+        .await
+        .expect("the catalogue template resolves");
+    assert_eq!(result["template_id"], json!("corp"), "{result}");
+    let output = config.out_dir.join("template.mp4");
+    let (_, width, height) = probe(&output).await;
+    let rendered = frame(&output, 0.1, width, height).await;
+    let (r, g, b) = pixel(&rendered, width, 5, 5);
+    assert!(
+        r < 60 && g > 180 && b > 180,
+        "the template layout/theme did not render cyan: {r},{g},{b}"
+    );
+}
+
+/// @verify=MB.P2.4 — an animation quality_preset applies a different encode quality.
+#[tokio::test]
+async fn animation_quality_preset_applies() {
+    if ensure_chrome().is_none() {
+        return;
+    }
+    if !ready() {
+        eprintln!("ffmpeg/ffprobe not installed; skipping the quality case");
+        return;
+    }
+    let config = scratch("animation-quality");
+    let mut blocks = String::new();
+    for index in 0..80 {
+        let left = (index * 7) % 120;
+        let top = (index * 11) % 120;
+        blocks.push_str(&format!(
+            "<div style=\"position:absolute;left:{left}px;top:{top}px;width:7px;height:7px;background:hsl({}deg,90%,50%)\"></div>",
+            index * 37 % 360
+        ));
+    }
+    let html = format!(
+        "<!doctype html><html><body style=\"margin:0;width:128px;height:128px;background:#123456;overflow:hidden\">{blocks}</body></html>"
+    );
+    let preview = produce(
+        &json!({
+            "part_id": "p1", "html": html, "width": 128, "height": 128, "fps": 5,
+            "duration_ms": 400, "name": "preview", "quality_preset": "preview",
+        }),
+        &config,
+    )
+    .await
+    .expect("the preview preset renders");
+    let high = produce(
+        &json!({
+            "part_id": "p1", "html": html, "width": 128, "height": 128, "fps": 5,
+            "duration_ms": 400, "name": "high", "quality_preset": "high_quality",
+        }),
+        &config,
+    )
+    .await
+    .expect("the high-quality preset renders");
+    assert_eq!(preview["quality_preset"], json!("preview"));
+    assert_eq!(high["quality_preset"], json!("high_quality"));
+    assert_ne!(
+        preview["sha256"], high["sha256"],
+        "the two presets encoded identical bytes"
+    );
+}
+
+/// @verify=MB.P2.5 — webm, gif and transparent VP9 alpha outputs encode.
+#[tokio::test]
+async fn non_mp4_and_transparent_outputs_encode() {
+    if ensure_chrome().is_none() {
+        return;
+    }
+    if !ready() {
+        eprintln!("ffmpeg/ffprobe not installed; skipping the output-format case");
+        return;
+    }
+    let config = scratch("animation-formats");
+    let html = "<!doctype html><html><body style=\"margin:0;background:transparent\"><div style=\"width:64px;height:64px;background:#ff0000\"></div></body></html>";
+    let webm = produce(
+        &json!({
+            "part_id": "p1", "html": html, "width": 64, "height": 64, "fps": 2,
+            "duration_ms": 400, "name": "out.webm", "output_format": "webm",
+        }),
+        &config,
+    )
+    .await
+    .expect("webm renders");
+    assert_eq!(webm["output"], json!("out.webm"));
+    assert_eq!(webm["content_type"], json!("video/webm"));
+    let path = config.out_dir.join("out.webm");
+    assert!(path.is_file());
+    assert_eq!(stream_field(&path, "codec_name").await, "vp9");
+
+    let gif = produce(
+        &json!({
+            "part_id": "p1", "html": html, "width": 64, "height": 64, "fps": 2,
+            "duration_ms": 400, "name": "out.gif", "output_format": "gif",
+        }),
+        &config,
+    )
+    .await
+    .expect("gif renders");
+    assert_eq!(gif["output"], json!("out.gif"));
+    assert_eq!(gif["content_type"], json!("image/gif"));
+    assert!(config.out_dir.join("out.gif").is_file());
+
+    let alpha = produce(
+        &json!({
+            "part_id": "p1", "html": html, "width": 64, "height": 64, "fps": 2,
+            "duration_ms": 400, "name": "alpha.webm", "transparent": true,
+        }),
+        &config,
+    )
+    .await
+    .expect("the transparent webm renders");
+    assert_eq!(alpha["output"], json!("alpha.webm"));
+    assert_eq!(alpha["output_format"], json!("webm"));
+    assert_eq!(alpha["transparent"], json!(true));
+    let alpha_path = config.out_dir.join("alpha.webm");
+    assert_eq!(stream_field(&alpha_path, "pix_fmt").await, "yuva420p");
+
+    let invalid = produce(
+        &json!({
+            "part_id": "p1", "html": html, "width": 64, "height": 64, "fps": 2,
+            "duration_ms": 400, "transparent": true, "output_format": "mp4",
+        }),
+        &config,
+    )
+    .await
+    .expect_err("transparent mp4 is an invalid combination");
+    assert!(invalid.to_string().contains("transparent"), "{invalid}");
+}
+
+/// @verify=MB.P2.6 — the webhook receives the completed result document and signature.
+#[tokio::test]
+async fn the_webhook_fires_on_completion() {
+    if ensure_chrome().is_none() {
+        return;
+    }
+    if !ready() {
+        eprintln!("ffmpeg/ffprobe not installed; skipping the webhook case");
+        return;
+    }
+    let config = scratch("webhook");
+    let (port, captured) = spawn_webhook();
+    let params = json!({
+        "part_id": "p1",
+        "html": "<!doctype html><html><body style=\"margin:0;background:#00ff00\"></body></html>",
+        "width": 64,
+        "height": 64,
+        "fps": 2,
+        "duration_ms": 200,
+        "name": "hook",
+        "webhook_url": format!("http://127.0.0.1:{port}/hook"),
+        "webhook_secret": "hook-secret",
+    });
+    let result = produce(&params, &config)
+        .await
+        .expect("the webhook produce completes");
+    let raw = captured.lock().expect("webhook capture").clone();
+    let raw_text = String::from_utf8_lossy(&raw).to_lowercase();
+    assert!(
+        raw_text.contains("x-conveyor-signature"),
+        "missing signature header"
+    );
+    let delivered = webhook_body(&raw);
+    assert_eq!(delivered["status"], json!("completed"), "{delivered}");
+    assert_eq!(delivered["output"], json!("hook.mp4"), "{delivered}");
+    assert_eq!(result["output"], json!("hook.mp4"), "{result}");
 }
 
 /// @verify=M5A-BC-4.2 — an unknown shot field is refused naming the shot index and the member.

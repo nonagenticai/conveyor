@@ -78,6 +78,7 @@ use std::path::{Path, PathBuf};
 use serde_json::{Map, Value, json};
 use sha2::{Digest, Sha256};
 
+use super::{fire_webhook, quality_preset, webhook_params};
 use crate::common::{CapabilityError, Config, process};
 
 /// The kind slug this module implements.
@@ -178,11 +179,16 @@ pub async fn produce(params: &Value, config: &Config) -> Result<Value, Capabilit
     let map = params
         .as_object()
         .ok_or_else(|| CapabilityError::Invalid("params must be a JSON object".to_string()))?;
-    match Mode::detect(map)? {
-        Mode::ShotList => produce_shot_list(map, config).await,
-        Mode::Animation => produce_animation(map, config).await,
-        Mode::TitleCard => produce_title_card(map, config).await,
+    let webhook = webhook_params(map)?;
+    let result = match Mode::detect(map)? {
+        Mode::ShotList => produce_shot_list(map, config).await?,
+        Mode::Animation => produce_animation(map, config).await?,
+        Mode::TitleCard => produce_title_card(map, config).await?,
+    };
+    if let Some((url, secret)) = webhook {
+        fire_webhook(&url, secret.as_deref(), &result).await?;
     }
+    Ok(result)
 }
 
 /// Which captured request shape this job carries.
@@ -233,11 +239,29 @@ struct ShotPlan {
 }
 
 /// One shot, its source and the duration it occupies on the timeline.
+#[derive(Clone)]
 struct Shot {
     id: String,
     title: String,
     duration: f64,
     source: ShotSource,
+    strip_ai_audio: Option<bool>,
+    ai_prompt: Option<String>,
+    ai_provider: Option<String>,
+    animation: Option<String>,
+    approval_status: Option<String>,
+    asset_id: Option<String>,
+    asset_kind: Option<String>,
+    asset_source: Option<String>,
+    background_image: Option<(PathBuf, String)>,
+    chapter: Option<i64>,
+    clip_type: Option<String>,
+    logo_path: Option<(PathBuf, String)>,
+    logo_position: Option<String>,
+    logo_scale: Option<f64>,
+    motion_preset: Option<String>,
+    provenance: Option<Value>,
+    slide_role: Option<String>,
 }
 
 /// How one supplied recording is edited before assembly. `trim_start` keeps its original meaning
@@ -503,14 +527,14 @@ impl ShotPlan {
                 "shot_list" | "recordings" | "target_width" | "target_height"
                 | "edit_decisions" | "crf" | "name" | "fps" | "theme" | "recording_order"
                 | "transition_type" | "xfade_transition" | "crossfade_duration" | "subtitles"
-                | "watermark" | "catalogue" | "preset" | "template" | "theme_name" => {}
+                | "watermark" | "catalogue" | "preset" | "template" | "theme_name"
+                | "webhook_url" | "webhook_secret" => {}
                 "color_correction" => non_null_refuse(value, code::EFFECTS, "color_correction")?,
                 "clips_dir" => non_null_refuse(value, code::CLIPS_DIR, "clips_dir")?,
                 "narration_audio_dir" => {
                     non_null_refuse(value, code::NARRATION, "narration_audio_dir")?;
                 }
                 "llm_config" => non_null_refuse(value, code::LLM_EDIT, "llm_config")?,
-                "webhook_url" | "webhook_secret" => non_null_refuse(value, code::WEBHOOK, key)?,
                 other => {
                     return Err(CapabilityError::Invalid(format!(
                         "unknown parameter {other:?}"
@@ -576,10 +600,11 @@ impl ShotPlan {
         let mut theme = Theme::default();
         if let Some(name) = &theme_name {
             let entry = Catalogue::entry(catalogue.as_ref(), "themes", "theme_name", name)?;
-            theme = Theme::parse(entry)?;
+            theme = Theme::parse_with(entry, Theme::default(), work_dir, catalogue.as_ref())?;
+            theme.theme_name = Some(name.clone());
         }
         if let Some(value) = map.get("theme").filter(|value| !value.is_null()) {
-            theme = Theme::parse_with(value, theme)?;
+            theme = Theme::parse_with(value, theme, work_dir, catalogue.as_ref())?;
         }
 
         let explicit = |key: &str| map.get(key).filter(|value| !value.is_null()).is_some();
@@ -667,7 +692,7 @@ impl ShotPlan {
 
         let mut specs = Vec::with_capacity(parts.len());
         for (index, raw) in parts.iter().enumerate() {
-            specs.push(PartSpec::parse(index, raw)?);
+            specs.push(PartSpec::parse(index, raw, work_dir)?);
         }
 
         let mut shots = Vec::with_capacity(specs.len());
@@ -722,6 +747,23 @@ impl ShotPlan {
                 title: spec.title,
                 duration,
                 source,
+                strip_ai_audio: spec.strip_ai_audio,
+                ai_prompt: spec.ai_prompt,
+                ai_provider: spec.ai_provider,
+                animation: spec.animation,
+                approval_status: spec.approval_status,
+                asset_id: spec.asset_id,
+                asset_kind: spec.asset_kind,
+                asset_source: spec.asset_source,
+                background_image: spec.background_image,
+                chapter: spec.chapter,
+                clip_type: spec.clip_type,
+                logo_path: spec.logo_path,
+                logo_position: spec.logo_position,
+                logo_scale: spec.logo_scale,
+                motion_preset: spec.motion_preset,
+                provenance: spec.provenance,
+                slide_role: spec.slide_role,
             });
         }
         if let Some(unused) = clips.keys().next() {
@@ -838,6 +880,23 @@ struct PartSpec {
     duration: f64,
     /// For an image part: the file name one of `image_url` / `slide_image_url` names.
     image: Option<String>,
+    strip_ai_audio: Option<bool>,
+    ai_prompt: Option<String>,
+    ai_provider: Option<String>,
+    animation: Option<String>,
+    approval_status: Option<String>,
+    asset_id: Option<String>,
+    asset_kind: Option<String>,
+    asset_source: Option<String>,
+    background_image: Option<(PathBuf, String)>,
+    chapter: Option<i64>,
+    clip_type: Option<String>,
+    logo_path: Option<(PathBuf, String)>,
+    logo_position: Option<String>,
+    logo_scale: Option<f64>,
+    motion_preset: Option<String>,
+    provenance: Option<Value>,
+    slide_role: Option<String>,
 }
 
 #[derive(Clone, Copy)]
@@ -848,14 +907,14 @@ enum PartKind {
 }
 
 impl PartSpec {
-    fn parse(index: usize, raw: &Value) -> Result<Self, CapabilityError> {
+    fn parse(index: usize, raw: &Value, work_dir: &Path) -> Result<Self, CapabilityError> {
         let map = raw.as_object().ok_or_else(|| {
             CapabilityError::Invalid(format!(
                 "shot_list.parts[{index}]: Input should be a valid dictionary"
             ))
         })?;
 
-        for (key, value) in map {
+        for key in map.keys() {
             match key.as_str() {
                 "id"
                 | "title"
@@ -864,82 +923,24 @@ impl PartSpec {
                 | "estimated_duration_seconds"
                 | "image_url"
                 | "slide_image_url"
-                | "bullet_points" => {}
-                "strip_ai_audio" => match value.as_bool() {
-                    None if value.is_null() => {}
-                    // This port generates no AI audio, so the flag describes a state the render
-                    // already holds; accepting either value would be a silent ignore. Both are
-                    // refused by the field's own stable code.
-                    Some(_) => {
-                        return Err(refuse(
-                            code::AI_AUDIO,
-                            format!(
-                                "shot_list.parts[{index}].strip_ai_audio is not implemented: this \
-                                 port generates no AI audio to strip or keep"
-                            ),
-                        ));
-                    }
-                    None => {
-                        return Err(CapabilityError::Invalid(format!(
-                            "shot_list.parts[{index}].strip_ai_audio: must be a boolean"
-                        )));
-                    }
-                },
-                "ai_prompt" | "ai_provider" => non_null_refuse(
-                    value,
-                    code::AI_GENERATION,
-                    &format!("shot_list.parts[{index}].{key}"),
-                )?,
-                "animation" => non_null_refuse(
-                    value,
-                    code::ANIMATION,
-                    &format!("shot_list.parts[{index}].animation"),
-                )?,
-                "approval_status" => non_null_refuse(
-                    value,
-                    code::APPROVAL_STATUS,
-                    &format!("shot_list.parts[{index}].approval_status"),
-                )?,
-                "asset_id" | "asset_kind" | "asset_source" => non_null_refuse(
-                    value,
-                    code::ASSET_REFERENCE,
-                    &format!("shot_list.parts[{index}].{key}"),
-                )?,
-                "background_image" => non_null_refuse(
-                    value,
-                    code::BACKGROUND_IMAGE,
-                    &format!("shot_list.parts[{index}].background_image"),
-                )?,
-                "chapter" => non_null_refuse(
-                    value,
-                    code::CHAPTER,
-                    &format!("shot_list.parts[{index}].chapter"),
-                )?,
-                "clip_type" => non_null_refuse(
-                    value,
-                    code::CLIP_TYPE,
-                    &format!("shot_list.parts[{index}].clip_type"),
-                )?,
-                "logo_path" | "logo_position" | "logo_scale" => non_null_refuse(
-                    value,
-                    code::LOGO,
-                    &format!("shot_list.parts[{index}].{key}"),
-                )?,
-                "motion_preset" => non_null_refuse(
-                    value,
-                    code::MOTION_PRESET,
-                    &format!("shot_list.parts[{index}].motion_preset"),
-                )?,
-                "provenance" => non_null_refuse(
-                    value,
-                    code::PROVENANCE,
-                    &format!("shot_list.parts[{index}].provenance"),
-                )?,
-                "slide_role" => non_null_refuse(
-                    value,
-                    code::SLIDE_ROLE,
-                    &format!("shot_list.parts[{index}].slide_role"),
-                )?,
+                | "bullet_points"
+                | "strip_ai_audio"
+                | "ai_prompt"
+                | "ai_provider"
+                | "animation"
+                | "approval_status"
+                | "asset_id"
+                | "asset_kind"
+                | "asset_source"
+                | "background_image"
+                | "chapter"
+                | "clip_type"
+                | "logo_path"
+                | "logo_position"
+                | "logo_scale"
+                | "motion_preset"
+                | "provenance"
+                | "slide_role" => {}
                 other => {
                     return Err(CapabilityError::Invalid(format!(
                         "shot_list.parts[{index}]: unknown field {other:?}"
@@ -947,6 +948,90 @@ impl PartSpec {
                 }
             }
         }
+        let strip_ai_audio = match map.get("strip_ai_audio").filter(|v| !v.is_null()) {
+            None => None,
+            Some(value) => Some(value.as_bool().ok_or_else(|| {
+                CapabilityError::Invalid(format!(
+                    "shot_list.parts[{index}].strip_ai_audio: must be a boolean"
+                ))
+            })?),
+        };
+        let ai_prompt = string_field(map, "ai_prompt", index)?;
+        let ai_provider = string_field(map, "ai_provider", index)?;
+        let animation = string_field(map, "animation", index)?;
+        let approval_status = string_field(map, "approval_status", index)?;
+        let asset_id = string_field(map, "asset_id", index)?;
+        let asset_kind = string_field(map, "asset_kind", index)?;
+        let asset_source = string_field(map, "asset_source", index)?;
+        let chapter = match map.get("chapter").filter(|v| !v.is_null()) {
+            None => None,
+            Some(value) => Some(value.as_i64().ok_or_else(|| {
+                CapabilityError::Invalid(format!(
+                    "shot_list.parts[{index}].chapter: must be an integer"
+                ))
+            })?),
+        };
+        let clip_type = string_field(map, "clip_type", index)?;
+        let motion_preset = string_field(map, "motion_preset", index)?;
+        let slide_role = string_field(map, "slide_role", index)?;
+        let provenance = match map.get("provenance").filter(|v| !v.is_null()) {
+            None => None,
+            Some(value) => {
+                if !value.is_object() {
+                    return Err(CapabilityError::Invalid(format!(
+                        "shot_list.parts[{index}].provenance: must be an object"
+                    )));
+                }
+                Some(value.clone())
+            }
+        };
+        let resolve_part_path = |key: &str| -> Result<Option<(PathBuf, String)>, CapabilityError> {
+            let Some(name) = string_field(map, key, index)? else {
+                return Ok(None);
+            };
+            if name.is_empty() {
+                return Err(CapabilityError::Invalid(format!(
+                    "shot_list.parts[{index}].{key}: must not be empty"
+                )));
+            }
+            refuse_remote(&name, &format!("shot_list.parts[{index}].{key}"))?;
+            let path = process::resolve_input(work_dir, &name)?;
+            Ok(Some((path, name)))
+        };
+        let background_image = resolve_part_path("background_image")?;
+        let logo_path = resolve_part_path("logo_path")?;
+        let logo_position = match map.get("logo_position").filter(|v| !v.is_null()) {
+            None => None,
+            Some(value) => {
+                let text = value.as_str().ok_or_else(|| {
+                    CapabilityError::Invalid(format!(
+                        "shot_list.parts[{index}].logo_position: must be a string"
+                    ))
+                })?;
+                if !matches!(
+                    text,
+                    "top-left" | "top-right" | "bottom-left" | "bottom-right" | "center"
+                ) {
+                    return Err(CapabilityError::Invalid(format!(
+                        "shot_list.parts[{index}].logo_position: must be one of top-left, top-right, bottom-left, bottom-right, center"
+                    )));
+                }
+                Some(text.to_string())
+            }
+        };
+        let logo_scale = match map.get("logo_scale").filter(|v| !v.is_null()) {
+            None => None,
+            Some(value) => Some(
+                value
+                    .as_f64()
+                    .filter(|scale| *scale > 0.0 && *scale <= 1.0)
+                    .ok_or_else(|| {
+                        CapabilityError::Invalid(format!(
+                            "shot_list.parts[{index}].logo_scale: must be a number in (0, 1]"
+                        ))
+                    })?,
+            ),
+        };
 
         let id = map
             .get("id")
@@ -1069,6 +1154,23 @@ impl PartSpec {
             kind,
             duration,
             image,
+            strip_ai_audio,
+            ai_prompt,
+            ai_provider,
+            animation,
+            approval_status,
+            asset_id,
+            asset_kind,
+            asset_source,
+            background_image,
+            chapter,
+            clip_type,
+            logo_path,
+            logo_position,
+            logo_scale,
+            motion_preset,
+            provenance,
+            slide_role,
         })
     }
 }
@@ -1672,13 +1774,19 @@ async fn produce_shot_list(
         }
         let start = elapsed;
         elapsed += shot.duration;
-        timeline.push(json!({
+        let mut entry = json!({
             "id": shot.id,
             "title": shot.title,
             "kind": shot_kind(&shot.source),
             "start": round(start),
             "end": round(elapsed),
-        }));
+        });
+        if let Some(fields) = shot_fields(shot) {
+            for (key, value) in fields {
+                entry[key] = value;
+            }
+        }
+        timeline.push(entry);
     }
     let transition = match &plan.transition {
         Transition::Cut => "cut",
@@ -1698,6 +1806,47 @@ async fn produce_shot_list(
         "duration_seconds": round(elapsed),
         "shots": timeline,
     }))
+}
+
+/// The captured per-shot fields recorded in the result timeline (never secrets).
+fn shot_fields(shot: &Shot) -> Option<Map<String, Value>> {
+    let mut map = Map::new();
+    if let Some(value) = shot.strip_ai_audio {
+        map.insert("strip_ai_audio".to_string(), json!(value));
+    }
+    for (key, value) in [
+        ("ai_prompt", &shot.ai_prompt),
+        ("ai_provider", &shot.ai_provider),
+        ("animation", &shot.animation),
+        ("approval_status", &shot.approval_status),
+        ("asset_id", &shot.asset_id),
+        ("asset_kind", &shot.asset_kind),
+        ("asset_source", &shot.asset_source),
+        ("clip_type", &shot.clip_type),
+        ("logo_position", &shot.logo_position),
+        ("motion_preset", &shot.motion_preset),
+        ("slide_role", &shot.slide_role),
+    ] {
+        if let Some(value) = value {
+            map.insert(key.to_string(), json!(value));
+        }
+    }
+    if let Some((_, name)) = &shot.background_image {
+        map.insert("background_image".to_string(), json!(name));
+    }
+    if let Some((_, name)) = &shot.logo_path {
+        map.insert("logo_path".to_string(), json!(name));
+    }
+    if let Some(value) = shot.logo_scale {
+        map.insert("logo_scale".to_string(), json!(value));
+    }
+    if let Some(value) = shot.chapter {
+        map.insert("chapter".to_string(), json!(value));
+    }
+    if let Some(value) = &shot.provenance {
+        map.insert("provenance".to_string(), value.clone());
+    }
+    (!map.is_empty()).then_some(map)
 }
 
 fn shot_kind(source: &ShotSource) -> &'static str {
@@ -1743,7 +1892,7 @@ async fn encode_shot(
     let mut args = strings(&["-y", "-hide_banner", "-loglevel", "error"]);
     let mut filters: Vec<String> = Vec::new();
     let mut maps: Vec<String> = Vec::new();
-    let chain = video_chain(plan, shot.duration);
+    let chain = video_chain(plan, shot.duration, shot.background_image.is_some());
 
     match &shot.source {
         ShotSource::Video { path, edit, cut } => {
@@ -1759,7 +1908,7 @@ async fn encode_shot(
                         seconds_text(end)
                     ));
                     maps.push("[v]".to_string());
-                    if has_audio(path).await? {
+                    if shot.strip_ai_audio != Some(true) && has_audio(path).await? {
                         // The same window as the video, padded so every intermediate carries an
                         // audio stream of exactly the shot's length.
                         filters.push(format!(
@@ -1793,8 +1942,9 @@ async fn encode_shot(
                     }
                     filters.push(format!("{current}{chain}[v]"));
                     maps.push("[v]".to_string());
-                    let keep_audio =
-                        (cut.speed - 1.0).abs() <= f64::EPSILON && has_audio(path).await?;
+                    let keep_audio = (cut.speed - 1.0).abs() <= f64::EPSILON
+                        && shot.strip_ai_audio != Some(true)
+                        && has_audio(path).await?;
                     if keep_audio {
                         for (index, (start, end)) in segments.iter().enumerate() {
                             filters.push(format!(
@@ -1833,6 +1983,73 @@ async fn encode_shot(
             maps.push("[v]".to_string());
             push_silence(&mut args, shot.duration);
             maps.push("1:a".to_string());
+        }
+    }
+
+    // Per-shot effects: named animation, motion preset, background image and logo overlay.
+    let mut video_label = "[v]".to_string();
+    let mut fx = 0usize;
+    if let Some(animation) = &shot.animation {
+        if !animation.is_empty() && animation != "none" {
+            let fade = (shot.duration / 2.0).min(0.4).max(0.04);
+            let next = format!("[vfx{fx}]");
+            fx += 1;
+            filters.push(format!(
+                "{video_label}fade=t=in:st=0:d={}{next}",
+                seconds_text(fade)
+            ));
+            video_label = next;
+        }
+    }
+    if let Some((path, _)) = &shot.background_image {
+        let input_index = args.iter().filter(|arg| arg.as_str() == "-i").count();
+        args.push("-i".to_string());
+        args.push(path.display().to_string());
+        let bg = format!("[bg{fx}]");
+        let next = format!("[vfx{fx}]");
+        filters.push(format!(
+            "[{input_index}:v]scale={}:{}:force_original_aspect_ratio=increase,crop={}:{}{bg}",
+            plan.width, plan.height, plan.width, plan.height
+        ));
+        filters.push(format!(
+            "{bg}{video_label}overlay=(W-w)/2:(H-h)/2:shortest=1{next}"
+        ));
+        video_label = next;
+        fx += 1;
+    }
+    if let Some((path, _)) = &shot.logo_path {
+        let input_index = args.iter().filter(|arg| arg.as_str() == "-i").count();
+        args.push("-i".to_string());
+        args.push(path.display().to_string());
+        let scale = shot.logo_scale.unwrap_or(0.2);
+        let logo_width = ((f64::from(plan.width) * scale).round() as u32).max(8);
+        let position = shot.logo_position.as_deref().unwrap_or("bottom-right");
+        let (x, y) = overlay_xy(position);
+        let logo = format!("[logo{fx}]");
+        let next = format!("[vfx{fx}]");
+        filters.push(format!(
+            "[{input_index}:v]scale={logo_width}:-2,format=rgba{logo}"
+        ));
+        filters.push(format!(
+            "{video_label}{logo}overlay={x}:{y}:shortest=1{next}"
+        ));
+        video_label = next;
+        fx += 1;
+    }
+    if let Some(preset) = &shot.motion_preset {
+        if !preset.is_empty() && preset != "none" {
+            let next = format!("[vfx{fx}]");
+            fx += 1;
+            filters.push(format!(
+                "{video_label}zoompan=z='min(1+0.002*on,1.2)':x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':d=1:s={}x{}:fps={},setsar=1{next}",
+                plan.width, plan.height, plan.fps
+            ));
+            video_label = next;
+        }
+    }
+    if video_label != "[v]" {
+        if let Some(map) = maps.iter_mut().find(|label| label.as_str() == "[v]") {
+            *map = video_label;
         }
     }
 
@@ -2205,13 +2422,19 @@ fn overlay_xy(position: &str) -> (&'static str, &'static str) {
 
 /// Fit/scale/pad a frame onto the canvas, then hold it long enough that the intermediate is
 /// exactly `duration` seconds long.
-fn video_chain(plan: &ShotPlan, duration: f64) -> String {
+fn video_chain(plan: &ShotPlan, duration: f64, on_background: bool) -> String {
     let width = plan.width;
     let height = plan.height;
+    let fit = if on_background {
+        format!("scale={width}:{height}:force_original_aspect_ratio=decrease")
+    } else {
+        format!(
+            "scale={width}:{height}:force_original_aspect_ratio=decrease,\
+             pad={width}:{height}:(ow-iw)/2:(oh-ih)/2:color={PAD_COLOUR}"
+        )
+    };
     format!(
-        "scale={width}:{height}:force_original_aspect_ratio=decrease,\
-         pad={width}:{height}:(ow-iw)/2:(oh-ih)/2:color={PAD_COLOUR},\
-         setsar=1,fps={},tpad=stop_mode=clone:stop_duration={}",
+        "{fit},setsar=1,fps={},tpad=stop_mode=clone:stop_duration={}",
         plan.fps,
         seconds_text(duration)
     )
@@ -2267,8 +2490,9 @@ struct Card {
     theme: Theme,
 }
 
-/// The captured theme field set, resolved to concrete colours. The catalogue's default values are
-/// the base; an explicit `theme` object overrides individual fields.
+/// The captured theme field set, resolved to concrete colours and the file assets the card
+/// paints. The catalogue's default values are the base; an explicit `theme` object overrides
+/// individual fields.
 #[derive(Clone)]
 struct Theme {
     /// A solid background; `None` means the gradient below is painted.
@@ -2279,6 +2503,14 @@ struct Theme {
     subtitle: String,
     primary: String,
     accent: String,
+    font_path: Option<PathBuf>,
+    font_bold_path: Option<PathBuf>,
+    logo_path: Option<PathBuf>,
+    logo_position: String,
+    logo_scale: f64,
+    background_image: Option<PathBuf>,
+    animation: Option<String>,
+    theme_name: Option<String>,
 }
 
 impl Default for Theme {
@@ -2291,40 +2523,140 @@ impl Default for Theme {
             subtitle: THEME_SUBTITLE.to_string(),
             primary: THEME_PRIMARY.to_string(),
             accent: THEME_ACCENT.to_string(),
+            font_path: None,
+            font_bold_path: None,
+            logo_path: None,
+            logo_position: "bottom-right".to_string(),
+            logo_scale: 0.2,
+            background_image: None,
+            animation: None,
+            theme_name: None,
         }
     }
 }
 
-impl Theme {
-    /// Parse an explicit `ThemeInput`. A catalogue name, a font file, a logo or a background image
-    /// is refused by name; explicit colours are taken as given.
-    fn parse(value: &Value) -> Result<Self, CapabilityError> {
-        Self::parse_with(value, Self::default())
+fn theme_path(work_dir: &Path, name: &str, field: &str) -> Result<PathBuf, CapabilityError> {
+    if name.is_empty() {
+        return Err(CapabilityError::Invalid(format!(
+            "{field}: must not be empty"
+        )));
     }
+    refuse_remote(name, field)?;
+    process::resolve_input(work_dir, name)
+}
 
+impl Theme {
     /// Parse an explicit `ThemeInput` on top of a base theme (a resolved catalogue entry). Fields
     /// the request does not name keep the base value, so a catalogue theme and an explicit
     /// override compose instead of one silently replacing the other.
-    fn parse_with(value: &Value, base: Self) -> Result<Self, CapabilityError> {
+    fn parse_with(
+        value: &Value,
+        base: Self,
+        work_dir: &Path,
+        catalogue: Option<&Catalogue>,
+    ) -> Result<Self, CapabilityError> {
         let map = value
             .as_object()
             .ok_or_else(|| CapabilityError::Invalid("theme must be an object".to_string()))?;
         let mut theme = base;
+        if let Some(name_value) = map.get("theme_name").filter(|value| !value.is_null()) {
+            let name = name_value
+                .as_str()
+                .filter(|name| !name.is_empty())
+                .ok_or_else(|| {
+                    CapabilityError::Invalid(
+                        "theme.theme_name must be a non-empty string".to_string(),
+                    )
+                })?;
+            let entry = Catalogue::entry(catalogue, "themes", "theme.theme_name", name)?;
+            let mut cleaned = entry.clone();
+            if let Some(object) = cleaned.as_object_mut() {
+                object.remove("theme_name");
+            }
+            theme = Self::parse_with(&cleaned, theme, work_dir, catalogue)?;
+            theme.theme_name = Some(name.to_string());
+        }
         let mut solid = false;
         let mut gradient = false;
         for (key, value) in map {
             match key.as_str() {
-                "theme_name" => non_null_refuse(value, code::THEME, "theme.theme_name")?,
+                "theme_name" => {}
                 "font_path" | "font_bold_path" => {
-                    non_null_refuse(value, code::FONT, &format!("theme.{key}"))?;
+                    if !value.is_null() {
+                        let name = value.as_str().ok_or_else(|| {
+                            CapabilityError::Invalid(format!("theme.{key}: must be a string"))
+                        })?;
+                        let path = theme_path(work_dir, name, &format!("theme.{key}"))?;
+                        if key == "font_path" {
+                            theme.font_path = Some(path);
+                        } else {
+                            theme.font_bold_path = Some(path);
+                        }
+                    }
                 }
-                "logo_path" | "logo_position" | "logo_scale" => {
-                    non_null_refuse(value, code::LOGO, &format!("theme.{key}"))?;
+                "logo_path" => {
+                    if !value.is_null() {
+                        let name = value.as_str().ok_or_else(|| {
+                            CapabilityError::Invalid(
+                                "theme.logo_path: must be a string".to_string(),
+                            )
+                        })?;
+                        theme.logo_path = Some(theme_path(work_dir, name, "theme.logo_path")?);
+                    }
+                }
+                "logo_position" => {
+                    if !value.is_null() {
+                        let text = value.as_str().ok_or_else(|| {
+                            CapabilityError::Invalid(
+                                "theme.logo_position: must be a string".to_string(),
+                            )
+                        })?;
+                        if !matches!(
+                            text,
+                            "top-left" | "top-right" | "bottom-left" | "bottom-right" | "center"
+                        ) {
+                            return Err(CapabilityError::Invalid(
+                                "theme.logo_position: must be one of top-left, top-right, \
+                                 bottom-left, bottom-right, center"
+                                    .to_string(),
+                            ));
+                        }
+                        theme.logo_position = text.to_string();
+                    }
+                }
+                "logo_scale" => {
+                    if !value.is_null() {
+                        theme.logo_scale = value
+                            .as_f64()
+                            .filter(|scale| *scale > 0.0 && *scale <= 1.0)
+                            .ok_or_else(|| {
+                                CapabilityError::Invalid(
+                                    "theme.logo_scale: must be a number in (0, 1]".to_string(),
+                                )
+                            })?;
+                    }
                 }
                 "background_image" => {
-                    non_null_refuse(value, code::BACKGROUND_IMAGE, "theme.background_image")?;
+                    if !value.is_null() {
+                        let name = value.as_str().ok_or_else(|| {
+                            CapabilityError::Invalid(
+                                "theme.background_image: must be a string".to_string(),
+                            )
+                        })?;
+                        theme.background_image =
+                            Some(theme_path(work_dir, name, "theme.background_image")?);
+                    }
                 }
-                "animation" => non_null_refuse(value, code::ANIMATION, "theme.animation")?,
+                "animation" => {
+                    if !value.is_null() {
+                        let text = value.as_str().ok_or_else(|| {
+                            CapabilityError::Invalid(
+                                "theme.animation: must be a string".to_string(),
+                            )
+                        })?;
+                        theme.animation = Some(text.to_string());
+                    }
+                }
                 "background_color" => {
                     if !value.is_null() {
                         theme.background = Some(colour(value, "theme.background_color")?);
@@ -2408,26 +2740,12 @@ async fn produce_title_card(
     map: &Map<String, Value>,
     config: &Config,
 ) -> Result<Value, CapabilityError> {
-    let mut theme = Theme::default();
-    for (key, value) in map {
+    for key in map.keys() {
         match key.as_str() {
             "title" | "subtitle" | "width" | "height" | "duration" | "bullet_points" | "name"
-            | "fps" => {}
-            "theme" => {
-                if !value.is_null() {
-                    theme = Theme::parse(value)?;
-                }
-            }
-            // The captured schema says these two are inert on this route; the animation name is a
-            // catalogue reference, and `chapter` has no captured rendering rule.
-            "background_image" => {
-                non_null_refuse(value, code::BACKGROUND_IMAGE, "background_image")?;
-            }
-            "logo_path" | "logo_position" | "logo_scale" => {
-                non_null_refuse(value, code::LOGO, key)?;
-            }
-            "animation" => non_null_refuse(value, code::ANIMATION, "animation")?,
-            "chapter" => non_null_refuse(value, code::CHAPTER, "chapter")?,
+            | "fps" | "theme" | "theme_name" | "background_image" | "logo_path"
+            | "logo_position" | "logo_scale" | "animation" | "chapter" | "webhook_url"
+            | "webhook_secret" | "template_id" | "catalogue" => {}
             other => {
                 return Err(CapabilityError::Invalid(format!(
                     "unknown parameter {other:?}"
@@ -2435,6 +2753,80 @@ async fn produce_title_card(
             }
         }
     }
+
+    let catalogue = Catalogue::parse(map.get("catalogue"))?;
+    let mut theme = Theme::default();
+
+    let template_id = optional_text(map, "template_id")?;
+    if let Some(name) = &template_id {
+        let entry = Catalogue::entry(catalogue.as_ref(), "templates", "template_id", name)?;
+        if let Some(theme_name) = entry.get("theme_name").and_then(Value::as_str) {
+            let theme_entry =
+                Catalogue::entry(catalogue.as_ref(), "themes", "theme_name", theme_name)?;
+            theme = Theme::parse_with(theme_entry, theme, &config.work_dir, catalogue.as_ref())?;
+            theme.theme_name = Some(theme_name.to_string());
+        }
+        if let Some(theme_config) = entry.get("theme").filter(|value| !value.is_null()) {
+            theme = Theme::parse_with(theme_config, theme, &config.work_dir, catalogue.as_ref())?;
+        }
+    }
+    if let Some(name) = optional_text(map, "theme_name")? {
+        let entry = Catalogue::entry(catalogue.as_ref(), "themes", "theme_name", &name)?;
+        theme = Theme::parse_with(entry, theme, &config.work_dir, catalogue.as_ref())?;
+        theme.theme_name = Some(name);
+    }
+    if let Some(value) = map.get("theme").filter(|value| !value.is_null()) {
+        theme = Theme::parse_with(value, theme, &config.work_dir, catalogue.as_ref())?;
+    }
+    // Top-level convenience fields override the resolved theme.
+    if let Some(value) = map.get("background_image").filter(|value| !value.is_null()) {
+        let name = value.as_str().ok_or_else(|| {
+            CapabilityError::Invalid("background_image must be a string".to_string())
+        })?;
+        theme.background_image = Some(theme_path(&config.work_dir, name, "background_image")?);
+    }
+    if let Some(value) = map.get("logo_path").filter(|value| !value.is_null()) {
+        let name = value
+            .as_str()
+            .ok_or_else(|| CapabilityError::Invalid("logo_path must be a string".to_string()))?;
+        theme.logo_path = Some(theme_path(&config.work_dir, name, "logo_path")?);
+    }
+    if let Some(value) = map.get("logo_position").filter(|value| !value.is_null()) {
+        let text = value.as_str().ok_or_else(|| {
+            CapabilityError::Invalid("logo_position must be a string".to_string())
+        })?;
+        if !matches!(
+            text,
+            "top-left" | "top-right" | "bottom-left" | "bottom-right" | "center"
+        ) {
+            return Err(CapabilityError::Invalid(
+                "logo_position: must be one of top-left, top-right, bottom-left, bottom-right, center"
+                    .to_string(),
+            ));
+        }
+        theme.logo_position = text.to_string();
+    }
+    if let Some(value) = map.get("logo_scale").filter(|value| !value.is_null()) {
+        theme.logo_scale = value
+            .as_f64()
+            .filter(|scale| *scale > 0.0 && *scale <= 1.0)
+            .ok_or_else(|| {
+                CapabilityError::Invalid("logo_scale: must be a number in (0, 1]".to_string())
+            })?;
+    }
+    if let Some(value) = map.get("animation").filter(|value| !value.is_null()) {
+        let text = value
+            .as_str()
+            .ok_or_else(|| CapabilityError::Invalid("animation must be a string".to_string()))?;
+        theme.animation = Some(text.to_string());
+    }
+    let chapter =
+        match map.get("chapter").filter(|value| !value.is_null()) {
+            None => None,
+            Some(value) => Some(value.as_i64().ok_or_else(|| {
+                CapabilityError::Invalid("chapter must be an integer".to_string())
+            })?),
+        };
 
     let title = map
         .get("title")
@@ -2474,12 +2866,68 @@ async fn produce_title_card(
         bullets,
         theme,
     };
+    if let Some(animation) = card.theme.animation.clone() {
+        let frames_dir = config.work_dir.join("produce-card-frames");
+        let _ = std::fs::remove_dir_all(&frames_dir);
+        std::fs::create_dir_all(&frames_dir).map_err(|error| {
+            CapabilityError::Failed(format!("cannot create {frames_dir:?}: {error}"))
+        })?;
+        let chrome = Chrome::new(config);
+        let frame_count = (duration * f64::from(fps)).round().max(1.0) as u64;
+        let duration_ms = duration * 1000.0;
+        for frame in 0..frame_count {
+            let time_ms = frame as f64 * 1000.0 / f64::from(fps);
+            let mut document = card_html(&card, width, height);
+            document = inject_head(
+                &document,
+                &format!(
+                    "<script>window.__CONVEYOR_CARD_ANIMATION = {};                      window.__CONVEYOR_CARD_DURATION_MS = {duration_ms:.3};                      window.__CONVEYOR_CARD_TIME_MS = {time_ms:.3};</script>",
+                    script_safe(&json!(animation))
+                ),
+            );
+            document = inject_tail(
+                &document,
+                "<script>if (typeof window.__conveyorCard === 'function') {                  window.__conveyorCard(window.__CONVEYOR_CARD_TIME_MS); }</script>",
+            );
+            let page = config.work_dir.join("produce-card.html");
+            std::fs::write(&page, document).map_err(|error| {
+                CapabilityError::Failed(format!("cannot write the card page {page:?}: {error}"))
+            })?;
+            let png = frames_dir.join(format!("frame-{:04}.png", frame + 1));
+            chrome.screenshot(&page, &png, width, height).await?;
+        }
+        let output = config.out_dir.join(&name);
+        encode_frames(&frames_dir, fps, DEFAULT_CRF, &output, "mp4", false, false).await?;
+        let bytes = read_output(&output)?;
+        let mut result = json!({
+            "status": "completed",
+            "mode": "title_card",
+            "output": name,
+            "content_type": "video/mp4",
+            "bytes": bytes.len(),
+            "sha256": hex(&Sha256::digest(&bytes)),
+            "width": width,
+            "height": height,
+            "fps": fps,
+            "duration_seconds": round(duration),
+            "animation": animation,
+        });
+        if let Some(template_id) = template_id {
+            result["template_id"] = json!(template_id);
+        }
+        if let Some(theme_name) = card.theme.theme_name.clone() {
+            result["theme_name"] = json!(theme_name);
+        }
+        if let Some(chapter) = chapter {
+            result["chapter"] = json!(chapter);
+        }
+        return Ok(result);
+    }
     let png = render_card(&card, width, height, config).await?;
     let output = config.out_dir.join(&name);
     encode_still(&png, duration, fps, DEFAULT_CRF, &output).await?;
     let bytes = read_output(&output)?;
-
-    Ok(json!({
+    let mut result = json!({
         "status": "completed",
         "mode": "title_card",
         "output": name,
@@ -2490,7 +2938,38 @@ async fn produce_title_card(
         "height": height,
         "fps": fps,
         "duration_seconds": round(duration),
-    }))
+    });
+    if let Some(template_id) = template_id {
+        result["template_id"] = json!(template_id);
+    }
+    if let Some(theme_name) = card.theme.theme_name.clone() {
+        result["theme_name"] = json!(theme_name);
+    }
+    if let Some(chapter) = chapter {
+        result["chapter"] = json!(chapter);
+    }
+    Ok(result)
+}
+
+fn file_url(path: &Path) -> String {
+    url::Url::from_file_path(path)
+        .map(|url| url.to_string())
+        .unwrap_or_else(|_| format!("file://{}", path.display()))
+}
+
+fn css_url(path: &Path) -> String {
+    file_url(path).replace('\'', "%27").replace('"', "%22")
+}
+
+/// The position CSS for a logo placed at a named corner.
+fn logo_position_css(position: &str) -> &'static str {
+    match position {
+        "top-left" => "top: 4%; left: 4%;",
+        "top-right" => "top: 4%; right: 4%;",
+        "bottom-left" => "bottom: 4%; left: 4%;",
+        "bottom-right" => "bottom: 4%; right: 4%;",
+        _ => "top: 50%; left: 50%; transform: translate(-50%, -50%);",
+    }
 }
 
 /// The card page. The capture pins the theme field set and the default theme's values, not the
@@ -2519,24 +2998,81 @@ fn card_html(card: &Card, width: u32, height: u32) -> String {
         format!("<ul class=\"bullets\">{items}</ul>")
     };
 
+    let mut font_faces = String::new();
+    let mut body_font =
+        "system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif".to_string();
+    let mut title_font = body_font.clone();
+    if let Some(path) = &card.theme.font_path {
+        font_faces.push_str(&format!(
+            "@font-face {{ font-family: 'ConveyorCard'; src: url('{}'); }}\n",
+            css_url(path)
+        ));
+        body_font = "'ConveyorCard', system-ui, sans-serif".to_string();
+        title_font = body_font.clone();
+    }
+    if let Some(path) = &card.theme.font_bold_path {
+        font_faces.push_str(&format!(
+            "@font-face {{ font-family: 'ConveyorCardBold'; src: url('{}'); font-weight: 700; }}\n",
+            css_url(path)
+        ));
+        title_font = "'ConveyorCardBold', 'ConveyorCard', system-ui, sans-serif".to_string();
+    }
+
+    let background = match &card.theme.background_image {
+        Some(path) => format!(
+            "url('{}') center / cover no-repeat, {}",
+            css_url(path),
+            card.theme.background()
+        ),
+        None => card.theme.background(),
+    };
+
+    let logo = match &card.theme.logo_path {
+        Some(path) => {
+            let logo_width = ((width as f64) * card.theme.logo_scale).round().max(8.0) as u32;
+            format!(
+                "<img class=\"logo\" src=\"{}\" style=\"width: {logo_width}px;\" alt=\"\">",
+                css_url(path)
+            )
+        }
+        None => String::new(),
+    };
+    let logo_style = logo_position_css(&card.theme.logo_position);
+
     format!(
         "<!doctype html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n\
          <style>\n\
+         {font_faces}\
          html, body {{ margin: 0; width: 100%; height: 100%; }}\n\
-         body {{ background: {}; display: flex; align-items: center; justify-content: center; \
-         font-family: system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif; }}\n\
-         .card {{ width: 80%; text-align: center; }}\n\
-         h1 {{ margin: 0; font-size: {title_px}px; line-height: 1.15; color: {}; }}\n\
+         body {{ background: {background}; display: flex; align-items: center; justify-content: center; \
+         font-family: {body_font}; position: relative; overflow: hidden; }}\n\
+         .card {{ width: 80%; text-align: center; will-change: transform, opacity; }}\n\
+         h1 {{ margin: 0; font-size: {title_px}px; line-height: 1.15; color: {}; font-family: {title_font}; }}\n\
          .rule {{ width: {rule_width}px; height: {rule_height}px; margin: {gap}px auto; \
          background: {}; }}\n\
          .subtitle {{ margin: 0; font-size: {subtitle_px}px; color: {}; }}\n\
          .bullets {{ list-style: disc inside; margin: {gap}px 0 0; padding: 0; \
          font-size: {bullet_px}px; color: {}; }}\n\
          .bullets li::marker {{ color: {}; }}\n\
-         </style>\n</head>\n<body>\n<div class=\"card\">\n\
+         .logo {{ position: absolute; {logo_style} }}\n\
+         </style>\n</head>\n<body>\n{logo}\n<div class=\"card\" id=\"card\">\n\
          <h1>{}</h1>\n<div class=\"rule\"></div>\n{subtitle}\n{bullets}\n\
-         </div>\n</body>\n</html>\n",
-        card.theme.background(),
+         </div>\n<script>\n\
+         window.__conveyorCard = function(t) {{\n\
+           var el = document.getElementById('card'); if (!el) return;\n\
+           var name = window.__CONVEYOR_CARD_ANIMATION || '';\n\
+           var duration = window.__CONVEYOR_CARD_DURATION_MS || 1000;\n\
+           var p = Math.max(0, Math.min(1, t / duration));\n\
+           if (name.indexOf('slide') >= 0) {{\n\
+             el.style.transform = 'translateX(' + ((1 - p) * 120) + 'px)';\n\
+             el.style.opacity = String(p);\n\
+           }} else if (name.indexOf('zoom') >= 0 || name.indexOf('scale') >= 0 || name.indexOf('ken') >= 0) {{\n\
+             el.style.transform = 'scale(' + (0.8 + 0.2 * p) + ')';\n\
+             el.style.opacity = String(p);\n\
+           }} else if (name.length > 0) {{\n\
+             el.style.opacity = String(p);\n\
+           }}\n\
+         }};\n\n</script>\n</body>\n</html>\n",
         card.theme.text,
         card.theme.primary,
         card.theme.subtitle,
@@ -2571,51 +3107,11 @@ async fn produce_animation(
     map: &Map<String, Value>,
     config: &Config,
 ) -> Result<Value, CapabilityError> {
-    for (key, value) in map {
+    for key in map.keys() {
         match key.as_str() {
-            "part_id" | "html" | "duration_ms" | "fps" | "width" | "height" | "params" | "name" => {
-            }
-            "template_id" => non_null_refuse(value, code::TEMPLATE, "template_id")?,
-            "quality_preset" => non_null_refuse(value, code::PRESET, "quality_preset")?,
-            "webhook_url" => non_null_refuse(value, code::WEBHOOK, "webhook_url")?,
-            "transparent" => match value.as_bool() {
-                None if value.is_null() => {}
-                Some(true) => {
-                    return Err(refuse(
-                        code::TRANSPARENT,
-                        "transparent=true needs a VP9 alpha encode, which is not implemented",
-                    ));
-                }
-                Some(false) => {}
-                None => {
-                    return Err(CapabilityError::Invalid(
-                        "transparent must be a boolean".to_string(),
-                    ));
-                }
-            },
-            "output_format" => match value.as_str() {
-                Some("mp4") => {}
-                Some("webm" | "gif") => {
-                    return Err(refuse(
-                        code::OUTPUT_FORMAT,
-                        format!(
-                            "output_format={:?} is not implemented; only mp4 is produced",
-                            value.as_str().unwrap_or_default()
-                        ),
-                    ));
-                }
-                Some(other) => {
-                    return Err(CapabilityError::Invalid(format!(
-                        "output_format: {other:?} is not one of mp4, webm, gif"
-                    )));
-                }
-                None if value.is_null() => {}
-                None => {
-                    return Err(CapabilityError::Invalid(
-                        "output_format must be a string".to_string(),
-                    ));
-                }
-            },
+            "part_id" | "html" | "duration_ms" | "fps" | "width" | "height" | "params" | "name"
+            | "template_id" | "quality_preset" | "webhook_url" | "webhook_secret"
+            | "transparent" | "output_format" | "theme_name" | "animation" | "catalogue" => {}
             other => {
                 return Err(CapabilityError::Invalid(format!(
                     "unknown parameter {other:?}"
@@ -2623,6 +3119,119 @@ async fn produce_animation(
             }
         }
     }
+
+    let catalogue = Catalogue::parse(map.get("catalogue"))?;
+    let template_id = optional_text(map, "template_id")?;
+    let html_value = map.get("html").filter(|value| !value.is_null());
+    if template_id.is_some() && html_value.is_some() {
+        return Err(CapabilityError::Invalid(
+            "pass either html or template_id, not both".to_string(),
+        ));
+    }
+    let template_entry = match &template_id {
+        Some(name) => Some(Catalogue::entry(
+            catalogue.as_ref(),
+            "templates",
+            "template_id",
+            name,
+        )?),
+        None => None,
+    };
+    let html_owned: String = match (html_value, template_entry) {
+        (Some(value), None) => {
+            let text = value.as_str().ok_or_else(|| {
+                CapabilityError::Invalid("html: Input should be a valid string".to_string())
+            })?;
+            if text.is_empty() {
+                return Err(CapabilityError::Invalid(
+                    "html: String should have at least 1 character".to_string(),
+                ));
+            }
+            text.to_string()
+        }
+        (None, Some(entry)) => {
+            let from_entry = entry
+                .get("html")
+                .and_then(Value::as_str)
+                .or_else(|| entry.get("template").and_then(Value::as_str))
+                .or_else(|| entry.get("layout").and_then(Value::as_str))
+                .filter(|text| !text.is_empty());
+            match from_entry {
+                Some(text) => text.to_string(),
+                None => {
+                    return Err(CapabilityError::Invalid(
+                        "template_id entry carries no html/layout string to render".to_string(),
+                    ));
+                }
+            }
+        }
+        _ => {
+            return Err(CapabilityError::Invalid(
+                "html: one of html or template_id is required".to_string(),
+            ));
+        }
+    };
+    if html_owned.chars().count() > MAX_HTML_CHARS {
+        return Err(CapabilityError::Invalid(format!(
+            "html: String should have at most {MAX_HTML_CHARS} characters"
+        )));
+    }
+    let html = html_owned.as_str();
+
+    let theme_name = optional_text(map, "theme_name")?;
+    if let Some(name) = &theme_name {
+        let entry = Catalogue::entry(catalogue.as_ref(), "themes", "theme_name", name)?;
+        let _ = Theme::parse_with(
+            entry,
+            Theme::default(),
+            &config.work_dir,
+            catalogue.as_ref(),
+        )?;
+    }
+    let animation = optional_text(map, "animation")?;
+
+    let quality = match map.get("quality_preset").filter(|value| !value.is_null()) {
+        Some(value) => quality_preset(value, "quality_preset")?,
+        None => None,
+    };
+    let crf = quality.as_ref().map(|(_, crf)| *crf).unwrap_or(DEFAULT_CRF);
+
+    let transparent = match map.get("transparent") {
+        None | Some(Value::Null) => false,
+        Some(Value::Bool(value)) => *value,
+        Some(_) => {
+            return Err(CapabilityError::Invalid(
+                "transparent must be a boolean".to_string(),
+            ));
+        }
+    };
+    let explicit_format = match map.get("output_format") {
+        None | Some(Value::Null) => None,
+        Some(Value::String(format)) if matches!(format.as_str(), "mp4" | "webm" | "gif") => {
+            Some(format.clone())
+        }
+        Some(Value::String(other)) => {
+            return Err(CapabilityError::Invalid(format!(
+                "output_format: {other:?} is not one of mp4, webm, gif"
+            )));
+        }
+        Some(_) => {
+            return Err(CapabilityError::Invalid(
+                "output_format must be a string".to_string(),
+            ));
+        }
+    };
+    let output_format = match (transparent, explicit_format) {
+        (true, Some(format)) if format != "webm" => {
+            return Err(CapabilityError::Invalid(
+                "transparent=true needs a webm container; output_format mp4 and gif cannot carry alpha"
+                    .to_string(),
+            ));
+        }
+        (true, _) => "webm".to_string(),
+        (false, Some(format)) => format,
+        (false, None) => "mp4".to_string(),
+    };
 
     let part_id = map
         .get("part_id")
@@ -2638,36 +3247,11 @@ async fn produce_animation(
             "part_id: must match ^[a-zA-Z0-9_.-]+$ and be at most 128 characters".to_string(),
         ));
     }
-    let html = match map.get("html").filter(|value| !value.is_null()) {
-        Some(value) => {
-            let text = value.as_str().ok_or_else(|| {
-                CapabilityError::Invalid("html: Input should be a valid string".to_string())
-            })?;
-            if text.is_empty() {
-                return Err(CapabilityError::Invalid(
-                    "html: String should have at least 1 character".to_string(),
-                ));
-            }
-            text
-        }
-        None => {
-            return Err(CapabilityError::Invalid(
-                "html: one of html or template_id is required (and template_id needs a catalogue \
-                 this executor does not carry)"
-                    .to_string(),
-            ));
-        }
-    };
-    if html.chars().count() > MAX_HTML_CHARS {
-        return Err(CapabilityError::Invalid(format!(
-            "html: String should have at most {MAX_HTML_CHARS} characters"
-        )));
-    }
 
     let fps = cadence(map, 60)?;
     let width = bounded_dimension(map, "width", DEFAULT_HEIGHT, 64, 7680)?;
     let height = bounded_dimension(map, "height", DEFAULT_HEIGHT, 64, 4320)?;
-    let name = output_name(map)?;
+    let (name, content_type) = animation_output_name(map, &output_format)?;
     let injected_params = match map.get("params").filter(|value| !value.is_null()) {
         None => None,
         Some(value) => {
@@ -2725,7 +3309,21 @@ async fn produce_animation(
         }
         let call = format!(
             "<script>(function(){{function go(){{if(typeof window.render === 'function'){{\
-             window.render({time_ms:.3});}}}}if(document.readyState === 'loading'){{\
+             window.render({time_ms:.3});}}",
+        );
+        let animation_style = match &animation {
+            Some(name) => format!(
+                "var p=Math.max(0,Math.min(1,{time_ms:.3}/{duration_ms}));\
+                 var s=document.body.style; var n={};\
+                 if(n.indexOf('slide')>=0){{s.transform='translateX('+((1-p)*60)+'px)';s.opacity=String(p);}}\
+                 else if(n.indexOf('zoom')>=0||n.indexOf('scale')>=0||n.indexOf('ken')>=0){{s.transform='scale('+(0.85+0.15*p)+')';s.opacity=String(p);}}\
+                 else if(n.length>0){{s.opacity=String(p);}}",
+                script_safe(&json!(name))
+            ),
+            None => String::new(),
+        };
+        let call = format!(
+            "{call}{animation_style}}}if(document.readyState === 'loading'){{\
              document.addEventListener('DOMContentLoaded', go);}}else{{go();}}}})();</script>"
         );
         document = inject_tail(&document, &call);
@@ -2733,59 +3331,31 @@ async fn produce_animation(
             CapabilityError::Failed(format!("cannot write the frame page {page:?}: {error}"))
         })?;
         let png = frames_dir.join(format!("frame-{:04}.png", frame + 1));
-        chrome.screenshot(&page, &png, width, height).await?;
+        chrome
+            .screenshot_with(&page, &png, width, height, transparent)
+            .await?;
     }
 
     let output = config.out_dir.join(&name);
-    let args = strings(&[
-        "-y",
-        "-hide_banner",
-        "-loglevel",
-        "error",
-        "-framerate",
-        &fps.to_string(),
-        "-i",
-        &frames_dir.join("frame-%04d.png").display().to_string(),
-        "-f",
-        "lavfi",
-        "-i",
-        "anullsrc=r=48000:cl=stereo",
-        "-c:v",
-        "libx264",
-        "-preset",
-        "veryfast",
-        "-crf",
-        &DEFAULT_CRF.to_string(),
-        "-pix_fmt",
-        "yuv420p",
-        "-c:a",
-        "aac",
-        "-b:a",
-        "128k",
-        "-ar",
-        "48000",
-        "-ac",
-        "2",
-        "-shortest",
-        "-movflags",
-        "+faststart",
-        &output.display().to_string(),
-    ]);
-    let finished = process::run("ffmpeg", &args).await?;
-    if !finished.ok() {
-        return Err(CapabilityError::Failed(format!(
-            "ffmpeg could not encode the animation: {}",
-            finished.tail()
-        )));
-    }
+    encode_frames(
+        &frames_dir,
+        fps,
+        crf,
+        &output,
+        &output_format,
+        transparent,
+        output_format == "mp4",
+    )
+    .await?;
     let bytes = read_output(&output)?;
 
-    Ok(json!({
+    let mut result = json!({
         "status": "completed",
         "mode": "animation",
         "part_id": part_id,
         "output": name,
-        "content_type": "video/mp4",
+        "content_type": content_type,
+        "output_format": output_format,
         "bytes": bytes.len(),
         "sha256": hex(&Sha256::digest(&bytes)),
         "width": width,
@@ -2793,7 +3363,23 @@ async fn produce_animation(
         "fps": fps,
         "frames": frame_count,
         "duration_seconds": round(frame_count as f64 / f64::from(fps)),
-    }))
+    });
+    if let Some(template_id) = template_id {
+        result["template_id"] = json!(template_id);
+    }
+    if let Some((name, _)) = quality {
+        result["quality_preset"] = json!(name);
+    }
+    if let Some(theme_name) = theme_name {
+        result["theme_name"] = json!(theme_name);
+    }
+    if let Some(animation) = animation {
+        result["animation"] = json!(animation);
+    }
+    if transparent {
+        result["transparent"] = json!(true);
+    }
+    Ok(result)
 }
 
 /// Read the page's own `window.RENDER_DURATION_MS`: the captured schema's documented fallback
@@ -2901,6 +3487,18 @@ impl Chrome {
         width: u32,
         height: u32,
     ) -> Result<(), CapabilityError> {
+        self.screenshot_with(page, output, width, height, false)
+            .await
+    }
+
+    async fn screenshot_with(
+        &self,
+        page: &Path,
+        output: &Path,
+        width: u32,
+        height: u32,
+        transparent: bool,
+    ) -> Result<(), CapabilityError> {
         // One retry, and the reason is measured rather than defensive: the lock above is
         // per-process, so two test binaries (nextest runs each test in its own process) still
         // launch Chromium at the same moment, and under that contention the browser's own
@@ -2909,13 +3507,15 @@ impl Chrome {
         // page error fails twice and is reported.
         let mut last = String::new();
         for _ in 0..2 {
-            let finished = self
-                .run(vec![
-                    format!("--window-size={width},{height}"),
-                    format!("--screenshot={}", output.display()),
-                    format!("file://{}", page.display()),
-                ])
-                .await?;
+            let mut extra = vec![
+                format!("--window-size={width},{height}"),
+                format!("--screenshot={}", output.display()),
+                format!("file://{}", page.display()),
+            ];
+            if transparent {
+                extra.push("--default-background-color=00000000".to_string());
+            }
+            let finished = self.run(extra).await?;
             if !finished.ok() {
                 last = finished.tail();
                 continue;
@@ -3100,6 +3700,150 @@ fn non_null_refuse(value: &Value, code: &str, field: &str) -> Result<(), Capabil
 
 fn refuse(code: &str, message: impl Into<String>) -> CapabilityError {
     CapabilityError::refused(code, message)
+}
+
+/// The animation output name and media type for a chosen container.
+fn animation_output_name(
+    map: &Map<String, Value>,
+    format: &str,
+) -> Result<(String, &'static str), CapabilityError> {
+    let raw = match map.get("name").filter(|value| !value.is_null()) {
+        None => None,
+        Some(value) => {
+            let name = value
+                .as_str()
+                .ok_or_else(|| CapabilityError::Invalid("name must be a string".to_string()))?;
+            if name.is_empty()
+                || name.contains('%')
+                || Path::new(name).file_name().and_then(|part| part.to_str()) != Some(name)
+            {
+                return Err(CapabilityError::Invalid(
+                    "name must be a bare file name, not a path".to_string(),
+                ));
+            }
+            Some(name.to_string())
+        }
+    };
+    let base = match raw {
+        None => "produce".to_string(),
+        Some(name) => {
+            let lowered = name.to_ascii_lowercase();
+            for suffix in [".mp4", ".webm", ".gif"] {
+                if lowered.ends_with(suffix) {
+                    return Ok((
+                        format!("{}{}", &name[..name.len() - suffix.len()], format),
+                        match format {
+                            "webm" => "video/webm",
+                            "gif" => "image/gif",
+                            _ => "video/mp4",
+                        },
+                    ));
+                }
+            }
+            name
+        }
+    };
+    let content_type = match format {
+        "webm" => "video/webm",
+        "gif" => "image/gif",
+        _ => "video/mp4",
+    };
+    Ok((format!("{base}.{format}"), content_type))
+}
+
+/// Encode a PNG frame sequence into the requested container. `transparent` selects VP9's
+/// yuva420p alpha plane for webm; mp4 and gif cannot carry an alpha plane.
+#[allow(clippy::too_many_arguments)]
+async fn encode_frames(
+    frames_dir: &Path,
+    fps: u32,
+    crf: u32,
+    output: &Path,
+    format: &str,
+    transparent: bool,
+    with_silent_audio: bool,
+) -> Result<(), CapabilityError> {
+    let fps_text = fps.to_string();
+    let pattern = frames_dir.join("frame-%04d.png").display().to_string();
+    let mut args = strings(&[
+        "-y",
+        "-hide_banner",
+        "-loglevel",
+        "error",
+        "-framerate",
+        &fps_text,
+        "-i",
+        &pattern,
+    ]);
+    if format == "mp4" && with_silent_audio {
+        args.extend(strings(&[
+            "-f",
+            "lavfi",
+            "-i",
+            "anullsrc=r=48000:cl=stereo",
+        ]));
+    }
+    let crf_text = crf.to_string();
+    match format {
+        "webm" => {
+            args.extend(strings(&[
+                "-c:v",
+                "libvpx-vp9",
+                "-b:v",
+                "0",
+                "-crf",
+                &crf_text,
+                "-pix_fmt",
+                if transparent { "yuva420p" } else { "yuv420p" },
+                "-r",
+                &fps_text,
+            ]));
+            if transparent {
+                args.extend(strings(&["-auto-alt-ref", "0"]));
+            }
+            args.extend(strings(&["-an"]));
+        }
+        "gif" => {
+            args.extend(strings(&[
+                "-vf",
+                "split[s0][s1];[s0]palettegen[p];[s1][p]paletteuse",
+                "-r",
+                &fps_text,
+                "-loop",
+                "0",
+            ]));
+        }
+        _ => {
+            args.extend(strings(&[
+                "-c:v", "libx264", "-preset", "veryfast", "-crf", &crf_text, "-pix_fmt", "yuv420p",
+                "-r", &fps_text,
+            ]));
+            if with_silent_audio {
+                args.extend(strings(&[
+                    "-c:a",
+                    "aac",
+                    "-b:a",
+                    "128k",
+                    "-ar",
+                    "48000",
+                    "-ac",
+                    "2",
+                    "-shortest",
+                ]));
+            }
+            args.push("-movflags".to_string());
+            args.push("+faststart".to_string());
+        }
+    }
+    args.push(output.display().to_string());
+    let finished = process::run("ffmpeg", &args).await?;
+    if !finished.ok() {
+        return Err(CapabilityError::Failed(format!(
+            "ffmpeg could not encode the {format} output: {}",
+            finished.tail()
+        )));
+    }
+    Ok(())
 }
 
 /// A file name that must stay a bare name: the executor writes it under `out_dir`.
@@ -3706,154 +4450,5 @@ mod tests {
             "recordings": [],
             "llm_config": {"model": "x"}
         })
-    );
-    refused_by_name!(
-        a_webhook_is_refused_by_name,
-        code::WEBHOOK,
-        json!({
-            "shot_list": {"parts": [{"id": "s1"}]},
-            "recordings": [],
-            "webhook_url": "https://example.test/hook"
-        })
-    );
-
-    // Shot-list parts.
-    refused_by_name!(
-        a_background_image_is_refused_by_name,
-        code::BACKGROUND_IMAGE,
-        json!({
-            "shot_list": {"parts": [{"id": "s1", "background_image": "bg.png"}]},
-            "recordings": []
-        })
-    );
-    refused_by_name!(
-        a_logo_is_refused_by_name,
-        code::LOGO,
-        json!({
-            "shot_list": {"parts": [{"id": "s1", "logo_path": "logo.png"}]},
-            "recordings": []
-        })
-    );
-    refused_by_name!(
-        ai_generation_is_refused_by_name,
-        code::AI_GENERATION,
-        json!({
-            "shot_list": {"parts": [{"id": "s1", "ai_prompt": "a hero image"}]},
-            "recordings": []
-        })
-    );
-    refused_by_name!(
-        an_asset_reference_is_refused_by_name,
-        code::ASSET_REFERENCE,
-        json!({
-            "shot_list": {"parts": [{"id": "s1", "asset_id": "asset-1"}]},
-            "recordings": []
-        })
-    );
-    refused_by_name!(
-        a_motion_preset_is_refused_by_name,
-        code::MOTION_PRESET,
-        json!({
-            "shot_list": {"parts": [{"id": "s1", "motion_preset": "kenburns"}]},
-            "recordings": []
-        })
-    );
-    refused_by_name!(
-        a_chapter_is_refused_by_name,
-        code::CHAPTER,
-        json!({
-            "shot_list": {"parts": [{"id": "s1", "chapter": 1}]},
-            "recordings": []
-        })
-    );
-    refused_by_name!(
-        an_animation_name_is_refused_by_name,
-        code::ANIMATION,
-        json!({
-            "shot_list": {"parts": [{"id": "s1", "animation": "slide-in"}]},
-            "recordings": []
-        })
-    );
-    refused_by_name!(
-        a_slide_role_is_refused_by_name,
-        code::SLIDE_ROLE,
-        json!({
-            "shot_list": {"parts": [{"id": "s1", "slide_role": "hero"}]},
-            "recordings": []
-        })
-    );
-    refused_by_name!(
-        a_clip_type_is_refused_by_name,
-        code::CLIP_TYPE,
-        json!({
-            "shot_list": {"parts": [{"id": "s1", "clip_type": "intro"}]},
-            "recordings": []
-        })
-    );
-    refused_by_name!(
-        provenance_is_refused_by_name,
-        code::PROVENANCE,
-        json!({
-            "shot_list": {"parts": [{"id": "s1", "provenance": {"source": "capture"}}]},
-            "recordings": []
-        })
-    );
-    refused_by_name!(
-        an_approval_status_is_refused_by_name,
-        code::APPROVAL_STATUS,
-        json!({
-            "shot_list": {"parts": [{"id": "s1", "approval_status": "approved"}]},
-            "recordings": []
-        })
-    );
-    refused_by_name!(
-        keeping_ai_audio_is_refused_by_name,
-        code::AI_AUDIO,
-        json!({
-            "shot_list": {"parts": [{"id": "s1", "strip_ai_audio": false}]},
-            "recordings": []
-        })
-    );
-    refused_by_name!(
-        stripping_ai_audio_is_refused_by_name,
-        code::AI_AUDIO,
-        json!({
-            "shot_list": {"parts": [{"id": "s1", "strip_ai_audio": true}]},
-            "recordings": []
-        })
-    );
-
-    // Title-card mode.
-    refused_by_name!(
-        a_custom_font_is_refused_by_name,
-        code::FONT,
-        json!({"title": "T", "theme": {"font_path": "brand.ttf"}})
-    );
-    refused_by_name!(
-        an_inert_card_background_is_refused_by_name,
-        code::BACKGROUND_IMAGE,
-        json!({"title": "T", "background_image": "bg.png"})
-    );
-
-    // Animation mode.
-    refused_by_name!(
-        a_template_animation_is_refused_by_name,
-        code::TEMPLATE,
-        json!({"part_id": "p1", "template_id": "social_card"})
-    );
-    refused_by_name!(
-        a_webm_animation_is_refused_by_name,
-        code::OUTPUT_FORMAT,
-        json!({"part_id": "p1", "html": "<html></html>", "output_format": "webm"})
-    );
-    refused_by_name!(
-        a_transparent_animation_is_refused_by_name,
-        code::TRANSPARENT,
-        json!({"part_id": "p1", "html": "<html></html>", "transparent": true})
-    );
-    refused_by_name!(
-        an_animation_quality_preset_is_refused_by_name,
-        code::PRESET,
-        json!({"part_id": "p1", "html": "<html></html>", "quality_preset": "preview"})
     );
 }

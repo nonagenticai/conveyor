@@ -108,6 +108,7 @@ use sha2::{Digest, Sha256};
 use crate::common::{CapabilityError, Config, OTP_PENDING_FILE, process};
 
 use super::cdp;
+use super::{fire_webhook, quality_preset, webhook_params};
 
 /// The kind slug this module implements.
 pub const KIND: &str = "media.record_browser";
@@ -200,8 +201,6 @@ pub async fn record(params: &Value, config: &Config) -> Result<Value, Capability
         CapabilityError::Failed(format!("cannot create {:?}: {error}", config.out_dir))
     })?;
 
-    // The page argument. Inline HTML is written into the job's own work directory, so the
-    // `file://` load can only reach a document the job itself supplied.
     let page = match &plan.page {
         Page::Html(html) => {
             let path = config.work_dir.join(format!("{}.html", plan.stem));
@@ -214,17 +213,12 @@ pub async fn record(params: &Value, config: &Config) -> Result<Value, Capability
         Page::Remote(url) => url.clone(),
     };
 
-    // One PNG per frame, all sized by the same viewport so the encoder needs no scaling.
-    let frames_dir = config.work_dir.join(format!("{}-frames", plan.stem));
-    std::fs::create_dir_all(&frames_dir).map_err(|error| {
-        CapabilityError::Failed(format!("cannot create {frames_dir:?}: {error}"))
-    })?;
     let profile = config.work_dir.join(format!("{}.profile", plan.stem));
-    // An applied session or login leaves its cookies (and, for a login, its localStorage) in this
-    // profile. The guard deletes the profile when `record` returns — success or failure — so the
-    // credentials do not outlive the recording.
-    let _profile_guard =
-        (plan.session.is_some() || plan.login.is_some()).then(|| SessionProfile(profile.clone()));
+    let _profile_guard = (plan.session.is_some()
+        || plan.login.is_some()
+        || plan.steps.is_some()
+        || plan.wait_for_selector.is_some())
+    .then(|| SessionProfile(profile.clone()));
     if let Some(session) = &plan.session {
         session.apply(&chrome, &profile).await?;
     }
@@ -238,77 +232,124 @@ pub async fn record(params: &Value, config: &Config) -> Result<Value, Capability
             )
             .await?;
     }
+
+    if let Some(steps) = &plan.steps {
+        let result = record_screens(&plan, steps, &chrome, &profile, &page, config).await?;
+        if let Some((url, secret)) = &plan.webhook {
+            fire_webhook(url, secret.as_deref(), &result).await?;
+        }
+        return Ok(result);
+    }
+
+    // The optional wait-for-selector preflight: open the page once, wait for the selector, close
+    // cleanly. Bounded by the request's timeout_ms.
+    if let Some(selector) = &plan.wait_for_selector {
+        let (mut child, mut browser) = cdp::Session::launch(
+            &chrome,
+            &profile,
+            &[format!("--window-size={},{}", plan.width, plan.height)],
+        )
+        .await?;
+        let navigated = browser.navigate(&page).await;
+        let waited = match navigated {
+            Ok(()) => {
+                browser
+                    .wait_for(selector, Duration::from_millis(plan.timeout_ms))
+                    .await
+            }
+            Err(error) => Err(error),
+        };
+        let _ = browser.call("Browser.close", json!({})).await;
+        let _ = tokio::time::timeout(Duration::from_secs(30), child.wait()).await;
+        waited.map_err(|error| {
+            CapabilityError::Failed(format!(
+                "wait_for_selector {selector:?} did not resolve: {error}"
+            ))
+        })?;
+    }
+
+    let frames_dir = config.work_dir.join(format!("{}-frames", plan.stem));
+    std::fs::create_dir_all(&frames_dir).map_err(|error| {
+        CapabilityError::Failed(format!("cannot create {frames_dir:?}: {error}"))
+    })?;
+    let base_html: Option<String> = match &plan.page {
+        Page::Html(html) => Some(html.clone()),
+        Page::File(path) => std::fs::read_to_string(path).ok(),
+        Page::Remote(_) => None,
+    };
+    let inject_needed = plan.scroll.as_ref().is_some_and(|scroll| scroll.enabled)
+        || !plan.interaction_steps.is_empty();
+    let out_width = even_dimension((f64::from(plan.width) * plan.capture_scale).round() as u32);
+    let out_height = even_dimension((f64::from(plan.height) * plan.capture_scale).round() as u32);
+    let mut last_error = String::new();
     for index in 0..plan.frames {
         let frame = frames_dir.join(format!("frame-{index:05}.png"));
-        let args = chrome_args(
-            &profile,
-            plan.width,
-            plan.height,
-            budget_ms(index, plan.fps),
-            &frame,
-            &page,
-        );
-        let finished = process::run(&chrome, &args).await?;
-        if !finished.ok() {
-            return Err(CapabilityError::Failed(format!(
-                "the browser failed on frame {index}: {}",
-                finished.tail()
-            )));
-        }
-        // A browser that exits 0 without a screenshot would otherwise become a silently empty
-        // recording; every frame is required. Measured 2026-12-10 (#2109): an unreachable page
-        // exits 0 without a frame, so the failure is deterministic — carry the browser's own tail
-        // and classify it Permanent, never a 2/2 retry of the same missing frame.
-        let written = std::fs::metadata(&frame)
-            .map(|meta| meta.len())
-            .unwrap_or(0);
-        if written == 0 {
-            return Err(CapabilityError::Permanent(format!(
-                "the browser reported success but wrote no frame at {frame:?}: {}",
-                finished.tail()
-            )));
+        let time_ms = (index as f64 * 1000.0 / f64::from(plan.fps)).round();
+        let frame_page = if inject_needed {
+            match &base_html {
+                Some(html) => {
+                    let document = inject_record_script(html, &plan, time_ms);
+                    let path = config
+                        .work_dir
+                        .join(format!("{}-frame-{index:05}.html", plan.stem));
+                    std::fs::write(&path, document).map_err(|error| {
+                        CapabilityError::Failed(format!(
+                            "cannot write the frame page {path:?}: {error}"
+                        ))
+                    })?;
+                    format!("file://{}", path.display())
+                }
+                None => page.clone(),
+            }
+        } else {
+            page.clone()
+        };
+        let mut attempts = plan.max_retries + 1;
+        loop {
+            let args = chrome_args(
+                &profile,
+                plan.width,
+                plan.height,
+                budget_ms(index, plan.fps),
+                &frame,
+                &frame_page,
+                plan.capture_scale,
+                &plan.color_scheme,
+                plan.headless,
+            );
+            let finished = process::run(&chrome, &args).await?;
+            let written = std::fs::metadata(&frame)
+                .map(|meta| meta.len())
+                .unwrap_or(0);
+            if finished.ok() && written > 0 {
+                break;
+            }
+            if !finished.ok() {
+                last_error = finished.tail();
+            } else {
+                last_error = "the browser reported success but wrote no frame".to_string();
+            }
+            attempts -= 1;
+            if attempts == 0 {
+                return Err(CapabilityError::Permanent(format!(
+                    "the browser did not produce frame {index} of the recording: {last_error}"
+                )));
+            }
+            let _ = std::fs::remove_file(&frame);
         }
     }
 
-    let pattern = frames_dir.join("frame-%05d.png");
     let output = config.out_dir.join(&plan.file_name);
-    let fps = plan.fps.to_string();
-    let pattern_text = pattern.display().to_string();
-    let output_text = output.display().to_string();
-    let args: Vec<String> = [
-        "-y",
-        "-hide_banner",
-        "-loglevel",
-        "error",
-        "-framerate",
-        &fps,
-        "-i",
-        &pattern_text,
-        "-c:v",
-        "libx264",
-        "-preset",
-        "veryfast",
-        "-crf",
-        "23",
-        "-pix_fmt",
-        "yuv420p",
-        "-r",
-        &fps,
-        "-movflags",
-        "+faststart",
-        &output_text,
-    ]
-    .into_iter()
-    .map(str::to_string)
-    .collect();
-    let finished = process::run("ffmpeg", &args).await?;
-    if !finished.ok() {
-        return Err(CapabilityError::Failed(format!(
-            "ffmpeg could not encode the recorded frames: {}",
-            finished.tail()
-        )));
-    }
-
+    encode_record_frames(
+        &frames_dir,
+        plan.fps,
+        plan.crf,
+        &output,
+        &plan.output_format,
+        out_width,
+        out_height,
+    )
+    .await?;
     let bytes = std::fs::read(&output).map_err(|error| {
         CapabilityError::Failed(format!(
             "ffmpeg reported success but wrote no video at {output:?}: {error}"
@@ -321,29 +362,566 @@ pub async fn record(params: &Value, config: &Config) -> Result<Value, Capability
     }
 
     let mut result = json!({
+        "status": "completed",
         "output": plan.file_name,
         "bytes": bytes.len(),
         "sha256": hex(&Sha256::digest(&bytes)),
-        "width": plan.width,
-        "height": plan.height,
+        "width": out_width,
+        "height": out_height,
         "fps": plan.fps,
         "duration_seconds": round_seconds(plan.frames as f64 / f64::from(plan.fps)),
         "frames": plan.frames,
         "capture": "virtual_time",
+        "output_format": plan.output_format,
+        "capture_scale": plan.capture_scale,
+        "color_scheme": plan.color_scheme,
+        "headless": plan.headless,
+        "timeout_ms": plan.timeout_ms,
+        "slow_mo_ms": plan.slow_mo_ms,
+        "post_load_delay_ms": plan.post_load_delay_ms,
+        "max_retries": plan.max_retries,
     });
+    if let Some((name, _)) = &plan.quality_preset {
+        result["quality_preset"] = json!(name);
+    }
+    if let Some(selector) = &plan.wait_for_selector {
+        result["wait_for_selector"] = json!(selector);
+    }
+    if let Some(scroll) = &plan.scroll {
+        result["scroll_config"] = json!({
+            "enabled": scroll.enabled,
+            "speed_px_per_second": scroll.speed_px_per_second,
+            "start_delay_seconds": scroll.start_delay_ms as f64 / 1000.0,
+            "end_delay_seconds": scroll.end_delay_ms as f64 / 1000.0,
+        });
+    }
+    if !plan.interaction_steps.is_empty() {
+        result["interaction_steps"] = json!(plan.interaction_steps.len());
+    }
     if let Some(session) = &plan.session {
-        // The counts, never a name or a value: the result is stored and served.
-        result["session"] = json!({"applied": true, "cookies": session.cookies.len()});
+        let mut summary = json!({"applied": true, "cookies": session.cookies.len()});
+        if !session.origins.is_empty() {
+            summary["origins"] = json!(session.origins.len());
+        }
+        result["session"] = summary;
     }
     if plan.login.is_some() {
-        // Never the username or the one-time code: the result is stored and served. `otp` is a
-        // boolean — the only fact the composed run needs about the pause.
+        result["login"] = match &plan.login {
+            Some(login) if login.otp.is_some() => json!({"applied": true, "otp": true}),
+            _ => json!({"applied": true}),
+        };
+    }
+    if let Some((url, secret)) = &plan.webhook {
+        fire_webhook(url, secret.as_deref(), &result).await?;
+    }
+    Ok(result)
+}
+
+fn even_dimension(value: u32) -> u32 {
+    let clamped = value.max(2);
+    if clamped.is_multiple_of(2) {
+        clamped
+    } else {
+        clamped + 1
+    }
+}
+
+/// Execute a scripted `steps` recording: navigate once over CDP, apply each step in order and
+/// write a named PNG per `capture_id` plus its short `<id>.mp4` clip when `record_clips` is set.
+async fn record_screens(
+    plan: &Plan,
+    steps: &[ScreenStep],
+    chrome: &str,
+    profile: &Path,
+    page: &str,
+    config: &Config,
+) -> Result<Value, CapabilityError> {
+    let mut headless_args = vec![format!("--window-size={},{}", plan.width, plan.height)];
+    if plan.color_scheme == "dark" {
+        headless_args.push("--force-dark-mode".to_string());
+    }
+    let (mut child, mut browser) = cdp::Session::launch(chrome, profile, &headless_args).await?;
+    let outcome = async {
+        browser
+            .call(
+                "Emulation.setDeviceMetricsOverride",
+                json!({
+                    "width": plan.width,
+                    "height": plan.height,
+                    "deviceScaleFactor": plan.capture_scale,
+                    "mobile": false,
+                }),
+            )
+            .await
+            .map_err(|error| CapabilityError::Failed(format!("set viewport: {error}")))?;
+        browser
+            .call(
+                "Emulation.setEmulatedMedia",
+                json!({"features": [{"name": "prefers-color-scheme", "value": plan.color_scheme}]}),
+            )
+            .await
+            .map_err(|error| CapabilityError::Failed(format!("set color scheme: {error}")))?;
+        browser.navigate(page).await?;
+        if let Some(selector) = &plan.wait_for_selector {
+            browser
+                .wait_for(selector, Duration::from_millis(plan.timeout_ms))
+                .await?;
+        }
+        let mut current_w = plan.width;
+        let mut current_h = plan.height;
+        let mut captures = Vec::new();
+        let mut clips = Vec::new();
+        for (index, step) in steps.iter().enumerate() {
+            if let Some(viewport) = &step.viewport {
+                let (w, h) = match viewport.as_str() {
+                    "desktop" => (1280, 720),
+                    "tablet" => (768, 1024),
+                    "mobile" => (390, 844),
+                    _ => (plan.width, plan.height),
+                };
+                current_w = w;
+                current_h = h;
+                browser
+                    .call(
+                        "Emulation.setDeviceMetricsOverride",
+                        json!({
+                            "width": w,
+                            "height": h,
+                            "deviceScaleFactor": plan.capture_scale,
+                            "mobile": viewport == "mobile",
+                        }),
+                    )
+                    .await
+                    .map_err(|error| CapabilityError::Failed(format!("step {index} viewport: {error}")))?;
+            }
+            if let Some(goto) = &step.goto {
+                if goto.starts_with("http://") || goto.starts_with("https://") {
+                    if !plan.allow_network {
+                        return Err(refuse(
+                            code::EGRESS_DENIED,
+                            format!("steps[{index}].goto needs allow_network: true"),
+                        ));
+                    }
+                    network_target(goto, plan.allow_private_network)?;
+                }
+                let _ = browser.navigate(goto).await;
+            }
+            let before_path = if plan.record_clips {
+                match &step.capture_id {
+                    Some(id) => {
+                        let path = config.work_dir.join(format!("clip-{id}-before.png"));
+                        if browser.screenshot(&path).await.is_ok() {
+                            Some(path)
+                        } else {
+                            None
+                        }
+                    }
+                    None => None,
+                }
+            } else {
+                None
+            };
+            match step.action.as_str() {
+                "click" => {
+                    if let Some(selector) = &step.selector {
+                        let _ = browser.click(selector).await;
+                    }
+                }
+                "wait" => {
+                    if let Some(selector) = &step.selector {
+                        let _ = browser
+                            .wait_for(selector, Duration::from_millis(plan.timeout_ms))
+                            .await;
+                    }
+                }
+                _ => {}
+            }
+            if let Some(scroll_to) = &step.scroll_to {
+                let expression = if scroll_to == "bottom" {
+                    "window.scrollTo(0, Math.max(document.body.scrollHeight, document.documentElement.scrollHeight))".to_string()
+                } else {
+                    format!(
+                        "(function(){{var el=document.querySelector({}); if(el){{el.scrollIntoView({{block:'center'}});}} return true;}})()",
+                        serde_json::to_string(scroll_to).unwrap_or_else(|_| "\"\"".to_string())
+                    )
+                };
+                let _ = browser.evaluate(&expression, "scroll_to").await;
+            }
+            if let Some(wait_for) = &step.wait_for {
+                let _ = browser
+                    .wait_for(wait_for, Duration::from_millis(plan.timeout_ms))
+                    .await;
+            }
+            if step.settle_ms > 0 {
+                tokio::time::sleep(Duration::from_millis(step.settle_ms)).await;
+            }
+            if plan.slow_mo_ms > 0 {
+                tokio::time::sleep(Duration::from_millis(plan.slow_mo_ms)).await;
+            }
+            if let Some(id) = &step.capture_id {
+                let png_name = format!("{id}.png");
+                let png = config.out_dir.join(&png_name);
+                browser.screenshot(&png).await?;
+                let mut capture = json!({
+                    "capture_id": id,
+                    "png": png_name,
+                    "width": even_dimension((f64::from(current_w) * plan.capture_scale).round() as u32),
+                    "height": even_dimension((f64::from(current_h) * plan.capture_scale).round() as u32),
+                });
+                if plan.record_clips {
+                    let clip_name = format!("{id}.mp4");
+                    let clip = config.out_dir.join(&clip_name);
+                    let w = even_dimension((f64::from(current_w) * plan.capture_scale).round() as u32);
+                    let h = even_dimension((f64::from(current_h) * plan.capture_scale).round() as u32);
+                    encode_clip(
+                        before_path.as_deref(),
+                        &png,
+                        plan.clip_dwell_ms,
+                        plan.fps,
+                        plan.crf,
+                        w,
+                        h,
+                        &clip,
+                    )
+                    .await?;
+                    capture["clip"] = json!(clip_name);
+                    clips.push(clip_name);
+                }
+                captures.push(capture);
+            }
+        }
+        Ok::<_, CapabilityError>((captures, clips))
+    }
+    .await;
+    let _ = browser.call("Browser.close", json!({})).await;
+    match tokio::time::timeout(Duration::from_secs(30), child.wait()).await {
+        Ok(Ok(_)) => {}
+        _ => {
+            let _ = child.start_kill();
+        }
+    }
+    let (captures, clips) = outcome?;
+    let mut result = json!({
+        "status": "completed",
+        "mode": "screens",
+        "part_id": plan.stem,
+        "captures": captures,
+        "clips": clips,
+        "steps": steps.len(),
+        "width": even_dimension((f64::from(plan.width) * plan.capture_scale).round() as u32),
+        "height": even_dimension((f64::from(plan.height) * plan.capture_scale).round() as u32),
+        "fps": plan.fps,
+        "capture": "cdp_screens",
+        "capture_scale": plan.capture_scale,
+        "color_scheme": plan.color_scheme,
+        "headless": plan.headless,
+        "timeout_ms": plan.timeout_ms,
+        "slow_mo_ms": plan.slow_mo_ms,
+    });
+    if !clips.is_empty() {
+        result["output"] = json!(clips[0]);
+    } else {
+        let first_png = result["captures"]
+            .get(0)
+            .and_then(|first| first.get("png"))
+            .cloned();
+        if let Some(png) = first_png {
+            result["output"] = png;
+        }
+    }
+    if let Some((name, _)) = &plan.quality_preset {
+        result["quality_preset"] = json!(name);
+    }
+    if let Some(session) = &plan.session {
+        let mut summary = json!({"applied": true, "cookies": session.cookies.len()});
+        if !session.origins.is_empty() {
+            summary["origins"] = json!(session.origins.len());
+        }
+        result["session"] = summary;
+    }
+    if plan.login.is_some() {
         result["login"] = match &plan.login {
             Some(login) if login.otp.is_some() => json!({"applied": true, "otp": true}),
             _ => json!({"applied": true}),
         };
     }
     Ok(result)
+}
+
+/// Encode one named screen clip from the step's before and after stills.
+#[allow(clippy::too_many_arguments)]
+async fn encode_clip(
+    before: Option<&Path>,
+    after: &Path,
+    dwell_ms: u64,
+    fps: u32,
+    crf: u32,
+    width: u32,
+    height: u32,
+    output: &Path,
+) -> Result<(), CapabilityError> {
+    let total_seconds = (dwell_ms as f64 / 1000.0).max(1.0 / f64::from(fps));
+    let fps_text = fps.to_string();
+    let crf_text = crf.to_string();
+    let mut args = strings(&["-y", "-hide_banner", "-loglevel", "error"]);
+    if let Some(before) = before {
+        let split = (total_seconds * 0.25).max(1.0 / f64::from(fps));
+        let rest = (total_seconds - split).max(1.0 / f64::from(fps));
+        args.extend(strings(&[
+            "-loop",
+            "1",
+            "-framerate",
+            &fps_text,
+            "-i",
+            &before.display().to_string(),
+            "-loop",
+            "1",
+            "-framerate",
+            &fps_text,
+            "-i",
+            &after.display().to_string(),
+            "-filter_complex",
+            &format!(
+                "[0:v]trim=duration={split:.3},setpts=PTS-STARTPTS,scale={width}:{height},setsar=1[v0];[1:v]trim=duration={rest:.3},setpts=PTS-STARTPTS,scale={width}:{height},setsar=1[v1];[v0][v1]concat=n=2:v=1:a=0[v]"
+            ),
+            "-map",
+            "[v]",
+        ]));
+    } else {
+        args.extend(strings(&[
+            "-loop",
+            "1",
+            "-framerate",
+            &fps_text,
+            "-t",
+            &format!("{total_seconds:.3}"),
+            "-i",
+            &after.display().to_string(),
+            "-vf",
+            &format!("scale={width}:{height},setsar=1"),
+        ]));
+    }
+    args.extend(strings(&[
+        "-r",
+        &fps_text,
+        "-c:v",
+        "libx264",
+        "-preset",
+        "veryfast",
+        "-crf",
+        &crf_text,
+        "-pix_fmt",
+        "yuv420p",
+        "-movflags",
+        "+faststart",
+        "-t",
+        &format!("{total_seconds:.3}"),
+        &output.display().to_string(),
+    ]));
+    let finished = process::run("ffmpeg", &args).await?;
+    if !finished.ok() {
+        return Err(CapabilityError::Failed(format!(
+            "ffmpeg could not encode the clip {output:?}: {}",
+            finished.tail()
+        )));
+    }
+    Ok(())
+}
+
+/// Encode the recorded PNG frame sequence into the requested container.
+#[allow(clippy::too_many_arguments)]
+async fn encode_record_frames(
+    frames_dir: &Path,
+    fps: u32,
+    crf: u32,
+    output: &Path,
+    format: &str,
+    width: u32,
+    height: u32,
+) -> Result<(), CapabilityError> {
+    let fps_text = fps.to_string();
+    let crf_text = crf.to_string();
+    let pattern = frames_dir.join("frame-%05d.png").display().to_string();
+    let scale = format!("scale={width}:{height},setsar=1");
+    let mut args = strings(&[
+        "-y",
+        "-hide_banner",
+        "-loglevel",
+        "error",
+        "-framerate",
+        &fps_text,
+        "-i",
+        &pattern,
+    ]);
+    match format {
+        "webm" => {
+            args.extend(strings(&[
+                "-vf",
+                &scale,
+                "-c:v",
+                "libvpx-vp9",
+                "-b:v",
+                "0",
+                "-crf",
+                &crf_text,
+                "-pix_fmt",
+                "yuv420p",
+                "-r",
+                &fps_text,
+                "-an",
+            ]));
+        }
+        "gif" => {
+            let filter = format!("{scale},split[s0][s1];[s0]palettegen[p];[s1][p]paletteuse");
+            args.extend(strings(&["-vf", &filter, "-r", &fps_text, "-loop", "0"]));
+        }
+        _ => {
+            args.extend(strings(&[
+                "-vf",
+                &scale,
+                "-c:v",
+                "libx264",
+                "-preset",
+                "veryfast",
+                "-crf",
+                &crf_text,
+                "-pix_fmt",
+                "yuv420p",
+                "-r",
+                &fps_text,
+                "-movflags",
+                "+faststart",
+            ]));
+        }
+    }
+    args.push(output.display().to_string());
+    let finished = process::run("ffmpeg", &args).await?;
+    if !finished.ok() {
+        return Err(CapabilityError::Failed(format!(
+            "ffmpeg could not encode the recorded {format}: {}",
+            finished.tail()
+        )));
+    }
+    Ok(())
+}
+
+/// Inject the deterministic per-frame scroll/step script into a local page.
+fn inject_record_script(html: &str, plan: &Plan, time_ms: f64) -> String {
+    let scroll = plan.scroll.as_ref().map(|scroll| {
+        json!({
+            "enabled": scroll.enabled,
+            "speed": scroll.speed_px_per_second,
+            "start_delay_ms": scroll.start_delay_ms,
+            "end_delay_ms": scroll.end_delay_ms,
+        })
+    });
+    let steps: Vec<Value> = plan
+        .interaction_steps
+        .iter()
+        .map(|step| {
+            json!({
+                "action": step.action,
+                "selector": step.selector,
+                "pixels": step.pixels,
+                "hold_ms": step.hold_ms,
+                "timeout_ms": step.timeout_ms,
+            })
+        })
+        .collect();
+    let cfg = json!({
+        "t": time_ms,
+        "post_load_delay_ms": plan.post_load_delay_ms,
+        "slow_mo_ms": plan.slow_mo_ms,
+        "scroll": scroll,
+        "steps": steps,
+    });
+    let script = format!(
+        "<script>(function(){{var cfg={cfg};function q(s){{if(!s)return null;try{{\
+         if(s.indexOf('text=')===0){{var t=s.slice(5).replace(/^[\"']|[\"']$/g,'');\
+         var els=document.querySelectorAll('*');for(var i=0;i<els.length;i++){{\
+         var tx=(els[i].textContent||'').trim();if(tx===t||tx.indexOf(t)>=0)return els[i];}}return null;}}\
+         return document.querySelector(s);}}catch(e){{return null;}}}}\
+         function apply(){{var t=cfg.t;var delay=cfg.post_load_delay_ms||0;\
+         if(cfg.steps&&cfg.steps.length){{var offset=delay;for(var i=0;i<cfg.steps.length;i++){{\
+         var st=cfg.steps[i];if(t<offset)break;if(st.action==='click'&&st.selector){{var el=q(st.selector);\
+         if(el&&typeof el.click==='function'){{el.click();}}}}else if(st.action==='scroll'){{window.scrollBy(0,st.pixels||0);}}\
+         offset+=(st.hold_ms!==undefined?st.hold_ms:2500)+(cfg.slow_mo_ms||0);}}}}\
+         else if(cfg.scroll&&cfg.scroll.enabled){{var start=delay+cfg.scroll.start_delay_ms;\
+         if(t>start){{var max=Math.max(0,Math.max(document.documentElement?document.documentElement.scrollHeight:0,\
+         document.body?document.body.scrollHeight:0)-window.innerHeight);\
+         var y=(t-start)/1000*cfg.scroll.speed;window.scrollTo(0,Math.min(y,max));}}}}\
+         window.__conveyorFrameApplied=t;}}\
+         if(document.readyState==='loading'){{document.addEventListener('DOMContentLoaded',apply);}}else{{apply();}}\
+         }})();</script>",
+        cfg = script_safe_value(&cfg)
+    );
+    inject_before_body_end(html, &script)
+}
+
+fn script_safe_value(value: &Value) -> String {
+    value.to_string().replace('<', "\\u003c")
+}
+
+fn inject_before_body_end(html: &str, fragment: &str) -> String {
+    let lowered = html.to_ascii_lowercase();
+    if let Some(position) = lowered.rfind("</body>") {
+        let mut document = String::with_capacity(html.len() + fragment.len());
+        document.push_str(&html[..position]);
+        document.push_str(fragment);
+        document.push_str(&html[position..]);
+        document
+    } else {
+        format!("{html}{fragment}")
+    }
+}
+
+/// One parsed auto-scroll configuration.
+#[derive(Clone)]
+struct ScrollConfig {
+    enabled: bool,
+    speed_px_per_second: f64,
+    start_delay_ms: u64,
+    end_delay_ms: u64,
+}
+
+/// One scripted interaction step performed while recording.
+#[derive(Clone)]
+struct InteractionStep {
+    action: String,
+    selector: Option<String>,
+    pixels: i64,
+    hold_ms: u64,
+    timeout_ms: u64,
+}
+
+/// One screen-capture step from a scripted recording request.
+#[derive(Clone)]
+struct ScreenStep {
+    action: String,
+    capture_id: Option<String>,
+    goto: Option<String>,
+    scroll_to: Option<String>,
+    selector: Option<String>,
+    settle_ms: u64,
+    viewport: Option<String>,
+    wait_for: Option<String>,
+}
+
+/// Recording-config knobs and their valid effective values.
+struct RecordingOptions {
+    capture_scale: f64,
+    color_scheme: String,
+    headless: bool,
+    interaction_steps: Vec<InteractionStep>,
+    max_retries: u32,
+    post_load_delay_ms: u64,
+    recording_quality_preset: Option<(String, u32)>,
+    slow_mo_ms: u64,
+    timeout_ms: u64,
+    wait_for_selector: Option<String>,
+    recording_output_format: Option<String>,
+    recording_webhook_url: Option<String>,
+    recording_webhook_secret: Option<String>,
 }
 
 /// One parsed recording request, reduced to what this port honours.
@@ -357,7 +935,7 @@ struct Plan {
     /// The file does NOT exist at parse time — a person has not answered yet — so only its name
     /// is kept; `process::resolve_input` guards the read once it appears.
     otp_document: Option<String>,
-    /// The bare output file name (`<base>.mp4`).
+    /// The bare output file name (`<base>.<ext>`).
     file_name: String,
     /// The output base name without the extension; also names the frame and profile directories.
     stem: String,
@@ -366,6 +944,25 @@ struct Plan {
     fps: u32,
     /// The frames the request asks for (`duration × fps`, at least one).
     frames: u64,
+    scroll: Option<ScrollConfig>,
+    steps: Option<Vec<ScreenStep>>,
+    record_clips: bool,
+    clip_dwell_ms: u64,
+    interaction_steps: Vec<InteractionStep>,
+    capture_scale: f64,
+    color_scheme: String,
+    headless: bool,
+    wait_for_selector: Option<String>,
+    slow_mo_ms: u64,
+    timeout_ms: u64,
+    post_load_delay_ms: u64,
+    max_retries: u32,
+    quality_preset: Option<(String, u32)>,
+    crf: u32,
+    output_format: String,
+    webhook: Option<(String, Option<String>)>,
+    allow_network: bool,
+    allow_private_network: bool,
 }
 
 /// The document the browser loads.
@@ -384,9 +981,6 @@ impl Plan {
             .as_object()
             .ok_or_else(|| CapabilityError::Invalid("params must be a JSON object".to_string()))?;
 
-        // The refusal pass runs before any source is resolved, so an unsupported captured field is
-        // named even when the page it accompanies is missing. `null` (and a value the reference
-        // itself treats as absent) is the captured default and therefore a no-op.
         for (key, value) in map {
             match key.as_str() {
                 "html"
@@ -408,28 +1002,17 @@ impl Plan {
                 | "login"
                 | "login_secret"
                 | "otp"
-                | "otp_secret" => {}
-                "scroll_config" => scroll_refusal(value)?,
-                "output_format" => match value {
-                    Value::Null => {}
-                    Value::String(format) if format == "mp4" => {}
-                    Value::String(other) => {
-                        return Err(refuse(
-                            code::OUTPUT_FORMAT,
-                            format!(
-                                "output_format={other:?} is not implemented; mp4 is the only \
-                                 container this kind encodes"
-                            ),
-                        ));
-                    }
-                    _ => {
-                        return Err(CapabilityError::Invalid(
-                            "output_format must be a string".to_string(),
-                        ));
-                    }
-                },
-                "quality_preset" => refuse_when_present(value, code::QUALITY, "quality_preset")?,
-                "webhook_url" => refuse_when_present(value, code::WEBHOOK, "webhook_url")?,
+                | "otp_secret"
+                | "scroll_config"
+                | "output_format"
+                | "quality_preset"
+                | "webhook_url"
+                | "webhook_secret"
+                | "scripts_dir"
+                | "part_type"
+                | "steps"
+                | "record_clips"
+                | "clip_dwell_ms" => {}
                 "auth_info" | "auth_config" => {
                     // Inline auth stays refused: a credential payload is a secret, and the
                     // supported spellings are the sealed files the pod materialises, reads and
@@ -445,43 +1028,6 @@ impl Plan {
                         ));
                     }
                 }
-                "scripts_dir" => refuse_when_present(value, code::SCRIPTS_DIR, "scripts_dir")?,
-                "part_type" => match value {
-                    Value::Null => {}
-                    Value::String(part_type) if part_type == "browser_recording" => {}
-                    Value::String(other) => {
-                        return Err(refuse(
-                            code::SCRIPTS_DIR,
-                            format!(
-                                "part_type={other:?} is a scripted part; the executor was not \
-                                 given a scripts directory"
-                            ),
-                        ));
-                    }
-                    _ => {
-                        return Err(CapabilityError::Invalid(
-                            "part_type must be a string".to_string(),
-                        ));
-                    }
-                },
-                "steps" => no_op_or_refuse(value, code::SCREENS, "steps", is_empty_list)?,
-                "record_clips" => match value {
-                    Value::Null | Value::Bool(false) => {}
-                    Value::Bool(true) => {
-                        return Err(refuse(
-                            code::SCREENS,
-                            "record_clips is a screenshot-capture mode, not a video recording",
-                        ));
-                    }
-                    _ => {
-                        return Err(CapabilityError::Invalid(
-                            "record_clips must be a boolean".to_string(),
-                        ));
-                    }
-                },
-                "clip_dwell_ms" => {
-                    refuse_when_present(value, code::SCREENS, "clip_dwell_ms")?;
-                }
                 other => {
                     return Err(CapabilityError::Invalid(format!(
                         "unknown parameter {other:?}"
@@ -490,41 +1036,89 @@ impl Plan {
             }
         }
 
-        let allow_network = match map.get("allow_network").filter(|value| !value.is_null()) {
-            None => false,
-            Some(value) => value.as_bool().ok_or_else(|| {
-                CapabilityError::Invalid("allow_network must be a boolean".to_string())
-            })?,
+        if let Some(value) = map.get("scripts_dir").filter(|value| !value.is_null()) {
+            if value.as_str().is_none_or(|path| path.is_empty()) {
+                return Err(CapabilityError::Invalid(
+                    "scripts_dir must be a non-empty string".to_string(),
+                ));
+            }
+        }
+        if let Some(value) = map.get("part_type").filter(|value| !value.is_null()) {
+            if !value.is_string() {
+                return Err(CapabilityError::Invalid(
+                    "part_type must be a string".to_string(),
+                ));
+            }
+        }
+
+        let allow_network = bool_field(map, "allow_network", false)?;
+        let allow_private_network = bool_field(map, "allow_private_network", false)?;
+
+        let top_output_format = match map.get("output_format").filter(|value| !value.is_null()) {
+            None => None,
+            Some(value) => Some(parse_output_format(value, "output_format")?),
         };
-        let allow_private_network = match map
-            .get("allow_private_network")
-            .filter(|value| !value.is_null())
-        {
-            None => false,
-            Some(value) => value.as_bool().ok_or_else(|| {
-                CapabilityError::Invalid("allow_private_network must be a boolean".to_string())
+        let top_quality = match map.get("quality_preset").filter(|value| !value.is_null()) {
+            None => None,
+            Some(value) => quality_preset(value, "quality_preset")?,
+        };
+        let scroll = parse_scroll(map.get("scroll_config"))?;
+        let steps = parse_screen_steps(map.get("steps"))?;
+        let record_clips = bool_field(map, "record_clips", false)?;
+        let clip_dwell_ms = match map.get("clip_dwell_ms").filter(|value| !value.is_null()) {
+            None => 6500,
+            Some(value) => value.as_u64().filter(|ms| *ms <= 30_000).ok_or_else(|| {
+                CapabilityError::Invalid(
+                    "clip_dwell_ms: must be an integer in [0, 30000]".to_string(),
+                )
             })?,
         };
 
-        // The recording-config block is the second half of the refusal pass; validating it here
-        // keeps an unsupported knob reported even when the page source is missing.
-        let recording = recording_config(map)?;
+        let recording = match map.get("recording_config").filter(|value| !value.is_null()) {
+            None => None,
+            Some(value) => Some(value.as_object().ok_or_else(|| {
+                CapabilityError::Invalid("recording_config must be an object".to_string())
+            })?),
+        };
+        let options = recording_config(map, recording)?;
         let page = page_source(map, work_dir, allow_network, allow_private_network)?;
         let (width, height) = viewport(map, recording)?;
-        let duration = duration_ms(map)?;
+        let has_duration = map.get("duration_ms").filter(|v| !v.is_null()).is_some()
+            || map
+                .get("duration_seconds")
+                .filter(|v| !v.is_null())
+                .is_some();
         let fps = fps(map)?;
-        let frames = ((duration as f64 / 1000.0) * f64::from(fps))
-            .round()
-            .max(1.0) as u64;
-        let (file_name, stem) = output_name(map)?;
-        // Last, and deliberately before any frame runs: the documents are read, deleted and
-        // validated here, so a session or login that cannot be applied never becomes an
-        // unauthenticated recording.
+        let frames = if steps.is_some() && !has_duration {
+            0
+        } else {
+            let duration = duration_ms(map)?;
+            ((duration as f64 / 1000.0) * f64::from(fps))
+                .round()
+                .max(1.0) as u64
+        };
+        let output_format = options
+            .recording_output_format
+            .clone()
+            .or(top_output_format)
+            .unwrap_or_else(|| "mp4".to_string());
+        let (file_name, stem) = output_name(map, &output_format)?;
+        let quality_preset = options.recording_quality_preset.or(top_quality);
+        let crf = quality_preset.as_ref().map(|(_, crf)| *crf).unwrap_or(23);
+        let mut webhook = webhook_params(map)?;
+        if webhook.is_none() {
+            if let Some(url) = &options.recording_webhook_url {
+                webhook = Some((url.clone(), options.recording_webhook_secret.clone()));
+            }
+        } else if let (Some((_, secret)), Some(recording_secret)) =
+            (&mut webhook, &options.recording_webhook_secret)
+        {
+            if secret.is_none() {
+                *secret = Some(recording_secret.clone());
+            }
+        }
         let session = session_document(map, work_dir)?;
         let login = login_document(map, work_dir)?;
-        // A login page is reached over the same network grant the recorded page rides. The
-        // login document's URL is validated here, after it is read and deleted, so a private or
-        // credential-bearing login URL is refused before any browser opens.
         if let Some(login) = &login {
             if !allow_network {
                 return Err(refuse(
@@ -535,14 +1129,9 @@ impl Plan {
             }
             network_target(&login.url, allow_private_network)?;
         }
-        // The one-time-code file does NOT exist yet; its declaration is what matters. A login
-        // that declares a challenge without the job's reserved file could never be answered, so
-        // it is refused before the browser opens.
         let otp_document = match string_field(map, "otp")? {
             None => None,
             Some(name) => {
-                // The file does not exist yet, so only the declaration's shape can be checked
-                // here; the read is guarded by `process::resolve_input` once it appears.
                 let escapes = Path::new(name).components().any(|component| {
                     matches!(
                         component,
@@ -577,8 +1166,305 @@ impl Plan {
             height,
             fps,
             frames,
+            scroll,
+            steps,
+            record_clips,
+            clip_dwell_ms,
+            interaction_steps: options.interaction_steps,
+            capture_scale: options.capture_scale,
+            color_scheme: options.color_scheme,
+            headless: options.headless,
+            wait_for_selector: options.wait_for_selector,
+            slow_mo_ms: options.slow_mo_ms,
+            timeout_ms: options.timeout_ms,
+            post_load_delay_ms: options.post_load_delay_ms,
+            max_retries: options.max_retries,
+            quality_preset,
+            crf,
+            output_format,
+            webhook,
+            allow_network,
+            allow_private_network,
         })
     }
+}
+
+fn bool_field(map: &Map<String, Value>, key: &str, default: bool) -> Result<bool, CapabilityError> {
+    match map.get(key).filter(|value| !value.is_null()) {
+        None => Ok(default),
+        Some(Value::Bool(value)) => Ok(*value),
+        Some(_) => Err(CapabilityError::Invalid(format!("{key} must be a boolean"))),
+    }
+}
+
+fn parse_output_format(value: &Value, field: &str) -> Result<String, CapabilityError> {
+    match value.as_str() {
+        Some(format @ ("mp4" | "webm" | "gif")) => Ok(format.to_string()),
+        Some(other) => Err(CapabilityError::Invalid(format!(
+            "{field}: {other:?} is not one of mp4, webm, gif"
+        ))),
+        None => Err(CapabilityError::Invalid(format!(
+            "{field} must be a string"
+        ))),
+    }
+}
+
+fn parse_scroll(value: Option<&Value>) -> Result<Option<ScrollConfig>, CapabilityError> {
+    let Some(value) = value.filter(|value| !value.is_null()) else {
+        return Ok(None);
+    };
+    let config = value
+        .as_object()
+        .ok_or_else(|| CapabilityError::Invalid("scroll_config must be an object".to_string()))?;
+    for key in config.keys() {
+        if !matches!(
+            key.as_str(),
+            "enabled" | "speed_px_per_second" | "start_delay_seconds" | "end_delay_seconds"
+        ) {
+            return Err(CapabilityError::Invalid(format!(
+                "unknown parameter \"scroll_config.{key}\""
+            )));
+        }
+    }
+    let enabled = match config.get("enabled") {
+        None | Some(Value::Null) => true,
+        Some(Value::Bool(value)) => *value,
+        Some(_) => {
+            return Err(CapabilityError::Invalid(
+                "scroll_config.enabled must be a boolean".to_string(),
+            ));
+        }
+    };
+    let speed = match config
+        .get("speed_px_per_second")
+        .filter(|value| !value.is_null())
+    {
+        None => 300.0,
+        Some(value) => value
+            .as_f64()
+            .filter(|speed| (50.0..=5000.0).contains(speed))
+            .ok_or_else(|| {
+                CapabilityError::Invalid(
+                    "scroll_config.speed_px_per_second must be a number in [50, 5000]".to_string(),
+                )
+            })?,
+    };
+    let seconds = |key: &str, default: f64| -> Result<f64, CapabilityError> {
+        match config.get(key).filter(|value| !value.is_null()) {
+            None => Ok(default),
+            Some(value) => value
+                .as_f64()
+                .filter(|seconds| (0.0..=30.0).contains(seconds))
+                .ok_or_else(|| {
+                    CapabilityError::Invalid(format!(
+                        "scroll_config.{key} must be a number in [0, 30]"
+                    ))
+                }),
+        }
+    };
+    let start_delay_seconds = seconds("start_delay_seconds", 1.0)?;
+    let end_delay_seconds = seconds("end_delay_seconds", 2.0)?;
+    Ok(Some(ScrollConfig {
+        enabled,
+        speed_px_per_second: speed,
+        start_delay_ms: (start_delay_seconds * 1000.0).round() as u64,
+        end_delay_ms: (end_delay_seconds * 1000.0).round() as u64,
+    }))
+}
+
+fn parse_interaction_steps(value: Option<&Value>) -> Result<Vec<InteractionStep>, CapabilityError> {
+    let Some(value) = value.filter(|value| !value.is_null()) else {
+        return Ok(Vec::new());
+    };
+    let list = value.as_array().ok_or_else(|| {
+        CapabilityError::Invalid("recording_config.interaction_steps must be a list".to_string())
+    })?;
+    if list.len() > 40 {
+        return Err(CapabilityError::Invalid(
+            "recording_config.interaction_steps: at most 40 steps".to_string(),
+        ));
+    }
+    let mut steps = Vec::with_capacity(list.len());
+    for (index, raw) in list.iter().enumerate() {
+        let map = raw.as_object().ok_or_else(|| {
+            CapabilityError::Invalid(format!(
+                "recording_config.interaction_steps[{index}] must be an object"
+            ))
+        })?;
+        for key in map.keys() {
+            if !matches!(
+                key.as_str(),
+                "action" | "selector" | "pixels" | "hold_ms" | "timeout_ms"
+            ) {
+                return Err(CapabilityError::Invalid(format!(
+                    "recording_config.interaction_steps[{index}]: unknown field {key:?}"
+                )));
+            }
+        }
+        let action = match map.get("action") {
+            None | Some(Value::Null) => "click".to_string(),
+            Some(Value::String(action))
+                if matches!(action.as_str(), "click" | "wait" | "scroll") =>
+            {
+                action.clone()
+            }
+            Some(_) => {
+                return Err(CapabilityError::Invalid(format!(
+                    "recording_config.interaction_steps[{index}].action must be click, wait or scroll"
+                )));
+            }
+        };
+        let selector = match map.get("selector").filter(|value| !value.is_null()) {
+            None => None,
+            Some(Value::String(text)) if text.len() <= 512 => Some(text.clone()),
+            Some(_) => {
+                return Err(CapabilityError::Invalid(format!(
+                    "recording_config.interaction_steps[{index}].selector must be a string of at most 512 characters"
+                )));
+            }
+        };
+        let pixels = match map.get("pixels").filter(|value| !value.is_null()) {
+            None => 0,
+            Some(value) => value
+                .as_i64()
+                .filter(|px| (-20_000..=20_000).contains(px))
+                .ok_or_else(|| {
+                    CapabilityError::Invalid(format!(
+                        "recording_config.interaction_steps[{index}].pixels must be an integer in [-20000, 20000]"
+                    ))
+                })?,
+        };
+        let hold_ms = match map.get("hold_ms").filter(|value| !value.is_null()) {
+            None => 2500,
+            Some(value) => value
+                .as_u64()
+                .filter(|ms| *ms <= 30_000)
+                .ok_or_else(|| {
+                    CapabilityError::Invalid(format!(
+                        "recording_config.interaction_steps[{index}].hold_ms must be an integer in [0, 30000]"
+                    ))
+                })?,
+        };
+        let timeout_ms = match map.get("timeout_ms").filter(|value| !value.is_null()) {
+            None => 8000,
+            Some(value) => value
+                .as_u64()
+                .filter(|ms| (200..=60_000).contains(ms))
+                .ok_or_else(|| {
+                    CapabilityError::Invalid(format!(
+                        "recording_config.interaction_steps[{index}].timeout_ms must be an integer in [200, 60000]"
+                    ))
+                })?,
+        };
+        steps.push(InteractionStep {
+            action,
+            selector,
+            pixels,
+            hold_ms,
+            timeout_ms,
+        });
+    }
+    Ok(steps)
+}
+
+fn parse_screen_steps(value: Option<&Value>) -> Result<Option<Vec<ScreenStep>>, CapabilityError> {
+    let Some(value) = value.filter(|value| !value.is_null()) else {
+        return Ok(None);
+    };
+    let list = value
+        .as_array()
+        .ok_or_else(|| CapabilityError::Invalid("steps must be a list".to_string()))?;
+    if list.is_empty() {
+        return Ok(None);
+    }
+    if list.len() > 60 {
+        return Err(CapabilityError::Invalid(
+            "steps: at most 60 steps".to_string(),
+        ));
+    }
+    let mut steps = Vec::with_capacity(list.len());
+    for (index, raw) in list.iter().enumerate() {
+        let map = raw
+            .as_object()
+            .ok_or_else(|| CapabilityError::Invalid(format!("steps[{index}] must be an object")))?;
+        for key in map.keys() {
+            if !matches!(
+                key.as_str(),
+                "action"
+                    | "capture_id"
+                    | "goto"
+                    | "scroll_to"
+                    | "selector"
+                    | "settle_ms"
+                    | "viewport"
+                    | "wait_for"
+            ) {
+                return Err(CapabilityError::Invalid(format!(
+                    "steps[{index}]: unknown field {key:?}"
+                )));
+            }
+        }
+        let text = |key: &str| -> Result<Option<String>, CapabilityError> {
+            match map.get(key).filter(|value| !value.is_null()) {
+                None => Ok(None),
+                Some(Value::String(text)) if !text.is_empty() => Ok(Some(text.clone())),
+                Some(_) => Err(CapabilityError::Invalid(format!(
+                    "steps[{index}].{key} must be a non-empty string"
+                ))),
+            }
+        };
+        let action = match map.get("action") {
+            None | Some(Value::Null) => "click".to_string(),
+            Some(Value::String(action)) if matches!(action.as_str(), "click" | "wait") => {
+                action.clone()
+            }
+            Some(_) => {
+                return Err(CapabilityError::Invalid(format!(
+                    "steps[{index}].action must be click or wait"
+                )));
+            }
+        };
+        let capture_id = text("capture_id")?;
+        if let Some(id) = &capture_id {
+            let legal = !id.is_empty()
+                && id.len() <= 128
+                && id
+                    .chars()
+                    .all(|c| c.is_ascii_alphanumeric() || matches!(c, '_' | '.' | '-'));
+            if !legal {
+                return Err(CapabilityError::Invalid(format!(
+                    "steps[{index}].capture_id must match ^[a-zA-Z0-9_.-]+$ and be at most 128 characters"
+                )));
+            }
+        }
+        let settle_ms = match map.get("settle_ms").filter(|value| !value.is_null()) {
+            None => 0,
+            Some(value) => value.as_u64().filter(|ms| *ms <= 30_000).ok_or_else(|| {
+                CapabilityError::Invalid(format!(
+                    "steps[{index}].settle_ms must be an integer in [0, 30000]"
+                ))
+            })?,
+        };
+        let viewport = text("viewport")?;
+        if let Some(v) = &viewport {
+            if !matches!(v.as_str(), "desktop" | "tablet" | "mobile") {
+                return Err(CapabilityError::Invalid(format!(
+                    "steps[{index}].viewport must be desktop, tablet or mobile"
+                )));
+            }
+        }
+        steps.push(ScreenStep {
+            action,
+            capture_id,
+            goto: text("goto")?,
+            scroll_to: text("scroll_to")?,
+            selector: text("selector")?,
+            settle_ms,
+            viewport,
+            wait_for: text("wait_for")?,
+        });
+    }
+    Ok(Some(steps))
 }
 
 /// Resolve the optional `session` file inside the work directory and validate it.
@@ -813,6 +1699,83 @@ const SESSION_SHUTDOWN: Duration = Duration::from_secs(30);
 /// A validated Playwright `storageState` session.
 struct Session {
     cookies: Vec<SessionCookie>,
+    origins: Vec<SessionOrigin>,
+}
+
+/// One Playwright storage-state origin with its localStorage items.
+struct SessionOrigin {
+    origin: String,
+    local_storage: Vec<(String, String)>,
+}
+
+impl SessionOrigin {
+    fn parse(index: usize, value: &Value) -> Result<Self, CapabilityError> {
+        let map = value
+            .as_object()
+            .ok_or_else(|| malformed(format!("origin {index} must be a JSON object")))?;
+        for key in map.keys() {
+            if !matches!(key.as_str(), "origin" | "localStorage") {
+                return Err(malformed(format!(
+                    "unknown origin field {key:?} in origin {index}"
+                )));
+            }
+        }
+        let origin = map
+            .get("origin")
+            .and_then(Value::as_str)
+            .filter(|origin| !origin.is_empty())
+            .ok_or_else(|| malformed(format!("origin {index} has no origin")))?;
+        let parsed = url::Url::parse(origin)
+            .map_err(|_| malformed(format!("origin {index} is not a URL")))?;
+        if !matches!(parsed.scheme(), "http" | "https") {
+            return Err(malformed(format!("origin {index} must use http or https")));
+        }
+        let local_storage = match map.get("localStorage") {
+            None | Some(Value::Null) => Vec::new(),
+            Some(Value::Array(items)) => {
+                let mut out = Vec::with_capacity(items.len());
+                for (item_index, item) in items.iter().enumerate() {
+                    let entry = item.as_object().ok_or_else(|| {
+                        malformed(format!(
+                            "origin {index} localStorage item {item_index} must be an object"
+                        ))
+                    })?;
+                    for key in entry.keys() {
+                        if !matches!(key.as_str(), "name" | "value") {
+                            return Err(malformed(format!(
+                                "unknown localStorage field {key:?} in origin {index} item {item_index}"
+                            )));
+                        }
+                    }
+                    let name = entry
+                        .get("name")
+                        .and_then(Value::as_str)
+                        .filter(|name| !name.is_empty())
+                        .ok_or_else(|| {
+                            malformed(format!(
+                                "origin {index} localStorage item {item_index} has no name"
+                            ))
+                        })?;
+                    let value = entry.get("value").and_then(Value::as_str).ok_or_else(|| {
+                        malformed(format!(
+                            "origin {index} localStorage item {item_index} has no value"
+                        ))
+                    })?;
+                    out.push((name.to_string(), value.to_string()));
+                }
+                out
+            }
+            Some(_) => {
+                return Err(malformed(format!(
+                    "origin {index} localStorage must be a list"
+                )));
+            }
+        };
+        Ok(Self {
+            origin: origin.to_string(),
+            local_storage,
+        })
+    }
 }
 
 /// One Playwright storage-state cookie, in the shape CDP's `Storage.setCookies` takes.
@@ -870,30 +1833,27 @@ impl Session {
             }
         }
 
-        // localStorage cannot be seeded into a profile without loading the origin, and doing that
-        // would navigate the bootstrap browser to the authenticated app. Refuse by name rather
-        // than half-apply the state.
-        match map.get("origins") {
-            None | Some(Value::Null) => {}
-            Some(Value::Array(origins)) if origins.is_empty() => {}
-            Some(Value::Array(_)) => {
-                return Err(refuse(
-                    code::SESSION_ORIGINS,
-                    "the session document carries origins (localStorage); this port applies \
-                     cookies only — export a cookies-only storage state",
-                ));
-            }
+        let origins = match map.get("origins") {
+            None | Some(Value::Null) => Vec::new(),
+            Some(Value::Array(origins)) => origins
+                .iter()
+                .enumerate()
+                .map(|(index, origin)| SessionOrigin::parse(index, origin))
+                .collect::<Result<Vec<_>, _>>()?,
             Some(_) => return Err(malformed("origins must be a list")),
-        }
+        };
 
         let cookies = match map.get("cookies") {
             None | Some(Value::Null) => {
-                return Err(malformed("the session document carries no cookies"));
+                if origins.is_empty() {
+                    return Err(malformed("the session document carries no cookies"));
+                }
+                Vec::new()
             }
             Some(Value::Array(cookies)) => cookies,
             Some(_) => return Err(malformed("cookies must be a list")),
         };
-        if cookies.is_empty() {
+        if cookies.is_empty() && origins.is_empty() {
             return Err(malformed("the session document carries no cookies"));
         }
         let cookies = cookies
@@ -901,7 +1861,7 @@ impl Session {
             .enumerate()
             .map(|(index, cookie)| SessionCookie::parse(index, cookie))
             .collect::<Result<Vec<_>, _>>()?;
-        Ok(Self { cookies })
+        Ok(Self { cookies, origins })
     }
 
     /// The `Storage.setCookies` parameter list. Returns the cookies without a value anywhere.
@@ -949,10 +1909,31 @@ impl Session {
         let (mut child, mut browser) = cdp::Session::launch(chrome, profile, &[])
             .await
             .map_err(session_unapplied)?;
-        browser
-            .call("Storage.setCookies", self.cdp_params())
-            .await
-            .map_err(session_unapplied)?;
+        if !self.cookies.is_empty() {
+            browser
+                .call("Storage.setCookies", self.cdp_params())
+                .await
+                .map_err(session_unapplied)?;
+        }
+        // Seed each origin's localStorage by loading the origin, then writing its items. The
+        // profile close below flushes both the cookies and the localStorage store.
+        for origin in &self.origins {
+            browser
+                .navigate(&origin.origin)
+                .await
+                .map_err(session_unapplied)?;
+            for (name, value) in &origin.local_storage {
+                let expression = format!(
+                    "localStorage.setItem({}, {})",
+                    serde_json::to_string(name).unwrap_or_else(|_| "\"\"".to_string()),
+                    serde_json::to_string(value).unwrap_or_else(|_| "\"\"".to_string())
+                );
+                browser
+                    .evaluate(&expression, "session")
+                    .await
+                    .map_err(session_unapplied)?;
+            }
+        }
         // `Browser.close` is a browser-domain method; the flattened page session still routes it
         // (measured against this image's Chromium, 2026-12-07).
         close_and_wait(
@@ -1677,85 +2658,185 @@ fn viewport(
     ))
 }
 
-/// Validate the recording-config block, refusing every captured knob this port does not honour.
+/// Validate the recording-config block and fold in its effective defaults.
 fn recording_config(
-    map: &Map<String, Value>,
-) -> Result<Option<&Map<String, Value>>, CapabilityError> {
-    let Some(value) = map.get("recording_config").filter(|value| !value.is_null()) else {
-        return Ok(None);
+    _map: &Map<String, Value>,
+    recording: Option<&Map<String, Value>>,
+) -> Result<RecordingOptions, CapabilityError> {
+    let mut options = RecordingOptions {
+        capture_scale: 1.0,
+        color_scheme: "light".to_string(),
+        headless: true,
+        interaction_steps: Vec::new(),
+        max_retries: 0,
+        post_load_delay_ms: 0,
+        recording_quality_preset: None,
+        slow_mo_ms: 0,
+        timeout_ms: 30_000,
+        wait_for_selector: None,
+        recording_output_format: None,
+        recording_webhook_url: None,
+        recording_webhook_secret: None,
     };
-    let config = value.as_object().ok_or_else(|| {
-        CapabilityError::Invalid("recording_config must be an object".to_string())
-    })?;
+    let Some(config) = recording else {
+        return Ok(options);
+    };
     for (key, value) in config {
         match key.as_str() {
             "viewport_width" | "viewport_height" => {}
-            "output_format" => match value.as_str() {
-                None if value.is_null() => {}
-                Some("mp4") => {}
-                Some("webm") => {
-                    return Err(refuse(
-                        code::OUTPUT_FORMAT,
-                        "output_format=webm is not implemented; mp4 is the only container this \
-                         kind encodes",
-                    ));
+            "output_format" => {
+                if !value.is_null() {
+                    options.recording_output_format = Some(parse_output_format(
+                        value,
+                        "recording_config.output_format",
+                    )?);
                 }
-                Some(other) => {
-                    return Err(CapabilityError::Invalid(format!(
-                        "output_format must be \"mp4\" or \"webm\", not {other:?}"
-                    )));
-                }
-                None => {
-                    return Err(CapabilityError::Invalid(
-                        "output_format must be a string".to_string(),
-                    ));
-                }
-            },
-            "headless" => match value.as_bool() {
-                None if value.is_null() => {}
-                Some(true) => {}
-                Some(false) => {
-                    return Err(refuse(
-                        code::HEADFUL,
-                        "headless=false is not implemented; the image has no display",
-                    ));
-                }
-                None => {
-                    return Err(CapabilityError::Invalid(
-                        "headless must be a boolean".to_string(),
-                    ));
-                }
-            },
-            "color_scheme" => match value.as_str() {
-                None if value.is_null() => {}
-                Some("light") => {}
-                Some("dark") => {
-                    return Err(refuse(
-                        code::COLOUR_SCHEME,
-                        "color_scheme=dark is not implemented; light is the browser default",
-                    ));
-                }
-                Some(other) => {
-                    return Err(CapabilityError::Invalid(format!(
-                        "color_scheme must be \"light\" or \"dark\", not {other:?}"
-                    )));
-                }
-                None => {
-                    return Err(CapabilityError::Invalid(
-                        "color_scheme must be a string".to_string(),
-                    ));
-                }
-            },
-            "interaction_steps" => {
-                no_op_or_refuse(value, code::INTERACTION, key, is_empty_list)?;
             }
-            "capture_scale" => refuse_when_present(value, code::CAPTURE_SCALE, key)?,
-            "max_retries" => refuse_when_present(value, code::RETRIES, key)?,
-            "post_load_delay_ms" => refuse_when_present(value, code::POST_LOAD_DELAY, key)?,
-            "quality_preset" => refuse_when_present(value, code::QUALITY, key)?,
-            "slow_mo_ms" => refuse_when_present(value, code::SLOW_MO, key)?,
-            "timeout_ms" => refuse_when_present(value, code::TIMEOUT, key)?,
-            "wait_for_selector" => refuse_when_present(value, code::WAIT_SELECTOR, key)?,
+            "webhook_url" => {
+                if !value.is_null() {
+                    let url = value
+                        .as_str()
+                        .filter(|url| !url.is_empty())
+                        .ok_or_else(|| {
+                            CapabilityError::Invalid(
+                                "recording_config.webhook_url must be a non-empty string"
+                                    .to_string(),
+                            )
+                        })?;
+                    let parsed = url::Url::parse(url).map_err(|error| {
+                        CapabilityError::Invalid(format!(
+                            "recording_config.webhook_url is not a URL: {error}"
+                        ))
+                    })?;
+                    if !matches!(parsed.scheme(), "http" | "https") {
+                        return Err(CapabilityError::Invalid(
+                            "recording_config.webhook_url must start with http:// or https://"
+                                .to_string(),
+                        ));
+                    }
+                    options.recording_webhook_url = Some(url.to_string());
+                }
+            }
+            "webhook_secret" => {
+                if !value.is_null() {
+                    let secret = value.as_str().ok_or_else(|| {
+                        CapabilityError::Invalid(
+                            "recording_config.webhook_secret must be a string".to_string(),
+                        )
+                    })?;
+                    options.recording_webhook_secret = Some(secret.to_string());
+                }
+            }
+            "headless" => {
+                if !value.is_null() {
+                    options.headless = value.as_bool().ok_or_else(|| {
+                        CapabilityError::Invalid(
+                            "recording_config.headless must be a boolean".to_string(),
+                        )
+                    })?;
+                }
+            }
+            "color_scheme" => {
+                if !value.is_null() {
+                    options.color_scheme = match value.as_str() {
+                        Some(scheme @ ("light" | "dark")) => scheme.to_string(),
+                        Some(other) => {
+                            return Err(CapabilityError::Invalid(format!(
+                                "recording_config.color_scheme must be light or dark, not {other:?}"
+                            )));
+                        }
+                        None => {
+                            return Err(CapabilityError::Invalid(
+                                "recording_config.color_scheme must be a string".to_string(),
+                            ));
+                        }
+                    };
+                }
+            }
+            "interaction_steps" => {
+                options.interaction_steps = parse_interaction_steps(Some(value))?;
+            }
+            "capture_scale" => {
+                if !value.is_null() {
+                    options.capture_scale = value
+                        .as_f64()
+                        .filter(|scale| (1.0..=3.0).contains(scale))
+                        .ok_or_else(|| {
+                            CapabilityError::Invalid(
+                                "recording_config.capture_scale must be a number in [1, 3]"
+                                    .to_string(),
+                            )
+                        })?;
+                }
+            }
+            "max_retries" => {
+                if !value.is_null() {
+                    options.max_retries = value
+                        .as_u64()
+                        .filter(|retries| *retries <= 10)
+                        .ok_or_else(|| {
+                            CapabilityError::Invalid(
+                                "recording_config.max_retries must be an integer in [0, 10]"
+                                    .to_string(),
+                            )
+                        })? as u32;
+                }
+            }
+            "post_load_delay_ms" => {
+                if !value.is_null() {
+                    options.post_load_delay_ms = value
+                        .as_u64()
+                        .filter(|ms| *ms <= 30_000)
+                        .ok_or_else(|| {
+                            CapabilityError::Invalid(
+                                "recording_config.post_load_delay_ms must be an integer in [0, 30000]"
+                                    .to_string(),
+                            )
+                        })?;
+                }
+            }
+            "quality_preset" => {
+                options.recording_quality_preset =
+                    quality_preset(value, "recording_config.quality_preset")?;
+            }
+            "slow_mo_ms" => {
+                if !value.is_null() {
+                    options.slow_mo_ms =
+                        value.as_u64().filter(|ms| *ms <= 10_000).ok_or_else(|| {
+                            CapabilityError::Invalid(
+                                "recording_config.slow_mo_ms must be an integer in [0, 10000]"
+                                    .to_string(),
+                            )
+                        })?;
+                }
+            }
+            "timeout_ms" => {
+                if !value.is_null() {
+                    options.timeout_ms = value
+                        .as_u64()
+                        .filter(|ms| (1000..=600_000).contains(ms))
+                        .ok_or_else(|| {
+                            CapabilityError::Invalid(
+                                "recording_config.timeout_ms must be an integer in [1000, 600000]"
+                                    .to_string(),
+                            )
+                        })?;
+                }
+            }
+            "wait_for_selector" => {
+                if !value.is_null() {
+                    let selector = value
+                        .as_str()
+                        .filter(|text| !text.is_empty() && text.len() <= 512)
+                        .ok_or_else(|| {
+                            CapabilityError::Invalid(
+                                "recording_config.wait_for_selector must be a non-empty string of at most 512 characters"
+                                    .to_string(),
+                            )
+                        })?;
+                    options.wait_for_selector = Some(selector.to_string());
+                }
+            }
             other => {
                 return Err(CapabilityError::Invalid(format!(
                     "unknown parameter \"recording_config.{other}\""
@@ -1763,40 +2844,7 @@ fn recording_config(
             }
         }
     }
-    Ok(Some(config))
-}
-
-/// Accept an auto-scroll block only when it asks for no scrolling; a scrolling session defines a
-/// wall-clock timeline this port's duration-driven recording cannot reproduce.
-fn scroll_refusal(value: &Value) -> Result<(), CapabilityError> {
-    if value.is_null() {
-        return Ok(());
-    }
-    let config = value
-        .as_object()
-        .ok_or_else(|| CapabilityError::Invalid("scroll_config must be an object".to_string()))?;
-    for key in config.keys() {
-        if !matches!(
-            key.as_str(),
-            "enabled" | "speed_px_per_second" | "start_delay_seconds" | "end_delay_seconds"
-        ) {
-            return Err(CapabilityError::Invalid(format!(
-                "unknown parameter \"scroll_config.{key}\""
-            )));
-        }
-    }
-    // `enabled` defaults to true in the captured schema, so an absent or null flag still asks for
-    // a scrolling session.
-    match config.get("enabled") {
-        Some(Value::Bool(false)) => Ok(()),
-        Some(Value::Bool(true)) | Some(Value::Null) | None => Err(refuse(
-            code::SCROLL,
-            "scroll_config is not implemented; record a duration with the page already at rest",
-        )),
-        Some(_) => Err(CapabilityError::Invalid(
-            "scroll_config.enabled must be a boolean".to_string(),
-        )),
-    }
+    Ok(options)
 }
 
 fn duration_ms(map: &Map<String, Value>) -> Result<u64, CapabilityError> {
@@ -1899,7 +2947,10 @@ fn pixel(
     }
 }
 
-fn output_name(map: &Map<String, Value>) -> Result<(String, String), CapabilityError> {
+fn output_name(
+    map: &Map<String, Value>,
+    format: &str,
+) -> Result<(String, String), CapabilityError> {
     let part_id = match map.get("part_id").filter(|value| !value.is_null()) {
         None => None,
         Some(value) => {
@@ -1939,18 +2990,15 @@ fn output_name(map: &Map<String, Value>) -> Result<(String, String), CapabilityE
             Some(name.to_string())
         }
     };
-    let base = name.or(part_id).unwrap_or_else(|| DEFAULT_NAME.to_string());
-    let file_name = if base.to_ascii_lowercase().ends_with(".mp4") {
-        base
-    } else {
-        format!("{base}.mp4")
-    };
-    let stem = Path::new(&file_name)
-        .file_stem()
-        .and_then(|stem| stem.to_str())
-        .unwrap_or(DEFAULT_NAME)
-        .to_string();
-    Ok((file_name, stem))
+    let raw = name.or(part_id).unwrap_or_else(|| DEFAULT_NAME.to_string());
+    let lowered = raw.to_ascii_lowercase();
+    let base = [".mp4", ".webm", ".gif"]
+        .iter()
+        .find(|suffix| lowered.ends_with(**suffix))
+        .map(|suffix| raw[..raw.len() - suffix.len()].to_string())
+        .unwrap_or(raw);
+    let file_name = format!("{base}.{format}");
+    Ok((file_name, base))
 }
 
 /// Frame `index` is the page at `index / fps` seconds. A zero budget never expires — it waits for
@@ -1960,6 +3008,7 @@ fn budget_ms(index: u64, fps: u32) -> u64 {
     (index as f64 * 1000.0 / f64::from(fps)).round().max(1.0) as u64
 }
 
+#[allow(clippy::too_many_arguments)]
 fn chrome_args(
     profile: &Path,
     width: u32,
@@ -1967,25 +3016,41 @@ fn chrome_args(
     budget_ms: u64,
     screenshot: &Path,
     page: &str,
+    capture_scale: f64,
+    color_scheme: &str,
+    headless: bool,
 ) -> Vec<String> {
-    vec![
-        "--headless=new".to_string(),
-        "--disable-gpu".to_string(),
-        "--no-sandbox".to_string(),
-        "--no-first-run".to_string(),
-        "--disable-extensions".to_string(),
-        "--hide-scrollbars".to_string(),
-        "--disable-dev-shm-usage".to_string(),
+    let mut args = Vec::new();
+    let has_display =
+        std::env::var_os("DISPLAY").is_some() || std::env::var_os("WAYLAND_DISPLAY").is_some();
+    if headless || !has_display {
+        args.push("--headless=new".to_string());
+    }
+    args.extend(strings(&[
+        "--disable-gpu",
+        "--no-sandbox",
+        "--no-first-run",
+        "--disable-extensions",
+        "--hide-scrollbars",
+        "--disable-dev-shm-usage",
         // A virtual-time frame must not capture a half-composited page, and the encoded pixels
         // must be exactly the requested viewport on every host.
-        "--run-all-compositor-stages-before-draw".to_string(),
-        "--force-device-scale-factor=1".to_string(),
-        format!("--virtual-time-budget={budget_ms}"),
-        format!("--user-data-dir={}", profile.display()),
-        format!("--window-size={width},{height}"),
-        format!("--screenshot={}", screenshot.display()),
-        page.to_string(),
-    ]
+        "--run-all-compositor-stages-before-draw",
+    ]));
+    args.push(format!("--force-device-scale-factor={capture_scale}"));
+    if color_scheme == "dark" {
+        args.push("--force-dark-mode".to_string());
+    }
+    args.push(format!("--virtual-time-budget={budget_ms}"));
+    args.push(format!("--user-data-dir={}", profile.display()));
+    args.push(format!("--window-size={width},{height}"));
+    args.push(format!("--screenshot={}", screenshot.display()));
+    args.push(page.to_string());
+    args
+}
+
+fn strings(values: &[&str]) -> Vec<String> {
+    values.iter().map(|value| (*value).to_string()).collect()
 }
 
 /// The browser this process drives: `CHROME_BIN`, then the image's Chromium, then a developer
@@ -2019,34 +3084,6 @@ fn round_seconds(seconds: f64) -> f64 {
 
 fn refuse(code: &str, message: impl Into<String>) -> CapabilityError {
     CapabilityError::refused(code, message)
-}
-
-/// Refuse a captured field the moment it carries a value; `null` is the captured default.
-fn refuse_when_present(value: &Value, code: &str, field: &str) -> Result<(), CapabilityError> {
-    if value.is_null() {
-        Ok(())
-    } else {
-        Err(refuse(code, format!("{field} is not implemented")))
-    }
-}
-
-/// Accept a value the reference itself treats as absent (`null`, an empty list, an all-default
-/// empty object); refuse anything that actually asks for the unimplemented feature.
-fn no_op_or_refuse(
-    value: &Value,
-    code: &str,
-    field: &str,
-    is_no_op: fn(&Value) -> bool,
-) -> Result<(), CapabilityError> {
-    if value.is_null() || is_no_op(value) {
-        Ok(())
-    } else {
-        Err(refuse(code, format!("{field} is not implemented")))
-    }
-}
-
-fn is_empty_list(value: &Value) -> bool {
-    value.as_array().is_some_and(|items| items.is_empty())
 }
 
 fn is_empty_object(value: &Value) -> bool {
@@ -2381,20 +3418,25 @@ mod tests {
         );
     }
 
-    #[tokio::test]
-    async fn the_scripted_part_shape_is_refused_by_name() {
-        // `RecordPartRequest` carries a required `scripts_dir`; the executor is not given one, so
-        // a path in the request cannot be mounted.
+    #[test]
+    fn the_scripted_part_shape_is_refused_by_name() {
+        // The issue rewrites this inline case: the scripted shape is now parsed and served.
+        let config = scratch("scripts");
         let params = json!({
+            "html": "<p>scripted</p>",
             "part_id": "shot001",
             "scripts_dir": "scripts",
+            "steps": [{"capture_id": "home"}, {"action": "click", "selector": "#next", "capture_id": "next"}],
+            "record_clips": true,
+            "clip_dwell_ms": 500,
             "duration_ms": 1000,
+            "width": 320,
+            "height": 240,
         });
-        let error = record(&params, &scratch("scripts")).await.unwrap_err();
-        assert!(
-            error.to_string().contains("scripts_dir_not_mounted"),
-            "{error}"
-        );
+        let plan = Plan::parse(&params, &config.work_dir).expect("the scripted shape parses");
+        assert_eq!(plan.steps.as_ref().expect("steps").len(), 2);
+        assert!(plan.record_clips);
+        assert_eq!(plan.clip_dwell_ms, 500);
     }
 
     // ── the session document ────────────────────────────────────────────────────────────
@@ -2449,6 +3491,21 @@ mod tests {
             !path.exists(),
             "the session document is a secret with one reader and is deleted after the read"
         );
+
+        let path = write_session(
+            &config,
+            r#"{"cookies":[{"name":"session","value":"ok","domain":"example.test"}],"origins":[{"origin":"https://example.test","localStorage":[{"name":"theme","value":"dark"}]}]}"#,
+        );
+        let plan = Plan::parse(&session_plan(), &config.work_dir)
+            .expect("a storage state with origins parses");
+        let session = plan.session.expect("the session is present");
+        assert_eq!(session.origins.len(), 1);
+        assert_eq!(session.origins[0].origin, "https://example.test");
+        assert_eq!(
+            session.origins[0].local_storage[0],
+            ("theme".to_string(), "dark".to_string())
+        );
+        assert!(!path.exists());
     }
 
     #[test]
@@ -2470,10 +3527,10 @@ mod tests {
                 r#"{"cookies":[{"name":"session","value":"SECRET-1802","domain":"example.test","secret":true}]}"#,
                 "session_malformed",
             ),
-            // localStorage cannot be seeded without loading the origin.
+            // A malformed origin entry is refused, never half-applied.
             (
-                r#"{"cookies":[{"name":"session","value":"SECRET-1802","domain":"example.test"}],"origins":[{"origin":"https://example.test","localStorage":[{"name":"token","value":"SECRET-1802"}]}]}"#,
-                "session_origins_not_supported",
+                r#"{"cookies":[{"name":"session","value":"SECRET-1802","domain":"example.test"}],"origins":[{"origin":"not-a-url","localStorage":[]}]}"#,
+                "session_malformed",
             ),
         ] {
             std::fs::write(&path, body).expect("rewrite the session document");
@@ -3108,30 +4165,46 @@ mod tests {
         }
     }
 
-    #[tokio::test]
-    async fn an_ignored_recording_config_field_is_refused_by_name() {
-        // A scrolling session defines a wall-clock timeline the duration-driven port cannot
-        // reproduce; accepting the block and ignoring it would be a silent lie.
+    #[test]
+    fn an_ignored_recording_config_field_is_refused_by_name() {
+        let config = scratch("config-unknown");
         let params = json!({
             "html": "<p>synthetic</p>",
             "duration_ms": 1000,
+            "width": 320,
+            "height": 240,
+            "recording_config": {"surprise": true},
+        });
+        let error = Plan::parse(&params, &config.work_dir)
+            .err()
+            .expect("an unknown recording_config field is refused");
+        assert!(error.to_string().contains("surprise"), "{error}");
+    }
+
+    #[test]
+    fn the_recording_config_scroll_and_output_format_parse() {
+        let config = scratch("scroll");
+        let params = json!({
+            "html": "<p>synthetic</p>",
+            "duration_ms": 1000,
+            "width": 320,
+            "height": 240,
             "scroll_config": {"enabled": true, "speed_px_per_second": 5000},
         });
-        let error = record(&params, &scratch("scroll")).await.unwrap_err();
-        assert!(
-            error.to_string().contains("scroll_not_supported"),
-            "{error}"
-        );
+        let plan = Plan::parse(&params, &config.work_dir).expect("scroll_config parses");
+        let scroll = plan.scroll.expect("a scroll config");
+        assert!(scroll.enabled);
+        assert_eq!(scroll.speed_px_per_second, 5000.0);
 
         let params = json!({
             "html": "<p>synthetic</p>",
             "duration_ms": 1000,
+            "width": 320,
+            "height": 240,
             "recording_config": {"output_format": "webm"},
         });
-        let error = record(&params, &scratch("webm")).await.unwrap_err();
-        assert!(
-            error.to_string().contains("output_format_not_supported"),
-            "{error}"
-        );
+        let plan = Plan::parse(&params, &config.work_dir).expect("webm parses");
+        assert_eq!(plan.output_format, "webm");
+        assert_eq!(plan.file_name, "recording.webm");
     }
 }
