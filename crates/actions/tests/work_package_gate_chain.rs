@@ -851,7 +851,7 @@ async fn a_duplicate_offer_rolls_back_its_message_and_delivery() {
         .await
         .expect("scope the duplicate offer");
     conveyor_actions::control::approvals::offer_card_done_request_tx(
-        &mut *tx,
+        &mut tx,
         wp.seeded.tenant,
         &pending,
         "duplicate offer",
