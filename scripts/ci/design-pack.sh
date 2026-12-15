@@ -3,6 +3,7 @@
 #
 #   bash scripts/ci/design-pack.sh --data        # the CI "pack's data and claims" step
 #   bash scripts/ci/design-pack.sh --surfaces    # the CI "pack's surfaces" step (needs playwright)
+#   bash scripts/ci/design-pack.sh --precheck    # the fast admission-control subset (no rebuild)
 #   bash scripts/ci/design-pack.sh --list --data # print the commands; run nothing
 #   bash scripts/ci/design-pack.sh --self-test   # every listed script exists; no workflow literals
 #   DESIGN_PACK_REPORT_ALL=1 bash scripts/ci/design-pack.sh --data   # collect every failure
@@ -429,6 +430,24 @@ DATA=(
   "python3 -I scripts/ci/tests/slice_prose_caps.py"
 )
 
+# PRECHECK — the admission-control subset (#2657). `checks-shard` needs `design-precheck`
+# instead of the full `design-pack`, so the shards start at minute 2-3 rather than after the
+# ~12-minute pack. Every entry is also in DATA, and every entry passes on the data-only
+# materialisation (fetch + install of the database-derived snapshot, no source-derived
+# `build-design-pack.sh`): measured 2026-12-15 on worktree fa3f6da2fb after
+# install-design-pack-data.sh — verify-claims 2s, action-residuals 1s, data-architecture 1s,
+# check-delivery 2s, check-outputs 1s, check-vocabulary 1s (~8s total). Checks that need the
+# regenerated outputs (coverage, standards, rendered docs, check-data/check-docs) stay in DATA
+# only, because a PR may rely on the full build to regenerate them.
+PRECHECK=(
+  "python3 -I scripts/verify-claims.py --check"
+  "python3 -I scripts/claims/action-residuals.py --check"
+  "python3 scripts/check-data-architecture.py --check"
+  "node docs/design/scripts/check-delivery.cjs"
+  "node docs/design/scripts/check-outputs.cjs"
+  "node docs/design/scripts/check-vocabulary.cjs"
+)
+
 SURFACES=(
   "node docs/design/scripts/check-game-surfaces.cjs"
   "node docs/design/scripts/check-console.cjs"
@@ -445,7 +464,7 @@ MODE=""
 LIST=0
 for arg in "$@"; do
   case "$arg" in
-    --data|--surfaces) MODE="$arg" ;;
+    --data|--surfaces|--precheck) MODE="$arg" ;;
     --list) LIST=1 ;;
     --self-test) MODE="self-test" ;;
     -h|--help) sed -n '2,21p' "$0"; exit 0 ;;
@@ -457,6 +476,7 @@ list_for() {
   case "$1" in
     --data) printf '%s\n' "${DATA[@]}" ;;
     --surfaces) printf '%s\n' "${SURFACES[@]}" ;;
+    --precheck) printf '%s\n' "${PRECHECK[@]}" ;;
   esac
 }
 
@@ -674,13 +694,23 @@ run_parallel_list() {
   return 0
 }
 
+# materialise_snapshot — the database-derived half only: fetch the carried ref and, when
+# PACK_DATA_REF names a bundle, install its data and docs halves. This is the ~20 s half of
+# build_pack; the source-derived regeneration below it is the ~2m15s half the precheck skips.
+materialise_snapshot() {
+  bash scripts/ci/fetch-design-pack.sh
+  if [ -n "${PACK_DATA_REF:-}" ]; then
+    bash scripts/ci/install-design-pack-data.sh "$PACK_DATA_REF"
+  fi
+}
+
 build_pack() {
   [ "${DESIGN_PACK_PREBUILT:-0}" = "1" ] && return 0
   # PACK_DATA_REF — the publish dispatch's `data_ref` (#2285) — installs the database-derived
   # bundle between the carried ref's fetch and the source-derived build. The fetch runs here
   # (rather than inside build-design-pack.sh) so the installer layers the bundle on exactly the
   # ref it read; --no-fetch then builds without a second network read. Push and schedule runs
-  # carry no PACK_DATA_REF and keep the byte-identical single-build path.
+  # carry no PACK_DATA_REF and keep the byte-identical single-build path (SNAPDATA.3).
   if [ -n "${PACK_DATA_REF:-}" ]; then
     bash scripts/ci/fetch-design-pack.sh
     bash scripts/ci/install-design-pack-data.sh "$PACK_DATA_REF"
@@ -713,13 +743,37 @@ case "$MODE" in
     run_parallel_list surfaces "${SURFACES[@]}"
     echo "design-pack: surfaces OK"
     ;;
+  --precheck)
+    [ "$LIST" = 1 ] && { list_for --precheck; exit 0; }
+    # The precheck runs against the data-only snapshot: no source-derived rebuild (the 2m15s
+    # half of build_pack), no playwright. DESIGN_PACK_PREBUILT=1 means the caller already holds
+    # the materialised snapshot (the local fixtures), never that it may skip a check.
+    [ "${DESIGN_PACK_PREBUILT:-0}" = "1" ] || materialise_snapshot
+    run_list precheck "${PRECHECK[@]}"
+    echo "design-pack: precheck OK"
+    ;;
   self-test)
     pass=0; failed=0
     check() { if [ "$2" = "$3" ]; then pass=$((pass+1)); else failed=$((failed+1)); echo "FAIL [$1] want='$3' got='$2'"; fi; }
     check "data list is non-empty" "$([ "${#DATA[@]}" -gt 0 ] && echo yes)" "yes"
     check "surface list is non-empty" "$([ "${#SURFACES[@]}" -gt 0 ] && echo yes)" "yes"
+    check "precheck list is non-empty" "$([ "${#PRECHECK[@]}" -gt 0 ] && echo yes)" "yes"
+    # Every precheck command must also be in DATA: the precheck is a subset of the one list,
+    # never a second command list that can drift from it.
+    not_in_data=no
+    for pre in "${PRECHECK[@]}"; do
+      found=no
+      for cmd in "${DATA[@]}"; do
+        [ "$cmd" = "$pre" ] && { found=yes; break; }
+      done
+      if [ "$found" = "no" ]; then
+        echo "FAIL [precheck command is not in DATA] $pre"
+        not_in_data=yes
+      fi
+    done
+    check "every precheck command is in DATA" "$not_in_data" "no"
     missing=no
-    for cmd in "${DATA[@]}" "${SURFACES[@]}"; do
+    for cmd in "${DATA[@]}" "${PRECHECK[@]}" "${SURFACES[@]}"; do
       # The script the command runs: the first token that names a path.
       script=""
       for tok in $cmd; do
@@ -735,8 +789,9 @@ case "$MODE" in
     yml="$(grep -v '^[[:space:]]*#' .github/workflows/ci-public.yml || true)"
     if printf '%s\n' "$yml" | grep -qF "build-coverage.py --check"; then drift=yes; fi
     if ! grep -qF "scripts/ci/design-pack.sh --data" .github/workflows/ci-public.yml; then drift=yes; fi
+    if ! grep -qF "scripts/ci/design-pack.sh --precheck" .github/workflows/ci-public.yml; then drift=yes; fi
     check "ci-public calls this list, not a copy" "$drift" "no"
-    check "no newline in a command" "$(printf '%s\n' "${DATA[@]}" "${SURFACES[@]}" | grep -c '^$' || true)" "0"
+    check "no newline in a command" "$(printf '%s\n' "${DATA[@]}" "${PRECHECK[@]}" "${SURFACES[@]}" | grep -c '^$' || true)" "0"
     # #1415: a completed command reports its elapsed seconds; a killed job can then name the
     # slow check instead of reporting UNKNOWN STEP.
     probe="$(run_list probe "true" 2>&1 || true)"
@@ -746,7 +801,7 @@ case "$MODE" in
     [ "$failed" -eq 0 ]
     ;;
   *)
-    echo "design-pack: choose --data, --surfaces or --self-test (--list prints without running)" >&2
+    echo "design-pack: choose --data, --surfaces, --precheck or --self-test (--list prints without running)" >&2
     exit 2
     ;;
 esac

@@ -97,5 +97,46 @@ chk "dp-par.2 the failing check prints its FAILED timing line" \
 chk "dp-par.2 the failure is reported and the run exits non-zero" \
   "$([ "$par_bad_rc" -ne 0 ] && printf '%s\n' "$par_bad" | grep -qF 'design-pack: FAILED (probe) — false' && echo yes || echo no)" "yes"
 
+# #2657 @verify=ci-flow.precheck.3 — the precheck is a named subset of DATA and the workflow
+# calls design-pack.sh --precheck instead of carrying its own command literals.
+chk "the workflow calls the precheck list once" \
+  "$(grep -v '^[[:space:]]*#' "$wf" | grep -cF 'scripts/ci/design-pack.sh --precheck' 2>/dev/null || true)" "1"
+precheck_list="$(bash scripts/ci/design-pack.sh --list --precheck)"
+data_list="$(bash scripts/ci/design-pack.sh --list --data)"
+chk "the precheck list is non-empty" "$([ -n "$precheck_list" ] && echo yes || echo no)" "yes"
+pre_not_in_data=0
+while IFS= read -r cmd; do
+  [ -z "$cmd" ] && continue
+  grep -cxF -- "$cmd" <<<"$data_list" >/dev/null || pre_not_in_data=$((pre_not_in_data + 1))
+done <<<"$precheck_list"
+chk "every precheck command is also in the data list" "$pre_not_in_data" "0"
+# @verify=ci-flow.precheck.4 — the precheck passes on the materialised snapshot within the 120 s
+# cap without the source-derived rebuild, and a failing check fails it by name.
+pre_start=$SECONDS
+pre_out="$(DESIGN_PACK_PREBUILT=1 bash scripts/ci/design-pack.sh --precheck 2>&1)"
+pre_rc=$?
+pre_el=$((SECONDS - pre_start))
+chk "ci-flow.precheck.4 the precheck passes on the tree" "$pre_rc" "0"
+chk "ci-flow.precheck.4 the precheck reports its elapsed total" \
+  "$(printf '%s\n' "$pre_out" | grep -cE '^==> \[[0-9]+s\] precheck list complete' || true)" "1"
+chk "ci-flow.precheck.4 the precheck finishes inside the 120 s cap" \
+  "$([ "$pre_el" -lt 120 ] && echo yes || echo no)" "yes"
+chk "ci-flow.precheck.4 the prebuilt precheck does not fetch or rebuild the pack" \
+  "$(printf '%s\n' "$pre_out" | grep -cE 'fetch-design-pack|build-design-pack' || true)" "0"
+shim="$(mktemp -d)"
+printf '#!/usr/bin/env bash\nexit 1\n' >"$shim/node"
+chmod +x "$shim/node"
+pre_bad_rc=0
+pre_bad="$(PATH="$shim:$PATH" DESIGN_PACK_PREBUILT=1 bash scripts/ci/design-pack.sh --precheck 2>&1)" || pre_bad_rc=$?
+rm -rf "$shim"
+chk "ci-flow.precheck.4 a failing precheck command exits non-zero" \
+  "$([ "$pre_bad_rc" -ne 0 ] && echo yes || echo no)" "yes"
+chk "ci-flow.precheck.4 a failing precheck names the failing check" \
+  "$(printf '%s\n' "$pre_bad" | grep -cF 'design-pack: FAILED (precheck)' || true)" "1"
+if [ "$fail" -eq 0 ]; then
+  echo "ok: ci-flow.precheck.3 the precheck is a named subset of DATA and the workflow calls it"
+  echo "ok: ci-flow.precheck.4 a failing design check fails the precheck inside the 120 s cap"
+fi
+
 echo "design_pack test: passed=$pass failed=$fail"
 [ "$fail" -eq 0 ]
