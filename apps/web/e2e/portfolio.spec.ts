@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "./fixture";
 
-import { authFor, createBoardCard, invoke, isDevAuth } from "./helpers";
+import { authFor, createBoardCard, getJson, invoke, isDevAuth } from "./helpers";
 
 const baseURL = process.env.BASE_URL ?? "http://127.0.0.1:8931";
 
@@ -30,7 +30,11 @@ test("the portfolio renders the tenant's in-flight set, never a fixture", async 
 
   await page.goto("/portfolio");
   await expect(page.getByRole("heading", { name: "Portfolio", exact: true })).toBeVisible();
+  await page.getByTestId("portfolio-tab-programme").click();
   await expect(page.getByRole("heading", { name: "Portfolios" })).toBeVisible();
+  await expect(page.getByTestId("in-flight-panel")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "L2 · Programme" })).toBeVisible();
+  await page.getByTestId("portfolio-tab-delivery").click();
   await expect(page.getByRole("heading", { name: "L1 · Portfolio" })).toBeVisible();
 
   const table = page.locator("#l1-projects");
@@ -46,8 +50,6 @@ test("the portfolio renders the tenant's in-flight set, never a fixture", async 
   for (const name of rendered) {
     expect(names).toContain(name);
   }
-
-  await expect(page.getByRole("heading", { name: "L2 · Programme" })).toBeVisible();
 });
 
 test("the delivery view renders L1-L4 and the work package's execution", async ({
@@ -58,6 +60,7 @@ test("the delivery view renders L1-L4 and the work package's execution", async (
   const fixture = await createBoardCard(request, title);
 
   await page.goto("/portfolio");
+  await page.getByTestId("portfolio-tab-delivery").click();
   const row = page.locator("#l1-projects").locator("tr", { hasText: title });
   await row.getByRole("button", { name: "Open" }).click();
 
@@ -94,6 +97,7 @@ test("an unpriced row is marked", async ({ page, request }) => {
     .toBe(0);
 
   await page.goto("/portfolio");
+  await page.getByTestId("portfolio-tab-delivery").click();
   // The row carries its project id, so the assertion cannot drift to another project with a
   // similar title.
   // The project appears in more than one table (L1 and the capacity tab); each row carries the
@@ -194,6 +198,7 @@ test("@verify=D2.1 a programme's cadences render", async ({ page, request }) => 
   });
 
   await page.goto("/portfolio");
+  await page.getByTestId("portfolio-tab-backlog").click();
   await page
     .getByRole("combobox", { name: "Cadence programme" })
     .selectOption({ label: name });
@@ -231,6 +236,7 @@ test("@verify=D2.2 the PI plan gate opens and a non-PI cadence is refused verbat
   });
 
   await page.goto("/portfolio");
+  await page.getByTestId("portfolio-tab-backlog").click();
   await page
     .getByRole("combobox", { name: "Cadence programme" })
     .selectOption({ label: name });
@@ -260,6 +266,7 @@ test("@verify=D2.2 the PI plan gate opens and a non-PI cadence is refused verbat
 
 test("@verify=D2.3 the capacity commitment is named honestly", async ({ page }) => {
   await page.goto("/portfolio");
+  await page.getByTestId("portfolio-tab-backlog").click();
   const note = page.getByTestId("capacity-note");
   await expect(note).toContainText("PI plan approval");
   await expect(note).toContainText("capacity-commitment gate");
@@ -297,6 +304,7 @@ test("@verify=UI.7 [tab] the WSJF-backlog tab renders the live ranked cards, nev
   const { projectId, node } = await projectWithBacklog(request, `WSJF project ${tag}`, nodeTitle);
 
   await page.goto("/portfolio");
+  await page.getByTestId("portfolio-tab-backlog").click();
   const table = page.getByTestId("portfolio-wsjf-backlog");
   await expect(table).toContainText(nodeTitle);
   // The rendered score is the node's own `wsjf`, read back from the same action the screen reads.
@@ -332,6 +340,7 @@ test("@verify=UI.8 [tab] the cadence tab renders the live rows and no fixture ma
   });
 
   await page.goto("/portfolio");
+  await page.getByTestId("portfolio-tab-backlog").click();
   await page.getByRole("combobox", { name: "Cadence programme" }).selectOption({ label: name });
   const panel = page.getByTestId("portfolio-cadence");
   await expect(panel).toContainText(`PI-${tag}`);
@@ -367,6 +376,7 @@ test("@verify=UI.9 [tab] the capacity tab renders live values and no fixture mar
   const expectedStatus = entry ? entry.status : "not in flight";
 
   await page.goto("/portfolio");
+  await page.getByTestId("portfolio-tab-backlog").click();
   const table = page.getByTestId("portfolio-capacity");
   const row = table.locator(`tr[data-project-id="${projectId}"]`);
   await expect(row).toBeVisible();
@@ -375,4 +385,334 @@ test("@verify=UI.9 [tab] the capacity tab renders live values and no fixture mar
   // Column 3 is In flight; its text is exactly the live status.
   await expect(row.locator("td").nth(2)).toHaveText(expectedStatus);
   await expect(page.locator("[data-fixture]")).toHaveCount(0);
+});
+
+// #2598 — the Portfolio workspace: URL-state tabs, typed dependency edges and the delivery level
+// selector. Every panel reads the tenant's own rows; no tab renders a fixture row.
+
+/** A programme project with its template board and one card on the Intake lane. */
+async function projectWithCard(
+  request: Parameters<typeof invoke>[0],
+  programmeId: string,
+  title: string,
+): Promise<{ projectId: string; cardId: string }> {
+  const project = await invoke<{ id: string; key: string }>(request, "projects.create", {
+    title,
+    project_type_code: "delivery",
+    programme_id: programmeId,
+    test_row: true,
+  });
+  const view = await getJson<{ boards: { id: string }[] }>(
+    request,
+    `/api/projects/${project.id}`,
+  );
+  const boardId = view.boards[0].id;
+  const board = await getJson<{
+    board: { id: string };
+    lists: { list: { id: string; kind: string } }[];
+  }>(request, `/api/boards/${boardId}`);
+  const intake = board.lists.find((lane) => lane.list.kind === "intake") ?? board.lists[0];
+  const card = await invoke<{ id: string }>(request, "cards.create", {
+    board_id: boardId,
+    list_id: intake.list.id,
+    name: title,
+    card_type_code: "bug",
+  });
+  return { projectId: project.id, cardId: card.id };
+}
+
+test("@verify=portfolio-tabs-1 the selected tab follows the URL and defaults to Overview", async ({
+  page,
+}) => {
+  await page.goto("/portfolio");
+  await expect(page.getByTestId("portfolio-overview")).toBeVisible();
+  await expect(page.getByTestId("portfolio-tab-overview")).toHaveClass(/selected/);
+
+  await page.getByTestId("portfolio-tab-backlog").click();
+  await expect(page).toHaveURL(/[?&]tab=backlog(&|$)/);
+  await expect(page.getByTestId("portfolio-tab-backlog")).toHaveClass(/selected/);
+
+  // A reload keeps the Backlog tab selected.
+  await page.reload();
+  await expect(page.getByTestId("portfolio-tab-backlog")).toHaveClass(/selected/);
+  await expect(page.getByTestId("capacity-note")).toBeVisible();
+
+  // An absent or unknown tab facet opens Overview.
+  await page.goto("/portfolio?tab=not-a-tab");
+  await expect(page.getByTestId("portfolio-overview")).toBeVisible();
+  await expect(page.getByTestId("portfolio-tab-overview")).toHaveClass(/selected/);
+  await page.goto("/portfolio");
+  await expect(page.getByTestId("portfolio-overview")).toBeVisible();
+});
+
+test("@verify=portfolio-tabs-2 all six tabs render their rows or their named empty state", async ({
+  page,
+  request,
+}) => {
+  const programme = await invoke<{ id: string }>(request, "programmes.create", {
+    name: `Tabs programme ${Date.now()}`,
+  });
+  await page.goto(`/portfolio/${programme.id}`);
+  await expect(page.getByTestId("portfolio-overview")).toBeVisible();
+  await expect(page.getByText("No projects in this programme yet.")).toBeVisible();
+
+  await page.getByTestId("portfolio-tab-in-flight").click();
+  await expect(page.getByTestId("in-flight-panel")).toBeVisible();
+
+  await page.getByTestId("portfolio-tab-dependencies").click();
+  const dependencies = page.getByTestId("portfolio-dependencies");
+  await expect(dependencies).toBeVisible();
+  await expect(
+    dependencies.getByTestId("dependencies-empty").or(dependencies.getByTestId("dependencies-absent")),
+  ).toBeVisible();
+
+  await page.getByTestId("portfolio-tab-programme").click();
+  await expect(page.getByTestId("portfolio-programme")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Portfolios" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "L2 · Programme" })).toBeVisible();
+
+  await page.getByTestId("portfolio-tab-backlog").click();
+  await expect(page.getByTestId("capacity-note")).toBeVisible();
+  await expect(page.getByTestId("portfolio-capacity")).toBeVisible();
+
+  await page.getByTestId("portfolio-tab-delivery").click();
+  await expect(page.getByTestId("portfolio-delivery")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "L1 · Portfolio" })).toBeVisible();
+  await expect(page.getByText("No projects in this programme yet.")).toBeVisible();
+
+  await expect(page.locator("[data-fixture]")).toHaveCount(0);
+});
+
+test("@verify=portfolio-tabs-3 typed dependency edges render from to and kind scoped to the programme", async ({
+  page,
+  request,
+}) => {
+  const tag = Date.now();
+  const programmeB = await invoke<{ id: string }>(request, "programmes.create", {
+    name: `Dependency programme B ${tag}`,
+  });
+  const b1 = await invoke<{ id: string }>(request, "projects.create", {
+    title: `Dependency B first ${tag}`,
+    project_type_code: "delivery",
+    programme_id: programmeB.id,
+    test_row: true,
+  });
+  const b2 = await invoke<{ id: string }>(request, "projects.create", {
+    title: `Dependency B second ${tag}`,
+    project_type_code: "delivery",
+    programme_id: programmeB.id,
+    test_row: true,
+  });
+  await invoke(request, "project_dependencies.create", {
+    programme_id: programmeB.id,
+    from_project: b1.id,
+    to_project: b2.id,
+    kind: "blocks",
+  });
+  const programmeA = await invoke<{ id: string }>(request, "programmes.create", {
+    name: `Dependency programme A ${tag}`,
+  });
+  const a1 = await invoke<{ id: string }>(request, "projects.create", {
+    title: `Dependency A first ${tag}`,
+    project_type_code: "delivery",
+    programme_id: programmeA.id,
+    test_row: true,
+  });
+  const a2 = await invoke<{ id: string }>(request, "projects.create", {
+    title: `Dependency A second ${tag}`,
+    project_type_code: "delivery",
+    programme_id: programmeA.id,
+    test_row: true,
+  });
+  await invoke(request, "project_dependencies.create", {
+    programme_id: programmeA.id,
+    from_project: a1.id,
+    to_project: a2.id,
+    kind: "needs",
+  });
+
+  await page.goto(`/portfolio/${programmeB.id}?tab=dependencies`);
+  const panel = page.getByTestId("portfolio-dependencies");
+  await expect(panel.getByTestId("dependencies-table")).toBeVisible();
+  const edge = panel.locator(`[data-from="${b1.id}"][data-to="${b2.id}"]`);
+  await expect(edge).toBeVisible();
+  await expect(edge).toContainText(`Dependency B first ${tag}`);
+  await expect(edge).toContainText(`Dependency B second ${tag}`);
+  await expect(edge).toContainText("blocks");
+  // The other programme's edge is not listed.
+  await expect(panel).not.toContainText(`Dependency A first ${tag}`);
+  await expect(panel).not.toContainText(`Dependency A second ${tag}`);
+});
+
+test("@verify=portfolio-tabs-4 a project with no dependency edge names the empty set", async ({
+  page,
+  request,
+}) => {
+  const tag = Date.now();
+  const programme = await invoke<{ id: string }>(request, "programmes.create", {
+    name: `Empty dependency programme ${tag}`,
+  });
+  await invoke<{ id: string }>(request, "projects.create", {
+    title: `Empty dependency project ${tag}`,
+    project_type_code: "delivery",
+    programme_id: programme.id,
+    test_row: true,
+  });
+
+  await page.goto(`/portfolio/${programme.id}?tab=dependencies`);
+  const panel = page.getByTestId("portfolio-dependencies");
+  await expect(panel.getByTestId("dependencies-empty")).toContainText(
+    "No dependency edge is recorded",
+  );
+  await expect(page.getByTestId("dependency-edge")).toHaveCount(0);
+});
+
+test("@verify=portfolio-tabs-5 the level selector narrows the delivery view to a programme and a project", async ({
+  page,
+  request,
+}) => {
+  const tag = Date.now();
+  const programmeA = await invoke<{ id: string; name: string }>(request, "programmes.create", {
+    name: `Delivery programme A ${tag}`,
+  });
+  const programmeB = await invoke<{ id: string; name: string }>(request, "programmes.create", {
+    name: `Delivery programme B ${tag}`,
+  });
+  const titleA = `Delivery A project ${tag}`;
+  const titleB = `Delivery B project ${tag}`;
+  await projectWithCard(request, programmeA.id, titleA);
+  const projectB = await projectWithCard(request, programmeB.id, titleB);
+
+  await page.goto("/portfolio?tab=delivery");
+  const delivery = page.getByTestId("portfolio-delivery");
+  await expect(page.getByTestId("delivery-level")).toHaveValue("portfolio");
+
+  await page.getByTestId("delivery-level").selectOption("programme");
+  await page.getByTestId("delivery-programme").selectOption({ label: programmeB.name });
+  const l1 = page.locator("#l1-projects");
+  await expect(l1).toContainText(titleB);
+  await expect(l1).not.toContainText(titleA);
+  await expect(delivery).not.toContainText(titleA);
+
+  // Selecting the project from the narrowed programme reveals its L3 board and L4 work packages.
+  await l1.locator("tr", { hasText: titleB }).getByRole("button", { name: "Open" }).click();
+  await expect(page.getByRole("heading", { name: "L3 · Project" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "L4 · Work package" })).toBeVisible();
+  await expect(page.locator(`a[href="/card/${projectB.cardId}"]`)).toBeVisible();
+
+  // The project level selector narrows the same view to that one project.
+  await page.getByTestId("delivery-level").selectOption("project");
+  await page.getByTestId("delivery-project").selectOption(projectB.projectId);
+  await expect(l1).toContainText(titleB);
+  await expect(l1).not.toContainText(titleA);
+  await expect(page.getByRole("heading", { name: "L3 · Project" })).toBeVisible();
+});
+
+test("@verify=portfolio-tabs-6 the portfolio level names the recorded dates honestly and draws no Gantt", async ({
+  page,
+  request,
+}) => {
+  const title = `Undated delivery project ${Date.now()}`;
+  await invoke(request, "projects.create", {
+    title,
+    project_type_code: "delivery",
+    test_row: true,
+  });
+
+  await page.goto("/portfolio?tab=delivery");
+  await expect(page.getByTestId("delivery-level")).toHaveValue("portfolio");
+  const row = page.locator("#l1-projects").locator("tr", { hasText: title });
+  await expect(row).toBeVisible();
+  await expect(row).toContainText("no dated activity");
+  await expect(page.locator('[data-testid*="gantt"], [class*="gantt"], [data-gantt]')).toHaveCount(0);
+});
+
+test("@verify=portfolio-tabs-7 the existing panels render in the Programme and Backlog tabs", async ({
+  page,
+  request,
+}) => {
+  const tag = Date.now();
+  const name = `Existing panels programme ${tag}`;
+  const programme = await invoke<{ id: string }>(request, "programmes.create", { name });
+  const tranche = await invoke<{ id: string }>(request, "tranches.create", {
+    programme_id: programme.id,
+    number: 1,
+  });
+  await invoke(request, "cadences.create", {
+    programme_id: programme.id,
+    kind: "pi",
+    period: `PI-${tag}`,
+    tranche_id: tranche.id,
+    starts_on: "2027-01-04",
+    ends_on: "2027-02-12",
+  });
+  const project = await invoke<{ id: string }>(request, "projects.create", {
+    title: `Existing panels project ${tag}`,
+    project_type_code: "delivery",
+    programme_id: programme.id,
+    test_row: true,
+  });
+  const deliverable = `Existing WSJF deliverable ${tag}`;
+  await invoke(request, "wbs.create", {
+    project_id: project.id,
+    kind: "deliverable",
+    title: deliverable,
+    business_value: 8,
+    time_criticality: 5,
+    risk_reduction: 3,
+    job_size: 2,
+  });
+
+  await page.goto("/portfolio");
+  await page.getByTestId("portfolio-tab-programme").click();
+  const programmeTab = page.getByTestId("portfolio-programme");
+  await expect(programmeTab).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Portfolios" })).toBeVisible();
+  await expect(programmeTab).toContainText(name);
+  await expect(page.getByTestId("in-flight-panel")).toBeVisible();
+
+  await page.getByTestId("portfolio-tab-backlog").click();
+  await expect(page.getByTestId("portfolio-wsjf-backlog")).toContainText(deliverable);
+  await expect(page.getByTestId("portfolio-capacity")).toBeVisible();
+  await expect(page.getByTestId("portfolio-capacity")).toContainText("Spend (30d)");
+  const capacityRow = page
+    .getByTestId("portfolio-capacity")
+    .locator(`tr[data-project-id="${project.id}"]`);
+  await expect(capacityRow).toBeVisible();
+  await expect(capacityRow).toContainText("—*");
+  await page.getByRole("combobox", { name: "Cadence programme" }).selectOption({ label: name });
+  await expect(page.getByTestId("portfolio-cadences")).toContainText(`PI-${tag}`);
+});
+
+test("@verify=portfolio-tabs-8 the existing empty error and refusal states remain honest", async ({
+  page,
+  request,
+}) => {
+  test.skip(!isDevAuth(), "the deployed suite has one principal; fr-test is a dev seed");
+  // The empty tenant names that no projects exist.
+  await as(page, "fr-test");
+  await page.goto("/portfolio");
+  await expect(page.getByText("No projects in this tenant yet.")).toBeVisible();
+
+  // A failed portfolio read keeps the error panel and its retry.
+  await as(page, "alice");
+  await page.route(/\/api\/projects\?limit=200/, (route) =>
+    route.fulfill({
+      status: 500,
+      contentType: "application/problem+json",
+      body: JSON.stringify({ detail: "forced by the spec" }),
+    }),
+  );
+  await page.goto("/portfolio");
+  const panel = page.locator("div.panel.problem[role=alert]");
+  await expect(panel.getByRole("heading", { name: "That did not load" })).toBeVisible();
+  await expect(panel.getByRole("button", { name: "Try again" })).toBeVisible();
+  await page.unroute(/\/api\/projects\?limit=200/);
+
+  // Another tenant's project id is refused by the server.
+  const fixture = await createBoardCard(request, `e2e tabs refusal ${Date.now()}`);
+  const response = await request.get(`/api/projects/${fixture.projectId}`, {
+    headers: authFor("bob"),
+  });
+  expect(response.status()).toBe(404);
 });
