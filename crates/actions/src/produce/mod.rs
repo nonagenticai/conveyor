@@ -16,6 +16,7 @@
 //! | [`blueprint`] | `produce.blueprints` — the sixteen committed production blueprints, served for a client (#2064) |
 //! | [`run`] | `produce.run` — compile a committed blueprint into a published workflow and start a run (#2064) |
 //! | [`speech_voices`] | `speech.voices` — the canonical Kokoro voice catalogue (#2345) |
+//! | [`vo_pack`] | `produce.vo_pack` — scene-keyed voice-over WAVs, measured timing manifest and storyboard alignment (#2739) |
 //!
 //! The four model-backed actions share [`compose`], the one transport in this family. That file is
 //! the only one here that speaks HTTP, and it is the one named in
@@ -56,3 +57,5 @@ pub use speech_voices::{VoicesIn, VoicesOut};
 
 // #2746: `produce.scene_plan` — validated scene and action manifests, Gherkin features, readiness.
 mod scene_plan;
+// #2739: scene-keyed voice-over synthesis, timing manifest and storyboard alignment.
+mod vo_pack;

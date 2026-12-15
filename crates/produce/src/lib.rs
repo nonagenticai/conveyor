@@ -52,3 +52,7 @@ pub mod scene_plan;
 // #2740: the sanitized static-insert contract — pure sanitizer, provenance and stripped counts;
 // the actions in `conveyor-actions` own the stored document and the render job.
 pub mod static_insert;
+
+// #2739: the scene-keyed voice-over pack — validation, timing math and storyboard alignment.
+// Pure: the action in `conveyor-actions` owns synthesis, WAV measurement and document storage.
+pub mod vo_pack;
