@@ -1463,6 +1463,55 @@
    "reason": "app-only: the console's Blueprints pane creates a run card for a procedure-bound blueprint phase through projects.get -> boards.get -> card_types.list -> cards.create (#2606); the walk starts blueprints without a card",
    "signer": "conveyor#2606 delivery author",
    "expires": "2027-03-14"
+  },
+  {
+   "surface": "runs.context_get",
+   "disposition": "exempt",
+   "reason": "the knowledge workbench Explain-context panel (#2670) reads the run context manifest; the walk hosts no workbench explain panel",
+   "signer": "conveyor#2671 delivery author",
+   "expires": "2027-03-15"
+  },
+  {
+   "surface": "sources.list",
+   "disposition": "exempt",
+   "reason": "the knowledge workbench Sources panel (#2670) lists sources; the walk hosts no workbench source inspector",
+   "signer": "conveyor#2671 delivery author",
+   "expires": "2027-03-15"
+  },
+  {
+   "surface": "sources.get",
+   "disposition": "exempt",
+   "reason": "the knowledge workbench Sources panel (#2670) reads one source and its passages; the walk hosts no workbench source inspector",
+   "signer": "conveyor#2671 delivery author",
+   "expires": "2027-03-15"
+  },
+  {
+   "surface": "memory.records_list",
+   "disposition": "exempt",
+   "reason": "the knowledge workbench Memory panel (#2670) lists memory records; the walk hosts no workbench record inspector",
+   "signer": "conveyor#2671 delivery author",
+   "expires": "2027-03-15"
+  },
+  {
+   "surface": "memory.record_get",
+   "disposition": "exempt",
+   "reason": "the knowledge workbench Memory panel (#2670) reads one record and its lifecycle; the walk hosts no workbench record inspector",
+   "signer": "conveyor#2671 delivery author",
+   "expires": "2027-03-15"
+  },
+  {
+   "surface": "memory.record_supersede",
+   "disposition": "exempt",
+   "reason": "web-only: the knowledge workbench Memory panel (#2670) adds a successor record with a reason; the walk hosts no record-editing surface",
+   "signer": "conveyor#2671 delivery author",
+   "expires": "2027-03-15"
+  },
+  {
+   "surface": "memory.record_exclude",
+   "disposition": "exempt",
+   "reason": "web-only: the knowledge workbench Memory panel (#2670) excludes a record from recall with a reason; the walk hosts no record-editing surface",
+   "signer": "conveyor#2671 delivery author",
+   "expires": "2027-03-15"
   }
  ]
 }

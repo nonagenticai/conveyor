@@ -1,0 +1,556 @@
+#![forbid(unsafe_code)]
+//! `memory.records_list`, `memory.record_get`, `memory.record_supersede`, `memory.record_exclude`
+//! — the memory-record read model and its add-only lifecycle (conveyor#2671;
+//! `docs/design/STUDIO-SPEC.md` § Memory).
+//!
+//! Reads span both `work_package_memory` and `lesson` with the taxonomy, status, origin, validity
+//! and supersession. A correction adds a successor with a reason (the original row stays) and an
+//! exclusion adds an append-only row with a required reason (the original stays and recall
+//! honours the exclusion).
+
+use chrono::{DateTime, Utc};
+use conveyor_domain::memory::{MemoryKind, validate_remember};
+use conveyor_store as store;
+use conveyor_store::memory::{MemoryStoreError, NewMemory, insert_memory_tx};
+use conveyor_store::memory_records::{
+    MemoryRecordError, MemoryRecordFilter, MemoryRecordRow, exclude_record_tx, get_record_tx,
+    list_records_tx, successors_of_tx, work_package_record_tx,
+};
+use conveyor_store::parent::ParentError;
+use schemars::JsonSchema;
+use serde::{Deserialize, Serialize};
+use serde_json::{Value, json};
+use sqlx::PgConnection;
+use uuid::Uuid;
+
+use crate::board::events::{MEMORY_RECORDED, RawEvent, append_raw_event};
+use crate::control::invalid;
+use crate::invoke::{ActionError, HandlerCtx};
+use crate::memory::{meta_or_empty, parse_kind, parse_source, source_from_actor};
+use crate::spec::HandlerOutput;
+use crate::views::{Page, PageIn};
+
+/// The taxonomies the read model exposes.
+pub const TAXONOMIES: [&str; 7] = [
+    "observation",
+    "claim",
+    "verdict",
+    "decision",
+    "blocker",
+    "summary",
+    "lesson_candidate",
+];
+
+/// The record kinds the read model spans.
+pub const RECORD_KINDS: [&str; 2] = ["work_package_memory", "lesson"];
+
+/// One exclusion as the actions return it.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct MemoryExclusionOut {
+    /// Exclusion row id.
+    pub id: Uuid,
+    /// `work_package_memory | lesson`.
+    pub record_kind: String,
+    /// The excluded record.
+    pub record_id: Uuid,
+    /// The required reason.
+    pub reason: String,
+    /// The principal that excluded it, when known.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub excluded_by: Option<Uuid>,
+    /// When the exclusion was recorded.
+    pub excluded_at: DateTime<Utc>,
+}
+
+/// The validity period of a record.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct MemoryValidityOut {
+    /// When the record was first recorded.
+    pub recorded_at: DateTime<Utc>,
+    /// When it became valid.
+    pub valid_from: DateTime<Utc>,
+    /// When its validity ends, when limited.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub valid_until: Option<DateTime<Utc>>,
+}
+
+/// The supersession relation of a record.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct MemorySupersessionOut {
+    /// The record this one supersedes, when any.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub supersedes_id: Option<Uuid>,
+    /// Why this successor superseded the original.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub supersedes_reason: Option<String>,
+    /// The latest record that supersedes this one, when any.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub superseded_by: Option<Uuid>,
+}
+
+/// One memory or lesson record in the read model.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct MemoryRecordOut {
+    /// Record id.
+    pub id: Uuid,
+    /// `work_package_memory | lesson`.
+    pub record_kind: String,
+    /// The taxonomy (`observation | claim | verdict | decision | blocker | summary |
+    /// lesson_candidate`).
+    pub taxonomy: String,
+    /// The lifecycle status.
+    pub status: String,
+    /// The text (memory body or lesson statement).
+    pub body: String,
+    /// Structured provenance (card, run, capability, actor/source).
+    pub origin: Value,
+    /// Validity period.
+    pub validity: MemoryValidityOut,
+    /// Supersession relation.
+    pub supersession: MemorySupersessionOut,
+    /// The latest exclusion, when excluded.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub exclusion: Option<MemoryExclusionOut>,
+    /// The card, when a work-package memory row.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub card_id: Option<Uuid>,
+    /// The project, when a work-package memory row.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub project_id: Option<Uuid>,
+    /// The run, when known.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub run_id: Option<Uuid>,
+    /// The capability, when known.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub capability_id: Option<Uuid>,
+    /// The raw memory kind, when a work-package memory row.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub kind: Option<String>,
+    /// The raw source/actor kind.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub source: Option<String>,
+    /// The lesson evidence refs, when a lesson.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub evidence: Option<Value>,
+    /// Stored metadata.
+    pub meta: Value,
+    /// The lesson version, when a lesson.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub version: Option<i64>,
+    /// When recorded.
+    pub created_at: DateTime<Utc>,
+    /// When last changed.
+    pub updated_at: DateTime<Utc>,
+}
+
+fn exclusion_out(row: store::memory_records::ExclusionRow) -> MemoryExclusionOut {
+    MemoryExclusionOut {
+        id: row.id,
+        record_kind: row.record_kind,
+        record_id: row.record_id,
+        reason: row.reason,
+        excluded_by: row.excluded_by,
+        excluded_at: row.excluded_at,
+    }
+}
+
+fn record_out(row: MemoryRecordRow) -> MemoryRecordOut {
+    MemoryRecordOut {
+        id: row.id,
+        record_kind: row.record_kind,
+        taxonomy: row.taxonomy,
+        status: row.status,
+        body: row.body,
+        origin: row.origin,
+        validity: MemoryValidityOut {
+            recorded_at: row.created_at,
+            valid_from: row.valid_from,
+            valid_until: row.valid_until,
+        },
+        supersession: MemorySupersessionOut {
+            supersedes_id: row.supersedes_id,
+            supersedes_reason: row.supersedes_reason,
+            superseded_by: row.superseded_by,
+        },
+        exclusion: row.exclusion.map(exclusion_out),
+        card_id: row.card_id,
+        project_id: row.project_id,
+        run_id: row.run_id,
+        capability_id: row.capability_id,
+        kind: row.kind,
+        source: row.source,
+        evidence: row.evidence,
+        meta: row.meta,
+        version: row.version,
+        created_at: row.created_at,
+        updated_at: row.updated_at,
+    }
+}
+
+fn record_error(error: MemoryRecordError, action: &str) -> ActionError {
+    match error {
+        MemoryRecordError::NotFound(_) => ActionError::resource_not_found("such memory record"),
+        MemoryRecordError::NotAWorkPackageRecord(id) => ActionError::new(
+            422,
+            "invalid_input",
+            format!(
+                "{action}: record {id} is a lesson; lessons use the lesson lifecycle, not \
+                 work-package memory supersession"
+            ),
+        ),
+        MemoryRecordError::Database(error) => {
+            tracing::error!(%error, action, "memory record store failed");
+            ActionError::internal()
+        }
+    }
+}
+
+fn memory_error(error: MemoryStoreError, action: &str) -> ActionError {
+    match error {
+        MemoryStoreError::NotFound => ActionError::resource_not_found("such memory row"),
+        MemoryStoreError::SupersedesOtherCard => ActionError::new(
+            422,
+            "invalid_input",
+            format!("{action}: a memory row can only supersede a row of the same card"),
+        ),
+        MemoryStoreError::Parent(ParentError::NotFound { .. }) => {
+            ActionError::resource_not_found("such card, run or capability")
+        }
+        MemoryStoreError::Database(error) => {
+            tracing::error!(%error, action, "memory record write failed");
+            ActionError::internal()
+        }
+        other => ActionError::new(500, "internal", format!("{action}: {other}")),
+    }
+}
+
+/// `memory.records_list`'s input.
+#[derive(Clone, Debug, Deserialize, JsonSchema)]
+pub struct MemoryRecordsListIn {
+    /// Restrict to one card's work-package records.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub card_id: Option<Uuid>,
+    /// `work_package_memory | lesson`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub record_kind: Option<String>,
+    /// The taxonomy filter.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub taxonomy: Option<String>,
+    /// The status filter.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub status: Option<String>,
+    /// Whether excluded records are returned (default true, with their exclusion detail).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub include_excluded: Option<bool>,
+    /// The shared pagination envelope.
+    #[serde(flatten)]
+    pub page: PageIn,
+}
+
+/// `memory.record_get`'s input.
+#[derive(Clone, Debug, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct MemoryRecordGetIn {
+    /// The record id.
+    pub record_id: Uuid,
+}
+
+/// `memory.record_get`'s output: the record, its successor(s) and its exclusion reason.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct MemoryRecordGetOut {
+    /// The requested record (original retained, never rewritten).
+    pub record: MemoryRecordOut,
+    /// The latest successor, when one exists.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub successor: Option<MemoryRecordOut>,
+    /// Every direct successor, newest first.
+    pub successors: Vec<MemoryRecordOut>,
+    /// The latest exclusion reason, when excluded.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub exclusion_reason: Option<String>,
+    /// The latest exclusion, when excluded.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub exclusion: Option<MemoryExclusionOut>,
+}
+
+/// `memory.record_supersede`'s input.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct MemoryRecordSupersedeIn {
+    /// The record being corrected.
+    pub record_id: Uuid,
+    /// The successor's text.
+    pub body: String,
+    /// Why the successor is added (required).
+    pub reason: String,
+    /// `fact | attempt | decision | blocker` (default: the original's kind).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub kind: Option<String>,
+    /// `agent | human | system` (default: the caller's actor kind).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub source: Option<String>,
+    /// Free structured detail.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub meta: Option<Value>,
+}
+
+/// `memory.record_exclude`'s input.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct MemoryRecordExcludeIn {
+    /// The record to exclude from recall.
+    pub record_id: Uuid,
+    /// Why the record is excluded (required; history is kept).
+    pub reason: String,
+}
+
+/// List memory and lesson records.
+#[crate::action(
+    name = "memory.records_list",
+    version = 1,
+    kind = "internal",
+    scopes = ["capabilities:read"],
+    idempotent = true,
+    timeout_ms = 30000,
+    effect = "read",
+    confirm = "none",
+    tenancy = "tenant"
+)]
+async fn memory_records_list(
+    tx: &mut PgConnection,
+    ctx: HandlerCtx,
+    input: MemoryRecordsListIn,
+) -> Result<Page<MemoryRecordOut>, ActionError> {
+    const ACTION: &str = "memory.records_list";
+    if let Some(kind) = input.record_kind.as_deref()
+        && !RECORD_KINDS.contains(&kind)
+    {
+        return Err(invalid(
+            "record_kind",
+            "invalid_value",
+            format!("{kind:?} is not one of {}", RECORD_KINDS.join(", ")),
+        ));
+    }
+    if let Some(taxonomy) = input.taxonomy.as_deref()
+        && !TAXONOMIES.contains(&taxonomy)
+    {
+        return Err(invalid(
+            "taxonomy",
+            "invalid_value",
+            format!("{taxonomy:?} is not one of {}", TAXONOMIES.join(", ")),
+        ));
+    }
+    let limit = store::actions::clamp_limit(input.page.limit);
+    let cursor = match input.page.cursor.as_deref() {
+        None => None,
+        Some(raw) => Some(store::actions::decode_time_cursor(raw).ok_or_else(|| {
+            invalid(
+                "cursor",
+                "invalid_cursor",
+                "not a cursor this service issued",
+            )
+        })?),
+    };
+    let filter = MemoryRecordFilter {
+        card_id: input.card_id,
+        record_kind: input.record_kind,
+        taxonomy: input.taxonomy,
+        status: input.status,
+        include_excluded: input.include_excluded.unwrap_or(true),
+    };
+    let mut rows = list_records_tx(&mut *tx, ctx.tenant, &filter, cursor, limit + 1)
+        .await
+        .map_err(|error| {
+            tracing::error!(%error, ACTION, "list memory records");
+            ActionError::internal()
+        })?;
+    let next_cursor = if rows.len() as i64 > limit {
+        rows.pop();
+        rows.last()
+            .map(|row| store::actions::encode_time_cursor(row.created_at, row.id))
+    } else {
+        None
+    };
+    Ok(Page {
+        items: rows.into_iter().map(record_out).collect(),
+        next_cursor,
+    })
+}
+
+/// Read one memory or lesson record with its successor and exclusion.
+#[crate::action(
+    name = "memory.record_get",
+    version = 1,
+    kind = "internal",
+    scopes = ["capabilities:read"],
+    idempotent = true,
+    timeout_ms = 30000,
+    effect = "read",
+    confirm = "none",
+    tenancy = "tenant"
+)]
+async fn memory_record_get(
+    tx: &mut PgConnection,
+    ctx: HandlerCtx,
+    input: MemoryRecordGetIn,
+) -> Result<HandlerOutput<MemoryRecordGetOut>, ActionError> {
+    const ACTION: &str = "memory.record_get";
+    let row = get_record_tx(&mut *tx, ctx.tenant, input.record_id)
+        .await
+        .map_err(|error| {
+            tracing::error!(%error, ACTION, "read memory record");
+            ActionError::internal()
+        })?
+        .ok_or_else(|| ActionError::resource_not_found("such memory record"))?;
+    let record = record_out(row);
+    let successors: Vec<MemoryRecordOut> = if record.record_kind == "work_package_memory" {
+        successors_of_tx(&mut *tx, ctx.tenant, input.record_id)
+            .await
+            .map_err(|error| {
+                tracing::error!(%error, ACTION, "read memory record successors");
+                ActionError::internal()
+            })?
+            .into_iter()
+            .map(record_out)
+            .collect()
+    } else {
+        Vec::new()
+    };
+    let successor = successors.first().cloned();
+    let exclusion_reason = record.exclusion.as_ref().map(|item| item.reason.clone());
+    let exclusion = record.exclusion.clone();
+    Ok(HandlerOutput::ok(MemoryRecordGetOut {
+        record,
+        successor,
+        successors,
+        exclusion_reason,
+        exclusion,
+    }))
+}
+
+/// Add a successor record with a reason; the original row stays unchanged.
+#[crate::action(
+    name = "memory.record_supersede",
+    version = 1,
+    kind = "internal",
+    scopes = ["capabilities:write"],
+    idempotent = false,
+    timeout_ms = 15000,
+    effect = "write",
+    confirm = "none",
+    tenancy = "tenant"
+)]
+async fn memory_record_supersede(
+    tx: &mut PgConnection,
+    ctx: HandlerCtx,
+    input: MemoryRecordSupersedeIn,
+) -> Result<HandlerOutput<MemoryRecordOut>, ActionError> {
+    const ACTION: &str = "memory.record_supersede";
+    if input.reason.trim().is_empty() {
+        return Err(invalid(
+            "reason",
+            "invalid_value",
+            "a successor needs a non-blank reason",
+        ));
+    }
+    let original = work_package_record_tx(&mut *tx, ctx.tenant, input.record_id)
+        .await
+        .map_err(|error| record_error(error, ACTION))?;
+    let default_kind = original
+        .kind
+        .as_deref()
+        .and_then(MemoryKind::parse)
+        .unwrap_or(MemoryKind::Fact);
+    let kind = parse_kind(input.kind.as_deref())
+        .map_err(|detail| ActionError::new(422, "invalid_input", format!("{ACTION}: {detail}")))?
+        .unwrap_or(default_kind);
+    let source = parse_source(input.source.as_deref())
+        .map_err(|detail| ActionError::new(422, "invalid_input", format!("{ACTION}: {detail}")))?
+        .unwrap_or_else(|| source_from_actor(&ctx.actor_kind));
+    validate_remember(kind, source, &input.body)
+        .map_err(|error| ActionError::new(422, "invalid_input", format!("{ACTION}: {error}")))?;
+    let card_id = original.card_id.ok_or_else(ActionError::internal)?;
+    let inserted = insert_memory_tx(
+        &mut *tx,
+        ctx.tenant,
+        &NewMemory {
+            card_id,
+            run_id: original.run_id,
+            capability_id: original.capability_id,
+            kind,
+            source,
+            body: &input.body,
+            supersedes_id: Some(input.record_id),
+            supersedes_reason: Some(input.reason.trim()),
+            meta: meta_or_empty(input.meta),
+        },
+    )
+    .await
+    .map_err(|error| memory_error(error, ACTION))?;
+    append_raw_event(
+        &mut *tx,
+        &ctx,
+        &RawEvent {
+            topic: format!("card:{card_id}"),
+            board_id: None,
+            aggregate_type: "work_package_memory",
+            aggregate_id: inserted.id,
+            event_type: MEMORY_RECORDED,
+            payload: json!({
+                "memory_id": inserted.id,
+                "card_id": card_id,
+                "kind": inserted.kind.as_str(),
+                "source": inserted.source.as_str(),
+                "supersedes_id": input.record_id,
+                "reason": input.reason.trim(),
+            }),
+            data: serde_json::to_value(&inserted).unwrap_or(Value::Null),
+            prev_data: Value::Null,
+        },
+    )
+    .await?;
+    let view = get_record_tx(&mut *tx, ctx.tenant, inserted.id)
+        .await
+        .map_err(|error| {
+            tracing::error!(%error, ACTION, "read the successor record");
+            ActionError::internal()
+        })?
+        .ok_or_else(ActionError::internal)?;
+    Ok(HandlerOutput::created(record_out(view)))
+}
+
+/// Exclude a record from recall with a required reason; the record and history stay.
+#[crate::action(
+    name = "memory.record_exclude",
+    version = 1,
+    kind = "internal",
+    scopes = ["capabilities:write"],
+    idempotent = false,
+    timeout_ms = 15000,
+    effect = "write",
+    confirm = "none",
+    tenancy = "tenant"
+)]
+async fn memory_record_exclude(
+    tx: &mut PgConnection,
+    ctx: HandlerCtx,
+    input: MemoryRecordExcludeIn,
+) -> Result<HandlerOutput<MemoryExclusionOut>, ActionError> {
+    const ACTION: &str = "memory.record_exclude";
+    if input.reason.trim().is_empty() {
+        return Err(invalid(
+            "reason",
+            "invalid_value",
+            "an exclusion needs a non-blank reason",
+        ));
+    }
+    let excluded_by = (!ctx.actor_id.is_nil()).then_some(ctx.actor_id);
+    let row = exclude_record_tx(
+        &mut *tx,
+        ctx.tenant,
+        input.record_id,
+        &input.reason,
+        excluded_by,
+    )
+    .await
+    .map_err(|error| record_error(error, ACTION))?;
+    Ok(HandlerOutput::created(exclusion_out(row)))
+}

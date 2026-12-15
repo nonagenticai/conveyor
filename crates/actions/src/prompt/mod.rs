@@ -22,7 +22,7 @@ use conveyor_domain::prompt::{
     PromptFacts, PromptSource,
 };
 use conveyor_store as store;
-use serde_json::Value;
+use serde_json::{Value, json};
 use sqlx::PgConnection;
 use uuid::Uuid;
 
@@ -142,6 +142,34 @@ impl PromptError {
     }
 }
 
+/// The manifest one compiled call produces (never the compiled prompt text).
+#[derive(Clone, Debug)]
+pub struct CompiledContextManifest {
+    /// Eligible source pins.
+    pub eligible_sources: Value,
+    /// Eligible memory selection policies.
+    pub eligible_memory: Value,
+    /// Every included, excluded or truncated entry with its reason and budget.
+    pub entries: Value,
+    /// The governing policy versions.
+    pub policy: Value,
+    /// The budget accounting.
+    pub budget: Value,
+    /// Whether exact reconstruction from retained inputs is possible.
+    pub reconstructable: bool,
+    /// What is missing when reconstruction is not possible.
+    pub missing: Vec<String>,
+}
+
+/// The compiled prompt and the manifest recorded beside it.
+#[derive(Clone, Debug)]
+pub struct CompiledWithManifest {
+    /// The compiled prompt.
+    pub prompt: CompiledPrompt,
+    /// The manifest the executor records at call time.
+    pub manifest: CompiledContextManifest,
+}
+
 /// Compile a run's prompt on its own connection (the resolved `agent.run` path, which has already
 /// committed its capability read).
 pub async fn compile_for_run(
@@ -167,6 +195,22 @@ pub async fn compile_for_run_with_pins(
     reference: &str,
     release: Option<&ReleaseAnatomy>,
 ) -> Result<CompiledPrompt, PromptError> {
+    Ok(
+        compile_for_run_with_manifest(pool, tenant, run_id, run_step_id, reference, release)
+            .await?
+            .prompt,
+    )
+}
+
+/// Compile a run's prompt and build the manifest the executor records for the call.
+pub async fn compile_for_run_with_manifest(
+    pool: &sqlx::PgPool,
+    tenant: TenantId,
+    run_id: Uuid,
+    run_step_id: Option<Uuid>,
+    reference: &str,
+    release: Option<&ReleaseAnatomy>,
+) -> Result<CompiledWithManifest, PromptError> {
     let mut tx = store::begin_scoped(pool, tenant)
         .await
         .map_err(store::prompt::PromptStoreError::Db)?;
@@ -174,7 +218,25 @@ pub async fn compile_for_run_with_pins(
     let record = resolve(&mut tx, tenant, &key, version, reference).await?;
     let memory_selector = memory_selector_of(&record.definition)?;
     let knowledge_selector = knowledge_selector_of(&record.definition)?;
-    let mut facts = store::prompt::facts_for_run_tx(
+    let knowledge_top_k = knowledge_selector.as_ref().map(|selector| selector.top_k);
+    let prompt_key = record.definition.key.clone();
+    let recipe_version = record.definition.version;
+    let prompt_status = record.status.clone();
+    let prompt_budget = record.definition.budget_chars;
+    let section_budgets: Vec<Value> = record
+        .definition
+        .sections
+        .iter()
+        .map(|section| {
+            json!({
+                "position": section.position,
+                "source_kind": section.source.as_str(),
+                "required": section.required,
+                "budget_chars": section.budget_chars,
+            })
+        })
+        .collect();
+    let (mut facts, selection) = store::prompt::facts_for_run_with_selection_tx(
         &mut tx,
         tenant,
         run_id,
@@ -197,6 +259,8 @@ pub async fn compile_for_run_with_pins(
         .await
         .map_err(store::prompt::PromptStoreError::Db)?;
 
+    let mut knowledge_entries: Vec<Value> = Vec::new();
+    let mut missing: Vec<String> = Vec::new();
     if let (Some(selector), Some(targets)) = (knowledge_selector, targets)
         && let Some(query) = knowledge_query(&selector, &facts)
     {
@@ -206,9 +270,117 @@ pub async fn compile_for_run_with_pins(
         if !retrieved.packs.is_empty() {
             facts.knowledge.packs = retrieved.packs;
         }
-        facts.knowledge.hits = knowledge_hits(&retrieved.hits);
+        // Resolve each hit against the local source/passage state (if it names one) in a short
+        // transaction after the network call. A disabled or unreviewed passage is excluded with
+        // its reason and never reaches the rendered prompt.
+        let mut decisions: Vec<(String, Option<String>, store::source::HitAdmission)> =
+            Vec::with_capacity(retrieved.hits.len());
+        let mut check = store::begin_scoped(pool, tenant)
+            .await
+            .map_err(store::prompt::PromptStoreError::Db)?;
+        for (index, hit) in retrieved.hits.iter().enumerate() {
+            let id = hit_id(hit, index);
+            let text = hit_text(hit);
+            let source_id = hit_uuid(hit, "source_id");
+            let passage_id = hit_uuid(hit, "passage_id");
+            let admission = store::source::admit_hit_tx(&mut check, tenant, source_id, passage_id)
+                .await
+                .map_err(store::prompt::PromptStoreError::Db)?;
+            decisions.push((id, text, admission));
+        }
+        check
+            .commit()
+            .await
+            .map_err(store::prompt::PromptStoreError::Db)?;
+
+        let included_count = decisions
+            .iter()
+            .filter(|(_, text, admission)| text.is_some() && admission.decision == "included")
+            .count();
+        let mut included_hits: Vec<KnowledgeHit> = Vec::new();
+        for (id, text, admission) in decisions {
+            let budget = json!({
+                "unit": "hits",
+                "limit": selector.top_k,
+                "used": included_count,
+            });
+            let (decision, reason) = if text.is_none() {
+                ("excluded", "empty_hit_text".to_owned())
+            } else {
+                (admission.decision.as_str(), admission.reason.clone())
+            };
+            let mut entry = json!({
+                "kind": "source",
+                "id": id,
+                "decision": decision,
+                "code": reason,
+                "reason": reason,
+                "budget": budget,
+                "retained": admission.retained && decision == "included",
+            });
+            if let Some(source_id) = admission.source_id {
+                entry["source_id"] = json!(source_id);
+            }
+            if let Some(passage_id) = admission.passage_id {
+                entry["passage_id"] = json!(passage_id);
+            }
+            knowledge_entries.push(entry);
+            if decision == "included" {
+                if let Some(text) = text {
+                    included_hits.push(KnowledgeHit {
+                        id: id.clone(),
+                        text,
+                    });
+                }
+                if !admission.retained {
+                    missing.push(format!("retrieved_source_content:{id}"));
+                }
+            }
+        }
+        facts.knowledge.hits = included_hits;
     }
-    compile(record, facts, reference)
+
+    let policy = json!({
+        "prompt_key": prompt_key,
+        "prompt_ref": reference,
+        "prompt_version": recipe_version.to_string(),
+        "prompt_status": prompt_status,
+        "release": release.map(|anatomy| json!({
+            "job_key": &anatomy.job_key,
+            "title": &anatomy.title,
+            "model_ref": &anatomy.model_ref,
+            "prompt_recipe": &anatomy.prompt_recipe,
+            "procedure_ref": &anatomy.procedure_ref,
+            "gate": &anatomy.gate,
+            "grants": anatomy.grants.len(),
+        })),
+        "model_ref": facts.capability.as_ref().map(|capability| capability.model_ref.clone()),
+        "capability_id": facts.capability.as_ref().map(|capability| capability.id),
+    });
+    let mut budget = json!({
+        "prompt_budget_chars": prompt_budget,
+        "sections": section_budgets,
+        "memory_limit": memory_selector.limit,
+        "memory_step_limit": memory_selector.step_limit,
+        "knowledge_top_k": knowledge_top_k,
+    });
+
+    let prompt = compile(record, facts, reference)?;
+    budget["rendered_chars"] = json!(prompt.text.chars().count());
+
+    let mut entries: Vec<Value> = selection.memory_entries;
+    entries.extend(knowledge_entries);
+    let reconstructable = missing.is_empty();
+    let manifest = CompiledContextManifest {
+        eligible_sources: Value::Array(selection.eligible_sources),
+        eligible_memory: Value::Array(selection.eligible_memory),
+        entries: Value::Array(entries),
+        policy,
+        budget,
+        reconstructable,
+        missing,
+    };
+    Ok(CompiledWithManifest { prompt, manifest })
 }
 
 /// Compile a run's prompt inside the caller's transaction, without knowledge retrieval.
@@ -294,37 +466,51 @@ fn knowledge_query(selector: &KnowledgeSelector, facts: &PromptFacts) -> Option<
     (!capped.trim().is_empty()).then_some(capped)
 }
 
+/// The stable id of one upstream hit document.
+fn hit_id(hit: &Value, index: usize) -> String {
+    hit.get("id")
+        .map(|value| {
+            value
+                .as_str()
+                .map(str::to_owned)
+                .unwrap_or_else(|| value.to_string())
+        })
+        .or_else(|| {
+            hit.get("document_id")
+                .and_then(Value::as_str)
+                .map(str::to_owned)
+        })
+        .unwrap_or_else(|| format!("hit-{index}"))
+}
+
+/// The trimmed text of one upstream hit document, when it carries any.
+fn hit_text(hit: &Value) -> Option<String> {
+    let text = hit
+        .get("text")
+        .and_then(Value::as_str)
+        .or_else(|| hit.get("content").and_then(Value::as_str))
+        .or_else(|| hit.get("body").and_then(Value::as_str))
+        .map(str::to_owned)
+        .unwrap_or_else(|| hit.to_string());
+    let text = text.trim();
+    (!text.is_empty()).then(|| text.to_owned())
+}
+
+/// A local uuid reference a hit carries at the top level or under `metadata`.
+fn hit_uuid(hit: &Value, key: &str) -> Option<Uuid> {
+    hit.get(key)
+        .or_else(|| hit.get("metadata").and_then(|metadata| metadata.get(key)))
+        .and_then(Value::as_str)
+        .and_then(|raw| Uuid::parse_str(raw).ok())
+}
+
 /// Normalise the upstream hit documents into the text the compiler renders and hashes.
 fn knowledge_hits(hits: &[Value]) -> Vec<KnowledgeHit> {
     hits.iter()
         .enumerate()
         .filter_map(|(index, hit)| {
-            let id = hit
-                .get("id")
-                .map(|value| {
-                    value
-                        .as_str()
-                        .map(str::to_owned)
-                        .unwrap_or_else(|| value.to_string())
-                })
-                .or_else(|| {
-                    hit.get("document_id")
-                        .and_then(Value::as_str)
-                        .map(str::to_owned)
-                })
-                .unwrap_or_else(|| format!("hit-{index}"));
-            let text = hit
-                .get("text")
-                .and_then(Value::as_str)
-                .or_else(|| hit.get("content").and_then(Value::as_str))
-                .or_else(|| hit.get("body").and_then(Value::as_str))
-                .map(str::to_owned)
-                .unwrap_or_else(|| hit.to_string());
-            let text = text.trim();
-            (!text.is_empty()).then(|| KnowledgeHit {
-                id,
-                text: text.to_owned(),
-            })
+            let id = hit_id(hit, index);
+            hit_text(hit).map(|text| KnowledgeHit { id, text })
         })
         .collect()
 }

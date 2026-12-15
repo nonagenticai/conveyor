@@ -172,6 +172,8 @@ pub mod service_endpoint;
 // T1 (SPEC_V2 §5, §8.2, §8.3): the plan spine and the MSP rows.
 pub mod spec;
 pub mod spine;
+// conveyor#2671: the source transformation read (`sources.list` / `sources.get`).
+pub mod sources;
 // #1804: the tenant-scoped, versioned storyboard panel board and its per-line voice-over.
 pub mod storyboard;
 pub mod storyboard_branches;

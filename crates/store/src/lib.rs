@@ -92,6 +92,8 @@ pub mod coach;
 // card/approval-anchored threads and the seat-addressed notes over S06's `message`.
 pub mod collaboration;
 pub mod comment;
+// conveyor#2671: the run's compiled context manifest (Explain context).
+pub mod context_manifest;
 pub mod copilot;
 // T13 (#2359 P8): refusal counting and quarantine for a sealed credential alias.
 pub mod credential_health;
@@ -151,6 +153,8 @@ pub mod listen;
 // S15: work-package memory — the hot rows and the derived digest.
 pub mod meetings;
 pub mod memory;
+// conveyor#2671: the memory-records read model and its add-only exclusion/supersession.
+pub mod memory_records;
 // T11 (SPEC_V2 §7.5, §11.9; issue #84): the metrics read models, the versioned threshold
 // configuration and the reconciliation record — no metric is stored (D37).
 pub mod metrics;
@@ -175,6 +179,8 @@ pub mod safe_levels;
 /// The SAFe work-item taxonomy (#1595 P3): business capabilities, epics, features and the
 /// story→feature link.
 pub mod safe_work_items;
+// conveyor#2671: sources, extracted passages and the seven-state transformation chain.
+pub mod source;
 // T1 (SPEC_V2 §5.1, §5.3–§5.5, §8.3): the plan spine and the MSP rows.
 pub mod position;
 pub mod process;

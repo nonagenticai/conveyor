@@ -101,7 +101,7 @@ CONTEXT_RULES: list[tuple[str, str]] = [
     # pronunciation proposal queue are authored content for a produced script, the same bounded
     # context as the document, storyboard and music families (conveyor#2416).
     (r"^narration_", "knowledge"),
-    (r"^document$|^authoring_|^knowledge_retrieval$|^procedure$", "knowledge"),
+    (r"^document$|^authoring_|^knowledge_retrieval$|^procedure$|^source$|^source_", "knowledge"),
     (r"^tenant$|^tenant_|^app_user$|^platform_admin$|^invite$|^membership$|^secret$|"
      r"^host_registry$|^audit_event$|^event$|^message$|^delivery$|^idempotency_key$|"
      r"^webhook_subscription$|^action_|^async_invocation$|^approval|^decision|^gate_refusal$|"
@@ -134,6 +134,13 @@ CONTEXT_OVERRIDES = {
     # #2607: the worker's liveness heartbeat is a platform/process fact (like host_registry),
     # not a work item; no prefix rule names it.
     "worker_heartbeat": "spine",
+    # conveyor#2671: the run's compiled context manifest and its per-call entries are run-scoped
+    # work records; the work prefix rule names only the older run_ tables exactly.
+    "run_context_manifest": "work",
+    "run_context_call": "work",
+    # conveyor#2671: the recall exclusion is a sibling of work_package_memory (the inference
+    # context rule names that table explicitly).
+    "memory_record_exclusion": "inference",
 }
 
 # A table whose SQL carries no RLS statement at all. The reason is authored, and `--check`

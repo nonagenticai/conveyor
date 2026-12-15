@@ -862,7 +862,7 @@ class WriteProofs(unittest.TestCase):
             # the #2418 lane's three per-clip studio operations (one write
             # `studio.clip_voiceover`, two spend `studio.clip_regenerate|clip_renarrate`), each
             # bound in scripts/claims/write-bindings.json to its executing test.
-            {"write": 452, "destructive": 41, "spend": 15},
+            {"write": 454, "destructive": 41, "spend": 15},
             "the measured write set changed without a re-measure",
         )
         # Two real bindings, so the fixture proves the measured set is covered by executions.
@@ -959,7 +959,7 @@ class WriteProofs(unittest.TestCase):
             sys.executable, "-I", "scripts/claims/generate-write-bindings.py", "--check"
         )
         self.assertEqual(generated.returncode, 0, generated.stdout + generated.stderr)
-        self.assertIn("471 bindings and 35 residuals reproduce", generated.stdout)
+        self.assertIn("473 bindings and 35 residuals reproduce", generated.stdout)
 
     # @verify=WRITE.3
     def test_a_passed_run_records_revision_test_and_run_id(self) -> None:
