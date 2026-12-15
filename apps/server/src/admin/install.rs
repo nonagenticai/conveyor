@@ -11,7 +11,8 @@
 //! default schedule seeding and `seed_catalogue`/`process_seed::apply_all` create nothing on a
 //! second run, and a schedule is upserted by `(kind, name)`. A second `install` is therefore a
 //! no-op that reports what exists; every run verifies that each `DEFAULT_SCHEDULES` row is
-//! present and fails naming the missing kind otherwise (#2608).
+//! present and fails naming the missing kind otherwise (#2608), and verifies the tenant's
+//! published process catalogue and active prompts are present (#2692).
 
 use std::path::{Path, PathBuf};
 
@@ -136,6 +137,12 @@ pub enum InstallError {
         /// The missing kinds, in `DEFAULT_SCHEDULES` order.
         kinds: Vec<&'static str>,
     },
+    /// The tenant's catalogue is incomplete: it cannot schedule its first job.
+    #[error("missing tenant catalogue gap(s): {gaps:?}")]
+    MissingCatalogue {
+        /// The missing catalogue gaps (`process_catalogue`, `prompt_catalogue`).
+        gaps: Vec<String>,
+    },
 }
 
 /// The manifest: what a fresh tenant is born with beyond the catalogue and the process
@@ -233,18 +240,10 @@ pub async fn run(
     store::schedule::seed_defaults_for_tenant(pool, tenant).await?;
 
     // Catalogue + the default process catalogue: card types, capabilities, agents, SOPs,
-    // processes and maps. Idempotent on a second run (`apply_all` creates nothing).
-    let counts = crate::seed::seed_process_catalogue(pool, Some(slug))
-        .await?
-        .into_iter()
-        .next()
-        .map(|(_, counts)| counts)
-        .ok_or_else(|| {
-            InstallError::Seed(crate::seed::SeedError::Missing(
-                "tenant",
-                "the installed tenant after the process catalogue",
-            ))
-        })?;
+    // processes and maps. The same store helper the HTTP provisioning routes call (#2692), and
+    // idempotent on a second run (`apply_all` creates nothing).
+    let counts = store::seed::install_tenant_catalogue(pool, tenant).await?;
+    verify_tenant_catalogue(pool, tenant).await?;
 
     let manifest = read_manifest(
         args.manifest
@@ -322,6 +321,32 @@ pub async fn verify_default_schedules(pool: &PgPool, tenant: TenantId) -> Result
         Ok(())
     } else {
         Err(InstallError::MissingSchedules { kinds: missing })
+    }
+}
+
+/// Verify that `tenant` has the catalogue its first job needs: a published process catalogue
+/// and the active prompt catalogue the process agents pin.
+///
+/// Returns [`InstallError::MissingCatalogue`] naming every missing catalogue gap; default
+/// schedules are verified separately by [`verify_default_schedules`]. The same facts back the
+/// `/api/platform/tenants/{id}/readiness` read (`store::tenant_readiness`).
+pub async fn verify_tenant_catalogue(pool: &PgPool, tenant: TenantId) -> Result<(), InstallError> {
+    let readiness = store::tenant_readiness::read(pool, tenant)
+        .await?
+        .ok_or(sqlx::Error::RowNotFound)?;
+    let gaps: Vec<String> = readiness
+        .gaps
+        .into_iter()
+        .filter(|gap| {
+            *gap == store::tenant_readiness::GAP_PROCESS_CATALOGUE
+                || *gap == store::tenant_readiness::GAP_PROMPT_CATALOGUE
+        })
+        .map(str::to_owned)
+        .collect();
+    if gaps.is_empty() {
+        Ok(())
+    } else {
+        Err(InstallError::MissingCatalogue { gaps })
     }
 }
 

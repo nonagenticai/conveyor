@@ -274,17 +274,24 @@ pub fn may_move(
     to: ListKind,
     rules: &CardTypeRules,
 ) -> Result<Move, MoveError> {
-    if card.archived_at.is_some() {
-        return Err(MoveError::Archived);
+    let row = rules.allowed_from(from);
+    let decision = conveyor_proof_core::board::decide_move(
+        card.archived_at.is_some(),
+        rules.card_type_id() == card.card_type_id,
+        row.is_some(),
+        row.is_some_and(|allowed| allowed.contains(&to)),
+    );
+    match decision {
+        conveyor_proof_core::board::MoveDecision::Archived => Err(MoveError::Archived),
+        conveyor_proof_core::board::MoveDecision::UnknownCardType => {
+            Err(MoveError::UnknownCardType)
+        }
+        conveyor_proof_core::board::MoveDecision::NoEntry => Err(MoveError::NoEntry(from)),
+        conveyor_proof_core::board::MoveDecision::NotAllowed => {
+            Err(MoveError::NotAllowed { from, to })
+        }
+        conveyor_proof_core::board::MoveDecision::Allowed => Ok(Move { from, to }),
     }
-    if rules.card_type_id() != card.card_type_id {
-        return Err(MoveError::UnknownCardType);
-    }
-    let allowed = rules.allowed_from(from).ok_or(MoveError::NoEntry(from))?;
-    if !allowed.contains(&to) {
-        return Err(MoveError::NotAllowed { from, to });
-    }
-    Ok(Move { from, to })
 }
 
 impl Card {
