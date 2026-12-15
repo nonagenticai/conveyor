@@ -20,7 +20,8 @@ fi
 node docs/design/scripts/build-scope-json.cjs --check
 spec=apps/web/e2e/programme.spec.ts
 title="the capability scope renders the envelope with measured status, or not measured when the record is absent"
-if [ ! -f "$spec" ] || ! grep -Fq -- "test(\"@verify=U6.1 ${title}\"" "$spec"; then
+tag_prefix='@verify='
+if [ ! -f "$spec" ] || ! grep -Fq -- "test(\"${tag_prefix}U6.1 ${title}\"" "$spec"; then
   echo "FAIL: U6.1 (no tagged Playwright test '${title}' in ${spec})" >&2
   exit 1
 fi
