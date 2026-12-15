@@ -182,3 +182,67 @@ test("@verify=D3.3 refusals and empty states are honest", async ({ page, request
   await sheet.getByRole("button", { name: "Invoke" }).click();
   await expect(sheet.getByRole("alert")).toContainText("already public");
 });
+
+// #2668 — the Standards tab reads the served standards record (same-origin pack GET), filters
+// from the URL, and names an unpublished record instead of an empty table.
+
+test("@verify=U1.1 the standards tab renders the served record and filters from the URL", async ({
+  page,
+}) => {
+  await page.route(/\/design\/data\/standards\.json/, (route) =>
+    route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      headers: {
+        "x-record-version": "42",
+        "x-record-lag": "0",
+        "x-record-age-seconds": "5",
+      },
+      body: JSON.stringify({
+        schema: "standards-record/v1",
+        artefacts: [
+          {
+            id: "std-a",
+            category: "project-dossier",
+            standard: "MSP",
+            status: "evidenced",
+            due_state: "due",
+            mandatory: true,
+            package_key: "pkg-a",
+            subject: { title: "P0 dossier", project_key: "P0" },
+          },
+          {
+            id: "std-b",
+            category: "raci",
+            standard: "TOGAF",
+            status: "absent",
+            due_state: "due",
+            mandatory: true,
+            package_key: "pkg-b",
+            subject: { title: "Architecture", project_key: "T9" },
+          },
+        ],
+      }),
+    }),
+  );
+  await page.goto("/documents?tab=standards");
+  const list = page.getByTestId("standards-list");
+  await expect(list).toBeVisible();
+  await expect(list).toContainText("project-dossier");
+  await expect(page.getByTestId("standards-freshness")).toContainText("record v42");
+  await expect(list.locator('a[href="/design/docs/standards/std-a.html"]')).toBeVisible();
+  await page.goto("/documents?tab=standards&status=absent");
+  await expect(list).toContainText("raci");
+  await expect(list).not.toContainText("project-dossier");
+});
+
+test("@verify=U1.2 an unpublished standards record is named, never an empty table", async ({
+  page,
+}) => {
+  await page.route(/\/design\/data\/standards\.json/, (route) =>
+    route.fulfill({ status: 404, body: "not found" }),
+  );
+  await page.goto("/documents?tab=standards");
+  await expect(page.getByTestId("pack-unpublished")).toContainText("not published");
+  await expect(page.getByTestId("standards-list")).toHaveCount(0);
+});
