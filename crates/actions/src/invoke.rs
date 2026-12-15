@@ -444,6 +444,17 @@ pub struct FailureEvent {
     pub payload: Value,
 }
 
+/// A post-rollback effect the invocation boundary performs in its own short transaction: a
+/// `gate_unavailable` outcome recorded as a ladder decision, or a domain failure event. Keeping
+/// both behind one boxed enum holds `ActionError` at its previous size.
+#[derive(Clone, Debug)]
+pub enum PostRollback {
+    /// The `gate_unavailable` outcome to record as a `decision` row after the rollback.
+    GateOutage(Box<GateUnavailable>),
+    /// A domain event to append after the rollback.
+    FailureEvent(Box<FailureEvent>),
+}
+
 /// An invocation failure, rendered as RFC 9457 by both transports.
 #[derive(Clone, Debug, thiserror::Error)]
 #[error("{code}: {detail}")]
@@ -467,10 +478,9 @@ pub struct ActionError {
     /// handler, and a 24-byte `Option<Duration>` here trips `clippy::result_large_err` on every
     /// one of them.
     pub retry_after_secs: Option<u16>,
-    /// The `gate_unavailable` outcome to record after the handler transaction rolls back.
-    pub gate_outage: Option<Box<GateUnavailable>>,
-    /// A domain event to append after the handler transaction rolls back.
-    pub failure_event: Option<Box<FailureEvent>>,
+    /// The post-rollback effect (a gate outage or a domain failure event) to record after the
+    /// handler transaction rolls back.
+    pub post_rollback: Option<Box<PostRollback>>,
 }
 
 impl ActionError {
@@ -483,14 +493,13 @@ impl ActionError {
             errors: Vec::new(),
             current: None,
             retry_after_secs: None,
-            gate_outage: None,
-            failure_event: None,
+            post_rollback: None,
         }
     }
 
     /// Attach a domain event the invocation boundary appends after the rollback.
     pub fn with_failure_event(mut self, event: FailureEvent) -> Self {
-        self.failure_event = Some(Box::new(event));
+        self.post_rollback = Some(Box::new(PostRollback::FailureEvent(Box::new(event))));
         self
     }
 
@@ -502,7 +511,7 @@ impl ActionError {
 
     /// Attach the `gate_unavailable` outcome the invocation boundary records after the rollback.
     pub fn with_gate_outage(mut self, outage: GateUnavailable) -> Self {
-        self.gate_outage = Some(Box::new(outage));
+        self.post_rollback = Some(Box::new(PostRollback::GateOutage(Box::new(outage))));
         self
     }
 
@@ -2278,60 +2287,64 @@ async fn invoke_internal(
             // §7.2 (v1-w1c-5): the gate outage is an outcome, not merely a failure. The
             // handler's `decision` row rolled back with its transaction, so it is recorded
             // here, in its own transaction, before the invocation failure is ledgered.
-            if let Some(outage) = error.gate_outage.as_deref() {
-                let kind = input
-                    .get("kind")
-                    .and_then(Value::as_str)
-                    .map(str::trim)
-                    .filter(|kind| !kind.is_empty())
-                    .unwrap_or(&spec.name);
-                let question = input
-                    .get("question")
-                    .and_then(Value::as_str)
-                    .unwrap_or(kind);
-                let uuid = |field: &str| {
-                    input
-                        .get(field)
-                        .and_then(Value::as_str)
-                        .and_then(|raw| Uuid::parse_str(raw).ok())
-                };
-                let mut meta = match input.get("meta").cloned() {
-                    Some(Value::Object(meta)) => Value::Object(meta),
-                    // Preserve a non-object caller meta rather than dropping it; the payload
-                    // keys need an object to carry them.
-                    Some(other) => serde_json::json!({ "caller_meta": other }),
-                    None => serde_json::json!({}),
-                };
-                if let Value::Object(meta) = &mut meta {
-                    meta.insert("decision".to_owned(), serde_json::json!("unavailable"));
-                    meta.insert(
-                        "fail_policy".to_owned(),
-                        serde_json::json!(outage.fail_policy.as_str()),
-                    );
-                    meta.insert(
-                        "action".to_owned(),
-                        serde_json::json!(outage.action.as_str()),
-                    );
-                    if let Some(note) = outage.note.as_ref() {
-                        meta.insert("note".to_owned(), serde_json::json!(note));
+            if let Some(effect) = error.post_rollback.as_deref() {
+                match effect {
+                    PostRollback::GateOutage(outage) => {
+                        let kind = input
+                            .get("kind")
+                            .and_then(Value::as_str)
+                            .map(str::trim)
+                            .filter(|kind| !kind.is_empty())
+                            .unwrap_or(&spec.name);
+                        let question = input
+                            .get("question")
+                            .and_then(Value::as_str)
+                            .unwrap_or(kind);
+                        let uuid = |field: &str| {
+                            input
+                                .get(field)
+                                .and_then(Value::as_str)
+                                .and_then(|raw| Uuid::parse_str(raw).ok())
+                        };
+                        let mut meta = match input.get("meta").cloned() {
+                            Some(Value::Object(meta)) => Value::Object(meta),
+                            // Preserve a non-object caller meta rather than dropping it; the
+                            // payload keys need an object to carry them.
+                            Some(other) => serde_json::json!({ "caller_meta": other }),
+                            None => serde_json::json!({}),
+                        };
+                        if let Value::Object(meta) = &mut meta {
+                            meta.insert("decision".to_owned(), serde_json::json!("unavailable"));
+                            meta.insert(
+                                "fail_policy".to_owned(),
+                                serde_json::json!(outage.fail_policy.as_str()),
+                            );
+                            meta.insert(
+                                "action".to_owned(),
+                                serde_json::json!(outage.action.as_str()),
+                            );
+                            if let Some(note) = outage.note.as_ref() {
+                                meta.insert("note".to_owned(), serde_json::json!(note));
+                            }
+                        }
+                        record_unavailable_decision(
+                            pool,
+                            ctx.tenant,
+                            outage.as_ref(),
+                            kind,
+                            question,
+                            uuid("project_id"),
+                            uuid("card_id"),
+                            meta,
+                            &ctx.actor_kind,
+                            Some(ctx.actor_id),
+                        )
+                        .await;
+                    }
+                    PostRollback::FailureEvent(event) => {
+                        record_failure_event(pool, ctx.tenant, event.as_ref()).await;
                     }
                 }
-                record_unavailable_decision(
-                    pool,
-                    ctx.tenant,
-                    outage,
-                    kind,
-                    question,
-                    uuid("project_id"),
-                    uuid("card_id"),
-                    meta,
-                    &ctx.actor_kind,
-                    Some(ctx.actor_id),
-                )
-                .await;
-            }
-            if let Some(event) = error.failure_event.as_deref() {
-                record_failure_event(pool, ctx.tenant, event).await;
             }
             record_failure(
                 pool,
@@ -4048,7 +4061,7 @@ async fn record_failure_event(pool: &PgPool, tenant: TenantId, event: &FailureEv
             correlation_id: None,
             causation_id: None,
         };
-        store::outbox::append(&mut *tx, tenant, &row)
+        store::outbox::append(&mut tx, tenant, &row)
             .await
             .map_err(|error| sqlx::Error::Decode(Box::new(error)))?;
         tx.commit().await?;
