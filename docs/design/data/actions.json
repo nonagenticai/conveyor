@@ -789,6 +789,8 @@
     "service_endpoint.test",
     "sheets.export",
     "sheets.import",
+    "site.inventory_list",
+    "site.publish",
     "speech.voices",
     "stakeholders.create",
     "stakeholders.delete",

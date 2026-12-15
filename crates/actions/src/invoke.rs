@@ -427,6 +427,23 @@ pub struct GateUnavailable {
     pub input_hash: String,
 }
 
+/// A domain failure record the invocation boundary appends in its own short transaction after
+/// the handler's transaction rolls back, so a refused call that must leave durable evidence (a
+/// harness failure, for example) still leaves its event row.
+#[derive(Clone, Debug)]
+pub struct FailureEvent {
+    /// `<aggregate>:<uuid>` or `<aggregate>`.
+    pub topic: String,
+    /// `<aggregate>.<past_tense_verb>`.
+    pub event_type: String,
+    /// The table that owns the emitter.
+    pub aggregate_type: String,
+    /// The aggregate this event is about.
+    pub aggregate_id: Uuid,
+    /// The event document, read whole by consumers.
+    pub payload: Value,
+}
+
 /// An invocation failure, rendered as RFC 9457 by both transports.
 #[derive(Clone, Debug, thiserror::Error)]
 #[error("{code}: {detail}")]
@@ -452,6 +469,8 @@ pub struct ActionError {
     pub retry_after_secs: Option<u16>,
     /// The `gate_unavailable` outcome to record after the handler transaction rolls back.
     pub gate_outage: Option<Box<GateUnavailable>>,
+    /// A domain event to append after the handler transaction rolls back.
+    pub failure_event: Option<Box<FailureEvent>>,
 }
 
 impl ActionError {
@@ -465,7 +484,14 @@ impl ActionError {
             current: None,
             retry_after_secs: None,
             gate_outage: None,
+            failure_event: None,
         }
+    }
+
+    /// Attach a domain event the invocation boundary appends after the rollback.
+    pub fn with_failure_event(mut self, event: FailureEvent) -> Self {
+        self.failure_event = Some(Box::new(event));
+        self
     }
 
     /// Attach `errors[]`.
@@ -2304,6 +2330,9 @@ async fn invoke_internal(
                 )
                 .await;
             }
+            if let Some(event) = error.failure_event.as_deref() {
+                record_failure_event(pool, ctx.tenant, event).await;
+            }
             record_failure(
                 pool,
                 spec.name.as_ref(),
@@ -4000,6 +4029,42 @@ async fn record_failure(
             tracing::error!(%error, action = action, "record failed invocation")
         }
         Err(_) => tracing::error!(action = action, "recording the failure timed out"),
+    }
+}
+
+/// Append a handler's declared failure event in its own short scoped transaction after the
+/// invocation transaction rolled back. Best effort: the caller already has the typed refusal,
+/// and a bookkeeping fault must never rewrite that answer.
+async fn record_failure_event(pool: &PgPool, tenant: TenantId, event: &FailureEvent) {
+    let short = async {
+        let mut tx = store::begin_scoped(pool, tenant).await?;
+        store::actions::set_statement_timeout(&mut tx, BOOKKEEPING_TIMEOUT_MS).await?;
+        let row = store::NewEvent {
+            topic: event.topic.clone(),
+            event_type: event.event_type.clone(),
+            aggregate_type: event.aggregate_type.clone(),
+            aggregate_id: event.aggregate_id,
+            payload: event.payload.clone(),
+            correlation_id: None,
+            causation_id: None,
+        };
+        store::outbox::append(&mut *tx, tenant, &row)
+            .await
+            .map_err(|error| sqlx::Error::Decode(Box::new(error)))?;
+        tx.commit().await?;
+        Ok::<_, sqlx::Error>(())
+    };
+    match tokio::time::timeout(
+        Duration::from_millis(u64::from(BOOKKEEPING_TIMEOUT_MS)),
+        short,
+    )
+    .await
+    {
+        Ok(Ok(())) => {}
+        Ok(Err(error)) => {
+            tracing::error!(%error, event = %event.event_type, "record failure event")
+        }
+        Err(_) => tracing::error!("recording the failure event timed out"),
     }
 }
 

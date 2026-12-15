@@ -68,6 +68,9 @@ pub mod fixtures;
 pub mod governance;
 pub mod handlers;
 pub mod sheets;
+// W1 (conveyor#2652): the page spec, the site inventory and the one publish seam into the
+// external shared website harness.
+pub mod site;
 // T14 (#83): the estate import wave, its probe and the zero-use report — the toolkit catalogue
 // `tools.call` resolves against.
 pub mod toolkits;
