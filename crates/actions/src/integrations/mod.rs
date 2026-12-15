@@ -20,6 +20,8 @@
 pub mod convert;
 pub mod external;
 pub mod github;
+// #2679: the coding service's typed GitHub gateway (`POST /api/github`) as 37 closed actions.
+pub mod github_gateway;
 pub mod imagegen;
 pub mod inference;
 pub mod ingest;

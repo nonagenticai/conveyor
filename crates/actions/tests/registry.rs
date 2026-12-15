@@ -200,9 +200,10 @@ use serde_json::{Value, json};
 /// `tools.progress` actions, #2418's three internal per-clip studio operations
 /// (`studio.clip_regenerate|clip_renarrate|clip_voiceover`), #2416's narration and
 /// audiobook actions, #2409's internal `media.inspect_app` action, #2588's nine external
-/// `coding_workspaces.*` actions, and conveyor#2568's `conversations.import_turns|upsert`
-/// at the 2026-12-15 merge: **953 actions, 906 internal + 47 external**.
-const EXPECTED: [&str; 953] = [
+/// `coding_workspaces.*` actions, conveyor#2568's `conversations.import_turns|upsert`, and
+/// #2679's 37 external `github.*` actions at the 2026-12-15 merge: **990 actions, 906 internal
+/// + 84 external**.
+const EXPECTED: [&str; 990] = [
     "actions.available",
     "actions.describe",
     "actions.list",
@@ -567,6 +568,43 @@ const EXPECTED: [&str; 953] = [
     "fixtures.slow",
     "fixtures.timeout",
     "gate_kinds.list",
+    "github.actions_runs_cancel",
+    "github.actions_runs_get",
+    "github.actions_runs_list",
+    "github.actions_runs_logs",
+    "github.actions_runs_rerun",
+    "github.branches_create",
+    "github.branches_delete",
+    "github.branches_get",
+    "github.branches_list",
+    "github.commits_compare",
+    "github.commits_create_file_changes",
+    "github.commits_get",
+    "github.issues_assignees_add",
+    "github.issues_assignees_remove",
+    "github.issues_close",
+    "github.issues_comment",
+    "github.issues_create",
+    "github.issues_get",
+    "github.issues_labels_add",
+    "github.issues_labels_remove",
+    "github.issues_list",
+    "github.issues_milestones_create",
+    "github.issues_milestones_list",
+    "github.issues_update",
+    "github.pulls_checks",
+    "github.pulls_comment",
+    "github.pulls_create",
+    "github.pulls_get",
+    "github.pulls_list",
+    "github.pulls_list_files",
+    "github.pulls_merge",
+    "github.pulls_review",
+    "github.pulls_update",
+    "github.workflows_disable",
+    "github.workflows_dispatch",
+    "github.workflows_enable",
+    "github.workflows_list",
     "governed_assets.approve",
     "governed_assets.bind_benefit",
     "governed_assets.compose",
@@ -1321,9 +1359,10 @@ fn the_registry_is_exactly_the_declared_set() {
     // internal `run.gate` and `tools.progress` actions, the #2418 lane's three internal per-clip
     // studio operations (`studio.clip_regenerate|clip_renarrate|clip_voiceover`), #2416's
     // narration and audiobook actions, #2409's internal `media.inspect_app` action, #2588's nine
-    // external `coding_workspaces.*` actions, and conveyor#2568's two internal conversation
-    // actions at the 2026-12-15 merge: 906 internal + 47 external = 953.
-    assert_eq!((internal, external), (906, 47));
+    // external `coding_workspaces.*` actions, conveyor#2568's two internal conversation
+    // actions, and #2679's 37 external `github.*` actions at the 2026-12-15 merge:
+    // 906 internal + 84 external = 990.
+    assert_eq!((internal, external), (906, 84));
     println!(
         "registry: {} actions ({} internal, {} external), all consistent",
         registry.len(),

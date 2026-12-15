@@ -1528,6 +1528,7 @@ pub const EXTERNAL_ROUTES: &[(&str, &str, &str)] = &[
     ("coding", "POST", "/api/workspaces/import"),
     ("coding", "POST", "/api/workspaces/diff"),
     ("coding", "POST", "/api/workspaces/symbols"),
+    ("coding", "POST", "/api/github"),
     ("strata_rag", "POST", "/api/query"),
     ("billing_shim", "POST", "/api/usage/rollup"),
     ("scientific", "POST", "/api/stats/meta-analysis"),
