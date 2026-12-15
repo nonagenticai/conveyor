@@ -6,7 +6,7 @@ use conveyor_actions::spec::{ActionKind, HandlerRef};
 use conveyor_proof_core::CodingAction;
 
 /// @verify=CSURF.1 — `coding_github.call` is a declared external POST with a typed schema for
-/// all 36 closed gateway operations, and the proof-core table matches the registry.
+/// all 38 closed gateway operations, and the proof-core table matches the registry.
 #[test]
 fn coding_github_gateway_action() {
     let registry = conveyor_actions::registry::registry();
@@ -32,6 +32,7 @@ fn coding_github_gateway_action() {
     for needle in [
         "\"op\"",
         "\"repo\"",
+        "\"owner\"",
         "\"issue_number\"",
         "\"pull_number\"",
         "\"pull_number\"",
@@ -61,6 +62,8 @@ fn coding_github_gateway_action() {
         "issues_assignees_remove",
         "issues_milestones_list",
         "issues_milestones_create",
+        "repos_get",
+        "repos_list",
         "branches_list",
         "branches_get",
         "branches_create",

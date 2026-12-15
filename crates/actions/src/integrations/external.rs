@@ -1081,6 +1081,10 @@ enum CodingGithubOp {
     IssuesMilestonesList,
     /// Create a milestone.
     IssuesMilestonesCreate,
+    /// Read one allowlisted repository.
+    ReposGet,
+    /// List an allowlisted organisation's repositories (filtered to the source allowlist).
+    ReposList,
     /// List branches.
     BranchesList,
     /// Read one branch.
@@ -1209,8 +1213,13 @@ struct CodingFileChangeIn {
 struct CodingGithubCallIn {
     /// Which closed GitHub operation to run.
     op: CodingGithubOp,
-    /// Target repository, `owner/name`.
+    /// Target repository, `owner/name`. Empty only for `repos_list`, which addresses an
+    /// organisation through `owner`.
+    #[serde(default)]
     repo: String,
+    /// GitHub organisation for `repos_list`; other operations take their owner from `repo`.
+    #[serde(default)]
+    owner: Option<String>,
     /// Issue number.
     #[serde(default)]
     issue_number: Option<u32>,
