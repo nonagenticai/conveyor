@@ -231,7 +231,7 @@ for key, text in sorted(role_text.items()):
         }
     )
 
-# conveyor#2591: the engineering process agents of `seed/processes/types/*.yaml` that declare
+# conveyor#2591/#2658: the repository-touching process agents of `seed/processes/types/*.yaml` that declare
 # `tools.call` reconcile the declaration's allowed_actions onto the live process agent. The
 # grants loop below also ensures `tools.call` on every granted agent.
 recorded_process_agents: list[dict] = []

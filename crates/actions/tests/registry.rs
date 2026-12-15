@@ -201,7 +201,7 @@ use serde_json::{Value, json};
 /// (`studio.clip_regenerate|clip_renarrate|clip_voiceover`), #2416's narration and
 /// audiobook actions, and #2409's internal `media.inspect_app` action at the 2026-12-14
 /// merge: **938 actions, 900 internal + 38 external**.
-const EXPECTED: [&str; 951] = [
+const EXPECTED: [&str; 956] = [
     "actions.available",
     "actions.describe",
     "actions.list",
@@ -1325,7 +1325,7 @@ fn the_registry_is_exactly_the_declared_set() {
     // narration and audiobook actions, #2409's internal `media.inspect_app` action at the
     // 2026-12-14 merge, and #2588's nine external `coding_workspaces.*` actions:
     // 900 internal + 47 external = 947.
-    assert_eq!((internal, external), (904, 47));
+    assert_eq!((internal, external), (904, 52));
     println!(
         "registry: {} actions ({} internal, {} external), all consistent",
         registry.len(),
