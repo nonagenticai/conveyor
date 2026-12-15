@@ -208,6 +208,12 @@ async fn a_brief_writes_one_campaign_and_one_typed_lead() {
 async fn a_lead_without_consent_or_owner_is_refused() {
     let (pg, running, seeded) = fixture().await;
     let (board_id, intake_id) = crm_board(&running).await;
+    let cards_before = count(
+        &pg,
+        seeded.tenant_id,
+        "SELECT count(*) FROM card WHERE tenant_id = $1",
+    )
+    .await;
 
     for (label, input) in [
         (
@@ -256,7 +262,10 @@ async fn a_lead_without_consent_or_owner_is_refused() {
     .await;
     assert_eq!(campaigns, 0, "a refused lead intake writes no campaign row");
     assert_eq!(leads, 0, "a refused lead intake writes no lead row");
-    assert_eq!(cards, 0, "a refused lead intake writes no card row");
+    assert_eq!(
+        cards, cards_before,
+        "a refused lead intake writes no card row"
+    );
 }
 
 /// @verify=PBI-31.3 — a campaign with no published contract fails closed naming the contract.
@@ -264,6 +273,18 @@ async fn a_lead_without_consent_or_owner_is_refused() {
 async fn a_missing_campaign_contract_fails_closed() {
     let (pg, running, seeded) = fixture().await;
     let (board_id, intake_id) = crm_board(&running).await;
+    let cards_before = count(
+        &pg,
+        seeded.tenant_id,
+        "SELECT count(*) FROM card WHERE tenant_id = $1",
+    )
+    .await;
+    let model_calls_before = count(
+        &pg,
+        seeded.tenant_id,
+        "SELECT count(*) FROM inference_call WHERE tenant_id = $1",
+    )
+    .await;
 
     let (status, body) = running
         .invoke(
@@ -324,8 +345,14 @@ async fn a_missing_campaign_contract_fails_closed() {
         "a failed-closed campaign writes no campaign row"
     );
     assert_eq!(leads, 0, "a failed-closed campaign writes no lead row");
-    assert_eq!(cards, 0, "a failed-closed campaign writes no lead card");
-    assert_eq!(model_calls, 0, "the refusal happens before any model call");
+    assert_eq!(
+        cards, cards_before,
+        "a failed-closed campaign writes no lead card"
+    );
+    assert_eq!(
+        model_calls, model_calls_before,
+        "the refusal happens before any model call"
+    );
 }
 
 /// @verify=PBI-31.4 — pull-based intake refuses an unconsented outbound step and sends no message.

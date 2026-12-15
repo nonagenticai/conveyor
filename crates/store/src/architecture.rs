@@ -2637,6 +2637,12 @@ pub struct NewContract {
     pub title: String,
     /// The body.
     pub body: Value,
+    /// Why the contract exists (AS-06.3 metadata; required).
+    pub purpose: String,
+    /// What the contract covers (AS-06.3 metadata; required).
+    pub scope: String,
+    /// When the contract is reviewed (AS-06.3 metadata; required).
+    pub review_date: NaiveDate,
     /// The actor that requested it; the approver must be a different actor.
     pub requested_by: Uuid,
     /// The contract it replaces, if any.

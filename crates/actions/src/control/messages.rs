@@ -117,7 +117,8 @@ async fn messages_send(
             return Err(ActionError::new(
                 409,
                 "lead_not_consented",
-                "the lead has not consented to contact; the outbound step is refused and no                  message is sent",
+                "the lead has not consented to contact; the outbound step is refused and no \
+                 message is sent",
             ));
         }
     }
