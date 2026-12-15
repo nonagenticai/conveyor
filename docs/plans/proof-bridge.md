@@ -1,0 +1,120 @@
+# Proof bridge — BDD → contract → domain theory → Lean
+
+Status: design (2026-12-15, #2649). Scope: the path from service acceptance Gherkin to a
+machine-checked Lean certificate, for any language, Rust first.
+
+## Problem
+
+The proof tier proves pure leaves extracted with Charon → Aeneas, and the trace tier checks
+hand-written predicates over one observed run. Neither takes the service acceptance criteria
+(`docs/plans/architecture/services/AS-*.md`, 57 `@verify=svc-*` scenarios) as input:
+`proof/vocabulary.toml` matches exact sentences and carries a hand-written Lean statement per
+scenario, and the audit records 0 of the 57 proven (33 extraction-wall, 13 unimplemented,
+11 contradicted).
+
+## The four objects
+
+1. **Acceptance contract** — a Gherkin scenario compiled to typed clause data by
+   `crates/spec-ir` (`contracts` command). Steps match parameterised bindings under
+   `proof/bindings/*.toml`; an unmatched step is a named `unformalised` gap.
+2. **Domain theory** — pure-core Lean per bounded context: state, action, outcome, effects,
+   refusal table, invariants. Authored from the AS/SPEC documents, never from implementation
+   code; only bridge modules may import extracted code.
+3. **Bridge link** — per-language adapter evidence: `rust-aeneas` (program-level refinement of
+   a pure decision kernel), `generated-rules` (a checked decision table emitted as code),
+   `trace-observer` (observed run, `traced`). No adapter yields a program-level grade without a
+   verifier-checked theorem.
+4. **Certificate** — scenario, contract/theory hashes, link and implementation digests,
+   theorem, axiom list, checker identity, grade (`assumed < traced < refined`).
+
+## Contract IR v1 (`proof/contracts/contracts.json`)
+
+```json
+{
+  "schema": "conveyor.acceptance-contracts/v1",
+  "sources": [{"path": "docs/plans/architecture/services/AS-10-board-and-card.md", "sha256": "…", "scenarios": 4}],
+  "contracts": [{
+    "verify": "svc-10.2",
+    "service": "AS-10",
+    "feature": "Board and card",
+    "scenario": "an invalid transition is refused",
+    "source": "docs/plans/architecture/services/AS-10-board-and-card.md",
+    "verification": "cargo test -p conveyor-actions --test board",
+    "action": "cards.move",
+    "given": [{"kind": "precondition", "name": "card_unmovable", "args": {"target": "requested"}}],
+    "then": [{"kind": "clause", "name": "refused", "args": {"status": "409"}},
+             {"kind": "clause", "name": "row_unchanged", "args": {"entity": "card"}}]
+  }],
+  "gaps": [{"verify": "svc-10.1", "service": "AS-10", "scenario": "…", "reason": "no binding for given step \"…\""}]
+}
+```
+
+Deterministic: sources sorted by path, contracts and gaps by `verify`, two-space JSON with a
+trailing newline, no timestamps or absolute paths. One row per `@verify` id, either in
+`contracts` or in `gaps`.
+
+## Bindings (`proof/bindings/*.toml`)
+
+```toml
+[[step]]
+kind = "when"                      # given | when | then
+pattern = "{action} is invoked"    # anchored segments; {name} captures non-empty text
+[step.params]
+action = "action"                  # action | int | entity | string
+[step.emit]
+kind = "when"
+action = "{action}"
+```
+
+- Matching is anchored: the whole trimmed step text. Exact patterns win over parameterised
+  ones; two equally specific matches are an error.
+- `And`/`But` inherit the preceding Given/When/Then kind.
+- Substitution is into the `emit` value; an undeclared placeholder, a parameter that does not
+  parse as its type, or a contract with no action / no Then clause is a compile error.
+- Adding a binding is a reviewed spec change; it never changes a scenario id.
+
+## Lean obligations
+
+`proof/lean/Conveyor/Contract.lean` defines the generic `Clause`/`Scenario` kernel and the
+structural proposition `Scenario.WellFormed` (S0: the contract names an action and carries
+well-formed Given/Then clauses). A compiled contract emits
+`proof/lean/Conveyor/Scenarios.lean`, importing only `Conveyor.Contract` (domain theories and
+bridge modules are separate layers; CI checks import direction). S1 adds the Board domain
+theory that gives clauses their normative semantics and the theorem shape
+`∀ s a i, c.pre s a i → c.post s a i (Impl.action s a i)`, composed from a spec lemma and an
+implementation-refinement theorem. A leaf theorem alone never marks a scenario proved.
+
+## Bridge adapters
+
+- **rust-aeneas**: handler decision logic is a pure `decide : State → Actor → Input → Decision`
+  (`refuse Code | plan (List Effect)`), used by the runtime. Link descriptors under
+  `proof/links/*.toml` generate the Charon `--start-from` list; Aeneas emits Lean; the adapter
+  proves `Impl.action` refines `Spec.action`. The refusal-code → status table and the generic
+  effect executor are generated from the theory; the executor/DB/HTTP boundary is a declared
+  trusted runtime, exercised by observations.
+- **generated-rules**: a total decision table compiled to Lean and to target-language data +
+  a small interpreter, with generated vectors. Language-neutral for pure policy logic.
+- **trace-observer**: JSONL events from the running app (HTTP capture + DB snapshots), with
+  requirement predicates derived from the contract; grade `traced`, proves the observed run.
+
+## Verifier and certificate
+
+One pinned Lean version and `Conveyor.Proof` library across `proof/` CI and the HTTP checker.
+The verifier runs a real build, requires the named theorem, rejects `sorry`/`admit`, reads
+`#print axioms` and refuses anything outside the standard kernel axioms (no custom axioms, no
+per-proof native axioms), and returns the axiom list + toolchain/library digests. Today's
+`lean4-prover` accepts `sorry` and custom axioms as valid and cannot import Aeneas; producing a
+`refined` certificate requires that fix (separate repo unit).
+
+## Computed classification
+
+Each contract is `proved`, `traced`, `contradicted` (code violates the criterion; generated
+witness), `unimplemented` (no action/handler), `extraction-wall` (no adapter covers it),
+`unformalised` (binding/theory gap) or `spec-mismatch` (theory does not entail the contract).
+The 11 contradicted and 13 unimplemented rows from #2581 are the first expected output.
+
+## Build order
+
+S0 (#2649) contract compiler + Lean contract kernel + verifier controls · S1 Rust vertical
+slice (first proven `svc-*`) · S2 effects + observed runs · S3 classification over the 57
+corpus · S4 generated-rules and a non-Rust demonstration · S5 rollout and gate policies.
