@@ -407,6 +407,11 @@ DATA=(
   "python3 scripts/check-standards-served.py"
   "node docs/design/scripts/check-outputs.cjs --self-test"
   "node docs/design/scripts/check-outputs.cjs"
+  # #2492: the M5T tool-estate spec catalogue mirrors the 325-row register, the BYO surface
+  # names the seven live services and video_gen NOT-RUN, the M5V design carries the final
+  # overlay/still/caption contract, and the fixture harness proves both negative arms.
+  "bash scripts/ci/tests/spec_covers_register.sh"
+  "bash scripts/ci/tests/spec_covers_register.sh --fixtures scripts/ci/tests/fixtures/spec"
   "node docs/design/scripts/check-docs.cjs"
   # #1915: the P3.2 refusal wait is a shared helper; its unit test pins the order, the bound
   # and the non-throwing timeout, none of which the browser half can fail on for the right reason.
