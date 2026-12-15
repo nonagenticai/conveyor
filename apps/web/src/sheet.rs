@@ -247,6 +247,8 @@ pub fn ActionSheet(
                         payload,
                         InvokeOptions {
                             if_match: sent_version,
+                            // The client mints a fresh key from the manifest rule when the
+                            // action is not idempotent (conveyor#2723); the sheet invents none.
                             idempotency_key: None,
                             approval_id: (!approval.trim().is_empty()).then(|| approval.clone()),
                         },
