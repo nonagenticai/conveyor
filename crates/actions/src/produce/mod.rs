@@ -36,7 +36,7 @@ mod deliver;
 mod qc;
 mod redesign;
 mod run;
-pub use run::{load_blueprint, stage_action_unknown, unresolved_refusal};
+pub use run::{load_blueprint, procedure_requires_card, stage_action_unknown, unresolved_refusal};
 mod script;
 // #2416: the script prompt's verbatim-phrase assembly, proved from the integration test.
 pub use script::script_system_prompt;
