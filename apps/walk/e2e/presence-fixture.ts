@@ -206,10 +206,19 @@ async function createBoardCard(request: APIRequestContext, title: string): Promi
   return { boardId, cardId: card.id };
 }
 
-/** Claim the run's `run.execute` job exactly as a worker's claim writes it. */
-export function claimRunLease(runId: string, minutes = 10): void {
+/**
+ * Take the run's `run.execute` job lease exactly as a worker's claim writes it: `running`, a
+ * fresh `lease_token`, and `lease_until` in the future. The presence projection reads this row
+ * and its lease.
+ *
+ * Only a still-`pending` job is claimed, and the boolean says whether this call won it. The walk
+ * stack runs a real worker (`TICK` = 1 s), so a queued job is claimable at any instant; a job
+ * the worker claimed first is a run the worker starts and executes, which the fixture must not
+ * pretend to drive.
+ */
+export function claimPendingRunLease(runId: string, minutes = 10): boolean {
   if (!/^[0-9a-f-]{36}$/.test(runId)) {
-    throw new Error(`claimRunLease: ${runId} is not a run id`);
+    throw new Error(`claimPendingRunLease: ${runId} is not a run id`);
   }
   const sql = `
     UPDATE job
@@ -221,37 +230,65 @@ export function claimRunLease(runId: string, minutes = 10): void {
      WHERE tenant_id = (SELECT id FROM tenant WHERE slug = 'dev-a')
        AND kind = 'run.execute'
        AND dedupe_key = 'run:${runId}'
+       AND status = 'pending'
     RETURNING id`;
   const claimed = execFileSync(
     "psql",
     [PG_URL, "-v", "ON_ERROR_STOP=1", "-tAc", sql],
     { encoding: "utf8" },
   ).trim();
-  if (claimed === "") {
-    throw new Error(`no run.execute job to claim for ${runId} (is this the dev stack?)`);
-  }
+  return claimed !== "";
 }
 
 export type LiveRunFixture = { runId: string; cardId: string };
 
+/**
+ * Create a real card, run and ACTIVE binding, and lease the run's executor job.
+ *
+ * The lease is taken **before** `runs.start`: the worker consumes a pending `run.execute` on its
+ * next tick, and a run it starts and finishes in the gap between create and start would leave
+ * `runs.start` refusing a terminal run. Holding the lease first keeps the job off the worker, so
+ * the run this fixture hands the browser is the one it drives. If the worker wins the
+ * create→claim gap anyway, that run is cancelled and another is created on the same card.
+ */
 export async function createLiveRun(
   request: APIRequestContext,
   title: string,
 ): Promise<LiveRunFixture> {
   const card = await createBoardCard(request, title);
   const binding = await activeBinding(request);
-  const run = await invoke<{ id: string }>(request, "runs.create", {
-    card_id: card.cardId,
-    job_binding_id: binding.id,
-    release_hash: binding.release_hash,
-    inputs: { limits: { cost_budget_usd: 5 } },
-  });
-  const started = await invoke<{ status: string }>(request, "runs.start", { id: run.id });
-  if (started.status !== "running") {
-    throw new Error(`runs.start answered ${started.status}, not running`);
+  for (let attempt = 0; attempt < 4; attempt += 1) {
+    const run = await invoke<{ id: string }>(request, "runs.create", {
+      card_id: card.cardId,
+      job_binding_id: binding.id,
+      release_hash: binding.release_hash,
+      inputs: { limits: { cost_budget_usd: 5 } },
+    });
+    if (!claimPendingRunLease(run.id)) {
+      // The worker claimed the job first and is (or already has) executed the run; clear it and
+      // try again with a fresh run on the same card.
+      await cancelLiveRun(request, run.id);
+      continue;
+    }
+    // The lease we hold keeps the worker off this job, so the run is still queued.
+    const current = await invoke<{ run: { status: string } }>(request, "runs.get", {
+      id: run.id,
+    });
+    if (current.run.status === "queued") {
+      const started = await invoke<{ id: string; status: string }>(request, "runs.start", {
+        id: run.id,
+      });
+      if (started.status !== "running") {
+        throw new Error(`runs.start answered ${started.status}, not running`);
+      }
+    } else if (current.run.status !== "running") {
+      throw new Error(
+        `runs.create left the run ${current.run.status}; the fixture needs queued or running`,
+      );
+    }
+    return { runId: run.id, cardId: card.cardId };
   }
-  claimRunLease(run.id);
-  return { runId: run.id, cardId: card.cardId };
+  throw new Error("could not lease a live run: the worker claimed every run.execute job first");
 }
 
 /** Best-effort cleanup: a leaked live run would show in every later presence read. */

@@ -9,57 +9,9 @@ use std::collections::BTreeMap;
 use conveyor_domain::{Id, TenantId};
 use serde::{Deserialize, Serialize};
 
-/// `membership.role`.
-///
-/// There is no `owner`: the tenant owns itself and `admin` is the tenant-admin (George
-/// 2026-11-09). A single-user tenant's user is `admin` by default.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
-#[serde(rename_all = "lowercase")]
-pub enum Role {
-    Admin,
-    Member,
-    Viewer,
-    /// The conveyor's synthetic tenant-admin: a machine principal (agent or service) that
-    /// creates and runs the system's shared assets. It holds every tenant scope an `admin`
-    /// does and is never a human's membership role — `members.set_role` refuses it for a
-    /// `human` app_user.
-    ///
-    /// `rename_all = "lowercase"` would spell it `kataexecutor`; the vocabulary is one word
-    /// with an underscore in the database and on the wire.
-    #[serde(rename = "kata_executor")]
-    KataExecutor,
-}
-
-impl Role {
-    /// The vocabulary in CHECK order.
-    pub const ALL: [Role; 4] = [Role::Admin, Role::Member, Role::Viewer, Role::KataExecutor];
-
-    /// The database spelling.
-    pub fn as_str(self) -> &'static str {
-        match self {
-            Role::Admin => "admin",
-            Role::Member => "member",
-            Role::Viewer => "viewer",
-            Role::KataExecutor => "kata_executor",
-        }
-    }
-
-    /// True for an admin. Kept as a method so the two admin predicates read the same.
-    pub fn is_admin(self) -> bool {
-        matches!(self, Role::Admin)
-    }
-
-    /// True for the synthetic tenant-admin. A machine principal only: the role holds every
-    /// tenant scope an `admin` does, and a human must not acquire it by a role change.
-    pub fn is_kata_executor(self) -> bool {
-        matches!(self, Role::KataExecutor)
-    }
-
-    /// Parse the database spelling; `None` is a vocabulary the build does not know.
-    pub fn parse(raw: &str) -> Option<Self> {
-        Self::ALL.into_iter().find(|r| r.as_str() == raw)
-    }
-}
+// `Role` lives in the dependency-free leaf so the proof extractor can translate it; the
+// `conveyor_auth::Role` path stays identical through this re-export.
+pub use conveyor_domain::Role;
 
 /// `app_user.kind` — who is behind the credential, not how it was presented.
 ///

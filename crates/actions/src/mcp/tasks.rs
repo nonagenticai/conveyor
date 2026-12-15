@@ -1,13 +1,15 @@
 #![forbid(unsafe_code)]
 //! S06c — the MCP tasks extension (`io.modelcontextprotocol/tasks`, SEP-2663) over the run.
 //!
-//! A task IS a run: `projects.execute` creates (or returns) the project's live card-less run,
-//! and the task id is that run's id. The three hooks read and mutate the SAME run/approval rows
-//! the HTTP surface does — there is no second store, no task table, and no in-memory manager.
+//! A task IS a run: `projects.execute` starts (or re-attaches to) the project's published start
+//! process on its start card, and the task id is that start-card run's id. The three hooks read
+//! and mutate the SAME run/approval rows the HTTP surface does — there is no second store, no
+//! task table, and no in-memory manager.
 //!
 //! **One code for every ownership failure.** A non-uuid, an unknown id, a cross-tenant id, an
-//! expired task and a card-scoped run all answer the same `-32602 unknown task` — never an
-//! oracle (S06c trap 7). Tenancy is the scoped read: RLS plus the `tenant_id` column.
+//! expired task and a card-scoped run that is not the project's start-card run all answer the
+//! same `-32602 unknown task` — never an oracle (S06c trap 7). Tenancy is the scoped read: RLS
+//! plus the `tenant_id` column.
 //!
 //! **Terminal precedence.** The run is checked first; a stale pending approval must not revive
 //! a finished task (trap 1). `failed` is never a task status on the wire: a failed run is
@@ -59,7 +61,7 @@ fn parse_task_id(task_id: &str) -> Result<Uuid, McpError> {
     Uuid::parse_str(task_id).map_err(|_| not_found(task_id))
 }
 
-/// The project id out of a `projects.execute` output document.
+/// The run id out of a `projects.execute` output document.
 fn output_run_id(body: &Value) -> Option<Uuid> {
     body.get("output")?
         .get("id")?
@@ -111,9 +113,22 @@ async fn load(
     else {
         return Err(not_found(task_id));
     };
-    // A card-scoped run is not a project task: the id must not reveal that it exists.
-    if row.run.card_id.is_some() {
-        return Err(not_found(task_id));
+    // A card-scoped run is not a project task — except the project's start-card run, which is
+    // what `projects.execute` dispatches (#2609). Any other card run keeps the same not-found
+    // answer so its id reveals nothing.
+    if let Some(card_id) = row.run.card_id {
+        let is_start_card = store::project::is_project_start_card_tx(
+            &mut tx,
+            tenant,
+            row.run.project_id,
+            card_id,
+            crate::board::projects::START_CARD_TYPE_CODE,
+        )
+        .await
+        .map_err(|_| internal("read project start card"))?;
+        if !is_start_card {
+            return Err(not_found(task_id));
+        }
     }
     if row.created_at + TASK_TTL <= Utc::now() {
         return Err(not_found(task_id));

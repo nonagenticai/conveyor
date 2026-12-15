@@ -1,0 +1,44 @@
+{
+  "01a22883-23be-7167-8496-3431059f7b2a": {
+    "body_file": "docs/evidence/reauthor/2026-12-14/needs-authoring/bodies/01a22883-23be-7167-8496-3431059f7b2a.md",
+    "category": "project-registers",
+    "sha256": "0b70c196f91e957989bfbb2db15b9f5fc7efd37dbcfd685876d88f39118a37f5",
+    "source_id": "01a22883-23be-7167-8496-3431059f7b2a"
+  },
+  "01a2291c-e440-760c-a2bb-e2eb2e1cd487": {
+    "body_file": "docs/evidence/reauthor/2026-12-14/needs-authoring/bodies/01a2291c-e440-760c-a2bb-e2eb2e1cd487.md",
+    "category": "project-registers",
+    "sha256": "3ef7698aec99bdae2f6609acaf6b6558ad50a039cc1a56b828a5e6391554a772",
+    "source_id": "01a2291c-e440-760c-a2bb-e2eb2e1cd487"
+  },
+  "01a2291d-d2aa-721e-87e9-703b0e2d4b5a": {
+    "body_file": "docs/evidence/reauthor/2026-12-14/needs-authoring/bodies/01a2291d-d2aa-721e-87e9-703b0e2d4b5a.md",
+    "category": "project-registers",
+    "sha256": "d675e8e949c4ecbfc3521c9476f2a41d0c8dd8a2e319cee6ed4048c15da5b084",
+    "source_id": "01a2291d-d2aa-721e-87e9-703b0e2d4b5a"
+  },
+  "01a2293c-1cb2-75d5-bde8-283ad5d48188": {
+    "body_file": "docs/evidence/reauthor/2026-12-14/needs-authoring/bodies/01a2293c-1cb2-75d5-bde8-283ad5d48188.md",
+    "category": "project-registers",
+    "sha256": "340e0ef607637b40fefcdeefe0536be826e6cdb84c50bc4d8c6e02d296892ef1",
+    "source_id": "01a2293c-1cb2-75d5-bde8-283ad5d48188"
+  },
+  "01a22b29-97bc-75e6-98f1-de3123eb7b0b": {
+    "body_file": "docs/evidence/reauthor/2026-12-14/needs-authoring/bodies/01a22b29-97bc-75e6-98f1-de3123eb7b0b.md",
+    "category": "project-registers",
+    "sha256": "18c46aa1927c060bc9c79253b006d1ad575dbf7008516b3d44a05486ee3badbf",
+    "source_id": "01a22b29-97bc-75e6-98f1-de3123eb7b0b"
+  },
+  "01a22b34-4fed-7477-a388-868ac6072109": {
+    "body_file": "docs/evidence/reauthor/2026-12-14/needs-authoring/bodies/01a22b34-4fed-7477-a388-868ac6072109.md",
+    "category": "project-registers",
+    "sha256": "94ad1c34ce69008dd8d26671ebf0285ded401e9c58929a5a58adc18c1bd6985e",
+    "source_id": "01a22b34-4fed-7477-a388-868ac6072109"
+  },
+  "01a22b41-44e4-72c5-b74e-911297ba36b5": {
+    "body_file": "docs/evidence/reauthor/2026-12-14/needs-authoring/bodies/01a22b41-44e4-72c5-b74e-911297ba36b5.md",
+    "category": "project-registers",
+    "sha256": "874bbc197b1468b2eddd9185c0a7ba29faa360aeb2f66cbaf6733ad463a8c20c",
+    "source_id": "01a22b41-44e4-72c5-b74e-911297ba36b5"
+  }
+}

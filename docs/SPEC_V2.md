@@ -811,10 +811,20 @@ verdict before the WIP cap; the branch-creation hook
 refuses a PR whose linked unit's DoR still has gaps (`unit_dor_unmet`) and a PR whose own DoD table leaves an
 evidence cell unfilled (`unit_dod_unfilled`) — the issue may carry the placeholder while it is authored, but the
 evidence is judged where it exists. **G3, the DoD**: `scenario_attest.py` proves
-every scenario's `@verify` id against an executed result at the PR head — nextest's JUnit for a `path::test` target, a
-bounded run of a declared `scripts/ci/tests/*.sh` harness, or a produced `unit-verification/v1` record for the `lean`
-and `live` kinds — and refuses an absent, skipped or failed node (`unit_scenario_unverified`). Prose is not evidence:
-a backticked command and the word `pass` prove nothing. **G4, the repair**: `ready_repair.py` derives what the body's
+every scenario's `@verify` id against an executed result at the PR head, through the routes one classifier
+(`issue_contract.verify_route`) assigns: `test:rust` (a nextest node in the shard JUnit, whether the command is a
+`path::test` target or a `cargo test … --test <target> [filter]`), `test:web` (the web suite's JUnit), `harness` (a
+bounded run of a declared `scripts/ci/tests/*.sh`, whose exit code *and* every `ok: <id>` line are read), `script` (a
+bounded run of a named repository script, exit code only) and `produced` (a `unit-verification/v1` record produced at
+that head by an allow-listed job — another commit's record or one with no producer proves nothing). An absent,
+skipped, failed, timed-out or unbound result is `unit_scenario_unverified`. Prose is not evidence: a backticked
+command and the word `pass` prove nothing, and neither does a hand-written record. **G3b, the route rule
+(conveyor#2512)**: the same classifier is a DoR criterion — a scenario whose `Verify:` routes to nothing (inline
+shell, a prose sentence, a path outside the repository) is not ready, and two scenarios may not share an `@verify`
+id. A `live` outcome cannot be proven before the merge: a unit that declares `acceptance-blocked-by` carries that
+row as `deferred` — counted, never passed — and the acceptance gate proves it after the merge. **G3c, the accepted
+command**: the PR's DoD row must carry the issue's own `Verify` for that id (`unit_scenario_rewritten`), so a lane
+cannot substitute a trivially passing command at the head. **G4, the repair**: `ready_repair.py` derives what the body's
 own facts determine (the baseline, path resolution, the Tranche, the per-scenario DoD skeleton with its `Verify:`
 commands) and names what only a person can supply; it never writes to GitHub. **Measurement**: the not-ready comment
 carries the verdict, `board.py --not-ready` orders the readiness queue by fewest gaps, and `--dor-metrics` reports the
