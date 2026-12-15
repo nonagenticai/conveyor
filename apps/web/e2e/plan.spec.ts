@@ -134,7 +134,15 @@ test("@verify=U1.3 open issues are grouped by readiness and owning project", asy
       status: 200,
       contentType: "application/json",
       body: JSON.stringify({
-        items: [{ key: "P0", meta: { issues: [11, 12] } }],
+        items: [
+          {
+            id: "p0-id",
+            key: "P0",
+            name: "Project P0",
+            status: "active",
+            meta: { issues: [11, 12] },
+          },
+        ],
         next_cursor: null,
       }),
     }),
