@@ -52,8 +52,11 @@ at `main@f823ff9baa` with the commands it cites. The findings that matter for th
    `cadences.credit_demo`/`credit_list` verbs are reconciled at the build.
 
 5. **The broker is the only job path.** `tools.call` (§11.3) is the only way a conveyor-internal
-   run reaches a job backend. External actions do not run beside it as a second path; the twelve
-   V1 external actions migrate onto toolkit operations (TOOL.17's decision row).
+   run reaches a job backend. External actions do not run beside it as a second path. The measured
+   V1 external set is eight product actions and four test doubles: `workers.list`,
+   `providers.list`, `artifacts.list` and `billing.summary` are internal since #450;
+   `graphs.list` is retired; `coding_jobs.create|get` and `retrieval.query` are the External
+   destinations; and `fixtures.echo|slow|fail|timeout` are test doubles.
 
 6. **The four draft toolkits' dispositions.** All four are covered natively and are kept drafts
    outside the published gate:

@@ -102,24 +102,6 @@ HISTORICAL = {
         "The open findings are a tracked P1 residue rather than a re-opening; the receipt is green "
         "once the cited packages land (review Decision)."
     ),
-    "output-01a27afb-1cc7-7785-8fcc-4e9993c7f9c0": (
-        "None: the review records the former open items closed by the later release, live-probe, "
-        "rollback-drill, search-relevance and acceptance-receipt evidence; no open item remains "
-        "for S14 (review text)."
-    ),
-    "output-01a27afb-1cca-764c-bf65-ddcf29886147": (
-        "None: the review records the former open items closed by the later release, live-probe, "
-        "rollback-drill, search-relevance and acceptance-receipt evidence; no open item remains "
-        "for S14 (review text)."
-    ),
-    "output-01a27afb-4b14-7663-8f34-ce7285b75a8a": (
-        "None: the review records the former live model and laya proofs delivered, and the gate "
-        "and marker items closed on 2026-12-14; no open item remains for S21 (review text)."
-    ),
-    "output-01a27afb-4b9f-744c-ac28-a626a24ae4af": (
-        "None: the review records the former live model and laya proofs delivered, and the gate "
-        "and marker items closed on 2026-12-14; no open item remains for S21 (review text)."
-    ),
 }
 
 CODE_RE = re.compile(r"<code[^>]*>(.*?)</code>", re.S)
@@ -131,6 +113,10 @@ TAG_RE = re.compile(r"<[^>]+>")
 # both.  Anything else — a numbered list, a sentence, a mixed section, the standard's authoring
 # placeholder — is an open item.
 NONE_RE = re.compile(r"^(?:none|no open items)\.?$", re.IGNORECASE)
+# A re-authored review states "None." and then explains how each former item closed; that
+# whole paragraph is still the explicit no-open-items statement, not one item. A numbered
+# paragraph in the section keeps the section open (the self-test holds both cases).
+NONE_STATEMENT_RE = re.compile(r"^(?:none\.|none$|no open items\.?$)", re.IGNORECASE)
 
 
 def normalise(fragment: str) -> str:
@@ -181,7 +167,10 @@ def extract_items(body: str) -> list[str]:
     if rows:
         return rows
     paragraphs = [normalise(m) for m in re.findall(r"<p[^>]*>(.*?)</p>", body, re.S)]
-    return [paragraph for paragraph in paragraphs if paragraph]
+    paragraphs = [paragraph for paragraph in paragraphs if paragraph]
+    if paragraphs and all(NONE_STATEMENT_RE.match(paragraph) for paragraph in paragraphs):
+        return []
+    return paragraphs
 
 
 def load_reviews(outputs_dir: str) -> list[dict]:
@@ -552,6 +541,7 @@ def self_test() -> int:
         "<p>None.</p>",
         "<p>&nbsp;No open items.&nbsp;</p>",
         "<ul><li>None.</li></ul>",
+        "<p>None. The open items recorded at the decision were closed by the later receipts; no open item remains.</p>",
     ]
     open_texts = [
         "<ol><li>the sandbox proof has no receipt</li></ol>",
