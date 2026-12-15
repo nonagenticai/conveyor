@@ -57,6 +57,11 @@ invites, member role/remove, role policy, service endpoints and their test) were
   `tenants.update_settings` and `members.set_role` declare an `if_match_key` (`version`).
 - **`e2e/wave8.spec.ts`** — W8.2–W8.4; `playwright.config.ts`'s interaction regex includes
   `wave8`.
+- **`crates/walk-game/src/destinations/screen.rs`** — `prefill_initial` seeds a resolved
+  non-string prefill as its JSON text (strings pass through, null seeds nothing), as the board
+  sheet's row prefill already does; `/settings/admin`'s `tenants.update_settings` object prefill
+  (`@0:/settings`) now fills the required Settings JSON editor (parity
+  `JSON.stringify(tenant.settings)`), with a unit test.
 - **`scripts/ci/tests/walk_wave8_e2e.sh`** — the scenario attestation's offline harness for
   W8.2–W8.4: each tagged spec test exists, is not skipped or focused, is selected by the
   interaction project, and carries its scenario's assertions (runs.cancel id, no If-Match and
@@ -123,13 +128,19 @@ Measured at `38ee372ea7`:
   [49399821245](https://github.com/nonagenticai/conveyor/actions/runs/49399821245)
   (`bevy.yml`, `e2e_profile=full`, `e2e_project=interaction`, `e2e_grep=@verify=W8`):
   **native success · wasm success · e2e success — 3 passed (6.3 m)**.
+- At the evidence-only head `63de745d54`: preflight
+  [49457907776](https://github.com/nonagenticai/conveyor/actions/runs/49457907776) **success**;
+  interaction dispatch
+  [49457906032](https://github.com/nonagenticai/conveyor/actions/runs/49457906032): **native
+  success (wave8_catalog 9 passed) · wasm success · e2e success — 3 passed (4.5 m: W8.2 2.7 m,
+  W8.3 1.3 m, W8.4 25.1 s)**.
 
 | Scenario | Result |
 |---|---|
-| W8.1 | PASS — `wave8_catalog` 9 tests in the native job of run 49399821245; coverage `routes 71 · actions 938 · gaps 0` |
-| W8.2 | PASS 3.8 m — the `runs.cancel` row action sent the run row's `id`, drew no approval-id field and sent no `If-Match` and no `approval_id` |
-| W8.3 | PASS 1.9 m — the withheld `invites.revoke` drew no control and issued nothing; exactly the granted screen actions drew |
-| W8.4 | PASS 34.7 s — the signed-out demo drew no execution control and made zero `/api` requests |
+| W8.1 | PASS — `wave8_catalog` 9 tests in the native job of run 49399821245 and of 49457906032; coverage `routes 71 · actions 938 · gaps 0` |
+| W8.2 | PASS 2.7 m — the `runs.cancel` row action sent the run row's `id`, drew no approval-id field and sent no `If-Match` and no `approval_id` |
+| W8.3 | PASS 1.3 m — the withheld `invites.revoke` drew no control and issued nothing; exactly the granted screen actions drew |
+| W8.4 | PASS 25.1 s — the signed-out demo drew no execution control and made zero `/api` requests |
 
 ## Known boundaries (recorded, not hidden)
 
