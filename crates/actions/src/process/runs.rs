@@ -349,11 +349,13 @@ pub(crate) async fn process_runs_start(
         .map_err(|error| crate::control::store_error(error, ACTION))?
         .ok_or_else(|| ActionError::resource_not_found("board"))?;
 
-    // The programme's declared order and the inception pair: a card on a project whose
-    // `meta.depends_on` names an open project, or whose declared inception outputs are not
-    // published, cannot start a ROOT run. A child run is a step already executing inside a
-    // started process; re-checking there would break a live run when a status moves.
+    // The one project-start authority (#2604): a card on a project that is not active, whose
+    // tranche is unauthorised, whose typed `blocks` dependencies are open, or whose declared
+    // inception outputs are not published, cannot start a ROOT run. A child run is a step
+    // already executing inside a started process; re-checking there would break a live run
+    // when a status moves.
     if input.parent_run_id.is_none() {
+        crate::programme::assert_project_can_start(&mut *tx, ctx.tenant, board.project_id).await?;
         // SPEC_V2 §5.8 (D69): a ROOT run on a work package starts only from an INVEST-ready
         // spec — the same gate `runs.create` and `cards.assign` take, so this seam cannot start
         // what the explicit entry point refuses. It sits ahead of every write below, so a
@@ -363,6 +365,17 @@ pub(crate) async fn process_runs_start(
             &mut *tx,
             ctx.tenant,
             input.card_id,
+        )
+        .await?;
+        // Issue #2601: a card carrying a WBS node runs only under the project that owns the
+        // node, whichever project's board it sits on. Same guard as `runs.create`, before any
+        // run row, step or job.
+        crate::control::run_create::assert_card_wbs_project_tx(
+            &mut *tx,
+            ctx.tenant,
+            input.card_id,
+            board.project_id,
+            ACTION,
         )
         .await?;
         // v1-p6-1: the coach's remedy was applied when it was recorded; the dispatch enforces
@@ -390,7 +403,6 @@ pub(crate) async fn process_runs_start(
             }
             _ => {}
         }
-        crate::programme::assert_project_can_start(&mut *tx, ctx.tenant, board.project_id).await?;
     }
 
     let process = resolve_version(&mut *tx, ctx.tenant, &input).await?;

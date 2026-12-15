@@ -26,8 +26,14 @@
 
 use std::borrow::Cow;
 use std::collections::BTreeMap;
+use std::time::Duration;
+
+use conveyor_domain::TenantId;
+use serde_json::Value;
+use sqlx::PgConnection;
 
 use crate::ActionRegistration;
+use crate::invoke::ActionError;
 use crate::spec::{
     ActionKind, ActionSpec, AgentHints, AgentTier, Confirm, Effect, HandlerRef, Schema, SchemaRef,
     Scope, Tenancy,
@@ -251,3 +257,159 @@ fn scrape_bulk() -> ActionSpec {
     )
 }
 inventory::submit! { ActionRegistration::new(scrape_bulk) }
+
+// ── the scraper transport used by the analysis actions ───────────────────────────────────
+
+/// The webscraper service's base URL for this tenant: the tenant's registered destination first,
+/// then `CONVEYOR_EXTERNAL_WEBSCRAPER_URL`. `None` when neither is configured.
+pub(crate) async fn webscraper_base(conn: &mut PgConnection, tenant: TenantId) -> Option<String> {
+    let registered =
+        conveyor_store::tenant_service_endpoint::destination(&mut *conn, tenant, SERVICE)
+            .await
+            .map_err(|error| {
+                tracing::warn!(%error, service = SERVICE, "read the tenant webscraper destination");
+            })
+            .ok()
+            .flatten();
+    registered.or_else(|| crate::invoke::service_url(SERVICE))
+}
+
+/// Fetch one page through the webscraper (`POST /api/scrape/url`) and return its HTML.
+///
+/// The request is the scraper's own `ScrapeRequest` document. Neither the request (which may
+/// carry an auth header or cookie) nor the upstream response body is echoed in any error, so a
+/// credential can never leak through a refusal. The transport owns its timeout and error mapping.
+pub(crate) async fn scrape_html(
+    base: &str,
+    request: &Value,
+    action: &str,
+) -> Result<String, ActionError> {
+    let endpoint = format!("{}/api/scrape/url", base.trim_end_matches('/'));
+    let http = crate::integrations::research_evidence::research_http(Duration::from_secs(60));
+    let response = http
+        .post(&endpoint)
+        .json(request)
+        .send()
+        .await
+        .map_err(|error| {
+            if error.is_timeout() {
+                ActionError::new(
+                    504,
+                    "webscraper-timeout",
+                    format!("{action}: the webscraper did not answer within its timeout"),
+                )
+            } else {
+                ActionError::upstream_unreachable(SERVICE)
+            }
+        })?;
+    let status = response.status();
+    if !status.is_success() {
+        let code = status.as_u16();
+        if status.is_client_error() {
+            return Err(ActionError::new(
+                code,
+                "webscraper-refused",
+                format!("{action}: the webscraper refused the page read (HTTP {code})"),
+            ));
+        }
+        return Err(ActionError::upstream_failed(SERVICE, code));
+    }
+    let body: Value = response
+        .json()
+        .await
+        .map_err(|_| ActionError::upstream_failed(SERVICE, 502))?;
+    if body.get("error").is_some_and(|error| !error.is_null())
+        || body.get("status").and_then(Value::as_str) == Some("failed")
+    {
+        return Err(ActionError::new(
+            502,
+            "webscraper-fetch-failed",
+            format!("{action}: the webscraper reported a failed page read"),
+        ));
+    }
+    Ok(body
+        .get("html_content")
+        .and_then(Value::as_str)
+        .unwrap_or_default()
+        .to_owned())
+}
+
+/// One `name=value` pair from a `Set-Cookie` header value or a `Cookie` header element.
+fn cookie_pair(raw: &str) -> Option<(String, String)> {
+    let first = raw.split(';').next()?.trim();
+    let (name, value) = first.split_once('=')?;
+    let name = name.trim();
+    if name.is_empty() {
+        return None;
+    }
+    Some((name.to_owned(), value.trim().to_owned()))
+}
+
+/// Parse a `Cookie` header value (`a=1; b=2`) into the webscraper's cookie map.
+pub(crate) fn parse_cookie_header(header: &str) -> BTreeMap<String, String> {
+    let mut cookies = BTreeMap::new();
+    for part in header.split(';') {
+        if let Some((name, value)) = cookie_pair(part) {
+            cookies.insert(name, value);
+        }
+    }
+    cookies
+}
+
+/// Authenticate against a login endpoint before a protected page is read.
+///
+/// Sends the form-encoded credentials only to `login_url` and returns the `Set-Cookie` pairs the
+/// answer carries. The response body is never read or logged, and an error names only the status.
+pub(crate) async fn login_cookies(
+    login_url: &str,
+    username: Option<&str>,
+    password: &str,
+    action: &str,
+) -> Result<BTreeMap<String, String>, ActionError> {
+    let mut form: BTreeMap<String, String> = BTreeMap::new();
+    if let Some(username) = username {
+        form.insert("username".to_owned(), username.to_owned());
+    }
+    form.insert("password".to_owned(), password.to_owned());
+    let http = crate::integrations::research_evidence::research_http(Duration::from_secs(30));
+    let response = http
+        .post(login_url)
+        .form(&form)
+        .send()
+        .await
+        .map_err(|error| {
+            if error.is_timeout() {
+                ActionError::new(
+                    504,
+                    "auth-login-timeout",
+                    format!("{action}: the login endpoint did not answer within its timeout"),
+                )
+            } else {
+                ActionError::new(
+                    502,
+                    "auth-login-failed",
+                    format!("{action}: the login endpoint could not be reached"),
+                )
+            }
+        })?;
+    let status = response.status();
+    if !status.is_success() {
+        return Err(ActionError::new(
+            502,
+            "auth-login-failed",
+            format!(
+                "{action}: the login endpoint refused the authentication request (HTTP {})",
+                status.as_u16()
+            ),
+        ));
+    }
+    let mut cookies = BTreeMap::new();
+    for value in response.headers().get_all("set-cookie").iter() {
+        if let Ok(raw) = value.to_str()
+            && let Some((name, cookie_value)) = cookie_pair(raw)
+        {
+            cookies.insert(name, cookie_value);
+        }
+    }
+    Ok(cookies)
+}

@@ -1,0 +1,92 @@
+{
+  "01a237ab-876f-7034-945d-54b667a46b24": {
+    "body_file": "docs/evidence/reauthor/2026-12-14/needs-authoring/bodies/01a237ab-876f-7034-945d-54b667a46b24.md",
+    "category": "architecture-artifact-instance",
+    "sha256": "3246e3f5fafffb2fa5ab155f79537130e92580403c67cf0b164a8eee35bdfb52",
+    "source_id": "01a237ab-876f-7034-945d-54b667a46b24"
+  },
+  "01a23b39-9056-75be-b585-f664eb018910": {
+    "body_file": "docs/evidence/reauthor/2026-12-14/needs-authoring/bodies/01a23b39-9056-75be-b585-f664eb018910.md",
+    "category": "architecture-artifact-instance",
+    "sha256": "149860d87cfe5098f82a74786395e771ef73460e1adac0d840a6acbdb013b470",
+    "source_id": "01a23b39-9056-75be-b585-f664eb018910"
+  },
+  "01a23b47-b376-7785-b6b8-9d0e328c999b": {
+    "body_file": "docs/evidence/reauthor/2026-12-14/needs-authoring/bodies/01a23b47-b376-7785-b6b8-9d0e328c999b.md",
+    "category": "architecture-artifact-instance",
+    "sha256": "0c8cd79d90bc2118271bc68decbb7cdc8635946c8f04bbb01a43ab7e31f6fb0e",
+    "source_id": "01a23b47-b376-7785-b6b8-9d0e328c999b"
+  },
+  "01a23b66-ebd9-73ff-a7f2-dcfa78cfa58b": {
+    "body_file": "docs/evidence/reauthor/2026-12-14/needs-authoring/bodies/01a23b66-ebd9-73ff-a7f2-dcfa78cfa58b.md",
+    "category": "architecture-artifact-instance",
+    "sha256": "ddf0469ab09b613b5683e39b6e4cfa70698be880ed208207ed191b84af1e41b1",
+    "source_id": "01a23b66-ebd9-73ff-a7f2-dcfa78cfa58b"
+  },
+  "01a23b79-9477-7523-b131-c1d161c92367": {
+    "body_file": "docs/evidence/reauthor/2026-12-14/needs-authoring/bodies/01a23b79-9477-7523-b131-c1d161c92367.md",
+    "category": "architecture-artifact-instance",
+    "sha256": "c1020ee5cab40d12ffbf650ec771e33214c80bdf499118fcced88820d8cfa00a",
+    "source_id": "01a23b79-9477-7523-b131-c1d161c92367"
+  },
+  "01a23b8e-7844-7009-bec1-519e10221e8a": {
+    "body_file": "docs/evidence/reauthor/2026-12-14/needs-authoring/bodies/01a23b8e-7844-7009-bec1-519e10221e8a.md",
+    "category": "architecture-artifact-instance",
+    "sha256": "3ae1e3763bae5ef7537d50a7347fc12bfcf81310280da5d9491e0a43cf52dd4e",
+    "source_id": "01a23b8e-7844-7009-bec1-519e10221e8a"
+  },
+  "01a23b95-5552-766e-9be7-359c9bfa80b9": {
+    "body_file": "docs/evidence/reauthor/2026-12-14/needs-authoring/bodies/01a23b95-5552-766e-9be7-359c9bfa80b9.md",
+    "category": "architecture-artifact-instance",
+    "sha256": "23aabb9887130f391233a16fdc3868cd6d71c4ec2c73ee6679a67b11d93e450e",
+    "source_id": "01a23b95-5552-766e-9be7-359c9bfa80b9"
+  },
+  "01a23bba-f4ba-72fd-9a1a-fac690440d07": {
+    "body_file": "docs/evidence/reauthor/2026-12-14/needs-authoring/bodies/01a23bba-f4ba-72fd-9a1a-fac690440d07.md",
+    "category": "architecture-artifact-instance",
+    "sha256": "2acd06e7f87c210d4db5f0a1ac61e5315dc0606f10cd0d2352c3163d6399de0e",
+    "source_id": "01a23bba-f4ba-72fd-9a1a-fac690440d07"
+  },
+  "01a23bc1-ca17-7042-bed3-5a172972d79f": {
+    "body_file": "docs/evidence/reauthor/2026-12-14/needs-authoring/bodies/01a23bc1-ca17-7042-bed3-5a172972d79f.md",
+    "category": "architecture-artifact-instance",
+    "sha256": "4afb5c7bb916201802cc9b1c62e2cc3344a9fa835f9f3e8588d3e7a37ff12ac8",
+    "source_id": "01a23bc1-ca17-7042-bed3-5a172972d79f"
+  },
+  "01a24d1d-b726-74b2-b2cc-5ecca3ec9524": {
+    "body_file": "docs/evidence/reauthor/2026-12-14/needs-authoring/bodies/01a24d1d-b726-74b2-b2cc-5ecca3ec9524.md",
+    "category": "architecture-artifact-instance",
+    "sha256": "e95e123df831f2002e36dcb87d7a89dae41a092885e25bc790cc312504b54eda",
+    "source_id": "01a24d1d-b726-74b2-b2cc-5ecca3ec9524"
+  },
+  "01a24d76-aac2-700d-a2e7-8493c5835cbd": {
+    "body_file": "docs/evidence/reauthor/2026-12-14/needs-authoring/bodies/01a24d76-aac2-700d-a2e7-8493c5835cbd.md",
+    "category": "architecture-artifact-instance",
+    "sha256": "14cf235a08c6abee73c19d8fd41dae3b6fa0f4e896b7571cc774c24cf1cdddc0",
+    "source_id": "01a24d76-aac2-700d-a2e7-8493c5835cbd"
+  },
+  "01a24d7b-9174-7249-80a0-ec7332f37e62": {
+    "body_file": "docs/evidence/reauthor/2026-12-14/needs-authoring/bodies/01a24d7b-9174-7249-80a0-ec7332f37e62.md",
+    "category": "architecture-artifact-instance",
+    "sha256": "03c30fb8b3c55da46a1798773e5fd13de581f333db425e095358d59df93e869d",
+    "source_id": "01a24d7b-9174-7249-80a0-ec7332f37e62"
+  },
+  "01a24d82-8a5a-71a5-9561-8a6feddf052e": {
+    "body_file": "docs/evidence/reauthor/2026-12-14/needs-authoring/bodies/01a24d82-8a5a-71a5-9561-8a6feddf052e.md",
+    "category": "architecture-artifact-instance",
+    "sha256": "03c30fb8b3c55da46a1798773e5fd13de581f333db425e095358d59df93e869d",
+    "source_id": "01a24d82-8a5a-71a5-9561-8a6feddf052e"
+  },
+  "01a2521f-1062-76bb-a714-f8ee36b96846": {
+    "body_file": "docs/evidence/reauthor/2026-12-14/needs-authoring/bodies/01a2521f-1062-76bb-a714-f8ee36b96846.md",
+    "category": "architecture-artifact-instance",
+    "sha256": "1daf3a8b3933db293ce0b28c5782820923cc2c7261af07ed2c04c4dcda32f606",
+    "source_id": "01a2521f-1062-76bb-a714-f8ee36b96846"
+  },
+  "01a25220-76d0-7354-8e98-d5f6618b095a": {
+    "body_file": "docs/evidence/reauthor/2026-12-14/needs-authoring/bodies/01a25220-76d0-7354-8e98-d5f6618b095a.md",
+    "category": "architecture-artifact-instance",
+    "sha256": "77ceb42267e2289e74d45cd15f0aca89a59ebb28d3fd57c7f48f62533399cf5a",
+    "source_id": "01a25220-76d0-7354-8e98-d5f6618b095a"
+  }
+}

@@ -5,9 +5,175 @@
       "agent_key": "sre",
       "toolkit_key": "ops",
       "effect_ceiling": "read",
-      "expected_tools": ["pods", "deployments", "events", "logs", "flux_status"],
+      "expected_tools": [
+        "pods",
+        "deployments",
+        "events",
+        "logs",
+        "flux_status"
+      ],
       "credential_alias": null,
       "namespace": "conveyor"
+    },
+    {
+      "agent_key": "rewrite_slice",
+      "toolkit_key": "coding",
+      "effect_ceiling": "write",
+      "expected_tools": [
+        "jobs_create",
+        "jobs_get",
+        "workspace_create",
+        "workspace_status",
+        "workspace_tree",
+        "workspace_read",
+        "workspace_search",
+        "workspace_apply",
+        "workspace_import",
+        "workspace_diff",
+        "workspace_symbols"
+      ],
+      "credential_alias": null,
+      "namespace": null
+    },
+    {
+      "agent_key": "rewrite_parity_qa",
+      "toolkit_key": "coding",
+      "effect_ceiling": "write",
+      "expected_tools": [
+        "jobs_create",
+        "jobs_get",
+        "workspace_create",
+        "workspace_status",
+        "workspace_tree",
+        "workspace_read",
+        "workspace_search",
+        "workspace_apply",
+        "workspace_import",
+        "workspace_diff",
+        "workspace_symbols"
+      ],
+      "credential_alias": null,
+      "namespace": null
+    },
+    {
+      "agent_key": "rewrite_plan",
+      "toolkit_key": "coding",
+      "effect_ceiling": "write",
+      "expected_tools": [
+        "jobs_create",
+        "jobs_get",
+        "workspace_create",
+        "workspace_status",
+        "workspace_tree",
+        "workspace_read",
+        "workspace_search",
+        "workspace_apply",
+        "workspace_import",
+        "workspace_diff",
+        "workspace_symbols"
+      ],
+      "credential_alias": null,
+      "namespace": null
+    },
+    {
+      "agent_key": "rewrite_cutover_readiness",
+      "toolkit_key": "coding",
+      "effect_ceiling": "write",
+      "expected_tools": [
+        "jobs_create",
+        "jobs_get",
+        "workspace_create",
+        "workspace_status",
+        "workspace_tree",
+        "workspace_read",
+        "workspace_search",
+        "workspace_apply",
+        "workspace_import",
+        "workspace_diff",
+        "workspace_symbols"
+      ],
+      "credential_alias": null,
+      "namespace": null
+    },
+    {
+      "agent_key": "development_feature_new",
+      "toolkit_key": "coding",
+      "effect_ceiling": "write",
+      "expected_tools": [
+        "jobs_create",
+        "jobs_get",
+        "workspace_create",
+        "workspace_status",
+        "workspace_tree",
+        "workspace_read",
+        "workspace_search",
+        "workspace_apply",
+        "workspace_import",
+        "workspace_diff",
+        "workspace_symbols"
+      ],
+      "credential_alias": null,
+      "namespace": null
+    },
+    {
+      "agent_key": "development_feature_update",
+      "toolkit_key": "coding",
+      "effect_ceiling": "write",
+      "expected_tools": [
+        "jobs_create",
+        "jobs_get",
+        "workspace_create",
+        "workspace_status",
+        "workspace_tree",
+        "workspace_read",
+        "workspace_search",
+        "workspace_apply",
+        "workspace_import",
+        "workspace_diff",
+        "workspace_symbols"
+      ],
+      "credential_alias": null,
+      "namespace": null
+    },
+    {
+      "agent_key": "development_bug_fix",
+      "toolkit_key": "coding",
+      "effect_ceiling": "write",
+      "expected_tools": [
+        "jobs_create",
+        "jobs_get",
+        "workspace_create",
+        "workspace_status",
+        "workspace_tree",
+        "workspace_read",
+        "workspace_search",
+        "workspace_apply",
+        "workspace_import",
+        "workspace_diff",
+        "workspace_symbols"
+      ],
+      "credential_alias": null,
+      "namespace": null
+    },
+    {
+      "agent_key": "development_chore",
+      "toolkit_key": "coding",
+      "effect_ceiling": "write",
+      "expected_tools": [
+        "jobs_create",
+        "jobs_get",
+        "workspace_create",
+        "workspace_status",
+        "workspace_tree",
+        "workspace_read",
+        "workspace_search",
+        "workspace_apply",
+        "workspace_import",
+        "workspace_diff",
+        "workspace_symbols"
+      ],
+      "credential_alias": null,
+      "namespace": null
     }
   ]
 }

@@ -1743,6 +1743,12 @@ const controlStaleFixture = {
         { scenario: "P3.1", evidence: "fixture DoD evidence · P3.1", evidenced: true },
         { scenario: "P3.2", evidence: "fixture DoD evidence · P3.2", evidenced: false },
       ],
+      // #2512: each scenario row states the route its `Verify:` maps to and the proof state its
+      // DoD row records; a refused route carries its reason.
+      routes: [
+        { id: "P3.1", route: "harness" },
+        { id: "P3.2", route: "refused", reason: "inline code, not a repository artifact" },
+      ],
     };
     const SUMMARY_READINESS = {
       schema: "unit-readiness/v1",
@@ -2431,6 +2437,16 @@ const controlStaleFixture = {
           `the unit page carries the scenario's ${label} line: ${scenario.key}`,
         );
     }
+    // #2512 AROUTE.12: the routed row carries its route and its DoD-recorded proof state; a
+    // refused row carries the refusal and is unprovable, never "open".
+    check(detailPage.includes("route harness"), "the scenario row states its proof route");
+    check(detailPage.includes("proof evidenced"), "an evidenced scenario states its proof state");
+    check(detailPage.includes("route refused"), "a refused route is rendered as refused");
+    check(
+      detailPage.includes("proof unprovable") &&
+        detailPage.includes("inline code, not a repository artifact"),
+      "a refused route states its reason and reads unprovable",
+    );
     for (const row of DETAIL_READINESS.invest)
       check(
         detailPage.includes(row.criterion) && detailPage.includes(row.evidence),
@@ -2468,9 +2484,12 @@ const controlStaleFixture = {
     );
     const investMet = DETAIL_READINESS.invest.filter((row) => row.met === true).length;
     const dodEvidenced = DETAIL_READINESS.dod.filter((row) => row.evidenced === true).length;
+    const routed = DETAIL_READINESS.routes.filter(
+      (row) => row.route && row.route !== "refused",
+    ).length;
     check(
       (await readinessLink.first().textContent()) ===
-        `story · ${DETAIL_READINESS.scenarios.length} scenarios · ${investMet}/6 INVEST · ${dodEvidenced}/${DETAIL_READINESS.dod.length} evidenced`,
+        `story · ${DETAIL_READINESS.scenarios.length} scenarios · ${investMet}/6 INVEST · ${dodEvidenced}/${DETAIL_READINESS.dod.length} evidenced · ${routed}/${DETAIL_READINESS.routes.length} routed`,
       "the linked-issues readiness cell carries the compact detail line",
     );
 

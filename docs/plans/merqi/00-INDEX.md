@@ -57,6 +57,7 @@ UML 2.5.1, BPMN 2.0 — before any work package or delivery issue is created.
 | `M5T/tool-estate-spec.md` | architecture-design | The M5T tool-estate spec: service vocabulary and resolution, the tool catalogue, the registry, platform exposure and video |
 | `M0/decisions/D11-video-editing-studio.md` | decision | M5V is a delivery project: the multi-track NLE in the conveyor web app on the existing media executor and the M5T service registry |
 | `M5V/video-editor-design.md` | architecture-design | The M5V video-editor design: timeline document, media bin, preview, AI proposals, partial re-render and collaboration |
+| `M6/disposition-register.md` | architecture-analysis | The M6 Twenty and growth per-surface disposition register (reuse, rewrite, drop); signatures pending |
 | `M0/owner-vision-coverage.md` | gap-analysis | Strategy/marketing/sales/content/growth/CRM mapped to primitives, projects and clients |
 | `M0/autonomy-governance-coverage.md` | gap-analysis | Growth's autonomy surface and RACI per agent/area measured against conveyor's primitives |
 | `M0/reuse-and-dependency-map.md` | reuse-map | Reuse sources and external dependencies, each with its analysis question |

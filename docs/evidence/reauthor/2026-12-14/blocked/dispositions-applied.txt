@@ -1,0 +1,3 @@
+worklist rows: 96
+ledger rows: 96
+wrote through verify_claims.write_ledger

@@ -8,8 +8,8 @@ non-zero on its defect:
                                 commit, test and evidence (or is refused).
   --map-decisions       SEED.5  the map live-status source and the tenant map
                                 node carry recorded decisions.
-  --sandbox             SEED.9  the absent sandbox_live proof is carried as a
-                                tracked gap, never claimed as met.
+  --sandbox             SEED.9  the sandbox_live proof: a recorded live run
+                                (S17-CORE) when claimed met, else a carried gap.
   --procedure-defaults  SEED.11 the zero procedure default is recorded and the
                                 two-process §7 gate's status is reported.
   --plan-drift          SEED.12 the plan's refusal-code names and its migration
@@ -105,7 +105,14 @@ def check_sandbox() -> None:
     require(decisions, ["SANDBOX-GAP"], "sandbox gap")
     d = decisions["SANDBOX-GAP"]
     if d.get("claimed_met"):
-        fail("SANDBOX-GAP is claimed met but no sandbox_live test or grading node exists")
+        test = ROOT / "apps" / "server" / "tests" / "sandbox_live.rs"
+        receipt = ROOT / "docs" / "evidence" / "S17-CORE.md"
+        if not test.is_file():
+            fail("SANDBOX-GAP is claimed met but apps/server/tests/sandbox_live.rs is absent")
+        if not receipt.is_file() or "Live run — compute-1" not in receipt.read_text():
+            fail("SANDBOX-GAP is claimed met but the S17-CORE live-run receipt is absent")
+        print("ok: S17.RECONCILE.1 SEED.9 sandbox proof recorded: docs/evidence/S17-CORE.md live run compute-1 (2026-11-22)")
+        return
     if not (d.get("tracked_issue") or d.get("decision")):
         fail("SANDBOX-GAP carries neither a tracked issue nor a decision")
     carrier = d.get("tracked_issue") or d.get("decision")
