@@ -315,7 +315,7 @@ pub async fn search_web(
 mod tests {
     use super::*;
 
-    const FIXTURE: &str = include_str!("../../tests/fixtures/search/ddg.html");
+    const FIXTURE: &str = include_str!("../tests/fixtures/search/ddg.html");
 
     #[test]
     fn parses_redirect_links_dedupes_and_honours_the_limit() {
