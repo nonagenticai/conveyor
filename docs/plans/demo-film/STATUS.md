@@ -17,7 +17,7 @@ Branch: `issue/2711-demo-film` · Worktree: `.worktrees/issue-2711` · Plan: [PL
 | U5 gherkin locators/session | 2 | U1 | done | m4 wave2 | 680fcea83c | DF-U5.1..3 tests added |
 | U6 TOTP login + trim | 3 | U1, U2 | done | m4 wave3 | 61046adc0c | DF-U6.1..2 tests added; produce.demo_film advertised in media.capabilities |
 | U7 poll_http + wait_until | 3 | U1, U5 | done | m4 wave3 | 3e8122499e | DF-U7.1..2 tests added |
-| INT mirrors/gate/PR | 4 | U1–U8 | claimed | m4 wave4 | - | mirrors regenerated; compile check running; lock/census/gate/PR pending |
+| INT mirrors/gate/PR | 4 | U1–U8 | claimed | m4 wave4 | - | mirrors + served-spec lock + walk census/exemption regenerated; compile + clippy green; gate/PR pending |
 | U9 Dutch TTS companion | — | U4 contract | todo (separate repo) | — | — | — |
 
 ## Notes / coordination
