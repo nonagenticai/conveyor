@@ -24,9 +24,14 @@
 //! `build_all` compiles every phase regardless of guard for publish validation, so a deselected
 //! phase is still checked for a registered action, retry validity and template vocabulary.
 //!
-//! Only serial `action` nodes are emitted. There are no conditions, loops or output threading —
-//! a blueprint is an ordering with optional compile-time guards, not a control-flow language, and
-//! the engine's richer kinds are not invented here.
+//! **Procedure bindings.** A phase that binds a published procedure key compiles to a
+//! `procedure` node carrying that key and the phase's input template under `inputs` (the path
+//! the scheduler resolves for a procedure node). A phase without a binding compiles to an
+//! `action` node, unchanged.
+//!
+//! Only serial nodes are emitted. There are no conditions, loops or output threading — a
+//! blueprint is an ordering with optional compile-time guards and procedure bindings, not a
+//! control-flow language, and the engine's richer kinds are not invented here.
 
 use std::collections::BTreeMap;
 
@@ -258,21 +263,39 @@ pub fn build_all(blueprint: &Blueprint) -> Result<Definition, DefineError> {
 }
 
 fn action_node(phase: &Phase, input_template: Value) -> Node {
-    Node {
-        id: phase.id.clone(),
-        kind: NodeKindTag::Action,
-        action: Some(phase.action.clone()),
-        input_template: Some(input_template),
-        on_error: None,
-        max_attempts: None,
-        timeout_ms: None,
-        procedure_key: None,
-        inputs: None,
-        predicate: None,
-        items: None,
-        max_iterations: None,
-        gate_kind: None,
-        scenario_keys: Vec::new(),
+    match &phase.procedure_key {
+        Some(procedure_key) => Node {
+            id: phase.id.clone(),
+            kind: NodeKindTag::Procedure,
+            action: None,
+            input_template: None,
+            on_error: None,
+            max_attempts: None,
+            timeout_ms: None,
+            procedure_key: Some(procedure_key.clone()),
+            inputs: Some(input_template),
+            predicate: None,
+            items: None,
+            max_iterations: None,
+            gate_kind: None,
+            scenario_keys: Vec::new(),
+        },
+        None => Node {
+            id: phase.id.clone(),
+            kind: NodeKindTag::Action,
+            action: Some(phase.action.clone()),
+            input_template: Some(input_template),
+            on_error: None,
+            max_attempts: None,
+            timeout_ms: None,
+            procedure_key: None,
+            inputs: None,
+            predicate: None,
+            items: None,
+            max_iterations: None,
+            gate_kind: None,
+            scenario_keys: Vec::new(),
+        },
     }
 }
 

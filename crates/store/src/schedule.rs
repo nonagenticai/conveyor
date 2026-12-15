@@ -5,10 +5,14 @@
 //! double-materialise. The lock is taken FIRST in the transaction, before the due rows are
 //! read; the second run then reads the already-advanced `next_run_at` and creates nothing.
 //!
-//! `next_run_at` is computed from `now`, not from the previous `next_run_at`: a worker that
-//! was down for three ticks creates ONE job per schedule and skips the backlog, which is
-//! what a maintenance kind (`event.prune`, `licence.sync`) wants. A backlog would instead
-//! queue stale ticks nobody needs.
+//! A schedule is identified by `(tenant_id, kind, name)`; `name` distinguishes several
+//! schedules of the same kind (for example two `workflow.start` schedules). Each row carries
+//! a stored catch-up policy:
+//!
+//! - `catch_up` (default for `workflow.start`) materialises every missed occurrence from
+//!   `next_run_at` through `now`, bounded by [`CATCH_UP_CAP`] per tick, one job per occurrence.
+//! - `skip_backlog` (the maintenance kinds: `event.prune`, `licence.sync`, …) computes
+//!   `next_run_at` from `now` and creates ONE job, skipping the backlog nobody needs.
 //!
 //! **Cron subset, stated rather than implied.** The parser accepts the standard five-field
 //! form with `*`, `*/n`, `a`, `a-b`, `a-b/n` and comma lists. Day-of-month and day-of-week
@@ -20,7 +24,7 @@
 use chrono::{DateTime, Datelike, Duration as ChronoDuration, TimeZone, Timelike, Utc};
 use conveyor_domain::TenantId;
 use serde_json::Value;
-use sqlx::PgPool;
+use sqlx::{PgConnection, PgPool};
 use uuid::Uuid;
 
 use crate::scope::begin_scoped;
@@ -94,6 +98,28 @@ pub const DEFAULT_SCHEDULES: [(&str, &str); 26] = [
 /// The furthest ahead the next-run search looks. A cron with no occurrence inside a year
 /// is a bug (`0 0 31 2 *`), and an unbounded search would spin.
 pub const MAX_LOOKAHEAD_DAYS: i64 = 366;
+
+/// Skip the backlog after downtime: one job per due tick (maintenance kinds).
+pub const CATCH_UP_SKIP_BACKLOG: &str = "skip_backlog";
+/// Materialise every missed occurrence, one job each, up to [`CATCH_UP_CAP`] per tick.
+pub const CATCH_UP_CATCH_UP: &str = "catch_up";
+/// The most missed occurrences a catch-up schedule materialises in one tick.
+pub const CATCH_UP_CAP: usize = 100;
+
+/// Whether `policy` is one of the stored catch-up policies.
+pub fn valid_catch_up_policy(policy: &str) -> bool {
+    policy == CATCH_UP_SKIP_BACKLOG || policy == CATCH_UP_CATCH_UP
+}
+
+/// The default catch-up policy for `kind`: recurring workflow schedules catch up missed
+/// occurrences; maintenance kinds keep single-fire skip-backlog.
+pub fn default_catch_up_policy(kind: &str) -> &'static str {
+    if kind == "workflow.start" {
+        CATCH_UP_CATCH_UP
+    } else {
+        CATCH_UP_SKIP_BACKLOG
+    }
+}
 
 /// Why a cron expression or a schedule row is unusable.
 #[derive(Clone, Debug, PartialEq, Eq, thiserror::Error)]
@@ -266,45 +292,114 @@ pub struct ScheduleRow {
     pub id: Uuid,
     pub tenant_id: Uuid,
     pub kind: String,
+    pub name: String,
     pub cron: String,
     pub timezone: String,
     pub payload: Value,
     pub enabled: bool,
     pub next_run_at: DateTime<Utc>,
     pub last_run_at: Option<DateTime<Utc>>,
+    pub catch_up_policy: String,
+}
+
+/// Insert the default schedule rows for one tenant on an already-scoped connection.
+///
+/// Idempotent (`ON CONFLICT (tenant_id, kind, name) DO NOTHING`): a second call inserts
+/// nothing, and an existing row (including an operator's cron edit) is never rewritten. The
+/// default schedules are maintenance kinds, so their name is the kind and their policy is
+/// skip-backlog.
+async fn insert_defaults_for_tenant(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    now: DateTime<Utc>,
+) -> Result<usize, sqlx::Error> {
+    let mut inserted = 0usize;
+    for (kind, cron) in DEFAULT_SCHEDULES {
+        let next = Cron::parse(cron)
+            .expect("the seeded crons are constants and are unit-tested")
+            .next_after(now)
+            .expect("the seeded crons have an occurrence");
+        let policy = default_catch_up_policy(kind);
+        inserted += sqlx::query(
+            "INSERT INTO schedule (tenant_id, kind, name, cron, timezone, next_run_at,
+                                   catch_up_policy)
+             VALUES ($1, $2, $2, $3, 'UTC', $4, $5)
+             ON CONFLICT (tenant_id, kind, name) DO NOTHING",
+        )
+        .bind(tenant.as_uuid())
+        .bind(kind)
+        .bind(cron)
+        .bind(next)
+        .bind(policy)
+        .execute(&mut *conn)
+        .await?
+        .rows_affected() as usize;
+    }
+    Ok(inserted)
 }
 
 /// Insert the default schedule rows for every active tenant that lacks them.
 ///
-/// Idempotent (`ON CONFLICT (tenant_id, kind) DO NOTHING`) and safe to run on every
+/// Idempotent (`ON CONFLICT (tenant_id, kind, name) DO NOTHING`) and safe to run on every
 /// `migrate`: a tenant added later gets its rows on the next migrate, and an existing row is
-/// never rewritten (an operator's cron edit survives).
+/// never rewritten (an operator's cron edit survives). The default schedules are maintenance
+/// kinds, so their name is the kind and their policy is skip-backlog.
 pub async fn seed_defaults(pool: &PgPool) -> Result<usize, sqlx::Error> {
     let now = Utc::now();
     let mut inserted = 0usize;
     for tenant in tenants::active_ids(pool).await? {
         let mut tx = begin_scoped(pool, tenant).await?;
-        for (kind, cron) in DEFAULT_SCHEDULES {
-            let next = Cron::parse(cron)
-                .expect("the seeded crons are constants and are unit-tested")
-                .next_after(now)
-                .expect("the seeded crons have an occurrence");
-            inserted += sqlx::query(
-                "INSERT INTO schedule (tenant_id, kind, cron, timezone, next_run_at)
-                 VALUES ($1, $2, $3, 'UTC', $4)
-                 ON CONFLICT (tenant_id, kind) DO NOTHING",
-            )
-            .bind(tenant.as_uuid())
-            .bind(kind)
-            .bind(cron)
-            .bind(next)
-            .execute(&mut *tx)
-            .await?
-            .rows_affected() as usize;
-        }
+        inserted += insert_defaults_for_tenant(&mut tx, tenant, now).await?;
         tx.commit().await?;
     }
     Ok(inserted)
+}
+
+/// Install the default schedule rows for `tenant` in their own scoped transaction.
+///
+/// The per-tenant sibling of [`seed_defaults`], called when a tenant is provisioned or
+/// installed (#2608) so it owns its recovery schedules without waiting for the next migrate.
+pub async fn seed_defaults_for_tenant(
+    pool: &PgPool,
+    tenant: TenantId,
+) -> Result<usize, sqlx::Error> {
+    let mut tx = begin_scoped(pool, tenant).await?;
+    let inserted = insert_defaults_for_tenant(&mut tx, tenant, Utc::now()).await?;
+    tx.commit().await?;
+    Ok(inserted)
+}
+
+/// Install the default schedule rows inside the caller's already-scoped transaction.
+///
+/// Used by `platform::create`, which seeds a freshly provisioned tenant in the same
+/// transaction as the tenant, portfolio and admin membership rows.
+pub async fn seed_defaults_for_tenant_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+) -> Result<usize, sqlx::Error> {
+    insert_defaults_for_tenant(conn, tenant, Utc::now()).await
+}
+
+/// The `DEFAULT_SCHEDULES` kinds `tenant` has no default row (`name = kind`) for.
+///
+/// Ordered as [`DEFAULT_SCHEDULES`], so install verification reports a deterministic kind.
+pub async fn missing_default_schedules(
+    pool: &PgPool,
+    tenant: TenantId,
+) -> Result<Vec<&'static str>, sqlx::Error> {
+    let mut tx = begin_scoped(pool, tenant).await?;
+    let present: Vec<String> =
+        sqlx::query_scalar("SELECT kind FROM schedule WHERE tenant_id = $1 AND name = kind")
+            .bind(tenant.as_uuid())
+            .fetch_all(&mut *tx)
+            .await?;
+    tx.commit().await?;
+    let present: std::collections::HashSet<&str> = present.iter().map(String::as_str).collect();
+    Ok(DEFAULT_SCHEDULES
+        .iter()
+        .map(|(kind, _)| *kind)
+        .filter(|kind| !present.contains(kind))
+        .collect())
 }
 
 /// Materialise every due schedule of `tenant` into jobs.
@@ -325,7 +420,8 @@ pub async fn materialise(
         .await?;
 
     let due: Vec<ScheduleRow> = sqlx::query_as(
-        "SELECT id, tenant_id, kind, cron, timezone, payload, enabled, next_run_at, last_run_at
+        "SELECT id, tenant_id, kind, name, cron, timezone, payload, enabled, next_run_at,
+                last_run_at, catch_up_policy
            FROM schedule
           WHERE enabled AND next_run_at <= $1
           ORDER BY next_run_at, id
@@ -355,7 +451,7 @@ pub async fn materialise(
                 continue;
             }
         };
-        let next = match cron.next_after(now) {
+        let next_future = match cron.next_after(now) {
             Ok(next) => next,
             Err(error) => {
                 tracing::warn!(schedule = %row.id, kind = row.kind, %error, "no next occurrence; skipping");
@@ -363,24 +459,79 @@ pub async fn materialise(
             }
         };
 
-        // One live job per schedule: the dedupe key is the schedule's id, so a job that is
-        // still pending from the previous tick suppresses a second one.
-        let job: Option<(Uuid,)> = sqlx::query_as(
-            "INSERT INTO job (tenant_id, kind, dedupe_key, payload)
-             VALUES ($1, $2, $3, $4)
-             ON CONFLICT (tenant_id, kind, dedupe_key) WHERE status IN ('pending', 'running')
-             DO NOTHING
-             RETURNING id",
-        )
-        .bind(tenant.as_uuid())
-        .bind(&row.kind)
-        .bind(row.id.to_string())
-        .bind(&row.payload)
-        .fetch_optional(&mut *tx)
-        .await?;
-        if let Some((job_id,)) = job {
-            created.push(job_id);
-        }
+        let next = if row.catch_up_policy == CATCH_UP_CATCH_UP {
+            // Every occurrence from the stored `next_run_at` through `now`, bounded by the cap.
+            // With no missed tick this is the single due occurrence, matching skip-backlog.
+            let mut occurrences = Vec::new();
+            let mut cursor = row.next_run_at;
+            let mut step_error = None;
+            while cursor <= now && occurrences.len() < CATCH_UP_CAP {
+                match cron.next_after(cursor) {
+                    Ok(after) => {
+                        occurrences.push(cursor);
+                        cursor = after;
+                    }
+                    Err(error) => {
+                        step_error = Some(error);
+                        break;
+                    }
+                }
+            }
+            if let Some(error) = step_error {
+                tracing::warn!(schedule = %row.id, kind = row.kind, %error, "no next occurrence; skipping");
+                continue;
+            }
+            for occurrence in &occurrences {
+                // Distinct key per occurrence so missed ticks coexist as separate live jobs;
+                // a replay of the same occurrence still dedupes while its job is pending.
+                let dedupe_key = format!("{}:{}", row.id, occurrence.timestamp());
+                let job: Option<(Uuid,)> = sqlx::query_as(
+                    "INSERT INTO job (tenant_id, kind, dedupe_key, payload)
+                     VALUES ($1, $2, $3, $4)
+                     ON CONFLICT (tenant_id, kind, dedupe_key)
+                         WHERE status IN ('pending', 'running')
+                     DO NOTHING
+                     RETURNING id",
+                )
+                .bind(tenant.as_uuid())
+                .bind(&row.kind)
+                .bind(&dedupe_key)
+                .bind(&row.payload)
+                .fetch_optional(&mut *tx)
+                .await?;
+                if let Some((job_id,)) = job {
+                    created.push(job_id);
+                }
+            }
+            // `cursor` is the first occurrence not materialised: the next future tick when the
+            // backlog finished, or still due when the cap stopped the loop (the next tick
+            // continues it).
+            if occurrences.is_empty() {
+                next_future
+            } else {
+                cursor
+            }
+        } else {
+            // One live job per schedule: the dedupe key is the schedule's id, so a job that is
+            // still pending from the previous tick suppresses a second one.
+            let job: Option<(Uuid,)> = sqlx::query_as(
+                "INSERT INTO job (tenant_id, kind, dedupe_key, payload)
+                 VALUES ($1, $2, $3, $4)
+                 ON CONFLICT (tenant_id, kind, dedupe_key) WHERE status IN ('pending', 'running')
+                 DO NOTHING
+                 RETURNING id",
+            )
+            .bind(tenant.as_uuid())
+            .bind(&row.kind)
+            .bind(row.id.to_string())
+            .bind(&row.payload)
+            .fetch_optional(&mut *tx)
+            .await?;
+            if let Some((job_id,)) = job {
+                created.push(job_id);
+            }
+            next_future
+        };
 
         // Advance even when the insert was deduped: the tick was materialised either way.
         sqlx::query(
@@ -413,6 +564,21 @@ mod tests {
 
     pub(crate) fn at(y: i32, mo: u32, d: u32, h: u32, mi: u32) -> DateTime<Utc> {
         Utc.with_ymd_and_hms(y, mo, d, h, mi, 0).single().unwrap()
+    }
+
+    #[test]
+    fn the_default_catch_up_policies_split_recurring_from_maintenance() {
+        assert_eq!(default_catch_up_policy("workflow.start"), CATCH_UP_CATCH_UP);
+        for (kind, _) in DEFAULT_SCHEDULES {
+            assert_eq!(
+                default_catch_up_policy(kind),
+                CATCH_UP_SKIP_BACKLOG,
+                "{kind} is a maintenance kind and keeps skip-backlog"
+            );
+        }
+        assert!(valid_catch_up_policy(CATCH_UP_CATCH_UP));
+        assert!(valid_catch_up_policy(CATCH_UP_SKIP_BACKLOG));
+        assert!(!valid_catch_up_policy("sometimes"));
     }
 
     #[test]

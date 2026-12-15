@@ -1421,6 +1421,27 @@
    "reason": "web-only: the runtime panel reads workers.leases; the full worker roster is the console's admin read",
    "signer": "conveyor#1457 delivery author",
    "expires": "2027-03-04"
+  },
+  {
+   "surface": "boards.get",
+   "disposition": "exempt",
+   "reason": "app-only: the console's Blueprints pane creates a run card for a procedure-bound blueprint phase through projects.get -> boards.get -> card_types.list -> cards.create (#2606); the walk starts blueprints without a card",
+   "signer": "conveyor#2606 delivery author",
+   "expires": "2027-03-14"
+  },
+  {
+   "surface": "card_types.list",
+   "disposition": "exempt",
+   "reason": "app-only: the console's Blueprints pane creates a run card for a procedure-bound blueprint phase through projects.get -> boards.get -> card_types.list -> cards.create (#2606); the walk starts blueprints without a card",
+   "signer": "conveyor#2606 delivery author",
+   "expires": "2027-03-14"
+  },
+  {
+   "surface": "projects.get",
+   "disposition": "exempt",
+   "reason": "app-only: the console's Blueprints pane creates a run card for a procedure-bound blueprint phase through projects.get -> boards.get -> card_types.list -> cards.create (#2606); the walk starts blueprints without a card",
+   "signer": "conveyor#2606 delivery author",
+   "expires": "2027-03-14"
   }
  ]
 }

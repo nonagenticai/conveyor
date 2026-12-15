@@ -1,0 +1,1293 @@
+{
+  "generated_at": "2026-12-14",
+  "items": [
+    {
+      "boilerplate": false,
+      "category": "waiver",
+      "facts_preserved": true,
+      "invented_uuids": [],
+      "missing_uuids": [],
+      "notes": "sha256 matches recover.json; all required headings present with >= 120 chars prose; no skeleton or boilerplate; 2 live UUID(s) preserved, no invented UUIDs. UUID 01a1efd4-c3e5-7b74-b32b-1b15683a8c4e equals the source row owner_member_id from worklist metadata (owner georgiedekker, seed_programme_owner); accepted as a real record identifier. spot-read fully (waiver): authored prose restates live facts; the member UUID is the source row's owner_member_id from worklist metadata, accepted as a real record identifier",
+      "section_lengths": {
+        "Accepting owner": 605,
+        "Deviation": 558,
+        "Reason and impact": 457,
+        "Reassessment": 407
+      },
+      "sha256": "40cea72be64785e22149ff31d98f086fead21374dded8481dbb7d47fcc8e447b",
+      "skeleton": false,
+      "source_id": "01a23fa7-36c4-7455-9b1e-d3d7769bf7b2",
+      "verdict": "PASS"
+    },
+    {
+      "boilerplate": false,
+      "category": "waiver",
+      "facts_preserved": true,
+      "invented_uuids": [],
+      "missing_uuids": [],
+      "notes": "sha256 matches recover.json; all required headings present with >= 120 chars prose; no skeleton or boilerplate; 2 live UUID(s) preserved, no invented UUIDs. UUID 01a1efd4-c3e5-7b74-b32b-1b15683a8c4e equals the source row owner_member_id from worklist metadata (owner georgiedekker, seed_programme_owner); accepted as a real record identifier",
+      "section_lengths": {
+        "Accepting owner": 605,
+        "Deviation": 553,
+        "Reason and impact": 452,
+        "Reassessment": 402
+      },
+      "sha256": "551a45cf2af643fd971de7589cea6d2b4c8cf844a7fd4c52b777685ee4c55089",
+      "skeleton": false,
+      "source_id": "01a23fa7-5bc6-7248-b886-5f62e0ff752d",
+      "verdict": "PASS"
+    },
+    {
+      "boilerplate": false,
+      "category": "waiver",
+      "facts_preserved": true,
+      "invented_uuids": [],
+      "missing_uuids": [],
+      "notes": "sha256 matches recover.json; all required headings present with >= 120 chars prose; no skeleton or boilerplate; 2 live UUID(s) preserved, no invented UUIDs. UUID 01a1efd4-c3e5-7b74-b32b-1b15683a8c4e equals the source row owner_member_id from worklist metadata (owner georgiedekker, seed_programme_owner); accepted as a real record identifier",
+      "section_lengths": {
+        "Accepting owner": 605,
+        "Deviation": 553,
+        "Reason and impact": 452,
+        "Reassessment": 402
+      },
+      "sha256": "ba2ff8c9a09632720082abeacb2d2f0381cbc82836960dd3f4503ae303d577af",
+      "skeleton": false,
+      "source_id": "01a23fa7-8058-73e1-8924-ac496bc59fb2",
+      "verdict": "PASS"
+    },
+    {
+      "boilerplate": false,
+      "category": "waiver",
+      "facts_preserved": true,
+      "invented_uuids": [],
+      "missing_uuids": [],
+      "notes": "sha256 matches recover.json; all required headings present with >= 120 chars prose; no skeleton or boilerplate; 2 live UUID(s) preserved, no invented UUIDs. UUID 01a1efd4-c3e5-7b74-b32b-1b15683a8c4e equals the source row owner_member_id from worklist metadata (owner georgiedekker, seed_programme_owner); accepted as a real record identifier",
+      "section_lengths": {
+        "Accepting owner": 605,
+        "Deviation": 554,
+        "Reason and impact": 453,
+        "Reassessment": 403
+      },
+      "sha256": "df2b7d6de9fb57dcc8712d5356c25c18dcf668685c8e908365f48c008481e926",
+      "skeleton": false,
+      "source_id": "01a23fa7-a5a2-70db-93d3-95607278bb80",
+      "verdict": "PASS"
+    },
+    {
+      "boilerplate": false,
+      "category": "waiver",
+      "facts_preserved": true,
+      "invented_uuids": [],
+      "missing_uuids": [],
+      "notes": "sha256 matches recover.json; all required headings present with >= 120 chars prose; no skeleton or boilerplate; 2 live UUID(s) preserved, no invented UUIDs. UUID 01a1efd4-c3e5-7b74-b32b-1b15683a8c4e equals the source row owner_member_id from worklist metadata (owner georgiedekker, seed_programme_owner); accepted as a real record identifier",
+      "section_lengths": {
+        "Accepting owner": 605,
+        "Deviation": 554,
+        "Reason and impact": 453,
+        "Reassessment": 403
+      },
+      "sha256": "a73d3f34c2bb0b92535c0819720631b37327bcd26db0935d8dd6ff734535b9a6",
+      "skeleton": false,
+      "source_id": "01a23fa7-c9af-74a6-adc8-2056e45f8b39",
+      "verdict": "PASS"
+    },
+    {
+      "boilerplate": false,
+      "category": "waiver",
+      "facts_preserved": true,
+      "invented_uuids": [],
+      "missing_uuids": [],
+      "notes": "sha256 matches recover.json; all required headings present with >= 120 chars prose; no skeleton or boilerplate; 2 live UUID(s) preserved, no invented UUIDs. UUID 01a1efd4-c3e5-7b74-b32b-1b15683a8c4e equals the source row owner_member_id from worklist metadata (owner georgiedekker, seed_programme_owner); accepted as a real record identifier",
+      "section_lengths": {
+        "Accepting owner": 605,
+        "Deviation": 554,
+        "Reason and impact": 453,
+        "Reassessment": 403
+      },
+      "sha256": "6da561c4de01c3a36e7c2ae4c33cead6bafba67c47e2cfb9bc29609adfefffea",
+      "skeleton": false,
+      "source_id": "01a23fa7-ef76-7366-a0ab-448e032d39b8",
+      "verdict": "PASS"
+    },
+    {
+      "boilerplate": false,
+      "category": "waiver",
+      "facts_preserved": true,
+      "invented_uuids": [],
+      "missing_uuids": [],
+      "notes": "sha256 matches recover.json; all required headings present with >= 120 chars prose; no skeleton or boilerplate; 2 live UUID(s) preserved, no invented UUIDs. UUID 01a1efd4-c3e5-7b74-b32b-1b15683a8c4e equals the source row owner_member_id from worklist metadata (owner georgiedekker, seed_programme_owner); accepted as a real record identifier",
+      "section_lengths": {
+        "Accepting owner": 605,
+        "Deviation": 556,
+        "Reason and impact": 454,
+        "Reassessment": 403
+      },
+      "sha256": "ee160a62821de47972ca8c9b639d109381fdefcb44edb81a8d1054c174d5eb71",
+      "skeleton": false,
+      "source_id": "01a23fa8-1537-7389-93d4-aeb3d1cfe45c",
+      "verdict": "PASS"
+    },
+    {
+      "boilerplate": false,
+      "category": "waiver",
+      "facts_preserved": true,
+      "invented_uuids": [],
+      "missing_uuids": [],
+      "notes": "sha256 matches recover.json; all required headings present with >= 120 chars prose; no skeleton or boilerplate; 2 live UUID(s) preserved, no invented UUIDs. UUID 01a1efd4-c3e5-7b74-b32b-1b15683a8c4e equals the source row owner_member_id from worklist metadata (owner georgiedekker, seed_programme_owner); accepted as a real record identifier",
+      "section_lengths": {
+        "Accepting owner": 605,
+        "Deviation": 556,
+        "Reason and impact": 454,
+        "Reassessment": 403
+      },
+      "sha256": "5915c359a953e95795857a22a24943b6446d946340c2bc7942bd3b35982752fd",
+      "skeleton": false,
+      "source_id": "01a23fa8-396d-7713-9976-2a50131d9989",
+      "verdict": "PASS"
+    },
+    {
+      "boilerplate": false,
+      "category": "waiver",
+      "facts_preserved": true,
+      "invented_uuids": [],
+      "missing_uuids": [],
+      "notes": "sha256 matches recover.json; all required headings present with >= 120 chars prose; no skeleton or boilerplate; 2 live UUID(s) preserved, no invented UUIDs. UUID 01a1efd4-c3e5-7b74-b32b-1b15683a8c4e equals the source row owner_member_id from worklist metadata (owner georgiedekker, seed_programme_owner); accepted as a real record identifier",
+      "section_lengths": {
+        "Accepting owner": 605,
+        "Deviation": 554,
+        "Reason and impact": 453,
+        "Reassessment": 403
+      },
+      "sha256": "8512b7bd6522525940b9efe7c3b5bcc6e504fc1017273a5bc19fd80f0d77c12e",
+      "skeleton": false,
+      "source_id": "01a23fa8-5e24-7572-8444-627fbac6eaf3",
+      "verdict": "PASS"
+    },
+    {
+      "boilerplate": false,
+      "category": "waiver",
+      "facts_preserved": true,
+      "invented_uuids": [],
+      "missing_uuids": [],
+      "notes": "sha256 matches recover.json; all required headings present with >= 120 chars prose; no skeleton or boilerplate; 2 live UUID(s) preserved, no invented UUIDs. UUID 01a1efd4-c3e5-7b74-b32b-1b15683a8c4e equals the source row owner_member_id from worklist metadata (owner georgiedekker, seed_programme_owner); accepted as a real record identifier",
+      "section_lengths": {
+        "Accepting owner": 605,
+        "Deviation": 556,
+        "Reason and impact": 454,
+        "Reassessment": 403
+      },
+      "sha256": "0a535fce1599a9e82f6ab14479457b64996cf01a10b533c0caa5a4a438e30c3e",
+      "skeleton": false,
+      "source_id": "01a23fa8-816d-75cf-b014-ead3ee2bb305",
+      "verdict": "PASS"
+    },
+    {
+      "boilerplate": false,
+      "category": "waiver",
+      "facts_preserved": true,
+      "invented_uuids": [],
+      "missing_uuids": [],
+      "notes": "sha256 matches recover.json; all required headings present with >= 120 chars prose; no skeleton or boilerplate; 2 live UUID(s) preserved, no invented UUIDs. UUID 01a1efd4-c3e5-7b74-b32b-1b15683a8c4e equals the source row owner_member_id from worklist metadata (owner georgiedekker, seed_programme_owner); accepted as a real record identifier",
+      "section_lengths": {
+        "Accepting owner": 605,
+        "Deviation": 556,
+        "Reason and impact": 454,
+        "Reassessment": 403
+      },
+      "sha256": "6189880314363da8adf1ea334f64a2d89bbf79c689579e6e35006fa2b1cc57f8",
+      "skeleton": false,
+      "source_id": "01a23fa8-a67e-75e0-bf91-1cc0ac22036b",
+      "verdict": "PASS"
+    },
+    {
+      "boilerplate": false,
+      "category": "waiver",
+      "facts_preserved": true,
+      "invented_uuids": [],
+      "missing_uuids": [],
+      "notes": "sha256 matches recover.json; all required headings present with >= 120 chars prose; no skeleton or boilerplate; 2 live UUID(s) preserved, no invented UUIDs. UUID 01a1efd4-c3e5-7b74-b32b-1b15683a8c4e equals the source row owner_member_id from worklist metadata (owner georgiedekker, seed_programme_owner); accepted as a real record identifier",
+      "section_lengths": {
+        "Accepting owner": 605,
+        "Deviation": 557,
+        "Reason and impact": 455,
+        "Reassessment": 404
+      },
+      "sha256": "692894cc70577eb7da7d63d3126e05fb0840ccc322cf29ee4ea2a643b241ba05",
+      "skeleton": false,
+      "source_id": "01a23fa8-cbb3-7285-a084-48667aa03b59",
+      "verdict": "PASS"
+    },
+    {
+      "boilerplate": false,
+      "category": "waiver",
+      "facts_preserved": true,
+      "invented_uuids": [],
+      "missing_uuids": [],
+      "notes": "sha256 matches recover.json; all required headings present with >= 120 chars prose; no skeleton or boilerplate; 2 live UUID(s) preserved, no invented UUIDs. UUID 01a1efd4-c3e5-7b74-b32b-1b15683a8c4e equals the source row owner_member_id from worklist metadata (owner georgiedekker, seed_programme_owner); accepted as a real record identifier",
+      "section_lengths": {
+        "Accepting owner": 605,
+        "Deviation": 563,
+        "Reason and impact": 457,
+        "Reassessment": 402
+      },
+      "sha256": "c71e10121d0cc95002915d1e388889b1b8cf3d548644d6095d6d6827ee7a4aaf",
+      "skeleton": false,
+      "source_id": "01a23fa8-f04b-74d0-ae40-f486b9c40803",
+      "verdict": "PASS"
+    },
+    {
+      "boilerplate": false,
+      "category": "waiver",
+      "facts_preserved": true,
+      "invented_uuids": [],
+      "missing_uuids": [],
+      "notes": "sha256 matches recover.json; all required headings present with >= 120 chars prose; no skeleton or boilerplate; 2 live UUID(s) preserved, no invented UUIDs. UUID 01a1efd4-c3e5-7b74-b32b-1b15683a8c4e equals the source row owner_member_id from worklist metadata (owner georgiedekker, seed_programme_owner); accepted as a real record identifier",
+      "section_lengths": {
+        "Accepting owner": 605,
+        "Deviation": 553,
+        "Reason and impact": 452,
+        "Reassessment": 402
+      },
+      "sha256": "cdf2c3587c7f71bef8114f332ca7ce2d7f8529c03e703cc095800e25b1357312",
+      "skeleton": false,
+      "source_id": "01a23fa9-15b4-7086-aae0-f5dc3286567b",
+      "verdict": "PASS"
+    },
+    {
+      "boilerplate": false,
+      "category": "waiver",
+      "facts_preserved": true,
+      "invented_uuids": [],
+      "missing_uuids": [],
+      "notes": "sha256 matches recover.json; all required headings present with >= 120 chars prose; no skeleton or boilerplate; 2 live UUID(s) preserved, no invented UUIDs. UUID 01a1efd4-c3e5-7b74-b32b-1b15683a8c4e equals the source row owner_member_id from worklist metadata (owner georgiedekker, seed_programme_owner); accepted as a real record identifier",
+      "section_lengths": {
+        "Accepting owner": 605,
+        "Deviation": 563,
+        "Reason and impact": 457,
+        "Reassessment": 402
+      },
+      "sha256": "422e1318cc6f6bf2a292fb157a55d7b0bd9daa2b894e9c9deb0375265b31bcd2",
+      "skeleton": false,
+      "source_id": "01a23fa9-397e-72f1-a42a-d8b74fd34a25",
+      "verdict": "PASS"
+    },
+    {
+      "boilerplate": false,
+      "category": "waiver",
+      "facts_preserved": true,
+      "invented_uuids": [],
+      "missing_uuids": [],
+      "notes": "sha256 matches recover.json; all required headings present with >= 120 chars prose; no skeleton or boilerplate; 2 live UUID(s) preserved, no invented UUIDs. UUID 01a1efd4-c3e5-7b74-b32b-1b15683a8c4e equals the source row owner_member_id from worklist metadata (owner georgiedekker, seed_programme_owner); accepted as a real record identifier",
+      "section_lengths": {
+        "Accepting owner": 605,
+        "Deviation": 553,
+        "Reason and impact": 452,
+        "Reassessment": 402
+      },
+      "sha256": "4b720cced7a2299b6a397bfbd732a6c7c45388f717ea27d3e472a11ef486f07d",
+      "skeleton": false,
+      "source_id": "01a23fa9-5f0e-7689-8c6c-a77574331a16",
+      "verdict": "PASS"
+    },
+    {
+      "boilerplate": false,
+      "category": "waiver",
+      "facts_preserved": true,
+      "invented_uuids": [],
+      "missing_uuids": [],
+      "notes": "sha256 matches recover.json; all required headings present with >= 120 chars prose; no skeleton or boilerplate; 2 live UUID(s) preserved, no invented UUIDs. UUID 01a1efd4-c3e5-7b74-b32b-1b15683a8c4e equals the source row owner_member_id from worklist metadata (owner georgiedekker, seed_programme_owner); accepted as a real record identifier",
+      "section_lengths": {
+        "Accepting owner": 605,
+        "Deviation": 553,
+        "Reason and impact": 452,
+        "Reassessment": 402
+      },
+      "sha256": "cd37b01e87bbdc332b699c13cdaa998a995c4a0508a36df42dfad9337bf3c6be",
+      "skeleton": false,
+      "source_id": "01a23fa9-84a9-7359-8d97-78e0ba18337e",
+      "verdict": "PASS"
+    },
+    {
+      "boilerplate": false,
+      "category": "closure-review",
+      "facts_preserved": true,
+      "invented_uuids": [],
+      "missing_uuids": [],
+      "notes": "sha256 matches recover.json; all required headings present with >= 120 chars prose; no skeleton or boilerplate; 3 live UUID(s) preserved, no invented UUIDs. spot-read fully (closure-review): authored prose preserves live facts; not a template stub",
+      "section_lengths": {
+        "Decision": 388,
+        "Evidence": 1734,
+        "Open items": 314,
+        "Outcome vs acceptance": 682
+      },
+      "sha256": "d968542019f7bcf0452e7611d89ff873efdcdad4f48dc0057b1d79d4eadf4eab",
+      "skeleton": false,
+      "source_id": "01a23fc1-81ed-7209-b807-bc6abbd006c8",
+      "verdict": "PASS"
+    },
+    {
+      "boilerplate": false,
+      "category": "closure-review",
+      "facts_preserved": true,
+      "invented_uuids": [],
+      "missing_uuids": [],
+      "notes": "sha256 matches recover.json; all required headings present with >= 120 chars prose; no skeleton or boilerplate; 0 live UUID(s) preserved, no invented UUIDs",
+      "section_lengths": {
+        "Decision": 390,
+        "Evidence": 1615,
+        "Open items": 327,
+        "Outcome vs acceptance": 1394
+      },
+      "sha256": "17046ccf167e195a5b86544521542f77957ee019ea06af79c112a25c62e6a172",
+      "skeleton": false,
+      "source_id": "01a23fc4-e85f-70f1-8f11-9f6e3f1cfbd8",
+      "verdict": "PASS"
+    },
+    {
+      "boilerplate": false,
+      "category": "closure-review",
+      "facts_preserved": true,
+      "invented_uuids": [],
+      "missing_uuids": [],
+      "notes": "sha256 matches recover.json; all required headings present with >= 120 chars prose; no skeleton or boilerplate; 0 live UUID(s) preserved, no invented UUIDs",
+      "section_lengths": {
+        "Decision": 426,
+        "Evidence": 1412,
+        "Open items": 374,
+        "Outcome vs acceptance": 1801
+      },
+      "sha256": "c5fc6dcff8c7f4b5b40ff70622fca8a118a52de269d8242013ca77e6e7404efb",
+      "skeleton": false,
+      "source_id": "01a23fc6-98ee-77f2-a3a2-56dce1e4a49a",
+      "verdict": "PASS"
+    },
+    {
+      "boilerplate": false,
+      "category": "closure-review",
+      "facts_preserved": true,
+      "invented_uuids": [],
+      "missing_uuids": [],
+      "notes": "sha256 matches recover.json; all required headings present with >= 120 chars prose; no skeleton or boilerplate; 0 live UUID(s) preserved, no invented UUIDs",
+      "section_lengths": {
+        "Decision": 511,
+        "Evidence": 1877,
+        "Open items": 393,
+        "Outcome vs acceptance": 1836
+      },
+      "sha256": "da1c9c22aa149a9bd7bf5213c88b25a3ab2d3f550a48c919ce6f3828c3931339",
+      "skeleton": false,
+      "source_id": "01a23fc7-92b6-72d5-89f8-b1e1b5f6909d",
+      "verdict": "PASS"
+    },
+    {
+      "boilerplate": false,
+      "category": "compliance-review",
+      "facts_preserved": true,
+      "invented_uuids": [],
+      "missing_uuids": [],
+      "notes": "sha256 matches recover.json; all required headings present with >= 120 chars prose; no skeleton or boilerplate; 5 live UUID(s) preserved, no invented UUIDs. spot-read fully (compliance-review): authored prose preserves live facts; not a template stub",
+      "section_lengths": {
+        "Decision": 484,
+        "Findings": 1273,
+        "Relationship": 491,
+        "Waivers": 503
+      },
+      "sha256": "3ea4e9cbadd07d04889eb5c601fa6c43093b52554f9fdd35da6b6c538b1ca057",
+      "skeleton": false,
+      "source_id": "01a24187-aa9d-75c3-b7fb-410b40876285",
+      "verdict": "PASS"
+    },
+    {
+      "boilerplate": false,
+      "category": "project-wbs",
+      "facts_preserved": true,
+      "invented_uuids": [],
+      "missing_uuids": [],
+      "notes": "sha256 matches recover.json; all required headings present with >= 120 chars prose; no skeleton or boilerplate; 1 live UUID(s) preserved, no invented UUIDs. spot-read fully (project-wbs): authored prose preserves live facts; not a template stub",
+      "section_lengths": {
+        "Acceptance": 541,
+        "Status": 279,
+        "Work packages": 524
+      },
+      "sha256": "ac5e58d62dac98574b8319d96d6dc0cfcacef40063ef48ff95b8bf289512fd78",
+      "skeleton": false,
+      "source_id": "01a24187-b39b-7691-8197-cb51c14c6015",
+      "verdict": "PASS"
+    },
+    {
+      "boilerplate": false,
+      "category": "project-wbs",
+      "facts_preserved": true,
+      "invented_uuids": [],
+      "missing_uuids": [],
+      "notes": "sha256 matches recover.json; all required headings present with >= 120 chars prose; no skeleton or boilerplate; 5 live UUID(s) preserved, no invented UUIDs",
+      "section_lengths": {
+        "Acceptance": 1233,
+        "Status": 289,
+        "Work packages": 1257
+      },
+      "sha256": "1fc7198cc5bd4355e44de00ed00e678f6937c92b0751f783b6706cd2a54d7d18",
+      "skeleton": false,
+      "source_id": "01a24187-c2b6-72b3-b889-43ac14a861fc",
+      "verdict": "PASS"
+    },
+    {
+      "boilerplate": false,
+      "category": "change-control",
+      "facts_preserved": true,
+      "invented_uuids": [],
+      "missing_uuids": [],
+      "notes": "sha256 matches recover.json; all required headings present with >= 120 chars prose; no skeleton or boilerplate; 1 live UUID(s) preserved, no invented UUIDs. spot-read fully (change-control): authored prose preserves live facts; not a template stub",
+      "section_lengths": {
+        "Change requests": 346,
+        "Decisions": 316,
+        "Impact": 474
+      },
+      "sha256": "868f653e28fd4eda33b53b942fc9e629244e31d7f2784d147e92a8e14a5238d8",
+      "skeleton": false,
+      "source_id": "01a24187-ca2b-7550-b994-8b5bd8383484",
+      "verdict": "PASS"
+    },
+    {
+      "boilerplate": false,
+      "category": "compliance-review",
+      "facts_preserved": true,
+      "invented_uuids": [],
+      "missing_uuids": [],
+      "notes": "sha256 matches recover.json; all required headings present with >= 120 chars prose; no skeleton or boilerplate; 7 live UUID(s) preserved, no invented UUIDs",
+      "section_lengths": {
+        "Decision": 484,
+        "Findings": 1548,
+        "Relationship": 480,
+        "Waivers": 503
+      },
+      "sha256": "4c8cee1e3678d3ef229924b18161cf344ff3bcea98c57b3c49847431945551a9",
+      "skeleton": false,
+      "source_id": "01a24187-cdb8-7550-896d-4b117722dfe9",
+      "verdict": "PASS"
+    },
+    {
+      "boilerplate": false,
+      "category": "change-control",
+      "facts_preserved": true,
+      "invented_uuids": [],
+      "missing_uuids": [],
+      "notes": "sha256 matches recover.json; all required headings present with >= 120 chars prose; no skeleton or boilerplate; 1 live UUID(s) preserved, no invented UUIDs",
+      "section_lengths": {
+        "Change requests": 346,
+        "Decisions": 316,
+        "Impact": 474
+      },
+      "sha256": "1860ab50b512fbd7883957a0bb39a8f27e9f16db1023348f40b6a28dbc985c8f",
+      "skeleton": false,
+      "source_id": "01a24187-d6b4-727f-b65b-2978dae17733",
+      "verdict": "PASS"
+    },
+    {
+      "boilerplate": false,
+      "category": "compliance-review",
+      "facts_preserved": true,
+      "invented_uuids": [],
+      "missing_uuids": [],
+      "notes": "sha256 matches recover.json; all required headings present with >= 120 chars prose; no skeleton or boilerplate; 2 live UUID(s) preserved, no invented UUIDs",
+      "section_lengths": {
+        "Decision": 484,
+        "Findings": 557,
+        "Relationship": 480,
+        "Waivers": 503
+      },
+      "sha256": "2b4ff30f6206ff709497001a1846c9d79028314114208b65b45182d258e03474",
+      "skeleton": false,
+      "source_id": "01a24187-da19-7445-8cca-aa0e84e334c3",
+      "verdict": "PASS"
+    },
+    {
+      "boilerplate": false,
+      "category": "project-wbs",
+      "facts_preserved": true,
+      "invented_uuids": [],
+      "missing_uuids": [],
+      "notes": "sha256 matches recover.json; all required headings present with >= 120 chars prose; no skeleton or boilerplate; 1 live UUID(s) preserved, no invented UUIDs",
+      "section_lengths": {
+        "Acceptance": 497,
+        "Status": 268,
+        "Work packages": 454
+      },
+      "sha256": "413304a305a671848ec7990903ec3e1ca6c0e5cf7b132d1befb7f51ce5a384f9",
+      "skeleton": false,
+      "source_id": "01a24187-e543-72b9-b2f3-c2ed7e4f10f1",
+      "verdict": "PASS"
+    },
+    {
+      "boilerplate": false,
+      "category": "change-control",
+      "facts_preserved": true,
+      "invented_uuids": [],
+      "missing_uuids": [],
+      "notes": "sha256 matches recover.json; all required headings present with >= 120 chars prose; no skeleton or boilerplate; 1 live UUID(s) preserved, no invented UUIDs",
+      "section_lengths": {
+        "Change requests": 346,
+        "Decisions": 316,
+        "Impact": 474
+      },
+      "sha256": "38b7b2b593d6b1849a48ba4aad10b2159662d03733ac8b9f8f4c73ae2ffa69bd",
+      "skeleton": false,
+      "source_id": "01a24187-ebed-7225-82e0-ce59ba03136a",
+      "verdict": "PASS"
+    },
+    {
+      "boilerplate": false,
+      "category": "compliance-review",
+      "facts_preserved": true,
+      "invented_uuids": [],
+      "missing_uuids": [],
+      "notes": "sha256 matches recover.json; all required headings present with >= 120 chars prose; no skeleton or boilerplate; 3 live UUID(s) preserved, no invented UUIDs",
+      "section_lengths": {
+        "Decision": 484,
+        "Findings": 1548,
+        "Relationship": 480,
+        "Waivers": 503
+      },
+      "sha256": "499367ff5881bddee8e07f62d88759dcdea4cc9cfa60b045514755397bd9d86a",
+      "skeleton": false,
+      "source_id": "01a24187-eef9-747e-b2d6-2d057b455dd5",
+      "verdict": "PASS"
+    },
+    {
+      "boilerplate": false,
+      "category": "project-wbs",
+      "facts_preserved": true,
+      "invented_uuids": [],
+      "missing_uuids": [],
+      "notes": "sha256 matches recover.json; all required headings present with >= 120 chars prose; no skeleton or boilerplate; 1 live UUID(s) preserved, no invented UUIDs",
+      "section_lengths": {
+        "Acceptance": 485,
+        "Status": 268,
+        "Work packages": 514
+      },
+      "sha256": "3ff181f31a555767b6c215dfcbd713a666b9125dc8408cc58b8267fcf0022579",
+      "skeleton": false,
+      "source_id": "01a24187-f97f-7087-9abf-2bc68112ed0c",
+      "verdict": "PASS"
+    },
+    {
+      "boilerplate": false,
+      "category": "change-control",
+      "facts_preserved": true,
+      "invented_uuids": [],
+      "missing_uuids": [],
+      "notes": "sha256 matches recover.json; all required headings present with >= 120 chars prose; no skeleton or boilerplate; 1 live UUID(s) preserved, no invented UUIDs",
+      "section_lengths": {
+        "Change requests": 346,
+        "Decisions": 316,
+        "Impact": 474
+      },
+      "sha256": "668463d11aed6ddd24a8b6fa67bc22896973f9f1e832cb85e13ce1e8e7b43d7e",
+      "skeleton": false,
+      "source_id": "01a24188-0063-753b-9ad8-e643177c2b02",
+      "verdict": "PASS"
+    },
+    {
+      "boilerplate": false,
+      "category": "compliance-review",
+      "facts_preserved": true,
+      "invented_uuids": [],
+      "missing_uuids": [],
+      "notes": "sha256 matches recover.json; all required headings present with >= 120 chars prose; no skeleton or boilerplate; 3 live UUID(s) preserved, no invented UUIDs",
+      "section_lengths": {
+        "Decision": 484,
+        "Findings": 1548,
+        "Relationship": 480,
+        "Waivers": 503
+      },
+      "sha256": "9afc1d447fa4f84d9de7f6347cc121c5708e32997b39ad7190d3bfb4bef8b9e6",
+      "skeleton": false,
+      "source_id": "01a24188-039d-76d7-9604-e917c0ccf4c0",
+      "verdict": "PASS"
+    },
+    {
+      "boilerplate": false,
+      "category": "project-wbs",
+      "facts_preserved": true,
+      "invented_uuids": [],
+      "missing_uuids": [],
+      "notes": "sha256 matches recover.json; all required headings present with >= 120 chars prose; no skeleton or boilerplate; 1 live UUID(s) preserved, no invented UUIDs",
+      "section_lengths": {
+        "Acceptance": 485,
+        "Status": 268,
+        "Work packages": 556
+      },
+      "sha256": "de977f2104c5816ea53064a8b101c53dda872fc50dd5fbabbaaa866215dc744d",
+      "skeleton": false,
+      "source_id": "01a24188-0d61-71f2-9ff8-da45bd74ae1f",
+      "verdict": "PASS"
+    },
+    {
+      "boilerplate": false,
+      "category": "change-control",
+      "facts_preserved": true,
+      "invented_uuids": [],
+      "missing_uuids": [],
+      "notes": "sha256 matches recover.json; all required headings present with >= 120 chars prose; no skeleton or boilerplate; 1 live UUID(s) preserved, no invented UUIDs",
+      "section_lengths": {
+        "Change requests": 353,
+        "Decisions": 319,
+        "Impact": 477
+      },
+      "sha256": "1263d2f692d724291efe41c81954182d86d65cb6f3a3061caf9f8643a356da70",
+      "skeleton": false,
+      "source_id": "01a24188-144f-702f-aa69-cdf2dcc277c2",
+      "verdict": "PASS"
+    },
+    {
+      "boilerplate": false,
+      "category": "compliance-review",
+      "facts_preserved": true,
+      "invented_uuids": [],
+      "missing_uuids": [],
+      "notes": "sha256 matches recover.json; all required headings present with >= 120 chars prose; no skeleton or boilerplate; 8 live UUID(s) preserved, no invented UUIDs",
+      "section_lengths": {
+        "Decision": 484,
+        "Findings": 1548,
+        "Relationship": 484,
+        "Waivers": 503
+      },
+      "sha256": "384a2f9ce2a2e6f707ebfbf10b6cb0813c1a45d4ea44eb34c2bc68e9a370b001",
+      "skeleton": false,
+      "source_id": "01a24188-17a4-77e5-8c0d-161769239a4c",
+      "verdict": "PASS"
+    },
+    {
+      "boilerplate": false,
+      "category": "evidence",
+      "facts_preserved": true,
+      "invented_uuids": [],
+      "missing_uuids": [],
+      "notes": "sha256 matches recover.json; all required headings present with >= 120 chars prose; no skeleton or boilerplate; 8 live UUID(s) preserved, no invented UUIDs. spot-read fully (evidence): authored prose preserves live facts; not a template stub",
+      "section_lengths": {
+        "Claim": 314,
+        "Evidence": 1060,
+        "Gap": 270,
+        "Links": 273,
+        "Verification": 408
+      },
+      "sha256": "0efee75b7d75b4f94fee8c3fc8ab9a23d01ae92f0b2b03053cf94e6d451f04df",
+      "skeleton": false,
+      "source_id": "01a24188-1e19-76fd-9bed-a9132e634f60",
+      "verdict": "PASS"
+    },
+    {
+      "boilerplate": false,
+      "category": "project-wbs",
+      "facts_preserved": true,
+      "invented_uuids": [],
+      "missing_uuids": [],
+      "notes": "sha256 matches recover.json; all required headings present with >= 120 chars prose; no skeleton or boilerplate; 1 live UUID(s) preserved, no invented UUIDs",
+      "section_lengths": {
+        "Acceptance": 513,
+        "Status": 272,
+        "Work packages": 562
+      },
+      "sha256": "38ce30eb7416a284238f579504ac3cdad644547e2e61a08a821bb122cbd62a20",
+      "skeleton": false,
+      "source_id": "01a24188-2469-7147-8e6d-00a85dc61afb",
+      "verdict": "PASS"
+    },
+    {
+      "boilerplate": false,
+      "category": "compliance-review",
+      "facts_preserved": true,
+      "invented_uuids": [],
+      "missing_uuids": [],
+      "notes": "sha256 matches recover.json; all required headings present with >= 120 chars prose; no skeleton or boilerplate; 3 live UUID(s) preserved, no invented UUIDs",
+      "section_lengths": {
+        "Decision": 484,
+        "Findings": 1362,
+        "Relationship": 479,
+        "Waivers": 503
+      },
+      "sha256": "93c2f3269bf20c2896dfbc24ecfffaa09d69a0f2ffb15201275ddbfa2fff9b1a",
+      "skeleton": false,
+      "source_id": "01a24188-2e03-7662-8087-b89d6b6a3c72",
+      "verdict": "PASS"
+    },
+    {
+      "boilerplate": false,
+      "category": "project-wbs",
+      "facts_preserved": true,
+      "invented_uuids": [],
+      "missing_uuids": [],
+      "notes": "sha256 matches recover.json; all required headings present with >= 120 chars prose; no skeleton or boilerplate; 1 live UUID(s) preserved, no invented UUIDs",
+      "section_lengths": {
+        "Acceptance": 493,
+        "Status": 267,
+        "Work packages": 544
+      },
+      "sha256": "75c704486178626e6572caddcaf155c4a7be234abe1b4afa274824c6fa9b2f6c",
+      "skeleton": false,
+      "source_id": "01a24188-38bb-7137-a8f0-fc63ebc32cf0",
+      "verdict": "PASS"
+    },
+    {
+      "boilerplate": false,
+      "category": "statement-of-architecture-work",
+      "facts_preserved": true,
+      "invented_uuids": [],
+      "missing_uuids": [],
+      "notes": "sha256 matches recover.json; all required headings present with >= 120 chars prose; no skeleton or boilerplate; 4 live UUID(s) preserved, no invented UUIDs. spot-read fully (statement-of-architecture-work): authored prose preserves live facts; not a template stub",
+      "section_lengths": {
+        "Acceptance criteria": 318,
+        "Assignment": 501,
+        "Contract": 484,
+        "Responsibilities": 326,
+        "Scope": 319
+      },
+      "sha256": "2b56ebfbac158627f48a924e9df0daba74ef94e5d1161e1ef40faec09a847db5",
+      "skeleton": false,
+      "source_id": "01a24188-3c1a-7459-ae6c-cc2bfd68dac3",
+      "verdict": "PASS"
+    },
+    {
+      "boilerplate": false,
+      "category": "change-control",
+      "facts_preserved": true,
+      "invented_uuids": [],
+      "missing_uuids": [],
+      "notes": "sha256 matches recover.json; all required headings present with >= 120 chars prose; no skeleton or boilerplate; 1 live UUID(s) preserved, no invented UUIDs",
+      "section_lengths": {
+        "Change requests": 343,
+        "Decisions": 314,
+        "Impact": 472
+      },
+      "sha256": "237f45a80f10c3f7f61935362c6357f5076fd35cda1d286e84b69a98108a1ab9",
+      "skeleton": false,
+      "source_id": "01a24188-3fe8-73a5-ac49-264c10526593",
+      "verdict": "PASS"
+    },
+    {
+      "boilerplate": false,
+      "category": "compliance-review",
+      "facts_preserved": true,
+      "invented_uuids": [],
+      "missing_uuids": [],
+      "notes": "sha256 matches recover.json; all required headings present with >= 120 chars prose; no skeleton or boilerplate; 3 live UUID(s) preserved, no invented UUIDs",
+      "section_lengths": {
+        "Decision": 484,
+        "Findings": 1547,
+        "Relationship": 479,
+        "Waivers": 503
+      },
+      "sha256": "a88a92ebfa1636d75235250186c35eefa67b44ac8b53fd4793c64796a183c514",
+      "skeleton": false,
+      "source_id": "01a24188-42cb-7668-8a10-e96db2d135b4",
+      "verdict": "PASS"
+    },
+    {
+      "boilerplate": false,
+      "category": "project-wbs",
+      "facts_preserved": true,
+      "invented_uuids": [],
+      "missing_uuids": [],
+      "notes": "sha256 matches recover.json; all required headings present with >= 120 chars prose; no skeleton or boilerplate; 1 live UUID(s) preserved, no invented UUIDs",
+      "section_lengths": {
+        "Acceptance": 479,
+        "Status": 267,
+        "Work packages": 604
+      },
+      "sha256": "48bb8e587620b6b7afb9927e4eec9be0fe4fb29957df6bb1aa3cae01fea72c0d",
+      "skeleton": false,
+      "source_id": "01a24188-4c97-776d-b254-7de663f5193a",
+      "verdict": "PASS"
+    },
+    {
+      "boilerplate": false,
+      "category": "statement-of-architecture-work",
+      "facts_preserved": true,
+      "invented_uuids": [],
+      "missing_uuids": [],
+      "notes": "sha256 matches recover.json; all required headings present with >= 120 chars prose; no skeleton or boilerplate; 5 live UUID(s) preserved, no invented UUIDs",
+      "section_lengths": {
+        "Acceptance criteria": 368,
+        "Assignment": 474,
+        "Contract": 466,
+        "Responsibilities": 326,
+        "Scope": 301
+      },
+      "sha256": "4f2e393998df835c648f3510b22db1c70918c417c41ec5f3b10535a41c92fb34",
+      "skeleton": false,
+      "source_id": "01a24188-4f92-77c3-a573-bc6be57368de",
+      "verdict": "PASS"
+    },
+    {
+      "boilerplate": false,
+      "category": "change-control",
+      "facts_preserved": true,
+      "invented_uuids": [],
+      "missing_uuids": [],
+      "notes": "sha256 matches recover.json; all required headings present with >= 120 chars prose; no skeleton or boilerplate; 1 live UUID(s) preserved, no invented UUIDs",
+      "section_lengths": {
+        "Change requests": 346,
+        "Decisions": 316,
+        "Impact": 474
+      },
+      "sha256": "6e2183ca3dd9742009a687b1d6ab90fabd63346e91dd5b9db414aa889454a50b",
+      "skeleton": false,
+      "source_id": "01a24188-5352-7196-86e3-65b635cff5b2",
+      "verdict": "PASS"
+    },
+    {
+      "boilerplate": false,
+      "category": "compliance-review",
+      "facts_preserved": true,
+      "invented_uuids": [],
+      "missing_uuids": [],
+      "notes": "sha256 matches recover.json; all required headings present with >= 120 chars prose; no skeleton or boilerplate; 2 live UUID(s) preserved, no invented UUIDs",
+      "section_lengths": {
+        "Decision": 484,
+        "Findings": 1547,
+        "Relationship": 480,
+        "Waivers": 503
+      },
+      "sha256": "c584500cab8b7c0d4a9eadaa5f3811d54859dc5676b1da203d50383ee66eddd6",
+      "skeleton": false,
+      "source_id": "01a24188-5781-742b-bbb1-4a6e078dc6c3",
+      "verdict": "PASS"
+    },
+    {
+      "boilerplate": false,
+      "category": "project-wbs",
+      "facts_preserved": true,
+      "invented_uuids": [],
+      "missing_uuids": [],
+      "notes": "sha256 matches recover.json; all required headings present with >= 120 chars prose; no skeleton or boilerplate; 1 live UUID(s) preserved, no invented UUIDs",
+      "section_lengths": {
+        "Acceptance": 485,
+        "Status": 268,
+        "Work packages": 628
+      },
+      "sha256": "02a65ad8df3a68b6cf4746c5565c840e80596562bf6130f3f158406091480902",
+      "skeleton": false,
+      "source_id": "01a24188-6345-77de-a41e-3ba979708c68",
+      "verdict": "PASS"
+    },
+    {
+      "boilerplate": false,
+      "category": "compliance-review",
+      "facts_preserved": true,
+      "invented_uuids": [],
+      "missing_uuids": [],
+      "notes": "sha256 matches recover.json; all required headings present with >= 120 chars prose; no skeleton or boilerplate; 10 live UUID(s) preserved, no invented UUIDs",
+      "section_lengths": {
+        "Decision": 484,
+        "Findings": 1548,
+        "Relationship": 480,
+        "Waivers": 503
+      },
+      "sha256": "a412aad007c375ad90ee777fce4eab3230f21cead3a3b78081c2c8615a13827c",
+      "skeleton": false,
+      "source_id": "01a24188-6a91-71fc-a7bd-b8305427d019",
+      "verdict": "PASS"
+    },
+    {
+      "boilerplate": false,
+      "category": "change-control",
+      "facts_preserved": true,
+      "invented_uuids": [],
+      "missing_uuids": [],
+      "notes": "sha256 matches recover.json; all required headings present with >= 120 chars prose; no skeleton or boilerplate; 1 live UUID(s) preserved, no invented UUIDs",
+      "section_lengths": {
+        "Change requests": 343,
+        "Decisions": 314,
+        "Impact": 472
+      },
+      "sha256": "ab9d48ebc9fc600de900ea03fa06464033616f6b2ca908f5b5b8a83fc78d624a",
+      "skeleton": false,
+      "source_id": "01a24188-768f-74b3-a09c-860a666c4c0c",
+      "verdict": "PASS"
+    },
+    {
+      "boilerplate": false,
+      "category": "compliance-review",
+      "facts_preserved": true,
+      "invented_uuids": [],
+      "missing_uuids": [],
+      "notes": "sha256 matches recover.json; all required headings present with >= 120 chars prose; no skeleton or boilerplate; 2 live UUID(s) preserved, no invented UUIDs",
+      "section_lengths": {
+        "Decision": 484,
+        "Findings": 932,
+        "Relationship": 479,
+        "Waivers": 503
+      },
+      "sha256": "468f09a4a0c4185ac99ed9f7e9a76c239d3c468efafce78df7c8147df62fc4e1",
+      "skeleton": false,
+      "source_id": "01a24188-7998-72e5-a5ca-a22965b07a1a",
+      "verdict": "PASS"
+    },
+    {
+      "boilerplate": false,
+      "category": "project-wbs",
+      "facts_preserved": true,
+      "invented_uuids": [],
+      "missing_uuids": [],
+      "notes": "sha256 matches recover.json; all required headings present with >= 120 chars prose; no skeleton or boilerplate; 1 live UUID(s) preserved, no invented UUIDs",
+      "section_lengths": {
+        "Acceptance": 479,
+        "Status": 267,
+        "Work packages": 506
+      },
+      "sha256": "c2dda070e570e1b09e987a63fd2d0ac2172ed6cf5d2dc870edfd33109778a225",
+      "skeleton": false,
+      "source_id": "01a24188-83c4-76fe-b17d-c8b30e2a0d56",
+      "verdict": "PASS"
+    },
+    {
+      "boilerplate": false,
+      "category": "statement-of-architecture-work",
+      "facts_preserved": true,
+      "invented_uuids": [],
+      "missing_uuids": [],
+      "notes": "sha256 matches recover.json; all required headings present with >= 120 chars prose; no skeleton or boilerplate; 7 live UUID(s) preserved, no invented UUIDs",
+      "section_lengths": {
+        "Acceptance criteria": 473,
+        "Assignment": 489,
+        "Contract": 476,
+        "Responsibilities": 326,
+        "Scope": 306
+      },
+      "sha256": "7908866e74a798a370f94b4d93b7531aedc052c1726bd6829ad622bdee4bde1a",
+      "skeleton": false,
+      "source_id": "01a24188-86f6-74fa-bb3e-9faa4002e631",
+      "verdict": "PASS"
+    },
+    {
+      "boilerplate": false,
+      "category": "project-brief",
+      "facts_preserved": true,
+      "invented_uuids": [],
+      "missing_uuids": [],
+      "notes": "sha256 matches recover.json; all required headings present with >= 120 chars prose; no skeleton or boilerplate; 0 live UUID(s) preserved, no invented UUIDs. spot-read fully (project-brief): authored prose preserves live facts; not a template stub",
+      "section_lengths": {
+        "Acceptance": 247,
+        "Boundary": 167,
+        "Capabilities": 182,
+        "Dependencies": 248,
+        "Inception units": 256,
+        "Outcome": 268,
+        "Plan": 193,
+        "Reuse sources": 254
+      },
+      "sha256": "2d4858ccbc2c714b3eb065bbfca1e74a7491014891061ee62fb986844af4d26c",
+      "skeleton": false,
+      "source_id": "01a24191-dae8-7051-a352-d05814d1e4bc",
+      "verdict": "PASS"
+    },
+    {
+      "boilerplate": false,
+      "category": "architecture-artifact-instance",
+      "facts_preserved": true,
+      "invented_uuids": [],
+      "missing_uuids": [],
+      "notes": "sha256 matches recover.json; all required headings present with >= 120 chars prose; no skeleton or boilerplate; 2 live UUID(s) preserved, no invented UUIDs. spot-read fully (architecture-artifact-instance): authored prose preserves live facts and the full 24-step table; not a template stub",
+      "section_lengths": {
+        "Document": 423,
+        "Entries": 2085,
+        "Links": 420,
+        "Metadata": 729
+      },
+      "sha256": "e95e123df831f2002e36dcb87d7a89dae41a092885e25bc790cc312504b54eda",
+      "skeleton": false,
+      "source_id": "01a24d1d-b726-74b2-b2cc-5ecca3ec9524",
+      "verdict": "PASS"
+    },
+    {
+      "boilerplate": false,
+      "category": "architecture-artifact-instance",
+      "facts_preserved": true,
+      "invented_uuids": [],
+      "missing_uuids": [],
+      "notes": "sha256 matches recover.json; all required headings present with >= 120 chars prose; no skeleton or boilerplate; 1 live UUID(s) preserved, no invented UUIDs",
+      "section_lengths": {
+        "Document": 430,
+        "Entries": 1044,
+        "Links": 330,
+        "Metadata": 657
+      },
+      "sha256": "e2957ea3c1f4dea3869b2325d30f0dbc6035dbdd1d97f4d07379d164624f58e3",
+      "skeleton": false,
+      "source_id": "01a24d55-52ed-7516-8d0c-83b0f47ecad8",
+      "verdict": "PASS"
+    },
+    {
+      "boilerplate": false,
+      "category": "architecture-artifact-instance",
+      "facts_preserved": true,
+      "invented_uuids": [],
+      "missing_uuids": [],
+      "notes": "sha256 matches recover.json; all required headings present with >= 120 chars prose; no skeleton or boilerplate; 1 live UUID(s) preserved, no invented UUIDs",
+      "section_lengths": {
+        "Document": 426,
+        "Entries": 752,
+        "Links": 328,
+        "Metadata": 651
+      },
+      "sha256": "6aeead91622166fba7724d2d25ceb9190724da080bbbec933cebcfee25aaf363",
+      "skeleton": false,
+      "source_id": "01a24d56-974b-7167-9145-268fec0ae3f9",
+      "verdict": "PASS"
+    },
+    {
+      "boilerplate": false,
+      "category": "architecture-artifact-instance",
+      "facts_preserved": true,
+      "invented_uuids": [],
+      "missing_uuids": [],
+      "notes": "sha256 matches recover.json; all required headings present with >= 120 chars prose; no skeleton or boilerplate; 1 live UUID(s) preserved, no invented UUIDs",
+      "section_lengths": {
+        "Document": 422,
+        "Entries": 703,
+        "Links": 326,
+        "Metadata": 645
+      },
+      "sha256": "629802e61fa729dedaf0af10d896b3a7516d877189a8a061e58e5887da667744",
+      "skeleton": false,
+      "source_id": "01a24d57-3d59-73a1-844a-4dde1c7108ff",
+      "verdict": "PASS"
+    },
+    {
+      "boilerplate": false,
+      "category": "architecture-artifact-instance",
+      "facts_preserved": true,
+      "invented_uuids": [],
+      "missing_uuids": [],
+      "notes": "sha256 matches recover.json; all required headings present with >= 120 chars prose; no skeleton or boilerplate; 1 live UUID(s) preserved, no invented UUIDs",
+      "section_lengths": {
+        "Document": 428,
+        "Entries": 659,
+        "Links": 329,
+        "Metadata": 654
+      },
+      "sha256": "f0c201560de9363c115fa96ab387abe1217e629f1e78135e1b0d5d339dedc5cf",
+      "skeleton": false,
+      "source_id": "01a24d57-e0e5-755a-844e-24fbdecb9577",
+      "verdict": "PASS"
+    },
+    {
+      "boilerplate": false,
+      "category": "architecture-artifact-instance",
+      "facts_preserved": true,
+      "invented_uuids": [],
+      "missing_uuids": [],
+      "notes": "sha256 matches recover.json; all required headings present with >= 120 chars prose; no skeleton or boilerplate; 2 live UUID(s) preserved, no invented UUIDs",
+      "section_lengths": {
+        "Document": 405,
+        "Entries": 2137,
+        "Links": 402,
+        "Metadata": 704
+      },
+      "sha256": "14cf235a08c6abee73c19d8fd41dae3b6fa0f4e896b7571cc774c24cf1cdddc0",
+      "skeleton": false,
+      "source_id": "01a24d76-aac2-700d-a2e7-8493c5835cbd",
+      "verdict": "PASS"
+    },
+    {
+      "boilerplate": false,
+      "category": "architecture-artifact-instance",
+      "facts_preserved": true,
+      "invented_uuids": [],
+      "missing_uuids": [],
+      "notes": "sha256 matches recover.json; all required headings present with >= 120 chars prose; no skeleton or boilerplate; 2 live UUID(s) preserved, no invented UUIDs",
+      "section_lengths": {
+        "Document": 427,
+        "Entries": 2450,
+        "Links": 420,
+        "Metadata": 735
+      },
+      "sha256": "03c30fb8b3c55da46a1798773e5fd13de581f333db425e095358d59df93e869d",
+      "skeleton": false,
+      "source_id": "01a24d7b-9174-7249-80a0-ec7332f37e62",
+      "verdict": "PASS"
+    },
+    {
+      "boilerplate": false,
+      "category": "architecture-artifact-instance",
+      "facts_preserved": true,
+      "invented_uuids": [],
+      "missing_uuids": [],
+      "notes": "sha256 matches recover.json; all required headings present with >= 120 chars prose; no skeleton or boilerplate; 2 live UUID(s) preserved, no invented UUIDs",
+      "section_lengths": {
+        "Document": 427,
+        "Entries": 2450,
+        "Links": 420,
+        "Metadata": 735
+      },
+      "sha256": "03c30fb8b3c55da46a1798773e5fd13de581f333db425e095358d59df93e869d",
+      "skeleton": false,
+      "source_id": "01a24d82-8a5a-71a5-9561-8a6feddf052e",
+      "verdict": "PASS"
+    },
+    {
+      "boilerplate": false,
+      "category": "architecture-artifact-instance",
+      "facts_preserved": true,
+      "invented_uuids": [],
+      "missing_uuids": [],
+      "notes": "sha256 matches recover.json; all required headings present with >= 120 chars prose; no skeleton or boilerplate; 1 live UUID(s) preserved, no invented UUIDs",
+      "section_lengths": {
+        "Document": 430,
+        "Entries": 1044,
+        "Links": 330,
+        "Metadata": 657
+      },
+      "sha256": "aa928c20112855a8d561b12437dd8e10738d8a9feef4dc5acb07c24317029791",
+      "skeleton": false,
+      "source_id": "01a24db2-edfc-7171-8601-74db32c90ee3",
+      "verdict": "PASS"
+    },
+    {
+      "boilerplate": false,
+      "category": "architecture-artifact-instance",
+      "facts_preserved": true,
+      "invented_uuids": [],
+      "missing_uuids": [],
+      "notes": "sha256 matches recover.json; all required headings present with >= 120 chars prose; no skeleton or boilerplate; 1 live UUID(s) preserved, no invented UUIDs",
+      "section_lengths": {
+        "Document": 426,
+        "Entries": 752,
+        "Links": 328,
+        "Metadata": 651
+      },
+      "sha256": "af4cd5854bf008093907d65a989fde54f63b06f55402658e30ace9ac0ed99e00",
+      "skeleton": false,
+      "source_id": "01a24db3-adac-72de-84ec-6c0b512c77f6",
+      "verdict": "PASS"
+    },
+    {
+      "boilerplate": false,
+      "category": "architecture-artifact-instance",
+      "facts_preserved": true,
+      "invented_uuids": [],
+      "missing_uuids": [],
+      "notes": "sha256 matches recover.json; all required headings present with >= 120 chars prose; no skeleton or boilerplate; 1 live UUID(s) preserved, no invented UUIDs",
+      "section_lengths": {
+        "Document": 422,
+        "Entries": 703,
+        "Links": 326,
+        "Metadata": 645
+      },
+      "sha256": "55654a0a05ec96cd20832725e57782df420e48fc1c908613e1ba379c01cf0020",
+      "skeleton": false,
+      "source_id": "01a24db4-7092-7653-a395-a8a85aa38d23",
+      "verdict": "PASS"
+    },
+    {
+      "boilerplate": false,
+      "category": "architecture-artifact-instance",
+      "facts_preserved": true,
+      "invented_uuids": [],
+      "missing_uuids": [],
+      "notes": "sha256 matches recover.json; all required headings present with >= 120 chars prose; no skeleton or boilerplate; 1 live UUID(s) preserved, no invented UUIDs",
+      "section_lengths": {
+        "Document": 428,
+        "Entries": 659,
+        "Links": 329,
+        "Metadata": 654
+      },
+      "sha256": "8991bc9e92c1a95e2352fc498c85a3ee02323ba893a2e68c8ba1e34bfe510541",
+      "skeleton": false,
+      "source_id": "01a24db5-3902-7629-ad3b-2ed56b1fb23a",
+      "verdict": "PASS"
+    },
+    {
+      "boilerplate": false,
+      "category": "architecture-artifact-instance",
+      "facts_preserved": true,
+      "invented_uuids": [],
+      "missing_uuids": [],
+      "notes": "sha256 matches recover.json; all required headings present with >= 120 chars prose; no skeleton or boilerplate; 2 live UUID(s) preserved, no invented UUIDs",
+      "section_lengths": {
+        "Document": 430,
+        "Entries": 1077,
+        "Links": 330,
+        "Metadata": 740
+      },
+      "sha256": "bdf7b6cd0a4b1d23af9eb7b207a2d86c633af7ad0ea45c4cd89aa1f210a12c04",
+      "skeleton": false,
+      "source_id": "01a24dc1-01ee-7744-954c-f8cf5a560403",
+      "verdict": "PASS"
+    },
+    {
+      "boilerplate": false,
+      "category": "architecture-artifact-instance",
+      "facts_preserved": true,
+      "invented_uuids": [],
+      "missing_uuids": [],
+      "notes": "sha256 matches recover.json; all required headings present with >= 120 chars prose; no skeleton or boilerplate; 2 live UUID(s) preserved, no invented UUIDs",
+      "section_lengths": {
+        "Document": 426,
+        "Entries": 770,
+        "Links": 328,
+        "Metadata": 734
+      },
+      "sha256": "eac4608ec72f983fa0929e349a8a84be439bc2fea6d901b581a8d4c888da89d2",
+      "skeleton": false,
+      "source_id": "01a24dc1-a483-704b-abf2-4c42b7b9321c",
+      "verdict": "PASS"
+    },
+    {
+      "boilerplate": false,
+      "category": "architecture-artifact-instance",
+      "facts_preserved": true,
+      "invented_uuids": [],
+      "missing_uuids": [],
+      "notes": "sha256 matches recover.json; all required headings present with >= 120 chars prose; no skeleton or boilerplate; 2 live UUID(s) preserved, no invented UUIDs",
+      "section_lengths": {
+        "Document": 422,
+        "Entries": 724,
+        "Links": 326,
+        "Metadata": 728
+      },
+      "sha256": "face73c1bba46f995c41c4737f50f52db7e250e2a1f804e3b2d18752c4a5df13",
+      "skeleton": false,
+      "source_id": "01a24dc2-47d1-7050-9b78-218126e015c2",
+      "verdict": "PASS"
+    },
+    {
+      "boilerplate": false,
+      "category": "architecture-artifact-instance",
+      "facts_preserved": true,
+      "invented_uuids": [],
+      "missing_uuids": [],
+      "notes": "sha256 matches recover.json; all required headings present with >= 120 chars prose; no skeleton or boilerplate; 2 live UUID(s) preserved, no invented UUIDs",
+      "section_lengths": {
+        "Document": 428,
+        "Entries": 674,
+        "Links": 329,
+        "Metadata": 737
+      },
+      "sha256": "a11cc753e91f8e2deb2c298c9af06f42e4c32df08fd9ba0494852c1f80255891",
+      "skeleton": false,
+      "source_id": "01a24dc2-ed31-7016-9121-0e75d512d45e",
+      "verdict": "PASS"
+    },
+    {
+      "boilerplate": false,
+      "category": "architecture-artifact-instance",
+      "facts_preserved": true,
+      "invented_uuids": [],
+      "missing_uuids": [],
+      "notes": "sha256 matches recover.json; all required headings present with >= 120 chars prose; no skeleton or boilerplate; 3 live UUID(s) preserved, no invented UUIDs",
+      "section_lengths": {
+        "Document": 423,
+        "Entries": 2085,
+        "Links": 420,
+        "Metadata": 812
+      },
+      "sha256": "1daf3a8b3933db293ce0b28c5782820923cc2c7261af07ed2c04c4dcda32f606",
+      "skeleton": false,
+      "source_id": "01a2521f-1062-76bb-a714-f8ee36b96846",
+      "verdict": "PASS"
+    }
+  ],
+  "schema": "authoring-validation/v1",
+  "validator": "fresh general-purpose validator agent (batch-05, separate from the authoring agents)"
+}

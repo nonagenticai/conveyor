@@ -42,7 +42,9 @@ use sqlx::PgPool;
 use uuid::Uuid;
 
 use crate::registry::Registry;
-use crate::spec::{ActionKind, Effect, FieldError, HandlerRef, Tenancy, validate_input};
+use crate::spec::{
+    ActionKind, Effect, FieldError, HandlerRef, Tenancy, ceiling_permits, validate_input,
+};
 use crate::views::InvocationResponse;
 
 /// The invocation depth at which a call chain is refused (S04 trap 6).
@@ -1100,7 +1102,7 @@ pub async fn invoke_bound(
 ) -> Result<InvokeOutcome, ActionError> {
     let spec = resolve_action(pool, registry, tenant, &request.action).await?;
     if let Some(ceiling) = binding_ceiling(binding_meta)?
-        && spec.effect.rank() > ceiling.rank()
+        && !ceiling_permits(ceiling, spec.effect)
     {
         return Err(ActionError::new(
             403,

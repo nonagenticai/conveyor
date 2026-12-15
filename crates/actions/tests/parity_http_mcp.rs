@@ -604,6 +604,68 @@ async fn seed_project(pg: &support::Pg, ctx: &Ctx) -> Uuid {
     .await
 }
 
+/// A project prepared for `projects.execute` (#2609): its board, the intake/active lanes and
+/// the `project_start_request_analysis` start card the seam starts the tenant's published start
+/// process on.
+async fn seed_execute_project(pg: &support::Pg, ctx: &Ctx) -> Uuid {
+    let key = format!("PX-{}", Uuid::now_v7().simple());
+    scoped(pg, ctx, async |conn| {
+        let project: Uuid = sqlx::query_scalar(
+            "INSERT INTO project (tenant_id, key, name) VALUES ($1, $2, 'Prepared execute') \
+             RETURNING id",
+        )
+        .bind(ctx.tenant_id)
+        .bind(key)
+        .fetch_one(&mut *conn)
+        .await
+        .expect("prepared execute project");
+        let board: Uuid = sqlx::query_scalar(
+            "INSERT INTO board (tenant_id, project_id, name, position)
+             VALUES ($1, $2, 'Board', 0) RETURNING id",
+        )
+        .bind(ctx.tenant_id)
+        .bind(project)
+        .fetch_one(&mut *conn)
+        .await
+        .expect("prepared execute board");
+        let intake: Uuid = sqlx::query_scalar(
+            "INSERT INTO list (tenant_id, board_id, name, position, kind)
+             VALUES ($1, $2, 'Intake', 0, 'intake') RETURNING id",
+        )
+        .bind(ctx.tenant_id)
+        .bind(board)
+        .fetch_one(&mut *conn)
+        .await
+        .expect("prepared execute intake");
+        sqlx::query(
+            "INSERT INTO list (tenant_id, board_id, name, position, kind)
+             VALUES ($1, $2, 'Active', 1, 'active')",
+        )
+        .bind(ctx.tenant_id)
+        .bind(board)
+        .execute(&mut *conn)
+        .await
+        .expect("prepared execute active");
+        sqlx::query(
+            "INSERT INTO card (tenant_id, board_id, list_id, card_type_id, name, description,
+                               position, meta)
+             SELECT $1, l.board_id, l.id, t.id, 'Project start request analysis', '', 0,
+                    '{}'::jsonb
+               FROM list l
+               JOIN card_type t ON t.tenant_id = l.tenant_id
+              WHERE l.tenant_id = $1 AND l.id = $2
+                AND t.code = 'project_start_request_analysis'",
+        )
+        .bind(ctx.tenant_id)
+        .bind(intake)
+        .execute(&mut *conn)
+        .await
+        .expect("prepared execute start card");
+        project
+    })
+    .await
+}
+
 /// A chartered development project for the `development_projects.*` samples (T6, #80).
 ///
 /// Each round gets its own project + charter, and the implementer is the fixture's alice (a
@@ -3640,7 +3702,11 @@ async fn prepare(sample: &Sample, pg: &support::Pg, ctx: &Ctx) {
                 ctx.push(sample.name, finding_id);
             }
         }
-        "projects.close" | "projects.execute" | "projects.update" => {
+        "projects.execute" => {
+            let id = seed_execute_project(pg, ctx).await;
+            ctx.push(sample.name, id);
+        }
+        "projects.close" | "projects.update" => {
             let id = seed_project(pg, ctx).await;
             ctx.push(sample.name, id);
         }
@@ -10729,6 +10795,9 @@ fn every_registered_action_returns_the_same_body_over_http_and_mcp() {
     .await;
 
     let (project_id, board_id, lanes, anchor_card) = board_fixture(&running, &pg).await;
+    // #2609: `projects.execute` starts the tenant's published start process; give the tenant
+    // one so the task-capable sample exercises a real start on both transports.
+    support::publish_start_process(&running, "dev:alice").await;
 
     // S08's portfolio actions validate codes against the tenant's catalogue: a
     // `deliverable_kind`, a `milestone_kind` and a `capability`. `seed::catalogue` seeds the

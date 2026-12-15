@@ -225,10 +225,11 @@ pub struct ProjectUpdateIn {
     pub meta: Option<Value>,
 }
 
-/// `projects.execute` — start (or re-attach to) the project's durable execution task.
+/// `projects.execute` — start (or re-attach to) the project's start-process run on its start
+/// card (#2609).
 ///
 /// The action is S06c's task *start*: over `/mcp` it returns `resultType:"task"` whose task id
-/// is the run it created. Over HTTP it returns the run itself.
+/// is the start-card run it started (or re-attached to). Over HTTP it returns the run itself.
 #[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
 pub struct ProjectExecuteIn {
     /// The project to execute.

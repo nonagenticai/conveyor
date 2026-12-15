@@ -24,6 +24,7 @@ python3 scripts/check-skills.py --check          # when the diff touches .claude
 Then run exactly one of, from the worktree:
 
 - `bash scripts/ci/gate-affected.sh` — the diff-scoped pre-PR gate, any code/docs diff;
+  `GATE_AFFECTED_REMOTE=m1 bash scripts/ci/gate-affected.sh` runs the same gate on m1 over tailnet;
 - `~/.claude/scripts/cargo-guard.py test|clippy <args>` — the exact failing test or the lint;
 - the issue's own `Verify:` command, verbatim.
 

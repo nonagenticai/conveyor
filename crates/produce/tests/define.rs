@@ -74,6 +74,7 @@ fn phase(id: &str, action: &str) -> Phase {
         action: action.to_owned(),
         params: json!({}),
         when: None,
+        procedure_key: None,
     }
 }
 
@@ -125,6 +126,12 @@ fn every_committed_blueprint_compiles_and_publishes() {
                     )
                 });
             assert_eq!(node.id, phase.id);
+            assert!(
+                phase.procedure_key.is_none(),
+                "{}: committed phase {} binds an uninstalled procedure",
+                blueprint.key,
+                phase.id
+            );
             assert_eq!(node.kind, NodeKindTag::Action);
             assert_eq!(node.action.as_deref(), Some(phase.action.as_str()));
             // An empty-params phase carries the caller's whole input; a phase with committed
@@ -139,6 +146,8 @@ fn every_committed_blueprint_compiles_and_publishes() {
                 json!(format!("{{{{ run.inputs.phases.{} }}}}", phase.id))
             };
             assert_eq!(node.input_template, Some(expected), "{}", phase.id);
+            assert!(node.procedure_key.is_none(), "{}", phase.id);
+            assert!(node.inputs.is_none(), "{}", phase.id);
             assert!(node.scenario_keys.is_empty());
         }
         // Serial edges: n-1, each pairing consecutive selected nodes.
@@ -257,6 +266,7 @@ fn committed_params_become_the_literal_template() {
         action: "produce.script".to_owned(),
         params: json!({"duration_s": 30}),
         when: None,
+        procedure_key: None,
     };
     let pinned_blueprint = blueprint("pinned", vec![pinned]);
     let definition = define::build(&pinned_blueprint, &BTreeMap::new())
@@ -285,6 +295,7 @@ fn a_templated_phase_requires_and_carries_the_caller_input() {
             "session": "{{ run.inputs.phases.site_capture.session }}",
         }),
         when: None,
+        procedure_key: None,
     };
     let capture_blueprint = blueprint("generic", vec![capture]);
 
@@ -315,6 +326,63 @@ fn a_templated_phase_requires_and_carries_the_caller_input() {
 }
 
 #[test]
+fn a_bound_phase_compiles_to_a_procedure_step() {
+    let bound = Phase {
+        id: "brief".to_owned(),
+        action: "produce.brief".to_owned(),
+        params: json!({}),
+        when: None,
+        procedure_key: Some("merqi.produce.authoring".to_owned()),
+    };
+    let unbound = Phase {
+        id: "render".to_owned(),
+        action: "media.compile_video".to_owned(),
+        params: json!({}),
+        when: None,
+        procedure_key: None,
+    };
+    let mixed = blueprint("mixed", vec![bound, unbound]);
+    let inputs = one_input_per_phase(&mixed);
+    let definition = define::build(&mixed, &inputs).expect("the mixed blueprint compiles");
+
+    let brief = &definition.nodes[0];
+    assert_eq!(brief.id, "brief");
+    assert_eq!(brief.kind, NodeKindTag::Procedure);
+    assert_eq!(
+        brief.procedure_key.as_deref(),
+        Some("merqi.produce.authoring")
+    );
+    assert_eq!(brief.inputs, Some(json!("{{ run.inputs.phases.brief }}")));
+    assert!(brief.action.is_none());
+    assert!(brief.input_template.is_none());
+
+    let render = &definition.nodes[1];
+    assert_eq!(render.id, "render");
+    assert_eq!(render.kind, NodeKindTag::Action);
+    assert_eq!(render.action.as_deref(), Some("media.compile_video"));
+    assert_eq!(
+        render.input_template,
+        Some(json!("{{ run.inputs.phases.render }}"))
+    );
+    assert!(render.procedure_key.is_none());
+    assert!(render.inputs.is_none());
+
+    assert_eq!(definition.edges.len(), 1);
+    assert_eq!(definition.edges[0].from, "brief");
+    assert_eq!(definition.edges[0].to, "render");
+
+    // The bound procedure key is accepted by publish validation once it is published.
+    let facts = registry_facts();
+    let procedures = vec!["merqi.produce.authoring".to_owned()];
+    let publish_facts = PublishFacts {
+        actions: &facts,
+        procedures: &procedures,
+        gates: &[],
+    };
+    validate_publish(&definition, &publish_facts).expect("the bound procedure is published");
+}
+
+#[test]
 fn an_empty_blueprint_is_refused() {
     let empty = blueprint("empty", Vec::new());
     let error = define::build(&empty, &BTreeMap::new()).expect_err("no phases is not a run");
@@ -328,6 +396,7 @@ fn a_when_false_phase_is_omitted_and_its_input_is_ignored() {
         action: "media.compile_video".to_owned(),
         params: json!({"duration_s": 30}),
         when: Some(knob_eq("scope", "include_llm", json!(true))),
+        procedure_key: None,
     };
     let guarded = blueprint(
         "guarded",
@@ -382,6 +451,7 @@ fn a_when_true_phase_is_kept_and_edges_stay_consecutive() {
                 action: "media.compile_video".to_owned(),
                 params: json!({}),
                 when: Some(knob_eq("scope", "include_llm", json!(true))),
+                procedure_key: None,
             },
             phase("ends", "media.thumbnail"),
         ],
@@ -433,6 +503,7 @@ fn an_invalid_when_predicate_is_refused_with_a_typed_error() {
             action: "produce.script".to_owned(),
             params: json!({}),
             when: Some(invalid),
+            procedure_key: None,
         }],
     );
     let mut inputs = BTreeMap::new();
@@ -470,6 +541,7 @@ fn a_when_guard_that_cannot_be_evaluated_is_refused() {
             action: "produce.script".to_owned(),
             params: json!({}),
             when: Some(when),
+            procedure_key: None,
         }],
     );
     let mut inputs = BTreeMap::new();
@@ -504,6 +576,7 @@ fn zero_selected_phases_is_refused() {
             action: "produce.script".to_owned(),
             params: json!({}),
             when: Some(knob_eq("outline", "include_llm", json!(true))),
+            procedure_key: None,
         }],
     );
     let mut inputs = BTreeMap::new();
@@ -528,6 +601,7 @@ fn build_all_keeps_guarded_phases_for_publish_validation() {
                 action: "media.compile_video".to_owned(),
                 params: json!({}),
                 when: Some(knob_eq("outline", "include_llm", json!(true))),
+                procedure_key: None,
             },
         ],
     );
@@ -617,6 +691,7 @@ fn step_numbering_is_over_selected_nodes_and_node_output_templates_resolve() {
                 action: "media.compile_video".to_owned(),
                 params: json!({}),
                 when: Some(knob_eq("first", "generate_video", json!(true))),
+                procedure_key: None,
             },
             Phase {
                 id: "third".to_owned(),
@@ -626,6 +701,7 @@ fn step_numbering_is_over_selected_nodes_and_node_output_templates_resolve() {
                     "by_node": "{{ nodes.first.output }}",
                 }),
                 when: None,
+                procedure_key: None,
             },
         ],
     );

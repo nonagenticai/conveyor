@@ -138,6 +138,13 @@ pub use runner::{
     Status,
 };
 
+// Wave 2 (#2579): the effect scale and binding ceiling, the role/scope-authorisation table
+// and the WIP slot arithmetic live in the dependency-free leaf so the proof extractor can
+// translate them. `conveyor-auth` and `conveyor-actions` re-export the same public paths.
+pub use conveyor_proof_core::{
+    Effect, Role, Scope, WipLimit, WipSlots, ceiling_permits, wip_slots,
+};
+
 pub use chrono::{DateTime, Utc};
 pub use uuid::Uuid;
 
@@ -146,3 +153,124 @@ pub use uuid::Uuid;
 /// A lease test is always `lease_expires_at < now()` evaluated by Postgres, never against a
 /// Rust clock (data-arch §8 trap 6); this type only carries the value.
 pub type Timestamp = DateTime<Utc>;
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use proptest::prelude::*;
+
+    /// The old inline `wip_pull` formula as the equivalence oracle. `checked_sub` is identical
+    /// to `i64::from(cap) - busy` for every count a `COUNT(*)` can produce and clamps an
+    /// impossible overflowing `busy` to zero slots instead of panicking in the test.
+    fn legacy_wip_slots(limit: Option<i32>, busy: i64) -> i64 {
+        match limit {
+            None => i64::MAX,
+            Some(cap) => i64::from(cap)
+                .checked_sub(busy)
+                .map_or(0, |left| left.max(0)),
+        }
+    }
+
+    /// The conversion the `wip.pull` handler applies before calling the pure leaf.
+    fn leaf_wip_slots(limit: Option<i32>, busy: i64) -> i64 {
+        match wip_slots(
+            match limit {
+                None => WipLimit::Unlimited,
+                Some(cap) => WipLimit::Capped(u32::try_from(cap.max(0)).unwrap_or(u32::MAX)),
+            },
+            u32::try_from(busy).unwrap_or(u32::MAX),
+        ) {
+            WipSlots::Unlimited => i64::MAX,
+            WipSlots::Remaining(remaining) => i64::from(remaining),
+        }
+    }
+
+    #[test]
+    fn the_effect_ceiling_permits_exactly_the_effects_at_or_below_its_rank() {
+        let order = [
+            Effect::Read,
+            Effect::Write,
+            Effect::Spend,
+            Effect::Destructive,
+        ];
+        assert_eq!(
+            order.iter().map(|effect| effect.rank()).collect::<Vec<_>>(),
+            vec![0, 1, 2, 3],
+            "read < write < spend < destructive"
+        );
+        for (ceiling_rank, ceiling) in order.iter().enumerate() {
+            for (requested_rank, requested) in order.iter().enumerate() {
+                assert_eq!(
+                    ceiling_permits(*ceiling, *requested),
+                    requested_rank <= ceiling_rank,
+                    "ceiling {ceiling:?} requested {requested:?}"
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn wip_slots_matches_the_legacy_formula_edge_by_edge() {
+        let caps = [
+            None,
+            Some(-5),
+            Some(-1),
+            Some(0),
+            Some(1),
+            Some(2),
+            Some(10),
+            Some(200),
+            Some(i32::MAX),
+        ];
+        let busy_values = [
+            0i64,
+            1,
+            2,
+            9,
+            10,
+            11,
+            199,
+            200,
+            201,
+            i64::from(i32::MAX),
+            i64::from(u32::MAX) + 1,
+            i64::MAX,
+        ];
+        for cap in caps {
+            for busy in busy_values {
+                assert_eq!(
+                    leaf_wip_slots(cap, busy),
+                    legacy_wip_slots(cap, busy),
+                    "cap={cap:?} busy={busy}"
+                );
+            }
+        }
+        for cap in -8..=64i32 {
+            for busy in 0..=80i64 {
+                assert_eq!(
+                    leaf_wip_slots(Some(cap), busy),
+                    legacy_wip_slots(Some(cap), busy),
+                    "cap={cap} busy={busy}"
+                );
+            }
+        }
+    }
+
+    proptest! {
+        #![proptest_config(ProptestConfig::with_cases(256))]
+
+        #[test]
+        fn wip_slots_matches_the_legacy_formula_for_every_cap_and_busy_count(
+            cap in any::<i32>(),
+            busy in 0i64..=i64::MAX,
+        ) {
+            prop_assert_eq!(
+                leaf_wip_slots(Some(cap), busy),
+                legacy_wip_slots(Some(cap), busy),
+                "cap={} busy={}",
+                cap,
+                busy
+            );
+        }
+    }
+}
