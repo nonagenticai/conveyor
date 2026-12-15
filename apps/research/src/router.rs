@@ -71,10 +71,10 @@ pub struct Config {
     /// Parsed from `MAX_RESPONSE_BYTES`.
     pub max_response_bytes: usize,
     /// Primary search endpoint used by `POST /api/search` (env
-    /// `SEARCH_BASE_URL`, default Bing HTML); receives a form-encoded `q`.
+    /// `SEARCH_BASE_URL`, default Seznam HTML); receives `q` and `lang=en`.
     pub search_base_url: String,
     /// Fallback search endpoint used when the primary fails (env
-    /// `SEARCH_FALLBACK_URL`, default DuckDuckGo HTML).
+    /// `SEARCH_FALLBACK_URL`, default Mwmbl JSON API); receives `s`.
     pub search_fallback_url: String,
     pub service_name: String,
     pub version: String,
@@ -280,7 +280,7 @@ async fn scrape_url(
 }
 
 /// `POST /api/search` — a non-contract extension backed by a search-provider
-/// chain (Bing HTML primary, DuckDuckGo HTML fallback). One query in, at most
+/// chain (Seznam HTML primary, Mwmbl JSON fallback). One query in, at most
 /// ten titled http(s) results out.
 async fn search_web(
     State(state): State<AppState>,
