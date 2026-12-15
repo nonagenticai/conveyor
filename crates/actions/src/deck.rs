@@ -323,6 +323,7 @@ async fn render_deck_async(
 }
 
 /// The handler's whole body for the no-database path: inline theme only, inline output.
+#[cfg(test)]
 fn render_deck(input: &DeckRenderIn) -> Result<DeckRenderOut, ActionError> {
     let base = resolve_base(&input.base)?;
     let mut deck = input.deck.clone();
