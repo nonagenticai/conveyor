@@ -6,6 +6,7 @@ pub mod authoring;
 pub mod benchmarks;
 pub mod billing;
 pub mod boards;
+pub mod capability_scope;
 pub mod cockpit;
 pub mod copilot;
 pub mod decision_inbox;
