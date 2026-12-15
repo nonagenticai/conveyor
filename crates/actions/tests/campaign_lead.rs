@@ -97,7 +97,7 @@ async fn publish_campaign_contract(pg: &support::Pg, seeded: &support::Seeded) {
 }
 
 async fn count(pg: &support::Pg, tenant: Uuid, sql: &str) -> i64 {
-    sqlx::query_scalar(sql)
+    sqlx::query_scalar(sqlx::AssertSqlSafe(sql.to_owned()))
         .bind(tenant)
         .fetch_one(&pg.super_pool)
         .await
