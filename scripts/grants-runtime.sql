@@ -124,3 +124,25 @@ BEGIN
         END IF;
     END LOOP;
 END $$;
+
+-- #2779 P3 (0200): the M8 strategy tables. The schema-wide GRANT above covers them; the guarded
+-- block keeps the names here and revokes UPDATE/DELETE on the append-only brand-fact ledger.
+DO $$
+DECLARE
+    strategy_table text;
+BEGIN
+    FOREACH strategy_table IN ARRAY ARRAY[
+        'strategy_set', 'strategy_claim', 'strategy_brand_identity'
+    ] LOOP
+        IF to_regclass(format('public.%I', strategy_table)) IS NOT NULL THEN
+            EXECUTE format(
+                'GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE public.%I TO conveyor_runtime',
+                strategy_table
+            );
+        END IF;
+    END LOOP;
+    IF to_regclass('public.strategy_brand_fact') IS NOT NULL THEN
+        GRANT SELECT, INSERT ON TABLE public.strategy_brand_fact TO conveyor_runtime;
+        REVOKE UPDATE, DELETE ON TABLE public.strategy_brand_fact FROM conveyor_runtime;
+    END IF;
+END $$;
