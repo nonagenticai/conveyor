@@ -1,13 +1,43 @@
 #!/usr/bin/env bash
 # studio_roadmap.sh — the studio roadmap and M8 strategy capability acceptance scenarios.
-# Issue #2779, part P1 (the roadmap document, the M8 plan and the extended-row harness).
+# Issue #2779: part P1 (the roadmap document, the M8 plan and the extended-row harness) and
+# the four live post-deploy scenarios (deployment-gated; never run before the merged image is
+# deployed).
 #
-#   @verify=ROADMAP-DOC   the roadmap document carries the whole roadmap and the index links it
-#   @verify=M8-PLAN       the M8 plan states the strategy + brand capability and the index links it
-#   @verify=ROADMAP-ROWS  the extended seed rows, the M8 row and M8 in the programme definition
+#   @verify=ROADMAP-DOC        the roadmap document carries the whole roadmap and the index links it
+#   @verify=M8-PLAN            the M8 plan states the strategy + brand capability and the index links it
+#   @verify=ROADMAP-ROWS       the extended seed rows, the M8 row and M8 in the programme definition
+#   @verify=ROADMAP-LIVE-ROWS  programmes.refresh twice installs the seed-only rows + M8 idempotently
+#   @verify=ROADMAP-WBS        each roadmap wave is a WBS milestone on its owning project
+#   @verify=ROADMAP-STUDIO     the public studio shows the extended rows and the roadmap output
+#   @verify=M8-LIVE-DOCS       conveyor's approved strategy + brand set is readable live
 #
-# Usage: bash scripts/ci/tests/studio_roadmap.sh ROADMAP-DOC|M8-PLAN|ROADMAP-ROWS
-# Exits 2 on a missing or unknown subcommand; exits 1 if any assertion fails.
+# Usage: bash scripts/ci/tests/studio_roadmap.sh <subcommand>
+#   subcommands: ROADMAP-DOC | M8-PLAN | ROADMAP-ROWS |
+#                ROADMAP-LIVE-ROWS | ROADMAP-WBS | ROADMAP-STUDIO | M8-LIVE-DOCS
+# Exits 2 on a missing or unknown subcommand or missing required environment; exits 1 if any
+# assertion fails.
+#
+# Live environment:
+#   CONVEYOR_URL     API base (default https://conveyor.nonagentic.ai)
+#   CONVEYOR_TOKEN   bearer token; when unset, read `.token` from
+#                    ${HOME}/.conveyor/nonagentic.token (JSON {"token": "..."}).
+#                    Never printed. Missing for a token subcommand -> exit 2.
+#   STUDIO_URL       public studio base (default https://conveyor.nonagentic.ai/design/)
+#   STUDIO_DATA_FILE optional local path override for ROADMAP-STUDIO (offline):
+#                    a directory holding snapshot.js + outputs.js + documents.json (or the pack
+#                    layout data/snapshot.js, docs/outputs.js, docs/documents.json), or a path
+#                    directly to snapshot.js with outputs.js and documents.json as siblings or
+#                    under ../docs/. When set, no network is used.
+#   STRATEGY_SET_ID  required for M8-LIVE-DOCS: the id returned by strategy.set_create live.
+#
+# Wave owners asserted by ROADMAP-WBS follow docs/plans/merqi/V2-ROADMAP.md's wave milestone
+# owning rows (the primary owning row named for each wave):
+#   Wave A foundation                -> M6 (autonomy substrate and console)
+#   Wave M8 strategy capability      -> M8 (the strategy project row)
+#   Wave B content & web publishing  -> W1 (web presence)
+#   Wave D pull demand generation    -> M4 (lead capture, qualification and handover)
+#   Wave E deferred                  -> M7 (w2v retirement)
 set -euo pipefail
 
 ROOT="$(git rev-parse --show-toplevel)"
@@ -18,7 +48,7 @@ M8PLAN="docs/plans/merqi/M8/strategy-capability.md"
 INDEX="docs/plans/merqi/00-INDEX.md"
 
 usage() {
-  echo "usage: $0 ROADMAP-DOC|M8-PLAN|ROADMAP-ROWS" >&2
+  echo "usage: $0 ROADMAP-DOC|M8-PLAN|ROADMAP-ROWS|ROADMAP-LIVE-ROWS|ROADMAP-WBS|ROADMAP-STUDIO|M8-LIVE-DOCS" >&2
   exit 2
 }
 
@@ -26,6 +56,72 @@ pass=0
 fail=0
 ok() { pass=$((pass + 1)); printf 'ok - %s: %s\n' "$1" "$2"; }
 no() { fail=$((fail + 1)); printf 'FAIL - %s: %s\n' "$1" "$2"; }
+note() { printf 'note - %s: %s\n' "$1" "$2"; }
+
+TOKEN=""
+load_token() {
+  if [ -n "${CONVEYOR_TOKEN:-}" ]; then
+    TOKEN="$CONVEYOR_TOKEN"
+    return 0
+  fi
+  local tf="${HOME}/.conveyor/nonagentic.token"
+  if [ ! -f "$tf" ]; then
+    echo "FAIL: no bearer token: set CONVEYOR_TOKEN or create $tf (JSON {\"token\": \"...\"})" >&2
+    return 2
+  fi
+  TOKEN="$(python3 -I - "$tf" <<'PY'
+import json
+import sys
+
+path = sys.argv[1]
+try:
+    with open(path, encoding="utf-8") as handle:
+        data = json.load(handle)
+except Exception as error:
+    print(f"FAIL: cannot read token file {path}: {error}", file=sys.stderr)
+    sys.exit(2)
+token = data.get("token") if isinstance(data, dict) else None
+if not isinstance(token, str) or not token.strip():
+    print(f"FAIL: token file {path} carries no token", file=sys.stderr)
+    sys.exit(2)
+sys.stdout.write(token.strip())
+PY
+)" || return 2
+  if [ -z "$TOKEN" ]; then
+    echo "FAIL: token file $tf carries no token" >&2
+    return 2
+  fi
+  return 0
+}
+
+is_2xx() { [[ "${1:-}" =~ ^2[0-9][0-9]$ ]]; }
+
+http_request() { # method url token payload out_body out_status
+  local method="$1" url="$2" token="$3" payload="$4" out_body="$5" out_status="$6"
+  local -a args=(-sS --max-time 120 -X "$method" -o "$out_body" -w '%{http_code}')
+  if [ -n "$token" ]; then
+    args+=(-H "Authorization: Bearer $token")
+  fi
+  if [ -n "$payload" ]; then
+    args+=(-H "Content-Type: application/json" --data "$payload")
+  fi
+  args+=("$url")
+  if ! curl "${args[@]}" > "$out_status"; then
+    echo "FAIL: request failed: $method $url" >&2
+    return 1
+  fi
+}
+
+first_existing() {
+  local f
+  for f in "$@"; do
+    if [ -f "$f" ]; then
+      printf '%s' "$f"
+      return 0
+    fi
+  done
+  return 0
+}
 
 has() { # id description file fixed-string
   local id="$1" desc="$2" file="$3" needle="$4"
@@ -379,12 +475,608 @@ sys.exit(1 if failures else 0)
 PY
     ;;
 
+  ROADMAP-LIVE-ROWS)
+    load_token || exit 2
+    api="${CONVEYOR_URL:-https://conveyor.nonagentic.ai}"
+    api="${api%/}"
+    tmp="$(mktemp -d "${TMPDIR:-/tmp}/studio-roadmap.XXXXXX")"
+    trap 'rm -rf "$tmp"' EXIT
+
+    http_request POST "$api/api/actions/programmes.refresh/invocations" "$TOKEN" '{"input":{}}' \
+      "$tmp/refresh1.json" "$tmp/refresh1.status" || exit 1
+    st1="$(cat "$tmp/refresh1.status")"
+    if is_2xx "$st1"; then
+      ok ROADMAP-LIVE-ROWS "first programmes.refresh returned HTTP $st1"
+    else
+      no ROADMAP-LIVE-ROWS "first programmes.refresh returned HTTP $st1"
+    fi
+
+    http_request POST "$api/api/actions/programmes.refresh/invocations" "$TOKEN" '{"input":{}}' \
+      "$tmp/refresh2.json" "$tmp/refresh2.status" || exit 1
+    st2="$(cat "$tmp/refresh2.status")"
+    if is_2xx "$st2"; then
+      ok ROADMAP-LIVE-ROWS "second programmes.refresh returned HTTP $st2"
+    else
+      no ROADMAP-LIVE-ROWS "second programmes.refresh returned HTTP $st2"
+    fi
+    if is_2xx "$st2" && python3 -I - "$tmp/refresh2.json" <<'PY'
+import json
+import sys
+
+with open(sys.argv[1], encoding="utf-8") as handle:
+    body = json.load(handle)
+out = body.get("output", body) if isinstance(body, dict) else body
+if not isinstance(out, dict):
+    print("output is not an object", file=sys.stderr)
+    sys.exit(1)
+created = out.get("created")
+updated = out.get("updated")
+if (
+    not isinstance(created, int)
+    or isinstance(created, bool)
+    or not isinstance(updated, int)
+    or isinstance(updated, bool)
+    or created != 0
+    or updated != 0
+):
+    print(f"expected created == 0 and updated == 0, got created={created!r} updated={updated!r}", file=sys.stderr)
+    sys.exit(1)
+PY
+    then
+      ok ROADMAP-LIVE-ROWS "second programmes.refresh output has created == 0 and updated == 0"
+    else
+      no ROADMAP-LIVE-ROWS "second programmes.refresh output has created == 0 and updated == 0"
+    fi
+
+    http_request GET "$api/api/projects?limit=200" "$TOKEN" "" "$tmp/projects.json" "$tmp/projects.status" || exit 1
+    stp="$(cat "$tmp/projects.status")"
+    if is_2xx "$stp"; then
+      ok ROADMAP-LIVE-ROWS "GET /api/projects?limit=200 returned HTTP $stp"
+    else
+      no ROADMAP-LIVE-ROWS "GET /api/projects?limit=200 returned HTTP $stp"
+    fi
+    if is_2xx "$stp" && python3 -I - "$tmp/projects.json" <<'PY'
+import json
+import sys
+
+with open(sys.argv[1], encoding="utf-8") as handle:
+    body = json.load(handle)
+if isinstance(body, list):
+    items = body
+elif isinstance(body, dict):
+    items = body.get("items")
+    if items is None:
+        items = body.get("projects")
+else:
+    items = None
+if not isinstance(items, list):
+    print("response carries no project list", file=sys.stderr)
+    sys.exit(1)
+keys = {
+    str(row.get("key"))
+    for row in items
+    if isinstance(row, dict) and row.get("key") is not None
+}
+required = {
+    "A1", "ASSET", "C1", "M1", "M3", "M4", "M5A", "M5B", "M5C",
+    "M5T", "M5V", "M6", "M7", "W1", "M8",
+}
+missing = sorted(required - keys)
+if missing:
+    print("missing project keys: " + ", ".join(missing), file=sys.stderr)
+    sys.exit(1)
+if "MERQI-V2" in keys:
+    print("MERQI-V2 is present", file=sys.stderr)
+    sys.exit(1)
+PY
+    then
+      ok ROADMAP-LIVE-ROWS "live project keys include the 14 seed-only rows plus M8 and no MERQI-V2"
+    else
+      no ROADMAP-LIVE-ROWS "live project keys include the 14 seed-only rows plus M8 and no MERQI-V2"
+    fi
+    ;;
+
+  ROADMAP-WBS)
+    load_token || exit 2
+    api="${CONVEYOR_URL:-https://conveyor.nonagentic.ai}"
+    api="${api%/}"
+    tmp="$(mktemp -d "${TMPDIR:-/tmp}/studio-roadmap.XXXXXX")"
+    trap 'rm -rf "$tmp"' EXIT
+
+    http_request GET "$api/api/projects?limit=200" "$TOKEN" "" "$tmp/projects.json" "$tmp/projects.status" || exit 1
+    stp="$(cat "$tmp/projects.status")"
+    if is_2xx "$stp" && python3 -I - "$tmp/projects.json" "$tmp/project_ids.json" <<'PY'
+import json
+import sys
+
+with open(sys.argv[1], encoding="utf-8") as handle:
+    body = json.load(handle)
+if isinstance(body, list):
+    items = body
+elif isinstance(body, dict):
+    items = body.get("items")
+    if items is None:
+        items = body.get("projects")
+else:
+    items = None
+if not isinstance(items, list):
+    print("response carries no project list", file=sys.stderr)
+    sys.exit(1)
+ids = {}
+for row in items:
+    if isinstance(row, dict) and row.get("key") and row.get("id"):
+        ids[str(row["key"])] = str(row["id"])
+if not ids:
+    print("no project ids in response", file=sys.stderr)
+    sys.exit(1)
+with open(sys.argv[2], "w", encoding="utf-8") as out:
+    json.dump(ids, out)
+PY
+    then
+      ok ROADMAP-WBS "live projects map keys to project ids"
+    else
+      no ROADMAP-WBS "live projects map keys to project ids (GET /api/projects HTTP $stp)"
+      echo "studio_roadmap (ROADMAP-WBS): $pass passed, $fail failed"
+      exit 1
+    fi
+
+    # Wave owners per docs/plans/merqi/V2-ROADMAP.md (the primary owning row named for each wave):
+    # Wave A foundation -> M6; Wave M8 strategy -> M8; Wave B content & web publishing -> W1;
+    # Wave D pull demand generation -> M4; Wave E deferred -> M7.
+    wave_keys=("M6" "M8" "W1" "M4" "M7")
+    wave_labels=("Wave A" "Wave M8" "Wave B" "Wave D" "Wave E")
+    wave_desc=("foundation" "strategy capability + studio roadmap" "content & web publishing" "pull demand generation" "deferred")
+    for i in 0 1 2 3 4; do
+      key="${wave_keys[$i]}"
+      label="${wave_labels[$i]}"
+      desc="${wave_desc[$i]}"
+      pid="$(python3 -I -c 'import json,sys; d=json.load(open(sys.argv[1], encoding="utf-8")); print(d.get(sys.argv[2], ""))' "$tmp/project_ids.json" "$key")"
+      if [ -z "$pid" ]; then
+        no ROADMAP-WBS "$label ($desc) owning project $key exists live"
+        continue
+      fi
+      payload="$(python3 -I -c 'import json,sys; print(json.dumps({"input": {"project_id": sys.argv[1]}}))' "$pid")"
+      http_request POST "$api/api/actions/wbs.list/invocations" "$TOKEN" "$payload" \
+        "$tmp/wbs-$key.json" "$tmp/wbs-$key.status" || exit 1
+      stw="$(cat "$tmp/wbs-$key.status")"
+      if is_2xx "$stw" && python3 -I - "$tmp/wbs-$key.json" "$label" "$key" <<'PY'
+import json
+import sys
+
+path, label, key = sys.argv[1], sys.argv[2], sys.argv[3]
+with open(path, encoding="utf-8") as handle:
+    body = json.load(handle)
+out = body.get("output", body) if isinstance(body, dict) else body
+nodes = None
+if isinstance(out, list):
+    nodes = out
+elif isinstance(out, dict):
+    for name in ("items", "nodes", "wbs"):
+        if isinstance(out.get(name), list):
+            nodes = out[name]
+            break
+if not isinstance(nodes, list):
+    print("wbs.list output carries no node list", file=sys.stderr)
+    sys.exit(1)
+needle = label.lower()
+found = False
+for node in nodes:
+    if not isinstance(node, dict):
+        continue
+    kind = str(node.get("kind", "")).lower()
+    title = str(node.get("title", "")).lower()
+    if kind not in ("milestone", "deliverable"):
+        continue
+    if needle in title:
+        found = True
+        break
+    if key == "M8" and "m8" in title and "strategy" in title:
+        found = True
+        break
+if not found:
+    print(f"no milestone/deliverable titled for {label} on project {key}", file=sys.stderr)
+    sys.exit(1)
+PY
+      then
+        ok ROADMAP-WBS "$label ($desc) milestone exists on project $key"
+      else
+        no ROADMAP-WBS "$label ($desc) milestone exists on project $key (wbs.list HTTP $stw)"
+      fi
+    done
+    ;;
+
+  ROADMAP-STUDIO)
+    studio="${STUDIO_URL:-https://conveyor.nonagentic.ai/design/}"
+    studio="${studio%/}/"
+    tmp="$(mktemp -d "${TMPDIR:-/tmp}/studio-roadmap.XXXXXX")"
+    trap 'rm -rf "$tmp"' EXIT
+    snapshot_file=""
+    outputs_file=""
+    documents_file=""
+    if [ -n "${STUDIO_DATA_FILE:-}" ]; then
+      if [ -d "$STUDIO_DATA_FILE" ]; then
+        snapshot_file="$(first_existing "$STUDIO_DATA_FILE/snapshot.js" "$STUDIO_DATA_FILE/data/snapshot.js")"
+        outputs_file="$(first_existing "$STUDIO_DATA_FILE/outputs.js" "$STUDIO_DATA_FILE/docs/outputs.js")"
+        documents_file="$(first_existing "$STUDIO_DATA_FILE/documents.json" "$STUDIO_DATA_FILE/docs/documents.json")"
+      elif [ -f "$STUDIO_DATA_FILE" ]; then
+        snapshot_file="$STUDIO_DATA_FILE"
+        local_dir="$(dirname "$STUDIO_DATA_FILE")"
+        outputs_file="$(first_existing "$local_dir/outputs.js" "$local_dir/../docs/outputs.js" "$local_dir/docs/outputs.js")"
+        documents_file="$(first_existing "$local_dir/documents.json" "$local_dir/../docs/documents.json" "$local_dir/docs/documents.json")"
+      else
+        echo "FAIL - ROADMAP-STUDIO: STUDIO_DATA_FILE does not exist: $STUDIO_DATA_FILE" >&2
+        exit 1
+      fi
+    else
+      http_request GET "${studio}data/snapshot.js" "" "" "$tmp/snapshot.js" "$tmp/snapshot.status" || exit 1
+      st_s="$(cat "$tmp/snapshot.status")"
+      if is_2xx "$st_s"; then
+        snapshot_file="$tmp/snapshot.js"
+        ok ROADMAP-STUDIO "public snapshot is reachable (${studio}data/snapshot.js, HTTP $st_s)"
+      else
+        no ROADMAP-STUDIO "public snapshot is reachable (${studio}data/snapshot.js, HTTP $st_s)"
+      fi
+      http_request GET "${studio}docs/outputs.js" "" "" "$tmp/outputs.js" "$tmp/outputs.status" || exit 1
+      st_o="$(cat "$tmp/outputs.status")"
+      if is_2xx "$st_o"; then
+        outputs_file="$tmp/outputs.js"
+        ok ROADMAP-STUDIO "public outputs index is reachable (${studio}docs/outputs.js, HTTP $st_o)"
+      else
+        no ROADMAP-STUDIO "public outputs index is reachable (${studio}docs/outputs.js, HTTP $st_o)"
+      fi
+      http_request GET "${studio}docs/documents.json" "" "" "$tmp/documents.json" "$tmp/documents.status" || exit 1
+      st_d="$(cat "$tmp/documents.status")"
+      if is_2xx "$st_d"; then
+        documents_file="$tmp/documents.json"
+        ok ROADMAP-STUDIO "public documents index is reachable (${studio}docs/documents.json, HTTP $st_d)"
+      else
+        no ROADMAP-STUDIO "public documents index is reachable (${studio}docs/documents.json, HTTP $st_d)"
+      fi
+    fi
+
+    if [ -n "$snapshot_file" ] && python3 -I - "$snapshot_file" <<'PY'
+import json
+import sys
+
+text = open(sys.argv[1], encoding="utf-8").read()
+if "CONVEYOR_SNAPSHOT" not in text:
+    print("not a CONVEYOR_SNAPSHOT assignment", file=sys.stderr)
+    sys.exit(1)
+payload = text.split("=", 1)[1].strip()
+if payload.endswith(";"):
+    payload = payload[:-1].strip()
+data = json.loads(payload)
+programme = data.get("programme") if isinstance(data, dict) else None
+projects = None
+if isinstance(programme, dict):
+    projects = programme.get("projects")
+elif isinstance(programme, list):
+    projects = programme
+if projects is None and isinstance(data, dict):
+    projects = data.get("projects")
+if not isinstance(projects, list):
+    print("snapshot carries no project list", file=sys.stderr)
+    sys.exit(1)
+keys = {
+    str(row.get("key"))
+    for row in projects
+    if isinstance(row, dict) and row.get("key") is not None
+}
+required = {
+    "M4", "W1", "BLOG-PROGRAMME", "M5A", "M5B", "M5C", "M5T",
+    "M5V", "M6", "M7", "C1", "M8",
+}
+missing = sorted(required - keys)
+if missing:
+    print("missing published projects: " + ", ".join(missing), file=sys.stderr)
+    sys.exit(1)
+if "MERQI-V2" in keys:
+    print("MERQI-V2 row is present", file=sys.stderr)
+    sys.exit(1)
+PY
+    then
+      ok ROADMAP-STUDIO "published studio projects include the 11 extended rows + M8 and no MERQI-V2"
+    else
+      no ROADMAP-STUDIO "published studio projects include the 11 extended rows + M8 and no MERQI-V2"
+    fi
+
+    if [ -n "$outputs_file" ] && python3 -I - "$outputs_file" <<'PY'
+import json
+import sys
+
+text = open(sys.argv[1], encoding="utf-8").read()
+if "CONVEYOR_OUTPUTS" not in text:
+    print("not a CONVEYOR_OUTPUTS assignment", file=sys.stderr)
+    sys.exit(1)
+payload = text.split("=", 1)[1].strip()
+if payload.endswith(";"):
+    payload = payload[:-1].strip()
+data = json.loads(payload)
+entries = data.get("outputs") if isinstance(data, dict) else None
+if not isinstance(entries, list):
+    print("outputs index carries no outputs list", file=sys.stderr)
+    sys.exit(1)
+
+
+def roadmap_title(title):
+    lower = str(title or "").lower()
+    if any(token in lower for token in ("v2 roadmap", "v2-roadmap", "v2_roadmap", "studio roadmap")):
+        return True
+    return "roadmap" in lower and "merqi" in lower
+
+
+def category_of(entry):
+    category = entry.get("category")
+    if not category and isinstance(entry.get("meta"), dict):
+        category = entry["meta"].get("category")
+    return str(category or "").strip().lower()
+
+
+hits = [entry for entry in entries if isinstance(entry, dict) and roadmap_title(entry.get("title"))]
+if not hits:
+    print("no published output titled for the roadmap", file=sys.stderr)
+    sys.exit(1)
+planned = [entry for entry in hits if category_of(entry) == "programme-plan"]
+if not planned:
+    seen = sorted({category_of(entry) for entry in hits})
+    print(f"roadmap output(s) found but category is not programme-plan (seen: {seen})", file=sys.stderr)
+    sys.exit(1)
+PY
+    then
+      ok ROADMAP-STUDIO "published outputs index carries a roadmap output with category programme-plan"
+    else
+      no ROADMAP-STUDIO "published outputs index carries a roadmap output with category programme-plan"
+    fi
+
+    if [ -n "$documents_file" ] && python3 -I - "$documents_file" <<'PY'
+import json
+import sys
+
+with open(sys.argv[1], encoding="utf-8") as handle:
+    data = json.load(handle)
+documents = data.get("documents") if isinstance(data, dict) else data
+if not isinstance(documents, list):
+    print("documents index carries no documents list", file=sys.stderr)
+    sys.exit(1)
+found = False
+for doc in documents:
+    if not isinstance(doc, dict):
+        continue
+    source = str(doc.get("source") or "")
+    path = str(doc.get("path") or "")
+    title = str(doc.get("title") or "").lower()
+    if "V2-ROADMAP" in source.upper() or "v2-roadmap" in path.lower():
+        found = True
+        break
+    if "studio roadmap" in title or "v2 roadmap" in title or ("roadmap" in title and "merqi" in title):
+        found = True
+        break
+if not found:
+    print("no V2 roadmap document in the published documents index", file=sys.stderr)
+    sys.exit(1)
+PY
+    then
+      ok ROADMAP-STUDIO "published documents index carries the V2 roadmap document"
+    else
+      no ROADMAP-STUDIO "published documents index carries the V2 roadmap document"
+    fi
+    ;;
+
+  M8-LIVE-DOCS)
+    load_token || exit 2
+    if [ -z "${STRATEGY_SET_ID:-}" ]; then
+      echo "FAIL: M8-LIVE-DOCS needs STRATEGY_SET_ID (the id returned by strategy.set_create live)" >&2
+      exit 2
+    fi
+    api="${CONVEYOR_URL:-https://conveyor.nonagentic.ai}"
+    api="${api%/}"
+    tmp="$(mktemp -d "${TMPDIR:-/tmp}/studio-roadmap.XXXXXX")"
+    trap 'rm -rf "$tmp"' EXIT
+    payload="$(python3 -I -c 'import json,sys; print(json.dumps({"input": {"strategy_set_id": sys.argv[1]}}))' "$STRATEGY_SET_ID")"
+    http_request POST "$api/api/actions/strategy.set_get/invocations" "$TOKEN" "$payload" \
+      "$tmp/set.json" "$tmp/set.status" || exit 1
+    st="$(cat "$tmp/set.status")"
+    if is_2xx "$st"; then
+      ok M8-LIVE-DOCS "strategy.set_get returned HTTP $st"
+    else
+      no M8-LIVE-DOCS "strategy.set_get returned HTTP $st"
+    fi
+
+    if is_2xx "$st" && python3 -I - "$tmp/set.json" <<'PY'
+import json
+import sys
+
+with open(sys.argv[1], encoding="utf-8") as handle:
+    body = json.load(handle)
+out = body.get("output", body) if isinstance(body, dict) else body
+if not isinstance(out, dict):
+    print("output is not an object", file=sys.stderr)
+    sys.exit(1)
+
+
+def find_element(out, key):
+    aliases = {
+        "icp": ("icp", "ideal_customer_profile", "ideal-customer-profile"),
+    }.get(key, (key,))
+    containers = [out]
+    for sub in ("set", "elements", "strategy", "strategy_set"):
+        value = out.get(sub)
+        if isinstance(value, dict):
+            containers.append(value)
+        elif isinstance(value, list):
+            for item in value:
+                if isinstance(item, dict):
+                    containers.append(item)
+    for container in containers:
+        for name in aliases:
+            if name in container and container[name] not in (None, "", [], {}):
+                return True
+    for value in out.values():
+        if isinstance(value, list):
+            for item in value:
+                if isinstance(item, dict):
+                    kind = str(item.get("kind") or item.get("element") or item.get("name") or item.get("type") or "").lower()
+                    if kind in aliases:
+                        return True
+    return False
+
+
+missing = [key for key in ("positioning", "icp", "personas", "messaging") if not find_element(out, key)]
+if missing:
+    print("missing strategy elements: " + ", ".join(missing), file=sys.stderr)
+    sys.exit(1)
+PY
+    then
+      ok M8-LIVE-DOCS "strategy set carries positioning, ICP, personas and messaging"
+    else
+      no M8-LIVE-DOCS "strategy set carries positioning, ICP, personas and messaging"
+    fi
+
+    if is_2xx "$st" && python3 -I - "$tmp/set.json" <<'PY'
+import json
+import sys
+
+with open(sys.argv[1], encoding="utf-8") as handle:
+    body = json.load(handle)
+out = body.get("output", body) if isinstance(body, dict) else body
+if not isinstance(out, dict):
+    print("output is not an object", file=sys.stderr)
+    sys.exit(1)
+claims = out.get("claims")
+if not isinstance(claims, list) or not claims:
+    print("claims missing or empty", file=sys.stderr)
+    sys.exit(1)
+for index, claim in enumerate(claims):
+    if not isinstance(claim, dict):
+        print(f"claim[{index}] is not an object", file=sys.stderr)
+        sys.exit(1)
+    if claim.get("status") != "approved":
+        print(f"claim[{index}] status={claim.get('status')!r}", file=sys.stderr)
+        sys.exit(1)
+    for field in ("approval_id", "approved_by", "approved_at"):
+        if not claim.get(field):
+            print(f"claim[{index}] missing {field}", file=sys.stderr)
+            sys.exit(1)
+    source = claim.get("source")
+    resolved = False
+    if isinstance(source, dict):
+        if source.get("published_at"):
+            resolved = True
+    elif isinstance(source, str) and source:
+        if claim.get("source_published_at"):
+            resolved = True
+        elif isinstance(claim.get("source_document"), dict) and claim["source_document"].get("published_at"):
+            resolved = True
+    if not resolved:
+        print(f"claim[{index}] has no resolved source with published_at", file=sys.stderr)
+        sys.exit(1)
+PY
+    then
+      ok M8-LIVE-DOCS "every claim is approved with approval_id, approved_by, approved_at and a resolved source with published_at"
+    else
+      no M8-LIVE-DOCS "every claim is approved with approval_id, approved_by, approved_at and a resolved source with published_at"
+    fi
+
+    if is_2xx "$st" && python3 -I - "$tmp/set.json" <<'PY'
+import json
+import sys
+
+with open(sys.argv[1], encoding="utf-8") as handle:
+    body = json.load(handle)
+out = body.get("output", body) if isinstance(body, dict) else body
+if not isinstance(out, dict):
+    print("output is not an object", file=sys.stderr)
+    sys.exit(1)
+identity = out.get("brand_identity")
+if not isinstance(identity, dict):
+    print("brand_identity is null or not an object", file=sys.stderr)
+    sys.exit(1)
+approval = identity.get("approval") if isinstance(identity.get("approval"), dict) else {}
+
+
+def field(name):
+    value = identity.get(name)
+    if value not in (None, ""):
+        return value
+    return approval.get(name)
+
+
+if identity.get("status") != "approved":
+    print(f"brand_identity status={identity.get('status')!r}", file=sys.stderr)
+    sys.exit(1)
+for name in ("approved_by", "approved_version", "approved_at"):
+    if field(name) in (None, ""):
+        print(f"brand_identity missing {name}", file=sys.stderr)
+        sys.exit(1)
+for name in ("brand_facts", "brand_facts_provenance"):
+    if name not in identity or identity.get(name) is None:
+        print(f"brand_identity missing {name}", file=sys.stderr)
+        sys.exit(1)
+PY
+    then
+      ok M8-LIVE-DOCS "brand_identity is approved (approved_by, approved_version, approved_at) with brand_facts and brand_facts_provenance"
+    else
+      no M8-LIVE-DOCS "brand_identity is approved (approved_by, approved_version, approved_at) with brand_facts and brand_facts_provenance"
+    fi
+
+    # Best-effort: the published studio outputs index is public and may carry the approved set.
+    # When it is not reachable or carries no strategy/brand entry, note it instead of failing;
+    # the published studio data itself is asserted by ROADMAP-STUDIO.
+    studio="${STUDIO_URL:-https://conveyor.nonagentic.ai/design/}"
+    studio="${studio%/}/"
+    insp=""
+    if [ -n "${STUDIO_DATA_FILE:-}" ]; then
+      if [ -d "$STUDIO_DATA_FILE" ]; then
+        insp="$(first_existing "$STUDIO_DATA_FILE/docs/outputs.js" "$STUDIO_DATA_FILE/outputs.js")"
+      elif [ -f "$STUDIO_DATA_FILE" ]; then
+        local_dir="$(dirname "$STUDIO_DATA_FILE")"
+        insp="$(first_existing "$local_dir/../docs/outputs.js" "$local_dir/outputs.js" "$local_dir/docs/outputs.js")"
+      fi
+    else
+      if http_request GET "${studio}docs/outputs.js" "" "" "$tmp/studio-outputs.js" "$tmp/studio-outputs.status" 2>/dev/null; then
+        if is_2xx "$(cat "$tmp/studio-outputs.status")"; then
+          insp="$tmp/studio-outputs.js"
+        fi
+      fi
+    fi
+    if [ -n "$insp" ] && python3 -I - "$insp" <<'PY'
+import json
+import sys
+
+try:
+    text = open(sys.argv[1], encoding="utf-8").read()
+    payload = text.split("=", 1)[1].strip()
+    if payload.endswith(";"):
+        payload = payload[:-1].strip()
+    data = json.loads(payload)
+    entries = data.get("outputs", []) if isinstance(data, dict) else []
+except Exception:
+    sys.exit(1)
+for entry in entries:
+    if not isinstance(entry, dict):
+        continue
+    fields = " ".join(str(entry.get(key) or "") for key in ("title", "category", "unit", "project_key")).lower()
+    if "strategy" in fields or "brand" in fields:
+        sys.exit(0)
+sys.exit(1)
+PY
+    then
+      ok M8-LIVE-DOCS "approved strategy/brand documents are readable in the published studio outputs"
+    else
+      note M8-LIVE-DOCS "published studio Documents match not determinable from outputs.js; published studio data is asserted by ROADMAP-STUDIO"
+    fi
+    ;;
+
   *)
     usage
     ;;
 esac
 
-if [ "$mode" = "ROADMAP-DOC" ] || [ "$mode" = "M8-PLAN" ]; then
-  echo "studio_roadmap ($mode): $pass passed, $fail failed"
-  [ "$fail" -eq 0 ]
-fi
+case "$mode" in
+  ROADMAP-DOC | M8-PLAN | ROADMAP-LIVE-ROWS | ROADMAP-WBS | ROADMAP-STUDIO | M8-LIVE-DOCS)
+    echo "studio_roadmap ($mode): $pass passed, $fail failed"
+    [ "$fail" -eq 0 ]
+    ;;
+  ROADMAP-ROWS)
+    ;;
+esac
