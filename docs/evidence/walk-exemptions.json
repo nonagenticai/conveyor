@@ -1463,6 +1463,34 @@
    "reason": "app-only: the console's Blueprints pane creates a run card for a procedure-bound blueprint phase through projects.get -> boards.get -> card_types.list -> cards.create (#2606); the walk starts blueprints without a card",
    "signer": "conveyor#2606 delivery author",
    "expires": "2027-03-14"
+  },
+  {
+   "surface": "campaign.create",
+   "disposition": "exempt",
+   "reason": "server-side: the AS-31/AS-33 marketing and sales acceptance surfaces (conveyor#2719) are invoked over the API/MCP; the walk hosts no campaign or sales authoring destination",
+   "signer": "conveyor#2719 delivery author",
+   "expires": "2027-03-15"
+  },
+  {
+   "surface": "lead.intake",
+   "disposition": "exempt",
+   "reason": "server-side: the AS-31/AS-33 marketing and sales acceptance surfaces (conveyor#2719) are invoked over the API/MCP; the walk hosts no campaign or sales authoring destination",
+   "signer": "conveyor#2719 delivery author",
+   "expires": "2027-03-15"
+  },
+  {
+   "surface": "sales.advance",
+   "disposition": "exempt",
+   "reason": "server-side: the AS-31/AS-33 marketing and sales acceptance surfaces (conveyor#2719) are invoked over the API/MCP; the walk hosts no campaign or sales authoring destination",
+   "signer": "conveyor#2719 delivery author",
+   "expires": "2027-03-15"
+  },
+  {
+   "surface": "sales.approve",
+   "disposition": "exempt",
+   "reason": "server-side: the AS-31/AS-33 marketing and sales acceptance surfaces (conveyor#2719) are invoked over the API/MCP; the walk hosts no campaign or sales authoring destination",
+   "signer": "conveyor#2719 delivery author",
+   "expires": "2027-03-15"
   }
  ]
 }
