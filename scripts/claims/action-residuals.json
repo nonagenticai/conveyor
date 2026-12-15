@@ -334,9 +334,9 @@
       "review_at": "2027-01-12"
     },
     "coding_github.call": {
-      "class": "unclassified",
-      "reason": "no probe recorded",
-      "owner": "operations",
+      "class": "intake",
+      "reason": "not served by the deployed manifest the last sweep measured; its branch scenario is the proof recorded, awaiting a run at a served revision",
+      "owner": "release-manager",
       "review_at": "2027-01-12"
     },
     "coding_jobs.cancel": {

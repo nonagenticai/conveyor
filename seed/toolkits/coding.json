@@ -137,9 +137,9 @@
       "action": "coding_github.call",
       "idempotency": "required",
       "verify": {
-        "verdict": "verdict",
-        "checks": "checks"
-      }
+        "read_back": "jobs_get"
+      },
+      "verification": "jobs_get"
     }
   ]
 }
