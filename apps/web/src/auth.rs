@@ -28,6 +28,9 @@ pub struct Config {
     /// Set only by the local `public/config.json`; a deployed config leaves it false.
     #[serde(default)]
     pub dev_auth: bool,
+    /// The configured Gemba Walk origin when the server names one.
+    #[serde(default)]
+    pub game_url: Option<String>,
 }
 
 /// Load `config.json` from the same origin. An absent file is not an error: the app then has
