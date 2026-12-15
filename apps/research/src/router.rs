@@ -172,7 +172,6 @@ async fn root(State(state): State<AppState>) -> Json<Value> {
             "health": "/health",
             "scrape_url": "/api/scrape/url",
             "scrape_bulk": "/api/scrape/bulk",
-            "search": "/api/search",
             "docs": "/docs",
             "redoc": "/redoc",
         }
@@ -220,6 +219,7 @@ async fn docs_page() -> Html<&'static str> {
         "<!doctype html><html><head><title>conveyor-research</title></head><body>\
          <h1>conveyor-research</h1>\
          <p>The contract is served at <a href=\"/openapi.json\">/openapi.json</a>.</p>\
+         <p>Extension beyond the captured contract: <code>POST /api/search</code> (web search).</p>\
          </body></html>",
     )
 }
