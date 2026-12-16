@@ -28,6 +28,9 @@ pub struct Config {
     pub database_url: Option<String>,
     /// The provider catalog YAML (the live ConfigMap's mount path by default).
     pub providers_config_path: PathBuf,
+    /// `INFERENCE_ROUTER_CATALOG_RELOAD_SECONDS` — how often the providers file is polled for
+    /// changes; `0` disables hot reload (boot-time catalog only). Default 10 s.
+    pub catalog_reload_seconds: f64,
     /// `INFERENCE_ROUTER_ENVIRONMENT` — `development` also enables the docs routes.
     pub environment: String,
     /// `ENABLE_DOCS=true` (the live deployment sets it) or `environment == development`.
@@ -43,6 +46,11 @@ pub struct Config {
     /// required to dispatch another hop, and the per-hop reservation unit; default 60 s, must be
     /// positive finite.
     pub chain_min_hop_seconds: f64,
+    /// `INFERENCE_ROUTER_SCHEDULER_BREAKER_THRESHOLD` — consecutive failed attempts before the
+    /// scheduler skips a provider while another eligible provider exists (`0` disables).
+    pub scheduler_breaker_threshold: u32,
+    /// `INFERENCE_ROUTER_SCHEDULER_BREAKER_COOLDOWN_SECONDS` — cooldown before a half-open probe.
+    pub scheduler_breaker_cooldown_seconds: f64,
     /// How long the streaming handler waits for the upstream stream to open before it flushes
     /// the SSE response head and starts keepalives (`INFERENCE_ROUTER_STREAM_HEADERS_GRACE_MS`,
     /// default 35 000, or the provider slot wait when that is larger). `0` disables the early
@@ -85,6 +93,12 @@ pub struct Config {
     pub budget_gate_timeout_seconds: f64,
     /// `INFERENCE_ROUTER_BUDGET_GATE_RESERVE_TTL_SECONDS` — billing accepts 5..=600.
     pub budget_gate_reserve_ttl_seconds: i64,
+    /// `INFERENCE_ROUTER_BUDGET_GATE_BREAKER_THRESHOLD` — consecutive billing infrastructure
+    /// failures before the budget gate stops calling billing; `0` disables the breaker.
+    pub budget_gate_breaker_threshold: u32,
+    /// `INFERENCE_ROUTER_BUDGET_GATE_BREAKER_COOLDOWN_SECONDS` — how long an open breaker skips
+    /// the reserve before one half-open probe is allowed.
+    pub budget_gate_breaker_cooldown_seconds: f64,
     /// `INFERENCE_ROUTER_POLICY_MODE` — `store` runs the store and admin API but routes globally.
     pub policy_mode: PolicyMode,
     /// `INFERENCE_ROUTER_POLICY_CACHE_TTL_SECONDS` — bounds staleness with the epoch poll.
@@ -121,6 +135,12 @@ pub struct Config {
     /// `INFERENCE_ROUTER_LAYA_MAX_STATE_CHARS` — the last user message is truncated to this
     /// many characters before it is sent as the Jev `state`.
     pub laya_max_state_chars: usize,
+    /// `INFERENCE_ROUTER_LAYA_MIN_TOP_PROBABILITY` — shadow abstain threshold on the top class
+    /// probability (`0` records the argmax as before).
+    pub laya_min_top_probability: f64,
+    /// `INFERENCE_ROUTER_LAYA_MIN_MARGIN` — shadow abstain threshold on top-minus-second
+    /// probability (`0` records the argmax as before).
+    pub laya_min_margin: f64,
     /// `INFERENCE_ROUTER_LAYA_LICENCE_TOKEN` — the app-`laya` licence token. Absent is legal:
     /// the shadow is skipped (`no_token`), never a boot failure.
     pub laya_licence_token: Option<LicenceToken>,
@@ -326,6 +346,24 @@ pub enum ConfigError {
     InvalidPolicyEpochPoll(String),
     #[error("INFERENCE_ROUTER_WHOAMI_RATE_LIMIT_PER_MINUTE must be at least 1: {0}")]
     InvalidWhoamiRateLimit(String),
+    #[error("INFERENCE_ROUTER_CATALOG_RELOAD_SECONDS is not a non-negative number of seconds: {0}")]
+    InvalidCatalogReload(String),
+    #[error("INFERENCE_ROUTER_BUDGET_GATE_BREAKER_THRESHOLD is not a whole number: {0}")]
+    InvalidBudgetBreaker(String),
+    #[error("INFERENCE_ROUTER_SCHEDULER_BREAKER_THRESHOLD is not a whole number: {0}")]
+    InvalidSchedulerBreaker(String),
+    #[error(
+        "INFERENCE_ROUTER_SCHEDULER_BREAKER_COOLDOWN_SECONDS is not a positive number of seconds: {0}"
+    )]
+    InvalidSchedulerBreakerCooldown(String),
+    #[error(
+        "INFERENCE_ROUTER_BUDGET_GATE_BREAKER_COOLDOWN_SECONDS is not a positive number of seconds: {0}"
+    )]
+    InvalidBudgetBreakerCooldown(String),
+    #[error("INFERENCE_ROUTER_LAYA_MIN_TOP_PROBABILITY is not a probability in [0, 1]: {0}")]
+    InvalidLayaProbability(String),
+    #[error("INFERENCE_ROUTER_LAYA_MIN_MARGIN is not a probability in [0, 1]: {0}")]
+    InvalidLayaMargin(String),
 }
 
 impl Config {
@@ -367,6 +405,19 @@ impl Config {
         let providers_config_path = non_empty(lookup("INFERENCE_ROUTER_PROVIDERS_CONFIG_PATH"))
             .map(PathBuf::from)
             .unwrap_or_else(|| PathBuf::from(DEFAULT_PROVIDERS_CONFIG));
+
+        let catalog_reload_seconds: f64 =
+            match non_empty(lookup("INFERENCE_ROUTER_CATALOG_RELOAD_SECONDS")) {
+                Some(raw) => raw
+                    .parse()
+                    .map_err(|_| ConfigError::InvalidCatalogReload(raw.clone()))?,
+                None => 10.0,
+            };
+        if !catalog_reload_seconds.is_finite() || catalog_reload_seconds < 0.0 {
+            return Err(ConfigError::InvalidCatalogReload(
+                catalog_reload_seconds.to_string(),
+            ));
+        }
 
         let environment = non_empty(lookup("INFERENCE_ROUTER_ENVIRONMENT"))
             .unwrap_or_else(|| "production".to_owned());
@@ -421,6 +472,29 @@ impl Config {
         {
             return Err(ConfigError::InvalidChainMinHop(
                 chain_min_hop_seconds.to_string(),
+            ));
+        }
+
+        let scheduler_breaker_threshold: u32 =
+            match non_empty(lookup("INFERENCE_ROUTER_SCHEDULER_BREAKER_THRESHOLD")) {
+                Some(raw) => raw
+                    .parse()
+                    .map_err(|_| ConfigError::InvalidSchedulerBreaker(raw.clone()))?,
+                None => 3,
+            };
+        let scheduler_breaker_cooldown_seconds: f64 = match non_empty(lookup(
+            "INFERENCE_ROUTER_SCHEDULER_BREAKER_COOLDOWN_SECONDS",
+        )) {
+            Some(raw) => raw
+                .parse()
+                .map_err(|_| ConfigError::InvalidSchedulerBreakerCooldown(raw.clone()))?,
+            None => 30.0,
+        };
+        if !scheduler_breaker_cooldown_seconds.is_finite()
+            || (scheduler_breaker_threshold > 0 && scheduler_breaker_cooldown_seconds <= 0.0)
+        {
+            return Err(ConfigError::InvalidSchedulerBreakerCooldown(
+                scheduler_breaker_cooldown_seconds.to_string(),
             ));
         }
 
@@ -519,6 +593,29 @@ impl Config {
         if !(5..=600).contains(&budget_gate_reserve_ttl_seconds) {
             return Err(ConfigError::InvalidReserveTtl(
                 budget_gate_reserve_ttl_seconds.to_string(),
+            ));
+        }
+
+        let budget_gate_breaker_threshold: u32 =
+            match non_empty(lookup("INFERENCE_ROUTER_BUDGET_GATE_BREAKER_THRESHOLD")) {
+                Some(raw) => raw
+                    .parse()
+                    .map_err(|_| ConfigError::InvalidBudgetBreaker(raw.clone()))?,
+                None => 5,
+            };
+        let budget_gate_breaker_cooldown_seconds: f64 = match non_empty(lookup(
+            "INFERENCE_ROUTER_BUDGET_GATE_BREAKER_COOLDOWN_SECONDS",
+        )) {
+            Some(raw) => raw
+                .parse()
+                .map_err(|_| ConfigError::InvalidBudgetBreakerCooldown(raw.clone()))?,
+            None => 30.0,
+        };
+        if !budget_gate_breaker_cooldown_seconds.is_finite()
+            || (budget_gate_breaker_threshold > 0 && budget_gate_breaker_cooldown_seconds <= 0.0)
+        {
+            return Err(ConfigError::InvalidBudgetBreakerCooldown(
+                budget_gate_breaker_cooldown_seconds.to_string(),
             ));
         }
 
@@ -629,6 +726,28 @@ impl Config {
                 }
                 None => 4000,
             };
+        let laya_min_top_probability: f64 =
+            match non_empty(lookup("INFERENCE_ROUTER_LAYA_MIN_TOP_PROBABILITY")) {
+                Some(raw) => raw
+                    .parse()
+                    .map_err(|_| ConfigError::InvalidLayaProbability(raw.clone()))?,
+                None => 0.0,
+            };
+        if !laya_min_top_probability.is_finite() || !(0.0..=1.0).contains(&laya_min_top_probability)
+        {
+            return Err(ConfigError::InvalidLayaProbability(
+                laya_min_top_probability.to_string(),
+            ));
+        }
+        let laya_min_margin: f64 = match non_empty(lookup("INFERENCE_ROUTER_LAYA_MIN_MARGIN")) {
+            Some(raw) => raw
+                .parse()
+                .map_err(|_| ConfigError::InvalidLayaMargin(raw.clone()))?,
+            None => 0.0,
+        };
+        if !laya_min_margin.is_finite() || !(0.0..=1.0).contains(&laya_min_margin) {
+            return Err(ConfigError::InvalidLayaMargin(laya_min_margin.to_string()));
+        }
         let laya_licence_token =
             non_empty(lookup("INFERENCE_ROUTER_LAYA_LICENCE_TOKEN")).map(LicenceToken::new);
 
@@ -674,11 +793,14 @@ impl Config {
             metrics_port,
             database_url,
             providers_config_path,
+            catalog_reload_seconds,
             environment,
             docs_enabled,
             provider_slot_wait_seconds,
             chain_deadline_seconds,
             chain_min_hop_seconds,
+            scheduler_breaker_threshold,
+            scheduler_breaker_cooldown_seconds,
             stream_headers_grace_ms,
             stream_keepalive_ms,
             introspect_mode,
@@ -693,6 +815,8 @@ impl Config {
             budget_gate_billing_base_url,
             budget_gate_timeout_seconds,
             budget_gate_reserve_ttl_seconds,
+            budget_gate_breaker_threshold,
+            budget_gate_breaker_cooldown_seconds,
             policy_mode,
             policy_cache_ttl_seconds,
             policy_epoch_poll_seconds,
@@ -706,6 +830,8 @@ impl Config {
             laya_sample_percent,
             laya_max_concurrency,
             laya_max_state_chars,
+            laya_min_top_probability,
+            laya_min_margin,
             laya_licence_token,
             private_api_secret,
             public_host_suffixes,
