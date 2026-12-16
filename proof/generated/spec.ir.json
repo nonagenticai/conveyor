@@ -35,7 +35,7 @@
     },
     {
       "path": "proof/features/wave2-effect.feature",
-      "sha256": "dc15eadb5340b40366d98ca8be53ac5756c91dabe3efb6dd81d0705bbff05d91"
+      "sha256": "8e1436b62ddc95e752e254df222c9ff8980e148fa90998e65a0603c21b822a59"
     },
     {
       "path": "proof/features/wave2-scope.feature",
@@ -473,7 +473,7 @@
         },
         {
           "kind": "then",
-          "text": "rank orders read < write < spend < destructive",
+          "text": "rank orders read < write < publish < send < spend < destructive",
           "docstring": null,
           "table": null,
           "action": "effect.rank_order",
@@ -494,7 +494,7 @@
       "obligation": {
         "verify": "WAVE2-EFFECT",
         "statement": "(∀ (e : Effect), Effect.rank e = Result.ok (documentedRankU8 e))\n  ∧ (∀ (ceiling requested : Effect),\n      conveyor_proof_core.ceiling_permits ceiling requested\n        = Result.ok (documentedCeilingPermits ceiling requested))\n",
-        "prologue": "/-- The four effect classes (read / write / destructive / spend) and \"a binding's ceiling\n    narrows only\" are documented in SPEC_V2 §11.4 and D45; the strict rank order\n    `read < write < spend < destructive` and the ceiling permitting exactly the requests at\n    or below its rank are documented on `Effect::rank`. This is the statement, not the\n    implementation. -/\ndef documentedEffectRank : Effect → Nat\n  | Effect.Read => 0\n  | Effect.Write => 1\n  | Effect.Spend => 2\n  | Effect.Destructive => 3\n\ndef documentedRankU8 : Effect → U8\n  | Effect.Read => 0#u8\n  | Effect.Write => 1#u8\n  | Effect.Spend => 2#u8\n  | Effect.Destructive => 3#u8\n\ndef documentedCeilingPermits (ceiling requested : Effect) : Bool :=\n  documentedEffectRank requested ≤ documentedEffectRank ceiling\n",
+        "prologue": "/-- The six effect classes (read / write / publish / send / spend / destructive) and \"a\n    binding's ceiling narrows only\" are documented in SPEC_V2 §11.4 and D45; the strict rank\n    order `read < write < publish < send < spend < destructive` and the ceiling permitting\n    exactly the requests at or below its rank are documented on `Effect::rank`. This is the\n    statement, not the implementation. -/\ndef documentedEffectRank : Effect → Nat\n  | Effect.Read => 0\n  | Effect.Write => 1\n  | Effect.Publish => 2\n  | Effect.Send => 3\n  | Effect.Spend => 4\n  | Effect.Destructive => 5\n\ndef documentedRankU8 : Effect → U8\n  | Effect.Read => 0#u8\n  | Effect.Write => 1#u8\n  | Effect.Publish => 2#u8\n  | Effect.Send => 3#u8\n  | Effect.Spend => 4#u8\n  | Effect.Destructive => 5#u8\n\ndef documentedCeilingPermits (ceiling requested : Effect) : Bool :=\n  documentedEffectRank requested ≤ documentedEffectRank ceiling\n",
         "theorem": "wave2_effect",
         "link": {
           "backend": "extracted",
