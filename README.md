@@ -129,7 +129,8 @@ When `produce.walkthrough`'s `login` declares a one-time-code challenge, its `in
 needs the `gate` parent the approval hangs on (as in the example below): pass exactly one of
 `gate.project_id` or `gate.card_id`. An OTP login without `gate` is refused (`gate`/`missing`),
 and a `gate` on a login with no OTP challenge is refused too. `produce.demo_film` has no `gate`
-or login member of its own; its input is closed over `chapters`, `deck` and `output`.
+or login member of its own; its input is closed over `chapters` (or a stored
+`timeline_document`), `deck` and `output`.
 
 Create the draft workflow, publish it, then start a run:
 
