@@ -107,6 +107,12 @@ pub async fn mux(params: &Value, config: &Config) -> Result<Value, CapabilityErr
         args.push(format!("{audio_index}:a:0"));
         args.push("-c:v".to_owned());
         args.push("copy".to_owned());
+        if plan.loudness_lufs.is_some() || plan.true_peak_db.is_some() {
+            let master_lufs = plan.loudness_lufs.unwrap_or(-14.0);
+            let true_peak_db = plan.true_peak_db.unwrap_or(-1.0);
+            args.push("-af".to_owned());
+            args.push(format!("loudnorm=I={master_lufs}:TP={true_peak_db}:LRA=11"));
+        }
         args.extend(audio_args.iter().map(|argument| (*argument).to_owned()));
         args.push("-shortest".to_owned());
     } else {
@@ -168,6 +174,8 @@ struct Plan {
     subtitle: Option<PathBuf>,
     subtitle_language: Option<String>,
     name: String,
+    loudness_lufs: Option<f64>,
+    true_peak_db: Option<f64>,
 }
 
 impl Plan {
@@ -177,7 +185,8 @@ impl Plan {
             .ok_or_else(|| CapabilityError::Invalid("params must be a JSON object".to_string()))?;
         for key in map.keys() {
             match key.as_str() {
-                "video_url" | "audio_url" | "subtitle_url" | "subtitle_language" | "name" => {}
+                "video_url" | "audio_url" | "subtitle_url" | "subtitle_language" | "name"
+                | "loudness_lufs" | "true_peak_db" => {}
                 other => {
                     return Err(CapabilityError::Invalid(format!(
                         "unknown parameter {other:?}"
@@ -204,6 +213,29 @@ impl Plan {
                 "subtitle_language requires subtitle_url".to_string(),
             ));
         }
+        let loudness_lufs = optional_number(map, "loudness_lufs")?;
+        if let Some(value) = loudness_lufs
+            && (!(-70.0..=0.0).contains(&value))
+        {
+            return Err(CapabilityError::Invalid(
+                "loudness_lufs must be in [-70, 0] LUFS".to_string(),
+            ));
+        }
+        let true_peak_db = optional_number(map, "true_peak_db")?;
+        if let Some(value) = true_peak_db
+            && value > 0.0
+        {
+            return Err(CapabilityError::Invalid(
+                "true_peak_db must be at most 0 dBTP".to_string(),
+            ));
+        }
+        if let (Some(loudness_lufs), Some(true_peak_db)) = (loudness_lufs, true_peak_db)
+            && true_peak_db <= loudness_lufs
+        {
+            return Err(CapabilityError::Invalid(
+                "true_peak_db must be above loudness_lufs".to_string(),
+            ));
+        }
         Ok(Self {
             video: process::resolve_input(work_dir, video)?,
             audio: match audio {
@@ -216,7 +248,20 @@ impl Plan {
             },
             subtitle_language,
             name,
+            loudness_lufs,
+            true_peak_db,
         })
+    }
+}
+
+fn optional_number(map: &Map<String, Value>, key: &str) -> Result<Option<f64>, CapabilityError> {
+    match map.get(key).filter(|value| !value.is_null()) {
+        None => Ok(None),
+        Some(value) => value
+            .as_f64()
+            .filter(|number| number.is_finite())
+            .map(Some)
+            .ok_or_else(|| CapabilityError::Invalid(format!("{key} must be a finite number"))),
     }
 }
 

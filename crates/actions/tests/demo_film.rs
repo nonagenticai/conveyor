@@ -1280,6 +1280,500 @@ async fn timeline_document_chapters_compose() {
     assert!(first.detail.contains("B1"), "{first:?}");
 }
 
+/// DI-2.2 — `produce.demo_film` consumes a stored timeline document produced from a voice-over
+/// pack and maps each chapter's resolved narration document, marks and captions onto the matching
+/// film chapter; the narration audio, caption cues and aligned marks arrive on the right chapters.
+// @verify=DI-2.2
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn timeline_narration_marks_and_captions_arrive_on_chapters() {
+    let _serial = SERIAL.lock().await;
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    let running = support::Running::start(&pg).await;
+
+    let clip_id = create_document(&running, "recorded clip", "video/mp4", &tiny_mp4()).await;
+    let png_id = create_document(&running, "still image", "image/png", &png_bytes()).await;
+    let wav_s01 = create_document(&running, "narration S01", "audio/wav", &wav_seconds(1.5)).await;
+    let wav_b1 = create_document(&running, "narration B1", "audio/wav", &wav_seconds(2.0)).await;
+    let wav_b6 = create_document(&running, "narration B6", "audio/wav", &wav_seconds(1.0)).await;
+
+    let storyboard = json!({
+        "schema": "film.storyboard/1",
+        "brief": "timeline narration film",
+        "target_duration_ms": 6500,
+        "total_duration_ms": 6500,
+        "scenes": [
+            {"id": "S01", "index": 0, "seconds": 2.0, "kind": "slide", "visual": "v", "on_screen_text": "", "narration": "one"},
+            {"id": "B1", "index": 1, "seconds": 3.0, "kind": "clip", "visual": "v", "on_screen_text": "", "narration": "two"},
+            {"id": "B6", "index": 2, "seconds": 1.5, "kind": "still", "visual": "v", "on_screen_text": "", "narration": "three"}
+        ]
+    });
+    let storyboard_id = create_document(
+        &running,
+        "Film storyboard",
+        "application/json",
+        storyboard.to_string().as_bytes(),
+    )
+    .await;
+    let timing = json!({
+        "schema": "conveyor.vo_timing/1",
+        "film": "timeline narration film",
+        "scenes": [
+            {"key": "S01", "seconds": 2.0, "duration_seconds": 1.5, "text": "one", "words": 1, "words_per_second": 0.67, "wav_document_id": wav_s01},
+            {"key": "B1", "seconds": 3.0, "duration_seconds": 2.0, "text": "two", "words": 1, "words_per_second": 0.5, "wav_document_id": wav_b1},
+            {"key": "B6", "seconds": 1.5, "duration_seconds": 1.0, "text": "three", "words": 1, "words_per_second": 1.0, "wav_document_id": wav_b6}
+        ],
+        "totals": {
+            "scene_count": 3,
+            "seconds": 6.5,
+            "duration_seconds": 4.5,
+            "words": 3,
+            "words_per_second": 0.67,
+            "max_scene_words_per_second": 1.0
+        }
+    });
+    let timing_id = create_document(
+        &running,
+        "Voice-over timing",
+        "application/json",
+        timing.to_string().as_bytes(),
+    )
+    .await;
+    let marks = json!({
+        "marks": [
+            {"key": "B1", "at_seconds": 0.0},
+            {"key": "B2", "at_seconds": 3.0}
+        ],
+        "end_seconds": 3.0
+    });
+    let marks_id = create_document(
+        &running,
+        "part-a marks",
+        "application/json",
+        marks.to_string().as_bytes(),
+    )
+    .await;
+
+    // First produce the stored timeline through the real `produce.film_timeline` action with the
+    // voice-over timing manifest and per-chapter marks and captions.
+    let (status, timeline_body) = running
+        .invoke(
+            "produce.film_timeline",
+            "dev:alice",
+            json!({
+                "storyboard_document": storyboard_id,
+                "voice_over_document": timing_id,
+                "slides": ["0"],
+                "takes": [{"name": "part-a", "marks_document": marks_id, "document": clip_id}],
+                "stills": [{"key": "B6", "document": png_id}],
+                "chapters": [
+                    {
+                        "key": "S01",
+                        "kind": "slide",
+                        "slide": "0",
+                        "narration_key": "S01",
+                        "seconds": 2.0,
+                        "marks": [{"key": "intro", "at_seconds": 1.0}],
+                        "captions": "Opening caption"
+                    },
+                    {
+                        "key": "B1",
+                        "kind": "clip",
+                        "source": "part-a",
+                        "start": "mark:B1",
+                        "end": "mark:B2",
+                        "narration_key": "B1",
+                        "marks": [{"key": "screen", "at_seconds": 0.5}],
+                        "captions": "Clip caption"
+                    },
+                    {
+                        "key": "B6",
+                        "kind": "still",
+                        "image": "B6",
+                        "narration_key": "B6",
+                        "seconds": 1.5,
+                        "marks": [{"key": "end", "at_seconds": 0.2}],
+                        "captions": "Closing caption"
+                    }
+                ]
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "produce.film_timeline: {timeline_body}");
+    let timeline_id = timeline_body["output"]["document_id"]
+        .as_str()
+        .expect("the stored timeline document id")
+        .to_owned();
+    let stored_timeline: Value = serde_json::from_slice(
+        &document_bytes(
+            &pg,
+            seeded.tenant,
+            Uuid::parse_str(&timeline_id).expect("timeline uuid"),
+        )
+        .await,
+    )
+    .expect("the timeline document is JSON");
+    let stored_chapters = stored_timeline["chapters"].as_array().expect("chapters");
+    assert_eq!(stored_chapters[0]["narration_document"], json!(wav_s01));
+    assert_eq!(stored_chapters[1]["narration_document"], json!(wav_b1));
+    assert_eq!(stored_chapters[2]["narration_document"], json!(wav_b6));
+    assert_eq!(stored_chapters[0]["marks"][0]["key"], "intro");
+    assert_eq!(stored_chapters[1]["marks"][0]["key"], "screen");
+    assert_eq!(stored_chapters[2]["marks"][0]["key"], "end");
+    assert_eq!(stored_chapters[0]["captions"], "Opening caption");
+    assert_eq!(stored_chapters[1]["captions"], "Clip caption");
+    assert_eq!(stored_chapters[2]["captions"], "Closing caption");
+
+    // Consume the stored timeline with `produce.demo_film`.
+    let worker = spawn_worker(&pg, seeded.tenant_id);
+    let outcome = conveyor_actions::invoke(
+        &pg.runtime,
+        conveyor_actions::registry(),
+        seeded.tenant,
+        request(
+            &seeded,
+            json!({
+                "timeline_document": timeline_id,
+                "deck": {
+                    "title": "Timeline deck",
+                    "slides": [{"layout": "title", "title": "Opening"}],
+                },
+                "output": {"width": 1280, "height": 720, "fps": 24},
+            }),
+        ),
+    )
+    .await
+    .expect("the composer consumes the timeline document");
+    worker.abort();
+
+    assert_eq!(outcome.status, 200, "{}", outcome.body);
+    let output = &outcome.body["output"];
+    let chapters = output["chapters"].as_array().expect("chapters");
+    assert_eq!(chapters.len(), 3);
+    assert_eq!(chapters[0]["narration_document"], json!(wav_s01));
+    assert_eq!(chapters[1]["narration_document"], json!(wav_b1));
+    assert_eq!(chapters[2]["narration_document"], json!(wav_b6));
+    assert_close(chapters[0]["duration_s"].as_f64().unwrap(), 2.0, "slide");
+    assert_close(chapters[1]["duration_s"].as_f64().unwrap(), 3.0, "clip");
+    assert_close(chapters[2]["duration_s"].as_f64().unwrap(), 1.5, "still");
+
+    // Marks align to the final timeline: chapter 0 starts at 0s, chapter 1 at 2s and chapter 2
+    // at 5s.
+    let expected_marks = [
+        (0_u64, "intro", 1.0_f64),
+        (1, "screen", 2.5),
+        (2, "end", 5.2),
+    ];
+    let marks = output["marks"].as_array().expect("output marks");
+    assert_eq!(marks.len(), 3, "{marks:?}");
+    for (index, (chapter, key, at)) in expected_marks.iter().enumerate() {
+        assert_eq!(marks[index]["chapter"], json!(chapter));
+        assert_eq!(marks[index]["key"], json!(*key));
+        assert_close(marks[index]["at_seconds"].as_f64().unwrap(), *at, key);
+    }
+    let marks_document_id = output["marks_document_id"]
+        .as_str()
+        .and_then(|id| Uuid::parse_str(id).ok())
+        .expect("the marks document id");
+    let stored_marks: Value =
+        serde_json::from_slice(&document_bytes(&pg, seeded.tenant, marks_document_id).await)
+            .expect("the stored marks JSON");
+    assert_eq!(stored_marks, output["marks"]);
+
+    // Each chapter's narration document reaches the segment's audio track and the render inputs.
+    let plan = plan_document(&pg, &seeded).await;
+    let segments = plan["segments"].as_array().expect("segments");
+    assert_eq!(segments.len(), 3, "{plan}");
+    for (index, expected_source) in [
+        "inputs/narration-0001.wav",
+        "inputs/narration-0002.wav",
+        "inputs/narration-0003.wav",
+    ]
+    .iter()
+    .enumerate()
+    {
+        let tracks = segments[index]["edl"]["tracks"].as_array().expect("tracks");
+        assert_eq!(tracks.len(), 2, "picture + narration: {tracks:?}");
+        assert_eq!(tracks[1]["kind"], json!("audio"));
+        assert_eq!(tracks[1]["clips"][0]["source"], json!(expected_source));
+    }
+    let jobs = composed_jobs(&pg.super_pool, seeded.tenant_id).await;
+    let render_job = jobs
+        .iter()
+        .find(|job| job.0.as_str() == RENDER_KIND)
+        .expect("the timeline render job");
+    let render_inputs = render_job.2["inputs"].as_array().expect("render inputs");
+    for (name, expected_document) in [
+        ("narration-0001.wav", &wav_s01),
+        ("narration-0002.wav", &wav_b1),
+        ("narration-0003.wav", &wav_b6),
+    ] {
+        let input = render_inputs
+            .iter()
+            .find(|input| input["name"] == json!(name))
+            .unwrap_or_else(|| panic!("no {name} input in {render_job:?}"));
+        assert_eq!(
+            input["document_id"],
+            json!(expected_document.as_str()),
+            "the {name} input is the resolved narration WAV"
+        );
+    }
+
+    // The caption cues arrive on the right chapters with their stretched chapter windows.
+    let caption_job = jobs
+        .iter()
+        .find(|job| job.0.as_str() == CAPTIONS_KIND)
+        .expect("the caption export job");
+    let cues = caption_job.2["params"]["cues"]
+        .as_array()
+        .expect("caption cues");
+    assert_eq!(cues.len(), 3, "{cues:?}");
+    let expected_cues = [
+        (0_u64, 180_000_u64, "Opening caption"),
+        (180_000, 450_000, "Clip caption"),
+        (450_000, 585_000, "Closing caption"),
+    ];
+    for (index, (start, end, text)) in expected_cues.iter().enumerate() {
+        assert_eq!(cues[index]["start_ticks"], json!(start));
+        assert_eq!(cues[index]["end_ticks"], json!(end));
+        assert_eq!(cues[index]["text"], json!(text));
+    }
+}
+
+/// DI-5.4 — `produce.demo_film` supports soft and burn-in caption modes and a loudness target:
+/// soft captions mux as a `mov_text` subtitle stream, burn-in captions ride in the segment EDL so
+/// the timeline render burns them into the picture, and the render/mux settings carry the loudness
+/// target the timeline audio master normalises to.
+// @verify=DI-5.4
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn caption_mode_and_loudness_contract() {
+    let _serial = SERIAL.lock().await;
+
+    // The action schema and capabilities advertise the caption-mode and loudness contract.
+    let schema = conveyor_actions::registry()
+        .get(ACTION)
+        .expect("produce.demo_film is registered")
+        .input_schema();
+    let schema_text = schema.to_string();
+    for member in ["caption_mode", "loudness_lufs", "true_peak_db", "burn_in"] {
+        assert!(
+            schema_text.contains(member),
+            "produce.demo_film's input schema must name {member}: {schema_text}"
+        );
+    }
+    let capabilities = conveyor_actions::media::capabilities();
+    let view = capabilities
+        .kinds
+        .iter()
+        .find(|view| view.kind == ACTION)
+        .expect("media.capabilities advertises produce.demo_film");
+    for field in ["caption_mode", "loudness_lufs", "true_peak_db"] {
+        assert!(
+            view.inputs.iter().any(|input| input.as_str() == field),
+            "media.capabilities must advertise {field} on produce.demo_film: {:?}",
+            view.inputs
+        );
+    }
+
+    // ── soft mode: captions mux as a mov_text subtitle stream ───────────────────────────────
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    let running = support::Running::start(&pg).await;
+    let clip_id = create_document(&running, "recorded clip", "video/mp4", &tiny_mp4()).await;
+    let audio_id = create_document(&running, "narration", "audio/wav", &wav_seconds(1.0)).await;
+    let worker = spawn_worker(&pg, seeded.tenant_id);
+    let outcome = conveyor_actions::invoke(
+        &pg.runtime,
+        conveyor_actions::registry(),
+        seeded.tenant,
+        request(
+            &seeded,
+            json!({
+                "chapters": [{
+                    "kind": "clip",
+                    "source": clip_id,
+                    "seconds": 1.0,
+                    "narration": {"audio_document": audio_id},
+                    "captions": "Soft caption",
+                }],
+                "output": {
+                    "width": 1280,
+                    "height": 720,
+                    "fps": 30,
+                    "subtitle_language": "nld",
+                    "caption_mode": "soft",
+                    "loudness_lufs": -16.0,
+                    "true_peak_db": -2.0,
+                },
+            }),
+        ),
+    )
+    .await
+    .expect("the soft-caption composer succeeds");
+    worker.abort();
+    assert_eq!(outcome.status, 200, "{}", outcome.body);
+    let output = &outcome.body["output"];
+    assert!(output["captions_srt_document_id"].as_str().is_some());
+    assert!(output["captions_vtt_document_id"].as_str().is_some());
+    let film_id = output["film_document_id"]
+        .as_str()
+        .and_then(|id| Uuid::parse_str(id).ok())
+        .expect("the film document id");
+    let (_, film_status, film_meta) = document_row(&pg, seeded.tenant_id, film_id).await;
+    assert_eq!(film_status, "active");
+    assert_eq!(
+        film_meta["step"],
+        json!("mux"),
+        "soft captions deliver the muxed film: {film_meta}"
+    );
+
+    let plan = plan_document(&pg, &seeded).await;
+    assert_eq!(plan["settings"]["master_lufs"], json!(-16.0), "{plan}");
+    assert_eq!(plan["settings"]["true_peak_db"], json!(-2.0), "{plan}");
+    let segments = plan["segments"].as_array().expect("segments");
+    assert_eq!(segments.len(), 1, "{plan}");
+    assert_eq!(
+        segments[0]["edl"]["captions"],
+        json!([]),
+        "soft captions stay out of the rendered picture: {plan}"
+    );
+
+    let jobs = composed_jobs(&pg.super_pool, seeded.tenant_id).await;
+    let render_job = jobs
+        .iter()
+        .find(|job| job.0.as_str() == RENDER_KIND)
+        .expect("the timeline render job");
+    assert_eq!(
+        render_job.2["params"]["settings"]["master_lufs"],
+        json!(-16.0),
+        "the render request carries the loudness target: {}",
+        render_job.2
+    );
+    assert_eq!(
+        render_job.2["params"]["settings"]["true_peak_db"],
+        json!(-2.0),
+        "the render request carries the true-peak ceiling: {}",
+        render_job.2
+    );
+    let mux_job = jobs
+        .iter()
+        .find(|job| job.0.as_str() == MUX_KIND)
+        .expect("the soft-caption mux job");
+    assert_eq!(
+        mux_job.2["params"]["subtitle_url"],
+        json!("inputs/subtitles.srt"),
+        "soft captions mux as a mov_text subtitle stream: {}",
+        mux_job.2
+    );
+    assert_eq!(
+        mux_job.2["params"]["subtitle_language"],
+        json!("nld"),
+        "{}",
+        mux_job.2
+    );
+    assert_eq!(
+        mux_job.2["params"]["loudness_lufs"],
+        json!(-16.0),
+        "the mux leg carries the loudness contract: {}",
+        mux_job.2
+    );
+    assert_eq!(
+        mux_job.2["params"]["true_peak_db"],
+        json!(-2.0),
+        "{}",
+        mux_job.2
+    );
+
+    // ── burn-in mode: captions ride on the segment EDL and render into the picture ──────────
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    let running = support::Running::start(&pg).await;
+    let clip_id = create_document(&running, "recorded clip", "video/mp4", &tiny_mp4()).await;
+    let audio_id = create_document(&running, "narration", "audio/wav", &wav_seconds(1.0)).await;
+    let worker = spawn_worker(&pg, seeded.tenant_id);
+    let outcome = conveyor_actions::invoke(
+        &pg.runtime,
+        conveyor_actions::registry(),
+        seeded.tenant,
+        request(
+            &seeded,
+            json!({
+                "chapters": [{
+                    "kind": "clip",
+                    "source": clip_id,
+                    "seconds": 1.0,
+                    "narration": {"audio_document": audio_id},
+                    "captions": "Burned caption",
+                }],
+                "output": {
+                    "width": 1280,
+                    "height": 720,
+                    "fps": 30,
+                    "caption_mode": "burn_in",
+                    "loudness_lufs": -15.0,
+                    "true_peak_db": -1.5,
+                },
+            }),
+        ),
+    )
+    .await
+    .expect("the burn-in composer succeeds");
+    worker.abort();
+    assert_eq!(outcome.status, 200, "{}", outcome.body);
+    let output = &outcome.body["output"];
+    assert!(output["captions_srt_document_id"].as_str().is_some());
+    assert!(output["captions_vtt_document_id"].as_str().is_some());
+    let film_id = output["film_document_id"]
+        .as_str()
+        .and_then(|id| Uuid::parse_str(id).ok())
+        .expect("the film document id");
+    let (_, film_status, film_meta) = document_row(&pg, seeded.tenant_id, film_id).await;
+    assert_eq!(film_status, "active");
+    assert_eq!(
+        film_meta["step"],
+        json!("render"),
+        "burn-in captions are rendered into the film, not muxed: {film_meta}"
+    );
+
+    let plan = plan_document(&pg, &seeded).await;
+    assert_eq!(plan["settings"]["master_lufs"], json!(-15.0), "{plan}");
+    assert_eq!(plan["settings"]["true_peak_db"], json!(-1.5), "{plan}");
+    let segments = plan["segments"].as_array().expect("segments");
+    assert_eq!(segments.len(), 1, "{plan}");
+    let burned = segments[0]["edl"]["captions"]
+        .as_array()
+        .expect("the segment's burn-in cues");
+    assert_eq!(burned.len(), 1, "{plan}");
+    assert_eq!(burned[0]["text"], json!("Burned caption"));
+    assert_eq!(burned[0]["start_ticks"], json!(0_u64));
+    assert_eq!(burned[0]["end_ticks"], json!(90_000_u64));
+
+    let jobs = composed_jobs(&pg.super_pool, seeded.tenant_id).await;
+    assert!(
+        !kinds_contains(&jobs, MUX_KIND),
+        "burn-in captions are rendered into the video, not muxed as mov_text: {jobs:?}"
+    );
+    let render_job = jobs
+        .iter()
+        .find(|job| job.0.as_str() == RENDER_KIND)
+        .expect("the timeline render job");
+    assert_eq!(
+        render_job.2["params"]["settings"]["master_lufs"],
+        json!(-15.0),
+        "{}",
+        render_job.2
+    );
+    assert_eq!(
+        render_job.2["params"]["settings"]["true_peak_db"],
+        json!(-1.5),
+        "{}",
+        render_job.2
+    );
+}
+
 /// The deck theme accepts an inline profile or a stored design-theme document: the profile is
 /// validated, passed to `media.generate_deck`, and its four colour slots map to the animated
 /// slide brand. Unknown names and malformed themes are refused by field.

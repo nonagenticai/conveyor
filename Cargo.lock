@@ -3191,6 +3191,7 @@ dependencies = [
  "conveyor-bus",
  "conveyor-domain",
  "conveyor-inference-router",
+ "conveyor-media",
  "conveyor-pack",
  "conveyor-runner",
  "conveyor-store",

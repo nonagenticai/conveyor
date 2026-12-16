@@ -79,6 +79,36 @@ pub struct Settings {
     /// existed renders readable phrases rather than a failure.
     #[serde(default)]
     pub caption_mode: CaptionMode,
+    /// Integrated loudness target in LUFS the final audio master is normalised to; defaults to
+    /// -14.0 LUFS and is omitted when default so old plan cache keys stay byte-compatible.
+    #[serde(
+        default = "default_master_lufs",
+        skip_serializing_if = "is_default_master_lufs"
+    )]
+    pub master_lufs: f64,
+    /// True-peak ceiling in dBTP the final audio master enforces; defaults to -1.0 dBTP and is
+    /// omitted when default.
+    #[serde(
+        default = "default_true_peak_db",
+        skip_serializing_if = "is_default_true_peak_db"
+    )]
+    pub true_peak_db: f64,
+}
+
+fn default_master_lufs() -> f64 {
+    MASTER_LUFS
+}
+
+fn default_true_peak_db() -> f64 {
+    MASTER_TRUE_PEAK_DB
+}
+
+fn is_default_master_lufs(value: &f64) -> bool {
+    (*value - MASTER_LUFS).abs() < 1e-9
+}
+
+fn is_default_true_peak_db(value: &f64) -> bool {
+    (*value - MASTER_TRUE_PEAK_DB).abs() < 1e-9
 }
 
 fn default_width() -> u32 {
@@ -103,6 +133,8 @@ impl Default for Settings {
             sample_rate: DEFAULT_SAMPLE_RATE,
             name: None,
             caption_mode: CaptionMode::Cue,
+            master_lufs: default_master_lufs(),
+            true_peak_db: default_true_peak_db(),
         }
     }
 }
@@ -121,6 +153,21 @@ impl Settings {
         }
         if !(8_000..=192_000).contains(&self.sample_rate) {
             return Err(invalid("settings.sample_rate must be in [8000, 192000]"));
+        }
+        if !self.master_lufs.is_finite() || !(-70.0..=0.0).contains(&self.master_lufs) {
+            return Err(invalid(
+                "settings.master_lufs must be a finite loudness target in [-70, 0] LUFS",
+            ));
+        }
+        if !self.true_peak_db.is_finite() || self.true_peak_db > 0.0 {
+            return Err(invalid(
+                "settings.true_peak_db must be a finite true-peak ceiling at most 0 dBTP",
+            ));
+        }
+        if self.true_peak_db <= self.master_lufs {
+            return Err(invalid(
+                "settings.true_peak_db must be above settings.master_lufs",
+            ));
         }
         Ok(())
     }
@@ -231,8 +278,8 @@ impl Plan {
         settings.name = None; // the output name never changes the pixels
         let canonical = serde_json::json!({
             "audio_contract": {
-                "master_lufs": MASTER_LUFS,
-                "true_peak_db": MASTER_TRUE_PEAK_DB,
+                "master_lufs": settings.master_lufs,
+                "true_peak_db": settings.true_peak_db,
                 "sample_rate": settings.sample_rate,
             },
             "edl": edl,

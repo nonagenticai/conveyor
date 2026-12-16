@@ -13,10 +13,13 @@
 //!   zero-use subset named.
 //! * [`manifest`] — the embedded `seed/toolkits/*.json` declarations these three read.
 //!
-//! What a toolkit is **not**: the conveyor's own in-process capabilities. `media.*`, `decks.*`,
-//! `sheets.*` and the analysis family are compiled actions, already callable — a toolkit would add
-//! a second name for the same handler. A toolkit is an **external estate service** the conveyor
-//! reaches over HTTP, which is exactly what `HandlerRef::External` marks.
+//! Most toolkits are **external estate services** the conveyor reaches over HTTP, which is
+//! exactly what `HandlerRef::External` marks (#450 removed the manifests whose actions became
+//! internal). Two explicitly declared internal toolkits are the exceptions: `ops` (#958), whose
+//! cluster actions the broker dispatches in-process with the binding's namespace, and
+//! `media_production` (#2935), whose compiled `media.*`/`decks.*`/`produce.*`/`analyse.*`/
+//! `studio.*` handlers the broker calls in-process with no second dispatcher
+//! (`manifest::INTERNAL_TOOLKITS`).
 
 pub mod bindings;
 pub mod catalogue;

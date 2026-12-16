@@ -641,3 +641,309 @@ async fn a_direct_http_and_mcp_caller_is_the_same_typed_403() {
 
     running.shutdown().await;
 }
+
+fn request_for(seeded: &support::Seeded, action: &str, input: Value) -> InvokeRequest {
+    let mut invocation = request(seeded, input);
+    invocation.action = action.to_owned();
+    invocation
+}
+
+/// A complete theme profile with colours and a font distinct from the motion page defaults.
+fn theme_profile() -> Value {
+    json!({
+        "name": "Brand",
+        "palette": {
+            "background": "#101418",
+            "surface": "#1A2026",
+            "border": "#2D3640",
+            "text": "#EEEEEE",
+            "muted": "#8FA3B8",
+            "accent": "#01689B",
+            "accent_strong": "#004F78",
+            "accent_soft": "#E5F0F6"
+        },
+        "font_family": "IBM Plex Sans",
+        "radius": 8
+    })
+}
+
+fn themed_deck() -> Value {
+    json!({
+        "title": "Themed deck",
+        "slides": [
+            {"layout": "title", "title": "Opening", "subtitle": "synthetic"},
+            {"layout": "bullets", "title": "Agenda", "bullets": ["one", "two"]}
+        ],
+    })
+}
+
+/// The stored `.thmx` archive's theme XML, extracted by decoding the inline base64 response.
+fn standalone_theme_xml(body: &Value) -> String {
+    use base64::Engine as _;
+    let bytes = base64::engine::general_purpose::STANDARD
+        .decode(
+            body["output"]["base64"]
+                .as_str()
+                .expect("the inline thmx base64"),
+        )
+        .expect("the thmx base64 decodes");
+    String::from_utf8_lossy(&bytes).into_owned()
+}
+
+/// Invoke `decks.animate` over the stub worker and return the two generated motion pages.
+async fn animate_pages(pg: &support::Pg, seeded: &support::Seeded, input: Value) -> Vec<String> {
+    let before = composed_jobs(&pg.super_pool, seeded.tenant_id).await.len();
+    let outcome = conveyor_actions::invoke(
+        &pg.runtime,
+        conveyor_actions::registry(),
+        seeded.tenant,
+        request(seeded, input),
+    )
+    .await
+    .expect("the composed deck animates");
+    assert_eq!(outcome.status, 200, "{}", outcome.body);
+    let jobs = composed_jobs(&pg.super_pool, seeded.tenant_id).await;
+    let pages: Vec<String> = jobs[before..]
+        .iter()
+        .filter_map(|(_, _, payload)| payload["params"]["html"].as_str().map(str::to_owned))
+        .collect();
+    assert_eq!(pages.len(), 2, "one motion page per slide: {jobs:?}");
+    pages
+}
+
+fn assert_theme_page(page: &str) {
+    for needle in [
+        "#101418",
+        "#EEEEEE",
+        "#8FA3B8",
+        "#01689B",
+        "rgba(1,104,155,0.32)",
+        "font-family:\"IBM Plex Sans\",sans-serif",
+    ] {
+        assert!(
+            page.contains(needle),
+            "the motion page carries {needle}: {page}"
+        );
+    }
+    assert!(
+        !page.contains("#0b0f14"),
+        "the default background was overridden: {page}"
+    );
+}
+
+fn assert_theme_xml(xml: &str) {
+    assert!(
+        xml.contains("typeface=\"IBM Plex Sans\""),
+        "the standalone deck theme names the profile font: {xml}"
+    );
+    for hex in ["101418", "EEEEEE", "8FA3B8", "01689B"] {
+        assert!(
+            xml.contains(&format!("val=\"{hex}\"")),
+            "the standalone deck theme carries {hex}: {xml}"
+        );
+    }
+}
+
+/// DI-5.5 — a named, inline and stored design-theme profile resolve in `decks.animate` exactly
+/// as the standalone deck writer resolves them: named keeps the fixed palette (and clears a
+/// deck theme), inline and stored profiles apply the profile's colours and font family to every
+/// motion page, and unknown names, invalid profiles and non-theme documents are refused by field.
+// @verify=DI-5.5
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn theme_profile_matches_standalone_deck() {
+    let _serial = SERIAL.lock().await;
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    let running = support::Running::start(&pg).await;
+    let worker = spawn_worker(&pg, seeded.tenant_id, Stub::Succeeds);
+
+    // The standalone deck writer's inline resolution: the same profile becomes theme1.xml.
+    let standalone = conveyor_actions::invoke(
+        &pg.runtime,
+        conveyor_actions::registry(),
+        seeded.tenant,
+        request_for(
+            &seeded,
+            "decks.render",
+            json!({
+                "deck": themed_deck(),
+                "format": "thmx",
+                "theme": theme_profile(),
+            }),
+        ),
+    )
+    .await
+    .expect("the standalone deck renders with the inline theme");
+    assert_eq!(standalone.status, 200, "{}", standalone.body);
+    assert_theme_xml(&standalone_theme_xml(&standalone.body));
+
+    // Named `conveyor`: the fixed palette and default font, overriding a deck-embedded theme.
+    let mut deck_with_theme = themed_deck();
+    deck_with_theme["theme"] = theme_profile();
+    let pages = animate_pages(
+        &pg,
+        &seeded,
+        json!({
+            "deck": deck_with_theme,
+            "theme": "conveyor",
+            "assemble": false,
+            "slide_durations_ms": [1000, 1000],
+        }),
+    )
+    .await;
+    for page in &pages {
+        assert!(
+            page.contains("#0b0f14"),
+            "named conveyor keeps the fixed background: {page}"
+        );
+        assert!(
+            page.contains("#59c2ff"),
+            "named conveyor keeps the fixed accent: {page}"
+        );
+        assert!(
+            page.contains("font-family:system-ui,-apple-system,\"Segoe UI\",sans-serif"),
+            "named conveyor keeps the fixed font stack: {page}"
+        );
+        assert!(
+            !page.contains("#101418"),
+            "the named theme overrides the deck's embedded theme: {page}"
+        );
+    }
+
+    // Inline profile on the action theme: colours and font family reach every slide page.
+    let pages = animate_pages(
+        &pg,
+        &seeded,
+        json!({
+            "deck": themed_deck(),
+            "theme": theme_profile(),
+            "assemble": false,
+            "slide_durations_ms": [1000, 1000],
+        }),
+    )
+    .await;
+    for page in &pages {
+        assert_theme_page(page);
+    }
+
+    // A stored design-theme document, wrapped with its provenance as the analysis unit stores
+    // it; the standalone writer and decks.animate resolve it identically.
+    let design_theme = json!({
+        "profile": theme_profile(),
+        "provenance": {"source": "test"},
+    })
+    .to_string();
+    let encoded = {
+        use base64::Engine as _;
+        base64::engine::general_purpose::STANDARD.encode(design_theme.as_bytes())
+    };
+    let (status, body) = running
+        .invoke(
+            "documents.create",
+            "dev:alice",
+            json!({
+                "title": "Brand design theme",
+                "content_type": "application/json",
+                "meta": {"kind": "design-theme"},
+                "content_base64": encoded,
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 201, "{body}");
+    let theme_document_id = body["output"]["id"]
+        .as_str()
+        .expect("the stored design-theme document id")
+        .to_owned();
+
+    let standalone = conveyor_actions::invoke(
+        &pg.runtime,
+        conveyor_actions::registry(),
+        seeded.tenant,
+        request_for(
+            &seeded,
+            "decks.render",
+            json!({
+                "deck": themed_deck(),
+                "format": "thmx",
+                "theme": {"document_id": theme_document_id},
+            }),
+        ),
+    )
+    .await
+    .expect("the standalone deck renders with the stored theme document");
+    assert_eq!(standalone.status, 200, "{}", standalone.body);
+    assert_theme_xml(&standalone_theme_xml(&standalone.body));
+
+    let pages = animate_pages(
+        &pg,
+        &seeded,
+        json!({
+            "deck": themed_deck(),
+            "theme": {"document_id": theme_document_id},
+            "assemble": false,
+            "slide_durations_ms": [1000, 1000],
+        }),
+    )
+    .await;
+    for page in &pages {
+        assert_theme_page(page);
+    }
+
+    // Refusals match the standalone theme resolution's field and codes.
+    let bad_document = {
+        use base64::Engine as _;
+        base64::engine::general_purpose::STANDARD.encode(r#"{"nonsense": true}"#.as_bytes())
+    };
+    let (status, body) = running
+        .invoke(
+            "documents.create",
+            "dev:alice",
+            json!({
+                "title": "Not a theme",
+                "content_type": "application/json",
+                "content_base64": bad_document,
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 201, "{body}");
+    let bad_document_id = body["output"]["id"]
+        .as_str()
+        .expect("the non-theme document id")
+        .to_owned();
+    for (theme, code) in [
+        (json!("neon"), "unsupported"),
+        (
+            json!({"palette": {"background": "#101418"}}),
+            "invalid_theme",
+        ),
+        (json!({"document_id": bad_document_id}), "not_a_theme"),
+    ] {
+        let error = conveyor_actions::invoke(
+            &pg.runtime,
+            conveyor_actions::registry(),
+            seeded.tenant,
+            request(
+                &seeded,
+                json!({
+                    "deck": themed_deck(),
+                    "theme": theme,
+                    "assemble": false,
+                }),
+            ),
+        )
+        .await
+        .expect_err("the invalid theme is refused by field");
+        assert_eq!(error.status, 422, "{theme}: {error:?}");
+        assert_eq!(error.errors[0].field, "theme", "{theme}: {error:?}");
+        assert_eq!(error.errors[0].code, code, "{theme}: {error:?}");
+    }
+
+    worker.abort();
+    running.shutdown().await;
+}

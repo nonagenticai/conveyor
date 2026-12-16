@@ -10,10 +10,163 @@
 
 mod family_support;
 
+use std::collections::BTreeSet;
+
 use conveyor_produce::define;
 use conveyor_workflow::definition::{Definition, Node};
 use family_support::{assert_publishable, compile, inputs_for, load_blueprint};
 use serde_json::json;
+
+/// DI-1.1 — the committed `demo_video` blueprint binds the delivered demo-film chain with threaded
+/// inputs and outputs, and every phase action is registered.
+#[test]
+// @verify=DI-1.1
+fn demo_video_blueprint_binds_the_demo_film_chain() {
+    let blueprint = load_blueprint("demo_video");
+    let phase = |id: &str| {
+        blueprint
+            .phases
+            .iter()
+            .find(|phase| phase.id == id)
+            .unwrap_or_else(|| panic!("demo_video has no phase `{id}`"))
+    };
+    let position = |id: &str| {
+        blueprint
+            .phases
+            .iter()
+            .position(|phase| phase.id == id)
+            .unwrap_or_else(|| panic!("demo_video has no phase `{id}`"))
+    };
+
+    // The delivered chain: storyboard -> timeline -> recording/static insert -> vo_pack ->
+    // demo_film -> package.
+    let chain = [
+        ("film_storyboard", "produce.film_storyboard"),
+        ("film_timeline", "produce.film_timeline"),
+        ("screen_capture", "media.record_browser"),
+        ("static_insert", "media.capture_static_insert"),
+        ("vo_pack", "produce.vo_pack"),
+        ("demo_film", "produce.demo_film"),
+        ("package", "produce.package"),
+    ];
+    for (id, action) in chain {
+        assert_eq!(
+            phase(id).action,
+            action,
+            "demo_video/{id} must bind {action}"
+        );
+    }
+    assert!(position("film_storyboard") < position("film_timeline"));
+    assert!(position("film_timeline") < position("screen_capture"));
+    assert!(position("film_timeline") < position("static_insert"));
+    assert!(position("screen_capture") < position("vo_pack"));
+    assert!(position("static_insert") < position("vo_pack"));
+    assert!(position("vo_pack") < position("demo_film"));
+    assert!(position("demo_film") < position("package"));
+
+    // Threaded outputs: the storyboard document feeds the timeline, the timeline document feeds
+    // the voice-over alignment and the film composer, and the package file map names every
+    // delivered document.
+    let storyboard_step = position("film_storyboard") + 1;
+    let timeline_step = position("film_timeline") + 1;
+    let static_step = position("static_insert") + 1;
+    let vo_step = position("vo_pack") + 1;
+    let film_step = position("demo_film") + 1;
+
+    assert_eq!(
+        phase("film_timeline").params["storyboard_document"],
+        json!(format!(
+            "{{{{ steps.{storyboard_step}.output.document_id }}}}"
+        )),
+        "film_timeline consumes the storyboard document"
+    );
+    assert_eq!(
+        phase("vo_pack").params["storyboard"],
+        json!(format!(
+            "{{{{ steps.{timeline_step}.output.document_id }}}}"
+        )),
+        "vo_pack aligns against the film timeline document"
+    );
+    assert_eq!(
+        phase("demo_film").params["timeline_document"],
+        json!(format!(
+            "{{{{ steps.{timeline_step}.output.document_id }}}}"
+        )),
+        "demo_film composes the film from the film timeline document"
+    );
+
+    let file_map = phase("package").params["file_map"]
+        .as_array()
+        .expect("package carries its file_map array");
+    let threaded = |path: &str, reference: String| {
+        let entry = file_map
+            .iter()
+            .find(|entry| entry["path"] == json!(path))
+            .unwrap_or_else(|| panic!("package file_map has no entry for {path}"));
+        assert_eq!(
+            entry["document_id"],
+            json!(reference),
+            "package file_map entry {path} threads its output"
+        );
+    };
+    threaded(
+        "film/storyboard.json",
+        format!("{{{{ steps.{storyboard_step}.output.document_id }}}}"),
+    );
+    threaded(
+        "film/timeline.json",
+        format!("{{{{ steps.{timeline_step}.output.document_id }}}}"),
+    );
+    threaded(
+        "capture/static-insert.html",
+        format!("{{{{ steps.{static_step}.output.document.id }}}}"),
+    );
+    threaded(
+        "vo/timing.json",
+        format!("{{{{ steps.{vo_step}.output.timing_document_id }}}}"),
+    );
+    threaded(
+        "film/marks.json",
+        format!("{{{{ steps.{film_step}.output.marks_document_id }}}}"),
+    );
+    threaded(
+        "film/demo-film.mp4",
+        format!("{{{{ steps.{film_step}.output.film_document_id }}}}"),
+    );
+
+    // Caller-facing inputs stay templates over each delivered phase's own input.
+    for (id, field) in [
+        ("film_storyboard", "scenes"),
+        ("film_timeline", "chapters"),
+        ("screen_capture", "url"),
+        ("static_insert", "source_message_id"),
+        ("vo_pack", "scenes"),
+        ("package", "name"),
+    ] {
+        assert_eq!(
+            phase(id).params[field],
+            json!(format!("{{{{ run.inputs.phases.{id}.{field} }}}}")),
+            "demo_video/{id} reads the caller's {field}"
+        );
+    }
+
+    // Every phase action is registered by this build.
+    let registered: BTreeSet<&str> = conveyor_actions::registry().names().into_iter().collect();
+    for phase in &blueprint.phases {
+        assert!(
+            registered.contains(phase.action.as_str()),
+            "demo_video/{} names {}, which this build does not register",
+            phase.id,
+            phase.action
+        );
+    }
+
+    // The whole blueprint compiles and publishes against the shipped procedure keys.
+    let inputs = inputs_for(&blueprint);
+    let definition = compile("demo_video", &inputs);
+    assert_publishable(&definition);
+    assert_eq!(definition.nodes.len(), blueprint.phases.len());
+}
 
 /// conveyor#2118 VID.P2.1: the demo's variants reach the declared phase params.
 #[test]

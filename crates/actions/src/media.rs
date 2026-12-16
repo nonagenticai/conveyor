@@ -124,12 +124,17 @@ pub const OTP_WAIT_MAX_MS: u64 = 600_000;
 /// it invisibly, so anything beyond this bound is refused with a field-scoped `wait_until` error.
 pub const WAIT_UNTIL_MAX_AHEAD_SECS: i64 = 7 * 24 * 60 * 60;
 
-/// Parse and validate the optional `wait_until` RFC 3339 timestamp.
+/// Parse and validate the optional `wait_until` RFC 3339 timestamp against an injected clock.
 ///
-/// Refuses a malformed timestamp, a time in the past, and a time more than
+/// Refuses a malformed timestamp, a time at or before `now`, and a time more than
 /// [`WAIT_UNTIL_MAX_AHEAD_SECS`] ahead; every refusal is field-scoped to `wait_until`.
-fn parse_wait_until(
+///
+/// This is the pure half of the action's `parse_wait_until` wrapper: production passes
+/// `Utc::now()`, while tests pass a mocked clock instant so the boundary and the scheduled window
+/// are deterministic.
+pub fn parse_wait_until_at(
     raw: Option<&str>,
+    now: chrono::DateTime<chrono::Utc>,
 ) -> Result<Option<chrono::DateTime<chrono::Utc>>, ActionError> {
     let Some(raw) = raw else {
         return Ok(None);
@@ -141,7 +146,6 @@ fn parse_wait_until(
         )
     })?;
     let at = parsed.with_timezone(&chrono::Utc);
-    let now = chrono::Utc::now();
     if at <= now {
         return Err(invalid("wait_until", "must be in the future"));
     }
@@ -149,6 +153,16 @@ fn parse_wait_until(
         return Err(invalid("wait_until", "must be at most 7 days ahead"));
     }
     Ok(Some(at))
+}
+
+/// Parse and validate the optional `wait_until` RFC 3339 timestamp against the real clock.
+///
+/// Refuses a malformed timestamp, a time in the past, and a time more than
+/// [`WAIT_UNTIL_MAX_AHEAD_SECS`] ahead; every refusal is field-scoped to `wait_until`.
+fn parse_wait_until(
+    raw: Option<&str>,
+) -> Result<Option<chrono::DateTime<chrono::Utc>>, ActionError> {
+    parse_wait_until_at(raw, chrono::Utc::now())
 }
 /// The secret scope of a job-transfer secret, distinct from tenant credentials.
 const SESSION_SECRET_SCOPE: &str = "job";
@@ -1299,6 +1313,22 @@ const RECORD_BROWSER_INPUTS: [&str; 32] = [
     "wait_until",
 ];
 
+/// The `produce.demo_film` input fields the probe advertises: its top-level inputs plus the
+/// `output` contract members (geometry, encoder, caption mode and loudness target).
+const DEMO_FILM_INPUTS: [&str; 11] = [
+    "chapters",
+    "timeline_document",
+    "deck",
+    "output",
+    "width",
+    "height",
+    "fps",
+    "caption_mode",
+    "loudness_lufs",
+    "true_peak_db",
+    "subtitle_language",
+];
+
 /// The `media.verify_selectors` input fields the probe advertises (#2745).
 const VERIFY_SELECTORS_INPUTS: [&str; 10] = [
     "pages",
@@ -1341,6 +1371,11 @@ pub fn capabilities() -> MediaCapabilitiesOut {
                     .collect()
             } else if spec.name == crate::media_selectors::ACTION {
                 VERIFY_SELECTORS_INPUTS
+                    .iter()
+                    .map(|field| (*field).to_owned())
+                    .collect()
+            } else if spec.name == DEMO_FILM_KIND {
+                DEMO_FILM_INPUTS
                     .iter()
                     .map(|field| (*field).to_owned())
                     .collect()
@@ -3225,6 +3260,12 @@ pub struct TimelineSettingsIn {
     /// The final render's output name; the executor's default is `render.mp4`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub name: Option<String>,
+    /// The integrated loudness target in LUFS the plan's audio contract masters to.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub master_lufs: Option<f64>,
+    /// The true-peak ceiling in dBTP the plan's audio contract enforces.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub true_peak_db: Option<f64>,
 }
 
 impl TimelineSettingsIn {
@@ -3251,6 +3292,30 @@ impl TimelineSettingsIn {
         }
         if let Some(name) = &self.name {
             require_file_name("settings.name", name)?;
+        }
+        if let Some(master_lufs) = self.master_lufs
+            && (!master_lufs.is_finite() || !(-70.0..=0.0).contains(&master_lufs))
+        {
+            return Err(invalid(
+                "settings.master_lufs",
+                "must be a finite loudness target in [-70, 0] LUFS",
+            ));
+        }
+        if let Some(true_peak_db) = self.true_peak_db
+            && (!true_peak_db.is_finite() || true_peak_db > 0.0)
+        {
+            return Err(invalid(
+                "settings.true_peak_db",
+                "must be a finite true-peak ceiling at most 0 dBTP",
+            ));
+        }
+        if let (Some(master_lufs), Some(true_peak_db)) = (self.master_lufs, self.true_peak_db)
+            && true_peak_db <= master_lufs
+        {
+            return Err(invalid(
+                "settings.true_peak_db",
+                "must be above settings.master_lufs",
+            ));
         }
         Ok(())
     }

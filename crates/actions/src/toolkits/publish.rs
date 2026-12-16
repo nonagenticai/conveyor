@@ -249,9 +249,10 @@ async fn insert_version(
     })?;
 
     for tool in &entry.tools {
-        // `manifests()` validated that this action exists and is external; a miss here would mean
-        // the registry changed between validation and this loop, which cannot happen in one
-        // process — so a miss is an internal error, not a caller's.
+        // `manifests()` validated that this action exists and is reachable for the toolkit's
+        // destination (external, or an in-process handler for a declared internal toolkit); a
+        // miss here would mean the registry changed between validation and this loop, which
+        // cannot happen in one process — so a miss is an internal error, not a caller's.
         let spec = crate::registry::registry().get(tool.action.as_str()).ok_or_else(|| {
             tracing::error!(action = %tool.action, "publish: the manifest names an absent action");
             ActionError::internal()

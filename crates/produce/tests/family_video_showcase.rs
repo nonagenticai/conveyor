@@ -47,21 +47,28 @@ fn showcase_authored_and_generated_modes_both_compile() {
     assert_publishable(&generated);
 
     // Both variants run the same declared demo_video refactor: the script/direction procedure
-    // phases, brief, screen capture, narration, slides, render, the growth bundle and publish.
+    // phases, brief, the delivered demo-film chain, narration, slides, render, the growth bundle,
+    // package and publish.
     let stages = [
         ("brief", Some("produce.brief")),
         ("demo_video_gen", Some("media.run_gherkin")),
         ("script_doctor", None),
         ("claim_finish", None),
         ("retention_plan", None),
+        ("film_storyboard", Some("produce.film_storyboard")),
+        ("film_timeline", Some("produce.film_timeline")),
         ("screen_capture", Some("media.record_browser")),
+        ("static_insert", Some("media.capture_static_insert")),
         ("reconcile_timeline", None),
         ("demo_video_sound_director", None),
         ("demo_video_footage_direction", None),
         ("narration", Some("produce.speech")),
+        ("vo_pack", Some("produce.vo_pack")),
         ("slides", Some("decks.render")),
         ("render", Some("media.compile_video")),
+        ("demo_film", Some("produce.demo_film")),
         ("growth_bundle", Some("documents.compose")),
+        ("package", Some("produce.package")),
         ("publish", Some("youtube.upload")),
     ];
     assert_eq!(

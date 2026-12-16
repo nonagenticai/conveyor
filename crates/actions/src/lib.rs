@@ -243,3 +243,5 @@ pub use views::{
 pub mod media_image;
 // #2745: `media.verify_selectors` — the job-backed selector probe and browser-pass action.
 pub mod media_selectors;
+// #2935 P4: `media.verify_recording` — the generalised recording/film verification action.
+pub mod media_verify_recording;
