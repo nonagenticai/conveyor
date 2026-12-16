@@ -195,10 +195,11 @@ def evaluate(
     origin = f"run {run} at {head_sha or '?'}"
     reasons: list[str] = []
     if docs_only:
-        # Docs-only skips the shard legs by design, but the plan marker still runs on the PR and
-        # must be present/successful; planned shard jobs may be absent or skipped.
-        _label, _expected, _marker, plan_reasons = parse_plan(jobs)
-        reasons.extend(plan_reasons)
+        # A push to main skips the plan marker by design, so absence is allowed here; a marker
+        # that is present must still be valid so the docs-only shortcut cannot mask a bad plan.
+        if any(str(job.get("name", "")).strip().startswith("shard-plan") for job in jobs):
+            _label, _expected, _marker, plan_reasons = parse_plan(jobs)
+            reasons.extend(plan_reasons)
         allowed = DOCS_ONLY_CONCLUSIONS
         for shard in shards:
             if shard["conclusion"] not in allowed:
@@ -326,10 +327,9 @@ CASES = (
     ),
     Case("a docs-only push with no shard job is green", _jobs([], "full"), "green", docs_only=True),
     Case(
-        "a docs-only push with no plan marker is red and named",
+        "a docs-only push with no plan marker is green",
         _without_marker(_jobs([], "full")),
-        "red",
-        ("no shard-plan marker",),
+        "green",
         docs_only=True,
     ),
     Case(
