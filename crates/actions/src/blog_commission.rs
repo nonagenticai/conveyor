@@ -230,6 +230,28 @@ pub fn homepage() -> RepoRef {
     RepoRef::parse_slug(HOMEPAGE_REPO).expect("HOMEPAGE_REPO is owner/name")
 }
 
+/// Resolve a branch, tag or commit ref to the immutable 40-hex commit SHA GitHub names.
+///
+/// `blog.start` freezes this SHA into the run inputs so a later replay reads the same homepage
+/// vocabulary and dossier bytes (P4.8). A ref the transport cannot resolve, or an answer that is
+/// not a 40-character hex commit, is an error — the caller refuses typed rather than freezing the
+/// mutable ref string.
+pub async fn resolve_source_ref(github: &GitHub, reference: &str) -> Result<String, GitHubError> {
+    let trimmed = reference.trim();
+    if trimmed.is_empty() {
+        return Err(GitHubError::Protocol("the source ref is empty".to_owned()));
+    }
+    let sha = github.commit_sha(&homepage(), trimmed).await?;
+    let sha = sha.trim().to_ascii_lowercase();
+    if sha.len() == 40 && sha.bytes().all(|byte| byte.is_ascii_hexdigit()) {
+        Ok(sha)
+    } else {
+        Err(GitHubError::Protocol(format!(
+            "the commit sha {sha:?} resolved for {trimmed:?} is not 40 hex characters"
+        )))
+    }
+}
+
 /// Reject a slug that cannot be a git branch or a safe search term.
 pub fn validate_slug(raw: &str) -> Result<String, ActionError> {
     let slug = raw.trim().to_ascii_lowercase();

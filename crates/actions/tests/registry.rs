@@ -200,12 +200,12 @@ use serde_json::{Value, json};
 /// `tools.progress` actions, #2418's three internal per-clip studio operations
 /// (`studio.clip_regenerate|clip_renarrate|clip_voiceover`), #2416's narration and
 /// audiobook actions, #2409's internal `media.inspect_app` action, #2588's nine external
-/// `coding_workspaces.*` actions, conveyor#2568's `conversations.import_turns|upsert`
-/// actions, #2436's three internal stored-analysis verbs (`analyse.compare|fixes_rank|report_pdf`),
-/// the #2577 lane's internal `site.plan`, `site.publish` and `site.verify` actions, and
-/// conveyor#2652's `site.inventory_list|site.publish_page` at the 2026-12-15 merge:
-/// **961 actions, 914 internal + 47 external**.
-const EXPECTED: [&str; 961] = [
+/// `coding_workspaces.*` actions, conveyor#2568's two internal conversation actions, #2436's
+/// three internal stored-analysis verbs, the #2577 lane's internal `site.plan`, `site.publish`
+/// and `site.verify` actions, conveyor#2652's `site.inventory_list|site.publish_page`, and
+/// #2574's five internal blog actions at the 2026-12-16 merge:
+/// **966 actions, 919 internal + 47 external**.
+const EXPECTED: [&str; 966] = [
     "actions.available",
     "actions.describe",
     "actions.list",
@@ -335,12 +335,14 @@ const EXPECTED: [&str; 961] = [
     "benefits.update",
     "billing.rollup",
     "billing.summary",
+    "blog.beat_slices",
     "blog.check",
     "blog.check_merge_plan",
     "blog.check_shape",
     "blog.claim_map",
     "blog.claims_query",
     "blog.commission_check",
+    "blog.contract_build",
     "blog.contract_check",
     "blog.cores_compose",
     "blog.dossier_export",
@@ -362,11 +364,14 @@ const EXPECTED: [&str; 961] = [
     "blog.review_fix",
     "blog.review_plan",
     "blog.review_recheck",
+    "blog.review_target",
     "blog.rq",
     "blog.spec_bundle",
     "blog.split_refuse",
     "blog.start",
     "blog.verify_retrieval",
+    "blog.verify_start",
+    "blog.vocabulary_fetch",
     "blog.vocabulary_load",
     "boards.get",
     "boards.set_member",
@@ -1334,10 +1339,10 @@ fn the_registry_is_exactly_the_declared_set() {
     // narration and audiobook actions, #2409's internal `media.inspect_app` action, #2588's nine
     // external `coding_workspaces.*` actions, conveyor#2568's two internal conversation actions
     // (`conversations.import_turns|upsert`), #2436's three internal stored-analysis verbs,
-    // the #2577 lane's internal `site.plan`, `site.publish` and `site.verify` actions, and
-    // conveyor#2652's `site.inventory_list|site.publish_page` at the 2026-12-15 merge:
-    // 914 internal + 47 external = 961.
-    assert_eq!((internal, external), (914, 47));
+    // this lane's internal `site.plan`, `site.publish` and `site.verify` actions,
+    // conveyor#2652's `site.inventory_list|site.publish_page`, and #2574's five internal blog
+    // actions at the 2026-12-16 merge: 919 internal + 47 external = 966.
+    assert_eq!((internal, external), (919, 47));
     println!(
         "registry: {} actions ({} internal, {} external), all consistent",
         registry.len(),
