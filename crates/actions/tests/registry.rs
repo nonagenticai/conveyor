@@ -200,14 +200,12 @@ use serde_json::{Value, json};
 /// `tools.progress` actions, #2418's three internal per-clip studio operations
 /// (`studio.clip_regenerate|clip_renarrate|clip_voiceover`), #2416's narration and
 /// audiobook actions, #2409's internal `media.inspect_app` action, #2588's nine external
-/// `coding_workspaces.*` actions, conveyor#2568's two internal `conversations.import_turns`
-/// and `conversations.upsert` actions, #2436's three internal stored-analysis verbs
-/// (`analyse.compare|fixes_rank|report_pdf`), this lane's internal `site.plan`, `site.publish` and
-/// `site.verify` actions, and #2574's five internal `blog.beat_slices`,
-/// `blog.contract_build`, `blog.vocabulary_fetch`, `blog.verify_start` and
-/// `blog.review_target` actions at the 2026-12-16 merge:
-/// **964 actions, 917 internal + 47 external**.
-const EXPECTED: [&str; 964] = [
+/// `coding_workspaces.*` actions, conveyor#2568's two internal conversation actions, #2436's
+/// three internal stored-analysis verbs, the #2577 lane's internal `site.plan`, `site.publish`
+/// and `site.verify` actions, conveyor#2652's `site.inventory_list|site.publish_page`, and
+/// #2574's five internal blog actions at the 2026-12-16 merge:
+/// **966 actions, 919 internal + 47 external**.
+const EXPECTED: [&str; 966] = [
     "actions.available",
     "actions.describe",
     "actions.list",
@@ -1007,8 +1005,10 @@ const EXPECTED: [&str; 964] = [
     "service_endpoint.test",
     "sheets.export",
     "sheets.import",
+    "site.inventory_list",
     "site.plan",
     "site.publish",
+    "site.publish_page",
     "site.verify",
     "speech.voices",
     "stakeholders.create",
@@ -1339,9 +1339,10 @@ fn the_registry_is_exactly_the_declared_set() {
     // narration and audiobook actions, #2409's internal `media.inspect_app` action, #2588's nine
     // external `coding_workspaces.*` actions, conveyor#2568's two internal conversation actions
     // (`conversations.import_turns|upsert`), #2436's three internal stored-analysis verbs,
-    // this lane's internal `site.plan`, `site.publish` and `site.verify` actions, and #2574's
-    // five internal blog actions at the 2026-12-16 merge: 917 internal + 47 external = 964.
-    assert_eq!((internal, external), (917, 47));
+    // this lane's internal `site.plan`, `site.publish` and `site.verify` actions,
+    // conveyor#2652's `site.inventory_list|site.publish_page`, and #2574's five internal blog
+    // actions at the 2026-12-16 merge: 919 internal + 47 external = 966.
+    assert_eq!((internal, external), (919, 47));
     println!(
         "registry: {} actions ({} internal, {} external), all consistent",
         registry.len(),
