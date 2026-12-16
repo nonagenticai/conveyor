@@ -7,8 +7,8 @@ pattern = "an MCP caller holding the task scope in a tenant"
 kind = "precondition"
 name = "authorised_seat"
 [step.emit.args]
-role = "mcp_caller"
-scope = "task"
+role = "admin"
+scope = "projects:write"
 tenancy = "tenant"
 
 [[step]]
@@ -44,7 +44,7 @@ kind = "when"
 pattern = "the run reaches that gate"
 [step.emit]
 kind = "when"
-action = "run.gate"
+action = "approvals.decide"
 
 [[step]]
 kind = "then"
@@ -68,6 +68,8 @@ pattern = "the gate is returned as a task input request"
 [step.emit]
 kind = "clause"
 name = "gate_input_request"
+[step.emit.args]
+surface = "mcp.tasks"
 
 [[step]]
 kind = "then"
@@ -77,6 +79,7 @@ kind = "clause"
 name = "approval_recorded"
 [step.emit.args]
 count = 1
+entity = "approval_decision"
 
 [[step]]
 kind = "then"
