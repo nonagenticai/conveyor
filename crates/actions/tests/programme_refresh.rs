@@ -36,10 +36,10 @@ async fn a_refresh_applies_the_embedded_seed_and_a_second_is_all_skipped() {
     assert_eq!(output(&body)["created"], 74, "{body}");
     assert_eq!(output(&body)["updated"], 0, "{body}");
     assert_eq!(output(&body)["skipped"], 0, "{body}");
-    // The archived project (S06a) is skipped by design; the other 70 get their board.
+    // The archived project (S06a) is skipped by design; the other 72 get their board.
     assert_eq!(
         output(&body)["boards_created"],
-        70,
+        72,
         "every non-archived seeded project gets its board: {body}"
     );
 

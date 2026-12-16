@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<definitions xmlns="http://www.omg.org/spec/BPMN/20100524/MODEL" targetNamespace="https://nonagentic.ai/content">
+  <process id="content-video-input-pack" name="CONTENT — Video-input pack" isExecutable="false">
+    <startEvent id="start" name="Video brief received" />
+    <sequenceFlow id="f1" sourceRef="start" targetRef="compose_pack" />
+    <serviceTask id="compose_pack" name="Compose the video-input pack referencing brief and script" />
+    <sequenceFlow id="f2" sourceRef="compose_pack" targetRef="attach_inputs" />
+    <serviceTask id="attach_inputs" name="Attach storyboard, narration, captions, music and asset manifest" />
+    <sequenceFlow id="f3" sourceRef="attach_inputs" targetRef="record_handoff" />
+    <serviceTask id="record_handoff" name="Record the M5V timeline hand-off" />
+    <sequenceFlow id="f4" sourceRef="record_handoff" targetRef="pack_gate" />
+    <exclusiveGateway id="pack_gate" name="Video-input pack references complete?" />
+    <sequenceFlow id="f5" name="incomplete" sourceRef="pack_gate" targetRef="complete_missing" />
+    <task id="complete_missing" name="Complete the missing pack references">
+      <standardLoopCharacteristics loopMaximum="3" />
+    </task>
+    <sequenceFlow id="f6" sourceRef="complete_missing" targetRef="compose_pack" />
+    <sequenceFlow id="f7" name="complete" sourceRef="pack_gate" targetRef="end_handed_off" />
+    <endEvent id="end_handed_off" name="Video-input pack handed off to M5V with no rendering action" />
+  </process>
+</definitions>
