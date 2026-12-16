@@ -33,17 +33,6 @@
       }
     },
     {
-      "id": "render",
-      "action": "media.compile_video",
-      "params": {
-        "shots": "{{ run.inputs.phases.render.shots }}",
-        "cadence": "{{ run.inputs.phases.render.cadence }}",
-        "width": "{{ run.inputs.phases.render.width }}",
-        "height": "{{ run.inputs.phases.render.height }}",
-        "name": "{{ run.inputs.phases.render.name }}"
-      }
-    },
-    {
       "id": "narrate",
       "action": "produce.speech",
       "params": {
@@ -52,6 +41,17 @@
         "speed": "{{ run.inputs.phases.narrate.speed }}",
         "voice_acting": "{{ run.inputs.phases.narrate.voice_acting }}",
         "lexicon": "{{ run.inputs.phases.narrate.lexicon }}"
+      }
+    },
+    {
+      "id": "render",
+      "action": "media.compile_video",
+      "params": {
+        "shots": "{{ run.inputs.phases.render.shots }}",
+        "cadence": "{{ run.inputs.phases.render.cadence }}",
+        "width": "{{ run.inputs.phases.render.width }}",
+        "height": "{{ run.inputs.phases.render.height }}",
+        "name": "{{ run.inputs.phases.render.name }}"
       }
     }
   ],
