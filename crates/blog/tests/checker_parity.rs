@@ -15,7 +15,8 @@
 //! * `@verify=CP.10` — a `fixture-` slug in `blog/` is an error.
 //! * `@verify=CP.11` — `blog.check` emits no `share.self_reference`; `check_article` keeps B09's
 //!   refinement.
-//! * `@verify=CP.12` — the refreshed differential oracle and corpus cover every divergence D1–D8.
+//! * `@verify=CP.12` — the refreshed differential oracle and corpus cover every divergence D1–D8
+//!   and the exact `check_dossier` ledger port.
 
 mod common;
 
@@ -253,7 +254,9 @@ pages = "pp. 61–74"
             .iter()
             .any(|finding| finding.rule == "research.dossier"
                 && finding.level == Severity::Error
-                && finding.message.contains("chapter")),
+                && finding.message
+                    == "research/fields-clean.toml: msp-5 claim 1: chapters must name the \
+                        chapter, e.g. 'ch. 4'"),
         "the ledger finding is surfaced through blog.check: {:?}",
         report.findings
     );
@@ -729,6 +732,35 @@ fn citations_require_a_resolvable_locator() {
         "the fixture carries the baseline citation span"
     );
 
+    // A dossier whose claims cover every homepage-resolvable locator form, so the locator rule
+    // is isolated from the ledger's citation-coverage rule.
+    let locator_dossier = r#"
+[meta]
+slug = "fields-clean"
+title = "Fields clean"
+rqs = ["RQ-2:complicates"]
+
+[[source]]
+id = "msp-5"
+
+[[source.claim]]
+text = "A claim covering the chapter and page locators."
+chapters = "ch. 3"
+pages = "pp. 1–100"
+
+[[source.claim]]
+text = "A claim with the section locator."
+chapters = "ch. 4"
+pages = "pp. 1–100"
+sections = "§ 4"
+
+[[source.claim]]
+text = "A claim recording the captured url."
+chapters = "ch. 4"
+pages = "pp. 1–100"
+url = "https://example.test/page"
+"#;
+
     // Every homepage-resolvable locator counts as a citation of the registered source msp-5.
     for locator in [
         "ch. 3",
@@ -739,13 +771,7 @@ fn citations_require_a_resolvable_locator() {
         "https://example.test/page",
     ] {
         let source = clean.replacen(original, &format!("(msp-5, {locator})"), 1);
-        let report = run(
-            "fields-clean",
-            &source,
-            true,
-            Some(common::CLEAN_DOSSIER),
-            None,
-        );
+        let report = run("fields-clean", &source, true, Some(locator_dossier), None);
         assert!(
             report.findings.is_empty(),
             "locator {locator:?} counts as a citation of msp-5: {:?}",
@@ -757,7 +783,7 @@ fn citations_require_a_resolvable_locator() {
                 slug: "fields-clean",
                 source: &source,
                 og_card_png: None,
-                dossier_toml: Some(common::CLEAN_DOSSIER),
+                dossier_toml: Some(locator_dossier),
                 dossier_present: true,
                 sources_toml: None,
             },
@@ -803,8 +829,24 @@ fn citations_require_a_resolvable_locator() {
             report
                 .findings
                 .iter()
-                .all(|finding| finding.rule != "sources.cited_not_declared"),
-            "an unresolvable prefix cites no source: {:?}",
+                .all(|finding| !(finding.rule == "sources.cited_not_declared"
+                    && finding
+                        .message
+                        .starts_with("cites 'msp-5' but does not list it in sources:"))),
+            "an unresolvable prefix cites no source in the manifest parity rule: {:?}",
+            report.findings
+        );
+        let expected_ledger = if bad == "ch. " {
+            "blog/fields-clean.html: citation (msp-5, ch. ) has no page range or section"
+        } else {
+            "blog/fields-clean.html: citation (msp-5, § .) is not covered by a dossier section \
+             for 'msp-5'"
+        };
+        assert!(
+            report.findings.iter().any(|finding| {
+                finding.rule == "sources.cited_not_declared" && finding.message == expected_ledger
+            }),
+            "the ledger names the unresolvable prefix citation {bad:?}: {:?}",
             report.findings
         );
         assert!(!report.ok);
@@ -1387,16 +1429,18 @@ fn fixture_findings<'a>(
 ///
 /// The differential corpus proves every divergence D1–D8 against the refreshed verbatim oracle
 /// of homepage `scripts/blog_check.py:check_article` (homepage `22b1cc1a`, blog_check blob
-/// `fe454bde268f`) plus its vendored `research.check_dossier` (blob `7cad71f332`).
+/// `fe454bde268f`) plus its vendored `research.check_dossier` (blob `7cad71f332`), and now carries
+/// failing-ledger dossiers compared message-for-message against the pure `conveyor_blog::ledger`
+/// port (`research-ledger-failing`, `research-ledger-citation`, `research-ledger-declared`).
 ///
-/// Residual limit (documented, not hidden): the Rust B04 `validate` port differs from the
-/// homepage `check_dossier` in both messages and coverage — it checks fewer rules (for example
-/// it receives source ids only from `check.rs`, so a citation span's page/chapter coverage is
-/// not checked there) and its error messages are not byte-identical. The differential corpus
-/// therefore carries no failing-ledger dossier. CP.2 (`every_article_names_and_validates_its_dossier`)
-/// covers the failing-ledger path in the unit test. The corpus's dossier fixtures are clean
-/// under both ledgers, while their artefact-coverage and rq-stance rules (whose messages are
-/// identical on both sides) are exercised here.
+/// Residual limit (documented, not hidden): the pure ledger port carries the capture-index-free
+/// behaviour of homepage `check_dossier` (`captured = {}`). The filesystem capture index
+/// (`research/<slug>/web/index.json`) and the capture-file existence/size/sha256 checks remain a
+/// boundary because `CheckInput` supplies no filesystem or capture input; a secondary claim's
+/// `url` or an artefact's `capture` is therefore reported as having no capture in
+/// `index.json`, exactly as the oracle behaves with no index. Malformed TOML is also a Rust-local
+/// message (`research: the dossier is not valid TOML`) because Python's `tomllib` error text is
+/// not portable.
 #[test]
 fn differential_corpus_covers_every_divergence() {
     let vocabulary = common::vocabulary();
@@ -1638,6 +1682,57 @@ fn differential_corpus_covers_every_divergence() {
         1,
         "the fixture- slug finding is emitted alone: {:?}",
         fixture_findings(&by_slug, "fixture-sample")
+    );
+
+    // Ledger — failing dossiers are compared message-for-message against the homepage
+    // `research.check_dossier` port: structural ledger rule, citation coverage and a declared
+    // source without a dossier claim.
+    for (slug, dossier) in [
+        ("research-ledger-failing", "research-ledger-failing.toml"),
+        ("research-ledger-citation", "research-ledger-citation.toml"),
+        ("research-ledger-declared", "research-ledger-declared.toml"),
+    ] {
+        assert!(
+            source_of(&format!("contract/{slug}.html"))
+                .contains(&format!("research: research/{dossier}")),
+            "the {slug} fixture names its failing dossier"
+        );
+        assert!(
+            common::fixtures()
+                .join("homepage/research")
+                .join(dossier)
+                .is_file(),
+            "the {slug} fixture's failing dossier exists under the fixture home"
+        );
+    }
+    assert_error(
+        "research-ledger-failing",
+        "research.dossier",
+        "research/research-ledger-failing.toml: msp-5 claim 1: pages must be a page or range, \
+         e.g. 'pp. 31–33'",
+    );
+    assert_error(
+        "research-ledger-failing",
+        "sources.cited_not_declared",
+        "blog/research-ledger-failing.html: citation (msp-5, ch. 4, pp. 61–74) is not covered by \
+         a dossier claim for 'msp-5'",
+    );
+    assert_error(
+        "research-ledger-citation",
+        "sources.cited_not_declared",
+        "blog/research-ledger-citation.html: citation (msp-5, ch. 5, pp. 1–2) is not covered by a \
+         dossier claim for 'msp-5'",
+    );
+    assert_error(
+        "research-ledger-declared",
+        "sources.cited_not_declared",
+        "research/research-ledger-declared.toml: the article lists 'safe-6' in sources: but the \
+         dossier has no claim for it",
+    );
+    assert_error(
+        "research-ledger-declared",
+        "sources.cited_not_declared",
+        "blog/research-ledger-declared.html: cites 'safe-6' but the dossier has no claim for it",
     );
 
     // D8 — share-text saying "this article" is clean under blog.check and equal to the oracle.

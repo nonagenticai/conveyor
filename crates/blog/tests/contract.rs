@@ -231,10 +231,10 @@ pages = "pp. 61–74"
         .find(|finding| finding.rule == "research.dossier")
         .unwrap_or_else(|| panic!("research.dossier expected: {:?}", ledger.findings));
     assert_eq!(finding.level, Severity::Error);
-    assert!(
-        finding.message.contains("chapter"),
-        "the ledger message names the missing chapter: {}",
-        finding.message
+    assert_eq!(
+        finding.message,
+        "research/fields-clean.toml: msp-5 claim 1: chapters must name the chapter, e.g. 'ch. 4'",
+        "the ledger message is the homepage exact message"
     );
 
     // An article citing PR #123 that the dossier does not name is `research.artefacts`.

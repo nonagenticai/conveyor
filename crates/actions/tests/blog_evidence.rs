@@ -666,10 +666,9 @@ async fn rows_and_document_agree() {
     let article = check_input("r095-differential", toml.clone());
     let expected_check = conveyor_blog::check(&article, &vocabulary);
     assert!(
-        expected_check
-            .findings
-            .iter()
-            .any(|finding| finding.rule == "sources.declared_not_cited"),
+        expected_check.findings.iter().any(|finding| {
+            finding.rule == "sources.unknown" && finding.message.contains("msp-5")
+        }),
         "the ledger really ran over the merged dossier: {:?}",
         expected_check.findings
     );

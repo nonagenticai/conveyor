@@ -289,8 +289,17 @@ URL_RE = re.compile(r"https?://\S+")
 
 def _format_path(path: Path) -> str:
     """The ledger's message prefix for a fixture path: strip the fixture root, like the
-    homepage's `.replace(str(ROOT) + "/", "")` (blog_check.py:521) strips the repo root."""
-    return str(path).replace(str(ROOT) + "/", "")
+    homepage's `.replace(str(ROOT) + "/", "")` (blog_check.py:521) strips the repo root.
+
+    Wiring only: an article path outside the research root is shown at the production path
+    `blog/<name>.html` so the messages do not depend on how the fixture was passed on argv."""
+    text = str(path)
+    root_prefix = str(ROOT) + "/"
+    if text.startswith(root_prefix):
+        return text[len(root_prefix):]
+    if path.suffix == ".html":
+        return f"blog/{path.name}"
+    return text
 
 
 def _normalise_section(text: str) -> str:

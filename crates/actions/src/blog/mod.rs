@@ -910,12 +910,21 @@ async fn blog_dossier_merge(
                     ),
                 ));
             }
+            // A locator naming both a chapter and a page span gives the claim the B04 chapter and
+            // page fields; it is then a valid primary reading (the registry's kind) while the
+            // locator is still recorded in `sections`. A section-only locator stays a secondary
+            // claim, the shape the validator accepts for captured secondary evidence.
+            let (chapters, pages) = conveyor_blog::ledger::split_locator(&claim.locator);
+            let primary_locator = chapters.is_some() && pages.is_some();
             claims.push(SourceClaim {
                 text: claim.text.clone(),
-                // A typed research reference is always a captured secondary source; its claim
-                // carries that kind so the validator accepts its section locator (the row schema
-                // does not store per-claim kind, so the merged document preserves it).
-                kind: Some(reference.kind.clone()),
+                chapters: chapters.unwrap_or_default(),
+                pages,
+                kind: if primary_locator {
+                    None
+                } else {
+                    Some(reference.kind.clone())
+                },
                 sections: Some(claim.locator.clone()),
                 ..Default::default()
             });

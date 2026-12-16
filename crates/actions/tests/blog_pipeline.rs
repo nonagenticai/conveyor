@@ -833,21 +833,27 @@ fn research_reference(user: &str) -> String {
         .unwrap_or_else(|| "goldratt-goal".to_owned());
     let claims: Vec<(&str, &str)> = if source_id.contains("goldratt") {
         vec![
-            (PIPELINE_CLAIM, "ch. 4"),
-            ("A bounded queue bounds the work in flight.", "ch. 5"),
+            (PIPELINE_CLAIM, "ch. 4, pp. 1-2"),
+            (
+                "A bounded queue bounds the work in flight.",
+                "ch. 5, pp. 3-4",
+            ),
             (
                 "Local speed does not raise the throughput of the line.",
-                "ch. 6",
+                "ch. 6, pp. 5-6",
             ),
         ]
     } else {
         vec![
             (
                 "The doctrine of local efficiencies hides the constraint.",
-                "ch. 2",
+                "ch. 2, pp. 1-2",
             ),
-            ("A named boundary keeps the analogy honest.", "ch. 3"),
-            ("One observation would falsify the claim.", "ch. 4"),
+            (
+                "A named boundary keeps the analogy honest.",
+                "ch. 3, pp. 3-4",
+            ),
+            ("One observation would falsify the claim.", "ch. 4, pp. 5-6"),
         ]
     };
     let mut reference = json!({

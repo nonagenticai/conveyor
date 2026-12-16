@@ -13,10 +13,14 @@ code reads these files. The pipeline reads the homepage vocabulary at the pinned
   `research-artefacts.html`, `research-rq-stance.html` (D2), `heading-label.html` (D3),
   `claim-lede-body.html`, `claim-no-lede.html`, `claim-flat-whitespace.html` (D4),
   `citation-locators.html`, `citation-prefix-only.html` (D5), `sections-repeated.html`,
-  `questions-shape.html` (D6), `fixture-sample.html` (D7), `share-self-reference.html` (D8).
-  The 19 older fixtures predate the unconditional `research:` rule, so both checkers also emit
-  `research.required` on them. The `og-*.png` files are real IHDR-only PNGs used by the
-  `og.dimensions` and clean-card cases.
+  `questions-shape.html` (D6), `fixture-sample.html` (D7), `share-self-reference.html` (D8),
+  and the failing-ledger pairs `research-ledger-failing.html` (primary claim missing its page
+  span), `research-ledger-citation.html` (citation span outside the claim's pages/chapter) and
+  `research-ledger-declared.html` (declared source with no dossier claim), each naming its dossier
+  under `homepage/research/`. The older fixtures that name no `research:` dossier (all contract
+  fixtures predating D1–D8 except the reviewed exempt exemplar) predate the unconditional
+  `research:` rule, so both checkers also emit `research.required` on them. The `og-*.png` files
+  are real IHDR-only PNGs used by the `og.dimensions` and clean-card cases.
 - `corpus/` — the two articles the migration test runs against `taxonomy-renamed.json`.
 - `dossier/` — B04's typed-dossier corpus: `*.toml` dossiers, one violation each, plus the clean
   dossier and the artefacts-only case. `cite-*.toml` pairs with a `.html` article (a
@@ -47,18 +51,33 @@ code reads these files. The pipeline reads the homepage vocabulary at the pinned
   a divergent rule is a Rust defect.
 - `differential/blog_check_article_oracle.py` — `scripts/blog_check.py:check_article` and its
   helpers plus the vendored `research.check_dossier`, copied verbatim from homepage commit
-  `22b1cc1a` (blog_check blob `fe454bde268f`, research.py blob `7cad71f332`) with only the
-  file-wiring arguments changed (`--home`, `--og-dir`, `--research-root`). The parity and CP.12
-  tests compare `conveyor_blog::check` to it over the whole corpus.
+  `22b1cc1a` (blog_check blob `fe454bde268f`, research.py blob `7cad71f332`) with the file
+  wiring changed: `--home`, `--og-dir`, `--research-root`, and the article display path mapped to
+  the production `blog/<slug>.html` so messages do not depend on argv. The parity and CP.12 tests
+  compare `conveyor_blog::check` to it over the whole corpus. The Rust port implements the
+  homepage ledger's capture-index-free behaviour (`captured = {}`): filesystem capture-index/capture
+  file/size/sha256 checks remain a documented boundary because `CheckInput` carries no filesystem
+  or capture input.
 
 ## Rule ids exercised
 
 `manifest.missing_block`, `manifest.unknown_key`, `manifest.missing_key`, `title.range`,
-`desc.range`, `claim.sentences`, `claim.verbatim`, `share.length`, `vocab.unknown_topic`,
-`vocab.unknown_role`, `vocab.unknown_stance`, `roles.too_many_primary`, `furniture.authored`,
-`og.missing`, `og.dimensions`, `slug.words`, `slug.i18n_collision`, `a11y.classes`,
+`title.colon_suffix`, `desc.tag`, `desc.range`, `claim.empty`, `claim.length`,
+`claim.sentences`, `claim.verbatim`, `claim.lede`, `share.length`, `share.hashtags`,
+`share.short`, `vocab.unknown_series`, `vocab.unknown_audience`, `vocab.unknown_topic`,
+`vocab.unknown_evidence`, `vocab.unknown_role`, `vocab.unknown_relevance`,
+`vocab.unknown_rq`, `vocab.unknown_stance`, `audience.count`, `topics.count`,
+`roles.too_many_primary`, `furniture.authored`, `og.missing`, `og.slug_mismatch`,
+`og.dimensions`, `slug.kebab`, `slug.words`, `slug.i18n_collision`, `a11y.classes`,
 `a11y.heading_order`, `a11y.heading_label`, `a11y.img_alt`, `a11y.table_header`,
-`a11y.figure_caption`, `a11y.contrast`.
+`a11y.figure_caption`, `a11y.contrast`, `beats.missing`, `beats.order`,
+`section.repeated_id`, `questions.missing`, `questions.shape`, `date.order`, `date.format`,
+`scripts.basename`, `sources.unknown`, `sources.citation_outside_span`,
+`sources.cited_not_declared`, `sources.declared_not_cited`, `sources.origins_empty`,
+`research.exempt`, `research.required`, `research.path`, `research.missing`,
+`research.dossier`, `research.artefacts`, `research.rq_stance`,
+`fixture.in_published_dir`. `share.self_reference` is a `check_article` refinement only;
+`blog.check` emits none (D8).
 
 `a11y.heading_label` (BLOG-SPEC §8.1) refuses an `<h2>` phrased as a beat label instead of the
 reader's question. The vocabulary loader therefore requires `taxonomy.json` to carry a

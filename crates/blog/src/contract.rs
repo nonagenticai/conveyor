@@ -738,7 +738,7 @@ pub fn check_article(article: ArticleInput<'_>, vocabulary: &Vocabulary) -> Arti
             for finding in crate::check::dossier_ledger_findings(
                 slug,
                 article.source,
-                body,
+                research,
                 dossier_toml,
                 article.sources_toml,
                 vocabulary,
