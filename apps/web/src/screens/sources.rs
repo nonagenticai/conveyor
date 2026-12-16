@@ -17,6 +17,7 @@
 //! `eval_cases.create` action (gated by the manifest).
 
 use leptos::prelude::*;
+use leptos_router::components::A;
 use serde_json::Value;
 
 use crate::api::{ApiError, InvokeOptions};
@@ -57,7 +58,7 @@ fn hit_field(hit: &Value, keys: &[&str]) -> String {
 }
 
 #[component]
-pub fn SourcesScreen() -> impl IntoView {
+pub fn SourcesScreen(#[prop(default = false)] embedded: bool) -> impl IntoView {
     let ctx = expect_context::<AppCtx>();
     let refresh = RwSignal::new(0_u32);
     let (capability, set_capability) = signal(String::new());
@@ -196,14 +197,16 @@ pub fn SourcesScreen() -> impl IntoView {
 
     view! {
         <section class="screen" data-testid="sources-retrieval">
-            <div class="screen-head">
-                <h1>"Sources & retrieval"</h1>
-                <p class="muted">
-                    "Retrieval is capability-bound: the conveyor owns the binding, strata owns the
-                    packs. A source becomes an asset only through T16's ingestion and T17's review
-                    gate; the catalogue below is the drafts those gates produced."
-                </p>
-            </div>
+            {(!embedded).then(|| view! {
+                <div class="screen-head">
+                    <h1>"Sources & retrieval"</h1>
+                    <p class="muted">
+                        "Retrieval is capability-bound: the conveyor owns the binding, strata owns the
+                        packs. A source becomes an asset only through T16's ingestion and T17's review
+                        gate; the catalogue below is the drafts those gates produced."
+                    </p>
+                </div>
+            })}
 
             <div class="grid two">
                 <div class="panel" data-testid="sources-retrieval-query">
@@ -364,15 +367,24 @@ pub fn SourcesScreen() -> impl IntoView {
                         }.into_any(),
                         Some(Ok(rows)) => view! {
                             <table class="table">
-                                <thead><tr><th>"Key"</th><th>"Kind"</th><th>"Status"</th><th>"Intake"</th></tr></thead>
+                                <thead><tr><th>"Key"</th><th>"Kind"</th><th>"Status"</th><th>"Intake"</th><th></th></tr></thead>
                                 <tbody>
-                                    {rows.into_iter().map(|row| view! {
-                                        <tr>
-                                            <td><strong>{text(&row, "key")}</strong></td>
-                                            <td>{text(&row, "kind")}</td>
-                                            <td><StatusPill status=text(&row, "status")/></td>
-                                            <td class="mono">{short(&text(&row, "intake_id"))}</td>
-                                        </tr>
+                                    {rows.into_iter().map(|row| {
+                                        let raw_id = text(&row, "id");
+                                        let id = if raw_id == "—" { text(&row, "key") } else { raw_id };
+                                        view! {
+                                            <tr>
+                                                <td><strong>{text(&row, "key")}</strong></td>
+                                                <td>{text(&row, "kind")}</td>
+                                                <td><StatusPill status=text(&row, "status")/></td>
+                                                <td class="mono">{short(&text(&row, "intake_id"))}</td>
+                                                <td>
+                                                    <A href=format!("/evals?subject=completions&id={id}") attr:class="btn small">
+                                                        "Evaluate"
+                                                    </A>
+                                                </td>
+                                            </tr>
+                                        }
                                     }).collect_view()}
                                 </tbody>
                             </table>
