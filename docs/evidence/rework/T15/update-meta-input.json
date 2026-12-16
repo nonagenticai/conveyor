@@ -1,0 +1,7 @@
+{
+  "id": "01a1d039-0d37-7f20-9959-979c31daeb5e",
+  "meta": {
+    "reopen_reason": "P2 output provenance is not recorded: all 36 T15 outputs carry provenance.commit=null (rendered unrecorded) and 11/36 are retrospective bulk authoring (tranche-12 rework #526), pending the shared output-provenance mechanism (#2918 / batch branch). P1 capability evidence is bound by the new T15-tool-gate executable check (4 clauses, 12 tests, exit 0) and the Phase-G review delegation was repaired under the published standing delegation 01a2757d-d272-74c5-ba5e-0c063c799f5b (delivery contract 01a27ff8-0a4a-701d-83a9-f336f713abbf superseding 01a23ac6-0a9a-70a0-87fb-77c7e341e0b3, review 01a27ff9-512e-7e19-9133-fc8df3449af2). The fresh live snapshot derives seed_live_drift:T15 (P1) because the committed seed still marks T15 closed while the live row is active. The project is closed only when P1 and P2 pass, so it must not stay closed on the retrospective shortcut record.",
+    "reopen_scope": "T15 acceptance only: the T15-tool-gate capability check and the re-issued delivery contract with its Phase-G review stand; output commit provenance (36/36 unrecorded), retrospective bulk authoring (11/36) and the derived seed_live_drift:T15 P1 seed-sync package remain open (shared provenance mechanism #2918; seed register shared)."
+  }
+}
