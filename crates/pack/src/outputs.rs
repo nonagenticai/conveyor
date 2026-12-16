@@ -75,8 +75,9 @@ pub struct AttachmentEntry {
 ///
 /// Every field except `status` and `version` is optional because the rows written before the
 /// write path carried no provenance; the page says `unrecorded` rather than inventing a value.
-/// `commit` is the commit the pack was rendered from (`CONVEYOR_GIT_SHA`), not the author's
-/// commit, which the engine never sees.
+/// `commit` is the commit the pack was rendered from (the snapshot's resolved `--git-sha`, or
+/// `CONVEYOR_GIT_SHA` when a publish sets it), not the author's commit, which the engine never
+/// sees.
 #[derive(Clone, Debug, Default, Serialize)]
 pub struct Provenance {
     /// The output-standard kind the row was published under (`document.category`).

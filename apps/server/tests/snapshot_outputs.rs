@@ -189,6 +189,7 @@ async fn only_published_outputs_are_public_and_rendered_safely() {
         page.contains("data-provenance-gate=\"01a2660d-71e4-7148-aab9-101a6da58970\""),
         "the page records the row's gate: {page}"
     );
+    assert!(page.contains("&lt;script&gt;"), "raw HTML is text: {page}");
     assert!(!page.contains("<script"), "no executable script: {page}");
     assert!(!page.contains("<img"), "no image tag: {page}");
     assert!(page.contains("&lt;img"), "the image markup is text: {page}");
