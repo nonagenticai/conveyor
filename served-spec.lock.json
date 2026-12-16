@@ -1,7 +1,7 @@
 {
   "version": 1,
   "operations": {
-    "GET /api/actions": "5c4512e5a8e04f398bf51da1fd1b2f5eb5d99728d6e8a5d1f91d86719ba012f8",
+    "GET /api/actions": "8f78b08025cf451c236550594386cd6c4d4eed7590bfb9da7142e146f6929312",
     "GET /api/boards/{id}": "e1a5ad504ea61c9f6f4c9940f6bce0a13a06587c4545d9d52616852f0e67fa5b",
     "GET /api/boards/{id}/cards": "be3ca9f8fea011aa8b097206310d24ba4641698d2a8d239c5b2df6c48b784502",
     "GET /api/boards/{id}/webhooks": "5b77b802ff044156108b56072acb99bed0e2f9dfb5f2dc667b000af191cffd1b",
@@ -890,6 +890,11 @@
     "POST /api/actions/strategic_themes.get/invocations": "481855053c0b4c606d88261b56d4f4c32e99b21869343fceeb56da8064298b89",
     "POST /api/actions/strategic_themes.list/invocations": "f7e52b4596273a1919966abff4446a76609d7f5f82a5c8291e08736087bd5878",
     "POST /api/actions/strategic_themes.update/invocations": "e0ccf2dfdd2310c82ffd36c8a5e022ccb9c338b0586a6fd7b68d3d705d2de7c0",
+    "POST /api/actions/strategy.brand_identity_set/invocations": "a5eadc8fc06c40b7a87e80c715b1c020dd94fb05e097700234964e87be4f6ca1",
+    "POST /api/actions/strategy.claim_add/invocations": "4de6c28d53f5d3c778a8ff9cd544fe8f96d057866ad9905e8456b27a4aa3406b",
+    "POST /api/actions/strategy.claim_use/invocations": "0bbcb10b1a64367025c08ab84c311bb0221dae63b20ad30e5dd49314b6d41e2e",
+    "POST /api/actions/strategy.set_create/invocations": "8c03a187c398bbe40af2a8672489fd6937c98923700b231c2d638a241ec61c30",
+    "POST /api/actions/strategy.set_get/invocations": "cabef326e4b7ac72ed5be5980dcce042fb1d6281f67256fdf857f53763f6a89a",
     "POST /api/actions/studio.caption_transcribe/invocations": "3e82f91157b2c23f0485ffd06be1345673cc80b107b965252ff79fef087be652",
     "POST /api/actions/studio.caption_update/invocations": "496f2ad46a202c3e41a0f1f09d5c0e231ab6773a11c1de692a626e6f6dbb334d",
     "POST /api/actions/studio.clip_regenerate/invocations": "4914e837a52a58aa96cd12104c51cf6f6938661ad30a84c19d824e988fa7dc87",

@@ -79,7 +79,13 @@ pub const STARTER_CAPABILITIES: &[StarterCapability] = &[
         label: "Marketing",
         domain: "marketing",
         description: "Campaigns, outbound email and marketing operations.",
-        action_patterns: &["marketing.*", "email.*", "campaign.*", "newsletter.*"],
+        action_patterns: &[
+            "marketing.*",
+            "email.*",
+            "campaign.*",
+            "newsletter.*",
+            "strategy.*",
+        ],
     },
     StarterCapability {
         code: "sales_crm",
