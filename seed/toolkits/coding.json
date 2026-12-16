@@ -140,6 +140,30 @@
         "read_back": "jobs_get"
       },
       "verification": "jobs_get"
+    },
+    {
+      "key": "capabilities_get",
+      "action": "coding_capabilities.get"
+    },
+    {
+      "key": "workspace_graph",
+      "action": "coding_workspaces.graph"
+    },
+    {
+      "key": "workspace_diagrams",
+      "action": "coding_workspaces.diagrams"
+    },
+    {
+      "key": "workspace_architecture",
+      "action": "coding_workspaces.architecture"
+    },
+    {
+      "key": "workspace_traceability",
+      "action": "coding_workspaces.traceability"
+    },
+    {
+      "key": "workspace_impact",
+      "action": "coding_workspaces.impact"
     }
   ]
 }

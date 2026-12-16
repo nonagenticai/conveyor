@@ -156,12 +156,62 @@ fn coding_round3_create_schema() {
         "\"js\"",
         "\"go\"",
         "\"c\"",
+        "\"java\"",
+        "\"csharp\"",
         "\"paths\"",
         "\"result_files\"",
     ] {
         assert!(
             schema.contains(needle),
             "{needle} missing from create schema"
+        );
+    }
+}
+
+/// @verify=CMIR-2 — the create schema mirrors the Java/CSharp profiles, the three new job
+/// options, the parity_schema/parity_behaviour contracts and input.intelligence.
+#[test]
+fn coding_round4_create_schema() {
+    let registry = conveyor_actions::registry::registry();
+    let schema = registry
+        .get("coding_jobs.create")
+        .expect("declared")
+        .input_schema()
+        .to_string();
+    for needle in [
+        "\"parity_schema\"",
+        "\"parity_behaviour\"",
+        "\"graph\"",
+        "\"diagram\"",
+        "\"architecture\"",
+        "\"traceability\"",
+        "\"impact\"",
+        "\"coverage\"",
+        "\"list_tests\"",
+        "\"race\"",
+        "\"intelligence\"",
+        "\"analyses\"",
+        "\"diagrams\"",
+        "\"anchors\"",
+        "\"include_workspace_diff\"",
+        "\"schema\"",
+        "\"behaviour\"",
+        "\"mapping\"",
+        "\"ignore\"",
+        "\"table_prefix\"",
+        "\"cases\"",
+        "\"ignore_paths\"",
+        "\"compare_stderr\"",
+        "\"sides\"",
+        "\"expected_status\"",
+        "\"expected_body\"",
+        "\"recording\"",
+        "\"path_prefix\"",
+        "\"languages\"",
+    ] {
+        assert!(
+            schema.contains(needle),
+            "{needle} missing from round-4 create schema"
         );
     }
 }

@@ -207,9 +207,10 @@ use serde_json::{Value, json};
 /// `blog.contract_build`, `blog.vocabulary_fetch`, `blog.verify_start` and
 /// `blog.review_target` actions, and the consolidated coding surface's external actions
 /// (#2658/#2715's coding control actions and #2780's `coding_github.call`) at the
-/// 2026-12-16 merge with #2826:
-/// **975 actions, 917 internal + 58 external**.
-const EXPECTED: [&str; 975] = [
+/// 2026-12-16 merge with #2826, plus this slice's six external coding actions
+/// (`coding_capabilities.get` and the five `coding_workspaces` intelligence reads):
+/// **981 actions, 917 internal + 64 external**.
+const EXPECTED: [&str; 981] = [
     "actions.available",
     "actions.describe",
     "actions.list",
@@ -443,6 +444,7 @@ const EXPECTED: [&str; 975] = [
     "coach.list",
     "coach.remedy",
     "coach.triage",
+    "coding_capabilities.get",
     "coding_github.call",
     "coding_jobs.cancel",
     "coding_jobs.create",
@@ -451,11 +453,15 @@ const EXPECTED: [&str; 975] = [
     "coding_jobs.get",
     "coding_jobs.list",
     "coding_workspaces.apply",
+    "coding_workspaces.architecture",
     "coding_workspaces.blob",
     "coding_workspaces.checkpoint",
     "coding_workspaces.create",
     "coding_workspaces.delete",
+    "coding_workspaces.diagrams",
     "coding_workspaces.diff",
+    "coding_workspaces.graph",
+    "coding_workspaces.impact",
     "coding_workspaces.import",
     "coding_workspaces.list",
     "coding_workspaces.read",
@@ -464,6 +470,7 @@ const EXPECTED: [&str; 975] = [
     "coding_workspaces.search",
     "coding_workspaces.status",
     "coding_workspaces.symbols",
+    "coding_workspaces.traceability",
     "coding_workspaces.tree",
     "collaboration.answer",
     "collaboration.list",
@@ -1354,8 +1361,9 @@ fn the_registry_is_exactly_the_declared_set() {
     // (`conversations.import_turns|upsert`), #2436's three internal stored-analysis verbs,
     // this lane's internal `site.plan`, `site.publish` and `site.verify` actions, #2574's
     // five internal blog actions, and #2658/#2715/#2780's external coding actions at the
-    // 2026-12-16 merge with #2826: 917 internal + 58 external = 975.
-    assert_eq!((internal, external), (917, 58));
+    // 2026-12-16 merge with #2826, plus six external coding actions (capabilities + five
+    // workspace intelligence reads): 917 internal + 64 external = 981.
+    assert_eq!((internal, external), (917, 64));
     println!(
         "registry: {} actions ({} internal, {} external), all consistent",
         registry.len(),

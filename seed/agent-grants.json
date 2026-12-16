@@ -41,7 +41,13 @@
         "workspace_blob",
         "workspace_revisions",
         "workspace_checkpoint",
-        "github_call"
+        "github_call",
+        "capabilities_get",
+        "workspace_graph",
+        "workspace_diagrams",
+        "workspace_architecture",
+        "workspace_traceability",
+        "workspace_impact"
       ],
       "credential_alias": null,
       "namespace": null
@@ -72,7 +78,13 @@
         "workspace_blob",
         "workspace_revisions",
         "workspace_checkpoint",
-        "github_call"
+        "github_call",
+        "capabilities_get",
+        "workspace_graph",
+        "workspace_diagrams",
+        "workspace_architecture",
+        "workspace_traceability",
+        "workspace_impact"
       ],
       "credential_alias": null,
       "namespace": null
@@ -103,7 +115,13 @@
         "workspace_blob",
         "workspace_revisions",
         "workspace_checkpoint",
-        "github_call"
+        "github_call",
+        "capabilities_get",
+        "workspace_graph",
+        "workspace_diagrams",
+        "workspace_architecture",
+        "workspace_traceability",
+        "workspace_impact"
       ],
       "credential_alias": null,
       "namespace": null
@@ -134,7 +152,13 @@
         "workspace_blob",
         "workspace_revisions",
         "workspace_checkpoint",
-        "github_call"
+        "github_call",
+        "capabilities_get",
+        "workspace_graph",
+        "workspace_diagrams",
+        "workspace_architecture",
+        "workspace_traceability",
+        "workspace_impact"
       ],
       "credential_alias": null,
       "namespace": null
@@ -165,7 +189,13 @@
         "workspace_blob",
         "workspace_revisions",
         "workspace_checkpoint",
-        "github_call"
+        "github_call",
+        "capabilities_get",
+        "workspace_graph",
+        "workspace_diagrams",
+        "workspace_architecture",
+        "workspace_traceability",
+        "workspace_impact"
       ],
       "credential_alias": null,
       "namespace": null
@@ -196,7 +226,13 @@
         "workspace_blob",
         "workspace_revisions",
         "workspace_checkpoint",
-        "github_call"
+        "github_call",
+        "capabilities_get",
+        "workspace_graph",
+        "workspace_diagrams",
+        "workspace_architecture",
+        "workspace_traceability",
+        "workspace_impact"
       ],
       "credential_alias": null,
       "namespace": null
@@ -227,7 +263,13 @@
         "workspace_blob",
         "workspace_revisions",
         "workspace_checkpoint",
-        "github_call"
+        "github_call",
+        "capabilities_get",
+        "workspace_graph",
+        "workspace_diagrams",
+        "workspace_architecture",
+        "workspace_traceability",
+        "workspace_impact"
       ],
       "credential_alias": null,
       "namespace": null
@@ -258,7 +300,13 @@
         "workspace_blob",
         "workspace_revisions",
         "workspace_checkpoint",
-        "github_call"
+        "github_call",
+        "capabilities_get",
+        "workspace_graph",
+        "workspace_diagrams",
+        "workspace_architecture",
+        "workspace_traceability",
+        "workspace_impact"
       ],
       "credential_alias": null,
       "namespace": null
@@ -289,7 +337,13 @@
         "workspace_blob",
         "workspace_revisions",
         "workspace_checkpoint",
-        "github_call"
+        "github_call",
+        "capabilities_get",
+        "workspace_graph",
+        "workspace_diagrams",
+        "workspace_architecture",
+        "workspace_traceability",
+        "workspace_impact"
       ],
       "credential_alias": null,
       "namespace": null
@@ -320,7 +374,13 @@
         "workspace_blob",
         "workspace_revisions",
         "workspace_checkpoint",
-        "github_call"
+        "github_call",
+        "capabilities_get",
+        "workspace_graph",
+        "workspace_diagrams",
+        "workspace_architecture",
+        "workspace_traceability",
+        "workspace_impact"
       ],
       "credential_alias": null,
       "namespace": null
@@ -351,7 +411,13 @@
         "workspace_blob",
         "workspace_revisions",
         "workspace_checkpoint",
-        "github_call"
+        "github_call",
+        "capabilities_get",
+        "workspace_graph",
+        "workspace_diagrams",
+        "workspace_architecture",
+        "workspace_traceability",
+        "workspace_impact"
       ],
       "credential_alias": null,
       "namespace": null
@@ -382,7 +448,13 @@
         "workspace_blob",
         "workspace_revisions",
         "workspace_checkpoint",
-        "github_call"
+        "github_call",
+        "capabilities_get",
+        "workspace_graph",
+        "workspace_diagrams",
+        "workspace_architecture",
+        "workspace_traceability",
+        "workspace_impact"
       ],
       "credential_alias": null,
       "namespace": null
@@ -413,7 +485,13 @@
         "workspace_blob",
         "workspace_revisions",
         "workspace_checkpoint",
-        "github_call"
+        "github_call",
+        "capabilities_get",
+        "workspace_graph",
+        "workspace_diagrams",
+        "workspace_architecture",
+        "workspace_traceability",
+        "workspace_impact"
       ],
       "credential_alias": null,
       "namespace": null
@@ -444,7 +522,13 @@
         "workspace_blob",
         "workspace_revisions",
         "workspace_checkpoint",
-        "github_call"
+        "github_call",
+        "capabilities_get",
+        "workspace_graph",
+        "workspace_diagrams",
+        "workspace_architecture",
+        "workspace_traceability",
+        "workspace_impact"
       ],
       "credential_alias": null,
       "namespace": null
@@ -475,7 +559,13 @@
         "workspace_blob",
         "workspace_revisions",
         "workspace_checkpoint",
-        "github_call"
+        "github_call",
+        "capabilities_get",
+        "workspace_graph",
+        "workspace_diagrams",
+        "workspace_architecture",
+        "workspace_traceability",
+        "workspace_impact"
       ],
       "credential_alias": null,
       "namespace": null
@@ -506,7 +596,13 @@
         "workspace_blob",
         "workspace_revisions",
         "workspace_checkpoint",
-        "github_call"
+        "github_call",
+        "capabilities_get",
+        "workspace_graph",
+        "workspace_diagrams",
+        "workspace_architecture",
+        "workspace_traceability",
+        "workspace_impact"
       ],
       "credential_alias": null,
       "namespace": null
@@ -537,7 +633,13 @@
         "workspace_blob",
         "workspace_revisions",
         "workspace_checkpoint",
-        "github_call"
+        "github_call",
+        "capabilities_get",
+        "workspace_graph",
+        "workspace_diagrams",
+        "workspace_architecture",
+        "workspace_traceability",
+        "workspace_impact"
       ],
       "credential_alias": null,
       "namespace": null
@@ -568,7 +670,13 @@
         "workspace_blob",
         "workspace_revisions",
         "workspace_checkpoint",
-        "github_call"
+        "github_call",
+        "capabilities_get",
+        "workspace_graph",
+        "workspace_diagrams",
+        "workspace_architecture",
+        "workspace_traceability",
+        "workspace_impact"
       ],
       "credential_alias": null,
       "namespace": null
@@ -599,7 +707,13 @@
         "workspace_blob",
         "workspace_revisions",
         "workspace_checkpoint",
-        "github_call"
+        "github_call",
+        "capabilities_get",
+        "workspace_graph",
+        "workspace_diagrams",
+        "workspace_architecture",
+        "workspace_traceability",
+        "workspace_impact"
       ],
       "credential_alias": null,
       "namespace": null
@@ -630,7 +744,13 @@
         "workspace_blob",
         "workspace_revisions",
         "workspace_checkpoint",
-        "github_call"
+        "github_call",
+        "capabilities_get",
+        "workspace_graph",
+        "workspace_diagrams",
+        "workspace_architecture",
+        "workspace_traceability",
+        "workspace_impact"
       ],
       "credential_alias": null,
       "namespace": null
@@ -661,7 +781,13 @@
         "workspace_blob",
         "workspace_revisions",
         "workspace_checkpoint",
-        "github_call"
+        "github_call",
+        "capabilities_get",
+        "workspace_graph",
+        "workspace_diagrams",
+        "workspace_architecture",
+        "workspace_traceability",
+        "workspace_impact"
       ],
       "credential_alias": null,
       "namespace": null
@@ -692,7 +818,13 @@
         "workspace_blob",
         "workspace_revisions",
         "workspace_checkpoint",
-        "github_call"
+        "github_call",
+        "capabilities_get",
+        "workspace_graph",
+        "workspace_diagrams",
+        "workspace_architecture",
+        "workspace_traceability",
+        "workspace_impact"
       ],
       "credential_alias": null,
       "namespace": null
@@ -723,7 +855,13 @@
         "workspace_blob",
         "workspace_revisions",
         "workspace_checkpoint",
-        "github_call"
+        "github_call",
+        "capabilities_get",
+        "workspace_graph",
+        "workspace_diagrams",
+        "workspace_architecture",
+        "workspace_traceability",
+        "workspace_impact"
       ],
       "credential_alias": null,
       "namespace": null
@@ -754,7 +892,13 @@
         "workspace_blob",
         "workspace_revisions",
         "workspace_checkpoint",
-        "github_call"
+        "github_call",
+        "capabilities_get",
+        "workspace_graph",
+        "workspace_diagrams",
+        "workspace_architecture",
+        "workspace_traceability",
+        "workspace_impact"
       ],
       "credential_alias": null,
       "namespace": null
@@ -785,7 +929,13 @@
         "workspace_blob",
         "workspace_revisions",
         "workspace_checkpoint",
-        "github_call"
+        "github_call",
+        "capabilities_get",
+        "workspace_graph",
+        "workspace_diagrams",
+        "workspace_architecture",
+        "workspace_traceability",
+        "workspace_impact"
       ],
       "credential_alias": null,
       "namespace": null
@@ -816,7 +966,13 @@
         "workspace_blob",
         "workspace_revisions",
         "workspace_checkpoint",
-        "github_call"
+        "github_call",
+        "capabilities_get",
+        "workspace_graph",
+        "workspace_diagrams",
+        "workspace_architecture",
+        "workspace_traceability",
+        "workspace_impact"
       ],
       "credential_alias": null,
       "namespace": null
@@ -847,7 +1003,13 @@
         "workspace_blob",
         "workspace_revisions",
         "workspace_checkpoint",
-        "github_call"
+        "github_call",
+        "capabilities_get",
+        "workspace_graph",
+        "workspace_diagrams",
+        "workspace_architecture",
+        "workspace_traceability",
+        "workspace_impact"
       ],
       "credential_alias": null,
       "namespace": null
@@ -878,7 +1040,13 @@
         "workspace_blob",
         "workspace_revisions",
         "workspace_checkpoint",
-        "github_call"
+        "github_call",
+        "capabilities_get",
+        "workspace_graph",
+        "workspace_diagrams",
+        "workspace_architecture",
+        "workspace_traceability",
+        "workspace_impact"
       ],
       "credential_alias": null,
       "namespace": null
@@ -909,7 +1077,13 @@
         "workspace_blob",
         "workspace_revisions",
         "workspace_checkpoint",
-        "github_call"
+        "github_call",
+        "capabilities_get",
+        "workspace_graph",
+        "workspace_diagrams",
+        "workspace_architecture",
+        "workspace_traceability",
+        "workspace_impact"
       ],
       "credential_alias": null,
       "namespace": null
@@ -940,7 +1114,13 @@
         "workspace_blob",
         "workspace_revisions",
         "workspace_checkpoint",
-        "github_call"
+        "github_call",
+        "capabilities_get",
+        "workspace_graph",
+        "workspace_diagrams",
+        "workspace_architecture",
+        "workspace_traceability",
+        "workspace_impact"
       ],
       "credential_alias": null,
       "namespace": null
@@ -971,7 +1151,13 @@
         "workspace_blob",
         "workspace_revisions",
         "workspace_checkpoint",
-        "github_call"
+        "github_call",
+        "capabilities_get",
+        "workspace_graph",
+        "workspace_diagrams",
+        "workspace_architecture",
+        "workspace_traceability",
+        "workspace_impact"
       ],
       "credential_alias": null,
       "namespace": null
@@ -1002,7 +1188,13 @@
         "workspace_blob",
         "workspace_revisions",
         "workspace_checkpoint",
-        "github_call"
+        "github_call",
+        "capabilities_get",
+        "workspace_graph",
+        "workspace_diagrams",
+        "workspace_architecture",
+        "workspace_traceability",
+        "workspace_impact"
       ],
       "credential_alias": null,
       "namespace": null
@@ -1033,7 +1225,13 @@
         "workspace_blob",
         "workspace_revisions",
         "workspace_checkpoint",
-        "github_call"
+        "github_call",
+        "capabilities_get",
+        "workspace_graph",
+        "workspace_diagrams",
+        "workspace_architecture",
+        "workspace_traceability",
+        "workspace_impact"
       ],
       "credential_alias": null,
       "namespace": null
@@ -1064,7 +1262,13 @@
         "workspace_blob",
         "workspace_revisions",
         "workspace_checkpoint",
-        "github_call"
+        "github_call",
+        "capabilities_get",
+        "workspace_graph",
+        "workspace_diagrams",
+        "workspace_architecture",
+        "workspace_traceability",
+        "workspace_impact"
       ],
       "credential_alias": null,
       "namespace": null
@@ -1095,7 +1299,13 @@
         "workspace_blob",
         "workspace_revisions",
         "workspace_checkpoint",
-        "github_call"
+        "github_call",
+        "capabilities_get",
+        "workspace_graph",
+        "workspace_diagrams",
+        "workspace_architecture",
+        "workspace_traceability",
+        "workspace_impact"
       ],
       "credential_alias": null,
       "namespace": null
@@ -1126,7 +1336,13 @@
         "workspace_blob",
         "workspace_revisions",
         "workspace_checkpoint",
-        "github_call"
+        "github_call",
+        "capabilities_get",
+        "workspace_graph",
+        "workspace_diagrams",
+        "workspace_architecture",
+        "workspace_traceability",
+        "workspace_impact"
       ],
       "credential_alias": null,
       "namespace": null
@@ -1157,7 +1373,13 @@
         "workspace_blob",
         "workspace_revisions",
         "workspace_checkpoint",
-        "github_call"
+        "github_call",
+        "capabilities_get",
+        "workspace_graph",
+        "workspace_diagrams",
+        "workspace_architecture",
+        "workspace_traceability",
+        "workspace_impact"
       ],
       "credential_alias": null,
       "namespace": null
@@ -1188,7 +1410,13 @@
         "workspace_blob",
         "workspace_revisions",
         "workspace_checkpoint",
-        "github_call"
+        "github_call",
+        "capabilities_get",
+        "workspace_graph",
+        "workspace_diagrams",
+        "workspace_architecture",
+        "workspace_traceability",
+        "workspace_impact"
       ],
       "credential_alias": null,
       "namespace": null

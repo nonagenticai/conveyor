@@ -6,7 +6,7 @@ use conveyor_actions::spec::{ActionKind, HandlerRef};
 use conveyor_proof_core::CodingAction;
 
 /// @verify=CSURF.1 — `coding_github.call` is a declared external POST with a typed schema for
-/// all 38 closed gateway operations, and the proof-core table matches the registry.
+/// all 42 closed gateway operations, and the proof-core table matches the registry.
 #[test]
 fn coding_github_gateway_action() {
     let registry = conveyor_actions::registry::registry();
@@ -69,12 +69,15 @@ fn coding_github_gateway_action() {
         "branches_create",
         "branches_delete",
         "commits_get",
+        "commits_files",
         "commits_compare",
         "commits_create_file_changes",
         "pulls_create",
         "pulls_get",
+        "pulls_files",
         "pulls_list",
         "pulls_list_files",
+        "pulls_commits_list",
         "pulls_update",
         "pulls_review",
         "pulls_comment",
@@ -127,6 +130,89 @@ fn coding_github_gateway_action() {
             }
             other => panic!("{name} is not an external handler: {other:?}"),
         }
+    }
+}
+
+/// @verify=CMIR-1 — the capabilities route and the five workspace intelligence routes are
+/// declared external actions on their coding paths with the right method and effect.
+#[test]
+fn coding_capabilities_and_intelligence_actions() {
+    let registry = conveyor_actions::registry::registry();
+
+    let capabilities = registry
+        .get("coding_capabilities.get")
+        .expect("coding_capabilities.get registered");
+    assert_eq!(capabilities.kind, ActionKind::External);
+    assert_eq!(capabilities.effect, Effect::Read);
+    match &capabilities.handler {
+        HandlerRef::External {
+            service,
+            method,
+            path,
+            ..
+        } => {
+            assert_eq!(&**service, "coding");
+            assert_eq!(&**method, "GET");
+            assert_eq!(&**path, "/api/capabilities");
+        }
+        other => panic!("coding_capabilities.get is not an external handler: {other:?}"),
+    }
+
+    for (name, path) in [
+        ("coding_workspaces.graph", "/api/workspaces/graph"),
+        ("coding_workspaces.diagrams", "/api/workspaces/diagrams"),
+        (
+            "coding_workspaces.architecture",
+            "/api/workspaces/architecture",
+        ),
+        (
+            "coding_workspaces.traceability",
+            "/api/workspaces/traceability",
+        ),
+        ("coding_workspaces.impact", "/api/workspaces/impact"),
+    ] {
+        let spec = registry
+            .get(name)
+            .unwrap_or_else(|| panic!("{name} registered"));
+        assert_eq!(spec.kind, ActionKind::External, "{name}");
+        assert_eq!(spec.effect, Effect::Read, "{name}");
+        match &spec.handler {
+            HandlerRef::External {
+                service,
+                method,
+                path: got_path,
+                ..
+            } => {
+                assert_eq!(&**service, "coding", "{name}");
+                assert_eq!(&**method, "POST", "{name}");
+                assert_eq!(&**got_path, path, "{name}");
+            }
+            other => panic!("{name} is not an external handler: {other:?}"),
+        }
+        let schema = spec.input_schema().to_string();
+        assert!(
+            schema.contains("\"id\""),
+            "{name} requires the workspace id: {schema}"
+        );
+    }
+
+    let manifests = conveyor_actions::toolkits::manifest::manifests().expect("manifests validate");
+    let coding = manifests
+        .iter()
+        .find(|manifest| manifest.key == "coding")
+        .expect("coding toolkit");
+    for action in [
+        "coding_capabilities.get",
+        "coding_workspaces.graph",
+        "coding_workspaces.diagrams",
+        "coding_workspaces.architecture",
+        "coding_workspaces.traceability",
+        "coding_workspaces.impact",
+    ] {
+        assert!(
+            coding.tools.iter().any(|tool| tool.action == action),
+            "coding toolkit lacks {action}"
+        );
     }
 }
 
