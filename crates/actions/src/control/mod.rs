@@ -28,6 +28,8 @@ pub mod andon;
 pub mod approvals;
 pub mod cards;
 pub mod channels;
+// conveyor#2671: `runs.context_get` — the recorded compiled-context manifest.
+pub mod context;
 pub mod messages;
 // #282: the tenant's decision about how one destructive action is gated.
 pub mod policies;

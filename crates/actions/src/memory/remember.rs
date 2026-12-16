@@ -100,6 +100,7 @@ pub(crate) async fn remember_tx(
             source,
             body: &input.body,
             supersedes_id: input.supersedes_id,
+            supersedes_reason: None,
             meta: meta_or_empty(input.meta),
         },
     )

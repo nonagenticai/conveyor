@@ -919,6 +919,7 @@ async fn record_run_memory(
                 source: conveyor_domain::memory::MemorySource::System,
                 body: &body,
                 supersedes_id: None,
+                supersedes_reason: None,
                 meta: serde_json::json!({
                     "run_id": run.id,
                     "status": run.status.as_str(),

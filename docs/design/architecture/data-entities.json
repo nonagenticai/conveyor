@@ -2415,6 +2415,25 @@
       ]
     },
     {
+      "table": "memory_record_exclusion",
+      "context": "inference",
+      "created_in": "0190_knowledge_read_models.sql",
+      "tenancy": "force",
+      "lifecycle": "mutable",
+      "core": false,
+      "notes": "",
+      "relationships": [
+        {
+          "to": "app_user",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "tenant",
+          "kind": "foreign_key"
+        }
+      ]
+    },
+    {
       "table": "message",
       "context": "spine",
       "created_in": "0005_control_plane.sql",
@@ -3803,6 +3822,48 @@
       ]
     },
     {
+      "table": "run_context_call",
+      "context": "work",
+      "created_in": "0190_knowledge_read_models.sql",
+      "tenancy": "force",
+      "lifecycle": "append-only (created, never updated)",
+      "core": false,
+      "notes": "",
+      "relationships": [
+        {
+          "to": "run_context_manifest",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "run_step",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "tenant",
+          "kind": "foreign_key"
+        }
+      ]
+    },
+    {
+      "table": "run_context_manifest",
+      "context": "work",
+      "created_in": "0190_knowledge_read_models.sql",
+      "tenancy": "force",
+      "lifecycle": "mutable (updated in place)",
+      "core": false,
+      "notes": "",
+      "relationships": [
+        {
+          "to": "run",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "tenant",
+          "kind": "foreign_key"
+        }
+      ]
+    },
+    {
       "table": "run_nudge",
       "context": "work",
       "created_in": "0128_run_nudge.sql",
@@ -3920,6 +3981,90 @@
       "core": false,
       "notes": "",
       "relationships": []
+    },
+    {
+      "table": "source",
+      "context": "knowledge",
+      "created_in": "0190_knowledge_read_models.sql",
+      "tenancy": "force",
+      "lifecycle": "mutable (updated in place)",
+      "core": false,
+      "notes": "",
+      "relationships": [
+        {
+          "to": "app_user",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "tenant",
+          "kind": "foreign_key"
+        }
+      ]
+    },
+    {
+      "table": "source_pack",
+      "context": "knowledge",
+      "created_in": "0190_knowledge_read_models.sql",
+      "tenancy": "force",
+      "lifecycle": "mutable (updated in place)",
+      "core": false,
+      "notes": "",
+      "relationships": [
+        {
+          "to": "tenant",
+          "kind": "foreign_key"
+        }
+      ]
+    },
+    {
+      "table": "source_pack_member",
+      "context": "knowledge",
+      "created_in": "0190_knowledge_read_models.sql",
+      "tenancy": "force",
+      "lifecycle": "append-only (created, never updated)",
+      "core": false,
+      "notes": "",
+      "relationships": [
+        {
+          "to": "source",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "source_pack",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "source_passage",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "tenant",
+          "kind": "foreign_key"
+        }
+      ]
+    },
+    {
+      "table": "source_passage",
+      "context": "knowledge",
+      "created_in": "0190_knowledge_read_models.sql",
+      "tenancy": "force",
+      "lifecycle": "mutable (updated in place)",
+      "core": false,
+      "notes": "",
+      "relationships": [
+        {
+          "to": "app_user",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "source",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "tenant",
+          "kind": "foreign_key"
+        }
+      ]
     },
     {
       "table": "stakeholder_profile",

@@ -609,6 +609,18 @@
       "owner": "solution-architect",
       "review_at": "2027-01-12"
     },
+    "memory.record_get": {
+      "class": "intake",
+      "reason": "not served by the deployed manifest yet: the action is new on this branch (#2671); its test in crates/actions/tests/knowledge_read_models.rs proves the behaviour, and the live read probe runs after the next deploy",
+      "owner": "release-manager",
+      "review_at": "2027-01-12"
+    },
+    "memory.records_list": {
+      "class": "intake",
+      "reason": "not served by the deployed manifest yet: the action is new on this branch (#2671); its test in crates/actions/tests/knowledge_read_models.rs proves the behaviour, and the live read probe runs after the next deploy",
+      "owner": "release-manager",
+      "review_at": "2027-01-12"
+    },
     "metrics.job": {
       "class": "rejected",
       "reason": "input rejected (422): name a job_binding_id or a run_id",
@@ -873,6 +885,12 @@
       "owner": "operations",
       "review_at": "2027-01-12"
     },
+    "runs.context_get": {
+      "class": "intake",
+      "reason": "not served by the deployed manifest yet: the action is new on this branch (#2671); its test in crates/actions/tests/knowledge_read_models.rs proves the behaviour, and the live read probe runs after the next deploy",
+      "owner": "release-manager",
+      "review_at": "2027-01-12"
+    },
     "scientific_formal.translate": {
       "class": "upstream",
       "reason": "upstream entitlement refusal (403 action-upstream-unauthenticated)",
@@ -942,6 +960,18 @@
     "site.verify": {
       "class": "intake",
       "reason": "not served by the deployed manifest the last sweep measured; its branch unit and integration tests in crates/actions/src/site/verify.rs and crates/actions/tests/site_actions.rs are the recorded proof, awaiting a run at a served revision",
+      "owner": "release-manager",
+      "review_at": "2027-01-12"
+    },
+    "sources.get": {
+      "class": "intake",
+      "reason": "not served by the deployed manifest yet: the action is new on this branch (#2671); its test in crates/actions/tests/knowledge_read_models.rs proves the behaviour, and the live read probe runs after the next deploy",
+      "owner": "release-manager",
+      "review_at": "2027-01-12"
+    },
+    "sources.list": {
+      "class": "intake",
+      "reason": "not served by the deployed manifest yet: the action is new on this branch (#2671); its test in crates/actions/tests/knowledge_read_models.rs proves the behaviour, and the live read probe runs after the next deploy",
       "owner": "release-manager",
       "review_at": "2027-01-12"
     },

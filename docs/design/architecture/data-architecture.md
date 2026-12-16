@@ -251,7 +251,7 @@ diagram changes only when the catalogue's core set or the migrations' foreign ke
 
 <!-- BEGIN GENERATED: physical-catalogue (scripts/check-data-architecture.py --write) -->
 
-243 tables in 13 bounded contexts; 28 core entities.
+250 tables in 13 bounded contexts; 28 core entities.
 
 | Table | Context | Tenancy | Lifecycle | Created in |
 |---|---|---|---|---|
@@ -352,6 +352,7 @@ diagram changes only when the catalogue's core set or the migrations' foreign ke
 | `capability_relation` | inference | force | append-only (created, never updated) | `0020_capability.sql` |
 | `inference_call` | inference | force | append-only (created, never updated) | `0024_s16_inference_audit.sql` |
 | `laya_inference_config` | inference | force | mutable (updated in place) | `0040_organisation.sql` |
+| `memory_record_exclusion` | inference | force | mutable | `0190_knowledge_read_models.sql` |
 | `prompt` | inference | force | mutable (updated in place) | `0030_prompt_catalogue.sql` |
 | `prompt_audit` | inference | force | mutable (updated in place) | `0024_s16_inference_audit.sql` |
 | `prompt_audit_finding` | inference | force | mutable (updated in place) | `0024_s16_inference_audit.sql` |
@@ -395,6 +396,10 @@ diagram changes only when the catalogue's core set or the migrations' foreign ke
 | `narration_phrase_event` | knowledge | force | append-only (created, never updated) | `0181_narration.sql` |
 | `narration_pronunciation_proposal` | knowledge | force | append-only (created, never updated) | `0181_narration.sql` |
 | `procedure` | knowledge | force | mutable (updated in place) | `0035_process_tree.sql` |
+| `source` | knowledge | force | mutable (updated in place) | `0190_knowledge_read_models.sql` |
+| `source_pack` | knowledge | force | mutable (updated in place) | `0190_knowledge_read_models.sql` |
+| `source_pack_member` | knowledge | force | append-only (created, never updated) | `0190_knowledge_read_models.sql` |
+| `source_passage` | knowledge | force | mutable (updated in place) | `0190_knowledge_read_models.sql` |
 | `storyboard` | knowledge | force | mutable (updated in place) | `0154_storyboard.sql` |
 | `storyboard_asset` | knowledge | force | mutable (updated in place) | `0154_storyboard.sql` |
 | `storyboard_branch` | knowledge | force | mutable (updated in place) | `0161_storyboard_branch.sql` |
@@ -492,6 +497,8 @@ diagram changes only when the catalogue's core set or the migrations' foreign ke
 | `review_item` | work | force | mutable (updated in place) | `0156_review_item.sql` |
 | `run` | work | force | mutable (updated in place) | `0002_domain.sql` |
 | `run_annotation` | work | force | mutable (updated in place) | `0159_run_annotation.sql` |
+| `run_context_call` | work | force | append-only (created, never updated) | `0190_knowledge_read_models.sql` |
+| `run_context_manifest` | work | force | mutable (updated in place) | `0190_knowledge_read_models.sql` |
 | `run_nudge` | work | force | append-only (created, never updated) | `0128_run_nudge.sql` |
 | `run_step` | work | force | mutable (updated in place) | `0015_s11_procedure.sql` |
 | `run_step_gate` | work | force | append-only (created, never updated) | `0174_run_step_gate.sql` |

@@ -11,14 +11,14 @@
   },
   "counts": {
     "routes": 71,
-    "actions": 997,
-    "attrs": 940,
+    "actions": 1004,
+    "attrs": 947,
     "manual": 57
   },
   "provenance": {
     "app_sha256": "7064fb820490de5aefb9da0155acdca70ffa19fb0efb00146bd0724504722549",
-    "actions_sha256": "d1a389f231f048304f6a376409043b711d61ea2d1f8a863d3b35fadefccca403",
-    "actions_json_sha256": "e7cc02158c4fdc9e2be4e8cfe53762edf16561b1442c6460623861e06d63eb30",
+    "actions_sha256": "994e55e4305569028ec4a0fa17d0fded8e0e78599ed0411085b4deff8b729a1e",
+    "actions_json_sha256": "df2ede1f35a2ff7b1bc8408e1341f8f2ca3aa72ca9faecbcda84685be9a09b3d",
     "scope_map_entries": 83
   },
   "routes": [
@@ -8128,6 +8128,66 @@
       "status": "absent"
     },
     {
+      "name": "memory.record_exclude",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "write",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": false,
+      "timeout_ms": 15000,
+      "scopes": [
+        "capabilities:write"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "memory.record_get",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "read",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
+      "timeout_ms": 30000,
+      "scopes": [
+        "capabilities:read"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "memory.record_supersede",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "write",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": false,
+      "timeout_ms": 15000,
+      "scopes": [
+        "capabilities:write"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "memory.records_list",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "read",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
+      "timeout_ms": 30000,
+      "scopes": [
+        "capabilities:read"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
       "name": "memory.remember",
       "source": "attr",
       "kind": "internal",
@@ -12497,6 +12557,21 @@
       "status": "absent"
     },
     {
+      "name": "runs.context_get",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "read",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
+      "timeout_ms": 30000,
+      "scopes": [
+        "runs:read"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
       "name": "runs.create",
       "source": "attr",
       "kind": "internal",
@@ -12962,6 +13037,36 @@
       "timeout_ms": 30000,
       "scopes": [
         "documents:read"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "sources.get",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "read",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
+      "timeout_ms": 30000,
+      "scopes": [
+        "capabilities:read"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "sources.list",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "read",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
+      "timeout_ms": 30000,
+      "scopes": [
+        "capabilities:read"
       ],
       "metadata_complete": true,
       "status": "absent"

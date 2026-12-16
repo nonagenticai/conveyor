@@ -831,7 +831,10 @@ async fn resolve_bound(
                 ),
             ));
         }
-        let compiled = crate::prompt::compile_for_run_with_pins(
+        let crate::prompt::CompiledWithManifest {
+            prompt,
+            mut manifest,
+        } = crate::prompt::compile_for_run_with_manifest(
             pool,
             tenant,
             run_id,
@@ -841,17 +844,59 @@ async fn resolve_bound(
         )
         .await
         .map_err(|error| error.into_action_error("agent.run"))?;
-        compiled_identity = Some((compiled.version.clone(), compiled.sha256.clone()));
+        if let Some(policy) = manifest.policy.as_object_mut() {
+            policy.insert("capability_id".to_owned(), json!(record.capability_id));
+            policy.insert("capability_agent_id".to_owned(), json!(agent_id));
+            policy.insert("model_ref".to_owned(), json!(&effective_model));
+            if let Some(hash) = node_input.get("release_hash").and_then(Value::as_str) {
+                policy.insert("release_hash".to_owned(), json!(hash));
+            }
+            if let Some(gate) = node_input.get("gate").filter(|value| !value.is_null()) {
+                policy.insert("gate_policy".to_owned(), gate.clone());
+            }
+        }
+        let prompt_version = prompt.version.clone();
+        let prompt_sha256 = prompt.sha256.clone();
+        compiled_identity = Some((prompt_version.clone(), prompt_sha256.clone()));
         messages.insert(
             0,
             AgentMessage {
                 role: "system".to_owned(),
-                content: Some(compiled.text),
+                content: Some(prompt.text),
                 tool_calls: Vec::new(),
                 tool_call_id: None,
                 name: None,
             },
         );
+        let mut manifest_tx = store::begin_scoped(pool, tenant).await.map_err(|error| {
+            tracing::error!(%error, "agent.run: begin the context manifest write");
+            ActionError::internal()
+        })?;
+        let call = store::context_manifest::NewContextCall {
+            run_step_id,
+            action: "agent.run",
+            prompt_ref: reference,
+            prompt_version: &prompt_version,
+            prompt_sha256: &prompt_sha256,
+            model_ref: Some(&effective_model),
+            eligible_sources: manifest.eligible_sources,
+            eligible_memory: manifest.eligible_memory,
+            entries: manifest.entries,
+            policy: manifest.policy,
+            budget: manifest.budget,
+            reconstructable: manifest.reconstructable,
+            missing: manifest.missing,
+        };
+        store::context_manifest::record_call_tx(&mut manifest_tx, tenant, run_id, &call)
+            .await
+            .map_err(|error| {
+                tracing::error!(%error, "agent.run: record the context manifest");
+                ActionError::internal()
+            })?;
+        manifest_tx.commit().await.map_err(|error| {
+            tracing::error!(%error, "agent.run: commit the context manifest");
+            ActionError::internal()
+        })?;
     }
 
     let input = AgentRunIn {

@@ -806,6 +806,10 @@ mod tests {
                 // addresses a `run_step` row's recorded output with `If-Match`
                 // (0189_run_step_version.sql).
                 (189, "run step version".to_owned()),
+                // conveyor#2671: the knowledge workbench's recorded read models — the run
+                // context manifest, memory-record validity/exclusions and source passages/packs
+                // (0190_knowledge_read_models.sql).
+                (190, "knowledge read models".to_owned()),
             ],
             "the embedded migration set is {embedded:?}; a wrong sqlx::migrate! path or a \
              file outside the set changes it"

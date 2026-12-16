@@ -51,6 +51,7 @@ async fn remember(
             source: MemorySource::Agent,
             body,
             supersedes_id: supersedes,
+            supersedes_reason: None,
             meta: json!({}),
         },
     )
@@ -98,6 +99,7 @@ async fn a_memory_round_trips_its_structured_metadata() {
             source: MemorySource::Agent,
             body: "written with provenance",
             supersedes_id: None,
+            supersedes_reason: None,
             meta: meta.clone(),
         },
     )
@@ -163,6 +165,7 @@ async fn memory_is_tenant_scoped_and_newest_first() {
             source: MemorySource::Agent,
             body: "forged",
             supersedes_id: None,
+            supersedes_reason: None,
             meta: json!({}),
         },
     )
@@ -318,6 +321,7 @@ async fn a_supersede_must_be_on_the_same_card() {
             source: MemorySource::Human,
             body: "supersedes the wrong card",
             supersedes_id: Some(other_row),
+            supersedes_reason: None,
             meta: json!({}),
         },
     )
@@ -426,6 +430,7 @@ async fn a_memory_write_shares_the_run_transaction() {
             source: MemorySource::Agent,
             body: "the run wrote this inside its transaction",
             supersedes_id: None,
+            supersedes_reason: None,
             meta: json!({"run": run}),
         },
     )
