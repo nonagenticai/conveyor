@@ -196,9 +196,27 @@ fn Shell() -> impl IntoView {
         }
     });
 
+    // The router intercepts every same-origin anchor click (leptos_router's global click
+    // listener) and scrolls to the fragment without moving focus. Activating the skip link
+    // must put keyboard focus on the main region, so prevent that navigation and focus #main
+    // directly.
+    let skip_to_main = move |event: web_sys::MouseEvent| {
+        event.prevent_default();
+        let Some(main) = web_sys::window()
+            .and_then(|window| window.document())
+            .and_then(|document| document.get_element_by_id("main"))
+        else {
+            return;
+        };
+        if let Some(main) = main.dyn_ref::<web_sys::HtmlElement>() {
+            let _ = main.focus();
+        }
+    };
+
     view! {
         <Router>
             <div class="app" class:nav-open=move || nav_open.get()>
+                <a class="skip-link" href="#main" on:click=skip_to_main>"Skip to content"</a>
                 <Sidebar/>
                 <div
                     class="nav-scrim"
@@ -207,7 +225,7 @@ fn Shell() -> impl IntoView {
                 ></div>
                 <div class="shell">
                     <TopBar nav_open=nav_open/>
-                    <main class="content">
+                    <main class="content" id="main" tabindex="-1">
                         <Routes fallback=|| view! { <p class="muted">"No such page."</p> }>
                             <Route path=path!("/") view=Today/>
                             <Route path=path!("/boards") view=BoardIndex/>
