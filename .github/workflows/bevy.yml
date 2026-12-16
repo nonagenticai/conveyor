@@ -275,6 +275,7 @@ jobs:
       - name: start Postgres and Redis
         run: |
           set -euo pipefail
+          bash scripts/ci/docker-pull-retry.sh "$PG_IMAGE" "$REDIS_IMAGE"
           docker run -d --rm --name game-pg \
             -e POSTGRES_PASSWORD=postgres \
             --shm-size=1g \
