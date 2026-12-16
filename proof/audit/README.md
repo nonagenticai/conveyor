@@ -8,13 +8,13 @@ Every `@verify=svc-*` acceptance scenario in the 14 `docs/plans/architecture/ser
 
 | Class | Count | Meaning |
 |---|---:|---|
-| `proven` | 0 | Discharged by an extracted Lean theorem (`PROOF-ORDER`, `WAVE1-*`). |
-| `extraction-wall` | 33 | Implemented and correct; blocked from pure-leaf Lean extraction by DB/HTTP/async/String/Vec/trait dispatch. |
+| `proven` | 1 | Discharged by an extracted Lean theorem (an acceptance certificate, or the manifest's `PROOF-ORDER`/`WAVE1-*`). |
+| `extraction-wall` | 43 | Implemented and correct; blocked from pure-leaf Lean extraction by DB/HTTP/async/String/Vec/trait dispatch. |
 | `unimplemented` | 12 | No code implements the Then/And clause; named absence. |
-| `contradicted` | 12 | Code exists and violates the criterion; witnessed by a failing check at the lane head. |
+| `contradicted` | 1 | Code exists and violates the criterion; witnessed by a failing check at the lane head. |
 | **Total** | **57** | |
 
-No `svc-*` scenario is discharged by an existing extracted theorem: the committed manifest holds only `PROOF-ORDER`, `WAVE1-APPROVAL`, `WAVE1-RUN-STATUS` and `WAVE1-VERSION`, none of which matches a service acceptance id. No `contradicted` scenario's subject is a pure extracted function, so `proof/audit/Counterexamples.lean` records that no Lean `¬ criterion` theorem applies (all twelve defects are persistence/transport/validation/orchestration paths).
+The committed manifest holds only `PROOF-ORDER`, `WAVE1-APPROVAL`, `WAVE1-RUN-STATUS` and `WAVE1-VERSION`, none of which matches a service acceptance id; one scenario is `proven` through its acceptance certificate (`proof/certificates/svc-10.2.json`, theorem `svc_10_2_holds` over the extracted `cards.move` decision kernel). No scenario is `contradicted` in this revision: the eleven #2581 defects were fixed by #2718 and reclassified `extraction-wall` (all are persistence, transport, validation or orchestration paths), so `proof/audit/Counterexamples.lean` records that no Lean `¬ criterion` theorem applies.
 
 ## Files
 
@@ -24,8 +24,8 @@ No `svc-*` scenario is discharged by an existing extracted theorem: the committe
 | `proof/audit/corpus.json` | Derived corpus: 57 scenario rows with verify id, service, feature, scenario, ordered Given/When/Then/And steps, Verification command, source path + sha256. |
 | `proof/audit/verdicts.json` | One verdict per corpus scenario with classification, summary, evidence (file:line + command), source, and witness/absence data. |
 | `proof/audit/conformance.json` | Committed result published by `scripts/proof/extraction-index.py`; rows `{verify, reason, kind, source, evidence}`. |
-| `proof/audit/witnesses/` | Twelve focused contradiction witnesses (`svc-*.py`, fail with exit 1 at the head) and `absence.py` (reproduces the 12 unimplemented absences, exit 0). |
-| `proof/audit/Counterexamples.lean` | Records that no contradicted criterion is over an extracted pure function. |
+| `proof/audit/witnesses/` | `proof_bridge.py` (executable contract-derived witness runner for the contradicted rows, mapped to `crates/actions/tests/proof_bridge_witnesses.rs`); unimplemented absence probes live in `scripts/proof/absence.py`. |
+| `proof/audit/Counterexamples.lean` | Records that the one contradicted criterion is not over an extracted pure function and no `¬ criterion` theorem applies. |
 | `proof/scripts/audit-witnesses.sh` | `@verify=AUDIT-VERDICTS` gate: schema check + every witness failure + every absence reproduction. |
 | `scripts/proof/tests/test_conformance.py` | Tests `AUDIT-CORPUS`, `AUDIT-VERDICTS` and `AUDIT-PUBLISH` (extraction-index merge). |
 
@@ -38,41 +38,32 @@ python3 scripts/proof/tests/test_conformance.py
 python3 scripts/proof/tests/test_extraction_index.py
 ```
 
-## Contradicted scenarios (12)
+## Contradicted scenarios (1)
 
 | verify | scenario | contradiction | witness command (fails at head) |
 |---|---|---|---|
-| `svc-01.3` | an update without its precondition is refused | Contradicted: a missing or stale If-Match on portfolios.update is refused with HTTP 412 precondition-failed, not the scenario's 409. The version-preservation clause holds because VersionMismatch returns before any UPDATE. | `python3 proof/audit/witnesses/svc-01.3.py` (exit 1) |
-| `svc-06.4` | a superseded artefact keeps its identity | Contradicted: the successor links to the predecessor by pinned id (supersedes_id=id), but supersede_artifact_tx also mutates the predecessor row: status='superseded', superseded_by_id set, and version = version + 1. The scenario requires the predecessor row and version to be unchanged. | `python3 proof/audit/witnesses/svc-06.4.py` (exit 1) |
-| `svc-10.4` | completion without evidence is refused | Contradicted: moving a card to done without required evidence is refused, but with HTTP 422 (card_done_criteria_unmet / card_done_evidence_missing / work_package_evidence_unmet), not the scenario's 409. The card is not marked done (refusal precedes the move). | `python3 proof/audit/witnesses/svc-10.4.py` (exit 1) |
-| `svc-20.2` | a threshold change without measured evidence is refused | Contradicted: metrics.threshold_update never looks for a crossing measurement; it validates the threshold shape and inserts a new version unconditionally. The existing test shows HTTP 200 and version 1 -> 2 -> 3 with no approvals recorded. | `python3 proof/audit/witnesses/svc-20.2.py` (exit 1) |
-| `svc-25.2` | schema-invalid input is refused before the backend | Contradicted: tools.call refuses schema-invalid input with 422 before the backend, but on that refusal it calls record_refusal, which inserts a tool_call row with status 'refused'. The criterion says no tool_call row occurs. The named test only unit-tests validate_input. | `python3 proof/audit/witnesses/svc-25.2.py` (exit 1) |
-| `svc-29.1` | a unit is merged only after its gate is green | Contradicted: dev.verify opens the review gate requiring an already-recorded green CI step rather than recording a verdict, and the Merge step accepts any 40-hex merge_sha without binding it to the CI head; the existing integration test records a freshly random merge_sha different from the pipeline head and succeeds. | `python3 proof/audit/witnesses/svc-29.1.py` (exit 1) |
-| `svc-29.2` | a merge before a green verdict is refused | Contradicted: when the lane has a red CI verdict (no passing verdict at its head), dev.merge is refused with 422 ci_red, not the scenario's 409; only a missing CI step returns 409 ci_missing. No merge/approval row is written on the red refusal. | `python3 proof/audit/witnesses/svc-29.2.py` (exit 1) |
-| `svc-29.3` | a failed deploy is rolled back | Contradicted: dev.rollback only records caller-supplied rollback evidence (a RollbackExercise step with deployed/restored digests and health_status 200); it never invokes the restore path (ops.rollback / kubectl rollout undo is a separate action) and never requires that a live probe failed, so invoking dev.rollback does not restore the previous revision. The doc's Verification command scripts/ci/tests/rollback_drill.sh is the unrelated REL.8 applier/budget receipt gate and exits 3 NEEDS-LIVE (receipt absent). | `python3 proof/audit/witnesses/svc-29.3.py` (exit 1) |
-| `svc-29.4` | opening a lane without a claimed unit is refused | Contradicted: dev.open composes development_projects.charter, which validates only non-empty title/repo/lane/acceptance and an optional issue_ref shape. It never checks for a claimed issue or a pushed lane; the dev_family helper opens with a fresh random lane and no issue_ref and expects success. | `python3 proof/audit/witnesses/svc-29.4.py` (exit 1) |
-| `svc-31.2` | a lead without a recorded consent or owner is refused | Contradicted: lead.capture accepts a lead with no consent record or accountable owner; LeadCaptureIn has no consent/owner field and the handler validates only address, source and caps, then writes the lead card and lead_capture row instead of refusing with 422. | `python3 proof/audit/witnesses/svc-31.2.py` (exit 1) |
-| `svc-41.2` | an unbound capability is refused | Contradicted: an unbound capability is not refused. resolve_targets_tx sets credential=None when packs.is_empty(), retrieve returns Ok(Retrieval { packs:[], hits:[], .. }), and knowledge.query answers HTTP 200 with hits: []. The parity harness explicitly encodes this empty-hit 200 behaviour. | `python3 proof/audit/witnesses/svc-41.2.py` (exit 1) |
-| `svc-41.3` | an unavailable knowledge service fails closed | Contradicted: missing strata credential returns 422 naming strata_rag.token and missing endpoint URL returns 503 naming the service, but an unreachable strata pack is recorded as a warning and knowledge.query returns HTTP 200 degraded when the binding's required flag is false — and BindKnowledgeIn.required defaults to false. With the default binding, an unreachable strata does not fail the call. The named test strata_live_action.rs is an #[ignore] live happy-path test; required: true coverage is knowledge_degraded.rs. | `python3 proof/audit/witnesses/svc-41.3.py` (exit 1) |
+| `svc-31.2` | a lead without a recorded consent or owner is refused | Contradicted: lead.capture accepts a lead with no consent record or accountable owner; LeadCaptureIn has no consent/owner field and the handler validates only address, source and caps, then writes the lead card and lead_capture row instead of refusing with 422. | `python3 proof/audit/witnesses/proof_bridge.py svc-31.2` (exit 1) |
 
-## Unimplemented scenarios (13)
+The eleven #2581 contradicted rows (`svc-01.3`, `svc-06.4`, `svc-10.4`, `svc-20.2`, `svc-25.2`, `svc-29.1`, `svc-29.2`, `svc-29.3`, `svc-29.4`, `svc-41.2`, `svc-41.3`) were fixed by #2718 and reclassified `extraction-wall`; their executable contract witnesses remain in `crates/actions/tests/proof_bridge_witnesses.rs` (runner `proof/audit/witnesses/proof_bridge.py`).
+
+## Unimplemented scenarios (12)
 
 | verify | scenario | absent implementation | absence command (reproduces) |
 |---|---|---|---|
-| `svc-06.3` | a contract with incomplete metadata is refused | Unimplemented: ContractRequestIn has no purpose, scope or review_date fields and request_contract_tx validates only kind/phase/supersedes, then inserts; there is no 422 metadata refusal. The named test never invokes architecture.contracts_request. | `python3 proof/audit/witnesses/absence.py svc-06.3` (exit 0) |
-| `svc-31.1` | a brief becomes one campaign and one typed lead | Unimplemented: AS-31 target family campaign.* is absent; no campaign.* action exists to write the campaign row from a brief (lead.capture from #2377 U3 writes one typed lead card and lead_capture row only). crates/actions/tests/campaign_lead.rs does not exist. | `python3 proof/audit/witnesses/absence.py svc-31.1` (exit 0) |
-| `svc-31.3` | a campaign with no contract fails closed | Unimplemented: AS-31 target family campaign.* is absent; no campaign.* action or tenant campaign-contract lookup/error exists. crates/actions/tests/campaign_lead.rs does not exist. | `python3 proof/audit/witnesses/absence.py svc-31.3` (exit 0) |
-| `svc-31.4` | intake is pull-based | Unimplemented: AS-31 target lead consent model and outbound-step refusal are absent; lead.capture has no consent field or outbound action, and crates/actions/tests/campaign_lead.rs does not exist. | `python3 proof/audit/witnesses/absence.py svc-31.4` (exit 0) |
-| `svc-33.1` | a qualified lead advances to an order | Unimplemented: AS-33 is marked ABSENT (target family sales.*); no sales.* advance action exists to move a qualified lead card or record the procedure step. The only partial test is m3_sales_procedure_run, which uses cards.create/runs.create and accepts 404 as success; the sales gate test is an #[ignore] placeholder; sales_lead_order.rs does not exist. | `python3 proof/audit/witnesses/absence.py svc-33.1` (exit 0) |
-| `svc-33.2` | an unqualified lead cannot become an order | Unimplemented: AS-33 is marked ABSENT (target family sales.*); no sales qualification refusal exists. The only partial test is m3_sales_procedure_run, which uses cards.create/runs.create and accepts 404 as success; the sales gate test is an #[ignore] placeholder; sales_lead_order.rs does not exist. | `python3 proof/audit/witnesses/absence.py svc-33.2` (exit 0) |
-| `svc-33.3` | the executor cannot approve its own sale | Unimplemented: AS-33 is marked ABSENT (target family sales.*); no sales approval action carries the self-approval refusal. The only partial test is m3_sales_procedure_run, which uses cards.create/runs.create and accepts 404 as success; the sales gate test is an #[ignore] placeholder; sales_lead_order.rs does not exist. | `python3 proof/audit/witnesses/absence.py svc-33.3` (exit 0) |
-| `svc-33.4` | a missing sales procedure fails closed | Unimplemented: AS-33 is marked ABSENT (target family sales.*); no sales procedure lookup or missing-procedure error exists. The only partial test is m3_sales_procedure_run, which uses cards.create/runs.create and accepts 404 as success; the sales gate test is an #[ignore] placeholder; sales_lead_order.rs does not exist. | `python3 proof/audit/witnesses/absence.py svc-33.4` (exit 0) |
-| `svc-40.1` | a reviewed page spec publishes as a new version | Unimplemented: publish.start/publish.status implement #70 design-pack repository publishing, not AS-40 page-spec publication; no page-spec input, review gate, publish version or served-revision output exists; publish.start enqueues a #70 design-pack repository publish returning job_id/state/already_running. | `python3 proof/audit/witnesses/absence.py svc-40.1` (exit 0) |
-| `svc-40.2` | an unreviewed page spec is refused | Unimplemented: publish.start/publish.status implement #70 design-pack repository publishing, not AS-40 page-spec publication; no review-approval check or 409 refusal for an unreviewed page spec exists; publish.start's only refusals are 422 publish_not_configured. | `python3 proof/audit/witnesses/absence.py svc-40.2` (exit 0) |
-| `svc-40.3` | a harness failure is reported, not half-published | Unimplemented: publish.start/publish.status implement #70 design-pack repository publishing, not AS-40 page-spec publication; the named test a_harness_failure_is_reported_not_half_published does not exist and no shared harness publication is implemented (the design-pack worker failure path is for repository pack PRs). | `python3 proof/audit/witnesses/absence.py svc-40.3` (exit 0) |
-| `svc-40.4` | republishing keeps the prior version | Unimplemented: publish.start/publish.status implement #70 design-pack repository publishing, not AS-40 page-spec publication; no version store or prior-version retrieval exists; publish.status reads the latest job for the repository and publish.start dedupes one live job. | `python3 proof/audit/witnesses/absence.py svc-40.4` (exit 0) |
+| `svc-06.3` | a contract with incomplete metadata is refused | Unimplemented: ContractRequestIn has no purpose, scope or review_date fields and request_contract_tx validates only kind/phase/supersedes, then inserts; there is no 422 metadata refusal. The named test never invokes architecture.contracts_request. | `python3 scripts/proof/absence.py svc-06.3` (exit 0) |
+| `svc-31.1` | a brief becomes one campaign and one typed lead | Unimplemented: AS-31 target family campaign.* is absent; no campaign.* action exists to write the campaign row from a brief (lead.capture from #2377 U3 writes one typed lead card and lead_capture row only). crates/actions/tests/campaign_lead.rs does not exist. | `python3 scripts/proof/absence.py svc-31.1` (exit 0) |
+| `svc-31.3` | a campaign with no contract fails closed | Unimplemented: AS-31 target family campaign.* is absent; no campaign.* action or tenant campaign-contract lookup/error exists. crates/actions/tests/campaign_lead.rs does not exist. | `python3 scripts/proof/absence.py svc-31.3` (exit 0) |
+| `svc-31.4` | intake is pull-based | Unimplemented: AS-31 target lead consent model and outbound-step refusal are absent; lead.capture has no consent field or outbound action, and crates/actions/tests/campaign_lead.rs does not exist. | `python3 scripts/proof/absence.py svc-31.4` (exit 0) |
+| `svc-33.1` | a qualified lead advances to an order | Unimplemented: AS-33 is marked ABSENT (target family sales.*); no sales.* advance action exists to move a qualified lead card or record the procedure step. The only partial test is m3_sales_procedure_run, which uses cards.create/runs.create and accepts 404 as success; the sales gate test is an #[ignore] placeholder; sales_lead_order.rs does not exist. | `python3 scripts/proof/absence.py svc-33.1` (exit 0) |
+| `svc-33.2` | an unqualified lead cannot become an order | Unimplemented: AS-33 is marked ABSENT (target family sales.*); no sales qualification refusal exists. The only partial test is m3_sales_procedure_run, which uses cards.create/runs.create and accepts 404 as success; the sales gate test is an #[ignore] placeholder; sales_lead_order.rs does not exist. | `python3 scripts/proof/absence.py svc-33.2` (exit 0) |
+| `svc-33.3` | the executor cannot approve its own sale | Unimplemented: AS-33 is marked ABSENT (target family sales.*); no sales approval action carries the self-approval refusal. The only partial test is m3_sales_procedure_run, which uses cards.create/runs.create and accepts 404 as success; the sales gate test is an #[ignore] placeholder; sales_lead_order.rs does not exist. | `python3 scripts/proof/absence.py svc-33.3` (exit 0) |
+| `svc-33.4` | a missing sales procedure fails closed | Unimplemented: AS-33 is marked ABSENT (target family sales.*); no sales procedure lookup or missing-procedure error exists. The only partial test is m3_sales_procedure_run, which uses cards.create/runs.create and accepts 404 as success; the sales gate test is an #[ignore] placeholder; sales_lead_order.rs does not exist. | `python3 scripts/proof/absence.py svc-33.4` (exit 0) |
+| `svc-40.1` | a reviewed page spec publishes as a new version | Unimplemented: publish.start/publish.status implement #70 design-pack repository publishing, not AS-40 page-spec publication; no page-spec input, review gate, publish version or served-revision output exists; publish.start enqueues a #70 design-pack repository publish returning job_id/state/already_running. | `python3 scripts/proof/absence.py svc-40.1` (exit 0) |
+| `svc-40.2` | an unreviewed page spec is refused | Unimplemented: publish.start/publish.status implement #70 design-pack repository publishing, not AS-40 page-spec publication; no review-approval check or 409 refusal for an unreviewed page spec exists; publish.start's only refusals are 422 publish_not_configured. | `python3 scripts/proof/absence.py svc-40.2` (exit 0) |
+| `svc-40.3` | a harness failure is reported, not half-published | Unimplemented: publish.start/publish.status implement #70 design-pack repository publishing, not AS-40 page-spec publication; the named test a_harness_failure_is_reported_not_half_published does not exist and no shared harness publication is implemented (the design-pack worker failure path is for repository pack PRs). | `python3 scripts/proof/absence.py svc-40.3` (exit 0) |
+| `svc-40.4` | republishing keeps the prior version | Unimplemented: publish.start/publish.status implement #70 design-pack repository publishing, not AS-40 page-spec publication; no version store or prior-version retrieval exists; publish.status reads the latest job for the repository and publish.start dedupes one live job. | `python3 scripts/proof/absence.py svc-40.4` (exit 0) |
 
-## Extraction-wall scenarios (33) — next pure leaves
+## Extraction-wall scenarios (43) — next pure leaves
 
 Correct behaviour outside the pure-leaf boundary. The blocker and any pure decision leaf worth extracting next:
 
@@ -89,7 +80,6 @@ Correct behaviour outside the pure-leaf boundary. The blocker and any pure decis
 | `svc-08.3` | a baseline change needs a change request | sqlx async guard reading baseline/register/approval | guard decision rule over change kind/approved/baseline_ref (crates/actions/src/spine/mod.rs:2113-2147) |
 | `svc-08.4` | closure with an open item is refused | Postgres published-document read + async transaction | closure_review_open_items / closure_review_items_are_none (crates/actions/src/programme.rs:293,320; String/Vec parsing blocker) |
 | `svc-10.1` | a card is created in a board | sqlx transaction insert + outbox event async | none substantial; owner/assignee is absent from CardCreateIn (summary) |
-| `svc-10.2` | an invalid transition is refused | DB matrix/cache + async handler | conveyor_domain::board::may_move (crates/domain/src/board.rs:271) |
 | `svc-10.3` | a spec missing the delivery-item shape is refused | DB/HTTP/async action + Gherkin parser/String/Vec | validate/parse_feature/verify_id (crates/domain/src/work_package_spec.rs:159,181,471) |
 | `svc-14.1` | a qualifying item is decided by the meeting's rule | Postgres/sqlx transaction and async handler | decision-rule outcome arithmetic over (approve, reject, chair, rule) (crates/store/src/meetings.rs:2510-2586) |
 | `svc-14.2` | an item missing a required department is deferred | sqlx async transaction | participation-sufficiency arithmetic and required_departments/required_seats helpers (crates/store/src/meetings.rs:2358-2392,2796,2848) |
@@ -111,6 +101,17 @@ Correct behaviour outside the pure-leaf boundary. The blocker and any pure decis
 | `svc-43.2` | a gate surfaces as a task input request | Postgres approval/run reads + approvals.decide invocation + async rmcp transport | response_decision/response_reason/delegation_ref (crates/actions/src/mcp/tasks.rs:322-346,371-374) |
 | `svc-43.3` | a caller without the task scope is refused | auth session/role policy resolution + async invoke/DB transaction | permits_with (spec.rs:1065-1069) + Scope::granted_to (586-687) + precheck authority match (invoke.rs:1387-1395) |
 | `svc-43.4` | an unauthenticated caller fails closed | axum middleware + async auth/DB identity lookup + HTTP licence introspection + JWKS fetch/JWT verification | AuthError::code (crates/auth/src/error.rs:57-74), is_asymmetric (jwks.rs:318), is_jwt_shaped (machine.rs:67) |
+| `svc-01.3` | an update without its precondition is refused | Postgres transaction + If-Match precondition (async sqlx) | none: precondition status mapping lives at the HTTP/action boundary |
+| `svc-06.4` | a superseded artefact keeps its identity | Postgres transaction + FOR UPDATE row lock (async sqlx) | none: supersede is a persistence mutation |
+| `svc-10.4` | completion without evidence is refused | Postgres transaction + board decision kernel + gate reads (async sqlx) | conveyor_proof_core::board::decide_move (crates/proof-core/src/board.rs) |
+| `svc-20.2` | a threshold change without measured evidence is refused | Postgres transaction + ledger measurement query (async sqlx) | measurement classification match over metric names (crates/actions/src/metrics/mod.rs:168-177) |
+| `svc-25.2` | schema-invalid input is refused before the backend | HTTP broker dispatch + Postgres ledger/outbox (async) | validate_input schema decision (crates/actions/src/spec.rs) |
+| `svc-29.1` | a unit is merged only after its gate is green | Postgres transaction + development step store (async sqlx) | none: step/gate persistence is transactional |
+| `svc-29.2` | a merge before a green verdict is refused | Postgres transaction + gate store (async sqlx) | none: gate creation is persistence |
+| `svc-29.3` | a failed deploy is rolled back | Kubernetes HTTP restore (ops.rollback) + Postgres step store (async) | rollback_target/level decision (crates/actions/src/ops/writes.rs) |
+| `svc-29.4` | opening a lane without a claimed unit is refused | Postgres transaction + charter insert (async sqlx) | none: claim check is string parsing plus DB uniqueness |
+| `svc-41.2` | an unbound capability is refused | Postgres capability resolution + async handler transaction | target resolution over manifest/audience rows (crates/actions/src/knowledge/retrieval.rs) |
+| `svc-41.3` | an unavailable knowledge service fails closed | reqwest HTTP to strata + Postgres binding resolution (async) | required-vs-optional degradation decision (crates/actions/src/knowledge/retrieval.rs:142-215) |
 
 ## All 57 scenarios by class
 
@@ -118,21 +119,21 @@ Correct behaviour outside the pure-leaf boundary. The blocker and any pure decis
 |---|---|---|---|---|
 | `svc-01.1` | AS-01 | a portfolio is created once | `extraction-wall` | `crates/actions/src/portfolio/portfolios.rs:73-107`, `crates/store/src/portfolio.rs:283` |
 | `svc-01.2` | AS-01 | a duplicate portfolio is refused | `extraction-wall` | `crates/actions/src/control/mod.rs:45-54`, `crates/actions/src/portfolio/portfolios.rs:87` |
-| `svc-01.3` | AS-01 | an update without its precondition is refused | `contradicted` | `crates/actions/src/invoke.rs:515-527`, `crates/actions/src/portfolio/portfolios.rs:154-191` |
+| `svc-01.3` | AS-01 | an update without its precondition is refused | `extraction-wall` | `crates/actions/src/portfolio/portfolios.rs:154-162`, `crates/actions/src/portfolio/portfolios.rs:163-191` |
 | `svc-01.4` | AS-01 | the in-flight set is one scoped read | `extraction-wall` | `crates/actions/src/spine/mod.rs:3094-3130`, `crates/store/src/spine.rs:1347-1398` |
 | `svc-01.5` | AS-01 | a cross-tenant read is refused | `extraction-wall` | `crates/store/src/portfolio.rs:307-319`, `crates/actions/src/portfolio/portfolios.rs:52-59` |
 | `svc-06.1` | AS-06 | an artefact is created with its type and approved | `extraction-wall` | `crates/actions/src/architecture.rs:429-470`, `crates/actions/src/architecture.rs:624-644` |
 | `svc-06.2` | AS-06 | a phase advance missing a mandatory artefact is refused | `extraction-wall` | `crates/actions/src/architecture.rs:2152`, `crates/actions/src/architecture.rs:110-112` |
 | `svc-06.3` | AS-06 | a contract with incomplete metadata is refused | `unimplemented` | `crates/actions/src/architecture.rs:1773-1790`, `crates/actions/src/architecture.rs:1860-1875` |
-| `svc-06.4` | AS-06 | a superseded artefact keeps its identity | `contradicted` | `crates/store/src/architecture.rs:1588-1664`, `crates/store/src/architecture.rs:1607-1616` |
+| `svc-06.4` | AS-06 | a superseded artefact keeps its identity | `extraction-wall` | `crates/store/src/architecture.rs:1592-1678`, `crates/store/src/architecture.rs:1611-1630` |
 | `svc-08.1` | AS-08 | a project is chartered once | `extraction-wall` | `crates/actions/src/pm/mod.rs:611-693`, `crates/actions/src/pm/mod.rs:569-587` |
 | `svc-08.2` | AS-08 | the executor cannot approve its own gate | `extraction-wall` | `crates/actions/src/pm/mod.rs:501`, `crates/actions/src/pm/mod.rs:1004-1119` |
 | `svc-08.3` | AS-08 | a baseline change needs a change request | `extraction-wall` | `crates/actions/src/spine/mod.rs:2104-2153`, `crates/actions/src/pm/mod.rs:863` |
 | `svc-08.4` | AS-08 | closure with an open item is refused | `extraction-wall` | `crates/actions/src/board/projects.rs:502-561`, `crates/actions/src/programme.rs:249-283` |
 | `svc-10.1` | AS-10 | a card is created in a board | `extraction-wall` | `crates/actions/src/board/cards.rs:393-565`, `crates/actions/src/board/views.rs:909-961` |
-| `svc-10.2` | AS-10 | an invalid transition is refused | `extraction-wall` | `crates/actions/src/board/cards.rs:751-848`, `crates/actions/src/board/matrix.rs:115-117` |
+| `svc-10.2` | AS-10 | an invalid transition is refused | `proven` | `proof/Proof.lean + proof/certificates/svc-10.2.json` |
 | `svc-10.3` | AS-10 | a spec missing the delivery-item shape is refused | `extraction-wall` | `crates/actions/src/board/work_package_specs.rs:206-275`, `crates/actions/src/board/work_package_specs.rs:523-534` |
-| `svc-10.4` | AS-10 | completion without evidence is refused | `contradicted` | `crates/actions/src/board/cards.rs:66-125`, `crates/actions/src/board/cards.rs:183-188` |
+| `svc-10.4` | AS-10 | completion without evidence is refused | `extraction-wall` | `crates/actions/src/board/cards.rs:66-188`, `crates/actions/src/board/cards.rs:751-800` |
 | `svc-14.1` | AS-14 | a qualifying item is decided by the meeting's rule | `extraction-wall` | `crates/actions/src/meetings.rs:794-824`, `crates/store/src/meetings.rs:2294-2668` |
 | `svc-14.2` | AS-14 | an item missing a required department is deferred | `extraction-wall` | `crates/store/src/meetings.rs:2350-2392`, `crates/store/src/meetings.rs:2398-2406` |
 | `svc-14.3` | AS-14 | a meeting cannot lower a linked approval's control | `extraction-wall` | `crates/store/src/meetings.rs:2588-2637`, `crates/actions/src/meetings.rs:41` |
@@ -142,17 +143,17 @@ Correct behaviour outside the pure-leaf boundary. The blocker and any pure decis
 | `svc-16.3` | AS-16 | a lapsed delegation stops resolving on its date | `extraction-wall` | `crates/actions/src/authority.rs:315-356`, `crates/store/src/positions.rs:750-771` |
 | `svc-16.4` | AS-16 | authority resolves to the lowest ancestor holding it | `extraction-wall` | `crates/actions/src/positions.rs:564-615`, `crates/store/src/positions.rs:574-585` |
 | `svc-20.1` | AS-20 | a flow metric recomputes from rows | `extraction-wall` | `crates/actions/src/metrics/mod.rs:772-810`, `crates/store/src/metrics.rs:1335-1425` |
-| `svc-20.2` | AS-20 | a threshold change without measured evidence is refused | `contradicted` | `crates/actions/src/metrics/mod.rs:139-178`, `crates/store/src/metrics.rs:146-174` |
+| `svc-20.2` | AS-20 | a threshold change without measured evidence is refused | `extraction-wall` | `crates/actions/src/metrics/mod.rs:150-205`, `crates/actions/src/metrics/mod.rs:188-200` |
 | `svc-20.3` | AS-20 | a billing mismatch opens an incident | `extraction-wall` | `crates/actions/src/metrics/mod.rs:1236-1385`, `crates/domain/src/metrics.rs:169-197` |
 | `svc-20.4` | AS-20 | a usage read is tenant-scoped | `extraction-wall` | `crates/actions/src/metrics/mod.rs:668-701`, `crates/store/src/metrics.rs:582-649` |
 | `svc-25.1` | AS-25 | a governed call resolves, validates and is ledgered | `extraction-wall` | `crates/actions/src/broker.rs:319-336`, `crates/actions/src/broker.rs:428-830` |
-| `svc-25.2` | AS-25 | schema-invalid input is refused before the backend | `contradicted` | `crates/actions/src/broker.rs:625-639`, `crates/actions/src/broker.rs:361-409` |
+| `svc-25.2` | AS-25 | schema-invalid input is refused before the backend | `extraction-wall` | `crates/actions/src/broker.rs:533-548`, `crates/actions/tests/tool_input_schema.rs:67-165` |
 | `svc-25.3` | AS-25 | a destructive call without approval is refused | `extraction-wall` | `crates/actions/src/broker.rs:647-666`, `crates/actions/src/control/approvals.rs:1091-1115` |
 | `svc-25.4` | AS-25 | a missing credential alias fails closed | `extraction-wall` | `crates/actions/src/broker.rs:495-507`, `crates/actions/tests/tool_platform.rs:1607-1650` |
-| `svc-29.1` | AS-29 | a unit is merged only after its gate is green | `contradicted` | `crates/actions/src/development.rs:2678-2686`, `crates/actions/src/development.rs:1250-1288` |
-| `svc-29.2` | AS-29 | a merge before a green verdict is refused | `contradicted` | `crates/actions/src/development.rs:1406-1422`, `crates/actions/src/development.rs:1424-1431` |
-| `svc-29.3` | AS-29 | a failed deploy is rolled back | `contradicted` | `crates/actions/src/development.rs:2736-2753`, `crates/actions/src/development.rs:1598-1692` |
-| `svc-29.4` | AS-29 | opening a lane without a claimed unit is refused | `contradicted` | `crates/actions/src/development.rs:2625-2642`, `crates/actions/src/development.rs:825-914` |
+| `svc-29.1` | AS-29 | a unit is merged only after its gate is green | `extraction-wall` | `crates/actions/src/development.rs:1277-1320`, `crates/actions/src/development.rs:1164-1200` |
+| `svc-29.2` | AS-29 | a merge before a green verdict is refused | `extraction-wall` | `crates/actions/src/development.rs:1438-1475`, `crates/actions/tests/dev_family.rs:749-819` |
+| `svc-29.3` | AS-29 | a failed deploy is rolled back | `extraction-wall` | `crates/actions/src/development.rs:1650-1805`, `crates/actions/src/ops/writes.rs:340-422` |
+| `svc-29.4` | AS-29 | opening a lane without a claimed unit is refused | `extraction-wall` | `crates/actions/src/development.rs:2754-2805`, `crates/actions/src/development.rs:825-1112` |
 | `svc-31.1` | AS-31 | a brief becomes one campaign and one typed lead | `unimplemented` | `crates/actions/src/lead.rs:293-559`, `docs/design/data/actions.json:1` |
 | `svc-31.2` | AS-31 | a lead without a recorded consent or owner is refused | `contradicted` | `crates/actions/src/lead.rs:293-559` |
 | `svc-31.3` | AS-31 | a campaign with no contract fails closed | `unimplemented` | `crates/actions/src/lead.rs:293-559`, `docs/design/data/actions.json:1` |
@@ -166,8 +167,8 @@ Correct behaviour outside the pure-leaf boundary. The blocker and any pure decis
 | `svc-40.3` | AS-40 | a harness failure is reported, not half-published | `unimplemented` | `docs/plans/architecture/services/AS-40-publication-seam.md:72`, `crates/api/tests/publish_action.rs:15-66` |
 | `svc-40.4` | AS-40 | republishing keeps the prior version | `unimplemented` | `crates/actions/src/publish.rs:23-29`, `crates/actions/src/publish.rs:113-149` |
 | `svc-41.1` | AS-41 | a bound capability returns a hit carrying its pack and layer | `extraction-wall` | `crates/actions/src/knowledge/query.rs:68-123`, `crates/actions/src/knowledge/retrieval.rs:73-100` |
-| `svc-41.2` | AS-41 | an unbound capability is refused | `contradicted` | `crates/actions/src/knowledge/retrieval.rs:83-99`, `crates/actions/src/knowledge/retrieval.rs:114-121` |
-| `svc-41.3` | AS-41 | an unavailable knowledge service fails closed | `contradicted` | `crates/actions/src/knowledge/retrieval.rs:86-92`, `crates/actions/src/knowledge/retrieval.rs:135-200` |
+| `svc-41.2` | AS-41 | an unbound capability is refused | `extraction-wall` | `crates/actions/src/knowledge/query.rs:95-107`, `crates/actions/src/knowledge/retrieval.rs:73-100` |
+| `svc-41.3` | AS-41 | an unavailable knowledge service fails closed | `extraction-wall` | `crates/actions/src/capability/views.rs:164-184`, `crates/actions/src/knowledge/retrieval.rs:120-235` |
 | `svc-41.4` | AS-41 | another tenant's pack is not reachable | `extraction-wall` | `crates/store/src/capability.rs:285-298`, `crates/store/src/capability.rs:855-909` |
 | `svc-43.1` | AS-43 | a task request runs on the shared run path | `extraction-wall` | `crates/actions/src/board/projects.rs:1414-1476`, `crates/store/src/run.rs:1144-1165` |
 | `svc-43.2` | AS-43 | a gate surfaces as a task input request | `extraction-wall` | `crates/actions/src/mcp/tasks.rs:98-135`, `crates/actions/src/mcp/tasks.rs:144-204` |

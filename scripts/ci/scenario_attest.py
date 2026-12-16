@@ -8,9 +8,9 @@ head SHA, and an id whose test is absent, skipped or failed is refused with
 `unit_scenario_unverified`.
 
 It is an attester, not a scenario engine (07-BDD-DELIVERY's non-goal stands): the tests are the
-repo's own — nextest's JUnit for Rust targets, Playwright's JUnit for `.ts`/`.js` targets, a
-bounded run of a declared `scripts/ci/tests/*.sh` harness for a shell target, and pre-produced
-`unit-verification/v1` records for the `lean` and `live` kinds that other jobs already emit.
+repo's own — nextest's JUnit for `path::test` targets, a bounded run of a declared
+`scripts/ci/tests/*.sh` harness for a shell target, and pre-produced `unit-verification/v1`
+records for the `lean` and `live` kinds that other jobs already emit.
 
     scenario_attest.py --issue-body PATH --pr-body PATH --head-sha SHA \
         --junit target/nextest/ci/junit-1.xml --junit … [--run-harness]
@@ -79,9 +79,16 @@ def attest_test(name: str, cases: dict[str, list[dict]]) -> tuple[bool, str]:
 
 
 def _spec_matches(classname: str, spec_path: str) -> bool:
-    """Whether a Playwright JUnit case's classname names the cited spec file."""
+    """Whether a JUnit case's classname names the spec file a `path::target` command cites.
+
+    Playwright emits the spec file in `classname` (relative to the config root or testDir); a
+    tag inside a different spec must never prove the scenario (#2539). With no cited path the
+    check is vacuous; with a path, an empty classname is not evidence of the spec.
+    """
     if not spec_path:
         return True
+    if not classname:
+        return False
     got = classname.replace("\\", "/").strip().lstrip("./")
     want = spec_path.replace("\\", "/").strip().strip("`").lstrip("./")
     if not got or not want:
@@ -89,7 +96,7 @@ def _spec_matches(classname: str, spec_path: str) -> bool:
     return got == want or want.endswith("/" + got) or got.endswith("/" + want)
 
 
-def _web_matches(case_name: str, target: str, classname: str, spec_path: str) -> bool:
+def _web_matches(case_name: str, target: str, classname: str = "", spec_path: str = "") -> bool:
     """Whether one Playwright JUnit case proves the `path::target` web scenario.
 
     Playwright titles carry the `@verify` tag (`@verify=GEMBA-TOUCH.1 ...`) and the JUnit
@@ -106,28 +113,58 @@ def _web_matches(case_name: str, target: str, classname: str, spec_path: str) ->
         return True
     return _matches(case_name, target)
 
+def attest_web(
+    command: str,
+    head_sha: str,
+    web_cases: dict[str, list[dict]],
+    web_head_sha: str,
+    cases: dict[str, list[dict]] | None = None,
+) -> tuple[bool, bool, str]:
+    """(passed, deferred, detail) for one `test:web` target (conveyor#2539, #2819).
 
-def attest_web(command: str, cases: dict[str, list[dict]]) -> tuple[bool, str]:
-    """(passed, detail) for one Playwright `path::target` against the JUnit corpus."""
+    A `test:web` scenario is proven by the Playwright JUnit at the same head: the web job's
+    artifact (`--web-junit`, conveyor#2539) or a Playwright JUnit carried in the regular corpus
+    (the walk-game touch job, #2819). When no web JUnit for this head exists at all, the row is
+    `deferred` with the missing run named — never a pass; `attest` refuses that deferral unless
+    the issue declares an `acceptance-blocked-by` gate.
+    """
     command = command.strip().strip("`")
     spec_path, sep, target = command.partition("::")
     if not sep:
         spec_path, target = "", command
-    found = [
-        case
-        for node, hits in cases.items()
-        for case in hits
-        if _web_matches(node, target, case.get("classname", ""), spec_path)
-    ]
-    if not found:
-        where = f" for `{spec_path}`" if spec_path else ""
-        return False, f"absent from the JUnit results{where} (the test did not run)"
-    if any(case["failed"] for case in found):
-        return False, "failed in this run"
-    if any(case["skipped"] for case in found):
-        return False, "skipped in this run (a skipped scenario proves nothing)"
-    return True, "passed"
 
+    def matches(corpus: dict[str, list[dict]]) -> list[dict]:
+        return [
+            case
+            for node, hits in corpus.items()
+            for case in hits
+            if _web_matches(node, target, case.get("classname", ""), spec_path)
+        ]
+
+    web_ready = bool(web_cases) and bool(web_head_sha) and web_head_sha == head_sha
+    found = matches(web_cases) if web_ready else []
+    if not found and cases:
+        found = matches(cases)
+    if not found:
+        if not web_ready:
+            reason = (
+                f"the web run's JUnit at {web_head_sha} is not the head {head_sha}"
+                if web_cases and web_head_sha and web_head_sha != head_sha
+                else f"the missing web run at {head_sha or 'no head sha'}: the Playwright "
+                "JUnit is absent (no web JUnit was supplied)"
+            )
+            return False, True, f"deferred to the web job — {reason}"
+        where = f" for `{spec_path}`" if spec_path else ""
+        return (
+            False,
+            False,
+            f"absent from the web JUnit at {head_sha}{where} (the Playwright test did not run)",
+        )
+    if any(case["failed"] for case in found):
+        return False, False, "failed in the web run at this head"
+    if any(case["skipped"] for case in found):
+        return False, False, "skipped in the web run at this head (a skipped scenario proves nothing)"
+    return True, False, f"passed in the web run's JUnit at {head_sha}"
 
 def _harness_id_matches(line_id: str, verify_id: str) -> bool:
     """A harness row names `verify_id` exactly, or as one of its lettered sub-cases.
@@ -297,15 +334,11 @@ def declares_acceptance_blocked(issue_body: str) -> str | None:
     """The `acceptance-blocked-by` issue number the Dependencies table names, or None.
 
     A live outcome is proven after the merge, by the acceptance gate; only a unit that declares
-    that gate may carry a `produced` scenario as `deferred` at the PR (#2512).
+    that gate may carry a `produced` scenario or a deferred `test:web` scenario as `deferred` at
+    the PR (#2512, #2539).
     """
-    for line in issue_body.splitlines():
-        match = re.match(
-            r"^\|\s*acceptance-blocked-by\s*\|\s*#(?P<number>\d+)", line.strip(), re.IGNORECASE
-        )
-        if match:
-            return match.group("number")
-    return None
+    blocker = contract.acceptance_blocker(issue_body)
+    return str(blocker) if blocker is not None else None
 
 
 def attest(
@@ -316,6 +349,9 @@ def attest(
     results: list[Path],
     run_exec: bool = False,
     timeout: int = 300,
+    web_junit: list[Path] | None = None,
+    web_head_sha: str = "",
+    producer: str = "scenario-attest",
 ) -> dict:
     """The `unit-verification/v1` record: one row per scenario id the issue declares.
 
@@ -323,11 +359,12 @@ def attest(
     admitted is exactly a scenario this can prove. `test:rust` and `test:web` read JUnit;
     `harness` and `script` execute when `run_exec`; `produced` needs a record from this head
     produced by an allow-listed job, and is `deferred` (not passed) only when the issue declares
-    `acceptance-blocked-by`.
+    `acceptance-blocked-by`. The record names its own `producer` (conveyor#2539).
     """
     ids = contract.scenario_verify_ids(issue_body)
     commands = contract.scenario_verify_commands(issue_body)
     cases = junit_cases(junit) if junit else {}
+    web_cases = junit_cases(web_junit) if web_junit else {}
     produced, produced_notes = produced_results(results, head_sha)
     acceptance_blocker = declares_acceptance_blocked(issue_body)
     # A scenario with no row in the PR's own DoD table has nowhere to carry its evidence; the row
@@ -380,8 +417,18 @@ def attest(
             row.update(passed=passed, detail=detail)
         elif route == "test:web":
             row["kind"] = "test:web"
-            passed, detail = attest_web(command, cases)
-            row.update(passed=passed, detail=detail)
+            passed, deferred, detail = attest_web(
+                command, head_sha, web_cases, web_head_sha or head_sha, cases
+            )
+            if deferred and not acceptance_blocker:
+                # A deferral is only meaningful when a named gate will close it (#2539); with no
+                # gate the row is an ordinary refusal, never a silent wait.
+                deferred = False
+                detail = (
+                    f"{detail}; the issue declares no `acceptance-blocked-by` gate to close the "
+                    "deferral"
+                )
+            row.update(passed=passed, deferred=deferred, detail=detail)
         elif route in {"harness", "script"} and run_exec:
             if route == "harness":
                 verdict = run_harness(command, [verify_id], timeout).get(verify_id)
@@ -396,11 +443,13 @@ def attest(
             row["detail"] = f"run with --run-exec to execute the `{route}` route"
         else:
             row["detail"] = route_detail
+        row["evidence"] = row["detail"] or ("passed" if row["passed"] else "not proven")
         rows.append(row)
     passed = sum(1 for row in rows if row["passed"])
     deferred = sum(1 for row in rows if row["deferred"])
     return {
         "schema": SCHEMA,
+        "producer": producer,
         "head_sha": head_sha,
         "scenarios": rows,
         "passed": passed,
@@ -531,7 +580,65 @@ def self_test() -> int:
         "the one-digit id does not absorb the two-digit id",
         not _harness_id_matches("DORGATE.10", "DORGATE.1"),
     )
+    # #2539: a test:web deferral needs a declared gate, and a tag in another spec cannot prove it.
     web_issue = "\n".join(
+        [
+            "## Parts and acceptance criteria",
+            "### P1 — one",
+            "@verify=SW.1",
+            "Scenario: a web outcome",
+            "  Given a screen",
+            "  When the web run attests",
+            "  Then it is proven",
+            "Verify: `apps/web/e2e/a.spec.ts::@verify=SW.1`",
+        ]
+    )
+    web_issue_gated = web_issue + (
+        "\n## Dependencies\n| Relation | Issue | Why | State |\n|---|---|---|---|\n"
+        "| acceptance-blocked-by | #77 | the closing gate | open |\n"
+    )
+    web_dir = Path(__import__("tempfile").mkdtemp(prefix="attest-web-"))
+    good_web = web_dir / "good.xml"
+    good_web.write_text(
+        "<testsuites><testsuite name=\"a.spec.ts\">"
+        "<testcase classname=\"e2e/a.spec.ts\" name=\"@verify=SW.1 the screen proves itself\"/>"
+        "</testsuite></testsuites>",
+        encoding="utf-8",
+    )
+    other_web = web_dir / "other.xml"
+    other_web.write_text(
+        "<testsuites><testsuite name=\"b.spec.ts\">"
+        "<testcase classname=\"b.spec.ts\" name=\"@verify=SW.1 the screen proves itself\"/>"
+        "</testsuite></testsuites>",
+        encoding="utf-8",
+    )
+    web_ok = attest(web_issue, "", "abc1234", [], [], web_junit=[good_web], web_head_sha="abc1234")
+    check("a web JUnit in the cited spec proves test:web", web_ok["scenarios"][0]["passed"], repr(web_ok["scenarios"][0]))
+    web_spec = attest(web_issue, "", "abc1234", [], [], web_junit=[other_web], web_head_sha="abc1234")
+    check(
+        "a tag in another web spec does not prove the scenario",
+        not web_spec["scenarios"][0]["passed"] and "absent" in web_spec["scenarios"][0]["detail"],
+        repr(web_spec["scenarios"][0]),
+    )
+    web_nogate = attest(web_issue, "", "abc1234", [], [])
+    check(
+        "an absent web run with no acceptance gate is refused, not deferred",
+        not web_nogate["scenarios"][0]["passed"]
+        and not web_nogate["scenarios"][0]["deferred"]
+        and any("acceptance-blocked-by" in gap for gap in gaps_of(web_nogate)),
+        repr(web_nogate["scenarios"][0]),
+    )
+    web_gated = attest(web_issue_gated, "", "abc1234", [], [])
+    check(
+        "an absent web run with a declared acceptance gate defers",
+        not web_gated["scenarios"][0]["passed"]
+        and web_gated["scenarios"][0]["deferred"]
+        and gaps_of(web_gated) == [],
+        repr(web_gated["scenarios"][0]),
+    )
+
+    # #2819: a Playwright JUnit carried in the regular corpus attests a `test:web` scenario.
+    main_web_issue = "\n".join(
         [
             "## Parts and acceptance criteria",
             "### P1 — touch",
@@ -543,34 +650,46 @@ def self_test() -> int:
             "Verify: `crates/walk-game/e2e/touch.spec.ts::SA.WEB.1`",
         ]
     )
-    web_genuine = Path(__import__("tempfile").mkdtemp(prefix="attest-web-")) / "junit-web.xml"
-    web_genuine.write_text(
+    main_web_genuine = Path(__import__("tempfile").mkdtemp(prefix="attest-web-")) / "junit-web.xml"
+    main_web_genuine.write_text(
         "<testsuites><testsuite name=\"touch.spec.ts\">"
         "<testcase classname=\"touch.spec.ts\" "
         "name=\"narrow touch play › @verify=SA.WEB.1 tap opens the map\"/>"
         "</testsuite></testsuites>",
         encoding="utf-8",
     )
-    web_record = attest(web_issue, "", "abc1234", [web_genuine], [])
-    check("a tagged Playwright JUnit case attests test:web", web_record["scenarios"][0]["passed"], repr(web_record["scenarios"][0]))
-    web_other = Path(__import__("tempfile").mkdtemp(prefix="attest-web-")) / "junit-other.xml"
-    web_other.write_text(
+    main_web_record = attest(main_web_issue, "", "abc1234", [main_web_genuine], [])
+    check(
+        "a tagged Playwright JUnit case attests test:web",
+        main_web_record["scenarios"][0]["passed"],
+        repr(main_web_record["scenarios"][0]),
+    )
+    main_web_other = Path(__import__("tempfile").mkdtemp(prefix="attest-web-")) / "junit-other.xml"
+    main_web_other.write_text(
         "<testsuites><testsuite name=\"other.spec.ts\">"
         "<testcase classname=\"other.spec.ts\" name=\"@verify=SA.WEB.1 another spec\"/>"
         "</testsuite></testsuites>",
         encoding="utf-8",
     )
-    web_record = attest(web_issue, "", "abc1234", [web_other], [])
-    check("a web case from another spec is refused", not web_record["scenarios"][0]["passed"], repr(web_record["scenarios"][0]))
-    web_failed = Path(__import__("tempfile").mkdtemp(prefix="attest-web-")) / "junit-failed.xml"
-    web_failed.write_text(
+    main_web_record = attest(main_web_issue, "", "abc1234", [main_web_other], [])
+    check(
+        "a web case from another spec is refused",
+        not main_web_record["scenarios"][0]["passed"],
+        repr(main_web_record["scenarios"][0]),
+    )
+    main_web_failed = Path(__import__("tempfile").mkdtemp(prefix="attest-web-")) / "junit-failed.xml"
+    main_web_failed.write_text(
         "<testsuites><testsuite name=\"touch.spec.ts\">"
         "<testcase classname=\"touch.spec.ts\" name=\"@verify=SA.WEB.1 tap\"><failure/></testcase>"
         "</testsuite></testsuites>",
         encoding="utf-8",
     )
-    web_record = attest(web_issue, "", "abc1234", [web_failed], [])
-    check("a failed web case is refused", not web_record["scenarios"][0]["passed"], repr(web_record["scenarios"][0]))
+    main_web_record = attest(main_web_issue, "", "abc1234", [main_web_failed], [])
+    check(
+        "a failed web case is refused",
+        not main_web_record["scenarios"][0]["passed"],
+        repr(main_web_record["scenarios"][0]),
+    )
     print(f"{total - failures} passing, {failures} failing")
     return 1 if failures else 0
 
@@ -582,6 +701,18 @@ def main() -> int:
     parser.add_argument("--head-sha", default="")
     parser.add_argument("--junit", action="append", default=[], metavar="PATH")
     parser.add_argument("--result", action="append", default=[], metavar="PATH")
+    parser.add_argument(
+        "--web-junit", action="append", default=[], metavar="PATH",
+        help="the web job's Playwright JUnit for `test:web` scenarios",
+    )
+    parser.add_argument(
+        "--web-head-sha", default="",
+        help="the head sha the web JUnit was produced at (defaults to --head-sha)",
+    )
+    parser.add_argument(
+        "--out", metavar="PATH",
+        help="write the computed unit-verification/v1 record to PATH (the pipeline's own output)",
+    )
     parser.add_argument(
         "--run-exec",
         action="store_true",
@@ -613,7 +744,12 @@ def main() -> int:
         [Path(path) for path in args.result],
         run_exec=args.run_exec or args.run_harness,
         timeout=args.timeout,
+        web_junit=[Path(path) for path in args.web_junit],
+        web_head_sha=args.web_head_sha or args.head_sha,
     )
+    if args.out:
+        Path(args.out).parent.mkdir(parents=True, exist_ok=True)
+        Path(args.out).write_text(json.dumps(record, indent=2) + "\n", encoding="utf-8")
     gaps = gaps_of(record)
     if args.json:
         print(json.dumps({**record, "gaps": gaps}))

@@ -1,0 +1,29 @@
+{
+  "failed": [],
+  "items": [
+    {
+      "published_at_after": null,
+      "source_id": "01a2021c-15a5-7754-8169-6f4dbdd4467a",
+      "state": "unpublished",
+      "successor_gate": "01a27593-541f-777e-8a47-5acdd0048650",
+      "successor_id": "01a27593-36f8-7258-8ab6-20bb13a14ea7",
+      "version": 1
+    },
+    {
+      "published_at_after": null,
+      "source_id": "01a20242-2af9-75a4-9696-0de727c9b60f",
+      "state": "unpublished",
+      "successor_gate": "01a27594-5cc4-734c-bfce-4bad75268ff5",
+      "successor_id": "01a27594-3b77-75a9-855b-3e9e995acb3a",
+      "version": 1
+    }
+  ],
+  "schema": "unpublish-receipt/v1",
+  "skipped": [
+    {
+      "reason": "already unpublished",
+      "source_id": "01a20215-0012-73e6-acdd-816a35a0226a",
+      "version": 1
+    }
+  ]
+}

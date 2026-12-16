@@ -23,6 +23,9 @@ line.
 
 **One issue = one deliverable = one branch = exactly one PR.**
 
+**`main` is the single integration branch.** Long-lived tranche or project branches are not the
+default; integrate through work-package PRs and the merge queue's batching instead.
+
 - The issue exists before any branch. No issue → no branch → no work. This binds the repository's
   own **agent sessions** absolutely. A **human or external contributor** may open a `fix/<slug>`
   pull request without a unit issue for a **behaviour-preserving** small fix — a typo, a broken
@@ -149,7 +152,8 @@ shape is `.github/ISSUE_TEMPLATE/unit.md`; the rules are:
 **Definition of ready** — the claim gate: baseline and doc blob shas named · every reference resolves
 · one user story with all three clauses non-blank · every part has at least one Gherkin scenario
 with a `@verify=<id>` and a `Verify:` command that routes to an executed proof (issues created
-on/after 2026-12-15) · no two scenarios share an `@verify` id · the DoR names the six INVEST criteria with the
+on/after 2026-12-15) · a `produced:`/`live:` scenario names an open `acceptance-blocked-by #N` gate
+and a declared `test:web` gate is open (issues created on/after 2026-12-16) · no two scenarios share an `@verify` id · the DoR names the six INVEST criteria with the
 unit's own evidence (issues created on/after 2026-11-28) · dependencies complete, typed and cited ·
 `Blocker: #N` present iff `status:blocked` · programme fields present and resolvable (issues
 created on/after 2026-11-18) · one-PR scope, file-disjoint or sequenced · scope corrections
@@ -288,9 +292,10 @@ gh issue edit N --add-label status:claimed --remove-label status:ready
 gh issue comment N --body 'Claimed. Branch `issue/N-<slug>` at `<sha>`.'
 ```
 
-`--signoff` is required, not stylistic: the `dco` job in `ci-public.yml` checks every non-merge
-commit in the PR for a `Signed-off-by:` trailer, and it is a required context. An unsigned claim
-marker reds the whole PR (measured on conveyor#2022).
+`--signoff` is required, not stylistic: DCO 1.1 runs as step `id: dco` inside the `policy` job in
+`ci-public.yml` over every non-merge commit in the PR; it reaches the required `checks` context
+through `policy` (it is not a standalone required context). An unsigned claim marker reds `policy`
+and therefore `checks`, failing the whole PR (measured on conveyor#2022).
 
 Write the `## Claim` block in the same operation — it is the machine-readable half of the claim:
 
@@ -399,17 +404,28 @@ gate.
 
 ## Work and gate
 
-- Commit freely on the issue branch (commits are free; branch pushes run no CI — the workflow
-  triggers on `pull_request` and `push: main` only).
+- Commit freely on the issue branch (commits are free). A push to `issue/**`, `lane/**` or
+  `slice/**` automatically runs `preflight.yml` — the GitHub-hosted compile/lint loop (free, no
+  required status, no test suite). The PR suite (`ci-public.yml`) triggers only on `pull_request`,
+  `merge_group` and `push: main`, so a branch push runs no PR CI; pushing to "see CI" (the PR
+  suite) is banned. The compile verdict arrives from the preflight triggered by the push you make
+  anyway.
 - A push carries a **completed** slice whose own check exited 0 at that HEAD; the claim marker is
-  the only push before the work. A push is never a checkpoint, and pushing to "see CI" is banned —
-  branch pushes run no CI. A pushed branch you will not resume is named, with the next step, in the
-  handoff.
+  the only push before the work. A push is never a checkpoint. A pushed branch you will not resume
+  is named, with the next step, in the handoff.
+- Install the checked-in git hooks once per clone: `python3 scripts/install-hooks.sh` sets
+  `core.hooksPath=.githooks` and installs `.githooks/pre-commit` (runs `scripts/ci/early-gate.sh`,
+  ~2–3 s of offline static checks: shell/Python syntax, actionlint when present, the
+  merge_proven/commit_msg_signoff/board fixtures), `.githooks/commit-msg` (Signed-off-by) and
+  `.githooks/pre-push` (chains the shared `<git-common-dir>/hooks/pre-push`). Run
+  `bash scripts/ci/push-check.sh` before every delivery push; never push unfinished commits.
 - Run the diff-scoped pre-PR gate `bash scripts/ci/gate-affected.sh` at the exact head before any
   PR (the landed #1009 shard for the diff). Run the affected nextest/design/walk/ratchet checks
   only when the diff touches their inputs; the full gate (`bash scripts/ci/gate.sh`) runs once at
-  the final ready-lane head — the full gate once, not per push. The Rust compile verdict remains
-  preflight. On m4, `GATE_AFFECTED_REMOTE=m1 bash scripts/ci/gate-affected.sh` runs the same gate
+  the final ready-lane head — the full gate once, not per push. The Rust compile/lint verdict is
+  the repo's `preflight.yml` (open question default: `gate-affected.sh` stays the diff-scoped
+  pre-PR gate; its internal local compile route is the recorded contradiction with the 2026-11-20
+  direction, raised in #2847's PR). On m4, `GATE_AFFECTED_REMOTE=m1 bash scripts/ci/gate-affected.sh` runs the same gate
   on m1 over tailnet (private cargo target, ephemeral PostgreSQL 19 + Redis, one gate at a time)
   and writes the local `conveyor-gate-ok` stamp on success; self-test modes stay local. On m4,
   `GATE_FULL_REMOTE=m1 bash scripts/ci/gate.sh` (or `bash scripts/ci/gate-remote-full.sh --host m1`)
@@ -419,7 +435,7 @@ gate.
 
 | stack | gate |
 |---|---|
-| Rust | `cargo fmt --all -- --check` and `cargo metadata --locked --format-version 1`; the compile verdict is the repo's GitHub preflight (`gh workflow run preflight.yml --ref <branch>`) |
+| Rust | `cargo fmt --all -- --check` and `cargo metadata --locked --format-version 1`; the compile/lint verdict is the repo's GitHub preflight (`preflight.yml` runs automatically on a push to `issue/**`, `lane/**`, `slice/**`, or `gh workflow run preflight.yml --ref <branch>`) |
 | docs/skills only | `git diff --check` + every relative Markdown link resolves |
 
 - Paste the command, result and SHA into the PR body. **No PR until green.**
@@ -442,7 +458,8 @@ a verdict in a comment alone is advice.
 | `.claude/hooks/block-unready-claim.py` | `git checkout -b` / `switch -c` / `worktree add -b` | `issue/<n>-*` on a `ready:false` unit, naming the gaps and `ready_repair.py`; an audited `DOR_OVERRIDE="reason"` admits it | deny |
 | `board.py --branch-claim REF` | the `create` event, server-side | writes the gaps comment where the claim is read | 2 instrument only |
 | `pr_contract.py` | the PR (`pr-contract` job, a need of `checks`) | `unit_dor_unmet` — the linked unit's DoR still has gaps at the PR head; `unit_scenario_rewritten` — the PR's DoD `Verify` is not the command the issue declared (units created on/after 2026-12-15) | 1 gaps |
-| `scenario_attest.py` | the PR (`scenario-attest` job, a need of `checks`) | `unit_scenario_unverified` — a `@verify` id whose proof route produced no passing result at the head: `test:rust`/`test:web` absent, skipped or failed in the JUnit; `harness`/`script` not executed, non-zero or timed out; `produced` at another commit, with no allow-listed producer, or missing without an `acceptance-blocked-by` (then `deferred`, counted, never passed) | 1 unverified |
+| `scenario_attest.py` | the PR (`scenario-attest` job, a need of `checks`) | `unit_scenario_unverified` — a `@verify` id whose proof route produced no passing result at the head: `test:rust`/`test:web` absent, skipped or failed in the JUnit; `harness`/`script` not executed, non-zero or timed out; `produced` at another commit, with no allow-listed producer (`scenario-attest`, `lean-model`, `web`, `acceptance`, `release`), with no open `acceptance-blocked-by` gate (a DoR gap on units created on/after 2026-12-16), or missing without one; a `test:web` row with no web JUnit at the same head (then `deferred`, counted, never passed, and allowed only when the issue declares an `acceptance-blocked-by` gate; otherwise `unit_scenario_unverified`); the job uploads its `unit-verification/v1` record named with the head sha, `producer: scenario-attest` | 1 unverified |
+| `acceptance_producer.py` | the post-merge acceptance job at main's sha, over every unit merged in a bounded lookback window (48 h default, or `--since-sha`/`--since`) | closes every deferred `produced` row and every gated `test:web` row with an `acceptance` producer record at that sha only when its named gate actually ran (closed issue + merged closing PR + recorded successful acceptance result); closure alone keeps the row deferred and names it stale in the machine-readable board report, uploaded artifact and job summary — a deferral is never permanent | 0 (reports stale deferrals) |
 | `ready_repair.py --issue N` | when a unit is not ready | nothing — it prints the derived repair and the human items; it never writes to GitHub | 1 gaps |
 
 The two PR-side refusals are forward-only from their recorded dates (`DOR_GATE_SINCE`, and
@@ -450,16 +467,35 @@ The two PR-side refusals are forward-only from their recorded dates (`DOR_GATE_S
 The readiness queue leads with the cheapest repair: `board.py --not-ready` orders by gap count, and
 `board.py --dor-metrics` reports the gap histogram the DoR is improved against.
 
-Two repo-level `PreToolUse` hooks (registered in `.claude/settings.json`) enforce the two claim rules
-that were broken before this protocol:
+Repo-level `PreToolUse` hooks (registered in `.claude/settings.json`; nine — the original eight
+plus `block-pr-flags.py`) and the checked-in `.githooks` chain enforce the protocol:
 
 - `.claude/hooks/block-shared-root-commit.py` denies `git commit` in the shared root checkout and
   names the exact worktree command. Commits in `.worktrees/issue-<n>` are allowed.
 - `.claude/hooks/block-unissued-pr.py` denies `gh pr create` unless the head branch matches
-  `issue/<n>-*` and the body carries `Closes #<n>` (or `Fixes`/`Resolves`).
+  `issue/<n>-*`, the body carries `Closes #<n>` (or `Fixes`/`Resolves`), and it has the four
+  delivery-contract headings `scripts/ci/pr_contract.py` reads.
+- `.claude/hooks/block-over-cap-lane.py` denies a new `issue/<n>-*` branch at the WIP cap
+  (`scripts/ci/wip.py`, fifty) unless the command carries `WIP_OVERRIDE="<reason>"` (audited).
+- `.claude/hooks/block-unready-claim.py` denies a new `issue/<n>-*` branch on a `ready:false`
+  unit (`board.py --contract` gaps), naming `ready_repair.py`; `DOR_OVERRIDE="<reason>"` admits.
+- `.claude/hooks/block-unsigned-commit.py` denies `git commit` without a `Signed-off-by:`
+  trailer (DCO is step `id: dco` in `policy`, required through `checks`).
+- `.claude/hooks/block-unfinished-push.py` denies `git push` carrying a `wip`/`tmp`/`temp`/
+  `partial`/`checkpoint`/`fixup!`/`amend!` subject or unmerged index (`PUSH_OVERRIDE="<reason>"`),
+  mirroring `scripts/ci/push-check.sh`.
+- `.claude/hooks/block-session-thrash.py` denies shell `gh` poll loops, filler sleeps and the
+  eighth identical command (`THRASH_OVERRIDE="<reason>"` audited).
+- `.claude/hooks/block-ungated-pr.py` denies `gh pr create` until `gate-affected.sh` passed at
+  this HEAD (the `conveyor-gate-ok` stamp), with an audited `GATE_OVERRIDE="<reason>"`.
+- `.claude/hooks/block-pr-flags.py` denies `gh pr create --draft` and `gh pr merge --squash` /
+  `--delete-branch`; `gh pr merge <n> --auto` is allowed.
+- `.githooks/commit-msg`, `.githooks/pre-commit` (runs `scripts/ci/early-gate.sh`, ~2–3 s offline
+  static gate) and `.githooks/pre-push` (chains the shared `<git-common-dir>/hooks/pre-push`) are
+  installed by `python3 scripts/install-hooks.sh` (`core.hooksPath=.githooks`).
 
-Both **fail open** on an unparseable command: a parse gap must never block every session. The
-protocol text is authoritative; the hooks are the seatbelt. Their cases live in
+All the hooks **fail open** on an unparseable command: a parse gap must never block every
+session. The protocol text is authoritative; the hooks are the seatbelt. Their cases live in
 `.claude/hooks/tests/test-guards.py`.
 
 ## The PR — exactly one
@@ -499,6 +535,20 @@ gh pr create --base main --head issue/N-<slug> \
 
 ## CI budget
 
+- **Tiered CI** (`ci-public.yml` runs on `pull_request`, `merge_group` and `push: main`):
+  `classify` computes the paths; `checks-fast` (the always-on cheap static gate, run on
+  `pull_request` and `merge_group`) runs first; four package-partitioned `checks-shard` legs
+  (`scripts/ci/shard_packages.py`) run on `pull_request` and `merge_group`; `checks-merge` is the
+  `merge_group`-only aggregate over those shards; `checks` is the required aggregate naming the
+  verdict on `pull_request`, `merge_group` and `push: main`. `policy` carries lint, `dco`
+  (`id: dco`), evidence-ratchet and delivery-governance; `design-precheck`/`design-pack` are
+  path-gated on `design_needed`, the sibling `web`/`walk` workflows on their path gates, and
+  `lean-model` on `lean_needed`. `image` and `service-image` skip at job level on `merge_group`
+  by design (see #2844 for the proof accepting that designed skip). Planned, not live: #2803
+  service-image path gate, #2804 checks-early format gate, #2805 affected-package shard
+  selection. No local Rust compilation: `preflight.yml` (automatic on a push to `issue/**`,
+  `lane/**`, `slice/**`, or `gh workflow run preflight.yml --ref <branch>`) is the compile/lint
+  verdict and writes no required status.
 - **2 full pipeline runs per issue**: the PR run and the merge run, plus at most one fix run after
   a red; preflight dispatches are the compile loop and are not counted. Every run is a verdict,
   never a probe.
@@ -520,9 +570,12 @@ gh pr create --base main --head issue/N-<slug> \
   (measured 2026-12-14; ruleset 27178695 contributes only the merge queue). The workflow comment, this list and
   `scripts/ci/tests/ci_wiring.sh` name the same set; `pr_state.py` reads classic protection and
   the ruleset together.
-- **The merge queue batches entries.** Ruleset 27178695 (HEADGREEN, SQUASH) groups ready PRs:
-  pilot `min_entries_to_merge: 2`, `min_entries_to_merge_wait_minutes: 5` (2026-12-15),
-  then `min_entries_to_merge: 3`, wait 10 (#2674). GitHub dispatches one `merge_group` build per
+- **The merge queue batches entries.** Ruleset 27178695 (`main`, verified 2026-12-16) carries only
+  the `merge_queue` rule: merge method `SQUASH`, grouping strategy **ALLGREEN**,
+  `max_entries_to_build: 3`, `min_entries_to_merge: 3`, `min_entries_to_merge_wait_minutes: 10`,
+  `max_entries_to_merge: 5`; the live required contexts come from classic branch protection.
+  The queue groups ready PRs (pilot `min_entries_to_merge: 2`, wait 5 on 2026-12-15, then 3 and
+  10, #2674). GitHub dispatches one `merge_group` build per
   queued entry and chains each entry's synthetic commit on the previous entry's (measured
   2026-12-15: a 5-entry queue produced four cumulative builds); the merge limits batch the
   landings, not the builds. The queue ref `gh-readonly-queue/<base>/pr-<n>-<sha>` names only the
@@ -611,11 +664,13 @@ Default priority is issue-number order; a dependency blocker always overrides it
 row); when the blocker lands, the owner of that issue flips it to `status:ready`.
 
 ⭐ **The programme's live delivery record is #435** (label `programme`): one generated table of
-every project — status, tranche, what blocks it, its units — refreshed from this queue by
-`.github/workflows/issue-registry.yml`. The same rows download as
-`https://conveyor.nonagentic.ai/design/data/programme.json` and `…/programme.csv`. Status there is
-the delivery unit rows (`development_project`), so a row that disagrees with the labels is a
-recorded fact to reconcile from GitHub, never a second truth to maintain by hand.
+every project — status, tranche, what blocks it, its units — served by the live read model within
+30 s (the old `issue-registry` bot workflow was retired in #1082/#1083). The committed
+`docs/design/data/issues.json`, generated by `scripts/fetch-issues.sh`, is the build-time
+fallback. The same rows download as `https://conveyor.nonagentic.ai/design/data/programme.json`
+and `…/programme.csv`. Status there is the delivery unit rows (`development_project`), so a row
+that disagrees with the labels is a recorded fact to reconcile from GitHub, never a second truth
+to maintain by hand.
 
 For the whole-queue truth report — ready-with-branch, claimed-without-branch, abandoned-claim,
 PR-without-`Closes`, open-issue-with-merged-PR, and the branch-to-issue map — run the

@@ -348,6 +348,160 @@ case "$out" in
   *) bad "route.8n (got: $out)" ;;
 esac
 
+# ---- #2847: the repo skills, agents, hooks and docs state the live flow ------------------------
+# @verify=claude-flow.skills.1 stale skill instructions are corrected and pinned out
+flow_missing=""
+for spec in \
+  "conveyor-git:preflight.yml" "conveyor-git:early-gate.sh" "conveyor-git:install-hooks.sh" \
+  "conveyor-git:queue-operations" "issue-deliver:gh pr merge <n> --auto" \
+  "issue-deliver:queue-operations" "issue-pickup:id: dco" "issue-pickup:policy" \
+  "issue-pickup:preflight.yml" "queue-operations:live PR body" "queue-operations:#1434" \
+  "queue-operations:checks-merge" "issue-verify:design_needed" "issue-verify:preflight.yml"; do
+  skill="${spec%%:*}"; token="${spec#*:}"
+  grep -qF -- "$token" ".claude/skills/$skill/SKILL.md" || flow_missing="$flow_missing [$skill:$token]"
+done
+stale_found=""
+while IFS='|' read -r file phrase; do
+  [ -n "$file" ] || continue
+  if grep -qiF -- "$phrase" "$file"; then stale_found="$stale_found [$file:$phrase]"; fi
+done <<'EOF'
+.claude/skills/conveyor-git/SKILL.md|branch pushes run no CI
+.claude/skills/issue-deliver/SKILL.md|Prefer a merge commit
+.claude/skills/issue-pickup/SKILL.md|`dco` is a required context
+.claude/skills/queue-operations/SKILL.md|edited_only
+.claude/skills/issue-verify/SKILL.md|CI always runs them
+EOF
+if [ -z "$flow_missing" ] && [ -z "$stale_found" ]; then
+  ok "claude-flow.skills.1 stale skill instructions are corrected and pinned out"
+else
+  bad "claude-flow.skills.1 missing:$flow_missing stale:$stale_found"
+fi
+
+# @verify=claude-flow.skills.2 refusal and BDD skills cover the current hook and gate set
+skills2_missing=""
+for spec in \
+  "conveyor-refusals:block-shared-root-commit" "conveyor-refusals:block-unissued-pr" \
+  "conveyor-refusals:block-over-cap-lane" "conveyor-refusals:block-ungated-pr" \
+  "conveyor-refusals:block-unsigned-commit" "conveyor-refusals:block-pr-flags" \
+  "conveyor-refusals:block-session-thrash" "conveyor-refusals:block-unfinished-push" \
+  "conveyor-refusals:block-unready-claim" "conveyor-refusals:WIP_OVERRIDE" \
+  "conveyor-refusals:DOR_OVERRIDE" "conveyor-refusals:GATE_OVERRIDE" \
+  "conveyor-refusals:early-gate" "bdd-delivery:scenario_attest.py" \
+  "bdd-delivery:unit_scenario_unverified" "bdd-delivery:unit_scenario_rewritten"; do
+  skill="${spec%%:*}"; token="${spec#*:}"
+  grep -qF -- "$token" ".claude/skills/$skill/SKILL.md" || skills2_missing="$skills2_missing [$skill:$token]"
+done
+bdd_lines=$(wc -l < .claude/skills/bdd-delivery/SKILL.md)
+[ "$bdd_lines" -lt 135 ] || skills2_missing="$skills2_missing [bdd lines=$bdd_lines]"
+if [ -z "$skills2_missing" ]; then
+  ok "claude-flow.skills.2 refusal and BDD skills cover the current hook and gate set"
+else
+  bad "claude-flow.skills.2 missing:$skills2_missing"
+fi
+
+# @verify=claude-flow.agents.1 agent cards and CLAUDE.md Agents intro match the updated flow
+agents_missing=""
+grep -qF 'state,labels,body' .claude/agents/conveyor-scout.md || agents_missing="$agents_missing [scout:state,labels,body]"
+for tok in 'status:blocked' 'status:not-ready' '## Claim' 'CLAIMABLE' 'NEEDS-SPLIT'; do
+  grep -qF -- "$tok" .claude/agents/conveyor-scout.md || agents_missing="$agents_missing [scout:$tok]"
+done
+for tok in 'preflight.yml' 'early-gate.sh' 'command → exit →' 'pipefail' 'NEEDS-SPLIT'; do
+  grep -qF -- "$tok" .claude/agents/conveyor-gate.md || agents_missing="$agents_missing [gate:$tok]"
+done
+grep -qF 'cargo-guard.py test|clippy' .claude/agents/conveyor-gate.md \
+  && agents_missing="$agents_missing [gate:cargo-guard-gate-command]"
+for tok in 'early-gate' 'dequeuePullRequest' 'queue-operations' 'NEEDS-SPLIT'; do
+  grep -qF -- "$tok" .claude/agents/conveyor-git-doctor.md || agents_missing="$agents_missing [doctor:$tok]"
+done
+grep -qF 'NEEDS-SPLIT' CLAUDE.md && grep -qF "its card's own verdicts" CLAUDE.md \
+  || agents_missing="$agents_missing [CLAUDE:agents-intro]"
+if [ -z "$agents_missing" ]; then
+  ok "claude-flow.agents.1 agent cards and CLAUDE.md Agents intro match the updated flow"
+else
+  bad "claude-flow.agents.1 missing:$agents_missing"
+fi
+
+# @verify=claude-flow.agents.2 the conveyor-ci-flow skill exists, is indexed and describes the live flow
+ci_flow=.claude/skills/conveyor-ci-flow/SKILL.md
+ci_missing=""
+[ -f "$ci_flow" ] || ci_missing="$ci_missing [file]"
+for tok in checks-fast checks-shard checks-merge merge_proven.py 'queue batching' '2 full' \
+           'No local Rust' 'single integration branch' ALLGREEN '#2803' '#2804' '#2805'; do
+  grep -qF -- "$tok" "$ci_flow" || ci_missing="$ci_missing [$tok]"
+done
+roles="$(sed -n '/^## Roles/,/^## /p' CLAUDE.md)"
+case "$roles" in *'`conveyor-ci-flow`'*) ;; *) ci_missing="$ci_missing [Roles row]" ;; esac
+if [ -z "$ci_missing" ]; then
+  ok "claude-flow.agents.2 the conveyor-ci-flow skill exists, is indexed and describes the live CI flow"
+else
+  bad "claude-flow.agents.2 missing:$ci_missing"
+fi
+
+# claude-flow.hooks.2 — the binding tag lives in .claude/hooks/tests/test-guards.py; this harness
+# runs the guard tests and prints the scenario's ok line.
+guard_out="$(mktemp)"
+guard_rc=0
+python3 -I .claude/hooks/tests/test-guards.py >"$guard_out" 2>&1 || guard_rc=$?
+hooks2_missing=""
+[ "$guard_rc" -eq 0 ] || hooks2_missing="$hooks2_missing [test-guards rc=$guard_rc]"
+for case in pr-flag-draft-deny pr-flag-squash-deny pr-flag-delete-branch-deny pr-flag-auto-allow \
+            all-block-hooks-registered; do
+  grep -q "PASS $case" "$guard_out" || hooks2_missing="$hooks2_missing [$case]"
+done
+if [ -z "$hooks2_missing" ]; then
+  ok "claude-flow.hooks.2 the PR-flag guard refuses draft create and squash/delete-branch merge; --auto allowed"
+else
+  bad "claude-flow.hooks.2 missing:$hooks2_missing"
+  tail -20 "$guard_out" || true
+fi
+rm -f "$guard_out"
+
+# @verify=claude-flow.docs.1 the contract docs carry the live flow and stale text is refused
+docs_missing=""
+for tok in 'preflight.yml' 'early-gate.sh' 'install-hooks.sh' 'push-check.sh' \
+  'block-shared-root-commit.py' 'block-unissued-pr.py' 'block-over-cap-lane.py' \
+  'block-unready-claim.py' 'block-unsigned-commit.py' 'block-unfinished-push.py' \
+  'block-session-thrash.py' 'block-ungated-pr.py' 'block-pr-flags.py' \
+  '.githooks/pre-commit' '.githooks/commit-msg' '.githooks/pre-push' \
+  'id: dco' 'policy' 'ALLGREEN' 'single integration branch' \
+  '#2803' '#2804' '#2805' 'merge_proven.py' 'checks-fast' 'checks-shard' 'checks-merge'; do
+  grep -qF -- "$tok" docs/plans/03-DELIVERY.md || docs_missing="$docs_missing [03-DELIVERY:$tok]"
+done
+grep -qF 'no-private-refs, image, secret-scan, service-image, walk-gate, web-gate, design-pack, checks-fast and checks' \
+  docs/plans/03-DELIVERY.md || docs_missing="$docs_missing [03-DELIVERY:nine-context-sentence]"
+for tok in 'install-hooks.sh' 'early-gate.sh' 'preflight.yml' \
+  'Every dispatch names a type the session already lists' \
+  'block-shared-root-commit.py' 'block-unissued-pr.py' 'block-over-cap-lane.py' \
+  'block-unready-claim.py' 'block-unsigned-commit.py' 'block-unfinished-push.py' \
+  'block-session-thrash.py' 'block-ungated-pr.py' 'block-pr-flags.py'; do
+  grep -qF -- "$tok" CLAUDE.md || docs_missing="$docs_missing [CLAUDE:$tok]"
+done
+for tok in 'preflight.yml' 'gate-affected.sh' 'PostgreSQL 19' 'squash' 'merge queue' \
+  'checks-fast' 'checks-shard' 'checks-merge' 'Do not compile Rust locally'; do
+  grep -qF -- "$tok" CONTRIBUTING.md || docs_missing="$docs_missing [CONTRIBUTING:$tok]"
+done
+docs_stale=""
+while IFS='|' read -r file phrase; do
+  [ -n "$file" ] || continue
+  if grep -qiF -- "$phrase" "$file"; then docs_stale="$docs_stale [$file:$phrase]"; fi
+done <<'EOF'
+docs/plans/03-DELIVERY.md|Two repo-level
+docs/plans/03-DELIVERY.md|HEADGREEN
+docs/plans/03-DELIVERY.md|issue-registry.yml
+docs/plans/03-DELIVERY.md|and it is a required context
+docs/plans/03-DELIVERY.md|branch pushes run no CI
+CLAUDE.md|Two repo-level
+CONTRIBUTING.md|Postgres 18
+CONTRIBUTING.md|rebase-merge
+CONTRIBUTING.md|`dco` is a required context
+CONTRIBUTING.md|`dco` and `design-pack`
+EOF
+if [ -z "$docs_missing" ] && [ -z "$docs_stale" ]; then
+  ok "claude-flow.docs.1 the contract docs carry the live flow and stale text is refused"
+else
+  bad "claude-flow.docs.1 missing:$docs_missing stale:$docs_stale"
+fi
+
 # The whole set still passes.
 if python3 scripts/check-skills.py --check >/dev/null; then ok "the real tree passes --check"; else bad "the real tree fails --check"; fi
 if python3 scripts/check-skills.py --self-test >/dev/null; then ok "the self-test matrix passes"; else bad "the self-test matrix"; fi

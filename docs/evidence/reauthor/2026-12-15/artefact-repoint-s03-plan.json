@@ -1,0 +1,27 @@
+[
+  {
+    "artefact_id": "01a2020c-5529-792e-adaa-993d63595ce9",
+    "new_document_id": "01a27aff-24bf-77ae-b2bd-484af44d6990",
+    "note": "S03 Driver/Goal/Objective Catalog approved artefact row repointed to its gated architecture-artifact-instance successor"
+  },
+  {
+    "artefact_id": "01a20210-ba6d-7f89-9b0a-93932ef5da7b",
+    "new_document_id": "01a27aff-51a3-75f5-9bf0-ed43f4035a6f",
+    "note": "S03 Requirements Catalog approved artefact row repointed"
+  },
+  {
+    "artefact_id": "01a20234-e932-7304-b0da-0628466300fe",
+    "new_document_id": "01a27aff-7e41-76a2-8eac-73a89c109e2d",
+    "note": "S03 Stakeholder Map approved artefact row repointed"
+  },
+  {
+    "artefact_id": "01a20243-4b8e-743d-bd3a-9e62015f32fe",
+    "new_document_id": "01a27aff-b157-7666-84dd-a6438a2afdfd",
+    "note": "S03 Data Entity/Data Component Catalog approved artefact row repointed"
+  },
+  {
+    "artefact_id": "01a20247-100c-7dae-ae0b-449bd57b13da",
+    "new_document_id": "01a27aff-de62-7333-82c8-0f86236d37ca",
+    "note": "S03 Technology Standards Catalog approved artefact row repointed"
+  }
+]

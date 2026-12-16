@@ -48,9 +48,11 @@ resolve is recorded as `input fixture absent (<field>)`. Writes, destructive and
 `UNPROVEN` here: their round trip belongs to the scratch tenant (#2084). Nothing here guesses what
 a row would say.
 
-A project claim names the acceptance its own plan declares: the executable `Verify:` command or
-test target beside the plan path. A project whose plan declares none is `HONEST-EMPTY` with its
-output and gate; the ledger never manufactures a probe on the project's behalf.
+A project claim names the acceptance its own acceptance manifest declares
+(`acceptance/programme/<KEY>.toml`): its gate checks are the probe, and its receipt
+(`docs/evidence/rework/<KEY>.json`) is the only proof. A project with no manifest is
+`HONEST-EMPTY` naming the absent manifest, its output and its gate; the ledger never manufactures
+a probe on the project's behalf or calls a plan's prose an acceptance.
 
     python3 -I scripts/verify-claims.py --build
     python3 -I scripts/verify-claims.py --check
@@ -75,6 +77,7 @@ import re
 import subprocess
 import sys
 import time
+import tomllib
 import urllib.error
 import urllib.request
 
@@ -89,6 +92,7 @@ LIVE = "https://conveyor.nonagentic.ai"
 SCHEMA = "claims/v1"
 VERDICTS = ("PROVEN", "HONEST-EMPTY", "UNPROVEN", "FALSE", "MISSING")
 KINDS = ("screen", "project", "action", "output", "output-category", "instrument")
+PROJECT_REMEDIATION = "#2497"
 INSTRUMENTS = (
     ("check-outputs", "docs/design/scripts/check-outputs.cjs"),
     ("check-coverage", "docs/design/scripts/check-coverage.cjs"),
@@ -379,8 +383,32 @@ def plan_acceptance(text: str, plan: str, key: str, output: str) -> dict:
     }
 
 
+def project_manifest(root: pathlib.Path, key: str) -> pathlib.Path:
+    """The project's own acceptance manifest — the one acceptance source for the project."""
+    return root / "acceptance" / "programme" / f"{key}.toml"
+
+
+def manifest_probe(manifest_path: pathlib.Path, key: str) -> tuple[str, list[str]]:
+    """The probe description: the manifest path and the gate checks it declares."""
+    document = tomllib.loads(read(manifest_path))
+    declared = document.get("project") or {}
+    gate_checks = [
+        str(item) for item in (declared.get("gate_checks") or []) if str(item).strip()
+    ]
+    relative = f"acceptance/programme/{key}.toml"
+    if gate_checks:
+        return f"{relative} gate_checks: {', '.join(gate_checks)}", gate_checks
+    return f"{relative} (gate_checks: none declared)", gate_checks
+
+
 def project_claims(root: pathlib.Path) -> list[dict]:
-    """Each project's claim names its own plan's acceptance — never a generic probe."""
+    """Each project's claim names its own acceptance manifest, or is honestly empty.
+
+    The manifest `acceptance/programme/<KEY>.toml` is the project's acceptance source: a
+    manifest-bearing project is probed by its receipt, never called HONEST-EMPTY because its
+    plan has no `Verify:` line (#2497 P1). A project with no manifest is HONEST-EMPTY naming the
+    absent manifest, its output and its gate — never the plan's prose alone.
+    """
     seed = json.loads(read(root / "seed" / "programme.json"))
     rows = []
     for project in seed.get("projects", []):
@@ -398,26 +426,28 @@ def project_claims(root: pathlib.Path) -> list[dict]:
             "plan": plan,
             "claim": f"the project {key} is delivered to its acceptance row",
         }
-        if not plan:
-            row["probe"] = "no plan declared in seed/programme.json meta.plan"
-            row["honest_empty"] = f"no plan declared; output: \"{title}\"; gate: none readable"
-        elif not (root / plan.partition("#")[0]).exists():
-            row["probe"] = f"no executable acceptance: the plan {plan} is missing"
-            row["honest_empty"] = (
-                f"the plan {plan} is missing; output: \"{title}\"; gate: none readable"
+        manifest = project_manifest(root, key)
+        if manifest.is_file():
+            probe, _gate_checks = manifest_probe(manifest, key)
+            row["probe"] = probe
+            row["manifest"] = f"acceptance/programme/{key}.toml"
+            row["receipt"] = project_receipt(
+                probe,
+                reason="the project's acceptance manifest has not been executed; run "
+                "scripts/verify-project.py --project <KEY> and commit its receipt",
             )
         else:
-            acceptance = plan_acceptance(read(root / plan.partition("#")[0]), plan, key, title)
-            if acceptance["targets"]:
-                row["probe"] = f"{'; '.join(acceptance['targets'])} (declared in {plan})"
-                row["receipt"] = project_receipt(
-                    row["probe"],
-                    reason="the declared acceptance was not executed when the ledger was built; "
-                    "run it in the plan's environment and record the exit, run and revision",
-                )
+            if not plan:
+                gate = "none readable"
+            elif not (root / plan.partition("#")[0]).exists():
+                gate = "none readable"
             else:
-                row["probe"] = f"no executable acceptance in {plan}"
-                row["honest_empty"] = acceptance["reason"]
+                gate = gate_of(read(root / plan.partition("#")[0]), key)
+            row["probe"] = f"no acceptance manifest at acceptance/programme/{key}.toml"
+            row["honest_empty"] = (
+                f"the acceptance manifest acceptance/programme/{key}.toml is absent; "
+                f'output: "{title}"; gate: {gate}'
+            )
         rows.append(row)
     return sorted(rows, key=lambda row: row["id"])
 
@@ -663,6 +693,8 @@ def build(root: pathlib.Path, index: dict | None) -> dict:
             if honest:
                 fresh["verdict"] = "HONEST-EMPTY"
                 fresh["reason"] = honest
+                if claim["kind"] == "project":
+                    fresh["remediation_issue"] = PROJECT_REMEDIATION
             rows.append(fresh)
             continue
         # Keep the observation; refresh the claim's own description so a moved page or a renamed
@@ -677,6 +709,10 @@ def build(root: pathlib.Path, index: dict | None) -> dict:
                 "remediation_issue",
             )
         }
+        # The re-author provenance (#2414/#2628) rides on the observation: a rebuild keeps it.
+        for key in ("reauth", "disposition"):
+            if key in row:
+                kept[key] = row[key]
         # A document-only project is HONEST-EMPTY even when an earlier probe left a verdict
         # behind: the plan declares no executable acceptance, so no receipt can witness it. The
         # claim, not the stale observation, is authoritative here (#2167, PROJ.2).
@@ -685,6 +721,8 @@ def build(root: pathlib.Path, index: dict | None) -> dict:
             kept["reason"] = honest
             kept["evidence"] = None
             kept["verified_by"] = None
+            if claim["kind"] == "project":
+                kept["remediation_issue"] = PROJECT_REMEDIATION
             kept.pop("receipt", None)
             kept.pop("execution", None)
         # A plan that now declares executable acceptance is no longer honestly empty: the claim
@@ -849,6 +887,25 @@ def check_rows(
                     failures.append(
                         f"{row_id}: PROVEN evidence file {file} does not hash to its recorded sha256"
                     )
+                if row.get("kind") == "project":
+                    # #2497 P4: a PROVEN project names a green, in-window receipt carrying the
+                    # same snapshot as its evidence; the receipt itself is re-read here.
+                    key = str(row.get("subject") or row_id.split(":", 1)[1])
+                    try:
+                        receipt = json.loads(read(path))
+                    except (json.JSONDecodeError, OSError, UnicodeDecodeError) as error:
+                        failures.append(f"{row_id}: PROVEN project receipt is unreadable: {error}")
+                    else:
+                        problem = project_receipt_problem(receipt, key, now, window)
+                        if problem:
+                            failures.append(f"{row_id}: PROVEN project receipt is not proof: {problem}")
+                        receipt_sha = (receipt.get("snapshot") or {}).get("git_sha")
+                        detail_sha = (evidence.get("detail") or {}).get("snapshot_sha")
+                        if not receipt_sha or receipt_sha != detail_sha:
+                            failures.append(
+                                f"{row_id}: PROVEN project receipt names snapshot "
+                                f"{receipt_sha!r}, evidence names {detail_sha!r}"
+                            )
             if row.get("kind") == "action" and row_id not in write_class_ids:
                 failures.extend(receipt_failures(row_id, evidence))
                 # A read is proven by an observed conformance, not by a receipt alone: a row
@@ -2952,6 +3009,9 @@ def project_receipt_problem(
         failures = receipt.get("failures") or []
         first = str(failures[0]) if failures else "no failure text recorded"
         return f"the acceptance receipt is {verdict or 'without a verdict'}: {first}"
+    failures = receipt.get("failures") or []
+    if failures:
+        return f"the receipt is green but records a failure: {failures[0]}"
     checks = receipt.get("checks") or []
     if not checks:
         return "the receipt records no check; a green verdict with no check is not a probe"
@@ -2965,6 +3025,27 @@ def project_receipt_problem(
             f"the receipt is green but {len(not_passed)} check(s) did not pass: "
             + ", ".join(not_passed[:3])
         )
+    # The P0-clean rule: every P0 check must have passed, and a P0 command check must carry
+    # exit 0 — a green verdict with a non-zero P0 command is not proof (#2497).
+    p0_not_clean = []
+    for check in checks:
+        check = check or {}
+        severity = str(check.get("severity") or "P0").upper()
+        if severity != "P0":
+            continue
+        identifier = str(check.get("id") or "?")
+        if str(check.get("result")) != "pass":
+            p0_not_clean.append(identifier)
+        elif check.get("kind") == "command" and check.get("exit") != 0:
+            p0_not_clean.append(f"{identifier} (exit {check.get('exit')})")
+    if p0_not_clean:
+        return (
+            f"the receipt is green but {len(p0_not_clean)} P0 check(s) did not exit 0: "
+            + ", ".join(p0_not_clean[:3])
+        )
+    snapshot = receipt.get("snapshot")
+    if not isinstance(snapshot, dict) or not snapshot.get("git_sha"):
+        return "the receipt names no snapshot git_sha; the revision is unproven"
     generated = parse_time(receipt.get("generated_at"))
     if generated is None:
         return "the receipt carries no valid generated_at; the probe time is unknown"
@@ -2991,17 +3072,30 @@ def probe_projects(ledger: dict, root: pathlib.Path, now: dt.datetime | None = N
     for row in ledger["rows"]:
         if row.get("kind") != "project":
             continue
-        # A document-only project is HONEST-EMPTY by the lane's own rule (#2167, PROJ.2): its
-        # plan declares no executable acceptance, so a committed rework receipt is not a witness
-        # to an acceptance the plan never declared. `build()` owns the transition out of this
-        # verdict — when a plan now declares a command, the probe is the one that proves it.
-        if row.get("verdict") == "HONEST-EMPTY":
-            continue
         key = row.get("subject") or row["id"].split(":", 1)[1]
+        # A project with no acceptance manifest is HONEST-EMPTY (its reason names the absent
+        # manifest, output and gate); there is no manifest receipt to probe. The probe owns the
+        # verdict, so a ledger row inherited as UNPROVEN from a plan's prose is re-derived here.
+        if not project_manifest(root, key).is_file():
+            plan = str(row.get("plan") or "")
+            gate = "none readable"
+            if plan and (root / plan.partition("#")[0]).exists():
+                gate = gate_of(read(root / plan.partition("#")[0]), key)
+            row["verdict"] = "HONEST-EMPTY"
+            row["reason"] = (
+                f"the acceptance manifest acceptance/programme/{key}.toml is absent; "
+                f'output: "{row.get("title") or key}"; gate: {gate}'
+            )
+            row["evidence"] = None
+            row["verified_by"] = None
+            row.pop("receipt", None)
+            row.pop("execution", None)
+            row["remediation_issue"] = PROJECT_REMEDIATION
+            continue
         relative = pathlib.PurePosixPath("docs", "evidence", "rework", f"{key}.json")
         receipt_path = root / relative
         row["verified_by"] = "verify-project.py (acceptance manifest)"
-        row["remediation_issue"] = None
+        row["remediation_issue"] = PROJECT_REMEDIATION
         # One provenance per row: the committed receipt is the executed witness, so the
         # CI-run receipt/execution record (#2167) is cleared when the probe writes its evidence.
         row.pop("receipt", None)
@@ -3046,6 +3140,7 @@ def probe_projects(ledger: dict, root: pathlib.Path, now: dt.datetime | None = N
         generated = parse_time(receipt.get("generated_at"))
         evidence["recorded_at"] = generated.isoformat()
         row["verdict"] = "PROVEN"
+        row["remediation_issue"] = None
         row["reason"] = (
             f"acceptance receipt green: {len(checks)} checks passed; "
             f"probed {generated.isoformat()}"
