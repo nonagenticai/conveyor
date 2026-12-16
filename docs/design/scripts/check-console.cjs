@@ -655,6 +655,91 @@ function freshState() {
         required_decisions: 1,
       },
     ],
+    // #2557 C2: the Decision inbox's own approvals. `ap-console-1` is a two-decision gate with
+    // one recorded approval; `ap-console-2` is approved; `ap-console-3` is page two's rejected
+    // gate. The embedded `decisions` rows are the action's own shape (`approver`, `decided_at`).
+    inboxApprovals: [
+      {
+        id: "ap-console-1",
+        run_id: null,
+        card_id: null,
+        project_id: "p-s02",
+        gate: "change",
+        kind: "release",
+        status: "pending",
+        required_decisions: 2,
+        approvals: 1,
+        target: "change/snap-42",
+        description: "Console gate: approve the change request",
+        created_at: "2026-12-01T09:00:00Z",
+        decisions: [
+          {
+            approver_id: "u-2",
+            approver: "Earlier Approver",
+            decision: "approve",
+            note: "",
+            decided_by_kind: "human",
+            via: { channel: "web" },
+            decided_at: "2026-12-01T09:10:00Z",
+          },
+        ],
+      },
+      {
+        id: "ap-console-2",
+        run_id: null,
+        card_id: null,
+        project_id: "p-s02",
+        gate: "baseline",
+        kind: "workflow",
+        status: "approved",
+        required_decisions: 1,
+        approvals: 1,
+        target: "baseline/snap-1",
+        description: "Console gate: take the baseline",
+        created_at: "2026-12-01T08:00:00Z",
+        decisions: [
+          {
+            approver_id: "u-3",
+            approver: "Console Approver",
+            decision: "approve",
+            note: "evidence attached",
+            decided_by_kind: "human",
+            via: { channel: "web" },
+            decided_at: "2026-12-01T08:10:00Z",
+          },
+        ],
+      },
+    ],
+    inboxPage2: [
+      {
+        id: "ap-console-3",
+        run_id: null,
+        card_id: null,
+        project_id: "p-s02",
+        gate: "closure",
+        kind: "release",
+        status: "rejected",
+        required_decisions: 1,
+        approvals: 1,
+        target: "project/p-s02",
+        description: "Console gate: sign the closure",
+        created_at: "2026-12-01T07:00:00Z",
+        decisions: [
+          {
+            approver_id: null,
+            approver: "Console Rule",
+            decision: "reject",
+            note: "",
+            decided_by_kind: "rule",
+            via: { channel: "internal" },
+            decided_at: "2026-12-01T07:30:00Z",
+          },
+        ],
+      },
+    ],
+    inboxNextCursor: "inbox-cursor-2",
+    approvalsListInputs: [],
+    approvalDecideInputs: [],
     // T16 — a converted SOP's draft judge and draft executable, shaped exactly as the actions
     // return them (the page is tested against the contract, not a simplified fixture).
     procedures: [
@@ -737,6 +822,18 @@ function freshState() {
     failProjects: 0,
     failMove: 0,
     failDocument: 0,
+    // #2557 C2: the Decision inbox's capability filter and refusal switches. Every scenario
+    // that sets one resets it.
+    omitActions: [],
+    failApprovalsList: 0,
+    failApprovalsDecide: 0,
+    // #2557 C5: the signed-in Operations destination's incident queue, published runbooks and
+    // refusal switches. Every scenario that sets one resets it.
+    opsIncidents: [],
+    opsRunbooks: [],
+    opsListInputs: [],
+    failIncidents: 0,
+    failRunbooks: 0,
   };
 }
 
@@ -2238,6 +2335,8 @@ function startServer({ config, state, snapshot, outputs, standards, rework }) {
           "approvals.decide",
           "approvals.list",
           "approvals.request",
+          "incidents.list",
+          "runbooks.list",
           "procedures.list",
           "procedures.get",
           "procedures.ingest_sop",
@@ -2324,15 +2423,19 @@ function startServer({ config, state, snapshot, outputs, standards, rework }) {
         ];
         const answer = () =>
           json(res, 200, {
-            actions: names.map((name) => ({
-              name,
-              version: 1,
-              kind: "internal",
-              spec_hash: "0".repeat(64),
-              scopes: ["cards:write"],
-              idempotent: false,
-              timeout_ms: 30000,
-            })),
+            // #2557 C2: `state.omitActions` holds a capability out of this role's manifest so
+            // the page must say the capability is absent instead of drawing rows it cannot use.
+            actions: names
+              .filter((name) => !(state.omitActions || []).includes(name))
+              .map((name) => ({
+                name,
+                version: 1,
+                kind: "internal",
+                spec_hash: "0".repeat(64),
+                scopes: ["cards:write"],
+                idempotent: false,
+                timeout_ms: 30000,
+              })),
             generated_at: "2026-11-13T00:00:00Z",
           });
         if (state.manifestGate) {
@@ -2554,13 +2657,91 @@ function startServer({ config, state, snapshot, outputs, standards, rework }) {
       }
       if (pathname === "/api/actions/approvals.list/invocations") {
         return readBody(req, (body) => {
-          const status = (body.input || {}).status;
-          json(res, 200, {
-            items: state.procGates.filter((row) => row.status === status),
-            next_cursor: null,
-          });
+          const input = body.input || {};
+          if (state.failApprovalsList)
+            return json(res, state.failApprovalsList, {
+              title: state.failApprovalsList === 403 ? "Forbidden" : "Unauthorized",
+              detail: "approvals:read is not granted",
+            });
+          // The process page reads its gates with a status filter inside the pagination envelope.
+          if (input.page) {
+            const status = input.status;
+            json(res, 200, {
+              items: state.procGates.filter((row) => row.status === status),
+              next_cursor: null,
+            });
+            return;
+          }
+          // #2557 C2: the Decision inbox sends the top-level `limit`/`cursor` the action's schema
+          // exposes, never a nested `page`. Its cursor round-trips to the page-two gate.
+          state.approvalsListInputs.push(input);
+          assert.equal(input.limit, 200, "the inbox approvals.list sends a top-level limit");
+          assert.ok(!("page" in input), "the inbox approvals.list carries no nested page");
+          if (input.cursor) {
+            assert.equal(
+              input.cursor,
+              state.inboxNextCursor,
+              "the inbox follows the cursor the first page returned",
+            );
+            json(res, 200, { items: state.inboxPage2, next_cursor: null });
+            return;
+          }
+          json(res, 200, { items: state.inboxApprovals, next_cursor: state.inboxNextCursor });
         });
         return;
+      }
+      if (pathname === "/api/actions/incidents.list/invocations") {
+        // #2557 C5: the signed-in Operations queue. The action's schema exposes top-level
+        // `limit`/`cursor` (the shared page envelope flattens), never a nested `page`.
+        return readBody(req, (body) => {
+          const input = body.input || {};
+          state.opsListInputs.push({ name: "incidents.list", input });
+          assert.equal(input.limit, 50, "incidents.list sends a top-level limit");
+          assert.ok(!("page" in input), "incidents.list carries no nested page");
+          if (state.failIncidents) {
+            return json(res, state.failIncidents, {
+              title:
+                state.failIncidents === 403
+                  ? "Forbidden"
+                  : state.failIncidents === 401
+                    ? "Unauthorized"
+                    : "Request failed",
+              detail:
+                state.failIncidents === 403
+                  ? "incidents.list refused: ops:read is required"
+                  : state.failIncidents === 401
+                    ? "incidents.list refused: authentication required"
+                    : "incidents.list failed",
+            });
+          }
+          json(res, 200, { items: state.opsIncidents, next_cursor: null });
+        });
+      }
+      if (pathname === "/api/actions/runbooks.list/invocations") {
+        // #2557 C5: the tenant's published runbook set, read with the same top-level limit.
+        return readBody(req, (body) => {
+          const input = body.input || {};
+          state.opsListInputs.push({ name: "runbooks.list", input });
+          assert.equal(input.limit, 50, "runbooks.list sends a top-level limit");
+          assert.ok(!("page" in input), "runbooks.list carries no nested page");
+          if (state.failRunbooks) {
+            return json(res, state.failRunbooks, {
+              title:
+                state.failRunbooks === 403
+                  ? "Forbidden"
+                  : state.failRunbooks === 401
+                    ? "Unauthorized"
+                    : "Request failed",
+              detail:
+                state.failRunbooks === 403
+                  ? "runbooks.list refused: processes:read is required"
+                  : state.failRunbooks === 401
+                    ? "runbooks.list refused: authentication required"
+                    : "runbooks.list failed",
+            });
+          }
+          json(res, 200, { items: state.opsRunbooks, next_cursor: null });
+        });
       }
       if (pathname === "/api/actions/processes.publish/invocations") {
         return readBody(req, (body) => {
@@ -3111,12 +3292,20 @@ function startServer({ config, state, snapshot, outputs, standards, rework }) {
       if (pathname === "/api/actions/approvals.decide/invocations") {
         return readBody(req, (body) => {
           const input = body.input || {};
+          if (state.failApprovalsDecide)
+            return json(res, state.failApprovalsDecide, {
+              title: "Forbidden",
+              detail: "approvals:write is not granted",
+            });
           const approval =
             state.approvals.find((row) => row.id === input.approval_id) ||
+            state.inboxApprovals.find((row) => row.id === input.approval_id) ||
+            state.inboxPage2.find((row) => row.id === input.approval_id) ||
             state.procGates.find((row) => row.id === input.approval_id);
           assert.ok(approval, "approvals.decide names a real gate");
           assert.ok(["approve", "reject"].includes(input.decision), "a valid decision");
           assert.ok(input.note, "the decision carries a note");
+          state.approvalDecideInputs.push(input);
           approval.status = input.decision === "approve" ? "approved" : "rejected";
           if (approval.status === "approved") approval.approvals = 1;
           json(res, 200, approval);
@@ -3853,6 +4042,26 @@ function readBody(req, done) {
         "no workspace write control without a config",
       );
       assert.equal(homepage.requests.length, 0, "no API request from the homepage projects page");
+      // @verify=STUDIOF.2 — the signed-in console and signed-out page state their real mode
+      assert.match(
+        await page.locator("#mode-label").innerText(),
+        /DESIGN SANDBOX/,
+        "the homepage shell states the design sandbox",
+      );
+      assert.match(
+        await page.locator("#site-status").innerText(),
+        /Design sandbox/,
+        "the homepage footer states the design sandbox",
+      );
+      await page.click('.statusbar [data-action="about"]');
+      await page.waitForSelector("#dialog[open]");
+      assert.match(
+        await page.locator("#dialog").innerText(),
+        /No backend/,
+        "the homepage About is the local design study",
+      );
+      await page.click('#dialog .dialog-head [data-action="close-dialog"]');
+      await page.waitForFunction(() => !document.getElementById("dialog").open);
       await page.screenshot({ path: shot("console-homepage.png"), fullPage: true });
       await page.close();
     }
@@ -3889,6 +4098,28 @@ function readBody(req, done) {
         await page.locator('[data-v2="run-cancel"], [data-v2="approval-approve"]').count(),
         0,
         "no execution control before signing in",
+      );
+      assert.match(
+        await page.locator("#mode-label").innerText(),
+        /DESIGN SANDBOX/,
+        "the signed-out shell states the design sandbox",
+      );
+      await page.click('.statusbar [data-action="about"]');
+      await page.waitForSelector("#dialog[open]");
+      const signedOutAbout = await page.locator("#dialog").innerText();
+      assert.match(signedOutAbout, /Not signed in/, "the signed-out About says not signed in");
+      assert.match(signedOutAbout, /sign in/, "the signed-out About offers sign-in");
+      assert.doesNotMatch(
+        signedOutAbout,
+        /Signed in to the operator console/,
+        "the signed-out About does not claim a console session",
+      );
+      await page.click('#dialog .dialog-head [data-action="close-dialog"]');
+      await page.waitForFunction(() => !document.getElementById("dialog").open);
+      assert.equal(
+        signedOutState.requests.length,
+        0,
+        "no API request from the signed-out About dialog",
       );
       await page.close();
     }
@@ -5278,6 +5509,97 @@ function readBody(req, done) {
         downloadEvent.suggestedFilename().startsWith("output-"),
         "the download names the output",
       );
+
+      // #2557 C8: the Outputs route filters to the record's own project, Clear returns to the
+      // unfiltered register, and an unknown id is named with every output shown.
+      await page.goto(`http://127.0.0.1:${signedIn.port}/studio.html#outputs/p-s02`);
+      await page.reload();
+      await page.waitForSelector('#console-chip[data-state="in"]');
+      await page.waitForSelector('[data-v2="output-publish"][data-id="d-1"]');
+      assert.match(
+        await page.locator("#main").innerText(),
+        /S02 design note/,
+        "the project route lists its own output",
+      );
+      assert.match(
+        await page.locator(".rail-chip").innerText(),
+        /S02 · Skeleton/,
+        "the project route renders its project chip",
+      );
+      assert.equal(
+        await page.locator('[data-v2="outputs-clear-project"]').count(),
+        1,
+        "the project route offers Clear",
+      );
+      assert.equal(
+        await page
+          .locator('[data-v2-input="outputs-filter"][data-key="outputsProject"]')
+          .inputValue(),
+        "p-s02",
+        "the project select reflects the route filter",
+      );
+      consoleState.documents.push({
+        id: "d-noboard",
+        project_id: "p-noboard",
+        kind: "document",
+        title: "X1 brief",
+        status: "active",
+        category: "project-brief",
+        unit: "X1",
+        publishable: false,
+        version: 1,
+        meta: {},
+      });
+      await page.goto(`http://127.0.0.1:${signedIn.port}/studio.html#outputs/p-s02`);
+      await page.reload();
+      await page.waitForSelector('#console-chip[data-state="in"]');
+      await page.waitForSelector('[data-v2="output-publish"][data-id="d-1"]');
+      await page.waitForTimeout(300);
+      const scopedText = await page.locator("#main").innerText();
+      assert.match(scopedText, /S02 design note/, "the project route keeps its own output");
+      assert.ok(
+        !scopedText.includes("X1 brief"),
+        "the project route hides another project's output",
+      );
+      await page.click('[data-v2="outputs-clear-project"]');
+      await page.waitForFunction(() => location.hash === "#outputs");
+      await page.waitForFunction(() =>
+        document.querySelector("#main").innerText.includes("X1 brief"),
+      );
+      assert.ok(
+        (await page.locator("#main").innerText()).includes("X1 brief"),
+        "Clear returns to the unfiltered register",
+      );
+      assert.equal(
+        await page.locator('[data-v2="outputs-clear-project"]').count(),
+        0,
+        "Clear removes the project chip",
+      );
+      await page.goto(`http://127.0.0.1:${signedIn.port}/studio.html#outputs/no-such`);
+      await page.reload();
+      await page.waitForSelector('#console-chip[data-state="in"]');
+      await page.waitForFunction(() =>
+        (document.querySelector("#main")?.innerText || "").includes("Unknown project"),
+      );
+      const unknownText = await page.locator("#main").innerText();
+      assert.match(unknownText, /Unknown project/, "an unknown project route is named");
+      assert.match(
+        unknownText,
+        /showing every output/,
+        "the unknown route says every output shows",
+      );
+      assert.ok(unknownText.includes("X1 brief"), "the unknown route lists every output");
+      assert.equal(
+        await page.locator('[data-v2="outputs-clear-project"]').count(),
+        0,
+        "an unknown project route renders no chip",
+      );
+      consoleState.documents = consoleState.documents.filter((row) => row.id !== "d-noboard");
+      await page.goto(`http://127.0.0.1:${signedIn.port}/studio.html#outputs`);
+      await page.reload();
+      await page.waitForSelector('#console-chip[data-state="in"]');
+      await page.waitForSelector('[data-v2="output-publish"][data-id="d-1"]');
+
       await page.click('[data-v2="output-delete"][data-id="d-1"]');
       await page.waitForSelector('[data-v2="output-delete-confirm"]');
       await page.click('[data-v2="output-delete-confirm"]');
@@ -5307,6 +5629,23 @@ function readBody(req, done) {
       assert.ok(
         !(await page.locator("#main").innerText()).includes("A deleted row must not render"),
         "a soft-deleted row is hidden from the register",
+      );
+
+      // #2557 C8: the signed-in project view carries the three outbound deep links.
+      await page.goto(`http://127.0.0.1:${signedIn.port}/studio.html#projects/p-s02`);
+      await page.waitForSelector('#console-chip[data-state="in"]');
+      await page.waitForSelector('[data-v2-input="project-page"]');
+      assert.ok(
+        (await page.locator('#main a[href="#outputs/p-s02"]').count()) >= 1,
+        "the signed-in project view links its Outputs route",
+      );
+      assert.ok(
+        (await page.locator('#main a[href="#delivery/project/p-s02"]').count()) >= 1,
+        "the signed-in project view links the Delivery project level",
+      );
+      assert.ok(
+        (await page.locator('#main a[href="#plan"]').count()) >= 1,
+        "the signed-in project view links Plan",
       );
 
       // ── a new project's plan reaches projects.update (create has no meta) ───────────
@@ -6121,6 +6460,1283 @@ function readBody(req, done) {
       assert.match(text, /Status\s+Archived/, "archived stays Archived");
       consoleState.project.status = original;
       assert.deepEqual(errors, [], "no page error on the project status render");
+      await page.close();
+    }
+
+    /* C1 — signed in, the shell and About state the console mode; sign-out repaints the shell. */
+    {
+      const page = await browser.newPage();
+      const errors = [];
+      page.on("pageerror", (error) => errors.push(String(error)));
+      consoleState.failProjects = 0;
+      await page.goto(`http://127.0.0.1:${signedIn.port}/studio.html#plan`);
+      await page.waitForSelector('#console-chip[data-state="in"]');
+      await page.waitForFunction(() =>
+        (document.getElementById("mode-label")?.innerText || "").includes("SIGNED-IN CONSOLE"),
+      );
+      const consoleStatus = await page.locator("#site-status").innerText();
+      assert.match(consoleStatus, /Signed in/, "the signed-in footer says signed in");
+      assert.match(consoleStatus, /nonagentic/, "the signed-in footer names the tenant");
+      await page.click('.statusbar [data-action="about"]');
+      await page.waitForSelector("#dialog[open]");
+      const consoleAbout = await page.locator("#dialog").innerText();
+      assert.match(
+        consoleAbout,
+        /Signed in to the operator console/,
+        "the console About names the signed-in console",
+      );
+      assert.doesNotMatch(consoleAbout, /No backend/, "the console About makes no no-backend claim");
+      assert.doesNotMatch(
+        consoleAbout,
+        /resets on reload/,
+        "the console About makes no resets-on-reload claim",
+      );
+      await page.click('#dialog .dialog-head [data-action="close-dialog"]');
+      await page.waitForFunction(() => !document.getElementById("dialog").open);
+
+      // A study destination carries the same mode footer, never the hard-coded study label.
+      await page.goto(`http://127.0.0.1:${signedIn.port}/studio.html#organisation`);
+      await page.waitForSelector('#console-chip[data-state="in"]');
+      await page.waitForFunction(() =>
+        (document.querySelector("#sidebar .sidebar-bottom")?.innerText || "").includes(
+          "SIGNED IN",
+        ),
+      );
+      assert.doesNotMatch(
+        await page.locator("#sidebar .sidebar-bottom").innerText(),
+        /SPEC_V2 design study/,
+        "the signed-in sidebar footer states the mode, not the design study",
+      );
+
+      // Signing out repaints the topbar label and the footer from the same state.
+      await page.click("#console-chip");
+      await page.waitForSelector('#console-chip[data-state="out"]');
+      await page.waitForFunction(() =>
+        (document.getElementById("mode-label")?.innerText || "").includes("DESIGN SANDBOX"),
+      );
+      assert.doesNotMatch(
+        await page.locator("#site-status").innerText(),
+        /Signed in/,
+        "the signed-out footer no longer says signed in",
+      );
+      assert.deepEqual(errors, [], "no page error on the mode repaint: " + errors.join("; "));
+      await page.close();
+    }
+
+    /* C2 — the signed-in Decision inbox lists the tenant's approvals and decides a gate. */
+    {
+      // @verify=STUDIOF.4 — the signed-in Decision inbox lists and decides tenant approvals honestly
+      const page = await browser.newPage();
+      const errors = [];
+      page.on("pageerror", (error) => errors.push(String(error)));
+      consoleState.omitActions = [];
+      consoleState.failApprovalsList = 0;
+      consoleState.failApprovalsDecide = 0;
+      const inboxInputs = () => consoleState.approvalsListInputs;
+      const before = inboxInputs().length;
+      await page.goto(`http://127.0.0.1:${signedIn.port}/studio.html#decisions`);
+      await page.waitForSelector('#console-chip[data-state="in"]');
+      await page.waitForSelector('[data-v2="inbox-approval-approve"][data-id="ap-console-1"]');
+      let text = await page.locator("#main").innerText();
+      assert.match(
+        text,
+        /Console gate: approve the change request/,
+        "the inbox lists the tenant's pending gate",
+      );
+      assert.match(text, /change\/snap-42/, "the pending gate names its target");
+      assert.match(text, /LIVE/, "the signed-in inbox carries the LIVE ribbon");
+      assert.match(text, /API · no snapshot/, "the ribbon says the rows come from the API");
+      assert.match(text, /Console gate: take the baseline/, "the decided gate renders in the history");
+      assert.match(
+        text,
+        /approve · Console Approver · human · web/,
+        "the history joins the decision's approver, kind and channel",
+      );
+      assert.equal(
+        await page.locator('#sidebar .nav-link[data-page="decisions"] .nav-count').innerText(),
+        "1",
+        "the sidebar badge counts the one pending gate",
+      );
+      assert.equal(inboxInputs().length - before, 1, "the inbox makes one approvals.list read");
+      assert.deepEqual(inboxInputs().at(-1), { limit: 200 }, "the read sends the top-level limit only");
+      assert.doesNotMatch(text, /Review workspace invitations/, "no study fixture decision leaks in");
+      assert.doesNotMatch(
+        text,
+        /Confirm service-account delegation/,
+        "no study fixture question leaks in",
+      );
+      assert.ok(
+        (await page.locator('#main a[href="/decisions"]').count()) >= 1,
+        "the inbox links the app's ladder route",
+      );
+      assert.equal(
+        await page.locator('[data-v2="inbox-approval-reject"][data-id="ap-console-1"]').count(),
+        1,
+        "a pending gate offers both decide controls",
+      );
+
+      // A re-render (the sidebar's own destination link) must not refetch a loaded page.
+      const loadedCount = inboxInputs().length;
+      await page.click('#sidebar .nav-link[data-page="decisions"]');
+      await page.waitForTimeout(150);
+      assert.equal(inboxInputs().length, loadedCount, "a re-render does not refetch the approvals");
+
+      // Load more follows the cursor and appends the second page.
+      await page.click('[data-v2="approvals-more"]');
+      await page.waitForFunction(() =>
+        (document.querySelector("#main")?.innerText || "").includes("Console Rule"),
+      );
+      assert.deepEqual(
+        inboxInputs().at(-1),
+        { limit: 200, cursor: "inbox-cursor-2" },
+        "Load more follows the returned cursor",
+      );
+      text = await page.locator("#main").innerText();
+      assert.match(text, /Console gate: sign the closure/, "the second page's gate renders");
+      assert.match(text, /Console Rule/, "the second page's rule decision renders");
+      assert.equal(
+        await page.locator('[data-v2="approvals-more"]').count(),
+        0,
+        "the last page removes Load more",
+      );
+
+      // Decide: the dialog's note and decision go on the wire, and the gate leaves pending.
+      await page.click('[data-v2="inbox-approval-approve"][data-id="ap-console-1"]');
+      await page.waitForSelector("#inbox-approval-note");
+      await page.fill("#inbox-approval-note", "reviewed the evidence");
+      await page.click(
+        '[data-v2="inbox-approval-save"][data-id="ap-console-1"][data-decision="approve"]',
+      );
+      await page.waitForSelector("text=Gate approved");
+      assert.deepEqual(
+        consoleState.approvalDecideInputs.at(-1),
+        { approval_id: "ap-console-1", decision: "approve", note: "reviewed the evidence" },
+        "the inbox sends the gate, the decision and the note",
+      );
+      assert.equal(
+        consoleState.inboxApprovals.find((row) => row.id === "ap-console-1").status,
+        "approved",
+        "the decision crossed the wire",
+      );
+      await page.waitForFunction(
+        () => !document.querySelector('[data-v2="inbox-approval-approve"][data-id="ap-console-1"]'),
+      );
+      assert.equal(
+        await page.locator('#sidebar .nav-link[data-page="decisions"] .nav-count').count(),
+        0,
+        "no pending gate is left, so no badge is drawn",
+      );
+
+      // The manifest without approvals.decide: readable gates, no decide control, named note.
+      consoleState.omitActions = ["approvals.decide"];
+      await page.reload();
+      await page.waitForSelector('#console-chip[data-state="in"]');
+      await page.waitForFunction(() =>
+        (document.querySelector("#main")?.innerText || "").includes(
+          "this role can read the gates but not decide them",
+        ),
+      );
+      assert.match(
+        await page.locator("#main").innerText(),
+        /approvals\.decide is not in this role's manifest; this role can read the gates but not decide them\./,
+        "an absent decide capability is named",
+      );
+      assert.equal(
+        await page
+          .locator('[data-v2="inbox-approval-approve"], [data-v2="inbox-approval-reject"]')
+          .count(),
+        0,
+        "no decide control renders without the capability",
+      );
+      consoleState.omitActions = [];
+
+      // The manifest without approvals.list: no request, no rows, no badge, a named sentence.
+      consoleState.omitActions = ["approvals.list"];
+      const absentBefore = inboxInputs().length;
+      await page.reload();
+      await page.waitForSelector('#console-chip[data-state="in"]');
+      await page.waitForFunction(() =>
+        (document.querySelector("#main")?.innerText || "").includes(
+          "approvals.list is not in this role's manifest",
+        ),
+      );
+      text = await page.locator("#main").innerText();
+      assert.match(text, /approvals\.list is not in this role's manifest; no gate is shown here\./);
+      assert.equal(
+        inboxInputs().length,
+        absentBefore,
+        "no approvals.list request without the capability",
+      );
+      assert.equal(
+        await page.locator('#sidebar .nav-link[data-page="decisions"] .nav-count').count(),
+        0,
+        "no badge without a source",
+      );
+      assert.doesNotMatch(
+        text,
+        /Console gate: approve the change request/,
+        "no stub row without the capability",
+      );
+      assert.doesNotMatch(
+        text,
+        /Review workspace invitations/,
+        "no fixture row without the capability",
+      );
+      consoleState.omitActions = [];
+
+      // A refused read is named with its status, never shown as an empty tenant.
+      consoleState.failApprovalsList = 403;
+      await page.reload();
+      await page.waitForSelector('#console-chip[data-state="in"]');
+      await page.waitForFunction(() =>
+        (document.querySelector("#main")?.innerText || "").includes("Read refused"),
+      );
+      text = await page.locator("#main").innerText();
+      assert.match(text, /Read refused/, "a refused read is named");
+      assert.match(text, /403/, "the refusal states the status");
+      assert.match(text, /Forbidden/, "the refusal states the problem title");
+      assert.match(text, /approvals:read is not granted/, "the refusal carries the detail");
+      assert.doesNotMatch(
+        text,
+        /Console gate: approve the change request/,
+        "a refusal draws no row",
+      );
+      assert.doesNotMatch(
+        text,
+        /No approval gate is in this tenant's records/,
+        "a refusal is not an empty tenant",
+      );
+      consoleState.failApprovalsList = 0;
+
+      // 401: the session ends; the page falls back to the sign-in gate, never fixtures or zeros.
+      consoleState.failApprovalsList = 401;
+      await page.reload();
+      await page.waitForSelector('#console-chip[data-state="out"]');
+      await page.waitForFunction(() =>
+        (document.querySelector("#main")?.innerText || "").includes(
+          "part of the conveyor design study",
+        ),
+      );
+      text = await page.locator("#main").innerText();
+      assert.doesNotMatch(
+        text,
+        /Console gate: approve the change request/,
+        "a dead session draws no row",
+      );
+      assert.equal(
+        await page.locator('#sidebar .nav-link[data-page="decisions"] .nav-count').count(),
+        0,
+        "a dead session draws no badge",
+      );
+      consoleState.failApprovalsList = 0;
+
+      // A refused decision is named on the page as well as in the toast.
+      consoleState.inboxApprovals.find((row) => row.id === "ap-console-1").status = "pending";
+      consoleState.failApprovalsDecide = 403;
+      await page.reload();
+      await page.waitForSelector('#console-chip[data-state="in"]');
+      await page.waitForSelector('[data-v2="inbox-approval-approve"][data-id="ap-console-1"]');
+      await page.click('[data-v2="inbox-approval-approve"][data-id="ap-console-1"]');
+      await page.waitForSelector("#inbox-approval-note");
+      await page.click(
+        '[data-v2="inbox-approval-save"][data-id="ap-console-1"][data-decision="approve"]',
+      );
+      await page.waitForFunction(() =>
+        (document.querySelector("#main")?.innerText || "").includes("Decision refused"),
+      );
+      text = await page.locator("#main").innerText();
+      assert.match(text, /Decision refused/, "a refused decision is named on the page");
+      assert.match(text, /403 Forbidden/, "the decide refusal states its status and title");
+      assert.match(text, /approvals:write is not granted/, "the decide refusal carries the detail");
+      consoleState.failApprovalsDecide = 0;
+
+      assert.deepEqual(errors, [], "no page error on the Decision inbox: " + errors.join("; "));
+      await page.close();
+    }
+
+    /* C4 — signed-in search searches the tenant's loaded rows without new requests. */
+    {
+      // @verify=STUDIOF.7 — signed-in search searches the tenant's loaded rows without new requests
+      const page = await browser.newPage();
+      const errors = [];
+      page.on("pageerror", (error) => errors.push(String(error)));
+      consoleState.failProjects = 0;
+      consoleState.omitActions = [];
+      consoleState.failApprovalsList = 0;
+      const fixtureSentinels = [
+        "Customer portal",
+        "Billing API migration",
+        "Identity & access",
+        "Usage insights",
+        "Tenant isolation by construction",
+      ];
+      const openSearch = async () => {
+        await page.click('[data-action="search"]');
+        await page.waitForSelector("#global-search");
+      };
+      const searchResultsText = async (query) => {
+        await page.fill("#global-search", query);
+        await page.waitForFunction(
+          () => (document.querySelector("#search-results")?.innerText || "").length > 0,
+        );
+        return page.locator("#search-results").innerText();
+      };
+      const tempDoc = {
+        id: "doc-srch-1",
+        kind: "document",
+        title: "Console search output",
+        project_id: "p-s02",
+        status: "published",
+        publishable: true,
+        version: 1,
+      };
+      try {
+        // Projects: the loaded tenant rows are searched, labelled by their source, and the
+        // query sends no request.
+        await page.goto(`http://127.0.0.1:${signedIn.port}/studio.html#projects`);
+        await page.waitForSelector('#console-chip[data-state="in"]');
+        await page.waitForSelector('[data-v2-input="project-page"]');
+        await page.waitForFunction(() =>
+          (document.querySelector("#main")?.innerText || "").includes("Skeleton"),
+        );
+        await page.waitForTimeout(500);
+        const beforeProjects = consoleState.requests.length;
+        await openSearch();
+        const projectText = await searchResultsText("Skeleton");
+        assert.match(projectText, /Skeleton/, "the console search lists the tenant's project");
+        assert.match(
+          projectText,
+          /Signed-in console/,
+          "the console project result is labelled by its source",
+        );
+        assert.ok(
+          (await page.locator('#search-results [data-source="console"]').count()) >= 1,
+          "the console project result is marked data-source=console",
+        );
+        for (const sentinel of fixtureSentinels) {
+          assert.doesNotMatch(
+            projectText,
+            new RegExp(sentinel.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")),
+            `no study fixture row in the console search: ${sentinel}`,
+          );
+        }
+        assert.equal(
+          consoleState.requests.length,
+          beforeProjects,
+          "opening the search and querying the console rows sends no request",
+        );
+        await page.locator('#search-results [data-action="search-go"]').first().click();
+        await page.waitForFunction(() => !document.getElementById("dialog").open);
+        await page.waitForFunction(() => location.hash.startsWith("#projects/"));
+        await page.waitForFunction(() =>
+          /S02|Skeleton/.test(document.querySelector("#main")?.innerText || ""),
+        );
+        assert.match(
+          await page.locator("#main").innerText(),
+          /S02|Skeleton/,
+          "a console project result opens the tenant's project",
+        );
+
+        // Procedures: the loaded procedure and process rows are searchable, and the labels say
+        // which source answered — still no request.
+        await page.goto(`http://127.0.0.1:${signedIn.port}/studio.html#procedures`);
+        await page.waitForSelector('#console-chip[data-state="in"]');
+        await page.waitForFunction(() =>
+          (document.querySelector("#main")?.innerText || "").includes(
+            "Synthetic receiving SOP",
+          ),
+        );
+        await page.waitForTimeout(500);
+        const beforeProcedures = consoleState.requests.length;
+        await openSearch();
+        const procedureText = await searchResultsText("Synthetic receiving SOP");
+        assert.match(
+          procedureText,
+          /Synthetic receiving SOP/,
+          "the console search lists the tenant's procedure row",
+        );
+        assert.match(procedureText, /Signed-in console/, "the procedure result is labelled");
+        assert.match(procedureText, /Procedure/, "the procedure result names its kind");
+        assert.match(procedureText, /Process/, "the process result names its kind");
+        assert.ok(
+          (await page.locator('#search-results [data-source="console"]').count()) >= 2,
+          "both console procedure rows are marked data-source=console",
+        );
+        assert.equal(
+          consoleState.requests.length,
+          beforeProcedures,
+          "searching the console procedures sends no request",
+        );
+        await page.click('#dialog .dialog-head [data-action="close-dialog"]');
+        await page.waitForFunction(() => !document.getElementById("dialog").open);
+
+        // Outputs: a publishable register row is an href result pointing at its static page.
+        consoleState.documents.push(tempDoc);
+        await page.goto(`http://127.0.0.1:${signedIn.port}/studio.html#outputs`);
+        await page.waitForSelector('#console-chip[data-state="in"]');
+        await page.waitForFunction(() =>
+          (document.querySelector("#main")?.innerText || "").includes(
+            "Console search output",
+          ),
+        );
+        await page.waitForTimeout(500);
+        const beforeOutputs = consoleState.requests.length;
+        await openSearch();
+        await page.fill("#global-search", "Console search output");
+        await page.waitForSelector(
+          'a.search-result[data-source="console"][href="docs/output-doc-srch-1.html"]',
+        );
+        assert.equal(
+          await page
+            .locator(
+              'a.search-result[data-source="console"][href="docs/output-doc-srch-1.html"]',
+            )
+            .count(),
+          1,
+          "the console output is one href result pointing at its static page",
+        );
+        assert.equal(
+          consoleState.requests.length,
+          beforeOutputs,
+          "searching the console outputs sends no request",
+        );
+        const outputText = await page.locator("#search-results").innerText();
+        assert.match(outputText, /Signed-in console/, "the output result is labelled by its source");
+
+        // No fixture row answers a query on the console.
+        for (const query of ["Customer portal", "Billing API migration"]) {
+          await page.fill("#global-search", query);
+          await page.waitForFunction(() =>
+            (document.querySelector("#search-results")?.innerText || "").includes(
+              "No matching record in this source.",
+            ),
+          );
+          assert.match(
+            await page.locator("#search-results").innerText(),
+            /No matching record in this source\./,
+            `an unmatched console query (${query}) says no record in this source`,
+          );
+        }
+        assert.deepEqual(errors, [], "no page error on the console search: " + errors.join("; "));
+      } finally {
+        const at = consoleState.documents.findIndex((row) => row.id === tempDoc.id);
+        if (at >= 0) consoleState.documents.splice(at, 1);
+        await page.close();
+      }
+    }
+
+    /* C3 — every study-only destination states the one fixture boundary and its live route. */
+    {
+      // @verify=STUDIOF.5 — study-only destinations state the fixture boundary and their live route
+      const APP_ORIGIN = "https://conveyor.nonagentic.ai";
+      const FIXTURE_ROUTES = {
+        requirements: "/design/requirements",
+        principles: "/design/adm",
+        models: "/design/models",
+        processes: "/build/processes",
+        agents: "/agents",
+        work: "/plan",
+        evals: "/evals",
+        usage: "/measure/usage",
+        benchmarks: "/evals/benchmarks",
+        memory: "/knowledge/memory",
+        knowledge: "/knowledge",
+        "knowledge-design": "/knowledge",
+        runs: "/runs",
+        authoring: "/authoring",
+        improve: "/improve",
+        organisation: "/organisation",
+        jobs: "/jobs",
+        toolkits: "/tools",
+        types: "/project-types",
+        capabilities: null,
+        assurance: null,
+        hillclimb: null,
+        constraints: null,
+        overview: "/portfolio",
+        jobtypes: "/jobs",
+        improvement: "/evals/improvement",
+        tools: "/tools",
+        project: "/projects",
+      };
+      const LIVE_WIRED = [
+        "portfolio",
+        "delivery",
+        "programme",
+        "adm",
+        "plan",
+        "projects",
+        "outputs",
+        "contribute",
+        "control",
+        "execution",
+        "procedures",
+        "metering",
+        "meetings",
+        "validation",
+        "standards",
+        "documents",
+        "architecture",
+        "scope",
+      ];
+      // The test's copy must be the table the page serves: read `FIXTURE_ROUTES` and the app
+      // origin out of v2.js so a route added to the pack and not here fails this check.
+      const v2Source = fs.readFileSync(path.resolve(pack, "v2.js"), "utf8");
+      const sourceOrigin = (v2Source.match(/const APP_ORIGIN = "([^"]+)";/) || [])[1];
+      assert.equal(APP_ORIGIN, sourceOrigin, "the boundary links the app origin v2.js serves");
+      const registryAt = v2Source.indexOf("const FIXTURE_ROUTES = {");
+      assert.ok(registryAt >= 0, "v2.js carries the fixture route registry");
+      const registryText = v2Source.slice(registryAt);
+      const sourceRoutes = {};
+      for (const line of registryText.slice(0, registryText.indexOf("};")).split("\n").slice(1)) {
+        const m = line.match(/^\s*"?([a-z][a-z0-9-]*)"?:\s*(null|"([^"]*)"),?\s*$/);
+        if (m) sourceRoutes[m[1]] = m[2] === "null" ? null : m[3];
+      }
+      assert.deepEqual(
+        sourceRoutes,
+        FIXTURE_ROUTES,
+        "the test's registry copy matches v2.js FIXTURE_ROUTES",
+      );
+
+      const page = await browser.newPage();
+      const errors = [];
+      page.on("pageerror", (error) => errors.push(String(error)));
+      consoleState.omitActions = [];
+      consoleState.failApprovalsList = 0;
+      const open = async (key) => {
+        await page.goto(`http://127.0.0.1:${signedIn.port}/studio.html#${key}`);
+        await page.reload();
+        await page.waitForSelector('#console-chip[data-state="in"]');
+        await page.waitForSelector("#main .page");
+        return page.locator(`#main [data-fixture-boundary="${key}"]`);
+      };
+
+      // Every study-only destination: one boundary, the key it belongs to, the one copy and
+      // the live route the app actually serves (or the explicit absence of one).
+      for (const key of Object.keys(FIXTURE_ROUTES)) {
+        const route = FIXTURE_ROUTES[key];
+        const boundary = await open(key);
+        assert.equal(
+          await boundary.count(),
+          1,
+          `#${key} carries exactly one fixture boundary`,
+        );
+        assert.equal(
+          await boundary.getAttribute("data-fixture-boundary"),
+          key,
+          `#${key}'s boundary names its destination`,
+        );
+        assert.equal(
+          await boundary.getAttribute("data-route"),
+          route || "",
+          `#${key}'s boundary carries its route`,
+        );
+        const notice = await boundary.innerText();
+        assert.match(
+          notice.toLowerCase(),
+          /local fixture/,
+          `#${key}'s boundary states the local fixture`,
+        );
+        assert.match(
+          notice,
+          /not the tenant's record/,
+          `#${key}'s boundary states it is not the tenant's record`,
+        );
+        assert.match(
+          notice,
+          /reset on reload/,
+          `#${key}'s boundary states changes reset on reload`,
+        );
+        if (route) {
+          assert.equal(
+            await page.locator(`#main a[href="${APP_ORIGIN}${route}"]`).count(),
+            1,
+            `#${key}'s boundary links the live app route ${route}`,
+          );
+        } else {
+          assert.doesNotMatch(
+            notice,
+            /Live app route/,
+            `#${key} claims no live app route`,
+          );
+          assert.match(
+            notice,
+            /No live app route/,
+            `#${key}'s boundary says no live app route exists`,
+          );
+        }
+        assert.equal(
+          await page.locator("#main h1").count(),
+          1,
+          `#${key} renders exactly one h1`,
+        );
+      }
+
+      // A destination that reads live or published rows is not a fixture and carries no notice.
+      for (const key of LIVE_WIRED) {
+        await page.goto(`http://127.0.0.1:${signedIn.port}/studio.html#${key}`);
+        await page.reload();
+        await page.waitForSelector('#console-chip[data-state="in"]');
+        await page.waitForSelector("#main .page");
+        assert.equal(
+          await page.locator("#main [data-fixture-boundary]").count(),
+          0,
+          `live-wired #${key} carries no fixture boundary`,
+        );
+      }
+
+      // Signed out, a gated destination is the sign-in gate, not a fixture: no boundary.
+      await page.goto(`http://127.0.0.1:${signedOutServer.port}/studio.html#organisation`);
+      await page.reload();
+      await page.waitForSelector("#main .page");
+      const gate = await page.locator("#main").innerText();
+      assert.match(
+        gate,
+        /part of the conveyor design study and is available after sign-in/,
+        "a signed-out gated destination states the sign-in gate",
+      );
+      assert.equal(
+        await page.locator("#main [data-fixture-boundary]").count(),
+        0,
+        "a signed-out gated destination carries no fixture boundary",
+      );
+      assert.deepEqual(
+        errors,
+        [],
+        "no page error across the fixture-boundary walk: " + errors.join("; "),
+      );
+      await page.close();
+    }
+
+    /* C5 — signed-in Operations reads the tenant's incidents and runbooks read-only. */
+    {
+      // @verify=STUDIOF.8 — signed-in Operations reads the tenant's incidents and runbooks read-only
+      const page = await browser.newPage();
+      const errors = [];
+      page.on("pageerror", (error) => errors.push(String(error)));
+      const opsIncidents = [
+        {
+          id: "inc-console-1",
+          service: "catalog-api",
+          severity: "sev2",
+          state: "resolved",
+          detected_at: "2026-12-01T09:00:00Z",
+          triaged_at: "2026-12-01T09:05:00Z",
+          runbook_procedure_id: "runbook-console-1",
+          mitigated_at: "2026-12-01T09:10:00Z",
+          resolved_at: "2026-12-01T09:20:00Z",
+          postmortem_asset_id: null,
+          kata_candidate_id: null,
+          run_id: null,
+        },
+        {
+          id: "inc-console-2",
+          service: "queue-worker",
+          severity: "sev3",
+          state: "open",
+          detected_at: "2026-12-01T10:00:00Z",
+          triaged_at: null,
+          runbook_procedure_id: null,
+          mitigated_at: null,
+          resolved_at: null,
+          postmortem_asset_id: null,
+          kata_candidate_id: null,
+          run_id: null,
+        },
+      ];
+      const opsRunbooks = [
+        {
+          id: "runbook-console-1",
+          key: "ops.console-runbook",
+          title: "Console crash-loop runbook",
+          description: "A console runbook for the crash-loop test.",
+          status: "published",
+          runbook: true,
+          version: 3,
+          lock_version: 3,
+          definition_of_ready: {},
+          definition_of_done: {},
+          acceptance_criteria: [],
+          inspection: {},
+          outputs: [],
+          knowledge_pack_ref: "",
+        },
+      ];
+      const resetOps = () => {
+        consoleState.omitActions = [];
+        consoleState.failIncidents = 0;
+        consoleState.failRunbooks = 0;
+        consoleState.opsIncidents = [];
+        consoleState.opsRunbooks = [];
+        consoleState.opsListInputs = [];
+      };
+      const opsInputs = (name) =>
+        consoleState.opsListInputs
+          .filter((row) => row.name === name)
+          .map((row) => row.input);
+      const opsInvocationCount = (name) =>
+        consoleState.requests.filter(
+          (row) => row.path === `/api/actions/${name}/invocations`,
+        ).length;
+      const forbiddenControls =
+        '[data-v2="dry-run"], [data-v2="postmortem"], [data-v2="andon-toggle"], [data-v2="andon"]';
+      const forbiddenWriteText = [
+        "Dry-run the selected runbook",
+        "Publish postmortem",
+        "Pull the andon cord",
+        "Release the andon cord",
+      ];
+      const fixtureSentinels = [
+        "INC-041",
+        "INC-042",
+        "conveyor-api",
+        "postgres-primary",
+        "RB-pod-crashloop",
+        "Pod crash-loop",
+        "RB-db-down",
+        "PM-19",
+        "rollout lacked a read-back check",
+        "one-off → runbook improvement",
+        "run RUN-158",
+        "laya confidence 0.86",
+      ];
+      try {
+        // Fresh signed-in page with the two IncidentOut rows and one published ProcedureOut.
+        consoleState.omitActions = [];
+        consoleState.failIncidents = 0;
+        consoleState.failRunbooks = 0;
+        consoleState.opsIncidents = opsIncidents;
+        consoleState.opsRunbooks = opsRunbooks;
+        consoleState.opsListInputs = [];
+        const incidentsBefore = opsInvocationCount("incidents.list");
+        const runbooksBefore = opsInvocationCount("runbooks.list");
+        await page.goto(`http://127.0.0.1:${signedIn.port}/studio.html#operations`);
+        await page.waitForSelector('#console-chip[data-state="in"]');
+        await page.waitForFunction(() =>
+          (document.querySelector("#main")?.innerText || "").includes(
+            "Console crash-loop runbook",
+          ),
+        );
+        let text = await page.locator("#main").innerText();
+        for (const expected of [
+          "catalog-api",
+          "sev2",
+          "resolved",
+          "queue-worker",
+          "ops.console-runbook",
+          "Console crash-loop runbook",
+        ]) {
+          assert.ok(
+            text.includes(expected),
+            `the signed-in Operations page renders the tenant's row: ${expected}`,
+          );
+        }
+        assert.match(text, /LIVE/, "the signed-in Operations page carries the LIVE ribbon");
+        assert.match(text, /API · no snapshot/, "the ribbon says the rows come from the API");
+        assert.equal(
+          opsInputs("incidents.list").length,
+          1,
+          "Operations sends exactly one incidents.list read",
+        );
+        assert.deepEqual(
+          opsInputs("incidents.list")[0],
+          { limit: 50 },
+          "incidents.list sends the top-level limit 50",
+        );
+        assert.equal(
+          opsInputs("runbooks.list").length,
+          1,
+          "Operations sends exactly one runbooks.list read",
+        );
+        assert.deepEqual(
+          opsInputs("runbooks.list")[0],
+          { limit: 50 },
+          "runbooks.list sends the top-level limit 50",
+        );
+        assert.equal(
+          opsInvocationCount("incidents.list") - incidentsBefore,
+          1,
+          "one incidents.list invocation reached the stub",
+        );
+        assert.equal(
+          opsInvocationCount("runbooks.list") - runbooksBefore,
+          1,
+          "one runbooks.list invocation reached the stub",
+        );
+
+        // Runbooks tab: the published runbook table, and switching tabs fetches nothing.
+        await page.click(
+          '[data-v2="tab"][data-key="operations"][data-value="Runbooks"]',
+        );
+        await page.waitForSelector(
+          '[data-v2="tab"][data-key="operations"][data-value="Runbooks"].selected',
+        );
+        await page.waitForFunction(() =>
+          (document.querySelector("#main")?.innerText || "").includes(
+            "Console crash-loop runbook",
+          ),
+        );
+        text = await page.locator("#main").innerText();
+        for (const expected of [
+          "Console crash-loop runbook",
+          "ops.console-runbook",
+          "v3",
+          "published",
+        ]) {
+          assert.ok(
+            text.includes(expected),
+            `the Runbooks tab renders the published runbook row: ${expected}`,
+          );
+        }
+        await page.click(
+          '[data-v2="tab"][data-key="operations"][data-value="Incidents"]',
+        );
+        await page.waitForSelector(
+          '[data-v2="tab"][data-key="operations"][data-value="Incidents"].selected',
+        );
+        await page.waitForFunction(() =>
+          (document.querySelector("#main")?.innerText || "").includes("catalog-api"),
+        );
+        await page.click(
+          '[data-v2="tab"][data-key="operations"][data-value="Runbooks"]',
+        );
+        await page.waitForSelector(
+          '[data-v2="tab"][data-key="operations"][data-value="Runbooks"].selected',
+        );
+        assert.equal(
+          opsInvocationCount("incidents.list") - incidentsBefore,
+          1,
+          "switching tabs never refetches incidents.list",
+        );
+        assert.equal(
+          opsInvocationCount("runbooks.list") - runbooksBefore,
+          1,
+          "switching tabs never refetches runbooks.list",
+        );
+
+        // No write control anywhere across the tabs, and no study fixture sentinel.
+        for (const tabName of [
+          "Incidents",
+          "Runbooks",
+          "Postmortems",
+          "On-call",
+          "Read & write",
+          "Andon",
+        ]) {
+          await page.click(
+            `[data-v2="tab"][data-key="operations"][data-value="${tabName}"]`,
+          );
+          await page.waitForSelector(
+            `[data-v2="tab"][data-key="operations"][data-value="${tabName}"].selected`,
+          );
+          const pane = await page.locator("#main").innerText();
+          assert.equal(
+            await page.locator(forbiddenControls).count(),
+            0,
+            `no write control renders on the console ${tabName} tab`,
+          );
+          for (const label of forbiddenWriteText) {
+            assert.ok(
+              !pane.includes(label),
+              `no write control text on the console ${tabName} tab: ${label}`,
+            );
+          }
+          for (const sentinel of fixtureSentinels) {
+            assert.ok(
+              !pane.includes(sentinel),
+              `no study fixture sentinel on the console ${tabName} tab: ${sentinel}`,
+            );
+          }
+        }
+        resetOps();
+
+        // Empty tenant: honest empty copies on both read tabs, never fixture rows.
+        consoleState.opsListInputs = [];
+        await page.reload();
+        await page.waitForSelector('#console-chip[data-state="in"]');
+        await page.waitForFunction(() =>
+          (document.querySelector("#main")?.innerText || "").includes(
+            "No incident is in this tenant's queue",
+          ),
+        );
+        text = await page.locator("#main").innerText();
+        assert.match(
+          text,
+          /No incident is in this tenant's queue\. An incident is opened by ops\.incident; this screen is the read side only\./,
+          "an empty incident queue is stated in the console's own words",
+        );
+        await page.click(
+          '[data-v2="tab"][data-key="operations"][data-value="Runbooks"]',
+        );
+        await page.waitForSelector(
+          '[data-v2="tab"][data-key="operations"][data-value="Runbooks"].selected',
+        );
+        await page.waitForFunction(() =>
+          (document.querySelector("#main")?.innerText || "").includes(
+            "No published runbook is in this tenant",
+          ),
+        );
+        text = await page.locator("#main").innerText();
+        assert.match(
+          text,
+          /No published runbook is in this tenant\. Mark a published procedure a runbook with runbooks\.mark\./,
+          "an empty runbook set is stated in the console's own words",
+        );
+        assert.equal(opsInputs("incidents.list").length, 1, "the empty queue was read once");
+        assert.equal(opsInputs("runbooks.list").length, 1, "the empty runbook set was read once");
+        resetOps();
+
+        // Manifest without runbooks.list: incidents render, no runbooks request, named gate.
+        consoleState.opsIncidents = opsIncidents;
+        consoleState.opsRunbooks = opsRunbooks;
+        consoleState.omitActions = ["runbooks.list"];
+        consoleState.opsListInputs = [];
+        const noRunbooksBefore = opsInvocationCount("runbooks.list");
+        const withIncidentsBefore = opsInvocationCount("incidents.list");
+        await page.reload();
+        await page.waitForSelector('#console-chip[data-state="in"]');
+        await page.waitForFunction(() =>
+          (document.querySelector("#main")?.innerText || "").includes("catalog-api"),
+        );
+        text = await page.locator("#main").innerText();
+        assert.ok(
+          text.includes("catalog-api") && text.includes("queue-worker"),
+          "incidents still render without runbooks.list",
+        );
+        assert.equal(
+          opsInvocationCount("runbooks.list"),
+          noRunbooksBefore,
+          "no runbooks.list request without the capability",
+        );
+        assert.equal(
+          opsInputs("runbooks.list").length,
+          0,
+          "no runbooks.list input without the capability",
+        );
+        assert.equal(
+          opsInvocationCount("incidents.list") - withIncidentsBefore,
+          1,
+          "incidents.list is still read once",
+        );
+        await page.click(
+          '[data-v2="tab"][data-key="operations"][data-value="Runbooks"]',
+        );
+        await page.waitForSelector(
+          '[data-v2="tab"][data-key="operations"][data-value="Runbooks"].selected',
+        );
+        await page.waitForFunction(() =>
+          (document.querySelector("#main")?.innerText || "").includes(
+            "runbooks.list is not in this role's manifest",
+          ),
+        );
+        text = await page.locator("#main").innerText();
+        assert.match(
+          text,
+          /runbooks\.list is not in this role's manifest; the runbook set appears when a role holding processes:read is assumed\./,
+          "the absent runbooks.list capability is named",
+        );
+        resetOps();
+
+        // Manifest without incidents.list: named gate, no incidents request, runbooks still render.
+        consoleState.opsIncidents = opsIncidents;
+        consoleState.opsRunbooks = opsRunbooks;
+        consoleState.omitActions = ["incidents.list"];
+        consoleState.opsListInputs = [];
+        const noIncidentsBefore = opsInvocationCount("incidents.list");
+        const withRunbooksBefore = opsInvocationCount("runbooks.list");
+        await page.reload();
+        await page.waitForSelector('#console-chip[data-state="in"]');
+        await page.waitForFunction(() =>
+          (document.querySelector("#main")?.innerText || "").includes(
+            "incidents.list is not in this role's manifest",
+          ),
+        );
+        text = await page.locator("#main").innerText();
+        assert.match(
+          text,
+          /incidents\.list is not in this role's manifest; the queue appears when a role holding ops:read is assumed\./,
+          "the absent incidents.list capability is named",
+        );
+        assert.equal(
+          opsInvocationCount("incidents.list"),
+          noIncidentsBefore,
+          "no incidents.list request without the capability",
+        );
+        assert.equal(
+          opsInputs("incidents.list").length,
+          0,
+          "no incidents.list input without the capability",
+        );
+        assert.equal(
+          opsInvocationCount("runbooks.list") - withRunbooksBefore,
+          1,
+          "runbooks.list is still read once",
+        );
+        await page.click(
+          '[data-v2="tab"][data-key="operations"][data-value="Runbooks"]',
+        );
+        await page.waitForSelector(
+          '[data-v2="tab"][data-key="operations"][data-value="Runbooks"].selected',
+        );
+        await page.waitForFunction(() =>
+          (document.querySelector("#main")?.innerText || "").includes(
+            "Console crash-loop runbook",
+          ),
+        );
+        text = await page.locator("#main").innerText();
+        assert.ok(
+          text.includes("ops.console-runbook"),
+          "the runbook set still renders without incidents.list",
+        );
+        resetOps();
+
+        // Refused incidents.list (403) while runbooks still renders.
+        consoleState.opsIncidents = opsIncidents;
+        consoleState.opsRunbooks = opsRunbooks;
+        consoleState.failIncidents = 403;
+        consoleState.opsListInputs = [];
+        await page.reload();
+        await page.waitForSelector('#console-chip[data-state="in"]');
+        await page.waitForFunction(() =>
+          (document.querySelector("#main")?.innerText || "").includes("Read refused"),
+        );
+        text = await page.locator("#main").innerText();
+        assert.match(text, /Read refused/, "a refused incidents.list read is named");
+        assert.match(text, /403/, "the refusal states the status");
+        assert.match(text, /Forbidden/, "the refusal states the problem title");
+        assert.match(
+          text,
+          /incidents\.list refused: ops:read is required/,
+          "the refusal carries the detail",
+        );
+        assert.ok(
+          !text.includes("catalog-api") && !text.includes("queue-worker"),
+          "a refused incident read draws no incident row",
+        );
+        await page.click(
+          '[data-v2="tab"][data-key="operations"][data-value="Runbooks"]',
+        );
+        await page.waitForSelector(
+          '[data-v2="tab"][data-key="operations"][data-value="Runbooks"].selected',
+        );
+        await page.waitForFunction(() =>
+          (document.querySelector("#main")?.innerText || "").includes(
+            "Console crash-loop runbook",
+          ),
+        );
+        text = await page.locator("#main").innerText();
+        assert.ok(
+          text.includes("ops.console-runbook"),
+          "the runbooks tab still renders while incidents.list is refused",
+        );
+        resetOps();
+
+        // Refused runbooks.list (403) while incidents still renders.
+        consoleState.opsIncidents = opsIncidents;
+        consoleState.opsRunbooks = opsRunbooks;
+        consoleState.failRunbooks = 403;
+        consoleState.opsListInputs = [];
+        await page.reload();
+        await page.waitForSelector('#console-chip[data-state="in"]');
+        await page.waitForFunction(() =>
+          (document.querySelector("#main")?.innerText || "").includes("catalog-api"),
+        );
+        text = await page.locator("#main").innerText();
+        assert.ok(
+          text.includes("catalog-api") && text.includes("queue-worker"),
+          "incidents still render while runbooks.list is refused",
+        );
+        assert.doesNotMatch(
+          text,
+          /Read refused/,
+          "the incidents tab is not marked refused when only runbooks.list is",
+        );
+        await page.click(
+          '[data-v2="tab"][data-key="operations"][data-value="Runbooks"]',
+        );
+        await page.waitForSelector(
+          '[data-v2="tab"][data-key="operations"][data-value="Runbooks"].selected',
+        );
+        await page.waitForFunction(() =>
+          (document.querySelector("#main")?.innerText || "").includes("Read refused"),
+        );
+        text = await page.locator("#main").innerText();
+        assert.match(text, /Read refused/, "a refused runbooks.list read is named");
+        assert.match(text, /403/, "the runbooks refusal states the status");
+        assert.match(text, /Forbidden/, "the runbooks refusal states the problem title");
+        assert.match(
+          text,
+          /runbooks\.list refused: processes:read is required/,
+          "the runbooks refusal carries the detail",
+        );
+        assert.ok(
+          !text.includes("Console crash-loop runbook"),
+          "a refused runbooks read draws no runbook row",
+        );
+        resetOps();
+
+        // 401 ends the session: sign-in gate, no rows, no zeros, no write controls.
+        consoleState.opsIncidents = opsIncidents;
+        consoleState.opsRunbooks = opsRunbooks;
+        consoleState.failIncidents = 401;
+        consoleState.opsListInputs = [];
+        await page.reload();
+        await page.waitForSelector('#console-chip[data-state="out"]');
+        await page.waitForFunction(() =>
+          (document.querySelector("#main")?.innerText || "").includes(
+            "part of the conveyor design study",
+          ),
+        );
+        text = await page.locator("#main").innerText();
+        for (const absent of [
+          "catalog-api",
+          "queue-worker",
+          "Console crash-loop runbook",
+          "ops.console-runbook",
+        ]) {
+          assert.ok(
+            !text.includes(absent),
+            `a dead session draws no tenant row: ${absent}`,
+          );
+        }
+        assert.ok(
+          !text.includes("No incident is in this tenant's queue"),
+          "a dead session is not an empty tenant",
+        );
+        for (const sentinel of fixtureSentinels) {
+          assert.ok(
+            !text.includes(sentinel),
+            `a dead session draws no study fixture: ${sentinel}`,
+          );
+        }
+        assert.equal(
+          await page.locator(forbiddenControls).count(),
+          0,
+          "a dead session renders no write control",
+        );
+        resetOps();
+
+        assert.deepEqual(errors, [], "no page error on the console Operations page: " + errors.join("; "));
+      } finally {
+        resetOps();
+        await page.close();
+      }
+    }
+
+    /* C9 — signed-in record links use the tenant's project ids; an unknown route id is named. */
+    {
+      const page = await browser.newPage();
+      const errors = [];
+      page.on("pageerror", (error) => errors.push(String(error)));
+      consoleState.failProjects = 0;
+      consoleState.omitActions = [];
+      const snapshotIdsOnWire = [
+        "99999999-9999-7999-8999-999999999999",
+        "88888888-8888-7888-8888-888888888888",
+      ];
+      const signedInSnapshot = {
+        schema: "design-snapshot/v1",
+        tenant: "nonagentic",
+        generated_at: "2026-11-20T12:00:00Z",
+        deployed_at: "2026-11-20T13:00:00Z",
+        git_sha: "0".repeat(40),
+        payload_sha256: "a".repeat(64),
+        programme: {
+          feedback: [],
+          programme: [],
+          projects: [
+            {
+              id: snapshotIdsOnWire[0],
+              key: "S02",
+              name: "Snapshot S02",
+              status: "active",
+              meta: {},
+            },
+            {
+              id: snapshotIdsOnWire[1],
+              key: "T0",
+              name: "Snapshot T0",
+              status: "active",
+              meta: {},
+            },
+          ],
+        },
+        work: { boards: [], lists: [], cards: [], runs: [], approvals: [], approval_decisions: [] },
+        msp: {},
+        ops: {},
+        config: {},
+        organisation: {},
+        measure: {},
+      };
+      await page.route("**/data/snapshot.js", (route) =>
+        route.fulfill({
+          contentType: "text/javascript; charset=utf-8",
+          body: "window.CONVEYOR_SNAPSHOT = " + JSON.stringify(signedInSnapshot) + ";",
+        }),
+      );
+      await page.goto(`http://127.0.0.1:${signedIn.port}/studio.html#projects`);
+      await page.waitForSelector('#console-chip[data-state="in"]');
+      await page.waitForSelector('[data-v2-input="project-page"]');
+      // Move in-app so the console's loaded tenant rows stay in state.
+      await page.evaluate(() => {
+        location.hash = "#validation";
+      });
+      await page.waitForFunction(() =>
+        (document.querySelector("#main h1")?.innerText || "").includes("Validation"),
+      );
+      await page.waitForSelector('#main a[href="#projects/p-s02"]');
+      const validationMarkup = await page.locator("#main").innerHTML();
+      for (const id of snapshotIdsOnWire) {
+        assert.equal(
+          await page.locator(`#main a[href="#projects/${encodeURIComponent(id)}"]`).count(),
+          0,
+          `validation does not link the snapshot id ${id}`,
+        );
+        assert.ok(
+          !validationMarkup.includes(`#projects/${id}`),
+          `validation markup carries no snapshot project link ${id}`,
+        );
+      }
+      assert.ok(
+        (await page.locator('#main a[href="#projects/p-s02"]').count()) >= 1,
+        "validation links the tenant's own project id",
+      );
+      await page.evaluate(() => {
+        location.hash = "#scope";
+      });
+      await page.waitForFunction(() =>
+        (document.querySelector("#main h1")?.innerText || "").includes("Capability scope"),
+      );
+      const scopeText = await page.locator("#main").innerText();
+      assert.equal(
+        await page.locator('#main a[href^="#projects/"]').count(),
+        0,
+        "the signed-in scope page links no project id",
+      );
+      assert.ok(
+        scopeText.includes(
+          "Project keys are shown without links in the signed-in console; open Projects to reach a tenant project.",
+        ),
+        "the signed-in scope page explains why keys are unlinked",
+      );
+      await page.evaluate((id) => {
+        location.hash = "#projects/" + id;
+      }, snapshotIdsOnWire[0]);
+      await page.waitForFunction(() =>
+        (document.querySelector("#main")?.innerText || "").includes("Unknown project"),
+      );
+      const unknownText = await page.locator("#main").innerText();
+      assert.ok(unknownText.includes("Unknown project"), "an unknown project id is named");
+      assert.ok(
+        unknownText.includes(snapshotIdsOnWire[0]),
+        "the unknown route id is shown",
+      );
+      assert.match(
+        unknownText,
+        /is not in this programme; showing S02/,
+        "the fallback project is named",
+      );
+      assert.deepEqual(errors, [], "no page error on the signed-in link checks: " + errors.join("; "));
       await page.close();
     }
 
