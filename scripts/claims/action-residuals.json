@@ -903,9 +903,27 @@
       "owner": "operations",
       "review_at": "2027-01-12"
     },
+    "runs.ancestors": {
+      "class": "intake",
+      "reason": "not served by the deployed manifest yet: the action is new on this branch (#2417); its tests in crates/actions/tests/runs.rs prove the behaviour, and the live receipt is recorded once a deployed build serves it",
+      "owner": "release-manager",
+      "review_at": "2027-01-12"
+    },
+    "runs.checkpoints_get": {
+      "class": "intake",
+      "reason": "not served by the deployed manifest yet: the action is new on this branch (#2417); its tests in crates/actions/tests/runs.rs prove the behaviour, and the live receipt is recorded once a deployed build serves it",
+      "owner": "release-manager",
+      "review_at": "2027-01-12"
+    },
     "runs.context_get": {
       "class": "intake",
       "reason": "not served by the deployed manifest yet: the action is new on this branch (#2671); its test in crates/actions/tests/knowledge_read_models.rs proves the behaviour, and the live read probe runs after the next deploy",
+      "owner": "release-manager",
+      "review_at": "2027-01-12"
+    },
+    "runs.restart_plan": {
+      "class": "intake",
+      "reason": "not served by the deployed manifest yet: the action is new on this branch (#2417); its tests in crates/actions/tests/runs.rs prove the behaviour, and the live receipt is recorded once a deployed build serves it",
       "owner": "release-manager",
       "review_at": "2027-01-12"
     },

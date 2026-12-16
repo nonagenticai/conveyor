@@ -1605,6 +1605,10 @@
       "class": "write",
       "target": "crates/actions/tests/runs_nudge.rs::stop_cancels_the_run_and_presence_reports_it_finished"
     },
+    "runs.checkpoints_edit": {
+      "class": "write",
+      "target": "crates/actions/tests/runs.rs::checkpoint_edit_is_versioned_and_refuses_stale"
+    },
     "runs.create": {
       "class": "write",
       "target": "crates/actions/tests/runs.rs::the_run_carries_its_executor_and_binding_pin"
