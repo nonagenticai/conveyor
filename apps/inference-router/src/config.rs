@@ -35,6 +35,14 @@ pub struct Config {
     /// How long a request waits for a per-provider concurrency slot before it is shed as
     /// `queue_rejected` (`PROVIDER_SLOT_WAIT_TIMEOUT`, default 30 s).
     pub provider_slot_wait_seconds: f64,
+    /// `INFERENCE_ROUTER_CHAIN_DEADLINE_SECONDS` — cumulative wall-clock budget (seconds) for an
+    /// entire routed failover chain. `<= 0` disables the deadline; the default is 300 s (the
+    /// Python reference's default; the live deployment sets 1200 s). Pinned dispatch is exempt.
+    pub chain_deadline_seconds: f64,
+    /// `INFERENCE_ROUTER_CHAIN_MIN_HOP_SECONDS` — minimum remaining chain budget (seconds)
+    /// required to dispatch another hop, and the per-hop reservation unit; default 60 s, must be
+    /// positive finite.
+    pub chain_min_hop_seconds: f64,
     /// How long the streaming handler waits for the upstream stream to open before it flushes
     /// the SSE response head and starts keepalives (`INFERENCE_ROUTER_STREAM_HEADERS_GRACE_MS`,
     /// default 35 000, or the provider slot wait when that is larger). `0` disables the early
@@ -83,8 +91,9 @@ pub struct Config {
     pub policy_cache_ttl_seconds: f64,
     /// `INFERENCE_ROUTER_POLICY_EPOCH_POLL_SECONDS` — no LISTEN/NOTIFY: pgbouncer pools.
     pub policy_epoch_poll_seconds: f64,
-    /// `INFERENCE_ROUTER_ROUTE_HINT` — `off` (default), `shadow` or `enforce`. Shadow computes
-    /// the deterministic tier hint and records it on every call; enforce also routes on it.
+    /// `INFERENCE_ROUTER_ROUTE_HINT` — `off` (default), `shadow` or `enforce`. The hint is
+    /// computed and recorded on every call; since #2842 `enforce` is accepted as a record-only
+    /// compatibility mode and never routes by prompt length alone.
     pub route_hint_mode: RouteHintMode,
     /// `INFERENCE_ROUTER_ROUTE_HINT_SMALL_MAX_TOKENS` — the estimated prompt size at or below
     /// which a tool-free request is hinted `tier-small`.
@@ -186,9 +195,9 @@ impl PolicyMode {
 }
 
 /// `INFERENCE_ROUTER_ROUTE_HINT`. `off` records nothing; `shadow` computes the deterministic
-/// tier hint and records it beside the real choice; `enforce` also routes on it — the hinted
-/// small tier's alias leads the chain for an eligible router-picked request, and a policy tenant
-/// resolves its declared `tier-small` first. An unknown value is a boot error.
+/// tier hint and records it beside the real choice; `enforce` remains parseable for live
+/// compatibility but is record-only — prompt length alone never selects the small tier (#2842).
+/// An unknown value is a boot error.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum RouteHintMode {
     Off,
@@ -206,9 +215,11 @@ impl RouteHintMode {
         }
     }
 
-    /// Whether selection may act on the hint. Off and shadow never do.
+    /// Whether selection may act on the hint. Since #2842 no mode may route on it — `enforce`
+    /// is record-only — so this is always false. Kept so callers cannot reintroduce
+    /// length-only rerouting by checking a mode bit.
     pub fn enforces(self) -> bool {
-        matches!(self, Self::Enforce)
+        false
     }
 }
 
@@ -269,6 +280,10 @@ pub enum ConfigError {
     InvalidMetricsPort(String),
     #[error("INFERENCE_ROUTER_PROVIDER_SLOT_WAIT_TIMEOUT is not a positive number of seconds: {0}")]
     InvalidSlotWait(String),
+    #[error("INFERENCE_ROUTER_CHAIN_DEADLINE_SECONDS is not a finite number of seconds: {0}")]
+    InvalidChainDeadline(String),
+    #[error("INFERENCE_ROUTER_CHAIN_MIN_HOP_SECONDS is not a positive number of seconds: {0}")]
+    InvalidChainMinHop(String),
     #[error("INFERENCE_ROUTER_STREAM_HEADERS_GRACE_MS is not a number of milliseconds: {0}")]
     InvalidStreamGrace(String),
     #[error("INFERENCE_ROUTER_STREAM_HEADERS_GRACE_MS is unusable: {0}")]
@@ -285,7 +300,7 @@ pub enum ConfigError {
     InvalidBudgetGateMode(String),
     #[error("INFERENCE_ROUTER_POLICY_MODE is not one of off/store/on: {0}")]
     InvalidPolicyMode(String),
-    #[error("INFERENCE_ROUTER_ROUTE_HINT is not one of off/shadow: {0}")]
+    #[error("INFERENCE_ROUTER_ROUTE_HINT is not one of off/shadow/enforce: {0}")]
     InvalidRouteHintMode(String),
     #[error("INFERENCE_ROUTER_ROUTE_HINT_SMALL_MAX_TOKENS is not a token count: {0}")]
     InvalidRouteHintSmallMaxTokens(String),
@@ -372,6 +387,40 @@ impl Config {
         if provider_slot_wait_seconds <= 0.0 || !provider_slot_wait_seconds.is_finite() {
             return Err(ConfigError::InvalidSlotWait(
                 provider_slot_wait_seconds.to_string(),
+            ));
+        }
+
+        // Cumulative chain budget: <= 0 disables it (the reference's one disable value); any
+        // positive value must be finite and representable as a Duration. Default 300 s matches
+        // the Python reference; the live deployment sets 1200.
+        let chain_deadline_seconds: f64 =
+            match non_empty(lookup("INFERENCE_ROUTER_CHAIN_DEADLINE_SECONDS")) {
+                Some(raw) => raw
+                    .parse()
+                    .map_err(|_| ConfigError::InvalidChainDeadline(raw.clone()))?,
+                None => 300.0,
+            };
+        if !chain_deadline_seconds.is_finite()
+            || (chain_deadline_seconds > 0.0
+                && std::time::Duration::try_from_secs_f64(chain_deadline_seconds).is_err())
+        {
+            return Err(ConfigError::InvalidChainDeadline(
+                chain_deadline_seconds.to_string(),
+            ));
+        }
+        let chain_min_hop_seconds: f64 =
+            match non_empty(lookup("INFERENCE_ROUTER_CHAIN_MIN_HOP_SECONDS")) {
+                Some(raw) => raw
+                    .parse()
+                    .map_err(|_| ConfigError::InvalidChainMinHop(raw.clone()))?,
+                None => 60.0,
+            };
+        if chain_min_hop_seconds <= 0.0
+            || !chain_min_hop_seconds.is_finite()
+            || std::time::Duration::try_from_secs_f64(chain_min_hop_seconds).is_err()
+        {
+            return Err(ConfigError::InvalidChainMinHop(
+                chain_min_hop_seconds.to_string(),
             ));
         }
 
@@ -628,6 +677,8 @@ impl Config {
             environment,
             docs_enabled,
             provider_slot_wait_seconds,
+            chain_deadline_seconds,
+            chain_min_hop_seconds,
             stream_headers_grace_ms,
             stream_keepalive_ms,
             introspect_mode,
@@ -719,6 +770,8 @@ mod tests {
         assert_eq!(config.environment, "production");
         assert!(!config.docs_enabled);
         assert_eq!(config.provider_slot_wait_seconds, 30.0);
+        assert_eq!(config.chain_deadline_seconds, 300.0);
+        assert_eq!(config.chain_min_hop_seconds, 60.0);
         assert_eq!(config.stream_headers_grace_ms, 35_000);
         assert_eq!(config.stream_keepalive_ms, 10_000);
     }
@@ -929,6 +982,51 @@ mod tests {
     }
 
     #[test]
+    fn the_chain_budget_parses_and_validates() {
+        let live = parse(&[("INFERENCE_ROUTER_CHAIN_DEADLINE_SECONDS", "1200")])
+            .expect("the live deployment value parses");
+        assert_eq!(live.chain_deadline_seconds, 1200.0);
+        assert_eq!(live.chain_min_hop_seconds, 60.0);
+
+        // <= 0 disables the deadline; that is the one documented disable value.
+        for raw in ["0", "-1", "-0.5"] {
+            let disabled =
+                parse(&[("INFERENCE_ROUTER_CHAIN_DEADLINE_SECONDS", raw)]).expect("<= 0 disables");
+            assert!(disabled.chain_deadline_seconds <= 0.0);
+        }
+        // Non-finite and non-numeric values fail closed.
+        for raw in ["soon", "NaN", "inf", "-inf"] {
+            assert!(
+                matches!(
+                    parse(&[("INFERENCE_ROUTER_CHAIN_DEADLINE_SECONDS", raw)]),
+                    Err(ConfigError::InvalidChainDeadline(_))
+                ),
+                "{raw} must be rejected"
+            );
+        }
+        // The minimum viable hop must be positive and finite.
+        assert_eq!(
+            parse(&[("INFERENCE_ROUTER_CHAIN_MIN_HOP_SECONDS", "0")]),
+            Err(ConfigError::InvalidChainMinHop("0".to_owned()))
+        );
+        for raw in ["-5", "soon", "NaN", "inf"] {
+            assert!(
+                matches!(
+                    parse(&[("INFERENCE_ROUTER_CHAIN_MIN_HOP_SECONDS", raw)]),
+                    Err(ConfigError::InvalidChainMinHop(_))
+                ),
+                "{raw} must be rejected"
+            );
+        }
+        assert_eq!(
+            parse(&[("INFERENCE_ROUTER_CHAIN_MIN_HOP_SECONDS", "0.25")])
+                .expect("fractional seconds parse")
+                .chain_min_hop_seconds,
+            0.25
+        );
+    }
+
+    #[test]
     fn bind_addr_wins_over_the_port() {
         let config = parse(&[
             ("BIND_ADDR", "127.0.0.1:9000"),
@@ -1041,7 +1139,8 @@ mod tests {
         assert_eq!(shadow.route_hint_small_max_tokens, 1500);
         let enforce = parse(&[("INFERENCE_ROUTER_ROUTE_HINT", "enforce")]).expect("enforce parses");
         assert_eq!(enforce.route_hint_mode, RouteHintMode::Enforce);
-        assert!(enforce.route_hint_mode.enforces());
+        // #2842: enforce is record-only; no mode may route by prompt length alone.
+        assert!(!enforce.route_hint_mode.enforces());
         assert_eq!(
             parse(&[
                 ("INFERENCE_ROUTER_ROUTE_HINT", "enforce"),
@@ -1139,6 +1238,7 @@ mod tests {
                 "INFERENCE_ROUTER_BUDGET_GATE_BILLING_BASE_URL",
                 "http://billing:8157",
             ),
+            ("INFERENCE_ROUTER_CHAIN_DEADLINE_SECONDS", "1200"),
             ("INFERENCE_ROUTER_POLICY_MODE", "on"),
             ("INFERENCE_ROUTER_INTERNAL_SECRET", "synthetic"),
             ("COMMERCIAL_PLATFORM_TENANT_IDS", "a, b ,,c"),
@@ -1152,6 +1252,8 @@ mod tests {
         assert_eq!(config.metering_costs_stream, "billing:costs");
         assert_eq!(config.budget_gate_mode, GateMode::Enforce);
         assert_eq!(config.budget_gate_billing_base_url, "http://billing:8157");
+        assert_eq!(config.chain_deadline_seconds, 1200.0);
+        assert_eq!(config.chain_min_hop_seconds, 60.0);
         assert_eq!(config.policy_mode, PolicyMode::On);
         assert_eq!(config.private_api_secret.as_deref(), Some("synthetic"));
         // Blank and empty entries are dropped, spaces trimmed.
