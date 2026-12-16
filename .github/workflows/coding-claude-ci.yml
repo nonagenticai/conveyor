@@ -10,7 +10,9 @@
 #
 # Owner prerequisites (repository secrets):
 #   - CODING_GATE_TOKEN: coding licence bearer token for tenant `nonagentic`
-#   - ANTHROPIC_API_KEY: Claude Code API key (or supply CLAUDE_CODE_OAUTH_TOKEN instead)
+#   - INFERENCE_ROUTER_TOKEN: 43-char licence bearer on an `inference-router` licence; Claude Code
+#     authenticates against the estate inference-router's Anthropic Messages endpoint (no
+#     Anthropic API key), model `local-llm`.
 #
 # The reusable workflow and its configure script are pinned together to the tested ci-workflows
 # commit from PR #31 (lane head b51e372); repin both when ci-workflows moves.
@@ -69,7 +71,7 @@ jobs:
       - name: check required secrets
         env:
           CODING_GATE_TOKEN: ${{ secrets.CODING_GATE_TOKEN }}
-          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          INFERENCE_ROUTER_TOKEN: ${{ secrets.INFERENCE_ROUTER_TOKEN }}
         run: |
           set -euo pipefail
           missing=0
@@ -77,8 +79,8 @@ jobs:
             echo "::error title=missing secret::Repository secret CODING_GATE_TOKEN is empty; the owner must add a coding licence token for tenant nonagentic."
             missing=1
           fi
-          if [ -z "${ANTHROPIC_API_KEY:-}" ]; then
-            echo "::error title=missing secret::Repository secret ANTHROPIC_API_KEY is empty; the owner must add a Claude Code API key (or supply CLAUDE_CODE_OAUTH_TOKEN)."
+          if [ -z "${INFERENCE_ROUTER_TOKEN:-}" ]; then
+            echo "::error title=missing secret::Repository secret INFERENCE_ROUTER_TOKEN is empty; the owner must add a 43-char licence bearer on an inference-router licence for the inference-router."
             missing=1
           fi
           exit "$missing"
@@ -152,12 +154,22 @@ jobs:
       - name: run bounded Claude Code session
         timeout-minutes: 20
         env:
-          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          # Claude Code speaks the Anthropic Messages dialect to the estate inference-router;
+          # ANTHROPIC_AUTH_TOKEN becomes the router's `Authorization: Bearer <licence>`.
+          ANTHROPIC_BASE_URL: https://api.nonagentic.ai/inference-router
+          ANTHROPIC_AUTH_TOKEN: ${{ secrets.INFERENCE_ROUTER_TOKEN }}
+          ANTHROPIC_MODEL: local-llm
+          ANTHROPIC_DEFAULT_OPUS_MODEL: local-llm
+          ANTHROPIC_DEFAULT_SONNET_MODEL: local-llm
+          ANTHROPIC_DEFAULT_HAIKU_MODEL: local-llm
+          CLAUDE_CODE_SUBAGENT_MODEL: local-llm
+          CLAUDE_CODE_DISABLE_EXPERIMENTAL_BETAS: "1"
           CODING_MCP_CONFIG: ${{ steps.cfg.outputs.mcp_config }}
           CODING_MCP_SETTINGS: ${{ steps.cfg.outputs.settings }}
           TASK: ${{ inputs.task }}
         run: |
           set -euo pipefail
+          unset ANTHROPIC_API_KEY || true
           claude -p "$TASK" \
             --mcp-config "$CODING_MCP_CONFIG" \
             --settings "$CODING_MCP_SETTINGS" \
