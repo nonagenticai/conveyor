@@ -1,0 +1,25 @@
+{
+  "project_id": "01a1d039-0d35-76bb-a22e-be49e3e95d16",
+  "contract_id": "01a23ac4-2b86-7036-9137-19571e6947a5",
+  "level": "compliant",
+  "findings": "The delivery is compliant with its contract: the one-reference refusal is enforced both in the action and in the database, promotion requires two independent references and a person's review, and a bad run's lesson is recorded without becoming doctrine. The T7 incident-reference limitation is recorded as another project's scope, not as a gap in this delivery.",
+  "evidence": {
+    "delegation_ref": "01a2757d-d272-74c5-ba5e-0c063c799f5b",
+    "manifest": "acceptance/programme/T8.toml",
+    "receipt": "docs/evidence/rework/T8.json",
+    "resolver_suite": "crates/store/tests/lesson.rs",
+    "sha": "4115873f465ccc028e97ad9a0646d44067b5fc93",
+    "start_suite": "migrations/0069_lesson_lifecycle.sql",
+    "suite": "crates/actions/tests/lessons.rs",
+    "repoint": {
+      "manifest": "acceptance/programme/T8.toml",
+      "note": "re-recorded on the re-issued live delivery contract under the re-authored standing delegation after the 2026-12 re-authoring superseded and unpublished 01a1ff1f-e4ba-72dc-9c1a-13049933cf14",
+      "reason": "architecture.reviews_record refuses a second review on the same (project, contract); the live delivery contract was re-issued as NEW_CONTRACT superseding 01a23ac4-2b86-7036-9137-19571e6947a5 so the review cites the published replacement",
+      "source_contract_id": "01a23ac4-2b86-7036-9137-19571e6947a5",
+      "source_review_id": "01a23ac4-3d5a-70d5-81a1-416135d625e9",
+      "superseded_delegation_ref": "01a1ff1f-e4ba-72dc-9c1a-13049933cf14"
+    }
+  },
+  "outcome": null,
+  "delegation_ref": "01a2757d-d272-74c5-ba5e-0c063c799f5b"
+}
