@@ -2,12 +2,12 @@
 key = "S06c"
 name = "MCP tasks — a long-running project asks for input"
 gate = "At the end, an MCP client that declares `io.modelcontextprotocol/tasks` calls `projects.execute`, receives `resultType:\"task\"`, polls `tasks/get` through a project that waits on an approval, answers it with `tasks/update`, and reads a terminal result — with no Python service in the path and no new table."
-gate_checks = ["S06c-project", "S06c-baseline", "S06c-charter", "S06c-closure-outputs", "S06c-contract", "S06c-review", "S06c-closure-gate", "S06c-waivers", "S06c-pi-cadence", "S06c-pi-plan", "S06c-pi-objectives", "S06c-wsjf", "S06c-demo-credits", "S06c-lessons", "S06c-product", "S06c-artefact-standard", "S06c-rework"]
+gate_checks = ["S06c-project", "S06c-baseline", "S06c-charter", "S06c-closure-outputs", "S06c-contract", "S06c-review", "S06c-closure-gate", "S06c-waivers", "S06c-pi-cadence", "S06c-pi-plan", "S06c-pi-objectives", "S06c-wsjf", "S06c-demo-credits", "S06c-lessons", "S06c-product", "S06c-artefact-standard", "S06c-rework", "S06c-mcp-tasks-gate"]
 [[check]]
 id = "S06c-project"
 check = "project"
 severity = "P0"
-description = "S06c is closed"
+description = "S06c's live project row is recorded; it is closed only when the measured acceptance is green"
 
 [[check]]
 id = "S06c-baseline"
@@ -115,3 +115,10 @@ id = "S06c-rework"
 check = "rework_resolution"
 severity = "P0"
 description = "no unresolved P0/P1 rework package remains for the project"
+
+[[check]]
+id = "S06c-mcp-tasks-gate"
+kind = "command"
+severity = "P0"
+description = "the named tests exercise the declared gate clause by clause: an MCP client that declares `io.modelcontextprotocol/tasks` calls `projects.execute`, receives `resultType:\"task\"`, polls `tasks/get` through a project that waits on an approval, answers it with `tasks/update`, and reads a terminal result — with no Python service in the path and no new table"
+command = "python3 -I scripts/check-s06c-mcp-tasks-gate.py --self-test"
