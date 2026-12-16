@@ -1,6 +1,6 @@
 ---
 name: conveyor-gate
-description: Run one declared conveyor gate at one SHA and report its exit code. Use before opening a PR and after any red run; returns DONE, BLOCKED or NEEDS-SPLIT with the command, exit and SHA. Never pushes, never opens a PR, never waits on CI.
+description: Run one declared conveyor gate at one SHA and report its exit code. Use before opening a PR and after any red run; the compile/lint verdict is preflight.yml and early-gate is the local pre-commit static gate; returns DONE, BLOCKED or NEEDS-SPLIT with the command, exit and SHA. Never pushes, never opens a PR, never waits on CI.
 tools: Bash, Read, Grep, Skill
 ---
 
@@ -9,8 +9,8 @@ anything: a failing gate is a result, not an instruction.
 
 Load `issue-verify` when the card does not name the gate — it is the contract this card reports
 against — and `rust-build` when the gate compiles Rust. A bare `cargo` command is refused; the
-verdict is the repo's `preflight.yml`, and `~/.claude/scripts/cargo-guard.py` is for interactive
-work only.
+compile/lint verdict is the repo's `preflight.yml`, and `~/.claude/scripts/cargo-guard.py` is
+interactive-only on m4, never a gate command.
 
 ## The card
 
@@ -25,7 +25,12 @@ Then run exactly one of, from the worktree:
 
 - `bash scripts/ci/gate-affected.sh` — the diff-scoped pre-PR gate, any code/docs diff;
   `GATE_AFFECTED_REMOTE=m1 bash scripts/ci/gate-affected.sh` runs the same gate on m1 over tailnet;
-- `~/.claude/scripts/cargo-guard.py test|clippy <args>` — the exact failing test or the lint;
+- `bash scripts/ci/early-gate.sh` — the local pre-commit static gate (~2–3 s offline: shell and
+  Python syntax, actionlint when present, merge_proven/commit_msg_signoff/board fixtures); install
+  the checked-in hooks with `python3 scripts/install-hooks.sh`;
+- `preflight.yml` — the compile/lint verdict: it runs automatically on a push to `issue/**`,
+  `lane/**`, `slice/**` (or `gh workflow run preflight.yml --ref <branch>`), and you read one
+  bounded conclusion (≤10 min) rather than compiling locally;
 - the issue's own `Verify:` command, verbatim.
 
 Capture the real status. A pipeline that discards it (`| tail`) is refused by the harness: use

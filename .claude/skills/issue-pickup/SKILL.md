@@ -89,6 +89,9 @@ python3 scripts/ci/board.py --repo <owner/name> --dor N  # Programme + INVEST/Do
   row, a DoD with no row for a scenario — → post the exact gaps as a comment and do not create a
   branch. Fix the body yourself if you are its author.
 
+The first push's `preflight.yml` run is the compile loop, not a PR verdict — do not wait on it
+before continuing the work.
+
 ### Claim
 
 ```bash
@@ -103,9 +106,13 @@ gh issue comment N --body 'Claimed. Branch `issue/N-<slug>` at `<sha>`.'
 ```
 
 - `--signoff` is not optional: `ci-public.yml` runs DCO 1.1 over every non-merge commit in the PR
-  (`git rev-list --no-merges`), and `dco` is a required context. An unsigned marker fails the whole
-  PR before a reviewer sees it — measured on conveyor#2022, whose claim commit was the only one
-  missing the trailer.
+  (`git rev-list --no-merges`) as step `id: dco` inside the `policy` job; it reaches the required
+  `checks` context through `policy`, not as a standalone required context. An unsigned marker reds
+  `policy` and therefore `checks`, failing the whole PR before a reviewer sees it — measured on
+  conveyor#2022, whose claim commit was the only one missing the trailer.
+- The claim-branch push (`issue/N-<slug>`) also triggers `preflight.yml` automatically (its `push`
+  covers `issue/**`): that is the free compile/lint loop, not a required status and not the PR
+  suite (`ci-public.yml` runs on `pull_request`, `merge_group` and `push: main`).
 - The readiness verdict is read first: `--claim-check` refuses an unready unit with its gaps
   before it looks at the cap, and `.claude/hooks/block-unready-claim.py` denies the branch
   creation itself. Repair with `python3 scripts/ci/ready_repair.py --repo <owner/name> --issue N`

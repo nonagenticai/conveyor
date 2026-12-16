@@ -59,8 +59,10 @@ acceptance criteria and definition of done — and links the report rather than 
 
 1. Fork the repository and branch from upstream `main` as `issue/<n>-<slug>`.
 2. Sign off every commit with `git commit -s`, certifying the Developer Certificate of Origin 1.1
-   (DCO, <https://developercertificate.org/>). The `dco` check fails a pull request whose commits
-   carry no `Signed-off-by:` trailer and names the offending commit.
+   (DCO, <https://developercertificate.org/>). CI runs DCO as step `id: dco` inside the `policy`
+   job (reported through the required `checks` aggregate, not as a standalone required context);
+   it fails a pull request whose commits carry no `Signed-off-by:` trailer and names the offending
+   commit.
 3. Run the local gate before opening the pull request.
 4. Open the pull request against `main`; the head is `issue/<n>-<slug>` (from a fork,
    `<you>:issue/<n>-<slug>`). Required checks and a maintainer review gate the merge.
@@ -71,27 +73,40 @@ acceptance criteria and definition of done — and links the report rather than 
 
 ## The local gate
 
-Run the same checks CI runs (the `checks` job in `.github/workflows/ci-public.yml`):
+**Do not compile Rust locally.** The compile/lint verdict is the repository's `preflight.yml`:
+it runs automatically when you push a branch named `issue/**`, `lane/**` or `slice/**`, or you
+dispatch it with `gh workflow run preflight.yml --ref <branch>`. Read its conclusion once with a
+bounded check (≤10 min). It is a free GitHub-hosted compile/lint loop: no required status, no
+test suite.
 
-```sh
-cargo fmt --all -- --check
-cargo clippy --all-targets --locked -- -D warnings
-cargo nextest run --no-tests=fail --color never --locked
-cargo test --doc --locked
-cargo audit
-```
+The diff-scoped pre-PR gate is `bash scripts/ci/gate-affected.sh` — it refuses a branch that does
+not include `origin/main`, runs the design-pack data list and the affected crate checks. The full
+local gate is `scripts/ci/gate.sh`. Both need PostgreSQL 19 and Redis; the wrapper starts
+ephemeral services on random local ports and removes them on exit. On a developer Mac the gate
+can run over tailnet with `GATE_AFFECTED_REMOTE=<ssh-host>` / `GATE_FULL_REMOTE=<ssh-host>`.
+The compile/lint verdict stays `preflight.yml`.
 
-The tests need Postgres 18 and Redis. The `checks` job shows the exact container commands; the
-wrapper `scripts/ci/gate.sh` runs the same commands with an ephemeral Postgres 18 and Redis on
-random local ports, and removes them on exit.
+The checked-in git hooks are optional for a contribution; install them once per clone with
+`python3 scripts/install-hooks.sh` (`core.hooksPath=.githooks`): `.githooks/pre-commit` runs
+`scripts/ci/early-gate.sh` (~2–3 s of offline static checks), `.githooks/commit-msg` requires the
+`Signed-off-by:` trailer, and `.githooks/pre-push` chains any shared pre-push hook.
 
-A docs-only change does not need the Rust suite. CI still runs `secret-scan`, `no-private-refs`,
-`dco`, `lint` and `design-pack`, and creates the Rust and image jobs as skipped. For the design
-pack, six of the `docs/design/scripts/check-*.cjs` checks drive a headless browser
-(`check-architecture`, `check-console`, `check-learning`, `check-studio`, `check-v2`,
-`check-workbench`) and need Playwright. The repository has no root `package.json`, so a fresh
-clone does not have it — run the same pinned install the `design-pack` CI job runs, once per
-checkout:
+CI (`.github/workflows/ci-public.yml`, running on `pull_request`, `merge_group` and `push: main`)
+is tiered: `classify` computes the path gates; `checks-fast` runs the cheap static checks on PR
+and queue; four package-partitioned `checks-shard` legs run the Rust suite on PR and queue;
+`checks-merge` is the queue-only aggregate; `checks` is the required aggregate; `policy` carries
+lint, `dco`, the evidence ratchet and delivery governance; `design-precheck`/`design-pack`,
+`web`/`walk` and `lean-model` are path-gated; `image` and `service-image` skip on `merge_group` by
+design. The compile/lint loop `preflight.yml` is separate and is not a required status.
+
+A docs-only change does not need the Rust suite. CI still runs `secret-scan`, `no-private-refs`
+and `policy` (which carries `dco` and `lint`), runs `design-pack` when the path gate asks, and
+creates `checks`, `image` and `service-image` as skipped (a job-level `if`, never `paths-ignore`),
+so the required contexts still report. For the design pack, six of the
+`docs/design/scripts/check-*.cjs` checks drive a headless browser (`check-architecture`,
+`check-console`, `check-learning`, `check-studio`, `check-v2`, `check-workbench`) and need
+Playwright. The repository has no root `package.json`, so a fresh clone does not have it — run the
+same pinned install the `design-pack` CI job runs, once per checkout:
 
 ```sh
 npm install --no-save --no-package-lock playwright@1.62.1
@@ -108,7 +123,8 @@ checks.
   would rather not be listed; the work still lands.
 - The merge comment names the contributor and the work.
 - Release notes list the pull requests and their authors.
-- We rebase-merge, so the commits you wrote, with your sign-off, stay yours.
+- We merge through the merge queue, which squashes on the latest base; your pull request and
+  your sign-off are credited in the merge commit and in `CONTRIBUTORS.md`.
 
 ## For maintainers: accepting a contribution
 
@@ -129,8 +145,10 @@ the report in place.
 3. Check DCO: every commit's `Signed-off-by:` is the author's. Never sign off for someone else and
    never add a sign-off to their commit.
 4. Check that every check the pull request runs is green, not only the required contexts. A
-   docs-only pull request skips the Rust and image jobs; that is expected. `dco` and `design-pack`
-   are not required contexts, so read them — `design-pack` is what validates a design-pack change.
+   docs-only pull request skips the Rust and image jobs; that is expected. `dco` is a step inside
+   `policy` and reaches `checks` through it (not a standalone required context), and
+   `design-pack` is one of the nine required contexts — read them both; `design-pack` is what
+   validates a design-pack change.
 5. Merge with `gh pr merge <n> --auto` — `main` has a merge queue, so this enqueues the pull
    request and the queue builds it on the latest base. `--squash`/`--delete-branch` are rejected
    while the queue is enabled (the queue squashes; delete the branch after the merge). Confirm
