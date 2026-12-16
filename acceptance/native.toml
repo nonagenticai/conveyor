@@ -32,10 +32,6 @@ name = "service-image"
 conclusion = "success"
 
 [[contexts]]
-name = "lint"
-conclusion = "success"
-
-[[contexts]]
 name = "no-private-refs"
 conclusion = "success"
 
@@ -61,12 +57,12 @@ conclusion = "success"
 name = "walk-gate"
 conclusion = "success"
 
-# `dco` is required by the `main` ruleset but only runs on pull requests, so its check-run's
-# conclusion depends on the ref: `skipped` on a main-push sha (measured 2026-11-24 on f4c2947)
-# and `success` on a PR sha (measured 2026-11-25 on 434aa8fa, the #716 dispatch). Both are the
-# context's real contract; a `failure` is accepted by neither.
+# Branch protection measured 2026-12-15 on `main@fa3f6da2fb`: `lint` no longer runs and now
+# requires `checks-fast`, which is `skipped` on a main-push sha (the shard gate runs on PRs).
+# `dco` is no longer a required context. The authority is the live branch-protection
+# `required_status_checks`, never a stale list: add `checks-fast` and drop the retired rows.
 [[contexts]]
-name = "dco"
+name = "checks-fast"
 conclusions = ["success", "skipped"]
 
 # The deployed surfaces. A 404, a 422 or any 5xx is a refusal, never a pass.

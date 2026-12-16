@@ -148,6 +148,22 @@ pub async fn tick(
             }
         }
     }
+    // #2654 P9 (UF9.1): a project whose earlier handoff recorded a pending start (missing start
+    // process, unready capability, …) claims it "starts once the prerequisite is ready". Retry
+    // those active pending projects through the same one start seam on every tick: a still
+    // missing prerequisite stays pending and a ready one starts exactly one run. A failure is
+    // logged and never fails the cadence pass.
+    match conveyor_actions::board::projects::retry_pending_project_starts(pool, app_key, tenant)
+        .await
+    {
+        Ok(started) if !started.is_empty() => {
+            tracing::info!(runs = started.len(), %tenant, "retried pending project starts");
+        }
+        Ok(_) => {}
+        Err(error) => {
+            tracing::warn!(%error, %tenant, "pending project start retry failed");
+        }
+    }
     Ok(created)
 }
 
