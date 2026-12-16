@@ -298,6 +298,11 @@ pub struct OutputIn {
     /// `18` only; defaults to 18 (the timeline renderer's fixed encoder contract).
     #[serde(default = "default_crf")]
     pub crf: u32,
+    /// The soft subtitle stream's language tag (e.g. `nld`, `nl-NL`): non-empty, at most 64
+    /// characters, ASCII alphanumeric plus `-` and `_`. Forwarded to `media.mux_video` when the
+    /// film carries captions.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub subtitle_language: Option<String>,
 }
 
 impl Default for OutputIn {
@@ -308,6 +313,7 @@ impl Default for OutputIn {
             fps: default_fps(),
             codec: default_codec(),
             crf: default_crf(),
+            subtitle_language: None,
         }
     }
 }
@@ -512,6 +518,19 @@ fn validate_output(output: &OutputIn) -> Result<(), ActionError> {
                 ),
             ));
         }
+    }
+    if let Some(tag) = &output.subtitle_language
+        && (tag.is_empty()
+            || tag.len() > 64
+            || !tag.chars().all(|character| {
+                character.is_ascii_alphanumeric() || matches!(character, '-' | '_')
+            }))
+    {
+        return Err(invalid(
+            "output.subtitle_language",
+            "invalid_value",
+            "must be a non-empty ASCII language tag (letters, digits, '-' or '_') of at most 64 characters",
+        ));
     }
     Ok(())
 }
@@ -1772,18 +1791,14 @@ async fn compose(
             "captions-vtt",
         )
         .await?;
-        let mux_output = invoke_step(
-            pool,
-            ctx,
-            "mux",
-            MUX_VIDEO,
-            json!({
-                "video_document": film_document,
-                "subtitle_document": srt_document,
-                "output_name": FILM_NAME,
-            }),
-        )
-        .await?;
+        let mut mux_input = Map::new();
+        mux_input.insert("video_document".to_owned(), json!(film_document));
+        mux_input.insert("subtitle_document".to_owned(), json!(srt_document));
+        mux_input.insert("output_name".to_owned(), json!(FILM_NAME));
+        if let Some(language) = &output.subtitle_language {
+            mux_input.insert("subtitle_language".to_owned(), json!(language));
+        }
+        let mux_output = invoke_step(pool, ctx, "mux", MUX_VIDEO, Value::Object(mux_input)).await?;
         let mux_job = output_job_id("mux", &mux_output)?;
         wait_for_job(
             pool,

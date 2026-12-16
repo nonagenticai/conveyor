@@ -5,6 +5,7 @@
 
 use conveyor_media::browser::gherkin;
 use conveyor_media::common::config::Config;
+use conveyor_media::common::process;
 use serde_json::json;
 use std::path::PathBuf;
 use std::time::{SystemTime, UNIX_EPOCH};
@@ -18,6 +19,31 @@ fn chrome() -> Option<PathBuf> {
             PathBuf::from("/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"),
         ])
         .find(|candidate| candidate.is_file())
+}
+
+fn ffmpeg_ready() -> bool {
+    process::available("ffmpeg") && process::available("ffprobe")
+}
+
+async fn codec_name(path: &std::path::Path) -> String {
+    let finished = process::run(
+        "ffprobe",
+        &[
+            "-v".to_string(),
+            "error".to_string(),
+            "-select_streams".to_string(),
+            "v:0".to_string(),
+            "-show_entries".to_string(),
+            "stream=codec_name".to_string(),
+            "-of".to_string(),
+            "default=noprint_wrappers=1:nokey=1".to_string(),
+            path.display().to_string(),
+        ],
+    )
+    .await
+    .expect("ffprobe starts");
+    assert!(finished.ok(), "probe {path:?}: {}", finished.tail());
+    String::from_utf8_lossy(&finished.stdout).trim().to_string()
 }
 
 fn scratch(tag: &str) -> Config {
@@ -153,4 +179,325 @@ async fn ambiguous_and_compound_selectors_are_refused() {
         );
         assert!(error.to_string().contains(selector), "{selector}: {error}");
     }
+}
+
+/// @verify=DF-U1.2 — a `video: true` run encodes its captured frames to `video.mp4` (H.264) and
+/// a `marks: true` run aggregates the scenario marks against the feature timeline.
+#[tokio::test]
+async fn a_video_run_encodes_frames_and_aggregates_marks() {
+    if chrome().is_none() || !ffmpeg_ready() {
+        eprintln!("Chrome, ffmpeg or ffprobe missing; skipping the video run");
+        return;
+    }
+    let config = scratch("video-marks");
+    let page = config.work_dir.join("page.html");
+    std::fs::write(
+        &page,
+        r#"<!doctype html>
+<html><head><title>Video fixture</title></head>
+<body><p id="state">ready</p></body></html>
+"#,
+    )
+    .expect("write the video fixture");
+    let target = format!("file://{}", page.display());
+    let feature = format!(
+        "Feature: video and marks\n  Scenario: first\n    Given I open \"{target}\"\n    When I \
+         mark \"done\"\n    Then I expect to see \"ready\"\n  Scenario: second\n    Given I open \
+         \"{target}\"\n    When I mark \"done\"\n    Then I expect to see \"ready\"\n"
+    );
+    let params = json!({
+        "feature": feature,
+        "target_url": target,
+        "timeout_per_test_ms": 60000,
+        "video": true,
+        "marks": true,
+    });
+    let report = gherkin::run(&params, &config)
+        .await
+        .expect("the video run passes");
+    assert_eq!(report["passed"], json!(2), "{report}");
+    assert_eq!(report["failed"], json!(0), "{report}");
+    assert_eq!(report["video"], json!("video.mp4"), "{report}");
+
+    let marks = report["marks"]
+        .as_array()
+        .expect("the report carries top-level marks");
+    assert_eq!(marks.len(), 2, "{report}");
+    for mark in marks {
+        assert_eq!(mark["key"], json!("done"), "{mark}");
+        assert!(mark["scenario"].as_str().is_some(), "{mark}");
+        let at_seconds = mark["at_seconds"].as_f64().expect("at_seconds is a number");
+        assert!(at_seconds.is_finite() && at_seconds >= 0.0, "{mark}");
+    }
+
+    let video = config.out_dir.join("video.mp4");
+    let metadata = std::fs::metadata(&video).expect("video.mp4 is written");
+    assert!(metadata.len() > 0, "video.mp4 is not empty");
+    assert_eq!(codec_name(&video).await, "h264");
+}
+
+const REFUSAL_FEATURE: &str = "Feature: login\n  Scenario: page\n    Then I expect to see \"x\"\n";
+
+fn login_doc(otp: serde_json::Value) -> serde_json::Value {
+    json!({
+        "url": "http://127.0.0.1:1/login",
+        "username": "alice",
+        "password": "SECRET-LOGIN-PASSWORD",
+        "username_selector": "#email",
+        "password_selector": "#password",
+        "submit_selector": "#submit",
+        "otp": otp,
+    })
+}
+
+fn write_login(config: &Config, doc: &serde_json::Value) -> PathBuf {
+    let path = config.work_dir.join("login.json");
+    std::fs::write(&path, doc.to_string()).expect("write the login document");
+    path
+}
+
+/// @verify=DF-U6.1 — a login with a TOTP `otp` block is accepted by the closed login schema (and
+/// its secret never leaks).
+#[tokio::test]
+async fn a_login_with_a_totp_secret_is_accepted_by_the_schema() {
+    let config = scratch("totp-accepted");
+    let secret = "GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ";
+    let doc = login_doc(json!({
+        "otp_selector": "#code",
+        "submit_selector": "#verify",
+        "totp_secret": secret,
+    }));
+    let path = write_login(&config, &doc);
+    let params = json!({
+        "feature": REFUSAL_FEATURE,
+        "target_url": "file:///tmp/page.html",
+        "login": "login.json",
+    });
+    // Without allow_network the http login URL is refused after the login document parsed; an
+    // otp refusal or malformed-login refusal would have come first.
+    let error = gherkin::run(&params, &config)
+        .await
+        .expect_err("the http login URL needs network egress");
+    let message = error.to_string();
+    assert!(message.contains("egress_denied"), "{message}");
+    assert!(!message.contains("login_otp_not_supported"), "{message}");
+    assert!(!message.contains("login_malformed"), "{message}");
+    assert!(
+        !message.contains(secret),
+        "the secret is never echoed: {message}"
+    );
+    assert!(
+        !path.exists(),
+        "the login document is deleted after the read"
+    );
+}
+
+/// @verify=DF-U6.2 — a malformed TOTP secret is refused by field and never echoed.
+#[tokio::test]
+async fn a_malformed_totp_secret_is_refused_by_field_without_echoing_it() {
+    let config = scratch("totp-malformed");
+    let bad = "NOT-BASE32-SECRET-VALUE!!";
+    let doc = login_doc(json!({
+        "otp_selector": "#code",
+        "submit_selector": "#verify",
+        "totp_secret": bad,
+    }));
+    write_login(&config, &doc);
+    let params = json!({
+        "feature": REFUSAL_FEATURE,
+        "target_url": "file:///tmp/page.html",
+        "login": "login.json",
+    });
+    let error = gherkin::run(&params, &config)
+        .await
+        .expect_err("a malformed TOTP secret is refused");
+    let message = error.to_string();
+    assert!(message.contains("login_malformed"), "{message}");
+    assert!(message.contains("login.otp.totp_secret"), "{message}");
+    assert!(
+        !message.contains(bad),
+        "the secret is never echoed: {message}"
+    );
+}
+
+/// @verify=DF-U6.2 — an `otp` block with no `totp_secret` still needs a human answer and is
+/// refused with the existing `login_otp_not_supported` code.
+#[tokio::test]
+async fn an_otp_login_without_a_totp_secret_is_still_refused() {
+    let config = scratch("totp-human");
+    let doc = login_doc(json!({
+        "otp_selector": "#code",
+        "submit_selector": "#verify",
+        "wait_ms": 5000,
+    }));
+    write_login(&config, &doc);
+    let params = json!({
+        "feature": REFUSAL_FEATURE,
+        "target_url": "file:///tmp/page.html",
+        "login": "login.json",
+    });
+    let error = gherkin::run(&params, &config)
+        .await
+        .expect_err("a human-answered OTP is not served by gherkin");
+    assert!(
+        error.to_string().contains("login_otp_not_supported"),
+        "{error}"
+    );
+}
+
+/// @verify=DF-U6.2 — the login `otp` block's closed schema still rejects unknown fields.
+#[tokio::test]
+async fn a_login_otp_with_an_unknown_field_is_refused() {
+    let config = scratch("totp-unknown");
+    let doc = login_doc(json!({
+        "otp_selector": "#code",
+        "submit_selector": "#verify",
+        "totp_secret": "GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ",
+        "pin_length": 6,
+    }));
+    write_login(&config, &doc);
+    let params = json!({
+        "feature": REFUSAL_FEATURE,
+        "target_url": "file:///tmp/page.html",
+        "login": "login.json",
+    });
+    let error = gherkin::run(&params, &config)
+        .await
+        .expect_err("an unknown otp field is refused");
+    let message = error.to_string();
+    assert!(message.contains("login_malformed"), "{message}");
+    assert!(message.contains("pin_length"), "{message}");
+}
+
+/// @verify=DF-U6.3 — the shared TOTP helper matches the RFC 6238 Appendix B SHA-1 vectors.
+#[test]
+fn totp_codes_match_rfc_6238_vectors() {
+    let secret = "GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ";
+    for (unix, expected) in [
+        (59_u64, "287082"),
+        (1_111_111_109, "081804"),
+        (1_111_111_111, "050471"),
+        (1_234_567_890, "005924"),
+        (2_000_000_000, "279037"),
+    ] {
+        let code = conveyor_media::browser::record::totp_code_at(secret, unix)
+            .expect("the RFC test secret decodes");
+        assert_eq!(code, expected, "vector at {unix}");
+    }
+}
+
+const TOTP_LOGIN_PAGE: &str = r#"<!doctype html>
+<html>
+  <head><title>TOTP login fixture</title></head>
+  <body>
+    <div id="root"></div>
+    <script>
+      const root = document.getElementById('root');
+      if (document.cookie.indexOf('session=ok') >= 0) {
+        const ok = document.createElement('div');
+        ok.id = 'authenticated';
+        ok.textContent = 'authenticated';
+        root.appendChild(ok);
+      } else {
+        root.innerHTML =
+          '<input id="email" type="text">' +
+          '<input id="password" type="password">' +
+          '<button id="submit" type="button">Sign in</button>';
+        document.getElementById('submit').addEventListener('click', () => {
+          root.innerHTML =
+            '<input id="otp" type="text">' +
+            '<button id="verify" type="button">Verify</button>' +
+            '<div id="error"></div>';
+          document.getElementById('verify').addEventListener('click', () => {
+            const code = document.getElementById('otp').value.trim();
+            if (/^[0-9]{6}$/.test(code)) {
+              document.cookie = 'session=ok; path=/';
+              location.reload();
+            } else {
+              document.getElementById('error').textContent = 'bad code';
+            }
+          });
+        });
+      }
+    </script>
+  </body>
+</html>
+"#;
+
+fn spawn_page_server(page: &'static str) -> u16 {
+    use std::io::{Read, Write};
+    let listener = std::net::TcpListener::bind("127.0.0.1:0").expect("bind a loopback port");
+    let port = listener.local_addr().expect("the loopback port").port();
+    std::thread::spawn(move || {
+        for stream in listener.incoming() {
+            let Ok(mut stream) = stream else { break };
+            let mut request = [0u8; 2048];
+            let _ = stream.read(&mut request);
+            let response = format!(
+                "HTTP/1.1 200 OK\r\ncontent-type: text/html\r\ncontent-length: {}\r\nconnection: close\r\n\r\n{page}",
+                page.len()
+            );
+            let _ = stream.write_all(response.as_bytes());
+        }
+    });
+    port
+}
+
+/// @verify=DF-U6.3 — a login `otp` block with a TOTP secret answers the challenge at submit
+/// time: the generated 6-digit code is typed into the challenge field, submitted and the
+/// authenticated page is reached, without the secret or code entering the report.
+#[tokio::test]
+async fn a_totp_login_answers_the_challenge_and_lands() {
+    if chrome().is_none() {
+        return;
+    }
+    let port = spawn_page_server(TOTP_LOGIN_PAGE);
+    let config = scratch("totp-login");
+    let url = format!("http://127.0.0.1:{port}/");
+    let secret = "GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ";
+    let login = json!({
+        "url": url,
+        "username": "alice",
+        "password": "SECRET-LOGIN-PASSWORD",
+        "username_selector": "#email",
+        "password_selector": "#password",
+        "submit_selector": "#submit",
+        "success_selector": "#authenticated",
+        "timeout_ms": 15000,
+        "otp": {
+            "otp_selector": "#otp",
+            "submit_selector": "#verify",
+            "totp_secret": secret,
+        },
+    });
+    let path = write_login(&config, &login);
+    let feature = format!(
+        "Feature: totp login\n  Scenario: the session is authenticated\n    Given I open \
+         \"{url}\"\n    Then I expect the page to have a \"#authenticated\" element\n"
+    );
+    let params = json!({
+        "feature": feature,
+        "target_url": url,
+        "allow_network": true,
+        "timeout_per_test_ms": 60000,
+        "login": "login.json",
+    });
+    let report = gherkin::run(&params, &config)
+        .await
+        .expect("the TOTP login completes and the authenticated page is reached");
+    assert_eq!(report["passed"], json!(1), "{report}");
+    assert_eq!(report["failed"], json!(0), "{report}");
+    let rendered = report.to_string();
+    assert!(
+        !rendered.contains(secret),
+        "the report never carries the secret: {rendered}"
+    );
+    assert!(
+        !rendered.contains("SECRET-LOGIN-PASSWORD"),
+        "the report never carries the password: {rendered}"
+    );
+    assert!(
+        !path.exists(),
+        "the login document is deleted after the read"
+    );
 }

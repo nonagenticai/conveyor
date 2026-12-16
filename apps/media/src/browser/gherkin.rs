@@ -67,6 +67,8 @@
 //! | `screenshot_on_failure` | write `<scenario>.png` into `out_dir` when a scenario (still) fails |
 //! | `trace_on_failure` | write `<scenario>.json` — the step list and page URL — when a scenario (still) fails |
 //! | `allow_network` | the deployment's permission to reach `http(s)` URLs |
+//! | `video` | record the run's frames to `<out_dir>/video.mp4` (H.264, yuv420p, faststart) |
+//! | `marks` | add a top-level `marks` array aggregating every scenario's marks against the video timeline |
 //!
 //! A scenario runs its steps in order on one session; the first step that needs the page loads
 //! `target_url`, and a navigation step replaces it. Assertions read **one dump per batch**: the
@@ -82,9 +84,16 @@
 //!
 //! The result document is `{feature, target_url, scenarios, passed, failed, exit_status}`, where
 //! `feature` is the `Feature:` name, `exit_status` is 0 when every scenario passed and 1 otherwise,
-//! and each scenario is `{name, status, steps, duration_ms, trace?}` with each step
+//! and each scenario is `{name, status, steps, duration_ms, trace?, marks?}` with each step
 //! `{text, status, detail}` (`status` is `"passed"` or `"failed"`). `trace` is the trace file's
-//! name and is present only when a failed scenario wrote one.
+//! name and is present only when a failed scenario wrote one; `marks` is present when the
+//! scenario emitted marks. When `video` is true the report also carries `video: "video.mp4"` and
+//! `<out_dir>/video.mp4` holds the encoded run; when `marks` is true the report carries a
+//! top-level `marks` array of `{scenario, key, at_seconds}` against the feature video timeline.
+//!
+//! A login `otp` block with a sealed Base32 `totp_secret` is answered by generating the RFC 6238
+//! code at submit time; an `otp` block without one needs a human answer and is still refused with
+//! [`code::LOGIN_OTP`].
 
 use std::path::{Path, PathBuf};
 use std::process::Stdio;
@@ -128,7 +137,8 @@ pub mod code {
     pub const LOGIN_MALFORMED: &str = "login_malformed";
     /// The login flow could not complete.
     pub const LOGIN_FAILED: &str = "login_failed";
-    /// A login that declares an interactive OTP challenge is refused until U6 wires OTP.
+    /// A login that declares an interactive (human-answered) OTP challenge is refused: this
+    /// runner has no human-answer gate. A TOTP login carrying `otp.totp_secret` is served.
     pub const LOGIN_OTP: &str = "login_otp_not_supported";
 }
 
@@ -149,6 +159,12 @@ const RETRIES_MAX: u64 = 10;
 /// screenshot takes the renderer's default.
 const SCREENSHOT_WIDTH: u32 = 1280;
 const SCREENSHOT_HEIGHT: u32 = 720;
+
+/// The fixed cadence of a recorded feature video: captured stills are expanded into consecutive
+/// frames by their timestamps.
+const VIDEO_FPS: u32 = 10;
+/// The H.264 quality factor for the recorded feature video.
+const VIDEO_CRF: u32 = 23;
 
 /// Execute one Gherkin run.
 pub async fn run(params: &Value, config: &Config) -> Result<Value, CapabilityError> {
@@ -195,10 +211,6 @@ pub async fn run(params: &Value, config: &Config) -> Result<Value, CapabilityErr
         }
     }
 
-    // `video` is accepted and validated; this runner does not encode a video yet. Marks from
-    // `I mark "<key>"` steps are always reported per scenario when present.
-    let _ = (options.video, options.marks);
-
     // The sealed session and login documents are read once, before any browser opens, and their
     // files are deleted on read. Their payloads never enter an error, a log line or the report.
     let session = match options.session.as_deref() {
@@ -223,6 +235,23 @@ pub async fn run(params: &Value, config: &Config) -> Result<Value, CapabilityErr
         check_url("login url", &login.url, options.allow_network, None)?;
     }
 
+    // A video was asked for, so the encoder must be present before any browser work starts; a
+    // run without `video` never requires ffmpeg.
+    if options.video && !process::available("ffmpeg") {
+        return Err(CapabilityError::ToolMissing {
+            tool: "ffmpeg".to_string(),
+            source: std::io::Error::new(
+                std::io::ErrorKind::NotFound,
+                "video output was requested but ffmpeg is not installed",
+            ),
+        });
+    }
+    let mut video = if options.video {
+        Some(VideoRecorder::new(&config.work_dir)?)
+    } else {
+        None
+    };
+
     let browser = Browser::new(config, options.timeout_ms, options.viewport)?;
     std::fs::create_dir_all(&config.out_dir).map_err(|error| {
         CapabilityError::Failed(format!("cannot create {:?}: {error}", config.out_dir))
@@ -236,6 +265,7 @@ pub async fn run(params: &Value, config: &Config) -> Result<Value, CapabilityErr
     }
 
     let mut scenarios = Vec::with_capacity(feature.scenarios.len());
+    let run_started = Instant::now();
     for scenario in &feature.scenarios {
         let mut result = run_with_retries(
             scenario,
@@ -246,6 +276,8 @@ pub async fn run(params: &Value, config: &Config) -> Result<Value, CapabilityErr
             options.retries,
             options.allow_network,
             &config.out_dir,
+            &mut video,
+            run_started,
         )
         .await;
         if result.status == Status::Failed && options.screenshot_on_failure {
@@ -277,13 +309,37 @@ pub async fn run(params: &Value, config: &Config) -> Result<Value, CapabilityErr
         scenarios.push(result);
     }
 
+    let video_name = if let Some(recorder) = video.as_ref() {
+        encode_video(recorder, options.viewport, &config.out_dir).await?;
+        Some("video.mp4".to_string())
+    } else {
+        None
+    };
+    let feature_marks = options.marks.then(|| {
+        scenarios
+            .iter()
+            .flat_map(|scenario| {
+                scenario.marks.iter().map(|mark| FeatureMark {
+                    scenario: scenario.name.clone(),
+                    key: mark.key.clone(),
+                    at_seconds: round_seconds(scenario.run_offset_seconds + mark.at_seconds),
+                })
+            })
+            .collect::<Vec<_>>()
+    });
     let failed_names: Vec<String> = scenarios
         .iter()
         .filter(|scenario| scenario.status == Status::Failed)
         .map(|scenario| scenario.name.clone())
         .collect();
     let failed = failed_names.len();
-    let report = report(&feature.name, &options.target_url, scenarios);
+    let report = report(
+        &feature.name,
+        &options.target_url,
+        scenarios,
+        video_name.as_deref(),
+        feature_marks,
+    );
 
     // The report is the job's durable product; write it before the verdict so even a failed run
     // leaves the per-scenario detail on disk. The runner uploads it on failure too, so the
@@ -309,20 +365,33 @@ pub async fn run(params: &Value, config: &Config) -> Result<Value, CapabilityErr
 }
 
 /// The run's per-scenario report. Pure so the shape is testable without a browser.
-fn report(feature: &str, target_url: &str, scenarios: Vec<ScenarioResult>) -> Value {
+fn report(
+    feature: &str,
+    target_url: &str,
+    scenarios: Vec<ScenarioResult>,
+    video: Option<&str>,
+    marks: Option<Vec<FeatureMark>>,
+) -> Value {
     let passed = scenarios
         .iter()
         .filter(|scenario| scenario.status == Status::Passed)
         .count();
     let failed = scenarios.len() - passed;
-    json!({
+    let mut document = json!({
         "feature": feature,
         "target_url": target_url,
         "scenarios": scenarios,
         "passed": passed,
         "failed": failed,
         "exit_status": if failed == 0 { 0 } else { 1 },
-    })
+    });
+    if let Some(video) = video {
+        document["video"] = json!(video);
+    }
+    if let Some(marks) = marks {
+        document["marks"] = json!(marks);
+    }
+    document
 }
 
 // ── the request ─────────────────────────────────────────────────────────────────────────────
@@ -344,9 +413,9 @@ struct Options {
     login: Option<String>,
     /// The browser viewport; defaults to the documented 1280×720.
     viewport: (u32, u32),
-    /// Reserved output option; accepted and validated, reported by the action.
+    /// Record the run's frames to `<out_dir>/video.mp4` and name it in the report.
     video: bool,
-    /// Request marks from `I mark "<key>"` steps in each scenario report.
+    /// Add a top-level `marks` array aggregating every scenario's marks against the video.
     marks: bool,
 }
 
@@ -1979,12 +2048,199 @@ struct ScenarioResult {
     /// The last URL the scenario loaded, so a failure screenshot shows what the test saw.
     #[serde(skip)]
     last_url: String,
+    /// The scenario attempt's start offset from the feature video start, in seconds.
+    #[serde(skip)]
+    run_offset_seconds: f64,
 }
 
 #[derive(serde::Serialize)]
 struct MarkResult {
     key: String,
     at_seconds: f64,
+}
+
+/// One mark aggregated across the feature run, against the feature video timeline.
+#[derive(serde::Serialize)]
+struct FeatureMark {
+    scenario: String,
+    key: String,
+    at_seconds: f64,
+}
+
+struct CapturedFrame {
+    path: PathBuf,
+    at_seconds: f64,
+}
+
+/// Frames captured during a feature run, plus the work-directory slots for encoding them.
+struct VideoRecorder {
+    frames_dir: PathBuf,
+    sequence_dir: PathBuf,
+    frames: Vec<CapturedFrame>,
+}
+
+impl VideoRecorder {
+    fn new(work_dir: &Path) -> Result<Self, CapabilityError> {
+        let frames_dir = work_dir.join("gherkin-video-frames");
+        let sequence_dir = work_dir.join("gherkin-video-sequence");
+        for dir in [&frames_dir, &sequence_dir] {
+            let _ = std::fs::remove_dir_all(dir);
+            std::fs::create_dir_all(dir).map_err(|error| {
+                CapabilityError::Failed(format!("cannot create {dir:?}: {error}"))
+            })?;
+        }
+        Ok(Self {
+            frames_dir,
+            sequence_dir,
+            frames: Vec::new(),
+        })
+    }
+
+    async fn capture(&mut self, browser: &Browser, shared: &mut Shared, run_started: Instant) {
+        let path = self
+            .frames_dir
+            .join(format!("frame-{:06}.png", self.frames.len()));
+        let outcome = match shared.live(browser).await {
+            Ok(live) => live.session.screenshot(&path).await,
+            Err(error) => Err(error),
+        };
+        match outcome {
+            Ok(()) => self.frames.push(CapturedFrame {
+                path,
+                at_seconds: round_seconds(run_started.elapsed().as_secs_f64()),
+            }),
+            Err(error) => tracing::warn!(
+                path = %path.display(),
+                "a video frame could not be captured: {error}"
+            ),
+        }
+    }
+}
+
+async fn capture_frame(
+    video: &mut Option<VideoRecorder>,
+    browser: &Browser,
+    shared: &mut Shared,
+    run_started: Instant,
+) {
+    if let Some(video) = video.as_mut() {
+        video.capture(browser, shared, run_started).await;
+    }
+}
+
+/// Whether a step can change what the page shows, so its frame is captured before and after.
+fn action_changes_page(action: &Action) -> bool {
+    matches!(
+        action,
+        Action::Open(_)
+            | Action::Click(_)
+            | Action::Type { .. }
+            | Action::Scroll(_)
+            | Action::Hover(_)
+            | Action::Upload { .. }
+            | Action::Select { .. }
+            | Action::SetViewport { .. }
+            | Action::WaitForSelector { .. }
+            | Action::WaitForText { .. }
+    )
+}
+
+/// Expand the captured stills into a fixed-fps frame sequence by their timestamps and encode it.
+async fn encode_video(
+    recorder: &VideoRecorder,
+    viewport: (u32, u32),
+    out_dir: &Path,
+) -> Result<(), CapabilityError> {
+    if recorder.frames.is_empty() {
+        return Err(CapabilityError::Failed(
+            "video was requested but no frames were captured".to_string(),
+        ));
+    }
+    if !process::available("ffmpeg") {
+        return Err(CapabilityError::ToolMissing {
+            tool: "ffmpeg".to_string(),
+            source: std::io::Error::new(
+                std::io::ErrorKind::NotFound,
+                "video output was requested but ffmpeg is not installed",
+            ),
+        });
+    }
+    // Timestamps are relative to the run start, so frame 0 also covers the time before the first
+    // still was taken; the timeline and the aggregated marks share that same zero.
+    let fps = f64::from(VIDEO_FPS);
+    let mut slot = 0u64;
+    for (index, frame) in recorder.frames.iter().enumerate() {
+        let start = ((frame.at_seconds * fps).round() as u64).max(slot);
+        let next_seconds = recorder
+            .frames
+            .get(index + 1)
+            .map(|next| next.at_seconds)
+            .unwrap_or(frame.at_seconds + 1.0 / fps);
+        let end = ((next_seconds * fps).round() as u64).max(start + 1);
+        for _ in start..end {
+            let target = recorder.sequence_dir.join(format!("frame-{slot:05}.png"));
+            std::fs::copy(&frame.path, &target).map_err(|error| {
+                CapabilityError::Failed(format!(
+                    "cannot write the video frame sequence at {target:?}: {error}"
+                ))
+            })?;
+            slot += 1;
+        }
+    }
+    let (width, height) = viewport;
+    let output = out_dir.join("video.mp4");
+    let pattern = recorder.sequence_dir.join("frame-%05d.png");
+    let pattern_text = pattern.display().to_string();
+    let output_text = output.display().to_string();
+    let fps_text = VIDEO_FPS.to_string();
+    let scale = format!("scale={width}:{height},setsar=1");
+    let crf_text = VIDEO_CRF.to_string();
+    let args: Vec<String> = vec![
+        "-y".to_string(),
+        "-hide_banner".to_string(),
+        "-loglevel".to_string(),
+        "error".to_string(),
+        "-framerate".to_string(),
+        fps_text.clone(),
+        "-i".to_string(),
+        pattern_text,
+        "-vf".to_string(),
+        scale,
+        "-r".to_string(),
+        fps_text,
+        "-c:v".to_string(),
+        "libx264".to_string(),
+        "-preset".to_string(),
+        "veryfast".to_string(),
+        "-crf".to_string(),
+        crf_text,
+        "-pix_fmt".to_string(),
+        "yuv420p".to_string(),
+        "-movflags".to_string(),
+        "+faststart".to_string(),
+        output_text,
+    ];
+    let finished = process::run("ffmpeg", &args).await?;
+    if !finished.ok() {
+        return Err(CapabilityError::Failed(format!(
+            "ffmpeg could not encode the feature video {output:?}: {}",
+            finished.tail()
+        )));
+    }
+    let bytes = std::fs::metadata(&output)
+        .map(|meta| meta.len())
+        .unwrap_or(0);
+    if bytes == 0 {
+        return Err(CapabilityError::Failed(format!(
+            "ffmpeg reported success but wrote no video at {output:?}"
+        )));
+    }
+    Ok(())
+}
+
+/// Round a wall-clock value to milliseconds, matching the mark report's precision.
+fn round_seconds(seconds: f64) -> f64 {
+    (seconds * 1000.0).round() / 1000.0
 }
 
 impl ScenarioResult {
@@ -2011,6 +2267,7 @@ impl ScenarioResult {
             trace: None,
             marks: Vec::new(),
             last_url: target_url.to_string(),
+            run_offset_seconds: 0.0,
         }
     }
 }
@@ -2038,11 +2295,14 @@ async fn run_with_retries(
     retries: u64,
     allow_network: bool,
     out_dir: &Path,
+    video: &mut Option<VideoRecorder>,
+    run_started: Instant,
 ) -> ScenarioResult {
     let mut attempt = 0;
     loop {
         // The scenario is the browser run now, so the request's per-test ceiling bounds the whole
         // attempt.
+        let run_offset_seconds = round_seconds(run_started.elapsed().as_secs_f64());
         let result = match tokio::time::timeout(
             browser.timeout,
             run_scenario(
@@ -2053,6 +2313,9 @@ async fn run_with_retries(
                 shared,
                 allow_network,
                 out_dir,
+                video,
+                run_started,
+                run_offset_seconds,
             ),
         )
         .await
@@ -2067,6 +2330,7 @@ async fn run_with_retries(
     }
 }
 
+#[allow(clippy::too_many_arguments)]
 async fn run_scenario(
     scenario: &Scenario,
     background: &[Step],
@@ -2075,6 +2339,9 @@ async fn run_scenario(
     shared: &mut Shared,
     allow_network: bool,
     out_dir: &Path,
+    video: &mut Option<VideoRecorder>,
+    run_started: Instant,
+    run_offset_seconds: f64,
 ) -> ScenarioResult {
     let started = Instant::now();
     let mut steps = Vec::with_capacity(background.len() + scenario.steps.len());
@@ -2083,8 +2350,13 @@ async fn run_scenario(
     let mut variables: poll::Variables = poll::Variables::new();
     let mut last_poll_body: Option<String> = None;
     let mut last_document_body: Option<String> = None;
+    capture_frame(video, browser, shared, run_started).await;
 
     for step in background.iter().chain(scenario.steps.iter()) {
+        let capture_around = video.is_some() && action_changes_page(&step.action);
+        if capture_around {
+            capture_frame(video, browser, shared, run_started).await;
+        }
         let result = match &step.action {
             Action::Open(url) => match crate::browser::poll::interpolate(url, &variables) {
                 Err(error) => StepResult {
@@ -2185,7 +2457,7 @@ async fn run_scenario(
                 interaction(&step.text, format!("found {text:?}"), outcome)
             }
             Action::Mark(key) => {
-                let at_seconds = (started.elapsed().as_secs_f64() * 1000.0).round() / 1000.0;
+                let at_seconds = round_seconds(started.elapsed().as_secs_f64());
                 marks.push(MarkResult {
                     key: key.clone(),
                     at_seconds,
@@ -2353,8 +2625,12 @@ async fn run_scenario(
                 },
             },
         };
+        if capture_around {
+            capture_frame(video, browser, shared, run_started).await;
+        }
         steps.push(result);
     }
+    capture_frame(video, browser, shared, run_started).await;
 
     let failed = steps.iter().any(|step| step.status == Status::Failed);
     ScenarioResult {
@@ -2369,6 +2645,7 @@ async fn run_scenario(
         trace: None,
         marks,
         last_url: page.target_url,
+        run_offset_seconds,
     }
 }
 
@@ -3038,9 +3315,109 @@ fn now_secs() -> i64 {
 
 const LOGIN_DEFAULT_TIMEOUT_MS: u64 = 30_000;
 const LOGIN_MAX_TIMEOUT_MS: u64 = 120_000;
+/// The cap on an `otp.wait_ms` declaration, matching `record_browser`'s login schema.
+const LOGIN_OTP_WAIT_MAX_MS: u64 = 600_000;
+
+/// A validated automated one-time-code challenge. Implements no `Debug`; neither the sealed TOTP
+/// secret nor a generated code ever enters an error, log line or result.
+struct Otp {
+    otp_selector: String,
+    /// `None` when the challenge form submits itself once the code is complete.
+    submit_selector: Option<String>,
+    /// The sealed Base32 RFC 4648 TOTP secret, validated at parse and read at submit time.
+    totp_secret: String,
+}
+
+impl Otp {
+    /// Validate the strict challenge shape and refuse a challenge that needs a human answer.
+    fn parse(value: &Value) -> Result<Self, CapabilityError> {
+        let Some(map) = value.as_object() else {
+            return Err(CapabilityError::refused(
+                code::LOGIN_OTP,
+                "the login declares an interactive otp challenge; media.run_gherkin only answers \
+                 a TOTP challenge carrying otp.totp_secret",
+            ));
+        };
+        for key in map.keys() {
+            if !matches!(
+                key.as_str(),
+                "otp_selector" | "submit_selector" | "wait_ms" | "totp_secret"
+            ) {
+                return Err(LoginDoc::malformed(format!(
+                    "unknown login.otp field {key:?}"
+                )));
+            }
+        }
+        let secret = map.get("totp_secret").filter(|value| !value.is_null());
+        if secret.is_none() {
+            return Err(CapabilityError::refused(
+                code::LOGIN_OTP,
+                "the login declares an interactive otp challenge; media.run_gherkin does not \
+                 answer human-answered otp challenges (supply otp.totp_secret for a TOTP login)",
+            ));
+        }
+        let otp_selector = match map.get("otp_selector") {
+            Some(Value::String(text)) if !text.is_empty() => text.clone(),
+            Some(Value::String(_)) => {
+                return Err(LoginDoc::malformed(
+                    "login.otp.otp_selector must not be empty",
+                ));
+            }
+            None | Some(Value::Null) => {
+                return Err(LoginDoc::malformed("login.otp.otp_selector is required"));
+            }
+            Some(_) => {
+                return Err(LoginDoc::malformed(
+                    "login.otp.otp_selector must be a string",
+                ));
+            }
+        };
+        let submit_selector = match map.get("submit_selector") {
+            None | Some(Value::Null) => None,
+            Some(Value::String(text)) if !text.is_empty() => Some(text.clone()),
+            Some(_) => {
+                return Err(LoginDoc::malformed(
+                    "login.otp.submit_selector must be a non-empty string when present",
+                ));
+            }
+        };
+        let totp_secret = match secret.expect("presence checked above") {
+            Value::String(text) => {
+                // Validate the secret through the shared RFC 4648 base32 decoder; a refusal names
+                // the field and never echoes the value.
+                super::record::totp_code_at(text, 0).map_err(|_| {
+                    LoginDoc::malformed(
+                        "login.otp.totp_secret must be a non-empty RFC 4648 base32 secret",
+                    )
+                })?;
+                text.clone()
+            }
+            _ => {
+                return Err(LoginDoc::malformed(
+                    "login.otp.totp_secret must be a base32 string",
+                ));
+            }
+        };
+        if let Some(wait_ms) = map.get("wait_ms").filter(|value| !value.is_null()) {
+            let valid = wait_ms
+                .as_u64()
+                .is_some_and(|ms| (1..=LOGIN_OTP_WAIT_MAX_MS).contains(&ms));
+            if !valid {
+                return Err(LoginDoc::malformed(format!(
+                    "login.otp.wait_ms must be an integer in [1, {LOGIN_OTP_WAIT_MAX_MS}]"
+                )));
+            }
+        }
+        Ok(Self {
+            otp_selector,
+            submit_selector,
+            totp_secret,
+        })
+    }
+}
 
 /// A validated interactive login: the site, the credentials and the selectors. Implements no
-/// `Debug`; no error, log or result ever prints the username or password.
+/// `Debug`; no error, log or result ever prints the username, password, TOTP secret or code.
 struct LoginDoc {
     url: String,
     username: String,
@@ -3049,6 +3426,7 @@ struct LoginDoc {
     password_selector: String,
     submit_selector: String,
     success_selector: Option<String>,
+    otp: Option<Otp>,
     timeout: Duration,
 }
 
@@ -3102,13 +3480,10 @@ impl LoginDoc {
                 )));
             }
         }
-        if map.get("otp").is_some_and(|otp| !otp.is_null()) {
-            return Err(CapabilityError::refused(
-                code::LOGIN_OTP,
-                "the login declares an interactive otp challenge; media.run_gherkin does not \
-                 answer otp challenges yet",
-            ));
-        }
+        let otp = match map.get("otp").filter(|value| !value.is_null()) {
+            None => None,
+            Some(value) => Some(Otp::parse(value)?),
+        };
         let required = |key: &str| -> Result<String, CapabilityError> {
             match map.get(key) {
                 Some(Value::String(text)) if !text.is_empty() => Ok(text.clone()),
@@ -3156,6 +3531,7 @@ impl LoginDoc {
             password_selector,
             submit_selector,
             success_selector,
+            otp,
             timeout: Duration::from_millis(timeout_ms),
         })
     }
@@ -3175,20 +3551,35 @@ impl LoginDoc {
             .await
             .map_err(login_failed)?;
         let clicked = session.click(&self.submit_selector).await;
+        match &self.otp {
+            Some(otp) => self.answer_totp(session, otp, &clicked).await,
+            None => self.land(session, clicked).await,
+        }
+    }
+
+    /// Wait for the success condition after the password submit.
+    async fn land(
+        &self,
+        session: &mut Session,
+        clicked: Result<(), CapabilityError>,
+    ) -> Result<(), CapabilityError> {
+        let landed = self.wait_landed(session).await;
+        match landed {
+            Ok(()) => Ok(()),
+            Err(error) => Err(login_failed(match clicked {
+                Err(click) => CapabilityError::Failed(format!(
+                    "the submit click reported {click}; the success check then failed: {error}"
+                )),
+                Ok(()) => error,
+            })),
+        }
+    }
+
+    /// Wait for the success condition: the named selector, or (without one) a page that
+    /// navigated off the login URL.
+    async fn wait_landed(&self, session: &mut Session) -> Result<(), CapabilityError> {
         match &self.success_selector {
-            Some(selector) => {
-                let landed = session.wait_for(selector, self.timeout).await;
-                match landed {
-                    Ok(()) => Ok(()),
-                    Err(error) => Err(login_failed(match clicked {
-                        Err(click) => CapabilityError::Failed(format!(
-                            "the submit click reported {click}; the success check then failed: \
-                             {error}"
-                        )),
-                        Ok(()) => error,
-                    })),
-                }
-            }
+            Some(selector) => session.wait_for(selector, self.timeout).await,
             None => {
                 let started = Instant::now();
                 loop {
@@ -3208,6 +3599,70 @@ impl LoginDoc {
                     tokio::time::sleep(Duration::from_millis(100)).await;
                 }
             }
+        }
+    }
+
+    /// The automated TOTP challenge: wait for the challenge field, generate the RFC 6238 code
+    /// from the sealed secret at submit time, enter and submit it, and wait for the landing.
+    ///
+    /// The secret and the generated code live only in this function's stack frame and never enter
+    /// a log line, an error or the result.
+    async fn answer_totp(
+        &self,
+        session: &mut Session,
+        otp: &Otp,
+        clicked: &Result<(), CapabilityError>,
+    ) -> Result<(), CapabilityError> {
+        if let Err(error) = session.wait_for(&otp.otp_selector, self.timeout).await {
+            let detail = match clicked {
+                Err(click) => format!("the submit click reported {click}; "),
+                Ok(()) => String::new(),
+            };
+            return Err(CapabilityError::refused(
+                code::LOGIN_FAILED,
+                format!(
+                    "{detail}the one-time-code challenge did not appear after the password \
+                     submit: {error}"
+                ),
+            ));
+        }
+        let unix_seconds = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .map_err(|_| {
+                CapabilityError::refused(
+                    code::LOGIN_FAILED,
+                    "the system clock is before the Unix epoch; a TOTP code cannot be generated",
+                )
+            })?
+            .as_secs();
+        let code = super::record::totp_code_at(&otp.totp_secret, unix_seconds).map_err(|_| {
+            Self::malformed("login.otp.totp_secret must be a non-empty RFC 4648 base32 secret")
+        })?;
+        session
+            .type_text(&otp.otp_selector, &code)
+            .await
+            .map_err(|error| {
+                CapabilityError::refused(
+                    code::LOGIN_FAILED,
+                    format!("the one-time code could not be entered: {error}"),
+                )
+            })?;
+        let submitted = match &otp.submit_selector {
+            Some(selector) => session.click(selector).await,
+            // The challenge form submits itself once the code is complete.
+            None => Ok(()),
+        };
+        match self.wait_landed(session).await {
+            Ok(()) => Ok(()),
+            Err(error) => Err(CapabilityError::refused(
+                code::LOGIN_FAILED,
+                match submitted {
+                    Err(click) => format!(
+                        "the code submit reported {click}; the success check then failed: {error}"
+                    ),
+                    Ok(()) => format!("the site did not accept the one-time code: {error}"),
+                },
+            )),
         }
     }
 }
@@ -3319,6 +3774,7 @@ mod tests {
             trace: None,
             marks: Vec::new(),
             last_url: String::new(),
+            run_offset_seconds: 0.0,
         }
     }
 
@@ -3331,6 +3787,8 @@ mod tests {
                 completed("passes", Status::Passed),
                 completed("fails", Status::Failed),
             ],
+            None,
+            None,
         );
         assert_eq!(report["feature"], json!("the feature"));
         assert_eq!(report["scenarios"][0]["name"], json!("passes"));

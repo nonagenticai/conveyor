@@ -476,6 +476,124 @@ async fn timing_manifest_records_durations_and_word_rates() {
     assert_eq!(meta["content_type"], json!("application/json"));
 }
 
+/// VOP-3.3 — storyboard alignment accepts a stored `produce.film_storyboard` document
+/// (`scenes[].id` + `duration_ms`) and a stored `produce.film_timeline` document
+/// (`chapters[].key` + `start_seconds`/`end_seconds`), ordering the scenes by the aligned document.
+/// @verify=VOP-3.3
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn storyboard_alignment_accepts_film_storyboard_and_timeline_documents() {
+    let _serial = SERIAL.lock().await;
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    let running = support::Running::start(&pg).await;
+    seal_licence_token(&pg, &seeded).await;
+    let stub = stub_speech_host(vec![2.0, 3.0]).await;
+    support::set_env("CONVEYOR_EXTERNAL_TTS_URL", &stub.base);
+
+    // A stored `produce.film_storyboard` document: scenes keyed by `id`, timed in `duration_ms`.
+    let storyboard_bytes = serde_json::to_vec(&json!({
+        "schema": "conveyor.film_storyboard/1",
+        "brief": "Een korte demo over de planner",
+        "target_duration_ms": 5000,
+        "total_duration_ms": 5000,
+        "scenes": [
+            {"id": "B1", "index": 0, "duration_ms": 2000, "kind": "clip"},
+            {"id": "B2", "index": 1, "duration_ms": 3000, "kind": "slide"},
+        ],
+    }))
+    .expect("storyboard JSON");
+    let storyboard_id = create_document(
+        &running,
+        "storyboard",
+        "application/json",
+        &storyboard_bytes,
+    )
+    .await;
+
+    // Narration arrives in reverse order; alignment follows the storyboard's order.
+    let outcome = conveyor_actions::invoke(
+        &pg.runtime,
+        conveyor_actions::registry(),
+        seeded.tenant,
+        request(
+            &seeded,
+            json!({
+                "film": "demo-film",
+                "storyboard": storyboard_id.clone(),
+                "scenes": [
+                    {"key": "B2", "text": "De tweede scène", "seconds": 3.0},
+                    {"key": "B1", "text": "De eerste scène", "seconds": 2.0},
+                ],
+            }),
+        ),
+    )
+    .await
+    .expect("alignment against a film_storyboard document succeeds");
+    assert_eq!(outcome.status, 200, "{}", outcome.body);
+    let keys: Vec<&str> = outcome.body["output"]["scenes"]
+        .as_array()
+        .expect("the measured scenes")
+        .iter()
+        .map(|scene| scene["key"].as_str().expect("a scene key"))
+        .collect();
+    assert_eq!(keys, ["B1", "B2"], "alignment uses the storyboard order");
+    assert_eq!(stub.hits.load(Ordering::SeqCst), 2);
+
+    // A stored `produce.film_timeline` document: chapters keyed by `key`, timed by the clip
+    // range `start_seconds`..`end_seconds`.
+    let timeline_bytes = serde_json::to_vec(&json!({
+        "schema": "conveyor.film_timeline/1",
+        "storyboard_document": storyboard_id,
+        "chapters": [
+            {
+                "kind": "clip",
+                "key": "B1",
+                "source": "take-1",
+                "start_seconds": 0.0,
+                "end_seconds": 2.0,
+            },
+            {
+                "kind": "clip",
+                "key": "B2",
+                "source": "take-1",
+                "start_seconds": 2.0,
+                "end_seconds": 5.0,
+            },
+        ],
+    }))
+    .expect("timeline JSON");
+    let timeline_id =
+        create_document(&running, "timeline", "application/json", &timeline_bytes).await;
+
+    let outcome = conveyor_actions::invoke(
+        &pg.runtime,
+        conveyor_actions::registry(),
+        seeded.tenant,
+        request(
+            &seeded,
+            json!({
+                "film": "demo-film",
+                "storyboard": timeline_id,
+                "scenes": [
+                    {"key": "B2", "text": "De tweede scène", "seconds": 3.0},
+                    {"key": "B1", "text": "De eerste scène", "seconds": 2.0},
+                ],
+            }),
+        ),
+    )
+    .await
+    .expect("alignment against a film_timeline document succeeds");
+    assert_eq!(outcome.status, 200, "{}", outcome.body);
+    let keys: Vec<&str> = outcome.body["output"]["scenes"]
+        .as_array()
+        .expect("the measured scenes")
+        .iter()
+        .map(|scene| scene["key"].as_str().expect("a scene key"))
+        .collect();
+    assert_eq!(keys, ["B1", "B2"], "alignment uses the timeline order");
+    assert_eq!(stub.hits.load(Ordering::SeqCst), 4);
+}
+
 /// VOP-2.3 — a supplied document that is not a valid WAV is refused by scene key and no timing
 /// document is stored.
 /// @verify=VOP-2.3

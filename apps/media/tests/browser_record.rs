@@ -532,7 +532,7 @@ async fn probe_stream(path: &Path) -> Value {
             "-select_streams",
             "v:0",
             "-show_entries",
-            "stream=codec_name,pix_fmt,width,height,r_frame_rate,avg_frame_rate",
+            "stream=codec_name,pix_fmt,width,height,r_frame_rate,avg_frame_rate,profile",
             "-of",
             "json",
             &out,
@@ -701,6 +701,7 @@ async fn recording_is_h264_mp4_with_marks() {
     let info = probe_stream(&output).await;
     let stream = &info["streams"][0];
     assert_eq!(stream["codec_name"], json!("h264"), "{info}");
+    assert_eq!(stream["profile"], json!("High"), "{info}");
     assert_eq!(stream["pix_fmt"], json!("yuv420p"), "{info}");
     assert_eq!(stream["width"], json!(320), "{info}");
     assert_eq!(stream["height"], json!(240), "{info}");
@@ -749,12 +750,13 @@ async fn capture_options_and_origins_apply() {
     const BOOTSTRAP: &str = "<!doctype html><html><body>bootstrap</body></html>";
     const MAIN: &str = r#"<!doctype html>
 <html><head><meta charset="utf-8">
-<style>html, body { margin: 0; height: 100%; background: #101820; color: #ffffff; }</style></head>
+<style>html, body { margin: 0; min-height: 100%; background: #101820; color: #ffffff; }</style></head>
 <body>
 <div id="origins">pending</div>
 <div id="theme">pending</div>
 <div id="hidden-state">pending</div>
 <div id="banner" class="secret-banner">banner</div>
+<div style="height:2000px"></div>
 <script>
   const seeded = localStorage.getItem('conveyor_origin');
   document.getElementById('origins').textContent =
@@ -794,12 +796,14 @@ async fn capture_options_and_origins_apply() {
     )
     .expect("write the sealed session document");
 
+    let (webhook_port, captured) = spawn_webhook();
     let params = json!({
         "steps": [
             {"kind": "goto", "url": format!("http://127.0.0.1:{port}/app")},
             {"kind": "wait_for_text", "text": "origin-seeded"},
             {"kind": "wait_for_text", "text": "dark-mode"},
             {"kind": "wait_for_text", "text": "banner-hidden"},
+            {"kind": "capture_document", "name": "captured"},
             {"kind": "mark", "key": "ready"},
             {"kind": "screenshot", "name": "ready"}
         ],
@@ -817,7 +821,17 @@ async fn capture_options_and_origins_apply() {
         "timeout_ms": 15000,
         "quality_preset": "high_quality",
         "bypass_csp": true,
-        "hide_selectors": [".secret-banner"]
+        "hide_selectors": [".secret-banner"],
+        "record_clips": true,
+        "clip_dwell_ms": 300,
+        "output_format": "mp4",
+        "webhook_url": format!("http://127.0.0.1:{webhook_port}/hook"),
+        "scroll_config": {
+            "enabled": true,
+            "speed_px_per_second": 2000,
+            "start_delay_seconds": 0,
+            "end_delay_seconds": 0
+        }
     });
     let result = record(&params, &config)
         .await
@@ -829,6 +843,11 @@ async fn capture_options_and_origins_apply() {
         "{result}"
     );
     assert_eq!(result["marks"][0]["key"], json!("ready"), "{result}");
+    assert!(
+        result["final_scroll_y"].as_f64().unwrap_or(0.0) > 0.0,
+        "scroll_config auto-scroll applied: {result}"
+    );
+    assert_eq!(result["scroll_config"]["enabled"], json!(true), "{result}");
     assert_eq!(result["screenshots"], json!(["ready.png"]), "{result}");
     assert!(
         config.out_dir.join("ready.png").is_file(),
@@ -845,6 +864,30 @@ async fn capture_options_and_origins_apply() {
         !config.work_dir.join("opts001.profile").exists(),
         "the profile holding cookies and localStorage is deleted"
     );
+
+    assert_eq!(result["clips"], json!(["ready.mp4"]), "{result}");
+    let clip = config.out_dir.join("ready.mp4");
+    assert!(
+        clip.is_file(),
+        "the named clip was written next to the video"
+    );
+    assert_eq!(probe_size(&clip).await, (320, 240));
+    assert_eq!(codec_name(&clip).await, "h264");
+    let documents = result["documents"].as_array().expect("documents is a list");
+    assert!(
+        documents
+            .iter()
+            .any(|document| document["file"] == json!("captured.html")),
+        "the captured document is reported: {result}"
+    );
+    assert!(
+        config.out_dir.join("captured.html").is_file(),
+        "the captured document was written next to the video"
+    );
+
+    let raw = captured.lock().expect("webhook capture").clone();
+    let delivered = webhook_body(&raw);
+    assert_eq!(delivered["output"], json!("opts001.mp4"), "{delivered}");
 
     let output = config.out_dir.join("opts001.mp4");
     assert!(output.is_file(), "the recording exists at {output:?}");

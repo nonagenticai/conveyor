@@ -10,37 +10,44 @@ audio document instead of synthesising.
 
 - `voices[]` — every voice in id order, each with `id`, `name`, `language` (display group),
   `language_code` (BCP-47), `gender` (`F`/`M`) and `default`;
-- `default` — the one default narrator voice (`af_heart`);
-- `languages` — the supported BCP-47 codes, sorted.
+- `default` — the one default narrator voice (`aiden`);
+- `languages` — the supported BCP-47 codes, sorted (`en-US`, `ja-JP`, `ko-KR`, `zh-CN`).
 
-The catalogue is the Kokoro 82M set (54 voices) mirrored in `conveyor_produce::speech`:
+The catalogue is the Qwen3-TTS CustomVoice checkpoint's nine speakers
+(`mlx-community/Qwen3-TTS-12Hz-1.7B-CustomVoice-4bit`), mirrored in `conveyor_produce::speech`:
 
-| Language | Code | Voice id prefixes |
-|---|---|---|
-| American English | `en-US` | `af_`, `am_` |
-| British English | `en-GB` | `bf_`, `bm_` |
-| Spanish | `es-ES` | `ef_`, `em_` |
-| French | `fr-FR` | `ff_` |
-| Hindi | `hi-IN` | `hf_`, `hm_` |
-| Italian | `it-IT` | `if_`, `im_` |
-| Japanese | `ja-JP` | `jf_`, `jm_` |
-| Portuguese | `pt-BR` | `pf_`, `pm_` |
-| Mandarin Chinese | `zh-CN` | `zf_`, `zm_` |
+| Id | Name | Language group | Code | Gender | Default |
+|---|---|---|---|---|---|
+| `aiden` | Aiden | English | `en-US` | M | yes |
+| `dylan` | Dylan | Beijing dialect | `zh-CN` | M | no |
+| `eric` | Eric | Sichuan dialect | `zh-CN` | M | no |
+| `ono_anna` | Ono Anna | Japanese | `ja-JP` | F | no |
+| `ryan` | Ryan | English | `en-US` | M | no |
+| `serena` | Serena | Mandarin Chinese | `zh-CN` | F | no |
+| `sohee` | Sohee | Korean | `ko-KR` | F | no |
+| `uncle_fu` | Uncle Fu | Mandarin Chinese | `zh-CN` | M | no |
+| `vivian` | Vivian | Mandarin Chinese | `zh-CN` | F | no |
 
-Voices outside `VOICE_IDS` are not accepted by the host; `speech.voices` is the served list.
+The dialect speakers report `zh-CN` as their BCP-47 code while keeping their dialect as the
+display language group. The legacy Kokoro id `af_heart` is mapped to `aiden` by the TTS host;
+no other Kokoro id is accepted, and voices outside `VOICE_IDS` are not part of the served
+catalogue.
 
 ## Language-aware `produce.speech`
 
-`produce.speech` accepts an optional `language` member (BCP-47, e.g. `en-US`, `en-GB`, `nl-NL`).
+`produce.speech` accepts an optional `language` member (BCP-47, e.g. `en-US`, `ja-JP`, `nl-NL`).
 `crates/actions/src/integrations/audio.rs` exposes `plan_speech` and `speech_request_body`:
 
-- no `language`: the request is unchanged (the host's default voice applies);
-- a supported language: the canonical code is passed through and, when `voice` is absent, a voice
-  for that language is selected (for example `en-GB` selects a `bf_*` British voice; bare `en`
-  selects the default `af_heart` / `en-US`);
-- an explicit `voice` that does not speak the requested language, or a language no configured
-  voice/provider supports (for example `nl-NL` or `nl` on the English Kokoro catalogue): the call
-  fails fast with the typed `422 voice_language_unsupported` before any synthesis HTTP call.
+- no `language`: the request keeps the caller's own voice fields unchanged (the host's default
+  voice applies);
+- a supported catalogue language: the canonical code is passed through and, when `voice` is
+  absent, a voice for that language is selected — `en`/`en-US` selects `aiden`, `ja`/`ja-JP`
+  selects `ono_anna`, `ko`/`ko-KR` selects `sohee`, and `zh`/`zh-CN` selects `dylan` (the first
+  Chinese speaker in id order);
+- an explicit `voice` whose own language does not match the requested language, or a language
+  no configured voice/provider supports (for example `nl-NL`, `nl` or `de-DE` on the Qwen
+  catalogue): the call fails fast with the typed `422 voice_language_unsupported` before any
+  synthesis HTTP call.
 
 The licence gate is unchanged: a tenant must seal `licence.token` and the host must admit it.
 
@@ -48,14 +55,20 @@ The licence gate is unchanged: a tenant must seal `licence.token` and the host m
 
 A tenant may point speech at its own provider with `service_endpoint.set` (service `tts`,
 `destination_url` an `https` base URL, optional `credential` sealed as `tts.token`, optional
-closed `settings` `{model, voice}`). The engine resolves the tenant row first, then the
-deployment's default TTS URL. A multilingual provider endpoint registered under `tts` receives
-the request's `language` member; the Kokoro catalogue above is the default provider's contract.
-A Dutch provider can be registered the same way once it serves `/api/tts/synthesize`.
+closed `settings` `{model, voice, language}`). The engine resolves the tenant row first, then
+the deployment's default TTS URL (`CONVEYOR_EXTERNAL_TTS_URL`).
+
+A provider registration may declare the language it serves in `settings.language` (for example
+`"nl-NL"`) alongside `settings.voice`. With that configured, `produce.speech` accepts a request
+for that language and sends the configured voice and requested language to that endpoint; a
+requested language that does not match the configured provider language (or a provider without a
+configured language whose voice cannot speak it) is refused `422 voice_language_unsupported`
+before synthesis. The Qwen3-TTS catalogue above is the default provider's contract.
 
 ## Supplied-audio narration
 
-`produce.walkthrough` accepts either synthesised narration or a supplied WAV:
+`produce.walkthrough`, `produce.demo_film` and the VO pack accept either synthesised narration or
+a supplied audio document (`audio_document`) in place of `text`:
 
 ```json
 {

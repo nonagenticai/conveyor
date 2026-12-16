@@ -125,10 +125,11 @@ authority: a direct HTTP or MCP call is refused `403 internal_action`. The opera
 published workflow whose `action` node dispatches the composer, triggered with
 `workflow_runs.start`.
 
-When the login declares a one-time-code challenge, the composer needs the `gate` parent the
-approval hangs on: pass exactly one of `gate.project_id` or `gate.card_id`. An OTP login without
-`gate` is refused (`gate`/`missing`), and a `gate` on a login with no OTP challenge is refused
-too.
+When `produce.walkthrough`'s `login` declares a one-time-code challenge, its `input_template`
+needs the `gate` parent the approval hangs on (as in the example below): pass exactly one of
+`gate.project_id` or `gate.card_id`. An OTP login without `gate` is refused (`gate`/`missing`),
+and a `gate` on a login with no OTP challenge is refused too. `produce.demo_film` has no `gate`
+or login member of its own; its input is closed over `chapters`, `deck` and `output`.
 
 Create the draft workflow, publish it, then start a run:
 
@@ -189,7 +190,10 @@ curl -sS -X POST "$BASE/api/actions/workflow_runs.start/invocations" \
 ```
 
 For a composed film, use the same workflow shape with `"action": "produce.demo_film"` and an
-`input_template` carrying the `chapters`, `deck` and `output` document:
+`input_template` carrying the `chapters`, `deck` and `output` document. `produce.demo_film`'s
+input is closed (`DemoFilmIn` accepts only `chapters`, `deck` and `output`); `gate` is the
+surrounding workflow / `produce.walkthrough` OTP path's member and is not accepted by this
+action:
 
 ```json
 {
@@ -197,24 +201,47 @@ For a composed film, use the same workflow shape with `"action": "produce.demo_f
   "kind": "action",
   "action": "produce.demo_film",
   "input_template": {
-    "gate": {"card_id": "{{ run.inputs.card_id }}"},
     "chapters": [
-      {"kind": "slide", "seconds": 4, "narration": {"text": "Welcome", "language": "nl-NL"}},
-      {"kind": "clip", "source": "{{ run.inputs.clip_document }}", "seconds": 30},
-      {"kind": "slide", "seconds": 5, "narration": {"text": "Bedankt"}}
+      {
+        "kind": "slide",
+        "source": "Intro",
+        "seconds": 4,
+        "narration": {"text": "Welcome", "language": "en-US"}
+      },
+      {
+        "kind": "clip",
+        "source": "{{ run.inputs.clip_document }}",
+        "seconds": 30
+      },
+      {
+        "kind": "slide",
+        "source": "Outro",
+        "seconds": 5,
+        "narration": {"text": "Thanks for watching", "language": "en-US"}
+      }
     ],
-    "deck": {"title": "Demo", "slides": []},
+    "deck": {
+      "title": "Demo",
+      "slides": [
+        {"layout": "title", "title": "Intro"},
+        {"layout": "bullets", "title": "Outro", "bullets": ["Thanks for watching"]}
+      ]
+    },
     "output": {"width": 1920, "height": 1080, "fps": 30}
   }
 }
 ```
 
-Include the same `gate` parent whenever any chapter's login declares a one-time-code challenge;
-`gate` is optional only when no OTP challenge is declared, and exactly one of `project_id` or
-`card_id` is required when it is present. The `project_id` at the top level of the
-`workflow_runs.start` input is the run's project parent and is separate from the composer's
-`gate.project_id` (which binds the approval gate). The exact chapter fields are in the action's
-input schema (OpenAPI operation or authenticated manifest).
+A slide chapter's `source` names a slide in `deck.slides` by exact title or 0-based index, so a
+deck carrying at least one slide is required whenever a slide chapter is used (`image` slides are
+emitted in the standalone deck only and cannot be film chapters). A `clip` (or `still`) chapter's
+`source` is a stored document id; a clip document must be `video/mp4`, `video/quicktime` or
+`video/webm`. `output.codec` (`h264`) and `output.crf` (`18`) are fixed encoder-contract
+defaults and may be omitted. The exact chapter fields (`source`, `seconds`, `narration`,
+`captions`, `marks`, `trim`, `animation`, `transition`) are in the action's input schema
+(OpenAPI operation or authenticated manifest). The `project_id` at the top level of the
+`workflow_runs.start` input is the run's project parent and is separate from any
+`gate.project_id` an OTP-bearing `produce.walkthrough` node uses.
 
 ## Licensing
 

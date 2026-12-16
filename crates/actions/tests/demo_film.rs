@@ -538,7 +538,12 @@ async fn narration_subtitles_and_marks_align() {
                     "title": "Narration deck",
                     "slides": [{"layout": "title", "title": "Welcome"}],
                 },
-                "output": {"width": 1280, "height": 720, "fps": 30},
+                "output": {
+                    "width": 1280,
+                    "height": 720,
+                    "fps": 30,
+                    "subtitle_language": "nld",
+                },
             }),
         ),
     )
@@ -710,6 +715,11 @@ async fn narration_subtitles_and_marks_align() {
         json!("inputs/subtitles.srt")
     );
     assert_eq!(mux_job.2["params"]["name"], json!("demo-film.mp4"));
+    assert_eq!(
+        mux_job.2["params"]["subtitle_language"],
+        json!("nld"),
+        "{mux_job:?}"
+    );
     assert!(
         mux_job.2["params"].get("audio_url").is_none(),
         "the rendered film's audio track is kept: {}",

@@ -92,7 +92,7 @@ const STEPS: [(&str, &str, &[&str], &str); 8] = [
     ("deck", "decks.render", &["deck", "format"], "deck.pptx"),
     (
         "package_manifest",
-        "produce.film_package",
+        "produce.package",
         &["documents"],
         "package-manifest.json",
     ),

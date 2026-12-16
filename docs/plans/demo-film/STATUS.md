@@ -35,3 +35,24 @@ Branch: `issue/2711-demo-film` · Worktree: `.worktrees/issue-2711` · Plan: [PL
 
 - (empty — add date-stamped notes for cross-slice needs, claim changes, or measured deviations
   from the report)
+
+## INT3 gap closure (2026-12-16)
+
+Fixes landed in this pass for the report's P0/P1 gaps:
+
+- `film_plan` target.
+- `vo_pack` real storyboard/timeline shapes.
+- `media.mux_video` subtitle language, with a real test.
+- H.264 High.
+- Live-step `record_clips`/`capture` documents.
+- Configured TTS provider language.
+- Gherkin video/marks + TOTP.
+- README `produce.demo_film` example and the voice catalogue runbook corrected to the implemented
+  contracts.
+
+Documented deviations / out of scope:
+
+- `demo_video` blueprint not edited: issue #2711's open-question default; the M5T flow units own
+  blueprints and seed.
+- #2748's assembly procedure is published by its test through `procedures.*` per #2748's scope.
+- Selector corpus and browser pass are runner job artefacts declared by `media.verify_selectors`.

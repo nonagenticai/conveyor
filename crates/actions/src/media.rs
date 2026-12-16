@@ -537,20 +537,54 @@ fn declared_outputs(kind: &str, params: &Value) -> Vec<Declared> {
                 name,
                 content_type: "video/mp4",
             }];
+            let record_clips = params
+                .get("record_clips")
+                .and_then(Value::as_bool)
+                .unwrap_or(false);
             if let Some(steps) = params.get("steps").and_then(Value::as_array) {
                 for step in steps {
-                    if step.get("kind").and_then(Value::as_str) == Some("screenshot")
-                        && let Some(raw) = step.get("name").and_then(Value::as_str)
-                    {
-                        let name = if raw.to_ascii_lowercase().ends_with(".png") {
-                            raw.to_owned()
-                        } else {
-                            format!("{raw}.png")
-                        };
-                        declared.push(Declared {
-                            name,
-                            content_type: "image/png",
-                        });
+                    match step.get("kind").and_then(Value::as_str) {
+                        Some("screenshot") => {
+                            if let Some(raw) = step.get("name").and_then(Value::as_str) {
+                                let png_name = if raw.to_ascii_lowercase().ends_with(".png") {
+                                    raw.to_owned()
+                                } else {
+                                    format!("{raw}.png")
+                                };
+                                declared.push(Declared {
+                                    name: png_name,
+                                    content_type: "image/png",
+                                });
+                                if record_clips {
+                                    let stem = if raw.to_ascii_lowercase().ends_with(".png") {
+                                        &raw[..raw.len() - 4]
+                                    } else {
+                                        raw
+                                    };
+                                    declared.push(Declared {
+                                        name: format!("{stem}.mp4"),
+                                        content_type: "video/mp4",
+                                    });
+                                }
+                            }
+                        }
+                        // browser/record.rs (record_live) and browser/gherkin.rs both write a
+                        // `capture_document` step to `<out_dir>/<name>.html` via
+                        // `poll::write_capture` (`capture_file_name`).
+                        Some("capture_document") => {
+                            if let Some(raw) = step.get("name").and_then(Value::as_str) {
+                                let name = if raw.to_ascii_lowercase().ends_with(".html") {
+                                    raw.to_owned()
+                                } else {
+                                    format!("{raw}.html")
+                                };
+                                declared.push(Declared {
+                                    name,
+                                    content_type: "text/html",
+                                });
+                            }
+                        }
+                        _ => {}
                     }
                 }
             }
@@ -559,11 +593,50 @@ fn declared_outputs(kind: &str, params: &Value) -> Vec<Declared> {
         // browser/gherkin.rs writes the per-scenario report to `report.json`; a failing scenario
         // now fails the job, so this fixed file is the run's durable verdict. The per-scenario
         // screenshots/traces stay undeclared: their names are not enumerable up front and they
-        // are optional debug files.
-        RUN_GHERKIN => vec![Declared {
-            name: GHERKIN_REPORT.to_owned(),
-            content_type: "application/json",
-        }],
+        // are optional debug files. When `video` is requested the executor also writes
+        // `video.mp4`, and each `I capture document "<name>"` step writes `<name>.html`.
+        RUN_GHERKIN => {
+            let mut declared = vec![Declared {
+                name: GHERKIN_REPORT.to_owned(),
+                content_type: "application/json",
+            }];
+            if params
+                .get("video")
+                .and_then(Value::as_bool)
+                .unwrap_or(false)
+            {
+                declared.push(Declared {
+                    name: "video.mp4".to_owned(),
+                    content_type: "video/mp4",
+                });
+            }
+            if let Some(feature) = params.get("feature").and_then(Value::as_str) {
+                for line in feature.lines() {
+                    let lowered = line.to_ascii_lowercase();
+                    let mut search_from = 0usize;
+                    while let Some(relative) = lowered[search_from..].find("capture document \"") {
+                        let name_start = search_from + relative + "capture document \"".len();
+                        let Some(close) = lowered[name_start..].find('"') else {
+                            break;
+                        };
+                        let name = &line[name_start..name_start + close];
+                        if !name.is_empty() {
+                            let file = if name.to_ascii_lowercase().ends_with(".html") {
+                                name.to_owned()
+                            } else {
+                                format!("{name}.html")
+                            };
+                            declared.push(Declared {
+                                name: file,
+                                content_type: "text/html",
+                            });
+                        }
+                        search_from = name_start + close + 1;
+                    }
+                }
+            }
+            declared
+        }
         // `verify.command` writes the same per-scenario report for a non-browser command; the
         // kind is registered in `crate::scenario_executor` as the second executor (conveyor#1693).
         crate::verify::VERIFY_COMMAND => vec![Declared {
@@ -3047,10 +3120,14 @@ impl RunGherkinIn {
                 ));
             }
             if login.get("otp").is_some_and(|otp| !otp.is_null()) {
-                return Err(invalid(
-                    "login",
-                    "otp is not supported by media.run_gherkin; drive the challenge with steps",
-                ));
+                let otp = login_otp(Some(login))?;
+                if !otp.is_some_and(otp_declares_totp) {
+                    return Err(invalid(
+                        "login.otp",
+                        "an interactive OTP challenge is not supported by media.run_gherkin; \
+                         declare otp.totp_secret or drive the challenge with steps",
+                    ));
+                }
             }
         }
         if let Some(viewport) = &self.viewport {
@@ -4448,6 +4525,66 @@ mod declared {
             declared_outputs(RECORD_BROWSER, &json!({"part_id": "anim001.mp4"}))[0].name,
             "anim001.mp4",
             "an already-suffixed stem is not doubled"
+        );
+    }
+
+    #[test]
+    fn record_clips_and_capture_documents_declare_their_files() {
+        let declared = declared_outputs(
+            RECORD_BROWSER,
+            &json!({
+                "part_id": "opts001",
+                "record_clips": true,
+                "steps": [
+                    {"kind": "screenshot", "name": "ready"},
+                    {"kind": "screenshot", "name": "done.png"},
+                    {"kind": "capture_document", "name": "captured"},
+                    {"kind": "capture_document", "name": "page.html"},
+                ],
+            }),
+        );
+        let names: Vec<&str> = declared
+            .iter()
+            .map(|declared| declared.name.as_str())
+            .collect();
+        assert_eq!(
+            names,
+            vec![
+                "opts001.mp4",
+                "ready.png",
+                "ready.mp4",
+                "done.png",
+                "done.mp4",
+                "captured.html",
+                "page.html",
+            ]
+        );
+        assert_eq!(declared[2].content_type, "video/mp4");
+        assert_eq!(declared[5].content_type, "text/html");
+        assert_eq!(declared[6].content_type, "text/html");
+    }
+
+    #[test]
+    fn run_gherkin_declares_the_video_and_captured_documents() {
+        let declared = declared_outputs(
+            RUN_GHERKIN,
+            &json!({
+                "video": true,
+                "feature": "Feature: demo\n  Scenario: a\n    Given I goto \"/\"\n    When I Capture Document \"captured\"\n    Then I see \"x\"\n    And I capture document \"page.HTML\"\n",
+            }),
+        );
+        let names: Vec<(&str, &str)> = declared
+            .iter()
+            .map(|declared| (declared.name.as_str(), declared.content_type))
+            .collect();
+        assert_eq!(
+            names,
+            vec![
+                ("report.json", "application/json"),
+                ("video.mp4", "video/mp4"),
+                ("captured.html", "text/html"),
+                ("page.HTML", "text/html"),
+            ]
         );
     }
 

@@ -3,8 +3,6 @@
 
 mod support;
 
-use std::collections::BTreeSet;
-
 use conveyor_auth::Role;
 use conveyor_produce::film_plan::StepState;
 use serde_json::{Value, json};
@@ -19,7 +17,7 @@ const ALL: [&str; 8] = [
     "produce.vo_pack",
     "produce.demo_film",
     "decks.render",
-    "produce.film_package",
+    "produce.package",
 ];
 
 /// The eight step names, in plan order.
@@ -118,7 +116,6 @@ async fn plan_reports_a_step_blocked_by_an_absent_action() {
         .collect();
     assert_eq!(names, STEPS);
 
-    let known: BTreeSet<&str> = conveyor_actions::registry().names().into_iter().collect();
     for (index, step) in steps.iter().enumerate() {
         let action = step["action"].as_str().expect("a step action");
         assert_eq!(action, ALL[index], "step {} action", STEPS[index]);
@@ -134,24 +131,11 @@ async fn plan_reports_a_step_blocked_by_an_absent_action() {
             "step {} names its planned output",
             STEPS[index]
         );
-        if known.contains(action) {
-            assert_eq!(
-                step["state"], "ready",
-                "registered action {action} is ready: {step}"
-            );
-            assert!(step.get("blocked_by").is_none(), "{step}");
-        } else {
-            assert_eq!(
-                step["state"], "blocked",
-                "absent action {action} is blocked: {step}"
-            );
-            assert_eq!(step["blocked_by"], action, "{step}");
-            assert!(
-                step["detail"]
-                    .as_str()
-                    .is_some_and(|detail| detail.contains(action)),
-                "the blocked step names {action}: {step}"
-            );
-        }
+        assert_eq!(
+            step["state"], "ready",
+            "every registered action {action} is ready: {step}"
+        );
+        assert!(step.get("blocked_by").is_none(), "{step}");
+        assert!(step.get("detail").is_none(), "{step}");
     }
 }

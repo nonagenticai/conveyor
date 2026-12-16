@@ -179,17 +179,24 @@ fn wav_seconds(bytes: &[u8]) -> Option<f64> {
 
 /// Parse a storyboard or timeline document into its scene keys and seconds.
 ///
-/// The document is JSON with a `scenes` array of `{"key", "seconds"}` (a bare array of the same
-/// entries is accepted too); each key is non-empty and unique and each seconds value is positive.
+/// The document is JSON carrying a `scenes` array (the `produce.film_storyboard` document), a
+/// `chapters` array (the `produce.film_timeline` document) or a bare array of entries. Each
+/// entry's key is its `key`, `scene_key` or `id` (non-empty, unique); its seconds come from
+/// `seconds`, else `duration_seconds`, else `duration_ms / 1000`, else the difference of
+/// `end_seconds` and `start_seconds` when both are present, and must be positive and finite.
 fn parse_storyboard(bytes: &[u8]) -> Result<Vec<pure::StoryboardScene>, String> {
     let value: Value = serde_json::from_slice(bytes)
         .map_err(|error| format!("storyboard is not JSON: {error}"))?;
     let entries = if let Some(scenes) = value.get("scenes").and_then(Value::as_array) {
         scenes
+    } else if let Some(chapters) = value.get("chapters").and_then(Value::as_array) {
+        chapters
     } else if let Some(scenes) = value.as_array() {
         scenes
     } else {
-        return Err("storyboard must carry a `scenes` array of `{key, seconds}`".to_owned());
+        return Err(
+            "storyboard must carry a `scenes` or `chapters` array of `{key, seconds}`".to_owned(),
+        );
     };
     if entries.is_empty() {
         return Err("storyboard carries no scenes".to_owned());
@@ -200,6 +207,7 @@ fn parse_storyboard(bytes: &[u8]) -> Result<Vec<pure::StoryboardScene>, String> 
         let key = entry
             .get("key")
             .or_else(|| entry.get("scene_key"))
+            .or_else(|| entry.get("id"))
             .and_then(Value::as_str)
             .map(str::trim)
             .filter(|key| !key.is_empty())
@@ -210,6 +218,18 @@ fn parse_storyboard(bytes: &[u8]) -> Result<Vec<pure::StoryboardScene>, String> 
         let seconds = entry
             .get("seconds")
             .and_then(Value::as_f64)
+            .or_else(|| entry.get("duration_seconds").and_then(Value::as_f64))
+            .or_else(|| {
+                entry
+                    .get("duration_ms")
+                    .and_then(Value::as_f64)
+                    .map(|ms| ms / 1000.0)
+            })
+            .or_else(|| {
+                let start = entry.get("start_seconds").and_then(Value::as_f64)?;
+                let end = entry.get("end_seconds").and_then(Value::as_f64)?;
+                Some(end - start)
+            })
             .filter(|seconds| seconds.is_finite() && *seconds > 0.0)
             .ok_or_else(|| format!("storyboard scene {index} ({key}) needs positive `seconds`"))?;
         scenes.push(pure::StoryboardScene {

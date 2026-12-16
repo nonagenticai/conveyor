@@ -15,7 +15,7 @@ const ACTIONS: [&str; 8] = [
     "produce.vo_pack",
     "produce.demo_film",
     "decks.render",
-    "produce.film_package",
+    "produce.package",
 ];
 
 /// The eight step names, in plan order.

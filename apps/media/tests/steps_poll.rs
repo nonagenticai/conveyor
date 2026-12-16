@@ -255,6 +255,7 @@ async fn poll_http_extract_and_capture_document() {
         hide_selectors: Vec::new(),
         out_dir: out_dir.clone(),
         frames_dir: frames_dir.clone(),
+        scroll: None,
     };
     let outcome = steps::execute_scripted(&mut session, None, &parsed, &options).await;
     let _ = child.kill().await;

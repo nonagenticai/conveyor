@@ -1064,6 +1064,13 @@ pub fn screenshot_file_name(name: &str) -> String {
     }
 }
 
+/// One auto-scroll timeline the live step capture applies while frames are taken.
+#[derive(Debug, Clone)]
+pub struct AutoScroll {
+    pub speed_px_per_second: f64,
+    pub start_delay_ms: u64,
+}
+
 /// The runtime knobs the step execution loop honours.
 #[derive(Debug, Clone)]
 pub struct LiveOptions {
@@ -1080,6 +1087,7 @@ pub struct LiveOptions {
     pub hide_selectors: Vec<String>,
     pub out_dir: PathBuf,
     pub frames_dir: PathBuf,
+    pub scroll: Option<AutoScroll>,
 }
 
 /// One chapter mark emitted by a `mark` step.
@@ -1108,6 +1116,8 @@ pub struct LiveOutcome {
     pub variables: poll::Variables,
     /// The URL the browser ended on, when a page was loaded.
     pub final_url: Option<String>,
+    /// The last scroll offset the auto-scroll timeline reached (0 when none was configured).
+    pub scroll_y: f64,
 }
 
 /// Configure the page session and execute the steps, capturing frames on the wall-clock cadence.
@@ -1121,7 +1131,11 @@ pub async fn execute_scripted(
     if let Some(url) = initial_page {
         session.navigate(url).await?;
     }
-    let mut capture = Capture::new(options.frames_dir.clone(), options.fps);
+    let mut capture = Capture::new(
+        options.frames_dir.clone(),
+        options.fps,
+        options.scroll.clone(),
+    );
     let deadline = capture.started + options.max_duration;
     let mut marks = Vec::new();
     let mut screenshots = Vec::new();
@@ -1355,6 +1369,7 @@ pub async fn execute_scripted(
         documents,
         variables,
         final_url,
+        scroll_y: capture.scroll_y,
     })
 }
 
@@ -1415,15 +1430,19 @@ struct Capture {
     fps: u32,
     started: Instant,
     next_index: u64,
+    scroll: Option<AutoScroll>,
+    scroll_y: f64,
 }
 
 impl Capture {
-    fn new(frames_dir: PathBuf, fps: u32) -> Self {
+    fn new(frames_dir: PathBuf, fps: u32, scroll: Option<AutoScroll>) -> Self {
         Self {
             frames_dir,
             fps,
             started: Instant::now(),
             next_index: 0,
+            scroll,
+            scroll_y: 0.0,
         }
     }
 
@@ -1456,6 +1475,23 @@ impl Capture {
     ) -> Result<(), CapabilityError> {
         if Instant::now() > deadline {
             return Err(deadline_error());
+        }
+        if let Some(scroll) = &self.scroll {
+            let elapsed_ms = self.elapsed_seconds() * 1000.0;
+            let start_delay = scroll.start_delay_ms as f64;
+            let y = if elapsed_ms > start_delay {
+                (elapsed_ms - start_delay) / 1000.0 * scroll.speed_px_per_second
+            } else {
+                0.0
+            };
+            let expression = format!(
+                "(function(){{const max=Math.max(0, Math.max(document.documentElement?document.documentElement.scrollHeight:0, document.body?document.body.scrollHeight:0)-window.innerHeight); const y=Math.min({y:.3}, max); window.scrollTo(0, y); return window.scrollY||0;}})()"
+            );
+            if let Value::Number(value) = session.evaluate(&expression, "scroll").await?
+                && let Some(offset) = value.as_f64()
+            {
+                self.scroll_y = offset;
+            }
         }
         let path = self
             .frames_dir

@@ -19,10 +19,11 @@
 //!
 //! ## The input
 //!
-//! `{video_document, audio_document, output_name?}` — two stored, active documents and the one
-//! bare file name the executor will write. The documents ride the job's declared `inputs` map
-//! under fixed work-directory names; the action's parameters reference them as `inputs/<name>`,
-//! never as a path or a URL.
+//! `{video_document, audio_document?, subtitle_document?, subtitle_language?, output_name?}` —
+//! stored, active documents and the one bare file name the executor will write. The documents
+//! ride the job's declared `inputs` map under fixed work-directory names; the action's parameters
+//! reference them as `inputs/<name>`, never as a path or a URL. `subtitle_language` is only valid
+//! with `subtitle_document` and is forwarded to the executor as the soft stream's language tag.
 
 use std::collections::BTreeMap;
 
@@ -78,6 +79,10 @@ pub struct MuxVideoIn {
     /// `mov_text` subtitle stream.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub subtitle_document: Option<Uuid>,
+    /// The subtitle stream's language tag (e.g. `nld`, `nl-NL`): non-empty, at most 64 characters,
+    /// ASCII alphanumeric plus `-` and `_`. Only valid with `subtitle_document`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub subtitle_language: Option<String>,
     /// The output file name; a bare name, at most 128 characters. Defaults to `muxed.mp4`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub output_name: Option<String>,
@@ -105,6 +110,26 @@ impl MuxVideoIn {
     }
 }
 
+/// Check a subtitle language tag: non-empty, at most 64 characters, ASCII alphanumeric plus `-`
+/// and `_`.
+fn validate_subtitle_language(tag: &str) -> Result<(), ActionError> {
+    if tag.is_empty()
+        || tag.len() > 64
+        || !tag
+            .chars()
+            .all(|character| character.is_ascii_alphanumeric() || matches!(character, '-' | '_'))
+    {
+        return Err(ActionError::invalid_input(vec![FieldError {
+            field: "subtitle_language".to_owned(),
+            code: "invalid_value".to_owned(),
+            detail: "must be a non-empty ASCII language tag (letters, digits, '-' or '_') of at \
+                     most 64 characters"
+                .to_owned(),
+        }]));
+    }
+    Ok(())
+}
+
 /// Mux a stored video with its narration.
 #[crate::action(
     name = "media.mux_video",
@@ -129,6 +154,16 @@ async fn media_mux_video(
             code: "one_of".to_owned(),
             detail: "pass at least one of audio_document and subtitle_document".to_owned(),
         }]));
+    }
+    if let Some(tag) = &input.subtitle_language {
+        validate_subtitle_language(tag)?;
+        if input.subtitle_document.is_none() {
+            return Err(ActionError::invalid_input(vec![FieldError {
+                field: "subtitle_language".to_owned(),
+                code: "invalid_value".to_owned(),
+                detail: "subtitle_language requires subtitle_document".to_owned(),
+            }]));
+        }
     }
     let mut documents = BTreeMap::new();
     documents.insert(VIDEO_INPUT.to_owned(), input.video_document);
@@ -183,6 +218,7 @@ async fn media_mux_video(
         documents,
         input.audio_document.is_some(),
         subtitle_input,
+        input.subtitle_language.as_deref(),
     )
     .await
 }
@@ -198,6 +234,7 @@ async fn enqueue_job(
     documents: BTreeMap<String, Uuid>,
     with_audio: bool,
     subtitle_input: Option<&str>,
+    subtitle_language: Option<&str>,
 ) -> Result<MediaJobOut, ActionError> {
     let inputs = declared_inputs(tx, ctx, documents).await?;
     let mut params = json!({
@@ -211,6 +248,9 @@ async fn enqueue_job(
     }
     if let Some(subtitle_input) = subtitle_input {
         params["subtitle_url"] = json!(format!("inputs/{subtitle_input}"));
+        if let Some(language) = subtitle_language {
+            params["subtitle_language"] = json!(language);
+        }
     }
     let outputs = vec![Output {
         name: output_name.to_owned(),

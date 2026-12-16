@@ -401,6 +401,14 @@ pub async fn record(params: &Value, config: &Config) -> Result<Value, Capability
     if let Some((name, _)) = &plan.quality_preset {
         result["quality_preset"] = json!(name);
     }
+    if let Some(scroll) = &plan.scroll {
+        result["scroll_config"] = json!({
+            "enabled": scroll.enabled,
+            "speed_px_per_second": scroll.speed_px_per_second,
+            "start_delay_seconds": scroll.start_delay_ms as f64 / 1000.0,
+            "end_delay_seconds": scroll.end_delay_ms as f64 / 1000.0,
+        });
+    }
     if let Some(selector) = &plan.wait_for_selector {
         result["wait_for_selector"] = json!(selector);
     }
@@ -477,6 +485,14 @@ async fn record_live(
         hide_selectors: plan.hide_selectors.clone(),
         out_dir: config.out_dir.clone(),
         frames_dir: frames_dir.clone(),
+        scroll: plan
+            .scroll
+            .as_ref()
+            .filter(|scroll| scroll.enabled)
+            .map(|scroll| steps::AutoScroll {
+                speed_px_per_second: scroll.speed_px_per_second,
+                start_delay_ms: scroll.start_delay_ms,
+            }),
     };
     let executed =
         steps::execute_scripted(&mut browser, page.as_deref(), &plan.live_steps, &options).await;
@@ -512,6 +528,36 @@ async fn record_live(
         ));
     }
 
+    let mut captures: Vec<Value> = Vec::with_capacity(outcome.screenshots.len());
+    let mut clips: Vec<String> = Vec::new();
+    for png_name in &outcome.screenshots {
+        let stem = png_name
+            .rsplit_once('.')
+            .map(|(stem, _)| stem)
+            .unwrap_or(png_name.as_str());
+        let mut capture = Map::new();
+        capture.insert("capture_id".to_owned(), json!(stem));
+        capture.insert("png".to_owned(), json!(png_name));
+        if plan.record_clips {
+            let clip_name = format!("{stem}.mp4");
+            let png = config.out_dir.join(png_name);
+            let clip = config.out_dir.join(&clip_name);
+            encode_clip(
+                &png,
+                plan.clip_dwell_ms,
+                plan.fps,
+                plan.crf,
+                plan.width,
+                plan.height,
+                &clip,
+            )
+            .await?;
+            capture.insert("clip".to_owned(), json!(clip_name.clone()));
+            clips.push(clip_name);
+        }
+        captures.push(Value::Object(capture));
+    }
+
     let marks: Vec<Value> = outcome.marks.iter().map(steps::Mark::to_json).collect();
     let mut result = json!({
         "status": "completed",
@@ -535,12 +581,32 @@ async fn record_live(
         "slow_mo_ms": plan.slow_mo_ms,
         "post_load_delay_ms": plan.post_load_delay_ms,
         "max_retries": plan.max_retries,
+        "final_scroll_y": outcome.scroll_y,
     });
     if !outcome.screenshots.is_empty() {
         result["screenshots"] = json!(outcome.screenshots);
     }
+    result["captures"] = json!(captures);
+    result["clips"] = json!(clips);
+    if !outcome.documents.is_empty() {
+        result["documents"] = json!(
+            outcome
+                .documents
+                .iter()
+                .map(|document| document.to_json())
+                .collect::<Vec<_>>()
+        );
+    }
     if let Some((name, _)) = &plan.quality_preset {
         result["quality_preset"] = json!(name);
+    }
+    if let Some(scroll) = &plan.scroll {
+        result["scroll_config"] = json!({
+            "enabled": scroll.enabled,
+            "speed_px_per_second": scroll.speed_px_per_second,
+            "start_delay_seconds": scroll.start_delay_ms as f64 / 1000.0,
+            "end_delay_seconds": scroll.end_delay_ms as f64 / 1000.0,
+        });
     }
     if let Some(selector) = &plan.wait_for_selector {
         result["wait_for_selector"] = json!(selector);
@@ -801,6 +867,8 @@ async fn encode_clip(
         &fps_text,
         "-c:v",
         "libx264",
+        "-profile:v",
+        "high",
         "-preset",
         "veryfast",
         "-crf",
@@ -876,6 +944,8 @@ async fn encode_record_frames(
                 &scale,
                 "-c:v",
                 "libx264",
+                "-profile:v",
+                "high",
                 "-preset",
                 "veryfast",
                 "-crf",
