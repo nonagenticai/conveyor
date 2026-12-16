@@ -1,6 +1,6 @@
 //! #2114 — the produce stages run as database-resident procedures.
 //!
-//! The M1 produce family's 25 stage rows (`seed/content-stages.json`, FAB.P2.1) gain their
+//! The M1 produce family and the folded flow stage rows (`seed/content-stages.json`, FAB.P2.1) gain their
 //! executable binding in `seed/content-produce-procedures.json`: each row's steps call the
 //! registered action its conversion target names, and four composed procedures exercise them
 //! through the one run engine (`processes.*` + `process_runs.start` + the `process.step`
@@ -34,7 +34,7 @@ fn text(value: &Value, field: &str) -> String {
         .to_owned()
 }
 
-/// The committed executable binding for the 25 produce-family stage rows.
+/// The committed executable binding for the 116 produce-family and folded flow stage rows.
 fn content() -> Value {
     let root = env!("CARGO_MANIFEST_DIR");
     let path = format!("{root}/../../seed/content-produce-procedures.json");

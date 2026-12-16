@@ -174,11 +174,15 @@ pub struct KnowledgeBinding {
     pub min_score: Option<f64>,
 }
 
-/// One `schedules.upsert` call.
+/// One `schedules.upsert` call. A schedule is identified by `(tenant, kind, name)`; `name`
+/// distinguishes several schedules of the same kind and defaults to `kind` when omitted.
 #[derive(Debug, Deserialize)]
 pub struct ScheduleSpec {
-    /// The job kind (unique per tenant).
+    /// The job kind.
     pub kind: String,
+    /// The schedule name within `kind` (defaults to `kind` when omitted).
+    #[serde(default)]
+    pub name: Option<String>,
     /// A five-field cron expression.
     pub cron: String,
     /// Whether to arm it.
@@ -272,18 +276,16 @@ pub async fn run(
 
     let mut schedules = Vec::new();
     for schedule in &manifest.schedules {
-        caller
-            .call(
-                "schedules.upsert",
-                json!({
-                    "kind": schedule.kind,
-                    "cron": schedule.cron,
-                    "enabled": schedule.enabled,
-                    "payload": schedule.payload,
-                }),
-                None,
-            )
-            .await?;
+        let mut input = json!({
+            "kind": schedule.kind,
+            "cron": schedule.cron,
+            "enabled": schedule.enabled,
+            "payload": schedule.payload,
+        });
+        if let Some(name) = schedule.name.as_deref() {
+            input["name"] = json!(name);
+        }
+        caller.call("schedules.upsert", input, None).await?;
         schedules.push(schedule.kind.clone());
     }
 

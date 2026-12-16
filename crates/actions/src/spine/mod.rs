@@ -5608,10 +5608,44 @@ async fn cadences_plan(
         .map_err(|error| spine_error(error, ctx.action))?;
     // #2609: each project whose backlog card was drafted is a handoff point for the one
     // project-start seam — a pending start begins once when its content is ready, or records the
-    // named pending prerequisite on the project. A non-pending refusal surfaces.
+    // named pending prerequisite on the project. UF8.1: a drafted project's handoff refused by a
+    // start gate (4xx, e.g. `409 blocked_by`) does not roll the plan back; record the refusal as
+    // that project's pending start and continue over the remaining projects. A 5xx fault still
+    // surfaces and rolls the plan back.
     for project_id in &drafted.projects {
-        crate::board::projects::start_project_for_handoff_tx(&mut *tx, ctx.clone(), *project_id)
-            .await?;
+        match crate::board::projects::start_project_for_handoff_tx(
+            &mut *tx,
+            ctx.clone(),
+            *project_id,
+        )
+        .await
+        {
+            Ok(()) => {}
+            Err(error) if (400..500).contains(&error.status) => {
+                let reason = error.code;
+                let detail = error.detail;
+                store::project::set_project_start_meta_tx(
+                    &mut *tx,
+                    ctx.tenant,
+                    *project_id,
+                    serde_json::json!({
+                        "start_state": "pending",
+                        "start_reason": reason,
+                        "start_detail": detail,
+                    }),
+                    false,
+                )
+                .await
+                .map_err(|error| store_error(error, "cadences.plan"))?;
+                tracing::info!(
+                    project_id = %project_id,
+                    reason = %reason,
+                    "cadences.plan: the project's start handoff was refused; recorded a pending \
+                     start"
+                );
+            }
+            Err(error) => return Err(error),
+        }
     }
     let record = store::spine::get_cadence_tx(&mut *tx, ctx.tenant, input.cadence_id)
         .await

@@ -36,6 +36,13 @@ const controlStaleFixture = controlFixture.controlStaleFixture;
     await page.addInitScript(() => {
       window.CONVEYOR_QA_NO_SNAPSHOT = true;
     });
+    // #2495: on a publish branch the data step installs the live `data/snapshot.js` (19.5 MB).
+    // This page asserts the design fixtures (no-snapshot shape, #468), so the live payload is
+    // parsed and thrown away on every navigation; serve an empty script instead so the check
+    // stays inside its 300s surface deadline. A clean checkout has no snapshot.js anyway.
+    await page.route("**/data/snapshot.js", (route) =>
+      route.fulfill({ status: 200, contentType: "application/javascript", body: "" }),
+    );
     // #1568: serve the control snapshot to the page. Registered before the Standards stub so a
     // later wrapper delegates to this one; a test can replace the payload by setting
     // window.__CONTROL_FIXTURE__ in a later init script.
@@ -88,9 +95,12 @@ const controlStaleFixture = controlFixture.controlStaleFixture;
       count++;
       console.log("PASS " + label);
     };
+    let navSeq = 0;
     const nav = async (name, query = "") => {
-      await page.goto(`${base}${query}#${name}`);
-      await page.reload();
+      // A unique query makes goto a full document load. A hash-only goto is a same-document
+      // navigation, and the extra reload loaded the pack twice per nav (110 loads here).
+      navSeq += 1;
+      await page.goto(`${base}${query}${query ? "&" : "?"}__nav=${navSeq}#${name}`);
       await page.waitForSelector("h1");
     };
     const action = async (name, filter = "") =>

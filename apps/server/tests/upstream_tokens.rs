@@ -6,14 +6,28 @@
 
 mod common;
 
+use axum::response::IntoResponse;
 use conveyor_auth::LicenceSyncClient;
 use conveyor_domain::TenantId;
 use conveyor_server::admin::upstream_tokens::{
-    MINTER_NOT_CONFIGURED, TokenSource, UpstreamService, fill,
+    MINTER_NOT_CONFIGURED, MintClients, SESSION_CLIENT_NOT_CONFIGURED, TokenSource,
+    UpstreamService, fill,
 };
 use conveyor_store as store;
 use serde_json::{Value, json};
 use uuid::Uuid;
+
+/// The two licences clients as the callers pass them.
+fn mint_clients<'a>(
+    bundle_minter: Option<&'a LicenceSyncClient>,
+    session_client: Option<&'a LicenceSyncClient>,
+) -> MintClients<'a> {
+    MintClients {
+        bundle_minter,
+        session_client,
+        ..Default::default()
+    }
+}
 
 /// The same fixed test KEK the actions harness seals with (base64 of 32 zero bytes).
 const TEST_KEK: &str = "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=";
@@ -65,7 +79,7 @@ async fn a_byo_token_is_sealed_raw_and_rotated_in_place() {
 
     let first = fill(
         &db.super_pool,
-        None,
+        MintClients::default(),
         "tok-byo",
         UpstreamService::Inference,
         TokenSource::Byo(b"byo-token-one".to_vec()),
@@ -81,7 +95,7 @@ async fn a_byo_token_is_sealed_raw_and_rotated_in_place() {
     // A second fill is a rotation of the same row, not a second secret.
     let second = fill(
         &db.super_pool,
-        None,
+        MintClients::default(),
         "tok-byo",
         UpstreamService::Inference,
         TokenSource::Byo(b"byo-token-two".to_vec()),
@@ -101,23 +115,33 @@ async fn a_byo_token_is_sealed_raw_and_rotated_in_place() {
     assert_eq!(rows, 1, "a name is one secret, rotated in place");
 }
 
-/// A licences stub that answers the declared bundle-token route with one fixed document.
+/// A licences stub that answers the declared bundle-token route with one fixed document and
+/// records every request it sees.
 /// `POST /internal/tenants/{tenant}/bundle-token` is the path `mint_bundle_token` calls
 /// (crates/auth/src/licence.rs); every other method or path is 404, never a catch-all.
-async fn licences_stub() -> String {
+async fn licences_stub() -> (String, std::sync::Arc<std::sync::Mutex<Vec<String>>>) {
+    let seen = std::sync::Arc::new(std::sync::Mutex::new(Vec::<String>::new()));
+    let record = seen.clone();
     let app = axum::Router::new()
         .route(
             "/internal/tenants/{tenant}/bundle-token",
-            axum::routing::post(|| async {
-                axum::Json(json!({
-                    "token": "minted-token-abc",
-                    "expires_at": "2026-11-10T12:00:00Z",
-                    "tenant_id": "ignored",
-                    "bundle": "conveyor",
-                    "app": "laya",
-                    "license_id": "lic-1",
-                    "token_id": "tok-1"
-                }))
+            axum::routing::post(move |req: axum::extract::Request| {
+                let record = record.clone();
+                async move {
+                    record
+                        .lock()
+                        .expect("lock")
+                        .push(format!("{} {}", req.method(), req.uri()));
+                    axum::Json(json!({
+                        "token": "minted-token-abc",
+                        "expires_at": "2026-11-10T12:00:00Z",
+                        "tenant_id": "ignored",
+                        "bundle": "conveyor",
+                        "app": "laya",
+                        "license_id": "lic-1",
+                        "token_id": "tok-1"
+                    }))
+                }
             }),
         )
         .fallback(|| async { axum::http::StatusCode::NOT_FOUND });
@@ -128,20 +152,22 @@ async fn licences_stub() -> String {
     tokio::spawn(async move {
         let _ = axum::serve(listener, app).await;
     });
-    base
+    (base, seen)
 }
 
+/// @verify=IMG.P1.3 — a bundle-held app keeps the bundle-token mint and never reads the active
+/// standalone licence.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn a_minted_token_is_sealed_as_the_envelope() {
     init_env();
     let db = common::TestDb::fresh().await;
     let tenant = tenant(&db, "tok-mint").await;
-    let base = licences_stub().await;
+    let (base, seen) = licences_stub().await;
     let client = LicenceSyncClient::new(&base).expect("licences client");
 
     let filled = fill(
         &db.super_pool,
-        Some(&client),
+        mint_clients(Some(&client), None),
         "tok-mint",
         UpstreamService::Laya,
         TokenSource::Mint,
@@ -158,11 +184,29 @@ async fn a_minted_token_is_sealed_as_the_envelope() {
     assert_eq!(envelope["expires_at"], "2026-11-10T12:00:00Z");
     assert_eq!(envelope["source"], "licences");
     assert_eq!(envelope["licence_id"], "lic-1");
+
+    // A bundle-held app keeps the bundle-token mint and never reads a standalone licence.
+    let calls = seen.lock().expect("lock").clone();
+    assert_eq!(calls.len(), 1, "{calls:?}");
+    assert!(
+        calls[0].contains("/bundle-token") && calls[0].contains("app=laya"),
+        "the bundle-token mint presents the service's app: {calls:?}"
+    );
+    assert!(
+        !calls.iter().any(|call| call.contains("/licenses/active")),
+        "the bundle-held service never uses the active-licence route: {calls:?}"
+    );
 }
 
-/// The image host's public `/image-gen/` gate admits only the `conveyor` app: its mint presents
-/// that app key and seals under `image_gen.token`, the `<service>.token` the engine reads for the
-/// tenant's image_gen row.
+/// @verify=IMG.P1.1 — the image_gen mint reads the tenant's active conveyor licence and mints on
+/// it through the session client, never through bundle-token.
+/// @verify=IMG.P4.1 — the mint seals the bearer `media.generate_image` sends through its row;
+/// the live 512x512 receipt through the public row is recorded on #2441.
+///
+/// The image host's public `/image-gen/` gate admits only the `conveyor` app, which is a
+/// standalone provisioned licence (not a bundle member). Its mint reads the active licence as
+/// the session client and mints on it (`POST /licenses/{id}/tokens`), never on bundle-token; the
+/// sealed `image_gen.token` is the `<service>.token` the engine reads for the tenant's row.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn the_image_gen_token_mints_on_the_conveyor_app_and_seals_under_its_own_name() {
     init_env();
@@ -171,21 +215,32 @@ async fn the_image_gen_token_mints_on_the_conveyor_app_and_seals_under_its_own_n
 
     let seen = std::sync::Arc::new(std::sync::Mutex::new(Vec::<String>::new()));
     let record = seen.clone();
-    let app = axum::Router::new().fallback(axum::routing::post(move |uri: axum::http::Uri| {
+    let app = axum::Router::new().fallback(move |req: axum::extract::Request| {
         let record = record.clone();
         async move {
-            record.lock().expect("lock").push(uri.to_string());
-            axum::Json(json!({
-                "token": "minted-image-token",
-                "expires_at": "2026-11-10T12:00:00Z",
-                "tenant_id": "ignored",
-                "bundle": "conveyor",
-                "app": "conveyor",
-                "license_id": "lic-conveyor",
-                "token_id": "tok-img"
-            }))
+            let line = format!("{} {}", req.method(), req.uri());
+            record.lock().expect("lock").push(line);
+            let body = if req.uri().path().ends_with("/licenses/active") {
+                json!({
+                    "active": true,
+                    "status": "active",
+                    "license_id": "lic-conveyor",
+                    "expires_at": "2030-01-01T00:00:00Z"
+                })
+            } else {
+                json!({
+                    "token_id": "tok-img",
+                    "license_id": "lic-conveyor",
+                    "token": "minted-image-token",
+                    "token_type": "api",
+                    "created_at": "2026-12-15T00:00:00Z",
+                    "expires_at": "2026-12-16T00:00:00Z",
+                    "long_lived_owner": null
+                })
+            };
+            axum::Json(body).into_response()
         }
-    }));
+    });
     let listener = tokio::net::TcpListener::bind("127.0.0.1:0")
         .await
         .expect("bind the licences stub");
@@ -197,7 +252,7 @@ async fn the_image_gen_token_mints_on_the_conveyor_app_and_seals_under_its_own_n
 
     let filled = fill(
         &db.super_pool,
-        Some(&client),
+        mint_clients(None, Some(&client)),
         "tok-image-gen",
         UpstreamService::ImageGen,
         TokenSource::Mint,
@@ -207,20 +262,120 @@ async fn the_image_gen_token_mints_on_the_conveyor_app_and_seals_under_its_own_n
 
     assert_eq!(filled.secret, "image_gen.token");
     assert_eq!(filled.source, "licences");
-    assert_eq!(filled.expires_at.as_deref(), Some("2026-11-10T12:00:00Z"));
+    assert_eq!(filled.expires_at.as_deref(), Some("2026-12-16T00:00:00Z"));
     let calls = seen.lock().expect("lock").clone();
-    assert_eq!(calls.len(), 1, "{calls:?}");
+    assert_eq!(calls.len(), 2, "{calls:?}");
     assert!(
-        calls[0].contains("app=conveyor"),
-        "the mint presents the app the /image-gen/ gate admits: {calls:?}"
+        calls.iter().any(|call| call.starts_with("GET ")
+            && call.contains("/licenses/active")
+            && call.contains("app_key=conveyor")),
+        "the mint reads the active conveyor licence: {calls:?}"
+    );
+    assert!(
+        calls.iter().any(|call| call.starts_with("POST ")
+            && call.contains("/licenses/lic-conveyor/tokens")
+            && call.contains("expires_days=1")),
+        "the mint posts to the licence-token route for a one-day token: {calls:?}"
+    );
+    assert!(
+        !calls.iter().any(|call| call.contains("/bundle-token")),
+        "image_gen is never minted through bundle-token: {calls:?}"
     );
 
     let bytes = open(&db, tenant, "image_gen.token").await;
     let envelope: Value = serde_json::from_slice(&bytes).expect("the envelope is JSON");
     assert_eq!(envelope["token"], "minted-image-token");
     assert_eq!(envelope["source"], "licences");
+    assert_eq!(envelope["licence_id"], "lic-conveyor");
     let report = format!("{filled:?}");
     assert!(!report.contains("minted-image-token"), "{report}");
+}
+
+/// @verify=IMG.P1.2 — a tenant without an active `conveyor` licence is refused in type and no
+/// row is written.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn an_image_gen_mint_without_an_active_conveyor_licence_is_refused_and_writes_nothing() {
+    init_env();
+    let db = common::TestDb::fresh().await;
+    let tenant = tenant(&db, "tok-image-gen-unlicensed").await;
+
+    let app = axum::Router::new()
+        .fallback(|| async { axum::Json(json!({"active": false, "status": "unknown"})) });
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0")
+        .await
+        .expect("bind the licences stub");
+    let base = format!("http://{}", listener.local_addr().expect("addr"));
+    tokio::spawn(async move {
+        let _ = axum::serve(listener, app).await;
+    });
+    let client = LicenceSyncClient::new(&base).expect("licences client");
+
+    // An existing row is left untouched: a refused mint neither creates nor rotates it.
+    fill(
+        &db.super_pool,
+        MintClients::default(),
+        "tok-image-gen-unlicensed",
+        UpstreamService::ImageGen,
+        TokenSource::Byo(b"preexisting-image-token".to_vec()),
+    )
+    .await
+    .expect("seed an existing row");
+    let before = open(&db, tenant, "image_gen.token").await;
+    let before_version = versions(&db, tenant, "image_gen.token").await;
+
+    let error = fill(
+        &db.super_pool,
+        mint_clients(None, Some(&client)),
+        "tok-image-gen-unlicensed",
+        UpstreamService::ImageGen,
+        TokenSource::Mint,
+    )
+    .await
+    .expect_err("a tenant without an active conveyor licence cannot mint");
+    assert!(error.contains("no active"), "{error}");
+    assert!(error.contains("conveyor"), "{error}");
+    assert_eq!(
+        open(&db, tenant, "image_gen.token").await,
+        before,
+        "a refused mint leaves the existing row byte-identical"
+    );
+    assert_eq!(
+        versions(&db, tenant, "image_gen.token").await,
+        before_version,
+        "a refused mint does not rotate the existing row"
+    );
+}
+
+/// An image_gen mint with no session client is refused, names the setting and writes nothing —
+/// a configured bundle minter is not a substitute.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn an_image_gen_mint_without_the_session_client_is_refused() {
+    init_env();
+    let db = common::TestDb::fresh().await;
+    let tenant = tenant(&db, "tok-image-gen-no-session").await;
+    let (base, seen) = licences_stub().await;
+    let bundle_minter = LicenceSyncClient::new(&base).expect("licences client");
+
+    let error = fill(
+        &db.super_pool,
+        mint_clients(Some(&bundle_minter), None),
+        "tok-image-gen-no-session",
+        UpstreamService::ImageGen,
+        TokenSource::Mint,
+    )
+    .await
+    .expect_err("a mint with no session client is refused");
+    assert_eq!(error, SESSION_CLIENT_NOT_CONFIGURED);
+    assert!(
+        seen.lock().expect("lock").is_empty(),
+        "no HTTP call is made before the refusal"
+    );
+    let rows: i64 = sqlx::query_scalar("SELECT count(*) FROM secret WHERE tenant_id = $1")
+        .bind(tenant)
+        .fetch_one(&db.super_pool)
+        .await
+        .expect("count the secret rows");
+    assert_eq!(rows, 0, "a refused mint writes no secret row");
 }
 
 /// #744: the prover's credential is its own secret, under its own name, reported without a value.
@@ -235,7 +390,7 @@ async fn the_lean4_token_seals_under_its_own_name() {
 
     let filled = fill(
         &db.super_pool,
-        None,
+        MintClients::default(),
         "tok-lean4",
         UpstreamService::Lean4,
         TokenSource::Byo(b"byo-lean4-token".to_vec()),
@@ -294,7 +449,7 @@ async fn a_mint_for_an_unknown_app_fails() {
 
     let error = fill(
         &db.super_pool,
-        Some(&client),
+        mint_clients(Some(&client), None),
         "tok-lean4-mint",
         UpstreamService::Lean4,
         TokenSource::Mint,
@@ -324,7 +479,7 @@ async fn a_mint_without_the_minter_credential_is_refused() {
 
     let error = fill(
         &db.super_pool,
-        None,
+        MintClients::default(),
         "tok-no-minter",
         UpstreamService::Lean4,
         TokenSource::Mint,
@@ -347,7 +502,7 @@ async fn an_unknown_tenant_is_refused_and_writes_nothing() {
     let db = common::TestDb::fresh().await;
     let error = fill(
         &db.super_pool,
-        None,
+        MintClients::default(),
         "no-such-tenant",
         UpstreamService::Laya,
         TokenSource::Byo(b"token".to_vec()),
