@@ -3,10 +3,81 @@
   "title": "A multi-lesson course",
   "family": "production",
   "phases": [
-    {"id": "outline", "action": "produce.script", "params": {"topic": "{{ run.inputs.phases.outline.topic }}", "tone": "{{ run.inputs.phases.outline.tone }}", "target_duration_ms": "{{ run.inputs.phases.outline.target_duration_ms }}", "audience": "{{ run.inputs.phases.outline.audience }}", "source_refs": "{{ run.inputs.phases.outline.source_refs }}", "language": "{{ run.inputs.phases.outline.language }}", "pacing": "{{ run.inputs.phases.outline.pacing }}", "opt_in": "{{ run.inputs.phases.outline.opt_in }}", "outcome": "{{ run.inputs.phases.outline.outcome }}", "lessons": "{{ run.inputs.phases.outline.lessons }}"}},
-    {"id": "per_lesson_compilation", "action": "media.compile_video", "params": {}},
-    {"id": "stitch", "action": "media.compile_video", "params": {}},
-    {"id": "thumbnail", "action": "media.thumbnail", "params": {}}
+    {
+      "id": "outline",
+      "action": "produce.script",
+      "params": {
+        "topic": "{{ run.inputs.phases.outline.topic }}",
+        "tone": "{{ run.inputs.phases.outline.tone }}",
+        "target_duration_ms": "{{ run.inputs.phases.outline.target_duration_ms }}",
+        "audience": "{{ run.inputs.phases.outline.audience }}",
+        "source_refs": "{{ run.inputs.phases.outline.source_refs }}",
+        "language": "{{ run.inputs.phases.outline.language }}",
+        "pacing": "{{ run.inputs.phases.outline.pacing }}",
+        "opt_in": "{{ run.inputs.phases.outline.opt_in }}",
+        "outcome": "{{ run.inputs.phases.outline.outcome }}",
+        "lessons": "{{ run.inputs.phases.outline.lessons }}"
+      }
+    },
+    {
+      "id": "per_lesson_compilation",
+      "action": "media.compile_video",
+      "params": {
+        "shots": "{{ run.inputs.phases.per_lesson_compilation.shots }}",
+        "cadence": "{{ run.inputs.phases.per_lesson_compilation.cadence }}",
+        "width": "{{ run.inputs.phases.per_lesson_compilation.width }}",
+        "height": "{{ run.inputs.phases.per_lesson_compilation.height }}",
+        "name": "{{ run.inputs.phases.per_lesson_compilation.name }}"
+      }
+    },
+    {
+      "id": "stitch",
+      "action": "media.compile_video",
+      "params": {
+        "shots": "{{ run.inputs.phases.stitch.shots }}",
+        "cadence": "{{ run.inputs.phases.stitch.cadence }}",
+        "width": "{{ run.inputs.phases.stitch.width }}",
+        "height": "{{ run.inputs.phases.stitch.height }}",
+        "name": "{{ run.inputs.phases.stitch.name }}"
+      }
+    },
+    {
+      "id": "growth_bundle",
+      "action": "documents.compose",
+      "params": {
+        "title": "{{ run.inputs.phases.growth_bundle.title }}",
+        "project_id": "{{ run.project_id }}",
+        "body": "{{ run.inputs.phases.growth_bundle.body }}",
+        "category": "evidence",
+        "meta": {
+          "procedure": "merqi.produce.growth_bundle",
+          "source_stage": "course_stitch",
+          "inputs": {
+            "analysis_title": "{{ run.inputs.phases.growth_bundle.analysis_title }}",
+            "analysis_body": "{{ run.inputs.phases.growth_bundle.analysis_body }}",
+            "brief": "{{ run.inputs.phases.growth_bundle.brief }}",
+            "target_duration_ms": "{{ run.inputs.phases.growth_bundle.target_duration_ms }}",
+            "title": "{{ run.inputs.phases.growth_bundle.title }}"
+          },
+          "output_shape": [
+            "id",
+            "status",
+            "body",
+            "meta",
+            "category"
+          ]
+        }
+      }
+    },
+    {
+      "id": "thumbnail",
+      "action": "media.thumbnail",
+      "params": {
+        "video_url": "{{ run.inputs.phases.thumbnail.video_url }}",
+        "count": "{{ run.inputs.phases.thumbnail.count }}",
+        "format": "{{ run.inputs.phases.thumbnail.format }}"
+      }
+    }
   ],
   "unresolved": []
 }

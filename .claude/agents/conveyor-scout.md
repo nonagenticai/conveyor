@@ -1,6 +1,6 @@
 ---
 name: conveyor-scout
-description: Check whether one conveyor issue is still unclaimed before any branch exists, or interpret a claim refusal. Read-only; returns CLAIMABLE, RESUME, CLOSED or COLLIDED naming the branch or PR that decides it.
+description: Check whether one conveyor issue is still unclaimed before any branch exists, or interpret a claim refusal. Reads state, labels and body; returns CLAIMABLE, RESUME, CLOSED, COLLIDED, BLOCKED or NEEDS-SPLIT, never CLAIMABLE for status:blocked/status:not-ready or an existing ## Claim block, naming the branch, PR or reason that decides it.
 tools: Bash, Read, Grep, Glob, Skill
 ---
 
@@ -15,11 +15,20 @@ bounded execution.
 You receive one issue number. Run, in order, stopping at the first decisive answer:
 
 ```bash
-gh issue view N --json state,title,labels
+gh issue view N --json state,labels,body
 gh pr list --state all --search "#N" --json number,state,headRefName,title
 git ls-remote --heads origin "issue/N-*"
 git log origin/main --grep "#N" --oneline -5
 ```
+
+Before judging CLAIMABLE, read the state, the labels and the body's `## Claim` block:
+
+- `status:blocked` or `status:not-ready`, or a `Blocker:` line, is never CLAIMABLE — return
+  **BLOCKED** naming the label (or blocker line) and the gap; a `status:blocked` issue whose every
+  blocker is closed is a stale block to release first, not a claimable one.
+- A `## Claim` block that names a branch and a HEAD is claimed even when the branch list looks
+  empty — return **RESUME** naming that branch and HEAD (or **COLLIDED** if it names another
+  issue's work), never CLAIMABLE.
 
 Then, only when the four checks are empty:
 
@@ -40,12 +49,18 @@ python3 scripts/ci/board.py --repo nonagenticai/conveyor --claim-check N
 - **COLLIDED** — a *different* issue's merged PR or pushed branch overlaps this one (the
   `claim-before-branch` hook's own test: shared distinctive words). Name what it found, so the
   caller can decide whether `FLEET_CLAIM_OVERRIDE` is honest or whether this is the same unit.
+- **BLOCKED** — the issue carries `status:blocked` or `status:not-ready`, or its `## Claim` block
+  names a live claim that belongs to someone else. Name the label/claim and the reason; never
+  return CLAIMABLE.
 - **NEEDS-SPLIT** — settling it needs more than ~8 commands or the issue number is absent.
 
 ## Rules
 
 - Read-only: no `gh issue edit`, no `gh issue comment`, no `git push`, no `git worktree`.
 - Report the SHA and the command you read it from; never "probably unclaimed".
+- Read `state,labels,body` on the first command and check the `## Claim` block before any branch
+  or PR query can produce CLAIMABLE; `status:blocked`, `status:not-ready` and an existing claim
+  block are non-claimable verdicts naming the reason.
 - If a command fails (network, auth), return NEEDS-SPLIT naming it — do not guess a verdict.
 
 ## Budget

@@ -58,12 +58,13 @@ fn course_stitches_a_four_lesson_syllabus_and_renders_its_thumbnail() {
     let definition = compile("course", &inputs);
     assert_publishable(&definition);
 
-    // The course blueprint declares exactly its lesson, stitch, thumbnail and outline phases,
-    // each bound to the action it names.
+    // The course blueprint declares exactly its lesson, stitch, growth-bundle, thumbnail and
+    // outline phases, each bound to the action it names.
     let stages = [
         ("outline", "produce.script"),
         ("per_lesson_compilation", "media.compile_video"),
         ("stitch", "media.compile_video"),
+        ("growth_bundle", "documents.compose"),
         ("thumbnail", "media.thumbnail"),
     ];
     assert_eq!(
@@ -94,11 +95,19 @@ fn course_stitches_a_four_lesson_syllabus_and_renders_its_thumbnail() {
                 outline_template["audience"],
                 json!("{{ run.inputs.phases.outline.audience }}")
             );
+        } else if action == "documents.compose" {
+            assert_eq!(
+                node.input_template
+                    .as_ref()
+                    .expect("growth_bundle template")["title"],
+                json!("{{ run.inputs.phases.growth_bundle.title }}"),
+                "the `{id}` phase carries its authored growth-bundle params"
+            );
         } else {
             assert_eq!(
                 node.input_template,
-                Some(json!(format!("{{{{ run.inputs.phases.{id} }}}}"))),
-                "the `{id}` phase carries empty committed params, so it reads the caller's whole phase input"
+                Some(family_support::phase_params(&blueprint, id)),
+                "the `{id}` phase carries its authored params as the node template"
             );
         }
     }
@@ -197,11 +206,19 @@ fn course_lessons_carry_two_voice_dialogue_and_generated_b_roll() {
         Some("media.compile_video"),
         "the per-lesson compilation binds the video compiler"
     );
-    assert_eq!(
-        per_lesson.input_template,
-        Some(json!("{{ run.inputs.phases.per_lesson_compilation }}")),
-        "the per-lesson compilation reads the caller's whole phase input"
-    );
+    let compile_params = per_lesson
+        .input_template
+        .as_ref()
+        .expect("the per-lesson compilation carries its committed params");
+    for key in ["shots", "cadence", "width", "height", "name"] {
+        assert_eq!(
+            compile_params[key],
+            json!(format!(
+                "{{{{ run.inputs.phases.per_lesson_compilation.{key} }}}}"
+            )),
+            "the per-lesson compilation reads the caller's {key}"
+        );
+    }
 
     // The generated-video row must name a real registered action, not a label only.
     assert!(

@@ -25,8 +25,8 @@ use uuid::Uuid;
 const ALICE: &str = "dev:alice";
 const REVIEWER: &str = support::REVIEWER;
 const RUN_ID: &str = "run-1480";
-const HEAD: &str = "abcdef1";
-const MERGE_SHA: &str = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
+const HEAD: &str = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
+const MERGE_SHA: &str = HEAD;
 /// The digest the deploy and the live check record; the public route serves it unless a
 /// scenario deliberately makes it disagree.
 const DIGEST: &str = "sha256:serving";

@@ -46,9 +46,6 @@ use conveyor_domain::organisation::{ReleaseAnatomy, parse_release_anatomy};
 /// than carried into a run's context.
 pub const MAX_RESPONSE_BYTES: usize = 1024 * 1024;
 
-/// The cap on the input the broker keeps for a call it refused before dispatch (`tool_call.input`).
-const MAX_LEDGER_INPUT_BYTES: usize = 32 * 1024;
-
 /// The broker's input, mirroring `tools.rs`'s schema. Unknown members are refused
 /// (`deny_unknown_fields`): a call-time URL has no member to travel in.
 #[derive(serde::Deserialize)]
@@ -336,95 +333,6 @@ pub(crate) async fn invoke_broker(
     invoke_call(pool, ctx, request, call).await
 }
 
-/// The input a refused call carried, for the ledger: the tool's declared redaction applied and a
-/// size cap, so a diagnosis never persists a credential or an unbounded document.
-fn ledger_input(tool: &store::tool::ResolvedTool, input: &Value) -> Value {
-    let mut value = input.clone();
-    let redact: Vec<String> = tool
-        .redact
-        .as_array()
-        .map(|fields| {
-            fields
-                .iter()
-                .filter_map(Value::as_str)
-                .map(str::to_owned)
-                .collect()
-        })
-        .unwrap_or_default();
-    redact_fields(&mut value, &redact);
-    let bytes = serde_json::to_vec(&value).map_or(0, |encoded| encoded.len());
-    if bytes > MAX_LEDGER_INPUT_BYTES {
-        return serde_json::json!({"truncated": true, "bytes": bytes});
-    }
-    value
-}
-
-/// Record a call the broker refused before dispatch: one `refused` row carrying the input.
-///
-/// A refused call's arguments exist nowhere else: the model's reply is not persisted, and the
-/// validation exit precedes the ordinary ledger write. This row is the evidence (§11.3 step 7).
-async fn record_refusal(
-    pool: &PgPool,
-    tenant: conveyor_domain::TenantId,
-    run: &store::tool::RunToolContext,
-    tool: &store::tool::ResolvedTool,
-    call: &ToolCallIn,
-    error: &ActionError,
-) {
-    let input = ledger_input(tool, &call.input);
-    let input_hash = crate::spec::sha256_hex(&serde_json::to_vec(&call.input).unwrap_or_default());
-    let request_bytes = serde_json::to_vec(&call.input)
-        .ok()
-        .and_then(|encoded| i32::try_from(encoded.len()).ok());
-    let row = store::tool::NewToolCall {
-        run_id: Some(run.run_id),
-        run_step_id: run.run_step_id,
-        card_id: run.card_id,
-        tool_id: tool.tool_id,
-        binding_id: Some(tool.binding_id),
-        tool_key: &call.tool,
-        toolkit_key: &tool.toolkit_key,
-        toolkit_version: tool.toolkit_version,
-        input_hash: &input_hash,
-        status: "refused",
-        http_status: Some(i32::from(error.status)),
-        latency_ms: 0,
-        request_bytes,
-        response_bytes: None,
-        cost: None,
-        error_class: Some(error.code),
-        error_message: Some(&error.detail),
-        resume_token: None,
-        input: Some(&input),
-    };
-    match write_refusal_ledger(pool, tenant, &row).await {
-        Ok(id) => tracing::debug!(
-            tool = %call.tool, run = %run.run_id, call = %id, status = "refused",
-            "broker: refused call ledgered"
-        ),
-        Err(failure) => tracing::error!(
-            error = %failure, tool = %call.tool, run = %run.run_id,
-            "broker: the refused tool_call ledger row could not be written"
-        ),
-    }
-}
-
-/// Append the ledger row for a refused call, without the `tool.called` event: nothing was called.
-async fn write_refusal_ledger(
-    pool: &PgPool,
-    tenant: conveyor_domain::TenantId,
-    call: &store::tool::NewToolCall<'_>,
-) -> Result<Uuid, String> {
-    let mut tx = store::begin_scoped(pool, tenant)
-        .await
-        .map_err(|error| error.to_string())?;
-    let call_id = store::tool::insert_call(&mut tx, tenant, call)
-        .await
-        .map_err(|error| error.to_string())?;
-    tx.commit().await.map_err(|error| error.to_string())?;
-    Ok(call_id)
-}
-
 /// The call path after the action shim: resolve, check, validate, call and ledger.
 async fn invoke_call(
     pool: &PgPool,
@@ -632,11 +540,10 @@ async fn invoke_call(
             ),
             errors,
         );
-        // #2412: a schema refusal is evidence, not silence. The resolution transaction is
-        // read-only, so close it and write the row on the pool before the caller sees the
-        // refusal — the input the model actually sent is recoverable from nowhere else.
+        // AS-25 svc-25.2: a schema-invalid tools.call is refused with 422 before the backend
+        // and writes no `tool_call` row; the resolution transaction is read-only and rolls
+        // back here.
         let _ = tx.rollback().await;
-        record_refusal(pool, ctx.tenant, &run, &tool, &call, &error).await;
         return Err(error);
     }
 

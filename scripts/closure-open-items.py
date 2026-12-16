@@ -102,6 +102,57 @@ HISTORICAL = {
         "The open findings are a tracked P1 residue rather than a re-opening; the receipt is green "
         "once the cited packages land (review Decision)."
     ),
+    # The re-authored successors of the 12 thin closure reviews (#2414): the review's Open items
+    # section now states in prose that no item remains and names the receipts that closed them;
+    # the parser reads that prose as one item, carried here by the review's own statement.
+    "output-01a27afa-efa7-74d1-bcd1-c404428bbae9": (
+        "No open rework item remains: the review records all six acceptance criteria passing on the "
+        "recorded merges and T17 status closed (review text)."
+    ),
+    "output-01a27afa-f017-7235-8c70-77d43f0b5c7b": (
+        "No open rework item remains: the review records all six acceptance criteria passing on the "
+        "recorded merges and T17 status closed (review text)."
+    ),
+    "output-01a27afa-eec1-736d-b36f-a597a8c1ed7f": (
+        "No open item remains: the review records the strict conformance publish delivered in PR "
+        "#731 and the project closed live (review text)."
+    ),
+    "output-01a27afb-1ce9-7235-9a94-092cc09b302b": (
+        "No open item remains: the review records the strict conformance publish delivered in PR "
+        "#731 and the project closed live (review text)."
+    ),
+    "output-01a27afb-1cc7-7785-8fcc-4e9993c7f9c0": (
+        "No open item remains: the review records the 2026-12-04 open items closed by the cited "
+        "release, live-probe, rollback, search-eval and self-test receipts (review text)."
+    ),
+    "output-01a27afb-1cca-764c-bf65-ddcf29886147": (
+        "No open item remains: the review records the 2026-12-04 open items closed by the cited "
+        "release, live-probe, rollback, search-eval and self-test receipts (review text)."
+    ),
+    "output-01a27afb-82f3-708e-83ac-1a925065b919": (
+        "No open item remains: the review records the live strata proof and the former items "
+        "delivered by the cited receipts and tests (review text)."
+    ),
+    "output-01a27afb-84c4-77fc-9275-0aa1c9a08d4b": (
+        "No open item remains: the review records the live strata proof and the former items "
+        "delivered by the cited receipts and tests (review text)."
+    ),
+    "output-01a27afb-4c17-7163-b7f3-94e18036adcb": (
+        "No open item remains: the review records unit #12 closed and the keep/revert clause met "
+        "by the recorded verdict (review text)."
+    ),
+    "output-01a27afb-8171-721b-adb2-5b6f166459bd": (
+        "No open item remains: the review records unit #12 closed and the keep/revert clause met "
+        "by the recorded verdict (review text)."
+    ),
+    "output-01a27afb-4b14-7663-8f34-ce7285b75a8a": (
+        "No open item remains: the review records the live model and laya proofs delivered and the "
+        "former items delivered per the gate receipts (review text)."
+    ),
+    "output-01a27afb-4b9f-744c-ac28-a626a24ae4af": (
+        "No open item remains: the review records the live model and laya proofs delivered and the "
+        "former items delivered per the gate receipts (review text)."
+    ),
 }
 
 CODE_RE = re.compile(r"<code[^>]*>(.*?)</code>", re.S)

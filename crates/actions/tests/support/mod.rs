@@ -2359,3 +2359,97 @@ pub fn unset_env(key: &str) {
     // reads the environment in this test process.
     unsafe { std::env::remove_var(key) };
 }
+
+/// A stub Kubernetes API for the `ops.rollback` path: one Deployment at `current_revision`
+/// whose previous ReplicaSet carries `previous_revision`, accepting the merge-patch that
+/// restores its pod template. Returns the base URL and the PATCH counter.
+pub async fn ops_rollback_stub(
+    namespace: &str,
+    deployment: &str,
+    current_revision: u32,
+    previous_revision: u32,
+) -> (String, Arc<AtomicUsize>) {
+    let namespace = namespace.to_owned();
+    let deployment = deployment.to_owned();
+    let document = Arc::new(std::sync::Mutex::new(json!({
+        "kind": "Deployment",
+        "apiVersion": "apps/v1",
+        "metadata": {
+            "name": deployment,
+            "namespace": namespace,
+            "annotations": { "deployment.kubernetes.io/revision": current_revision.to_string() },
+        },
+        "spec": {
+            "replicas": 1,
+            "template": {
+                "metadata": { "labels": { "app": deployment } },
+                "spec": { "containers": [{ "name": deployment, "image": "conveyor:failed" }] },
+            },
+        },
+    })));
+    let previous_template = json!({
+        "metadata": { "labels": { "app": deployment } },
+        "spec": { "containers": [{ "name": deployment, "image": "conveyor:previous" }] },
+    });
+    let replica_sets = json!({
+        "items": [{
+            "metadata": {
+                "name": format!("{deployment}-previous"),
+                "annotations": { "deployment.kubernetes.io/revision": previous_revision.to_string() },
+                "ownerReferences": [{ "kind": "Deployment", "name": deployment }],
+            },
+            "spec": { "template": previous_template },
+        }],
+    });
+    let patches = Arc::new(AtomicUsize::new(0));
+    let counter = patches.clone();
+    let doc_for_get = document.clone();
+    let doc_for_patch = document.clone();
+    let app = Router::new()
+        .route(
+            "/apis/apps/v1/namespaces/{namespace}/deployments/{deployment}",
+            get({
+                let doc = doc_for_get.clone();
+                move || {
+                    let doc = doc.clone();
+                    async move {
+                        let value = doc.lock().expect("deployment doc").clone();
+                        axum::Json(value)
+                    }
+                }
+            })
+            .patch({
+                let doc = doc_for_patch.clone();
+                let counter = counter.clone();
+                move |axum::Json(body): axum::Json<Value>| {
+                    let doc = doc.clone();
+                    let counter = counter.clone();
+                    async move {
+                        counter.fetch_add(1, Ordering::SeqCst);
+                        let mut value = doc.lock().expect("deployment doc");
+                        if let Some(template) = body.pointer("/spec/template")
+                            && let Some(slot) = value.pointer_mut("/spec/template")
+                        {
+                            *slot = template.clone();
+                        }
+                        axum::Json(value.clone())
+                    }
+                }
+            }),
+        )
+        .route(
+            "/apis/apps/v1/namespaces/{namespace}/replicasets",
+            get(move || {
+                let replica_sets = replica_sets.clone();
+                async move { axum::Json(replica_sets) }
+            }),
+        );
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0")
+        .await
+        .expect("bind ops stub");
+    let base = format!("http://{}", listener.local_addr().expect("ops stub addr"));
+    tokio::spawn(async move {
+        let _ = axum::serve(listener, app).await;
+    });
+    (base, patches)
+}

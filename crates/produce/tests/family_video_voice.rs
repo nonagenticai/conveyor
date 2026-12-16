@@ -15,7 +15,9 @@ mod family_support;
 
 use conveyor_produce::define;
 use conveyor_workflow::definition::{Definition, Node};
-use family_support::{assert_publishable, compile, inputs_for, load_blueprint, registry_facts};
+use family_support::{
+    assert_publishable, compile, inputs_for, load_blueprint, phase_input_template, registry_facts,
+};
 use serde_json::json;
 
 /// conveyor#2118 VID.P9.1: the catalogue is registered and each type selects its voice.
@@ -59,8 +61,8 @@ fn the_voice_catalogue_is_registered_and_each_type_selects_its_voice() {
         );
         assert_eq!(
             narration.input_template,
-            Some(json!("{{ run.inputs.phases.narration }}")),
-            "{project_type}: the narration phase reads the caller's whole phase input"
+            Some(phase_input_template(&blueprint, "narration")),
+            "{project_type}: the narration phase carries its committed speech params"
         );
 
         // The engine resolves the template to the caller's phase input, so the selected voice id

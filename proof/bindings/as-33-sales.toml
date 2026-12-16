@@ -1,0 +1,103 @@
+# AS-33 acceptance step bindings (#2675).
+
+[[step]]
+kind = "given"
+pattern = "a qualified lead card with its accountable seat"
+[step.emit]
+kind = "precondition"
+name = "qualified_lead_card"
+
+[[step]]
+kind = "given"
+pattern = "a published sales procedure for the tenant"
+[step.emit]
+kind = "precondition"
+name = "published_sales_procedure"
+
+[[step]]
+kind = "given"
+pattern = "a lead card that fails the qualification fields"
+[step.emit]
+kind = "precondition"
+name = "lead_fails_qualification"
+
+[[step]]
+kind = "given"
+pattern = "a sales card carried by a bound job"
+[step.emit]
+kind = "precondition"
+name = "sales_card_bound_job"
+
+[[step]]
+kind = "given"
+pattern = "no published sales procedure for the tenant"
+[step.emit]
+kind = "precondition"
+name = "no_sales_procedure"
+
+[[step]]
+kind = "when"
+pattern = "the target sales advance is invoked for the next procedure step"
+[step.emit]
+kind = "when"
+action = "sales.advance"
+
+[[step]]
+kind = "when"
+pattern = "the target sales advance is invoked to the order step"
+[step.emit]
+kind = "when"
+action = "sales.advance"
+
+[[step]]
+kind = "when"
+pattern = "that same job requests the approval that closes the sale"
+[step.emit]
+kind = "when"
+action = "sales.approve"
+
+[[step]]
+kind = "when"
+pattern = "the target sales advance is invoked"
+[step.emit]
+kind = "when"
+action = "sales.advance"
+
+[[step]]
+kind = "then"
+pattern = "the lead card moves to that step's state"
+[step.emit]
+kind = "clause"
+name = "field_equals"
+[step.emit.args]
+entity = "lead_card"
+field = "state"
+value = "procedure_step_state"
+
+[[step]]
+kind = "then"
+pattern = "the transition records the procedure step and its evidence"
+[step.emit]
+kind = "clause"
+name = "transition_recorded"
+[step.emit.args]
+step = "procedure_step"
+evidence = "present"
+
+[[step]]
+kind = "then"
+pattern = "the call fails before any transition"
+[step.emit]
+kind = "clause"
+name = "failed_closed"
+[step.emit.args]
+before = "transition"
+
+[[step]]
+kind = "then"
+pattern = "the error names the missing procedure"
+[step.emit]
+kind = "clause"
+name = "error_names"
+[step.emit.args]
+subject = "sales_procedure"
