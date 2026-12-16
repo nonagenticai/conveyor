@@ -53,6 +53,7 @@ fn contract(sources: &str, series: &str, audience: &str) -> Value {
         "rqs": "rq1:supports",
         "evidence": "measurement",
         "sources": sources,
+        "research": format!("research/{SLUG}.toml"),
         "published": "2026-12-09",
         "updated": "2026-12-09",
         "og_slug": SLUG,

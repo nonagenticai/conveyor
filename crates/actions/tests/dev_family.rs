@@ -336,6 +336,7 @@ async fn deployed(
         json!({
             "health_status": 200,
             "serving_digest": DIGEST,
+            "check_url": "https://conveyor.invalid/health",
             "acceptance_command": "cargo test -p conveyor-actions --test dev_family",
             "acceptance_exit": 0,
         }),

@@ -128,6 +128,10 @@ pub struct Config {
     /// `CONVEYOR_BUILD_TIME` — when the image was built (RFC 3339), carried by the live snapshot
     /// so the page can mark its data stale against the deployed build (#867 / #782 P3.2).
     pub build_time: Option<String>,
+    /// `CONVEYOR_DEPLOYED_DIGEST` — the serving image digest the deployment injected (#2310
+    /// Design A). `GET /health` reports it publicly; unset is `None`: the route omits `digest`
+    /// and a closure observation refuses, never a guessed digest.
+    pub deployed_digest: Option<String>,
     /// `CONVEYOR_JOB_TOKEN_KEY` — the runner's HMAC key (32 bytes). Unset is fail-closed: no token
     /// can be minted or verified, so every job byte route answers 503 and a dispatch is a
     /// permanent failure rather than a guess at a default key (#144, ADR 0007 §Decision 4).
@@ -238,6 +242,9 @@ impl Config {
             web_root: get("CONVEYOR_WEB_ROOT"),
             git_sha: get("CONVEYOR_GIT_SHA"),
             build_time: get("CONVEYOR_BUILD_TIME"),
+            deployed_digest: get("CONVEYOR_DEPLOYED_DIGEST")
+                .map(|value| value.trim().to_owned())
+                .filter(|value| !value.is_empty()),
             job_token_key: match get("CONVEYOR_JOB_TOKEN_KEY") {
                 None => None,
                 Some(raw) => Some(conveyor_auth::job_token::JobTokenKey::parse(&raw).map_err(
@@ -664,6 +671,18 @@ mod tests {
         // Not a development value the allowlist knows: production, not a third mode.
         assert!(cfg(&[("APP_ENV", "staging")]).unwrap().is_production());
         assert!(cfg(&[("APP_ENV", "production")]).unwrap().is_production());
+    }
+
+    #[test]
+    fn the_deployed_digest_is_the_injected_value_or_none() {
+        let stamped = cfg(&[("CONVEYOR_DEPLOYED_DIGEST", " sha256:serving ")]).unwrap();
+        assert_eq!(stamped.deployed_digest.as_deref(), Some("sha256:serving"));
+        let blank = cfg(&[("CONVEYOR_DEPLOYED_DIGEST", "   ")]).unwrap();
+        assert_eq!(
+            blank.deployed_digest, None,
+            "blank is unset, never a digest"
+        );
+        assert_eq!(cfg(&[]).unwrap().deployed_digest, None);
     }
 
     /// #776: the mint authenticates as its own client, and a deployment that forgot it is told

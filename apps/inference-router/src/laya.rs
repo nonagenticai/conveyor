@@ -10,8 +10,8 @@
 //!
 //! The endpoint is the licence-gated gateway (`https://api.nonagentic.ai/laya`, app `laya`),
 //! the same path the agent API uses — no pod can dial the pgx bridge directly. The request is the
-//! Jev System-1 contract: `POST /v1/systemone` with `model`, `state` (the last user message) and
-//! one fixed `score` question.
+//! Jev System-1 contract: `POST /v1/systemone` with `model`, `state` (bounded conversation
+//! context) and one fixed `score` question.
 
 use std::sync::Arc;
 use std::time::{Duration, Instant};
@@ -29,13 +29,14 @@ use crate::state::AppState;
 /// The fixed question id, mirrored in every stored `laya_probabilities` map.
 const QUESTION_ID: &str = "complexity";
 
-/// The five-word shape of the answer: how much answer the request needs. Level 1 is the class
-/// the deterministic hint would send to the small tier; levels 2 and 3 are the primary engine.
-const INSTRUCTIONS: &str = "How much work does answering this request require?";
+/// The answer bands map to routing actions: level 1 is small-model-safe, level 2 needs the
+/// primary reasoning engine, and level 3 needs external data or tools. The examples are part of
+/// the question so the classifier judges the task, not just its length.
+const INSTRUCTIONS: &str = "Which model capability does answering the final user message require? Judge the task and conversation context, not wording or length.";
 const CRITERIA: [&str; 3] = [
-    "a short, simple answer from general knowledge",
-    "careful multi-step reasoning, with no external data",
-    "external lookup, current facts, or tool use",
+    "level 1 - small model: a direct answer needing no multi-step reasoning or code; e.g. extraction, rewriting, translation, a short summary, or a basic fact from general knowledge",
+    "level 2 - primary reasoning model: writing or debugging code, maths, multi-step planning or analysis, or a task where a subtle mistake matters; no external data needed",
+    "level 3 - external data or tools: current facts, live data, private documents, or an action outside the model's knowledge; e.g. checking today's status or looking up a record",
 ];
 
 /// The Jev endpoint below the configured base URL.
@@ -263,29 +264,92 @@ fn level_from_probabilities(probabilities: &Value) -> Option<i64> {
     best.map(|(_, level)| level)
 }
 
-/// The last user message's text, whitespace-trimmed and truncated to `max_chars` (by chars, so
-/// a multi-byte request is never cut mid-scalar). `None` when no user text exists.
+/// Bounded conversation context for the classifier: system instructions, recent prior turns and
+/// the last usable user message, all within `max_chars` characters. The current message keeps
+/// both ends on overflow, so a pasted file followed by the actual question does not hide the
+/// question. `None` when no user text exists.
 pub fn state_text(request: &ChatCompletionRequest, max_chars: usize) -> Option<String> {
-    for message in request.messages.iter().rev() {
-        if message.role != Role::User {
-            continue;
-        }
-        let text = match &message.content {
-            Value::String(text) => text.clone(),
-            Value::Array(parts) => parts
-                .iter()
-                .filter_map(|part| part.get("text").and_then(Value::as_str))
-                .collect::<Vec<_>>()
-                .join("\n"),
-            _ => continue,
-        };
-        let trimmed = text.trim();
-        if trimmed.is_empty() {
-            continue;
-        }
-        return Some(trimmed.chars().take(max_chars).collect());
+    if max_chars == 0 {
+        return None;
     }
-    None
+    let last_user = request.messages.iter().rposition(|message| {
+        message.role == Role::User && message_text(&message.content).is_some()
+    })?;
+    let current = message_text(&request.messages[last_user].content)?;
+
+    let mut context_lines = Vec::new();
+    let prior = &request.messages[..last_user];
+    let recent_start = prior.len().saturating_sub(8);
+    for (index, message) in prior.iter().enumerate() {
+        if index < recent_start && message.role != Role::System {
+            continue;
+        }
+        if let Some(text) = message_text(&message.content) {
+            context_lines.push(format!("{}: {text}", role_name(&message.role)));
+        }
+    }
+
+    if context_lines.is_empty() || max_chars < 16 {
+        return Some(head_tail(&current, max_chars));
+    }
+
+    let current_need = current.chars().count();
+    let current_budget = current_need.min((max_chars * 2 / 3).max(1));
+    let context_budget = max_chars.saturating_sub(current_budget + 1);
+    if context_budget == 0 {
+        return Some(head_tail(&current, max_chars));
+    }
+    let context = head_tail(&context_lines.join("\n"), context_budget);
+    let remaining = max_chars.saturating_sub(context.chars().count() + 1);
+    let current = head_tail(&current, remaining);
+    Some(format!("{context}\n{current}"))
+}
+
+/// The text parts of one message, whitespace-trimmed; arrays join their text parts with a
+/// newline exactly as the captured reference does.
+fn message_text(content: &Value) -> Option<String> {
+    let text = match content {
+        Value::String(text) => text.clone(),
+        Value::Array(parts) => parts
+            .iter()
+            .filter_map(|part| part.get("text").and_then(Value::as_str))
+            .collect::<Vec<_>>()
+            .join("\n"),
+        _ => return None,
+    };
+    let trimmed = text.trim();
+    (!trimmed.is_empty()).then(|| trimmed.to_owned())
+}
+
+fn role_name(role: &Role) -> &'static str {
+    match role {
+        Role::System => "system",
+        Role::User => "user",
+        Role::Assistant => "assistant",
+        Role::Tool => "tool",
+    }
+}
+
+/// Keep at most `max_chars` characters. When truncation is needed, keep the opening and the
+/// ending with a single-character marker between them; never split a multi-byte scalar.
+fn head_tail(text: &str, max_chars: usize) -> String {
+    if max_chars == 0 {
+        return String::new();
+    }
+    let total = text.chars().count();
+    if total <= max_chars {
+        return text.to_owned();
+    }
+    if max_chars == 1 {
+        return text.chars().take(1).collect();
+    }
+    let head_chars = max_chars / 2;
+    let tail_chars = max_chars - head_chars - 1;
+    let head: String = text.chars().take(head_chars).collect();
+    let mut tail: Vec<char> = text.chars().rev().take(tail_chars).collect();
+    tail.reverse();
+    let tail: String = tail.into_iter().collect();
+    format!("{head}…{tail}")
 }
 
 /// The ledger's own canonical request fingerprint, so a shadow row joins its `inference_call`.
@@ -404,6 +468,26 @@ mod tests {
         );
     }
 
+    /// @verify=LAYA-CTX-2.1
+    #[test]
+    fn criteria_are_actionable_route_bands() {
+        let body = request_body("jev-latest", "hello");
+        let criteria = body["questions"][QUESTION_ID]["criteria"]
+            .as_array()
+            .expect("criteria");
+        let text = criteria
+            .iter()
+            .filter_map(Value::as_str)
+            .collect::<Vec<_>>()
+            .join(" | ");
+        assert!(text.contains("small model"));
+        assert!(text.contains("primary reasoning model"));
+        assert!(text.contains("external data"));
+        assert!(text.contains("code"));
+        assert!(text.contains("e.g."));
+    }
+
+    /// @verify=LAYA-CTX-2.2
     #[test]
     fn a_live_float_score_uses_the_probability_argmax_for_the_level() {
         // The live bridge's exact shape (measured 2026-12-04): a FLOAT expected-level score,
@@ -473,7 +557,7 @@ mod tests {
     }
 
     #[test]
-    fn the_state_is_the_last_user_message() {
+    fn state_includes_system_and_prior_turns_with_the_last_user_message() {
         let request = request(json!({
             "messages": [
                 {"role": "system", "content": "be brief"},
@@ -482,7 +566,30 @@ mod tests {
                 {"role": "user", "content": "  second  "}
             ]
         }));
-        assert_eq!(state_text(&request, 4000).as_deref(), Some("second"));
+        let state = state_text(&request, 4000).expect("state");
+        assert!(state.contains("system: be brief"));
+        assert!(state.contains("user: first"));
+        assert!(state.contains("assistant: ok"));
+        assert!(state.ends_with("second"));
+    }
+
+    /// @verify=LAYA-CTX-1.1
+    #[test]
+    fn state_text_keeps_context_and_both_ends_of_the_current_message() {
+        let long = format!("{}TAIL_QUESTION", "x".repeat(500));
+        let request = request(json!({
+            "messages": [
+                {"role": "system", "content": "Follow repo rules"},
+                {"role": "user", "content": "earlier"},
+                {"role": "assistant", "content": "noted"},
+                {"role": "user", "content": long}
+            ]
+        }));
+        let state = state_text(&request, 200).expect("state");
+        assert!(state.chars().count() <= 200);
+        assert!(state.starts_with("system: Follow repo rules"));
+        assert!(state.contains("TAIL_QUESTION"));
+        assert!(state.contains('…'));
     }
 
     #[test]
@@ -495,9 +602,10 @@ mod tests {
             ]}]
         }));
         assert_eq!(state_text(&request, 4000).as_deref(), Some("héllo\nwörld"));
-        assert_eq!(state_text(&request, 5).as_deref(), Some("héllo"));
+        assert_eq!(state_text(&request, 5).as_deref(), Some("hé…ld"));
     }
 
+    /// @verify=LAYA-CTX-1.2
     #[test]
     fn no_user_text_is_no_observation() {
         let system_only = request(json!({
