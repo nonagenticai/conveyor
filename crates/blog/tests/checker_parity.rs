@@ -743,12 +743,8 @@ fn with_questions(clean: &str, pairs: &str) -> String {
         .find("</dl>")
         .expect("the clean fixture closes its questions <dl>")
         + "</dl>".len();
-    format!(
-        "{}{}{}",
-        &clean[..start],
-        format!("<dl>\n{pairs}\n        </dl>"),
-        &clean[end..]
-    )
+    let block = format!("<dl>\n{pairs}\n        </dl>");
+    format!("{}{}{}", &clean[..start], block, &clean[end..])
 }
 
 /// Two `<dt>`/`<dd>` pairs' worth of HTML: the question and answer lines.
@@ -1207,12 +1203,14 @@ fn fixture_findings<'a>(
 /// of homepage `scripts/blog_check.py:check_article` (homepage `22b1cc1a`, blog_check blob
 /// `fe454bde268f`) plus its vendored `research.check_dossier` (blob `7cad71f332`).
 ///
-/// Residual limit (documented, not hidden): the Rust B04 `validate` ledger messages are not
-/// byte-identical to the homepage `check_dossier` messages, so the differential corpus carries
-/// no failing-ledger dossier. CP.2 (`every_article_names_and_validates_its_dossier`) covers the
-/// failing-ledger path in the unit test. The corpus's dossier fixtures are clean under both
-/// ledgers, while their artefact-coverage and rq-stance rules (whose messages are identical on
-/// both sides) are exercised here.
+/// Residual limit (documented, not hidden): the Rust B04 `validate` port differs from the
+/// homepage `check_dossier` in both messages and coverage — it checks fewer rules (for example
+/// it receives source ids only from `check.rs`, so a citation span's page/chapter coverage is
+/// not checked there) and its error messages are not byte-identical. The differential corpus
+/// therefore carries no failing-ledger dossier. CP.2 (`every_article_names_and_validates_its_dossier`)
+/// covers the failing-ledger path in the unit test. The corpus's dossier fixtures are clean
+/// under both ledgers, while their artefact-coverage and rq-stance rules (whose messages are
+/// identical on both sides) are exercised here.
 #[test]
 fn differential_corpus_covers_every_divergence() {
     let vocabulary = common::vocabulary();
