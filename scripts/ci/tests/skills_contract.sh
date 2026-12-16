@@ -437,7 +437,8 @@ else
   bad "claude-flow.agents.2 missing:$ci_missing"
 fi
 
-# @verify=claude-flow.hooks.2 the PR-flag guard refuses draft create and squash/delete-branch merge
+# claude-flow.hooks.2 — the binding tag lives in .claude/hooks/tests/test-guards.py; this harness
+# runs the guard tests and prints the scenario's ok line.
 guard_out="$(mktemp)"
 guard_rc=0
 python3 -I .claude/hooks/tests/test-guards.py >"$guard_out" 2>&1 || guard_rc=$?
