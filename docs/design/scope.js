@@ -183,6 +183,25 @@ window.ScopePack = (function () {
     return data && Array.isArray(data.projects) ? data : null;
   };
 
+  const consoleSignedIn = () =>
+    !!(window.ConveyorConsole &&
+      typeof window.ConveyorConsole.signedIn === "function" &&
+      window.ConveyorConsole.signedIn());
+
+  const snapshotIds = () => {
+    if (window.CONVEYOR_QA_NO_SNAPSHOT === true) return new Map();
+    if (consoleSignedIn()) return new Map();
+    const snap = window.CONVEYOR_SNAPSHOT;
+    const rows =
+      snap &&
+      snap.schema === "design-snapshot/v1" &&
+      snap.programme &&
+      Array.isArray(snap.programme.projects)
+        ? snap.programme.projects
+        : [];
+    return new Map(rows.filter((p) => p && p.key && p.id).map((p) => [p.key, p.id]));
+  };
+
   function statusOf(key) {
     const record = coverage();
     if (!record) return null;
@@ -202,23 +221,31 @@ window.ScopePack = (function () {
     return row && row.name ? row.name : key;
   }
 
-  function layerCard(layer) {
+  function projectKeyCell(key, ids) {
+    const id = ids.get(key);
+    const label = id
+      ? `<a class="e-project-link" href="#projects/${esc(encodeURIComponent(id))}">${esc(key)}</a>`
+      : esc(key);
+    return `<td class="mono">${label}</td>`;
+  }
+
+  function layerCard(layer, ids) {
     const projects = layer.projects
       .map(
         (key) =>
-          `<tr><td class="mono">${esc(key)}</td><td>${esc(nameOf(key))}</td><td>${statusBadge(key)}</td></tr>`,
+          `<tr>${projectKeyCell(key, ids)}<td>${esc(nameOf(key))}</td><td>${statusBadge(key)}</td></tr>`,
       )
       .join("");
     return `<article class="panel"><div class="panel-head"><h2>${esc(layer.name)}</h2></div><div class="panel-body"><p>${esc(layer.purpose)}</p><p class="muted mono">${esc(layer.rows)}</p><table><thead><tr><th>Key</th><th>Project</th><th>Status</th></tr></thead><tbody>${projects}</tbody></table></div></article>`;
   }
 
-  function domainTable() {
+  function domainTable(ids) {
     const rows = SCOPE.domains
       .map((domain) => {
         const projects = domain.projects
           .map(
             (key) =>
-              `<tr><td class="mono">${esc(key)}</td><td>${esc(nameOf(key))}</td><td>${statusBadge(key)}</td></tr>`,
+              `<tr>${projectKeyCell(key, ids)}<td>${esc(nameOf(key))}</td><td>${statusBadge(key)}</td></tr>`,
           )
           .join("");
         return `<tr><th colspan="3">${esc(domain.name)}</th></tr>${projects}`;
@@ -229,9 +256,33 @@ window.ScopePack = (function () {
 
   function page(api) {
     const loaded = coverage();
+    const signedIn = consoleSignedIn();
+    const ids = snapshotIds();
+    const summary =
+      loaded && loaded.summary && typeof loaded.summary === "object"
+        ? loaded.summary
+        : null;
+    const totals = [];
+    if (summary) {
+      const projectTotal = summary.projects && summary.projects.total;
+      const screenTotal = summary.screens && summary.screens.total;
+      const actionsInvoked = summary.screens && summary.screens.actions_invoked;
+      if (Number.isFinite(projectTotal)) totals.push(`${projectTotal} projects`);
+      if (Number.isFinite(screenTotal)) totals.push(`${screenTotal} screens`);
+      if (Number.isFinite(actionsInvoked)) totals.push(`${actionsInvoked} actions invoked`);
+    }
+    const totalsText = totals.length ? totals.join(" · ") : "summary not published";
     const ribbon = loaded
-      ? `<span class="v2-src">coverage record loaded — ${esc(SCOPE.measured_at)}</span>`
+      ? `<span class="v2-src">coverage record loaded — ${esc(totalsText)} · scope reviewed ${esc(SCOPE.measured_at)}</span>`
       : `<span class="v2-src">no coverage record in this checkout — the gate owns every status</span>`;
+    const noSnapshotNote =
+      ids.size === 0
+        ? `<p class="muted">${
+            signedIn
+              ? "Project keys are shown without links in the signed-in console; open Projects to reach a tenant project."
+              : "No published snapshot projects are loaded; project keys are shown without links to project pages."
+          }</p>`
+        : "";
     const surfaces = SCOPE.surfaces
       .map(
         (surface) =>
@@ -251,7 +302,7 @@ window.ScopePack = (function () {
       )
       .join("");
     const nonGoals = SCOPE.non_goals.map((line) => `<li>${esc(line)}</li>`).join("");
-    const layers = SCOPE.layers.map(layerCard).join("");
+    const layers = SCOPE.layers.map((layer) => layerCard(layer, ids)).join("");
     return `<div class="page enterprise">
 ${api.header(
   "Capability scope",
@@ -259,11 +310,11 @@ ${api.header(
   "",
   "PROGRAMME / CAPABILITY SCOPE",
 )}
-<div class="v2-ribbon" role="note"><strong>ENVELOPE</strong><span>Every capability here is a governed project with a plan and an owner; its status is the measured coverage record, never this page's prose.</span>${ribbon}</div>
+<div class="v2-ribbon" role="note"><strong>ENVELOPE</strong><span>Every capability here is a governed project with a plan and an owner; its status is the measured coverage record, never this page's prose.</span>${ribbon}</div>${noSnapshotNote}
 <section class="docs-group"><h2>The outcome chain<span class="docs-count">4 layers</span></h2>${layers}</section>
 <section class="docs-group"><h2>Interaction surfaces<span class="docs-count">3</span></h2><table><thead><tr><th>Surface</th><th>What it is</th><th>Contract</th></tr></thead><tbody>${surfaces}</tbody></table><p class="muted">A conversation product is an MCP client, not a fourth surface (D83).</p></section>
 <section class="docs-group"><h2>Product applications<span class="docs-count">${SCOPE.products.length}</span></h2><table><thead><tr><th>Application</th><th>Conveyor authors</th><th>Boundary</th></tr></thead><tbody>${products}</tbody></table></section>
-<section class="docs-group"><h2>Capability domains and their projects<span class="docs-count">${SCOPE.domains.length}</span></h2>${domainTable()}</section>
+<section class="docs-group"><h2>Capability domains and their projects<span class="docs-count">${SCOPE.domains.length}</span></h2>${domainTable(ids)}</section>
 <section class="docs-group"><h2>The measurement and improvement loop<span class="docs-count">CMMI-5</span></h2><table><thead><tr><th>Step</th><th>Rows</th><th>What it means</th></tr></thead><tbody>${loop}</tbody></table><p class="muted">A configuration change without an instrument is refused (P5, D85–D86).</p></section>
 <section class="docs-group"><h2>Architecture and analysis<span class="docs-count">${ASSESSMENTS.length}</span></h2><table><thead><tr><th>Document</th><th>What it answers</th><th>Read</th></tr></thead><tbody>${ASSESSMENTS.map(([name, what, href]) => `<tr><td><strong>${esc(name)}</strong></td><td>${esc(what)}</td><td><a href="${esc(href)}">open</a></td></tr>`).join("")}</tbody></table><p class="muted">The diagrams — capability→resource, layered services, current/future state and the transition — are on the <button class="link" data-page="architecture">System architecture</button> page's Capability envelope tab.</p></section>
 <section class="docs-group"><h2>Non-goals<span class="docs-count">${SCOPE.non_goals.length}</span></h2><ul class="docs-list">${nonGoals}</ul></section>
