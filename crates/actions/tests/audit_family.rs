@@ -791,11 +791,12 @@ async fn seo_audit_runs_the_narrated_chain_and_stores_the_deliverable() {
                 "lexicon": []
             },
             "record": {
-                "html": "<p>SEO audit walkthrough</p>",
+                "url": TARGET,
+                "session": null,
                 "duration_ms": 1000,
+                "fps": 25,
                 "width": 1280,
-                "height": 720,
-                "part_id": "seo-broll"
+                "height": 720
             },
             "compile": {"shots": [{"id": "clip", "seconds": 1.5}], "name": "seo-audit.mp4", "width": 1280, "height": 720, "cadence": 30}
         }),
@@ -883,11 +884,12 @@ async fn include_llm_and_generate_video_variants() {
                 "lexicon": []
             },
             "record": {
-                "html": "<p>SEO audit walkthrough</p>",
+                "url": TARGET,
+                "session": null,
                 "duration_ms": 1000,
+                "fps": 25,
                 "width": 1280,
-                "height": 720,
-                "part_id": "seo-broll"
+                "height": 720
             },
             "compile": {"shots": [{"id": "clip", "seconds": 1.5}], "name": "seo-audit.mp4", "width": 1280, "height": 720, "cadence": 30}
         }),
@@ -1089,11 +1091,12 @@ async fn cro_audit_ai_intent_and_video_toggle() {
                 "lexicon": []
             },
             "record": {
-                "html": "<p>CRO audit walkthrough</p>",
+                "url": TARGET,
+                "session": null,
                 "duration_ms": 1000,
+                "fps": 25,
                 "width": 1280,
-                "height": 720,
-                "part_id": "cro-broll"
+                "height": 720
             },
             "compile": {"shots": [{"id": "clip", "seconds": 1.5}], "name": "cro-audit.mp4", "width": 1280, "height": 720, "cadence": 30}
         }),
@@ -1293,11 +1296,12 @@ async fn website_review_opt_ins() {
     });
     phases["narrate"] = json!({"text": "This is the site walkthrough."});
     phases["record"] = json!({
-        "html": "<p>site walkthrough</p>",
+        "url": TARGET,
+        "session": null,
         "duration_ms": 1000,
+        "fps": 25,
         "width": 1280,
-        "height": 720,
-        "part_id": "site-broll"
+        "height": 720
     });
     phases["compile"] = json!({"shots": [{"id": "clip", "seconds": 1.5}], "name": "site-review.mp4", "width": 1280, "height": 720, "cadence": 30});
     let project = fixture.create_project("website_review").await;

@@ -79,6 +79,8 @@ fn read_json(path: &Path) -> Value {
 fn owned_rows() -> Vec<(String, String, String)> {
     let register = read_json(&repo_root().join("docs/plans/merqi/M5T/coverage-register.json"));
     let rows = register["rows"].as_array().expect("the register rows");
+    let stages = read_json(&repo_root().join("seed/content-stages.json"));
+    let stage_rows = stages["rows"].as_array().expect("content-stages rows");
     let mut owned = Vec::new();
     for row in rows {
         if row["owner"]["issue"].as_u64() != Some(ISSUE) {
@@ -90,7 +92,14 @@ fn owned_rows() -> Vec<(String, String, String)> {
             // The unit also owns the six QA evaluation rows; the stage rows are tested here.
             continue;
         }
-        owned.push((id.to_owned(), parts[1].to_owned(), parts[2].to_owned()));
+        let blueprint = parts[1].to_owned();
+        let stage = parts[2].to_owned();
+        let committed = stage_row(stage_rows, &blueprint, &stage);
+        let row_id = committed["id"]
+            .as_str()
+            .unwrap_or_else(|| panic!("{blueprint}/{stage}: committed row has no id"))
+            .to_owned();
+        owned.push((row_id, blueprint, stage));
     }
     assert_eq!(owned.len(), 10, "the register assigns #2481 ten stage rows");
     owned
