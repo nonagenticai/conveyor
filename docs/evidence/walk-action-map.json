@@ -809,6 +809,7 @@
       "step": "I click \".button\"",
       "why": "the shell palette lists every served action from GET /api/actions and opens its schema sheet; this step opens the palette",
       "actions": [
+        "coding_capabilities.get",
         "coding_github.call",
         "coding_jobs.cancel",
         "coding_jobs.create",
@@ -817,11 +818,15 @@
         "coding_jobs.get",
         "coding_jobs.list",
         "coding_workspaces.apply",
+        "coding_workspaces.architecture",
         "coding_workspaces.blob",
         "coding_workspaces.checkpoint",
         "coding_workspaces.create",
         "coding_workspaces.delete",
+        "coding_workspaces.diagrams",
         "coding_workspaces.diff",
+        "coding_workspaces.graph",
+        "coding_workspaces.impact",
         "coding_workspaces.import",
         "coding_workspaces.list",
         "coding_workspaces.read",
@@ -830,6 +835,7 @@
         "coding_workspaces.search",
         "coding_workspaces.status",
         "coding_workspaces.symbols",
+        "coding_workspaces.traceability",
         "coding_workspaces.tree"
       ]
     },

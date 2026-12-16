@@ -495,10 +495,10 @@ mod tests {
         // #2574's five internal `blog.beat_slices`, `blog.vocabulary_fetch`,
         // `blog.verify_start`, `blog.review_target` and `blog.contract_build` actions, and
         // #2658/#2715/#2780's external coding actions at the 2026-12-16 merge with #2826:
-        // 917 internal + 58 external = 975.
+        // 917 internal + 64 external = 981.
         assert_eq!(
             registry.len(),
-            975,
+            981,
             "the live registry: S04–S11 + S16 (216) + S17's 8 benchmark actions (224) + S13's 6 \
              workflows actions (230) + S19 Part B's 7 eval actions (237) + S13's 3 workflow_runs \
              (240) + S15's 3 knowledge/memory actions (243) + S15 step 5's 7 capability actions \
