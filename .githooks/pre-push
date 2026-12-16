@@ -1,0 +1,29 @@
+#!/usr/bin/env bash
+# pre-push — chain the repository's shared pre-push hook (the local secret scan).
+#
+# Install once per clone:  python3 scripts/install-hooks.sh   (sets core.hooksPath=.githooks)
+#
+# Setting `core.hooksPath=.githooks` would otherwise disable a pre-push hook installed in the
+# repository's own git hook directory (`<git-common-dir>/hooks/pre-push`). This hook forwards the
+# two ref arguments unchanged and returns the shared hook's exit code; a repository with no
+# shared pre-push hook is a silent no-op.
+set -euo pipefail
+
+common_dir="$(git rev-parse --path-format=absolute --git-common-dir 2>/dev/null || true)"
+if [ -z "$common_dir" ]; then
+  exit 0
+fi
+
+shared="$common_dir/hooks/pre-push"
+if [ ! -x "$shared" ]; then
+  exit 0
+fi
+
+self="$(cd "$(dirname "$0")" && pwd)/$(basename "$0")"
+shared_dir="$(cd "$(dirname "$shared")" 2>/dev/null && pwd || true)"
+shared_real="$shared_dir/$(basename "$shared")"
+if [ "$shared_real" = "$self" ]; then
+  exit 0
+fi
+
+exec "$shared" "$@"

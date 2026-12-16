@@ -236,7 +236,13 @@ fn course_keeps_its_order_and_run_inputs() {
         .collect();
     assert_eq!(
         ids,
-        ["outline", "per_lesson_compilation", "stitch", "thumbnail"]
+        [
+            "outline",
+            "per_lesson_compilation",
+            "stitch",
+            "growth_bundle",
+            "thumbnail"
+        ]
     );
     assert_eq!(
         definition.nodes[0].action.as_deref(),
@@ -249,6 +255,7 @@ fn course_keeps_its_order_and_run_inputs() {
             "outline": {},
             "per_lesson_compilation": {},
             "stitch": {},
+            "growth_bundle": {},
             "thumbnail": {},
         }})
     );

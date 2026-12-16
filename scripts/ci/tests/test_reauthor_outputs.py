@@ -130,6 +130,23 @@ class ClassificationTests(unittest.TestCase):
             seed=SEED,
         )
 
+    def test_thin_closure_review_is_needs_authoring_and_authored_open_items_passes(self) -> None:
+        required = ["Outcome vs acceptance", "Evidence", "Open items", "Decision"]
+        thin = "# Closure review\n\n" + "\n\n".join(
+            f"## {name}\n\n" + ("None." if name == "Open items" else prose(name))
+            for name in required
+        )
+        blocked = self.classify("d-thin", "closure-review", thin)
+        self.assertEqual(blocked["bucket"], "needs-authoring", blocked)
+        self.assertEqual(blocked["reason"], "thin")
+        # The residual's authored closure reviews state "None." and name the receipts that closed
+        # every former item; the section is authored prose and classifies ready to gate.
+        authored = thin.replace(
+            "## Open items\n\nNone.", "## Open items\n\nNone. " + prose("open-items")
+        )
+        ready = self.classify("d-authored", "closure-review", authored)
+        self.assertEqual(ready["bucket"], "readyauthor", ready)
+
     def test_readyauthor_needs_authoring_skip_blocked(self) -> None:
         ready = self.classify("d1", "closure-review", conforming_body("closure-review"))
         self.assertEqual(ready["bucket"], "readyauthor", ready)

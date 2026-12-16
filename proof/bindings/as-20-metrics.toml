@@ -1,0 +1,109 @@
+# AS-20 acceptance step bindings (#2675).
+
+[[step]]
+kind = "given"
+pattern = "a set of cards, runs and approvals in a tenant scope"
+[step.emit]
+kind = "precondition"
+name = "metering_fixture"
+[step.emit.args]
+entities = ["cards", "runs", "approvals"]
+
+[[step]]
+kind = "given"
+pattern = "a C0\u2013C5 threshold with no crossing measurement"
+[step.emit]
+kind = "precondition"
+name = "threshold_no_measurement"
+[step.emit.args]
+scale = "C0-C5"
+
+[[step]]
+kind = "given"
+pattern = "a metering total that differs from the billing service's total"
+[step.emit]
+kind = "precondition"
+name = "billing_mismatch"
+
+[[step]]
+kind = "given"
+pattern = "metering rows for two tenants"
+[step.emit]
+kind = "precondition"
+name = "metering_two_tenants"
+
+[[step]]
+kind = "when"
+pattern = "metrics.flow is invoked for the period"
+[step.emit]
+kind = "when"
+action = "metrics.flow"
+
+[[step]]
+kind = "when"
+pattern = "metrics.threshold_update is invoked to change the level"
+[step.emit]
+kind = "when"
+action = "metrics.threshold_update"
+
+[[step]]
+kind = "when"
+pattern = "a caller scoped to one tenant reads metrics.usage"
+[step.emit]
+kind = "when"
+action = "metrics.usage"
+
+[[step]]
+kind = "then"
+pattern = "the returned figures equal a fresh computation over those rows"
+[step.emit]
+kind = "clause"
+name = "computed_equals"
+[step.emit.args]
+subject = "flow"
+over = "rows"
+
+[[step]]
+kind = "then"
+pattern = "no aggregate row is written"
+[step.emit]
+kind = "clause"
+name = "row_count"
+[step.emit.args]
+entity = "aggregate"
+count = 0
+
+[[step]]
+kind = "then"
+pattern = "the stored threshold is unchanged"
+[step.emit]
+kind = "clause"
+name = "row_unchanged"
+[step.emit.args]
+entity = "threshold"
+
+[[step]]
+kind = "then"
+pattern = "the mismatch is reported as non-exact"
+[step.emit]
+kind = "clause"
+name = "outcome"
+[step.emit.args]
+name = "non_exact"
+
+[[step]]
+kind = "then"
+pattern = "an incident is opened rather than silently adjusted"
+[step.emit]
+kind = "clause"
+name = "incident_opened"
+
+[[step]]
+kind = "then"
+pattern = "only that tenant's rows are counted"
+[step.emit]
+kind = "clause"
+name = "computed_equals"
+[step.emit.args]
+subject = "usage"
+scope = "tenant"

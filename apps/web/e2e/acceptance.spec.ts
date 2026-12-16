@@ -24,6 +24,8 @@ import {
 // `sha256:serving`). The service origin is the Playwright base URL; outside CI the dev server
 // proxies `/health` to the API on :8930.
 const SERVICE_BASE = process.env.BASE_URL ?? "http://127.0.0.1:8931";
+// #2718 svc-29.1: the CI head, PR head and merge sha share one 40-hex commit id.
+const HEAD_SHA = "a".repeat(40);
 
 let sequence = 0;
 function unique(prefix: string): string {
@@ -75,13 +77,13 @@ test("@verify=CLOSESPEC.1 the delivery-unit loop closes with both digests and th
     evidence: {
       number: 1,
       url: "https://github.com/nonagenticai/conveyor/pull/1",
-      head_sha: "abcdef1",
+      head_sha: HEAD_SHA,
     },
   });
   await invoke(request, "development_projects.record_step", {
     development_project_id: id,
     step: "ci",
-    evidence: { run_id: "e2e-run-1", sha: "abcdef1", verdict: "green" },
+    evidence: { run_id: "e2e-run-1", sha: HEAD_SHA, verdict: "green" },
   });
 
   const review = await invoke<Gate>(request, "development_projects.review_gate", {
@@ -96,7 +98,8 @@ test("@verify=CLOSESPEC.1 the delivery-unit loop closes with both digests and th
     await decideAsReviewer(request, "approvals.decide", merge.approval_id);
   }
 
-  const mergeSha = "a".repeat(40);
+  // #2718 svc-29.1: the merge step is recorded against the exact CI head sha.
+  const mergeSha = HEAD_SHA;
   await invoke(request, "development_projects.record_step", {
     development_project_id: id,
     step: "merge",

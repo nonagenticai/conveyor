@@ -1,0 +1,320 @@
+#!/usr/bin/env python3
+"""PreToolUse hook: deny the PR flags that break the live conveyor flow.
+
+The delivery protocol (docs/plans/03-DELIVERY.md § The PR — exactly one) says: a PR opens
+non-draft only when the declared gate is green, and merge is enqueue on the merge queue
+(`gh pr merge <n> --auto`). The queue squashes on the latest base, so `--squash` is not a flag a
+session passes and `--delete-branch` is rejected outright on a queue repo (branch deletion is a
+separate step after the merge).
+
+DENIED in this repo:
+  * `gh pr create ... --draft` (also `-d`) — a draft PR to probe CI spends the CI budget;
+  * `gh pr merge ... --squash` (also `-s`) or `--delete-branch` (also `-d`).
+
+ALLOWED: `gh pr merge <n> --auto`, a plain `gh pr merge <n>`, every other `gh pr` command, another
+repository (`-R`), a quoted mention and data inside a heredoc.
+
+FAILS OPEN on anything it cannot resolve: an unparseable command, an unreadable cwd, another
+repository. A wrong deny blocks every PR merge for every session in this repo.
+
+Full catalog: the `conveyor-refusals` skill.
+Tested by `.claude/hooks/tests/test-guards.py` through the same JSON payload the harness sends.
+"""
+
+from __future__ import annotations
+
+import json
+import os
+import re
+import shlex
+import subprocess
+import sys
+from typing import NoReturn
+
+REPO = "nonagenticai/conveyor"
+WRAPPERS = {"env", "command", "exec", "nohup", "time", "nice", "sudo", "caffeinate"}
+HEREDOC = re.compile(r"<<-?\s*(['\"]?)([A-Za-z_][A-Za-z0-9_]*)\1")
+
+
+def allow() -> NoReturn:
+    sys.exit(0)
+
+
+def deny(reason: str) -> NoReturn:
+    print(
+        json.dumps(
+            {
+                "hookSpecificOutput": {
+                    "hookEventName": "PreToolUse",
+                    "permissionDecision": "deny",
+                    "permissionDecisionReason": reason,
+                }
+            }
+        )
+    )
+    sys.exit(0)
+
+
+def strip_heredocs(command: str) -> str:
+    lines = command.split("\n")
+    kept: list[str] = []
+    i = 0
+    while i < len(lines):
+        kept.append(lines[i])
+        match = HEREDOC.search(lines[i])
+        if match:
+            delim = match.group(2)
+            i += 1
+            while i < len(lines) and lines[i].strip() != delim:
+                i += 1
+        i += 1
+    return "\n".join(kept)
+
+
+def split_simple(command: str) -> list[str]:
+    parts: list[str] = []
+    buf: list[str] = []
+    quote: str | None = None
+    i = 0
+    while i < len(command):
+        ch = command[i]
+        if quote:
+            buf.append(ch)
+            if ch == "\\" and quote == '"':
+                i += 1
+                if i < len(command):
+                    buf.append(command[i])
+            elif ch == quote:
+                quote = None
+        elif ch in "'\"":
+            quote = ch
+            buf.append(ch)
+        elif command.startswith("&&", i) or command.startswith("||", i):
+            parts.append("".join(buf))
+            buf = []
+            i += 2
+            continue
+        elif ch in ";|\n":
+            parts.append("".join(buf))
+            buf = []
+            i += 1
+            continue
+        else:
+            buf.append(ch)
+        i += 1
+    if quote:
+        raise ValueError("unbalanced quote")
+    parts.append("".join(buf))
+    return [p.strip() for p in parts if p.strip()]
+
+
+def tokens_of(part: str) -> list[str] | None:
+    try:
+        return shlex.split(part, comments=True, posix=True)
+    except ValueError:
+        return None
+
+
+def strip_wrappers(tokens: list[str]) -> list[str]:
+    i = 0
+    while i < len(tokens):
+        tok = tokens[i]
+        if "=" in tok and tok.split("=", 1)[0].isidentifier():
+            i += 1
+            continue
+        if tok in WRAPPERS:
+            i += 1
+            continue
+        break
+    return tokens[i:]
+
+
+def _git(args: list[str], cwd: str) -> list[str] | None:
+    try:
+        out = subprocess.run(
+            ["git", "-C", cwd, *args], capture_output=True, text=True, timeout=3, check=False
+        )
+    except (OSError, subprocess.SubprocessError):
+        return None
+    if out.returncode != 0:
+        return None
+    return out.stdout.splitlines()
+
+
+def _repo_common_root(here: str) -> str | None:
+    lines = _git(["rev-parse", "--git-common-dir"], here)
+    if not lines:
+        return None
+    common = lines[0].strip()
+    if not os.path.isabs(common):
+        common = os.path.join(here, common)
+    return os.path.dirname(os.path.realpath(common))
+
+
+def _shell_command_flag(tokens: list[str]) -> int | None:
+    """The index of `-c` even when clustered (`-lc`, `-ec`); None when the shell has no -c."""
+    for i, tok in enumerate(tokens[1:], start=1):
+        if tok.startswith("--"):
+            continue
+        if tok.startswith("-") and "c" in tok[1:]:
+            return i
+    return None
+
+
+def _flag(tokens: list[str], *names: str) -> str | None:
+    for i, tok in enumerate(tokens):
+        for name in names:
+            if tok == name:
+                return tokens[i + 1] if i + 1 < len(tokens) else None
+            if tok.startswith(name + "="):
+                return tok.split("=", 1)[1]
+    return None
+
+
+def _pr_subcommand(tokens: list[str]) -> tuple[str | None, list[str]]:
+    """Return (subcommand, args) for `gh pr create|merge ...`, else (None, []).
+
+    `gh` must be the COMMAND WORD (or an absolute path ending in /gh), not a quoted mention.
+    Global options before `pr` (for example `gh -R owner/repo pr merge`) are skipped.
+    """
+    if not tokens or not (tokens[0] == "gh" or tokens[0].endswith("/gh")):
+        return None, []
+    try:
+        at = tokens.index("pr", 1)
+    except ValueError:
+        return None, []
+    if at + 1 >= len(tokens):
+        return None, []
+    sub = tokens[at + 1]
+    if sub not in ("create", "merge"):
+        return None, []
+    return sub, tokens[at + 2 :]
+
+
+def _has_flag(args: list[str], *names: str) -> bool:
+    for tok in args:
+        if tok in names:
+            return True
+        for name in names:
+            if tok.startswith(name + "="):
+                return True
+    return False
+
+
+def decide(command: str, cwd: str, _depth: int = 0) -> tuple[bool, str]:
+    """(allow, reason). Pure enough to test; no stdin, no process exit."""
+    here = os.path.dirname(os.path.abspath(__file__))
+    repo_root = _repo_common_root(here)
+    if not repo_root:
+        return True, "cannot resolve this hook's repo"
+
+    try:
+        parts = split_simple(strip_heredocs(command))
+    except ValueError:
+        return True, "unparseable command"
+
+    current = cwd
+    for part in parts:
+        toks = tokens_of(part)
+        if toks is None:
+            return True, "unparseable simple command"
+        toks = strip_wrappers(toks)
+        if not toks:
+            continue
+        if toks[0] in ("cd", "pushd"):
+            if len(toks) < 2 or toks[1] == "-" or "$" in toks[1]:
+                current = None
+            else:
+                nxt = os.path.expanduser(toks[1])
+                current = nxt if os.path.isabs(nxt) else os.path.join(current or cwd, nxt)
+                if not os.path.isdir(current):
+                    current = None
+            continue
+        if toks[0] in ("bash", "sh", "zsh") and _depth < 2:
+            idx = _shell_command_flag(toks)
+            if idx is not None and idx + 1 < len(toks):
+                ok, reason = decide(toks[idx + 1], current or cwd, _depth + 1)
+                if not ok:
+                    return ok, reason
+            continue
+        if toks[0] == "eval" and _depth < 2:
+            ok, reason = decide(" ".join(toks[1:]), current or cwd, _depth + 1)
+            if not ok:
+                return ok, reason
+            continue
+
+        sub, args = _pr_subcommand(toks)
+        if sub is None:
+            continue
+
+        repo_arg = _flag(toks, "-R", "--repo")
+        if repo_arg is not None:
+            if repo_arg.lower() != REPO:
+                continue  # another repo: out of scope
+        else:
+            if current is None:
+                return True, "cwd cannot be resolved"
+            lines = _git(["rev-parse", "--show-toplevel", "--git-common-dir"], current)
+            if not lines or len(lines) < 2:
+                continue  # not a repo we can resolve: fail open
+            common = lines[1].strip()
+            if not os.path.isabs(common):
+                common = os.path.join(current, common)
+            if os.path.realpath(os.path.dirname(common)) != os.path.realpath(repo_root):
+                continue  # a different repository
+
+        if sub == "create" and _has_flag(args, "--draft", "-d"):
+            return False, (
+                "PR denied: `--draft` is not allowed; open the PR non-draft only when the "
+                "declared gate is green (a draft PR to probe CI spends the 2-run budget).\n"
+                "Open it without `--draft` after `issue-verify` has signed the head off.\n"
+                "Protocol: docs/plans/03-DELIVERY.md § The PR — exactly one.\n"
+                "Full catalog: the `conveyor-refusals` skill."
+            )
+
+        if sub == "merge":
+            if _has_flag(args, "--squash", "-s"):
+                return False, (
+                    "PR merge denied: `--squash` is not allowed.\n"
+                    "main merges through the merge queue, which squashes on the latest base. "
+                    "Enqueue with:\n"
+                    "  gh pr merge <n> --auto\n"
+                    "No `--squash`, no `--delete-branch`; delete the branch separately after "
+                    "the merge.\n"
+                    "Protocol: docs/plans/03-DELIVERY.md § The PR — exactly one.\n"
+                    "Full catalog: the `conveyor-refusals` skill."
+                )
+            if _has_flag(args, "--delete-branch", "-d"):
+                return False, (
+                    "PR merge denied: `--delete-branch` is not allowed on the queue repo.\n"
+                    "Enqueue with `gh pr merge <n> --auto` (the queue squashes on the latest "
+                    "base); delete the branch separately after the merge with "
+                    "`git push origin --delete <branch>`.\n"
+                    "Protocol: docs/plans/03-DELIVERY.md § The PR — exactly one.\n"
+                    "Full catalog: the `conveyor-refusals` skill."
+                )
+    return True, "no forbidden PR flag found"
+
+
+def main() -> None:
+    try:
+        payload = json.load(sys.stdin)
+    except (json.JSONDecodeError, ValueError):
+        allow()
+    if not isinstance(payload, dict) or payload.get("tool_name") != "Bash":
+        allow()
+    command = (payload.get("tool_input") or {}).get("command") or ""
+    if not isinstance(command, str):
+        allow()
+    cwd = payload.get("cwd") or os.getcwd()
+    try:
+        ok, reason = decide(command, cwd)
+    except Exception:
+        allow()
+    if ok:
+        allow()
+    deny(reason)
+
+
+if __name__ == "__main__":
+    main()

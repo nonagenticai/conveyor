@@ -222,13 +222,15 @@ async fn a_repeat_supersede_is_refused_and_a_chained_one_carries_the_body() {
     .await
     .expect("the first supersede");
 
-    // The source is now superseded; a repeat at its current version must not mint a second
-    // successor.
+    // The predecessor row is unchanged (AS-06 svc-06.4) and a repeat must not mint a second
+    // successor: the existing successor naming it is the durable refusal.
     let source = architecture::get_artifact_tx(&mut tx, f.tenant, approved.id)
         .await
         .expect("read the source")
         .expect("the source row");
-    assert_eq!(source.status, "superseded");
+    assert_eq!(source.status, "approved");
+    assert_eq!(source.version, approved.version);
+    assert_eq!(source.superseded_by_id, None);
     let repeat = architecture::supersede_artifact_tx(
         &mut tx,
         f.tenant,

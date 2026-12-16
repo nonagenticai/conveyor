@@ -3,11 +3,48 @@
   "title": "A site assessment",
   "family": "analysis",
   "phases": [
-    { "id": "capture", "action": "analyse.site", "params": {} },
-    { "id": "analyse", "action": "analyse.assess", "params": {} },
-    { "id": "slide_plan", "action": "analyse.assess", "params": {} },
-    { "id": "slides", "action": "decks.render", "params": {} },
-    { "id": "report", "action": "analyse.report", "params": {} },
+    {
+      "id": "capture",
+      "action": "analyse.site",
+      "params": {}
+    },
+    {
+      "id": "analyse",
+      "action": "analyse.assess",
+      "params": {
+        "document_id": "{{ run.inputs.phases.analyse.document_id }}",
+        "url": "{{ run.inputs.phases.analyse.url }}",
+        "rubric": "{{ run.inputs.phases.analyse.rubric }}",
+        "brand": "{{ run.inputs.phases.analyse.brand }}",
+        "claims": "{{ run.inputs.phases.analyse.claims }}",
+        "intent": "{{ run.inputs.phases.analyse.intent }}",
+        "include_llm": "{{ run.inputs.phases.analyse.include_llm }}",
+        "auth_info": "{{ run.inputs.phases.analyse.auth_info }}"
+      }
+    },
+    {
+      "id": "slide_plan",
+      "action": "analyse.assess",
+      "params": {
+        "document_id": "{{ run.inputs.phases.slide_plan.document_id }}",
+        "url": "{{ run.inputs.phases.slide_plan.url }}",
+        "rubric": "{{ run.inputs.phases.slide_plan.rubric }}"
+      }
+    },
+    {
+      "id": "slides",
+      "action": "decks.render",
+      "params": {
+        "deck": "{{ run.inputs.phases.slides.deck }}",
+        "format": "{{ run.inputs.phases.slides.format }}",
+        "base": "{{ run.inputs.phases.slides.base }}"
+      }
+    },
+    {
+      "id": "report",
+      "action": "analyse.report",
+      "params": {}
+    },
     {
       "id": "store",
       "action": "documents.compose",
@@ -21,8 +58,21 @@
     {
       "id": "critique",
       "action": "analyse.assess",
-      "params": {},
-      "when": { "op": "eq", "left": "{{ run.inputs.phases.capture.critique }}", "right": true }
+      "params": {
+        "document_id": "{{ run.inputs.phases.critique.document_id }}",
+        "url": "{{ run.inputs.phases.critique.url }}",
+        "rubric": "{{ run.inputs.phases.critique.rubric }}",
+        "brand": "{{ run.inputs.phases.critique.brand }}",
+        "claims": "{{ run.inputs.phases.critique.claims }}",
+        "intent": "{{ run.inputs.phases.critique.intent }}",
+        "include_llm": "{{ run.inputs.phases.critique.include_llm }}",
+        "auth_info": "{{ run.inputs.phases.critique.auth_info }}"
+      },
+      "when": {
+        "op": "eq",
+        "left": "{{ run.inputs.phases.capture.critique }}",
+        "right": true
+      }
     },
     {
       "id": "critique_store",
@@ -33,13 +83,21 @@
         "body": "# Website critique\n\nSource: {{ nodes.capture.output.url }}\n\nThe critique findings are recorded in this document's metadata.",
         "meta": "{{ nodes.critique.output }}"
       },
-      "when": { "op": "eq", "left": "{{ run.inputs.phases.capture.critique }}", "right": true }
+      "when": {
+        "op": "eq",
+        "left": "{{ run.inputs.phases.capture.critique }}",
+        "right": true
+      }
     },
     {
       "id": "redesign",
       "action": "produce.redesign",
       "params": {},
-      "when": { "op": "eq", "left": "{{ run.inputs.phases.capture.redesign }}", "right": true }
+      "when": {
+        "op": "eq",
+        "left": "{{ run.inputs.phases.capture.redesign }}",
+        "right": true
+      }
     },
     {
       "id": "redesign_store",
@@ -50,41 +108,110 @@
         "body": "# Website redesign\n\nSource: {{ nodes.capture.output.url }}\n\nProposed redesign: {{ nodes.redesign.output.title }}\n\n{{ nodes.redesign.output.summary }}",
         "meta": "{{ nodes.redesign.output }}"
       },
-      "when": { "op": "eq", "left": "{{ run.inputs.phases.capture.redesign }}", "right": true }
+      "when": {
+        "op": "eq",
+        "left": "{{ run.inputs.phases.capture.redesign }}",
+        "right": true
+      }
     },
     {
       "id": "script",
       "action": "produce.script",
       "params": {},
-      "when": { "op": "eq", "left": "{{ run.inputs.phases.capture.video }}", "right": true }
+      "when": {
+        "op": "eq",
+        "left": "{{ run.inputs.phases.capture.video }}",
+        "right": true
+      }
     },
     {
       "id": "narrate",
       "action": "produce.speech",
       "params": {},
-      "when": { "op": "eq", "left": "{{ run.inputs.phases.capture.video }}", "right": true }
+      "when": {
+        "op": "eq",
+        "left": "{{ run.inputs.phases.capture.video }}",
+        "right": true
+      }
     },
     {
       "id": "record",
       "action": "media.record_browser",
-      "params": {},
-      "when": { "op": "eq", "left": "{{ run.inputs.phases.capture.video }}", "right": true }
+      "params": {
+        "url": "{{ run.inputs.phases.record.url }}",
+        "session": "{{ run.inputs.phases.record.session }}",
+        "duration_ms": "{{ run.inputs.phases.record.duration_ms }}",
+        "fps": "{{ run.inputs.phases.record.fps }}",
+        "width": "{{ run.inputs.phases.record.width }}",
+        "height": "{{ run.inputs.phases.record.height }}",
+        "allow_network": true
+      },
+      "when": {
+        "op": "eq",
+        "left": "{{ run.inputs.phases.capture.video }}",
+        "right": true
+      }
     },
     {
       "id": "compile",
       "action": "media.compile_video",
-      "params": {},
-      "when": { "op": "eq", "left": "{{ run.inputs.phases.capture.video }}", "right": true }
+      "params": {
+        "shots": "{{ run.inputs.phases.compile.shots }}",
+        "cadence": "{{ run.inputs.phases.compile.cadence }}",
+        "width": "{{ run.inputs.phases.compile.width }}",
+        "height": "{{ run.inputs.phases.compile.height }}",
+        "name": "{{ run.inputs.phases.compile.name }}"
+      },
+      "when": {
+        "op": "eq",
+        "left": "{{ run.inputs.phases.capture.video }}",
+        "right": true
+      }
+    },
+    {
+      "id": "growth_bundle",
+      "action": "documents.compose",
+      "params": {
+        "title": "{{ run.inputs.phases.growth_bundle.title }}",
+        "project_id": "{{ run.project_id }}",
+        "body": "{{ run.inputs.phases.growth_bundle.body }}",
+        "category": "evidence",
+        "meta": {
+          "procedure": "merqi.produce.growth_bundle",
+          "source_stage": "website_review_compile",
+          "inputs": {
+            "analysis_title": "{{ run.inputs.phases.growth_bundle.analysis_title }}",
+            "analysis_body": "{{ run.inputs.phases.growth_bundle.analysis_body }}",
+            "brief": "{{ run.inputs.phases.growth_bundle.brief }}",
+            "target_duration_ms": "{{ run.inputs.phases.growth_bundle.target_duration_ms }}",
+            "title": "{{ run.inputs.phases.growth_bundle.title }}"
+          },
+          "output_shape": [
+            "id",
+            "status",
+            "body",
+            "meta",
+            "category"
+          ]
+        }
+      }
     },
     {
       "id": "deliver",
       "action": "produce.deliver",
       "params": {
-        "documents": ["{{ nodes.store.output.id }}", "{{ nodes.compile.output.job_id }}"],
+        "documents": [
+          "{{ nodes.store.output.id }}",
+          "{{ nodes.compile.output.job_id }}"
+        ],
         "title": "Site review delivery",
         "notes": "Source: {{ nodes.capture.output.url }}"
       },
-      "when": { "op": "eq", "left": "{{ run.inputs.phases.capture.video }}", "right": true }
+      "when": {
+        "op": "eq",
+        "left": "{{ run.inputs.phases.capture.video }}",
+        "right": true
+      }
     }
   ],
   "unresolved": []

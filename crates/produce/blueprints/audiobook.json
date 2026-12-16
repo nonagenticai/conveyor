@@ -3,11 +3,73 @@
   "title": "A narrated long-form reading",
   "family": "production",
   "phases": [
-    {"id": "script", "action": "produce.script", "params": {"topic": "{{ run.inputs.phases.script.topic }}", "tone": "{{ run.inputs.phases.script.tone }}", "target_duration_ms": "{{ run.inputs.phases.script.target_duration_ms }}", "audience": "{{ run.inputs.phases.script.audience }}", "source_refs": "{{ run.inputs.phases.script.source_refs }}", "language": "{{ run.inputs.phases.script.language }}", "pacing": "{{ run.inputs.phases.script.pacing }}", "opt_in": "{{ run.inputs.phases.script.opt_in }}", "manuscript": "{{ run.inputs.phases.script.manuscript }}", "cast": "{{ run.inputs.phases.script.cast }}", "pronunciations": "{{ run.inputs.phases.script.pronunciations }}", "chapter_mode": "{{ run.inputs.phases.script.chapter_mode }}", "direction": "{{ run.inputs.phases.script.direction }}", "voice_acting": "{{ run.inputs.phases.script.voice_acting }}", "pause_for_review": "{{ run.inputs.phases.script.pause_for_review }}"}},
-    {"id": "audiobook_plan", "action": "produce.script", "params": {"topic": "{{ run.inputs.phases.audiobook_plan.topic }}", "tone": "{{ run.inputs.phases.audiobook_plan.tone }}", "target_duration_ms": "{{ run.inputs.phases.audiobook_plan.target_duration_ms }}", "audience": "{{ run.inputs.phases.audiobook_plan.audience }}", "source_refs": "{{ run.inputs.phases.audiobook_plan.source_refs }}", "language": "{{ run.inputs.phases.audiobook_plan.language }}", "pacing": "{{ run.inputs.phases.audiobook_plan.pacing }}", "opt_in": "{{ run.inputs.phases.audiobook_plan.opt_in }}"}},
-    {"id": "audiobook_segment", "action": "produce.script", "params": {"tone": "{{ run.inputs.phases.audiobook_segment.tone }}", "pacing": "{{ run.inputs.phases.audiobook_segment.pacing }}", "target_duration_ms": "{{ run.inputs.phases.audiobook_segment.target_duration_ms }}", "language": "{{ run.inputs.phases.audiobook_segment.language }}", "opt_in": "{{ run.inputs.phases.audiobook_segment.opt_in }}"}, "procedure_key": "merqi.audiobook.audiobook_segment"},
-    {"id": "narration", "action": "produce.speech", "params": {}},
-    {"id": "compile", "action": "media.concat_audio", "params": {}}
+    {
+      "id": "script",
+      "action": "produce.script",
+      "params": {
+        "topic": "{{ run.inputs.phases.script.topic }}",
+        "tone": "{{ run.inputs.phases.script.tone }}",
+        "target_duration_ms": "{{ run.inputs.phases.script.target_duration_ms }}",
+        "audience": "{{ run.inputs.phases.script.audience }}",
+        "source_refs": "{{ run.inputs.phases.script.source_refs }}",
+        "language": "{{ run.inputs.phases.script.language }}",
+        "pacing": "{{ run.inputs.phases.script.pacing }}",
+        "opt_in": "{{ run.inputs.phases.script.opt_in }}",
+        "manuscript": "{{ run.inputs.phases.script.manuscript }}",
+        "cast": "{{ run.inputs.phases.script.cast }}",
+        "pronunciations": "{{ run.inputs.phases.script.pronunciations }}",
+        "chapter_mode": "{{ run.inputs.phases.script.chapter_mode }}",
+        "direction": "{{ run.inputs.phases.script.direction }}",
+        "voice_acting": "{{ run.inputs.phases.script.voice_acting }}",
+        "pause_for_review": "{{ run.inputs.phases.script.pause_for_review }}"
+      }
+    },
+    {
+      "id": "audiobook_plan",
+      "action": "produce.script",
+      "params": {
+        "topic": "{{ run.inputs.phases.audiobook_plan.topic }}",
+        "tone": "{{ run.inputs.phases.audiobook_plan.tone }}",
+        "target_duration_ms": "{{ run.inputs.phases.audiobook_plan.target_duration_ms }}",
+        "audience": "{{ run.inputs.phases.audiobook_plan.audience }}",
+        "source_refs": "{{ run.inputs.phases.audiobook_plan.source_refs }}",
+        "language": "{{ run.inputs.phases.audiobook_plan.language }}",
+        "pacing": "{{ run.inputs.phases.audiobook_plan.pacing }}",
+        "opt_in": "{{ run.inputs.phases.audiobook_plan.opt_in }}"
+      }
+    },
+    {
+      "id": "audiobook_segment",
+      "action": "produce.script",
+      "params": {
+        "tone": "{{ run.inputs.phases.audiobook_segment.tone }}",
+        "pacing": "{{ run.inputs.phases.audiobook_segment.pacing }}",
+        "target_duration_ms": "{{ run.inputs.phases.audiobook_segment.target_duration_ms }}",
+        "language": "{{ run.inputs.phases.audiobook_segment.language }}",
+        "opt_in": "{{ run.inputs.phases.audiobook_segment.opt_in }}"
+      },
+      "procedure_key": "merqi.audiobook.audiobook_segment"
+    },
+    {
+      "id": "narration",
+      "action": "produce.speech",
+      "params": {
+        "text": "{{ run.inputs.phases.narration.text }}",
+        "voice": "{{ run.inputs.phases.narration.voice }}",
+        "speed": "{{ run.inputs.phases.narration.speed }}",
+        "voice_acting": "{{ run.inputs.phases.narration.voice_acting }}",
+        "lexicon": "{{ run.inputs.phases.narration.lexicon }}"
+      }
+    },
+    {
+      "id": "compile",
+      "action": "media.concat_audio",
+      "params": {
+        "clips": "{{ run.inputs.phases.compile.clips }}",
+        "output_format": "{{ run.inputs.phases.compile.output_format }}",
+        "gap_ms": "{{ run.inputs.phases.compile.gap_ms }}"
+      }
+    }
   ],
   "unresolved": []
 }
