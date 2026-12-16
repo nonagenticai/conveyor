@@ -1,4 +1,7 @@
-# AS-40 acceptance step bindings (#2675).
+# AS-40 acceptance step bindings (#2675, #2720).
+# AS-40 page-spec publication binds site.publish_page (W1 #2652). The design-pack repository
+# publication keeps its own publish.start binding in crates/actions/src/publish.rs and is no
+# longer bound to AS-40.
 
 [[step]]
 kind = "given"
@@ -35,14 +38,22 @@ kind = "when"
 pattern = "publish.start is invoked by an authorised owner"
 [step.emit]
 kind = "when"
-action = "publish.start"
+action = "site.publish_page"
+
+
+[[step]]
+kind = "when"
+pattern = "publish.start is invoked"
+[step.emit]
+kind = "when"
+action = "site.publish_page"
 
 [[step]]
 kind = "when"
 pattern = "a corrected spec is published"
 [step.emit]
 kind = "when"
-action = "publish.start"
+action = "site.publish_page"
 
 [[step]]
 kind = "then"
@@ -59,6 +70,8 @@ pattern = "publish.status reports the served revision"
 [step.emit]
 kind = "clause"
 name = "served_revision"
+[step.emit.args]
+via = "site.publish_page"
 
 [[step]]
 kind = "then"
@@ -77,7 +90,7 @@ pattern = "the publish reports failure through publish.status"
 kind = "clause"
 name = "outcome"
 [step.emit.args]
-via = "publish.status"
+via = "site.publish_page"
 name = "failed"
 
 [[step]]
