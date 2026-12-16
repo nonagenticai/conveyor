@@ -824,7 +824,7 @@ async fn wait_until_sets_run_after_for_the_window() {
     );
 }
 
-/// @verify=DF-U1.4 — the recording action declares the container it will write (`webm`/`gif`
+/// The recording action declares the container it will write (`webm`/`gif`
 /// included) and the legacy screen-step png/clip artefacts matching `browser/record.rs`.
 #[tokio::test]
 async fn record_browser_declares_its_container_and_screen_step_outputs() {
