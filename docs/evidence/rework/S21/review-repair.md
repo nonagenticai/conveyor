@@ -67,7 +67,7 @@ A fresh read-only live snapshot was taken after the writes through the deployed
 new contract and review above. Because this repair published no documents, the outputs index
 beside the fresh data is the installed pack's `docs/design/docs/outputs.js`.
 
-`CONVEYOR_SSH_KEY=$HOME/.ssh/strato-vps CONVEYOR_HOST=admin@100.81.177.99 python3
+`CONVEYOR_SSH_KEY=<deploy-key> CONVEYOR_HOST=<deploy-host> python3
 scripts/verify-project.py --project S21 --snapshot /tmp/batchd-snap/data --evidence-dir
 docs/evidence/rework` wrote `docs/evidence/rework/S21.json`:
 `S21: green — 17 checks, 0 failures, 0 warnings`

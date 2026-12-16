@@ -10,7 +10,7 @@ recorded.
 - Fresh live snapshot bundle installed from `refs/heads/design-pack-data` (`e399b0e908221b11c44ce4db6040e431d34720c8`;
   snapshot `git_sha` `5a1b6912f2bfc93a5f91ec694481e0dadc8b1a64`, `generated_at`
   2026-12-16T14:38:59Z, 19 data files + 2,168 rendered pages verified against the manifest).
-- `CONVEYOR_SSH_KEY=$HOME/.ssh/strato-vps CONVEYOR_HOST=admin@100.81.177.99 python3 scripts/verify-project.py --project S21 --snapshot docs/design/data --evidence-dir docs/evidence/rework`
+- `CONVEYOR_SSH_KEY=<deploy-key> CONVEYOR_HOST=<deploy-host> python3 scripts/verify-project.py --project S21 --snapshot docs/design/data --evidence-dir docs/evidence/rework`
   → red: 18 checks, 3 failures on `S21-review`, `gate` and `closed-on-red`. The new executable
   capability check `S21-prompt-gate` passes (5 clauses and 26 tests mapped and bound, exit 0).
 - P2 does not pass: all 33 S21 outputs carry a recorded gate and owner `georgiedekker`, no

@@ -11,7 +11,7 @@ recorded.
   `5a1b6912f2bfc93a5f91ec694481e0dadc8b1a64`, `generated_at`
   `2026-12-16T14:38:59Z`, 19 data files + 2,168 rendered pages verified against
   `manifest.json`).
-- `CONVEYOR_SSH_KEY=~/.ssh/strato-vps CONVEYOR_HOST=admin@100.81.177.99 python3
+- `CONVEYOR_SSH_KEY=<deploy-key> CONVEYOR_HOST=<deploy-host> python3
   scripts/verify-project.py --project S04 --snapshot docs/design/data --evidence-dir
   docs/evidence/rework` → red: 19 checks, 2 failures (`S04-review` and the aggregated `gate`;
   without the transport environment `S04-charter` also fails, because its command check invokes

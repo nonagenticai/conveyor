@@ -67,7 +67,7 @@ A fresh read-only live snapshot was taken after the writes through the deployed
 new contract and review above. Because this repair published no documents, the outputs index
 beside the fresh data is the installed pack's `docs/design/docs/outputs.js`.
 
-`CONVEYOR_SSH_KEY=$HOME/.ssh/strato-vps CONVEYOR_HOST=admin@100.81.177.99 python3
+`CONVEYOR_SSH_KEY=<deploy-key> CONVEYOR_HOST=<deploy-host> python3
 scripts/verify-project.py --project T10 --snapshot /tmp/batchd-snap/data --evidence-dir
 docs/evidence/rework` wrote `docs/evidence/rework/T10.json`:
 `T10: red — 19 checks, 4 failures, 0 warnings`
