@@ -1,0 +1,375 @@
+{
+  "schema": "model-artefacts/v1",
+  "project_key": "CONTENT",
+  "language": "uml",
+  "language_version": "2.5.1",
+  "phase_code": "c",
+  "plateau": "hld",
+  "authoring_key": "content-uml-c-hld-model-v1",
+  "title": "CONTENT \u2014 Content documents and adapters (C / HLD, class)",
+  "description": "The document-first content aggregates (content spec /2, brief, evidence ledger, grounding audit, figure plan, QA report, video-input pack, delivery record and content page plan) with composition, aggregation and association containment, the three channel adapter interfaces (website adapter, newsletter gate, video-input hand-off), and the content core and conveyor engine components that realize those interfaces.",
+  "elements": [
+    {
+      "key": "cls-content-spec",
+      "kind": "class",
+      "name": "Content spec (site.page_spec/2)",
+      "documentation": "Channel-neutral spec in documents.meta.page_spec validated by prepare_page_spec_tx: channel (website|newsletter|video_input|multimedia), locale, i18n, brief/evidence/figure references, target, closed typed blocks, assets and links; no raw HTML; tenant and review_status are server-owned."
+    },
+    {
+      "key": "cls-content-brief",
+      "kind": "class",
+      "name": "Content brief",
+      "documentation": "content.content_brief/1: channel, audience, goals, claims/messages, caveats, i18n policy and target binding."
+    },
+    {
+      "key": "cls-evidence-ledger",
+      "kind": "class",
+      "name": "Evidence ledger",
+      "documentation": "content.evidence_ledger/1: pinned sources (kind, repository, ref, full commit, path, sha256, retrieved_at), claims with status and supersedes, decisions, benchmarks, leaderboards with official_rank false and open_questions."
+    },
+    {
+      "key": "cls-architecture-audit",
+      "kind": "class",
+      "name": "Architecture (grounding) audit",
+      "documentation": "content.architecture_audit/1: target_commits, decisions, corrections (target claim, issue, corrected claim, evidence refs, severity) and open_questions."
+    },
+    {
+      "key": "cls-figure-plan",
+      "kind": "class",
+      "name": "Figure plan",
+      "documentation": "content.figure_plan/1: per figure id, kind (mermaid|svg|chart|screenshot|image|model), section_id, source and render document ids and sha256, render_path, alt, caption, dimensions, data_refs, renderer name and version, and provenance."
+    },
+    {
+      "key": "cls-qa-report",
+      "kind": "class",
+      "name": "QA report",
+      "documentation": "content.qa_report/1: page_plan_sha, source_commit, profile, viewports, checks, status and artifacts (report.json plus screenshots.zip with recorded sha256)."
+    },
+    {
+      "key": "cls-video-input-pack",
+      "kind": "class",
+      "name": "Video-input pack",
+      "documentation": "content.video_input_pack/1: brief, script, storyboard, narration/VO, captions, music/audio references, asset manifest with source and render sha256, and the M5V timeline hand-off; no render output."
+    },
+    {
+      "key": "cls-delivery-record",
+      "kind": "class",
+      "name": "Delivery record",
+      "documentation": "content_delivery (proposed only if measured): tenant_id default app_current_tenant(), repository_id, base/head branch, plan_sha/page_plan_sha, commit_sha, pr_number, pr_url, files and status; RLS ENABLE and FORCE with the tenant_isolation policy."
+    },
+    {
+      "key": "cls-page-plan",
+      "kind": "class",
+      "name": "Content page plan",
+      "documentation": "Rendered content plan and channel file plan from content.page_render: adapter files {repo_path, sha256, bytes} and the page_plan_sha that checks, QA and delivery bind."
+    },
+    {
+      "key": "if-website-adapter",
+      "kind": "interface",
+      "name": "Website adapter (homepage_manifest_v1)",
+      "documentation": "Versioned repo-native website adapter contract: manifest front-matter, typed-block body, asset file plan and optional bounded index entry; targets the renderer repository; W1 site.publish_page stays unchanged."
+    },
+    {
+      "key": "if-newsletter-gate",
+      "kind": "interface",
+      "name": "Newsletter gate",
+      "documentation": "content.newsletter_send contract: current distinct-reviewer approval per issue version, approved recipient set, consent and email_suppression checked inside email.send; no new transport and no auto-send."
+    },
+    {
+      "key": "if-video-handoff",
+      "kind": "interface",
+      "name": "Video-input hand-off",
+      "documentation": "content.video_input_pack/1 contract to the M5V studio: brief, script, storyboard, narration/VO, captions, music, asset manifest and timeline hand-off; no render action or output."
+    },
+    {
+      "key": "comp-content-core",
+      "kind": "component",
+      "name": "Content core",
+      "documentation": "Proposed content core actions and document formats (site.page_spec/2 and the content.* documents) executed through the conveyor builtin action registry."
+    },
+    {
+      "key": "comp-engine",
+      "kind": "component",
+      "name": "Conveyor engine",
+      "documentation": "Existing workflow engine (crates/workflow/src/engine.rs) running the seeded content.publication workflow, agent.run and gate nodes."
+    }
+  ],
+  "relationships": [
+    {
+      "key": "cr1",
+      "kind": "composition",
+      "source": "cls-content-spec",
+      "target": "cls-content-brief"
+    },
+    {
+      "key": "cr2",
+      "kind": "composition",
+      "source": "cls-content-spec",
+      "target": "cls-figure-plan"
+    },
+    {
+      "key": "cr3",
+      "kind": "aggregation",
+      "source": "cls-content-spec",
+      "target": "cls-evidence-ledger"
+    },
+    {
+      "key": "cr4",
+      "kind": "association",
+      "source": "cls-evidence-ledger",
+      "target": "cls-architecture-audit"
+    },
+    {
+      "key": "cr5",
+      "kind": "aggregation",
+      "source": "cls-video-input-pack",
+      "target": "cls-content-brief"
+    },
+    {
+      "key": "cr6",
+      "kind": "association",
+      "source": "cls-qa-report",
+      "target": "cls-delivery-record"
+    },
+    {
+      "key": "cr7",
+      "kind": "association",
+      "source": "cls-video-input-pack",
+      "target": "cls-delivery-record"
+    },
+    {
+      "key": "cr8",
+      "kind": "association",
+      "source": "cls-delivery-record",
+      "target": "cls-page-plan"
+    },
+    {
+      "key": "cr9",
+      "kind": "association",
+      "source": "cls-qa-report",
+      "target": "cls-page-plan"
+    },
+    {
+      "key": "cr10",
+      "kind": "dependency",
+      "source": "cls-page-plan",
+      "target": "cls-content-spec"
+    },
+    {
+      "key": "cr11",
+      "kind": "dependency",
+      "source": "cls-figure-plan",
+      "target": "cls-evidence-ledger"
+    },
+    {
+      "key": "cr12",
+      "kind": "dependency",
+      "source": "cls-video-input-pack",
+      "target": "cls-content-spec"
+    },
+    {
+      "key": "cr13",
+      "kind": "dependency",
+      "source": "cls-page-plan",
+      "target": "if-website-adapter"
+    },
+    {
+      "key": "cr14",
+      "kind": "realization",
+      "source": "comp-content-core",
+      "target": "if-website-adapter"
+    },
+    {
+      "key": "cr15",
+      "kind": "realization",
+      "source": "comp-content-core",
+      "target": "if-newsletter-gate"
+    },
+    {
+      "key": "cr16",
+      "kind": "realization",
+      "source": "comp-content-core",
+      "target": "if-video-handoff"
+    },
+    {
+      "key": "cr17",
+      "kind": "dependency",
+      "source": "comp-content-core",
+      "target": "comp-engine"
+    }
+  ],
+  "views": [
+    {
+      "key": "view-content-model",
+      "artifact_type_key": "class_diagram",
+      "kind": "uml_diagram",
+      "name": "CONTENT \u2014 Content documents and adapters (C / HLD, class) \u2014 view-content-model",
+      "meta": {
+        "viewpoint": "Class",
+        "metamodel": "UML 2.5.1",
+        "diagram_kind": "class"
+      },
+      "objects": [
+        {
+          "element": "cls-content-spec",
+          "bounds": {
+            "x": 40,
+            "y": 40,
+            "w": 200,
+            "h": 70
+          },
+          "position": 0
+        },
+        {
+          "element": "cls-content-brief",
+          "bounds": {
+            "x": 300,
+            "y": 40,
+            "w": 200,
+            "h": 70
+          },
+          "position": 1
+        },
+        {
+          "element": "cls-evidence-ledger",
+          "bounds": {
+            "x": 560,
+            "y": 40,
+            "w": 200,
+            "h": 70
+          },
+          "position": 2
+        },
+        {
+          "element": "cls-architecture-audit",
+          "bounds": {
+            "x": 820,
+            "y": 40,
+            "w": 200,
+            "h": 70
+          },
+          "position": 3
+        },
+        {
+          "element": "cls-figure-plan",
+          "bounds": {
+            "x": 40,
+            "y": 160,
+            "w": 200,
+            "h": 70
+          },
+          "position": 4
+        },
+        {
+          "element": "cls-qa-report",
+          "bounds": {
+            "x": 300,
+            "y": 160,
+            "w": 200,
+            "h": 70
+          },
+          "position": 5
+        },
+        {
+          "element": "cls-video-input-pack",
+          "bounds": {
+            "x": 560,
+            "y": 160,
+            "w": 200,
+            "h": 70
+          },
+          "position": 6
+        },
+        {
+          "element": "cls-delivery-record",
+          "bounds": {
+            "x": 820,
+            "y": 160,
+            "w": 200,
+            "h": 70
+          },
+          "position": 7
+        },
+        {
+          "element": "cls-page-plan",
+          "bounds": {
+            "x": 40,
+            "y": 280,
+            "w": 200,
+            "h": 70
+          },
+          "position": 8
+        },
+        {
+          "element": "if-website-adapter",
+          "bounds": {
+            "x": 300,
+            "y": 280,
+            "w": 200,
+            "h": 70
+          },
+          "position": 9
+        },
+        {
+          "element": "if-newsletter-gate",
+          "bounds": {
+            "x": 560,
+            "y": 280,
+            "w": 200,
+            "h": 70
+          },
+          "position": 10
+        },
+        {
+          "element": "if-video-handoff",
+          "bounds": {
+            "x": 820,
+            "y": 280,
+            "w": 200,
+            "h": 70
+          },
+          "position": 11
+        },
+        {
+          "element": "comp-content-core",
+          "bounds": {
+            "x": 40,
+            "y": 400,
+            "w": 200,
+            "h": 70
+          },
+          "position": 12
+        },
+        {
+          "element": "comp-engine",
+          "bounds": {
+            "x": 300,
+            "y": 400,
+            "w": 200,
+            "h": 70
+          },
+          "position": 13
+        }
+      ],
+      "connections": [
+        "cr1",
+        "cr2",
+        "cr3",
+        "cr4",
+        "cr5",
+        "cr6",
+        "cr7",
+        "cr8",
+        "cr9",
+        "cr10",
+        "cr11",
+        "cr12",
+        "cr13",
+        "cr14",
+        "cr15",
+        "cr16",
+        "cr17"
+      ]
+    }
+  ]
+}

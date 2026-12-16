@@ -1,0 +1,28 @@
+{
+  "schema": "model-artefacts/v1",
+  "project_key": "CONTENT",
+  "artifact_type_key": "solution_concept",
+  "authoring_key": "content-solution_concept-v1",
+  "model": "models/a_psa.archimate.json",
+  "view": "view-solution-concept",
+  "title": "CONTENT — Solution concept",
+  "purpose": "The parties, the fragmentation driver, the one governed channel-neutral content path goal, two outcomes, the twenty requirements R1–R20, three business services and the content core, document store and channel adapter components.",
+  "scope": "CONTENT — the channel-neutral content-production core and its channel adapters; no renderer, hosting, transport or product runtime.",
+  "stakeholders": [
+    "The programme office",
+    "the content programme owner",
+    "the editors"
+  ],
+  "building_block": "ArchiMate 3.2",
+  "viewpoint": "Solution Concept",
+  "metamodel": "ArchiMate 3.2",
+  "notation": "ArchiMate 3.2",
+  "ruleset": "conveyor-archimate-3.2-v1",
+  "format": "svg",
+  "links": [
+    {
+      "to": "business_capability_map",
+      "kind": "realization"
+    }
+  ]
+}
