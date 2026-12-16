@@ -67,7 +67,7 @@ def parse_outputs_index(text: str) -> dict | None:
 
 
 def visible_text(html: str) -> str:
-    text = re.sub(r"<script.*?</script>|<style.*?</style>", " ", html, flags=re.S | re.I)
+    text = re.sub(r"<script\b.*?</script\s*>|<style\b.*?</style\s*>", " ", html, flags=re.S | re.I)
     text = re.sub(r"<[^>]+>", " ", text)
     return re.sub(r"\s+", " ", text).strip()
 
