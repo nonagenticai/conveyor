@@ -134,6 +134,7 @@ jobs:
       - name: start Postgres 19 and Redis
         run: |
           set -euo pipefail
+          bash scripts/ci/docker-pull-retry.sh "$PG_IMAGE" "$REDIS_IMAGE"
           # Same measured flags as the checks job: --shm-size=1g because Postgres parallel
           # workers allocate in /dev/shm (64 MB default), and NO tmpfs data dir because the
           # suite creates a fresh migrated database per test and a tmpfs fills.
