@@ -20,11 +20,13 @@ use crate::state::AppCtx;
 const COVERAGE_PATH: &str = "/design/data/coverage.json";
 const COVERAGE_SOURCE: &str = "docs/design/data/coverage.json";
 
-/// The studio's three validation tabs (`docs/design/v2.js` validationPage).
-const VALIDATION_TABS: [(&str, &str); 3] = [
+/// The studio's three validation tabs (`docs/design/v2.js` validationPage), plus the published
+/// build-control snapshot tab.
+const VALIDATION_TABS: [(&str, &str); 4] = [
     ("programme", "Programme"),
     ("screens", "Screens"),
     ("actions", "Actions"),
+    ("control", "Control"),
 ];
 
 /// Normalise the `tab=` facet; an unknown value opens the Programme view.
@@ -32,6 +34,7 @@ fn validation_tab(value: &str) -> String {
     match value.trim().to_ascii_lowercase().as_str() {
         "screens" => "screens".to_owned(),
         "actions" => "actions".to_owned(),
+        "control" => "control".to_owned(),
         _ => "programme".to_owned(),
     }
 }
@@ -275,6 +278,9 @@ pub fn ValidationScreen() -> impl IntoView {
             </nav>
             {move || {
                 let tab_key = tab.get();
+                if tab_key == "control" {
+                    return view! { <crate::screens::pack::ControlTab/> }.into_any();
+                }
                 match data.get() {
                     None => view! { <p class="muted">"Loading…"</p> }.into_any(),
                     Some(Err(error)) => view! {

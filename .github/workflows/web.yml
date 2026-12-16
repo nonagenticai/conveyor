@@ -100,13 +100,16 @@ jobs:
       # suite starts `apps/web/e2e/github-stub.mjs`; the token is a stub value, never a secret.
       GITHUB_READ_TOKEN: test-github-read-token
       CONVEYOR_GITHUB_API_BASE: http://127.0.0.1:8932
-      # #1805: #1764's close re-observes the live check, and `probe_live_check` refuses every
-      # loopback host unless this is set. The stub is on 127.0.0.1, so the harness lifts the
-      # loopback branch for this suite only — link-local and multicast stay refused.
+      # #2310 Design A: the close re-observes the service's public `/health` route, which reports
+      # this deployment-injected serving digest (`sha256:serving` is the digest the acceptance
+      # spec deploys). `probe_live_check` refuses every loopback host unless this is set; the
+      # harness lifts only the loopback branch for this suite — link-local and multicast stay
+      # refused.
+      CONVEYOR_DEPLOYED_DIGEST: sha256:serving
       CONVEYOR_PROBE_ALLOW_LOOPBACK: "1"
-      # #1805: the acceptance spec creates the tenant secret the closure receipt opens. The KEK
-      # is a fixed test double, exactly like GITHUB_READ_TOKEN above — never a deployment secret.
-      # base64("0123456789abcdef0123456789abcdef") — 32 bytes, the length the store requires.
+      # The sealed-secret store's test KEK: settings-services writes a provider credential and the
+      # sealed store requires it. A fixed test double, like GITHUB_READ_TOKEN — never a deployment
+      # secret. base64("0123456789abcdef0123456789abcdef") — 32 bytes, the required length.
       CONVEYOR_SECRET_KEK: MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=
       # The designed test double for the object store (#370): eval-interop needs it and no
       # bucket is provisioned on a GitHub runner.

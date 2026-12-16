@@ -98,7 +98,7 @@ test("a widened grant is refused", async ({ page, request }) => {
 
   await page.goto("/tools");
   await expect(page.getByRole("heading", { name: "Tools" })).toBeVisible();
-  await page.getByRole("tab", { name: "Bindings" }).click();
+  await page.getByRole("tab", { name: "Bindings & grants", exact: true }).click();
 
   await page.getByLabel("Toolkit id").fill(published.id);
   await page.getByLabel("Job binding id").fill(jobBindingId);
@@ -126,7 +126,7 @@ test("a failed probe unbinds new runs", async ({ page, request }) => {
 
   await page.goto("/tools");
   await expect(page.getByRole("heading", { name: "Tools" })).toBeVisible();
-  await page.getByRole("tab", { name: "Toolkits & probe" }).click();
+  await page.getByRole("tab", { name: "Probes", exact: true }).click();
 
   // No CONVEYOR_EXTERNAL_<SERVICE>_URL is configured in dev: the probe is `unconfigured`,
   // which disables the bindings that would serve new runs. The per-row control probes that
@@ -139,7 +139,7 @@ test("a failed probe unbinds new runs", async ({ page, request }) => {
 
   // The grant is now disabled in the ledger of grants; in-flight runs are untouched by the
   // broker (the screen says so rather than implying the run is killed).
-  await page.getByRole("tab", { name: "Bindings" }).click();
+  await page.getByRole("tab", { name: "Bindings & grants", exact: true }).click();
   // The full id, not its visible prefix: a UUIDv7's first eight characters change only about
   // every 65 s, and another grant created in the same window would share them.
   const grant = page
@@ -314,7 +314,7 @@ test("a live probe row renders its probe state, HTTP status and latency", async 
 
   await page.goto("/tools");
   await expect(page.getByRole("heading", { name: "Tools" })).toBeVisible();
-  await page.getByRole("tab", { name: "Toolkits & probe" }).click();
+  await page.getByRole("tab", { name: "Probes", exact: true }).click();
   await page.getByLabel("Probe toolkit").fill("stubs");
   await page.getByRole("button", { name: "Probe", exact: true }).click();
 
@@ -386,4 +386,88 @@ test("an unseen catalogue row renders and its call dispatches that name", async 
 test("the shell carries the Tools destination", async ({ page }) => {
   await page.goto("/");
   await expect(page.locator(".sidebar").getByRole("link", { name: "Tools" })).toBeVisible();
+});
+
+// @verify=TOOLS1.1 conveyor#2733 — /tools reaches the studio's eight tabs; the BYO import,
+// Storage and Credential profiles views render; tools.retire and tool_authoring.draft are
+// offered only when the manifest grants them.
+test("@verify=TOOLS1.1 the tools tabs render BYO storage and credential views", async ({
+  page,
+  request,
+}) => {
+  // Given a tenant with a toolkit and binding.
+  const jobBindingId = await binding(request);
+  const published = await toolkit(request);
+  await invoke(request, "tool_bindings.create", {
+    job_binding_id: jobBindingId,
+    toolkit_id: published.id,
+    effect_ceiling: "read",
+  });
+  const secretName = `e2e_tools_credential_${Date.now()}`;
+  await invoke(request, "secrets.create", { name: secretName, value: "e2e-sealed-value" });
+
+  // When the operator opens /tools?tab=byo ...
+  await page.goto("/tools?tab=byo");
+  await expect(page.getByRole("heading", { name: "Tools", exact: true })).toBeVisible();
+  for (const label of [
+    "Toolkits",
+    "Bindings & grants",
+    "Calls ledger",
+    "Probes",
+    "BYO import",
+    "Tool authoring",
+    "Storage",
+    "Credential profiles",
+  ]) {
+    await expect(page.getByRole("tab", { name: label, exact: true })).toBeVisible();
+  }
+  await expect(page.getByRole("tab", { name: "BYO import", exact: true })).toHaveAttribute(
+    "aria-selected",
+    "true",
+  );
+
+  // Then the BYO import view renders, and the draft control is offered when granted.
+  const byo = page.getByTestId("tools-byo-import");
+  await expect(byo).toBeVisible();
+  await expect(byo).toContainText("OpenAPI toolkit");
+  await expect(byo).toContainText("Remote MCP server");
+  await expect(page.getByTestId("tools-draft")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Import as a draft toolkit" })).toBeVisible();
+
+  // The retirement control is offered when granted, on the Toolkits tab.
+  await page.getByRole("tab", { name: "Toolkits", exact: true }).click();
+  await expect(page).toHaveURL(/[?&]tab=toolkits\b/);
+  await expect(page.getByTestId("tools-retire")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Retire the toolkit" })).toBeVisible();
+
+  // The Storage view renders the MinIO adapter policy.
+  await page.getByRole("tab", { name: "Storage", exact: true }).click();
+  const storage = page.getByTestId("tools-storage");
+  await expect(storage).toBeVisible();
+  await expect(storage).toContainText("MinIO storage adapter");
+  await expect(storage).toContainText("D57");
+  await expect(storage).toContainText("tenant/<tenant_id>/project/run");
+
+  // The Credential profiles view reads the tenant's sealed-secret metadata.
+  await page.getByRole("tab", { name: "Credential profiles", exact: true }).click();
+  const credentials = page.getByTestId("tools-credentials");
+  await expect(credentials).toBeVisible();
+  await expect(credentials).toContainText("metadata only");
+  await expect(page.getByTestId("tools-credentials-table")).toContainText(secretName);
+
+  // Offered only when granted: remove both write actions from the manifest.
+  await page.route(/\/api\/actions$/, async (route) => {
+    const response = await route.fetch();
+    const body = (await response.json()) as { actions?: { name: string }[] };
+    const hidden = new Set(["tools.retire", "tool_authoring.draft"]);
+    body.actions = (body.actions ?? []).filter((entry) => !hidden.has(entry.name));
+    await route.fulfill({ response, body: JSON.stringify(body) });
+  });
+  await page.goto("/tools?tab=byo");
+  await expect(page.getByTestId("tools-byo-import")).toBeVisible();
+  await expect(page.getByTestId("tools-draft-gate")).toContainText("tool_authoring.draft");
+  await expect(page.getByRole("button", { name: "Import as a draft toolkit" })).toHaveCount(0);
+  await page.getByRole("tab", { name: "Toolkits", exact: true }).click();
+  await expect(page.getByTestId("tools-retire-gate")).toContainText("tools.retire");
+  await expect(page.getByRole("button", { name: "Retire the toolkit" })).toHaveCount(0);
 });
