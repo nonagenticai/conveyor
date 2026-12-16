@@ -2397,7 +2397,10 @@ default_chain: [pgx-local]
             resolved_hop(0, "alpha", true),
             resolved_hop(1, "beta", true),
         ];
-        let outcome = service.complete_policy(&hops, &request("default")).await;
+        let snap = service.snapshot();
+        let outcome = service
+            .complete_policy(&snap, &hops, &request("default"))
+            .await;
         let response = outcome.response.expect("the next hop served");
         assert_eq!(response.served_provider.as_deref(), Some("beta"));
         assert_eq!(outcome.attempts.len(), 2);
@@ -2411,7 +2414,10 @@ default_chain: [pgx-local]
         let service =
             scripted_chain_service(vec![("alpha", vec![Reply::Blank, Reply::Usable])], None);
         let hops = vec![resolved_hop(0, "alpha", false)];
-        let outcome = service.complete_policy(&hops, &request("default")).await;
+        let snap = service.snapshot();
+        let outcome = service
+            .complete_policy(&snap, &hops, &request("default"))
+            .await;
         let response = outcome.response.expect("the retry served");
         assert_eq!(response.served_provider.as_deref(), Some("alpha"));
         assert_eq!(outcome.attempts.len(), 2);
@@ -2423,7 +2429,10 @@ default_chain: [pgx-local]
         let service =
             scripted_chain_service(vec![("alpha", vec![Reply::Blank, Reply::Blank])], None);
         let hops = vec![resolved_hop(0, "alpha", false)];
-        let outcome = service.complete_policy(&hops, &request("default")).await;
+        let snap = service.snapshot();
+        let outcome = service
+            .complete_policy(&snap, &hops, &request("default"))
+            .await;
         assert_eq!(outcome.attempts.len(), 2);
         let error = outcome.response.expect_err("a second blank is refused");
         assert_eq!(error.status, StatusCode::BAD_GATEWAY);
