@@ -134,12 +134,15 @@ project starts before it.
 
 - **M0 is registered** in `seed/programme.json` with `meta.issues: [1513]`, `meta.track: "merqi"`,
   `meta.tranche: 14` and the `merqi-definition` output class. The definition set was published and
-  adopted, so the row is `closed` with `measured_status: "built"` (updated 2026-12-13 by #2450).
-- **M1–M7 are registered rows** (2026-12-13, #2450). M1 (#2079) and M2 (#2104) are delivered and
-  closed; M3, M4, M6 and M7 carry their first units (#2453–#2456); M5A–M5C carry the in-flight
-  content units. The earlier staging — register a project only when its first unit opens — was
-  replaced because the queue now carries a unit for every planned project and the design-pack gate's
-  "no non-built project without an open unit" rule still holds.
+  adopted; in the 2026-12-15 snapshot the row is `active` with `measured_status: "built"` (seed
+  status `active`; tranche-14 review 2026-12-15 decided continue).
+- **All 71 seed projects are registered rows** (2026-12-13, #2450; M8 added by #2779; the merqi
+  increment is M0–M7 and M5A–M5C, M5T, M5V). M1 (#2079) is delivered and closed; M2 (#2104) has its
+  design published and is **paused** in tranche 14 by ADR 0037 (2026-12-15), not closed; M3, M4, M6
+  and M7 carry their first units (#2453–#2456); M5A–M5C carry the in-flight content units. The
+  earlier staging — register a project only when its first unit opens — was replaced because the
+  queue now carries a unit for every planned project and the design-pack gate's "no non-built
+  project without an open unit" rule still holds.
 - The seed's frozen counts are **71 projects / 72 created rows** at this registration (#2450; M8 added by #2779);
   `crates/store/tests/seed_programme.rs` states the same numbers.
 

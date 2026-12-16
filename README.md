@@ -4,10 +4,13 @@
 [![Release](https://img.shields.io/github/v/release/nonagenticai/conveyor)](https://github.com/nonagenticai/conveyor/releases)
 [![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
 
-The new conveyor: one Rust application (workspace in `crates/` and `apps/`), Postgres 18, Leptos
+The new conveyor: one Rust application (workspace in `crates/` and `apps/`), Postgres 19, Leptos
 web UI.
 
 - Design and roadmap: <https://conveyor.nonagentic.ai/design/>
+- Studio (public progress record): <https://conveyor.nonagentic.ai/design/studio.html>
+- Programme progress (live-record dossier, 2026-12-16): [`docs/plans/PROGRAMME-PROGRESS.md`](docs/plans/PROGRAMME-PROGRESS.md) — rendered as `/design/docs/plans/PROGRAMME-PROGRESS.html`
+- Programme definition: [`docs/plans/P0-programme-definition.md`](docs/plans/P0-programme-definition.md) — rendered as `/design/docs/plans/P0-programme-definition.html`
 - Product spec: `docs/SPEC.md`
 - Plan index and slice statuses: `docs/plans/00-INDEX.md`
 - Delivery protocol: `docs/plans/03-DELIVERY.md`

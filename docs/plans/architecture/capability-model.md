@@ -184,7 +184,7 @@ business service — the absence of a dedicated component is stated, not hidden.
 ## 5. Layered service map
 
 Business service → application service → technology service. **Every application service names the
-action family that exposes it**, taken from `docs/design/data/actions.json` (925 actions, version 1)
+action family that exposes it**, taken from `docs/design/data/actions.json` (1002 actions, version 1)
 or, where the spec names an action the registry does not yet serve, from §10.4/§12. A service with
 no action family is marked **`ABSENT — gap`**; it is a design target, not a claim.
 

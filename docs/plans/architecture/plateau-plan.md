@@ -17,7 +17,7 @@ This is the plateau schedule for the programme. It reads three records and adds 
 - the as-is architecture, [`current-state.md`](current-state.md) §2–§6;
 - the target and its transition, [`future-state.md`](future-state.md) §2–§7;
 - the per-tranche entry and exit states, [`state-by-tranche.md`](state-by-tranche.md) §2–§4,
-  derived from `seed/programme.json` (70 project rows) and `seed/programme-definition.json`
+  derived from `seed/programme.json` (71 project rows) and `seed/programme-definition.json`
   (tranches 0–16).
 
 It is a **plan of plateaus**, not a delivery status, not a full ADM run and not a live
@@ -125,8 +125,8 @@ seed itself names no programme plateau. The Board ratifies or re-cuts the groupi
 
 **`P-programme-2026` — as-is.**
 Views: business — 3 industries, 14 departments, 50 jobs (5 active), 17 business services with
-BS-10/BS-11 absent (`current-state.md` §2); application — 10 apps, 25 crates, 925 actions across
-182 family prefixes, two executor kinds (§3); data — the aggregate groups and 171 migrations, 145
+BS-10/BS-11 absent (`current-state.md` §2); application — 10 apps, 25 crates, 1002 actions across
+193 family prefixes, two executor kinds (§3); data — the aggregate groups and 171 migrations, 145
 table sightings / 400 action declarations / 56 module sightings, 28 zero-measured rows (§4);
 technology — one binary on `:8930`, PostgreSQL 19, Redis, MinIO, TS-01…TS-09 (§5); gaps G-01…G-13
 (§6). Projects: none — this is the baseline every seed row is read against. DoD: the as-is claims
