@@ -1,24 +1,64 @@
 {
   "schema": "v4-release-receipt/v1",
-  "deployed_revision": "a2c2b72af481a41b06967e6f69a7be176d568863",
-  "image_digest": "sha256:e08ffda7124921e65fec6f8a9695c9424fad944cde21dff4a16d1d996087d2c2",
-  "build_time": "2026-12-10T16:54:17Z",
-  "measured_at": "2026-12-10T22:0xZ",
+  "deployed_revision": "fa3f6da2fb350f00c7049eccaa9f2069f14ff692",
+  "image_digest": "sha256:26d09414cf78f85797ceaa4562910e05fa220cdb8beb220e120cb0bf7c80700c",
+  "build_time": "2026-12-15T03:40:55Z",
+  "measured_at": "2026-12-15T04:27:42Z",
   "probes": [
-    {"id": "api-health", "status": "PASS", "observed": "GET https://conveyor.nonagentic.ai/health -> 200", "source": "live curl 2026-12-10"},
-    {"id": "ready", "status": "PASS", "observed": "GET /health/ready -> 200", "source": "live curl 2026-12-10"},
-    {"id": "actions-list", "status": "PASS", "observed": "GET /api/actions -> 401 unauthenticated (route served; the bearer listing is STRATA.6's)", "source": "live curl 2026-12-10"},
-    {"id": "web-root", "status": "PASS", "observed": "GET / -> 200", "source": "live curl 2026-12-10"},
-    {"id": "worker", "status": "PASS", "observed": "deploy conveyor-worker ready 1/1", "source": "kubectl -n conveyor 2026-12-10"},
-    {"id": "auth-realm", "status": "PASS", "observed": "GET https://auth.nonagentic.ai/realms/portal -> 200", "source": "live curl 2026-12-10"},
-    {"id": "registry-count", "status": "NEEDS-LIVE", "observed": "27 registered in the tree registry test and served actions.json; the deployed listing needs the machine bearer", "source": "NOT-MEASURED — curl -fsS https://conveyor.nonagentic.ai/api/actions -H \"Authorization: Bearer $CONVEYOR_TOKEN\" | grep -c '\"documents.ingest\"'"},
-    {"id": "evidence-ratchet", "status": "NEEDS-LIVE", "observed": "the evidence-ratchet gate of this revision's own CI run must be read from the run, not asserted from the tree", "source": "NOT-MEASURED — gh run list -R nonagenticai/conveyor --commit a2c2b72af4 --workflow ci-public.yml"}
+    {
+      "id": "api-health",
+      "status": "PASS",
+      "observed": "GET https://conveyor.nonagentic.ai/health -> 200 {\"status\":\"ok\"}",
+      "source": "live curl 2026-12-15"
+    },
+    {
+      "id": "ready",
+      "status": "PASS",
+      "observed": "GET /health/ready -> 200 {\"status\":\"ok\"}",
+      "source": "live curl 2026-12-15"
+    },
+    {
+      "id": "actions-list",
+      "status": "PASS",
+      "observed": "GET /api/actions with the minted machine bearer -> 200, 925 actions; unauthenticated -> 401",
+      "source": "live curl 2026-12-15"
+    },
+    {
+      "id": "web-root",
+      "status": "PASS",
+      "observed": "GET / -> 200",
+      "source": "live curl 2026-12-15"
+    },
+    {
+      "id": "worker",
+      "status": "PASS",
+      "observed": "deploy conveyor-worker 1/1 ready; conveyor 2/2 ready",
+      "source": "kubectl -n conveyor 2026-12-15"
+    },
+    {
+      "id": "auth-realm",
+      "status": "PASS",
+      "observed": "GET https://auth.nonagentic.ai/realms/portal -> 200",
+      "source": "live curl 2026-12-15"
+    },
+    {
+      "id": "registry-count",
+      "status": "PASS",
+      "observed": "served listing 925 actions; documents.ingest present (1)",
+      "source": "GET /api/actions 2026-12-15"
+    },
+    {
+      "id": "evidence-ratchet",
+      "status": "PASS",
+      "observed": "ci-public run 49454829404 at fa3f6da2fb: policy job success, evidence-ratchet step success",
+      "source": "gh api runs/49454829404/jobs 2026-12-15"
+    }
   ],
   "rollback": {
     "duration_seconds": 165,
-    "measured": "2m45s — suspend to restored-and-ready, docs/evidence/2026-11-27-rollback-migration-boundary.md"
+    "measured": "2m45s (2 m 45 s, rounded to 3 min) \u2014 suspend to restored-and-ready, docs/evidence/S14-rollback-2026-11-27.md"
   },
   "observed_findings": [
-    "deploy conveyor read 1/2 ready at 2026-12-10T22:0xZ (two pods running; /health/ready 200 via ingress) — recorded, not a V4 probe"
+    "native acceptance PASS at fa3f6da2fb: 9/9 required contexts, 7/7 probes (manifest corrected for checks-fast; lint/dco retired)"
   ]
 }

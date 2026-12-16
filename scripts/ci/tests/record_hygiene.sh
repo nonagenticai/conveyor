@@ -32,7 +32,9 @@ if runs REC.1; then
   trap 'rm -rf "$tmp"' EXIT
   if [ -e docs/decisions/deferred ]; then
     bad "REC.1 docs/decisions/deferred still exists"
-  elif git grep -n 'decisions/deferred' -- . ':!scripts/ci/tests/record_hygiene.sh' >"$tmp/refs" 2>&1; then
+  # The issue registry is generated from GitHub issue history (#2495 refreshed it); a closed
+  # issue's quoted readiness text can name the retired path without being a source reference.
+  elif git grep -n 'decisions/deferred' -- . ':!scripts/ci/tests/record_hygiene.sh' ':!docs/design/data/issues.json' >"$tmp/refs" 2>&1; then
     bad "REC.1 a decisions/deferred reference remains: $(head -3 "$tmp/refs")"
   elif ! python3 -I - "$tmp/deferred" <<'PY'
 import re
@@ -55,7 +57,7 @@ decisions_word = re.compile(r"\bdecisions\b")
 deferred_word = re.compile(r"\bdeferred\b")
 hits = []
 for rel in files:
-    if not rel or rel == "scripts/ci/tests/record_hygiene.sh":
+    if not rel or rel in ("scripts/ci/tests/record_hygiene.sh", "docs/design/data/issues.json"):
         continue
     try:
         raw = Path(rel).read_bytes()

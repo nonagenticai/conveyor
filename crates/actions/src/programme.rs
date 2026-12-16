@@ -6,8 +6,9 @@
 //! The dependency authority is the typed `project_dependency` table (#2604): a `blocks` edge
 //! `from A to B` says A blocks B, and B may not start until A is `closed` or `archived`. Legacy
 //! `project.meta.depends_on` rows are backfilled to those edges by `seed_programme` and migration
-//! 0182; the gate never reads the meta key. `project.meta.expected_outputs` remains the project's
-//! output standard. Both are enforced at every start path, never left to the UI:
+//! 0183 (`migrations/0183_project_dependency_backfill.sql`); the gate never reads the meta key.
+//! `project.meta.expected_outputs` remains the project's output standard. Both are enforced at
+//! every start path, never left to the UI:
 //!
 //! * `process_runs.start` — a card's run (`crates/actions/src/process/runs.rs`);
 //! * `workflow_runs.start` — a workflow run (`crates/actions/src/workflow/runs.rs`);

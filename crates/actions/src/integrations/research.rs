@@ -166,6 +166,12 @@ pub(crate) struct ScrapeIn {
     /// The app's `AuthConfig` document (credential_id, login_url, selectors, type, wait_timeout_ms).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     auth_config: Option<serde_json::Value>,
+    /// The app brief's review lens, carried with an inspect request.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    review_lens: Option<String>,
+    /// Competitor URLs from the app brief, carried with an inspect request.
+    #[serde(default)]
+    competitor_urls: Vec<String>,
 }
 
 pub(crate) fn scrape_input() -> Schema {

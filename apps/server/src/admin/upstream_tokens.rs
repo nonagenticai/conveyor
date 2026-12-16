@@ -9,17 +9,24 @@
 //!
 //! This command fills that row. Two sources:
 //!
-//! * [`TokenSource::Mint`] — the licences API mints a short-lived token on the tenant's per-app
-//!   licence (`POST /internal/tenants/{id}/bundle-token?app=…`). The row stores the minted
-//!   envelope `{token, expires_at, source, licence_id}` so the engine can send `.token` and an
-//!   operator can see when it expires.
+//! * [`TokenSource::Mint`] — the licences API mints a token on the tenant's per-app licence.
+//!   Two routes exist, chosen by the service's app:
+//!   * a bundle-held app mints through `POST /internal/tenants/{id}/bundle-token?app=…` as
+//!     `conveyor-bundle-minter` (a 60-minute token);
+//!   * the standalone `conveyor` app licence, issued by tenant provisioning and not a member
+//!     of any bundle, mints through `POST /licenses/{id}/tokens` as `conveyor-channel` (the
+//!     session client, one day).
+//!   The row stores the minted envelope `{token, expires_at, source, licence_id}` so the
+//!   engine can send `.token` and an operator can see when it expires.
 //! * [`TokenSource::Byo`] — the tenant's own token, stored **raw**. The engine accepts both
 //!   shapes; a mint never overwrites a raw row (only this command rewrites a row, explicitly).
 //!
 //! The value is never printed and never logged; the report names the secret, its source and (for
 //! a mint) its expiry.
 
+use chrono::{DateTime, Utc};
 use conveyor_auth::LicenceSyncClient;
+use conveyor_auth::licence::MintedToken;
 use conveyor_domain::{TenantId, Version};
 use conveyor_store as store;
 use serde_json::{Value, json};
@@ -52,9 +59,11 @@ pub enum UpstreamService {
     Lean4,
     /// The image host (`media.generate_image`).
     ///
-    /// Its public `/image-gen/` gate admits only the `conveyor` app, so the mint presents the
-    /// tenant's conveyor licence; the sealed `image_gen.token` is the bearer the engine sends as
-    /// the `<service>.token` candidate for the tenant's image_gen row.
+    /// Its public `/image-gen/` gate admits only the `conveyor` app; the sealed
+    /// `image_gen.token` is the bearer the engine sends as the `<service>.token` candidate for
+    /// the tenant's image_gen row. The `conveyor` app licence is provisioned standalone, not
+    /// sold in a bundle, so its token mints on the tenant's active licence
+    /// (`POST /licenses/{id}/tokens`) rather than through the bundle-token route.
     #[value(name = "image_gen")]
     ImageGen,
 }
@@ -94,6 +103,13 @@ impl UpstreamService {
             Self::ImageGen => "conveyor",
         }
     }
+
+    /// True when the app licence is standalone (not a bundle member), so its token mints on
+    /// the tenant's active licence through `POST /licenses/{id}/tokens` with the session
+    /// client. The `conveyor` app is issued by tenant provisioning and belongs to no bundle.
+    pub fn uses_active_licence(self) -> bool {
+        matches!(self, Self::ImageGen)
+    }
 }
 
 /// Where the token comes from.
@@ -123,17 +139,89 @@ pub struct Filled {
 pub const MINTER_NOT_CONFIGURED: &str =
     "bundle minter credential not configured: BUNDLE_MINTER_CLIENT_SECRET";
 
+/// The refusal an active-licence mint gets when the session client is not configured.
+///
+/// `conveyor-channel` is the only client that holds `license-manager` and issues the
+/// `conveyor` app; the backend credential is never a fallback.
+pub const SESSION_CLIENT_NOT_CONFIGURED: &str =
+    "session client credential not configured: CONVEYOR_SESSION_CLIENT_SECRET";
+
+/// The lifetime of a licence token minted on the standalone `conveyor` app licence. The
+/// licences route takes `expires_days >= 1`; the refresh re-mints near expiry.
+pub const LICENCE_TOKEN_EXPIRES_DAYS: u32 = 1;
+
+/// A minted licence token is re-minted only when less than this remains. The refresh runs
+/// every 15 minutes, so without this gate a one-day token would be re-minted ~96 times a day.
+pub const LICENCE_TOKEN_REFRESH_WINDOW_SECS: i64 = 6 * 60 * 60;
+
+/// The licences clients a mint can use. A caller passes the ones the deployment configured; a
+/// mint that needs an absent one is refused in type before any HTTP call or row write.
+#[derive(Clone, Copy, Default)]
+pub struct MintClients<'a> {
+    /// `conveyor-bundle-minter` — the bundle-token mint for bundle-held apps.
+    pub bundle_minter: Option<&'a LicenceSyncClient>,
+    /// `conveyor-channel` — the licence-token mint for the standalone `conveyor` app licence.
+    pub session_client: Option<&'a LicenceSyncClient>,
+    /// Why `bundle_minter` is absent when a caller passed a Config error (names the setting).
+    pub bundle_minter_error: Option<&'a str>,
+    /// Why `session_client` is absent when a caller passed a Config error (names the setting).
+    pub session_client_error: Option<&'a str>,
+}
+
+/// Mint a token for `service` on the route its app requires.
+///
+/// - the standalone `conveyor` app (`uses_active_licence()`): read the tenant's active licence
+///   with the session client and mint a one-day token on it (`POST /licenses/{id}/tokens`);
+/// - every bundle-held app: the 60-minute `bundle-token` mint with `conveyor-bundle-minter`.
+async fn mint_token(
+    clients: MintClients<'_>,
+    tenant_id: TenantId,
+    tenant_slug: &str,
+    service: UpstreamService,
+) -> Result<MintedToken, String> {
+    if service.uses_active_licence() {
+        let client = clients.session_client.ok_or_else(|| {
+            clients
+                .session_client_error
+                .map(str::to_owned)
+                .unwrap_or_else(|| SESSION_CLIENT_NOT_CONFIGURED.to_owned())
+        })?;
+        let app = service.licences_app();
+        let licence_id = client
+            .active_license_id(tenant_id, app)
+            .await
+            .map_err(|error| format!("licences active read: {error}"))?
+            .ok_or_else(|| {
+                format!("tenant {tenant_slug:?} has no active {app:?} licence to mint on")
+            })?;
+        return client
+            .create_license_token(tenant_id, &licence_id, LICENCE_TOKEN_EXPIRES_DAYS)
+            .await
+            .map_err(|error| format!("licences mint: {error}"));
+    }
+    let client = clients.bundle_minter.ok_or_else(|| {
+        clients
+            .bundle_minter_error
+            .map(str::to_owned)
+            .unwrap_or_else(|| MINTER_NOT_CONFIGURED.to_owned())
+    })?;
+    client
+        .mint_bundle_token(tenant_id, service.licences_app(), 60)
+        .await
+        .map_err(|error| format!("licences mint: {error}"))
+}
+
 /// Seal the tenant's token for `service`.
 ///
-/// `minter` is the client the mint authenticates with — `conveyor-bundle-minter`, never the
-/// backend's credential. A [`TokenSource::Byo`] fill needs no client and passes `None`; a mint
-/// without one is [`MINTER_NOT_CONFIGURED`], refused before any HTTP call and before any row is
-/// written.
+/// `clients` are the licences clients the deployment configured — `conveyor-bundle-minter`
+/// for the bundle-held apps and `conveyor-channel` for the standalone `conveyor` app, never
+/// the backend's credential. A [`TokenSource::Byo`] fill needs no client; a mint without the
+/// one the service needs is refused before any HTTP call and before any row is written.
 ///
 /// A row that already exists is rotated — the old value does not survive, by design.
 pub async fn fill(
     pool: &PgPool,
-    minter: Option<&LicenceSyncClient>,
+    clients: MintClients<'_>,
     tenant_slug: &str,
     service: UpstreamService,
     source: TokenSource,
@@ -145,11 +233,7 @@ pub async fn fill(
 
     let (value, source_name, expires_at) = match source {
         TokenSource::Mint => {
-            let client = minter.ok_or_else(|| MINTER_NOT_CONFIGURED.to_owned())?;
-            let minted = client
-                .mint_bundle_token(tenant_id, service.licences_app(), 60)
-                .await
-                .map_err(|error| format!("licences mint: {error}"))?;
+            let minted = mint_token(clients, tenant_id, tenant_slug, service).await?;
             let expires_at = minted.expires_at.clone();
             let envelope = json!({
                 "token": minted.token,
@@ -213,6 +297,8 @@ pub struct RefreshReport {
     pub refreshed: Vec<Filled>,
     /// The existing rows left alone because they are BYO/raw, not a licences envelope.
     pub skipped: Vec<&'static str>,
+    /// The minted licence-token rows left alone because their token is still fresh.
+    pub kept: Vec<&'static str>,
     /// The rows that could not be refreshed, with the reason (never the token).
     pub failed: Vec<(&'static str, String)>,
 }
@@ -223,12 +309,15 @@ pub struct RefreshReport {
 /// a BYO/raw row is never rewritten and an absent row is never created. The mint goes through
 /// the service's own licences app, so rotating lean4 cannot touch inference.
 ///
-/// The mint has a hard 60-minute cap (`apps/licenses`' route accepts `ttl_minutes` 1..=60), so
-/// the worker runs this every 15 minutes. A refusal or transport failure is reported, not
-/// swallowed and not retried here: the next schedule tick is the retry.
+/// The bundle-token mint has a hard 60-minute cap (`apps/licenses`' route accepts `ttl_minutes`
+/// 1..=60), so the worker runs this every 15 minutes and re-mints those rows each tick. The
+/// standalone `conveyor` licence token lives a day and is re-minted only when less than
+/// [`LICENCE_TOKEN_REFRESH_WINDOW_SECS`] remains, so a fresh row is left byte-identical. A
+/// refusal or transport failure is reported, not swallowed and not retried here: the next
+/// schedule tick is the retry.
 pub async fn refresh_minted_tokens(
     pool: &PgPool,
-    minter: &LicenceSyncClient,
+    clients: MintClients<'_>,
     tenant: TenantId,
 ) -> RefreshReport {
     let mut report = RefreshReport::default();
@@ -247,6 +336,7 @@ pub async fn refresh_minted_tokens(
             return report;
         }
     };
+    let now = Utc::now();
     for service in UpstreamService::ALL {
         let name = service.secret();
         let value = match read_secret(pool, tenant, name).await {
@@ -262,12 +352,30 @@ pub async fn refresh_minted_tokens(
             report.skipped.push(name);
             continue;
         }
-        match fill(pool, Some(minter), &slug, service, TokenSource::Mint).await {
+        if service.uses_active_licence()
+            && envelope_expires_at(&value).is_some_and(|expires_at| {
+                (expires_at - now).num_seconds() > LICENCE_TOKEN_REFRESH_WINDOW_SECS
+            })
+        {
+            report.kept.push(name);
+            continue;
+        }
+        match fill(pool, clients, &slug, service, TokenSource::Mint).await {
             Ok(filled) => report.refreshed.push(filled),
             Err(error) => report.failed.push((name, error)),
         }
     }
     report
+}
+
+/// The `expires_at` a minted envelope carries, when it parses as RFC 3339. An unreadable
+/// expiry is `None`, so the caller re-mints rather than trusting it.
+fn envelope_expires_at(value: &[u8]) -> Option<DateTime<Utc>> {
+    let document: Value = serde_json::from_slice(value).ok()?;
+    let raw = document.get("expires_at")?.as_str()?;
+    DateTime::parse_from_rfc3339(raw)
+        .ok()
+        .map(|at| at.with_timezone(&Utc))
 }
 
 /// Read one sealed secret, distinguishing absent from unreadable. The read is tenant-scoped and
