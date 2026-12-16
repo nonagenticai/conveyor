@@ -1,0 +1,98 @@
+{
+  "schema": "book-fulfillment-parity/v1",
+  "recorded_at": "2026-12-14T00:00:00Z",
+  "source": "nonagenticai/book-fulfillment source snapshot (src/routes/*, src/tokens.ts, src/storage.ts) — read-only reference; re-record with scripts/book_parity_probe.py --record",
+  "endpoint": "GET /api/languages",
+  "cases": [
+    {
+      "name": "languages_list",
+      "request": {
+        "method": "GET",
+        "path": "/api/languages"
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "content-type": "application/json",
+          "cache-control": "public, max-age=300"
+        },
+        "body": {
+          "languages": [
+            {
+              "code": "en",
+              "label": "English",
+              "native": "English",
+              "flag": "🇺🇸",
+              "dir": "ltr",
+              "cta": "Request →",
+              "ready": true
+            },
+            {
+              "code": "nl",
+              "label": "Dutch",
+              "native": "Nederlands",
+              "flag": "🇳🇱",
+              "dir": "ltr",
+              "cta": "Aanvragen →",
+              "ready": true
+            },
+            {
+              "code": "pl",
+              "label": "Polish",
+              "native": "Polski",
+              "flag": "🇵🇱",
+              "dir": "ltr",
+              "cta": "Zamów →",
+              "ready": true
+            },
+            {
+              "code": "fr",
+              "label": "French",
+              "native": "Français",
+              "flag": "🇫🇷",
+              "dir": "ltr",
+              "cta": "Demander →",
+              "ready": false
+            },
+            {
+              "code": "es",
+              "label": "Spanish",
+              "native": "Español",
+              "flag": "🇪🇸",
+              "dir": "ltr",
+              "cta": "Solicitar →",
+              "ready": false
+            },
+            {
+              "code": "de",
+              "label": "German",
+              "native": "Deutsch",
+              "flag": "🇩🇪",
+              "dir": "ltr",
+              "cta": "Anfragen →",
+              "ready": false
+            },
+            {
+              "code": "ar",
+              "label": "Arabic",
+              "native": "العربية",
+              "flag": "🇸🇦",
+              "dir": "rtl",
+              "cta": "اطلب ←",
+              "ready": false
+            },
+            {
+              "code": "he",
+              "label": "Hebrew",
+              "native": "עברית",
+              "flag": "🇮🇱",
+              "dir": "rtl",
+              "cta": "בקש ←",
+              "ready": false
+            }
+          ]
+        }
+      }
+    }
+  ]
+}

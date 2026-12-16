@@ -20,6 +20,12 @@ use crate::views::PageIn;
 pub struct CapabilityOut {
     /// The row id.
     pub id: Uuid,
+    /// The portfolio the capability belongs to.
+    pub portfolio_id: Uuid,
+    /// The parent capability, when the capability is decomposed.
+    pub parent_id: Option<Uuid>,
+    /// The capability domain (0175 seeds the nine).
+    pub domain_id: Option<Uuid>,
     /// The tenant-unique code (`analysis`, `architecture`, …).
     pub code: String,
     /// The display label.
@@ -30,6 +36,8 @@ pub struct CapabilityOut {
     pub status: String,
     /// Free-form metadata.
     pub meta: Value,
+    /// The dotted action patterns the capability covers (`*` when it covers everything).
+    pub action_patterns: Vec<String>,
     /// The optimistic-concurrency version the `ETag` carries.
     pub version: i64,
     /// Creation time.
@@ -161,6 +169,78 @@ pub struct CapabilityPublishIn {
     pub capability_id: Uuid,
 }
 
+/// The fail-closed default for a knowledge binding's `required` flag (AS-41 svc-41.3).
+fn required_by_default() -> bool {
+    true
+}
+
+/// `capabilities.create` — one durable capability definition (#2377).
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct CapabilityCreateIn {
+    /// The portfolio; the tenant's `default` portfolio when absent.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub portfolio_id: Option<Uuid>,
+    /// The parent capability, when decomposed.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub parent_id: Option<Uuid>,
+    /// The capability domain (0175 seeds the nine).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub domain_id: Option<Uuid>,
+    /// The tenant-unique code.
+    pub code: String,
+    /// The display label.
+    pub label: String,
+    /// The description (`''` when absent).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub description: Option<String>,
+    /// `draft | active`; `draft` when absent.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub status: Option<String>,
+    /// Free-form metadata.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub meta: Option<Value>,
+    /// The dotted action patterns this capability covers (`*` covers everything). An empty list
+    /// means the capability covers no action yet.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub action_patterns: Option<Vec<String>>,
+}
+
+/// `capabilities.update` — the editable fields. `If-Match` is the precondition; `code` and
+/// `portfolio_id` are identity, not editable.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct CapabilityUpdateIn {
+    /// The capability to edit.
+    pub capability_id: Uuid,
+    /// The new display label.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub label: Option<String>,
+    /// The new description.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub description: Option<String>,
+    /// The new parent.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub parent_id: Option<Uuid>,
+    /// The new domain.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub domain_id: Option<Uuid>,
+    /// The new status.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub status: Option<String>,
+    /// The new metadata.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub meta: Option<Value>,
+    /// The new action patterns; absent leaves the column unchanged, an empty list clears it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub action_patterns: Option<Vec<String>>,
+}
+
+/// `capabilities.retire` — the capability to retire. `If-Match` is the precondition.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct CapabilityRetireIn {
+    /// The capability to retire.
+    pub capability_id: Uuid,
+}
+
 /// `capabilities.bind_knowledge` input.
 #[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
 pub struct BindKnowledgeIn {
@@ -173,8 +253,9 @@ pub struct BindKnowledgeIn {
     /// The minimum score a hit must reach, when set.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub min_score: Option<f64>,
-    /// Whether the pack is required: an unreachable required pack blocks the run.
-    #[serde(default)]
+    /// Whether the pack is required: an unreachable required pack blocks the run. Defaults to
+    /// true (fail closed), matching the schema's `required boolean NOT NULL DEFAULT true`.
+    #[serde(default = "required_by_default")]
     pub required: bool,
 }
 
@@ -266,4 +347,34 @@ where
     D: serde::Deserializer<'de>,
 {
     Option::<T>::deserialize(deserializer).map(Some)
+}
+
+/// One capability domain as every read returns it (#2377).
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct DomainOut {
+    /// The row id.
+    pub id: Uuid,
+    /// The stable code (`^[a-z][a-z0-9_]*$`).
+    pub code: String,
+    /// The display label (the only editable field).
+    pub label: String,
+    /// The optimistic-concurrency version the `ETag` carries.
+    pub version: i64,
+    /// Creation time.
+    pub created_at: DateTime<Utc>,
+    /// Last change.
+    pub updated_at: DateTime<Utc>,
+}
+
+/// `capability_domains.list` input: nothing — the list is the tenant's whole vocabulary.
+#[derive(Clone, Debug, Default, Serialize, Deserialize, JsonSchema)]
+pub struct CapabilityDomainListIn {}
+
+/// `capability_domains.update` input: rename one domain's label (#2377). The code is identity.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct CapabilityDomainUpdateIn {
+    /// The domain to rename.
+    pub domain_id: Uuid,
+    /// The new display label.
+    pub label: String,
 }

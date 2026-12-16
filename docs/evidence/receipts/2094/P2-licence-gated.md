@@ -12,27 +12,16 @@ licensing act. The owner-approved chain is #2084.
 <!-- leg: model-leg -->
 ### model leg — a real provider response under a sealed token
 
-- Status: GATED
-- Prerequisite: a fresh scratch tenant minted through the owner-approved chain (#2084) carrying a
-  sealed `inference.token`; the model leg's ignored test reads it from the environment.
-- Command: the model leg's `#[ignore]`d test from its doc comment, run with the sealed token in
-  the environment, at the deployed revision; it records the request, the provider response and
-  the token tenant.
-- Refusal recorded: "the router is reachable, but a throwaway tenant has no sealed
-  `inference.token`/`laya.token`, and minting one is a production licensing act"
-  (`docs/evidence/S21-RUN.md`). The claim row `REL.3` is owned by the claims lane (#2071); the
-  re-probe follows when that row exists.
+- Status: MEASURED (2026-12-15, deployed `fa3f6da2fb`, #2237)
+- Command: `CONVEYOR_EXTERNAL_INFERENCE_URL=http://127.0.0.1:38150 CONVEYOR_LIVE_MODEL=tier-medium CONVEYOR_LIVE_INFERENCE_TOKEN=<1-day licence token on tenant nonagentic inference-router licence 01a1e15d-f642-7793-b794-4a22f67b20d4> internal_agent_runtime --ignored the_live_model_executes_the_compiled_prompt`
+- Output: `test the_live_model_executes_the_compiled_prompt ... ok`; 2 passed / 0 failed (89.25 s), provider response `tier-medium` with `total_tokens 44`; receipt `docs/evidence/rel3-model-leg.json` and `docs/evidence/receipts/2237/S21-live-legs.md`.
 
 <!-- leg: router-laya-leg -->
 ### router-plus-laya leg — the full router and laya bridge
 
-- Status: GATED
-- Prerequisite: the same scratch tenant's sealed `laya.token` plus the router token; the laya
-  bridge must be reachable from the tenant.
-- Command: the router-plus-laya ignored test from its doc comment, run with both sealed tokens in
-  the environment, recording the request, the provider response and the token tenant.
-- Refusal recorded: the 2026-11-22 attempt was blocked on a caller licence; the throwaway tenant
-  had no sealed token (`docs/evidence/S21-RUN.md`). Same `REL.3` claim-row ownership: #2071.
+- Status: MEASURED (2026-12-15, deployed `fa3f6da2fb`, #2237)
+- Command: `CONVEYOR_EXTERNAL_INFERENCE_URL=http://127.0.0.1:38150 CONVEYOR_EXTERNAL_LAYA_URL=https://api.nonagentic.ai/laya CONVEYOR_LIVE_MODEL=tier-medium` with 1-day licence tokens on tenant `nonagentic` inference-router `01a1e15d-f642-7793-b794-4a22f67b20d4` and laya `01a1e252-ae03-7306-bb48-a82cd9dd76f3`, `internal_agent_runtime --ignored the_live_run_executes_against_the_real_router_and_laya`
+- Output: `test the_live_run_executes_against_the_real_router_and_laya ... ok`; laya `accept` score 0.8159; receipts `docs/evidence/rel3-router-laya-leg.json` and `docs/evidence/receipts/2237/S21-live-legs.md`.
 
 ## P2.2 — the S21 verdict and the v1-p66-1 marker
 

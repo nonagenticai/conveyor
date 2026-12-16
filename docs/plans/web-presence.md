@@ -198,7 +198,7 @@ Reuse the existing families, whose names resolve in `docs/design/data/actions.js
 - **Documents:** `documents.create`, `documents.update`, `documents.publish`, `documents.revision_list`,
   `documents.revision_restore`; `documents.get`, `documents.list`.
 
-**Proposed new actions (not built):** `site.publish` (publishes a reviewed page spec into the shared
+**Proposed new actions (not built):** `site.publish_page` (publishes a reviewed page spec into the shared
 harness through the one seam), `site.inventory_list` (reads the site inventory), and a review gate
 composed from the existing `approvals.*` primitive. Each is proposed, not present in the registry;
 none is claimed until a delivery unit builds and registers it.
@@ -239,6 +239,6 @@ harness.
 - No product application runtime; the conveyor absorbs none (D81).
 - No CRM or lead-capture implementation.
 - No video or render production (D84).
-- No new table, action or built surface: `site.publish` and `site.inventory_list` are proposed only,
+- No new table, action or built surface: `site.publish_page` and `site.inventory_list` are proposed only,
   and every current-state claim cites a path or action that exists today.
 - No tranche authorisation: this plan does not authorise tranche 14 or any delivery unit.

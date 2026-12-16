@@ -458,11 +458,25 @@
             {
               "action": "meetings.schedule",
               "label": "Convene meeting",
-              "prefill_from_row": [["list_id", "id"]],
+              "prefill_from_row": [
+                [
+                  "list_id",
+                  "id"
+                ]
+              ],
               "autofill": [
-                ["convener_kind", "app_user"],
-                ["convener_id", "$principal"],
-                ["meeting_type_key", "decision_review"]
+                [
+                  "convener_kind",
+                  "app_user"
+                ],
+                [
+                  "convener_id",
+                  "$principal"
+                ],
+                [
+                  "meeting_type_key",
+                  "decision_review"
+                ]
               ]
             }
           ],
@@ -936,13 +950,41 @@
       "lede": "The adopted ADM profile, the Board's decisions and the delivery contracts awaiting a signature. Every act below is an engine action; the Board decides its own gates.",
       "level": 1,
       "actions": [
-        {"action": "architecture.phases_advance", "label": "Advance a phase", "input": {}},
-        {"action": "architecture.artifacts_create", "label": "New artefact", "input": {}},
-        {"action": "architecture.contracts_request", "label": "Request a contract", "input": {}},
-        {"action": "architecture.reviews_record", "label": "Record a review", "input": {}},
-        {"action": "architecture.board_open", "label": "Open the Board", "input": {}},
-        {"action": "architecture.maturity_assess", "label": "Assess maturity", "input": {}},
-        {"action": "architecture.profile_tailor", "label": "Tailor the profile", "input": {}}
+        {
+          "action": "architecture.phases_advance",
+          "label": "Advance a phase",
+          "input": {}
+        },
+        {
+          "action": "architecture.artifacts_create",
+          "label": "New artefact",
+          "input": {}
+        },
+        {
+          "action": "architecture.contracts_request",
+          "label": "Request a contract",
+          "input": {}
+        },
+        {
+          "action": "architecture.reviews_record",
+          "label": "Record a review",
+          "input": {}
+        },
+        {
+          "action": "architecture.board_open",
+          "label": "Open the Board",
+          "input": {}
+        },
+        {
+          "action": "architecture.maturity_assess",
+          "label": "Assess maturity",
+          "input": {}
+        },
+        {
+          "action": "architecture.profile_tailor",
+          "label": "Tailor the profile",
+          "input": {}
+        }
       ],
       "reads": [
         {
@@ -1027,8 +1069,16 @@
       "lede": "The architecture models, their languages and revisions.",
       "level": 1,
       "actions": [
-        {"action": "models.create", "label": "New model", "input": {}},
-        {"action": "models.import_xmi", "label": "Import XMI", "input": {}}
+        {
+          "action": "models.create",
+          "label": "New model",
+          "input": {}
+        },
+        {
+          "action": "models.import_xmi",
+          "label": "Import XMI",
+          "input": {}
+        }
       ],
       "reads": [
         {
@@ -1070,9 +1120,29 @@
       "lede": "The model's identity and the views generated from it.",
       "level": 1,
       "actions": [
-        {"action": "models.update", "label": "Edit", "input": {"id": "$model_id"}, "if_match_key": "version"},
-        {"action": "models.validate", "label": "Validate", "input": {"id": "$model_id"}},
-        {"action": "models.publish", "label": "Publish", "input": {"id": "$model_id"}, "if_match_key": "version"}
+        {
+          "action": "models.update",
+          "label": "Edit",
+          "input": {
+            "id": "$model_id"
+          },
+          "if_match_key": "version"
+        },
+        {
+          "action": "models.validate",
+          "label": "Validate",
+          "input": {
+            "id": "$model_id"
+          }
+        },
+        {
+          "action": "models.publish",
+          "label": "Publish",
+          "input": {
+            "id": "$model_id"
+          },
+          "if_match_key": "version"
+        }
       ],
       "reads": [
         {
@@ -1121,7 +1191,13 @@
             }
           ],
           "row_actions": [
-            {"action": "model_views.generate", "label": "Generate", "field": "id", "key": "view_id", "if_match_key": "version"}
+            {
+              "action": "model_views.generate",
+              "label": "Generate",
+              "field": "id",
+              "key": "view_id",
+              "if_match_key": "version"
+            }
           ]
         }
       ],
@@ -1137,7 +1213,11 @@
       "lede": "The requirements the architecture answers, each with its status, version and phase.",
       "level": 1,
       "actions": [
-        {"action": "requirements.create", "label": "New requirement", "input": {}}
+        {
+          "action": "requirements.create",
+          "label": "New requirement",
+          "input": {}
+        }
       ],
       "reads": [
         {
@@ -1181,9 +1261,28 @@
       "title": "Requirement",
       "level": 1,
       "actions": [
-        {"action": "requirements.update", "label": "Edit", "input": {"id": "$id"}, "if_match_key": "version"},
-        {"action": "requirements.transition", "label": "Transition", "input": {"id": "$id"}},
-        {"action": "requirements.compare", "label": "Compare revisions", "input": {"id": "$id"}}
+        {
+          "action": "requirements.update",
+          "label": "Edit",
+          "input": {
+            "id": "$id"
+          },
+          "if_match_key": "version"
+        },
+        {
+          "action": "requirements.transition",
+          "label": "Transition",
+          "input": {
+            "id": "$id"
+          }
+        },
+        {
+          "action": "requirements.compare",
+          "label": "Compare revisions",
+          "input": {
+            "id": "$id"
+          }
+        }
       ],
       "reads": [
         {
@@ -1414,7 +1513,12 @@
               "label": "Delete",
               "field": "id",
               "key": "id",
-              "prefill_from_row": [["version_id", "version_id"]],
+              "prefill_from_row": [
+                [
+                  "version_id",
+                  "version_id"
+                ]
+              ],
               "input": {},
               "destructive": true
             }
@@ -1664,7 +1768,12 @@
               "label": "Delete",
               "field": "id",
               "key": "id",
-              "prefill_from_row": [["version_id", "version_id"]],
+              "prefill_from_row": [
+                [
+                  "version_id",
+                  "version_id"
+                ]
+              ],
               "input": {},
               "destructive": true
             }
@@ -2325,8 +2434,20 @@
       "lede": "The catalogue, the published releases, and the bindings that pin them.",
       "level": 2,
       "actions": [
-        {"action": "job_releases.publish", "label": "Publish release", "input": {"job_id": "@0:/items/0/id"}},
-        {"action": "job_bindings.create", "label": "Create binding", "input": {"job_id": "@0:/items/0/id"}}
+        {
+          "action": "job_releases.publish",
+          "label": "Publish release",
+          "input": {
+            "job_id": "@0:/items/0/id"
+          }
+        },
+        {
+          "action": "job_bindings.create",
+          "label": "Create binding",
+          "input": {
+            "job_id": "@0:/items/0/id"
+          }
+        }
       ],
       "reads": [
         {
@@ -2394,7 +2515,12 @@
             }
           ],
           "row_actions": [
-            {"action": "runs.create", "label": "Start run", "field": "id", "key": "job_binding_id"}
+            {
+              "action": "runs.create",
+              "label": "Start run",
+              "field": "id",
+              "key": "job_binding_id"
+            }
           ]
         }
       ],
@@ -2410,9 +2536,21 @@
       "lede": "Retrieval from a capability's pinned knowledge packs, and the lesson lifecycle that turns a finding into organisational memory.",
       "level": 1,
       "actions": [
-        {"action": "lessons.propose", "label": "Propose a lesson", "input": {}},
-        {"action": "lessons.review", "label": "Review a lesson", "input": {}},
-        {"action": "lessons.promote", "label": "Promote a lesson", "input": {}}
+        {
+          "action": "lessons.propose",
+          "label": "Propose a lesson",
+          "input": {}
+        },
+        {
+          "action": "lessons.review",
+          "label": "Review a lesson",
+          "input": {}
+        },
+        {
+          "action": "lessons.promote",
+          "label": "Promote a lesson",
+          "input": {}
+        }
       ],
       "reads": [
         {
@@ -2449,9 +2587,21 @@
       "lede": "The hot rows a work package learned and the lesson lifecycle that can promote a finding to doctrine.",
       "level": 1,
       "actions": [
-        {"action": "lessons.propose", "label": "Propose a lesson", "input": {}},
-        {"action": "lessons.review", "label": "Review a lesson", "input": {}},
-        {"action": "lessons.promote", "label": "Promote a lesson", "input": {}}
+        {
+          "action": "lessons.propose",
+          "label": "Propose a lesson",
+          "input": {}
+        },
+        {
+          "action": "lessons.review",
+          "label": "Review a lesson",
+          "input": {}
+        },
+        {
+          "action": "lessons.promote",
+          "label": "Promote a lesson",
+          "input": {}
+        }
       ],
       "write": {
         "action": "lessons.propose",
@@ -3046,9 +3196,21 @@
       "lede": "The tenant's industries, departments, positions, policies and ladder.",
       "level": 2,
       "actions": [
-        {"action": "departments.create", "label": "Create department", "input": {}},
-        {"action": "job_catalogue.create", "label": "Create position", "input": {}},
-        {"action": "approval_policies.set", "label": "Set approval policy", "input": {}}
+        {
+          "action": "departments.create",
+          "label": "Create department",
+          "input": {}
+        },
+        {
+          "action": "job_catalogue.create",
+          "label": "Create position",
+          "input": {}
+        },
+        {
+          "action": "approval_policies.set",
+          "label": "Set approval policy",
+          "input": {}
+        }
       ],
       "reads": [
         {
@@ -3203,7 +3365,11 @@
       "lede": "A row is a subject, a cell is a seat. The letters assign; only an approval decides.",
       "level": 2,
       "actions": [
-        {"action": "raci.assign", "label": "Assign a RACI letter", "input": {}}
+        {
+          "action": "raci.assign",
+          "label": "Assign a RACI letter",
+          "input": {}
+        }
       ],
       "reads": [
         {
@@ -3238,7 +3404,15 @@
             }
           ],
           "row_actions": [
-            {"action": "raci.revoke", "label": "Revoke", "field": "id", "key": "id", "if_match_key": "version", "input": {}, "destructive": false}
+            {
+              "action": "raci.revoke",
+              "label": "Revoke",
+              "field": "id",
+              "key": "id",
+              "if_match_key": "version",
+              "input": {},
+              "destructive": false
+            }
           ]
         }
       ],
@@ -4304,18 +4478,67 @@
       "lede": "The published catalogue, its versions and probes, the grants that bind a toolkit to a job or run, the call ledger and the path that brings a new tool in.",
       "level": 2,
       "actions": [
-        {"action": "toolkits.publish", "label": "Publish toolkit", "input": {}},
-        {"action": "toolkits.register_mcp", "label": "Register MCP toolkit", "input": {}},
-        {"action": "toolkits.import_openapi", "label": "Import OpenAPI", "input": {}},
-        {"action": "tools.probe", "label": "Probe toolkits", "input": {}},
-        {"action": "tools.call", "label": "Call a tool", "input": {}},
-        {"action": "tools.retire", "label": "Retire a toolkit", "input": {}, "destructive": true},
-        {"action": "tool_authoring.draft", "label": "Draft a tool", "input": {}},
-        {"action": "tool_authoring.review", "label": "Review a draft", "input": {}},
-        {"action": "tools.publish", "label": "Publish a draft", "input": {}},
-        {"action": "tool_authoring.test", "label": "Test a draft", "input": {}},
-        {"action": "tool_authoring.validate", "label": "Validate a draft", "input": {}},
-        {"action": "tool_authoring.promote", "label": "Promote a draft", "input": {}}
+        {
+          "action": "toolkits.publish",
+          "label": "Publish toolkit",
+          "input": {}
+        },
+        {
+          "action": "toolkits.register_mcp",
+          "label": "Register MCP toolkit",
+          "input": {}
+        },
+        {
+          "action": "toolkits.import_openapi",
+          "label": "Import OpenAPI",
+          "input": {}
+        },
+        {
+          "action": "tools.probe",
+          "label": "Probe toolkits",
+          "input": {}
+        },
+        {
+          "action": "tools.call",
+          "label": "Call a tool",
+          "input": {}
+        },
+        {
+          "action": "tools.retire",
+          "label": "Retire a toolkit",
+          "input": {},
+          "destructive": true
+        },
+        {
+          "action": "tool_authoring.draft",
+          "label": "Draft a tool",
+          "input": {}
+        },
+        {
+          "action": "tool_authoring.review",
+          "label": "Review a draft",
+          "input": {}
+        },
+        {
+          "action": "tools.publish",
+          "label": "Publish a draft",
+          "input": {}
+        },
+        {
+          "action": "tool_authoring.test",
+          "label": "Test a draft",
+          "input": {}
+        },
+        {
+          "action": "tool_authoring.validate",
+          "label": "Validate a draft",
+          "input": {}
+        },
+        {
+          "action": "tool_authoring.promote",
+          "label": "Promote a draft",
+          "input": {}
+        }
       ],
       "reads": [
         {
@@ -4380,9 +4603,34 @@
             }
           ],
           "row_actions": [
-            {"action": "tool_bindings.update", "label": "Edit grant", "field": "id", "key": "id", "if_match_key": "version",
-             "prefill_from_row": [["effect_ceiling", "effect_ceiling"], ["credential_alias", "credential_alias"]], "input": {}, "destructive": true},
-            {"action": "tool_bindings.retire", "label": "Retire grant", "field": "id", "key": "id", "if_match_key": "version", "input": {}, "destructive": true}
+            {
+              "action": "tool_bindings.update",
+              "label": "Edit grant",
+              "field": "id",
+              "key": "id",
+              "if_match_key": "version",
+              "prefill_from_row": [
+                [
+                  "effect_ceiling",
+                  "effect_ceiling"
+                ],
+                [
+                  "credential_alias",
+                  "credential_alias"
+                ]
+              ],
+              "input": {},
+              "destructive": true
+            },
+            {
+              "action": "tool_bindings.retire",
+              "label": "Retire grant",
+              "field": "id",
+              "key": "id",
+              "if_match_key": "version",
+              "input": {},
+              "destructive": true
+            }
           ]
         },
         {
@@ -4465,10 +4713,22 @@
           },
           "title": "Storyboards",
           "columns": [
-            { "label": "Key", "key": "key" },
-            { "label": "Title", "key": "title" },
-            { "label": "Draft", "key": "draft" },
-            { "label": "Approved", "key": "approved" }
+            {
+              "label": "Key",
+              "key": "key"
+            },
+            {
+              "label": "Title",
+              "key": "title"
+            },
+            {
+              "label": "Draft",
+              "key": "draft"
+            },
+            {
+              "label": "Approved",
+              "key": "approved"
+            }
           ]
         }
       ]
@@ -4486,9 +4746,18 @@
           },
           "title": "Board",
           "columns": [
-            { "label": "Status", "key": "status" },
-            { "label": "Version", "key": "version" },
-            { "label": "Lock", "key": "lock_version" }
+            {
+              "label": "Status",
+              "key": "status"
+            },
+            {
+              "label": "Version",
+              "key": "version"
+            },
+            {
+              "label": "Lock",
+              "key": "lock_version"
+            }
           ]
         }
       ]
@@ -4526,6 +4795,183 @@
       "lede": "The M5V video-editing studio: a web-only surface named here so the census accounts for it.",
       "level": 2,
       "note": "The walk hosts no editing surface; the console owns the multi-track timeline at /studio/edit/<card_id> (conveyor#1749 W4)."
+    },
+    {
+      "path": "/modes",
+      "title": "Modes",
+      "lede": "Each capability's derived autonomy mode over the nine domains, with the stored ceiling and the change of a ceiling through its action sheet.",
+      "level": 1,
+      "reads": [
+        {
+          "action": "capability_domains.list",
+          "input": {},
+          "title": "Capability domains",
+          "columns": [
+            {
+              "label": "Code",
+              "key": "code"
+            },
+            {
+              "label": "Label",
+              "key": "label"
+            }
+          ]
+        },
+        {
+          "action": "capabilities.list",
+          "input": {
+            "limit": 200
+          },
+          "title": "Capabilities",
+          "columns": [
+            {
+              "label": "Code",
+              "key": "code"
+            },
+            {
+              "label": "Label",
+              "key": "label"
+            },
+            {
+              "label": "Status",
+              "key": "status"
+            }
+          ]
+        }
+      ],
+      "write": {
+        "action": "authority.autonomy_set",
+        "label": "Set autonomy",
+        "destructive": true
+      }
+    },
+    {
+      "path": "/audit",
+      "title": "Audit",
+      "lede": "The tenant's action-invocation ledger: actor, action, decision and when.",
+      "level": 2,
+      "reads": [
+        {
+          "action": "audit.list",
+          "input": {
+            "limit": 100
+          },
+          "title": "Action invocations",
+          "columns": [
+            {
+              "label": "When",
+              "key": "created_at"
+            },
+            {
+              "label": "Actor",
+              "key": "actor_id"
+            },
+            {
+              "label": "Action",
+              "key": "action"
+            },
+            {
+              "label": "Decision",
+              "key": "status"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "path": "/spend",
+      "title": "Spend",
+      "lede": "Each programme's budget guardrail beside the value-stream budgets.",
+      "level": 3,
+      "reads": [
+        {
+          "action": "programmes.list",
+          "input": {
+            "limit": 200
+          },
+          "title": "Programmes",
+          "columns": [
+            {
+              "label": "Programme",
+              "key": "name"
+            },
+            {
+              "label": "Status",
+              "key": "status"
+            }
+          ]
+        },
+        {
+          "action": "value_stream_budgets.list",
+          "input": {},
+          "title": "Value-stream budgets",
+          "columns": [
+            {
+              "label": "Value stream",
+              "key": "value_stream_id"
+            },
+            {
+              "label": "Amount cents",
+              "key": "amount_cents"
+            },
+            {
+              "label": "Period",
+              "key": "period"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "path": "/halt",
+      "title": "Halt",
+      "lede": "The tenant's halt history and its one control. While halted every Automatic capability resolves to Approval.",
+      "level": 4,
+      "reads": [
+        {
+          "action": "events.list",
+          "input": {
+            "limit": 100
+          },
+          "title": "Halt history",
+          "columns": [
+            {
+              "label": "When",
+              "key": "created_at"
+            },
+            {
+              "label": "Event",
+              "key": "type"
+            }
+          ]
+        },
+        {
+          "action": "audit.list",
+          "input": {
+            "limit": 100
+          },
+          "title": "Halt audit rows",
+          "columns": [
+            {
+              "label": "When",
+              "key": "created_at"
+            },
+            {
+              "label": "Decision",
+              "key": "status"
+            },
+            {
+              "label": "Actor",
+              "key": "actor_id"
+            }
+          ]
+        }
+      ],
+      "write": {
+        "action": "authority.halt_set",
+        "label": "Set halt",
+        "destructive": true
+      }
     }
   ]
 }

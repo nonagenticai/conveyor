@@ -136,7 +136,11 @@ a second baseline.
    an absent or not-ready spec.
 6. **Acceptance DoD** — derived, one row per scenario; the `card_done` gate's evidence must name
    every scenario key and a run/step of the card, and a step must carry the key it is cited for;
-   a waiver is recorded, never an edit.
+   a waiver is recorded, never an edit. Automatic derivation records `executed` evidence only
+   when a registered scenario executor's own runner attempt proves every scenario
+   (`media.run_gherkin`, `verify.command`); a bound `internal_agent` step's recorded scenario
+   keys are admitted in the automatic path as `asserted` evidence (owner amendment 2026-12-15,
+   conveyor#2691), with the `card_done` gate approval still the independent check.
 7. **Gate order** — DoR at run start → work → DoD at done; domain validator, typed 422, DB CHECK.
 8. **Issue contract** — the buildout's instance: one `## User story`, Gherkin per part with a
    `Verify:`, six INVEST rows with evidence, one DoD row per scenario.
@@ -149,7 +153,17 @@ a second baseline.
     repository script executed bounded, and a produced `unit-verification/v1` row for the Lean and
     live kinds — and never becomes a scenario engine. The route is a DoR criterion too: a scenario
     whose `Verify:` names no executable repository artifact is not ready, and the PR may not rewrite
-    the accepted command.
+    the accepted command. A produced acceptance is a pipeline output, not a typed row: only the
+    allow-listed producers (`scenario-attest`, `lean-model`, `web`, `acceptance`, `release`) may
+    write a `unit-verification/v1` record at the head, `scenario-attest` uploads its record named
+    with the head sha, a `test:web` row is proven by the web job's Playwright JUnit for the same
+    head (absent or unfinished → deferred only with a declared `acceptance-blocked-by` gate,
+    never passed), and the scheduled post-merge acceptance producer examines every unit merged in
+    a bounded lookback window, writes the `acceptance` producer row at main's sha only when the
+    named gate actually ran (a merged closing PR with a recorded successful acceptance result,
+    never issue closure alone), and names any row still deferred after its gate closed in the
+    machine-readable report, artifact and job summary (#2539). A produced/live scenario is ready only with an open
+    `acceptance-blocked-by #N` gate in its Dependencies table.
 
 ## Units
 

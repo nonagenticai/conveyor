@@ -3,11 +3,80 @@
   "title": "One narrated lesson",
   "family": "production",
   "phases": [
-    { "id": "script", "action": "produce.script", "params": {} },
-    { "id": "slides", "action": "decks.render", "params": {} },
-    { "id": "stills", "action": "media.generate_image", "params": {} },
-    { "id": "narration", "action": "produce.speech", "params": {} },
-    { "id": "animate", "action": "decks.animate", "params": {} },
+    {
+      "id": "script",
+      "action": "produce.script",
+      "params": {
+        "topic": "{{ run.inputs.phases.script.topic }}",
+        "tone": "{{ run.inputs.phases.script.tone }}",
+        "target_duration_ms": "{{ run.inputs.phases.script.target_duration_ms }}",
+        "audience": "{{ run.inputs.phases.script.audience }}",
+        "source_refs": "{{ run.inputs.phases.script.source_refs }}",
+        "language": "{{ run.inputs.phases.script.language }}",
+        "pacing": "{{ run.inputs.phases.script.pacing }}",
+        "opt_in": "{{ run.inputs.phases.script.opt_in }}",
+        "course_id": "{{ run.inputs.phases.script.course_id }}",
+        "source_script": "{{ run.inputs.phases.script.source_script }}"
+      }
+    },
+    {
+      "id": "slides",
+      "action": "decks.render",
+      "params": {
+        "deck": "{{ run.inputs.phases.slides.deck }}",
+        "format": "{{ run.inputs.phases.slides.format }}",
+        "base": "{{ run.inputs.phases.slides.base }}",
+        "theme": "{{ run.inputs.phases.slides.theme }}",
+        "aspect": "{{ run.inputs.phases.slides.aspect }}",
+        "presenter_notes": "{{ run.inputs.phases.slides.presenter_notes }}",
+        "captions_policy": "{{ run.inputs.phases.slides.captions_policy }}",
+        "source": "{{ run.inputs.phases.slides.source }}",
+        "title_card": "{{ run.inputs.phases.slides.title_card }}",
+        "ken_burns": "{{ run.inputs.phases.slides.ken_burns }}",
+        "slide_durations_ms": "{{ run.inputs.phases.slides.slide_durations_ms }}",
+        "title_card_duration_ms": "{{ run.inputs.phases.slides.title_card_duration_ms }}"
+      }
+    },
+    {
+      "id": "stills",
+      "action": "media.generate_image",
+      "params": {
+        "prompts": "{{ run.inputs.phases.stills.prompts }}",
+        "prompt": "{{ run.inputs.phases.stills.prompt }}",
+        "size": "{{ run.inputs.phases.stills.size }}",
+        "provider": "{{ run.inputs.phases.stills.provider }}",
+        "style": "{{ run.inputs.phases.stills.style }}",
+        "negative_prompt": "{{ run.inputs.phases.stills.negative_prompt }}",
+        "extra_params": "{{ run.inputs.phases.stills.extra_params }}"
+      }
+    },
+    {
+      "id": "narration",
+      "action": "produce.speech",
+      "params": {
+        "text": "{{ run.inputs.phases.narration.text }}",
+        "voice": "{{ run.inputs.phases.narration.voice }}",
+        "speed": "{{ run.inputs.phases.narration.speed }}",
+        "voice_acting": "{{ run.inputs.phases.narration.voice_acting }}",
+        "lexicon": "{{ run.inputs.phases.narration.lexicon }}"
+      }
+    },
+    {
+      "id": "animate",
+      "action": "decks.animate",
+      "params": {
+        "deck": "{{ run.inputs.phases.animate.deck }}",
+        "base": "{{ run.inputs.phases.animate.base }}",
+        "motion": "{{ run.inputs.phases.animate.motion }}",
+        "slide_durations_ms": "{{ run.inputs.phases.animate.slide_durations_ms }}",
+        "assemble": "{{ run.inputs.phases.animate.assemble }}",
+        "output_name": "{{ run.inputs.phases.animate.output_name }}",
+        "narration": "{{ run.inputs.phases.animate.narration }}",
+        "title_card": "{{ run.inputs.phases.animate.title_card }}",
+        "ken_burns": "{{ run.inputs.phases.animate.ken_burns }}",
+        "title_card_duration_ms": "{{ run.inputs.phases.animate.title_card_duration_ms }}"
+      }
+    },
     {
       "id": "record",
       "action": "media.record_browser",
@@ -21,7 +90,17 @@
         "allow_network": true
       }
     },
-    { "id": "compile", "action": "media.compile_video", "params": {} }
+    {
+      "id": "compile",
+      "action": "media.compile_video",
+      "params": {
+        "shots": "{{ run.inputs.phases.compile.shots }}",
+        "cadence": "{{ run.inputs.phases.compile.cadence }}",
+        "width": "{{ run.inputs.phases.compile.width }}",
+        "height": "{{ run.inputs.phases.compile.height }}",
+        "name": "{{ run.inputs.phases.compile.name }}"
+      }
+    }
   ],
   "unresolved": []
 }

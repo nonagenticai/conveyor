@@ -235,7 +235,11 @@ fn show_floor(
         tokens,
         &ButtonSpec {
             key: "map.travel".into(),
-            label: format!("Visit {}", level.code),
+            label: if here.is_some() {
+                "Back to walk".into()
+            } else {
+                format!("Shortcut to {}", level.code)
+            },
             kind: ButtonKind::Primary,
         },
     );
@@ -257,8 +261,10 @@ fn show_floor(
             UiKey::new("map.plan"),
             Node {
                 width: Val::Percent(100.0),
-                height: Val::Vh(33.0),
-                max_height: Val::Px(282.0),
+                max_width: Val::Vh(61.0),
+                aspect_ratio: Some(SLAB_W / SLAB_D),
+                align_self: AlignSelf::Center,
+                flex_shrink: 0.0,
                 border: UiRect::all(Val::Px(1.0)),
                 border_radius: BorderRadius::all(Val::Px(tokens.radius)),
                 overflow: Overflow::clip(),
@@ -298,33 +304,12 @@ fn show_floor(
             content,
             tokens,
             TextRole::Hint,
-            "Click open floor to walk there.",
+            "Click open floor to walk there. Esc cancels an active route.",
         );
     }
     let rooms = building.rooms_on(floor);
     let layout = map_floor(&rooms);
-    for band in layout.bands {
-        let edge = building
-            .zone(&band.zone)
-            .and_then(|zone| Rgba::from_hex(&zone.colour))
-            .unwrap_or(tokens.accent_secondary);
-        let fill = Rgba::with_alpha(edge.r, edge.g, edge.b, 0.20);
-        let zone = commands
-            .spawn((
-                Pickable::IGNORE,
-                Node {
-                    width: Val::Percent(100.0 * band.w / SLAB_W),
-                    height: Val::Percent(100.0 * band.d / SLAB_D),
-                    border: UiRect::all(Val::Px(1.0)),
-                    border_radius: BorderRadius::all(Val::Px(4.0)),
-                    ..point(band.x, band.z)
-                },
-                BackgroundColor(style::color(fill)),
-                BorderColor::all(style::color(edge)),
-            ))
-            .id();
-        commands.entity(plan).add_child(zone);
-    }
+    draw_bands(commands, tokens, plan, building, &layout.bands);
     for (text, x, z) in [
         (
             "Stairs",
@@ -420,7 +405,38 @@ fn show_floor(
     content
 }
 
-fn point(x: f32, z: f32) -> Node {
+pub(super) fn draw_bands(
+    commands: &mut Commands,
+    tokens: &Tokens,
+    plan: Entity,
+    building: &Building,
+    bands: &[crate::model::layout::ZoneBand],
+) {
+    for band in bands {
+        let edge = building
+            .zone(&band.zone)
+            .and_then(|zone| Rgba::from_hex(&zone.colour))
+            .unwrap_or(tokens.accent_secondary);
+        let fill = Rgba::with_alpha(edge.r, edge.g, edge.b, 0.18);
+        let zone = commands
+            .spawn((
+                Pickable::IGNORE,
+                Node {
+                    width: Val::Percent(100.0 * band.w / SLAB_W),
+                    height: Val::Percent(100.0 * band.d / SLAB_D),
+                    border: UiRect::all(Val::Px(1.0)),
+                    border_radius: BorderRadius::all(Val::Px(4.0)),
+                    ..point(band.x, band.z)
+                },
+                BackgroundColor(style::color(fill)),
+                BorderColor::all(style::color(Rgba::with_alpha(edge.r, edge.g, edge.b, 0.70))),
+            ))
+            .id();
+        commands.entity(plan).add_child(zone);
+    }
+}
+
+pub(super) fn point(x: f32, z: f32) -> Node {
     Node {
         position_type: PositionType::Absolute,
         left: Val::Percent(100.0 * (x - SLAB_X) / SLAB_W),
@@ -430,8 +446,19 @@ fn point(x: f32, z: f32) -> Node {
 }
 
 fn landmark(commands: &mut Commands, tokens: &Tokens, plan: Entity, x: f32, z: f32, text: &str) {
-    let label = style::spawn_line(commands, plan, tokens, TextRole::Label, text);
-    commands
-        .entity(label)
-        .insert((Pickable::IGNORE, point(x, z)));
+    let label = commands
+        .spawn((
+            Pickable::IGNORE,
+            Node {
+                padding: UiRect::axes(Val::Px(4.0), Val::Px(2.0)),
+                ..point(x, z)
+            },
+            BackgroundColor(style::color(tokens.wood_dark)),
+            Text::new(text),
+            TextFont::from_font_size(tokens.font_hint),
+            TextColor(style::color(tokens.accent_secondary)),
+            crate::look::CondensedFont,
+        ))
+        .id();
+    commands.entity(plan).add_child(label);
 }

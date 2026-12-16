@@ -33,6 +33,15 @@ pub mod storyboard;
 pub mod deliver;
 pub mod qc;
 
+// #2481 (M5T U5): critique and QA gates. Pure module: judges a critique against its authored
+// thresholds and typed gate code so a failing critique is never a silent pass.
+pub mod critique;
+
+// #2483: the delivery and publish handoffs. Pure: the delivery phase binds the manifest to the
+// project's deliverable record and the publish phase hands a publishable deliverable to
+// `youtube.upload`.
+pub mod handoff;
+
 // #1725 S11: the model-backed redesign. Pure: the prompt, the answer shape and its validation;
 // the action in `conveyor-actions` owns the transport.
 pub mod redesign;
@@ -41,6 +50,6 @@ pub mod redesign;
 // its validation; the actions in `conveyor-actions` own the transport and the stored document.
 pub mod webdesign;
 
-// #2345: the Kokoro speech catalogue — the 54 live voice ids and their display facts. Pure data;
+// #2775: the Qwen3-TTS speech catalogue — the nine served speaker ids and their display facts. Pure data;
 // the action in `conveyor-actions` owns the registration and the wire schema.
 pub mod speech;

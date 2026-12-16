@@ -2442,7 +2442,7 @@ def main(argv: list[str] | None = None) -> int:
             path.stem for path in MANIFEST_DIR.glob("*.toml") if path.stem != "README"
         )
     )
-    board = Snapshot(args.snapshot) if args.all else None
+    board = Snapshot(args.snapshot) if (args.all or args.project) else None
     red = 0
     for key in keys:
         manifest = args.manifest or (MANIFEST_DIR / f"{key}.toml")

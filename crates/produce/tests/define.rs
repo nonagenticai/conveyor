@@ -59,6 +59,23 @@ fn registry_facts() -> Vec<ActionFacts> {
         .collect()
 }
 
+/// The published procedure keys the seed installs — the SOPs a procedure-bound phase names.
+fn seed_procedures() -> Vec<String> {
+    let path = format!(
+        "{}/../../seed/content-produce-procedures.json",
+        env!("CARGO_MANIFEST_DIR")
+    );
+    let raw = std::fs::read_to_string(&path).unwrap_or_else(|error| panic!("read {path}: {error}"));
+    let document: Value =
+        serde_json::from_str(&raw).unwrap_or_else(|error| panic!("parse {path}: {error}"));
+    document["procedures"]
+        .as_array()
+        .expect("procedures")
+        .iter()
+        .filter_map(|row| row["key"].as_str().map(str::to_owned))
+        .collect()
+}
+
 fn blueprint(key: &str, phases: Vec<Phase>) -> Blueprint {
     Blueprint {
         key: key.to_owned(),
@@ -100,9 +117,10 @@ fn every_committed_blueprint_compiles_and_publishes() {
     assert!(loaded.unresolved.is_empty(), "unresolved.json is empty");
 
     let facts = registry_facts();
+    let procedures = seed_procedures();
     let publish_facts = PublishFacts {
         actions: &facts,
-        procedures: &[],
+        procedures: &procedures,
         gates: &[],
     };
 
@@ -126,14 +144,6 @@ fn every_committed_blueprint_compiles_and_publishes() {
                     )
                 });
             assert_eq!(node.id, phase.id);
-            assert!(
-                phase.procedure_key.is_none(),
-                "{}: committed phase {} binds an uninstalled procedure",
-                blueprint.key,
-                phase.id
-            );
-            assert_eq!(node.kind, NodeKindTag::Action);
-            assert_eq!(node.action.as_deref(), Some(phase.action.as_str()));
             // An empty-params phase carries the caller's whole input; a phase with committed
             // fields carries its own document (which may itself read the caller's input).
             let expected = if phase
@@ -145,9 +155,28 @@ fn every_committed_blueprint_compiles_and_publishes() {
             } else {
                 json!(format!("{{{{ run.inputs.phases.{} }}}}", phase.id))
             };
-            assert_eq!(node.input_template, Some(expected), "{}", phase.id);
-            assert!(node.procedure_key.is_none(), "{}", phase.id);
-            assert!(node.inputs.is_none(), "{}", phase.id);
+            match &phase.procedure_key {
+                Some(key) => {
+                    assert!(
+                        procedures.contains(key),
+                        "{}: committed phase {} binds unpublished procedure {key}",
+                        blueprint.key,
+                        phase.id
+                    );
+                    assert_eq!(node.kind, NodeKindTag::Procedure, "{}", phase.id);
+                    assert_eq!(node.procedure_key.as_deref(), Some(key.as_str()));
+                    assert!(node.action.is_none(), "{}", phase.id);
+                    assert_eq!(node.inputs, Some(expected), "{}", phase.id);
+                    assert!(node.input_template.is_none(), "{}", phase.id);
+                }
+                None => {
+                    assert_eq!(node.kind, NodeKindTag::Action, "{}", phase.id);
+                    assert_eq!(node.action.as_deref(), Some(phase.action.as_str()));
+                    assert_eq!(node.input_template, Some(expected), "{}", phase.id);
+                    assert!(node.procedure_key.is_none(), "{}", phase.id);
+                    assert!(node.inputs.is_none(), "{}", phase.id);
+                }
+            }
             assert!(node.scenario_keys.is_empty());
         }
         // Serial edges: n-1, each pairing consecutive selected nodes.
@@ -171,8 +200,16 @@ fn every_committed_blueprint_compiles_and_publishes() {
         assert_eq!(all.nodes.len(), blueprint.phases.len(), "{}", blueprint.key);
         for (node, phase) in all.nodes.iter().zip(&blueprint.phases) {
             assert_eq!(node.id, phase.id);
-            assert_eq!(node.kind, NodeKindTag::Action);
-            assert_eq!(node.action.as_deref(), Some(phase.action.as_str()));
+            match &phase.procedure_key {
+                Some(key) => {
+                    assert_eq!(node.kind, NodeKindTag::Procedure);
+                    assert_eq!(node.procedure_key.as_deref(), Some(key.as_str()));
+                }
+                None => {
+                    assert_eq!(node.kind, NodeKindTag::Action);
+                    assert_eq!(node.action.as_deref(), Some(phase.action.as_str()));
+                }
+            }
         }
         validate_publish(&all, &publish_facts)
             .unwrap_or_else(|error| panic!("{} (all phases): {error}", blueprint.key));
@@ -199,7 +236,13 @@ fn course_keeps_its_order_and_run_inputs() {
         .collect();
     assert_eq!(
         ids,
-        ["outline", "per_lesson_compilation", "stitch", "thumbnail"]
+        [
+            "outline",
+            "per_lesson_compilation",
+            "stitch",
+            "growth_bundle",
+            "thumbnail"
+        ]
     );
     assert_eq!(
         definition.nodes[0].action.as_deref(),
@@ -212,6 +255,7 @@ fn course_keeps_its_order_and_run_inputs() {
             "outline": {},
             "per_lesson_compilation": {},
             "stitch": {},
+            "growth_bundle": {},
             "thumbnail": {},
         }})
     );

@@ -1579,12 +1579,16 @@ pub async fn approve_artifact_tx(
 
 /// Supersede an artefact with a new draft version; the approved body is unchanged.
 ///
+/// AS-06 svc-06.4: the successor links the predecessor by pinned id (`supersedes_id`) and the
+/// predecessor row and version are unchanged — a supersede must never mutate the predecessor
+/// (`status`, `superseded_by_id`, `version`). Retirement of a legacy row is
+/// [`retire_artifact_tx`]'s job.
+///
 /// The new draft carries the source's `architecture_artifact_entry` rows in the same
 /// transaction (#1628), so a catalogue, principles catalogue or matrix stays complete for its
-/// approve. The source's `expected` version guards the final write: if the source moved under
-/// the caller (a concurrent `update_artifact_tx`, or a second supersede), the function returns
-/// [`ArchitectureStoreError::Stale`] and the caller's transaction rolls back rather than
-/// committing a draft that missed a concurrently committed entry.
+/// approve. The source row is locked `FOR UPDATE` and its `expected` version checked under the
+/// lock, so a concurrent `update_artifact_tx` or second supersede moves the version and the
+/// caller gets [`ArchitectureStoreError::Stale`] with nothing written.
 pub async fn supersede_artifact_tx(
     conn: &mut PgConnection,
     tenant: TenantId,
@@ -1604,6 +1608,39 @@ pub async fn supersede_artifact_tx(
             why: "it is already superseded or archived",
         });
     }
+    // A repeat supersede is refused while the predecessor row stays untouched: a successor that
+    // already names this predecessor is the durable record that the source was superseded.
+    let already: bool = sqlx::query_scalar(
+        "SELECT EXISTS(
+             SELECT 1 FROM architecture_artifact
+              WHERE tenant_id = $1 AND supersedes_id = $2
+         )",
+    )
+    .bind(tenant.as_uuid())
+    .bind(id)
+    .fetch_one(&mut *conn)
+    .await?;
+    if already {
+        return Err(ArchitectureStoreError::Conflict {
+            what: "architecture artefact",
+            why: "it is already superseded",
+        });
+    }
+    // The expected version is the guard: lock the source row and confirm it did not move since
+    // the read. A concurrent edit blocks here and, once committed, its bumped version fails the
+    // comparison; the caller gets `Stale` and its transaction rolls back — no draft, no lost cell.
+    let locked: Option<i64> = sqlx::query_scalar(
+        "SELECT version FROM architecture_artifact
+          WHERE tenant_id = $1 AND id = $2
+          FOR UPDATE",
+    )
+    .bind(tenant.as_uuid())
+    .bind(id)
+    .fetch_optional(&mut *conn)
+    .await?;
+    if locked != Some(expected) {
+        return Err(ArchitectureStoreError::Stale("architecture artefact"));
+    }
     let sql = format!(
         "INSERT INTO architecture_artifact
             (tenant_id, project_id, artifact_type_id, phase_code, plateau, artifact_kind,
@@ -1611,14 +1648,13 @@ pub async fn supersede_artifact_tx(
              meta, author_id, authored_at, artifact_version, supersedes_id)
          SELECT tenant_id, project_id, artifact_type_id, phase_code, plateau, artifact_kind,
                 title, change_initiative, purpose, stakeholders, scope, document_id, contract_id,
-                meta, $4, now(), artifact_version + 1, id
+                meta, $3, now(), artifact_version + 1, id
            FROM architecture_artifact WHERE tenant_id = $1 AND id = $2
          RETURNING {ARTIFACT_COLUMNS}"
     );
     let record: ArtifactRecord = sqlx::query_as(AssertSqlSafe(sql))
         .bind(tenant.as_uuid())
         .bind(id)
-        .bind(expected)
         .bind(author)
         .fetch_one(&mut *conn)
         .await?;
@@ -1638,28 +1674,6 @@ pub async fn supersede_artifact_tx(
     .bind(record.id)
     .execute(&mut *conn)
     .await?;
-    // The source can move between the read above and this write: a draft/in_review source is
-    // editable through `update_artifact_tx` (which appends entries), and a second supersede can
-    // race this one. The expected version is the guard. Without it a concurrent edit committed
-    // after the entries snapshot would land on the source while the new draft silently lacks
-    // it; with it the statement matches no row and the caller gets `Stale`, so its transaction
-    // rolls back — no draft, no lost cell — and the caller retries on the fresh version.
-    let superseded = sqlx::query(
-        "UPDATE architecture_artifact
-            SET status = 'superseded', superseded_by_id = $3, version = version + 1,
-                updated_at = now()
-          WHERE tenant_id = $1 AND id = $2 AND version = $4",
-    )
-    .bind(tenant.as_uuid())
-    .bind(id)
-    .bind(record.id)
-    .bind(expected)
-    .execute(&mut *conn)
-    .await?
-    .rows_affected();
-    if superseded == 0 {
-        return Err(ArchitectureStoreError::Stale("architecture artefact"));
-    }
     Ok(record)
 }
 

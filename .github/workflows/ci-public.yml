@@ -84,6 +84,8 @@ jobs:
       # #2470: the two heavy conditional jobs run only when their inputs changed (or on main).
       design_needed: ${{ steps.classify.outputs.design_needed }}
       lean_needed: ${{ steps.classify.outputs.lean_needed }}
+      # The game touch Playwright JUnit `test:web` scenarios need at a walk change.
+      game_touch: ${{ steps.classify.outputs.game_touch }}
       # #1201: the publish-service-images matrix for this push, one line of JSON.
       service_matrix: ${{ steps.classify.outputs.service_matrix }}
     steps:
@@ -99,6 +101,7 @@ jobs:
           PUSH_BEFORE: ${{ github.event.before }}
           PUSH_HEAD: ${{ github.sha }}
           MQ_BASE: ${{ github.event.merge_group.base_sha }}
+          MQ_BASE_REF: ${{ github.event.merge_group.base_ref }}
           MQ_HEAD: ${{ github.event.merge_group.head_sha }}
         run: |
           set -euo pipefail
@@ -112,6 +115,9 @@ jobs:
             # cannot see the diff has not seen that the paths are untouched.
             echo "design_needed=true"
             echo "lean_needed=true"
+            # Fail safe: an unreadable or empty diff runs the game touch JUnit job, so its
+            # `test:web` scenarios cannot be skipped by a failed diff read.
+            echo "game_touch=true"
             # Fail safe: every service image, until the changed-path list says otherwise. A
             # workflow_dispatch (a manual republish) and an unreadable or empty diff keep it.
             echo "service_matrix=$(python3 scripts/ci/service-images-affected.py --all)"
@@ -119,7 +125,19 @@ jobs:
           case "$EVENT_NAME" in
             pull_request) diff_range="${PR_BASE}...${PR_HEAD}" ;;
             push)         diff_range="${PUSH_BEFORE}..${PUSH_HEAD}" ;;
-            merge_group)  diff_range="${MQ_BASE}..${MQ_HEAD}" ;;
+            # #2674: HEADGREEN chains the queue commits (each entry is a squash commit on the
+            # previous entry), so `base_sha` is only the previous entry's commit and
+            # `base_sha..head` would see just the last entry of a multi-entry group. The whole
+            # group is everything since the base branch merge-base. If that cannot be read,
+            # leave the range empty so the fail-safe defaults (every heavy job runs) apply.
+            merge_group)
+              mq_base="${MQ_BASE_REF#refs/heads/}"
+              if [ -n "$mq_base" ] && mb="$(git merge-base "origin/$mq_base" "$MQ_HEAD" 2>/dev/null)"; then
+                diff_range="${mb}..${MQ_HEAD}"
+              else
+                diff_range=""
+              fi
+              ;;
             *)            diff_range="" ;;
           esac
           if [ -z "${diff_range}" ] || [[ "${diff_range}" == ".."* ]]; then
@@ -143,6 +161,19 @@ jobs:
             esac
           done <<< "$changed"
           echo "image_needed=$image_needed" >> "$GITHUB_OUTPUT"
+          # The walk-game touch JUnit job (scenario `test:web` proof) is path-gated on game
+          # changes; a docs-only or unrelated PR skips it and the attestation still guards its
+          # own scenarios.
+          game_touch=false
+          while IFS= read -r path; do
+            if [ -z "$path" ]; then
+              continue
+            fi
+            case "$path" in
+              crates/walk-game/*|crates/walk-world/*|web/*) game_touch=true ;;
+            esac
+          done <<< "$changed"
+          echo "game_touch=$game_touch" >> "$GITHUB_OUTPUT"
           # #2470: one tested predicate decides the two conditional heavy jobs. It is fail-safe
           # on its own input and its `--self-test` carries the mutation control.
           {
@@ -393,12 +424,20 @@ jobs:
       - name: PR contract fixtures
         run: bash scripts/ci/tests/pr_contract.sh
 
+      - name: record hygiene fixtures
+        run: bash scripts/ci/tests/record_hygiene.sh
+
       # The route rule's own matrix (#2512): the classifier, the claim refusal, the executed
       # harness/script routes, the head-bound produced record and the merge-time command equality.
       # It runs here as well as through the attestation so the rule has a home outside a unit's
       # own `@verify` ids.
       - name: acceptance route fixtures
         run: bash scripts/ci/tests/acceptance_routes.sh
+
+      # The produced-acceptance proof tier (#2539): the produced gate at claim, the web JUnit
+      # route, the attestation's own record, the post-merge acceptance closure and the panel.
+      - name: produced-route fixtures
+        run: bash scripts/ci/tests/produced_route.sh
 
       - name: checks-merge test profile carries no debug info
         run: bash scripts/ci/tests/checks_merge_profile.sh
@@ -408,6 +447,11 @@ jobs:
       # record (T9) and the T9 live-proof judges with their committed receipts (T9).
       - name: closure-review carrier and reopen-debt gate
         run: bash scripts/ci/tests/closure_reviews.sh
+
+      # #2237: every closure-reopen-debt scenario id is bound to its executed live receipt, so
+      # the cleaned closure reviews cannot outlive their proof.
+      - name: closure live receipts
+        run: bash scripts/ci/tests/test_closure_live_receipts.sh
 
       - name: T13 open-item ledger
         run: python3 -I scripts/ci/tests/t13_open_items.py --check
@@ -441,6 +485,14 @@ jobs:
 
       - name: merge verdict fixtures
         run: bash scripts/ci/tests/merge_verdict.sh
+
+      - name: merge-queue attribution fixtures (#2839)
+        run: |
+          set -euo pipefail
+          python3 scripts/ci/tests/test_queue_alarm.py
+          python3 scripts/ci/tests/queue-heal.py
+          bash scripts/ci/tests/queue_alarm_test.sh
+          bash scripts/ci/tests/queue_batch.sh
 
       - name: PR and queue gate equivalence fixtures
         run: bash scripts/ci/tests/ci_shard_contract.sh
@@ -765,6 +817,13 @@ jobs:
         run: |
           set -euo pipefail
           bash scripts/ci/fetch-design-pack.sh
+          # #2414: the rolling design-pack-live ref can lag the live record while a record PR is
+          # in flight. The design-precheck and design-pack jobs materialise the database-derived
+          # bundle (refs/heads/design-pack-data) so the registers and the ledger compare against
+          # the live snapshot, not a stale shared snapshot; policy must read the same bundle or
+          # a new register row (ADR, decision) fails gov_registers here until the live ref is
+          # republished, which itself requires the row's source on main.
+          bash scripts/ci/install-design-pack-data.sh refs/heads/design-pack-data
           # PACK_CARRY_REGISTER=1 matches the design-pack builder (#2005): a register-advancing
           # branch (a new SPEC decision with no seeded row yet) derives packages the fetched ref,
           # which only a prior publish can advance, cannot carry — the strict write guard deadlocks
@@ -1345,15 +1404,96 @@ jobs:
           bash -c "$DISK_ACCOUNT" || true
           exit 0
 
+  # THE WALK-GAME TOUCH JUNIT (`GEMBA-TOUCH.*`). The game's Playwright interaction specs are
+  # `test:web` scenarios, and scenario-attest reads the Playwright JUnit at this PR head. The
+  # service image builds the same release wasm (CR-WALK-005 flags); the full game suite stays in
+  # bevy.yml (dispatch/issue pushes), while this path-gated job runs only the tagged touch specs
+  # against the static game host and uploads `junit-touch` for the attestation. A non-game PR
+  # skips it; a game PR that fails the build or a spec uploads no passing cases, so the
+  # attestation refuses rather than skipping the scenarios.
+  walk-game-touch:
+    needs: classify
+    if: ${{ !github.event.repository.private && github.event_name == 'pull_request' && needs.classify.outputs.game_touch == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          # The JUnit artefact is attested at this exact head, never the synthetic merge.
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - name: Rust toolchain follows rust-toolchain.toml
+        run: |
+          set -euo pipefail
+          rustup show
+          rustc --version
+          rustup target add wasm32-unknown-unknown
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          prefix-key: v1-bevy-wasm
+          shared-key: walk-game
+          cache-all-crates: "false"
+          cache-on-failure: "false"
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+          env-vars: CARGO_PROFILE_DEV_DEBUG
+      - name: build the game wasm
+        run: |
+          set -euo pipefail
+          # Verbatim bevy.yml / the image build (CR-WALK-005 measured flags).
+          RUSTFLAGS="-C opt-level=s -C codegen-units=1" \
+            cargo build --release --locked -p walk-game --target wasm32-unknown-unknown
+          mkdir -p web/pkg
+          tools="$RUNNER_TEMP/tools"
+          mkdir -p "$tools"
+          curl --retry 5 --retry-all-errors -fsSL \
+            -o "$RUNNER_TEMP/wasm-bindgen.tgz" \
+            "https://github.com/wasm-bindgen/wasm-bindgen/releases/download/0.2.130/wasm-bindgen-0.2.130-x86_64-unknown-linux-musl.tar.gz"
+          echo "9687f3bb551b9f66f37ed32a40d7913a00f7962db653054e56857bc306c3227f  $RUNNER_TEMP/wasm-bindgen.tgz" | sha256sum -c -
+          tar -xzf "$RUNNER_TEMP/wasm-bindgen.tgz" -C "$RUNNER_TEMP"
+          install -m 0755 "$RUNNER_TEMP/wasm-bindgen-0.2.130-x86_64-unknown-linux-musl/wasm-bindgen" "$tools/wasm-bindgen"
+          "$tools/wasm-bindgen" --version
+          "$tools/wasm-bindgen" --target web --no-typescript \
+            --out-dir web/pkg --out-name walk_game \
+            target/wasm32-unknown-unknown/release/walk_game.wasm
+          python3 scripts/ci/strip-wasm.py web/pkg/walk_game_bg.wasm
+      - name: install the e2e dependencies and browser
+        run: |
+          set -euo pipefail
+          cd crates/walk-game/e2e
+          npm ci
+          npx playwright install --with-deps chromium
+      - name: the GEMBA-TOUCH Playwright scenarios
+        env:
+          PLAYWRIGHT_CHANNEL: chromium
+          E2E_PROFILE: full
+          E2E_PROJECT: interaction
+          E2E_GREP: GEMBA-TOUCH
+          E2E_TIMEOUT_SCALE: "20"
+        run: |
+          set -euo pipefail
+          cd crates/walk-game/e2e
+          # A game PR whose tree carries no tagged touch spec yet is not a red build; the
+          # attestation still refuses any `test:web` scenario with no passing JUnit case.
+          npm run e2e -- --pass-with-no-tests
+      - name: upload the Playwright JUnit for scenario attestation
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: junit-touch
+          path: crates/walk-game/e2e/test-results/junit-touch.xml
+          if-no-files-found: ignore
+          retention-days: 1
+
   # THE SCENARIO ATTESTATION (#2472). The DoD's evidence was prose: `pr_contract.py` matched a
   # backtick as a "command" and `pass` as a "result". This job proves each scenario's `@verify` id
-  # against the test that actually ran: the four shards publish JUnit, and `scenario_attest.py`
-  # refuses an id whose test is absent, skipped or failed. No compile: it reads the shards.
+  # against the test that actually ran: the four shards publish Rust JUnit, `walk-game-touch`
+  # publishes the Playwright JUnit for `test:web`, and `scenario_attest.py` refuses an id whose
+  # test is absent, skipped or failed.
   # Like `checks-shard`, a `merge_group` run is skipped by design (the queue proves the merged
   # diff once in `checks-merge`); `checks` accepts that skip on exactly that event.
   scenario-attest:
     name: Scenario attestation
-    needs: [classify, checks-shard]
+    needs: [classify, checks-shard, walk-game-touch]
     # `always()` + explicit need results: `checks-shard` runs past a path-gated skip of
     # `design-pack` (its own `if` uses `always()`), but a `pull_request` job without a status
     # function gets GitHub's implicit `success()`, which skipped this job whenever an ancestor
@@ -1392,6 +1532,29 @@ jobs:
         with:
           pattern: junit-*
           path: ${{ runner.temp }}/junit
+      # conveyor#2539 P2: the web suite's Playwright JUnit is the `test:web` proof route. It is
+      # written by web.yml as an artifact named with the head sha; a bounded wait (<=120 s) then
+      # an absent artifact leaves the web rows deferred (naming the missing web run), never passed.
+      - name: fetch the web run's JUnit for the head
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          WORK: ${{ runner.temp }}
+        run: |
+          set -euo pipefail
+          mkdir -p "$WORK/web-junit"
+          for _ in $(seq 1 12); do
+            id=$(gh api "repos/$REPO/actions/artifacts?name=web-junit-$HEAD_SHA&per_page=10" \
+              --jq '[.artifacts[] | select(.expired == false)][0].id // empty' 2>/dev/null || true)
+            if [ -n "$id" ]; then
+              gh api "repos/$REPO/actions/artifacts/$id/zip" > "$WORK/web-junit.zip"
+              unzip -q -o "$WORK/web-junit.zip" -d "$WORK/web-junit"
+              break
+            fi
+            sleep 10
+          done
+          find "$WORK/web-junit" -name '*.xml' -print || true
       - name: prove every DoD row against the executed tests
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -1421,7 +1584,25 @@ jobs:
               args+=(--junit "$file")
             fi
           done
+          # P2 (conveyor#2539): a `test:web` scenario is proven only by the web job's JUnit at
+          # this head. The artifact name carries the head sha and `--head-sha` is that same sha,
+          # so `--web-head-sha` defaults to it (the same path the PROD.3 fixture exercises).
+          for file in "$WORK"/web-junit/*.xml "$WORK"/web-junit/*/*.xml; do
+            if [ -e "$file" ]; then
+              args+=(--web-junit "$file")
+            fi
+          done
+          # P3: the record the attestation computed is written out and uploaded as an artifact
+          # named with the head sha (producer: scenario-attest).
+          args+=(--out "$WORK/unit-verification.json")
           python3 scripts/ci/scenario_attest.py "${args[@]}"
+      - name: upload the unit-verification record for this head
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: unit-verification-${{ github.event.pull_request.head.sha }}
+          path: ${{ runner.temp }}/unit-verification.json
+          if-no-files-found: ignore
 
   # THE QUEUE'S GATE (#1885, re-scoped #2575). A queued PR's merged tree is proven by the SAME
   # four package-partitioned shards the PR runs (`checks-shard`, #2546): each builds and runs its
@@ -1541,7 +1722,7 @@ jobs:
   checks:
     # #2470 consolidates the retired evidence-ratchet/delivery-governance/lint jobs into `policy`;
     # scenario-attest and policy are both existing jobs in this file. No source conflict lost.
-    needs: [classify, checks-fast, checks-shard, scenario-attest, checks-merge, policy, design-precheck, design-pack, pr-contract, lean-model, no-private-refs]
+    needs: [classify, checks-fast, checks-shard, scenario-attest, walk-game-touch, checks-merge, policy, design-precheck, design-pack, pr-contract, lean-model, no-private-refs]
     if: ${{ always() && !github.event.repository.private }}
     # Only a push to main, or a PR headed in this repository, runs the trusted pool. NOT merge_group:
     # its ref carries the pull request's own workflow file, and a fork can edit `runs-on` inside it,
@@ -1564,18 +1745,21 @@ jobs:
           persist-credentials: false
 
       - name: download the policy report
-        if: ${{ always() }}
+        # #2816: policy skips by design on a merge-proven push (#2684), so no artifact exists.
+        # download-artifact v8 has no if-no-files-found input; run the download only for the
+        # results that upload (policy uploads with if: always() when it ran).
+        if: ${{ always() && (needs.policy.result == 'success' || needs.policy.result == 'failure') }}
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: policy
           path: policy-report
-          if-no-files-found: ignore
 
       - name: the gates for this event passed
         env:
           FAST_RESULT: ${{ needs.checks-fast.result }}
           SHARD_RESULT: ${{ needs.checks-shard.result }}
           SCENARIO_RESULT: ${{ needs.scenario-attest.result }}
+          TOUCH_RESULT: ${{ needs.walk-game-touch.result }}
           CHECKS_MERGE_RESULT: ${{ needs.checks-merge.result }}
           POLICY_RESULT: ${{ needs.policy.result }}
           PR_CONTRACT_RESULT: ${{ needs.pr-contract.result }}
@@ -1646,6 +1830,12 @@ jobs:
           # legitimate; a failure reds `checks` and names itself rather than a bare skipped shard.
           if [ "${DESIGN_PRECHECK_RESULT}" != "success" ] && [ "${DESIGN_PRECHECK_RESULT}" != "skipped" ] && [ "${DESIGN_PRECHECK_RESULT}" != "cancelled" ]; then
             echo "::error::design-precheck finished '${DESIGN_PRECHECK_RESULT}', not 'success'"
+            exit 1
+          fi
+          # The game touch JUnit job is path-gated on game changes and skipped elsewhere, but a
+          # failed touch suite must red the PR even when the issue has no `test:web` scenario.
+          if [ "${TOUCH_RESULT}" != "success" ] && [ "${TOUCH_RESULT}" != "skipped" ] && [ "${TOUCH_RESULT}" != "cancelled" ]; then
+            echo "::error::walk-game-touch finished '${TOUCH_RESULT}', not 'success'"
             exit 1
           fi
           # The PR contract is read before the docs-only/generated short-circuit on purpose: a
@@ -1824,7 +2014,7 @@ jobs:
   # already gated by `checks-fast`; the queue and main are unchanged.
   image:
     needs: classify
-    if: ${{ !github.event.repository.private && needs.classify.outputs.docs_only != 'true' && (github.event_name != 'pull_request' || needs.classify.outputs.image_needed == 'true') }}
+    if: ${{ !github.event.repository.private && github.event_name != 'merge_group' && needs.classify.outputs.docs_only != 'true' && (github.event_name != 'pull_request' || needs.classify.outputs.image_needed == 'true') }}
     runs-on: ubuntu-latest
     timeout-minutes: 60
     permissions:
@@ -2023,7 +2213,7 @@ jobs:
   # the smoke is "build, start, answer /health".
   service-image:
     needs: classify
-    if: ${{ !github.event.repository.private && needs.classify.outputs.docs_only != 'true' }}
+    if: ${{ !github.event.repository.private && github.event_name != 'merge_group' && needs.classify.outputs.docs_only != 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     env:

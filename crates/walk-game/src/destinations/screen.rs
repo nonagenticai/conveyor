@@ -374,7 +374,7 @@ fn spawn(
                     position_type: PositionType::Absolute,
                     left: Val::Px(24.0),
                     right: Val::Px(24.0),
-                    top: Val::Px(64.0),
+                    top: Val::Px(65.0),
                     bottom: Val::Px(20.0),
                     flex_direction: FlexDirection::Column,
                     row_gap: Val::Px(tokens.space[2]),
@@ -392,7 +392,14 @@ fn spawn(
 
     let header = commands
         .spawn((
-            style::row_node(tokens),
+            Node {
+                flex_wrap: FlexWrap::Wrap,
+                row_gap: Val::Px(tokens.space[0]),
+                padding: UiRect::vertical(Val::Px(tokens.space[1])),
+                border: UiRect::bottom(Val::Px(1.0)),
+                ..style::row_node(tokens)
+            },
+            BorderColor::all(style::color(tokens.panel_border)),
             // The header stays pinned while the panel scrolls: Close and Refresh remain
             // reachable at any offset. Without it a scrolled panel pushes the header out of
             // the pointer band, and every Refresh click wheel-scrolls back to the top first —
@@ -436,6 +443,8 @@ fn spawn(
         .entity(refresh)
         .observe(|_: On<Activate>| state::refetch());
 
+    style::spawn_accent_rule(commands, root, tokens);
+
     // The identity line: the census room, the owner and the route the player is on.
     let identity = destination_line(spec, preserved.open.as_deref());
     let line = style::spawn_line(commands, root, tokens, TextRole::Eyebrow, identity);
@@ -447,7 +456,9 @@ fn spawn(
             spec.title.clone(),
         ))
         .id();
-    commands.entity(title).insert(UiKey::new("dest.title"));
+    commands
+        .entity(title)
+        .insert((UiKey::new("dest.title"), crate::look::DisplayFont));
     commands.entity(root).add_child(title);
     if !spec.lede.is_empty() {
         style::spawn_line(

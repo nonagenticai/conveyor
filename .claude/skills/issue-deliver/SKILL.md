@@ -49,10 +49,17 @@ a PR before `issue-verify` has signed the head off.
    register row, one bounded check of at most 10 min, then merge or hand off. The bounded wait is
    `python3 scripts/ci/pr_state.py <pr> --wait 600`, or dispatch `conveyor-ship` when the wait or
    the failure log is large. A green check is not the DoD.
-7. **Merge and verify.** Prefer a merge commit. Verify the PR state is `MERGED` (not just
-   "green"), then delete the branch with `git push origin --delete` or the API — never blind
-   `gh pr merge --delete-branch`, which can close the PR when the base moved. The issue closes via
-   `Closes #N`; if it did not, close it with the evidence.
+7. **Merge and verify.** Merge is enqueue:
+   ```bash
+   gh pr merge <n> --auto
+   ```
+   No `--squash`, no `--delete-branch` — the queue squashes on the latest base and rejects
+   `--delete-branch`. `gh pr merge` exits 0 when it merely enqueued, so confirm with one bounded
+   check of `python3 scripts/ci/pr_state.py <pr>` (or `--wait 600`): the state is `MERGED`, or a
+   queue entry exists while it waits. Never report the PR merged from the command's exit code.
+   Never push to a queued branch: dequeue -> push -> re-enqueue, and load `queue-operations` for
+   that class. Delete the branch separately after the merge with `git push origin --delete
+   <branch>`. The issue closes via `Closes #N`; if it did not, close it with the evidence.
    Then reap the lane's worktree: `python3 scripts/ci/reap-worktrees.py --repo .` (add `--apply`
    to remove the trees it proves merged). **Exit 1 means a reap is pending, not that the command
    failed** — the report names each tree and the proof, or why it is KEEP.
@@ -70,8 +77,9 @@ a PR before `issue-verify` has signed the head off.
 ## A stuck PR — one read-only command first
 
 `python3 scripts/ci/pr_state.py <pr>` prints mergeability, auto-merge, the GraphQL merge-queue
-entry, every `main`-ruleset required context with `ABSENT` marked, the ruleset's CodeQL check, and
-divergence from `main`, and names the blockers (`--json` for machines, `--gate` for an exit code).
+entry, every `main` required context with `ABSENT` marked (classic protection plus the ruleset;
+live ruleset 27178695 carries only the `merge_queue` rule), and divergence from `main`, and names
+the blockers (`--json` for machines, `--gate` for an exit code).
 The enqueue refusal classes and the generated-file conflict regeneration are in
 `.claude/skills/queue-operations/SKILL.md`.
 
@@ -97,6 +105,7 @@ and `kanban-coach` for the card.
 
 - Open a PR before the local gate is green.
 - Push a fix for a red test without running that exact failing test locally first.
+- Push to a queued branch (dequeue -> push -> re-enqueue; `queue-operations`).
 - Iterate in CI / push to probe.
 - Open a second PR for the same issue.
 - Claim "done" from a green check: verify the merge and the shipped state.

@@ -3,8 +3,8 @@
 #
 # The values here are the walk CI job's (.github/workflows/walk.yml): the images, the ports,
 # the two database roles, the app env and the P6 instrument command. `up` leaves Postgres 19,
-# Redis and the conveyor server running on loopback; `test` runs the suite and the instrument;
-# `down` removes the three containers this script owns.
+# Redis, the conveyor server and the worker running on loopback; `test` runs the suite and the
+# instrument; `down` removes the four containers this script owns.
 #
 # Local Rust compilation is forbidden in this estate (owner direction 2026-11-20), so the
 # server is the published ghcr image and the wasm is the published game-host bundle — never a

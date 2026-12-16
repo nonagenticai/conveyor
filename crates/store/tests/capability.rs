@@ -60,6 +60,10 @@ async fn new_capability(db: &support::TestDb, seed: &support::Seeded, code: &str
         &mut tx,
         tenant(seed),
         &NewCapability {
+            portfolio_id: None,
+            parent_id: None,
+            domain_id: None,
+            action_patterns: Vec::new(),
             code: code.to_owned(),
             label: code.to_owned(),
             description: String::new(),
@@ -149,6 +153,10 @@ async fn a_duplicate_code_and_a_duplicate_agent_key_are_typed_conflicts() {
             &mut tx,
             tenant(&seed),
             &NewCapability {
+                portfolio_id: None,
+                parent_id: None,
+                domain_id: None,
+                action_patterns: Vec::new(),
                 code: "analysis".to_owned(),
                 label: "Analysis".to_owned(),
                 description: String::new(),
@@ -170,6 +178,10 @@ async fn a_duplicate_code_and_a_duplicate_agent_key_are_typed_conflicts() {
             &mut tx,
             tenant(&seed),
             &NewCapability {
+                portfolio_id: None,
+                parent_id: None,
+                domain_id: None,
+                action_patterns: Vec::new(),
                 code: "analysis".to_owned(),
                 label: "Analysis again".to_owned(),
                 description: String::new(),
@@ -405,6 +417,10 @@ async fn blank_fields_and_a_bad_pack_version_are_typed_refusals() {
         &mut tx,
         tenant(&seed),
         &NewCapability {
+            portfolio_id: None,
+            parent_id: None,
+            domain_id: None,
+            action_patterns: Vec::new(),
             code: "   ".to_owned(),
             label: "Label".to_owned(),
             description: String::new(),

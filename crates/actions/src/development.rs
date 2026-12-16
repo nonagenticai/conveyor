@@ -22,9 +22,9 @@
 //!   path, and an application-only rollback is then refused (issue #669);
 //! - [`development_projects.close`] writes the closure record linking the lane, PR, CI run,
 //!   reviewer, merge SHA, deployed digest, applied migration generation and live check;
-//! - [`development_projects.rollback`] records an exercised rollback (the prior digest serves
-//!   again), naming both digests and the applied migration generation at deploy time — the
-//!   evidence P3.2's live scenario names;
+//! - [`development_projects.rollback`] drives a failed live probe's rollback through
+//!   `ops.rollback`, restoring the previous revision and recording the failed revision on the
+//!   deploy step plus the exercised rollback (both digests and the schema generation);
 //! - [`development_projects.change_judging_surface`] is the project's attempt to change the
 //!   gates, policy or instrument that judge it: always refused, and recorded by the invoke
 //!   layer's refusal audit (§9.3).
@@ -35,7 +35,7 @@
 use chrono::{DateTime, Utc};
 use conveyor_domain::development::{
     ApproverKind, AutoMergeConditions, AutoMergeInputs, CiVerdict, JUDGING_SURFACES,
-    RollbackBoundary, Step, auto_merge_in_force, validate_evidence,
+    RollbackBoundary, Step, auto_merge_in_force, live_check_passed, validate_evidence,
 };
 use conveyor_store as store;
 use conveyor_store::approval::ApprovalRecord;
@@ -50,9 +50,7 @@ use sqlx::PgConnection;
 use uuid::Uuid;
 
 use crate::integrations::github::{GitHub, GitHubError, RepoRef};
-use crate::integrations::registry::{
-    ProbeError, Registry, RegistryCredential, RegistryError, probe_live_check,
-};
+use crate::integrations::registry::{ProbeError, probe_live_check};
 
 use crate::control::{invalid, store_error};
 use crate::invoke::{ActionError, HandlerCtx};
@@ -78,76 +76,6 @@ pub const DEV_DEPLOY_STAGE: &str = "deploy";
 /// The `approval.kind` every development gate carries. The decision writer uses it (together
 /// with `meta.development_project_id`) to refuse the implementer.
 pub const GATE_KIND: &str = "development";
-
-/// The ordinary project row's `meta` key naming the closure receipt's sources (#1764).
-///
-/// The owner's decision of 2026-12-07 makes the registry credential a caller-named tenant
-/// secret, never a guessed default. The secret's *name* and the registry manifest the receipt
-/// resolves live on the `project` row the development project charters, so the close input stays
-/// unchanged (and the served action schema is untouched):
-///
-/// ```json
-/// {"receipt_sources": {"secret": "<tenant secret name>", "registry": "https://registry.example",
-///                      "repository": "nonagenticai/conveyor", "reference": "latest"}}
-/// ```
-pub const RECEIPT_SOURCES_META: &str = "receipt_sources";
-
-/// The sources one closure receipt resolves against (#1764).
-struct ReceiptSources {
-    /// The tenant secret holding the registry credential.
-    secret: String,
-    /// The registry v2 base URL.
-    registry: String,
-    /// The repository path inside the registry.
-    repository: String,
-    /// The manifest tag or digest the receipt resolves.
-    reference: String,
-}
-
-/// Read [`RECEIPT_SOURCES_META`] from the chartered project row.
-///
-/// A missing key is a `503`, never a default: the receipt sources are tenant data named at
-/// close, and a guess would certify a source the caller did not name.
-fn receipt_sources(meta: &Value) -> Result<ReceiptSources, ActionError> {
-    let object = meta
-        .get(RECEIPT_SOURCES_META)
-        .filter(|value| value.is_object())
-        .ok_or_else(|| {
-            ActionError::new(
-                503,
-                "receipt_sources_unconfigured",
-                format!(
-                    "the closure receipt cannot be resolved: project meta carries no \
-                     {RECEIPT_SOURCES_META} object naming the tenant secret and the registry \
-                     manifest"
-                ),
-            )
-        })?;
-    let text = |key: &str| {
-        object
-            .get(key)
-            .and_then(Value::as_str)
-            .map(str::trim)
-            .filter(|value| !value.is_empty())
-            .map(str::to_owned)
-    };
-    let missing = |key: &str| {
-        ActionError::new(
-            503,
-            "receipt_sources_unconfigured",
-            format!(
-                "the closure receipt cannot be resolved: {RECEIPT_SOURCES_META}.{key} is not \
-                 configured on the project row"
-            ),
-        )
-    };
-    Ok(ReceiptSources {
-        secret: text("secret").ok_or_else(|| missing("secret"))?,
-        registry: text("registry").ok_or_else(|| missing("registry"))?,
-        repository: text("repository").ok_or_else(|| missing("repository"))?,
-        reference: text("reference").ok_or_else(|| missing("reference"))?,
-    })
-}
 
 /// The actions whose `approval_policy` row may carry T6's earned auto-merge terms.
 ///
@@ -1166,6 +1094,38 @@ async fn development_projects_record_step(
                      an approval",
                 ));
             }
+            // AS-29 svc-29.1: the merge is recorded against the exact CI head. Any other
+            // 40-hex sha is refused before the row is written.
+            let ci = load_step(&mut *tx, ctx.tenant, project.id, Step::Ci)
+                .await?
+                .ok_or_else(|| {
+                    ActionError::new(
+                        409,
+                        "step_out_of_order",
+                        "the merge step follows the CI verdict at the lane head",
+                    )
+                })?;
+            let ci_head = ci
+                .evidence
+                .get("sha")
+                .and_then(Value::as_str)
+                .unwrap_or_default();
+            let merge_sha = input
+                .evidence
+                .get("merge_sha")
+                .and_then(Value::as_str)
+                .unwrap_or_default();
+            if merge_sha != ci_head {
+                return Err(ActionError::new(
+                    409,
+                    "merge_head_mismatch",
+                    format!(
+                        "the merge step records merge_sha {merge_sha:?}, but the CI verdict is \
+                         recorded at head {ci_head:?}; a merge is recorded against the exact CI \
+                         head"
+                    ),
+                ));
+            }
         }
         Step::Deploy => {
             let gate = find_gate(&mut *tx, ctx.tenant, project.project_id, DEPLOY_GATE).await?;
@@ -1270,13 +1230,18 @@ async fn development_projects_review_gate(
         .and_then(Value::as_str)
         .unwrap_or_default();
     let target = format!("review:{}:{head}", project.project_id);
+    let verdict = ci
+        .evidence
+        .get("verdict")
+        .and_then(Value::as_str)
+        .unwrap_or("green");
     let (record, created) = request_gate(
         &mut *tx,
         &ctx,
         &project,
         REVIEW_GATE,
         target,
-        json!({"head_sha": head}),
+        json!({"head_sha": head, "verdict": verdict}),
     )
     .await?;
     let policy = GatePolicy::human();
@@ -1415,7 +1380,7 @@ async fn development_projects_merge_gate(
         })?;
     if ci_verdict(&ci.evidence) != Some(CiVerdict::Green) {
         return Err(ActionError::new(
-            422,
+            409,
             "ci_red",
             "the CI run is red: the merge gate is refused and recorded; it is never retried \
              until green",
@@ -1594,7 +1559,11 @@ async fn development_projects_deploy_gate(
 
 // ── development_projects.rollback ───────────────────────────────────────────────────────
 
-/// Record an exercised rollback: the prior digest serves again (P3.2's offline-recordable half).
+/// Roll back a failed release through `ops.rollback` and record the failed revision.
+///
+/// AS-29 svc-29.3: the rollback is driven by a recorded **failed** live probe, the previous
+/// revision is restored through the one restore path (`ops.rollback`), and the failed revision
+/// stays recorded on the deploy step while the exercised rollback records both digests.
 #[crate::action(
     name = "development_projects.rollback",
     version = 1,
@@ -1612,15 +1581,6 @@ async fn development_projects_rollback(
     input: DevelopmentRollbackIn,
 ) -> Result<HandlerOutput<DevelopmentStepOut>, ActionError> {
     let project = load_project(&mut *tx, ctx.tenant, input.development_project_id).await?;
-    let evidence = json!({
-        "deployed_digest": input.deployed_digest,
-        "restored_digest": input.restored_digest,
-        "migration_generation": input.migration_generation,
-        "health_status": input.health_status,
-        "evidence": input.evidence,
-    });
-    validate_evidence(Step::RollbackExercise, &evidence)
-        .map_err(|error| invalid("evidence", "invalid_value", error.to_string()))?;
     let deploy = load_step(&mut *tx, ctx.tenant, project.id, Step::Deploy)
         .await?
         .ok_or_else(|| {
@@ -1630,28 +1590,23 @@ async fn development_projects_rollback(
                 "a rollback is exercised against a deployed change",
             )
         })?;
-    let deployed = deploy.evidence.get("digest").and_then(Value::as_str);
-    if deployed != Some(&input.deployed_digest) {
-        return Err(invalid(
-            "deployed_digest",
-            "invalid_value",
-            format!("the deployed digest is {deployed:?}, not the rollback's deployed digest"),
-        ));
-    }
-    if let Some(deployed_generation) = deploy
-        .evidence
-        .get("migration_generation")
-        .and_then(Value::as_i64)
-        && deployed_generation != input.migration_generation
-    {
-        return Err(invalid(
-            "migration_generation",
-            "invalid_value",
-            format!(
-                "the deploy recorded migration generation {deployed_generation}, not {}; the \
-                 rollback must name the generation the deploy applied",
-                input.migration_generation
-            ),
+    // The Given: a release whose live probe fails. A passing probe is refused; an unrecorded
+    // probe is not evidence of a failure.
+    let live = load_step(&mut *tx, ctx.tenant, project.id, Step::LiveVerify)
+        .await?
+        .ok_or_else(|| {
+            ActionError::new(
+                409,
+                "live_probe_missing",
+                "a rollback requires a recorded live probe; no live check is recorded for this \
+                 release",
+            )
+        })?;
+    if live_check_passed(&live.evidence) {
+        return Err(ActionError::new(
+            409,
+            "live_probe_passed",
+            "a rollback requires a failed live probe; this release's live check passed",
         ));
     }
     // The rollback plan is schema-aware (issue #669): the plan's typed boundary decides
@@ -1677,6 +1632,97 @@ async fn development_projects_rollback(
                  ops path and record that as the rollback evidence: {restore_path}"
             ),
         ));
+    }
+    let deployed = deploy.evidence.get("digest").and_then(Value::as_str);
+    if deployed != Some(&input.deployed_digest) {
+        return Err(invalid(
+            "deployed_digest",
+            "invalid_value",
+            format!("the deployed digest is {deployed:?}, not the rollback's deployed digest"),
+        ));
+    }
+    let restored = plan.evidence.get("prior_digest").and_then(Value::as_str);
+    if restored != Some(&input.restored_digest) {
+        return Err(invalid(
+            "restored_digest",
+            "invalid_value",
+            format!(
+                "the rollback plan's prior digest is {restored:?}, not the rollback's restored \
+                 digest"
+            ),
+        ));
+    }
+    if let Some(deployed_generation) = deploy
+        .evidence
+        .get("migration_generation")
+        .and_then(Value::as_i64)
+        && deployed_generation != input.migration_generation
+    {
+        return Err(invalid(
+            "migration_generation",
+            "invalid_value",
+            format!(
+                "the deploy recorded migration generation {deployed_generation}, not {}; the \
+                 rollback must name the generation the deploy applied",
+                input.migration_generation
+            ),
+        ));
+    }
+    let mut evidence = json!({
+        "deployed_digest": input.deployed_digest,
+        "restored_digest": input.restored_digest,
+        "migration_generation": input.migration_generation,
+        "health_status": input.health_status,
+        "evidence": input.evidence,
+    });
+    validate_evidence(Step::RollbackExercise, &evidence)
+        .map_err(|error| invalid("evidence", "invalid_value", error.to_string()))?;
+
+    // Restore the previous revision through the one restore path (`ops.rollback`), never by
+    // recording the caller's claim. The deploy step names the workload it rolled out.
+    let namespace = deploy
+        .evidence
+        .get("namespace")
+        .and_then(Value::as_str)
+        .filter(|value| !value.trim().is_empty())
+        .ok_or_else(|| {
+            ActionError::new(
+                409,
+                "deployment_target_missing",
+                "the deploy step records no namespace; ops.rollback needs the workload's namespace",
+            )
+        })?;
+    let deployment = deploy
+        .evidence
+        .get("deployment")
+        .and_then(Value::as_str)
+        .filter(|value| !value.trim().is_empty())
+        .ok_or_else(|| {
+            ActionError::new(
+                409,
+                "deployment_target_missing",
+                "the deploy step records no deployment; ops.rollback needs the workload's name",
+            )
+        })?;
+    let restored_by = crate::ops::writes::ops_rollback(
+        &mut *tx,
+        ctx.clone(),
+        crate::ops::RollbackIn {
+            namespace: namespace.to_owned(),
+            deployment: deployment.to_owned(),
+            revision: None,
+            dry_run: false,
+        },
+    )
+    .await?;
+    if let Value::Object(object) = &mut evidence {
+        object.insert(
+            "ops_rollback".to_owned(),
+            json!({
+                "target": restored_by.value.target,
+                "checks": restored_by.value.checks,
+            }),
+        );
     }
     let row = store::development::record_step_tx(
         &mut *tx,
@@ -2095,111 +2141,10 @@ async fn development_projects_close(
             ),
         ));
     }
-    // #1764 P1 (CRR.1/CRR.2): the recorded deployed digest must resolve to the registry's
-    // manifest digest. The sources are tenant data on the chartered project row; a missing one
-    // is a 503, never a guessed default.
-    let chartered = store::project::get_project_tx(&mut *tx, ctx.tenant, project.project_id)
-        .await
-        .map_err(|error| {
-            tracing::error!(%error, "read the closure receipt's project row");
-            ActionError::internal()
-        })?
-        .ok_or_else(ActionError::internal)?;
-    let sources = receipt_sources(&chartered.meta)?;
-    let payload = store::secret::open_named_tx(&mut *tx, ctx.tenant, &sources.secret)
-        .await
-        .map_err(|error| {
-            tracing::error!(
-                %error,
-                secret = %sources.secret,
-                "open the closure receipt's registry credential"
-            );
-            ActionError::new(
-                503,
-                "receipt_sources_unconfigured",
-                format!(
-                    "the closure receipt cannot be resolved: tenant secret {:?} is absent or \
-                     cannot be opened",
-                    sources.secret
-                ),
-            )
-        })?;
-    let credential = RegistryCredential::from_secret(&payload).map_err(|error| {
-        tracing::error!(
-            %error,
-            secret = %sources.secret,
-            "read the closure receipt's registry credential"
-        );
-        ActionError::new(
-            503,
-            "receipt_sources_unconfigured",
-            format!(
-                "the closure receipt cannot be resolved: tenant secret {:?} does not carry a \
-                 usable registry credential",
-                sources.secret
-            ),
-        )
-    })?;
-    let registry = Registry::new(&sources.registry, credential).map_err(|error| {
-        tracing::error!(%error, "build the closure receipt's registry client");
-        ActionError::new(
-            503,
-            "receipt_sources_unconfigured",
-            format!(
-                "the closure receipt cannot be resolved: the registry source {:?} is not an \
-                 http(s) URL",
-                sources.registry
-            ),
-        )
-    })?;
-    let registry_digest = registry
-        .manifest_digest(&sources.repository, &sources.reference)
-        .await
-        .map_err(|error| match error {
-            RegistryError::NotFound { repo, reference } => ActionError::new(
-                409,
-                "digest_not_in_registry",
-                format!(
-                    "the closure receipt is refused: the recorded deployed digest \
-                     {deployed_digest:?} has no manifest at {repo}:{reference}"
-                ),
-            ),
-            RegistryError::Auth => ActionError::new(
-                503,
-                "receipt_sources_unconfigured",
-                format!(
-                    "the closure receipt cannot be resolved: the registry refused the tenant \
-                     secret {:?}",
-                    sources.secret
-                ),
-            ),
-            RegistryError::Unavailable(detail) => {
-                tracing::error!(detail = %detail, "resolve the closure's registry digest");
-                ActionError::new(
-                    503,
-                    "receipt_resolution_unavailable",
-                    format!(
-                        "the closure receipt cannot be resolved: the registry is unavailable \
-                         for {}:{}",
-                        sources.repository, sources.reference
-                    ),
-                )
-            }
-        })?;
-    if registry_digest != deployed_digest {
-        return Err(ActionError::new(
-            409,
-            "digest_not_in_registry",
-            format!(
-                "the closure receipt is refused: the recorded deployed digest \
-                 {deployed_digest:?} is not the registry manifest digest {registry_digest:?} at \
-                 {}:{}",
-                sources.repository, sources.reference
-            ),
-        ));
-    }
-    // #1764 P2 (CRR.3/CRR.4): the live check is observed, not copied. The recorded check_url is
-    // re-observed; a status or digest that cannot be reproduced refuses the closure.
+    // #2310 Design A: the serving service itself is the live source. The recorded check_url is
+    // re-observed unauthenticated; a 200 whose JSON `digest` equals the recorded deployed digest
+    // confirms the closure. No registry manifest or project.meta.receipt_sources is consulted:
+    // the deployment injects CONVEYOR_DEPLOYED_DIGEST and /health reports it.
     let check_url = live
         .evidence
         .get("check_url")
@@ -2281,8 +2226,8 @@ async fn development_projects_close(
             "migration_generation": migration_generation,
         },
         "live_check": live.evidence,
-        // #1764: the observations this close actually made, not the recorded strings it read.
-        "registry_digest": registry_digest,
+        // #2310 Design A: the observation this close actually made of the public digest route,
+        // not the recorded strings it read.
         "serving_digest": observation.digest.clone(),
         "live_check_observed": {
             "url": check_url,
@@ -2638,6 +2583,49 @@ async fn dev_open(
     ctx: HandlerCtx,
     input: DevelopmentCharterIn,
 ) -> Result<HandlerOutput<DevelopmentProjectOut>, ActionError> {
+    let lane = input.lane.trim().to_owned();
+    // The charter owns the whitespace-lane 422; only a real lane is judged for its claim.
+    if lane.is_empty() {
+        return development_projects_charter(tx, ctx, input).await;
+    }
+    // AS-29 svc-29.4: opening a lane without a claimed issue and its pushed lane is refused
+    // with no project/lane row written. The claim is the issue reference and the pushed lane is
+    // the `issue/<n>-<slug>` branch for that same issue.
+    let Some(issue) = input
+        .issue_ref
+        .as_deref()
+        .map(str::trim)
+        .filter(|value| !value.is_empty())
+    else {
+        return Err(ActionError::new(
+            409,
+            "claim_required",
+            "dev.open: opening a lane requires a claimed issue (issue_ref) and a pushed lane; \
+             no claimed issue is named",
+        ));
+    };
+    let number = issue
+        .rsplit_once('#')
+        .and_then(|(_, raw)| raw.parse::<u64>().ok())
+        .filter(|number| *number > 0)
+        .ok_or_else(|| {
+            invalid(
+                "issue_ref",
+                "issue_ref_invalid",
+                "dev.open: issue_ref must be owner/name#N, a positive issue number",
+            )
+        })?;
+    let prefix = format!("issue/{number}-");
+    if !lane.starts_with(&prefix) {
+        return Err(ActionError::new(
+            409,
+            "lane_not_pushed",
+            format!(
+                "dev.open: lane {lane:?} is not the pushed lane for issue #{number}; a lane \
+                 opens as {prefix}<slug>"
+            ),
+        ));
+    }
     development_projects_charter(tx, ctx, input).await
 }
 

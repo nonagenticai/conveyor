@@ -1,0 +1,114 @@
+# AS-06 acceptance step bindings (#2675).
+
+[[step]]
+kind = "given"
+pattern = "an authorised programme architect in a tenant scope"
+[step.emit]
+kind = "precondition"
+name = "authorised_seat"
+[step.emit.args]
+role = "programme_architect"
+scope = "tenant"
+tenancy = "tenant"
+
+[[step]]
+kind = "given"
+pattern = "the tailored ADM profile names a mandatory artefact for the phase"
+[step.emit]
+kind = "precondition"
+name = "mandatory_artifact_required"
+
+[[step]]
+kind = "given"
+pattern = "a contract request missing its purpose, scope or review date"
+[step.emit]
+kind = "precondition"
+name = "contract_metadata_missing"
+[step.emit.args]
+fields = ["purpose", "scope", "review_date"]
+
+[[step]]
+kind = "given"
+pattern = "an approved artefact at version 1"
+[step.emit]
+kind = "precondition"
+name = "artifact_approved"
+[step.emit.args]
+version = "1"
+
+[[step]]
+kind = "when"
+pattern = "architecture.artifacts_create is invoked with a profile-legal type and metadata"
+[step.emit]
+kind = "when"
+action = "architecture.artifacts_create"
+
+[[step]]
+kind = "when"
+pattern = "architecture.artifacts_approve is invoked for it"
+[step.emit]
+kind = "when"
+action = "architecture.artifacts_approve"
+
+[[step]]
+kind = "when"
+pattern = "architecture.phases_advance is invoked without that artefact"
+[step.emit]
+kind = "when"
+action = "architecture.phases_advance"
+
+[[step]]
+kind = "when"
+pattern = "a successor artefact supersedes it"
+[step.emit]
+kind = "when"
+action = "architecture.artifacts_supersede"
+
+[[step]]
+kind = "then"
+pattern = "its status records the approval"
+[step.emit]
+kind = "clause"
+name = "field_equals"
+[step.emit.args]
+entity = "artifact"
+field = "status"
+value = "approved"
+
+[[step]]
+kind = "then"
+pattern = "the phase row is not advanced"
+[step.emit]
+kind = "clause"
+name = "row_unchanged"
+[step.emit.args]
+entity = "phase"
+
+[[step]]
+kind = "then"
+pattern = "no contract row is written"
+[step.emit]
+kind = "clause"
+name = "row_count"
+[step.emit.args]
+entity = "contract"
+count = 0
+
+[[step]]
+kind = "then"
+pattern = "the successor links to the predecessor by pinned id"
+[step.emit]
+kind = "clause"
+name = "linked_by_pinned_id"
+[step.emit.args]
+entity = "artefact"
+target = "predecessor"
+
+[[step]]
+kind = "then"
+pattern = "the predecessor row and version are unchanged"
+[step.emit]
+kind = "clause"
+name = "row_unchanged"
+[step.emit.args]
+entity = "artefact_predecessor"

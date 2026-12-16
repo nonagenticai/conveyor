@@ -342,3 +342,87 @@ async fn every_portfolio_action_names_its_scope_and_effect() {
         );
     }
 }
+
+/// @verify=PBF-01.3 — AS-01 svc-01.3: an update without its precondition is refused with 409
+/// and the stored row keeps version 3.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn an_update_without_if_match_is_refused_with_409() {
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    let suffix = Uuid::now_v7().simple().to_string();
+
+    let created = invoke(
+        &pg.runtime,
+        registry(),
+        seeded.tenant,
+        request(
+            "portfolios.create",
+            json!({"key": format!("pre-{suffix}"), "name": format!("Precondition {suffix}")}),
+            seeded.user_id,
+            None,
+        ),
+    )
+    .await
+    .expect("create the portfolio");
+    assert_eq!(created.status, 201, "{}", created.body);
+    let id = output(&created.body)["id"]
+        .as_str()
+        .expect("the portfolio id")
+        .to_owned();
+
+    // Bring the row to version 3 through the guarded update path.
+    for version in [1_i64, 2_i64] {
+        let updated = invoke(
+            &pg.runtime,
+            registry(),
+            seeded.tenant,
+            request(
+                "portfolios.update",
+                json!({"id": id, "name": format!("Portfolio at version {}", version + 1)}),
+                seeded.user_id,
+                Some(Precondition::Version(version)),
+            ),
+        )
+        .await
+        .expect("a matching If-Match updates the portfolio");
+        assert_eq!(updated.status, 200, "{}", updated.body);
+        assert_eq!(output(&updated.body)["version"], version + 1);
+    }
+
+    let refused = invoke(
+        &pg.runtime,
+        registry(),
+        seeded.tenant,
+        request(
+            "portfolios.update",
+            json!({"id": id, "name": "should not land"}),
+            seeded.user_id,
+            None,
+        ),
+    )
+    .await
+    .expect_err("an update without its precondition is refused with 409");
+    assert_eq!(refused.status, 409, "{refused:?}");
+
+    let read = invoke(
+        &pg.runtime,
+        registry(),
+        seeded.tenant,
+        request("portfolios.get", json!({"id": id}), seeded.user_id, None),
+    )
+    .await
+    .expect("read the portfolio");
+    assert_eq!(read.status, 200, "{}", read.body);
+    assert_eq!(
+        output(&read.body)["version"],
+        3,
+        "the refused update left the stored row at version 3: {}",
+        read.body
+    );
+    assert_eq!(
+        output(&read.body)["name"],
+        "Portfolio at version 3",
+        "the refused update wrote no name: {}",
+        read.body
+    );
+}

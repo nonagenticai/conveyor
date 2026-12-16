@@ -608,7 +608,7 @@ git -C "$ARE" add README.md
 git -C "$ARE" commit -q -m head
 
 run_affected() {
-  ( cd "$ARE" && env PATH="$ABIN:$CLEAN_PATH" CARGO_GUARD="$ABIN/cargo-guard" \
+  ( cd "$ARE" && env -u GATE_AFFECTED_REMOTE PATH="$ABIN:$CLEAN_PATH" CARGO_GUARD="$ABIN/cargo-guard" \
       TEST_DATABASE_URL="postgres://fixture/db" FAKE_PARITY_LOG="$FAKE_PARITY_LOG" \
       bash scripts/ci/gate-affected.sh --no-fetch )
 }

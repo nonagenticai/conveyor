@@ -1319,6 +1319,31 @@ pub async fn backfill_project_dependency_blocks_tx(
     Ok(inserted)
 }
 
+/// Delete the typed `blocks` edges a project's `meta.depends_on` produced.
+///
+/// Only edges tagged `meta.depends_on` (the source tag the 0183 backfill and
+/// `projects.programme_meta` write) are removed; edges created from any other source are left
+/// intact. Returns the number of edges deleted.
+pub async fn delete_meta_depends_on_blocks_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    project_id: Uuid,
+) -> Result<u64, PlanStoreError> {
+    let deleted = sqlx::query(
+        "DELETE FROM project_dependency
+          WHERE tenant_id = $1
+            AND to_project = $2
+            AND kind = 'blocks'
+            AND meta->>'source' = 'meta.depends_on'",
+    )
+    .bind(tenant.as_uuid())
+    .bind(project_id)
+    .execute(&mut *conn)
+    .await?
+    .rows_affected();
+    Ok(deleted)
+}
+
 // ── portfolio.in_flight (a read model, never a row) ─────────────────────────────────────
 
 /// One in-flight project.

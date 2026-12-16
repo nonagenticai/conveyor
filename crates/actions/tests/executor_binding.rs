@@ -1,9 +1,11 @@
 //! conveyor#1693 — executed evidence comes only from a registered executor's own bound job.
 //!
 //! SPEC_V2 §5.8: a step's declaration is the workflow author's claim. Only the scenario
-//! executor's own runner attempt turns it into evidence, and that attempt must have run exactly
-//! the card's cited scenario. The registry is `crate::scenario_executor`; the binding is the
-//! attempt's instruction — `kind`, `params.feature` and `params.scenario`.
+//! executor's own runner attempt turns it into `executed` evidence, and that attempt must have
+//! run exactly the card's cited scenario. (The 2026-12-15 owner amendment admits a bound
+//! `internal_agent` step's recorded keys separately as `asserted` evidence, conveyor#2691.) The
+//! registry is `crate::scenario_executor`; the binding is the attempt's instruction — `kind`,
+//! `params.feature` and `params.scenario`.
 //!
 //! `cargo test -p conveyor-actions --test executor_binding`.
 

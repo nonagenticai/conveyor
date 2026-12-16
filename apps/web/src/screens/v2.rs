@@ -21,16 +21,29 @@ use crate::components::{Empty, ErrorPanel, StatusPill, Tile, age, fmt_int};
 use crate::models::{
     BoardView, CardOut, PortfolioOut, ProgrammeOut, ProjectOut, ProjectView, UsageReport,
 };
+use crate::screens::capability_scope::CapabilityScopeTab;
 use crate::screens::org_chart::{refusal, select_value};
 use crate::screens::outputs::ProgrammeDeliverables;
 use crate::screens::scope::ScopeHeader;
 use crate::screens::v2_data::{int, read_rows, text};
+use crate::screens::walk_reads::WalkReads;
 use crate::sheet::{ActionSheet, RecordBinding, RecordSheet, manifest_actions};
 use crate::state::AppCtx;
 
 /// One project's 30-day inference spend, as the ledger grouped it.
 #[derive(Clone, Debug, Default)]
 struct Spend {
+    cost_usd: String,
+    priced: i64,
+    unpriced: i64,
+}
+
+/// One programme's 30-day inference spend, as `inference_usage.report group_by=programme`
+/// returned it. The bucket is a programme id or `unattributed`; no spend is derived here.
+#[derive(Clone, Debug, Default)]
+struct ProgrammeSpend {
+    bucket: String,
+    calls: i64,
     cost_usd: String,
     priced: i64,
     unpriced: i64,
@@ -43,6 +56,10 @@ struct PortfolioData {
     programmes: Vec<ProgrammeOut>,
     portfolios: Vec<PortfolioOut>,
     spend: HashMap<String, Spend>,
+    /// The programme-grouped inference report for the metering panel. `None` when
+    /// `inference_usage.report` is absent from the manifest — the panel then names its gate
+    /// instead of rendering a zero.
+    programme_spend: Option<Vec<ProgrammeSpend>>,
     /// The server's in-flight set; `None` when `portfolio.in_flight` is absent from the
     /// manifest — the screen then names the absent read instead of deriving a count.
     in_flight: Option<InFlightView>,
@@ -140,6 +157,7 @@ async fn load_portfolio(ctx: AppCtx) -> Result<PortfolioData, ApiError> {
     }
 
     let mut spend = HashMap::new();
+    let mut programme_spend = None;
     if ctx.has_action("inference_usage.report") {
         let until = Utc::now();
         let since = until - Duration::days(30);
@@ -165,6 +183,37 @@ async fn load_portfolio(ctx: AppCtx) -> Result<PortfolioData, ApiError> {
                 },
             );
         }
+
+        // The portfolio metering panel (#2735): the same ledger grouped by programme, so the
+        // panel shows the measured spend for the selected programme (or every programme on the
+        // unscoped route). An absent action stays `None` and the panel names its gate.
+        let programme_input = json!({
+            "since": since.to_rfc3339(),
+            "until": until.to_rfc3339(),
+            "group_by": "programme",
+        });
+        let invocation = client
+            .invoke(
+                "inference_usage.report",
+                programme_input,
+                InvokeOptions::default(),
+            )
+            .await?;
+        let report: UsageReport = serde_json::from_value(invocation.output)
+            .map_err(|error| ApiError::Network(format!("usage report (programme): {error}")))?;
+        programme_spend = Some(
+            report
+                .rows
+                .into_iter()
+                .map(|row| ProgrammeSpend {
+                    bucket: row.bucket,
+                    calls: row.calls,
+                    cost_usd: row.cost_usd,
+                    priced: row.priced_calls,
+                    unpriced: row.unpriced_calls,
+                })
+                .collect(),
+        );
     }
 
     let mut portfolios = Vec::new();
@@ -259,6 +308,7 @@ async fn load_portfolio(ctx: AppCtx) -> Result<PortfolioData, ApiError> {
         programmes,
         portfolios,
         spend,
+        programme_spend,
         in_flight,
         backlog,
     })
@@ -329,26 +379,28 @@ fn plan_label(project: &ProjectOut) -> String {
     }
 }
 
-/// A spend cell. A row with no priced call is `—*` with its count, never `$0`.
+/// A spend cell. A row with no priced call is `—*` with its count, never a zero dollar.
 fn spend_label(spend: Option<&Spend>) -> (String, String) {
     match spend {
         None => ("—*".to_owned(), "no priced call".to_owned()),
-        // The report may carry a zero row for a project with no calls; it is not an unpriced
-        // count, it is the same honest "no priced call" as an absent row.
-        Some(spend) if spend.priced == 0 && spend.unpriced == 0 => {
-            ("—*".to_owned(), "no priced call".to_owned())
-        }
-        Some(spend) if spend.priced == 0 => {
-            ("—*".to_owned(), format!("{} unpriced", spend.unpriced))
-        }
-        Some(spend) if spend.unpriced > 0 => (
+        Some(spend) => spend_label_values(&spend.cost_usd, spend.priced, spend.unpriced),
+    }
+}
+
+fn spend_label_values(cost_usd: &str, priced: i64, unpriced: i64) -> (String, String) {
+    // The report may carry a zero row for a project with no calls; it is not an unpriced
+    // count, it is the same honest "no priced call" as an absent row.
+    if priced == 0 && unpriced == 0 {
+        ("—*".to_owned(), "no priced call".to_owned())
+    } else if priced == 0 {
+        ("—*".to_owned(), format!("{unpriced} unpriced"))
+    } else if unpriced > 0 {
+        (
             "—*".to_owned(),
-            format!("{} priced · {} unpriced", spend.priced, spend.unpriced),
-        ),
-        Some(spend) => (
-            format!("${}", spend.cost_usd),
-            format!("{} priced", spend.priced),
-        ),
+            format!("{priced} priced · {unpriced} unpriced"),
+        )
+    } else {
+        (format!("${cost_usd}"), format!("{priced} priced"))
     }
 }
 
@@ -513,6 +565,7 @@ pub fn PortfolioScreen() -> impl IntoView {
                     }.into_any()
                 }
             }}
+        <WalkReads title="Portfolio (programme)".to_owned() actions=vec!["programmes.get"]/>
         </section>
     }
 }
@@ -563,6 +616,7 @@ fn PortfolioBody(
     let programmes = data.programmes;
     let portfolios = data.portfolios;
     let spend = data.spend;
+    let programme_spend = data.programme_spend;
     let in_flight = data.in_flight;
     let backlog = data.backlog;
     let scoped = scope.is_some();
@@ -587,6 +641,7 @@ fn PortfolioBody(
     let programmes = StoredValue::new(programmes);
     let portfolios = StoredValue::new(portfolios);
     let spend = StoredValue::new(spend);
+    let programme_spend = StoredValue::new(programme_spend);
     let in_flight = StoredValue::new(in_flight);
     let backlog = StoredValue::new(backlog);
     let in_flight_status = StoredValue::new(in_flight_status);
@@ -964,6 +1019,9 @@ fn PortfolioBody(
                     in_flight=in_flight.get_value()
                     programme_count=programmes.get_value().len()
                     scoped=scoped
+                    programme_spend=programme_spend.get_value()
+                    programmes=programmes.get_value()
+                    scope=scope.clone()
                 />
             }.into_any(),
         }}
@@ -1018,6 +1076,9 @@ fn PortfolioOverview(
     in_flight: Option<InFlightView>,
     programme_count: usize,
     scoped: bool,
+    programme_spend: Option<Vec<ProgrammeSpend>>,
+    programmes: Vec<ProgrammeOut>,
+    scope: Option<String>,
 ) -> impl IntoView {
     let empty_message = if project_count == 0 {
         Some(if scoped {
@@ -1043,7 +1104,118 @@ fn PortfolioOverview(
                 <Tile label="Programmes".to_owned() value=fmt_int(programme_count as i64) detail="tenant rows".to_owned()/>
             </div>
             {empty_message.map(|message| view! { <Empty message=message.to_owned()/> })}
+            <PortfolioMetering
+                programme_spend=programme_spend
+                programmes=programmes
+                scope=scope
+            />
         </div>
+    }
+}
+
+/// The studio portfolio page's metering panel (#2735), scoped to the selected programme:
+/// the ledger's `inference_usage.report group_by=programme` rows over the same 30-day window
+/// as L1's per-project spend. An absent action names its manifest gate; a bucket with no
+/// priced call renders `—*` with its count, never a zero dollar.
+#[component]
+fn PortfolioMetering(
+    programme_spend: Option<Vec<ProgrammeSpend>>,
+    programmes: Vec<ProgrammeOut>,
+    scope: Option<String>,
+) -> impl IntoView {
+    let programme_names: HashMap<String, String> = programmes
+        .into_iter()
+        .map(|programme| (programme.id, programme.name))
+        .collect();
+    let scope_label = scope.as_ref().map(|id| {
+        programme_names
+            .get(id)
+            .cloned()
+            .unwrap_or_else(|| id.clone())
+    });
+    let scope_id = scope.clone();
+    let rows = programme_spend.map(|mut rows| {
+        if let Some(id) = scope_id.as_deref() {
+            rows.retain(|row| row.bucket == id);
+        }
+        rows.sort_by(|left, right| left.bucket.cmp(&right.bucket));
+        rows
+    });
+    let subtitle = match &scope_label {
+        Some(name) => {
+            format!("Scoped to {name} · inference_usage.report · group_by=programme · 30 days")
+        }
+        None => "inference_usage.report · group_by=programme · 30 days".to_owned(),
+    };
+    view! {
+        <section
+            class="panel"
+            id="portfolio-metering-panel"
+            data-testid="portfolio-metering-panel"
+        >
+            <div class="panel-head">
+                <h2>"Metering"</h2>
+                <p class="muted">{subtitle}</p>
+            </div>
+            {match rows {
+                None => view! {
+                    <p class="muted" role="note" data-testid="portfolio-metering-gate">
+                        "inference_usage.report is not in this role's manifest, so no programme spend is shown; no zero is invented."
+                    </p>
+                }.into_any(),
+                Some(rows) if rows.is_empty() => {
+                    let message = match &scope_label {
+                        Some(name) => format!(
+                            "No inference usage is recorded for {name} in the last 30 days; no zero is invented."
+                        ),
+                        None => "No inference usage is recorded in the last 30 days; no zero is invented.".to_owned(),
+                    };
+                    view! {
+                        <p class="muted" data-testid="portfolio-metering-empty">{message}</p>
+                    }.into_any()
+                }
+                Some(rows) => view! {
+                    <table class="table" data-testid="portfolio-metering">
+                        <thead>
+                            <tr>
+                                <th>"Programme"</th><th>"Calls"</th><th>"Priced calls"</th>
+                                <th>"Unpriced calls"</th><th>"Spend (30d)"</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {rows.into_iter().map(|row| {
+                                let label = if row.bucket == "unattributed" {
+                                    "unattributed".to_owned()
+                                } else {
+                                    programme_names
+                                        .get(&row.bucket)
+                                        .cloned()
+                                        .unwrap_or_else(|| row.bucket.clone())
+                                };
+                                let (amount, note) =
+                                    spend_label_values(&row.cost_usd, row.priced, row.unpriced);
+                                view! {
+                                    <tr data-programme-id=row.bucket.clone()>
+                                        <td>{label}</td>
+                                        <td class="num">{fmt_int(row.calls)}</td>
+                                        <td class="num">{fmt_int(row.priced)}</td>
+                                        <td class="num">{fmt_int(row.unpriced)}</td>
+                                        <td>
+                                            <span class="mono">{amount}</span>
+                                            <span class="muted">" · "</span>
+                                            <span class="muted">{note}</span>
+                                        </td>
+                                    </tr>
+                                }
+                            }).collect_view()}
+                        </tbody>
+                    </table>
+                    <p class="muted">
+                        "Spend is derived at read time from inference_call at the commercial price; an unpriced call is counted, never folded into free. The panel is scoped to the selected programme when the route names one."
+                    </p>
+                }.into_any(),
+            }}
+        </section>
     }
 }
 
@@ -1796,8 +1968,9 @@ fn row_binding(row: &Value, alias: &str) -> Option<RecordBinding> {
 
 /// The workspace tabs: the MSP surface plus the two registers a programme manager reads first
 /// (its outputs and its RAID rows). `tab=` is the URL facet; an unknown value is `overview`.
-const PROGRAMME_TABS: [(&str, &str); 6] = [
+const PROGRAMME_TABS: [(&str, &str); 7] = [
     ("overview", "Overview"),
+    ("scope", "Capability scope"),
     ("tranches", "Tranches & reviews"),
     ("benefits", "Benefits"),
     ("stakeholders", "Stakeholders"),
@@ -2043,6 +2216,7 @@ fn ProgrammeWorkspace(
                     .collect_view()}
             </nav>
             {move || match tab.get().as_str() {
+                "scope" => view! { <CapabilityScopeTab/> }.into_any(),
                 "tranches" => view! {
                     <ProgrammeTranches programme_id=tranches_id.clone()/>
                 }.into_any(),

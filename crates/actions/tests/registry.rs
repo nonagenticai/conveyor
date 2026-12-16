@@ -200,10 +200,9 @@ use serde_json::{Value, json};
 /// `tools.progress` actions, #2418's three internal per-clip studio operations
 /// (`studio.clip_regenerate|clip_renarrate|clip_voiceover`), #2416's narration and
 /// audiobook actions, #2409's internal `media.inspect_app` action, #2588's nine external
-/// `coding_workspaces.*` actions, conveyor#2568's `conversations.import_turns|upsert`
-/// actions, and this lane's internal `site.plan`, `site.publish` and `site.verify` actions at
-/// the 2026-12-15 merge: **956 actions, 909 internal + 47 external**.
-const EXPECTED: [&str; 956] = [
+/// `coding_workspaces.*` actions, conveyor#2568's `conversations.import_turns|upsert`, and
+/// #2377's capability/domain, site, lead, email and book actions at the 2026-12-15 merge.
+const EXPECTED: [&str; 1002] = [
     "actions.available",
     "actions.describe",
     "actions.list",
@@ -211,10 +210,13 @@ const EXPECTED: [&str; 956] = [
     "analyse.app",
     "analyse.assess",
     "analyse.brand",
+    "analyse.compare",
     "analyse.content",
     "analyse.extract_frames",
+    "analyse.fixes_rank",
     "analyse.inspect",
     "analyse.report",
+    "analyse.report_pdf",
     "analyse.site",
     "analyse.video",
     "andon.engage",
@@ -287,7 +289,10 @@ const EXPECTED: [&str; 956] = [
     "authoring.intakes",
     "authoring.publish",
     "authoring.review",
+    "authority.autonomy",
+    "authority.autonomy_set",
     "authority.grant",
+    "authority.halt_set",
     "authority.list",
     "authority.resolve",
     "authority.revoke",
@@ -330,12 +335,14 @@ const EXPECTED: [&str; 956] = [
     "benefits.update",
     "billing.rollup",
     "billing.summary",
+    "blog.beat_slices",
     "blog.check",
     "blog.check_merge_plan",
     "blog.check_shape",
     "blog.claim_map",
     "blog.claims_query",
     "blog.commission_check",
+    "blog.contract_build",
     "blog.contract_check",
     "blog.cores_compose",
     "blog.dossier_export",
@@ -357,18 +364,38 @@ const EXPECTED: [&str; 956] = [
     "blog.review_fix",
     "blog.review_plan",
     "blog.review_recheck",
+    "blog.review_target",
     "blog.rq",
     "blog.spec_bundle",
     "blog.split_refuse",
     "blog.start",
     "blog.verify_retrieval",
+    "blog.verify_start",
+    "blog.vocabulary_fetch",
     "blog.vocabulary_load",
     "boards.get",
     "boards.set_member",
-    "business_capabilities.create",
-    "business_capabilities.get",
-    "business_capabilities.list",
-    "business_capabilities.update",
+    "book.asset_import",
+    "book.coaching_finalize",
+    "book.coaching_get",
+    "book.coaching_message",
+    "book.coaching_reap",
+    "book.coaching_start",
+    "book.coaching_stats",
+    "book.coaching_transcript_read",
+    "book.delivery_read",
+    "book.downloads_audio_mint",
+    "book.downloads_consume",
+    "book.downloads_expire",
+    "book.downloads_issue",
+    "book.downloads_read",
+    "book.editions_ensure",
+    "book.editions_list",
+    "book.followup_run",
+    "book.followup_schedule",
+    "book.interview_event",
+    "book.request_create",
+    "book.waitlist_backfill",
     "cadences.approve_plan",
     "cadences.create",
     "cadences.credit_demo",
@@ -382,15 +409,20 @@ const EXPECTED: [&str; 956] = [
     "cadences.retro",
     "cadences.update",
     "capabilities.bind_knowledge",
+    "capabilities.create",
     "capabilities.design",
     "capabilities.get",
     "capabilities.list",
     "capabilities.publish",
+    "capabilities.retire",
+    "capabilities.update",
     "capability_agents.create",
     "capability_agents.get",
     "capability_agents.list",
     "capability_agents.update",
     "capability_agents.usage",
+    "capability_domains.list",
+    "capability_domains.update",
     "card_types.list",
     "cards.add_label",
     "cards.archive",
@@ -453,6 +485,10 @@ const EXPECTED: [&str; 956] = [
     "custom_fields.delete",
     "custom_fields.set_value",
     "custom_fields.update",
+    "data.catalog_get",
+    "data.catalog_list",
+    "data.glossary_get",
+    "data.glossary_list",
     "decision_options.create",
     "decision_options.get",
     "decision_options.publish",
@@ -509,6 +545,7 @@ const EXPECTED: [&str; 956] = [
     "documents.revision_list",
     "documents.revision_restore",
     "documents.update",
+    "email.send",
     "epics.create",
     "epics.get",
     "epics.list",
@@ -633,6 +670,7 @@ const EXPECTED: [&str; 956] = [
     "laya.judge",
     "laya_configs.create",
     "laya_configs.list",
+    "lead.capture",
     "lean4.check",
     "lean4.elaborate",
     "lean4.prove",
@@ -995,8 +1033,10 @@ const EXPECTED: [&str; 956] = [
     "service_endpoint.test",
     "sheets.export",
     "sheets.import",
+    "site.inventory_list",
     "site.plan",
     "site.publish",
+    "site.publish_page",
     "site.verify",
     "speech.voices",
     "stakeholders.create",
@@ -1026,6 +1066,11 @@ const EXPECTED: [&str; 956] = [
     "strategic_themes.get",
     "strategic_themes.list",
     "strategic_themes.update",
+    "strategy.brand_identity_set",
+    "strategy.claim_add",
+    "strategy.claim_use",
+    "strategy.set_create",
+    "strategy.set_get",
     "studio.caption_transcribe",
     "studio.caption_update",
     "studio.clip_regenerate",
@@ -1325,10 +1370,10 @@ fn the_registry_is_exactly_the_declared_set() {
     // internal `run.gate` and `tools.progress` actions, the #2418 lane's three internal per-clip
     // studio operations (`studio.clip_regenerate|clip_renarrate|clip_voiceover`), #2416's
     // narration and audiobook actions, #2409's internal `media.inspect_app` action, #2588's nine
-    // external `coding_workspaces.*` actions, conveyor#2568's two internal conversation actions
-    // (`conversations.import_turns|upsert`), and this lane's internal `site.plan`, `site.publish`
-    // and `site.verify` actions at the 2026-12-15 merge: 909 internal + 47 external = 956.
-    assert_eq!((internal, external), (909, 47));
+    // external `coding_workspaces.*` actions, conveyor#2568's two internal conversation
+    // actions, and #2377's capability/domain, site, lead, email and book actions at the
+    // 2026-12-15 merge. Counts regenerated by check-registry-invariants.py.
+    assert_eq!((internal, external), (955, 47));
     println!(
         "registry: {} actions ({} internal, {} external), all consistent",
         registry.len(),
@@ -1337,9 +1382,10 @@ fn the_registry_is_exactly_the_declared_set() {
     );
 }
 
-// @verify=ANA.P1.2
+// #2436: the analysis family also carries the three stored-analysis verbs; the analysis A/B
+// scenario id is bound to compare_refuses_unstored_or_incomparable in analyse_actions.rs.
 #[test]
-fn the_analysis_family_is_the_nine_declared_verbs() {
+fn the_analysis_family_is_the_twelve_declared_verbs() {
     let registry = assert_registry_consistent().expect("the compiled registry is consistent");
     let mut names: Vec<&str> = registry
         .names()
@@ -1353,14 +1399,17 @@ fn the_analysis_family_is_the_nine_declared_verbs() {
             "analyse.app",
             "analyse.assess",
             "analyse.brand",
+            "analyse.compare",
             "analyse.content",
             "analyse.extract_frames",
+            "analyse.fixes_rank",
             "analyse.inspect",
             "analyse.report",
+            "analyse.report_pdf",
             "analyse.site",
             "analyse.video",
         ],
-        "SPEC_V2 §10.4's six verbs plus the three S11 analysis actions"
+        "SPEC_V2 §10.4's six verbs, the three S11 analysis actions and the three stored-analysis verbs (#2436)"
     );
 }
 

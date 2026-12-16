@@ -51,8 +51,8 @@ fi
 # M0COH.4 — the plan of record and the index state the measured counts.
 if node docs/design/scripts/check-coverage.cjs >/dev/null 2>&1 \
    && python3 -I scripts/check-output-standard.py >/dev/null 2>&1 \
-   && grep -q "70 projects" "$PLAN"; then
-  ok "M0COH.4 coverage and the output standard pass the gates; the plan states 70 projects"
+   && grep -q "71 projects" "$PLAN"; then
+  ok "M0COH.4 coverage and the output standard pass the gates; the plan states 71 projects"
 else
   bad "M0COH.4 the coverage gate, the output standard or the plan's measured count disagrees"
 fi

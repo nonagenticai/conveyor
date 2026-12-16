@@ -1,0 +1,293 @@
+#!/usr/bin/env bash
+# early-gate.sh — cheap, offline, non-compiling static checks for the pre-commit hook.
+#
+#   bash scripts/ci/early-gate.sh
+#   bash scripts/ci/early-gate.sh --self-test
+#
+# Runs in about 2–3 s on a warm machine and never compiles, touches the network or starts a
+# browser:
+#   - bash -n over scripts/ci/*.sh
+#   - ast.parse over scripts/ci/**/*.py (no __pycache__ written)
+#   - actionlint over .github/workflows/*.yml|*.yaml when actionlint is installed (SKIP otherwise)
+#   - the offline fixtures merge_proven.sh, commit_msg_signoff.sh and board.sh
+#
+# Prints ok: <check>, FAIL: <check> and SKIP: <check> (missing optional tool, exit 0).
+# Exit 0 = every enabled check passed; 1 = a check ran and failed; 2 = bad usage.
+set -euo pipefail
+
+self_test() {
+  SELF_TEST_TMP="$(mktemp -d "${TMPDIR:-/tmp}/early-gate-selftest.XXXXXX")"
+  # shellcheck disable=SC2064 # expand now: SELF_TEST_TMP is global for the EXIT trap
+  trap "rm -rf '$SELF_TEST_TMP'" EXIT
+
+  self="$(cd "$(dirname "$0")" && pwd)/$(basename "$0")"
+  tmp="$SELF_TEST_TMP"
+  st_fail=0
+  st_ok() { printf 'ok: self-test %s\n' "$1"; }
+  st_bad() { printf 'FAIL: self-test %s\n' "$1"; st_fail=1; }
+  has() {
+    case "$1" in
+      *"$2"*) return 0 ;;
+      *) return 1 ;;
+    esac
+  }
+
+  git -C "$tmp" init -q
+  mkdir -p "$tmp/scripts/ci/tests" "$tmp/.github/workflows"
+
+  write_ok_sh() {
+    cat >"$tmp/scripts/ci/ok.sh" <<'SH'
+#!/usr/bin/env bash
+echo ok
+SH
+  }
+  write_ok_py() {
+    cat >"$tmp/scripts/ci/ok.py" <<'PY'
+print("ok")
+PY
+  }
+  write_clean_fixtures() {
+    for fx in merge_proven commit_msg_signoff board; do
+      cat >"$tmp/scripts/ci/tests/$fx.sh" <<'SH'
+#!/usr/bin/env bash
+set -euo pipefail
+echo "ok: fixture stub"
+SH
+    done
+  }
+  write_ok_sh
+  write_ok_py
+  write_clean_fixtures
+  cat >"$tmp/.github/workflows/ok.yml" <<'YML'
+name: ok
+on: push
+jobs:
+  ok:
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo ok
+YML
+
+  # 1. clean fixture: everything passes (or actionlint is absent and skipped).
+  rc=0
+  out="$(cd "$tmp" && bash "$self" 2>&1)" || rc=$?
+  if [ "$rc" -eq 0 ] \
+     && has "$out" "ok: shell syntax" \
+     && has "$out" "ok: python syntax" \
+     && has "$out" "ok: fixture merge_proven" \
+     && has "$out" "ok: fixture commit_msg_signoff" \
+     && has "$out" "ok: fixture board"; then
+    st_ok "clean fixture passes"
+  else
+    st_bad "clean fixture passes (rc=$rc)"
+    printf '%s\n' "$out"
+  fi
+  actionlint_state=other
+  if has "$out" "ok: workflow lint"; then
+    actionlint_state=present
+  elif has "$out" "SKIP: workflow lint"; then
+    actionlint_state=absent
+  else
+    st_bad "clean fixture named the workflow lint outcome"
+  fi
+
+  # 2. seeded shell syntax defect fails and names the file.
+  cat >>"$tmp/scripts/ci/ok.sh" <<'SH'
+if then
+SH
+  rc=0
+  out="$(cd "$tmp" && bash "$self" 2>&1)" || rc=$?
+  if [ "$rc" -eq 1 ] && has "$out" "FAIL: shell syntax: scripts/ci/ok.sh"; then
+    st_ok "seeded shell syntax fails"
+  else
+    st_bad "seeded shell syntax fails (rc=$rc)"
+    printf '%s\n' "$out"
+  fi
+  write_ok_sh
+
+  # 3. seeded Python syntax defect fails and names the check.
+  printf 'def broken(:\n' >"$tmp/scripts/ci/ok.py"
+  rc=0
+  out="$(cd "$tmp" && bash "$self" 2>&1)" || rc=$?
+  if [ "$rc" -eq 1 ] && has "$out" "FAIL: python syntax"; then
+    st_ok "seeded python syntax fails"
+  else
+    st_bad "seeded python syntax fails (rc=$rc)"
+    printf '%s\n' "$out"
+  fi
+  write_ok_py
+
+  # 4. a failing fixture fails and names itself.
+  cat >"$tmp/scripts/ci/tests/merge_proven.sh" <<'SH'
+#!/usr/bin/env bash
+echo "seeded fixture failure"
+exit 1
+SH
+  rc=0
+  out="$(cd "$tmp" && bash "$self" 2>&1)" || rc=$?
+  if [ "$rc" -eq 1 ] && has "$out" "FAIL: fixture merge_proven"; then
+    st_ok "seeded fixture failure fails"
+  else
+    st_bad "seeded fixture failure fails (rc=$rc)"
+    printf '%s\n' "$out"
+  fi
+  write_clean_fixtures
+
+  # 5. an invalid workflow fails when actionlint is installed.
+  if [ "$actionlint_state" = present ]; then
+    printf 'name: bad\non: [\n' >"$tmp/.github/workflows/bad.yml"
+    rc=0
+    out="$(cd "$tmp" && bash "$self" 2>&1)" || rc=$?
+    if [ "$rc" -eq 1 ] && has "$out" "FAIL: workflow lint"; then
+      st_ok "seeded workflow defect fails"
+    else
+      st_bad "seeded workflow defect fails (rc=$rc)"
+      printf '%s\n' "$out"
+    fi
+    rm -f "$tmp/.github/workflows/bad.yml"
+  else
+    st_ok "workflow mutation skipped (actionlint absent)"
+  fi
+
+  # 6. actionlint absent from PATH is SKIP and exit 0 (fail-open on an optional tool).
+  bin="$tmp/bin"
+  mkdir -p "$bin"
+  for tool in bash python3 git find sort wc tr tail sed cat grep; do
+    target="$(command -v "$tool" 2>/dev/null || true)"
+    if [ -n "$target" ]; then
+      printf '#!/bin/sh\nexec "%s" "$@"\n' "$target" >"$bin/$tool"
+      chmod +x "$bin/$tool"
+    fi
+  done
+  rc=0
+  out="$(cd "$tmp" && PATH="$bin" bash "$self" 2>&1)" || rc=$?
+  if [ "$rc" -eq 0 ] && has "$out" "SKIP: workflow lint"; then
+    st_ok "missing actionlint skips fail-open"
+  else
+    st_bad "missing actionlint skips fail-open (rc=$rc)"
+    printf '%s\n' "$out"
+  fi
+
+  if [ "$st_fail" -eq 0 ]; then
+    printf 'early-gate self-test: OK\n'
+    return 0
+  fi
+  printf 'early-gate self-test: FAILED\n'
+  return 1
+}
+
+MODE=run
+for arg in "$@"; do
+  case "$arg" in
+    --self-test) MODE="self-test" ;;
+    -h|--help) sed -n '2,15p' "$0"; exit 0 ;;
+    *) printf 'early-gate: unknown argument: %s\n' "$arg" >&2; exit 2 ;;
+  esac
+done
+
+if [ "$MODE" = "self-test" ]; then
+  if self_test; then exit 0; else exit 1; fi
+fi
+
+ROOT="$(git rev-parse --show-toplevel 2>/dev/null || pwd)"
+cd "$ROOT"
+
+fail=0
+ok() { printf 'ok: %s\n' "$1"; }
+
+# 1. shell syntax: bash -n over scripts/ci/*.sh.
+shell_count=0
+shell_failed=0
+for f in scripts/ci/*.sh; do
+  [ -f "$f" ] || continue
+  shell_count=$((shell_count + 1))
+  if ! out="$(bash -n "$f" 2>&1)"; then
+    printf 'FAIL: shell syntax: %s\n%s\n' "$f" "$out"
+    shell_failed=1
+  fi
+done
+if [ "$shell_count" -eq 0 ]; then
+  printf 'SKIP: shell syntax (no scripts/ci/*.sh)\n'
+elif [ "$shell_failed" -eq 1 ]; then
+  fail=1
+else
+  ok "shell syntax ($shell_count scripts)"
+fi
+
+# 2. Python syntax: ast.parse over scripts/ci/**/*.py, no __pycache__.
+if ! command -v python3 >/dev/null 2>&1; then
+  printf 'SKIP: python syntax (python3 not installed)\n'
+else
+  py_files="$(find scripts/ci -type f -name '*.py' 2>/dev/null | LC_ALL=C sort || true)"
+  py_count=0
+  if [ -n "$py_files" ]; then
+    py_count="$(printf '%s\n' "$py_files" | wc -l | tr -d ' ')"
+  fi
+  if [ "$py_count" -eq 0 ]; then
+    printf 'SKIP: python syntax (no scripts/ci/**/*.py)\n'
+  elif out="$(printf '%s\n' "$py_files" | python3 -I -c 'import ast, sys
+files = [line.strip() for line in sys.stdin if line.strip()]
+bad = []
+for f in files:
+    try:
+        with open(f, encoding="utf-8") as fh:
+            ast.parse(fh.read(), f)
+    except (SyntaxError, UnicodeDecodeError, OSError) as exc:
+        bad.append(f"{f}: {exc}")
+if bad:
+    print("\n".join(bad))
+    raise SystemExit(1)
+' 2>&1)"; then
+    ok "python syntax ($py_count files)"
+  else
+    printf 'FAIL: python syntax\n%s\n' "$out"
+    fail=1
+  fi
+fi
+
+# 3. Workflow lint: actionlint over every workflow, SKIP if the optional tool is absent.
+if ! command -v actionlint >/dev/null 2>&1; then
+  printf 'SKIP: workflow lint (actionlint not installed)\n'
+else
+  shopt -s nullglob
+  set -- .github/workflows/*.yml .github/workflows/*.yaml
+  shopt -u nullglob
+  if [ "$#" -eq 0 ]; then
+    printf 'SKIP: workflow lint (no workflow files)\n'
+  elif out="$(actionlint "$@" 2>&1)"; then
+    ok "workflow lint ($# workflows)"
+  else
+    printf 'FAIL: workflow lint\n%s\n' "$out"
+    fail=1
+  fi
+fi
+
+# 4. Offline fixtures from checks-fast that are fast and deterministic.
+check_fixture() {
+  name="$1"
+  script="$2"
+  if [ ! -f "$script" ]; then
+    printf 'FAIL: fixture %s: %s missing\n' "$name" "$script"
+    fail=1
+    return 0
+  fi
+  rc=0
+  out="$(bash "$script" 2>&1)" || rc=$?
+  if [ "$rc" -eq 0 ]; then
+    ok "fixture $name"
+  else
+    printf 'FAIL: fixture %s exited %s\n' "$name" "$rc"
+    printf '%s\n' "$out" | tail -20
+    fail=1
+  fi
+}
+check_fixture merge_proven scripts/ci/tests/merge_proven.sh
+check_fixture commit_msg_signoff scripts/ci/tests/commit_msg_signoff.sh
+check_fixture board scripts/ci/tests/board.sh
+
+if [ "$fail" -eq 0 ]; then
+  printf 'early-gate: OK\n'
+  exit 0
+fi
+printf 'early-gate: FAILED\n'
+exit 1

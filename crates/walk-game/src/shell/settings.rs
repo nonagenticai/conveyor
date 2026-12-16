@@ -1,0 +1,199 @@
+//! Controls, display settings and secondary shell tools.
+
+use bevy::input_focus::AutoFocus;
+use bevy::prelude::*;
+use bevy::ui_widgets::{Activate, ScrollArea};
+
+use crate::ui::render::focus::UiKey;
+use crate::ui::render::style::{self, TextRole};
+use crate::ui::render::widgets::button::{self, ButtonKind, ButtonSpec};
+use crate::ui::render::widgets::modal::{self, ModalSpec, ModalStack};
+use crate::ui::render::{Theme, UiConfig};
+use crate::ui::tokens::{Contrast, Tokens};
+use crate::world::Boom;
+
+use super::lab;
+
+const KEY: &str = "controls";
+
+#[derive(Component)]
+pub(super) struct StatusLine;
+
+pub(super) fn toggle(commands: &mut Commands, tokens: &Tokens, stack: &mut ModalStack) {
+    if stack.is_open(KEY) {
+        modal::close_modal(commands, stack, KEY);
+        return;
+    }
+    if stack.top().is_some() {
+        return;
+    }
+    let dialog = modal::open_modal(
+        commands,
+        tokens,
+        stack,
+        ModalSpec {
+            key: KEY,
+            title: "Game controls".into(),
+            width: 540.0,
+        },
+    );
+    let body = commands
+        .spawn((
+            ScrollArea,
+            Node {
+                min_height: Val::Px(0.0),
+                flex_direction: FlexDirection::Column,
+                row_gap: Val::Px(tokens.space[1]),
+                overflow: Overflow::scroll_y(),
+                ..default()
+            },
+        ))
+        .id();
+    commands.entity(dialog).add_child(body);
+
+    for (keys, action) in [
+        ("WASD / Shift", "Walk / jog"),
+        ("Drag / Left or Right", "Orbit the camera"),
+        ("E / Esc", "Interact / close or cancel"),
+        ("M / F3 / I", "Building map / directory / inbox"),
+        ("Ctrl or Cmd + Shift + P", "Command search"),
+        ("F / Page Up or Down", "Lift stops / select a floor"),
+        ("Q", "Ask a colleague while talking"),
+    ] {
+        let row = commands
+            .spawn((
+                Node {
+                    column_gap: Val::Px(12.0),
+                    padding: UiRect::axes(Val::Px(9.0), Val::Px(5.0)),
+                    align_items: AlignItems::Center,
+                    border: UiRect::left(Val::Px(2.0)),
+                    ..default()
+                },
+                BackgroundColor(style::color(tokens.field)),
+                BorderColor::all(style::color(tokens.panel_border)),
+            ))
+            .id();
+        let key = style::spawn_line(commands, row, tokens, TextRole::Label, keys);
+        commands.entity(key).insert(Node {
+            width: Val::Percent(40.0),
+            flex_shrink: 0.0,
+            ..default()
+        });
+        let value = style::spawn_line(commands, row, tokens, TextRole::Body, action);
+        commands.entity(value).insert(Node {
+            min_width: Val::Px(0.0),
+            flex_grow: 1.0,
+            ..default()
+        });
+        commands.entity(body).add_child(row);
+    }
+
+    let status = style::spawn_line(commands, body, tokens, TextRole::Hint, "");
+    commands
+        .entity(status)
+        .insert((StatusLine, UiKey::new("controls.display")));
+    let buttons = commands
+        .spawn(Node {
+            flex_wrap: FlexWrap::Wrap,
+            row_gap: Val::Px(6.0),
+            ..style::row_node(tokens)
+        })
+        .id();
+    commands.entity(body).add_child(buttons);
+    let mut add = |key: &str, label: &str| {
+        button::spawn_button(
+            commands,
+            buttons,
+            tokens,
+            &ButtonSpec {
+                key: key.into(),
+                label: label.into(),
+                kind: ButtonKind::Default,
+            },
+        )
+    };
+    let view = add("hud.view", "Camera  V");
+    let contrast = add("hud.contrast", "Contrast  F4");
+    let zoom_out = add("hud.zoom-out", "Zoom out  [");
+    let zoom_in = add("hud.zoom-in", "Zoom in  ]");
+    let lab = add("hud.lab", "UI lab  F2");
+
+    commands
+        .entity(view)
+        .observe(|_: On<Activate>, mut boom: ResMut<Boom>| {
+            boom.first_person = !boom.first_person;
+        });
+    commands
+        .entity(contrast)
+        .observe(|_: On<Activate>, mut config: ResMut<UiConfig>| {
+            config.contrast = config.contrast.toggled();
+        });
+    commands
+        .entity(zoom_out)
+        .observe(|_: On<Activate>, mut scale: ResMut<UiScale>| {
+            scale.0 = (scale.0 - 0.1).clamp(0.7, 1.6);
+        });
+    commands
+        .entity(zoom_in)
+        .observe(|_: On<Activate>, mut scale: ResMut<UiScale>| {
+            scale.0 = (scale.0 + 0.1).clamp(0.7, 1.6);
+        });
+    commands.entity(lab).observe(
+        |_: On<Activate>,
+         mut commands: Commands,
+         theme: Res<Theme>,
+         mut stack: ResMut<ModalStack>,
+         mut state: ResMut<lab::LabState>| {
+            modal::close_modal(&mut commands, &mut stack, KEY);
+            super::toggle_lab(&mut commands, &theme.tokens, &mut stack, &mut state);
+        },
+    );
+
+    let close = button::spawn_button(
+        commands,
+        dialog,
+        tokens,
+        &ButtonSpec {
+            key: "controls.close".into(),
+            label: "Back to walk  Esc".into(),
+            kind: ButtonKind::Primary,
+        },
+    );
+    commands.entity(close).insert(AutoFocus).observe(
+        |_: On<Activate>, mut commands: Commands, mut stack: ResMut<ModalStack>| {
+            modal::close_modal(&mut commands, &mut stack, KEY);
+        },
+    );
+}
+
+/// Static menu surfaces use the active contrast palette as soon as it changes.
+pub(super) fn repaint(mut commands: Commands, theme: Res<Theme>, mut stack: ResMut<ModalStack>) {
+    if theme.is_changed() && stack.top() == Some(KEY) {
+        modal::close_modal(&mut commands, &mut stack, KEY);
+        toggle(&mut commands, &theme.tokens, &mut stack);
+    }
+}
+
+pub(super) fn sync(
+    config: Res<UiConfig>,
+    scale: Res<UiScale>,
+    boom: Res<Boom>,
+    mut lines: Query<&mut Text, With<StatusLine>>,
+) {
+    for mut line in &mut lines {
+        let view = if boom.first_person {
+            "First person"
+        } else {
+            "Third person"
+        };
+        let contrast = if config.contrast == Contrast::High {
+            "High contrast"
+        } else {
+            "Standard contrast"
+        };
+        let text = format!("{view}  /  {contrast}  /  {:.0}% zoom", scale.0 * 100.0);
+        if line.0 != text {
+            line.0 = text;
+        }
+    }
+}
