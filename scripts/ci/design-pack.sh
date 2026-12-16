@@ -422,6 +422,7 @@ DATA=(
   "python3 scripts/check-standards-served.py"
   "node docs/design/scripts/check-outputs.cjs --self-test"
   "node docs/design/scripts/check-outputs.cjs"
+  "bash scripts/ci/tests/output_provenance.sh"
   # #2492: the M5T tool-estate spec catalogue mirrors the 325-row register, the BYO surface
   # names the seven live services and video_gen NOT-RUN, the M5V design carries the final
   # overlay/still/caption contract, and the fixture harness proves both negative arms.
@@ -471,6 +472,7 @@ PRECHECK=(
   "python3 scripts/check-data-architecture.py --check"
   "node docs/design/scripts/check-delivery.cjs"
   "node docs/design/scripts/check-outputs.cjs"
+  "bash scripts/ci/tests/output_provenance.sh"
   "node docs/design/scripts/check-vocabulary.cjs"
 )
 
