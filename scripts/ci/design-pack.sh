@@ -189,6 +189,10 @@ DATA=(
   # #2781: metadata management — the column dictionary, glossary, declared lifecycle classes and
   # external-store inventory; the fixture harness proves every @verify scenario.
   "bash scripts/ci/tests/data_metadata_management.sh"
+  # #2782 P2: data quality rules, read-time measures and data incidents (DATA-GOV.3/4; DA-R10);
+  # the offline checker verifies the migration/catalogue set adds no metric table (D37).
+  "python3 -I scripts/check-data-quality.py --self-test"
+  "python3 -I scripts/check-data-quality.py --check"
   "python3 scripts/check-output-standard.py --self-test"
   "python3 scripts/check-output-standard.py"
   "python3 scripts/generate-standards.py --self-test"
