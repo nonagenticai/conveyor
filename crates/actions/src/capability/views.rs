@@ -169,6 +169,11 @@ pub struct CapabilityPublishIn {
     pub capability_id: Uuid,
 }
 
+/// The fail-closed default for a knowledge binding's `required` flag (AS-41 svc-41.3).
+fn required_by_default() -> bool {
+    true
+}
+
 /// `capabilities.create` — one durable capability definition (#2377).
 #[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
 pub struct CapabilityCreateIn {
@@ -248,8 +253,9 @@ pub struct BindKnowledgeIn {
     /// The minimum score a hit must reach, when set.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub min_score: Option<f64>,
-    /// Whether the pack is required: an unreachable required pack blocks the run.
-    #[serde(default)]
+    /// Whether the pack is required: an unreachable required pack blocks the run. Defaults to
+    /// true (fail closed), matching the schema's `required boolean NOT NULL DEFAULT true`.
+    #[serde(default = "required_by_default")]
     pub required: bool,
 }
 

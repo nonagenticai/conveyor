@@ -150,3 +150,87 @@ async fn a_pack_bound_capability_returns_a_hit_carrying_pack_and_layer() {
     assert_eq!(request["leaf_ids"], json!([leaf]));
     assert_eq!(request["metadata"]["capability"], out["capability_code"]);
 }
+
+/// @verify=PBF-41.2 — AS-41 svc-41.2: a capability with no published pack binding is refused
+/// and no query reaches the knowledge service (and no retrieval row is written).
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn an_unbound_capability_query_is_refused() {
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    let running = support::Running::start(&pg).await;
+
+    let mut tx = begin_scoped(&pg.runtime, seeded.tenant)
+        .await
+        .expect("scope");
+    let capability_id: Uuid = sqlx::query_scalar(
+        "INSERT INTO capability (tenant_id, code, label, status)
+         VALUES ($1, $2, 'Unbound capability', 'active') RETURNING id",
+    )
+    .bind(seeded.tenant_id)
+    .bind(format!("cap.unbound.{}", Uuid::now_v7().simple()))
+    .fetch_one(&mut *tx)
+    .await
+    .expect("insert capability");
+    tx.commit().await.expect("commit");
+
+    // A reachable stub: if the unbound query reached the service, the hit count would move.
+    let hits = std::sync::Arc::new(std::sync::atomic::AtomicUsize::new(0));
+    let seen = hits.clone();
+    let app = axum::Router::new()
+        .route(
+            "/api/platform/packs/{key}/{version}/stores",
+            axum::routing::get(|| async {
+                axum::Json(json!({"stores": [{"id": Uuid::now_v7(), "kind": "leaf"}]}))
+            }),
+        )
+        .route(
+            "/api/query",
+            axum::routing::post({
+                let seen = seen.clone();
+                move || {
+                    let seen = seen.clone();
+                    async move {
+                        seen.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+                        axum::Json(json!({"results": []}))
+                    }
+                }
+            }),
+        );
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0")
+        .await
+        .expect("bind stub");
+    let base = format!("http://{}", listener.local_addr().expect("addr"));
+    tokio::spawn(async move {
+        let _ = axum::serve(listener, app).await;
+    });
+    support::set_env("CONVEYOR_STRATA_RAG_URL", &base);
+
+    let (status, body) = running
+        .invoke(
+            "knowledge.query",
+            TOKEN,
+            json!({"capability_id": capability_id, "query": "what is the answer"}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert!(
+        status >= 400,
+        "an unbound capability is refused: {status} {body}"
+    );
+    assert_eq!(body["type"], "knowledge_unbound", "{body}");
+
+    let retrieval_rows: i64 =
+        sqlx::query_scalar("SELECT count(*) FROM knowledge_retrieval WHERE tenant_id = $1")
+            .bind(seeded.tenant_id)
+            .fetch_one(&pg.super_pool)
+            .await
+            .expect("count knowledge_retrieval rows");
+    assert_eq!(retrieval_rows, 0, "no retrieval row is written");
+    assert_eq!(
+        hits.load(std::sync::atomic::Ordering::SeqCst),
+        0,
+        "no query reaches the knowledge service"
+    );
+}

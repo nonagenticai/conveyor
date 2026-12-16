@@ -1,0 +1,40 @@
+# Shared acceptance step bindings across AS services (#2675).
+
+[[step]]
+kind = "then"
+pattern = "the call is refused"
+[step.emit]
+kind = "clause"
+name = "refused"
+[step.emit.args]
+status = "any"
+
+[[step]]
+kind = "then"
+pattern = "the step is refused"
+[step.emit]
+kind = "clause"
+name = "refused"
+[step.emit.args]
+status = "any"
+
+[[step]]
+kind = "then"
+pattern = "no approval row is written"
+[step.emit]
+kind = "clause"
+name = "row_count"
+[step.emit.args]
+entity = "approval"
+count = 0
+
+[[step]]
+kind = "then"
+pattern = "the {entity} keeps its state"
+[step.params]
+entity = "entity"
+[step.emit]
+kind = "clause"
+name = "row_unchanged"
+[step.emit.args]
+entity = "{entity}"
