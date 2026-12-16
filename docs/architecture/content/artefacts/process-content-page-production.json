@@ -1,0 +1,17 @@
+{
+  "schema": "model-artefacts/v1",
+  "project_key": "CONTENT",
+  "process_key": "content-page-production",
+  "source_key": "content-content-page-production-v1",
+  "title": "CONTENT — Page production",
+  "xml": "processes/content-page-production.bpmn",
+  "artifact_type_key": "process_flow",
+  "authoring_key": "content-process-content-page-production-v1",
+  "purpose": "The channel-neutral page-production flow: content brief and channel target, compose the content spec and figure plan, render figures and build the file plan, deterministic checks with a bounded revise loop, browser QA with a bounded revise loop, sandbox build and verify with delivery refused on failure, then commit content and build outputs on one branch and open exactly one non-draft PR that is never merged.",
+  "links": [
+    {
+      "to": "process_application_realization",
+      "kind": "derivation"
+    }
+  ]
+}

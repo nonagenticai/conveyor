@@ -1,0 +1,28 @@
+{
+  "schema": "model-artefacts/v1",
+  "project_key": "CONTENT",
+  "artifact_type_key": "class_diagram",
+  "authoring_key": "content-class_diagram-v1",
+  "model": "models/c_hld-model.uml.json",
+  "view": "view-content-model",
+  "title": "CONTENT \u2014 Content documents and adapters (class)",
+  "purpose": "The document-first content aggregates (content spec /2, content brief, evidence ledger, grounding audit, figure plan, QA report, video-input pack, delivery record and content page plan) with composition, aggregation and association containment, the three channel adapter interfaces they depend on (website adapter, newsletter gate, video-input hand-off), and the content core and conveyor engine components that realize those interfaces. The standard carries the class_diagram key, so the model is bound to its approved class_diagram row.",
+  "scope": "CONTENT \u2014 the versioned content documents, the optional delivery record and the channel adapter contracts (R1, R2, R3, R4, R7, R14).",
+  "stakeholders": [
+    "The programme office",
+    "the content programme owner",
+    "the editors"
+  ],
+  "building_block": "UML 2.5.1",
+  "viewpoint": "Class",
+  "metamodel": "UML 2.5.1",
+  "notation": "UML 2.5.1",
+  "ruleset": "conveyor-uml-2.5.1-v1",
+  "format": "svg",
+  "links": [
+    {
+      "to": "logical_data",
+      "kind": "derivation"
+    }
+  ]
+}

@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<definitions xmlns="http://www.omg.org/spec/BPMN/20100524/MODEL" targetNamespace="https://nonagentic.ai/content">
+  <process id="content-newsletter-issue" name="CONTENT — Newsletter issue" isExecutable="false">
+    <startEvent id="start" name="Issue brief and approved recipient set received" />
+    <sequenceFlow id="f1" sourceRef="start" targetRef="preview" />
+    <serviceTask id="preview" name="Render the issue preview and run browser QA" />
+    <sequenceFlow id="f2" sourceRef="preview" targetRef="preview_gate" />
+    <exclusiveGateway id="preview_gate" name="Preview and QA passed?" />
+    <sequenceFlow id="f3" name="fail" sourceRef="preview_gate" targetRef="revise_issue" />
+    <task id="revise_issue" name="Revise the issue after preview and QA">
+      <standardLoopCharacteristics loopMaximum="3" />
+    </task>
+    <sequenceFlow id="f4" sourceRef="revise_issue" targetRef="preview" />
+    <sequenceFlow id="f5" name="pass" sourceRef="preview_gate" targetRef="request_approval" />
+    <serviceTask id="request_approval" name="Request approval from a distinct reviewer" />
+    <sequenceFlow id="f6" sourceRef="request_approval" targetRef="approval_gate" />
+    <exclusiveGateway id="approval_gate" name="Approval by a distinct reviewer?" />
+    <sequenceFlow id="f7" name="not approved or self-approved" sourceRef="approval_gate" targetRef="end_refused" />
+    <endEvent id="end_refused" name="Refused with no send" />
+    <sequenceFlow id="f8" name="approved" sourceRef="approval_gate" targetRef="send_emails" />
+    <serviceTask id="send_emails" name="Send one existing email.send per consented recipient (suppression enforced server-side)" />
+    <sequenceFlow id="f9" sourceRef="send_emails" targetRef="end_sent" />
+    <endEvent id="end_sent" name="Issue sent with one usage record per send" />
+  </process>
+</definitions>
