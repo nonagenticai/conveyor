@@ -16,6 +16,20 @@
       "expires": "2027-03-04"
     },
     {
+      "surface": "analyse.design_tokens",
+      "disposition": "exempt",
+      "reason": "CSS design-token theme profile action delivered by conveyor#2711 F5; the walk has no theme-profile surface yet, follow-up grounding when one exists",
+      "signer": "conveyor#2711 delivery author",
+      "expires": "2027-03-15"
+    },
+    {
+      "surface": "analyse.environment",
+      "disposition": "exempt",
+      "reason": "environment probe action delivered by conveyor#2711 F9; the walk has no environment-probe surface yet, follow-up grounding when one exists",
+      "signer": "conveyor#2711 delivery author",
+      "expires": "2027-03-15"
+    },
+    {
       "surface": "andon.engage",
       "disposition": "exempt",
       "reason": "web-only: the andon cord is the operator console's control surface; the walk's Operations wing renders incidents and flags",
@@ -1024,11 +1038,25 @@
       "expires": "2027-03-08"
     },
     {
+      "surface": "media.capture_static_insert",
+      "disposition": "exempt",
+      "reason": "static-insert capture action delivered by conveyor#2711 F3; the walk has no static-insert surface yet, follow-up grounding when one exists",
+      "signer": "conveyor#2711 delivery author",
+      "expires": "2027-03-15"
+    },
+    {
       "surface": "media.export_captions",
       "disposition": "exempt",
       "reason": "internal media executor kind: a sidecar job over a caption document; the studio's caption editor is a later M5V slice",
       "signer": "conveyor#1749 delivery author",
       "expires": "2027-03-10"
+    },
+    {
+      "surface": "media.prepare_image",
+      "disposition": "exempt",
+      "reason": "image prepare action delivered by conveyor#2711 F6; the walk has no image-preparation surface yet, follow-up grounding when one exists",
+      "signer": "conveyor#2711 delivery author",
+      "expires": "2027-03-15"
     },
     {
       "surface": "media.render_segment",
@@ -1038,11 +1066,25 @@
       "expires": "2027-03-10"
     },
     {
+      "surface": "media.render_static_insert",
+      "disposition": "exempt",
+      "reason": "static-insert still render action delivered by conveyor#2711 F3; the walk has no static-insert surface yet, follow-up grounding when one exists",
+      "signer": "conveyor#2711 delivery author",
+      "expires": "2027-03-15"
+    },
+    {
       "surface": "media.render_timeline",
       "disposition": "exempt",
       "reason": "internal media executor kind: the timeline action layer enqueues it as a job from a render plan; it has no walk screen and the palette is not its caller",
       "signer": "conveyor#1749 delivery author",
       "expires": "2027-03-10"
+    },
+    {
+      "surface": "media.verify_selectors",
+      "disposition": "exempt",
+      "reason": "selector verification action delivered by conveyor#2711 F7; the walk has no selector-verification surface yet, follow-up grounding when one exists",
+      "signer": "conveyor#2711 delivery author",
+      "expires": "2027-03-15"
     },
     {
       "surface": "meetings.schedule",
@@ -1129,6 +1171,13 @@
       "expires": "2027-03-08"
     },
     {
+      "surface": "notifications.list",
+      "disposition": "exempt",
+      "reason": "walk-parity: the Bevy game's shell/inbox.rs reads notifications.list for the HUD inbox; the retired JS porting source does not name the action, and the console shell now carries the same inbox (conveyor#2737)",
+      "signer": "conveyor#2737 delivery author",
+      "expires": "2027-03-15"
+    },
+    {
       "surface": "ops.host_logs",
       "disposition": "plan",
       "reason": "§4.2's Operations measured state names the Basement −3 host reads (host_status, host_logs, host_restart_unit)",
@@ -1178,6 +1227,41 @@
       "expires": "2027-03-12"
     },
     {
+      "surface": "produce.demo_film",
+      "disposition": "exempt",
+      "reason": "detached film composer delivered by conveyor#2711; the walk has no operator film surface yet, follow-up grounding when one exists",
+      "signer": "conveyor#2711 delivery author",
+      "expires": "2027-03-15"
+    },
+    {
+      "surface": "produce.film_plan",
+      "disposition": "exempt",
+      "reason": "detached persona-film plan action delivered by conveyor#2711 F1; the walk has no film authoring surface yet, follow-up grounding when one exists",
+      "signer": "conveyor#2711 delivery author",
+      "expires": "2027-03-15"
+    },
+    {
+      "surface": "produce.film_storyboard",
+      "disposition": "exempt",
+      "reason": "detached film storyboard action delivered by conveyor#2711 F1; the walk has no film authoring surface yet, follow-up grounding when one exists",
+      "signer": "conveyor#2711 delivery author",
+      "expires": "2027-03-15"
+    },
+    {
+      "surface": "produce.film_timeline",
+      "disposition": "exempt",
+      "reason": "detached film timeline action delivered by conveyor#2711 F1; the walk has no film authoring surface yet, follow-up grounding when one exists",
+      "signer": "conveyor#2711 delivery author",
+      "expires": "2027-03-15"
+    },
+    {
+      "surface": "produce.package",
+      "disposition": "exempt",
+      "reason": "demo package manifest and ZIP action delivered by conveyor#2711 F10; the walk has no package surface yet, follow-up grounding when one exists",
+      "signer": "conveyor#2711 delivery author",
+      "expires": "2027-03-15"
+    },
+    {
       "surface": "produce.publish_youtube",
       "disposition": "exempt",
       "reason": "server-side: §10.4's name over youtube.upload (#2331); the publish surface invokes youtube.upload, so the alias has no separate surface",
@@ -1199,11 +1283,25 @@
       "expires": "2027-03-10"
     },
     {
+      "surface": "produce.scene_plan",
+      "disposition": "exempt",
+      "reason": "scene plan and readiness action delivered by conveyor#2711 F8; the walk has no scene-plan authoring surface yet, follow-up grounding when one exists",
+      "signer": "conveyor#2711 delivery author",
+      "expires": "2027-03-15"
+    },
+    {
       "surface": "produce.speech",
       "disposition": "exempt",
       "reason": "web-only: the storyboard review screen auditions a saved voice-over line; the walk does not synthesise",
       "signer": "conveyor#1804 delivery author",
       "expires": "2027-03-04"
+    },
+    {
+      "surface": "produce.vo_pack",
+      "disposition": "exempt",
+      "reason": "scene-keyed voice-over pack delivered by conveyor#2711 F2; the walk has no voice-over authoring surface yet, follow-up grounding when one exists",
+      "signer": "conveyor#2711 delivery author",
+      "expires": "2027-03-15"
     },
     {
       "surface": "programme_config.get",
@@ -1827,97 +1925,6 @@
       "reason": "web-only: the runtime panel reads workers.leases; the full worker roster is the console's admin read",
       "signer": "conveyor#1457 delivery author",
       "expires": "2027-03-04"
-    },
-    {
-      "surface": "produce.demo_film",
-      "disposition": "exempt",
-      "reason": "detached film composer delivered by conveyor#2711; the walk has no operator film surface yet, follow-up grounding when one exists",
-      "signer": "conveyor#2711 delivery author",
-      "expires": "2027-03-15"
-    },
-    {
-      "surface": "produce.film_storyboard",
-      "disposition": "exempt",
-      "reason": "detached film storyboard action delivered by conveyor#2711 F1; the walk has no film authoring surface yet, follow-up grounding when one exists",
-      "signer": "conveyor#2711 delivery author",
-      "expires": "2027-03-15"
-    },
-    {
-      "surface": "produce.film_timeline",
-      "disposition": "exempt",
-      "reason": "detached film timeline action delivered by conveyor#2711 F1; the walk has no film authoring surface yet, follow-up grounding when one exists",
-      "signer": "conveyor#2711 delivery author",
-      "expires": "2027-03-15"
-    },
-    {
-      "surface": "produce.film_plan",
-      "disposition": "exempt",
-      "reason": "detached persona-film plan action delivered by conveyor#2711 F1; the walk has no film authoring surface yet, follow-up grounding when one exists",
-      "signer": "conveyor#2711 delivery author",
-      "expires": "2027-03-15"
-    },
-    {
-      "surface": "produce.vo_pack",
-      "disposition": "exempt",
-      "reason": "scene-keyed voice-over pack delivered by conveyor#2711 F2; the walk has no voice-over authoring surface yet, follow-up grounding when one exists",
-      "signer": "conveyor#2711 delivery author",
-      "expires": "2027-03-15"
-    },
-    {
-      "surface": "media.capture_static_insert",
-      "disposition": "exempt",
-      "reason": "static-insert capture action delivered by conveyor#2711 F3; the walk has no static-insert surface yet, follow-up grounding when one exists",
-      "signer": "conveyor#2711 delivery author",
-      "expires": "2027-03-15"
-    },
-    {
-      "surface": "media.render_static_insert",
-      "disposition": "exempt",
-      "reason": "static-insert still render action delivered by conveyor#2711 F3; the walk has no static-insert surface yet, follow-up grounding when one exists",
-      "signer": "conveyor#2711 delivery author",
-      "expires": "2027-03-15"
-    },
-    {
-      "surface": "media.prepare_image",
-      "disposition": "exempt",
-      "reason": "image prepare action delivered by conveyor#2711 F6; the walk has no image-preparation surface yet, follow-up grounding when one exists",
-      "signer": "conveyor#2711 delivery author",
-      "expires": "2027-03-15"
-    },
-    {
-      "surface": "media.verify_selectors",
-      "disposition": "exempt",
-      "reason": "selector verification action delivered by conveyor#2711 F7; the walk has no selector-verification surface yet, follow-up grounding when one exists",
-      "signer": "conveyor#2711 delivery author",
-      "expires": "2027-03-15"
-    },
-    {
-      "surface": "produce.scene_plan",
-      "disposition": "exempt",
-      "reason": "scene plan and readiness action delivered by conveyor#2711 F8; the walk has no scene-plan authoring surface yet, follow-up grounding when one exists",
-      "signer": "conveyor#2711 delivery author",
-      "expires": "2027-03-15"
-    },
-    {
-      "surface": "analyse.environment",
-      "disposition": "exempt",
-      "reason": "environment probe action delivered by conveyor#2711 F9; the walk has no environment-probe surface yet, follow-up grounding when one exists",
-      "signer": "conveyor#2711 delivery author",
-      "expires": "2027-03-15"
-    },
-    {
-      "surface": "produce.package",
-      "disposition": "exempt",
-      "reason": "demo package manifest and ZIP action delivered by conveyor#2711 F10; the walk has no package surface yet, follow-up grounding when one exists",
-      "signer": "conveyor#2711 delivery author",
-      "expires": "2027-03-15"
-    },
-    {
-      "surface": "analyse.design_tokens",
-      "disposition": "exempt",
-      "reason": "CSS design-token theme profile action delivered by conveyor#2711 F5; the walk has no theme-profile surface yet, follow-up grounding when one exists",
-      "signer": "conveyor#2711 delivery author",
-      "expires": "2027-03-15"
     }
   ]
 }
