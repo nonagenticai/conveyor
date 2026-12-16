@@ -219,7 +219,7 @@ async fn one_wav_per_scene_key_is_synthesised() {
                         "key": "B2",
                         "text": texts[1],
                         "seconds": 2.0,
-                        "voice": "af_heart",
+                        "voice": "aiden",
                         "speed": 1.0,
                         "language": "en-US",
                     },
@@ -246,7 +246,7 @@ async fn one_wav_per_scene_key_is_synthesised() {
             "request {index} carries the scene text"
         );
     }
-    assert_eq!(bodies[1]["voice"], json!("af_heart"));
+    assert_eq!(bodies[1]["voice"], json!("aiden"));
     assert_eq!(bodies[1]["speed"], json!(1.0));
     assert_eq!(bodies[1]["language"], json!("en-US"));
 
