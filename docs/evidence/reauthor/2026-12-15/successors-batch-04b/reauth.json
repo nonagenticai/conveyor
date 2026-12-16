@@ -1,0 +1,42 @@
+{
+  "buckets": {
+    "readyauthor": 9
+  },
+  "dry_run": false,
+  "failed": [],
+  "gate": "documents.publish",
+  "generated_at": "2026-12-15T18:41:00+00:00",
+  "items": [
+    {
+      "approval_id": "01a27b01-2d1d-706b-a6d6-074541742d31",
+      "authoring_artefact": "docs/evidence/reauthor/2026-12-15/authoring/successors/plan.json",
+      "body_sha256": "107592ab506125a93ebfe7ba9519192aabfc54a19851c128a55b32cd1b7e6904",
+      "bucket": "readyauthor",
+      "category": "architecture-artifact-instance",
+      "claim_id": "output:01a2024b-189b-74a4-ab47-d84fcb283a8d",
+      "decision": null,
+      "document_id": "01a27b00-110f-753d-8778-d9b7845a15ce",
+      "owner_member_id": "01a1efd4-c3e5-7b74-b32b-1b15683a8c4e",
+      "publish_requested_at": "2026-12-15T18:39:57.405075Z",
+      "published_at": null,
+      "published_version": null,
+      "request_version": 1,
+      "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+      "required_headings": [
+        "Metadata",
+        "Entries",
+        "Links",
+        "Document"
+      ],
+      "source_id": "01a2024b-189b-74a4-ab47-d84fcb283a8d",
+      "state": "in review: approval pending",
+      "title": "Principle derivation \u2014 benefits to principles - artifact document (2026-11-22)",
+      "version": 1
+    }
+  ],
+  "limit": 0,
+  "population": 1,
+  "schema": "reauthor-receipt/v2",
+  "skipped": [],
+  "tenant": "nonagentic"
+}

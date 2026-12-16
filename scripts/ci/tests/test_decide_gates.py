@@ -178,6 +178,26 @@ class DecideGatesTests(unittest.TestCase):
             with self.assertRaises(DG.Refusal):
                 DG.load_entries([v1], only)
 
+    def test_load_entries_deduplicates_approval_ids_across_receipts(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            first = pathlib.Path(tmp) / "first.json"
+            second = pathlib.Path(tmp) / "second.json"
+            for target, ids in ((first, ["a1"]), (second, ["a1", "a2"])):
+                target.write_text(
+                    json.dumps(
+                        {
+                            "schema": "reauthor-receipt/v2",
+                            "items": [
+                                {"source_id": f"s-{i}", "document_id": f"n-{i}", "approval_id": i}
+                                for i in ids
+                            ],
+                        }
+                    ),
+                    encoding="utf-8",
+                )
+            entries = DG.load_entries([first, second])
+            self.assertEqual([e["approval_id"] for e in entries], ["a1", "a2"])
+
     def test_self_test_passes(self) -> None:
         self.assertEqual(DG.self_test(), 0)
 
