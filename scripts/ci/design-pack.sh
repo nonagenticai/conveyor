@@ -352,6 +352,9 @@ DATA=(
   # #1780/#2242: a closure review carries NO open item (owner ruling 2026-12-11). The eleven
   # record-only closures are listed as reopen debt, not as closures; the list may only shrink.
   "bash scripts/ci/tests/closure_reviews.sh"
+  # #2237: every closure-reopen-debt scenario id is bound to its executed live receipt in the
+  # tree, so a cleaned closure review cannot outlive its proof.
+  "bash scripts/ci/tests/test_closure_live_receipts.sh"
   # #2592: the package-C shell gates were scripts nobody ran. They are standing CI checks now.
   "bash scripts/ci/tests/no_second_vector_store.sh"
   "bash scripts/ci/tests/seed_workflows.sh"

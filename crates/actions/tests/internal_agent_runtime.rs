@@ -483,7 +483,7 @@ async fn a_bound_run_generates_a_draft() {
             .expect("scope");
         let count = sqlx::query_scalar(
             "SELECT count(*) FROM document
-              WHERE tenant_id = $1 AND meta->>'generated' = 'true' AND meta->>'run_id' = $2",
+              WHERE tenant_id = $1 AND meta->>'generated' = 'true' AND meta->>'run_id' = $2::text",
         )
         .bind(seeded.tenant.as_uuid())
         .bind(run.to_string())
@@ -1997,7 +1997,7 @@ async fn the_live_run_executes_against_the_real_router_and_laya() {
     let drafts: i64 = scalar(
         &pg,
         seeded.tenant,
-        "SELECT count(*) FROM document WHERE tenant_id = $1 AND meta->>'run_id' = $2",
+        "SELECT count(*) FROM document WHERE tenant_id = $1 AND meta->>'run_id' = $2::text",
         run,
     )
     .await;
@@ -2090,7 +2090,7 @@ async fn the_live_model_executes_the_compiled_prompt() {
     let drafts: i64 = scalar(
         &pg,
         seeded.tenant,
-        "SELECT count(*) FROM document WHERE tenant_id = $1 AND meta->>'run_id' = $2",
+        "SELECT count(*) FROM document WHERE tenant_id = $1 AND meta->>'run_id' = $2::text",
         run,
     )
     .await;
