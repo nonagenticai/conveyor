@@ -281,9 +281,8 @@ class OutputProvenanceTests(unittest.TestCase):
         if enforced:
             self.assertEqual(problems, [])
         else:
-            # The shared pack provenance mechanism (#2857 / #2918) has not landed on this branch:
-            # every recorded commit is null until it backfills from the snapshot manifest. Every
-            # other provenance and body rule must already hold; the commit gap is the only one.
+            # The shared pack checker has not landed on this branch, but the fresh snapshot
+            # records commit provenance on every output. Every other rule must also hold.
             commit_only = [
                 problem
                 for problem in problems
@@ -292,7 +291,14 @@ class OutputProvenanceTests(unittest.TestCase):
             ]
             others = [problem for problem in problems if problem not in commit_only]
             self.assertEqual(others, [])
-            self.assertTrue(commit_only, "the shared commit-provenance gap is expected until #2918")
+            if commit_only:
+                self.assertEqual(len(commit_only), len(problems))
+            else:
+                self.assertEqual(problems, [])
+                self.assertTrue(
+                    all((row.get("provenance") or {}).get("commit") for row in rows),
+                    "the fresh snapshot records commit provenance on every T14 output",
+                )
 
         # The committed index and its pages agree.
         check = subprocess.run(
@@ -412,13 +418,17 @@ class StatusTruthTests(unittest.TestCase):
             f"status {row.get('status')!r} contradicts P1={p1_pass} P2={p2_pass} "
             f"gaps={gaps_recorded}",
         )
+        checks = {check.get("id"): check for check in receipt.get("checks", [])}
+        self.assertEqual(checks.get("T14-review", {}).get("result"), "pass")
         if not p1_pass:
             self.assertEqual(row.get("status"), "active")
             self.assertTrue(gaps_recorded)
             self.assertTrue(meta.get("reopen_cost"))
             self.assertTrue(meta.get("reopen_decision_ref"))
             failures = " ".join(receipt.get("failures") or [])
-            self.assertIn("T14-review", failures)
+            self.assertNotIn("T14-review", failures)
+            self.assertIn("std-safe-epic-t14:T14", failures)
+            self.assertIn("seed_live_drift:T14", failures)
 
 
 if __name__ == "__main__":

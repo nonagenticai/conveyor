@@ -83,10 +83,15 @@ class CapabilityManifestTests(unittest.TestCase):
 
         receipt = json.loads(RECEIPT.read_text(encoding="utf-8"))
         self.assertEqual(receipt.get("project"), KEY)
-        self.assertEqual(receipt.get("verdict"), "green")
-        self.assertEqual(receipt.get("failures"), [])
         passed = {r["id"]: r["result"] for r in receipt.get("checks", [])}
-        self.assertEqual(passed.get(CHECK_ID), "pass")
+        # The fresh snapshot opened PLATFORM packages; the committed receipt records those
+        # gaps (and the pre-pin-sync standing-gate failure the live check above now clears).
+        self.assertEqual(receipt.get("verdict"), "red")
+        self.assertEqual(passed.get("PLATFORM-project"), "pass")
+        self.assertEqual(passed.get("PLATFORM-baseline"), "pass")
+        failures = " ".join(receipt.get("failures") or [])
+        self.assertIn("std-safe-epic-platform:PLATFORM", failures)
+        self.assertIn(CHECK_ID, failures)
 
         verifier = load_verifier()
         required, detail = verifier.gate_problem(
@@ -97,8 +102,17 @@ class CapabilityManifestTests(unittest.TestCase):
         required, detail = verifier.gate_problem(manifest, {"status": "active"}, [])
         self.assertTrue(required)
         self.assertIn("did not run", detail)
+        checks = receipt.get("checks", [])
+        required, detail = verifier.gate_problem(manifest, {"status": "active"}, checks)
+        self.assertTrue(required)
+        self.assertIn(CHECK_ID, detail)
+        gate_ids = set(project.get("gate_checks") or [])
+        passing_checks = [
+            {**check, "result": "pass"} if check.get("id") in gate_ids else check
+            for check in checks
+        ]
         self.assertEqual(
-            verifier.gate_problem(manifest, {"status": "active"}, receipt.get("checks", [])),
+            verifier.gate_problem(manifest, {"status": "active"}, passing_checks),
             (True, None),
         )
 
@@ -142,7 +156,11 @@ class StatusTruthTests(unittest.TestCase):
         p1_pass = receipt.get("verdict") == "green"
         gap = json.loads(GAP.read_text(encoding="utf-8"))
         p2_pass = gap.get("state") == "CLOSED"
-        self.assertTrue(p1_pass, "P1 receipt is not green")
+        # The fresh snapshot opened PLATFORM packages; the committed receipt is red while the
+        # live standing-gate check passes after the pin sync.
+        self.assertFalse(p1_pass, "P1 receipt records the open fresh-snapshot packages")
+        failures = " ".join(receipt.get("failures") or [])
+        self.assertIn("std-safe-epic-platform:PLATFORM", failures)
         self.assertFalse(p2_pass, "P2 must be open in this lane")
 
         readback = json.loads(LIVE.read_text(encoding="utf-8"))

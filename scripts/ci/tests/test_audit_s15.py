@@ -343,12 +343,12 @@ class StatusTruthTests(unittest.TestCase):
             self.assertTrue(gaps_recorded)
             self.assertTrue(meta.get("reopen_cost"))
             self.assertTrue(meta.get("reopen_decision_ref"))
+            checks = {check.get("id"): check for check in receipt.get("checks", [])}
+            self.assertEqual(checks.get("S15-review", {}).get("result"), "pass")
             failures = " ".join(receipt.get("failures") or [])
-            self.assertIn("S15-review", failures)
-            self.assertIn("S15-capability-gate", {
-                check.get("id") for check in receipt.get("checks", [])
-                if check.get("result") == "pass"
-            })
+            self.assertNotIn("S15-review", failures)
+            self.assertIn("std-safe-epic-s15:S15", failures)
+            self.assertEqual(checks.get("S15-capability-gate", {}).get("result"), "pass")
 
 
 if __name__ == "__main__":

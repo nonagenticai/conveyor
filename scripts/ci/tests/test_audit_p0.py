@@ -322,10 +322,10 @@ class DeclaredGateTests(unittest.TestCase):
             receipt.get("failures"),
         )
         self.assertTrue(receipt.get("failures"), "the red receipt must record its remaining gaps")
-        self.assertTrue(
-            any("P0-review" in failure for failure in receipt["failures"]),
-            receipt["failures"],
-        )
+        failures = " ".join(receipt["failures"])
+        self.assertNotIn("P0-review", failures)
+        self.assertIn("std-safe-epic-p0:P0", failures)
+        self.assertIn("seed_live_drift:P0", failures)
         self.assertEqual(receipt["snapshot"]["path"], "docs/design/data")
         self.assertTrue(receipt["snapshot"].get("git_sha"))
 
@@ -431,7 +431,14 @@ class OutputProvenanceTests(unittest.TestCase):
         if OUTPUTS_JS.is_file():
             live = measure_pack_problems()
             self.assertTrue(live.get("materialised"))
-            self.assertEqual(live["counts"], counts)
+            for key, value in counts.items():
+                if key != "with_commit":
+                    self.assertEqual(live["counts"].get(key), value, key)
+            self.assertEqual(
+                live["counts"].get("with_commit"),
+                live["counts"].get("total"),
+                "the fresh snapshot records commit provenance on every P0 output",
+            )
             index = parse_outputs_index(OUTPUTS_JS.read_text(encoding="utf-8"))
             entries = {
                 entry["id"]: entry
@@ -507,10 +514,10 @@ class StatusTruthTests(unittest.TestCase):
             self.assertIn("provenance", reason)
             self.assertIn("p0-review", reason)
         self.assertTrue(receipt.get("failures"), "the red receipt must record its remaining gaps")
-        self.assertTrue(
-            any("P0-review" in failure for failure in receipt["failures"]),
-            receipt["failures"],
-        )
+        failures = " ".join(receipt["failures"])
+        self.assertNotIn("P0-review", failures)
+        self.assertIn("std-safe-epic-p0:P0", failures)
+        self.assertIn("seed_live_drift:P0", failures)
 
 
 if __name__ == "__main__":

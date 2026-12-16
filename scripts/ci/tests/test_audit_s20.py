@@ -325,13 +325,18 @@ class OutputProvenanceTests(unittest.TestCase):
         self.assertTrue(assertions.get("every_s20_output_page_exists"))
         self.assertTrue(assertions.get("no_placeholder_or_todo_marker"))
         self.assertEqual(assertions.get("problems"), [])
-        # Commit provenance: recorded, or the shared pack mechanism gap (#2918) is recorded.
+        # Commit provenance: the live pack must record it; evidence measured before the fresh
+        # snapshot honestly records the shared gap (#2918) on all rows.
         if missing_commits:
             self.assertFalse(assertions.get("every_s20_output_has_commit"))
             self.assertEqual(sorted(missing_commits), sorted(assertions["missing_commit_ids"]))
             self.assertIn("2918", json.dumps(measured.get("shared_gap") or {}))
-        else:
-            self.assertTrue(assertions.get("every_s20_output_has_commit"))
+        elif not assertions.get("every_s20_output_has_commit"):
+            self.assertEqual(
+                sorted(row["id"] for row in actual),
+                sorted(assertions.get("missing_commit_ids") or []),
+            )
+            self.assertIn("2918", json.dumps(measured.get("shared_gap") or {}))
 
         # The index and its pages agree.
         check = subprocess.run(
@@ -381,13 +386,17 @@ class StatusTruthTests(unittest.TestCase):
             f"status {row.get('status')!r} contradicts P1={p1_pass} P2={p2_pass} "
             f"gaps={gaps_recorded}",
         )
+        checks = {check.get("id"): check for check in receipt.get("checks", [])}
+        self.assertEqual(checks.get("S20-review", {}).get("result"), "pass")
+        self.assertEqual(checks.get("S20-artefact-standard", {}).get("result"), "pass")
         if not (p1_pass and p2_pass):
             self.assertEqual(row.get("status"), "active")
             self.assertTrue(gaps_recorded)
             self.assertTrue(meta.get("reopen_cost"))
             self.assertTrue(meta.get("reopen_decision_ref"))
             failures = " ".join(receipt.get("failures") or [])
-            self.assertIn("S20-review", failures)
+            self.assertNotIn("S20-review", failures)
+            self.assertIn("seed_live_drift:S20", failures)
 
 
 if __name__ == "__main__":

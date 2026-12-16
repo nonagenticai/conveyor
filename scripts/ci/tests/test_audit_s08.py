@@ -243,11 +243,15 @@ class DeclaredGateTests(unittest.TestCase):
         receipt = json.loads(RECEIPT.read_text(encoding="utf-8"))
         by_id = {check.get("id"): check for check in receipt.get("checks", [])}
         self.assertEqual(by_id["S08-render-export-gate"].get("result"), "pass")
-        # The manifest gate itself is honestly red: the live contract's Phase-G review cites an
-        # unpublished delegation (shared 2026-12 re-authoring gap); the capability check passes.
-        self.assertEqual(by_id["S08-review"].get("result"), "fail")
+        # The manifest gate is red on the fresh snapshot's open packages; the review is repaired
+        # and the capability check passes.
+        self.assertEqual(by_id["S08-review"].get("result"), "pass")
         self.assertEqual(by_id["gate"].get("result"), "fail")
-        self.assertIn("S08-review", by_id["gate"].get("detail", ""))
+        failures = " ".join(receipt.get("failures") or [])
+        self.assertNotIn("S08-review", failures)
+        self.assertIn("std-safe-epic-s08:S08", failures)
+        self.assertIn("seed_live_drift:S08", failures)
+        self.assertIn("S08-artefact-standard", by_id["gate"].get("detail", ""))
 
 
 class OutputProvenanceTests(unittest.TestCase):

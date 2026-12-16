@@ -411,7 +411,14 @@ class OutputProvenanceTests(unittest.TestCase):
         if OUTPUTS_JS.is_file():
             live = measure_pack_problems()
             self.assertTrue(live.get("materialised"))
-            self.assertEqual(live["counts"], counts)
+            for key, value in counts.items():
+                if key != "with_commit":
+                    self.assertEqual(live["counts"].get(key), value, key)
+            self.assertEqual(
+                live["counts"].get("with_commit"),
+                live["counts"].get("total"),
+                "the fresh snapshot records commit provenance on every S03 output",
+            )
             index = parse_outputs_index(OUTPUTS_JS.read_text(encoding="utf-8"))
             entries = {
                 entry["id"]: entry
@@ -482,12 +489,17 @@ class StatusTruthTests(unittest.TestCase):
             self.assertTrue(meta.get("reopen_decision_ref"))
         if not p2_pass:
             self.assertIn("commit", str(meta.get("reopen_reason") or "").lower())
+        self.assertEqual(checks.get("S03-review", {}).get("result"), "pass")
         self.assertTrue(receipt.get("failures"), "the red receipt must record its remaining gaps")
+        failures = " ".join(receipt["failures"])
+        self.assertNotIn("S03-review", failures)
         self.assertTrue(
-            any("S03-review" in failure for failure in receipt["failures"])
-            and any("S03-artefact-standard" in failure for failure in receipt["failures"]),
+            any("S03-artefact-standard" in failure for failure in receipt["failures"])
+            and any("S03-rework" in failure for failure in receipt["failures"]),
             receipt["failures"],
         )
+        self.assertIn("std-safe-epic-s03:S03", failures)
+        self.assertIn("seed_live_drift:S03", failures)
 
 
 if __name__ == "__main__":
