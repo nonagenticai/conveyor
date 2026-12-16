@@ -1,12 +1,20 @@
 #!/usr/bin/env bash
-# merge_proven.sh — acceptance for #2684 P1: the fail-closed merge-queue proof lookup.
+# merge_proven.sh — acceptance for #2684 P1 and #2829: the fail-closed merge-queue proof lookup,
+# which must prove every classic required context at the exact merged SHA, including the sibling
+# `web-gate` and `walk-gate` merge_group workflows and the `image`/`service-image` jobs.
 # @verify=ci-flow.push-proof.1
 # @verify=ci-flow.push-proof.2
+# @verify=MERGEPROOF.1
+# @verify=MERGEPROOF.2
+# @verify=MERGEPROOF.3
 set -euo pipefail
 ROOT="$(git rev-parse --show-toplevel)"
 cd "$ROOT"
 
-python3 scripts/ci/merge_proven.py --self-test >/dev/null
+if ! out=$(python3 -I scripts/ci/merge_proven.py --self-test 2>&1); then
+  echo "merge_proven --self-test failed: $out" >&2
+  exit 1
+fi
 tmp="$(mktemp -d "${TMPDIR:-/tmp}/merge-proven.XXXXXX")"
 trap 'rm -rf "$tmp"' EXIT
 
@@ -16,33 +24,94 @@ from pathlib import Path
 
 tmp = Path(sys.argv[1])
 sha = "a" * 40
-jobs = [
+other_sha = "b" * 40
+ci_jobs = [
     {"name": n, "conclusion": "success"}
     for n in ("checks", "policy", "secret-scan", "no-private-refs", "checks-fast",
-              "checks-merge", "design-pack", "design-precheck")
+              "checks-merge", "image", "service-image", "design-pack", "design-precheck")
 ] + [{"name": f"checks-shard ({i})", "conclusion": "success"} for i in range(1, 5)]
-green = {"id": 1, "head_sha": sha, "status": "completed", "conclusion": "success", "jobs": jobs}
-(tmp / "green.json").write_text(json.dumps(green))
-red = {**green, "conclusion": "failure"}
-(tmp / "red.json").write_text(json.dumps(red))
-other = {**green, "head_sha": "b" * 40}
-(tmp / "other.json").write_text(json.dumps(other))
-bad_fast = {**green, "jobs": [{**j, "conclusion": "failure"} if j["name"] == "checks-fast" else j
-                              for j in jobs]}
-(tmp / "badfast.json").write_text(json.dumps(bad_fast))
+green = {"id": 1, "head_sha": sha, "status": "completed", "conclusion": "success", "jobs": ci_jobs}
+web_green = {
+    "id": 2, "head_sha": sha, "status": "completed", "conclusion": "success",
+    "jobs": [{"name": "classify", "conclusion": "success"},
+             {"name": "web-gate", "conclusion": "success"}],
+}
+walk_green = {
+    "id": 3, "head_sha": sha, "status": "completed", "conclusion": "success",
+    "jobs": [{"name": "classify", "conclusion": "success"},
+             {"name": "walk-gate", "conclusion": "success"}],
+}
 
-def run(path):
-    cp = subprocess.run(
-        [sys.executable, "scripts/ci/merge_proven.py", "--run-json", str(path), "--sha", sha],
-        capture_output=True, text=True, check=False)
-    return cp.returncode, cp.stdout.strip()
+def write(name, data):
+    path = tmp / name
+    path.write_text(json.dumps(data))
+    return path
 
-rc, out = run(tmp / "green.json")
-assert rc == 0 and out == "true", (rc, out)
+def replace_job(run, job, conclusion):
+    return {**run, "jobs": [{**j, "conclusion": conclusion} if j["name"] == job else j
+                            for j in run["jobs"]]}
+
+green_path = write("green.json", green)
+web_green_path = write("web-green.json", web_green)
+walk_green_path = write("walk-green.json", walk_green)
+write("red.json", {**green, "conclusion": "failure"})
+write("other.json", {**green, "head_sha": other_sha})
+write("badfast.json", replace_job(green, "checks-fast", "failure"))
+write("badimage.json", replace_job(green, "image", "failure"))
+
+web_red_gate = write("web-red-gate.json", replace_job(web_green, "web-gate", "failure"))
+web_other_sha = write("web-other-sha.json", {**web_green, "head_sha": other_sha})
+web_failed_run = write(
+    "web-failed-run.json", {**web_green, "conclusion": "failure"})
+walk_red_gate = write("walk-red-gate.json", replace_job(walk_green, "walk-gate", "failure"))
+walk_other_sha = write("walk-other-sha.json", {**walk_green, "head_sha": other_sha})
+broken = write("broken.json", {})
+(tmp / "unreadable.json").write_text("{not json")
+
+def run(ci, web, walk, at=sha):
+    args = [sys.executable, "scripts/ci/merge_proven.py",
+            "--run-json", str(ci), "--sha", at]
+    if web is not None:
+        args += ["--web-run-json", str(web)]
+    if walk is not None:
+        args += ["--walk-run-json", str(walk)]
+    cp = subprocess.run(args, capture_output=True, text=True, check=False)
+    return cp.returncode, cp.stdout.strip(), cp.stderr.strip()
+
+# MERGEPROOF.2 — all nine required contexts green at the same SHA is proven.
+rc, out, err = run(green_path, web_green_path, walk_green_path)
+assert rc == 0 and out == "true", (rc, out, err)
 print("ok: ci-flow.push-proof.1 a green queue run at the SHA returns true")
+print("ok: MERGEPROOF.2 all nine required contexts green at the same SHA returns true")
 
-for path in ("red.json", "other.json", "badfast.json"):
-    rc, out = run(tmp / path)
-    assert rc == 0 and out == "false", (path, rc, out)
+# MERGEPROOF.1 — a red web-gate at the same SHA is not proven and names web-gate.
+rc, out, err = run(green_path, web_red_gate, walk_green_path)
+assert rc == 0 and out == "false" and "web-gate" in err, (rc, out, err)
+rc, out, err = run(green_path, web_green_path, walk_red_gate)
+assert rc == 0 and out == "false" and "walk-gate" in err, (rc, out, err)
+print("ok: MERGEPROOF.1 a red web-gate or walk-gate at the same SHA returns false and names it")
+
+# MERGEPROOF.3 — missing, other-SHA, red-run, red-ci or unreadable input fails closed.
+negative = [
+    ("red ci run conclusion", (tmp / "red.json", web_green_path, walk_green_path), 0),
+    ("ci run at another SHA", (tmp / "other.json", web_green_path, walk_green_path), 0),
+    ("red checks-fast", (tmp / "badfast.json", web_green_path, walk_green_path), 0),
+    ("red image", (tmp / "badimage.json", web_green_path, walk_green_path), 0),
+    ("missing web run", (green_path, None, walk_green_path), 0),
+    ("missing walk run", (green_path, web_green_path, None), 0),
+    ("web run at another SHA", (green_path, web_other_sha, walk_green_path), 0),
+    ("failed web run conclusion", (green_path, web_failed_run, walk_green_path), 0),
+    ("walk run at another SHA", (green_path, web_green_path, walk_other_sha), 0),
+    ("unreadable web run", (green_path, tmp / "unreadable.json", walk_green_path), 2),
+    ("missing ci run file", (tmp / "absent.json", web_green_path, walk_green_path), 2),
+]
+for label, (ci, web, walk), want_rc in negative:
+    rc, out, err = run(ci, web, walk)
+    assert rc == want_rc and out == "false", (label, rc, out, err)
+    if want_rc == 0 and web is None:
+        assert "web" in err, (label, err)
+    if want_rc == 0 and walk is None:
+        assert "walk" in err, (label, err)
 print("ok: ci-flow.push-proof.2 a red, wrong-SHA or missing-checks-fast run returns false")
+print("ok: MERGEPROOF.3 missing, other-SHA, red or unreadable required input returns false")
 PY

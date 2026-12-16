@@ -505,8 +505,10 @@ gh pr create --base main --head issue/N-<slug> \
 - **One validation per merged tree (#2684).** On a push to `main`, `classify` runs
   `scripts/ci/merge_proven.py` for that exact SHA (fail-closed: only a successful `merge_group`
   `ci` run at the SHA with `checks`/`checks-merge`/shards, `policy`, `secret-scan`,
-  `no-private-refs` and `checks-fast` green (skipped only on the generated-only queue path),
-  and `design-pack`/`design-precheck` green or path-skipped). `merge_proven=true` skips `checks-fast`, `policy`, `design-pack`,
+  `no-private-refs`, `checks-fast`, `image` and `service-image` green (skipped only on the
+  generated-only queue path where the job is path-skipped), `design-pack`/`design-precheck` green
+  or path-skipped, plus the same-SHA `merge_group` `web` and `walk` runs with their `web-gate`
+  and `walk-gate` jobs green — all nine classic required contexts). `merge_proven=true` skips `checks-fast`, `policy`, `design-pack`,
   `design-precheck`, `secret-scan` and `no-private-refs` on that push; `merge-verdict` remains
   the independent second opinion and `checks` names it. An unproven or direct push runs every
   gate; `lean-model` is never skipped by `merge_proven`. `checks-fast` also runs on
