@@ -205,9 +205,9 @@ use serde_json::{Value, json};
 /// and `site.verify` actions, conveyor#2652's `site.inventory_list|site.publish_page`, #2574's
 /// five internal blog actions, #2484's two external `analyse.vision` / `analyse.ocr` actions,
 /// #2433's twelve internal storyboard authoring actions, and #2435's two internal
-/// `analyse.brand_extract` / `analyse.icp` actions at the 2026-12-16 merge (with #2439's project lifecycle actions):
-/// **993 actions, 944 internal + 49 external**.
-const EXPECTED: [&str; 993] = [
+/// `analyse.brand_extract` / `analyse.icp` actions at the 2026-12-16 merge (with #2439's project lifecycle actions and #2417's runs lineage
+/// actions): **997 actions, 948 internal + 49 external**.
+const EXPECTED: [&str; 997] = [
     "actions.available",
     "actions.describe",
     "actions.list",
@@ -995,12 +995,16 @@ const EXPECTED: [&str; 993] = [
     "run.gate",
     "runbooks.list",
     "runbooks.mark",
+    "runs.ancestors",
     "runs.cancel",
+    "runs.checkpoints_edit",
+    "runs.checkpoints_get",
     "runs.create",
     "runs.finish",
     "runs.get",
     "runs.list",
     "runs.nudge",
+    "runs.restart_plan",
     "runs.start",
     "schedules.list",
     "schedules.upsert",
@@ -1372,9 +1376,9 @@ fn the_registry_is_exactly_the_declared_set() {
     // conveyor#2652's `site.inventory_list|site.publish_page`, #2574's five internal blog
     // actions, #2484's two external `analyse.vision` / `analyse.ocr` actions, #2433's twelve
     // internal storyboard authoring actions, and #2435's two internal `analyse.brand_extract` /
-    // `analyse.icp` actions and #2439's project lifecycle actions at the 2026-12-16 merge:
-    // 944 internal + 49 external = 993.
-    assert_eq!((internal, external), (944, 49));
+    // `analyse.icp` actions, #2439's project lifecycle actions and #2417's runs lineage actions
+    // at the 2026-12-16 merge: 948 internal + 49 external = 997.
+    assert_eq!((internal, external), (948, 49));
     println!(
         "registry: {} actions ({} internal, {} external), all consistent",
         registry.len(),

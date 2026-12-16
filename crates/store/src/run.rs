@@ -5,6 +5,7 @@
 //! asks the domain, then writes with the old status still in the `WHERE` — so a status that
 //! moved underneath cannot be overwritten even if the row lock were somehow lost.
 
+use std::collections::HashSet;
 use std::str::FromStr;
 
 use chrono::{DateTime, Utc};
@@ -2157,6 +2158,60 @@ pub async fn get_run_record_tx(
         .fetch_optional(&mut *conn)
         .await?;
     row.map(RunRecord::try_from).transpose()
+}
+
+/// The deepest ancestor walk `runs.ancestors` will follow. The run tree's own depth ceiling is
+/// 3, so a longer chain is only possible for adopted/imported rows; the cap bounds one read
+/// instead of letting a pathologically deep or cyclic parent pointer spin.
+const MAX_ANCESTORS: usize = 64;
+
+/// One run's parent pointer, `None` when the run is a root or absent in this tenant.
+async fn parent_run_id_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    id: Uuid,
+) -> Result<Option<Uuid>, sqlx::Error> {
+    let row: Option<(Option<Uuid>,)> =
+        sqlx::query_as("SELECT parent_run_id FROM run WHERE tenant_id = $1 AND id = $2")
+            .bind(tenant.as_uuid())
+            .bind(id)
+            .fetch_optional(&mut *conn)
+            .await?;
+    Ok(row.and_then(|(parent,)| parent))
+}
+
+/// One run's ancestor chain, nearest first (the immediate parent first, the root last), each
+/// ancestor in the same [`RunRecord`] projection `runs.get` reads.
+///
+/// `None` when `run_id` does not exist in this tenant: a foreign run id is a `not_found`,
+/// never an empty chain that reads like a root. The walk stops on a repeated id (a cycle) or
+/// after [`MAX_ANCESTORS`] hops.
+pub async fn list_run_ancestors_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    run_id: Uuid,
+) -> Result<Option<Vec<RunRecord>>, RunStoreError> {
+    if get_run_record_tx(&mut *conn, tenant, run_id)
+        .await?
+        .is_none()
+    {
+        return Ok(None);
+    }
+    let mut ancestors = Vec::new();
+    let mut seen = HashSet::new();
+    seen.insert(run_id);
+    let mut cursor = parent_run_id_tx(&mut *conn, tenant, run_id).await?;
+    while let Some(parent_id) = cursor {
+        if ancestors.len() >= MAX_ANCESTORS || !seen.insert(parent_id) {
+            break;
+        }
+        let Some(parent) = get_run_record_tx(&mut *conn, tenant, parent_id).await? else {
+            break;
+        };
+        cursor = parent_run_id_tx(&mut *conn, tenant, parent_id).await?;
+        ancestors.push(parent);
+    }
+    Ok(Some(ancestors))
 }
 
 /// The two run columns the queue's projection does not carry (0015): the process a run

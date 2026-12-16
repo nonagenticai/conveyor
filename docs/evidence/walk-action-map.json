@@ -2238,7 +2238,7 @@
     {
       "scenario": "apps/walk/features/portfolio.feature::/ mounts its destination",
       "step": "I click \".button\"",
-      "why": "the shell palette lists every served action from GET /api/actions and opens its schema sheet; this step opens the palette, including the narration/audiobook actions and the three site tools with no dedicated destination sheet yet",
+      "why": "the shell palette lists every served action from GET /api/actions and opens its schema sheet; this step opens the palette, including the narration/audiobook actions, the three site tools and the four runs lineage tools with no dedicated destination sheet yet",
       "actions": [
         "audiobook.direction",
         "audiobook.reroll",
@@ -2246,6 +2246,10 @@
         "narration.phrases_list",
         "narration.pronunciation_accept",
         "narration.pronunciation_propose",
+        "runs.ancestors",
+        "runs.checkpoints_edit",
+        "runs.checkpoints_get",
+        "runs.restart_plan",
         "site.plan",
         "site.publish",
         "site.verify"

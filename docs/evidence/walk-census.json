@@ -11,14 +11,14 @@
   },
   "counts": {
     "routes": 71,
-    "actions": 993,
-    "attrs": 936,
+    "actions": 997,
+    "attrs": 940,
     "manual": 57
   },
   "provenance": {
     "app_sha256": "7064fb820490de5aefb9da0155acdca70ffa19fb0efb00146bd0724504722549",
-    "actions_sha256": "1c6b27645b0ccbe184fc72f9933a4359d60e8b920aa3284fe9ff0a53ef9e1deb",
-    "actions_json_sha256": "9d12fa3a0d1da09938ec8570b7e9e66304ad0376ab48902888aa19b8fc52435d",
+    "actions_sha256": "d1a389f231f048304f6a376409043b711d61ea2d1f8a863d3b35fadefccca403",
+    "actions_json_sha256": "e7cc02158c4fdc9e2be4e8cfe53762edf16561b1442c6460623861e06d63eb30",
     "scope_map_entries": 83
   },
   "routes": [
@@ -12437,6 +12437,21 @@
       "status": "absent"
     },
     {
+      "name": "runs.ancestors",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "read",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
+      "timeout_ms": 30000,
+      "scopes": [
+        "runs:read"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
       "name": "runs.cancel",
       "source": "attr",
       "kind": "internal",
@@ -12447,6 +12462,36 @@
       "timeout_ms": 30000,
       "scopes": [
         "runs:write"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "runs.checkpoints_edit",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "write",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": false,
+      "timeout_ms": 30000,
+      "scopes": [
+        "runs:write"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "runs.checkpoints_get",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "read",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
+      "timeout_ms": 30000,
+      "scopes": [
+        "runs:read"
       ],
       "metadata_complete": true,
       "status": "absent"
@@ -12522,6 +12567,21 @@
       "timeout_ms": 30000,
       "scopes": [
         "runs:write"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "runs.restart_plan",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "read",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
+      "timeout_ms": 30000,
+      "scopes": [
+        "runs:read"
       ],
       "metadata_complete": true,
       "status": "absent"

@@ -802,6 +802,10 @@ mod tests {
                 // conveyor#2439: child-project ordering and project deliverables
                 // (0188_project_lifecycle.sql).
                 (188, "project lifecycle".to_owned()),
+                // conveyor#2417: the run trace's checkpoint version — `runs.checkpoints.edit`
+                // addresses a `run_step` row's recorded output with `If-Match`
+                // (0189_run_step_version.sql).
+                (189, "run step version".to_owned()),
             ],
             "the embedded migration set is {embedded:?}; a wrong sqlx::migrate! path or a \
              file outside the set changes it"
