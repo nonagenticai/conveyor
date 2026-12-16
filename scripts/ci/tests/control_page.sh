@@ -21,6 +21,8 @@
 #                      claim and one with an open PR are not: control_snapshot.py --self-test.
 #   @verify=WIPSURF.2  the page shows the stale count and badges each stale claim:
 #                      check-v2.cjs (#control-wip's "Stale claims (7 d, no PR)", "stale 8 d").
+#   @verify=CISCRIPT.7  a queued or in-progress rerun supersedes an older completed run:
+#                       control_snapshot.py --self-test (latest_by_name id ordering).
 #
 # Run: bash scripts/ci/tests/control_page.sh                 # pure checks, no browser
 #      bash scripts/ci/tests/control_page.sh --with-browser  # also the rendered surfaces
@@ -28,6 +30,7 @@ set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
 
 python3 -I scripts/ci/control_snapshot.py --self-test
+echo "ok: CISCRIPT.7 a queued or in-progress rerun supersedes an older completed check run"
 node docs/design/scripts/check-outputs.cjs --self-test
 node docs/design/scripts/check-outputs.cjs
 

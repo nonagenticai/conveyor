@@ -365,6 +365,15 @@ pub fn validate_evidence(step: Step, evidence: &Value) -> Result<(), EvidenceErr
                 )));
             }
             non_empty(evidence, "serving_digest")?;
+            // #2310 Design A: the closure re-observes the public digest route recorded here. A
+            // live_verify row without a usable check_url can never close, so the step refuses it
+            // at record time rather than producing the uncloseable shape the issue measured.
+            let check_url = non_empty(evidence, "check_url")?;
+            if !(check_url.starts_with("http://") || check_url.starts_with("https://")) {
+                return Err(EvidenceError(
+                    "`check_url` must be an http(s) URL".to_owned(),
+                ));
+            }
             non_empty(evidence, "acceptance_command")?;
             if integer(evidence, "acceptance_exit")? != 0 {
                 return Err(EvidenceError(
@@ -628,6 +637,7 @@ mod tests {
                 &json!({
                     "health_status": 200,
                     "serving_digest": "sha256:abc",
+                    "check_url": "https://conveyor.example/health",
                     "acceptance_command": "curl -fsS $BASE/health",
                     "acceptance_exit": 0,
                 })
@@ -638,8 +648,22 @@ mod tests {
             validate_evidence(
                 Step::LiveVerify,
                 &json!({
+                    "health_status": 200,
+                    "serving_digest": "sha256:abc",
+                    "acceptance_command": "curl -fsS $BASE/health",
+                    "acceptance_exit": 0,
+                })
+            )
+            .is_err(),
+            "a live check with no check_url cannot be re-observed (#2310 Design A)"
+        );
+        assert!(
+            validate_evidence(
+                Step::LiveVerify,
+                &json!({
                     "health_status": 503,
                     "serving_digest": "sha256:abc",
+                    "check_url": "https://conveyor.example/health",
                     "acceptance_command": "curl -fsS $BASE/health",
                     "acceptance_exit": 0,
                 })
