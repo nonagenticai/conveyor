@@ -1,0 +1,153 @@
+{
+  "command": "python3 scripts/programme-record.py --check --action projects.get --input '{\"id\":\"01a1d039-0d26-7573-9b0c-e0f60af92003\"}' --quiet",
+  "decision": "status closed is correct: P1 and P2 both pass after the governed Phase-G review repair, so no projects.reopen or projects.close write was needed",
+  "issue": 2862,
+  "live_writes": [
+    {
+      "action": "architecture.reviews_record (same contract, refused 409 one review per contract)",
+      "evidence": "docs/evidence/rework/S00/reviews-record-same-contract.err"
+    },
+    {
+      "action": "architecture.contracts_request",
+      "evidence": "docs/evidence/rework/S00/reissue-contract-request.json",
+      "result": "01a27fb9-5d31-7e34-a5c1-9d0e1266a0f9"
+    },
+    {
+      "action": "architecture.board_decide",
+      "evidence": "docs/evidence/rework/S00/reissue-board-decide.json",
+      "result": "01a27fb9-9492-71cf-943b-b4166bb8caa1"
+    },
+    {
+      "action": "architecture.contracts_approve",
+      "evidence": "docs/evidence/rework/S00/reissue-contract-approve.json",
+      "result": "01a27fb9-5d31-7e34-a5c1-9d0e1266a0f9 live v2"
+    },
+    {
+      "action": "architecture.reviews_record",
+      "evidence": "docs/evidence/rework/S00/reissue-review-record.json",
+      "result": "01a27fb9-da4b-7266-a96d-e5bb607470cd compliant"
+    }
+  ],
+  "measured": {
+    "P1_verify_project": "green (docs/evidence/rework/S00.json, 16 checks, 0 failures)",
+    "P2_output_provenance": "pass (docs/evidence/rework/S00/output-provenance.json, 38 outputs, 0 problems after the shared manifest-git-sha normalization)",
+    "P3_live_row": "status=closed version=16"
+  },
+  "project": "S00",
+  "project_id": "01a1d039-0d26-7573-9b0c-e0f60af92003",
+  "project_row": {
+    "description": "Plan: docs/plans/slices/S00-usage-inventory.md",
+    "id": "01a1d039-0d26-7573-9b0c-e0f60af92003",
+    "key": "S00",
+    "meta": {
+      "adm_phase": "G",
+      "close_reason": "the retrospective rework of tranche 0 (#526)",
+      "closure_outputs": [
+        "closure-review"
+      ],
+      "decision_record": {
+        "alternatives": [
+          "reopen — the retrospective MSP/TOGAF/SAFe rework of tranche 0 (#526)",
+          "viability verdict — rework"
+        ],
+        "close_reason": "the retrospective rework of tranche 0 (#526)",
+        "evidence": [
+          {
+            "approved_at": "2026-12-03T17:31:21.977114+00:00",
+            "contract_kind": "statement_of_architecture_work",
+            "id": "01a23cf5-a03d-759a-b91f-cb8bd2abf1ec",
+            "kind": "contract",
+            "status": "live",
+            "title": "Statement of Architecture Work — S00 (retrospective, 2026-11-21)"
+          },
+          {
+            "approved_at": "2026-12-04T05:41:40.572455+00:00",
+            "contract_kind": "statement_of_intent",
+            "id": "01a23f92-82ce-70e8-a0fb-97473969e789",
+            "kind": "contract",
+            "status": "live",
+            "title": "Statement of Intent — S00"
+          },
+          {
+            "approved_at": "2026-12-03T17:30:47.096085+00:00",
+            "contract_kind": "delivery_contract",
+            "id": "01a23cf5-4f03-7353-919f-c40666d0f5c2",
+            "kind": "contract",
+            "status": "live",
+            "title": "Delivery contract — S00 usage inventory (retrospective, 2026-11-26)"
+          },
+          {
+            "id": "01a22779-2c40-7d2b-a4ae-c860bb5e8472",
+            "kind": "compliance_review",
+            "level": "compliant",
+            "outcome": null,
+            "reviewed_at": "2026-11-29T13:23:02.329695+00:00"
+          },
+          {
+            "id": "01a1ff3a-6a97-7c12-841c-1c4f803cffb6",
+            "kind": "compliance_review",
+            "level": "compliant",
+            "outcome": null,
+            "reviewed_at": "2026-11-21T17:49:40.576704+00:00"
+          },
+          {
+            "category": "evidence",
+            "id": "01a1e686-9769-7793-93fb-d9fcee2f578d",
+            "kind": "document",
+            "title": "Evidence — S00 Usage inventory → parity/parity.yaml"
+          }
+        ],
+        "reopen_reason": "the retrospective MSP/TOGAF/SAFe rework of tranche 0 (#526)",
+        "schema": "project-decision-record/1",
+        "source": "composed from the live record by scripts/seed-project-decisions.py (issue #1468): the project row, its architecture contracts, its Phase-G compliance reviews and its published closure output",
+        "summary": "S00 (Usage inventory → parity/parity.yaml) is closed. The recorded close reason: the retrospective rework of tranche 0 (#526) The delivery was contracted in `01a23cf5-a03d-759a-b91f-cb8bd2abf1ec`, `01a23f92-82ce-70e8-a0fb-97473969e789`, `01a23cf5-4f03-7353-919f-c40666d0f5c2`; Phase-G review(s): `01a22779-2c40-7d2b-a4ae-c860bb5e8472` (compliant), `01a1ff3a-6a97-7c12-841c-1c4f803cffb6` (compliant).",
+        "viability": "rework"
+      },
+      "depends_on": [],
+      "expected_outputs": [
+        "project-brief",
+        "evidence",
+        "inception-analysis",
+        "architecture-analysis",
+        "architecture-design",
+        "architecture-artifact",
+        "statement-of-architecture-work",
+        "delivery-contract",
+        "compliance-review",
+        "project-wbs",
+        "project-baseline",
+        "project-registers",
+        "change-control",
+        "user-stories",
+        "acceptance-criteria",
+        "definition-of-ready",
+        "definition-of-done"
+      ],
+      "issues": [],
+      "measured_status": "built",
+      "plan": "docs/plans/slices/S00-usage-inventory.md",
+      "plan_status": "planned",
+      "reopen_decision_ref": "01a1ff1f-e4ba-72dc-9c1a-13049933cf14",
+      "reopen_reason": "the retrospective MSP/TOGAF/SAFe rework of tranche 0 (#526)",
+      "reopened_at": "2026-11-29T13:19:47.373646+00:00",
+      "status_source": "github issue state > measured coverage > plan frontmatter",
+      "track": "v1",
+      "tranche": 0,
+      "viability": "rework"
+    },
+    "name": "Usage inventory → parity/parity.yaml",
+    "owner_user_id": null,
+    "phase_code": null,
+    "portfolio_id": "01a2377d-6a8b-7035-a6e1-2ffd1524c337",
+    "programme_id": "01a1d039-0d24-7d16-ae52-4841e96ccfac",
+    "project_type_code": "it",
+    "repo_url": "https://github.com/nonagenticai/conveyor",
+    "status": "closed",
+    "version": 16
+  },
+  "read_at": "2026-12-16T16:48:10.114420+00:00",
+  "rule": "closed only when P1 and P2 pass; otherwise reopened or held open with remaining gaps recorded",
+  "schema": "s00-status-readback/v1",
+  "status": "closed",
+  "version": 16
+}

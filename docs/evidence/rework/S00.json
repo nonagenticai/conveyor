@@ -2,7 +2,7 @@
   "checks": [
     {
       "check": "project",
-      "description": "S00 is closed",
+      "description": "S00's live project row is recorded; it is closed only when the measured acceptance is green",
       "detail": "project S00 is closed",
       "id": "S00-project",
       "kind": "snapshot",
@@ -43,7 +43,7 @@
     {
       "check": "contract",
       "description": "a live board-approved delivery contract exists",
-      "detail": "contract 01a23cf5-4f03-7353-919f-c40666d0f5c2 approved by board decision 01a23cf5-5ee8-7080-910e-e0960e4ff9a7 about this contract; approver 01a1e8a7-8b23-76a9-9114-aafb95f7a545 distinct from requester 01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+      "detail": "contract 01a27fb9-5d31-7e34-a5c1-9d0e1266a0f9 approved by board decision 01a27fb9-9492-71cf-943b-b4166bb8caa1 about this contract; approver 01a1e8a7-8b23-76a9-9114-aafb95f7a545 distinct from requester 01a1cf1e-09dd-7580-99cc-de395f3e86cc",
       "id": "S00-contract",
       "kind": "snapshot",
       "result": "pass",
@@ -52,7 +52,7 @@
     {
       "check": "review",
       "description": "the Phase-G review cites a published standing delegation",
-      "detail": "review 01a2420e-0112-706d-b2ed-a97615ea1212 (compliant) of the live contract cites the published delegation 01a1fb9f-ac2d-732d-b274-1079be3dd2b3",
+      "detail": "review 01a27fb9-da4b-7266-a96d-e5bb607470cd (compliant) of the live contract cites the published delegation 01a2757d-b30b-7256-990c-b6bed029befa",
       "id": "S00-review",
       "kind": "snapshot",
       "result": "pass",
@@ -132,8 +132,21 @@
     },
     {
       "check": null,
+      "command": "python3 -I scripts/check-s00-parity-gate.py",
+      "description": "the named checks discharge the declared gate clause by clause: the A\u2013D artefacts, the closure review and the declared outputs exist; the project re-closes through the one gate",
+      "detail": "exit 0",
+      "exit": 0,
+      "id": "S00-parity-gate",
+      "kind": "command",
+      "result": "pass",
+      "severity": "P0",
+      "stderr": "",
+      "stdout": "check-s00-parity-gate: PASS project=S00 phases={'a': 4, 'b': 1, 'c': 1, 'd': 1} closure_reviews=01a26648-a010-7711-8d9a-e533b85b15f8,01a275a9-f0c1-770e-9ac3-ecdc8a489491 outputs=38 gate=01a2277b-a241-7af3-8f2f-ae4caa204949\n"
+    },
+    {
+      "check": null,
       "description": "the declared gate is discharged by executable checks",
-      "detail": "gate discharged by executable checks: S00-project, S00-baseline, S00-charter, S00-closure-outputs, S00-contract, S00-review, S00-closure-gate, S00-waivers, S00-pi-cadence, S00-wsjf, S00-demo-credits, S00-product, S00-artefact-standard, S00-rework",
+      "detail": "gate discharged by executable checks: S00-project, S00-baseline, S00-charter, S00-closure-outputs, S00-contract, S00-review, S00-closure-gate, S00-waivers, S00-pi-cadence, S00-wsjf, S00-demo-credits, S00-product, S00-artefact-standard, S00-rework, S00-parity-gate",
       "id": "gate",
       "kind": "manifest",
       "result": "pass",
@@ -142,16 +155,16 @@
   ],
   "failures": [],
   "gate": "The A\u2013D artefacts, the closure review and the declared outputs exist; the project re-closes through the one gate.",
-  "generated_at": "2026-12-14T20:36:57.232900+00:00",
+  "generated_at": "2026-12-16T16:51:00.336296+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/S00.toml",
   "name": "Usage inventory \u2192 parity/parity.yaml",
   "project": "S00",
   "schema": "project-acceptance/v1",
   "snapshot": {
-    "generated_at": "2026-12-13T12:36:18.572809+00:00",
-    "git_sha": "0e64230ebca73fadd29aa4f7a7ec4583da5a451c",
-    "path": "retained-snapshot/0e64230ebca73fadd29aa4f7a7ec4583da5a451c"
+    "generated_at": "2026-12-16T14:38:59.448137+00:00",
+    "git_sha": "5a1b6912f2bfc93a5f91ec694481e0dadc8b1a64",
+    "path": "docs/design/data"
   },
   "verdict": "green",
   "warnings": []
