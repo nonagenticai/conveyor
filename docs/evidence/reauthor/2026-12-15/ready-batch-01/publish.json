@@ -1,0 +1,68 @@
+{
+  "actor_id": "01a1efd4-c3e5-7b74-b32b-1b15683a8c4e",
+  "dry_run": false,
+  "failed": [],
+  "generated_at": "2026-12-15T18:29:52+00:00",
+  "items": [
+    {
+      "approval_id": "01a27af6-e8a4-7b94-9da4-0bdeb1765fd3",
+      "authoring_artefact": "/tmp/reauthor-2414/worklist/ids-readyauthor.txt",
+      "decision": "approved",
+      "document_id": "01a27af6-cab5-745c-bb7d-a94bac975291",
+      "gate": "01a27af6-e8a4-7b94-9da4-0bdeb1765fd3",
+      "owner_member_id": "01a1efd4-c3e5-7b74-b32b-1b15683a8c4e",
+      "published_at": "2026-12-15T18:29:57.163592Z",
+      "published_version": 1,
+      "source": {
+        "source_published_at": null,
+        "source_version": 1,
+        "unpublished": true
+      },
+      "source_id": "01a27955-12d1-739e-a0cb-12ec4b80819b",
+      "state": "published",
+      "version": 1
+    },
+    {
+      "approval_id": "01a27af6-e8a6-7aa4-a42e-01ce768fcc8b",
+      "authoring_artefact": "/tmp/reauthor-2414/worklist/ids-readyauthor.txt",
+      "decision": "approved",
+      "document_id": "01a27af6-caef-705f-b649-3880a9773e9c",
+      "gate": "01a27af6-e8a6-7aa4-a42e-01ce768fcc8b",
+      "owner_member_id": "01a1efd4-c3e5-7b74-b32b-1b15683a8c4e",
+      "published_at": "2026-12-15T18:30:10.949739Z",
+      "published_version": 1,
+      "source": {
+        "source_published_at": null,
+        "source_version": 1,
+        "unpublished": true
+      },
+      "source_id": "01a27957-5356-7671-a755-269a53f65193",
+      "state": "published",
+      "version": 1
+    },
+    {
+      "approval_id": "01a27af6-e83e-7bf4-8518-cb5f05c95fe7",
+      "authoring_artefact": "/tmp/reauthor-2414/worklist/ids-readyauthor.txt",
+      "decision": "approved",
+      "document_id": "01a27af6-cb61-72ca-8652-f055097f9fdd",
+      "gate": "01a27af6-e83e-7bf4-8518-cb5f05c95fe7",
+      "owner_member_id": "01a1efd4-c3e5-7b74-b32b-1b15683a8c4e",
+      "published_at": "2026-12-15T18:30:24.892584Z",
+      "published_version": 1,
+      "source": {
+        "source_published_at": null,
+        "source_version": 1,
+        "unpublished": true
+      },
+      "source_id": "01a27957-5a37-766a-9872-ba947130ed92",
+      "state": "published",
+      "version": 1
+    }
+  ],
+  "population": 3,
+  "routed": [],
+  "schema": "reauth-publish-receipt/v2",
+  "skipped": [],
+  "tenant": "nonagentic",
+  "worklist_dir": "docs/evidence/reauthor/2026-12-15/worklist"
+}

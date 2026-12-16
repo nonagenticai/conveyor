@@ -1,0 +1,101 @@
+[
+  {
+    "authoring_artefact": "docs/evidence/reauthor/2026-12-15/authoring/successors/plan.json",
+    "body_file": "docs/evidence/reauthor/2026-12-15/authoring/successors/01a2020c-684b-7277-b45f-e20c5377ed2b.md",
+    "category": "architecture-artifact-instance",
+    "owner_member_id": "01a1efd4-c3e5-7b74-b32b-1b15683a8c4e",
+    "project_id": "01a1d039-0d28-743b-86c7-0d0698ed69c1",
+    "rationale": "category null/uncategorised; legacy artifact-document mirror with Metadata/Entries only. Re-authored as architecture-artifact-instance preserving the live Metadata and Entries verbatim and adding grounded Links and Document sections citing the S03 index 01a2758c-7f9c-70d2-8fa9-95906c9fab95, the S03 contracts 01a20061-bd73-7a89-b08c-bd8b867eb061 and 01a20063-3a7d-7e67-a437-2e0884f6c46a, the S03 slice plan docs/plans/slices/S03-domain-schema.md and docs/plans/02-DATA-ARCHITECTURE.md \u00a72.3\u2013\u00a72.4, and the approved S03 artefact rows in the live record (this document is the document_id of approved row 01a2020c-5529-792e-adaa-993d63595ce9, version 3, phase a, plateau psa). No PROVEN text architecture-artifact-instance successor for this artefact exists in the live outputs index.",
+    "source_id": "01a2020c-684b-7277-b45f-e20c5377ed2b",
+    "title": "Driver/Goal/Objective Catalog \u2014 S03 Domain and schema (Phase A) - artifact document (2026-11-22)",
+    "unit": "S03"
+  },
+  {
+    "authoring_artefact": "docs/evidence/reauthor/2026-12-15/authoring/successors/plan.json",
+    "body_file": "docs/evidence/reauthor/2026-12-15/authoring/successors/01a20210-cab7-71e6-b75b-552aa081715f.md",
+    "category": "architecture-artifact-instance",
+    "owner_member_id": "01a1efd4-c3e5-7b74-b32b-1b15683a8c4e",
+    "project_id": "01a1d039-0d28-743b-86c7-0d0698ed69c1",
+    "rationale": "category null/uncategorised; legacy artifact-document mirror with Metadata/Entries only. Re-authored as architecture-artifact-instance preserving Metadata and Entries verbatim and adding Links and Document sections citing the S03 index 01a2758c-7f9c-70d2-8fa9-95906c9fab95, the DGO catalog, the approved S03 artefacts, the S03 contracts and the slice plan; this document is the document_id of approved row 01a20210-ba6d-7f89-9b0a-93932ef5da7b (version 3, phase a, plateau psa). No PROVEN text architecture-artifact-instance successor exists in the live outputs index.",
+    "source_id": "01a20210-cab7-71e6-b75b-552aa081715f",
+    "title": "Requirements Catalog \u2014 S03 Domain and schema (Phase A) - artifact document (2026-11-22)",
+    "unit": "S03"
+  },
+  {
+    "authoring_artefact": "docs/evidence/reauthor/2026-12-15/authoring/successors/plan.json",
+    "body_file": "docs/evidence/reauthor/2026-12-15/authoring/successors/01a20234-fa24-7704-af4d-93d6058c8a3a.md",
+    "category": "architecture-artifact-instance",
+    "owner_member_id": "01a1efd4-c3e5-7b74-b32b-1b15683a8c4e",
+    "project_id": "01a1d039-0d28-743b-86c7-0d0698ed69c1",
+    "rationale": "category null/uncategorised; legacy artifact-document mirror with Metadata/Entries only. Re-authored as architecture-artifact-instance preserving Metadata and Entries verbatim and adding Links and Document sections grounded in S03 architecture index 01a2758c-7f9c-70d2-8fa9-95906c9fab95, the S03 contracts, the slice plan and the approved S03 artefacts; this document is the document_id of approved artefact row 01a20234-e932-7304-b0da-0628466300fe (matrix, version 3, phase a, plateau psa). No PROVEN text architecture-artifact-instance successor exists in the live outputs index.",
+    "source_id": "01a20234-fa24-7704-af4d-93d6058c8a3a",
+    "title": "Stakeholder Map \u2014 S03 Domain and schema (Phase A) - artifact document (2026-11-22)",
+    "unit": "S03"
+  },
+  {
+    "authoring_artefact": "docs/evidence/reauthor/2026-12-15/authoring/successors/plan.json",
+    "body_file": "docs/evidence/reauthor/2026-12-15/authoring/successors/01a20243-56a8-7605-ba48-01048b685c61.md",
+    "category": "architecture-artifact-instance",
+    "owner_member_id": "01a1efd4-c3e5-7b74-b32b-1b15683a8c4e",
+    "project_id": "01a1d039-0d28-743b-86c7-0d0698ed69c1",
+    "rationale": "category null/uncategorised; legacy artifact-document mirror with Metadata/Entries only. Re-authored as architecture-artifact-instance preserving Metadata and Entries verbatim and adding Links and Document sections grounded in the S03 index 01a2758c-7f9c-70d2-8fa9-95906c9fab95, docs/plans/02-DATA-ARCHITECTURE.md \u00a72.3\u2013\u00a72.4, migrations/0002_domain.sql and the approved S03 artefacts; this document is the document_id of approved artefact row 01a20243-4b8e-743d-bd3a-9e62015f32fe (catalog, version 3, phase c, plateau hld). No PROVEN text architecture-artifact-instance successor exists in the live outputs index.",
+    "source_id": "01a20243-56a8-7605-ba48-01048b685c61",
+    "title": "Data Entity/Data Component Catalog \u2014 S03 Domain and schema (Phase C) - artifact document (2026-11-22)",
+    "unit": "S03"
+  },
+  {
+    "authoring_artefact": "docs/evidence/reauthor/2026-12-15/authoring/successors/plan.json",
+    "body_file": "docs/evidence/reauthor/2026-12-15/authoring/successors/01a20247-2027-71af-a747-b86ecca63e79.md",
+    "category": "architecture-artifact-instance",
+    "owner_member_id": "01a1efd4-c3e5-7b74-b32b-1b15683a8c4e",
+    "project_id": "01a1d039-0d28-743b-86c7-0d0698ed69c1",
+    "rationale": "category null/uncategorised; legacy artifact-document mirror with Metadata/Entries only. Re-authored as architecture-artifact-instance preserving Metadata and Entries verbatim and adding Links and Document sections grounded in the S03 index 01a2758c-7f9c-70d2-8fa9-95906c9fab95, the S03 slice plan, the data architecture \u00a71 and the approved S03 artefacts; this document is the document_id of approved artefact row 01a20247-100c-7dae-ae0b-449bd57b13da (catalog, version 3, phase d, plateau hld). No PROVEN text architecture-artifact-instance successor exists in the live outputs index.",
+    "source_id": "01a20247-2027-71af-a747-b86ecca63e79",
+    "title": "Technology Standards Catalog \u2014 S03 Domain and schema (Phase D) - artifact document (2026-11-22)",
+    "unit": "S03"
+  },
+  {
+    "authoring_artefact": "docs/evidence/reauthor/2026-12-15/authoring/successors/plan.json",
+    "body_file": "docs/evidence/reauthor/2026-12-15/authoring/successors/01a2024b-189b-74a4-ab47-d84fcb283a8d.md",
+    "category": "architecture-artifact-instance",
+    "owner_member_id": "01a1efd4-c3e5-7b74-b32b-1b15683a8c4e",
+    "project_id": "01a1d039-0d39-79ce-84b6-1173b94bc67f",
+    "rationale": "category null/uncategorised; legacy artifact-document mirror (Metadata/Entries, kind diagram) of the PLATFORM preliminary principle-derivation diagram. No PROVEN PLATFORM successor exists in the live outputs index (the GEMBA-WALK and P0 principle-derivation SVGs belong to their own projects and are not PLATFORM successors). Re-authored as architecture-artifact-instance preserving the live Metadata and Entries verbatim and adding Links (PF-1 approved artefact 01a26a20-e88e-71d6-87b4-8aaacace8015 and its document 01a2757c-9199-7578-9358-31365340f499; PLATFORM approved Benefits diagram 01a2327b-213a-7d3f-acbb-fb758e52c57a, Solution concept 01a23289-1195-7f43-aa07-5ef0d474a859 and Business capability map 01a23289-bc23-7838-8570-3ac98b6ee638) and Document sections.",
+    "source_id": "01a2024b-189b-74a4-ab47-d84fcb283a8d",
+    "title": "Principle derivation \u2014 benefits to principles - artifact document (2026-11-22)",
+    "unit": "programme"
+  },
+  {
+    "authoring_artefact": "docs/evidence/reauthor/2026-12-15/authoring/successors/plan.json",
+    "body_file": "docs/evidence/reauthor/2026-12-15/authoring/successors/01a2024b-6fec-76e7-9b7d-4c8f89fcead8.md",
+    "category": "architecture-artifact-instance",
+    "owner_member_id": "01a1efd4-c3e5-7b74-b32b-1b15683a8c4e",
+    "project_id": "01a1d039-0d39-79ce-84b6-1173b94bc67f",
+    "rationale": "category null/uncategorised; legacy artifact-document mirror (Metadata/Entries, kind diagram) of the PLATFORM preliminary principle-realization diagram. No PROVEN PLATFORM successor exists in the live outputs index (the P0 and GEMBA-WALK rendered SVGs are other projects, not PLATFORM successors). Re-authored as architecture-artifact-instance preserving the live Metadata and Entries verbatim and adding Links (the approved PF-1 artefact 01a26a20-e88e-71d6-87b4-8aaacace8015 and its document 01a2757c-9199-7578-9358-31365340f499, plus the code and gate evidence paths named per principle) and Document sections.",
+    "source_id": "01a2024b-6fec-76e7-9b7d-4c8f89fcead8",
+    "title": "Principle realization \u2014 principles to the code and gates that enforce them - artifact document (2026-11-22)",
+    "unit": "programme"
+  },
+  {
+    "authoring_artefact": "docs/evidence/reauthor/2026-12-15/authoring/successors/plan.json",
+    "body_file": "docs/evidence/reauthor/2026-12-15/authoring/successors/01a2317b-92a9-776a-87d7-ad6d67bf8d6c.md",
+    "category": "architecture-design",
+    "owner_member_id": "01a1efd4-c3e5-7b74-b32b-1b15683a8c4e",
+    "project_id": "01a1d039-0d39-79ce-84b6-1173b94bc67f",
+    "rationale": "category null/uncategorised; 33KB authored TOGAF Phase C High-Level Design data architecture by conveyor session (issue 760), no PROVEN successor exists in the live outputs index. The live record attaches it as the document_id of draft diagram artefact 01a2317b-bf99-7485-b256-1d2cd45e97bc (\"Logical Data Diagram \u2014 conveyor's canonical data architecture\", phase c, plateau hld, project PLATFORM, project_id 01a1d039-0d39-79ce-84b6-1173b94bc67f). Chosen category architecture-design because the document is the project/record data design to the artefact standard (docs/SPEC_V2.md \u00a78.1); the entire live 33KB body is preserved verbatim and the five required sections (Context and boundary, Aggregates, tables and actions, Decisions, Acceptance, Architecture artefacts) are appended as grounded prose drawn from the document's own \u00a7\u00a71\u201312 and the live record.",
+    "source_id": "01a2317b-92a9-776a-87d7-ad6d67bf8d6c",
+    "title": "conveyor \u2014 the canonical data architecture (Phase C, HLD)",
+    "unit": null
+  },
+  {
+    "authoring_artefact": "docs/evidence/reauthor/2026-12-15/authoring/successors/plan.json",
+    "body_file": "docs/evidence/reauthor/2026-12-15/authoring/successors/01a23bea-d044-732e-bdfa-c20a9486ac40.md",
+    "category": "architecture-analysis",
+    "owner_member_id": "01a1efd4-c3e5-7b74-b32b-1b15683a8c4e",
+    "project_id": "01a1d039-0d39-79ce-84b6-1173b94bc67f",
+    "rationale": "programme-wide model-record synthesis belongs to the PLATFORM project; existing conforming architecture-analysis body re-authored under a real owner and a decided gate (source was test-authored FR Test)",
+    "source_id": "01a23bea-d044-732e-bdfa-c20a9486ac40",
+    "title": "The programme's model record \u2014 what was chosen, what was built, and the gaps between",
+    "unit": "PLATFORM"
+  }
+]

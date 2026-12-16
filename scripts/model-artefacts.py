@@ -61,7 +61,13 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 ARCH_ROOT = ROOT / "docs" / "architecture"
 EVIDENCE_ROOT = ROOT / "docs" / "evidence" / "asset-authoring"
-PACK = ROOT / "docs" / "design" / "data"
+# The design pack's data half. CI reads the built checkout; verify-project.py runs the same
+# checks against a `--snapshot`, whose executor exports its data directory as VERIFY_SNAPSHOT.
+# CONVEYOR_DESIGN_PACK_DATA lets the caller point the coverage read at that snapshot without a
+# second implementation; the default is unchanged.
+PACK = Path(
+    os.environ.get("CONVEYOR_DESIGN_PACK_DATA") or ROOT / "docs" / "design" / "data"
+)
 RECORDER = ROOT / "scripts" / "programme-record.py"
 CHECKER = ROOT / "scripts" / "ci" / "check-modelling-skills.py"
 PROFILE_ARCHIMATE = ROOT / "crates" / "domain" / "src" / "profile" / "archimate.rs"

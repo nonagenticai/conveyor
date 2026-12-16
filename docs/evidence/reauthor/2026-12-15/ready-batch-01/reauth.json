@@ -1,0 +1,103 @@
+{
+  "buckets": {
+    "blocked": 0,
+    "byteauthor": 0,
+    "needs-authoring": 0,
+    "readyauthor": 3,
+    "skip": 0
+  },
+  "dry_run": false,
+  "evidence": "docs/evidence/reauthor/2026-12-15/ready-batch-01/reauth.json.evidence.md",
+  "failed": [],
+  "gate": "documents.publish",
+  "generated_at": "2026-12-15T18:28:40+00:00",
+  "items": [
+    {
+      "approval_id": "01a27af6-e8a4-7b94-9da4-0bdeb1765fd3",
+      "authoring_artefact": "/tmp/reauthor-2414/worklist/ids-readyauthor.txt",
+      "body_sha256": "a42f5c1afb2c97a7a0f48f57a99e4234058b1e8c1398b6d72b1d9a96515fe9d7",
+      "bucket": "readyauthor",
+      "category": "tranche-review",
+      "claim_id": "output:01a27955-12d1-739e-a0cb-12ec4b80819b",
+      "decision": null,
+      "document_id": "01a27af6-cab5-745c-bb7d-a94bac975291",
+      "owner_member_id": "01a1efd4-c3e5-7b74-b32b-1b15683a8c4e",
+      "publish_requested_at": "2026-12-15T18:28:47.485582Z",
+      "published_at": null,
+      "published_version": null,
+      "request_version": 1,
+      "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+      "required_headings": [
+        "Evidence",
+        "Benefit status",
+        "Risk and issue register",
+        "Decision"
+      ],
+      "source_id": "01a27955-12d1-739e-a0cb-12ec4b80819b",
+      "state": "in review: approval pending",
+      "title": "Tranche 14 review \u2014 continue (merqi consolidation increment authorised)",
+      "version": 1
+    },
+    {
+      "approval_id": "01a27af6-e8a6-7aa4-a42e-01ce768fcc8b",
+      "authoring_artefact": "/tmp/reauthor-2414/worklist/ids-readyauthor.txt",
+      "body_sha256": "c10ed0cad8ddf29df7372f0d3440f11aecd09741e1747f12878661ee13804517",
+      "bucket": "readyauthor",
+      "category": "pi-plan",
+      "claim_id": "output:01a27957-5356-7671-a755-269a53f65193",
+      "decision": null,
+      "document_id": "01a27af6-caef-705f-b649-3880a9773e9c",
+      "owner_member_id": "01a1efd4-c3e5-7b74-b32b-1b15683a8c4e",
+      "publish_requested_at": "2026-12-15T18:28:47.506609Z",
+      "published_at": null,
+      "published_version": null,
+      "request_version": 1,
+      "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+      "required_headings": [
+        "Objectives",
+        "Plan",
+        "WSJF order",
+        "Capacity and WIP",
+        "Evidence",
+        "Dependencies",
+        "Backlog refinement"
+      ],
+      "source_id": "01a27957-5356-7671-a755-269a53f65193",
+      "state": "in review: approval pending",
+      "title": "PI Plan \u2014 conveyor buildout, tranche 14",
+      "version": 1
+    },
+    {
+      "approval_id": "01a27af6-e83e-7bf4-8518-cb5f05c95fe7",
+      "authoring_artefact": "/tmp/reauthor-2414/worklist/ids-readyauthor.txt",
+      "body_sha256": "8834e45b16b1508d7c5b96550974aa954d7f099454dd270aaf753416e0d02229",
+      "bucket": "readyauthor",
+      "category": "pi-objectives",
+      "claim_id": "output:01a27957-5a37-766a-9872-ba947130ed92",
+      "decision": null,
+      "document_id": "01a27af6-cb61-72ca-8652-f055097f9fdd",
+      "owner_member_id": "01a1efd4-c3e5-7b74-b32b-1b15683a8c4e",
+      "publish_requested_at": "2026-12-15T18:28:47.612114Z",
+      "published_at": null,
+      "published_version": null,
+      "request_version": 1,
+      "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+      "required_headings": [
+        "Objectives",
+        "Business value",
+        "Measurement",
+        "Evidence"
+      ],
+      "source_id": "01a27957-5a37-766a-9872-ba947130ed92",
+      "state": "in review: approval pending",
+      "title": "PI objectives \u2014 conveyor buildout, tranche 14",
+      "version": 1
+    }
+  ],
+  "limit": 25,
+  "population": 3,
+  "schema": "reauthor-receipt/v2",
+  "skipped": [],
+  "tenant": "nonagentic",
+  "worklist": "docs/evidence/reauthor/2026-12-15/worklist"
+}
