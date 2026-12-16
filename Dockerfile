@@ -1,16 +1,17 @@
-# syntax=docker/dockerfile:1.19-labs@sha256:dce1c693ef318bca08c964ba3122ae6248e45a1b96d65c4563c8dc6fe80349a2
+# syntax=mirror.gcr.io/docker/dockerfile:1.19-labs@sha256:dce1c693ef318bca08c964ba3122ae6248e45a1b96d65c4563c8dc6fe80349a2
 # conveyor server image (template-rust-service shape, pinned at 0c7396a).
 #
-# Base images come from Docker Hub, pinned by digest: this repository is public, so a builder
-# outside the estate must be able to pull them, and the digest keeps every build on the exact
-# bytes CI produced. An estate build may override the base with `--build-arg BASE_IMAGE=<mirror
-# path>` without editing this file; the default must work with nothing but Docker Hub access.
+# Base images are the public Docker Hub images, pulled through mirror.gcr.io (#2449), pinned by
+# digest: Docker Hub's anonymous pull limit is shared across the GitHub-hosted runner pool's
+# egress IP and returns 429; the mirror serves the same digests without that quota. An estate
+# build may override the base with `--build-arg BASE_IMAGE=<mirror path>` without editing this
+# file.
 #
 # The base is debian-slim rather than a Rust image (there is no glibc Rust image that fits),
 # so the pinned toolchain is installed by rustup; builder, web and runtime share one glibc.
 # RUST_TOOLCHAIN must equal rust-toolchain.toml.
 ARG RUST_TOOLCHAIN=1.100.0
-ARG BASE_IMAGE=docker.io/library/debian:12-slim@sha256:734a72b3d6142a71993b4bc580ca01d8ca687f77a2c422d96a961d3376b179bc
+ARG BASE_IMAGE=mirror.gcr.io/library/debian:12-slim@sha256:734a72b3d6142a71993b4bc580ca01d8ca687f77a2c422d96a961d3376b179bc
 
 FROM ${BASE_IMAGE} AS build
 ARG RUST_TOOLCHAIN
