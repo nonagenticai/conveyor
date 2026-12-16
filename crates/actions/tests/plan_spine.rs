@@ -722,7 +722,11 @@ async fn a_direct_change_request_authorises_a_post_baseline_wbs_acceptance() {
         .invoke(
             "approvals.decide",
             "dev:reviewer",
-            json!({"approval_id": gate, "decision": "approve"}),
+            json!({
+                "approval_id": gate,
+                "decision": "approve",
+                "note": "the deliverable is accepted against the scope baseline"
+            }),
             None,
             None,
             None,
@@ -1916,7 +1920,11 @@ async fn a_project_baseline_change_cannot_self_approve() {
         .invoke(
             "approvals.decide",
             "dev:alice",
-            json!({"approval_id": gate, "decision": "approve"}),
+            json!({
+                "approval_id": gate,
+                "decision": "approve",
+                "note": "one person requests and judges the change"
+            }),
             None,
             None,
             None,
@@ -1933,7 +1941,11 @@ async fn a_project_baseline_change_cannot_self_approve() {
         .invoke(
             "approvals.decide",
             "dev:reviewer",
-            json!({"approval_id": gate, "decision": "approve"}),
+            json!({
+                "approval_id": gate,
+                "decision": "approve",
+                "note": "the scope change is justified and approved"
+            }),
             None,
             None,
             None,
@@ -1953,4 +1965,127 @@ async fn a_project_baseline_change_cannot_self_approve() {
         .await;
     assert_eq!(status, 200, "{read}");
     assert_eq!(output(&read)["status"], "approved", "{read}");
+}
+
+/// PLAN1.2 (server half) — a change decision needs a rationale: an empty decision is the
+/// server's `422 change_rationale_required`, and with a rationale both an approval and a return
+/// are recorded on the change gate.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_change_decision_requires_a_rationale() {
+    let (pg, running, seeded) = fixture().await;
+    let project = create_project(&running, "Change rationale project").await;
+    let baseline = create_approved_baseline(&pg, &running, &seeded, &project).await;
+
+    let (status, requested) = running
+        .invoke(
+            "changes.request",
+            "dev:alice",
+            json!({
+                "project_id": project,
+                "baseline_id": baseline,
+                "title": "Accept the delivered scope",
+                "body": "the deliverable is accepted against the scope baseline",
+                "impact": {"scope": "the promised deliverable is accepted"}
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 201, "{requested}");
+    let change = id_of(output(&requested), "change_id");
+    let gate = id_of(output(&requested), "approval_id");
+
+    // A decision without a rationale is refused before any decision row is written.
+    let (status, refused) = running
+        .invoke(
+            "approvals.decide",
+            "dev:reviewer",
+            json!({"approval_id": gate, "decision": "approve"}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 422, "{refused}");
+    assert_eq!(refused["type"], "change_rationale_required", "{refused}");
+
+    // With a rationale the decision is recorded and the change row moves to approved.
+    let (status, decided) = running
+        .invoke(
+            "approvals.decide",
+            "dev:reviewer",
+            json!({
+                "approval_id": gate,
+                "decision": "approve",
+                "note": "the scope change is approved"
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{decided}");
+    let (status, read) = running
+        .invoke(
+            "registers.get",
+            "dev:alice",
+            json!({"id": change}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{read}");
+    assert_eq!(output(&read)["status"], "approved", "{read}");
+
+    // Returning for analysis is also a decision with a rationale.
+    let second = create_project(&running, "Change return rationale project").await;
+    let second_baseline = create_approved_baseline(&pg, &running, &seeded, &second).await;
+    let (status, requested) = running
+        .invoke(
+            "changes.request",
+            "dev:alice",
+            json!({
+                "project_id": second,
+                "baseline_id": second_baseline,
+                "title": "Return the scope change",
+                "body": "the deliverable is not accepted against the scope baseline",
+                "impact": {"scope": "the promised deliverable is returned"}
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 201, "{requested}");
+    let second_gate = id_of(output(&requested), "approval_id");
+    let (status, refused) = running
+        .invoke(
+            "approvals.decide",
+            "dev:reviewer",
+            json!({"approval_id": second_gate, "decision": "reject"}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 422, "{refused}");
+    assert_eq!(refused["type"], "change_rationale_required", "{refused}");
+    let (status, returned) = running
+        .invoke(
+            "approvals.decide",
+            "dev:reviewer",
+            json!({
+                "approval_id": second_gate,
+                "decision": "reject",
+                "note": "the deliverable needs another analysis pass"
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{returned}");
+    assert_eq!(output(&returned)["status"], "rejected", "{returned}");
 }
