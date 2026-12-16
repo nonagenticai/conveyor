@@ -19,7 +19,7 @@ Verdicts — absent: 1, backend-absent: 1, live: 39, pack-only: 1, partial: 3.
 | studio-page | `architecture` | `live` | — | apps/web/src/screens/system_architecture.rs:61<br>apps/web/e2e/shell.spec.ts<br>5 action literal(s) in apps/web/src/screens/system_architecture.rs |  |
 | studio-page | `authoring` | `live` | — | apps/web/src/screens/authoring.rs:427<br>apps/web/e2e/authoring.spec.ts<br>8 action literal(s) in apps/web/src/screens/authoring.rs |  |
 | studio-page | `contribute` | `live` | — | apps/web/src/screens/plan.rs:124<br>apps/web/e2e/acceptance.spec.ts<br>12 action literal(s) in apps/web/src/screens/plan.rs |  |
-| studio-page | `control` | `live` | — | apps/web/src/screens/validation.rs:49<br>apps/web/e2e/validation.spec.ts<br>1 action literal(s) in apps/web/src/screens/validation.rs |  |
+| studio-page | `control` | `live` | — | apps/web/src/screens/validation.rs:208<br>apps/web/e2e/validation.spec.ts<br>1 action literal(s) in apps/web/src/screens/validation.rs |  |
 | studio-page | `delivery` | `live` | — | apps/web/src/screens/v2.rs:517<br>apps/web/e2e/portfolio-read.spec.ts<br>40 action literal(s) in apps/web/src/screens/v2.rs |  |
 | studio-page | `documents` | `live` | — | apps/web/src/screens/documents.rs:97<br>apps/web/e2e/documents.spec.ts<br>14 action literal(s) in apps/web/src/screens/documents.rs |  |
 | studio-page | `execution` | `live` | — | apps/web/src/screens/execution.rs:61<br>apps/web/e2e/execution.spec.ts<br>3 action literal(s) in apps/web/src/screens/execution.rs |  |
@@ -42,7 +42,7 @@ Verdicts — absent: 1, backend-absent: 1, live: 39, pack-only: 1, partial: 3.
 | studio-page | `standards` | `live` | — | apps/web/src/screens/documents.rs:97<br>apps/web/e2e/documents.spec.ts<br>14 action literal(s) in apps/web/src/screens/documents.rs |  |
 | studio-page | `toolkits` | `live` | — | apps/web/src/screens/tools.rs:271<br>apps/web/e2e/tools.spec.ts<br>21 action literal(s) in apps/web/src/screens/tools.rs |  |
 | studio-page | `tools` | `live` | — | apps/web/src/screens/tools.rs:271<br>apps/web/e2e/tools.spec.ts<br>21 action literal(s) in apps/web/src/screens/tools.rs |  |
-| studio-page | `validation` | `live` | — | apps/web/src/screens/validation.rs:49<br>apps/web/e2e/validation.spec.ts<br>1 action literal(s) in apps/web/src/screens/validation.rs |  |
+| studio-page | `validation` | `live` | — | apps/web/src/screens/validation.rs:208<br>apps/web/e2e/validation.spec.ts<br>1 action literal(s) in apps/web/src/screens/validation.rs |  |
 | walk-read | `/evals/improvement` | `partial` | #2673 | apps/web/src/screens/improvement.rs (Improvement)<br>crates/walk-game/data/screens.json | walk reads not named by the console screen: coach.list, lessons.list |
 | walk-read | `/knowledge/sources` | `partial` | #2673 | apps/web/src/screens/knowledge.rs (KnowledgeScreen)<br>crates/walk-game/data/screens.json | walk reads not named by the console screen: authoring.assets |
 | walk-read | `/settings/inference` | `partial` | #2673 | apps/web/src/app.rs (LegacyInferenceRoute)<br>crates/walk-game/data/screens.json | walk reads not named by the console screen: approval_policies.list |
