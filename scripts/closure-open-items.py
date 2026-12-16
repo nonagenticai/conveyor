@@ -58,22 +58,6 @@ CARRIER_RE = re.compile(
 # -> the short reason taken from the review's own text.  These are used only when the item text
 # names no issue.  A review that is neither named by an issue nor listed here refuses to seed.
 HISTORICAL = {
-    # #2592 re-staged closure reviews that state "None." with the former items closed by recorded
-    # receipts; the text names no remaining actionable carrier, so the review text carries it.
-    "output-01a27afb-1cc7-7785-8fcc-4e9993c7f9c0": (
-        "None. The open items recorded at the 2026-12-04 decision were closed by the later "
-        "receipts (review text)."
-    ),
-    "output-01a27afb-1cca-764c-bf65-ddcf29886147": (
-        "None. The open items recorded at the 2026-12-04 decision were closed by the later "
-        "receipts (review text)."
-    ),
-    "output-01a27afb-4b14-7663-8f34-ce7285b75a8a": (
-        "None. Former open item 1 (the two live model and laya proofs) is delivered (review text)."
-    ),
-    "output-01a27afb-4b9f-744c-ac28-a626a24ae4af": (
-        "None. Former open item 1 (the two live model and laya proofs) is delivered (review text)."
-    ),
     "output-01a1ff31-9ce6-76cb-8bfc-1812a99646e3": (
         "Metrics 5-7 are not recoverable: metric 5 was captured once for CSR and never for SSR, "
         "metric 6 was skipped by the time-box, and metric 7's SSR set is stated, not averaged; "
