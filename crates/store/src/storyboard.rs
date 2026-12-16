@@ -30,6 +30,7 @@ use std::collections::{HashMap, HashSet};
 use chrono::{DateTime, Utc};
 use conveyor_domain::{TenantId, Version};
 use rust_decimal::Decimal;
+use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use sqlx::PgConnection;
 use uuid::Uuid;
@@ -122,6 +123,27 @@ pub enum StoryboardStoreError {
     /// `project_id` is not a project of this tenant.
     #[error("the referenced project does not exist in this tenant")]
     ProjectNotFound,
+    /// The panel does not exist in this tenant or does not belong to the named board.
+    #[error("the panel does not exist on this board")]
+    PanelNotFound,
+    /// An asset with this `(kind, key)` already exists on the board.
+    #[error("an asset with this kind and key already exists on the board")]
+    AssetExists,
+    /// No such asset on this board (cross-board access is indistinguishable from absence).
+    #[error("the asset does not exist on this board")]
+    AssetNotFound,
+    /// The asset is still referenced by a panel, so deleting it would strand the reference.
+    #[error("the asset is still referenced by a storyboard panel")]
+    AssetInUse,
+    /// No such snapshot for this board key.
+    #[error("the snapshot does not exist for this board")]
+    SnapshotNotFound,
+    /// A snapshot with this name already exists for the board key.
+    #[error("a snapshot with this name already exists for the board")]
+    SnapshotExists,
+    /// A stored snapshot payload could not be read back.
+    #[error("the snapshot payload is not a readable storyboard capture")]
+    SnapshotInvalid,
     /// A branch with this name already exists for the root board.
     #[error("a branch named {0:?} already exists for this storyboard")]
     BranchExists(String),
@@ -283,13 +305,38 @@ pub struct StoryboardVoLineRecord {
     pub updated_at: DateTime<Utc>,
 }
 
-/// A panel with its ordered voice-over lines.
+/// One generated image of one panel (0174, conveyor#2433).
+#[derive(Clone, Debug)]
+pub struct StoryboardPanelImageRecord {
+    /// The row id.
+    pub id: Uuid,
+    /// The owning storyboard version.
+    pub storyboard_id: Uuid,
+    /// The panel the image belongs to.
+    pub panel_id: Uuid,
+    /// The generation that produced the image.
+    pub job_id: Uuid,
+    /// The stored document, when its bytes are still addressable.
+    pub document_id: Option<Uuid>,
+    /// The prompt the generation ran with.
+    pub prompt: String,
+    /// The stored MIME type.
+    pub content_type: String,
+    /// Who requested the generation.
+    pub created_by: String,
+    /// Creation time.
+    pub created_at: DateTime<Utc>,
+}
+
+/// A panel with its ordered voice-over lines and its newest generated image.
 #[derive(Clone, Debug)]
 pub struct StoryboardPanelView {
     /// The panel row.
     pub panel: StoryboardPanelRecord,
     /// The panel's voice-over lines, in order.
     pub vo_lines: Vec<StoryboardVoLineRecord>,
+    /// The newest generated image, when the panel has one.
+    pub image: Option<StoryboardPanelImageRecord>,
 }
 
 /// A scene with its ordered panels.
@@ -513,6 +560,8 @@ const PANEL_COLUMNS: &str = "id, storyboard_id, scene_id, position, action_descr
                              lock_version, approved_by, approved_at, created_at, updated_at";
 const VO_LINE_COLUMNS: &str =
     "id, panel_id, position, text, seconds, voice_pack, speed, created_at, updated_at";
+const PANEL_IMAGE_COLUMNS: &str = "id, storyboard_id, panel_id, job_id, document_id, prompt, \
+                                   content_type, created_by, created_at";
 
 #[derive(sqlx::FromRow)]
 struct HeaderRow {
@@ -669,6 +718,35 @@ struct VoLineRow {
     updated_at: DateTime<Utc>,
 }
 
+#[derive(sqlx::FromRow)]
+struct PanelImageRow {
+    id: Uuid,
+    storyboard_id: Uuid,
+    panel_id: Uuid,
+    job_id: Uuid,
+    document_id: Option<Uuid>,
+    prompt: String,
+    content_type: String,
+    created_by: String,
+    created_at: DateTime<Utc>,
+}
+
+impl From<PanelImageRow> for StoryboardPanelImageRecord {
+    fn from(row: PanelImageRow) -> Self {
+        Self {
+            id: row.id,
+            storyboard_id: row.storyboard_id,
+            panel_id: row.panel_id,
+            job_id: row.job_id,
+            document_id: row.document_id,
+            prompt: row.prompt,
+            content_type: row.content_type,
+            created_by: row.created_by,
+            created_at: row.created_at,
+        }
+    }
+}
+
 impl From<VoLineRow> for StoryboardVoLineRecord {
     fn from(row: VoLineRow) -> Self {
         Self {
@@ -744,25 +822,29 @@ struct PanelContextRow {
 
 // ── assets ────────────────────────────────────────────────────────────────────────────────
 
-/// Upsert one asset by `(tenant, kind, key)`.
+/// Upsert one asset by `(tenant, board key, kind, key)`.
 ///
 /// A blank key falls back to the name, so a caller that only knows the name still gets a
-/// stable, reusable row.
+/// stable, reusable row. The board scope is the version family's `storyboard.key`; an asset
+/// written before 0174 has the empty scope and remains resolvable by name (see
+/// [`resolve_one_asset_tx`]).
 pub async fn upsert_asset_tx(
     conn: &mut PgConnection,
     tenant: TenantId,
+    storyboard_key: &str,
     asset: &NewStoryboardAsset,
 ) -> Result<StoryboardAssetRecord, StoryboardStoreError> {
     let sql = format!(
-        "INSERT INTO storyboard_asset (tenant_id, kind, key, name, description)
-         VALUES ($1, $2, $3, $4, $5)
-         ON CONFLICT (tenant_id, kind, key)
+        "INSERT INTO storyboard_asset (tenant_id, storyboard_key, kind, key, name, description)
+         VALUES ($1, $2, $3, $4, $5, $6)
+         ON CONFLICT (tenant_id, storyboard_key, kind, key)
          DO UPDATE SET name = EXCLUDED.name, description = EXCLUDED.description,
                        updated_at = now()
          RETURNING {ASSET_COLUMNS}"
     );
     let row: AssetRow = sqlx::query_as(sqlx::AssertSqlSafe(sql))
         .bind(tenant.as_uuid())
+        .bind(storyboard_key)
         .bind(&asset.kind)
         .bind(asset_key(asset))
         .bind(&asset.name)
@@ -772,15 +854,16 @@ pub async fn upsert_asset_tx(
     Ok(row.into())
 }
 
-/// Upsert every asset in the payload, in order.
+/// Upsert every asset in the payload for one board, in order.
 pub async fn upsert_assets_tx(
     conn: &mut PgConnection,
     tenant: TenantId,
+    storyboard_key: &str,
     assets: &[NewStoryboardAsset],
 ) -> Result<Vec<StoryboardAssetRecord>, StoryboardStoreError> {
     let mut out = Vec::with_capacity(assets.len());
     for asset in assets {
-        out.push(upsert_asset_tx(&mut *conn, tenant, asset).await?);
+        out.push(upsert_asset_tx(&mut *conn, tenant, storyboard_key, asset).await?);
     }
     Ok(out)
 }
@@ -796,20 +879,26 @@ fn asset_key(asset: &NewStoryboardAsset) -> &str {
 }
 
 /// Resolve one referenced name to its asset id.
+///
+/// A board's own asset wins over a pre-0174 tenant-wide row (`storyboard_key = ''`); another
+/// board's asset is never visible, which is what makes asset CRUD board-scoped.
 async fn resolve_one_asset_tx(
     conn: &mut PgConnection,
     tenant: TenantId,
+    storyboard_key: &str,
     kind: &str,
     name: &str,
 ) -> Result<Uuid, StoryboardStoreError> {
     let id: Option<Uuid> = sqlx::query_scalar(
         "SELECT id FROM storyboard_asset
           WHERE tenant_id = $1 AND kind = $2 AND name = $3
-          ORDER BY created_at, id LIMIT 1",
+            AND (storyboard_key = $4 OR storyboard_key = '')
+          ORDER BY (storyboard_key = $4) DESC, created_at, id LIMIT 1",
     )
     .bind(tenant.as_uuid())
     .bind(kind)
     .bind(name)
+    .bind(storyboard_key)
     .fetch_optional(&mut *conn)
     .await?;
     if let Some(id) = id {
@@ -821,6 +910,7 @@ async fn resolve_one_asset_tx(
     let created = upsert_asset_tx(
         &mut *conn,
         tenant,
+        storyboard_key,
         &NewStoryboardAsset {
             kind: kind.to_owned(),
             key: String::new(),
@@ -836,6 +926,7 @@ async fn resolve_one_asset_tx(
 async fn resolve_names_tx(
     conn: &mut PgConnection,
     tenant: TenantId,
+    storyboard_key: &str,
     kind: &str,
     names: &[String],
 ) -> Result<Vec<Uuid>, StoryboardStoreError> {
@@ -845,7 +936,7 @@ async fn resolve_names_tx(
         if name.is_empty() {
             continue;
         }
-        let id = resolve_one_asset_tx(&mut *conn, tenant, kind, name).await?;
+        let id = resolve_one_asset_tx(&mut *conn, tenant, storyboard_key, kind, name).await?;
         if seen.insert(id) {
             out.push(id);
         }
@@ -857,13 +948,21 @@ async fn resolve_names_tx(
 async fn resolve_panel_assets_tx(
     conn: &mut PgConnection,
     tenant: TenantId,
+    storyboard_key: &str,
     panel: &StoryboardPanelInput,
 ) -> Result<(Value, Value, Option<Uuid>), StoryboardStoreError> {
-    let characters = resolve_names_tx(&mut *conn, tenant, "character", &panel.characters).await?;
-    let props = resolve_names_tx(&mut *conn, tenant, "prop", &panel.props).await?;
+    let characters = resolve_names_tx(
+        &mut *conn,
+        tenant,
+        storyboard_key,
+        "character",
+        &panel.characters,
+    )
+    .await?;
+    let props = resolve_names_tx(&mut *conn, tenant, storyboard_key, "prop", &panel.props).await?;
     let location_id = match panel.location.as_deref() {
         Some(name) if !name.is_empty() => {
-            Some(resolve_one_asset_tx(&mut *conn, tenant, "location", name).await?)
+            Some(resolve_one_asset_tx(&mut *conn, tenant, storyboard_key, "location", name).await?)
         }
         _ => None,
     };
@@ -903,8 +1002,8 @@ pub async fn create_draft_tx(
         }
         Err(error) => return Err(StoryboardStoreError::Database(error)),
     };
-    upsert_assets_tx(&mut *conn, tenant, &input.assets).await?;
-    insert_scene_set_tx(&mut *conn, tenant, row.id, &input.scenes).await?;
+    upsert_assets_tx(&mut *conn, tenant, &input.key, &input.assets).await?;
+    insert_scene_set_tx(&mut *conn, tenant, &input.key, row.id, &input.scenes).await?;
     Ok(row.into())
 }
 
@@ -912,6 +1011,7 @@ pub async fn create_draft_tx(
 async fn insert_scene_set_tx(
     conn: &mut PgConnection,
     tenant: TenantId,
+    storyboard_key: &str,
     storyboard_id: Uuid,
     scenes: &[StoryboardSceneInput],
 ) -> Result<(), StoryboardStoreError> {
@@ -933,6 +1033,7 @@ async fn insert_scene_set_tx(
             insert_panel_tx(
                 &mut *conn,
                 tenant,
+                storyboard_key,
                 storyboard_id,
                 scene_id,
                 panel_position,
@@ -949,13 +1050,14 @@ async fn insert_scene_set_tx(
 async fn insert_panel_tx(
     conn: &mut PgConnection,
     tenant: TenantId,
+    storyboard_key: &str,
     storyboard_id: Uuid,
     scene_id: Uuid,
     position: i32,
     panel: &StoryboardPanelInput,
 ) -> Result<Uuid, StoryboardStoreError> {
     let (characters, props, location_id) =
-        resolve_panel_assets_tx(&mut *conn, tenant, panel).await?;
+        resolve_panel_assets_tx(&mut *conn, tenant, storyboard_key, panel).await?;
     let id: Uuid = sqlx::query_scalar(
         "INSERT INTO storyboard_panel
              (tenant_id, storyboard_id, scene_id, position, action_description, dialogue,
@@ -1044,6 +1146,25 @@ pub async fn get_version_tx(
         }
     }
 
+    let mut image_by_panel: HashMap<Uuid, StoryboardPanelImageRecord> = HashMap::new();
+    if !panel_ids.is_empty() {
+        // The newest image per panel; the older generations stay as history.
+        let image_rows: Vec<PanelImageRow> = sqlx::query_as(sqlx::AssertSqlSafe(format!(
+            "SELECT DISTINCT ON (panel_id) {PANEL_IMAGE_COLUMNS}
+               FROM storyboard_panel_image
+              WHERE tenant_id = $1 AND panel_id = ANY($2::uuid[])
+              ORDER BY panel_id, created_at DESC, id DESC"
+        )))
+        .bind(tenant.as_uuid())
+        .bind(panel_ids.as_slice())
+        .fetch_all(&mut *conn)
+        .await?;
+        for row in image_rows {
+            let record: StoryboardPanelImageRecord = row.into();
+            image_by_panel.insert(record.panel_id, record);
+        }
+    }
+
     let mut panels_by_scene: HashMap<Uuid, Vec<StoryboardPanelView>> = HashMap::new();
     let mut asset_ids: HashSet<Uuid> = HashSet::new();
     for panel in panel_records {
@@ -1053,10 +1174,15 @@ pub async fn get_version_tx(
             asset_ids.insert(location_id);
         }
         let vo_lines = vo_by_panel.remove(&panel.id).unwrap_or_default();
+        let image = image_by_panel.remove(&panel.id);
         panels_by_scene
             .entry(panel.scene_id)
             .or_default()
-            .push(StoryboardPanelView { panel, vo_lines });
+            .push(StoryboardPanelView {
+                panel,
+                vo_lines,
+                image,
+            });
     }
 
     let scenes: Vec<StoryboardSceneView> = scene_rows
@@ -1188,9 +1314,9 @@ pub async fn update_draft_tx(
     }
 
     if let Some(scenes) = patch.scenes {
-        replace_scene_set_tx(&mut *conn, tenant, id, scenes, patch.assets).await?;
+        replace_scene_set_tx(&mut *conn, tenant, &current.key, id, scenes, patch.assets).await?;
     } else if let Some(assets) = patch.assets {
-        upsert_assets_tx(&mut *conn, tenant, assets).await?;
+        upsert_assets_tx(&mut *conn, tenant, &current.key, assets).await?;
     }
 
     let sql = format!(
@@ -1216,12 +1342,13 @@ pub async fn update_draft_tx(
 async fn replace_scene_set_tx(
     conn: &mut PgConnection,
     tenant: TenantId,
+    storyboard_key: &str,
     storyboard_id: Uuid,
     scenes: &[StoryboardSceneInput],
     assets: Option<&[NewStoryboardAsset]>,
 ) -> Result<(), StoryboardStoreError> {
     if let Some(assets) = assets {
-        upsert_assets_tx(&mut *conn, tenant, assets).await?;
+        upsert_assets_tx(&mut *conn, tenant, storyboard_key, assets).await?;
     }
 
     // Validate every supplied id belongs to this board, and appears at most once.
@@ -1328,6 +1455,7 @@ async fn replace_scene_set_tx(
                     update_panel_tx(
                         &mut *conn,
                         tenant,
+                        storyboard_key,
                         storyboard_id,
                         panel_id,
                         scene_id,
@@ -1341,6 +1469,7 @@ async fn replace_scene_set_tx(
                     insert_panel_tx(
                         &mut *conn,
                         tenant,
+                        storyboard_key,
                         storyboard_id,
                         scene_id,
                         panel_position,
@@ -1378,9 +1507,11 @@ async fn replace_scene_set_tx(
 }
 
 /// Update one existing panel in place, bumping its per-panel lock.
+#[allow(clippy::too_many_arguments)]
 async fn update_panel_tx(
     conn: &mut PgConnection,
     tenant: TenantId,
+    storyboard_key: &str,
     storyboard_id: Uuid,
     panel_id: Uuid,
     scene_id: Uuid,
@@ -1388,7 +1519,7 @@ async fn update_panel_tx(
     panel: &StoryboardPanelInput,
 ) -> Result<(), StoryboardStoreError> {
     let (characters, props, location_id) =
-        resolve_panel_assets_tx(&mut *conn, tenant, panel).await?;
+        resolve_panel_assets_tx(&mut *conn, tenant, storyboard_key, panel).await?;
     sqlx::query(
         // Editing a panel's content invalidates its approval: `approve_version` must never
         // finalise a board whose panel changed after it was approved. Reordering uses
@@ -1629,7 +1760,8 @@ pub async fn approve_version_tx(
 /// Copy a source version's row-set into a new draft at `max(version) + 1`.
 ///
 /// The source may be any status (approved, superseded or a draft); its rows are never
-/// mutated. Assets are tenant-scoped and shared, so the copy keeps the panel's asset ids.
+/// mutated. Assets are scoped to the board key (0174) and shared across its versions, so the
+/// copy keeps the panel's asset ids.
 pub async fn restore_tx(
     conn: &mut PgConnection,
     tenant: TenantId,
@@ -3107,4 +3239,876 @@ pub async fn merge_branch_tx(
         merge,
         target: target_record,
     })
+}
+
+// ── authoring: board-scoped assets, panel rewrite/image, events and snapshots (#2433) ─────
+
+/// Read one version header without locking it.
+pub async fn get_header_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    id: Uuid,
+) -> Result<StoryboardRecord, StoryboardStoreError> {
+    let row: Option<HeaderRow> = sqlx::query_as(sqlx::AssertSqlSafe(format!(
+        "SELECT {HEADER_COLUMNS} FROM storyboard WHERE tenant_id = $1 AND id = $2"
+    )))
+    .bind(tenant.as_uuid())
+    .bind(id)
+    .fetch_optional(&mut *conn)
+    .await?;
+    row.map(Into::into).ok_or(StoryboardStoreError::NotFound)
+}
+
+/// What an asset update may change.
+#[derive(Clone, Debug, Default)]
+pub struct StoryboardAssetPatch<'a> {
+    /// The new stable key within the kind.
+    pub key: Option<&'a str>,
+    /// The new display name.
+    pub name: Option<&'a str>,
+    /// The new description.
+    pub description: Option<&'a str>,
+}
+
+/// Create one asset on a board; a duplicate `(kind, key)` is refused.
+pub async fn create_asset_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    storyboard_key: &str,
+    asset: &NewStoryboardAsset,
+) -> Result<StoryboardAssetRecord, StoryboardStoreError> {
+    let sql = format!(
+        "INSERT INTO storyboard_asset (tenant_id, storyboard_key, kind, key, name, description)
+         VALUES ($1, $2, $3, $4, $5, $6)
+         RETURNING {ASSET_COLUMNS}"
+    );
+    match sqlx::query_as::<_, AssetRow>(sqlx::AssertSqlSafe(sql))
+        .bind(tenant.as_uuid())
+        .bind(storyboard_key)
+        .bind(&asset.kind)
+        .bind(asset_key(asset))
+        .bind(&asset.name)
+        .bind(&asset.description)
+        .fetch_one(&mut *conn)
+        .await
+    {
+        Ok(row) => Ok(row.into()),
+        Err(error) if is_unique_violation(&error, "storyboard_asset_scope_key") => {
+            Err(StoryboardStoreError::AssetExists)
+        }
+        Err(error) => Err(StoryboardStoreError::Database(error)),
+    }
+}
+
+/// Every asset owned by one board, ordered by kind and name.
+pub async fn list_assets_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    storyboard_key: &str,
+) -> Result<Vec<StoryboardAssetRecord>, StoryboardStoreError> {
+    let rows: Vec<AssetRow> = sqlx::query_as(sqlx::AssertSqlSafe(format!(
+        "SELECT {ASSET_COLUMNS} FROM storyboard_asset
+          WHERE tenant_id = $1 AND storyboard_key = $2
+          ORDER BY kind, name"
+    )))
+    .bind(tenant.as_uuid())
+    .bind(storyboard_key)
+    .fetch_all(&mut *conn)
+    .await?;
+    Ok(rows.into_iter().map(Into::into).collect())
+}
+
+/// Update one asset owned by this board. An asset of another board reads as absent.
+pub async fn update_asset_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    storyboard_key: &str,
+    id: Uuid,
+    patch: &StoryboardAssetPatch<'_>,
+) -> Result<StoryboardAssetRecord, StoryboardStoreError> {
+    let sql = format!(
+        "UPDATE storyboard_asset
+            SET key = COALESCE($4, key),
+                name = COALESCE($5, name),
+                description = COALESCE($6, description),
+                updated_at = now()
+          WHERE tenant_id = $1 AND storyboard_key = $2 AND id = $3
+          RETURNING {ASSET_COLUMNS}"
+    );
+    match sqlx::query_as::<_, AssetRow>(sqlx::AssertSqlSafe(sql))
+        .bind(tenant.as_uuid())
+        .bind(storyboard_key)
+        .bind(id)
+        .bind(patch.key)
+        .bind(patch.name)
+        .bind(patch.description)
+        .fetch_optional(&mut *conn)
+        .await
+    {
+        Ok(Some(row)) => Ok(row.into()),
+        Ok(None) => Err(StoryboardStoreError::AssetNotFound),
+        Err(error) if is_unique_violation(&error, "storyboard_asset_scope_key") => {
+            Err(StoryboardStoreError::AssetExists)
+        }
+        Err(error) => Err(StoryboardStoreError::Database(error)),
+    }
+}
+
+/// Delete one asset owned by this board.
+///
+/// A panel that still names the asset refuses the delete: the panel columns hold asset ids, and
+/// removing the row under them would leave a reference to nothing.
+pub async fn delete_asset_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    storyboard_key: &str,
+    id: Uuid,
+) -> Result<(), StoryboardStoreError> {
+    let owned: Option<Uuid> = sqlx::query_scalar(
+        "SELECT id FROM storyboard_asset
+          WHERE tenant_id = $1 AND storyboard_key = $2 AND id = $3",
+    )
+    .bind(tenant.as_uuid())
+    .bind(storyboard_key)
+    .bind(id)
+    .fetch_optional(&mut *conn)
+    .await?;
+    if owned.is_none() {
+        return Err(StoryboardStoreError::AssetNotFound);
+    }
+    let referenced: i64 = sqlx::query_scalar(
+        "SELECT count(*) FROM storyboard_panel
+          WHERE tenant_id = $1
+            AND (characters ? $2::text OR props ? $2::text OR location_id = $3)",
+    )
+    .bind(tenant.as_uuid())
+    .bind(id.to_string())
+    .bind(id)
+    .fetch_one(&mut *conn)
+    .await?;
+    if referenced > 0 {
+        return Err(StoryboardStoreError::AssetInUse);
+    }
+    sqlx::query(
+        "DELETE FROM storyboard_asset WHERE tenant_id = $1 AND storyboard_key = $2 AND id = $3",
+    )
+    .bind(tenant.as_uuid())
+    .bind(storyboard_key)
+    .bind(id)
+    .execute(&mut *conn)
+    .await?;
+    Ok(())
+}
+
+/// Rewrite one panel's authored direction under its per-panel lock version.
+///
+/// The panel's lock and the board's lock both advance; the approval stamps are cleared because
+/// the content changed. A stale `expected_lock` refuses before any row is written.
+pub async fn rewrite_panel_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    storyboard_id: Uuid,
+    panel_id: Uuid,
+    instruction: &str,
+    expected_lock: i64,
+) -> Result<StoryboardRecord, StoryboardStoreError> {
+    let header = lock_header_tx(&mut *conn, tenant, storyboard_id).await?;
+    if header.status != "draft" {
+        return Err(StoryboardStoreError::NotDraft(header.status));
+    }
+    let current: Option<i64> = sqlx::query_scalar(
+        "SELECT lock_version FROM storyboard_panel
+          WHERE tenant_id = $1 AND storyboard_id = $2 AND id = $3 FOR UPDATE",
+    )
+    .bind(tenant.as_uuid())
+    .bind(storyboard_id)
+    .bind(panel_id)
+    .fetch_optional(&mut *conn)
+    .await?;
+    let Some(current) = current else {
+        return Err(StoryboardStoreError::PanelNotFound);
+    };
+    if current != expected_lock {
+        return Err(StoryboardStoreError::VersionMismatch {
+            current: crate::version_of(current),
+        });
+    }
+    sqlx::query(
+        "UPDATE storyboard_panel
+            SET action_description = $4, approved_by = NULL, approved_at = NULL,
+                lock_version = lock_version + 1, updated_at = now()
+          WHERE tenant_id = $1 AND storyboard_id = $2 AND id = $3",
+    )
+    .bind(tenant.as_uuid())
+    .bind(storyboard_id)
+    .bind(panel_id)
+    .bind(instruction)
+    .execute(&mut *conn)
+    .await?;
+    let row: HeaderRow = sqlx::query_as(sqlx::AssertSqlSafe(format!(
+        "UPDATE storyboard
+            SET lock_version = lock_version + 1, updated_at = now()
+          WHERE tenant_id = $1 AND id = $2
+          RETURNING {HEADER_COLUMNS}"
+    )))
+    .bind(tenant.as_uuid())
+    .bind(storyboard_id)
+    .fetch_one(&mut *conn)
+    .await?;
+    Ok(row.into())
+}
+
+/// Attach a generated image to one panel, recording the producing job id.
+///
+/// The panel and board locks both advance and the approval stamps clear: the image is part of
+/// the panel's authored content.
+#[allow(clippy::too_many_arguments)]
+pub async fn attach_panel_image_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    storyboard_id: Uuid,
+    panel_id: Uuid,
+    job_id: Uuid,
+    document_id: Option<Uuid>,
+    prompt: &str,
+    content_type: &str,
+    created_by: &str,
+) -> Result<StoryboardRecord, StoryboardStoreError> {
+    let header = lock_header_tx(&mut *conn, tenant, storyboard_id).await?;
+    if header.status != "draft" {
+        return Err(StoryboardStoreError::NotDraft(header.status));
+    }
+    let exists: Option<Uuid> = sqlx::query_scalar(
+        "SELECT id FROM storyboard_panel
+          WHERE tenant_id = $1 AND storyboard_id = $2 AND id = $3 FOR UPDATE",
+    )
+    .bind(tenant.as_uuid())
+    .bind(storyboard_id)
+    .bind(panel_id)
+    .fetch_optional(&mut *conn)
+    .await?;
+    if exists.is_none() {
+        return Err(StoryboardStoreError::PanelNotFound);
+    }
+    sqlx::query(
+        "INSERT INTO storyboard_panel_image
+             (tenant_id, storyboard_id, panel_id, job_id, document_id, prompt, content_type,
+              created_by)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8)",
+    )
+    .bind(tenant.as_uuid())
+    .bind(storyboard_id)
+    .bind(panel_id)
+    .bind(job_id)
+    .bind(document_id)
+    .bind(prompt)
+    .bind(content_type)
+    .bind(created_by)
+    .execute(&mut *conn)
+    .await?;
+    sqlx::query(
+        "UPDATE storyboard_panel
+            SET approved_by = NULL, approved_at = NULL, lock_version = lock_version + 1,
+                updated_at = now()
+          WHERE tenant_id = $1 AND storyboard_id = $2 AND id = $3",
+    )
+    .bind(tenant.as_uuid())
+    .bind(storyboard_id)
+    .bind(panel_id)
+    .execute(&mut *conn)
+    .await?;
+    let row: HeaderRow = sqlx::query_as(sqlx::AssertSqlSafe(format!(
+        "UPDATE storyboard
+            SET lock_version = lock_version + 1, updated_at = now()
+          WHERE tenant_id = $1 AND id = $2
+          RETURNING {HEADER_COLUMNS}"
+    )))
+    .bind(tenant.as_uuid())
+    .bind(storyboard_id)
+    .fetch_one(&mut *conn)
+    .await?;
+    Ok(row.into())
+}
+
+/// One panel or scene edit as the feed returns it.
+#[derive(Clone, Debug)]
+pub struct StoryboardEventRecord {
+    /// The event id.
+    pub id: Uuid,
+    /// The version row that produced the event.
+    pub storyboard_id: Uuid,
+    /// The version family the event belongs to.
+    pub storyboard_key: String,
+    /// `panel | scene`.
+    pub subject_kind: String,
+    /// The edited panel or scene.
+    pub subject_id: Uuid,
+    /// `created | updated | rewritten | image_attached | restored`.
+    pub event_type: String,
+    /// The `storyboard.version` that produced the event.
+    pub board_version: i64,
+    /// The board lock version at the time.
+    pub lock_version: i64,
+    /// The acting user.
+    pub actor_id: String,
+    /// Event-specific detail.
+    pub detail: Value,
+    /// Creation time.
+    pub created_at: DateTime<Utc>,
+}
+
+#[derive(sqlx::FromRow)]
+struct EventRow {
+    id: Uuid,
+    storyboard_id: Uuid,
+    storyboard_key: String,
+    subject_kind: String,
+    subject_id: Uuid,
+    event_type: String,
+    board_version: i64,
+    lock_version: i64,
+    actor_id: String,
+    detail: Value,
+    created_at: DateTime<Utc>,
+}
+
+impl From<EventRow> for StoryboardEventRecord {
+    fn from(row: EventRow) -> Self {
+        Self {
+            id: row.id,
+            storyboard_id: row.storyboard_id,
+            storyboard_key: row.storyboard_key,
+            subject_kind: row.subject_kind,
+            subject_id: row.subject_id,
+            event_type: row.event_type,
+            board_version: row.board_version,
+            lock_version: row.lock_version,
+            actor_id: row.actor_id,
+            detail: row.detail,
+            created_at: row.created_at,
+        }
+    }
+}
+
+/// Append one panel/scene event for a board version.
+#[allow(clippy::too_many_arguments)]
+pub async fn record_event_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    storyboard: &StoryboardRecord,
+    subject_kind: &str,
+    subject_id: Uuid,
+    event_type: &str,
+    actor: &str,
+    detail: &Value,
+) -> Result<(), StoryboardStoreError> {
+    sqlx::query(
+        "INSERT INTO storyboard_event
+             (tenant_id, storyboard_id, storyboard_key, subject_kind, subject_id, event_type,
+              board_version, lock_version, actor_id, detail)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)",
+    )
+    .bind(tenant.as_uuid())
+    .bind(storyboard.id)
+    .bind(&storyboard.key)
+    .bind(subject_kind)
+    .bind(subject_id)
+    .bind(event_type)
+    .bind(storyboard.version)
+    .bind(storyboard.lock_version)
+    .bind(actor)
+    .bind(detail)
+    .execute(&mut *conn)
+    .await?;
+    Ok(())
+}
+
+/// Append one event for every scene and panel a write left on the board.
+pub async fn record_view_events_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    view: &StoryboardView,
+    event_type: &str,
+    actor: &str,
+    detail: &Value,
+) -> Result<(), StoryboardStoreError> {
+    for scene in &view.scenes {
+        record_event_tx(
+            &mut *conn,
+            tenant,
+            &view.storyboard,
+            "scene",
+            scene.scene.id,
+            event_type,
+            actor,
+            detail,
+        )
+        .await?;
+        for panel in &scene.panels {
+            record_event_tx(
+                &mut *conn,
+                tenant,
+                &view.storyboard,
+                "panel",
+                panel.panel.id,
+                event_type,
+                actor,
+                detail,
+            )
+            .await?;
+        }
+    }
+    Ok(())
+}
+
+/// The events of one board key, optionally for one panel or one scene, oldest first.
+pub async fn list_events_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    storyboard_key: &str,
+    subject_kind: Option<&str>,
+    subject_id: Option<Uuid>,
+) -> Result<Vec<StoryboardEventRecord>, StoryboardStoreError> {
+    let rows: Vec<EventRow> = match (subject_kind, subject_id) {
+        (Some(kind), Some(id)) => {
+            let sql = format!(
+                "SELECT {EVENT_COLUMNS} FROM storyboard_event
+                  WHERE tenant_id = $1 AND storyboard_key = $2
+                    AND subject_kind = $3 AND subject_id = $4
+                  ORDER BY created_at, id"
+            );
+            sqlx::query_as::<_, EventRow>(sqlx::AssertSqlSafe(sql))
+                .bind(tenant.as_uuid())
+                .bind(storyboard_key)
+                .bind(kind)
+                .bind(id)
+                .fetch_all(&mut *conn)
+                .await?
+        }
+        _ => {
+            let sql = format!(
+                "SELECT {EVENT_COLUMNS} FROM storyboard_event
+                  WHERE tenant_id = $1 AND storyboard_key = $2
+                  ORDER BY created_at, id"
+            );
+            sqlx::query_as::<_, EventRow>(sqlx::AssertSqlSafe(sql))
+                .bind(tenant.as_uuid())
+                .bind(storyboard_key)
+                .fetch_all(&mut *conn)
+                .await?
+        }
+    };
+    Ok(rows.into_iter().map(Into::into).collect())
+}
+
+const EVENT_COLUMNS: &str = "id, storyboard_id, storyboard_key, subject_kind, subject_id, \
+                             event_type, board_version, lock_version, actor_id, detail, created_at";
+
+/// A named snapshot of one board key.
+#[derive(Clone, Debug)]
+pub struct StoryboardSnapshotRecord {
+    /// The row id.
+    pub id: Uuid,
+    /// The version family.
+    pub storyboard_key: String,
+    /// The snapshot name (unique per key).
+    pub name: String,
+    /// The `storyboard.version` captured.
+    pub board_version: i64,
+    /// The captured graph.
+    pub payload: Value,
+    /// Who took the snapshot.
+    pub created_by: String,
+    /// Creation time.
+    pub created_at: DateTime<Utc>,
+}
+
+/// A snapshot as the list returns it (no payload).
+#[derive(Clone, Debug)]
+pub struct StoryboardSnapshotSummary {
+    /// The row id.
+    pub id: Uuid,
+    /// The snapshot name.
+    pub name: String,
+    /// The board version captured.
+    pub board_version: i64,
+    /// Who took the snapshot.
+    pub created_by: String,
+    /// Creation time.
+    pub created_at: DateTime<Utc>,
+}
+
+#[derive(Serialize, Deserialize)]
+struct SnapshotPayload {
+    scenes: Vec<SnapshotScene>,
+}
+
+#[derive(Serialize, Deserialize)]
+struct SnapshotScene {
+    position: i32,
+    title: String,
+    synopsis: String,
+    panels: Vec<SnapshotPanel>,
+}
+
+#[derive(Serialize, Deserialize)]
+struct SnapshotPanel {
+    position: i32,
+    action_description: String,
+    dialogue: String,
+    vo_text: String,
+    shot_number: String,
+    shot_size: String,
+    angle: String,
+    movement: String,
+    transition_out: String,
+    duration_seconds: Decimal,
+    characters: Vec<Uuid>,
+    props: Vec<Uuid>,
+    location_id: Option<Uuid>,
+    approved_by: Option<String>,
+    approved_at: Option<DateTime<Utc>>,
+    vo_lines: Vec<SnapshotVoLine>,
+    images: Vec<SnapshotImage>,
+}
+
+#[derive(Serialize, Deserialize)]
+struct SnapshotVoLine {
+    position: i32,
+    text: String,
+    seconds: Decimal,
+    voice_pack: String,
+    speed: Decimal,
+}
+
+#[derive(Serialize, Deserialize)]
+struct SnapshotImage {
+    job_id: Uuid,
+    document_id: Option<Uuid>,
+    prompt: String,
+    content_type: String,
+    created_by: String,
+}
+
+impl SnapshotPayload {
+    fn from_view(view: &StoryboardView) -> Self {
+        Self {
+            scenes: view
+                .scenes
+                .iter()
+                .map(|scene| SnapshotScene {
+                    position: scene.scene.position,
+                    title: scene.scene.title.clone(),
+                    synopsis: scene.scene.synopsis.clone(),
+                    panels: scene
+                        .panels
+                        .iter()
+                        .map(|panel| SnapshotPanel {
+                            position: panel.panel.position,
+                            action_description: panel.panel.action_description.clone(),
+                            dialogue: panel.panel.dialogue.clone(),
+                            vo_text: panel.panel.vo_text.clone(),
+                            shot_number: panel.panel.shot_number.clone(),
+                            shot_size: panel.panel.shot_size.clone(),
+                            angle: panel.panel.angle.clone(),
+                            movement: panel.panel.movement.clone(),
+                            transition_out: panel.panel.transition_out.clone(),
+                            duration_seconds: panel.panel.duration_seconds,
+                            characters: panel.panel.characters.clone(),
+                            props: panel.panel.props.clone(),
+                            location_id: panel.panel.location_id,
+                            approved_by: panel.panel.approved_by.clone(),
+                            approved_at: panel.panel.approved_at,
+                            vo_lines: panel
+                                .vo_lines
+                                .iter()
+                                .map(|line| SnapshotVoLine {
+                                    position: line.position,
+                                    text: line.text.clone(),
+                                    seconds: line.seconds,
+                                    voice_pack: line.voice_pack.clone(),
+                                    speed: line.speed,
+                                })
+                                .collect(),
+                            images: panel
+                                .image
+                                .iter()
+                                .map(|image| SnapshotImage {
+                                    job_id: image.job_id,
+                                    document_id: image.document_id,
+                                    prompt: image.prompt.clone(),
+                                    content_type: image.content_type.clone(),
+                                    created_by: image.created_by.clone(),
+                                })
+                                .collect(),
+                        })
+                        .collect(),
+                })
+                .collect(),
+        }
+    }
+}
+
+/// Take a named snapshot of one board version.
+pub async fn create_snapshot_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    storyboard_id: Uuid,
+    name: &str,
+    created_by: &str,
+) -> Result<StoryboardSnapshotRecord, StoryboardStoreError> {
+    let view = get_version_tx(&mut *conn, tenant, storyboard_id)
+        .await?
+        .ok_or(StoryboardStoreError::NotFound)?;
+    let payload = serde_json::to_value(SnapshotPayload::from_view(&view))
+        .map_err(|_| StoryboardStoreError::SnapshotInvalid)?;
+    match sqlx::query_as::<_, SnapshotRow>(
+        "INSERT INTO storyboard_snapshot
+             (tenant_id, storyboard_key, name, board_version, payload, created_by)
+         VALUES ($1, $2, $3, $4, $5, $6)
+         RETURNING id, storyboard_key, name, board_version, payload, created_by, created_at",
+    )
+    .bind(tenant.as_uuid())
+    .bind(&view.storyboard.key)
+    .bind(name)
+    .bind(view.storyboard.version)
+    .bind(&payload)
+    .bind(created_by)
+    .fetch_one(&mut *conn)
+    .await
+    {
+        Ok(row) => Ok(row.into()),
+        Err(error) if is_unique_violation(&error, "storyboard_snapshot_name_key") => {
+            Err(StoryboardStoreError::SnapshotExists)
+        }
+        Err(error) => Err(StoryboardStoreError::Database(error)),
+    }
+}
+
+#[derive(sqlx::FromRow)]
+struct SnapshotRow {
+    id: Uuid,
+    storyboard_key: String,
+    name: String,
+    board_version: i64,
+    payload: Value,
+    created_by: String,
+    created_at: DateTime<Utc>,
+}
+
+impl From<SnapshotRow> for StoryboardSnapshotRecord {
+    fn from(row: SnapshotRow) -> Self {
+        Self {
+            id: row.id,
+            storyboard_key: row.storyboard_key,
+            name: row.name,
+            board_version: row.board_version,
+            payload: row.payload,
+            created_by: row.created_by,
+            created_at: row.created_at,
+        }
+    }
+}
+
+#[derive(sqlx::FromRow)]
+struct SnapshotSummaryRow {
+    id: Uuid,
+    name: String,
+    board_version: i64,
+    created_by: String,
+    created_at: DateTime<Utc>,
+}
+
+impl From<SnapshotSummaryRow> for StoryboardSnapshotSummary {
+    fn from(row: SnapshotSummaryRow) -> Self {
+        Self {
+            id: row.id,
+            name: row.name,
+            board_version: row.board_version,
+            created_by: row.created_by,
+            created_at: row.created_at,
+        }
+    }
+}
+
+/// Every snapshot of one board key, newest first.
+pub async fn list_snapshots_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    storyboard_key: &str,
+) -> Result<Vec<StoryboardSnapshotSummary>, StoryboardStoreError> {
+    let rows: Vec<SnapshotSummaryRow> = sqlx::query_as(
+        "SELECT id, name, board_version, created_by, created_at
+           FROM storyboard_snapshot
+          WHERE tenant_id = $1 AND storyboard_key = $2
+          ORDER BY created_at DESC, id DESC",
+    )
+    .bind(tenant.as_uuid())
+    .bind(storyboard_key)
+    .fetch_all(&mut *conn)
+    .await?;
+    Ok(rows.into_iter().map(Into::into).collect())
+}
+
+/// Delete one snapshot of this board key.
+pub async fn delete_snapshot_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    storyboard_key: &str,
+    snapshot_id: Uuid,
+) -> Result<(), StoryboardStoreError> {
+    let deleted: Option<Uuid> = sqlx::query_scalar(
+        "DELETE FROM storyboard_snapshot
+          WHERE tenant_id = $1 AND storyboard_key = $2 AND id = $3
+          RETURNING id",
+    )
+    .bind(tenant.as_uuid())
+    .bind(storyboard_key)
+    .bind(snapshot_id)
+    .fetch_optional(&mut *conn)
+    .await?;
+    if deleted.is_none() {
+        return Err(StoryboardStoreError::SnapshotNotFound);
+    }
+    Ok(())
+}
+
+/// Restore a snapshot into a draft, replacing its whole scene/panel row-set.
+///
+/// New row ids are minted (the snapshot carries content, never ids), so a restore into a later
+/// version of the same key cannot collide with the source version's rows. Approval stamps and
+/// panel images are restored verbatim because they are part of what was captured.
+pub async fn restore_snapshot_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    storyboard_id: Uuid,
+    snapshot_id: Uuid,
+    expected: Option<Version>,
+    actor: &str,
+) -> Result<StoryboardRecord, StoryboardStoreError> {
+    let header = lock_header_tx(&mut *conn, tenant, storyboard_id).await?;
+    if expected
+        .is_some_and(|expected| u64::try_from(header.lock_version).ok() != Some(expected.get()))
+    {
+        return Err(StoryboardStoreError::VersionMismatch {
+            current: crate::version_of(header.lock_version),
+        });
+    }
+    if header.status != "draft" {
+        return Err(StoryboardStoreError::NotDraft(header.status));
+    }
+    let payload: Option<Value> = sqlx::query_scalar(
+        "SELECT payload FROM storyboard_snapshot
+          WHERE tenant_id = $1 AND storyboard_key = $2 AND id = $3",
+    )
+    .bind(tenant.as_uuid())
+    .bind(&header.key)
+    .bind(snapshot_id)
+    .fetch_optional(&mut *conn)
+    .await?;
+    let payload = payload.ok_or(StoryboardStoreError::SnapshotNotFound)?;
+    let payload: SnapshotPayload =
+        serde_json::from_value(payload).map_err(|_| StoryboardStoreError::SnapshotInvalid)?;
+
+    sqlx::query("DELETE FROM storyboard_scene WHERE tenant_id = $1 AND storyboard_id = $2")
+        .bind(tenant.as_uuid())
+        .bind(storyboard_id)
+        .execute(&mut *conn)
+        .await?;
+
+    for scene in &payload.scenes {
+        let scene_id: Uuid = sqlx::query_scalar(
+            "INSERT INTO storyboard_scene (tenant_id, storyboard_id, position, title, synopsis)
+             VALUES ($1, $2, $3, $4, $5) RETURNING id",
+        )
+        .bind(tenant.as_uuid())
+        .bind(storyboard_id)
+        .bind(scene.position)
+        .bind(&scene.title)
+        .bind(&scene.synopsis)
+        .fetch_one(&mut *conn)
+        .await?;
+        for panel in &scene.panels {
+            let panel_id: Uuid = sqlx::query_scalar(
+                "INSERT INTO storyboard_panel
+                     (tenant_id, storyboard_id, scene_id, position, action_description, dialogue,
+                      vo_text, shot_number, shot_size, angle, movement, transition_out,
+                      duration_seconds, characters, props, location_id, approved_by, approved_at)
+                 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16,
+                         $17, $18)
+                 RETURNING id",
+            )
+            .bind(tenant.as_uuid())
+            .bind(storyboard_id)
+            .bind(scene_id)
+            .bind(panel.position)
+            .bind(&panel.action_description)
+            .bind(&panel.dialogue)
+            .bind(&panel.vo_text)
+            .bind(&panel.shot_number)
+            .bind(&panel.shot_size)
+            .bind(&panel.angle)
+            .bind(&panel.movement)
+            .bind(&panel.transition_out)
+            .bind(panel.duration_seconds)
+            .bind(uuid_array(&panel.characters))
+            .bind(uuid_array(&panel.props))
+            .bind(panel.location_id)
+            .bind(&panel.approved_by)
+            .bind(panel.approved_at)
+            .fetch_one(&mut *conn)
+            .await?;
+            for line in &panel.vo_lines {
+                sqlx::query(
+                    "INSERT INTO storyboard_vo_line
+                         (tenant_id, panel_id, position, text, seconds, voice_pack, speed)
+                     VALUES ($1, $2, $3, $4, $5, $6, $7)",
+                )
+                .bind(tenant.as_uuid())
+                .bind(panel_id)
+                .bind(line.position)
+                .bind(&line.text)
+                .bind(line.seconds)
+                .bind(&line.voice_pack)
+                .bind(line.speed)
+                .execute(&mut *conn)
+                .await?;
+            }
+            for image in &panel.images {
+                let created_by: &str = if image.created_by.is_empty() {
+                    actor
+                } else {
+                    &image.created_by
+                };
+                sqlx::query(
+                    "INSERT INTO storyboard_panel_image
+                         (tenant_id, storyboard_id, panel_id, job_id, document_id, prompt,
+                          content_type, created_by)
+                     VALUES ($1, $2, $3, $4, $5, $6, $7, $8)",
+                )
+                .bind(tenant.as_uuid())
+                .bind(storyboard_id)
+                .bind(panel_id)
+                .bind(image.job_id)
+                .bind(image.document_id)
+                .bind(&image.prompt)
+                .bind(&image.content_type)
+                .bind(created_by)
+                .execute(&mut *conn)
+                .await?;
+            }
+        }
+    }
+
+    let row: HeaderRow = sqlx::query_as(sqlx::AssertSqlSafe(format!(
+        "UPDATE storyboard
+            SET lock_version = lock_version + 1, updated_at = now()
+          WHERE tenant_id = $1 AND id = $2
+          RETURNING {HEADER_COLUMNS}"
+    )))
+    .bind(tenant.as_uuid())
+    .bind(storyboard_id)
+    .fetch_one(&mut *conn)
+    .await?;
+    Ok(row.into())
 }

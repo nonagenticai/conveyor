@@ -203,9 +203,10 @@ use serde_json::{Value, json};
 /// `coding_workspaces.*` actions, conveyor#2568's two internal conversation actions, #2436's
 /// three internal stored-analysis verbs, the #2577 lane's internal `site.plan`, `site.publish`
 /// and `site.verify` actions, conveyor#2652's `site.inventory_list|site.publish_page`, #2574's
-/// five internal blog actions, and #2484's two external `analyse.vision` / `analyse.ocr` actions
-/// at the 2026-12-16 merge: **968 actions, 919 internal + 49 external**.
-const EXPECTED: [&str; 968] = [
+/// five internal blog actions, #2484's two external `analyse.vision` / `analyse.ocr` actions,
+/// and #2433's twelve internal storyboard authoring actions at the 2026-12-16 merge:
+/// **980 actions, 931 internal + 49 external**.
+const EXPECTED: [&str; 980] = [
     "actions.available",
     "actions.describe",
     "actions.list",
@@ -1025,16 +1026,28 @@ const EXPECTED: [&str; 968] = [
     "storage.get",
     "storage.put",
     "storyboards.approve",
+    "storyboards.asset_create",
+    "storyboards.asset_delete",
+    "storyboards.asset_list",
+    "storyboards.asset_update",
     "storyboards.branches",
     "storyboards.create",
     "storyboards.diff",
+    "storyboards.draft",
+    "storyboards.events",
     "storyboards.export",
     "storyboards.fork",
     "storyboards.get",
     "storyboards.list",
     "storyboards.merge",
+    "storyboards.panel_image",
+    "storyboards.panel_rewrite",
     "storyboards.reorder",
     "storyboards.restore",
+    "storyboards.snapshot_create",
+    "storyboards.snapshot_delete",
+    "storyboards.snapshot_list",
+    "storyboards.snapshot_restore",
     "storyboards.update",
     "strategic_themes.create",
     "strategic_themes.get",
@@ -1343,9 +1356,10 @@ fn the_registry_is_exactly_the_declared_set() {
     // (`conversations.import_turns|upsert`), #2436's three internal stored-analysis verbs,
     // this lane's internal `site.plan`, `site.publish` and `site.verify` actions,
     // conveyor#2652's `site.inventory_list|site.publish_page`, #2574's five internal blog
-    // actions, and #2484's two external `analyse.vision` / `analyse.ocr` actions at the
-    // 2026-12-16 merge: 919 internal + 49 external = 968.
-    assert_eq!((internal, external), (919, 49));
+    // actions, #2484's two external `analyse.vision` / `analyse.ocr` actions, and #2433's
+    // twelve internal storyboard authoring actions at the 2026-12-16 merge:
+    // 931 internal + 49 external = 980.
+    assert_eq!((internal, external), (931, 49));
     println!(
         "registry: {} actions ({} internal, {} external), all consistent",
         registry.len(),

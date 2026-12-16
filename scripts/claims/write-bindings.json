@@ -1629,9 +1629,25 @@
       "class": "write",
       "target": "crates/actions/tests/storyboard_panel.rs::panel_board_round_trip"
     },
+    "storyboards.asset_create": {
+      "class": "write",
+      "target": "crates/actions/tests/storyboard_assets.rs::asset_crud_round_trip"
+    },
+    "storyboards.asset_delete": {
+      "class": "write",
+      "target": "crates/actions/tests/storyboard_assets.rs::asset_crud_round_trip"
+    },
+    "storyboards.asset_update": {
+      "class": "write",
+      "target": "crates/actions/tests/storyboard_assets.rs::asset_crud_round_trip"
+    },
     "storyboards.create": {
       "class": "write",
       "target": "crates/actions/tests/storyboard_panel.rs::panel_board_round_trip"
+    },
+    "storyboards.draft": {
+      "class": "write",
+      "target": "crates/actions/tests/storyboard_draft.rs::draft_from_brief_creates_draft_board"
     },
     "storyboards.fork": {
       "class": "write",
@@ -1641,6 +1657,14 @@
       "class": "write",
       "target": "crates/actions/tests/storyboard_branches.rs::merge_root_and_sibling"
     },
+    "storyboards.panel_image": {
+      "class": "spend",
+      "target": "crates/actions/tests/storyboard_panel_authoring.rs::panel_image_is_generated_and_attached"
+    },
+    "storyboards.panel_rewrite": {
+      "class": "write",
+      "target": "crates/actions/tests/storyboard_panel_authoring.rs::panel_rewrite_is_lock_versioned"
+    },
     "storyboards.reorder": {
       "class": "write",
       "target": "crates/actions/tests/storyboard_panel.rs::stale_reorder_refused_and_version_is_immutable"
@@ -1648,6 +1672,18 @@
     "storyboards.restore": {
       "class": "write",
       "target": "crates/actions/tests/storyboard_panel.rs::panel_board_round_trip"
+    },
+    "storyboards.snapshot_create": {
+      "class": "write",
+      "target": "crates/actions/tests/storyboard_snapshots.rs::snapshot_restore_and_delete"
+    },
+    "storyboards.snapshot_delete": {
+      "class": "write",
+      "target": "crates/actions/tests/storyboard_snapshots.rs::snapshot_restore_and_delete"
+    },
+    "storyboards.snapshot_restore": {
+      "class": "write",
+      "target": "crates/actions/tests/storyboard_snapshots.rs::snapshot_restore_and_delete"
     },
     "storyboards.update": {
       "class": "write",

@@ -1596,6 +1596,90 @@
       "reason": "web-only: the analysis action consumes the tenant's registered vlm endpoint for the audit and BYO-provider flows (#2484); the walk hosts no VLM/OCR surface",
       "signer": "conveyor#2484 delivery author",
       "expires": "2027-03-15"
+    },
+    {
+      "surface": "storyboards.asset_create",
+      "disposition": "exempt",
+      "reason": "web-only: the storyboard authoring surface (draft from a brief, per-panel rewrite and image, board-scoped asset CRUD, named snapshots and the panel/scene event feed) is driven from the console's typed storyboard actions; the walk renders no storyboard artefact",
+      "signer": "conveyor#2433 delivery author",
+      "expires": "2027-03-13"
+    },
+    {
+      "surface": "storyboards.asset_delete",
+      "disposition": "exempt",
+      "reason": "web-only: the storyboard authoring surface (draft from a brief, per-panel rewrite and image, board-scoped asset CRUD, named snapshots and the panel/scene event feed) is driven from the console's typed storyboard actions; the walk renders no storyboard artefact",
+      "signer": "conveyor#2433 delivery author",
+      "expires": "2027-03-13"
+    },
+    {
+      "surface": "storyboards.asset_list",
+      "disposition": "exempt",
+      "reason": "web-only: the storyboard authoring surface (draft from a brief, per-panel rewrite and image, board-scoped asset CRUD, named snapshots and the panel/scene event feed) is driven from the console's typed storyboard actions; the walk renders no storyboard artefact",
+      "signer": "conveyor#2433 delivery author",
+      "expires": "2027-03-13"
+    },
+    {
+      "surface": "storyboards.asset_update",
+      "disposition": "exempt",
+      "reason": "web-only: the storyboard authoring surface (draft from a brief, per-panel rewrite and image, board-scoped asset CRUD, named snapshots and the panel/scene event feed) is driven from the console's typed storyboard actions; the walk renders no storyboard artefact",
+      "signer": "conveyor#2433 delivery author",
+      "expires": "2027-03-13"
+    },
+    {
+      "surface": "storyboards.draft",
+      "disposition": "exempt",
+      "reason": "web-only: the storyboard authoring surface (draft from a brief, per-panel rewrite and image, board-scoped asset CRUD, named snapshots and the panel/scene event feed) is driven from the console's typed storyboard actions; the walk renders no storyboard artefact",
+      "signer": "conveyor#2433 delivery author",
+      "expires": "2027-03-13"
+    },
+    {
+      "surface": "storyboards.events",
+      "disposition": "exempt",
+      "reason": "web-only: the storyboard authoring surface (draft from a brief, per-panel rewrite and image, board-scoped asset CRUD, named snapshots and the panel/scene event feed) is driven from the console's typed storyboard actions; the walk renders no storyboard artefact",
+      "signer": "conveyor#2433 delivery author",
+      "expires": "2027-03-13"
+    },
+    {
+      "surface": "storyboards.panel_image",
+      "disposition": "exempt",
+      "reason": "web-only: the storyboard authoring surface (draft from a brief, per-panel rewrite and image, board-scoped asset CRUD, named snapshots and the panel/scene event feed) is driven from the console's typed storyboard actions; the walk renders no storyboard artefact",
+      "signer": "conveyor#2433 delivery author",
+      "expires": "2027-03-13"
+    },
+    {
+      "surface": "storyboards.panel_rewrite",
+      "disposition": "exempt",
+      "reason": "web-only: the storyboard authoring surface (draft from a brief, per-panel rewrite and image, board-scoped asset CRUD, named snapshots and the panel/scene event feed) is driven from the console's typed storyboard actions; the walk renders no storyboard artefact",
+      "signer": "conveyor#2433 delivery author",
+      "expires": "2027-03-13"
+    },
+    {
+      "surface": "storyboards.snapshot_create",
+      "disposition": "exempt",
+      "reason": "web-only: the storyboard authoring surface (draft from a brief, per-panel rewrite and image, board-scoped asset CRUD, named snapshots and the panel/scene event feed) is driven from the console's typed storyboard actions; the walk renders no storyboard artefact",
+      "signer": "conveyor#2433 delivery author",
+      "expires": "2027-03-13"
+    },
+    {
+      "surface": "storyboards.snapshot_delete",
+      "disposition": "exempt",
+      "reason": "web-only: the storyboard authoring surface (draft from a brief, per-panel rewrite and image, board-scoped asset CRUD, named snapshots and the panel/scene event feed) is driven from the console's typed storyboard actions; the walk renders no storyboard artefact",
+      "signer": "conveyor#2433 delivery author",
+      "expires": "2027-03-13"
+    },
+    {
+      "surface": "storyboards.snapshot_list",
+      "disposition": "exempt",
+      "reason": "web-only: the storyboard authoring surface (draft from a brief, per-panel rewrite and image, board-scoped asset CRUD, named snapshots and the panel/scene event feed) is driven from the console's typed storyboard actions; the walk renders no storyboard artefact",
+      "signer": "conveyor#2433 delivery author",
+      "expires": "2027-03-13"
+    },
+    {
+      "surface": "storyboards.snapshot_restore",
+      "disposition": "exempt",
+      "reason": "web-only: the storyboard authoring surface (draft from a brief, per-panel rewrite and image, board-scoped asset CRUD, named snapshots and the panel/scene event feed) is driven from the console's typed storyboard actions; the walk renders no storyboard artefact",
+      "signer": "conveyor#2433 delivery author",
+      "expires": "2027-03-13"
     }
   ]
 }

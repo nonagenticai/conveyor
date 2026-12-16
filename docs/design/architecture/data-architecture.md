@@ -251,7 +251,7 @@ diagram changes only when the catalogue's core set or the migrations' foreign ke
 
 <!-- BEGIN GENERATED: physical-catalogue (scripts/check-data-architecture.py --write) -->
 
-239 tables in 13 bounded contexts; 28 core entities.
+242 tables in 13 bounded contexts; 28 core entities.
 
 | Table | Context | Tenancy | Lifecycle | Created in |
 |---|---|---|---|---|
@@ -397,9 +397,12 @@ diagram changes only when the catalogue's core set or the migrations' foreign ke
 | `storyboard` | knowledge | force | mutable (updated in place) | `0154_storyboard.sql` |
 | `storyboard_asset` | knowledge | force | mutable (updated in place) | `0154_storyboard.sql` |
 | `storyboard_branch` | knowledge | force | mutable (updated in place) | `0161_storyboard_branch.sql` |
+| `storyboard_event` | knowledge | force | append-only (created, never updated) | `0187_storyboard_authoring.sql` |
 | `storyboard_merge` | knowledge | force | append-only (created, never updated) | `0161_storyboard_branch.sql` |
 | `storyboard_panel` | knowledge | force | mutable (updated in place) | `0154_storyboard.sql` |
+| `storyboard_panel_image` | knowledge | force | append-only (created, never updated) | `0187_storyboard_authoring.sql` |
 | `storyboard_scene` | knowledge | force | mutable (updated in place) | `0154_storyboard.sql` |
+| `storyboard_snapshot` | knowledge | force | append-only (created, never updated) | `0187_storyboard_authoring.sql` |
 | `storyboard_vo_line` | knowledge | force | mutable (updated in place) | `0154_storyboard.sql` |
 | `app_licence` | licensing | force | mutable (updated in place) | `0001_platform.sql` |
 | `commercial_price` | licensing | none | mutable (updated in place) | `0045_commercial_price.sql` |

@@ -501,6 +501,7 @@ async fn studio_media_generate(
             let generated = super::providers::generate_image(
                 &mut *tx,
                 &ctx,
+                "studio.media_generate",
                 GenerateImageIn {
                     prompt,
                     size,
