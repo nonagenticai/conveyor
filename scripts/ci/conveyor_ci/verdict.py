@@ -307,21 +307,25 @@ CASES = (
     ),
     Case(
         "an unknown plan marker is red and named",
-        [{"name": "shard-plan (affected:9)", "conclusion": "success"}]
-        + _without_marker(_jobs(_GREEN, "full")),
+        [
+            {"name": "shard-plan (affected:9)", "conclusion": "success"},
+            *_without_marker(_jobs(_GREEN, "full")),
+        ],
         "red",
         ("unknown shard-plan marker",),
     ),
     Case(
         "a red plan marker is red and named",
-        [{"name": "shard-plan (full)", "conclusion": "failure"}]
-        + _without_marker(_jobs(_GREEN, "full")),
+        [
+            {"name": "shard-plan (full)", "conclusion": "failure"},
+            *_without_marker(_jobs(_GREEN, "full")),
+        ],
         "red",
         ("shard-plan (full)", "failure"),
     ),
     Case(
         "a duplicate shard job is red",
-        _jobs(_GREEN, "full") + [{"name": "checks-shard (1)", "conclusion": "success"}],
+        [*_jobs(_GREEN, "full"), {"name": "checks-shard (1)", "conclusion": "success"}],
         "red",
         ("appears more than once",),
     ),

@@ -96,7 +96,7 @@ def run(args, script=None):
 def expect_full(name, args):
     plan = run(["--fail-closed", *args])
     if plan.get("mode") == "full" and len(plan.get("packages") or []) == total:
-        ok(name)
+        ok(f"ci-flow.affected-shards.1 {name}")
     else:
         bad(name, f"expected full/{total} packages, got mode={plan.get('mode')!r} "
                    f"count={len(plan.get('packages') or [])} reasons={plan.get('reasons')}")
@@ -129,13 +129,13 @@ domain = run(["--fail-closed", "--files", "crates/domain/src/lib.rs"])
 packages = set(domain.get("packages") or [])
 expect = {"conveyor-domain", "conveyor-store", "conveyor-server"}
 if domain.get("mode") == "affected" and expect <= packages:
-    ok("crates/domain selects domain, store and server")
+    ok("ci-flow.affected-shards.2 crates/domain selects domain, store and server")
 else:
     bad("crates/domain selects domain, store and server",
         f"mode={domain.get('mode')!r} missing={sorted(expect - packages)}")
 unrelated = {"conveyor-actions-derive", "conveyor-billing-shim"}
 if domain.get("mode") == "affected" and not (unrelated & packages):
-    ok("crates/domain does not select unrelated packages")
+    ok("ci-flow.affected-shards.2 crates/domain does not select unrelated packages")
 else:
     bad("crates/domain does not select unrelated packages",
         f"mode={domain.get('mode')!r} unexpected={sorted(unrelated & packages)}")
@@ -143,7 +143,7 @@ server = run(["--fail-closed", "--files", "apps/server/src/lib.rs"])
 server_packages = set(server.get("packages") or [])
 if server.get("mode") == "affected" and "conveyor-server" in server_packages \
         and "conveyor-domain" not in server_packages:
-    ok("apps/server does not select conveyor-domain")
+    ok("ci-flow.affected-shards.2 apps/server does not select conveyor-domain")
 else:
     bad("apps/server does not select conveyor-domain",
         f"mode={server.get('mode')!r} packages={sorted(server_packages)}")

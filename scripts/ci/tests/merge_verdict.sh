@@ -354,7 +354,7 @@ failures = []
 
 
 def ok(name):
-    print(f"ok: {name}")
+    print(f"ok: ci-flow.affected-shards.6 {name}")
 
 
 def bad(name, detail):
