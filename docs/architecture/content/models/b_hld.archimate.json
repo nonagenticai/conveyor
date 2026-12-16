@@ -1,0 +1,296 @@
+{
+  "schema": "model-artefacts/v1",
+  "project_key": "CONTENT",
+  "language": "archimate",
+  "language_version": "3.2",
+  "phase_code": "b",
+  "plateau": "hld",
+  "authoring_key": "content-archimate-b-hld-v1",
+  "title": "CONTENT — Business capability map (B / HLD)",
+  "description": "The nine capabilities of the channel-neutral content-production core under the root Content production capability, with the specification, evidence and figures serving the deterministic checks and the checks, browser QA and build/verify serving delivery.",
+  "elements": [
+    {
+      "key": "cap-content",
+      "kind": "capability",
+      "name": "Content production",
+      "documentation": "Root capability: one governed, channel-neutral content-production path from brief to checked delivery."
+    },
+    {
+      "key": "cap-content-spec",
+      "kind": "capability",
+      "name": "Content specification",
+      "documentation": "Channel-neutral content spec at /2, content brief and target binding, with the /1 spec kept readable and updatable as legacy."
+    },
+    {
+      "key": "cap-evidence",
+      "kind": "capability",
+      "name": "Evidence and corrections",
+      "documentation": "Pinned sources, evidence ledger, benchmark and leaderboard normalisation, and supersedes-based corrections with a grounding audit."
+    },
+    {
+      "key": "cap-figures",
+      "kind": "capability",
+      "name": "Figures and assets",
+      "documentation": "Figure and asset plan with source-to-render provenance, pinned renderers, alt/caption/dimensions and shared stills, audio and deck assets."
+    },
+    {
+      "key": "cap-checks",
+      "kind": "capability",
+      "name": "Deterministic checks",
+      "documentation": "Deterministic copy, evidence/caveat, seo/a11y/i18n, figure provenance and public repository/licence link checks that always block."
+    },
+    {
+      "key": "cap-qa",
+      "kind": "capability",
+      "name": "Browser QA",
+      "documentation": "Browser QA runner and content.qa_report/1 bound to the page plan sha and source commit, gating delivery on the matching plan."
+    },
+    {
+      "key": "cap-build-verify",
+      "kind": "capability",
+      "name": "Build and verify",
+      "documentation": "Sandboxed workspace build and verify against repository-admin configured profiles returning a report and changed build outputs."
+    },
+    {
+      "key": "cap-delivery",
+      "kind": "capability",
+      "name": "Delivery and channel hand-off",
+      "documentation": "Website manifest adapter, git delivery lane, approval-gated newsletter send and video-input pack hand-off, each one governed path."
+    },
+    {
+      "key": "cap-orchestration",
+      "kind": "capability",
+      "name": "Orchestration and fresh roles",
+      "documentation": "Seeded content card type, workflow, versioned prompt/checklist pack, fresh-agent roles and separation of duties."
+    },
+    {
+      "key": "cap-workbench",
+      "kind": "capability",
+      "name": "Content workbench",
+      "documentation": "Workbench read model exposing the content spec, checks, QA and delivery state through actions only."
+    }
+  ],
+  "relationships": [
+    {
+      "key": "b1",
+      "kind": "composition",
+      "source": "cap-content",
+      "target": "cap-content-spec"
+    },
+    {
+      "key": "b2",
+      "kind": "composition",
+      "source": "cap-content",
+      "target": "cap-evidence"
+    },
+    {
+      "key": "b3",
+      "kind": "composition",
+      "source": "cap-content",
+      "target": "cap-figures"
+    },
+    {
+      "key": "b4",
+      "kind": "composition",
+      "source": "cap-content",
+      "target": "cap-checks"
+    },
+    {
+      "key": "b5",
+      "kind": "composition",
+      "source": "cap-content",
+      "target": "cap-qa"
+    },
+    {
+      "key": "b6",
+      "kind": "composition",
+      "source": "cap-content",
+      "target": "cap-build-verify"
+    },
+    {
+      "key": "b7",
+      "kind": "composition",
+      "source": "cap-content",
+      "target": "cap-delivery"
+    },
+    {
+      "key": "b8",
+      "kind": "composition",
+      "source": "cap-content",
+      "target": "cap-orchestration"
+    },
+    {
+      "key": "b9",
+      "kind": "composition",
+      "source": "cap-content",
+      "target": "cap-workbench"
+    },
+    {
+      "key": "b10",
+      "kind": "serving",
+      "source": "cap-content-spec",
+      "target": "cap-checks"
+    },
+    {
+      "key": "b11",
+      "kind": "serving",
+      "source": "cap-evidence",
+      "target": "cap-checks"
+    },
+    {
+      "key": "b12",
+      "kind": "serving",
+      "source": "cap-figures",
+      "target": "cap-checks"
+    },
+    {
+      "key": "b13",
+      "kind": "serving",
+      "source": "cap-checks",
+      "target": "cap-delivery"
+    },
+    {
+      "key": "b14",
+      "kind": "serving",
+      "source": "cap-qa",
+      "target": "cap-delivery"
+    },
+    {
+      "key": "b15",
+      "kind": "serving",
+      "source": "cap-build-verify",
+      "target": "cap-delivery"
+    }
+  ],
+  "views": [
+    {
+      "key": "view-capability-map",
+      "artifact_type_key": "business_capability_map",
+      "kind": "archimate_view",
+      "name": "CONTENT — Business capability map (B / HLD) — view-capability-map",
+      "meta": {
+        "viewpoint": "Capability Map",
+        "metamodel": "ArchiMate 3.2"
+      },
+      "objects": [
+        {
+          "element": "cap-content",
+          "bounds": {
+            "x": 40,
+            "y": 40,
+            "w": 200,
+            "h": 70
+          },
+          "position": 0
+        },
+        {
+          "element": "cap-content-spec",
+          "bounds": {
+            "x": 300,
+            "y": 40,
+            "w": 200,
+            "h": 70
+          },
+          "position": 1
+        },
+        {
+          "element": "cap-evidence",
+          "bounds": {
+            "x": 560,
+            "y": 40,
+            "w": 200,
+            "h": 70
+          },
+          "position": 2
+        },
+        {
+          "element": "cap-figures",
+          "bounds": {
+            "x": 820,
+            "y": 40,
+            "w": 200,
+            "h": 70
+          },
+          "position": 3
+        },
+        {
+          "element": "cap-checks",
+          "bounds": {
+            "x": 40,
+            "y": 160,
+            "w": 200,
+            "h": 70
+          },
+          "position": 4
+        },
+        {
+          "element": "cap-qa",
+          "bounds": {
+            "x": 300,
+            "y": 160,
+            "w": 200,
+            "h": 70
+          },
+          "position": 5
+        },
+        {
+          "element": "cap-build-verify",
+          "bounds": {
+            "x": 560,
+            "y": 160,
+            "w": 200,
+            "h": 70
+          },
+          "position": 6
+        },
+        {
+          "element": "cap-delivery",
+          "bounds": {
+            "x": 820,
+            "y": 160,
+            "w": 200,
+            "h": 70
+          },
+          "position": 7
+        },
+        {
+          "element": "cap-orchestration",
+          "bounds": {
+            "x": 40,
+            "y": 280,
+            "w": 200,
+            "h": 70
+          },
+          "position": 8
+        },
+        {
+          "element": "cap-workbench",
+          "bounds": {
+            "x": 300,
+            "y": 280,
+            "w": 200,
+            "h": 70
+          },
+          "position": 9
+        }
+      ],
+      "connections": [
+        "b1",
+        "b2",
+        "b3",
+        "b4",
+        "b5",
+        "b6",
+        "b7",
+        "b8",
+        "b9",
+        "b10",
+        "b11",
+        "b12",
+        "b13",
+        "b14",
+        "b15"
+      ]
+    }
+  ]
+}
