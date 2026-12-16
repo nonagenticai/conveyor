@@ -21,6 +21,8 @@ Modes:
                  existing files
   --verification the independent verification record exists, carries a PASS verdict and
                  lists the required command results and the pending live gates
+  --bpmn         the four content BPMN processes are well-formed with resolved endpoints,
+                 named gateway outcomes, reachable nodes, no dead ends and bounded loops
   (no flag)      every check above
 
 Exit 0 clean; exit 1 names each gap. Offline only: no network, no build, no database.
@@ -33,6 +35,8 @@ import json
 import re
 import subprocess
 import sys
+import xml.etree.ElementTree as ET
+from collections import Counter, defaultdict
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -47,6 +51,7 @@ ISSUES = PACK / "issues"
 VERIFICATION = PACK / "verification.md"
 ARCH = ROOT / "docs" / "architecture" / "content"
 MANIFEST = ARCH / "manifest.json"
+BPMN_DIR = ARCH / "processes"
 
 META_FIELDS = (
     "Status",
@@ -590,6 +595,144 @@ def check_traceability(gaps: Gaps, wps: list[dict], bodies: dict[str, list[str]]
             )
 
 
+FLOW_NODES = {
+    "task", "userTask", "serviceTask", "scriptTask", "manualTask", "businessRuleTask",
+    "sendTask", "receiveTask", "callActivity", "subProcess", "exclusiveGateway",
+    "inclusiveGateway", "parallelGateway", "eventBasedGateway", "complexGateway",
+    "startEvent", "endEvent", "intermediateCatchEvent", "intermediateThrowEvent",
+    "boundaryEvent",
+}
+ACTIVITIES = {
+    "task", "userTask", "serviceTask", "scriptTask", "manualTask", "businessRuleTask",
+    "sendTask", "receiveTask", "callActivity", "subProcess",
+}
+DECISION_GATEWAYS = {"exclusiveGateway", "inclusiveGateway"}
+
+
+def _local(tag: str) -> str:
+    return tag.rsplit("}", 1)[-1]
+
+
+def _loop_bound(node: ET.Element) -> bool:
+    for child in node.iter():
+        if _local(child.tag) == "standardLoopCharacteristics":
+            maximum = (child.get("loopMaximum") or "").strip()
+            if maximum.isdigit() and int(maximum) > 0:
+                return True
+    return False
+
+
+def _bpmn_findings(path: Path) -> list[str]:
+    name = path.name
+    try:
+        root = ET.parse(path).getroot()
+    except ET.ParseError as error:
+        return [f"{name}: not well-formed XML: {error}"]
+    graph = next((element for element in root if _local(element.tag) == "process"), None)
+    if graph is None:
+        return [f"{name}: no <process> element"]
+    problems: list[str] = []
+    process_id = (graph.get("id") or "").strip()
+    if process_id != path.stem or process_id not in PROCESS_KEYS:
+        problems.append(f"{name}: process id {process_id!r} does not match {path.stem!r}")
+    nodes: dict[str, tuple[str, ET.Element]] = {}
+    for element in graph:
+        tag = _local(element.tag)
+        if tag in FLOW_NODES and element.get("id"):
+            nodes[element.get("id") or ""] = (tag, element)
+    flows: dict[str, dict] = {}
+    for element in graph:
+        if _local(element.tag) != "sequenceFlow" or not element.get("id"):
+            continue
+        condition = any(
+            _local(child.tag) == "conditionExpression" and (child.text or "").strip()
+            for child in element
+        )
+        flows[element.get("id") or ""] = {
+            "source": element.get("sourceRef") or "",
+            "target": element.get("targetRef") or "",
+            "name": (element.get("name") or "").strip(),
+            "condition": condition,
+        }
+    outgoing: dict[str, list[dict]] = defaultdict(list)
+    incoming: dict[str, list[dict]] = defaultdict(list)
+    for flow in flows.values():
+        outgoing[flow["source"]].append(flow)
+        incoming[flow["target"]].append(flow)
+        for side in ("source", "target"):
+            if not flow[side] or flow[side] not in nodes:
+                problems.append(f"{name}: sequenceFlow endpoint {side} {flow[side]!r} is unresolved")
+    for node_id, (kind, _element) in nodes.items():
+        if kind in DECISION_GATEWAYS:
+            for flow in outgoing.get(node_id, []):
+                if not flow["name"] and not flow["condition"]:
+                    problems.append(f"{name}: gateway {node_id} has an unnamed outcome flow")
+            names = [flow["name"] for flow in outgoing.get(node_id, []) if flow["name"]]
+            for outcome, count in Counter(value.lower() for value in names).items():
+                if count > 1:
+                    problems.append(f"{name}: gateway {node_id} repeats outcome {outcome!r}")
+        if kind == "endEvent" and not incoming.get(node_id):
+            problems.append(f"{name}: end event {node_id} has no incoming flow")
+    starts = [node_id for node_id, (kind, _e) in nodes.items() if kind == "startEvent"]
+    if not starts:
+        problems.append(f"{name}: no startEvent")
+    reached: set[str] = set(starts)
+    stack = list(starts)
+    while stack:
+        for flow in outgoing.get(stack.pop(), []):
+            if flow["target"] in nodes and flow["target"] not in reached:
+                reached.add(flow["target"])
+                stack.append(flow["target"])
+    for node_id, (kind, _e) in nodes.items():
+        if node_id not in reached and kind != "boundaryEvent":
+            problems.append(f"{name}: node {node_id} is unreachable from the start")
+        if kind in ACTIVITIES and not nodes:
+            problems.append(f"{name}: no activity")
+    if not any(kind in ACTIVITIES for kind, _e in nodes.values()):
+        problems.append(f"{name}: no activity")
+    adjacency: dict[str, list[str]] = defaultdict(list)
+    for flow in flows.values():
+        if flow["source"] in nodes and flow["target"] in nodes:
+            adjacency[flow["source"]].append(flow["target"])
+    seen: set[frozenset] = set()
+    colour: dict[str, int] = {}
+    stack_nodes: list[str] = []
+
+    def walk(node: str) -> None:
+        colour[node] = 1
+        stack_nodes.append(node)
+        for nxt in adjacency.get(node, []):
+            if colour.get(nxt) == 1:
+                members = frozenset(stack_nodes[stack_nodes.index(nxt):])
+                seen.add(members)
+            elif colour.get(nxt, 0) == 0:
+                walk(nxt)
+        stack_nodes.pop()
+        colour[node] = 2
+
+    for node in sorted(nodes):
+        if colour.get(node, 0) == 0:
+            walk(node)
+    for cycle in seen:
+        if not any(nodes[node][0] in ACTIVITIES and _loop_bound(nodes[node][1]) for node in cycle):
+            problems.append(f"{name}: cycle {sorted(cycle)} has no bounded loop activity")
+    return problems
+
+
+def check_bpmn(gaps: Gaps) -> None:
+    files = sorted(BPMN_DIR.glob("*.bpmn"))
+    if not files:
+        gaps.add("bpmn", f"no BPMN sources under {BPMN_DIR.relative_to(ROOT)}")
+        return
+    stems = {path.stem for path in files}
+    missing = sorted(set(PROCESS_KEYS) - stems)
+    if missing:
+        gaps.add("bpmn", f"missing process sources {missing}")
+    for path in files:
+        for problem in _bpmn_findings(path):
+            gaps.add("bpmn", problem)
+
+
 def check_verification(gaps: Gaps) -> None:
     if not VERIFICATION.is_file():
         gaps.add("verification", f"{VERIFICATION.relative_to(ROOT)} is missing")
@@ -621,9 +764,10 @@ def main() -> int:
     parser.add_argument("--issues", action="store_true")
     parser.add_argument("--traceability", action="store_true")
     parser.add_argument("--verification", action="store_true")
+    parser.add_argument("--bpmn", action="store_true")
     args = parser.parse_args()
     modes = [args.definition, args.continuity, args.issue_map, args.issues, args.traceability,
-             args.verification]
+             args.verification, args.bpmn]
     all_modes = not any(modes)
     gaps = Gaps()
     wps: list[dict] = []
@@ -647,6 +791,8 @@ def main() -> int:
         check_traceability(gaps, wps, bodies)
     if all_modes or args.verification:
         check_verification(gaps)
+    if all_modes or args.bpmn:
+        check_bpmn(gaps)
     if gaps.items:
         return gaps.fail("content production design")
     print("ok: content production design pack satisfies its contract")

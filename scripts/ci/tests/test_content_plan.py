@@ -7,7 +7,6 @@ Offline only: no network, no database, no build.
 
 from __future__ import annotations
 
-import shutil
 import subprocess
 import sys
 import unittest
@@ -42,13 +41,8 @@ class ContentDesignPlanTest(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr + result.stdout)
 
     # @verify=content.4
-    @unittest.skipUnless(shutil.which("xmllint"), "xmllint is required for BPMN schema validation")
     def test_bpmn_processes_validate_cleanly(self) -> None:
-        sources = sorted((ROOT / "docs/architecture/content/processes").glob("*.bpmn"))
-        args = ["scripts/ci/bpmn-validate.py"]
-        for source in sources:
-            args += ["--source", str(source.relative_to(ROOT))]
-        result = run(*args)
+        result = run("scripts/ci/check-content-plan.py", "--bpmn")
         self.assertEqual(result.returncode, 0, result.stderr + result.stdout)
 
     # @verify=content.5
