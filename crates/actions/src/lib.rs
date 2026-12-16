@@ -107,6 +107,7 @@ pub mod kata;
 // T8 (SPEC_V2 §7.6, §10.3, §10.4, §12 T8, D36; issue #79): organisational memory — the
 // `lessons.*` family, independent evidence, a person's review and promotion to a source draft.
 pub mod lead;
+pub mod lead_handover;
 pub mod lesson;
 // T6 (SPEC_V2 §5.4, §6.4, §9.1, §9.3; issue #80): the development project — the charter, the
 // immutable step evidence, the review/merge/deploy gates, the earned auto-merge policy and the

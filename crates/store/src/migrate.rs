@@ -844,6 +844,9 @@ mod tests {
                 // conveyor#2782 (C2 H1-D2; DA-R10): data quality rules, versioned thresholds
                 // and data incidents (0209_data_quality.sql). No metric table is added (D37).
                 (209, "data quality".to_owned()),
+                // M4 Wave D D4 (#2916): lead qualification snapshots and the one-per-card
+                // handover record (0210_lead_qualification_handover.sql).
+                (210, "lead qualification handover".to_owned()),
             ],
             "the embedded migration set is {embedded:?}; a wrong sqlx::migrate! path or a \
              file outside the set changes it"
