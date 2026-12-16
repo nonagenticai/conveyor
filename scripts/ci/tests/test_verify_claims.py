@@ -259,9 +259,22 @@ class Claims(unittest.TestCase):
 
     # @verify=CLAIM.3
     def test_an_unproven_screen_is_published_as_unproven(self) -> None:
-        result = run(sys.executable, "-I", "scripts/build-coverage.py", "--check")
+        json_path = ROOT / "docs" / "design" / "data" / "coverage.json"
+        js_path = ROOT / "docs" / "design" / "data" / "coverage.js"
+        if not (json_path.exists() and js_path.exists()):
+            # Both are gitignored build outputs: scripts/ci/build-design-pack.sh materialises them
+            # before checking, so a clean checkout (the scenario-attest runner included) has
+            # neither. Generate to the same fixpoint (up to 3 rounds) before --check must pass.
+            for _ in range(3):
+                generated = run(sys.executable, "-I", "scripts/build-coverage.py")
+                self.assertEqual(generated.returncode, 0, generated.stdout + generated.stderr)
+                result = run(sys.executable, "-I", "scripts/build-coverage.py", "--check")
+                if result.returncode == 0:
+                    break
+        else:
+            result = run(sys.executable, "-I", "scripts/build-coverage.py", "--check")
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
-        record = json.loads((ROOT / "docs" / "design" / "data" / "coverage.json").read_text(encoding="utf-8"))
+        record = json.loads(json_path.read_text(encoding="utf-8"))
         for screen in record["screens"]:
             if screen.get("status") == "live":
                 # A live screen is proven by a PROVEN design-pack probe or by its production
