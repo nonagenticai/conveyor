@@ -409,8 +409,11 @@ class StatusTruthTests(unittest.TestCase):
             self.assertTrue(gaps_recorded)
             self.assertTrue(meta.get("reopen_cost"))
             self.assertTrue(meta.get("reopen_decision_ref"))
+            checks_by_id = {c.get("id"): c for c in receipt.get("checks", [])}
+            self.assertEqual(checks_by_id.get("SPEC-V2-review", {}).get("result"), "pass")
             failures = " ".join(receipt.get("failures") or [])
-            self.assertIn("SPEC-V2-review", failures)
+            self.assertNotIn("SPEC-V2-review", failures)
+            self.assertIn("std-safe-epic-spec-v2", failures)
         self.assertEqual(row.get("status"), "active")
         self.assertIn("provenance.commit=null", str(meta.get("reopen_reason") or ""))
 
