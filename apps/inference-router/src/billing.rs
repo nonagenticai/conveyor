@@ -32,6 +32,7 @@ pub enum GateReason {
     BadStatus,
     BadBody,
     Unexpected,
+    CircuitOpen,
 }
 
 impl GateReason {
@@ -50,6 +51,7 @@ impl GateReason {
             Self::BadStatus => "bad_status",
             Self::BadBody => "bad_body",
             Self::Unexpected => "unexpected",
+            Self::CircuitOpen => "circuit_open",
         }
     }
 
@@ -120,6 +122,53 @@ pub struct HttpBudgetGate {
     base: String,
     reserve_ttl_seconds: i64,
     mode: crate::config::GateMode,
+    breaker: std::sync::Mutex<BudgetBreaker>,
+    breaker_threshold: u32,
+    breaker_cooldown: std::time::Duration,
+}
+
+#[derive(Debug, Default)]
+struct BudgetBreaker {
+    consecutive_failures: u32,
+    open_until: Option<std::time::Instant>,
+}
+
+impl BudgetBreaker {
+    /// `true` when a request may call billing (closed or the single half-open probe).
+    fn admit(&mut self, threshold: u32, cooldown: std::time::Duration) -> Result<(), GateReason> {
+        if threshold == 0 {
+            return Ok(());
+        }
+        let now = std::time::Instant::now();
+        match self.open_until {
+            Some(until) if now < until => Err(GateReason::CircuitOpen),
+            Some(_) => {
+                // Cooldown elapsed: half-open. Clearing the deadline lets the next failure
+                // reopen immediately (consecutive count is still at threshold) and a success
+                // reset the state.
+                self.open_until = None;
+                crate::metrics::record_budget_breaker("half_open");
+                Ok(())
+            }
+            None => Ok(()),
+        }
+    }
+
+    fn success(&mut self) {
+        self.consecutive_failures = 0;
+        self.open_until = None;
+    }
+
+    fn failure(&mut self, threshold: u32, cooldown: std::time::Duration) {
+        if threshold == 0 {
+            return;
+        }
+        self.consecutive_failures = self.consecutive_failures.saturating_add(1);
+        if self.consecutive_failures >= threshold {
+            self.open_until = Some(std::time::Instant::now() + cooldown);
+            crate::metrics::record_budget_breaker("open");
+        }
+    }
 }
 
 impl HttpBudgetGate {
@@ -135,7 +184,28 @@ impl HttpBudgetGate {
             base,
             reserve_ttl_seconds,
             mode,
+            breaker: std::sync::Mutex::new(BudgetBreaker::default()),
+            breaker_threshold: 5,
+            breaker_cooldown: std::time::Duration::from_secs(30),
         })
+    }
+
+    /// Configure the infrastructure-failure circuit breaker (`threshold == 0` disables it).
+    pub fn with_breaker(mut self, threshold: u32, cooldown: std::time::Duration) -> Self {
+        self.breaker_threshold = threshold;
+        self.breaker_cooldown = cooldown;
+        self
+    }
+
+    fn record_infra_failure(&self) {
+        self.breaker
+            .lock()
+            .expect("budget breaker lock")
+            .failure(self.breaker_threshold, self.breaker_cooldown);
+    }
+
+    fn record_verdict(&self) {
+        self.breaker.lock().expect("budget breaker lock").success();
     }
 
     /// The three shapes the reference accepts, in its order of preference: `data`,
@@ -161,6 +231,15 @@ impl BudgetGate for HttpBudgetGate {
             if tenant_id.trim().is_empty() {
                 return GateDecision::allow(GateReason::NoTenant);
             }
+            if let Err(reason) = self
+                .breaker
+                .lock()
+                .expect("budget breaker lock")
+                .admit(self.breaker_threshold, self.breaker_cooldown)
+            {
+                crate::metrics::record_budget_breaker("short_circuit");
+                return GateDecision::allow(reason);
+            }
             let url = format!("{}/api/budget/reserve", self.base.trim_end_matches('/'));
             let sent = self
                 .client
@@ -180,15 +259,20 @@ impl BudgetGate for HttpBudgetGate {
                     } else {
                         GateReason::Transport
                     };
+                    self.record_infra_failure();
                     return GateDecision::allow(reason);
                 }
             };
             let status = response.status();
             let body: serde_json::Value = match response.json().await {
                 Ok(body) => body,
-                Err(_) => return GateDecision::allow(GateReason::BadBody),
+                Err(_) => {
+                    self.record_infra_failure();
+                    return GateDecision::allow(GateReason::BadBody);
+                }
             };
             if status.is_success() {
+                self.record_verdict();
                 let details = Self::details(&body);
                 return GateDecision {
                     reason: GateReason::Ok,
@@ -209,6 +293,11 @@ impl BudgetGate for HttpBudgetGate {
                     Some("redis_unavailable") => GateReason::RedisUnavailable,
                     _ => GateReason::Unexpected,
                 };
+                if reason == GateReason::RedisUnavailable {
+                    self.record_infra_failure();
+                } else {
+                    self.record_verdict();
+                }
                 return GateDecision {
                     reason,
                     reservation_id: None,
@@ -216,6 +305,7 @@ impl BudgetGate for HttpBudgetGate {
                     cap_tokens: details.get("cap_tokens").and_then(|v| v.as_i64()),
                 };
             }
+            self.record_infra_failure();
             GateDecision::allow(GateReason::BadStatus)
         })
     }
