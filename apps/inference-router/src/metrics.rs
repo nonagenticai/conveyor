@@ -656,3 +656,62 @@ pub fn record_laya_shadow_latency(outcome: &str, elapsed: Duration) {
     )
     .record(elapsed.as_secs_f64());
 }
+
+/// Count one catalog reload outcome (`applied`, `unchanged`, `rejected`).
+pub fn record_catalog_reload(outcome: &str) {
+    counter!(
+        "inference_router_catalog_reload_total",
+        "outcome" => outcome.to_owned()
+    )
+    .increment(1);
+}
+
+/// The active catalog generation after a successful load.
+pub fn set_catalog_generation(generation: u64) {
+    gauge!("inference_router_catalog_generation").set(generation as f64);
+}
+
+/// Count one scheduler selection result (`selected`, `no_capable_provider`).
+pub fn record_scheduler_selection(outcome: &str) {
+    counter!(
+        "inference_router_scheduler_selection_total",
+        "outcome" => outcome.to_owned()
+    )
+    .increment(1);
+}
+
+/// Count one candidate hard-filtered by capability, keyed by the bounded reason.
+pub fn record_scheduler_excluded(reason: &str) {
+    counter!(
+        "inference_router_scheduler_excluded_total",
+        "reason" => reason.to_owned()
+    )
+    .increment(1);
+}
+
+/// Count a scheduler or budget-gate breaker state transition (`open` / `half_open`).
+pub fn record_scheduler_breaker(state: &str) {
+    counter!(
+        "inference_router_scheduler_breaker_total",
+        "state" => state.to_owned()
+    )
+    .increment(1);
+}
+
+/// Count a budget-gate breaker transition or short-circuit.
+pub fn record_budget_breaker(state: &str) {
+    counter!(
+        "inference_router_budget_breaker_total",
+        "state" => state.to_owned()
+    )
+    .increment(1);
+}
+
+/// Count a Laya observation abstained for `reason` (`top_probability` / `margin`).
+pub fn record_laya_abstain(reason: &str) {
+    counter!(
+        "inference_router_laya_abstain_total",
+        "reason" => reason.to_owned()
+    )
+    .increment(1);
+}

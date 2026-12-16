@@ -149,9 +149,8 @@ pub async fn get_catalog(State(state): State<AppState>, headers: HeaderMap) -> R
     if let Err(refusal) = require_admin(&state, &headers).await {
         return refusal.into_response();
     }
-    let mut names: Vec<&str> = state
-        .router()
-        .catalog()
+    let catalog = state.router().catalog();
+    let mut names: Vec<&str> = catalog
         .providers
         .iter()
         .filter(|provider| provider.customer_eligible)
@@ -165,6 +164,7 @@ pub async fn get_catalog(State(state): State<AppState>, headers: HeaderMap) -> R
             .collect::<Vec<_>>(),
         "owner": [],
         "byo_providers": BYO_PROVIDERS,
+        "routing": state.router().status_json(),
     }))
     .into_response()
 }

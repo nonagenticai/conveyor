@@ -90,6 +90,9 @@ jobs:
       - name: every audit witness fails as recorded and every absence reproduces
         run: bash proof/scripts/audit-witnesses.sh
 
+      - name: the committed probe record is the fresh witness output
+        run: git diff --exit-code proof/classification/probe-results.json
+
       - name: the conformance audit tests
         run: python3 scripts/proof/tests/test_conformance.py
 
