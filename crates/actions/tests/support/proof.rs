@@ -416,6 +416,7 @@ pub async fn drive_unit_to_live(pg: &Pg, seeded: &Seeded, unit: &Unit) {
         json!({
             "health_status": 200,
             "serving_digest": unit.digest.as_str(),
+            "check_url": "https://conveyor.invalid/health",
             "acceptance_command": "curl -fsS \"$CONVEYOR_BASE_URL/health\"",
             "acceptance_exit": 0,
         }),

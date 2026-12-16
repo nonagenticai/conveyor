@@ -1,4 +1,4 @@
-//! B05 (#1717) — divergent authoring: three fixed framings, a fresh judge, one gated draft.
+//! B05 (#1717) — divergent authoring: one to five framings (1..=5), a fresh judge, one gated draft.
 //!
 //! Each test carries exactly one `@verify=B05.N` tag. The pure engine in
 //! [`conveyor_workflow::blog`] holds the three deterministic tools and the workflow document; the
@@ -199,7 +199,7 @@ fn judgement(selected: &str) -> Judgement {
 
 /// @verify=B05.1
 #[test]
-fn three_framings_core_only() {
+fn framings_write_only_the_core() {
     let plan = match framings_plan(&input(3)) {
         FramingsPlanResult::Plan { plan } => plan,
         other => panic!("a three-framing commission must produce a plan: {other:?}"),
@@ -300,7 +300,7 @@ fn three_framings_core_only() {
 /// @verify=R06.2 — a commission above the frame cap (six requested, five allowed) is a typed
 /// split: NEEDS-SPLIT carrying requested and cap, and no writer/judge/synthesiser starts.
 #[test]
-fn fourth_framing_returns_needs_split() {
+fn above_cap_framing_returns_needs_split() {
     // R06 lifted the cap to five; above five is still a terminal split, never a partial batch.
     let result = framings_plan(&input(6));
     assert!(result.is_needs_split());
@@ -721,10 +721,8 @@ fn a_qualifying_merge_reaches_the_synthesiser() {
     assert_eq!(status, RunStatus::Succeeded, "{emitted:?}");
 }
 
-/// R01 (#1941): the render node sits between the synthesiser and the shape guard.
-///
-/// The node is appended as node 11 but the edges place it before the guard, so the shape guard
-/// still joins the false branches and the synthesiser no longer reaches it directly.
+/// R01 (#1941): the shape guard gate sits before the render node; the render node is the
+/// synthesiser's terminal hand-off so the child's last output is the `RenderOut`.
 #[test]
 fn render_node_follows_the_synthesiser() {
     let definition = divergent_authoring_definition();
@@ -740,21 +738,32 @@ fn render_node_follows_the_synthesiser() {
         definition
             .edges
             .iter()
-            .any(|edge| edge.from == "synthesise" && edge.to == "render"),
-        "synthesise feeds render"
+            .any(|edge| edge.from == "synthesise" && edge.to == "shape_guard"),
+        "synthesise feeds shape_guard"
     );
     assert!(
         definition
             .edges
             .iter()
-            .any(|edge| edge.from == "render" && edge.to == "shape_guard"),
-        "render feeds shape_guard"
+            .any(|edge| edge.from == "shape_guard" && edge.to == "render"),
+        "shape_guard feeds render"
     );
     assert!(
         !definition
             .edges
             .iter()
-            .any(|edge| edge.from == "synthesise" && edge.to == "shape_guard"),
-        "synthesise no longer edges directly to shape_guard"
+            .any(|edge| edge.from == "synthesise" && edge.to == "render"),
+        "synthesise no longer edges directly to render"
+    );
+    assert!(
+        !definition
+            .edges
+            .iter()
+            .any(|edge| edge.from == "render" && edge.to == "shape_guard"),
+        "render no longer precedes shape_guard"
+    );
+    assert!(
+        definition.nodes.last().map(|node| node.id.as_str()) == Some("render"),
+        "render is the last node"
     );
 }

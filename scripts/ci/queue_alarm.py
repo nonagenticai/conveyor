@@ -45,15 +45,34 @@ import re
 import subprocess
 import sys
 import tomllib
+from dataclasses import dataclass
 from pathlib import Path
 
 MARKER = "<!-- queue-alarm {head} -->"
-# The ref is `gh-readonly-queue/<base>/pr-<n>-<sha>`; `<sha>` is the PR's head when the queue
-# composed the group — the head the run measured. `run.headSha` is the synthetic merge-group
-# commit, so it can never be compared with the PR's current head.
+# The ref is `gh-readonly-queue/<base>/pr-<n>-<base_sha>`: `<n>` is the LAST entry of the group
+# and `<sha>` is the base commit the queue built the group on (measured live 2026-12-15 on PR
+# 2612 and 2564: the suffix equals the synthetic merge commit's parent, not the PR head).
+# `run.headSha` is the synthetic squash chain tip of every entry, so a group's members and their
+# measured content come from `resolve_group`, never from the ref's one PR number.
 REF_RE = re.compile(
     r"gh-readonly-queue/(?P<base>[^/]+)/pr-(?P<n>[0-9]+)-(?P<sha>[0-9a-f]{7,40})"
 )
+
+
+@dataclass(frozen=True)
+class GroupEntry:
+    """One PR in a merge group: its squash-chain commit and the commit it was built on."""
+    pr: int
+    commit: str = ""
+    parent: str = ""
+
+
+@dataclass(frozen=True)
+class Group:
+    """The constituent PRs of a merge_group run, oldest entry first."""
+    entries: tuple[GroupEntry, ...]
+    source: str          # compare+title | compare+title+ref | ref-fallback
+    base_sha: str = ""
 FAIL_RE = re.compile(
     # nextest right-aligns the running count to the total's width, so a red on a small shard
     # renders `( 192/1521)` (#1490, run 47272169340). The spaces are part of the production
@@ -204,8 +223,290 @@ def changed_under(files: list[str], directory: str) -> bool:
     return any(path == directory or path.startswith(prefix) for path in files)
 
 
+PR_SUBJECT_RE = re.compile(r"\(#(?P<n>[0-9]+)\)")
+
+
+def pr_number_from_subject(subject: str) -> int | None:
+    """The PR number GitHub appends to a squash subject, or None. The LAST `(#N)` is the PR;
+    a conveyor PR title may itself end with its issue reference `(#issue)`."""
+    hits = PR_SUBJECT_RE.findall(subject or "")
+    return int(hits[-1]) if hits else None
+
+
+def entries_from_compare(ref_pr: int, base_sha: str, payload: dict) -> list[GroupEntry]:
+    """One entry per commit of a base...head compare, in chain order, parent tracked."""
+    commits = payload.get("commits") or []
+    entries: list[GroupEntry] = []
+    seen: set[int] = set()
+    parent = base_sha
+    for commit in commits:
+        sha = str(commit.get("sha") or "")
+        parents = commit.get("parents") or []
+        if isinstance(parents, list) and parents and isinstance(parents[0], dict):
+            listed = str(parents[0].get("sha") or "")
+            if listed:
+                parent = listed
+        message = ((commit.get("commit") or {}).get("message") or "")
+        subject = message.split("\n", 1)[0]
+        n = pr_number_from_subject(subject)
+        if n is not None and n not in seen:
+            entries.append(GroupEntry(n, sha, parent))
+            seen.add(n)
+        parent = sha or parent
+    return entries
+
+
+def _compare(repo: str, base: str, head: str) -> dict | None:
+    cp = sh(["gh", "api", f"repos/{repo}/compare/{base}...{head}"], timeout=120)
+    if cp.returncode != 0:
+        return None
+    try:
+        payload = json.loads(cp.stdout or "{}")
+    except json.JSONDecodeError:
+        return None
+    return payload if isinstance(payload, dict) else None
+
+
+def resolve_group(repo: str, ref_pr: int, base_sha: str, head_sha: str,
+                  base_branch: str = "") -> Group:
+    """Resolve every PR in a merge group; fall back to the ref's PR when the API is unreadable.
+
+    GitHub HEADGREEN chains the queue commits: each entry is one squash commit whose parent is
+    the previous entry's commit, so the ref's trailing sha (the run's `base_sha`) is only the
+    PREVIOUS entry for a multi-entry group. `compare(base_sha...head)` would therefore see
+    just the last entry (measured live 2026-12-15 on the 5-entry group 04a8025540). The whole
+    group is `compare(<base branch>...head)`: every commit after the base branch merge-base,
+    each subject ending `(#<pr>)`. Fall back to `compare(base_sha...head)` only when the base
+    branch is unknown or unreadable (legacy single-entry shape). Any failure returns the ref PR
+    only with source `ref-fallback`, which callers treat as un-attributable (comment only,
+    never label or heal)."""
+    fallback = Group((GroupEntry(ref_pr),), "ref-fallback", base_sha)
+    if not head_sha:
+        return fallback
+    payload: dict | None = None
+    start = base_sha
+    if base_branch:
+        payload = _compare(repo, base_branch, head_sha)
+        if payload is not None:
+            start = str((payload.get("merge_base_commit") or {}).get("sha") or base_sha)
+            if not (payload.get("commits") or []):
+                payload = None
+    if payload is None:
+        if not base_sha:
+            return fallback
+        payload = _compare(repo, base_sha, head_sha)
+        if payload is None:
+            return fallback
+        start = base_sha
+    entries = entries_from_compare(ref_pr, start, payload)
+    if not entries:
+        return fallback
+    source = "compare+title"
+    if ref_pr not in {entry.pr for entry in entries}:
+        entries.append(GroupEntry(ref_pr))
+        source = "compare+title+ref"
+    return Group(tuple(entries), source, base_sha)
+
+
+def _pages(data: object) -> list:
+    """Flatten `gh api --paginate --slurp` pages into one list."""
+    if not isinstance(data, list):
+        return []
+    flat: list = []
+    for page in data:
+        if isinstance(page, list):
+            flat.extend(page)
+        else:
+            flat.append(page)
+    return flat
+
+
+def entry_file_blobs(repo: str, entry: GroupEntry) -> dict[str, str] | None:
+    """filename -> blob sha for one entry's squash commit against its parent; None on failure."""
+    if not entry.commit or not entry.parent:
+        return None
+    cp = sh(["gh", "api", f"repos/{repo}/compare/{entry.parent}...{entry.commit}"], timeout=120)
+    if cp.returncode != 0:
+        return None
+    try:
+        payload = json.loads(cp.stdout or "{}")
+    except json.JSONDecodeError:
+        return None
+    files = payload.get("files")
+    if not isinstance(files, list):
+        return None
+    return {str(f.get("filename")): str(f.get("sha") or "")
+            for f in files if isinstance(f, dict) and f.get("filename")}
+
+
+def pr_file_blobs(repo: str, n: int) -> dict[str, str] | None:
+    """filename -> blob sha at the PR's current head; None when unreadable."""
+    cp = sh(["gh", "api", f"repos/{repo}/pulls/{n}/files", "--paginate", "--slurp"],
+            timeout=120)
+    if cp.returncode != 0:
+        return None
+    try:
+        data = json.loads(cp.stdout or "[]")
+    except json.JSONDecodeError:
+        return None
+    files = _pages(data)
+    return {str(f.get("filename")): str(f.get("sha") or "")
+            for f in files if isinstance(f, dict) and f.get("filename")}
+
+
+def head_matches_blobs(entry_blobs: dict[str, str] | None,
+                       pr_blobs: dict[str, str] | None,
+                       base_changed: set[str] | None) -> bool | None:
+    """True when the PR's current head has the content the group commit measured.
+
+    A file the base branch also changed after the PR branched appears in the queue squash as
+    the merge result, not the PR-head blob, so its blob sha is skipped; the changed-file list
+    must still match exactly and every other blob sha must match."""
+    if entry_blobs is None or pr_blobs is None or base_changed is None:
+        return None
+    if set(entry_blobs) != set(pr_blobs):
+        return False
+    return all(entry_blobs[name] == pr_blobs[name]
+               for name in entry_blobs if name not in base_changed)
+
+
+def blobs_match(entry_blobs: dict[str, str] | None,
+                pr_blobs: dict[str, str] | None) -> bool | None:
+    """Strict match with no base-side changes (the simple case and legacy callers)."""
+    return head_matches_blobs(entry_blobs, pr_blobs, set())
+
+
+def base_changed_files(repo: str, base_sha: str, pr_head: str) -> set[str] | None:
+    """Files changed on the base branch between the PR's merge base and the queue base."""
+    if not base_sha or not pr_head:
+        return None
+    cp = sh(["gh", "api", f"repos/{repo}/compare/{base_sha}...{pr_head}"], timeout=120)
+    if cp.returncode != 0:
+        return None
+    try:
+        data = json.loads(cp.stdout or "{}")
+    except json.JSONDecodeError:
+        return None
+    merge_base = str((data.get("merge_base_commit") or {}).get("sha") or "")
+    if not merge_base:
+        return None
+    if merge_base == base_sha:
+        return set()
+    cp = sh(["gh", "api", f"repos/{repo}/compare/{merge_base}...{base_sha}"], timeout=120)
+    if cp.returncode != 0:
+        return None
+    try:
+        diff = json.loads(cp.stdout or "{}")
+    except json.JSONDecodeError:
+        return None
+    files = diff.get("files")
+    if not isinstance(files, list):
+        return None
+    return {str(f.get("filename")) for f in files
+            if isinstance(f, dict) and f.get("filename")}
+
+
+def entry_head_match(repo: str, entry: GroupEntry, pr_head: str,
+                     changed: dict[str, str] | None,
+                     extra_changed: set[str] | None = None) -> bool | None:
+    """Whether the PR's current head still matches the queued content for this entry.
+
+    The entry's own parent is the commit the queue built it on (main plus every earlier entry).
+    Comparing the PR's merge base against the entry's parent — not against the run's ref base,
+    which for an earlier entry is its own or a later commit — finds exactly the files the PR
+    inherited different content for. `extra_changed` adds files modified by EARLIER entries of
+    the same group (the squash commit sits on their result, so those blobs are merge results
+    too and their sha cannot be compared with the PR head blob)."""
+    if not entry.commit or not entry.parent or not pr_head or changed is None:
+        return None
+    entry_blobs = entry_file_blobs(repo, entry)
+    if entry_blobs is None or set(entry_blobs) != set(changed):
+        return None if entry_blobs is None else False
+    base_changed = base_changed_files(repo, entry.parent, pr_head)
+    if base_changed is None:
+        return None
+    return head_matches_blobs(entry_blobs, changed,
+                              base_changed | set(extra_changed or ()))
+
+
+@dataclass(frozen=True)
+class Blame:
+    pr: int
+    entry: GroupEntry
+    state: dict
+    current: str
+    files: list[str]
+    implicated: bool | None
+    head_match: bool | None
+
+    @property
+    def stale(self) -> bool:
+        return self.head_match is not True
+
+
+def blame_entry(entry: GroupEntry, state: dict, changed: dict[str, str] | None,
+                parsed: dict, directory: str | None) -> Blame:
+    """Attribute one entry: does its diff touch the failing package, and is its head current?"""
+    current = (state.get("headRefOid") or "").lower()
+    files = list((changed or {}).keys())
+    if directory is not None and changed is not None:
+        implicated: bool | None = changed_under(files, directory)
+    else:
+        implicated = None
+    return Blame(entry.pr, entry, state, current, files, implicated, None)
+
+
+def plan_attribution(entries: tuple[GroupEntry, ...], states: dict[int, dict],
+                     changed_by_pr: dict[int, dict[str, str] | None],
+                     entry_blobs_by_pr: dict[int, dict[str, str] | None],
+                     directory: str | None, *,
+                     head_matches: dict[int, bool | None] | None = None
+                     ) -> tuple[list[Blame], dict[int, str], int | None]:
+    """Blames, per-PR roles and the single culprit PR (None when ambiguous or unknown).
+
+    Roles: culprit (exactly one implicated PR), victim (does not touch the failing directory),
+    ambiguous (one of several implicated PRs), unknown (failing package not mapped)."""
+    blames: list[Blame] = []
+    for entry in entries:
+        state = states[entry.pr]
+        changed = changed_by_pr.get(entry.pr)
+        base = blame_entry(entry, state, changed, {}, directory)
+        if head_matches is not None and entry.pr in head_matches:
+            head_match = head_matches[entry.pr]
+        else:
+            head_match = blobs_match(entry_blobs_by_pr.get(entry.pr), changed)
+        blames.append(Blame(base.pr, base.entry, base.state, base.current, base.files,
+                            base.implicated, head_match))
+    hits = [b for b in blames if b.implicated is True]
+    culprit_pr = hits[0].pr if len(hits) == 1 else None
+    roles: dict[int, str] = {}
+    for b in blames:
+        if b.pr == culprit_pr:
+            roles[b.pr] = "culprit"
+        elif b.implicated is False:
+            roles[b.pr] = "victim"
+        elif b.implicated is True:
+            roles[b.pr] = "ambiguous"
+        else:
+            roles[b.pr] = "unknown"
+    return blames, roles, culprit_pr
+
+
+def label_target(blames: list[Blame], culprit_pr: int | None) -> int | None:
+    """The PR allowed a `queue-red` label: the unique culprit, only at a verified current head."""
+    if culprit_pr is None:
+        return None
+    b = next((b for b in blames if b.pr == culprit_pr), None)
+    return culprit_pr if b is not None and b.head_match is True else None
+
+
 def comment_body(run: dict, pr: int, failed_jobs: list[str], parsed: dict, culprit: bool | None,
-                 repo: str, enqueued: str, current: str) -> str:
+                 repo: str, measured: str, current: str, *,
+                 group_rows: list[dict] | None = None, role: str = "",
+                 head_match: bool | None = None, group_source: str = "",
+                 dir_name: str = "") -> str:
+    """The alarm comment on one PR. `measured` is the queued commit's sha when known; for a
+    single-entry legacy caller passing equal measured/current it still reads as current."""
     head = run.get("headSha") or ""
     lines = [MARKER.format(head=head).strip(),
              f"**Merge queue red** — {', '.join(f'`{j}`' for j in failed_jobs) or '`ci`'} failed "
@@ -219,23 +520,54 @@ def comment_body(run: dict, pr: int, failed_jobs: list[str], parsed: dict, culpr
         lines.append(f"- first error: `{parsed['error']}`")
     else:
         lines.append("- the failed log named no test (see the run link above)")
+    if dir_name:
+        lines.append(f"- failing package directory: `{dir_name}`")
     lines.append("")
-    if enqueued and current and enqueued.lower() != current.lower():
+    legacy_stale = (head_match is None and not group_source and measured and current
+                    and measured.lower() != current.lower())
+    if head_match is False or legacy_stale:
         lines.append(
-            f"This run measured head `{enqueued}` — the PR's head when the queue composed the "
-            f"group; the PR's head is now `{current}`. The failure cannot be attributed to the "
-            "current head, so no `queue-red` is applied and a stale `queue-red` is removed "
-            "(the quarantine is per head).")
-    elif culprit is True:
-        lines.append(f"This PR's diff touches `{parsed.get('dir', '')}`, so it is the likely cause. "
+            f"This PR's head has changed since the queue built this run (queued commit "
+            f"`{measured or '?'}`; the PR head is now `{current}`). The failure cannot be "
+            "attributed to the current head, so no `queue-red` is applied and a stale "
+            "`queue-red` is removed (the quarantine is per head).")
+    elif head_match is None and group_source == "ref-fallback":
+        lines.append(
+            "The merge group's entries could not be resolved from the queue commit "
+            f"(`{group_source}`); this comment is informational, no PR is attributed and no "
+            "`queue-red` is applied.")
+    elif head_match is None and role == "culprit":
+        lines.append(
+            "The PR's current head could not be verified against the queued commit; no "
+            "`queue-red` label is applied. Check the run and re-queue after confirming the "
+            "head.")
+    elif role == "culprit" or (culprit is True and head_match is None and not group_source):
+        lines.append(f"This PR's diff touches `{dir_name}`, so it is the likely cause. "
                      "The `queue-red` label stops the queue re-enqueueing this head; push a fix "
                      "(a new head removes it) and re-enqueue if the janitor does not.")
-    elif culprit is False:
-        lines.append(f"This PR's diff does not touch `{parsed.get('dir', '')}`; the failure comes "
-                     "from another queue entry. You will be re-enqueued once the culprit is fixed.")
+    elif role == "victim" or culprit is False:
+        lines.append(f"This PR's diff does not touch `{dir_name}`; the failure comes "
+                     "from another entry in this merge group. You will be re-enqueued once the "
+                     "culprit is fixed.")
+    elif role == "ambiguous":
+        lines.append(f"More than one entry in this merge group touches `{dir_name}`; no single "
+                     "PR is attributed and no `queue-red` label is applied. The blame table "
+                     "below lists each entry.")
     else:
         lines.append("The failing package could not be mapped to a directory, so no PR is "
                      "attributed. Fix the failing test where it lives.")
+    if group_rows:
+        lines += ["", f"Batch entries (oldest first; resolved via `{group_source}`):", ""]
+        for row in group_rows:
+            state = ("head current" if row.get("head_match") is True else
+                     "head changed" if row.get("head_match") is False else "head unverified")
+            if row.get("implicated") is True:
+                why = f"touches `{dir_name}`"
+            elif row.get("implicated") is False:
+                why = f"does not touch `{dir_name}`"
+            else:
+                why = "not attributable"
+            lines.append(f"- #{row['pr']} — {why}; {state}")
     lines += ["", f"Poll: `gh run view {run['databaseId']} -R {repo}`"]
     return "\n".join(lines)
 
@@ -318,7 +650,8 @@ def enqueue_guards(state: dict, pr: int, enqueued: str, current: str) -> list[st
 
 
 def infra_failed(args, run: dict, pr: int, state: dict, stale: bool, replayed: bool,
-                 handled: bool, step: str, reason: str) -> int:
+                 handled: bool, step: str, reason: str, *,
+                 head_match: bool | None = None, group_size: int = 1) -> int:
     """The failure path for an `infra` class: label, one re-run, then green-enqueue or queue-red.
 
     The per-run marker is the guard: a run whose marker is present is never re-run again; it is
@@ -334,8 +667,11 @@ def infra_failed(args, run: dict, pr: int, state: dict, stale: bool, replayed: b
         if not replayed:
             print(f"--- PR #{pr} (dry run): infra red at `{step or '?'}` ({reason}); would apply "
                   f"{INFRA_LABEL} and re-run {rid} once ---")
-        else:
+        elif group_size == 1 and head_match is True:
             print(f"--- PR #{pr} (dry run): infra re-run still red; would switch to queue-red ---")
+        else:
+            print(f"--- PR #{pr} (dry run): infra re-run still red; would NOT label queue-red "
+                  f"(group_size={group_size}, head_verified={head_match is True}) ---")
         return 0
     if not replayed:
         ok, err = add_label(args.repo, pr, INFRA_LABEL, "1D76DB",
@@ -345,10 +681,15 @@ def infra_failed(args, run: dict, pr: int, state: dict, stale: bool, replayed: b
         cp = sh(["gh", "run", "rerun", str(rid), "-R", args.repo, "--failed"], timeout=180)
         if cp.returncode != 0:
             detail = cp.stderr.strip()[:240] or "no stderr"
-            add_label(args.repo, pr, "queue-red", "B60205",
-                      "merge-group build failed at this head; not re-enqueued")
-            print(f"PR #{pr}: the infra re-run was refused ({detail}); queue-red applied. "
-                  "The token may lack actions:write — re-run by hand.", file=sys.stderr)
+            if group_size == 1 and head_match is True:
+                add_label(args.repo, pr, "queue-red", "B60205",
+                          "merge-group build failed at this head; not re-enqueued")
+                print(f"PR #{pr}: the infra re-run was refused ({detail}); queue-red applied. "
+                      "The token may lack actions:write — re-run by hand.", file=sys.stderr)
+            else:
+                print(f"PR #{pr}: the infra re-run was refused ({detail}); no queue-red applied "
+                      f"(group_size={group_size}, head_verified={head_match is True}). "
+                      "The token may lack actions:write — re-run by hand.", file=sys.stderr)
             return 0
         body = (INFRA_REPLAY.format(run=rid).strip() + "\n"
                 f"**Infra flake — re-run in flight.** `{step or '?'}` failed with an "
@@ -360,7 +701,20 @@ def infra_failed(args, run: dict, pr: int, state: dict, stale: bool, replayed: b
         print(f"PR #{pr}: {INFRA_LABEL} applied; run {rid} re-run once")
         return 0
     # The one allowed re-run is still red: this now needs a fix commit, not another re-run.
+    # A batched group or an unverified head is never labelled: the red cannot be pinned to one PR.
     drop_label(args.repo, pr, INFRA_LABEL)
+    if group_size != 1 or head_match is not True:
+        why = (f"the run was a batch of {group_size} entries" if group_size != 1
+               else "the queued head could not be verified against the PR's current head")
+        body = (INFRA_DONE.format(run=rid).strip() + "\n"
+                f"**Infra re-run still red.** Run {rid} failed again at `{step or '?'}`; {why}, "
+                "so no `queue-red` label is applied. Investigate the run.")
+        if args.dry_run:
+            print(body)
+        else:
+            sh(["gh", "pr", "comment", str(pr), "-R", args.repo, "--body-file", "-"], stdin=body)
+        print(f"PR #{pr}: infra re-run still red; not labelled ({why})")
+        return 0
     add_label(args.repo, pr, "queue-red", "B60205",
               "merge-group build failed at this head; not re-enqueued")
     body = (INFRA_DONE.format(run=rid).strip() + "\n"
@@ -371,10 +725,16 @@ def infra_failed(args, run: dict, pr: int, state: dict, stale: bool, replayed: b
     return 0
 
 
-def infra_green(args, run: dict, pr: int, state: dict, enqueued: str, current: str) -> int:
+def infra_green(args, run: dict, pr: int, state: dict, enqueued: str, current: str, *,
+                head_match: bool | None = None, group_size: int = 1) -> int:
     """The green re-run path: clear queue-infra and enqueue the same head exactly once."""
     rid = run["databaseId"]
     guards = enqueue_guards(state, pr, enqueued, current)
+    if group_size != 1:
+        guards.append(f"the run was a batch of {group_size} entries; re-enqueueing one PR is "
+                      "not safe")
+    if head_match is not True:
+        guards.append("the queued head could not be verified against the PR's current head")
     if args.dry_run:
         if guards:
             print(f"--- PR #{pr} (dry run): infra re-run of {rid} is green; would clear "
@@ -424,29 +784,62 @@ def main(argv: list[str]) -> int:
         print(f"run {args.run}: head branch {run.get('headBranch')!r} is not a merge-queue ref",
               file=sys.stderr)
         return 1
-    pr = int(m.group("n"))
-    enqueued = m.group("sha")
-    try:
-        state = pr_state(args.repo, pr)
-    except RuntimeError as exc:
-        print(f"PR #{pr}: cannot read the PR ({exc}); nothing is labelled or posted",
+    ref_pr = int(m.group("n"))
+    base_sha = m.group("sha")
+    base_branch = m.group("base")
+    head_sha = run.get("headSha") or ""
+    if conclusion == "success" and attempt <= 1:
+        # An ordinary green queue build: nothing to do, and no extra gh reads.
+        print(f"run {args.run}: green (attempt {attempt}); no pending infra action")
+        return 0
+    group = resolve_group(args.repo, ref_pr, base_sha, head_sha, base_branch=base_branch)
+
+    states: dict[int, dict] = {}
+    unreadable: list[tuple[int, str]] = []
+    for entry in group.entries:
+        try:
+            states[entry.pr] = pr_state(args.repo, entry.pr)
+        except RuntimeError as exc:
+            unreadable.append((entry.pr, str(exc)))
+    if unreadable and len(group.entries) > 1:
+        print(f"run {args.run}: could not read group member(s) {[p for p, _ in unreadable]}; "
+              "collapsing to the ref PR only (no attribution)", file=sys.stderr)
+        group = Group((GroupEntry(ref_pr),), "ref-fallback", base_sha)
+        states = {}
+        try:
+            states[ref_pr] = pr_state(args.repo, ref_pr)
+        except RuntimeError as exc:
+            unreadable = [(ref_pr, str(exc))]
+        else:
+            unreadable = []
+    if not states or any(entry.pr not in states for entry in group.entries):
+        detail = unreadable[0][1] if unreadable else "no PR state"
+        print(f"PR #{ref_pr}: cannot read the PR ({detail}); nothing is labelled or posted",
               file=sys.stderr)
         return 1
-    current = (state.get("headRefOid") or "").lower()
-    if not current:
-        print(f"PR #{pr}: the PR's head is unreadable; nothing is labelled or posted",
+    ref_entry = next((e for e in group.entries if e.pr == ref_pr), group.entries[-1])
+    ref_state = states[ref_entry.pr]
+    ref_current = (ref_state.get("headRefOid") or "").lower()
+    if not ref_current:
+        print(f"PR #{ref_entry.pr}: the PR's head is unreadable; nothing is labelled or posted",
               file=sys.stderr)
         return 1
-    stale = enqueued.lower() != current
     if conclusion == "success":
-        # A green run only matters when it is a re-run of an infra failure. attempt == 1 means an
-        # ordinary green queue build: nothing to do (and no extra gh read beyond the PR state).
-        bodies = comment_bodies(state)
+        # A green run only matters when it is a re-run of an infra failure.
+        bodies = comment_bodies(ref_state)
         replay = has_marker(bodies, INFRA_REPLAY.format(run=args.run))
-        if attempt <= 1 or not replay or has_marker(bodies, INFRA_DONE.format(run=args.run)):
+        if not replay or has_marker(bodies, INFRA_DONE.format(run=args.run)):
             print(f"run {args.run}: green (attempt {attempt}); no pending infra action")
             return 0
-        return infra_green(args, run, pr, state, enqueued, current)
+        ref_changed = pr_file_blobs(args.repo, ref_entry.pr)
+        ref_head_match = entry_head_match(args.repo, ref_entry, ref_current, ref_changed)
+        return infra_green(args, run, ref_entry.pr, ref_state, ref_current, ref_current,
+                           head_match=ref_head_match, group_size=len(group.entries))
+
+    ref_changed = pr_file_blobs(args.repo, ref_entry.pr)
+    ref_head_match = entry_head_match(args.repo, ref_entry, ref_current, ref_changed)
+    ref_stale = ref_head_match is False
+
     failed_jobs = [j.get("name") or "" for j in run.get("jobs") or []
                    if (j.get("conclusion") or "") == "failure"]
     if args.log_file:
@@ -457,81 +850,114 @@ def main(argv: list[str]) -> int:
     cls, infra_step, infra_reason = classify(log)
     if cls == "infra":
         # An infrastructure flake must never cost a fix commit: label, re-run once, and let the
-        # green re-run's own workflow_run event re-enqueue the same head.
-        bodies = comment_bodies(state)
+        # green re-run's own workflow_run event re-enqueue the same head (single-entry groups
+        # only; a batch is never re-enqueued one PR at a time).
+        bodies = comment_bodies(ref_state)
         replayed = attempt > 1 or has_marker(bodies, INFRA_REPLAY.format(run=args.run))
         handled = has_marker(bodies, INFRA_DONE.format(run=args.run))
-        return infra_failed(args, run, pr, state, stale, replayed, handled,
-                            infra_step, infra_reason)
+        return infra_failed(args, run, ref_entry.pr, ref_state, ref_stale, replayed, handled,
+                            infra_step, infra_reason, head_match=ref_head_match,
+                            group_size=len(group.entries))
     parsed = parse_failed(log)
-
-    culprit = None
+    directory: str | None = None
     if parsed.get("crate"):
-        dirs = crate_dirs(Path.cwd())
-        directory = dirs.get(parsed["crate"])
+        directory = crate_dirs(Path.cwd()).get(parsed["crate"])
         if directory is not None:
             parsed["dir"] = directory
-            culprit = changed_under(pr_files(args.repo, pr), directory)
 
-    pr_body = comment_body(run, pr, failed_jobs, parsed, culprit, args.repo,
-                           enqueued, current)
-    marker = MARKER.format(head=run.get("headSha") or "").strip()
-    posted = False
-    if has_marker(comment_bodies(state), marker):
-        print(f"PR #{pr}: already alarmed for this head")
-    elif args.dry_run:
-        print(f"--- PR #{pr} comment (dry run) ---\n{pr_body}")
-        posted = True
-    else:
-        cp = sh(["gh", "pr", "comment", str(pr), "-R", args.repo, "--body-file", "-"], stdin=pr_body)
-        if cp.returncode != 0:
-            print(f"PR #{pr}: comment failed: {cp.stderr.strip()[:200]}", file=sys.stderr)
-            return 1
-        print(f"PR #{pr}: alarm comment posted")
-        posted = True
+    changed_by_pr = {e.pr: pr_file_blobs(args.repo, e.pr) for e in group.entries}
+    head_matches: dict[int, bool | None] = {}
+    earlier_changed: set[str] = set()
+    for e in group.entries:
+        changed = changed_by_pr.get(e.pr)
+        head_matches[e.pr] = entry_head_match(
+            args.repo, e, (states[e.pr].get("headRefOid") or "").lower(),
+            changed, extra_changed=earlier_changed)
+        if changed:
+            earlier_changed |= set(changed)
+    blames, roles, culprit_pr = plan_attribution(
+        group.entries, states, changed_by_pr, {}, directory, head_matches=head_matches)
+    allowed_label = label_target(blames, culprit_pr)
+    group_rows = [] if len(blames) > 1 else None
+    if group_rows is not None:
+        for b in blames:
+            group_rows.append({"pr": b.pr, "implicated": b.implicated,
+                               "head_match": b.head_match})
 
-    # The quarantine is per head (#1421). A label from a run measured on an older head must never
-    # block the current head, so a stale one is cleared here — even when the comment is deduped.
-    if stale:
-        if "queue-red" in label_names(state):
-            if args.dry_run:
-                print(f"PR #{pr}: would remove queue-red (the label describes {enqueued})")
-            else:
-                cp = sh(["gh", "pr", "edit", str(pr), "-R", args.repo,
-                         "--remove-label", "queue-red"])
-                print(f"PR #{pr}: queue-red removed"
-                      if cp.returncode == 0
-                      else f"PR #{pr}: queue-red removal failed: {cp.stderr.strip()[:200]}")
-        else:
-            print(f"PR #{pr}: no queue-red label to clear "
-                  f"(run head {enqueued} != PR head {current})")
-    elif culprit is True and not args.dry_run:
-        sh(["gh", "label", "create", "queue-red", "-R", args.repo, "--color", "B60205",
-            "--description", "merge-group build failed at this head; not re-enqueued until a fix"],
-           timeout=60)
-        cp = sh(["gh", "pr", "edit", str(pr), "-R", args.repo, "--add-label", "queue-red"])
-        if cp.returncode == 0:
-            print(f"PR #{pr}: queue-red applied")
-        else:
-            print(f"PR #{pr}: queue-red failed: {cp.stderr.strip()[:200]}", file=sys.stderr)
-
-    if not posted:
-        return 0
-    issue = None
-    hit = CLOSES_RE.search(state.get("body") or "")
-    if hit:
-        issue = int(hit.group("n"))
-        if has_marker(issue_comment_bodies(args.repo, issue), marker):
-            print(f"issue #{issue}: already alarmed for this head")
+    marker = MARKER.format(head=head_sha).strip()
+    for b in blames:
+        role = roles[b.pr]
+        pr = b.pr
+        state = b.state
+        measured = b.entry.commit or base_sha
+        culprit_flag = b.implicated
+        body = comment_body(run, pr, failed_jobs, parsed, culprit_flag, args.repo,
+                            measured, b.current, group_rows=group_rows, role=role,
+                            head_match=b.head_match, group_source=group.source,
+                            dir_name=directory or "")
+        posted = False
+        if has_marker(comment_bodies(state), marker):
+            print(f"PR #{pr}: already alarmed for this head")
         elif args.dry_run:
-            print(f"--- issue #{issue} comment (dry run) ---\n{issue_body(run, pr, parsed, args.repo)}")
+            print(f"--- PR #{pr} comment (dry run) ---\n{body}")
+            posted = True
         else:
-            cp = sh(["gh", "issue", "comment", str(issue), "-R", args.repo, "--body-file", "-"],
-                    stdin=issue_body(run, pr, parsed, args.repo))
-            print(f"issue #{issue}: " + ("alarm comment posted" if cp.returncode == 0
-                                         else f"comment failed: {cp.stderr.strip()[:200]}"))
-    else:
-        print(f"PR #{pr}: no closing issue reference; issue comment skipped")
+            cp = sh(["gh", "pr", "comment", str(pr), "-R", args.repo, "--body-file", "-"],
+                    stdin=body)
+            if cp.returncode != 0:
+                print(f"PR #{pr}: comment failed: {cp.stderr.strip()[:200]}", file=sys.stderr)
+                return 1
+            print(f"PR #{pr}: alarm comment posted")
+            posted = True
+
+        # The quarantine is per head (#1421): clear a stale label, label only the one current
+        # implicated PR. An unverified head is fail-closed (no label, no removal).
+        if b.head_match is False:
+            if "queue-red" in label_names(state):
+                if args.dry_run:
+                    print(f"PR #{pr}: would remove queue-red (the queued commit does not match "
+                          "the current head)")
+                else:
+                    cp = sh(["gh", "pr", "edit", str(pr), "-R", args.repo,
+                             "--remove-label", "queue-red"])
+                    print(f"PR #{pr}: queue-red removed"
+                          if cp.returncode == 0
+                          else f"PR #{pr}: queue-red removal failed: {cp.stderr.strip()[:200]}")
+            else:
+                print(f"PR #{pr}: no queue-red label to clear (head changed since the queued "
+                      "commit)")
+        elif role == "culprit" and b.pr == allowed_label and not args.dry_run:
+            sh(["gh", "label", "create", "queue-red", "-R", args.repo, "--color", "B60205",
+                "--description", "merge-group build failed at this head; not re-enqueued until "
+                "a fix"], timeout=60)
+            cp = sh(["gh", "pr", "edit", str(pr), "-R", args.repo, "--add-label", "queue-red"])
+            if cp.returncode == 0:
+                print(f"PR #{pr}: queue-red applied")
+            else:
+                print(f"PR #{pr}: queue-red failed: {cp.stderr.strip()[:200]}",
+                      file=sys.stderr)
+        elif role == "culprit":
+            print(f"PR #{pr}: not labelled queue-red (queued head could not be verified)")
+
+        if not posted:
+            continue
+        issue = None
+        hit = CLOSES_RE.search(state.get("body") or "")
+        if hit:
+            issue = int(hit.group("n"))
+            if has_marker(issue_comment_bodies(args.repo, issue), marker):
+                print(f"issue #{issue}: already alarmed for this head")
+            elif args.dry_run:
+                print(f"--- issue #{issue} comment (dry run) ---\n"
+                      f"{issue_body(run, pr, parsed, args.repo)}")
+            else:
+                cp = sh(["gh", "issue", "comment", str(issue), "-R", args.repo,
+                         "--body-file", "-"],
+                        stdin=issue_body(run, pr, parsed, args.repo))
+                print(f"issue #{issue}: " + ("alarm comment posted" if cp.returncode == 0
+                                             else f"comment failed: {cp.stderr.strip()[:200]}"))
+        else:
+            print(f"PR #{pr}: no closing issue reference; issue comment skipped")
     return 0
 
 

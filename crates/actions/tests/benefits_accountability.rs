@@ -811,7 +811,7 @@ async fn an_owner_is_typed_and_a_tranche_baseline_is_approved() {
         .invoke(
             "approvals.decide",
             reviewer,
-            json!({"approval_id": approval, "decision": "approve"}),
+            json!({"approval_id": approval, "decision": "approve", "note": "the tranche baseline change is approved"}),
             None,
             None,
             None,

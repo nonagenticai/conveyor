@@ -60,6 +60,9 @@ ALLOW: dict[str, str] = {
     "crates/actions/src/channel/connectors/webhook.rs": "declared transport: channel webhook",
     "crates/actions/src/control/channels.rs": "declared transport: channel control",
     "crates/actions/src/control/run_gate.rs": "declared transport: the per-step run gate's tenant gate endpoint",
+    # W1 (conveyor#2652): the one publish seam into the shared website harness — one bounded
+    # content-bundle POST from the reviewed page spec, with its own timeout and error mapping.
+    "crates/actions/src/site/page_spec.rs": "declared transport: W1 publish seam into the shared website harness",
     # The integrations are the product's declared external clients; each carries its own
     # timeout and is exercised through the engine's audit path.
     "crates/actions/src/integrations/audio.rs": "declared transport: integration",
@@ -69,7 +72,7 @@ ALLOW: dict[str, str] = {
     "crates/actions/src/integrations/imagegen.rs": "declared transport: integration",
     "crates/actions/src/integrations/inference.rs": "declared transport: integration",
     "crates/actions/src/integrations/ingest.rs": "declared transport: integration",
-    "crates/actions/src/integrations/registry.rs": "declared transport: integration (closure receipt)",
+    "crates/actions/src/integrations/registry.rs": "declared transport: integration (closure live-check probe)",
     "crates/actions/src/integrations/research_evidence.rs": (
         "declared transport: integration (research reads reach only the tenant's sealed "
         "credentials and the shared read-only clients)"
@@ -118,9 +121,10 @@ ALLOW: dict[str, str] = {
     "apps/inference-router/src/provider/openai.rs": "service client: inference-router",
     "apps/licenses/src/billing/metering.rs": "service client: licenses",
     "apps/media/src/common/runner.rs": "service client: media",
-    # #2438: the media browser's completed-result webhook POST — a 10 s-timeout client
-    # that fires once per produce/record request and carries the declared optional secret.
-    "apps/media/src/browser/mod.rs": "service client: media browser webhook delivery",
+    # #2438 browser produce/record webhook delivery: one bounded 10 s POST to the request's
+    # webhook_url with a sha256 signature header; the media service's own client, not the
+    # conveyor server's egress.
+    "apps/media/src/browser/mod.rs": "service client: media",
     "apps/research/src/fetch.rs": "service client: research",
     # The discovery service's vendor clients: nine published scholarly APIs, every call
     # through one shared client with a per-source token-bucket rate limit and circuit
