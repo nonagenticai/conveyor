@@ -2023,6 +2023,34 @@
    "reason": "site authoring is API-first (#2377 U3); the walk's studio destination adopts it when U5 lands",
    "signer": "conveyor#2377 delivery author",
    "expires": "2027-03-14"
+  },
+  {
+   "surface": "data.catalog_get",
+   "disposition": "plan",
+   "reason": "conveyor#2781 metadata catalogue read; the #2796 Data governance destination renders it and the walk adopts the action when the destination lands",
+   "signer": "conveyor#2781 delivery author",
+   "expires": "2027-03-15"
+  },
+  {
+   "surface": "data.catalog_list",
+   "disposition": "plan",
+   "reason": "conveyor#2781 metadata catalogue read; the #2796 Data governance destination renders it and the walk adopts the action when the destination lands",
+   "signer": "conveyor#2781 delivery author",
+   "expires": "2027-03-15"
+  },
+  {
+   "surface": "data.glossary_get",
+   "disposition": "plan",
+   "reason": "conveyor#2781 metadata catalogue read; the #2796 Data governance destination renders it and the walk adopts the action when the destination lands",
+   "signer": "conveyor#2781 delivery author",
+   "expires": "2027-03-15"
+  },
+  {
+   "surface": "data.glossary_list",
+   "disposition": "plan",
+   "reason": "conveyor#2781 metadata catalogue read; the #2796 Data governance destination renders it and the walk adopts the action when the destination lands",
+   "signer": "conveyor#2781 delivery author",
+   "expires": "2027-03-15"
   }
  ]
 }

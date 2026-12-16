@@ -201,12 +201,13 @@ use serde_json::{Value, json};
 /// (`studio.clip_regenerate|clip_renarrate|clip_voiceover`), #2416's narration and
 /// audiobook actions, #2409's internal `media.inspect_app` action, #2588's nine external
 /// `coding_workspaces.*` actions, conveyor#2568's `conversations.import_turns|upsert`,
-/// #2377's capability/domain, site, lead, email and book actions, and #2679's 37 external
-/// `github.*` actions at the 2026-12-16 merge: **1030 actions, 946 internal + 84 external**.
+/// #2377's capability/domain, site, lead, email and book actions, #2781's `data.*` catalogue
+/// reads, and #2679's 37 external `github.*` actions at the 2026-12-16 merge:
+/// **1034 actions, 950 internal + 84 external**.
 // The generated mirror exceeds clippy's large-const-array threshold once the registry
 // passes a thousand actions; it is the test's static expected set, so keep it as a const.
 #[allow(clippy::large_const_arrays)]
-const EXPECTED: [&str; 1030] = [
+const EXPECTED: [&str; 1034] = [
     "actions.available",
     "actions.describe",
     "actions.list",
@@ -489,6 +490,10 @@ const EXPECTED: [&str; 1030] = [
     "custom_fields.delete",
     "custom_fields.set_value",
     "custom_fields.update",
+    "data.catalog_get",
+    "data.catalog_list",
+    "data.glossary_get",
+    "data.glossary_list",
     "decision_options.create",
     "decision_options.get",
     "decision_options.publish",
@@ -1403,10 +1408,10 @@ fn the_registry_is_exactly_the_declared_set() {
     // studio operations (`studio.clip_regenerate|clip_renarrate|clip_voiceover`), #2416's
     // narration and audiobook actions, #2409's internal `media.inspect_app` action, #2588's nine
     // external `coding_workspaces.*` actions, conveyor#2568's two internal conversation
-    // actions, #2377's capability/domain, site, lead, email and book actions, and #2679's
-    // 37 external `github.*` actions at the 2026-12-16 merge:
-    // 946 internal + 84 external = 1030.
-    assert_eq!((internal, external), (946, 84));
+    // actions, #2377's capability/domain, site, lead, email and book actions, #2781's
+    // `data.*` catalogue reads, and #2679's 37 external `github.*` actions at the 2026-12-16
+    // merge: 950 internal + 84 external = 1034.
+    assert_eq!((internal, external), (950, 84));
     println!(
         "registry: {} actions ({} internal, {} external), all consistent",
         registry.len(),

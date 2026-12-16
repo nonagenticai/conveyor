@@ -11,8 +11,10 @@
 mod family_support;
 
 use conveyor_produce::define;
-use conveyor_workflow::definition::{Definition, Node};
-use family_support::{assert_publishable, compile, inputs_for, load_blueprint};
+use conveyor_workflow::definition::{Definition, Node, NodeKindTag};
+use family_support::{
+    assert_publishable, compile, inputs_for, load_blueprint, phase_input_template, phase_params,
+};
 use serde_json::json;
 
 /// conveyor#2118 VID.P8.1: a manuscript becomes a chaptered, cast audiobook with QA.
@@ -52,9 +54,11 @@ fn audiobook_chapters_cast_and_qa_reach_their_phases() {
     assert_publishable(&definition);
 
     let stages = [
-        ("script", "produce.script"),
-        ("narration", "produce.speech"),
-        ("compile", "media.concat_audio"),
+        ("script", Some("produce.script")),
+        ("audiobook_plan", Some("produce.script")),
+        ("audiobook_segment", None),
+        ("narration", Some("produce.speech")),
+        ("compile", Some("media.concat_audio")),
     ];
     assert_eq!(
         definition.nodes.len(),
@@ -63,15 +67,60 @@ fn audiobook_chapters_cast_and_qa_reach_their_phases() {
     );
     for &(id, action) in &stages {
         let node = node(&definition, id);
+        match action {
+            Some(action) => assert_eq!(
+                node.action.as_deref(),
+                Some(action),
+                "the `{id}` stage resolves to `{action}`"
+            ),
+            None => {
+                assert_eq!(
+                    node.kind,
+                    NodeKindTag::Procedure,
+                    "the `{id}` knowledge phase binds its published procedure"
+                );
+                assert_eq!(
+                    node.procedure_key.as_deref(),
+                    Some("merqi.audiobook.audiobook_segment")
+                );
+            }
+        }
+    }
+
+    // The script phase carries the authored params as the node template and reads the caller's
+    // manuscript, cast and pronunciations through them.
+    let script = node(&definition, "script");
+    assert_eq!(
+        script.input_template,
+        Some(phase_params(&blueprint, "script")),
+        "the script phase carries its authored params as the node template"
+    );
+    let script_template = script.input_template.as_ref().expect("the script template");
+    for key in ["manuscript", "cast", "pronunciations"] {
         assert_eq!(
-            node.action.as_deref(),
-            Some(action),
-            "the `{id}` stage resolves to `{action}`"
+            script_template[key],
+            json!(format!("{{{{ run.inputs.phases.script.{key} }}}}")),
+            "the script template reads the caller's {key}"
         );
+    }
+    let plan = node(&definition, "audiobook_plan");
+    assert_eq!(
+        plan.input_template,
+        Some(phase_params(&blueprint, "audiobook_plan")),
+        "the plan phase carries its authored params as the node template"
+    );
+    let segment = node(&definition, "audiobook_segment");
+    assert_eq!(
+        segment.inputs,
+        Some(phase_params(&blueprint, "audiobook_segment")),
+        "the segment procedure step carries the phase's authored params as its inputs template"
+    );
+    // The narration and compile phases still read the caller's whole phase input.
+    for id in ["narration", "compile"] {
         assert_eq!(
-            node.input_template,
-            Some(json!(format!("{{{{ run.inputs.phases.{id} }}}}"))),
-            "the `{id}` phase reads the caller's whole phase input"
+            node(&definition, id).input_template,
+            Some(phase_input_template(&blueprint, id)),
+            "the `{id}` phase carries its committed params as its template"
         );
     }
 
@@ -141,11 +190,17 @@ fn audiobook_produces_each_container_format() {
             Some("media.concat_audio"),
             "the compile stage binds the audio concatenator"
         );
-        assert_eq!(
-            compile_stage.input_template,
-            Some(json!("{{ run.inputs.phases.compile }}")),
-            "the compile phase reads the caller's whole phase input"
-        );
+        let compile_params = compile_stage
+            .input_template
+            .as_ref()
+            .expect("the compile phase carries its committed params");
+        for key in ["clips", "output_format", "gap_ms"] {
+            assert_eq!(
+                compile_params[key],
+                json!(format!("{{{{ run.inputs.phases.compile.{key} }}}}")),
+                "the compile phase reads the caller's {key}"
+            );
+        }
 
         let run_inputs = define::run_inputs(&inputs);
         assert_eq!(
@@ -260,8 +315,8 @@ fn audiobook_span_acting_qa_reroll_and_pronunciation_hooks_reach_the_narration()
     );
     assert_eq!(
         narration.input_template,
-        Some(json!("{{ run.inputs.phases.narration }}")),
-        "the narration phase reads the caller's whole phase input"
+        Some(phase_params(&blueprint, "narration")),
+        "the narration phase carries its authored speech params as the node template"
     );
 
     let run_inputs = define::run_inputs(&inputs);

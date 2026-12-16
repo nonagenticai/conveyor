@@ -28,6 +28,7 @@ pub mod router;
 pub mod routing;
 pub mod state;
 pub mod stream;
+pub mod write_queue;
 
 /// The service name reported by `/` and the `service` log field.
 pub const SERVICE_NAME: &str = "inference-router";

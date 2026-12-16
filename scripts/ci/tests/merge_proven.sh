@@ -1,12 +1,17 @@
 #!/usr/bin/env bash
-# merge_proven.sh — acceptance for #2684 P1 and #2829: the fail-closed merge-queue proof lookup,
-# which must prove every classic required context at the exact merged SHA, including the sibling
-# `web-gate` and `walk-gate` merge_group workflows and the `image`/`service-image` jobs.
+# merge_proven.sh — acceptance for #2684 P1, #2829 and #2844: the fail-closed merge-queue proof
+# lookup, which must prove every classic required context at the exact merged SHA, including the
+# sibling `web-gate` and `walk-gate` merge_group workflows, and must accept the designed
+# merge_group job-level skip of `image`/`service-image` (#2674/#2844) while a red, cancelled or
+# missing job stays unproven.
 # @verify=ci-flow.push-proof.1
 # @verify=ci-flow.push-proof.2
 # @verify=MERGEPROOF.1
 # @verify=MERGEPROOF.2
 # @verify=MERGEPROOF.3
+# @verify=ci-flow.merge-proven-skip.1
+# @verify=ci-flow.merge-proven-skip.2
+# @verify=ci-flow.merge-proven-skip.3
 set -euo pipefail
 ROOT="$(git rev-parse --show-toplevel)"
 cd "$ROOT"
@@ -58,6 +63,10 @@ write("red.json", {**green, "conclusion": "failure"})
 write("other.json", {**green, "head_sha": other_sha})
 write("badfast.json", replace_job(green, "checks-fast", "failure"))
 write("badimage.json", replace_job(green, "image", "failure"))
+write("badservice.json", replace_job(green, "service-image", "failure"))
+write("cancelledimage.json", replace_job(green, "image", "cancelled"))
+write("designed-skip.json", replace_job(
+    replace_job(green, "image", "skipped"), "service-image", "skipped"))
 
 web_red_gate = write("web-red-gate.json", replace_job(web_green, "web-gate", "failure"))
 web_other_sha = write("web-other-sha.json", {**web_green, "head_sha": other_sha})
@@ -84,6 +93,11 @@ assert rc == 0 and out == "true", (rc, out, err)
 print("ok: ci-flow.push-proof.1 a green queue run at the SHA returns true")
 print("ok: MERGEPROOF.2 all nine required contexts green at the same SHA returns true")
 
+# ci-flow.merge-proven-skip.1 — the merge queue skips image/service-image by design (#2674).
+rc, out, err = run(tmp / "designed-skip.json", web_green_path, walk_green_path)
+assert rc == 0 and out == "true", (rc, out, err)
+print("ok: ci-flow.merge-proven-skip.1 the designed merge_group skip of image and service-image is proven")
+
 # MERGEPROOF.1 — a red web-gate at the same SHA is not proven and names web-gate.
 rc, out, err = run(green_path, web_red_gate, walk_green_path)
 assert rc == 0 and out == "false" and "web-gate" in err, (rc, out, err)
@@ -97,6 +111,8 @@ negative = [
     ("ci run at another SHA", (tmp / "other.json", web_green_path, walk_green_path), 0),
     ("red checks-fast", (tmp / "badfast.json", web_green_path, walk_green_path), 0),
     ("red image", (tmp / "badimage.json", web_green_path, walk_green_path), 0),
+    ("red service-image", (tmp / "badservice.json", web_green_path, walk_green_path), 0),
+    ("cancelled image", (tmp / "cancelledimage.json", web_green_path, walk_green_path), 0),
     ("missing web run", (green_path, None, walk_green_path), 0),
     ("missing walk run", (green_path, web_green_path, None), 0),
     ("web run at another SHA", (green_path, web_other_sha, walk_green_path), 0),
@@ -113,5 +129,19 @@ for label, (ci, web, walk), want_rc in negative:
     if want_rc == 0 and walk is None:
         assert "walk" in err, (label, err)
 print("ok: ci-flow.push-proof.2 a red, wrong-SHA or missing-checks-fast run returns false")
+print("ok: ci-flow.merge-proven-skip.2 a red, cancelled or missing image/service-image is not proven")
 print("ok: MERGEPROOF.3 missing, other-SHA, red or unreadable required input returns false")
+
+# ci-flow.merge-proven-skip.3 — the captured live merge_group run 49750978760 (head 5bf209fce9)
+# has image=skipped and service-image=skipped by design and evaluates proven true.
+fixtures = Path("scripts/ci/tests/fixtures/merge_proven")
+live_sha = "5bf209fce928dc6d1620036d64d7ac6b48e8a487"
+rc, out, err = run(
+    fixtures / "ci_run_49750978760.json",
+    fixtures / "web_run_49750978701.json",
+    fixtures / "walk_run_49750978848.json",
+    at=live_sha,
+)
+assert rc == 0 and out == "true", (rc, out, err)
+print("ok: ci-flow.merge-proven-skip.3 the captured live merge_group run 49750978760 is proven")
 PY

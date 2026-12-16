@@ -1,29 +1,29 @@
 /* Rendered Markdown documents. Self-contained, no external request, file:// safe. */
 :root {
-  --bg: #f5f6f5;
-  --panel: #fff;
-  --ink: #172c2b;
-  --muted: #687976;
-  --faint: #8b9793;
-  --line: #dfe6e2;
-  --accent: #176b59;
-  --accent-soft: #e7f2eb;
-  --code: #132c29;
+  --bg: #FBF9F3;
+  --panel: #FBF9F3;
+  --ink: #1C1E19;
+  --muted: #5A5D52;
+  --faint: #5A5D52;
+  --line: #D9D4C5;
+  --accent: #B5432B;
+  --accent-soft: #F4E5DB;
+  --code: #E7E2D3;
   --sans: "IBM Plex Sans", system-ui, sans-serif;
   --mono: "IBM Plex Mono", monospace;
   color-scheme: light;
 }
 @media (prefers-color-scheme: dark) {
   :root {
-    --bg: #101b1a;
-    --panel: #172624;
-    --ink: #e4eee7;
-    --muted: #a1b5ac;
-    --faint: #80988e;
-    --line: #30453d;
-    --accent: #8ac5aa;
-    --accent-soft: #254638;
-    --code: #1e302d;
+    --bg: #14170F;
+    --panel: #1F2318;
+    --ink: #F3EFE4;
+    --muted: #B9B5A6;
+    --faint: #B9B5A6;
+    --line: #343A2B;
+    --accent: #E9C9BC;
+    --accent-soft: #2B2E27;
+    --code: #1F2318;
     color-scheme: dark;
   }
 }
@@ -138,7 +138,7 @@ code {
 }
 pre {
   background: var(--code);
-  color: #e8f0eb;
+  color: #1C1E19;
   padding: 14px 16px;
   border-radius: 8px;
   overflow: auto;

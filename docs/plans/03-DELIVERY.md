@@ -505,8 +505,10 @@ gh pr create --base main --head issue/N-<slug> \
 - **One validation per merged tree (#2684).** On a push to `main`, `classify` runs
   `scripts/ci/merge_proven.py` for that exact SHA (fail-closed: only a successful `merge_group`
   `ci` run at the SHA with `checks`/`checks-merge`/shards, `policy`, `secret-scan`,
-  `no-private-refs`, `checks-fast`, `image` and `service-image` green (skipped only on the
-  generated-only queue path where the job is path-skipped), `design-pack`/`design-precheck` green
+  `no-private-refs`, `checks-fast` green (skipped only on the generated-only queue path where the
+  job is path-skipped), `image` and `service-image` green or skipped (the queue skips both at job
+  level by design, #2674/#2844; a red, cancelled or missing job is not proven),
+  `design-pack`/`design-precheck` green
   or path-skipped, plus the same-SHA `merge_group` `web` and `walk` runs with their `web-gate`
   and `walk-gate` jobs green — all nine classic required contexts). `merge_proven=true` skips `checks-fast`, `policy`, `design-pack`,
   `design-precheck`, `secret-scan` and `no-private-refs` on that push; `merge-verdict` remains
@@ -525,8 +527,9 @@ gh pr create --base main --head issue/N-<slug> \
   2026-12-15: a 5-entry queue produced four cumulative builds); the merge limits batch the
   landings, not the builds. The queue ref `gh-readonly-queue/<base>/pr-<n>-<sha>` names only the
   LAST entry and `sha` is the PREVIOUS entry's commit, so the whole group is
-  `compare(<base branch>...head)` and the `ci`, `walk` and `web` classifiers diff from the base
-  branch merge-base — never `base_sha..head`, which sees only the last entry. `queue_alarm.py` resolves every entry from
+  `compare(<base branch>...head)` and the `ci` and `walk` classifiers diff from the base
+  branch merge-base — never `base_sha..head`, which sees only the last entry. The `web`
+  classifier's identical change is deferred while its base Playwright suite fails. `queue_alarm.py` resolves every entry from
   that chain (subjects `(#<pr>)`) and labels `queue-red` only on the single implicated PR whose
   current head matches the queued content; ambiguous or unreadable groups comment without a
   label, and `queue_heal.py` refuses to push unless exactly one entry is implicated and verified.
