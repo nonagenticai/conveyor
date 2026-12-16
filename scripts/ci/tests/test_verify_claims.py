@@ -501,8 +501,36 @@ class Claims(unittest.TestCase):
         result = run(sys.executable, "-I", "scripts/verify-claims.py", "--check")
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
 
+    # @verify=CLAIMS-SNAP.2 — the FR Test outputs are FALSE and uncategorised is UNPROVEN
+    def test_claims_snapshot_fr_test_outputs_are_false(self) -> None:
+        rows = ledger()["rows"]
+        fr_test = [
+            row
+            for row in rows
+            if row["kind"] == "output"
+            and ((row.get("evidence") or {}).get("detail") or {}).get("author") == "FR Test"
+        ]
+        self.assertEqual(
+            {row["subject"] for row in fr_test},
+            {
+                "01a27f49-15d6-731d-b22f-454e49f22774",
+                "01a27f49-db3b-7574-a8a8-4c7085b77ff3",
+                "01a27f4a-06c9-70b7-a3f0-101ca41d0e92",
+            },
+        )
+        for row in fr_test:
+            self.assertEqual(row["verdict"], "FALSE", row["id"])
+            self.assertIn("test identity (FR Test)", row["reason"], row["id"])
+            self.assertRegex(str(row.get("remediation_issue")), r"^#\d+$", row["id"])
+        category = next(
+            row for row in rows if row["id"] == "output-category:uncategorised"
+        )
+        self.assertEqual(category["category"], "uncategorised")
+        self.assertEqual(category["verdict"], "UNPROVEN")
+        self.assertIn("FALSE", category["reason"])
+        self.assertIn("test identity", category["reason"])
+
     # @verify=CLAIM.10
-    # @verify=CLAIMS-SNAP.2 — a test-identity author is FALSE with its remediation unit
     # @verify=CLAIM-P2.1 — a test-identity author is FALSE with its remediation unit
     # @verify=CLAIM-P2.2 — an ungated output is UNPROVEN with a measurable reason
     # @verify=CLAIM-P2.3 — PROVEN requires a resolved gate and a non-test author
