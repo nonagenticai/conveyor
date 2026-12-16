@@ -49,6 +49,9 @@ DATA=(
   "python3 -I scripts/claims/action-residuals.py --self-test"
   "python3 -I scripts/ci/tests/test_action_residuals.py"
   "python3 scripts/build-coverage.py --check"
+  # #2495: the coverage document's claim feed is held to the ledger and the open-unit registry.
+  "python3 -I scripts/ci/check-claims-feed.py"
+  "python3 -I scripts/ci/tests/test_claims_feed.py"
   "python3 scripts/build-v2-coverage.py --check"
   # #1221: the modelling instrument is CI-enforced — the harness self-test, the register's
   # consistency with the record, and the skills' drift check. One source, both local gates.
@@ -182,6 +185,7 @@ DATA=(
   # the `delivery-governance` job; this list is the one local/design-pack command list).
   "python3 scripts/check-data-architecture.py --self-test"
   "python3 scripts/check-data-architecture.py --check"
+  "bash scripts/ci/tests/data_architecture_review.sh"
   # #2781: metadata management — the column dictionary, glossary, declared lifecycle classes and
   # external-store inventory; the fixture harness proves every @verify scenario.
   "bash scripts/ci/tests/data_metadata_management.sh"
@@ -265,6 +269,9 @@ DATA=(
   # #2610: the full-gate remote wrapper/runner, native-services mode in gate.sh, required
   # betterleaks 1.10.1 and the offline parity checks in gate-affected check 5.
   "bash scripts/ci/tests/gate_remote_full.sh"
+  # #2755: the gate host pool — comma-separated host lists, a busy host falls through to the
+  # next free lock, a verdict is not retried, 75 at pool exhaustion, 69 when none is reachable.
+  "bash scripts/ci/tests/gate_remote_pool.sh"
   # #1708: the study freshness checker's parity/drift fixture, run beside the other gate fixtures.
   "bash scripts/ci/tests/check_study_freshness.sh"
   # #1755: the study re-measure acceptance — the three sections against the newest evidence and the page.
@@ -352,6 +359,9 @@ DATA=(
   # #1780/#2242: a closure review carries NO open item (owner ruling 2026-12-11). The eleven
   # record-only closures are listed as reopen debt, not as closures; the list may only shrink.
   "bash scripts/ci/tests/closure_reviews.sh"
+  # #2237: every closure-reopen-debt scenario id is bound to its executed live receipt in the
+  # tree, so a cleaned closure review cannot outlive its proof.
+  "bash scripts/ci/tests/test_closure_live_receipts.sh"
   # #2592: the package-C shell gates were scripts nobody ran. They are standing CI checks now.
   "bash scripts/ci/tests/no_second_vector_store.sh"
   "bash scripts/ci/tests/seed_workflows.sh"
@@ -362,6 +372,8 @@ DATA=(
   "bash scripts/ci/tests/package_c_review.sh"
   # #2592: T17's one reproducing gate command (the closure review's item 1).
   "bash scripts/ci/tests/t17_gate.sh"
+  # #2487: the nine owner-decided rework packages (tranche 14 review, placements, six ADRs) close on evidence.
+  "bash scripts/ci/tests/rework_owner_decisions_evidence.sh"
   "bash scripts/ci/tests/standing_gates.sh"
   # #2150: the T0 project brief carries the output standard's eight headings, its cited paths
   # resolve, and its committed live receipt shows the published row and the live output page.
@@ -413,6 +425,11 @@ DATA=(
   "python3 scripts/check-standards-served.py"
   "node docs/design/scripts/check-outputs.cjs --self-test"
   "node docs/design/scripts/check-outputs.cjs"
+  # #2492: the M5T tool-estate spec catalogue mirrors the 325-row register, the BYO surface
+  # names the seven live services and video_gen NOT-RUN, the M5V design carries the final
+  # overlay/still/caption contract, and the fixture harness proves both negative arms.
+  "bash scripts/ci/tests/spec_covers_register.sh"
+  "bash scripts/ci/tests/spec_covers_register.sh --fixtures scripts/ci/tests/fixtures/spec"
   "node docs/design/scripts/check-docs.cjs"
   # #1915: the P3.2 refusal wait is a shared helper; its unit test pins the order, the bound
   # and the non-throwing timeout, none of which the browser half can fail on for the right reason.

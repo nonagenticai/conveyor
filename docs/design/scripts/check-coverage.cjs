@@ -15,15 +15,17 @@
  *     explicit evidence+gap row), its measured counts agree with its status, and no artefact
  *     is credited to two V2 slices (the generator refuses a V1↔V2 duplicate);
  *   - every project's units exist in the issue registry;
+ *   - every non-PROVEN claim's owning issue is an open `unit` in the registry (#2495 P4);
  *   - the seed and the coverage agree on the project set, and no dependency dangles;
  *   - no non-built project is without an open unit.
  *
  * `--self-test` proves the gate refuses: a bad action, a missing page row, an uncovered
- * project, a missing evidence path and a V2 slice that claims `built` with a missing
- * artefact each exit non-zero.
+ * project, a missing evidence path, a V2 slice that claims `built` with a missing artefact, and
+ * a claim whose owning issue is absent or closed each exit non-zero.
  *
- * @verify=covpath.1 — the self-test exits 0 on a clean, unbuilt checkout (7/7 refusals).
+ * @verify=covpath.1 — the self-test exits 0 on a clean, unbuilt checkout (8/8 refusals).
  * @verify=covpath.2 — the `refuse("a missing evidence path")` fixture proves the refusal.
+ * @verify=P4.1 — a non-PROVEN claim whose owning issue is absent or closed fails the gate.
  *
  * Run: node docs/design/scripts/check-coverage.cjs [--self-test]
  */
@@ -275,6 +277,36 @@ function validate(document, context) {
     assert(actions.has(invoked.name), `v2.js invokes unknown action ${invoked.name}`);
   }
 
+  // #2495 P4: every non-PROVEN claim's resolved issue is an OPEN `unit` in the committed
+  // registry. A gap whose owner is absent, closed, or not a unit is not owned, and the pack
+  // refuses it — the published record never names a dead issue as the work that will finish it.
+  assert(document.claims, "coverage.json carries no claims feed");
+  assert.equal(document.claims.schema, "claims-feed/v1", "claims feed schema");
+  const openClaimIssue = (number, where) => {
+    const issue = issues.get(number);
+    assert(issue, `${where}: owning issue #${number} is absent from issues.json`);
+    assert.equal(issue.state, "OPEN", `${where}: owning issue #${number} is ${issue.state}, not OPEN`);
+    assert(
+      (issue.labels || []).some((label) => label.name === "unit"),
+      `${where}: owning issue #${number} carries no unit label`,
+    );
+  };
+  for (const [kind, entry] of Object.entries(document.claims.counts)) {
+    assert(Number.isInteger(entry.total), `claims ${kind} has no total`);
+    const counted = ["PROVEN", "FALSE", "UNPROVEN", "MISSING", "HONEST-EMPTY"].reduce(
+      (sum, verdict) => sum + (entry[verdict] || 0),
+      0,
+    );
+    assert.equal(counted, entry.total, `claims ${kind} verdicts do not sum to its total`);
+    if (entry.issue) {
+      openClaimIssue(Number(String(entry.issue).replace("#", "")), `claims ${kind}`);
+    }
+  }
+  for (const row of document.claims.rows) {
+    assert(row.issue, `${row.id} is ${row.verdict} with no owning issue`);
+    openClaimIssue(Number(String(row.issue).replace("#", "")), `${row.id}`);
+  }
+
   assert.deepEqual(
     document.summary.projects.uncovered,
     [],
@@ -369,7 +401,31 @@ function main() {
         "check-coverage: self-test refused a curated built slice without a delivered proof",
       );
     }
-    console.log("check-coverage: self-test 7/7 refusals");
+    // #2495 P4: a non-PROVEN claim whose owning issue is absent or closed fails the gate. The
+    // fixture takes any claims row, so the refusal is tested even against a compatible record.
+    {
+      const row = context.coverage.claims.rows[0];
+      assert(row && row.issue, "self-test: the claims feed carries no row with an issue");
+      const number = Number(String(row.issue).replace("#", ""));
+      const absent = new Map(context.issues);
+      absent.delete(number);
+      assert.throws(
+        () => validate(structuredClone(context.coverage), { ...context, issues: absent }),
+        undefined,
+        "a claims row whose owning issue is absent",
+      );
+      const closed = new Map(context.issues);
+      closed.set(number, { ...closed.get(number), state: "CLOSED" });
+      assert.throws(
+        () => validate(structuredClone(context.coverage), { ...context, issues: closed }),
+        undefined,
+        "a claims row whose owning issue is closed",
+      );
+      console.log(
+        "check-coverage: self-test refused a claims row whose owning issue is absent or closed",
+      );
+    }
+    console.log("check-coverage: self-test 8/8 refusals");
   }
 }
 

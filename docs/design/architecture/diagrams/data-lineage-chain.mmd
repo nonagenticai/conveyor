@@ -1,0 +1,44 @@
+%% End-to-end data lineage chain - docs/plans/architecture/data-architecture-review.md DA-R02 and DA-R09
+%% Solid edges are recorded today (FK, stored id/hash/version/ref) and can be joined by hand;
+%% dashed edges are the named missing links the lineage read model must close or report.
+%% v1 = record object that exists at main (measured 2026-12-15); ext = external store/surface.
+%% Every node is declared; every edge endpoint is a declared node id.
+flowchart LR
+  SRC["source / intake (ext)<br/>document · URL · SOP · RDF · conversation<br/>tool response · model response"]:::ext
+  ACT["action_invocation<br/>actor · action · input_hash · outcome · trace_id"]:::v1
+  RUN["run · run_step · decision · approval<br/>approval_decision · card_ledger"]:::v1
+  LEDGER["ledgers<br/>tool_call · inference_call · knowledge_retrieval<br/>eval_trace · audit_event · gate_refusal"]:::v1
+  REC["record rows<br/>typed FKs + loose refs (run_id, trace_id, …)"]:::v1
+  EV["event (outbox) · revision · trace_link"]:::v1
+  DOC["document<br/>id · content_hash · object_key · external_ref"]:::v1
+  OBJ["MinIO object (ext)<br/>sha256 verified on read"]:::ext
+  STRATA["strata pack / store / document (ext)<br/>pins: capability_knowledge · knowledge_pack_ref"]:::ext
+  SNAP["record_snapshot<br/>version · source_sha · json"]:::v1
+  RPAGE["record_page<br/>version · path docs/standards/&lt;id&gt;.html · sha256"]:::v1
+  OUT["output-&lt;document-id&gt;.html<br/>provenance hash = document.content_hash"]:::v1
+  TRACE["trace_links.view (bounded)<br/>requirement/run → card → run → step<br/>→ artefact → tool_call; capped"]:::v1
+
+  SRC -->|"action call"| ACT
+  ACT -->|"invocation recorded"| LEDGER
+  RUN -->|"run/step refs"| ACT
+  RUN -->|"run_id / step_id (loose)"| LEDGER
+  LEDGER -->|"FK where typed (tool_call, decision)"| REC
+  ACT -->|"audit_event, event"| EV
+  REC -->|"mutations bump record_state"| SNAP
+  REC -->|"FK / id"| DOC
+  DOC -->|"content_hash + object_key"| OBJ
+  REC -->|"pins"| STRATA
+  SNAP -->|"pages inserted in the same tx"| RPAGE
+  DOC -->|"id in filename + provenance hash"| OUT
+  RPAGE -->|"standards pages"| OUT
+  REC -->|"trace_link edges"| TRACE
+
+  RPAGE -.->|"missing: no document_id, no snapshot FK, no per-page source_sha"| DOC
+  OUT -.->|"missing: no recorded row-level source edge"| REC
+  LEDGER -.->|"missing: loose run_id/trace_id, no FK"| RUN
+  ACT -.->|"missing: input body not retained (input_hash only)"| SRC
+  STRATA -.->|"missing: leaf_ids fetched live, never persisted"| REC
+  SNAP -.->|"missing: source_sha is a git commit, not source rows"| REC
+
+  classDef v1 fill:#eef3ef,stroke:#8aa596,color:#1f2a24
+  classDef ext fill:#f4f1f8,stroke:#b9acce,color:#1f2a24
