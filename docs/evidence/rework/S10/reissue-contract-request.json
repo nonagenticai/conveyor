@@ -1,0 +1,68 @@
+== write: architecture.contracts_request ==
+{
+  "approval_id": null,
+  "approved_at": null,
+  "approved_by": null,
+  "body": {
+    "acceptance_at": "2026-11-27",
+    "approval": "The contract is approved by the board decision the factory records for this pack, under the standing delegation 01a1fb9f-ac2d-732d-b274-1079be3dd2b3; the Phase-G review is compliant for the record set at the 2026-11-27 snapshot, and the closure decision is taken by an approver other than the requester.",
+    "commitments": "S10 delivers the copilot's one action surface: `/api/copilot/actions` and `/mcp` `tools/list` are projections of the same `ActionSpec` set; a must-decide tool call becomes one `approval(kind='copilot.action')` in the same transaction as the terminal turn; an approved proposal executes exactly once under a claim, a scope re-check and a proposal idempotency key; the conversation is two tables plus an outbox event with `Last-Event-ID` replay; `completions.create` fails closed; and `copilot.chat` is the only declared coverage exemption. The project also records what it does not deliver: the chat UI, a deployed copilot run and a production router proof stay S12 and S14 work.",
+    "compliance": "Compliance is evidenced by `crates/api/tests/copilot_*.rs` (fourteen suites), `crates/api/tests/agui_parity.rs`, `crates/actions/tests/copilot_coverage.rs`, `migrations/0018_copilot.sql` and the modules the artefact set names. The retrospective Phase-G review reads the same evidence and records the level compliant for the record set, while naming the pre-pack receipt `docs/evidence/rework/S10.json` as red on lifecycle checks. The pack is content-checked at the pinned snapshot; the repository's preflight and CI are the compile-and-run gate, and this retrospective does not claim a fresh local run.",
+    "delegation_ref": "01a2757d-d272-74c5-ba5e-0c063c799f5b",
+    "enacting_actions": [
+      "architecture.reviews_record"
+    ],
+    "manifest": "acceptance/programme/S10.toml \u2014 17 checks over the project row, the baseline, the charter, the closure outputs, the contract, the Phase-G review, the closure gate, the waivers, the PI cadence, the PI plan, the PI objectives, the WSJF, the demo credits, the lessons, the product findings, the artefact standard and the rework resolution.",
+    "retrospective": "This delivery contract is authored retrospectively for the tranche-6 rework. The S10 row was created on 2026-11-12 and closed without a contemporaneous contract; the pre-pack receipt was generated on 2026-11-25. The commitments are read from the tree and the suites at the 2026-11-27 snapshot and are not presented as an earlier agreement.",
+    "revision_note": "2026-12-16: re-issued so the Phase-G compliance review cites the published standing-delegation decision 01a2757d-d272-74c5-ba5e-0c063c799f5b, the published re-authoring of the standing-delegation extension 01a1ff1f-e4ba-72dc-9c1a-13049933cf14 under which the rework was authorised, in place of the unpublished 01a1fb9f-ac2d-732d-b274-1079be3dd2b3; the verdict, level, findings and evidence are unchanged.",
+    "supersedes": "01a23cfd-c927-7269-9aea-afb1873dacb1"
+  },
+  "enacting_actions": [
+    "architecture.reviews_record"
+  ],
+  "id": "01a27fff-f904-7069-b43f-6b0ca1a6eec6",
+  "kind": "delivery_contract",
+  "phase_code": "f",
+  "project_id": "01a1d039-0d2d-787e-853e-fef542ec8815",
+  "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+  "requester_unknown": false,
+  "status": "draft",
+  "superseded_by_id": null,
+  "supersedes_id": "01a23cfd-c927-7269-9aea-afb1873dacb1",
+  "title": "Delivery Contract \u2014 S10 Copilot / AG-UI (retrospective, 2026-11-27) (reissued under the published standing delegation, 2026-12-16)",
+  "version": 1
+}
+== read-back: architecture.contracts_get ==
+{
+  "approval_id": null,
+  "approved_at": null,
+  "approved_by": null,
+  "body": {
+    "acceptance_at": "2026-11-27",
+    "approval": "The contract is approved by the board decision the factory records for this pack, under the standing delegation 01a1fb9f-ac2d-732d-b274-1079be3dd2b3; the Phase-G review is compliant for the record set at the 2026-11-27 snapshot, and the closure decision is taken by an approver other than the requester.",
+    "commitments": "S10 delivers the copilot's one action surface: `/api/copilot/actions` and `/mcp` `tools/list` are projections of the same `ActionSpec` set; a must-decide tool call becomes one `approval(kind='copilot.action')` in the same transaction as the terminal turn; an approved proposal executes exactly once under a claim, a scope re-check and a proposal idempotency key; the conversation is two tables plus an outbox event with `Last-Event-ID` replay; `completions.create` fails closed; and `copilot.chat` is the only declared coverage exemption. The project also records what it does not deliver: the chat UI, a deployed copilot run and a production router proof stay S12 and S14 work.",
+    "compliance": "Compliance is evidenced by `crates/api/tests/copilot_*.rs` (fourteen suites), `crates/api/tests/agui_parity.rs`, `crates/actions/tests/copilot_coverage.rs`, `migrations/0018_copilot.sql` and the modules the artefact set names. The retrospective Phase-G review reads the same evidence and records the level compliant for the record set, while naming the pre-pack receipt `docs/evidence/rework/S10.json` as red on lifecycle checks. The pack is content-checked at the pinned snapshot; the repository's preflight and CI are the compile-and-run gate, and this retrospective does not claim a fresh local run.",
+    "delegation_ref": "01a2757d-d272-74c5-ba5e-0c063c799f5b",
+    "enacting_actions": [
+      "architecture.reviews_record"
+    ],
+    "manifest": "acceptance/programme/S10.toml \u2014 17 checks over the project row, the baseline, the charter, the closure outputs, the contract, the Phase-G review, the closure gate, the waivers, the PI cadence, the PI plan, the PI objectives, the WSJF, the demo credits, the lessons, the product findings, the artefact standard and the rework resolution.",
+    "retrospective": "This delivery contract is authored retrospectively for the tranche-6 rework. The S10 row was created on 2026-11-12 and closed without a contemporaneous contract; the pre-pack receipt was generated on 2026-11-25. The commitments are read from the tree and the suites at the 2026-11-27 snapshot and are not presented as an earlier agreement.",
+    "revision_note": "2026-12-16: re-issued so the Phase-G compliance review cites the published standing-delegation decision 01a2757d-d272-74c5-ba5e-0c063c799f5b, the published re-authoring of the standing-delegation extension 01a1ff1f-e4ba-72dc-9c1a-13049933cf14 under which the rework was authorised, in place of the unpublished 01a1fb9f-ac2d-732d-b274-1079be3dd2b3; the verdict, level, findings and evidence are unchanged.",
+    "supersedes": "01a23cfd-c927-7269-9aea-afb1873dacb1"
+  },
+  "enacting_actions": [
+    "architecture.reviews_record"
+  ],
+  "id": "01a27fff-f904-7069-b43f-6b0ca1a6eec6",
+  "kind": "delivery_contract",
+  "phase_code": "f",
+  "project_id": "01a1d039-0d2d-787e-853e-fef542ec8815",
+  "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+  "requester_unknown": false,
+  "status": "draft",
+  "superseded_by_id": null,
+  "supersedes_id": "01a23cfd-c927-7269-9aea-afb1873dacb1",
+  "title": "Delivery Contract \u2014 S10 Copilot / AG-UI (retrospective, 2026-11-27) (reissued under the published standing delegation, 2026-12-16)",
+  "version": 1
+}

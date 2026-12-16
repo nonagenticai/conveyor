@@ -46,3 +46,18 @@ still carries `evidence.delegation_ref` `01a1fb9f-ac2d-732d-b274-1079be3dd2b3`, 
 Repair route (not taken here, outside this unit's scope): a governed action that can amend a
 review's evidence, or superseding the live delivery contract and recording a fresh contract and
 review (the pattern S01/T2/T4/T19F used); neither is authorised by issue #2871.
+
+
+## Repair completed (2026-12-16, unit #2870 batch B)
+
+Following the S00 governed reissue chain, the live delivery contract was re-issued under the
+published standing-delegation decision `01a2757d-d272-74c5-ba5e-0c063c799f5b`: `architecture.contracts_request`,
+`architecture.board_decide`, `architecture.contracts_approve` and `architecture.reviews_record`
+(all through `scripts/programme-record.py`, each with its evidence file and read-back; see
+`review-repair.md` and `reissue-*.json` in this directory). The new live contract is
+`01a27ffe-df70-7e65-af39-58ebaedd8ccb` (superseding `01a23cfb-5f9c-75f7-907e-dba45699ef32`) and its Phase-G review is `01a27fff-1046-725c-a97d-add625de8fdd`, preserving the level,
+findings and evidence and citing the published delegation `01a2757d-d272-74c5-ba5e-0c063c799f5b`. The superseded contract
+`01a23cfb-5f9c-75f7-907e-dba45699ef32` remains in the record with its historical review `01a2420e-2418-7d0e-bbf7-2c6e159abdbc`. On a fresh read-only live
+snapshot (manifest `reissue-snapshot-manifest.json`), `verify-project.py` `S06d-contract` and
+`S06d-review` pass; the receipt (`docs/evidence/rework/S06d.json`) records the remaining
+unrelated open standards packages.
