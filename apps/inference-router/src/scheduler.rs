@@ -105,6 +105,10 @@ impl Scheduler {
         alias: Option<&RoutingAlias>,
     ) -> Selection {
         let requirements = requirements(request, alias);
+        // Reordering a saturated default-chain head is only done for an explicit routing alias;
+        // the default chain keeps its operator order and the router's existing fast-shed path
+        // (`queue_rejected` then failover, IRM-2.3).
+        let prefer_capacity = alias.is_some();
         let now = Instant::now();
         let mut breakers = self.breakers.lock().expect("scheduler breaker lock");
         let mut eligible: Vec<(usize, String, Health)> = Vec::new();
@@ -145,8 +149,9 @@ impl Scheduler {
                 Health::HalfOpen => 1,
                 Health::Open => 2,
             };
-            let capacity_rank =
-                u8::from(provider.available_slots().is_some_and(|slots| slots == 0));
+            let capacity_rank = u8::from(
+                prefer_capacity && provider.available_slots().is_some_and(|slots| slots == 0),
+            );
             let (quality_rank, quality_distance) = match (
                 requirements.quality,
                 entry.capabilities.as_ref().and_then(|cap| cap.quality_tier),

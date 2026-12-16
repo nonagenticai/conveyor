@@ -171,7 +171,7 @@ async fn saturated_provider_is_ordered_last() {
     let (a, hits_a) = start_stub(200, Some((started.clone(), release.clone()))).await;
     let (b, hits_b) = start_stub(200, None).await;
     let yaml = format!(
-        "providers:\n{}    max_concurrent: 1\n{}default_chain: [p1, p2]\n",
+        "providers:\n{}    max_concurrent: 1\n{}default_chain: [p1, p2]\nrouting_aliases:\n  auto: {{}}\n",
         provider("p1", a, ""),
         provider("p2", b, ""),
     );
@@ -186,7 +186,7 @@ async fn saturated_provider_is_ordered_last() {
     };
     started.notified().await;
     let outcome = router
-        .complete(&request("default", json!({})), None, None)
+        .complete(&request("auto", json!({})), None, None)
         .await;
     assert_eq!(
         outcome.response.expect("served").served_provider.as_deref(),
