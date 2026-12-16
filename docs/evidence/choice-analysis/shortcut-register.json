@@ -3,7 +3,7 @@
   {
    "detail": "a non-conformant review on contract 01a2028d-942b-759a-ad59-ab9c38629977 (superseded) with no active waiver",
    "disposition": {
-    "determination": "superseded: the reviewed contract is no longer live; the project's live delivery contract carries review 01a23ac8-bfa2-7559-9f5e-b264e9629cc3 (#1476)",
+    "determination": "superseded: the reviewed contract is no longer live; the project's live delivery contract carries review 01a27f94-64ba-7b02-aec1-11e1e2fd59fa (#1476)",
     "kind": "determination"
    },
    "id": "anomaly:non_conformant:01a2028e-a1be-779d-a762-8d118fc2ec0b",
@@ -25,7 +25,7 @@
   {
    "detail": "a non-conformant review on contract 01a2005c-18e4-75a7-9c20-2d83728194e0 (superseded) with no active waiver",
    "disposition": {
-    "determination": "superseded: the reviewed contract is no longer live; the project's live delivery contract carries review 01a23ac8-3257-707e-bea1-82c6817a95bf (#1476)",
+    "determination": "superseded: the reviewed contract is no longer live; the project's live delivery contract carries review 01a27f93-cea3-7c16-89f0-f0898e2db366 (#1476)",
     "kind": "determination"
    },
    "id": "anomaly:non_conformant:01a2005d-20eb-72af-a5de-4606c0b16008",
@@ -135,18 +135,18 @@
    "subject": "project-dossier, tranche-summary"
   }
  ],
- "generated_at": "2026-12-16T07:58:37.780650+00:00",
+ "generated_at": "2026-12-16T16:30:22.032745+00:00",
  "metrics": {
-  "compliance_reviews": 124,
-  "documents": 2164,
+  "compliance_reviews": 127,
+  "documents": 2167,
   "non_conformant": 3,
-  "projects": 58,
+  "projects": 73,
   "projects_by_status": {
-   "active": 6,
+   "active": 17,
    "archived": 1,
-   "closed": 49,
-   "draft": 1,
-   "paused": 1
+   "closed": 51,
+   "draft": 2,
+   "paused": 2
   },
   "tranche_reviews": 17,
   "tranches": 17,
