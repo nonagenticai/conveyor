@@ -609,6 +609,12 @@
       "owner": "release-manager",
       "review_at": "2027-01-12"
     },
+    "data.classification_list": {
+      "class": "intake",
+      "reason": "not served by the deployed manifest the last sweep measured; its branch integration tests in crates/actions/tests/data_governance.rs are the recorded proof, awaiting a run at a served revision",
+      "owner": "release-manager",
+      "review_at": "2027-01-12"
+    },
     "data.glossary_get": {
       "class": "intake",
       "reason": "not served by the deployed manifest the last sweep measured; its branch integration tests in crates/actions/tests/data_metadata.rs are the recorded proof, awaiting a run at a served revision",
@@ -618,6 +624,30 @@
     "data.glossary_list": {
       "class": "intake",
       "reason": "not served by the deployed manifest the last sweep measured; its branch integration tests in crates/actions/tests/data_metadata.rs are the recorded proof, awaiting a run at a served revision",
+      "owner": "release-manager",
+      "review_at": "2027-01-12"
+    },
+    "data.incident_list": {
+      "class": "intake",
+      "reason": "not served by the deployed manifest the last sweep measured; its branch integration tests in crates/actions/tests/data_quality.rs are the recorded proof, awaiting a run at a served revision",
+      "owner": "release-manager",
+      "review_at": "2027-01-12"
+    },
+    "data.ownership_list": {
+      "class": "intake",
+      "reason": "not served by the deployed manifest the last sweep measured; its branch integration tests in crates/actions/tests/data_governance.rs are the recorded proof, awaiting a run at a served revision",
+      "owner": "release-manager",
+      "review_at": "2027-01-12"
+    },
+    "data.quality_rule_list": {
+      "class": "intake",
+      "reason": "not served by the deployed manifest the last sweep measured; its branch integration tests in crates/actions/tests/data_quality.rs are the recorded proof, awaiting a run at a served revision",
+      "owner": "release-manager",
+      "review_at": "2027-01-12"
+    },
+    "data.retention_list": {
+      "class": "intake",
+      "reason": "not served by the deployed manifest the last sweep measured; its branch integration tests in crates/actions/tests/data_governance.rs are the recorded proof, awaiting a run at a served revision",
       "owner": "release-manager",
       "review_at": "2027-01-12"
     },
