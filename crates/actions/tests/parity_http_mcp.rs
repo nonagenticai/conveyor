@@ -4949,6 +4949,7 @@ fn samples(ctx: &Ctx) -> Vec<Sample> {
         plain("conversations.import_turns", json!({}), None),
         plain("conversations.upsert", json!({}), None),
         plain("data.crosswalk_get", json!({}), None),
+        plain("data.lineage_query", json!({}), None),
         plain("data.master_list", json!({}), None),
         plain("decks.animate", json!({}), None),
         plain("decks.slide_preview", json!({}), None),

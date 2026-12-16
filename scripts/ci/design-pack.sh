@@ -303,6 +303,9 @@ DATA=(
   "bash scripts/ci/tests/evidence_ratchet_base.sh"
   "bash scripts/ci/tests/seed_status_drift.sh"
   "bash scripts/ci/tests/design_pack_ref.sh"
+  # conveyor#2783: the end-to-end lineage read model — the data.lineage_query scenarios and
+  # the committed gap register, the served operation mirrors and the read-model source bindings.
+  "bash scripts/ci/tests/data_lineage.sh"
   # #2285: the database-derived data bundle — verified install, refusals, the no-input carry and
   # the --data-only producer — plus the PACK_DATA_REF materialisation order.
   "bash scripts/ci/tests/design_pack_data.sh"

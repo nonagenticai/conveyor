@@ -459,6 +459,12 @@
       "owner": "release-manager",
       "review_at": "2027-01-12"
     },
+    "data.lineage_query": {
+      "class": "intake",
+      "reason": "not served by the deployed manifest yet: the action is new on this branch (#2783); its test in crates/actions/tests/data_lineage.rs proves the behaviour, and the live read probe runs after the next deploy",
+      "owner": "release-manager",
+      "review_at": "2027-01-12"
+    },
     "data.master_list": {
       "class": "intake",
       "reason": "not served by the deployed manifest the last sweep measured; its branch tests in crates/actions/src/data_master.rs, crates/actions/tests/parity_http_mcp.rs and scripts/ci/tests/master_data.sh are the recorded proof, awaiting a run at a served revision",

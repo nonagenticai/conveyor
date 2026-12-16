@@ -262,6 +262,7 @@
     "custom_fields.set_value",
     "custom_fields.update",
     "data.crosswalk_get",
+    "data.lineage_query",
     "data.master_list",
     "decision_options.create",
     "decision_options.get",

@@ -147,7 +147,9 @@ pub mod label;
 pub mod ladder;
 // #295 / ADR 0008: the per-card append-only claim/fact ledger — INSERT and SELECT only.
 pub mod ledger;
+// H1-D3 (conveyor#2783): the end-to-end lineage read model and provenance query.
 pub mod licence;
+pub mod lineage;
 pub mod list;
 pub mod listen;
 // S15: work-package memory — the hot rows and the derived digest.

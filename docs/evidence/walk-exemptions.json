@@ -1806,6 +1806,13 @@
       "reason": "web-only: the knowledge workbench Memory panel (#2670) excludes a record from recall with a reason; the walk hosts no record-editing surface",
       "signer": "conveyor#2671 delivery author",
       "expires": "2027-03-15"
+    },
+    {
+      "surface": "data.lineage_query",
+      "disposition": "exempt",
+      "reason": "app-only: the Data governance destination (#2796) reads and renders the lineage query; the walk hosts no data governance destination",
+      "signer": "conveyor#2783 delivery author",
+      "expires": "2027-03-15"
     }
   ]
 }

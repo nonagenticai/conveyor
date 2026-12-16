@@ -205,9 +205,10 @@ use serde_json::{Value, json};
 /// and `site.verify` actions, conveyor#2652's `site.inventory_list|site.publish_page`, #2574's
 /// five internal blog actions, #2484's two external `analyse.vision` / `analyse.ocr` actions,
 /// #2433's twelve internal storyboard authoring actions, and #2435's two internal
-/// `analyse.brand_extract` / `analyse.icp` actions at the 2026-12-16 merge (with #2439's project lifecycle actions, #2417's runs lineage
-/// actions and #2671's knowledge read-model actions): **1004 actions, 955 internal + 49 external**.
-const EXPECTED: [&str; 1006] = [
+/// `analyse.brand_extract` / `analyse.icp` actions at the 2026-12-16 merge (with #2439's project lifecycle, #2417's runs lineage, #2671's
+/// knowledge read models, #2784's master data and #2783's data lineage):
+/// **1007 actions, 958 internal + 49 external**.
+const EXPECTED: [&str; 1007] = [
     "actions.available",
     "actions.describe",
     "actions.list",
@@ -470,6 +471,7 @@ const EXPECTED: [&str; 1006] = [
     "custom_fields.set_value",
     "custom_fields.update",
     "data.crosswalk_get",
+    "data.lineage_query",
     "data.master_list",
     "decision_options.create",
     "decision_options.get",
@@ -1386,9 +1388,9 @@ fn the_registry_is_exactly_the_declared_set() {
     // actions, #2484's two external `analyse.vision` / `analyse.ocr` actions, #2433's twelve
     // internal storyboard authoring actions, and #2435's two internal `analyse.brand_extract` /
     // `analyse.icp` actions, #2439's project lifecycle actions, #2417's runs lineage actions and
-    // #2671's knowledge read-model actions at the 2026-12-16 merge:
-    // 955 internal + 49 external = 1004.
-    assert_eq!((internal, external), (957, 49));
+    // #2671's knowledge read-model actions, #2784's master-data actions and #2783's data lineage
+    // action at the 2026-12-16 merge: 958 internal + 49 external = 1007.
+    assert_eq!((internal, external), (958, 49));
     println!(
         "registry: {} actions ({} internal, {} external), all consistent",
         registry.len(),
