@@ -138,7 +138,14 @@ def build_classification(root: Path) -> tuple[dict, list[str]]:
         elif verify_id in spec_mismatch:
             entry["status"] = "spec-mismatch"
             entry["evidence"] = spec_mismatch[verify_id]
-        elif verify_id in unimplemented or all(a not in actions for a in actions_used):
+        elif verify_id in unimplemented or (
+            all(a not in actions for a in actions_used)
+            and not (
+                isinstance(extraction_wall.get(verify_id), dict)
+                and isinstance(extraction_wall[verify_id].get("shipped_action"), str)
+                and extraction_wall[verify_id]["shipped_action"] in actions
+            )
+        ):
             if not actions_used:
                 errors.append(f"{verify_id} has no action to check absence for")
             missing = [a for a in actions_used if a not in actions]
@@ -161,15 +168,28 @@ def build_classification(root: Path) -> tuple[dict, list[str]]:
                 "blocker": blocker.get("blocker", ""),
                 "next_leaf": blocker.get("next_leaf", ""),
             }
+            shipped = blocker.get("shipped_action") if isinstance(blocker, dict) else None
+            if isinstance(shipped, str) and shipped:
+                if shipped in actions:
+                    entry["evidence"]["shipped_action"] = shipped
+                else:
+                    errors.append(
+                        f"{verify_id} is extraction-wall via shipped_action {shipped!r}, "
+                        "which is absent from actions.json"
+                    )
         else:
             errors.append(f"{verify_id} has no classification evidence (contract exists but not classified)")
 
         # A contradicted scenario may name the intended action while the shipped handler
         # implements it under another name (svc-31.2: lead.intake vs lead.capture); its
         # executable witness is the evidence, so only extraction-wall must be registered.
+        # Extraction-wall likewise accepts an explicitly named shipped_action: the contract
+        # action is the conceptual step (campaign.outbound_step), enforced by another shipped
+        # action (messages.send).
         if entry["status"] == "extraction-wall":
             missing = [a for a in actions_used if a not in actions]
-            if missing:
+            shipped = extraction_wall.get(verify_id, {}).get("shipped_action")
+            if missing and not (isinstance(shipped, str) and shipped in actions):
                 errors.append(
                     f"{verify_id} is extraction-wall but its action is absent from actions.json: {missing}"
                 )

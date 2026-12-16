@@ -1,12 +1,12 @@
 {
   "counts": {
     "contradicted": 1,
-    "extraction-wall": 43,
+    "extraction-wall": 51,
     "proved": 1,
     "spec-mismatch": 0,
     "traced": 0,
     "unformalised": 0,
-    "unimplemented": 12
+    "unimplemented": 4
   },
   "scenarios": [
     {
@@ -85,12 +85,11 @@
     {
       "action": "architecture.contracts_request",
       "evidence": {
-        "absent_actions": [],
-        "command": "python3 scripts/proof/absence.py svc-06.3",
-        "detail": "Unimplemented: ContractRequestIn has no purpose, scope or review_date fields and request_contract_tx validates only kind/phase/supersedes, then inserts; there is no 422 metadata refusal. The named test never invokes architecture.contracts_request."
+        "blocker": "Postgres contract write + async sqlx validation and 422 refusal",
+        "next_leaf": "none specified: implementation and test refs are in the audit verdict evidence"
       },
       "service": "AS-06",
-      "status": "unimplemented",
+      "status": "extraction-wall",
       "verify": "svc-06.3"
     },
     {
@@ -396,14 +395,11 @@
     {
       "action": "campaign.create",
       "evidence": {
-        "absent_actions": [
-          "campaign.create"
-        ],
-        "command": "python3 scripts/proof/absence.py svc-31.1",
-        "detail": "Unimplemented: AS-31 target family campaign.* is absent; no campaign.* action exists to write the campaign row from a brief (lead.capture from #2377 U3 writes one typed lead card and lead_capture row only). crates/actions/tests/campaign_lead.rs does not exist."
+        "blocker": "Postgres transaction + outbox insert (async sqlx)",
+        "next_leaf": "none specified: implementation and test refs are in the audit verdict evidence"
       },
       "service": "AS-31",
-      "status": "unimplemented",
+      "status": "extraction-wall",
       "verify": "svc-31.1"
     },
     {
@@ -420,79 +416,62 @@
     {
       "action": "campaign.create",
       "evidence": {
-        "absent_actions": [
-          "campaign.create"
-        ],
-        "command": "python3 scripts/proof/absence.py svc-31.3",
-        "detail": "Unimplemented: AS-31 target family campaign.* is absent; no campaign.* action or tenant campaign-contract lookup/error exists. crates/actions/tests/campaign_lead.rs does not exist."
+        "blocker": "Postgres transaction + outbox insert (async sqlx)",
+        "next_leaf": "none specified: implementation and test refs are in the audit verdict evidence"
       },
       "service": "AS-31",
-      "status": "unimplemented",
+      "status": "extraction-wall",
       "verify": "svc-31.3"
     },
     {
       "action": "campaign.outbound_step",
       "evidence": {
-        "absent_actions": [
-          "campaign.outbound_step"
-        ],
-        "command": "python3 scripts/proof/absence.py svc-31.4",
-        "detail": "Unimplemented: AS-31 target lead consent model and outbound-step refusal are absent; lead.capture has no consent field or outbound action, and crates/actions/tests/campaign_lead.rs does not exist."
+        "blocker": "Postgres transaction + outbox insert (async sqlx)",
+        "next_leaf": "none specified: implementation and test refs are in the audit verdict evidence",
+        "shipped_action": "messages.send"
       },
       "service": "AS-31",
-      "status": "unimplemented",
+      "status": "extraction-wall",
       "verify": "svc-31.4"
     },
     {
       "action": "sales.advance",
       "evidence": {
-        "absent_actions": [
-          "sales.advance"
-        ],
-        "command": "python3 scripts/proof/absence.py svc-33.1",
-        "detail": "Unimplemented: AS-33 is marked ABSENT (target family sales.*); no sales.* advance action exists to move a qualified lead card or record the procedure step. The only partial test is m3_sales_procedure_run, which uses cards.create/runs.create and accepts 404 as success; the sales gate test is an #[ignore] placeholder; sales_lead_order.rs does not exist."
+        "blocker": "Postgres transaction + outbox insert (async sqlx)",
+        "next_leaf": "none specified: implementation and test refs are in the audit verdict evidence"
       },
       "service": "AS-33",
-      "status": "unimplemented",
+      "status": "extraction-wall",
       "verify": "svc-33.1"
     },
     {
       "action": "sales.advance",
       "evidence": {
-        "absent_actions": [
-          "sales.advance"
-        ],
-        "command": "python3 scripts/proof/absence.py svc-33.2",
-        "detail": "Unimplemented: AS-33 is marked ABSENT (target family sales.*); no sales qualification refusal exists. The only partial test is m3_sales_procedure_run, which uses cards.create/runs.create and accepts 404 as success; the sales gate test is an #[ignore] placeholder; sales_lead_order.rs does not exist."
+        "blocker": "Postgres transaction + outbox insert (async sqlx)",
+        "next_leaf": "none specified: implementation and test refs are in the audit verdict evidence"
       },
       "service": "AS-33",
-      "status": "unimplemented",
+      "status": "extraction-wall",
       "verify": "svc-33.2"
     },
     {
       "action": "sales.approve",
       "evidence": {
-        "absent_actions": [
-          "sales.approve"
-        ],
-        "command": "python3 scripts/proof/absence.py svc-33.3",
-        "detail": "Unimplemented: AS-33 is marked ABSENT (target family sales.*); no sales approval action carries the self-approval refusal. The only partial test is m3_sales_procedure_run, which uses cards.create/runs.create and accepts 404 as success; the sales gate test is an #[ignore] placeholder; sales_lead_order.rs does not exist."
+        "blocker": "Postgres transaction + outbox insert (async sqlx)",
+        "next_leaf": "none specified: implementation and test refs are in the audit verdict evidence"
       },
       "service": "AS-33",
-      "status": "unimplemented",
+      "status": "extraction-wall",
       "verify": "svc-33.3"
     },
     {
       "action": "sales.advance",
       "evidence": {
-        "absent_actions": [
-          "sales.advance"
-        ],
-        "command": "python3 scripts/proof/absence.py svc-33.4",
-        "detail": "Unimplemented: AS-33 is marked ABSENT (target family sales.*); no sales procedure lookup or missing-procedure error exists. The only partial test is m3_sales_procedure_run, which uses cards.create/runs.create and accepts 404 as success; the sales gate test is an #[ignore] placeholder; sales_lead_order.rs does not exist."
+        "blocker": "Postgres transaction + outbox insert (async sqlx)",
+        "next_leaf": "none specified: implementation and test refs are in the audit verdict evidence"
       },
       "service": "AS-33",
-      "status": "unimplemented",
+      "status": "extraction-wall",
       "verify": "svc-33.4"
     },
     {

@@ -35,6 +35,10 @@
       "blocker": "sqlx async queries over profile/catalogue/artifacts",
       "next_leaf": "mandatory_sets_tx resolution/merge over JSON requirements (crates/store/src/architecture.rs:2972)"
     },
+    "svc-06.3": {
+      "blocker": "Postgres contract write + async sqlx validation and 422 refusal",
+      "next_leaf": "none specified: implementation and test refs are in the audit verdict evidence"
+    },
     "svc-06.4": {
       "blocker": "Postgres transaction + FOR UPDATE row lock (async sqlx)",
       "next_leaf": "none: supersede is a persistence mutation"
@@ -147,6 +151,35 @@
       "blocker": "Postgres transaction + charter insert (async sqlx)",
       "next_leaf": "none: claim check is string parsing plus DB uniqueness"
     },
+    "svc-31.1": {
+      "blocker": "Postgres transaction + outbox insert (async sqlx)",
+      "next_leaf": "none specified: implementation and test refs are in the audit verdict evidence"
+    },
+    "svc-31.3": {
+      "blocker": "Postgres transaction + outbox insert (async sqlx)",
+      "next_leaf": "none specified: implementation and test refs are in the audit verdict evidence"
+    },
+    "svc-31.4": {
+      "blocker": "Postgres transaction + outbox insert (async sqlx)",
+      "next_leaf": "none specified: implementation and test refs are in the audit verdict evidence",
+      "shipped_action": "messages.send"
+    },
+    "svc-33.1": {
+      "blocker": "Postgres transaction + outbox insert (async sqlx)",
+      "next_leaf": "none specified: implementation and test refs are in the audit verdict evidence"
+    },
+    "svc-33.2": {
+      "blocker": "Postgres transaction + outbox insert (async sqlx)",
+      "next_leaf": "none specified: implementation and test refs are in the audit verdict evidence"
+    },
+    "svc-33.3": {
+      "blocker": "Postgres transaction + outbox insert (async sqlx)",
+      "next_leaf": "none specified: implementation and test refs are in the audit verdict evidence"
+    },
+    "svc-33.4": {
+      "blocker": "Postgres transaction + outbox insert (async sqlx)",
+      "next_leaf": "none specified: implementation and test refs are in the audit verdict evidence"
+    },
     "svc-41.1": {
       "blocker": "Postgres transaction + async reqwest HTTP to strata + String/Vec/serde_json::Value",
       "next_leaf": "input validation + top_k clamp (crates/actions/src/knowledge/query.rs:74-92); required-vs-optional degradation decision (retrieval.rs:142-149,179-213)"
@@ -183,38 +216,6 @@
   "schema": "conveyor.classification-evidence/v1",
   "spec_mismatch": {},
   "unimplemented": {
-    "svc-06.3": {
-      "command": "python3 scripts/proof/absence.py svc-06.3",
-      "detail": "Unimplemented: ContractRequestIn has no purpose, scope or review_date fields and request_contract_tx validates only kind/phase/supersedes, then inserts; there is no 422 metadata refusal. The named test never invokes architecture.contracts_request."
-    },
-    "svc-31.1": {
-      "command": "python3 scripts/proof/absence.py svc-31.1",
-      "detail": "Unimplemented: AS-31 target family campaign.* is absent; no campaign.* action exists to write the campaign row from a brief (lead.capture from #2377 U3 writes one typed lead card and lead_capture row only). crates/actions/tests/campaign_lead.rs does not exist."
-    },
-    "svc-31.3": {
-      "command": "python3 scripts/proof/absence.py svc-31.3",
-      "detail": "Unimplemented: AS-31 target family campaign.* is absent; no campaign.* action or tenant campaign-contract lookup/error exists. crates/actions/tests/campaign_lead.rs does not exist."
-    },
-    "svc-31.4": {
-      "command": "python3 scripts/proof/absence.py svc-31.4",
-      "detail": "Unimplemented: AS-31 target lead consent model and outbound-step refusal are absent; lead.capture has no consent field or outbound action, and crates/actions/tests/campaign_lead.rs does not exist."
-    },
-    "svc-33.1": {
-      "command": "python3 scripts/proof/absence.py svc-33.1",
-      "detail": "Unimplemented: AS-33 is marked ABSENT (target family sales.*); no sales.* advance action exists to move a qualified lead card or record the procedure step. The only partial test is m3_sales_procedure_run, which uses cards.create/runs.create and accepts 404 as success; the sales gate test is an #[ignore] placeholder; sales_lead_order.rs does not exist."
-    },
-    "svc-33.2": {
-      "command": "python3 scripts/proof/absence.py svc-33.2",
-      "detail": "Unimplemented: AS-33 is marked ABSENT (target family sales.*); no sales qualification refusal exists. The only partial test is m3_sales_procedure_run, which uses cards.create/runs.create and accepts 404 as success; the sales gate test is an #[ignore] placeholder; sales_lead_order.rs does not exist."
-    },
-    "svc-33.3": {
-      "command": "python3 scripts/proof/absence.py svc-33.3",
-      "detail": "Unimplemented: AS-33 is marked ABSENT (target family sales.*); no sales approval action carries the self-approval refusal. The only partial test is m3_sales_procedure_run, which uses cards.create/runs.create and accepts 404 as success; the sales gate test is an #[ignore] placeholder; sales_lead_order.rs does not exist."
-    },
-    "svc-33.4": {
-      "command": "python3 scripts/proof/absence.py svc-33.4",
-      "detail": "Unimplemented: AS-33 is marked ABSENT (target family sales.*); no sales procedure lookup or missing-procedure error exists. The only partial test is m3_sales_procedure_run, which uses cards.create/runs.create and accepts 404 as success; the sales gate test is an #[ignore] placeholder; sales_lead_order.rs does not exist."
-    },
     "svc-40.1": {
       "command": "python3 scripts/proof/absence.py svc-40.1",
       "detail": "Unimplemented: publish.start/publish.status implement #70 design-pack repository publishing, not AS-40 page-spec publication; no page-spec input, review gate, publish version or served-revision output exists; publish.start enqueues a #70 design-pack repository publish returning job_id/state/already_running."
