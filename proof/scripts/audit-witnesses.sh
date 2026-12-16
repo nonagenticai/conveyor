@@ -27,7 +27,7 @@ corpus = json.loads((root / "proof/audit/corpus.json").read_text(encoding="utf-8
 verdicts_doc = json.loads((root / "proof/audit/verdicts.json").read_text(encoding="utf-8"))
 conformance = json.loads((root / "proof/audit/conformance.json").read_text(encoding="utf-8"))
 
-CLASSES = ("proven", "extraction-wall", "unimplemented", "contradicted")
+CLASSES = ("proven", "extraction-wall", "unimplemented", "contradicted", "spec-mismatch")
 errors: list[str] = []
 
 corpus_rows = corpus["scenarios"]
@@ -133,33 +133,51 @@ def run_check(verify: str, spec: dict, label: str):
         return None, (
             f"{verify}: {label} exited {result.returncode}, expected {expect_exit}\n"
             f"  command: {command}\n  output: {output.strip()[:400]}"
-        )
+        ), None
     if marker not in output:
         return None, (
             f"{verify}: {label} output lacks marker {marker!r}\n"
             f"  command: {command}\n  output: {output.strip()[:400]}"
-        )
-    return f"PASS {verify} {label} exit={result.returncode} marker={marker!r}", None
+        ), None
+    record = None
+    if label == "witness":
+        record = {
+            "command": command,
+            "expect_exit": expect_exit,
+            "exit": result.returncode,
+            "marker_seen": True,
+        }
+    return f"PASS {verify} {label} exit={result.returncode} marker={marker!r}", None, record
 
+probe_results = {}
 if not errors:
     # Contradiction probes compile/run Rust tests against Postgres and must run one at a time
     # (concurrent cargo invocations fight over the target lock); absence probes are cheap.
     for verify in sorted(by_verify):
         verdict = by_verify[verify]
         if verdict["classification"] == "contradicted":
-            line, error = run_check(verify, verdict["witness"], "witness")
+            line, error, record = run_check(verify, verdict["witness"], "witness")
             if error is not None:
                 errors.append(error)
             else:
                 print(line)
+                if record is not None:
+                    probe_results[verify] = record
     for verify in sorted(by_verify):
         verdict = by_verify[verify]
         if verdict["classification"] == "unimplemented":
-            line, error = run_check(verify, verdict["absence"], "absence")
+            line, error, _ = run_check(verify, verdict["absence"], "absence")
             if error is not None:
                 errors.append(error)
             else:
                 print(line)
+    if not errors:
+        import importlib.util
+        module_path = root / "scripts/proof/probe-record.py"
+        spec = importlib.util.spec_from_file_location("probe_record", module_path)
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        module.write_record(root, probe_results)
 
 if errors:
     print("", file=sys.stderr)

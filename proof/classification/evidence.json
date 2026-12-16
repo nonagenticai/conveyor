@@ -21,7 +21,7 @@
     },
     "svc-01.4": {
       "blocker": "Postgres/RLS scoped queries + async handler",
-      "next_leaf": "in_flight_set_tx status default/parse over the tenant JSON setting (crates/store/src/spine.rs:1320)"
+      "next_leaf": "in_flight_tx (crates/store/src/spine.rs:1417) returns project rows (programme_id IS NULL = solo project) and programme rows; portfolio.in_flight writes no copy"
     },
     "svc-01.5": {
       "blocker": "Postgres RLS/scoped transaction + SQL tenant predicate",
@@ -41,11 +41,11 @@
     },
     "svc-08.1": {
       "blocker": "sqlx transaction inserts/asset/approval rows, async",
-      "next_leaf": "none substantial; the missing sponsor-seat input is a doc-vs-input gap noted in the summary"
+      "next_leaf": "pm_charter requires assert_pm on input.job_binding_id and returns charter_asset_id (crates/actions/src/pm/mod.rs:601,595)"
     },
     "svc-08.2": {
       "blocker": "Postgres policy/approval reads + async transaction",
-      "next_leaf": "separation predicate requested_by == Some(approver_id) && !sole_holder_waiver (crates/store/src/approval.rs:1155)"
+      "next_leaf": "separation predicate requested_by == Some(approver_id) && !sole_holder_waiver in record_decision_tx (crates/store/src/approval.rs:1184-1220); refusal 409 conflict"
     },
     "svc-08.3": {
       "blocker": "sqlx async guard reading baseline/register/approval",
@@ -81,11 +81,11 @@
     },
     "svc-14.4": {
       "blocker": "sqlx async transaction + HTTP/MCP surface plumbing",
-      "next_leaf": "via construction and outcome arithmetic (crates/store/src/meetings.rs:2484-2586)"
+      "next_leaf": "decision rows via='meeting' and outcome arithmetic written by meetings.close_item (crates/store/src/meetings.rs:2484-2586)"
     },
     "svc-16.1": {
       "blocker": "async Postgres transaction + recursive CTE",
-      "next_leaf": "ScopeColumns::parse (crates/actions/src/positions.rs:740) or validate_chain (:786)"
+      "next_leaf": "positions.create handler (crates/actions/src/positions.rs:304) and positions.chart graph read (crates/actions/src/positions.rs:475); ScopeColumns::parse (crates/actions/src/positions.rs:740)"
     },
     "svc-16.2": {
       "blocker": "async DB walk over recursive chain_of_command view",
@@ -117,7 +117,7 @@
     },
     "svc-25.1": {
       "blocker": "async Postgres resolve/ledger/outbox + HTTP destination dispatch",
-      "next_leaf": "validate_input schema decision (crates/actions/src/spec.rs:1467)"
+      "next_leaf": "validate_input schema decision (crates/actions/src/spec.rs:929)"
     },
     "svc-25.2": {
       "blocker": "HTTP broker dispatch + Postgres ledger/outbox (async)",
@@ -147,6 +147,22 @@
       "blocker": "Postgres transaction + charter insert (async sqlx)",
       "next_leaf": "none: claim check is string parsing plus DB uniqueness"
     },
+    "svc-40.1": {
+      "blocker": "Postgres documents/approval reads + HTTP harness publish (async sqlx, reqwest)",
+      "next_leaf": "site_publish approval-gate check and versioned content bundle (crates/actions/src/site/page_spec.rs:689)"
+    },
+    "svc-40.2": {
+      "blocker": "Postgres approval reads + async handler",
+      "next_leaf": "site_publish requires an approved site.publish_page review gate (crates/actions/src/site/page_spec.rs:689)"
+    },
+    "svc-40.3": {
+      "blocker": "HTTP harness call + Postgres transaction rollback (async sqlx)",
+      "next_leaf": "harness_failure (crates/actions/src/site/page_spec.rs:649) refuses 409 harness_unavailable and records web_page_spec.publish_failed"
+    },
+    "svc-40.4": {
+      "blocker": "Postgres documents/version reads + HTTP harness publish",
+      "next_leaf": "site_publish sends one versioned bundle from the reviewed document version (crates/actions/src/site/page_spec.rs:689)"
+    },
     "svc-41.1": {
       "blocker": "Postgres transaction + async reqwest HTTP to strata + String/Vec/serde_json::Value",
       "next_leaf": "input validation + top_k clamp (crates/actions/src/knowledge/query.rs:74-92); required-vs-optional degradation decision (retrieval.rs:142-149,179-213)"
@@ -159,33 +175,34 @@
       "blocker": "reqwest HTTP to strata + Postgres binding resolution (async)",
       "next_leaf": "required-vs-optional degradation decision (crates/actions/src/knowledge/retrieval.rs:142-215)"
     },
-    "svc-41.4": {
-      "blocker": "Postgres RLS/scoped transactions + HTTP strata tenant header",
-      "next_leaf": "none: tenant predicate lives in SQL/RLS; pack ownership refusal is external strata"
-    },
     "svc-43.1": {
       "blocker": "Postgres run/job rows + async handler + axum/rmcp transport",
-      "next_leaf": "start_result (crates/actions/src/mcp/tasks.rs:81-95) and output_run_id (:63-68)"
+      "next_leaf": "start_result (crates/actions/src/mcp/tasks.rs:81-95) and output_run_id (crates/actions/src/mcp/tasks.rs:63-68); task updates read the shared run rows"
     },
     "svc-43.2": {
-      "blocker": "Postgres approval/run reads + approvals.decide invocation + async rmcp transport",
-      "next_leaf": "response_decision/response_reason/delegation_ref (crates/actions/src/mcp/tasks.rs:322-346,371-374)"
+      "blocker": "Postgres approval/run reads + MCP task input request + approvals.decide invocation",
+      "next_leaf": "input_request and response_decision in crates/actions/src/mcp/tasks.rs:166,344; decision written through approvals.decide (crates/actions/src/control/approvals.rs:53)"
     },
     "svc-43.3": {
       "blocker": "auth session/role policy resolution + async invoke/DB transaction",
-      "next_leaf": "permits_with (spec.rs:1065-1069) + Scope::granted_to (586-687) + precheck authority match (invoke.rs:1387-1395)"
+      "next_leaf": "permits_with (crates/actions/src/spec.rs:527) and Scope::granted_to (crates/proof-core/src/lib.rs:971); projects.execute enforces projects:write"
     },
     "svc-43.4": {
       "blocker": "axum middleware + async auth/DB identity lookup + HTTP licence introspection + JWKS fetch/JWT verification",
-      "next_leaf": "AuthError::code (crates/auth/src/error.rs:57-74), is_asymmetric (jwks.rs:318), is_jwt_shaped (machine.rs:67)"
+      "next_leaf": "mcp middleware runs before projects.execute; AuthError::code (crates/auth/src/error.rs:57-74), is_asymmetric (crates/auth/src/jwks.rs:318), is_jwt_shaped (crates/auth/src/machine.rs:67)"
     }
   },
   "schema": "conveyor.classification-evidence/v1",
-  "spec_mismatch": {},
+  "spec_mismatch": {
+    "svc-41.4": {
+      "contract_sha256": "a7d89ee8f6f837f68e424944501653711921ff92d3fbc0ce8bf7711761c65bd8",
+      "reason": "no conveyor pack-owner model exists; knowledge.query resolves capability bindings by tenant and the optional default binding can return 200; the named test crates/store/tests/capability.rs never calls knowledge.query, so the contract's 'another tenant's pack' precondition cannot be discharged"
+    }
+  },
   "unimplemented": {
     "svc-06.3": {
       "command": "python3 scripts/proof/absence.py svc-06.3",
-      "detail": "Unimplemented: ContractRequestIn has no purpose, scope or review_date fields and request_contract_tx validates only kind/phase/supersedes, then inserts; there is no 422 metadata refusal. The named test never invokes architecture.contracts_request."
+      "detail": "Unimplemented: ContractRequestIn has no purpose, scope or review_date fields and request_contract_tx validates only kind/phase/supersedes, then inserts; there is no 422 metadata refusal. The named test architecture_contracts.rs never invokes architecture.contracts_request."
     },
     "svc-31.1": {
       "command": "python3 scripts/proof/absence.py svc-31.1",
@@ -197,39 +214,23 @@
     },
     "svc-31.4": {
       "command": "python3 scripts/proof/absence.py svc-31.4",
-      "detail": "Unimplemented: AS-31 target lead consent model and outbound-step refusal are absent; lead.capture has no consent field or outbound action, and crates/actions/tests/campaign_lead.rs does not exist."
+      "detail": "Unimplemented: the contract's outbound surface is messages.send; its handler has no consent gate for the lead_unconsented_contact precondition and refuses nothing on an unconsented contact; crates/actions/tests/campaign_lead.rs does not exist."
     },
     "svc-33.1": {
       "command": "python3 scripts/proof/absence.py svc-33.1",
-      "detail": "Unimplemented: AS-33 is marked ABSENT (target family sales.*); no sales.* advance action exists to move a qualified lead card or record the procedure step. The only partial test is m3_sales_procedure_run, which uses cards.create/runs.create and accepts 404 as success; the sales gate test is an #[ignore] placeholder; sales_lead_order.rs does not exist."
+      "detail": "Unimplemented: AS-33 target family sales.* is absent; no sales advance action exists to move a qualified lead card or record the procedure step. Partial typed-card capability exists: the crm_lead.READY process is published by conveyor_store::process_seed::apply_type and exercised by m3_sales_procedure_run (asserts 201), m3_sales_gate_refusal (not ignored; asserts 412 precondition-failed on an ungated cards.move), m3_sales_procedure_runs_to_gate and m3_sales_ungated_transition_refused in crates/actions/tests/m3.rs; crates/actions/src/process/runs.rs resolves a published process (process.not_published otherwise). crates/actions/tests/sales_lead_order.rs does not exist."
     },
     "svc-33.2": {
       "command": "python3 scripts/proof/absence.py svc-33.2",
-      "detail": "Unimplemented: AS-33 is marked ABSENT (target family sales.*); no sales qualification refusal exists. The only partial test is m3_sales_procedure_run, which uses cards.create/runs.create and accepts 404 as success; the sales gate test is an #[ignore] placeholder; sales_lead_order.rs does not exist."
+      "detail": "Unimplemented: AS-33 target family sales.* is absent; no sales qualification refusal exists on an advance to the order step. Partial typed-card capability exists: the crm_lead.READY process is published by conveyor_store::process_seed::apply_type and exercised by m3_sales_procedure_run (asserts 201), m3_sales_gate_refusal (not ignored; asserts 412 precondition-failed on an ungated cards.move), m3_sales_procedure_runs_to_gate and m3_sales_ungated_transition_refused in crates/actions/tests/m3.rs; crates/actions/src/process/runs.rs resolves a published process (process.not_published otherwise). crates/actions/tests/sales_lead_order.rs does not exist."
     },
     "svc-33.3": {
       "command": "python3 scripts/proof/absence.py svc-33.3",
-      "detail": "Unimplemented: AS-33 is marked ABSENT (target family sales.*); no sales approval action carries the self-approval refusal. The only partial test is m3_sales_procedure_run, which uses cards.create/runs.create and accepts 404 as success; the sales gate test is an #[ignore] placeholder; sales_lead_order.rs does not exist."
+      "detail": "Unimplemented: AS-33 target family sales.* is absent; no sales approval action carries the self-approval refusal (the gate refusal exists for approvals.decide, not for a sales.* action). Partial typed-card capability exists: the crm_lead.READY process is published by conveyor_store::process_seed::apply_type and exercised by m3_sales_procedure_run (asserts 201), m3_sales_gate_refusal (not ignored; asserts 412 precondition-failed on an ungated cards.move), m3_sales_procedure_runs_to_gate and m3_sales_ungated_transition_refused in crates/actions/tests/m3.rs; crates/actions/src/process/runs.rs resolves a published process (process.not_published otherwise). crates/actions/tests/sales_lead_order.rs does not exist."
     },
     "svc-33.4": {
       "command": "python3 scripts/proof/absence.py svc-33.4",
-      "detail": "Unimplemented: AS-33 is marked ABSENT (target family sales.*); no sales procedure lookup or missing-procedure error exists. The only partial test is m3_sales_procedure_run, which uses cards.create/runs.create and accepts 404 as success; the sales gate test is an #[ignore] placeholder; sales_lead_order.rs does not exist."
-    },
-    "svc-40.1": {
-      "command": "python3 scripts/proof/absence.py svc-40.1",
-      "detail": "Unimplemented: publish.start/publish.status implement #70 design-pack repository publishing, not AS-40 page-spec publication; no page-spec input, review gate, publish version or served-revision output exists; publish.start enqueues a #70 design-pack repository publish returning job_id/state/already_running."
-    },
-    "svc-40.2": {
-      "command": "python3 scripts/proof/absence.py svc-40.2",
-      "detail": "Unimplemented: publish.start/publish.status implement #70 design-pack repository publishing, not AS-40 page-spec publication; no review-approval check or 409 refusal for an unreviewed page spec exists; publish.start's only refusals are 422 publish_not_configured."
-    },
-    "svc-40.3": {
-      "command": "python3 scripts/proof/absence.py svc-40.3",
-      "detail": "Unimplemented: publish.start/publish.status implement #70 design-pack repository publishing, not AS-40 page-spec publication; the named test a_harness_failure_is_reported_not_half_published does not exist and no shared harness publication is implemented (the design-pack worker failure path is for repository pack PRs)."
-    },
-    "svc-40.4": {
-      "command": "python3 scripts/proof/absence.py svc-40.4",
-      "detail": "Unimplemented: publish.start/publish.status implement #70 design-pack repository publishing, not AS-40 page-spec publication; no version store or prior-version retrieval exists; publish.status reads the latest job for the repository and publish.start dedupes one live job."
+      "detail": "Unimplemented: AS-33 target family sales.* is absent; no sales advance action carries a missing-procedure error (the run lookup reports process.not_published, not a sales.* refusal). Partial typed-card capability exists: the crm_lead.READY process is published by conveyor_store::process_seed::apply_type and exercised by m3_sales_procedure_run (asserts 201), m3_sales_gate_refusal (not ignored; asserts 412 precondition-failed on an ungated cards.move), m3_sales_procedure_runs_to_gate and m3_sales_ungated_transition_refused in crates/actions/tests/m3.rs; crates/actions/src/process/runs.rs resolves a published process (process.not_published otherwise). crates/actions/tests/sales_lead_order.rs does not exist."
     }
   }
 }
