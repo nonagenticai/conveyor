@@ -2352,6 +2352,7 @@ window.installV2 = function (api, enterprise) {
     const definitionCategories = new Set([
       ...expected,
       ...closure,
+      "vision",
       "mandate",
       "programme-brief",
       "refined-vision",
