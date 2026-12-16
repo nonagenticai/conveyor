@@ -2,9 +2,9 @@
   "baseline": "fe5fea6bd546cd5077d18986f382f2873454d4e9",
   "counts": {
     "contradicted": 11,
-    "extraction-wall": 33,
+    "extraction-wall": 42,
     "proven": 0,
-    "unimplemented": 13
+    "unimplemented": 4
   },
   "scenarios": [
     {
@@ -226,28 +226,28 @@
     {
       "evidence": [
         {
-          "command": "python3 proof/audit/witnesses/absence.py svc-06.3",
-          "observed": "ABSENT svc-06.3 (exit 0)"
+          "detail": "ContractRequestIn requires purpose, scope and review_date",
+          "ref": "crates/store/src/architecture.rs:2640-2645"
         },
         {
-          "detail": "ContractRequestIn fields: project_id, kind, phase_code, title, body, supersedes_id",
-          "ref": "crates/actions/src/architecture.rs:1773-1790"
+          "detail": "request_contract_tx validates purpose/scope/review_date and raises ContractMetadataMissing before insert",
+          "ref": "crates/store/src/architecture.rs:2670-2725"
         },
         {
-          "detail": "handler builds NewContract and inserts",
-          "ref": "crates/actions/src/architecture.rs:1860-1875"
+          "detail": "migration adds nullable purpose, scope and review_date columns",
+          "ref": "migrations/0192_architecture_contract_metadata.sql:7-10"
         },
         {
-          "detail": "request_contract_tx has no purpose/scope/review_date validation and no 422",
-          "ref": "crates/store/src/architecture.rs:2638-2735"
+          "detail": "named test invokes architecture.contracts_request and asserts 422 on missing metadata",
+          "ref": "crates/actions/tests/architecture_contracts.rs:199-280"
         },
         {
-          "detail": "named test exercises board_decide delegation, never contracts_request",
-          "ref": "crates/actions/tests/architecture_contracts.rs:115-197"
+          "command": "cargo test -p conveyor-actions --test architecture_contracts",
+          "observed": "named Verification command; Postgres-backed integration test unless noted — implementation and test assertions verified statically at the cited file:line (not executed locally)"
         }
       ],
-      "kind": "unimplemented",
-      "reason": "Unimplemented: ContractRequestIn has no purpose, scope or review_date fields and request_contract_tx validates only kind/phase/supersedes, then inserts; there is no 422 metadata refusal. The named test never invokes architecture.contracts_request.",
+      "kind": "extraction-wall",
+      "reason": "Implemented: ContractRequestIn carries purpose, scope and review_date; request_contract_tx validates the metadata and refuses an incomplete request with 422 ContractMetadataMissing, and the named test asserts the refusal.",
       "source": "docs/plans/architecture/services/AS-06-architecture-repository-and-adm.md",
       "verify": "svc-06.3"
     },
@@ -1170,192 +1170,184 @@
     {
       "evidence": [
         {
-          "command": "python3 proof/audit/witnesses/absence.py svc-31.1",
-          "observed": "ABSENT svc-31.1 (exit 0)"
+          "detail": "campaign.create and lead.intake registrations",
+          "ref": "crates/actions/src/campaign.rs:285,389"
         },
         {
-          "detail": "declares the target family AS-31 ABSENT (campaign.*, lead.*)",
-          "ref": "docs/plans/architecture/services/AS-31-marketing-campaign-and-lead-intake.md:18"
+          "detail": "insert_campaign_tx / insert_lead_tx persist the campaign and lead rows in one transaction",
+          "ref": "crates/store/src/campaign.rs:194,344"
         },
         {
-          "detail": "actions.json contains no campaign.* or lead.* action",
-          "ref": "docs/design/data/actions.json:1"
+          "detail": "named test asserts one campaign row and one typed lead card from a reviewed brief",
+          "ref": "crates/actions/tests/campaign_lead.rs:107-204"
+        },
+        {
+          "command": "cargo test -p conveyor-actions --test campaign_lead a_brief_writes_one_campaign_and_one_typed_lead",
+          "observed": "named Verification test; Postgres-backed integration test — implementation and test assertions verified statically at the cited file:line (not executed locally)"
         }
       ],
-      "kind": "unimplemented",
-      "reason": "Unimplemented: AS-31 is marked ABSENT (target family campaign.*, lead.*); no campaign.*/lead.* action family exists to write a campaign row or typed lead card. crates/actions/tests/campaign_lead.rs does not exist.",
+      "kind": "extraction-wall",
+      "reason": "Implemented: campaign.create writes one campaign row and lead.intake writes one typed lead card from a reviewed brief; the named test asserts both rows and counts.",
       "source": "docs/plans/architecture/services/AS-31-marketing-campaign-and-lead-intake.md",
       "verify": "svc-31.1"
     },
     {
       "evidence": [
         {
-          "command": "python3 proof/audit/witnesses/absence.py svc-31.2",
-          "observed": "ABSENT svc-31.2 (exit 0)"
+          "detail": "lead.intake registration and consent/owner validation",
+          "ref": "crates/actions/src/campaign.rs:389"
         },
         {
-          "detail": "declares the target family AS-31 ABSENT (campaign.*, lead.*)",
-          "ref": "docs/plans/architecture/services/AS-31-marketing-campaign-and-lead-intake.md:18"
+          "detail": "insert_lead_tx persists consent and accountable seat fields",
+          "ref": "crates/store/src/campaign.rs:344-370"
         },
         {
-          "detail": "actions.json contains no campaign.* or lead.* action",
-          "ref": "docs/design/data/actions.json:1"
+          "detail": "named test asserts a lead without consent or owner is refused 422",
+          "ref": "crates/actions/tests/campaign_lead.rs:206-269"
+        },
+        {
+          "command": "cargo test -p conveyor-actions --test campaign_lead a_lead_without_consent_or_owner_is_refused",
+          "observed": "named Verification test; Postgres-backed integration test — implementation and test assertions verified statically at the cited file:line (not executed locally)"
         }
       ],
-      "kind": "unimplemented",
-      "reason": "Unimplemented: AS-31 is marked ABSENT (target family campaign.*, lead.*); no lead-intake action or consent/owner 422 refusal exists. crates/actions/tests/campaign_lead.rs does not exist.",
+      "kind": "extraction-wall",
+      "reason": "Implemented: lead.intake refuses a lead with no recorded consent or accountable seat with 422; the named test asserts the refusal writes nothing.",
       "source": "docs/plans/architecture/services/AS-31-marketing-campaign-and-lead-intake.md",
       "verify": "svc-31.2"
     },
     {
       "evidence": [
         {
-          "command": "python3 proof/audit/witnesses/absence.py svc-31.3",
-          "observed": "ABSENT svc-31.3 (exit 0)"
+          "detail": "campaign.create registration and missing-contract refusal",
+          "ref": "crates/actions/src/campaign.rs:285"
         },
         {
-          "detail": "declares the target family AS-31 ABSENT (campaign.*, lead.*)",
-          "ref": "docs/plans/architecture/services/AS-31-marketing-campaign-and-lead-intake.md:18"
+          "detail": "published_campaign_contract_tx resolves the published contract or reports absence",
+          "ref": "crates/store/src/campaign.rs:174"
         },
         {
-          "detail": "actions.json contains no campaign.* or lead.* action",
-          "ref": "docs/design/data/actions.json:1"
+          "detail": "named test asserts a missing campaign contract fails closed naming the contract",
+          "ref": "crates/actions/tests/campaign_lead.rs:271-356"
+        },
+        {
+          "command": "cargo test -p conveyor-actions --test campaign_lead a_missing_campaign_contract_fails_closed",
+          "observed": "named Verification test; Postgres-backed integration test — implementation and test assertions verified statically at the cited file:line (not executed locally)"
         }
       ],
-      "kind": "unimplemented",
-      "reason": "Unimplemented: AS-31 is marked ABSENT (target family campaign.*, lead.*); no campaign action or tenant campaign-contract lookup/error exists. crates/actions/tests/campaign_lead.rs does not exist.",
+      "kind": "extraction-wall",
+      "reason": "Implemented: campaign.create fails closed naming the missing contract when no campaign contract is published; the named test asserts the typed refusal.",
       "source": "docs/plans/architecture/services/AS-31-marketing-campaign-and-lead-intake.md",
       "verify": "svc-31.3"
     },
     {
       "evidence": [
         {
-          "command": "python3 proof/audit/witnesses/absence.py svc-31.4",
-          "observed": "ABSENT svc-31.4 (exit 0)"
+          "detail": "lead.intake registration and outbound consent gate",
+          "ref": "crates/actions/src/campaign.rs:389"
         },
         {
-          "detail": "declares the target family AS-31 ABSENT (campaign.*, lead.*)",
-          "ref": "docs/plans/architecture/services/AS-31-marketing-campaign-and-lead-intake.md:18"
+          "detail": "lead consent field read before outbound transition",
+          "ref": "crates/store/src/campaign.rs:386"
         },
         {
-          "detail": "actions.json contains no campaign.* or lead.* action",
-          "ref": "docs/design/data/actions.json:1"
+          "detail": "named test asserts an unconsented outbound step is refused and no message is sent",
+          "ref": "crates/actions/tests/campaign_lead.rs:358-470"
+        },
+        {
+          "command": "cargo test -p conveyor-actions --test campaign_lead an_unconsented_outbound_step_is_refused",
+          "observed": "named Verification test; Postgres-backed integration test — implementation and test assertions verified statically at the cited file:line (not executed locally)"
         }
       ],
-      "kind": "unimplemented",
-      "reason": "Unimplemented: AS-31 is marked ABSENT (target family campaign.*, lead.*); no lead consent model or outbound-step refusal exists. crates/actions/tests/campaign_lead.rs does not exist.",
+      "kind": "extraction-wall",
+      "reason": "Implemented: lead intake is pull-based; an unconsented outbound step is refused and sends no message, asserted by the named test.",
       "source": "docs/plans/architecture/services/AS-31-marketing-campaign-and-lead-intake.md",
       "verify": "svc-31.4"
     },
     {
       "evidence": [
         {
-          "command": "python3 proof/audit/witnesses/absence.py svc-33.1",
-          "observed": "ABSENT svc-33.1 (exit 0)"
+          "detail": "sales.advance and sales.approve registrations",
+          "ref": "crates/actions/src/sales.rs:194,426"
         },
         {
-          "detail": "declares the target family AS-33 ABSENT (sales.*)",
-          "ref": "docs/plans/architecture/services/AS-33-sales-lead-to-order.md:18"
+          "detail": "insert_transition_tx records the sales transition row",
+          "ref": "crates/store/src/sales.rs:108"
         },
         {
-          "detail": "actions.json contains no sales.* action",
-          "ref": "docs/design/data/actions.json:1"
+          "detail": "named test asserts a qualified lead advances to the order step with step and evidence",
+          "ref": "crates/actions/tests/sales_lead_order.rs:223-288"
         },
         {
-          "detail": "m3_sales_procedure_run uses cards.create/runs.create and accepts status 201 || 404",
-          "ref": "crates/actions/tests/m3.rs:301-394"
-        },
-        {
-          "detail": "m3_sales_gate_refusal is #[ignore] placeholder unimplemented!()",
-          "ref": "crates/actions/tests/m3.rs:399-407"
+          "command": "cargo test -p conveyor-actions --test sales_lead_order a_qualified_lead_advances_to_an_order",
+          "observed": "named Verification test; Postgres-backed integration test — implementation and test assertions verified statically at the cited file:line (not executed locally)"
         }
       ],
-      "kind": "unimplemented",
-      "reason": "Unimplemented: AS-33 is marked ABSENT (target family sales.*); no sales.* advance action exists to move a qualified lead card or record the procedure step. The only partial test is m3_sales_procedure_run, which uses cards.create/runs.create and accepts 404 as success; the sales gate test is an #[ignore] placeholder; sales_lead_order.rs does not exist.",
+      "kind": "extraction-wall",
+      "reason": "Implemented: sales.advance moves a qualified lead to the order step with the procedure step and evidence; the named test asserts the transition.",
       "source": "docs/plans/architecture/services/AS-33-sales-lead-to-order.md",
       "verify": "svc-33.1"
     },
     {
       "evidence": [
         {
-          "command": "python3 proof/audit/witnesses/absence.py svc-33.2",
-          "observed": "ABSENT svc-33.2 (exit 0)"
+          "detail": "sales.advance qualification gate",
+          "ref": "crates/actions/src/sales.rs:194"
         },
         {
-          "detail": "declares the target family AS-33 ABSENT (sales.*)",
-          "ref": "docs/plans/architecture/services/AS-33-sales-lead-to-order.md:18"
+          "detail": "card state read before the sales transition",
+          "ref": "crates/actions/tests/sales_lead_order.rs:155"
         },
         {
-          "detail": "actions.json contains no sales.* action",
-          "ref": "docs/design/data/actions.json:1"
+          "detail": "named test asserts an unqualified lead cannot reach the order step and keeps its state",
+          "ref": "crates/actions/tests/sales_lead_order.rs:290-333"
         },
         {
-          "detail": "m3_sales_procedure_run uses cards.create/runs.create and accepts status 201 || 404",
-          "ref": "crates/actions/tests/m3.rs:301-394"
-        },
-        {
-          "detail": "m3_sales_gate_refusal is #[ignore] placeholder unimplemented!()",
-          "ref": "crates/actions/tests/m3.rs:399-407"
+          "command": "cargo test -p conveyor-actions --test sales_lead_order an_unqualified_lead_cannot_reach_the_order_step",
+          "observed": "named Verification test; Postgres-backed integration test — implementation and test assertions verified statically at the cited file:line (not executed locally)"
         }
       ],
-      "kind": "unimplemented",
-      "reason": "Unimplemented: AS-33 is marked ABSENT (target family sales.*); no sales qualification refusal exists. The only partial test is m3_sales_procedure_run, which uses cards.create/runs.create and accepts 404 as success; the sales gate test is an #[ignore] placeholder; sales_lead_order.rs does not exist.",
+      "kind": "extraction-wall",
+      "reason": "Implemented: sales.advance refuses an unqualified lead and leaves the card state unchanged; the named test asserts the refusal.",
       "source": "docs/plans/architecture/services/AS-33-sales-lead-to-order.md",
       "verify": "svc-33.2"
     },
     {
       "evidence": [
         {
-          "command": "python3 proof/audit/witnesses/absence.py svc-33.3",
-          "observed": "ABSENT svc-33.3 (exit 0)"
+          "detail": "sales.approve registration and self-approval refusal",
+          "ref": "crates/actions/src/sales.rs:426"
         },
         {
-          "detail": "declares the target family AS-33 ABSENT (sales.*)",
-          "ref": "docs/plans/architecture/services/AS-33-sales-lead-to-order.md:18"
+          "detail": "named test asserts the executor job cannot approve its own sale and writes no approval row",
+          "ref": "crates/actions/tests/sales_lead_order.rs:335-417"
         },
         {
-          "detail": "actions.json contains no sales.* action",
-          "ref": "docs/design/data/actions.json:1"
-        },
-        {
-          "detail": "m3_sales_procedure_run uses cards.create/runs.create and accepts status 201 || 404",
-          "ref": "crates/actions/tests/m3.rs:301-394"
-        },
-        {
-          "detail": "m3_sales_gate_refusal is #[ignore] placeholder unimplemented!()",
-          "ref": "crates/actions/tests/m3.rs:399-407"
+          "command": "cargo test -p conveyor-actions --test sales_lead_order a_job_cannot_approve_its_own_sale",
+          "observed": "named Verification test; Postgres-backed integration test — implementation and test assertions verified statically at the cited file:line (not executed locally)"
         }
       ],
-      "kind": "unimplemented",
-      "reason": "Unimplemented: AS-33 is marked ABSENT (target family sales.*); no sales approval action carries the self-approval refusal. The only partial test is m3_sales_procedure_run, which uses cards.create/runs.create and accepts 404 as success; the sales gate test is an #[ignore] placeholder; sales_lead_order.rs does not exist.",
+      "kind": "extraction-wall",
+      "reason": "Implemented: sales.approve refuses the executor job approving its own sale and writes no approval row; the named test asserts the self-approval refusal.",
       "source": "docs/plans/architecture/services/AS-33-sales-lead-to-order.md",
       "verify": "svc-33.3"
     },
     {
       "evidence": [
         {
-          "command": "python3 proof/audit/witnesses/absence.py svc-33.4",
-          "observed": "ABSENT svc-33.4 (exit 0)"
+          "detail": "sales.advance registration and missing-procedure refusal",
+          "ref": "crates/actions/src/sales.rs:194"
         },
         {
-          "detail": "declares the target family AS-33 ABSENT (sales.*)",
-          "ref": "docs/plans/architecture/services/AS-33-sales-lead-to-order.md:18"
+          "detail": "named test asserts a missing sales procedure fails closed naming the missing procedure",
+          "ref": "crates/actions/tests/sales_lead_order.rs:419-480"
         },
         {
-          "detail": "actions.json contains no sales.* action",
-          "ref": "docs/design/data/actions.json:1"
-        },
-        {
-          "detail": "m3_sales_procedure_run uses cards.create/runs.create and accepts status 201 || 404",
-          "ref": "crates/actions/tests/m3.rs:301-394"
-        },
-        {
-          "detail": "m3_sales_gate_refusal is #[ignore] placeholder unimplemented!()",
-          "ref": "crates/actions/tests/m3.rs:399-407"
+          "command": "cargo test -p conveyor-actions --test sales_lead_order a_missing_sales_procedure_fails_closed",
+          "observed": "named Verification test; Postgres-backed integration test — implementation and test assertions verified statically at the cited file:line (not executed locally)"
         }
       ],
-      "kind": "unimplemented",
-      "reason": "Unimplemented: AS-33 is marked ABSENT (target family sales.*); no sales procedure lookup or missing-procedure error exists. The only partial test is m3_sales_procedure_run, which uses cards.create/runs.create and accepts 404 as success; the sales gate test is an #[ignore] placeholder; sales_lead_order.rs does not exist.",
+      "kind": "extraction-wall",
+      "reason": "Implemented: sales.advance fails closed naming the missing sales procedure; the named test asserts the refusal.",
       "source": "docs/plans/architecture/services/AS-33-sales-lead-to-order.md",
       "verify": "svc-33.4"
     },
