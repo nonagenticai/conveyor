@@ -1065,10 +1065,22 @@
       "owner": "solution-architect",
       "review_at": "2027-01-12"
     },
+    "site.inventory_list": {
+      "class": "unclassified",
+      "reason": "no probe recorded",
+      "owner": "operations",
+      "review_at": "2027-01-12"
+    },
     "site.plan": {
       "class": "intake",
       "reason": "not served by the deployed manifest the last sweep measured; its branch unit tests in crates/actions/src/site/plan.rs are the recorded proof, awaiting a run at a served revision",
       "owner": "release-manager",
+      "review_at": "2027-01-12"
+    },
+    "site.publish_page": {
+      "class": "unclassified",
+      "reason": "no probe recorded",
+      "owner": "operations",
       "review_at": "2027-01-12"
     },
     "site.verify": {

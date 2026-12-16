@@ -699,6 +699,9 @@ async fn documents_compose(
         }
         meta["generated_by"] = Value::Object(generated_by);
     }
+    // W1 (conveyor#2652): a page spec composed through the documents family is validated against
+    // the site.page_spec/1 shape; tenant and draft review status are server-owned.
+    let page_spec = crate::site::prepare_page_spec_tx(&mut *tx, ctx.tenant, &mut meta).await?;
     let created = store::document::create_document_tx(
         &mut *tx,
         ctx.tenant,
@@ -746,6 +749,17 @@ async fn documents_compose(
         json!({"id": created.id, "version": created.version.get(), "text": true}),
     )
     .await?;
+    if let Some(spec) = page_spec.as_ref() {
+        crate::site::emit_page_spec_event(
+            &mut *tx,
+            &ctx,
+            crate::site::PAGE_SPEC_DRAFTED,
+            created.id,
+            created.version.get(),
+            spec,
+        )
+        .await?;
+    }
     let etag = etag(created.version.get());
     Ok(
         HandlerOutput::created(document_out_with_names(&mut *tx, created, action).await?)
@@ -1165,7 +1179,7 @@ async fn documents_update(
         );
     }
     let unit_final = store::document::normalize_slot(input.unit.clone(), current.unit.clone());
-    let meta = {
+    let mut meta = {
         // Metadata is merged, never replaced: `content_type` and `size_bytes` are the row's own
         // facts and a caller that only wanted to rename a document must not silently drop them.
         let mut merged = current.meta.clone();
@@ -1227,6 +1241,12 @@ async fn documents_update(
             None
         }
     };
+    let mut page_spec = None;
+    if let Some(merged) = meta.as_mut() {
+        // W1 (conveyor#2652): validate a page spec after a meta/body update and reset its draft
+        // review status server-side; the prior approval is stale because `updated_at` moves.
+        page_spec = crate::site::prepare_page_spec_tx(&mut *tx, ctx.tenant, merged).await?;
+    }
     let patch = DocumentPatch {
         title: input.title.map(|title| title.trim().to_owned()),
         meta,
@@ -1258,6 +1278,17 @@ async fn documents_update(
         json!({"id": updated.id, "changed": changed}),
     )
     .await?;
+    if let Some(spec) = page_spec.as_ref() {
+        crate::site::emit_page_spec_event(
+            &mut *tx,
+            &ctx,
+            crate::site::PAGE_SPEC_UPDATED,
+            updated.id,
+            updated.version.get(),
+            spec,
+        )
+        .await?;
+    }
     // An update can cross the public boundary; the same audit event as `documents.publish` is
     // written so the state and the event stream cannot disagree.
     if current.published_at.is_some() != updated.published_at.is_some() {

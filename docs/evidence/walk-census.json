@@ -2,7 +2,7 @@
   "schema": 1,
   "baseline": {
     "date": "2026-12-16",
-    "git_sha": "512fc95060809e48f70d8b616c779315b10a4205",
+    "git_sha": "55fa01c448af27dbaf4daf77444fc602bf62ddde",
     "prior": {
       "routes": 52,
       "actions": 597,
@@ -11,14 +11,14 @@
   },
   "counts": {
     "routes": 75,
-    "actions": 991,
-    "attrs": 936,
+    "actions": 993,
+    "attrs": 938,
     "manual": 55
   },
   "provenance": {
     "app_sha256": "6e373146d71ee5ba0ec746cbfc7dc04e393269187e3fd652e718a7ec12e1c9d7",
-    "actions_sha256": "f89b1b453833fd6b3b3a7c78a6624db7ddf78919f170435dc69b1dbc2e2e49a0",
-    "actions_json_sha256": "39f0e20bb8fb8e6f9995626af38969d6a7d799c6347a28ddcf70099aa13a3228",
+    "actions_sha256": "6c0fcf585a5775b144af4f4cab319e616c0668655a7ac4e9c518ac14124c3394",
+    "actions_json_sha256": "10eaf8feef0adb951de3d4e5dc5a182dab33bbfea16729b3afea01b974d12230",
     "scope_map_entries": 83
   },
   "routes": [
@@ -13053,6 +13053,21 @@
       "status": "absent"
     },
     {
+      "name": "site.inventory_list",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "read",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
+      "timeout_ms": 30000,
+      "scopes": [
+        "documents:read"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
       "name": "site.plan",
       "source": "attr",
       "kind": "internal",
@@ -13078,6 +13093,21 @@
       "timeout_ms": 120000,
       "scopes": [
         "projects:write"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "site.publish_page",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "write",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": false,
+      "timeout_ms": 30000,
+      "scopes": [
+        "documents:write"
       ],
       "metadata_complete": true,
       "status": "absent"
