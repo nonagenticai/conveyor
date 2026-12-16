@@ -117,11 +117,11 @@ impl Scheduler {
             let Some(entry) = catalog.provider(name) else {
                 continue;
             };
-            if let Some(capabilities) = &entry.capabilities {
-                if let Some(reason) = hard_filter(capabilities, &requirements) {
-                    excluded.push((name.clone(), reason));
-                    continue;
-                }
+            if let Some(capabilities) = &entry.capabilities
+                && let Some(reason) = hard_filter(capabilities, &requirements)
+            {
+                excluded.push((name.clone(), reason));
+                continue;
             }
             let health = breakers
                 .entry(provider.name().to_owned())

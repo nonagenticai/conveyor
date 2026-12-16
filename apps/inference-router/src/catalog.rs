@@ -111,12 +111,12 @@ impl Capabilities {
         if self.context_window == Some(0) {
             return Err(bad("context_window must be positive".to_owned()));
         }
-        if let (Some(context), Some(output)) = (self.context_window, self.max_output_tokens) {
-            if output > context {
-                return Err(bad(format!(
-                    "max_output_tokens {output} exceeds context_window {context}"
-                )));
-            }
+        if let (Some(context), Some(output)) = (self.context_window, self.max_output_tokens)
+            && output > context
+        {
+            return Err(bad(format!(
+                "max_output_tokens {output} exceeds context_window {context}"
+            )));
         }
         if self.max_output_tokens == Some(0) {
             return Err(bad("max_output_tokens must be positive".to_owned()));
