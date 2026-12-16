@@ -1,15 +1,15 @@
 {
   "counts": {
-    "absent": 2,
+    "absent": 1,
     "backend-absent": 1,
-    "live": 38,
+    "live": 39,
     "pack-only": 1,
-    "partial": 2
+    "partial": 3
   },
   "rows": [
     {
       "evidence": [
-        "apps/web/src/status.rs:625"
+        "apps/web/src/status.rs:627"
       ],
       "id": "andon-cord",
       "note": "",
@@ -20,7 +20,7 @@
     },
     {
       "evidence": [
-        "apps/web/src/status.rs:56"
+        "apps/web/src/status.rs:58"
       ],
       "id": "building-directory",
       "note": "",
@@ -31,7 +31,7 @@
     },
     {
       "evidence": [
-        "apps/web/src/app.rs:384"
+        "apps/web/src/app.rs:385"
       ],
       "id": "game-link",
       "note": "",
@@ -42,7 +42,7 @@
     },
     {
       "evidence": [
-        "apps/web/src/status.rs:304"
+        "apps/web/src/status.rs:306"
       ],
       "id": "queues",
       "note": "",
@@ -64,7 +64,7 @@
     },
     {
       "evidence": [
-        "docs/design/v2.js:5724"
+        "docs/design/v2.js:5813"
       ],
       "id": "constraints",
       "note": "the mock's own banner: a design-pack study, not a console destination",
@@ -244,9 +244,9 @@
     },
     {
       "evidence": [
-        "apps/web/src/screens/knowledge.rs:165",
+        "apps/web/src/screens/knowledge.rs:957",
         "apps/web/e2e/knowledge.spec.ts",
-        "7 action literal(s) in apps/web/src/screens/knowledge.rs"
+        "10 action literal(s) in apps/web/src/screens/knowledge.rs"
       ],
       "id": "knowledge",
       "note": "",
@@ -296,9 +296,9 @@
     },
     {
       "evidence": [
-        "apps/web/src/screens/organisation.rs:71",
+        "apps/web/src/screens/organisation.rs:247",
         "apps/web/e2e/organisation.spec.ts",
-        "15 action literal(s) in apps/web/src/screens/organisation.rs"
+        "18 action literal(s) in apps/web/src/screens/organisation.rs"
       ],
       "id": "organisation",
       "note": "",
@@ -362,7 +362,7 @@
     {
       "evidence": [
         "apps/web/src/screens/procedures.rs:239",
-        "apps/web/e2e/permission-absent.spec.ts",
+        "apps/web/e2e/knowledge.spec.ts",
         "14 action literal(s) in apps/web/src/screens/procedures.rs"
       ],
       "id": "procedures",
@@ -464,6 +464,18 @@
     },
     {
       "evidence": [
+        "apps/web/src/screens/knowledge.rs (KnowledgeScreen)",
+        "crates/walk-game/data/screens.json"
+      ],
+      "id": "/knowledge/sources",
+      "note": "walk reads not named by the console screen: authoring.assets",
+      "owner": 2673,
+      "section": "walk-read",
+      "title": "Sources & retrieval",
+      "verdict": "partial"
+    },
+    {
+      "evidence": [
         "apps/web/src/app.rs (LegacyInferenceRoute)",
         "crates/walk-game/data/screens.json"
       ],
@@ -473,17 +485,6 @@
       "section": "walk-read",
       "title": "Settings",
       "verdict": "partial"
-    },
-    {
-      "evidence": [
-        "apps/web/src/screens/knowledge.rs (no tab shell)"
-      ],
-      "id": "workbench-shell",
-      "note": "the six flows are three screens with no shared URL-tabbed workbench",
-      "owner": 2670,
-      "section": "workbench",
-      "title": "One URL-tabbed workbench",
-      "verdict": "absent"
     },
     {
       "evidence": [
@@ -498,7 +499,7 @@
     },
     {
       "evidence": [
-        "apps/web/src/screens/knowledge.rs:165",
+        "apps/web/src/screens/knowledge.rs:957",
         "apps/web/e2e/knowledge.spec.ts"
       ],
       "id": "effective-configuration",
@@ -522,7 +523,7 @@
     },
     {
       "evidence": [
-        "apps/web/src/screens/memory.rs:33",
+        "apps/web/src/screens/knowledge.rs:957",
         "apps/web/e2e/acceptance.spec.ts"
       ],
       "id": "memory",
@@ -546,7 +547,7 @@
     },
     {
       "evidence": [
-        "apps/web/src/screens/sources.rs:60",
+        "apps/web/src/screens/knowledge.rs:957",
         "apps/web/e2e/knowledge.spec.ts"
       ],
       "id": "sources-retrieval",
@@ -554,6 +555,17 @@
       "owner": null,
       "section": "workbench",
       "title": "Sources and retrieval",
+      "verdict": "live"
+    },
+    {
+      "evidence": [
+        "apps/web/src/screens/knowledge.rs:979"
+      ],
+      "id": "workbench-shell",
+      "note": "",
+      "owner": null,
+      "section": "workbench",
+      "title": "One URL-tabbed workbench",
       "verdict": "live"
     }
   ],

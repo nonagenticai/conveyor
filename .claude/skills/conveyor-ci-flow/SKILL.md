@@ -16,10 +16,11 @@ This card describes what is live on 2026-12-16; the open units are marked **plan
 | Job | Trigger | What it is |
 |---|---|---|
 | `classify` | every run | path classifier: `docs_only`, `generated_only`, `design_needed`, `lean_needed`, `image_needed`, `game_touch`, `service_matrix`, and on push to `main` `merge_proven` |
-| `checks-fast` | `pull_request` and `merge_group` (skipped on the generated-only path and on a proven push to `main`) | always-on cheap static gate: fmt, clippy, doctests, audit, contract fixtures, `check-skills.py`, the guard tests |
-| `checks-shard` (4 legs) | `pull_request` and `merge_group` | four package-partitioned shards via `scripts/ci/shard_packages.py`; each builds and runs only its assigned package/target group |
-| `checks-merge` | `merge_group` only | thin aggregate over the four `checks-shard` legs for the queued tree |
-| `checks` | `pull_request`, `merge_group` and `push: main` (with `always()`) | the required aggregate naming the verdict of the fast gate, shards/merge aggregate, policy, contract and attestation |
+| `checks-early` | same events as `checks-fast` (`pull_request`, `merge_group`, unproven `push`; skipped on the docs-only/generated-only paths and on a proven push to `main`) | cheap fast-fail gate (#2804): `cargo fmt` and the five offline shard/gate fixtures on `ubuntu-latest` with the pinned toolchain; gates `checks-shard` and `checks-merge` |
+| `checks-fast` | `pull_request` and `merge_group` (skipped on the generated-only path and on a proven push to `main`) | always-on static gate: clippy, doctests, audit, contract fixtures, `check-skills.py`, the guard tests |
+| `checks-shard` (4 legs) | `pull_request` and `merge_group` | four package-partitioned shards via `scripts/ci/shard_packages.py`; each builds and runs only its assigned package/target group; needs `checks-early` |
+| `checks-merge` | `merge_group` only | thin aggregate over the four `checks-shard` legs for the queued tree; names a failed `checks-early` |
+| `checks` | `pull_request`, `merge_group` and `push: main` (with `always()`) | the required aggregate naming the verdict of the early/fast gates, shards/merge aggregate, policy, contract and attestation |
 | `policy` | all events (skipped by design on a proven push to `main`) | one job carrying lint, `dco` (step `id: dco`), evidence-ratchet and delivery-governance; `dco` reaches the required `checks` context through `policy`, not as a standalone required context |
 | `design-precheck`, `design-pack` | path-gated on `design_needed` | fast subset and full design data/pack checks |
 | `web` (`web-gate`), `walk` (`walk-gate`) | path-gated sibling workflows | separate merge_group/PR verdicts; `web-gate` and `walk-gate` are required contexts; both suites are skipped on a proven push to `main` and the gate cites the same-SHA proof |
@@ -27,8 +28,9 @@ This card describes what is live on 2026-12-16; the open units are marked **plan
 | `pr-contract`, `scenario-attest` | `pull_request` | body contract and per-scenario execution proof; skipped on `merge_group` |
 | `image`, `service-image` | built on `main` and (path-gated) on a PR | **skipped at job level on `merge_group` by design**; their required contexts report skipped. The proof's acceptance of the designed skip is tracked in #2844 |
 
-**Planned, not live** (open units): #2803 service-image path gate; #2804 checks-early format
-gate; #2805 affected-package shard selection. Do not treat them as available.
+**Planned, not live** (open units): #2803 service-image path gate; #2805 affected-package shard
+selection. Do not treat them as available. `checks-early` (#2804) is live and internal to the
+required `checks` context.
 
 ## The CI budget
 
