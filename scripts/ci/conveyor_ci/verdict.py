@@ -279,8 +279,8 @@ def load_run(repo: str, run_id: str | None, commit: str | None, run_json: Path |
     return {"id": run.get("id", run_id), "head_sha": run.get("head_sha") or "", "jobs": jobs}
 
 
-def load_merge_group_run(repo: str, head_sha: str) -> dict | None:
-    """The `ci` merge_group run at `head_sha`, with its jobs; None when the queue never ran it."""
+def load_merge_group_run(repo: str, head_sha: str, workflow: str = "ci") -> dict | None:
+    """The `workflow` merge_group run at `head_sha`, with its jobs; None when it never ran."""
     if not head_sha:
         return None
     listing = ghx.gh_json(
@@ -292,7 +292,7 @@ def load_merge_group_run(repo: str, head_sha: str) -> dict | None:
     runs = [
         run
         for run in (listing.get("workflow_runs") or [])
-        if isinstance(run, dict) and run.get("name") == "ci" and run.get("id") is not None
+        if isinstance(run, dict) and run.get("name") == workflow and run.get("id") is not None
     ]
     if not runs:
         return None
