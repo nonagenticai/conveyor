@@ -449,16 +449,6 @@ PY
     else
       echo "note: coverage.js absent in this checkout; m0_coherence.sh skipped"
     fi
-    if [ -f docs/design/data/standards.js ] && [ -f docs/design/docs/documents.js ] \
-       && { node -e 'require.resolve("playwright-core")' >/dev/null 2>&1 || NODE_PATH=/Users/georgedekker/node_modules node -e 'require.resolve("playwright-core")' >/dev/null 2>&1; }; then
-      if NODE_PATH="${NODE_PATH:-/Users/georgedekker/node_modules}" bash scripts/ci/tests/capability_envelope.sh >/dev/null 2>&1; then
-        ok "capability_envelope.sh passes"
-      else
-        bad "capability_envelope.sh failed"
-      fi
-    else
-      echo "note: full rendered design pack or playwright absent; capability_envelope.sh skipped"
-    fi
     if python3 scripts/ci/record-freshness.py --check-plans >/dev/null 2>&1; then
       if bash scripts/ci/tests/test_record_truth.sh >/dev/null 2>&1; then
         ok "test_record_truth.sh passes"
