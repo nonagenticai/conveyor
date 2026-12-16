@@ -97,48 +97,63 @@ def _spec_matches(classname: str, spec_path: str) -> bool:
 
 
 def _web_matches(case_name: str, target: str, classname: str = "", spec_path: str = "") -> bool:
-    """Whether one Playwright JUnit testcase proves the `path::target` web scenario.
+    """Whether one Playwright JUnit case proves the `path::target` web scenario.
 
-    A Playwright title carries the `@verify` tag at its start (`@verify=UI.13 every …`), so a
-    target that is the tag itself matches any title naming that tag; a plain target matches the
-    case name exactly or as a callable node suffix. When the command cites a spec path, the
-    case's classname must name that same spec file.
+    Playwright titles carry the `@verify` tag (`@verify=GEMBA-TOUCH.1 ...`) and the JUnit
+    classname names the spec file. The target is bound as a whole token in that spec, so a
+    case from another spec or a `GEMBA-TOUCH.10` title cannot attest `GEMBA-TOUCH.1`.
     """
-    if not case_name:
-        return False
-    if not _spec_matches(classname, spec_path):
+    if not case_name or not _spec_matches(classname, spec_path):
         return False
     if target.startswith("@verify"):
-        return re.search(rf"(?<![A-Za-z0-9._:-]){re.escape(target)}(?![A-Za-z0-9._:-])", case_name) is not None
-    return _matches(case_name, target) or target in case_name
-
+        marker = target
+    else:
+        marker = f"@verify={target}"
+    if re.search(rf"(?<![A-Za-z0-9._:/-]){re.escape(marker)}(?![A-Za-z0-9._:/-])", case_name):
+        return True
+    return _matches(case_name, target)
 
 def attest_web(
-    command: str, head_sha: str, web_cases: dict[str, list[dict]], web_head_sha: str
+    command: str,
+    head_sha: str,
+    web_cases: dict[str, list[dict]],
+    web_head_sha: str,
+    cases: dict[str, list[dict]] | None = None,
 ) -> tuple[bool, bool, str]:
-    """(passed, deferred, detail) for one `test:web` target (conveyor#2539).
+    """(passed, deferred, detail) for one `test:web` target (conveyor#2539, #2819).
 
-    The route is proven by `web.yml`'s Playwright JUnit for the same head; an absent or
-    unfinished web run is `deferred` with the missing run named, never a pass.
+    A `test:web` scenario is proven by the Playwright JUnit at the same head: the web job's
+    artifact (`--web-junit`, conveyor#2539) or a Playwright JUnit carried in the regular corpus
+    (the walk-game touch job, #2819). When no web JUnit for this head exists at all, the row is
+    `deferred` with the missing run named — never a pass; `attest` refuses that deferral unless
+    the issue declares an `acceptance-blocked-by` gate.
     """
     command = command.strip().strip("`")
     spec_path, sep, target = command.partition("::")
     if not sep:
         spec_path, target = "", command
-    if not web_cases or not web_head_sha or web_head_sha != head_sha:
-        reason = (
-            f"the web run's JUnit is for {web_head_sha}, not the head {head_sha}"
-            if web_cases and web_head_sha and web_head_sha != head_sha
-            else f"the missing web run at {head_sha or 'no head sha'}: no Playwright JUnit was supplied"
-        )
-        return False, True, f"deferred to the web job — {reason}"
-    found = [
-        case
-        for node, hits in web_cases.items()
-        for case in hits
-        if _web_matches(node, target, case.get("classname", ""), spec_path)
-    ]
+
+    def matches(corpus: dict[str, list[dict]]) -> list[dict]:
+        return [
+            case
+            for node, hits in corpus.items()
+            for case in hits
+            if _web_matches(node, target, case.get("classname", ""), spec_path)
+        ]
+
+    web_ready = bool(web_cases) and bool(web_head_sha) and web_head_sha == head_sha
+    found = matches(web_cases) if web_ready else []
+    if not found and cases:
+        found = matches(cases)
     if not found:
+        if not web_ready:
+            reason = (
+                f"the web run's JUnit at {web_head_sha} is not the head {head_sha}"
+                if web_cases and web_head_sha and web_head_sha != head_sha
+                else f"the missing web run at {head_sha or 'no head sha'}: the Playwright "
+                "JUnit is absent (no web JUnit was supplied)"
+            )
+            return False, True, f"deferred to the web job — {reason}"
         where = f" for `{spec_path}`" if spec_path else ""
         return (
             False,
@@ -150,7 +165,6 @@ def attest_web(
     if any(case["skipped"] for case in found):
         return False, False, "skipped in the web run at this head (a skipped scenario proves nothing)"
     return True, False, f"passed in the web run's JUnit at {head_sha}"
-
 
 def _harness_id_matches(line_id: str, verify_id: str) -> bool:
     """A harness row names `verify_id` exactly, or as one of its lettered sub-cases.
@@ -404,7 +418,7 @@ def attest(
         elif route == "test:web":
             row["kind"] = "test:web"
             passed, deferred, detail = attest_web(
-                command, head_sha, web_cases, web_head_sha or head_sha
+                command, head_sha, web_cases, web_head_sha or head_sha, cases
             )
             if deferred and not acceptance_blocker:
                 # A deferral is only meaningful when a named gate will close it (#2539); with no
@@ -621,6 +635,60 @@ def self_test() -> int:
         and web_gated["scenarios"][0]["deferred"]
         and gaps_of(web_gated) == [],
         repr(web_gated["scenarios"][0]),
+    )
+
+    # #2819: a Playwright JUnit carried in the regular corpus attests a `test:web` scenario.
+    main_web_issue = "\n".join(
+        [
+            "## Parts and acceptance criteria",
+            "### P1 — touch",
+            "@verify=SA.WEB.1",
+            "Scenario: touch tap",
+            "  Given a touch viewport",
+            "  When the test runs",
+            "  Then it attests",
+            "Verify: `crates/walk-game/e2e/touch.spec.ts::SA.WEB.1`",
+        ]
+    )
+    main_web_genuine = Path(__import__("tempfile").mkdtemp(prefix="attest-web-")) / "junit-web.xml"
+    main_web_genuine.write_text(
+        "<testsuites><testsuite name=\"touch.spec.ts\">"
+        "<testcase classname=\"touch.spec.ts\" "
+        "name=\"narrow touch play › @verify=SA.WEB.1 tap opens the map\"/>"
+        "</testsuite></testsuites>",
+        encoding="utf-8",
+    )
+    main_web_record = attest(main_web_issue, "", "abc1234", [main_web_genuine], [])
+    check(
+        "a tagged Playwright JUnit case attests test:web",
+        main_web_record["scenarios"][0]["passed"],
+        repr(main_web_record["scenarios"][0]),
+    )
+    main_web_other = Path(__import__("tempfile").mkdtemp(prefix="attest-web-")) / "junit-other.xml"
+    main_web_other.write_text(
+        "<testsuites><testsuite name=\"other.spec.ts\">"
+        "<testcase classname=\"other.spec.ts\" name=\"@verify=SA.WEB.1 another spec\"/>"
+        "</testsuite></testsuites>",
+        encoding="utf-8",
+    )
+    main_web_record = attest(main_web_issue, "", "abc1234", [main_web_other], [])
+    check(
+        "a web case from another spec is refused",
+        not main_web_record["scenarios"][0]["passed"],
+        repr(main_web_record["scenarios"][0]),
+    )
+    main_web_failed = Path(__import__("tempfile").mkdtemp(prefix="attest-web-")) / "junit-failed.xml"
+    main_web_failed.write_text(
+        "<testsuites><testsuite name=\"touch.spec.ts\">"
+        "<testcase classname=\"touch.spec.ts\" name=\"@verify=SA.WEB.1 tap\"><failure/></testcase>"
+        "</testsuite></testsuites>",
+        encoding="utf-8",
+    )
+    main_web_record = attest(main_web_issue, "", "abc1234", [main_web_failed], [])
+    check(
+        "a failed web case is refused",
+        not main_web_record["scenarios"][0]["passed"],
+        repr(main_web_record["scenarios"][0]),
     )
     print(f"{total - failures} passing, {failures} failing")
     return 1 if failures else 0

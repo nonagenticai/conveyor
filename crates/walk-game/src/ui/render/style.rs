@@ -5,6 +5,7 @@
 //! the behaviour (markers, `TabIndex`, observers) on top.
 
 use bevy::prelude::*;
+use bevy::ui::{BackgroundGradient, ColorStop, Gradient, InterpolationColorSpace, LinearGradient};
 
 use crate::look::CondensedFont;
 use crate::ui::tokens::{Rgba, Tokens};
@@ -140,6 +141,38 @@ pub fn panel_colours(tokens: &Tokens) -> (BackgroundColor, BorderColor) {
         BackgroundColor(color(tokens.panel)),
         BorderColor::all(color(tokens.panel_border)),
     )
+}
+
+/// Switch the edge panels into their compact layout at the current UI scale.
+pub(crate) fn compact_viewport(windows: &Query<&Window>, scale: &UiScale) -> bool {
+    windows
+        .single()
+        .is_ok_and(|window| window.width() / scale.0 < 760.0)
+}
+
+/// The sunset rule used on location, modal and workstation headers.
+pub(crate) fn spawn_accent_rule(commands: &mut Commands, parent: Entity, tokens: &Tokens) {
+    let line = commands
+        .spawn((
+            Pickable::IGNORE,
+            Node {
+                width: Val::Percent(100.0),
+                height: Val::Px(2.0),
+                flex_shrink: 0.0,
+                ..default()
+            },
+            BackgroundGradient(vec![Gradient::Linear(LinearGradient {
+                color_space: InterpolationColorSpace::Srgba,
+                angle: LinearGradient::TO_RIGHT,
+                stops: vec![
+                    ColorStop::new(color(tokens.accent), Val::Percent(0.0)),
+                    ColorStop::new(color(tokens.sunset), Val::Percent(55.0)),
+                    ColorStop::new(color(tokens.accent_secondary), Val::Percent(100.0)),
+                ],
+            })]),
+        ))
+        .id();
+    commands.entity(parent).add_child(line);
 }
 
 /// A full-width row with centred items and a gap.

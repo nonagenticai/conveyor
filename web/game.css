@@ -1,13 +1,100 @@
+@font-face {
+  font-family: "Gemba Display";
+  src: url("./assets/look/fonts/DMSerifDisplay-Regular.ttf") format("truetype");
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Gemba UI";
+  src: url("./assets/look/fonts/Barlow-Regular.ttf") format("truetype");
+  font-display: swap;
+}
+
 html,
 body {
   margin: 0;
   height: 100%;
-  background: #1b1a17;
+  background: #100e1a;
 }
+
 #walk-game-canvas {
+  touch-action: none;
   display: block;
-  /* fit_canvas_to_parent sizes the buffer to this parent; the parent has an explicit
-     height, so the canvas never feeds its own size back into the layout. */
   width: 100%;
   height: 100%;
+}
+
+.game-loading {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  align-items: end;
+  box-sizing: border-box;
+  padding: clamp(24px, 7vw, 110px);
+  color: #fff3e7;
+  background:
+    linear-gradient(90deg, #100e1a 4%, #100e1ad4 28%, #100e1a10 78%),
+    linear-gradient(0deg, #100e1a 0%, #100e1a00 54%),
+    #38233e url("./assets/splash/dusk-lobby.jpg") center 55% / cover no-repeat;
+  font: 1rem "Gemba UI", system-ui, sans-serif;
+}
+
+.game-loading[hidden] {
+  display: none;
+}
+
+.game-loading__content {
+  width: min(100%, 38rem);
+}
+
+.game-loading h1 {
+  margin: 0 0 0.3em;
+  font: clamp(3rem, 11vw, 9.5rem) / 0.86 "Gemba Display", Georgia, serif;
+  letter-spacing: -0.035em;
+}
+
+.game-loading h1 em {
+  display: block;
+  color: #ffb275;
+  font-style: normal;
+}
+
+#game-loading-status {
+  min-height: 34px;
+  padding-top: 16px;
+  margin: 0;
+  max-width: 24rem;
+  font-size: 1.125rem;
+  background: linear-gradient(90deg, #ff69b4, #ffb275 62%, #80e4df) top left / 100% 2px no-repeat;
+}
+
+.game-loading:not(.game-loading--failed) #game-loading-status {
+  background-size: 70% 2px;
+  animation: loading-line 2s ease-in-out infinite alternate;
+}
+
+.game-loading button {
+  margin-top: 1rem;
+  padding: 0.6em 1em;
+  border: 1px solid #ffd1de;
+  background: #a42b54;
+  color: #fff;
+  font: inherit;
+  cursor: pointer;
+}
+
+.game-loading button:focus-visible {
+  outline: 2px solid #ffd166;
+  outline-offset: 3px;
+}
+
+@keyframes loading-line {
+  from { background-size: 30% 2px; }
+  to { background-size: 100% 2px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .game-loading:not(.game-loading--failed) #game-loading-status {
+    animation: none;
+  }
 }
