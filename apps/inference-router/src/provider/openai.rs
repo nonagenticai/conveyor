@@ -8,11 +8,12 @@
 //! treats absent and null the same, so omission is the one spelling both engines accept.
 
 use std::sync::Arc;
-use std::time::Duration;
+use std::sync::atomic::{AtomicU64, AtomicUsize, Ordering};
+use std::time::{Duration, Instant};
 
 use futures_util::StreamExt;
 use serde_json::{Map, Value, json};
-use tokio::sync::Semaphore;
+use tokio::sync::{OwnedSemaphorePermit, Semaphore};
 use uuid::Uuid;
 
 use crate::catalog::{ProviderEntry, ReasoningDialect};
@@ -21,7 +22,10 @@ use crate::contract::schemas::{
     ToolCall, Usage,
 };
 
-use super::{BoxFuture, BuildError, Provider, UpstreamBodies, UpstreamError, UpstreamResponse};
+use super::{
+    BoxFuture, BuildError, Provider, ProviderStatus, UpstreamBodies, UpstreamError,
+    UpstreamResponse,
+};
 
 /// The per-provider knobs that shape the upstream body. One value, so `chat_payload` stays a
 /// four-argument function and its two call sites (streaming and not) cannot drift apart.
@@ -46,8 +50,32 @@ pub struct OpenAiProvider {
     pub(super) client: reqwest::Client,
     pub(super) timeout: Duration,
     pub(super) slot: Option<Arc<Semaphore>>,
+    /// Configured `max_concurrent` ceiling (`None` = unbounded), kept for the status snapshot.
+    pub(super) max_concurrent: Option<usize>,
     pub(super) slot_wait: Duration,
+    pub(super) waiters: AtomicUsize,
+    pub(super) success_total: AtomicU64,
+    pub(super) error_total: AtomicU64,
     pub(super) render: RenderOptions,
+}
+
+/// Tracks a caller waiting for a concurrency slot. Dropping it — on acquire, timeout, future
+/// cancellation or task abort — decrements the waiter count exactly once.
+struct SlotWaiter<'a> {
+    waiters: &'a AtomicUsize,
+}
+
+impl<'a> SlotWaiter<'a> {
+    fn enter(waiters: &'a AtomicUsize) -> Self {
+        waiters.fetch_add(1, Ordering::SeqCst);
+        Self { waiters }
+    }
+}
+
+impl Drop for SlotWaiter<'_> {
+    fn drop(&mut self) {
+        self.waiters.fetch_sub(1, Ordering::SeqCst);
+    }
 }
 
 impl OpenAiProvider {
@@ -75,6 +103,7 @@ impl OpenAiProvider {
             }
             (None, None) => None,
         };
+        let max_concurrent = entry.max_concurrent;
         Ok(Self {
             name: entry.name.clone(),
             endpoint: endpoint.trim_end_matches('/').to_owned(),
@@ -82,10 +111,12 @@ impl OpenAiProvider {
             api_key,
             client: reqwest::Client::new(),
             timeout: Duration::from_secs_f64(entry.timeout),
-            slot: entry
-                .max_concurrent
-                .map(|slots| Arc::new(Semaphore::new(slots))),
+            slot: max_concurrent.map(|slots| Arc::new(Semaphore::new(slots))),
+            max_concurrent,
             slot_wait,
+            waiters: AtomicUsize::new(0),
+            success_total: AtomicU64::new(0),
+            error_total: AtomicU64::new(0),
             render: RenderOptions {
                 response_format_mode: entry.response_format_mode.clone(),
                 force_chat_template_kwargs: entry.force_chat_template_kwargs,
@@ -93,6 +124,181 @@ impl OpenAiProvider {
                 min_completion_tokens: entry.min_completion_tokens,
             },
         })
+    }
+
+    /// Acquire the provider's concurrency slot, observing the wait and tracking waiters.
+    ///
+    /// Dropping the [`SlotWaiter`] on every path — acquire, timeout, future cancellation or task
+    /// abort — keeps the waiter count exact without blocking the status snapshot.
+    async fn acquire_slot(
+        &self,
+        path: &'static str,
+    ) -> Result<Option<OwnedSemaphorePermit>, UpstreamError> {
+        let Some(semaphore) = &self.slot else {
+            return Ok(None);
+        };
+        let started = Instant::now();
+        let waiter = SlotWaiter::enter(&self.waiters);
+        let acquired =
+            tokio::time::timeout(self.slot_wait, semaphore.clone().acquire_owned()).await;
+        let waited = started.elapsed();
+        match acquired {
+            Ok(Ok(permit)) => {
+                drop(waiter);
+                crate::metrics::record_provider_slot_wait(&self.name, path, "acquired", waited);
+                Ok(Some(permit))
+            }
+            _ => {
+                drop(waiter);
+                crate::metrics::record_provider_slot_wait(&self.name, path, "timeout", waited);
+                Err(UpstreamError::QueueRejected {
+                    provider: self.name.clone(),
+                })
+            }
+        }
+    }
+
+    fn record_health(&self, ok: bool) {
+        if ok {
+            self.success_total.fetch_add(1, Ordering::Relaxed);
+        } else {
+            self.error_total.fetch_add(1, Ordering::Relaxed);
+        }
+    }
+
+    async fn complete_once(
+        &self,
+        request: &ChatCompletionRequest,
+        model_override: Option<&str>,
+    ) -> Result<UpstreamResponse, UpstreamError> {
+        let model = model_override.unwrap_or(&self.model_id);
+        let payload = chat_payload(request, model, false, &self.render);
+        let body = serde_json::to_string(&payload).expect("the payload serializes");
+
+        // The slot wait is OUTSIDE the HTTP timeout, exactly as the live service has it: a
+        // saturated provider sheds with `queue_rejected` instead of holding the caller.
+        let _permit = self.acquire_slot("buffered").await?;
+
+        let url = format!("{}/chat/completions", self.endpoint);
+        let mut builder = self
+            .client
+            .post(&url)
+            .header("content-type", "application/json")
+            .body(body.clone())
+            .timeout(self.timeout);
+        if let Some(key) = &self.api_key {
+            builder = builder.header("authorization", format!("Bearer {key}"));
+        }
+        let response = builder
+            .send()
+            .await
+            .map_err(|error| UpstreamError::Transport {
+                provider: self.name.clone(),
+                message: describe_reqwest(&error),
+            })?;
+
+        let status = response.status();
+        let retry_after = retry_after_secs(response.headers());
+        let text = response
+            .text()
+            .await
+            .map_err(|error| UpstreamError::Transport {
+                provider: self.name.clone(),
+                message: describe_reqwest(&error),
+            })?;
+        if !status.is_success() {
+            if status.as_u16() == 400 {
+                return Err(UpstreamError::BadRequest {
+                    provider: self.name.clone(),
+                    message: upstream_message(&text),
+                });
+            }
+            return Err(UpstreamError::Status {
+                provider: self.name.clone(),
+                status: status.as_u16(),
+                body: text,
+                retry_after,
+            });
+        }
+
+        let parsed: Value = serde_json::from_str(&text).map_err(|_| UpstreamError::Malformed {
+            provider: self.name.clone(),
+            body: text.clone(),
+        })?;
+        let response = parse_openai_response(&parsed, &request.model, model, &self.name)?;
+        Ok(UpstreamResponse {
+            response,
+            bodies: UpstreamBodies {
+                request_text: body,
+                response_text: text,
+            },
+        })
+    }
+
+    async fn stream_once(
+        &self,
+        request: &ChatCompletionRequest,
+        model_override: Option<&str>,
+    ) -> Result<super::ChunkStream, UpstreamError> {
+        let started = Instant::now();
+        let model = model_override.unwrap_or(&self.model_id);
+        let payload = chat_payload(request, model, true, &self.render);
+        let body = serde_json::to_string(&payload).expect("the payload serializes");
+
+        // The slot is held for the whole stream, not just the open: dropping the permit
+        // when the future returned would free a slot while the upstream was still
+        // generating. It rides the stream state and releases when the stream is dropped.
+        let permit = self.acquire_slot("stream").await?;
+
+        let url = format!("{}/chat/completions", self.endpoint);
+        let mut builder = self
+            .client
+            .post(&url)
+            .header("content-type", "application/json")
+            .header("accept", "text/event-stream")
+            .body(body)
+            .timeout(self.timeout);
+        if let Some(key) = &self.api_key {
+            builder = builder.header("authorization", format!("Bearer {key}"));
+        }
+        let response = builder
+            .send()
+            .await
+            .map_err(|error| UpstreamError::Transport {
+                provider: self.name.clone(),
+                message: describe_reqwest(&error),
+            })?;
+
+        let status = response.status();
+        if !status.is_success() {
+            let retry_after = retry_after_secs(response.headers());
+            let text = response.text().await.unwrap_or_default();
+            if status.as_u16() == 400 {
+                return Err(UpstreamError::BadRequest {
+                    provider: self.name.clone(),
+                    message: upstream_message(&text),
+                });
+            }
+            return Err(UpstreamError::Status {
+                provider: self.name.clone(),
+                status: status.as_u16(),
+                body: text,
+                retry_after,
+            });
+        }
+
+        let source = response.bytes_stream().map(|item| {
+            item.map(|bytes| bytes.to_vec())
+                .map_err(|error| describe_reqwest(&error))
+        });
+        Ok(sse_stream(
+            source,
+            self.name.clone(),
+            self.model_id.clone(),
+            request.model.clone(),
+            started,
+            permit,
+        ))
     }
 }
 
@@ -107,89 +313,25 @@ impl Provider for OpenAiProvider {
             .map(|semaphore| semaphore.available_permits())
     }
 
+    fn status(&self) -> ProviderStatus {
+        ProviderStatus {
+            capacity: self.max_concurrent,
+            available_slots: self.available_slots(),
+            waiters: self.waiters.load(Ordering::SeqCst),
+            success_total: self.success_total.load(Ordering::Relaxed),
+            error_total: self.error_total.load(Ordering::Relaxed),
+        }
+    }
+
     fn complete<'a>(
         &'a self,
         request: &'a ChatCompletionRequest,
         model_override: Option<&'a str>,
     ) -> BoxFuture<'a, Result<UpstreamResponse, UpstreamError>> {
         Box::pin(async move {
-            let model = model_override.unwrap_or(&self.model_id);
-            let payload = chat_payload(request, model, false, &self.render);
-            let body = serde_json::to_string(&payload).expect("the payload serializes");
-
-            // The slot wait is OUTSIDE the HTTP timeout, exactly as the live service has it: a
-            // saturated provider sheds with `queue_rejected` instead of holding the caller.
-            let _permit = match &self.slot {
-                Some(semaphore) => {
-                    match tokio::time::timeout(self.slot_wait, semaphore.clone().acquire_owned())
-                        .await
-                    {
-                        Ok(Ok(permit)) => Some(permit),
-                        _ => {
-                            return Err(UpstreamError::QueueRejected {
-                                provider: self.name.clone(),
-                            });
-                        }
-                    }
-                }
-                None => None,
-            };
-
-            let url = format!("{}/chat/completions", self.endpoint);
-            let mut builder = self
-                .client
-                .post(&url)
-                .header("content-type", "application/json")
-                .body(body.clone())
-                .timeout(self.timeout);
-            if let Some(key) = &self.api_key {
-                builder = builder.header("authorization", format!("Bearer {key}"));
-            }
-            let response = builder
-                .send()
-                .await
-                .map_err(|error| UpstreamError::Transport {
-                    provider: self.name.clone(),
-                    message: describe_reqwest(&error),
-                })?;
-
-            let status = response.status();
-            let retry_after = retry_after_secs(response.headers());
-            let text = response
-                .text()
-                .await
-                .map_err(|error| UpstreamError::Transport {
-                    provider: self.name.clone(),
-                    message: describe_reqwest(&error),
-                })?;
-            if !status.is_success() {
-                if status.as_u16() == 400 {
-                    return Err(UpstreamError::BadRequest {
-                        provider: self.name.clone(),
-                        message: upstream_message(&text),
-                    });
-                }
-                return Err(UpstreamError::Status {
-                    provider: self.name.clone(),
-                    status: status.as_u16(),
-                    body: text,
-                    retry_after,
-                });
-            }
-
-            let parsed: Value =
-                serde_json::from_str(&text).map_err(|_| UpstreamError::Malformed {
-                    provider: self.name.clone(),
-                    body: text.clone(),
-                })?;
-            let response = parse_openai_response(&parsed, &request.model, model, &self.name)?;
-            Ok(UpstreamResponse {
-                response,
-                bodies: UpstreamBodies {
-                    request_text: body,
-                    response_text: text,
-                },
-            })
+            let result = self.complete_once(request, model_override).await;
+            self.record_health(result.is_ok());
+            result
         })
     }
 
@@ -199,77 +341,9 @@ impl Provider for OpenAiProvider {
         model_override: Option<&'a str>,
     ) -> BoxFuture<'a, Result<super::ChunkStream, UpstreamError>> {
         Box::pin(async move {
-            let model = model_override.unwrap_or(&self.model_id);
-            let payload = chat_payload(request, model, true, &self.render);
-            let body = serde_json::to_string(&payload).expect("the payload serializes");
-
-            // The slot is held for the whole stream, not just the open: dropping the permit
-            // when the future returned would free a slot while the upstream was still
-            // generating. It rides the stream state and releases when the stream is dropped.
-            let permit = match &self.slot {
-                Some(semaphore) => {
-                    match tokio::time::timeout(self.slot_wait, semaphore.clone().acquire_owned())
-                        .await
-                    {
-                        Ok(Ok(permit)) => Some(permit),
-                        _ => {
-                            return Err(UpstreamError::QueueRejected {
-                                provider: self.name.clone(),
-                            });
-                        }
-                    }
-                }
-                None => None,
-            };
-
-            let url = format!("{}/chat/completions", self.endpoint);
-            let mut builder = self
-                .client
-                .post(&url)
-                .header("content-type", "application/json")
-                .header("accept", "text/event-stream")
-                .body(body)
-                .timeout(self.timeout);
-            if let Some(key) = &self.api_key {
-                builder = builder.header("authorization", format!("Bearer {key}"));
-            }
-            let response = builder
-                .send()
-                .await
-                .map_err(|error| UpstreamError::Transport {
-                    provider: self.name.clone(),
-                    message: describe_reqwest(&error),
-                })?;
-
-            let status = response.status();
-            if !status.is_success() {
-                let retry_after = retry_after_secs(response.headers());
-                let text = response.text().await.unwrap_or_default();
-                if status.as_u16() == 400 {
-                    return Err(UpstreamError::BadRequest {
-                        provider: self.name.clone(),
-                        message: upstream_message(&text),
-                    });
-                }
-                return Err(UpstreamError::Status {
-                    provider: self.name.clone(),
-                    status: status.as_u16(),
-                    body: text,
-                    retry_after,
-                });
-            }
-
-            let source = response.bytes_stream().map(|item| {
-                item.map(|bytes| bytes.to_vec())
-                    .map_err(|error| describe_reqwest(&error))
-            });
-            Ok(sse_stream(
-                source,
-                self.name.clone(),
-                self.model_id.clone(),
-                request.model.clone(),
-                permit,
-            ))
+            let result = self.stream_once(request, model_override).await;
+            self.record_health(result.is_ok());
+            result
         })
     }
 }
@@ -285,6 +359,7 @@ fn sse_stream<S, B, E>(
     provider: String,
     default_served_model: String,
     requested_model: String,
+    started: Instant,
     permit: Option<tokio::sync::OwnedSemaphorePermit>,
 ) -> super::ChunkStream
 where
@@ -306,6 +381,8 @@ where
         provider,
         default_served_model,
         requested_model,
+        started,
+        first_token_recorded: false,
         _permit: permit,
     };
     Box::pin(futures_util::stream::unfold(
@@ -321,7 +398,16 @@ where
                         Frame::Done => {
                             return None;
                         }
-                        Frame::Chunk(chunk) => return Some((Ok(chunk), state)),
+                        Frame::Chunk(chunk) => {
+                            if !state.first_token_recorded {
+                                state.first_token_recorded = true;
+                                crate::metrics::record_stream_first_token(
+                                    &state.provider,
+                                    state.started.elapsed(),
+                                );
+                            }
+                            return Some((Ok(chunk), state));
+                        }
                         Frame::Failure(error) => {
                             state.done = true;
                             return Some((Err(error), state));
@@ -359,6 +445,8 @@ struct SseState {
     provider: String,
     default_served_model: String,
     requested_model: String,
+    started: Instant,
+    first_token_recorded: bool,
     /// Held for the stream's lifetime; see `stream()`.
     _permit: Option<tokio::sync::OwnedSemaphorePermit>,
 }
@@ -972,7 +1060,11 @@ mod tests {
             client: reqwest::Client::new(),
             timeout: Duration::from_secs(10),
             slot: None,
+            max_concurrent: None,
             slot_wait: Duration::from_secs(1),
+            waiters: AtomicUsize::new(0),
+            success_total: AtomicU64::new(0),
+            error_total: AtomicU64::new(0),
             render: RenderOptions::default(),
         }
     }

@@ -189,6 +189,39 @@ pub trait Provider: Send + Sync {
     fn available_slots(&self) -> Option<usize> {
         None
     }
+
+    /// A non-blocking snapshot of capacity, free slots, waiters and passive health.
+    ///
+    /// Defaulted so providers and test fakes with no concurrency bound keep compiling; it must
+    /// never block, and routing must never read it (it is observability only).
+    fn status(&self) -> ProviderStatus {
+        ProviderStatus {
+            capacity: None,
+            available_slots: self.available_slots(),
+            waiters: 0,
+            success_total: 0,
+            error_total: 0,
+        }
+    }
+}
+
+/// A passive, non-blocking snapshot of one provider's capacity and health.
+///
+/// Routing deliberately does not read this: selection keeps consulting
+/// [`Provider::available_slots`] only. The snapshot is for observability surfaces that must
+/// never wait on a provider slot or change selection.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub struct ProviderStatus {
+    /// Configured concurrency ceiling (`ProviderEntry::max_concurrent`); `None` when unbounded.
+    pub capacity: Option<usize>,
+    /// Free execution slots at the moment of the snapshot; `None` when unbounded.
+    pub available_slots: Option<usize>,
+    /// Callers currently waiting to acquire a slot.
+    pub waiters: usize,
+    /// Completed attempts observed since boot (passive, best effort).
+    pub success_total: u64,
+    /// Failed attempts observed since boot (passive, best effort).
+    pub error_total: u64,
 }
 
 /// Build the trait object for an enabled catalog entry.
