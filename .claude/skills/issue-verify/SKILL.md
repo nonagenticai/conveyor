@@ -23,21 +23,32 @@ GATE_AFFECTED_REMOTE=m1 bash scripts/ci/gate-affected.sh   # on m4: run the gate
 worktree's `conveyor-gate-ok` stamp. A normal run without the variable stays local, and
 `--self-test`/`--walk-check`/`--check-report-selftest` always stay local.
 
+The **compile/lint verdict** is the repo's `preflight.yml`, not a local build: a push to
+`issue/**`, `lane/**` or `slice/**` runs it automatically (or `gh workflow run preflight.yml
+--ref <branch>`), and you read its conclusion once with a bounded check (≤10 min). It writes no
+required status and runs no test suite. `~/.claude/scripts/cargo-guard.py` is interactive-only on
+m4 (debugger, local binary, bisect) and never a gate route for arbitrary compile.
+`gate-affected.sh` stays the repo's diff-scoped pre-PR gate (open question default: its internal
+local compile route is the recorded contradiction with the 2026-11-20 direction — do not weaken
+either gate).
+
 Dispatch `conveyor-gate` to run it when the gate is long or the log will be large: the card
 returns the command, the exit and the SHA, plus at most the first error block — the log never
 enters this context. Run it inline when the answer is already known to be short.
 
-- It is the diff-scoped pre-PR gate: clippy `--all-targets` on the affected crates, their tests
-  through `cargo-guard.py`, a changed constant's old value across the tests that still expect it,
-  the migration version collision against `origin/main`, the migration-ledger name check, the
-  stale-rlib retry. It **refuses a branch that does not include `origin/main`** (CI checks the
-  merge ref) and runs the design-pack data checks CI runs.
+- It is the diff-scoped pre-PR gate: clippy `--all-targets` on the affected crates, their tests,
+  a changed constant's old value across the tests that still expect it, the migration version
+  collision against `origin/main`, the migration-ledger name check, the stale-rlib retry. It
+  **refuses a branch that does not include `origin/main`** (CI checks the merge ref) and runs the
+  design-pack data checks CI runs.
 - `gate.sh` is the full gate; on m4, `GATE_FULL_REMOTE=m1 bash scripts/ci/gate.sh` (or
   `bash scripts/ci/gate-remote-full.sh --host m1`) runs it on m1 over tailnet with host
   PostgreSQL 19 + two Redis instances, bounded concurrency, required betterleaks 1.10.1 and one
   gate at a time, returning its exact exit code (the local Docker path stays the default). The
   browser surfaces are `bash scripts/ci/design-pack.sh --surfaces` (needs the pinned
-  `playwright@1.62.1` in the checkout; CI always runs them).
+  `playwright@1.62.1` in the checkout). They are path-gated on `design_needed`, not always:
+  `classify` sets `design_needed` for design/documented paths, `design-precheck` is the fast
+  subset and `design-pack` the full pack; both skip on non-design diffs.
 - Docs/skills: `git diff --check`, every relative Markdown link resolves, and
   `python3 scripts/check-skills.py --check` when a skill or agent changed.
 - Paste command, result and SHA. **The PR does not open until this exits 0.**
@@ -50,8 +61,12 @@ enters this context. Run it inline when the answer is already known to be short.
 - Check `main` first: if main is red on the same job, this issue is the messenger — record it, do
   not "fix" someone else's red.
 - When main is red on the scheduled acceptance harness, load `conveyor-acceptance` — it states what that red run proves and what it does not.
-- Otherwise **run the exact failing test locally through `cargo-guard.py` first**. Never push a fix
-  for a red test you have not run. Then push the same branch — a second run is legitimate.
+- Otherwise **run the exact failing test locally first** through the route its scenario declares
+  (the harness/script, or the affected crate's test); the compile/lint verdict is `preflight.yml`
+  — push the branch or `gh workflow run preflight.yml --ref <branch>` and read its conclusion
+  once. `~/.claude/scripts/cargo-guard.py` is interactive-only on m4 and never a gate route for
+  arbitrary compile. Never push a fix for a red test you have not run. Then push the same branch
+  — a second run is legitimate.
 - Red twice → `status:blocked`, a plain `Blocker: #N` line, an owned dated register row or coach
   card — then the handoff. Stop pushing.
 
@@ -82,9 +97,9 @@ A green CI check is not the DoD. If an item cannot be met, do not merge: hand of
   python3 scripts/ci/pr_state.py <pr> --wait 600
   ```
 
-  It reads the ruleset's required set, prints **one** report and exits `0` clean/queued, `1` for a
-  blocker waiting cannot clear (a failed context, a conflict, an UNMERGEABLE queue entry) or `124`
-  at the deadline. `Monitor` with an until-loop is the fallback for a condition it does not report
+  It reads classic protection plus the ruleset (live ruleset 27178695 carries only the merge
+  queue), prints **one** report and exits `0` clean/queued, `1` for a blocker waiting cannot
+  clear (a failed context, a conflict, an UNMERGEABLE queue entry) or `124` at the deadline. `Monitor` with an until-loop is the fallback for a condition it does not report
   (a deployed digest, a `/health`).
 - Dispatch `conveyor-ship` with the PR number when the wait is long or the failure log is large;
   it performs the one bounded wait and returns the verdict without the log entering this context.

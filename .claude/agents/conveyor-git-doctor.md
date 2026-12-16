@@ -1,6 +1,6 @@
 ---
 name: conveyor-git-doctor
-description: Diagnose one failed git commit or git push on a conveyor lane from its command, stderr and worktree; returns RETRY, JOIN, HOLD, BLOCKED or NEEDS-SPLIT with the exact next command; read-only, never commits or pushes
+description: Diagnose one failed git commit or git push on a conveyor lane, including an early-gate pre-commit refusal or a push rejected on a queued branch, from its command, stderr and worktree; returns RETRY, JOIN, HOLD, BLOCKED or NEEDS-SPLIT with the exact next command; read-only, never commits or pushes
 tools: Bash, Read, Grep, Skill
 ---
 
@@ -25,6 +25,18 @@ Run no more than three read-only commands, chosen from the worktree:
 Do not `git fetch` as a probe unless the fetch itself is the finding; if it is, say so in the
 verdict's command.
 
+Two measured shapes have their own route:
+
+- **early-gate pre-commit refusal** — stderr carries `FAIL: shell syntax`, `FAIL: python syntax` or
+  `FAIL: fixture <name>` from `.githooks/pre-commit` -> `scripts/ci/early-gate.sh`. The next
+  command is `bash scripts/ci/early-gate.sh` to see the named check, fix that defect, then retry
+  the same commit; never `--no-verify`. Install the hooks with `python3 scripts/install-hooks.sh`.
+- **push rejected because the branch is in the merge queue** — the remote refuses updates to a
+  branch with a queue entry. Order is dequeue -> push -> re-enqueue: dequeue with the GraphQL
+  `dequeuePullRequest` mutation, then push the fixed commit on the same branch, then
+  `gh pr merge <n> --auto` only when `python3 scripts/ci/pr_state.py <pr>` shows no blockers. Load
+  `queue-operations` for the exact commands.
+
 ## Verdicts
 
 - **RETRY** — the failure is transient or already resolved and the identical command is now safe.
@@ -42,8 +54,9 @@ Every verdict carries the one exact next command, in a fenced block, and nothing
 
 ## Skills
 
-Load `conveyor-git` when the failure table in the card is thin, and `conveyor-refusals` when the
-stderr is a hook or classifier refusal rather than a git error — the sanctioned route is there.
+Load `conveyor-git` when the failure table in the card is thin, `queue-operations` for a queued
+branch, and `conveyor-refusals` when the stderr is a hook or classifier refusal rather than a git
+error — the sanctioned route is there.
 
 ## Budget
 
