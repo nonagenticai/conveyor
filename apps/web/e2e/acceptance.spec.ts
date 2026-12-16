@@ -96,7 +96,8 @@ test("@verify=CLOSESPEC.1 the delivery-unit loop closes with both digests and th
     await decideAsReviewer(request, "approvals.decide", merge.approval_id);
   }
 
-  const mergeSha = "a".repeat(40);
+  // #2718 svc-29.1: the merge step is recorded against the exact CI head sha.
+  const mergeSha = "abcdef1";
   await invoke(request, "development_projects.record_step", {
     development_project_id: id,
     step: "merge",

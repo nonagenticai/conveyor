@@ -259,7 +259,7 @@ async fn a_card_with_a_definition_cannot_enter_done_without_its_gate() {
     let refused = move_to_done(&pg, &seeded, &card, version, &done)
         .await
         .expect_err("a card type with a Definition of Done must not enter done unproven");
-    assert_eq!(refused.status, 422, "{}", refused.detail);
+    assert_eq!(refused.status, 409, "{}", refused.detail);
     assert_eq!(refused.code, "card_done_criteria_unmet");
 }
 
@@ -308,7 +308,7 @@ async fn an_approved_gate_with_no_evidence_or_waiver_is_refused() {
     let refused = move_to_done(&pg, &seeded, &card, version, &done)
         .await
         .expect_err("an empty Definition-of-Done gate proves nothing");
-    assert_eq!(refused.status, 422, "{}", refused.detail);
+    assert_eq!(refused.status, 409, "{}", refused.detail);
     assert_eq!(refused.code, "card_done_evidence_missing");
 }
 
@@ -651,7 +651,7 @@ async fn a_work_package_with_one_uncovered_scenario_cannot_enter_done() {
     let refused = move_to_done(&pg, &seeded, &card, version, &done)
         .await
         .expect_err("every scenario needs its own evidence before done");
-    assert_eq!(refused.status, 422, "{}", refused.detail);
+    assert_eq!(refused.status, 409, "{}", refused.detail);
     assert_eq!(refused.code, "work_package_evidence_unmet");
     assert!(
         refused.detail.contains("the-second-part"),
@@ -747,7 +747,7 @@ async fn step_scoped_evidence() {
     let refused = move_to_done(&pg, &seeded, &card, version, &done)
         .await
         .expect_err("a step that carries no key verifies nothing");
-    assert_eq!(refused.status, 422, "{}", refused.detail);
+    assert_eq!(refused.status, 409, "{}", refused.detail);
     assert_eq!(refused.code, "work_package_evidence_unmet");
     assert!(
         refused.detail.contains("the-first-part"),
@@ -839,7 +839,7 @@ async fn a_failed_attempt_is_not_evidence_for_the_retry() {
     let refused = move_to_done(&pg, &seeded, &card, version, &done)
         .await
         .expect_err("the failed attempt's row verifies nothing");
-    assert_eq!(refused.status, 422, "{}", refused.detail);
+    assert_eq!(refused.status, 409, "{}", refused.detail);
     assert_eq!(refused.code, "work_package_evidence_unmet");
 }
 
@@ -882,7 +882,7 @@ async fn a_scenario_evidenced_by_another_cards_run_reads_unverified_and_is_refus
     let refused = move_to_done(&pg, &seeded, &card, version, &done)
         .await
         .expect_err("another card's run never verifies this card's scenario");
-    assert_eq!(refused.status, 422, "{}", refused.detail);
+    assert_eq!(refused.status, 409, "{}", refused.detail);
     assert_eq!(refused.code, "work_package_evidence_unmet");
     assert!(
         refused.detail.contains("the-first-part"),
@@ -928,7 +928,7 @@ async fn a_numeric_run_id_is_never_evidence() {
     let refused = move_to_done(&pg, &seeded, &card, version, &done)
         .await
         .expect_err("a numeric id cannot name a run");
-    assert_eq!(refused.status, 422, "{}", refused.detail);
+    assert_eq!(refused.status, 409, "{}", refused.detail);
     assert_eq!(refused.code, "work_package_evidence_unmet");
     assert!(
         refused.detail.contains("the-first-part"),
@@ -1102,7 +1102,7 @@ async fn a_waiver_does_not_excuse_a_missing_spec() {
     let refused = move_to_done(&pg, &seeded, &card, version, &done)
         .await
         .expect_err("a waiver excuses evidence, never the spec");
-    assert_eq!(refused.status, 422, "{}", refused.detail);
+    assert_eq!(refused.status, 409, "{}", refused.detail);
     assert_eq!(refused.code, "work_package_evidence_unmet");
     assert!(
         refused.detail.contains("no spec"),
