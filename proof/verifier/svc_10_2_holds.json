@@ -1,0 +1,27 @@
+{
+  "axioms": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+  ],
+  "checker": {
+    "lean_toolchain": "leanprover/lean4:v4.36.0",
+    "verifier": "proof/scripts/verify-lean.py"
+  },
+  "digests": {
+    "proof/Proof.lean": "fd2a347d5ffba2f2db6845c61fcbd5f66f17d782202c5d2a31d4f621b8f54aa2",
+    "proof/extracted/ProofCore.lean": "43eab35658f310b480258dae5302d64b9b27b178d1ec3d577eca647970ff1edc",
+    "proof/generated/Spec.lean": "0f1764cfc2846792cb27cdf1bd73caf4dfd68d8d06675a911593c0cfecd17d44",
+    "proof/lakefile.lean": "6f5150a322ee70bd4879f41f243611bb77042f9c29abd58cea4df291b7bb4ed0",
+    "proof/lean-toolchain": "582a63f8f9c5128067b688778c1051cf1464c3ca9d57b9325025c051c29b774a",
+    "proof/lean/Conveyor/Domain/Board.lean": "26b1febf8c21c9be2e05889975e2bf9383ad23be3a0cc7d54d965a5c9d1a3b0b",
+    "proof/lean/Conveyor/Scenarios.lean": "259c84ce5fd30de3524da6133f1849239a9d1df7f1622262d4ac0482ed8fa92a",
+    "proof/scripts/verify-lean.py": "ca3a998a0f20c2b6d22faecffe5c68f0013c0b47b75d7ac23ba6a9340c6603ba",
+    "proof/verify/slice_import.lean": "f0fd20b0d7917917de108d8bd8df21071d18ccc207643aa766d7313ad6baace5"
+  },
+  "reasons": [],
+  "schema": "conveyor.lean-verifier-record/v1",
+  "source_sha256": "f0fd20b0d7917917de108d8bd8df21071d18ccc207643aa766d7313ad6baace5",
+  "theorem": "svc_10_2_holds",
+  "valid": true
+}

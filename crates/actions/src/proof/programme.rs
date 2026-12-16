@@ -57,8 +57,11 @@ use super::render;
 /// model edit. §5.8's acceptance-route table (#2512) re-pins it over the merged main; the
 /// model is still unchanged, so this remains a spec re-pin. Re-pinned at #2650 for the owner's
 /// scope statement rescued verbatim into the document's title area; the model is unchanged,
-/// so this is a spec re-pin, not a model edit.
-pub const SPEC_V2_SHA256: &str = "127b96d475685ee01f4a0b5fd9095aa17426d6a8261abd5d4db743d628a0ded1";
+/// so this is a spec re-pin, not a model edit. Re-pinned at #2691 for the owner amendment of
+/// 2026-12-15 to §5.8 (the bound agent step's recorded scenario keys in the automatic
+/// `card_done` derivation, classified `asserted`); the model is unchanged, so this is a spec
+/// re-pin, not a model edit.
+pub const SPEC_V2_SHA256: &str = "64f767ba898415f68b3fedbf17b6bb22cf6e6aba633dface3b670bc0a9866edf";
 
 /// The slices the programme is delivered as, per `docs/SPEC_V2.md` §12.
 ///

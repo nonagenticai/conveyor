@@ -1709,27 +1709,24 @@ async fn start_scenario_agent_run(
     seeded: &support::Seeded,
     card: &str,
     binding: Uuid,
+    plan: Option<&[&str]>,
 ) -> Uuid {
-    let created = call(
-        pg,
-        seeded,
-        request(
-            seeded.user_id,
-            "runs.create",
-            json!({
-                "card_id": card,
-                "job_binding_id": binding,
-                "scenario_keys": ["p1-1"],
-                "inputs": {"brief": "close the work package"}
-            }),
-        ),
-    )
-    .await
-    .expect("create the bound run");
+    let mut input = json!({
+        "card_id": card,
+        "job_binding_id": binding,
+        "inputs": {"brief": "close the work package"}
+    });
+    if let Some(plan) = plan {
+        input["scenario_keys"] = json!(plan);
+    }
+    let created = call(pg, seeded, request(seeded.user_id, "runs.create", input))
+        .await
+        .expect("create the bound run");
     assert_eq!(created.status, 201, "{}", created.body);
+    let expected = plan.map(|keys| keys.to_vec()).unwrap_or_default();
     assert_eq!(
         output(&created.body)["scenario_keys"],
-        json!(["p1-1"]),
+        json!(expected),
         "{}",
         created.body
     );
@@ -1742,8 +1739,26 @@ async fn start_scenario_agent_run(
     Uuid::parse_str(&text(output(&created.body), "id")).expect("the run id")
 }
 
+/// The approval's derived evidence and its source marker.
+async fn approval_evidence_and_source(
+    pg: &support::Pg,
+    seeded: &support::Seeded,
+    approval: &str,
+) -> (Option<Value>, Option<String>) {
+    sqlx::query_as(
+        "SELECT meta -> 'evidence', meta ->> 'evidence_source'
+           FROM approval WHERE tenant_id = $1 AND id = $2::uuid",
+    )
+    .bind(seeded.tenant_id)
+    .bind(approval)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("the approval's derived evidence and source")
+}
+
 /// @verify=AG5.3 — a declared scenario key lands on the succeeded agent step and closes the
-/// work package.
+/// work package through the explicit-citation path.
+/// @verify=AG6.3 — the existing explicit-citation path still passes (conveyor#2691).
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn agent_step_scenario_key_closes_package() {
     let (pg, seeded) = fixture().await;
@@ -1758,7 +1773,7 @@ async fn agent_step_scenario_key_closes_package() {
     let (capability, agent) = seed_evidence_agent(&pg, &seeded).await;
     let (job, release) = seed_evidence_job(&pg, &seeded).await;
     let binding = bind_evidence_agent(&pg, &seeded, job, release, agent, capability).await;
-    let run = start_scenario_agent_run(&pg, &seeded, &card, binding).await;
+    let run = start_scenario_agent_run(&pg, &seeded, &card, binding, Some(&["p1-1"])).await;
 
     conveyor_actions::executor::execute_run(&pg.runtime, seeded.tenant, APP_KEY, run)
         .await
@@ -1838,4 +1853,199 @@ async fn agent_step_scenario_key_closes_package() {
         .expect("the agent step's declared key closes the work package");
     assert_eq!(moved.status, 200, "{}", moved.body);
     assert_eq!(output(&moved.body)["list_id"], done);
+}
+
+/// @verify=AG6.1 — a bound agent step satisfies the automatic card_done evidence path.
+///
+/// SPEC_V2 §5.8 owner amendment 2026-12-15 (conveyor#2691): the automatic derivation admits a
+/// succeeded bound `internal_agent` step's recorded scenario key and classifies the evidence
+/// `asserted`, never `executed`, so the declaration is visible to the override metric.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn agent_step_scenario_key_automatic_path() {
+    let (pg, seeded) = fixture().await;
+    let router = agent_router().await;
+    support::set_env("CONVEYOR_EXTERNAL_INFERENCE_URL", &router);
+    seed_delivery_card_type(&pg, &seeded).await;
+    let (board, active, done) = board_and_lanes(&pg, &seeded).await;
+    let (card, version) = create_card_of_type(&pg, &seeded, &board, &active, "delivery").await;
+    put_agent_spec(&pg, &seeded, &card)
+        .await
+        .expect("the work-package spec is stored");
+    let (capability, agent) = seed_evidence_agent(&pg, &seeded).await;
+    let (job, release) = seed_evidence_job(&pg, &seeded).await;
+    let binding = bind_evidence_agent(&pg, &seeded, job, release, agent, capability).await;
+    let run = start_scenario_agent_run(&pg, &seeded, &card, binding, Some(&["p1-1"])).await;
+
+    conveyor_actions::executor::execute_run(&pg.runtime, seeded.tenant, APP_KEY, run)
+        .await
+        .expect("run.execute");
+
+    let (status, step_id, keys): (String, Uuid, Vec<String>) = {
+        let mut tx = conveyor_store::begin_scoped(&pg.runtime, seeded.tenant)
+            .await
+            .expect("scope");
+        let row: (String, Uuid, Vec<String>) = sqlx::query_as(
+            "SELECT r.status, s.id, s.scenario_keys
+               FROM run r
+               JOIN run_step s ON s.tenant_id = r.tenant_id AND s.run_id = r.id
+              WHERE r.tenant_id = $1 AND r.id = $2 AND s.position = 1 AND s.attempt = 1",
+        )
+        .bind(seeded.tenant.as_uuid())
+        .bind(run)
+        .fetch_one(&mut *tx)
+        .await
+        .expect("the finished run and its step");
+        tx.commit().await.expect("commit");
+        row
+    };
+    assert_eq!(status, "succeeded", "the bound agent run succeeds");
+    assert_eq!(
+        keys,
+        vec!["p1-1".to_owned()],
+        "the bound agent step records its declared scenario key"
+    );
+
+    // No scenario_evidence citation: the automatic derivation is the only evidence source.
+    let requested = request_scenario_gate(&pg, &seeded, &card, json!([]))
+        .await
+        .expect("the automatic path admits the bound agent step's recorded key");
+    assert_eq!(requested.status, 200, "{}", requested.body);
+    let gate = text(output(&requested.body), "id");
+    let (evidence, source) = approval_evidence_and_source(&pg, &seeded, &gate).await;
+    let rows = evidence
+        .expect("the derived evidence is on the approval")
+        .as_array()
+        .cloned()
+        .expect("evidence is an array");
+    assert_eq!(rows.len(), 1, "{rows:?}");
+    assert_eq!(rows[0]["scenario"], json!("p1-1"));
+    assert_eq!(rows[0]["step_id"], json!(step_id.to_string()));
+    assert_eq!(
+        source.as_deref(),
+        Some("asserted"),
+        "a bound agent step's recorded key is asserted evidence, not executed"
+    );
+
+    // The DoD projection states the source, and the approved gate still lets the card move.
+    approve(&pg, &seeded, &gate).await;
+    let spec = get_spec(&pg, &seeded, &card).await.expect("read the spec");
+    assert_eq!(spec.status, 200, "{}", spec.body);
+    assert_eq!(
+        output(&spec.body)["evidence_source"],
+        json!("asserted"),
+        "{}",
+        spec.body
+    );
+    assert_eq!(
+        output(&spec.body)["dod"][0]["source"],
+        json!("asserted"),
+        "{}",
+        spec.body
+    );
+    let moved = move_to_done(&pg, &seeded, &card, version, &done)
+        .await
+        .expect("the approved gate lets the card move to done");
+    assert_eq!(moved.status, 200, "{}", moved.body);
+    assert_eq!(output(&moved.body)["list_id"], done);
+}
+
+/// @verify=AG6.2 — a bound agent step that records no scenario key still fails closed.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn agent_step_without_scenario_key_fails_closed() {
+    let (pg, seeded) = fixture().await;
+    let router = agent_router().await;
+    support::set_env("CONVEYOR_EXTERNAL_INFERENCE_URL", &router);
+    seed_delivery_card_type(&pg, &seeded).await;
+    let (board, active, _done) = board_and_lanes(&pg, &seeded).await;
+    let (card, _version) = create_card_of_type(&pg, &seeded, &board, &active, "delivery").await;
+    put_agent_spec(&pg, &seeded, &card)
+        .await
+        .expect("the work-package spec is stored");
+    let (capability, agent) = seed_evidence_agent(&pg, &seeded).await;
+    let (job, release) = seed_evidence_job(&pg, &seeded).await;
+    let binding = bind_evidence_agent(&pg, &seeded, job, release, agent, capability).await;
+    let run = start_scenario_agent_run(&pg, &seeded, &card, binding, None).await;
+
+    conveyor_actions::executor::execute_run(&pg.runtime, seeded.tenant, APP_KEY, run)
+        .await
+        .expect("run.execute");
+
+    let (status, keys): (String, Vec<String>) = {
+        let mut tx = conveyor_store::begin_scoped(&pg.runtime, seeded.tenant)
+            .await
+            .expect("scope");
+        let row: (String, Vec<String>) = sqlx::query_as(
+            "SELECT r.status, s.scenario_keys
+               FROM run r
+               JOIN run_step s ON s.tenant_id = r.tenant_id AND s.run_id = r.id
+              WHERE r.tenant_id = $1 AND r.id = $2 AND s.position = 1 AND s.attempt = 1",
+        )
+        .bind(seeded.tenant.as_uuid())
+        .bind(run)
+        .fetch_one(&mut *tx)
+        .await
+        .expect("the finished run and its step");
+        tx.commit().await.expect("commit");
+        row
+    };
+    assert_eq!(status, "succeeded", "the bound agent run succeeds");
+    assert!(
+        keys.is_empty(),
+        "an undeclared bound agent step records no keys: {keys:?}"
+    );
+
+    let refused = request_scenario_gate(&pg, &seeded, &card, json!([]))
+        .await
+        .expect_err("a step with no scenario key proves nothing");
+    assert_eq!(refused.status, 422, "{}", refused.detail);
+    assert_eq!(refused.code, "work_package_evidence_unmet");
+    assert!(
+        refused.detail.contains("p1-1"),
+        "the refusal names the uncovered scenario: {}",
+        refused.detail
+    );
+}
+
+/// An `agent.run` step is admitted only when its run is bound to the `internal_agent` executor;
+/// an unbound run's declaration is not the bound agent step the owner amendment admits.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn an_unbound_agent_step_does_not_prove_a_scenario() {
+    let (pg, seeded) = fixture().await;
+    seed_delivery_card_type(&pg, &seeded).await;
+    let (board, active, _done) = board_and_lanes(&pg, &seeded).await;
+    let (card, _version) = create_card_of_type(&pg, &seeded, &board, &active, "delivery").await;
+    put_agent_spec(&pg, &seeded, &card)
+        .await
+        .expect("the work-package spec is stored");
+    let created = call(
+        &pg,
+        &seeded,
+        request(
+            seeded.user_id,
+            "runs.create",
+            json!({ "card_id": card, "scenario_keys": ["p1-1"] }),
+        ),
+    )
+    .await
+    .expect("create the unbound run");
+    assert_eq!(created.status, 201, "{}", created.body);
+    let run = text(output(&created.body), "id");
+    sqlx::query("UPDATE run SET status = 'succeeded' WHERE tenant_id = $1 AND id = $2::uuid")
+        .bind(seeded.tenant_id)
+        .bind(&run)
+        .execute(&pg.super_pool)
+        .await
+        .expect("finish the unbound run");
+    let _step = record_run_step(&pg, &seeded, &run, "p1-1").await;
+
+    let refused = request_scenario_gate(&pg, &seeded, &card, json!([]))
+        .await
+        .expect_err("an unbound agent step is not a bound agent step");
+    assert_eq!(refused.status, 422, "{}", refused.detail);
+    assert_eq!(refused.code, "work_package_evidence_unmet");
+    assert!(
+        refused.detail.contains("p1-1"),
+        "the refusal names the uncovered scenario: {}",
+        refused.detail
+    );
 }
