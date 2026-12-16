@@ -222,13 +222,52 @@ async fn clone_copies_configuration_without_runs() {
     .fetch_one(&pg.super_pool)
     .await
     .expect("insert phase");
+    let board_id: Uuid = sqlx::query_scalar(
+        "SELECT id FROM board
+          WHERE tenant_id = $1 AND project_id = $2
+          ORDER BY position, id LIMIT 1",
+    )
+    .bind(seeded.tenant_id)
+    .bind(source_uuid)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("source board");
+    let intake_id: Uuid = sqlx::query_scalar(
+        "SELECT id FROM list
+          WHERE tenant_id = $1 AND board_id = $2 AND kind = 'intake'
+          ORDER BY position, id LIMIT 1",
+    )
+    .bind(seeded.tenant_id)
+    .bind(board_id)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("source intake lane");
+    let card_type_id: Uuid =
+        sqlx::query_scalar("SELECT id FROM card_type WHERE tenant_id = $1 AND code = 'feature'")
+            .bind(seeded.tenant_id)
+            .fetch_one(&pg.super_pool)
+            .await
+            .expect("feature card type");
+    let source_card_id: Uuid = sqlx::query_scalar(
+        "INSERT INTO card (tenant_id, board_id, list_id, card_type_id, name, position, created_by)
+         VALUES ($1, $2, $3, $4, 'Work package one', 1024, $5) RETURNING id",
+    )
+    .bind(seeded.tenant_id)
+    .bind(board_id)
+    .bind(intake_id)
+    .bind(card_type_id)
+    .bind(seeded.user_id)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("insert source work-package card");
     sqlx::query(
-        "INSERT INTO wbs_node (tenant_id, project_id, parent_id, position, kind, title)
-         VALUES ($1, $2, $3, 1, 'work_package', 'Work package one')",
+        "INSERT INTO wbs_node (tenant_id, project_id, parent_id, position, kind, title, card_id)
+         VALUES ($1, $2, $3, 1, 'work_package', 'Work package one', $4)",
     )
     .bind(seeded.tenant_id)
     .bind(source_uuid)
     .bind(phase_id)
+    .bind(source_card_id)
     .execute(&pg.super_pool)
     .await
     .expect("insert work package");
@@ -293,8 +332,8 @@ async fn clone_copies_configuration_without_runs() {
             .expect("cloned tranche");
     assert_eq!(cloned_tranche, Some(tranche_id));
 
-    let nodes: Vec<(String, Option<Uuid>)> = sqlx::query_as(
-        "SELECT title, parent_id FROM wbs_node
+    let nodes: Vec<(String, Option<Uuid>, Option<Uuid>)> = sqlx::query_as(
+        "SELECT title, parent_id, card_id FROM wbs_node
           WHERE tenant_id = $1 AND project_id = $2 ORDER BY position, id",
     )
     .bind(seeded.tenant_id)
@@ -309,10 +348,18 @@ async fn clone_copies_configuration_without_runs() {
     );
     assert_eq!(nodes[0].0, "Phase one");
     assert!(nodes[0].1.is_none());
+    assert!(nodes[0].2.is_none());
     assert_eq!(nodes[1].0, "Work package one");
     assert!(
         nodes[1].1.is_some(),
         "the work package keeps its phase parent"
+    );
+    let cloned_card = nodes[1]
+        .2
+        .expect("a cloned work package carries a fresh card");
+    assert_ne!(
+        cloned_card, source_card_id,
+        "the clone's work package card is new, not the source card"
     );
 
     let runs: i64 =

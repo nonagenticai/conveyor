@@ -2030,6 +2030,51 @@ async fn projects_clone(
     .await
     .map_err(|error| project_store_error(error, action))?;
     insert_board_from_template(&mut *tx, &ctx, cloned.id, None).await?;
+    let boards = store::board::list_boards_tx(&mut *tx, ctx.tenant, cloned.id)
+        .await
+        .map_err(|error| store_error(error, action))?;
+    let board = boards.first().ok_or_else(|| {
+        ActionError::new(
+            409,
+            "board-template-missing",
+            "the cloned project has no board; the board template apply wrote nothing",
+        )
+    })?;
+    let intake = store::list::list_of_kind_tx(&mut *tx, ctx.tenant, board.id, ListKind::Intake)
+        .await
+        .map_err(|error| list_error(error, action))?
+        .ok_or_else(|| {
+            ActionError::new(
+                409,
+                "board-template-missing",
+                "the cloned project's board has no intake lane; the board template must list `intake`",
+            )
+        })?;
+    let feature_type = store::board::get_card_type_by_code_tx(&mut *tx, ctx.tenant, "feature")
+        .await
+        .map_err(|error| {
+            tracing::error!(%error, "read the feature card type for the clone");
+            ActionError::internal()
+        })?
+        .filter(|card_type| card_type.is_active)
+        .ok_or_else(|| {
+            ActionError::new(
+                409,
+                "card-type-not-seeded",
+                "no active card_type row has the code \"feature\" in this tenant; run the catalogue seed (`migrate --seed`)",
+            )
+        })?;
+    store::project::copy_project_wbs_tx(
+        &mut *tx,
+        ctx.tenant,
+        source.id,
+        cloned.id,
+        intake.list.id,
+        feature_type.id,
+        Some(ctx.actor_id),
+    )
+    .await
+    .map_err(|error| project_store_error(error, action))?;
     insert_start_card_and_run(&mut *tx, &ctx, cloned.id).await?;
     let project = store::project::get_project_tx(&mut *tx, ctx.tenant, cloned.id)
         .await

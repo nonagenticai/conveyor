@@ -7,6 +7,7 @@
 //! scope first — a single-column FK does not enforce tenancy (CONTRACT §2).
 
 use conveyor_domain::{Programme, Project, TenantId, Version};
+use rust_decimal::Decimal;
 use serde_json::Value;
 use sqlx::PgConnection;
 use uuid::Uuid;
@@ -1029,20 +1030,33 @@ struct CloneWbsRow {
     risk_reduction: i32,
     job_size: i32,
     meta: Value,
+    source_card_type_id: Option<Uuid>,
 }
 
-async fn copy_project_wbs_tx(
+/// Copy a project's WBS phases and work packages into a freshly created project.
+///
+/// A `work_package` node owes a card (`wbs_node_work_package_card_required`); the clone gives
+/// each copied work package a fresh card on the cloned project's board intake lane, carrying the
+/// source card's type (or `fallback_card_type_id` when a historical source row predates the
+/// invariant), and links the new WBS node to it. The source project's cards and nodes stay
+/// untouched.
+pub async fn copy_project_wbs_tx(
     conn: &mut PgConnection,
     tenant: TenantId,
     source_id: Uuid,
     target_id: Uuid,
-) -> Result<(), sqlx::Error> {
+    target_list_id: Uuid,
+    fallback_card_type_id: Uuid,
+    created_by: Option<Uuid>,
+) -> Result<(), ProjectStoreError> {
     let nodes: Vec<CloneWbsRow> = sqlx::query_as(
-        "SELECT id, parent_id, position::float8 AS position, kind, title, body, status,
-                acceptance, business_value, time_criticality, risk_reduction, job_size, meta
-           FROM wbs_node
-          WHERE tenant_id = $1 AND project_id = $2 AND kind <> 'deliverable'
-          ORDER BY position, created_at, id",
+        "SELECT w.id, w.parent_id, w.position::float8 AS position, w.kind, w.title, w.body,
+                w.status, w.acceptance, w.business_value, w.time_criticality, w.risk_reduction,
+                w.job_size, w.meta, c.card_type_id AS source_card_type_id
+           FROM wbs_node w
+           LEFT JOIN card c ON c.tenant_id = w.tenant_id AND c.id = w.card_id
+          WHERE w.tenant_id = $1 AND w.project_id = $2 AND w.kind <> 'deliverable'
+          ORDER BY w.position, w.created_at, w.id",
     )
     .bind(tenant.as_uuid())
     .bind(source_id)
@@ -1050,12 +1064,44 @@ async fn copy_project_wbs_tx(
     .await?;
     let mut mapping = std::collections::HashMap::new();
     for node in &nodes {
+        let card_id: Option<Uuid> = if node.kind == "work_package" {
+            let card_type_id = node.source_card_type_id.unwrap_or(fallback_card_type_id);
+            let position: Decimal = sqlx::query_scalar(
+                "SELECT coalesce(max(position), 0) + 1024
+                   FROM card
+                  WHERE tenant_id = $1 AND list_id = $2",
+            )
+            .bind(tenant.as_uuid())
+            .bind(target_list_id)
+            .fetch_one(&mut *conn)
+            .await?;
+            let new_card: Uuid = sqlx::query_scalar(
+                "INSERT INTO card (tenant_id, board_id, list_id, card_type_id, name,
+                                   description, position, created_by, meta)
+                 SELECT $1, l.board_id, l.id, $3, $4, $5, $6, $7, '{}'::jsonb
+                   FROM list l
+                  WHERE l.tenant_id = $1 AND l.id = $2
+                 RETURNING id",
+            )
+            .bind(tenant.as_uuid())
+            .bind(target_list_id)
+            .bind(card_type_id)
+            .bind(&node.title)
+            .bind(&node.body)
+            .bind(position)
+            .bind(created_by)
+            .fetch_one(&mut *conn)
+            .await?;
+            Some(new_card)
+        } else {
+            None
+        };
         let new_id: Uuid = sqlx::query_scalar(
             "INSERT INTO wbs_node (tenant_id, project_id, parent_id, position, kind, title, body,
                                    status, acceptance, evidence, card_id, business_value,
                                    time_criticality, risk_reduction, job_size, meta)
-             VALUES ($1, $2, NULL, $3::float8::numeric, $4, $5, $6, $7, $8, '[]'::jsonb, NULL,
-                     $9, $10, $11, $12, $13)
+             VALUES ($1, $2, NULL, $3::float8::numeric, $4, $5, $6, $7, $8, '[]'::jsonb, $9,
+                     $10, $11, $12, $13, $14)
              RETURNING id",
         )
         .bind(tenant.as_uuid())
@@ -1066,6 +1112,7 @@ async fn copy_project_wbs_tx(
         .bind(&node.body)
         .bind(&node.status)
         .bind(&node.acceptance)
+        .bind(card_id)
         .bind(node.business_value)
         .bind(node.time_criticality)
         .bind(node.risk_reduction)
@@ -1090,7 +1137,10 @@ async fn copy_project_wbs_tx(
     Ok(())
 }
 
-/// Clone a project: copy its configuration and its WBS phases/work packages, and nothing else.
+/// Clone a project's draft row: copy its configuration metadata and nothing else.
+///
+/// The caller copies the WBS after creating the cloned project's board (a work-package node
+/// needs a card on that board), so no node is written here.
 pub async fn clone_project_tx(
     conn: &mut PgConnection,
     tenant: TenantId,
@@ -1123,7 +1173,6 @@ pub async fn clone_project_tx(
     .fetch_optional(&mut *conn)
     .await?;
     let row = row.ok_or(ProjectStoreError::NotFound)?;
-    copy_project_wbs_tx(&mut *conn, tenant, source_id, row.id).await?;
     Ok(row.into())
 }
 
