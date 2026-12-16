@@ -1,9 +1,9 @@
-//! #2345 — `speech.voices`: the canonical Kokoro catalogue as a registered read.
+//! #2775 — `speech.voices`: the Qwen3-TTS speaker catalogue as a registered read.
 //!
-//! Three properties, one per acceptance criterion: the catalogue is 54 voices with exactly one
-//! default (`af_heart`); every row's language and gender follow its two-letter id prefix across
-//! nine language groups; and an input carrying a member the action did not declare is refused as
-//! invalid, not run.
+//! Three properties, one per acceptance criterion: the catalogue is the nine CustomVoice
+//! speakers the live TTS host accepts with exactly one default (`aiden`); every row carries
+//! its documented language and gender; and an input carrying a member the action did not
+//! declare is refused as invalid, not run.
 //!
 //! `cargo test -p conveyor-actions --test speech_voices`.
 
@@ -12,20 +12,24 @@ use conveyor_actions::registry;
 use conveyor_produce::speech;
 use serde_json::json;
 
-/// VOICES.1 — the catalogue is returned with one default.
-/// @verify=VOICES.1
+/// QVOICES.1 — the catalogue is the nine served speakers with one default.
+/// @verify=QVOICES.1
 #[test]
 fn voices_one_default() {
     let catalogue = speech::catalogue();
-    assert_eq!(catalogue.len(), 54, "the live kokoro set is 54 voices");
+    assert_eq!(
+        catalogue.len(),
+        9,
+        "the live Qwen3-TTS CustomVoice set is nine speakers"
+    );
 
     let defaults = catalogue
         .iter()
         .filter(|row| row.default)
         .map(|row| row.id.as_str())
         .collect::<Vec<_>>();
-    assert_eq!(defaults, vec!["af_heart"], "exactly one default, af_heart");
-    assert_eq!(speech::DEFAULT_VOICE, "af_heart");
+    assert_eq!(defaults, vec!["aiden"], "exactly one default, aiden");
+    assert_eq!(speech::DEFAULT_VOICE, "aiden");
 
     // The source constant is sorted and unique; the served rows keep that order.
     let ids = catalogue
@@ -37,7 +41,7 @@ fn voices_one_default() {
     assert_eq!(ids, sorted, "the catalogue is in id order");
     let mut unique = ids.clone();
     unique.dedup();
-    assert_eq!(unique.len(), 54, "no duplicate ids");
+    assert_eq!(unique.len(), 9, "no duplicate ids");
 
     // The action is registered, as an internal read a member may call.
     let spec = registry()
@@ -48,31 +52,22 @@ fn voices_one_default() {
     assert!(spec.idempotent, "a constant read is idempotent");
 }
 
-/// VOICES.2 — every voice carries its language and gender.
-/// @verify=VOICES.2
+/// QVOICES.2 — every row carries its documented language and gender.
+/// @verify=QVOICES.2
 #[test]
 fn voices_language_gender() {
     let catalogue = speech::catalogue();
 
-    // One row per prefix pins the display name rule and the full prefix map.
     let expected = [
-        ("af_bella", "Bella", "American English", "F"),
-        ("am_santa", "Santa", "American English", "M"),
-        ("bf_emma", "Emma", "British English", "F"),
-        ("bm_george", "George", "British English", "M"),
-        ("ef_dora", "Dora", "Spanish", "F"),
-        ("em_alex", "Alex", "Spanish", "M"),
-        ("ff_siwis", "Siwis", "French", "F"),
-        ("hf_alpha", "Alpha", "Hindi", "F"),
-        ("hm_psi", "Psi", "Hindi", "M"),
-        ("if_sara", "Sara", "Italian", "F"),
-        ("im_nicola", "Nicola", "Italian", "M"),
-        ("jf_gongitsune", "Gongitsune", "Japanese", "F"),
-        ("jm_kumo", "Kumo", "Japanese", "M"),
-        ("pf_dora", "Dora", "Portuguese", "F"),
-        ("pm_santa", "Santa", "Portuguese", "M"),
-        ("zf_xiaobei", "Xiaobei", "Mandarin Chinese", "F"),
-        ("zm_yunyang", "Yunyang", "Mandarin Chinese", "M"),
+        ("aiden", "Aiden", "English", "M"),
+        ("dylan", "Dylan", "Beijing dialect", "M"),
+        ("eric", "Eric", "Sichuan dialect", "M"),
+        ("ono_anna", "Ono Anna", "Japanese", "F"),
+        ("ryan", "Ryan", "English", "M"),
+        ("serena", "Serena", "Mandarin Chinese", "F"),
+        ("sohee", "Sohee", "Korean", "F"),
+        ("uncle_fu", "Uncle Fu", "Mandarin Chinese", "M"),
+        ("vivian", "Vivian", "Mandarin Chinese", "F"),
     ];
     for (id, name, language, gender) in expected {
         let row = catalogue
@@ -93,22 +88,19 @@ fn voices_language_gender() {
     assert_eq!(
         languages,
         [
-            "American English",
-            "British English",
-            "French",
-            "Hindi",
-            "Italian",
+            "Beijing dialect",
+            "English",
             "Japanese",
+            "Korean",
             "Mandarin Chinese",
-            "Portuguese",
-            "Spanish",
+            "Sichuan dialect",
         ],
-        "nine language groups, each derived from the id prefix"
+        "the speakers' explicit language groups"
     );
 }
 
-/// VOICES.3 — the action refuses input it did not declare.
-/// @verify=VOICES.3
+/// QVOICES.3 — the action refuses input it did not declare.
+/// @verify=QVOICES.3
 #[test]
 fn voices_rejects_unknown() {
     let empty = serde_json::from_value::<VoicesIn>(json!({}));

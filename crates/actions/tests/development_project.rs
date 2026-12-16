@@ -97,10 +97,9 @@ async fn close_with_github(
     if let Some((run_id, head)) = support::ci_evidence(pg, tenant, development_project_id).await {
         github.add_run(&run_id, "success", &head);
     }
-    // #1764: the close also resolves the deployed digest against the registry and re-observes
-    // the live check. The fixture's sources serve the recorded digest, so this test's subject
-    // (the other closure rules) is unchanged.
-    let _receipt = support::seed_receipt_sources(pg, tenant, development_project_id).await;
+    // #2310 Design A: the close re-observes the public digest route. The fixture's probe serves
+    // the recorded digest, so this test's subject (the other closure rules) is unchanged.
+    let _probe = support::seed_live_check_probe(pg, tenant, development_project_id).await;
     let outcome = conveyor_actions::invoke_with_build(
         &pg.runtime,
         registry(),
@@ -394,6 +393,7 @@ async fn deployed(
         json!({
             "health_status": 200,
             "serving_digest": digest,
+            "check_url": "https://conveyor.invalid/health",
             "acceptance_command": "curl -fsS \"$CONVEYOR_BASE_URL/health\"",
             "acceptance_exit": 0,
         }),
@@ -548,6 +548,7 @@ async fn a_development_project_records_every_step_from_lane_to_live_verify() {
         json!({
             "health_status": 200,
             "serving_digest": digest,
+            "check_url": "https://conveyor.invalid/health",
             "acceptance_command": "curl -fsS \"$CONVEYOR_BASE_URL/health\" && cargo test -p conveyor-actions --test development_project",
             "acceptance_exit": 0,
         }),

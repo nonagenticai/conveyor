@@ -66,6 +66,18 @@ git push origin HEAD:issue/<n>-<slug>
 gh pr merge <n> --auto
 ```
 
+## Batched queue entries and red attribution
+
+The merge queue groups entries (`min_entries_to_merge` in ruleset 27178695). The queue ref
+`gh-readonly-queue/<base>/pr-<n>-<sha>` names only the **last** PR of the group and `<sha>` is the
+group's base commit — never assume the named PR is the culprit. `scripts/ci/queue_alarm.py`
+resolves all entries from the merge-group squash chain (`compare(base...head)`; each squash subject
+ends `(#<pr>)`), comments a blame table on every entry, and applies `queue-red` only when exactly
+one PR's diff touches the failing package and its current head carries the queued blob shas. An
+ambiguous or unresolvable group gets comments and no label. `scripts/ci/queue_heal.py --run`
+pushes only when exactly one entry is implicated and verified; otherwise it refuses and keeps
+`queue-red` for a session. A skipped `image`/`service-image` context on `merge_group` is by design.
+
 ## `UNMERGEABLE` queue entries
 
 A queue entry is built on a queue commit for one head. A new head leaves the old entry
