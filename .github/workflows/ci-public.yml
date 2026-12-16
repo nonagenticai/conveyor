@@ -2203,6 +2203,7 @@ jobs:
           # job on. The conditional append is an `if`, not `[ -n ] && …`, because the `&&` form
           # returns 1 when the test fails and `set -e` would abort a green build.
           args=(--file Dockerfile
+                --build-arg "BASE_IMAGE=mirror.gcr.io/library/debian:12-slim@sha256:734a72b3d6142a71993b4bc580ca01d8ca687f77a2c422d96a961d3376b179bc"
                 --build-arg "GIT_SHA=$GITHUB_SHA"
                 --build-arg "BUILD_TIME=$(date -u +%Y-%m-%dT%H:%M:%SZ)"
                 --tag "$IMG"
@@ -2281,6 +2282,7 @@ jobs:
         run: |
           set -euo pipefail
           docker build --file docker/Dockerfile.service \
+            --build-arg BASE_IMAGE=mirror.gcr.io/library/debian:12-slim@sha256:734a72b3d6142a71993b4bc580ca01d8ca687f77a2c422d96a961d3376b179bc \
             --build-arg PACKAGE=conveyor-platform \
             --build-arg BIN=conveyor-health \
             --tag "$IMG" .
@@ -2390,6 +2392,7 @@ jobs:
         run: |
           set -euo pipefail
           docker build --file docker/Dockerfile.service \
+            --build-arg BASE_IMAGE=mirror.gcr.io/library/debian:12-slim@sha256:734a72b3d6142a71993b4bc580ca01d8ca687f77a2c422d96a961d3376b179bc \
             --build-arg PACKAGE="$PKG" \
             --build-arg BIN="$BIN" \
             --build-arg TOOLS="$TOOLS" \
