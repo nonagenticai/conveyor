@@ -1,10 +1,7 @@
 #!/usr/bin/env bash
 # classify_paths_contract.sh — local acceptance for #2832: the classifier's path decoding,
 # fail-safe and determinism contract, exercised before a PR pays a full CI run.
-#
-# @verify=CLASSPATHS.1
-# @verify=CLASSPATHS.2
-# @verify=CLASSPATHS.3
+# The scenario tags live in test_classify_paths.py so each @verify id binds exactly one file.
 set -euo pipefail
 ROOT="$(git rev-parse --show-toplevel)"
 cd "$ROOT"
