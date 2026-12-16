@@ -118,7 +118,7 @@ fn audiobook_chapters_cast_and_qa_reach_their_phases() {
     // The narration and compile phases still read the caller's whole phase input.
     for id in ["narration", "compile"] {
         assert_eq!(
-            node.input_template,
+            node(&definition, id).input_template,
             Some(phase_input_template(&blueprint, id)),
             "the `{id}` phase carries its committed params as its template"
         );
