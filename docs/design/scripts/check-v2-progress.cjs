@@ -30,6 +30,8 @@ const readJson = (name) => JSON.parse(fs.readFileSync(path.join(dataDir, name), 
 const programme = readJson("programme.json");
 const mspData = readJson("msp.json");
 const artefacts = readJson("artefacts.json");
+const coverage = readJson("coverage.json");
+const seedTotal = coverage.summary.projects.total;
 const p0 = programme.projects.find((p) => p.key === "P0");
 const p0Docs = artefacts.documents.filter((doc) => doc.project_id === p0.id);
 
@@ -361,7 +363,7 @@ const OUTPUT_LINK = /^docs\/output-[A-Za-z0-9_-]+\.html$/;
     check(progressText.includes("Programme status"), "the Progress tab renders its status panel");
     for (const token of [
       "58 live",
-      "70 seed",
+      `${seedTotal} seed`,
       "17 tranches",
       "15 closed",
       "1 authorised",
@@ -580,7 +582,7 @@ const OUTPUT_LINK = /^docs\/output-[A-Za-z0-9_-]+\.html$/;
     check(!signedText.includes("[object Object]"), "signed-in Progress renders no [object Object]");
     for (const token of [
       "58 live",
-      "70 seed",
+      `${seedTotal} seed`,
       "17 tranches",
       "review_missing",
       "2,164",
