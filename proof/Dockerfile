@@ -1,4 +1,4 @@
-# syntax=docker/dockerfile:1
+# syntax=mirror.gcr.io/docker/dockerfile:1
 #
 # conveyor-proof: one reproducible toolchain pin for Rust -> Lean extraction.
 #
@@ -16,7 +16,9 @@
 # Build from the repo root:
 #   docker build -t conveyor-proof:local -f proof/Dockerfile .
 
-FROM ubuntu:24.04
+# Ubuntu base through mirror.gcr.io (#2449), pinned to the same ubuntu:24.04 index digest as
+# Docker Hub's, so a runner-pool Docker Hub quota failure cannot red the build at `FROM`.
+FROM mirror.gcr.io/library/ubuntu:24.04@sha256:b70dd3c4c01054b2d52f59986b17a9b070612a0a8eee1bc8a8dde885bd120e18
 
 ARG DEBIAN_FRONTEND=noninteractive
 ARG AENEAS_COMMIT=b89ab1eb38812ae8d668fae9974bbb92ca3eb37f
@@ -37,7 +39,13 @@ ENV DEBIAN_FRONTEND=noninteractive \
 ENV PATH=${CARGO_HOME}/bin:$PATH
 
 # System packages: C/C++ toolchain, git/curl, OCaml build deps, Lean libgmp.
-RUN apt-get update \
+# The archive mirror occasionally serves a half-synced index ("File has unexpected size ...
+# Mirror sync in progress?"); retry the index fetch boundedly before installing.
+RUN for attempt in 1 2 3 4 5; do \
+      apt-get update && break; \
+      [ "$attempt" = 5 ] && exit 1; \
+      sleep $((attempt * 5)); \
+    done \
  && apt-get install -y --no-install-recommends \
       build-essential ca-certificates curl git unzip xz-utils bzip2 \
       pkg-config m4 file python3 rsync \
