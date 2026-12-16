@@ -25,7 +25,7 @@ pattern = "no approval row is written"
 kind = "clause"
 name = "row_count"
 [step.emit.args]
-entity = "approval"
+entity = "approval_decision"
 count = 0
 
 [[step]]
