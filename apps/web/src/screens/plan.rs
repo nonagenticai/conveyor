@@ -18,8 +18,7 @@ use crate::screens::v2_data::{int, read_rows, rows, text};
 use crate::screens::work_package::WorkPackagePanel;
 use crate::state::AppCtx;
 
-/// The plan tabs: `tab=` is the URL facet and an unknown value opens `wbs`. The `contribute`
-/// tab renders the public-register Contribute view (#2668); the other six render the workspace.
+/// The six plan tabs: `tab=` is the URL facet and an unknown value opens `wbs`.
 const PLAN_TABS: [(&str, &str); 7] = [
     ("wbs", "WBS"),
     ("baselines", "Baselines"),
@@ -173,6 +172,7 @@ pub fn PlanScreen() -> impl IntoView {
     });
     let retry = Callback::new(move |_| data.refetch());
     let detail_retry = Callback::new(move |_| detail.refetch());
+
     view! {
         <section class="screen" aria-labelledby="plan-title">
             <header class="screen-head">
@@ -182,38 +182,42 @@ pub fn PlanScreen() -> impl IntoView {
                 </div>
                 <button class="btn" on:click=move |_| data.refetch()>"Refresh"</button>
             </header>
-            {move || match data.get() {
-                None => view! { <p class="muted">"Loading…"</p> }.into_any(),
-                Some(Err(error)) => view! { <ErrorPanel error=error on_retry=retry/> }.into_any(),
-                Some(Ok(data)) => view! { <PlanBody data=data selected=selected/> }.into_any(),
-            }}
             <PlanTabs tab=tab/>
             {move || if tab.get() == "contribute" {
                 view! { <crate::screens::pack::ContributeTab/> }.into_any()
-            } else if tab.get() == "cadence" {
-                view! { <PlanCadenceTab/> }.into_any()
             } else {
-                match detail.get() {
-                    None => view! { <p class="muted">"Choose a project to load its plan."</p> }.into_any(),
-                    Some(Err(error)) => view! { <ErrorPanel error=error on_retry=detail_retry/> }.into_any(),
-                    Some(Ok(detail)) => view! {
-                        <PlanDetailBody
-                            detail=detail
-                            project_id=selected.get().unwrap_or_default()
-                            refresh=detail_retry
-                            spec_card=spec_card
-                            tab=tab
+                view! {
+                    {move || match data.get() {
+                        None => view! { <p class="muted">"Loading…"</p> }.into_any(),
+                        Some(Err(error)) => view! { <ErrorPanel error=error on_retry=retry/> }.into_any(),
+                        Some(Ok(data)) => view! { <PlanBody data=data selected=selected/> }.into_any(),
+                    }}
+                    {move || if tab.get() == "cadence" {
+                        view! { <PlanCadenceTab/> }.into_any()
+                    } else {
+                        match detail.get() {
+                            None => view! { <p class="muted">"Choose a project to load its plan."</p> }.into_any(),
+                            Some(Err(error)) => view! { <ErrorPanel error=error on_retry=detail_retry/> }.into_any(),
+                            Some(Ok(detail)) => view! {
+                                <PlanDetailBody
+                                    detail=detail
+                                    project_id=selected.get().unwrap_or_default()
+                                    refresh=detail_retry
+                                    spec_card=spec_card
+                                    tab=tab
+                                />
+                            }.into_any(),
+                        }
+                    }}
+                    {move || spec_card.get().map(|card_id| view! {
+                        <WorkPackagePanel
+                            card_id=card_id
+                            applicable=package_applicable
+                            initial=None
                         />
-                    }.into_any(),
-                }
+                    })}
+                }.into_any()
             }}
-            {move || spec_card.get().map(|card_id| view! {
-                <WorkPackagePanel
-                    card_id=card_id
-                    applicable=package_applicable
-                    initial=None
-                />
-            })}
         </section>
     }
 }
