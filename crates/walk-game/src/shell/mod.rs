@@ -16,6 +16,8 @@ pub mod lab;
 pub(crate) mod lift_panel;
 pub(crate) mod map;
 pub mod palette;
+mod radar;
+mod settings;
 
 use bevy::input::ButtonState;
 use bevy::input::keyboard::KeyboardInput;
@@ -61,7 +63,14 @@ impl Plugin for ShellPlugin {
             .add_systems(Startup, palette::build_entries)
             .add_systems(
                 Update,
-                (hud::sync, hud::sync_prompt, hud::sync_clock, shortcuts),
+                (
+                    hud::sync,
+                    hud::sync_prompt,
+                    hud::sync_clock,
+                    settings::sync,
+                    settings::repaint,
+                    shortcuts,
+                ),
             )
             .add_systems(
                 Update,
@@ -73,6 +82,7 @@ impl Plugin for ShellPlugin {
                 Update,
                 (
                     hud::sync_inbox_count,
+                    radar::sync,
                     lift_panel::sync,
                     map::sync,
                     andon::sync,
@@ -164,6 +174,9 @@ fn shortcuts(
                 KeyCode::KeyM => map_state.requested = true,
                 _ => {}
             }
+        }
+        if !capture.typing && !command && event.key_code == KeyCode::KeyH {
+            settings::toggle(&mut commands, &theme.tokens, &mut stack);
         }
         if !in_field && event.key_code == KeyCode::F3 {
             if stack.is_open("directory") {

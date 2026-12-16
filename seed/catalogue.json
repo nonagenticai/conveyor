@@ -2054,6 +2054,7 @@
       }
     }
   ],
+  "capabilities_note": "The 17 kind='capability' rows moved to seed/capability.json (S15, 2026-11-09); this document carries no capability vocabulary.",
   "entries": [
     {
       "kind": "project_type",
@@ -5382,6 +5383,7 @@
           "segment_select",
           "cut_plan",
           "graphics_design",
+          "narrate",
           "render"
         ],
         "card_types": [],
@@ -5400,8 +5402,11 @@
           "capture",
           "inspect",
           "analyse",
+          "app_review_script",
+          "app_review_record",
           "report",
-          "store"
+          "store",
+          "growth_bundle"
         ],
         "card_types": [],
         "matrix": {}
@@ -5457,6 +5462,7 @@
           "outline",
           "per_lesson_compilation",
           "stitch",
+          "growth_bundle",
           "thumbnail"
         ],
         "card_types": [],
@@ -5508,6 +5514,7 @@
           "narration",
           "slides",
           "render",
+          "growth_bundle",
           "publish"
         ],
         "card_types": [],
@@ -5552,7 +5559,8 @@
           "analyse",
           "score",
           "report",
-          "store"
+          "store",
+          "growth_bundle"
         ],
         "card_types": [],
         "matrix": {}
@@ -5610,6 +5618,7 @@
           "promo_analyze",
           "brief",
           "script",
+          "promo_narrate",
           "promo_image_prompts",
           "promo_visual_director",
           "promo_footage_direction",
@@ -5617,6 +5626,7 @@
           "promo_motion_brief",
           "source_ingest",
           "asset_search",
+          "growth_bundle",
           "slides",
           "render"
         ],
@@ -5709,6 +5719,7 @@
           "narrate",
           "record",
           "compile",
+          "growth_bundle",
           "deliver"
         ],
         "card_types": [],
@@ -5736,6 +5747,7 @@
           "narration",
           "slides",
           "render",
+          "growth_bundle",
           "publish"
         ],
         "card_types": [],
@@ -5744,6 +5756,5 @@
       "sort": 26,
       "is_active": true
     }
-  ],
-  "capabilities_note": "The 17 kind='capability' rows moved to seed/capability.json (S15, 2026-11-09); this document carries no capability vocabulary."
+  ]
 }

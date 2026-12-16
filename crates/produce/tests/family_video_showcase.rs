@@ -19,7 +19,9 @@ mod family_support;
 
 use conveyor_produce::define;
 use conveyor_workflow::definition::{Definition, Node, NodeKindTag};
-use family_support::{assert_publishable, compile, inputs_for, load_blueprint, phase_params};
+use family_support::{
+    assert_publishable, compile, inputs_for, load_blueprint, phase_input_template, phase_params,
+};
 use serde_json::json;
 
 /// conveyor#2118 VID.P7.1: an authored package and a generated variant both compile.
@@ -45,7 +47,7 @@ fn showcase_authored_and_generated_modes_both_compile() {
     assert_publishable(&generated);
 
     // Both variants run the same declared demo_video refactor: the script/direction procedure
-    // phases, brief, screen capture, narration, slides, render and publish.
+    // phases, brief, screen capture, narration, slides, render, the growth bundle and publish.
     let stages = [
         ("brief", Some("produce.brief")),
         ("demo_video_gen", Some("media.run_gherkin")),
@@ -59,6 +61,7 @@ fn showcase_authored_and_generated_modes_both_compile() {
         ("narration", Some("produce.speech")),
         ("slides", Some("decks.render")),
         ("render", Some("media.compile_video")),
+        ("growth_bundle", Some("documents.compose")),
         ("publish", Some("youtube.upload")),
     ];
     assert_eq!(
@@ -141,8 +144,8 @@ fn showcase_two_voice_dialogue_reaches_the_narration_phase() {
     );
     assert_eq!(
         narration.input_template,
-        Some(json!("{{ run.inputs.phases.narration }}")),
-        "the narration phase reads the caller's whole phase input"
+        Some(phase_input_template(&blueprint, "narration")),
+        "the narration phase carries its authored speech params as the node template"
     );
 
     let render = node(&definition, "render");
@@ -151,11 +154,17 @@ fn showcase_two_voice_dialogue_reaches_the_narration_phase() {
         Some("media.compile_video"),
         "the render stage binds the video compiler"
     );
-    assert_eq!(
-        render.input_template,
-        Some(json!("{{ run.inputs.phases.render }}")),
-        "the render phase compiles the caller's whole phase input"
-    );
+    let render_params = render
+        .input_template
+        .as_ref()
+        .expect("the render phase carries its committed params");
+    for key in ["shots", "cadence", "width", "height", "name"] {
+        assert_eq!(
+            render_params[key],
+            json!(format!("{{{{ run.inputs.phases.render.{key} }}}}")),
+            "the render phase reads the caller's {key}"
+        );
+    }
 
     // Each speaker's line is narrated by its assigned voice exactly when both voices sit in the
     // narration phase params: the engine resolves the template to the caller's phase input.
@@ -240,11 +249,17 @@ fn showcase_authored_inputs_reach_the_declared_phase_params() {
 
     let render = node(&definition, "render");
     assert_eq!(render.action.as_deref(), Some("media.compile_video"));
-    assert_eq!(
-        render.input_template,
-        Some(json!("{{ run.inputs.phases.render }}")),
-        "the render phase reads the caller's whole phase input"
-    );
+    let render_params = render
+        .input_template
+        .as_ref()
+        .expect("the render phase carries its committed params");
+    for key in ["shots", "cadence", "width", "height", "name"] {
+        assert_eq!(
+            render_params[key],
+            json!(format!("{{{{ run.inputs.phases.render.{key} }}}}")),
+            "the render phase reads the caller's {key}"
+        );
+    }
 
     // The engine resolves each template against the caller's phase input, so the authored spine
     // and tokens reach the phase params exactly when they sit at these paths.

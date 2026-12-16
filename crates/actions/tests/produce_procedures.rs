@@ -1,6 +1,6 @@
 //! #2114 — the produce stages run as database-resident procedures.
 //!
-//! The M1 produce and app-review stage rows (`seed/content-stages.json`, FAB.P2.1) gain their
+//! The M1 produce family and the folded flow stage rows (`seed/content-stages.json`, FAB.P2.1) gain their
 //! executable binding in `seed/content-produce-procedures.json`: each row's steps call the
 //! registered action its conversion target names, and four composed procedures exercise them
 //! through the one run engine (`processes.*` + `process_runs.start` + the `process.step`
@@ -34,7 +34,7 @@ fn text(value: &Value, field: &str) -> String {
         .to_owned()
 }
 
-/// The committed executable binding for the 43 produce-family, app-review and #2477 stage rows.
+/// The committed executable binding for the 116 produce-family and folded flow stage rows.
 fn content() -> Value {
     let root = env!("CARGO_MANIFEST_DIR");
     let path = format!("{root}/../../seed/content-produce-procedures.json");
@@ -789,6 +789,14 @@ async fn the_narrative_row_calls_produce_speech() {
             json!({
                 "brief": "a narration brief for the run",
                 "target_duration_ms": 3000,
+                "voice": "af_heart",
+                "speed": 1.0,
+                "voice_acting": "warm, measured",
+                "lexicon": [],
+                "pacing": "measured",
+                "tone": "warm",
+                "language": "en",
+                "opt_in": true,
                 // produce.speech is an external model-host call: the engine refuses a spend
                 // action before it runs unless the run declares its cost budget.
                 "limits": {"cost_budget_usd": 5.0},
@@ -839,12 +847,14 @@ async fn every_production_family_reaches_an_authoring_procedure() {
     let names = conveyor_actions::registry().names();
     let served: std::collections::BTreeSet<&str> = names.iter().copied().collect();
 
-    // All 43 stage rows exist once and name a registered action, and each has executable steps.
+    // All 116 stage rows exist once and name a registered action, and each has executable steps.
+    // The original M1 produce family is 24 rows; the folded units add #2481's seven, #2478's 28,
+    // #2479's nine, #2483's one, #2482's eighteen, #2480's eleven and #2477's eighteen rows.
     let stages = document["stages"].as_array().expect("stages");
     assert_eq!(
         stages.len(),
-        43,
-        "the M1 produce family plus the app-review and #2477 stage rows is 43 rows"
+        116,
+        "the M1 produce family plus the #2481, #2478, #2479, #2483, #2482, #2480 and #2477 stage rows is 116 rows"
     );
     let mut ids = std::collections::BTreeSet::new();
     for stage in stages {
@@ -919,7 +929,7 @@ async fn every_production_family_reaches_an_authoring_procedure() {
         }
     }
 
-    // Every one of the 43 rows is storable as a published process through the existing API: the
+    // Every one of the 116 rows is storable as a published process through the existing API: the
     // content is the seed, the database rows are what the run engine executes.
     let fixture = Fixture::new().await;
     for stage in stages {
@@ -940,7 +950,7 @@ async fn every_production_family_reaches_an_authoring_procedure() {
     .await
     .expect("the published procedure count");
     assert_eq!(
-        published, 43,
+        published, 116,
         "every stage row is one published database-resident procedure"
     );
 }

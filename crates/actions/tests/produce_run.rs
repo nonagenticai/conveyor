@@ -108,12 +108,13 @@ async fn card(running: &support::Running, project_id: &str, name: &str) -> Strin
     id_of(output(&created), "id")
 }
 
-/// The `course` blueprint's four phases, each with an (empty) caller input.
+/// The `course` blueprint's five phases, each with an (empty) caller input.
 fn course_phases() -> Value {
     json!({
         "outline": {},
         "per_lesson_compilation": {},
         "stitch": {},
+        "growth_bundle": {},
         "thumbnail": {},
     })
 }
@@ -169,7 +170,13 @@ async fn a_blueprint_starts_a_run_whose_steps_follow_the_blueprint() {
         .collect();
     assert_eq!(
         ids,
-        ["outline", "per_lesson_compilation", "stitch", "thumbnail"]
+        [
+            "outline",
+            "per_lesson_compilation",
+            "stitch",
+            "growth_bundle",
+            "thumbnail"
+        ]
     );
     assert_eq!(
         definition["nodes"][0]["action"], "produce.script",
@@ -180,7 +187,7 @@ async fn a_blueprint_starts_a_run_whose_steps_follow_the_blueprint() {
         "{{ run.inputs.phases.outline.lessons }}",
         "the outline phase's authored params carry the caller's syllabus as a run input"
     );
-    assert_eq!(definition["edges"].as_array().expect("edges").len(), 3);
+    assert_eq!(definition["edges"].as_array().expect("edges").len(), 4);
 
     // The run row names that workflow and exactly one tick was enqueued for it. Counting the job
     // row (not its status) is race-free: the executor may already have claimed it.
@@ -263,7 +270,13 @@ async fn a_draft_at_the_key_is_published_as_the_next_version() {
         .collect();
     assert_eq!(
         ids,
-        ["outline", "per_lesson_compilation", "stitch", "thumbnail"]
+        [
+            "outline",
+            "per_lesson_compilation",
+            "stitch",
+            "growth_bundle",
+            "thumbnail"
+        ]
     );
 
     let rows: Vec<(i64, String)> = sqlx::query_as(

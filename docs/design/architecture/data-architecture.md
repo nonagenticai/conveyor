@@ -19,11 +19,17 @@ Sources: `docs/SPEC_V2.md` §8.1 (the artefact standard's Phase C data set), the
 plan's artefact standard, and the migrations themselves — every table fact in this document is
 derived by replaying those files, never typed from memory.
 
-The catalogue is `docs/design/architecture/data-entities.json`: one entry per current table carrying
-its bounded `context`, its `created_in` migration, its `tenancy` state, its `lifecycle` note, whether
-it is a `core` entity, and its foreign-key `relationships`. `scripts/check-data-architecture.py`
-derives the physical half (the table set, the RLS state, the foreign keys) from the migrations and
-refuses any disagreement; the authored half is what the SQL cannot say.
+The catalogue is `docs/design/architecture/data-entities.json` (`data-entities/v2`): one entry per
+current table carrying its bounded `context`, its `created_in` migration, its `tenancy` state, its
+declared `lifecycle_class`, its authored `definition`, `glossary_term`, `owner`, `classification`
+and `retention_class`, whether it is a `core` entity, its foreign-key `relationships`, and every
+derived column (type, nullability, default, constraints) with the same authored metadata and its
+`glossary_term`. The top-level `glossary` holds one definition per term (term, definition, owner and
+steward) and `external_stores` is the inventory outside the record DB (§11).
+`scripts/check-data-architecture.py` derives the physical half (the table and column set, the RLS
+state, the constraints, the foreign keys) from the migrations and refuses any disagreement, an
+undescribed table or column, a duplicate glossary term, a lifecycle class that contradicts the
+columns, or an uncatalogued store; the authored half is what the SQL cannot say.
 
 ## 1.1 The data family's owner
 
@@ -49,10 +55,12 @@ form is **derived** from that catalogue and is not authored independently; the o
 - **P4 — The outbox is the only fan-out source.** `event` is the transactional outbox: a state
   change and its event commit together, and every consumer reads the outbox rather than another
   domain's tables.
-- **P5 — Append-only facts are told apart from mutable aggregates.** The catalogue's `lifecycle`
-  column records which shape a table has, derived from its columns: `deleted_at` is a soft delete,
-  `updated_at` is an in-place mutable aggregate, `created_at` alone is append-only, and a table with
-  none of them is mutable without history.
+- **P5 — Append-only facts are told apart from mutable aggregates.** The catalogue declares each
+  table's `lifecycle_class` (`append-only`, `mutable`, `soft-delete`, `configuration`) and
+  `scripts/check-data-architecture.py --check` verifies it against the derived columns: an
+  append-only table may not carry `updated_at` or `deleted_at` without an authored exception and
+  reason (the grant-enforced ledgers carry one), a soft-delete table must carry `deleted_at`, and a
+  mutable or configuration table may not carry `deleted_at`.
 - **P6 — Generated artefacts are never hand-edited.** The physical catalogue section of this
   document and `diagrams/er-canonical.mmd` are written by `--write`; a hand edit fails `--check`.
   The same rule applies to the published design snapshot, which only the publisher writes.
@@ -208,20 +216,24 @@ in either direction.
 
 ## 6. Lifecycle, retention and deletion
 
-The catalogue's `lifecycle` column is the per-table truth, derived from the columns:
+Every table carries a declared `lifecycle_class` with a closed vocabulary; `--check` refuses a
+declaration that contradicts its columns:
 
-| Shape | Derived from | Consequence |
+| Lifecycle class | Column rule the check verifies | Consequence |
 |---|---|---|
-| Soft delete | `deleted_at` | The row remains; readers filter it out |
-| Mutable aggregate | `updated_at` | In-place update with `version` and `If-Match` |
-| Append-only fact | `created_at` only | Never updated in place; history is the rows |
-| Mutable, no history | neither | A configuration or join row |
+| `soft-delete` | must carry `deleted_at` | The row remains; readers filter it out |
+| `mutable` | must not carry `deleted_at` | In-place update with `version` and `If-Match` |
+| `append-only` | must not carry `updated_at` or `deleted_at` unless a column has an authored exception with a reason and evidence | Never updated in place; history is the rows |
+| `configuration` | must not carry `deleted_at` | Reference or vocabulary data |
 
-Retention follows the record's purpose: `revision` is the single history table for governed assets,
+The grant-enforced append-only ledgers (`event`, `audit_event`, `action_invocation`) carry an
+authored exception for their envelope `updated_at`, because `scripts/grants-runtime.sql` revokes
+UPDATE on them (only `event`'s relay cursor columns are granted column-level UPDATE). Retention is
+recorded per table and column as a `retention_class` (`permanent`, `tenant-lifetime`, `operational`,
+`snapshot-window`, `external-policy`); `revision` is the single history table for governed assets
 and a job prunes model revisions to the last 50; `card_ledger`, `tool_call`, `audit_event` and
-`event` are the append-only evidence trail and are retained; `message` is written once per send and
-never edited. A table that needs a different retention is a catalogue `lifecycle`/`notes` change and
-a migration, not a query-time convention.
+`message` are retained as the evidence trail. A table that needs a different lifecycle or retention
+is a catalogue change and a migration, not a query-time convention.
 
 ## 7. Invariants the schema holds
 
@@ -261,291 +273,296 @@ diagram changes only when the catalogue's core set or the migrations' foreign ke
 
 <!-- BEGIN GENERATED: physical-catalogue (scripts/check-data-architecture.py --write) -->
 
-256 tables in 13 bounded contexts; 28 core entities.
+256 tables in 13 bounded contexts; 3121 columns; 28 core entities.
 
-| Table | Context | Tenancy | Lifecycle | Created in |
-|---|---|---|---|---|
-| `adm_profile` | architecture | force | mutable (updated in place) | `0054_architecture.sql` |
-| `architecture_artifact` | architecture | force | mutable (updated in place) | `0054_architecture.sql` |
-| `architecture_artifact_entry` | architecture | force | mutable (updated in place) | `0054_architecture.sql` |
-| `architecture_artifact_link` | architecture | force | mutable (updated in place) | `0054_architecture.sql` |
-| `architecture_compliance_review` | architecture | force | mutable (updated in place) | `0054_architecture.sql` |
-| `architecture_contract` | architecture | force | mutable (updated in place) | `0054_architecture.sql` |
-| `architecture_iteration` | architecture | force | mutable (updated in place) | `0141_project_stage_iterations.sql` |
-| `architecture_iteration_focus` | architecture | force | mutable (updated in place) | `0141_project_stage_iterations.sql` |
-| `architecture_maturity` | architecture | force | mutable (updated in place) | `0054_architecture.sql` |
-| `architecture_skill_assessment` | architecture | force | mutable (updated in place) | `0054_architecture.sql` |
-| `architecture_waiver` | architecture | force | mutable (updated in place) | `0054_architecture.sql` |
-| `artifact_type` | architecture | force | mutable (updated in place) | `0054_architecture.sql` |
-| `governance_body` | architecture | force | mutable (updated in place) | `0054_architecture.sql` |
-| `governed_asset` | architecture | force | mutable (updated in place) | `0002_domain.sql` |
-| `model` | architecture | force | mutable (updated in place) | `0009_s08_models.sql` |
-| `model_element` | architecture | force | mutable (updated in place) | `0009_s08_models.sql` |
-| `model_relationship` | architecture | force | mutable (updated in place) | `0009_s08_models.sql` |
-| `model_validation_run` | architecture | force | append-only (created, never updated) | `0009_s08_models.sql` |
-| `model_view` | architecture | force | mutable (updated in place) | `0009_s08_models.sql` |
-| `principle_conflict` | architecture | force | mutable (updated in place) | `0007_requirements.sql` |
-| `quality_evaluation` | architecture | force | append-only (created, never updated) | `0007_requirements.sql` |
-| `revision` | architecture | force | append-only (created, never updated) | `0002_domain.sql` |
-| `trace_link` | architecture | force | append-only (created, never updated) | `0002_domain.sql` |
-| `view_connection` | architecture | force | mutable (updated in place) | `0009_s08_models.sql` |
-| `view_object` | architecture | force | mutable (updated in place) | `0009_s08_models.sql` |
-| `benchmark_case` | benchmark | force | mutable (updated in place) | `0025_s17_benchmark.sql` |
-| `benchmark_instance` | benchmark | force | append-only (created, never updated) | `0025_s17_benchmark.sql` |
-| `benchmark_run` | benchmark | force | mutable (updated in place) | `0025_s17_benchmark.sql` |
-| `benchmark_suite` | benchmark | force | mutable (updated in place) | `0025_s17_benchmark.sql` |
-| `benefit_dependency` | benefits | force | append-only (created, never updated) | `0136_benefit_plan_structures.sql` |
-| `benefit_link` | benefits | force | mutable (updated in place) | `0044_plan_spine.sql` |
-| `benefit_measurement` | benefits | force | mutable | `0089_benefit_measurement.sql` |
-| `benefit_profile` | benefits | force | mutable (updated in place) | `0044_plan_spine.sql` |
-| `benefit_transition` | benefits | force | mutable (updated in place) | `0044_plan_spine.sql` |
-| `governed_asset_benefit_binding` | benefits | force | append-only (created, never updated) | `0136_benefit_plan_structures.sql` |
-| `business_capability` | delivery | force | mutable (updated in place) | `0145_safe_work_items.sql` |
-| `development_closure` | delivery | force | append-only (created, never updated) | `0068_development_project.sql` |
-| `development_project` | delivery | force | mutable (updated in place) | `0068_development_project.sql` |
-| `development_step` | delivery | force | append-only (created, never updated) | `0068_development_project.sql` |
-| `epic` | delivery | force | mutable (updated in place) | `0145_safe_work_items.sql` |
-| `feature` | delivery | force | mutable (updated in place) | `0145_safe_work_items.sql` |
-| `lesson` | delivery | force | mutable (updated in place) | `0056_cadence_tranche.sql` |
-| `nonfunctional_requirement` | delivery | force | mutable (updated in place) | `0148_safe_runway.sql` |
-| `pi_confidence_vote` | delivery | force | mutable (updated in place) | `0146_safe_cadence.sql` |
-| `pi_objective` | delivery | force | mutable (updated in place) | `0146_safe_cadence.sql` |
-| `pi_risk` | delivery | force | mutable (updated in place) | `0146_safe_cadence.sql` |
-| `portfolio` | delivery | force | mutable (updated in place) | `0123_portfolio_hierarchy.sql` |
-| `programme` | delivery | force | mutable (updated in place) | `0002_domain.sql` |
-| `programme_baseline` | delivery | force | mutable (updated in place) | `0044_plan_spine.sql` |
-| `programme_cadence` | delivery | force | mutable (updated in place) | `0044_plan_spine.sql` |
-| `programme_demo_credit` | delivery | force | mutable | `0056_cadence_tranche.sql` |
-| `programme_stream` | delivery | force | mutable (updated in place) | `0140_programme_streams.sql` |
-| `programme_tranche` | delivery | force | mutable (updated in place) | `0044_plan_spine.sql` |
-| `programme_tranche_review` | delivery | force | mutable | `0051_tranche_review.sql` |
-| `project` | delivery | force | mutable (updated in place) | `0002_domain.sql` |
-| `project_baseline` | delivery | force | mutable (updated in place) | `0044_plan_spine.sql` |
-| `project_dependency` | delivery | force | mutable (updated in place) | `0044_plan_spine.sql` |
-| `project_register_item` | delivery | force | mutable (updated in place) | `0044_plan_spine.sql` |
-| `project_repository` | delivery | force | append-only (created, never updated) | `0013_documents.sql` |
-| `project_request` | delivery | force | mutable (updated in place) | `0007_requirements.sql` |
-| `project_stakeholder` | delivery | force | mutable (updated in place) | `0008_s08_portfolio.sql` |
-| `project_stream_membership` | delivery | force | mutable (updated in place) | `0140_programme_streams.sql` |
-| `project_tranche_membership` | delivery | force | mutable (updated in place) | `0140_programme_streams.sql` |
-| `proof` | delivery | force | append-only (created, never updated) | `0076_lean_proof.sql` |
-| `proof_policy` | delivery | force | mutable (updated in place) | `0081_unit_proof_policy.sql` |
-| `record_page` | delivery | force | append-only (created, never updated) | `0133_record_page.sql` |
-| `record_refresh` | delivery | force | mutable | `0126_record_snapshot.sql` |
-| `record_snapshot` | delivery | force | append-only (created, never updated) | `0126_record_snapshot.sql` |
-| `record_state` | delivery | force | mutable (updated in place) | `0126_record_snapshot.sql` |
-| `repository` | delivery | force | mutable (updated in place) | `0013_documents.sql` |
-| `stakeholder_profile` | delivery | force | mutable (updated in place) | `0044_plan_spine.sql` |
-| `strategic_theme` | delivery | force | mutable (updated in place) | `0147_safe_portfolio_governance.sql` |
-| `team` | delivery | force | mutable (updated in place) | `0144_safe_levels.sql` |
-| `tranche_team` | delivery | force | append-only (created, never updated) | `0144_safe_levels.sql` |
-| `value_stream` | delivery | force | mutable (updated in place) | `0144_safe_levels.sql` |
-| `value_stream_budget` | delivery | force | mutable (updated in place) | `0147_safe_portfolio_governance.sql` |
-| `wbs_node` | delivery | force | mutable (updated in place) | `0044_plan_spine.sql` |
-| `work_package_spec` | delivery | force | mutable (updated in place) | `0112_work_package_spec.sql` |
-| `eval` | eval | force | mutable (updated in place) | `0026_s19_eval.sql` |
-| `eval_attempt_error` | eval | force | append-only (created, never updated) | `0026_s19_eval.sql` |
-| `eval_audit` | eval | force | mutable (updated in place) | `0026_s19_eval.sql` |
-| `eval_audit_finding` | eval | force | append-only (created, never updated) | `0026_s19_eval.sql` |
-| `eval_case` | eval | force | mutable (updated in place) | `0026_s19_eval.sql` |
-| `eval_case_result` | eval | force | append-only (created, never updated) | `0026_s19_eval.sql` |
-| `eval_climb` | eval | force | mutable (updated in place) | `0026_s19_eval.sql` |
-| `eval_grade` | eval | force | mutable (updated in place) | `0036_s19_output_grade.sql` |
-| `eval_metric` | eval | force | append-only (created, never updated) | `0026_s19_eval.sql` |
-| `eval_run` | eval | force | append-only (created, never updated) | `0026_s19_eval.sql` |
-| `eval_trace` | eval | force | append-only (created, never updated) | `0026_s19_eval.sql` |
-| `eval_version` | eval | force | append-only (created, never updated) | `0026_s19_eval.sql` |
-| `capability` | inference | force | mutable (updated in place) | `0020_capability.sql` |
-| `capability_agent` | inference | force | mutable (updated in place) | `0020_capability.sql` |
-| `capability_autonomy` | inference | force | mutable (updated in place) | `0189_capability_autonomy.sql` |
-| `capability_domain` | inference | force | mutable (updated in place) | `0188_capability_domain_patterns.sql` |
-| `capability_knowledge` | inference | force | mutable (updated in place) | `0020_capability.sql` |
-| `capability_relation` | inference | force | append-only (created, never updated) | `0020_capability.sql` |
-| `inference_call` | inference | force | append-only (created, never updated) | `0024_s16_inference_audit.sql` |
-| `laya_inference_config` | inference | force | mutable (updated in place) | `0040_organisation.sql` |
-| `prompt` | inference | force | mutable (updated in place) | `0030_prompt_catalogue.sql` |
-| `prompt_audit` | inference | force | mutable (updated in place) | `0024_s16_inference_audit.sql` |
-| `prompt_audit_finding` | inference | force | mutable (updated in place) | `0024_s16_inference_audit.sql` |
-| `prompt_section` | inference | force | append-only (created, never updated) | `0030_prompt_catalogue.sql` |
-| `runner_artefact` | inference | force | append-only (created, never updated) | `0041_runner.sql` |
-| `runner_run` | inference | force | append-only (created, never updated) | `0041_runner.sql` |
-| `tenant_service_endpoint` | inference | force | mutable (updated in place) | `0157_tenant_service_endpoint.sql` |
-| `tool` | inference | force | mutable (updated in place) | `0055_tool_platform.sql` |
-| `tool_binding` | inference | force | mutable (updated in place) | `0055_tool_platform.sql` |
-| `tool_call` | inference | force | append-only (created, never updated) | `0055_tool_platform.sql` |
-| `tool_credential_health` | inference | force | mutable (updated in place) | `0177_tool_credential_health.sql` |
-| `tool_drop_entry` | inference | force | mutable (updated in place) | `0185_tool_retirement.sql` |
-| `tool_promotion` | inference | force | mutable (updated in place) | `0070_tool_authoring.sql` |
-| `tool_source` | inference | force | mutable (updated in place) | `0070_tool_authoring.sql` |
-| `toolkit` | inference | force | mutable (updated in place) | `0055_tool_platform.sql` |
-| `toolkit_probe` | inference | force | mutable | `0185_tool_retirement.sql` |
-| `work_package_memory` | inference | force | append-only (created, never updated) | `0020_capability.sql` |
-| `kata` | kata | force | mutable (updated in place) | `0066_kata.sql` |
-| `kata_adoption` | kata | force | append-only (created, never updated) | `0067_kata_gate.sql` |
-| `kata_candidate` | kata | force | mutable (updated in place) | `0094_kata_union.sql` |
-| `kata_get` | kata | force | append-only (created, never updated) | `0066_kata.sql` |
-| `kata_measurement` | kata | force | append-only (created, never updated) | `0066_kata.sql` |
-| `kata_propagation` | kata | force | mutable (updated in place) | `0094_kata_union.sql` |
-| `kata_revert` | kata | force | append-only (created, never updated) | `0067_kata_gate.sql` |
-| `app_capture` | knowledge | force | mutable (updated in place) | `0165_app_review.sql` |
-| `authoring_asset` | knowledge | force | mutable (updated in place) | `0064_authoring.sql` |
-| `authoring_intake` | knowledge | force | mutable (updated in place) | `0064_authoring.sql` |
-| `blog_artefact` | knowledge | force | append-only (created, never updated) | `0167_blog_evidence.sql` |
-| `blog_article_evidence` | knowledge | force | append-only (created, never updated) | `0167_blog_evidence.sql` |
-| `blog_claim` | knowledge | force | append-only (created, never updated) | `0167_blog_evidence.sql` |
-| `blog_open_question` | knowledge | force | append-only (created, never updated) | `0167_blog_evidence.sql` |
-| `blog_review` | knowledge | force | append-only (created, never updated) | `0167_blog_evidence.sql` |
-| `document` | knowledge | force | mutable (updated in place) | `0013_documents.sql` |
-| `knowledge_retrieval` | knowledge | force | append-only (created, never updated) | `0104_knowledge_retrieval_ledger.sql` |
-| `music_attachment` | knowledge | force | mutable (updated in place) | `0155_music_track.sql` |
-| `music_track` | knowledge | force | append-only (created, never updated) | `0155_music_track.sql` |
-| `narration_cast_pin` | knowledge | force | mutable (updated in place) | `0181_narration.sql` |
-| `narration_direction` | knowledge | force | mutable (updated in place) | `0181_narration.sql` |
-| `narration_lexicon` | knowledge | force | append-only (created, never updated) | `0181_narration.sql` |
-| `narration_phrase` | knowledge | force | mutable (updated in place) | `0181_narration.sql` |
-| `narration_phrase_event` | knowledge | force | append-only (created, never updated) | `0181_narration.sql` |
-| `narration_pronunciation_proposal` | knowledge | force | append-only (created, never updated) | `0181_narration.sql` |
-| `procedure` | knowledge | force | mutable (updated in place) | `0035_process_tree.sql` |
-| `site_publish` | knowledge | force | mutable (updated in place) | `0191_site_publish.sql` |
-| `storyboard` | knowledge | force | mutable (updated in place) | `0154_storyboard.sql` |
-| `storyboard_asset` | knowledge | force | mutable (updated in place) | `0154_storyboard.sql` |
-| `storyboard_branch` | knowledge | force | mutable (updated in place) | `0161_storyboard_branch.sql` |
-| `storyboard_merge` | knowledge | force | append-only (created, never updated) | `0161_storyboard_branch.sql` |
-| `storyboard_panel` | knowledge | force | mutable (updated in place) | `0154_storyboard.sql` |
-| `storyboard_scene` | knowledge | force | mutable (updated in place) | `0154_storyboard.sql` |
-| `storyboard_vo_line` | knowledge | force | mutable (updated in place) | `0154_storyboard.sql` |
-| `app_licence` | licensing | force | mutable (updated in place) | `0001_platform.sql` |
-| `commercial_price` | licensing | none | mutable (updated in place) | `0045_commercial_price.sql` |
-| `usage_event` | licensing | force | mutable | `0179_usage_event.sql` |
-| `andon_state` | operations | force | mutable (updated in place) | `0002_domain.sql` |
-| `coach_interruption` | operations | force | mutable (updated in place) | `0057_coach.sql` |
-| `coach_remedy` | operations | force | append-only (created, never updated) | `0057_coach.sql` |
-| `feedback` | operations | force | mutable (updated in place) | `0080_feedback.sql` |
-| `metric_reconciliation` | operations | force | append-only (created, never updated) | `0059_metrics.sql` |
-| `metric_threshold` | operations | force | append-only (created, never updated) | `0059_metrics.sql` |
-| `collaboration_request` | organisation | force | mutable (updated in place) | `0122_collaboration.sql` |
-| `department` | organisation | force | mutable (updated in place) | `0001_platform.sql` |
-| `industry` | organisation | force | mutable (updated in place) | `0040_organisation.sql` |
-| `job` | organisation | force | mutable (updated in place) | `0001_platform.sql` |
-| `job_authority` | organisation | force | mutable (updated in place) | `0095_job_authority.sql` |
-| `job_binding` | organisation | force | mutable (updated in place) | `0040_organisation.sql` |
-| `job_catalogue` | organisation | force | mutable (updated in place) | `0040_organisation.sql` |
-| `job_department` | organisation | force | append-only (created, never updated) | `0040_organisation.sql` |
-| `job_release` | organisation | force | mutable (updated in place) | `0040_organisation.sql` |
-| `meeting` | organisation | force | mutable (updated in place) | `0065_meetings.sql` |
-| `meeting_agenda_item` | organisation | force | mutable (updated in place) | `0065_meetings.sql` |
-| `meeting_attendance` | organisation | force | mutable (updated in place) | `0065_meetings.sql` |
-| `meeting_position` | organisation | force | mutable (updated in place) | `0065_meetings.sql` |
-| `meeting_type` | organisation | force | mutable (updated in place) | `0065_meetings.sql` |
-| `message_thread` | organisation | force | mutable (updated in place) | `0122_collaboration.sql` |
-| `organisation_layer` | organisation | force | mutable (updated in place) | `0074_organisation_layers.sql` |
-| `organisation_layer_setting` | organisation | force | mutable (updated in place) | `0109_release_layers.sql` |
-| `position` | organisation | force | mutable (updated in place) | `0119_organisation_position.sql` |
-| `position_authority` | organisation | force | mutable (updated in place) | `0119_organisation_position.sql` |
-| `position_delegation` | organisation | force | append-only (created, never updated) | `0119_organisation_position.sql` |
-| `raci_assignment` | organisation | force | mutable (updated in place) | `0121_organisation_raci.sql` |
-| `action_invocation` | spine | force | mutable (updated in place) | `0001_platform.sql` |
-| `action_registry` | spine | force | mutable (updated in place) | `0003_action_registry.sql` |
-| `app_user` | spine | none | mutable (updated in place) | `0001_platform.sql` |
-| `approval` | spine | force | mutable (updated in place) | `0002_domain.sql` |
-| `approval_decision` | spine | force | append-only (created, never updated) | `0002_domain.sql` |
-| `approval_policy` | spine | force | mutable (updated in place) | `0050_approval_policies.sql` |
-| `async_invocation` | spine | force | mutable (updated in place) | `0063_async_invocation.sql` |
-| `audit_event` | spine | force | mutable (updated in place) | `0001_platform.sql` |
-| `catalogue_entry` | spine | force | mutable (updated in place) | `0002_domain.sql` |
-| `channel_action_grant` | spine | force | mutable (updated in place) | `0038_s06d_connector_standard.sql` |
-| `channel_binding` | spine | force | mutable (updated in place) | `0005_control_plane.sql` |
-| `channel_preference` | spine | force | mutable (updated in place) | `0005_control_plane.sql` |
-| `decision` | spine | force | mutable (updated in place) | `0040_organisation.sql` |
-| `decision_option` | spine | force | append-only (created, never updated) | `0040_organisation.sql` |
-| `decision_option_entry` | spine | force | append-only (created, never updated) | `0071_ladder_option_sets.sql` |
-| `decision_option_refinement` | spine | force | mutable (updated in place) | `0103_ladder_option_set_union.sql` |
-| `decision_option_set` | spine | force | mutable (updated in place) | `0071_ladder_option_sets.sql` |
-| `decision_policy` | spine | force | mutable (updated in place) | `0040_organisation.sql` |
-| `decision_policy_refinement` | spine | force | mutable (updated in place) | `0040_organisation.sql` |
-| `delivery` | spine | force | mutable (updated in place) | `0005_control_plane.sql` |
-| `dependency_registry` | spine | none | mutable (updated in place) | `0152_dependency_registry.sql` |
-| `email_send` | spine | force | append-only (created, never updated) | `0195_email_send.sql` |
-| `email_sender` | spine | force | mutable (updated in place) | `0193_email_sender.sql` |
-| `email_suppression` | spine | force | append-only (created, never updated) | `0194_email_suppression.sql` |
-| `event` | spine | force | mutable (updated in place) | `0001_platform.sql` |
-| `gate_kind` | spine | none | append-only (created, never updated) | `0149_gate_kind.sql` |
-| `gate_refusal` | spine | force | append-only (created, never updated) | `0105_gate_refusal_ledger.sql` |
-| `host_registry` | spine | none | mutable (updated in place) | `0048_host_registry.sql` |
-| `idempotency_key` | spine | force | mutable (updated in place) | `0001_platform.sql` |
-| `interaction_dispatch` | spine | force | append-only (created, never updated) | `0038_s06d_connector_standard.sql` |
-| `invite` | spine | force | append-only (created, never updated) | `0028_rbac_provisioning.sql` |
-| `membership` | spine | force | mutable (updated in place) | `0001_platform.sql` |
-| `message` | spine | force | append-only (created, never updated) | `0005_control_plane.sql` |
-| `platform_admin` | spine | none | mutable | `0028_rbac_provisioning.sql` |
-| `schedule` | spine | force | mutable (updated in place) | `0001_platform.sql` |
-| `secret` | spine | force | mutable (updated in place) | `0013_documents.sql` |
-| `tenant` | spine | none | mutable (updated in place) | `0001_platform.sql` |
-| `tenant_halt` | spine | force | mutable (updated in place) | `0190_tenant_halt.sql` |
-| `tenant_role_scope` | spine | force | mutable (updated in place) | `0028_rbac_provisioning.sql` |
-| `webhook_subscription` | spine | force | mutable (updated in place) | `0004_board.sql` |
-| `worker_heartbeat` | spine | none | mutable | `0184_worker_heartbeat.sql` |
-| `app_review` | work | force | mutable (updated in place) | `0165_app_review.sql` |
-| `board` | work | force | mutable (updated in place) | `0002_domain.sql` |
-| `board_membership` | work | force | mutable (updated in place) | `0004_board.sql` |
-| `book_asset_import` | work | force | mutable | `0196_book_catalog.sql` |
-| `book_audio_download` | work | force | mutable | `0197_book_requests_downloads.sql` |
-| `book_coaching_conversation` | work | force | append-only (created, never updated) | `0199_book_coaching.sql` |
-| `book_coaching_session` | work | force | mutable (updated in place) | `0199_book_coaching.sql` |
-| `book_download_token` | work | force | mutable (updated in place) | `0197_book_requests_downloads.sql` |
-| `book_edition` | work | force | mutable (updated in place) | `0196_book_catalog.sql` |
-| `book_email_log` | work | force | append-only (created, never updated) | `0197_book_requests_downloads.sql` |
-| `book_interview_token` | work | force | mutable | `0197_book_requests_downloads.sql` |
-| `book_request` | work | force | mutable (updated in place) | `0197_book_requests_downloads.sql` |
-| `card` | work | force | mutable (updated in place) | `0002_domain.sql` |
-| `card_label` | work | force | append-only (created, never updated) | `0004_board.sql` |
-| `card_ledger` | work | force | append-only (created, never updated) | `0053_card_ledger.sql` |
-| `card_type` | work | force | mutable (updated in place) | `0002_domain.sql` |
-| `comment` | work | force | mutable (updated in place) | `0004_board.sql` |
-| `conversation` | work | force | mutable (updated in place) | `0018_copilot.sql` |
-| `conversation_turn` | work | force | mutable (updated in place) | `0018_copilot.sql` |
-| `custom_field` | work | force | mutable (updated in place) | `0004_board.sql` |
-| `custom_field_value` | work | force | mutable (updated in place) | `0004_board.sql` |
-| `label` | work | force | mutable (updated in place) | `0004_board.sql` |
-| `lead_capture` | work | force | append-only (created, never updated) | `0192_lead_capture.sql` |
-| `list` | work | force | mutable (updated in place) | `0002_domain.sql` |
-| `process` | work | force | mutable (updated in place) | `0015_s11_procedure.sql` |
-| `process_map` | work | force | mutable (updated in place) | `0035_process_tree.sql` |
-| `process_step` | work | force | mutable (updated in place) | `0015_s11_procedure.sql` |
-| `review_item` | work | force | mutable (updated in place) | `0156_review_item.sql` |
-| `run` | work | force | mutable (updated in place) | `0002_domain.sql` |
-| `run_annotation` | work | force | mutable (updated in place) | `0159_run_annotation.sql` |
-| `run_nudge` | work | force | append-only (created, never updated) | `0128_run_nudge.sql` |
-| `run_step` | work | force | mutable (updated in place) | `0015_s11_procedure.sql` |
-| `run_step_gate` | work | force | append-only (created, never updated) | `0174_run_step_gate.sql` |
-| `task` | work | force | mutable (updated in place) | `0004_board.sql` |
-| `task_list` | work | force | mutable (updated in place) | `0004_board.sql` |
-| `workflow` | work | force | mutable (updated in place) | `0019_s13_workflow.sql` |
+| Table | Context | Tenancy | Lifecycle class | Columns | Created in |
+|---|---|---|---|---|---|
+| `adm_profile` | architecture | force | mutable | 13 | `0054_architecture.sql` |
+| `architecture_artifact` | architecture | force | mutable | 26 | `0054_architecture.sql` |
+| `architecture_artifact_entry` | architecture | force | mutable | 10 | `0054_architecture.sql` |
+| `architecture_artifact_link` | architecture | force | mutable | 8 | `0054_architecture.sql` |
+| `architecture_compliance_review` | architecture | force | mutable | 13 | `0054_architecture.sql` |
+| `architecture_contract` | architecture | force | mutable | 19 | `0054_architecture.sql` |
+| `architecture_iteration` | architecture | force | mutable | 9 | `0141_project_stage_iterations.sql` |
+| `architecture_iteration_focus` | architecture | force | mutable | 8 | `0141_project_stage_iterations.sql` |
+| `architecture_maturity` | architecture | force | mutable | 11 | `0054_architecture.sql` |
+| `architecture_skill_assessment` | architecture | force | mutable | 12 | `0054_architecture.sql` |
+| `architecture_waiver` | architecture | force | mutable | 12 | `0054_architecture.sql` |
+| `artifact_type` | architecture | force | configuration | 12 | `0054_architecture.sql` |
+| `governance_body` | architecture | force | mutable | 14 | `0054_architecture.sql` |
+| `governed_asset` | architecture | force | mutable | 24 | `0002_domain.sql` |
+| `model` | architecture | force | mutable | 13 | `0009_s08_models.sql` |
+| `model_element` | architecture | force | mutable | 11 | `0009_s08_models.sql` |
+| `model_relationship` | architecture | force | mutable | 10 | `0009_s08_models.sql` |
+| `model_validation_run` | architecture | force | append-only | 10 | `0009_s08_models.sql` |
+| `model_view` | architecture | force | mutable | 9 | `0009_s08_models.sql` |
+| `principle_conflict` | architecture | force | mutable | 9 | `0007_requirements.sql` |
+| `quality_evaluation` | architecture | force | append-only | 8 | `0007_requirements.sql` |
+| `revision` | architecture | force | append-only | 11 | `0002_domain.sql` |
+| `trace_link` | architecture | force | append-only | 8 | `0002_domain.sql` |
+| `view_connection` | architecture | force | mutable | 11 | `0009_s08_models.sql` |
+| `view_object` | architecture | force | mutable | 13 | `0009_s08_models.sql` |
+| `benchmark_case` | benchmark | force | mutable | 18 | `0025_s17_benchmark.sql` |
+| `benchmark_instance` | benchmark | force | append-only | 16 | `0025_s17_benchmark.sql` |
+| `benchmark_run` | benchmark | force | mutable | 29 | `0025_s17_benchmark.sql` |
+| `benchmark_suite` | benchmark | force | mutable | 12 | `0025_s17_benchmark.sql` |
+| `benefit_dependency` | benefits | force | append-only | 6 | `0136_benefit_plan_structures.sql` |
+| `benefit_link` | benefits | force | mutable | 13 | `0044_plan_spine.sql` |
+| `benefit_measurement` | benefits | force | append-only | 12 | `0089_benefit_measurement.sql` |
+| `benefit_profile` | benefits | force | mutable | 28 | `0044_plan_spine.sql` |
+| `benefit_transition` | benefits | force | mutable | 14 | `0044_plan_spine.sql` |
+| `governed_asset_benefit_binding` | benefits | force | append-only | 5 | `0136_benefit_plan_structures.sql` |
+| `business_capability` | delivery | force | mutable | 12 | `0145_safe_work_items.sql` |
+| `development_closure` | delivery | force | append-only | 17 | `0068_development_project.sql` |
+| `development_project` | delivery | force | mutable | 15 | `0068_development_project.sql` |
+| `development_step` | delivery | force | append-only | 7 | `0068_development_project.sql` |
+| `epic` | delivery | force | mutable | 16 | `0145_safe_work_items.sql` |
+| `feature` | delivery | force | mutable | 14 | `0145_safe_work_items.sql` |
+| `lesson` | delivery | force | mutable | 22 | `0056_cadence_tranche.sql` |
+| `nonfunctional_requirement` | delivery | force | mutable | 16 | `0148_safe_runway.sql` |
+| `pi_confidence_vote` | delivery | force | mutable | 9 | `0146_safe_cadence.sql` |
+| `pi_objective` | delivery | force | mutable | 13 | `0146_safe_cadence.sql` |
+| `pi_risk` | delivery | force | mutable | 13 | `0146_safe_cadence.sql` |
+| `portfolio` | delivery | force | mutable | 10 | `0123_portfolio_hierarchy.sql` |
+| `programme` | delivery | force | mutable | 11 | `0002_domain.sql` |
+| `programme_baseline` | delivery | force | mutable | 11 | `0044_plan_spine.sql` |
+| `programme_cadence` | delivery | force | mutable | 14 | `0044_plan_spine.sql` |
+| `programme_demo_credit` | delivery | force | append-only | 7 | `0056_cadence_tranche.sql` |
+| `programme_stream` | delivery | force | mutable | 10 | `0140_programme_streams.sql` |
+| `programme_tranche` | delivery | force | mutable | 16 | `0044_plan_spine.sql` |
+| `programme_tranche_review` | delivery | force | append-only | 9 | `0051_tranche_review.sql` |
+| `project` | delivery | force | mutable | 20 | `0002_domain.sql` |
+| `project_baseline` | delivery | force | mutable | 12 | `0044_plan_spine.sql` |
+| `project_dependency` | delivery | force | mutable | 11 | `0044_plan_spine.sql` |
+| `project_register_item` | delivery | force | mutable | 35 | `0044_plan_spine.sql` |
+| `project_repository` | delivery | force | append-only | 5 | `0013_documents.sql` |
+| `project_request` | delivery | force | mutable | 11 | `0007_requirements.sql` |
+| `project_stakeholder` | delivery | force | mutable | 10 | `0008_s08_portfolio.sql` |
+| `project_stream_membership` | delivery | force | mutable | 10 | `0140_programme_streams.sql` |
+| `project_tranche_membership` | delivery | force | mutable | 10 | `0140_programme_streams.sql` |
+| `proof` | delivery | force | append-only | 20 | `0076_lean_proof.sql` |
+| `proof_policy` | delivery | force | mutable | 10 | `0081_unit_proof_policy.sql` |
+| `record_page` | delivery | force | append-only | 7 | `0133_record_page.sql` |
+| `record_refresh` | delivery | force | mutable | 7 | `0126_record_snapshot.sql` |
+| `record_snapshot` | delivery | force | append-only | 7 | `0126_record_snapshot.sql` |
+| `record_state` | delivery | force | mutable | 4 | `0126_record_snapshot.sql` |
+| `repository` | delivery | force | mutable | 10 | `0013_documents.sql` |
+| `stakeholder_profile` | delivery | force | mutable | 19 | `0044_plan_spine.sql` |
+| `strategic_theme` | delivery | force | mutable | 11 | `0147_safe_portfolio_governance.sql` |
+| `team` | delivery | force | mutable | 9 | `0144_safe_levels.sql` |
+| `tranche_team` | delivery | force | append-only | 5 | `0144_safe_levels.sql` |
+| `value_stream` | delivery | force | mutable | 11 | `0144_safe_levels.sql` |
+| `value_stream_budget` | delivery | force | mutable | 9 | `0147_safe_portfolio_governance.sql` |
+| `wbs_node` | delivery | force | mutable | 21 | `0044_plan_spine.sql` |
+| `work_package_spec` | delivery | force | mutable | 11 | `0112_work_package_spec.sql` |
+| `eval` | eval | force | mutable | 15 | `0026_s19_eval.sql` |
+| `eval_attempt_error` | eval | force | append-only | 13 | `0026_s19_eval.sql` |
+| `eval_audit` | eval | force | mutable | 15 | `0026_s19_eval.sql` |
+| `eval_audit_finding` | eval | force | append-only | 12 | `0026_s19_eval.sql` |
+| `eval_case` | eval | force | mutable | 15 | `0026_s19_eval.sql` |
+| `eval_case_result` | eval | force | append-only | 19 | `0026_s19_eval.sql` |
+| `eval_climb` | eval | force | mutable | 22 | `0026_s19_eval.sql` |
+| `eval_grade` | eval | force | mutable | 14 | `0036_s19_output_grade.sql` |
+| `eval_metric` | eval | force | append-only | 14 | `0026_s19_eval.sql` |
+| `eval_run` | eval | force | append-only | 22 | `0026_s19_eval.sql` |
+| `eval_trace` | eval | force | append-only | 9 | `0026_s19_eval.sql` |
+| `eval_version` | eval | force | append-only | 11 | `0026_s19_eval.sql` |
+| `capability` | inference | force | mutable | 15 | `0020_capability.sql` |
+| `capability_agent` | inference | force | mutable | 16 | `0020_capability.sql` |
+| `capability_autonomy` | inference | force | mutable | 8 | `0189_capability_autonomy.sql` |
+| `capability_domain` | inference | force | mutable | 7 | `0188_capability_domain_patterns.sql` |
+| `capability_knowledge` | inference | force | mutable | 9 | `0020_capability.sql` |
+| `capability_relation` | inference | force | append-only | 5 | `0020_capability.sql` |
+| `inference_call` | inference | force | append-only | 28 | `0024_s16_inference_audit.sql` |
+| `laya_inference_config` | inference | force | mutable | 8 | `0040_organisation.sql` |
+| `prompt` | inference | force | mutable | 9 | `0030_prompt_catalogue.sql` |
+| `prompt_audit` | inference | force | mutable | 11 | `0024_s16_inference_audit.sql` |
+| `prompt_audit_finding` | inference | force | mutable | 15 | `0024_s16_inference_audit.sql` |
+| `prompt_section` | inference | force | append-only | 10 | `0030_prompt_catalogue.sql` |
+| `runner_artefact` | inference | force | append-only | 9 | `0041_runner.sql` |
+| `runner_run` | inference | force | append-only | 14 | `0041_runner.sql` |
+| `tenant_service_endpoint` | inference | force | mutable | 7 | `0157_tenant_service_endpoint.sql` |
+| `tool` | inference | force | mutable | 22 | `0055_tool_platform.sql` |
+| `tool_binding` | inference | force | mutable | 15 | `0055_tool_platform.sql` |
+| `tool_call` | inference | force | append-only | 22 | `0055_tool_platform.sql` |
+| `tool_credential_health` | inference | force | mutable | 11 | `0177_tool_credential_health.sql` |
+| `tool_drop_entry` | inference | force | mutable | 16 | `0185_tool_retirement.sql` |
+| `tool_promotion` | inference | force | mutable | 11 | `0070_tool_authoring.sql` |
+| `tool_source` | inference | force | mutable | 14 | `0070_tool_authoring.sql` |
+| `toolkit` | inference | force | mutable | 14 | `0055_tool_platform.sql` |
+| `toolkit_probe` | inference | force | mutable | 10 | `0185_tool_retirement.sql` |
+| `work_package_memory` | inference | force | append-only | 13 | `0020_capability.sql` |
+| `kata` | kata | force | mutable | 32 | `0066_kata.sql` |
+| `kata_adoption` | kata | force | append-only | 6 | `0067_kata_gate.sql` |
+| `kata_candidate` | kata | force | mutable | 12 | `0094_kata_union.sql` |
+| `kata_get` | kata | force | append-only | 7 | `0066_kata.sql` |
+| `kata_measurement` | kata | force | append-only | 24 | `0066_kata.sql` |
+| `kata_propagation` | kata | force | mutable | 9 | `0094_kata_union.sql` |
+| `kata_revert` | kata | force | append-only | 10 | `0067_kata_gate.sql` |
+| `app_capture` | knowledge | force | mutable | 9 | `0165_app_review.sql` |
+| `authoring_asset` | knowledge | force | mutable | 15 | `0064_authoring.sql` |
+| `authoring_intake` | knowledge | force | mutable | 9 | `0064_authoring.sql` |
+| `blog_artefact` | knowledge | force | append-only | 8 | `0167_blog_evidence.sql` |
+| `blog_article_evidence` | knowledge | force | append-only | 6 | `0167_blog_evidence.sql` |
+| `blog_claim` | knowledge | force | append-only | 15 | `0167_blog_evidence.sql` |
+| `blog_open_question` | knowledge | force | append-only | 10 | `0167_blog_evidence.sql` |
+| `blog_review` | knowledge | force | append-only | 12 | `0167_blog_evidence.sql` |
+| `document` | knowledge | force | mutable | 24 | `0013_documents.sql` |
+| `knowledge_retrieval` | knowledge | force | append-only | 8 | `0104_knowledge_retrieval_ledger.sql` |
+| `music_attachment` | knowledge | force | mutable | 8 | `0155_music_track.sql` |
+| `music_track` | knowledge | force | append-only | 7 | `0155_music_track.sql` |
+| `narration_cast_pin` | knowledge | force | mutable | 6 | `0181_narration.sql` |
+| `narration_direction` | knowledge | force | mutable | 7 | `0181_narration.sql` |
+| `narration_lexicon` | knowledge | force | append-only | 6 | `0181_narration.sql` |
+| `narration_phrase` | knowledge | force | mutable | 9 | `0181_narration.sql` |
+| `narration_phrase_event` | knowledge | force | append-only | 8 | `0181_narration.sql` |
+| `narration_pronunciation_proposal` | knowledge | force | append-only | 9 | `0181_narration.sql` |
+| `procedure` | knowledge | force | mutable | 20 | `0035_process_tree.sql` |
+| `site_publish` | knowledge | force | mutable | 14 | `0191_site_publish.sql` |
+| `storyboard` | knowledge | force | mutable | 14 | `0154_storyboard.sql` |
+| `storyboard_asset` | knowledge | force | mutable | 8 | `0154_storyboard.sql` |
+| `storyboard_branch` | knowledge | force | mutable | 13 | `0161_storyboard_branch.sql` |
+| `storyboard_merge` | knowledge | force | append-only | 11 | `0161_storyboard_branch.sql` |
+| `storyboard_panel` | knowledge | force | mutable | 22 | `0154_storyboard.sql` |
+| `storyboard_scene` | knowledge | force | mutable | 8 | `0154_storyboard.sql` |
+| `storyboard_vo_line` | knowledge | force | mutable | 10 | `0154_storyboard.sql` |
+| `app_licence` | licensing | force | mutable | 9 | `0001_platform.sql` |
+| `commercial_price` | licensing | none | configuration | 8 | `0045_commercial_price.sql` |
+| `usage_event` | licensing | force | mutable | 7 | `0179_usage_event.sql` |
+| `andon_state` | operations | force | mutable | 11 | `0002_domain.sql` |
+| `coach_interruption` | operations | force | mutable | 19 | `0057_coach.sql` |
+| `coach_remedy` | operations | force | append-only | 6 | `0057_coach.sql` |
+| `feedback` | operations | force | mutable | 14 | `0080_feedback.sql` |
+| `metric_reconciliation` | operations | force | append-only | 12 | `0059_metrics.sql` |
+| `metric_threshold` | operations | force | append-only | 8 | `0059_metrics.sql` |
+| `collaboration_request` | organisation | force | mutable | 13 | `0122_collaboration.sql` |
+| `department` | organisation | force | mutable | 11 | `0001_platform.sql` |
+| `industry` | organisation | force | mutable | 9 | `0040_organisation.sql` |
+| `job` | organisation | force | mutable | 15 | `0001_platform.sql` |
+| `job_authority` | organisation | force | mutable | 6 | `0095_job_authority.sql` |
+| `job_binding` | organisation | force | mutable | 15 | `0040_organisation.sql` |
+| `job_catalogue` | organisation | force | mutable | 12 | `0040_organisation.sql` |
+| `job_department` | organisation | force | append-only | 6 | `0040_organisation.sql` |
+| `job_release` | organisation | force | mutable | 9 | `0040_organisation.sql` |
+| `meeting` | organisation | force | mutable | 16 | `0065_meetings.sql` |
+| `meeting_agenda_item` | organisation | force | mutable | 15 | `0065_meetings.sql` |
+| `meeting_attendance` | organisation | force | mutable | 13 | `0065_meetings.sql` |
+| `meeting_position` | organisation | force | mutable | 16 | `0065_meetings.sql` |
+| `meeting_type` | organisation | force | mutable | 18 | `0065_meetings.sql` |
+| `message_thread` | organisation | force | mutable | 14 | `0122_collaboration.sql` |
+| `organisation_layer` | organisation | force | mutable | 12 | `0074_organisation_layers.sql` |
+| `organisation_layer_setting` | organisation | force | mutable | 14 | `0109_release_layers.sql` |
+| `position` | organisation | force | mutable | 23 | `0119_organisation_position.sql` |
+| `position_authority` | organisation | force | mutable | 8 | `0119_organisation_position.sql` |
+| `position_delegation` | organisation | force | append-only | 10 | `0119_organisation_position.sql` |
+| `raci_assignment` | organisation | force | mutable | 10 | `0121_organisation_raci.sql` |
+| `action_invocation` | spine | force | append-only | 12 | `0001_platform.sql` |
+| `action_registry` | spine | force | mutable | 14 | `0003_action_registry.sql` |
+| `app_user` | spine | none | mutable | 9 | `0001_platform.sql` |
+| `approval` | spine | force | mutable | 18 | `0002_domain.sql` |
+| `approval_decision` | spine | force | append-only | 12 | `0002_domain.sql` |
+| `approval_policy` | spine | force | mutable | 10 | `0050_approval_policies.sql` |
+| `async_invocation` | spine | force | mutable | 13 | `0063_async_invocation.sql` |
+| `audit_event` | spine | force | append-only | 12 | `0001_platform.sql` |
+| `catalogue_entry` | spine | force | configuration | 11 | `0002_domain.sql` |
+| `channel_action_grant` | spine | force | mutable | 6 | `0038_s06d_connector_standard.sql` |
+| `channel_binding` | spine | force | mutable | 9 | `0005_control_plane.sql` |
+| `channel_preference` | spine | force | mutable | 9 | `0005_control_plane.sql` |
+| `decision` | spine | force | mutable | 36 | `0040_organisation.sql` |
+| `decision_option` | spine | force | append-only | 10 | `0040_organisation.sql` |
+| `decision_option_entry` | spine | force | mutable | 10 | `0071_ladder_option_sets.sql` |
+| `decision_option_refinement` | spine | force | mutable | 11 | `0103_ladder_option_set_union.sql` |
+| `decision_option_set` | spine | force | mutable | 9 | `0071_ladder_option_sets.sql` |
+| `decision_policy` | spine | force | mutable | 12 | `0040_organisation.sql` |
+| `decision_policy_refinement` | spine | force | mutable | 11 | `0040_organisation.sql` |
+| `delivery` | spine | force | mutable | 14 | `0005_control_plane.sql` |
+| `dependency_registry` | spine | none | configuration | 8 | `0152_dependency_registry.sql` |
+| `email_send` | spine | force | append-only | 11 | `0195_email_send.sql` |
+| `email_sender` | spine | force | mutable | 13 | `0193_email_sender.sql` |
+| `email_suppression` | spine | force | append-only | 5 | `0194_email_suppression.sql` |
+| `event` | spine | force | append-only | 14 | `0001_platform.sql` |
+| `gate_kind` | spine | none | configuration | 5 | `0149_gate_kind.sql` |
+| `gate_refusal` | spine | force | append-only | 6 | `0105_gate_refusal_ledger.sql` |
+| `host_registry` | spine | none | configuration | 10 | `0048_host_registry.sql` |
+| `idempotency_key` | spine | force | mutable | 9 | `0001_platform.sql` |
+| `interaction_dispatch` | spine | force | append-only | 8 | `0038_s06d_connector_standard.sql` |
+| `invite` | spine | force | append-only | 10 | `0028_rbac_provisioning.sql` |
+| `membership` | spine | force | mutable | 10 | `0001_platform.sql` |
+| `message` | spine | force | append-only | 13 | `0005_control_plane.sql` |
+| `platform_admin` | spine | none | append-only | 3 | `0028_rbac_provisioning.sql` |
+| `schedule` | spine | force | mutable | 14 | `0001_platform.sql` |
+| `secret` | spine | force | mutable | 9 | `0013_documents.sql` |
+| `tenant` | spine | none | mutable | 8 | `0001_platform.sql` |
+| `tenant_halt` | spine | force | mutable | 6 | `0190_tenant_halt.sql` |
+| `tenant_role_scope` | spine | force | mutable | 6 | `0028_rbac_provisioning.sql` |
+| `webhook_subscription` | spine | force | mutable | 12 | `0004_board.sql` |
+| `worker_heartbeat` | spine | none | mutable | 2 | `0184_worker_heartbeat.sql` |
+| `app_review` | work | force | mutable | 10 | `0165_app_review.sql` |
+| `board` | work | force | mutable | 9 | `0002_domain.sql` |
+| `board_membership` | work | force | mutable | 10 | `0004_board.sql` |
+| `book_asset_import` | work | force | configuration | 11 | `0196_book_catalog.sql` |
+| `book_audio_download` | work | force | configuration | 7 | `0197_book_requests_downloads.sql` |
+| `book_coaching_conversation` | work | force | append-only | 5 | `0199_book_coaching.sql` |
+| `book_coaching_session` | work | force | mutable | 25 | `0199_book_coaching.sql` |
+| `book_download_token` | work | force | mutable | 13 | `0197_book_requests_downloads.sql` |
+| `book_edition` | work | force | mutable | 17 | `0196_book_catalog.sql` |
+| `book_email_log` | work | force | append-only | 8 | `0197_book_requests_downloads.sql` |
+| `book_interview_token` | work | force | configuration | 7 | `0197_book_requests_downloads.sql` |
+| `book_request` | work | force | mutable | 12 | `0197_book_requests_downloads.sql` |
+| `card` | work | force | mutable | 30 | `0002_domain.sql` |
+| `card_label` | work | force | append-only | 4 | `0004_board.sql` |
+| `card_ledger` | work | force | append-only | 9 | `0053_card_ledger.sql` |
+| `card_type` | work | force | mutable | 10 | `0002_domain.sql` |
+| `comment` | work | force | mutable | 9 | `0004_board.sql` |
+| `conversation` | work | force | mutable | 12 | `0018_copilot.sql` |
+| `conversation_turn` | work | force | mutable | 13 | `0018_copilot.sql` |
+| `custom_field` | work | force | mutable | 12 | `0004_board.sql` |
+| `custom_field_value` | work | force | mutable | 7 | `0004_board.sql` |
+| `label` | work | force | mutable | 9 | `0004_board.sql` |
+| `lead_capture` | work | force | append-only | 6 | `0192_lead_capture.sql` |
+| `list` | work | force | mutable | 11 | `0002_domain.sql` |
+| `process` | work | force | mutable | 22 | `0015_s11_procedure.sql` |
+| `process_map` | work | force | mutable | 11 | `0035_process_tree.sql` |
+| `process_step` | work | force | mutable | 24 | `0015_s11_procedure.sql` |
+| `review_item` | work | force | mutable | 11 | `0156_review_item.sql` |
+| `run` | work | force | mutable | 32 | `0002_domain.sql` |
+| `run_annotation` | work | force | mutable | 13 | `0159_run_annotation.sql` |
+| `run_nudge` | work | force | append-only | 8 | `0128_run_nudge.sql` |
+| `run_step` | work | force | mutable | 26 | `0015_s11_procedure.sql` |
+| `run_step_gate` | work | force | append-only | 10 | `0174_run_step_gate.sql` |
+| `task` | work | force | mutable | 9 | `0004_board.sql` |
+| `task_list` | work | force | mutable | 10 | `0004_board.sql` |
+| `workflow` | work | force | mutable | 10 | `0019_s13_workflow.sql` |
 
 <!-- END GENERATED: physical-catalogue -->
 
 ## 11. External stores (the dissemination view)
 
-The four applications under `apps/` keep their own databases and their own migrations: the research
-service, the licensing service, the inference router and the scientific client — measured in
+The catalogue's `external_stores` inventory names every persistent store outside the record DB —
+the four `apps/*` service stores (research, licenses, inference-router, scientific), `strata`,
+MinIO and the served record — each with its owner, boundary, retention class and access path. The
+four applications under `apps/` keep their own databases and migrations and are outside this record
+by design: measured in
 [`../../plans/architecture/data-architecture-review.md`](../../plans/architecture/data-architecture-review.md)
-§2 as 24 migration files and 88 `CREATE TABLE` statements. They are outside this catalogue by
-design — the record DB never joins across them. The conveyor reaches each through its typed
-actions; a data-dissemination view that needs their rows is a Phase C artefact for that project,
-not a table in this record. The same review covers the other stores outside this catalogue:
-`strata` (domain-knowledge bytes and embeddings; the record keeps only pinned packs and ledgers),
-MinIO object storage (`tenant/<tenant_id>/` keys, content hash, SSE; D57 and §11.10) and the
-served record snapshot and design pack (`record_snapshot`, `record_page`, published output pages).
-Their governance, lineage, master-data and metadata targets are in
+§2 as 24 migration files and 88 `CREATE TABLE` statements, the record DB never joins across them,
+and the conveyor reaches each through its typed actions. `strata` holds domain knowledge bytes and
+embeddings (the record keeps only pinned packs and ledgers), MinIO object storage holds
+tenant-prefixed object bytes (`tenant/<tenant_id>/` keys, content hash, SSE; D57 and §11.10)
+through the storage adapter, and the served record snapshot and design pack (`record_snapshot`,
+`record_page`, published output pages) is the disseminated snapshot/pages projection. `--check`
+refuses an uncatalogued store or a store entry missing any of the four fields. Their governance,
+lineage, master-data and metadata targets are in
 [`../../plans/architecture/data-maturity-roadmap.md`](../../plans/architecture/data-maturity-roadmap.md).
 
 ## 12. How this stays true
 
 1. A schema change is a new `migrations/*.sql` file. `scripts/check-data-architecture.py --check`
-   derives the new table set and fails unless the catalogue documents it, with a context, a tenancy
-   state and a lifecycle note.
-2. `--write` merges the derived facts into `data-entities.json`, preserving every authored field,
-   then regenerates the physical catalogue above and the ERD.
+   derives the new table and column set and fails unless the catalogue documents every table and
+   column with its authored definition, glossary term, owner, classification, retention class and
+   verified lifecycle class, and its glossary and external-store inventory are complete.
+2. `--write` merges the derived table/column facts into `data-entities.json`, preserving every
+   authored field and the glossary and store inventory, then regenerates the physical catalogue
+   above and the ERD.
 3. The gate runs in `scripts/ci/design-pack.sh` (the one local/CI command list) and as the
    `delivery-governance: the data-architecture drift gate` step of the required `policy` job in
    `.github/workflows/ci-public.yml`, which the `checks` context depends on — including on a
