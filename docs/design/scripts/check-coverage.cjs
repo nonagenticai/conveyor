@@ -34,6 +34,7 @@
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
+const { execFileSync } = require("node:child_process");
 
 const root = path.resolve(__dirname, "..", "..", "..");
 const read = (file) => fs.readFileSync(path.join(root, file), "utf8");
@@ -320,10 +321,20 @@ function validate(document, context) {
   assert.equal(document.summary.screens.total, document.screens.length, "summary screen total");
 }
 
+function readCoverage() {
+  const file = "docs/design/data/coverage.json";
+  if (!fs.existsSync(path.join(root, file))) {
+    // A clean checkout (for example the scenario-attestation job) carries no built design
+    // data; build the coverage record from the tracked sources before validating it.
+    execFileSync("python3", ["-I", "scripts/build-coverage.py"], { cwd: root, stdio: "inherit" });
+  }
+  return JSON.parse(read(file));
+}
+
 function load() {
   return {
     root,
-    coverage: JSON.parse(read("docs/design/data/coverage.json")),
+    coverage: readCoverage(),
     actions: new Set(JSON.parse(read("docs/design/data/actions.json")).actions),
     issues: new Map(
       JSON.parse(read("docs/design/data/issues.json")).issues.map((issue) => [issue.number, issue]),

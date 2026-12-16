@@ -2,7 +2,7 @@
   "schema": 1,
   "baseline": {
     "date": "2026-12-16",
-    "git_sha": "93d1c23cdb40193050b69a58b512c8c47df42939",
+    "git_sha": "cd6aca8aa385a2780b1f61b8d73919f52d384d13",
     "prior": {
       "routes": 52,
       "actions": 597,
@@ -11,14 +11,14 @@
   },
   "counts": {
     "routes": 75,
-    "actions": 1014,
-    "attrs": 942,
+    "actions": 1019,
+    "attrs": 947,
     "manual": 72
   },
   "provenance": {
     "app_sha256": "6e373146d71ee5ba0ec746cbfc7dc04e393269187e3fd652e718a7ec12e1c9d7",
-    "actions_sha256": "171d0a6c23e78316f0ef7cd0f8c3c5ade596637b38f1b7352832e753e51432a4",
-    "actions_json_sha256": "3c068fa1419b87176c1cd4c381b0b9630e480a3eb536f675e434cb81c4dd4af0",
+    "actions_sha256": "a32255f9fa869c49136a8f12c0debf0829a257356c27a8d6d1392e1b920508ae",
+    "actions_json_sha256": "d0292ee9a5705e0aa62fbf15b61d2392362bc26b65bb048247f3b32e22f036df",
     "scope_map_entries": 83
   },
   "routes": [
@@ -13858,6 +13858,81 @@
       "timeout_ms": 30000,
       "scopes": [
         "portfolio:write"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "strategy.brand_identity_set",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "write",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": false,
+      "timeout_ms": 30000,
+      "scopes": [
+        "documents:write"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "strategy.claim_add",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "write",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": false,
+      "timeout_ms": 30000,
+      "scopes": [
+        "documents:write"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "strategy.claim_use",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "read",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
+      "timeout_ms": 15000,
+      "scopes": [
+        "documents:read"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "strategy.set_create",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "write",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": false,
+      "timeout_ms": 30000,
+      "scopes": [
+        "documents:write"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "strategy.set_get",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "read",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
+      "timeout_ms": 30000,
+      "scopes": [
+        "documents:read"
       ],
       "metadata_complete": true,
       "status": "absent"

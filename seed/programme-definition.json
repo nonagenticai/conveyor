@@ -404,7 +404,7 @@
       "number": 15,
       "state": "planned",
       "entry": "the tranche-14 review decides continue",
-      "exit": "M3, M4, M5A, M5B and M5C meet their BDD acceptance with published evidence; W1, C1, BLOG-PROGRAMME and ASSET meet theirs; M6 reopens only on a measured case; the review records continue, pause or stop",
+      "exit": "M3, M4, M5A, M5B, M5C, M5T, M5V and M8 meet their BDD acceptance with published evidence; W1, C1, BLOG-PROGRAMME and ASSET meet theirs; M6 reopens only on a measured case; the review records continue, pause or stop",
       "review_at": null
     },
     {
@@ -651,6 +651,7 @@
     },
     "M3": {
       "adm_phase": "A",
+      "closure_deferred_to_tranche": 15,
       "programme_stage": "delivery"
     },
     "M4": {
@@ -675,6 +676,10 @@
     },
     "M7": {
       "adm_phase": "G",
+      "programme_stage": "delivery"
+    },
+    "M8": {
+      "adm_phase": "A",
       "programme_stage": "delivery"
     },
     "W1": {
