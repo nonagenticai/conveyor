@@ -1,0 +1,17 @@
+{
+  "schema": "model-artefacts/v1",
+  "project_key": "CONTENT",
+  "process_key": "content-review-correction",
+  "source_key": "content-content-review-correction-v1",
+  "title": "CONTENT — Review and correction",
+  "xml": "processes/content-review-correction.bpmn",
+  "artifact_type_key": "process_flow",
+  "authoring_key": "content-process-content-review-correction-v1",
+  "purpose": "The review and correction flow: a grounding audit raised, pinned evidence collected per disputed claim, an open-question end when no evidence exists, a correction recorded citing evidence, a new ledger revision superseding the old claim, and a re-run evidence check that resolves on pass or is refused until the superseded claims are replaced.",
+  "links": [
+    {
+      "to": "process_application_realization",
+      "kind": "derivation"
+    }
+  ]
+}

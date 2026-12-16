@@ -1,0 +1,28 @@
+{
+  "schema": "model-artefacts/v1",
+  "project_key": "CONTENT",
+  "artifact_type_key": "benefits_diagram",
+  "authoring_key": "content-benefits_diagram-v1",
+  "model": "models/e_hld.archimate.json",
+  "view": "view-benefits",
+  "title": "CONTENT — Benefits",
+  "purpose": "The fragmentation driver, the one governed channel-neutral content path goal and the two outcomes — verified content and an owned content core — with the work packages, services and components that realize them.",
+  "scope": "CONTENT — the benefits claimed for the content-production programme.",
+  "stakeholders": [
+    "The programme office",
+    "the content programme owner",
+    "the editors"
+  ],
+  "building_block": "ArchiMate 3.2",
+  "viewpoint": "Benefits",
+  "metamodel": "ArchiMate 3.2",
+  "notation": "ArchiMate 3.2",
+  "ruleset": "conveyor-archimate-3.2-v1",
+  "format": "svg",
+  "links": [
+    {
+      "to": "project_context_diagram",
+      "kind": "derivation"
+    }
+  ]
+}

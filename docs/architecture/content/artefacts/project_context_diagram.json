@@ -1,0 +1,28 @@
+{
+  "schema": "model-artefacts/v1",
+  "project_key": "CONTENT",
+  "artifact_type_key": "project_context_diagram",
+  "authoring_key": "content-project_context_diagram-v1",
+  "model": "models/e_hld.archimate.json",
+  "view": "view-project-context",
+  "title": "CONTENT — Project context",
+  "purpose": "The five content-production work packages WP1–WP5 and their deliverables against the application components and business services they touch.",
+  "scope": "CONTENT — the delivery units of the content-production programme (WP1–WP5).",
+  "stakeholders": [
+    "The programme office",
+    "the content programme owner",
+    "the editors"
+  ],
+  "building_block": "ArchiMate 3.2",
+  "viewpoint": "Implementation & Migration / Project",
+  "metamodel": "ArchiMate 3.2",
+  "notation": "ArchiMate 3.2",
+  "ruleset": "conveyor-archimate-3.2-v1",
+  "format": "svg",
+  "links": [
+    {
+      "to": "business_capability_map",
+      "kind": "derivation"
+    }
+  ]
+}
