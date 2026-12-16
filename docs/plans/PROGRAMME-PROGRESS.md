@@ -35,7 +35,7 @@ from an older baseline.
 | Benefits | **9 live benefit profiles** (B1–B8 + B-LOOP) · **27 measurements** · **9 transitions** · **9 realisation rows** (4 realised, 4 transitioned, 1 baselined) | `msp.json`, `programme_health` |
 | Typed dependencies | **176** project dependency rows · **176 typed dependencies** (`needs` edges; all 176 typed · 0 cycles · 0 untyped) | `msp.json` |
 | Closure debt | **117 closure reviews / 327 open items** (303 carried by issue, 24 historical) | `docs/evidence/closure-open-items.json` |
-| Claims ledger | **3,332 rows**: 2,912 PROVEN · 368 UNPROVEN · 44 HONEST-EMPTY · 8 MISSING | `docs/evidence/claims.json` |
+| Claims ledger | **3,332 rows**: 2,990 PROVEN · 318 UNPROVEN · 16 HONEST-EMPTY · 8 MISSING | `docs/evidence/claims.json` |
 | Project status (snapshot) | closed 49 · active 6 · draft 1 · paused 1 · archived 1 | `programme.json` |
 | Work record | 417 runs · 1,014 approvals · 900 approval decisions · 562 cards · 715 comments | `work.json` |
 | Governed assets | 303 (111 ADR-kind rows) | `artefacts.json` |
@@ -473,9 +473,9 @@ Architecture and plateau documents: [`current-state.md`](architecture/current-st
 
 | Verdict | Rows | Share |
 |---|---|---|
-| PROVEN | 2,912 | 87.39% |
-| UNPROVEN | 368 | 11.04% |
-| HONEST-EMPTY | 44 | 1.32% |
+| PROVEN | 2,990 | 89.74% |
+| UNPROVEN | 318 | 9.54% |
+| HONEST-EMPTY | 16 | 0.48% |
 | MISSING | 8 | 0.24% |
 | **Total** | **3,332** | 100.00% |
 
@@ -483,16 +483,16 @@ Architecture and plateau documents: [`current-state.md`](architecture/current-st
 |---|---|---|---|---|---|
 | action | 993 | 702 | 281 | 2 | 8 |
 | instrument | 3 | 3 | 0 | 0 | 0 |
-| output | 2,164 | 2,140 | 24 | 0 | 0 |
-| output-category | 71 | 65 | 6 | 0 | 0 |
-| project | 70 | 2 | 26 | 42 | 0 |
+| output | 2,164 | 2,164 | 0 | 0 | 0 |
+| output-category | 71 | 71 | 0 | 0 | 0 |
+| project | 70 | 50 | 6 | 14 | 0 |
 | screen | 31 | 0 | 31 | 0 | 0 |
 
 The ledger covers 2,164 outputs, 993 actions (against the
 997-action registry), 71 output categories,
 70 projects, 31 screens and 3
-instruments. Every project row is either HONEST-EMPTY/UNPROVEN except 2 PROVEN; every screen row
-is UNPROVEN; 2,140 of 2,164 output rows are PROVEN.
+instruments. Project rows are 50 PROVEN, 6 UNPROVEN and 14 HONEST-EMPTY; every screen row is
+UNPROVEN; all 2,164 output rows are PROVEN.
 
 **Closure debt.** `docs/evidence/closure-open-items.json` (generated from the published closure-review
 outputs, 2026-12-13) carries **117
