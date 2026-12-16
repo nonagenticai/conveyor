@@ -1042,9 +1042,11 @@ class WriteProofs(unittest.TestCase):
             # (strategy.set_create, strategy.claim_add, strategy.brand_identity_set):
             # `business_capabilities.create|update` are retired with the table
             # (`capabilities.create|update` replace them) and `site.publish` is one write
-            # claim bound to crates/actions/tests/site_actions.rs. Merged: 456 writes,
-            # 41 destructive, 15 spend.
-            {"write": 456, "destructive": 41, "spend": 15},
+            # claim bound to crates/actions/tests/site_actions.rs. Re-measured again at
+            # 2026-12-16 after main's #2920 (residual action claims) and #2911 (proof
+            # classification) merged, from the current ledger's action detail.effect rows:
+            # 513 writes, 44 destructive, 22 spend.
+            {"write": 513, "destructive": 44, "spend": 22},
             "the measured write set changed without a re-measure",
         )
         # Two real bindings, so the fixture proves the measured set is covered by executions.
@@ -1137,13 +1139,14 @@ class WriteProofs(unittest.TestCase):
 
         # The checked-in map is reproducible from the test tree, and every binding re-resolves.
         # Merged 2026-12-16: main's narration/audiobook, site and #2574 blog actions plus
-        # #2377's retired business_capabilities rows and #2779's strategy actions; 476
-        # bindings and 34 residuals reproduce from the merged tree.
+        # #2377's retired business_capabilities rows and #2779's strategy actions; after
+        # #2920's residual-claim rework the checked-in map reproduces from the merged tree
+        # as 476 bindings and 97 residuals.
         generated = run(
             sys.executable, "-I", "scripts/claims/generate-write-bindings.py", "--check"
         )
         self.assertEqual(generated.returncode, 0, generated.stdout + generated.stderr)
-        self.assertIn("476 bindings and 34 residuals reproduce", generated.stdout)
+        self.assertIn("476 bindings and 97 residuals reproduce", generated.stdout)
 
     # @verify=WRITE.3
     def test_a_passed_run_records_revision_test_and_run_id(self) -> None:
