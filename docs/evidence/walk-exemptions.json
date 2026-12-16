@@ -1743,6 +1743,27 @@
    "reason": "web-first: the console's tools page carries the BYO storage and credential-profile views reading secrets.list (#2733); the walk's tools destination does not carry the profile view yet",
    "signer": "conveyor#2733 delivery author",
    "expires": "2027-03-15"
+  },
+  {
+   "surface": "capabilities.bind_knowledge",
+   "disposition": "plan",
+   "reason": "web-first: the console's knowledge workbench reads and writes through capabilities.bind_knowledge (conveyor#2736); the walk has no knowledge workbench yet",
+   "signer": "conveyor#2736 delivery author",
+   "expires": "2027-03-15"
+  },
+  {
+   "surface": "capabilities.get",
+   "disposition": "plan",
+   "reason": "web-first: the console's knowledge workbench reads and writes through capabilities.get (conveyor#2736); the walk has no knowledge workbench yet",
+   "signer": "conveyor#2736 delivery author",
+   "expires": "2027-03-15"
+  },
+  {
+   "surface": "job_catalogue.update",
+   "disposition": "plan",
+   "reason": "web-first: the console's knowledge workbench reads and writes through job_catalogue.update (conveyor#2736); the walk has no knowledge workbench yet",
+   "signer": "conveyor#2736 delivery author",
+   "expires": "2027-03-15"
   }
  ]
 }

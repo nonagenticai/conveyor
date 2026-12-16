@@ -1,23 +1,38 @@
 #!/usr/bin/env python3
-"""Acceptance certificate check for the proof bridge (#2665).
+"""Acceptance certificate check for the proof bridge (#2665, #2721).
 
 A certificate is one scalar, machine-checkable statement about one scenario: its contract
 digest, the normative domain-theory digest, the implementation and Aeneas-extracted digests,
-the Lean theorem name, the standard kernel axioms it depends on, the checker identity and the
-scope-derived grade. It is never authored from memory: `--check` recomputes every digest from
-the tree and refuses any mismatch, non-standard axiom, or wrong grade.
+the proof-module digest, the Lean theorem name, the standard kernel axioms it depends on, the
+checker identity and the scope-derived grade. It is never authored from memory: `--check`
+recomputes every digest from the tree and checks the certificate against the fresh verifier
+record produced by `proof/scripts/verify-lean.py` through proof CI's `verify-slice.sh`.
+
+The axiom list is not trusted from the certificate: it must equal the `#print axioms`
+verdict recorded for the theorem, the record must be valid, carry only the standard kernel
+axioms, and its digests must match this exact tree (a stale record is refused). The theorem
+must be an exact declaration in `proof/Proof.lean`, not a substring match.
 """
 
 from __future__ import annotations
 
 import argparse
 import hashlib
+import importlib.util
 import json
+import re
 import sys
 from pathlib import Path
 
 SCHEMA = "conveyor.acceptance-certificate/v1"
 STANDARD_AXIOMS = {"propext", "Classical.choice", "Quot.sound"}
+PROOF_FILES = (
+    "proof/Proof.lean",
+    "proof/extracted/ProofCore.lean",
+    "proof/lean/Conveyor/Domain/Board.lean",
+    "proof/lean/Conveyor/Scenarios.lean",
+    "proof/generated/Spec.lean",
+)
 
 
 def digest(path: Path) -> str:
@@ -35,7 +50,44 @@ def contract_digest(contracts: dict, verify: str) -> str | None:
     return None
 
 
-def verify_certificate(root: Path, cert_path: Path) -> list[str]:
+def load_verifier(root: Path):
+    """Load the one verifier module (`proof/scripts/verify-lean.py`) from this tree."""
+    path = root / "proof/scripts/verify-lean.py"
+    if not path.is_file():
+        return None, "proof/scripts/verify-lean.py is missing"
+    spec = importlib.util.spec_from_file_location("conveyor_proof_verify_lean", path)
+    if spec is None or spec.loader is None:
+        return None, "cannot load proof/scripts/verify-lean.py"
+    module = importlib.util.module_from_spec(spec)
+    try:
+        spec.loader.exec_module(module)
+    except Exception as error:  # noqa: BLE001 - surface any load failure as a check error
+        return None, f"cannot load proof/scripts/verify-lean.py: {error}"
+    return module, None
+
+
+def verifier_record_path(root: Path, theorem: str) -> Path:
+    return root / "proof" / "verifier" / f"{theorem}.json"
+
+
+def _axiom_diff(cert_axioms: list[str], record_axioms: list[str]) -> str:
+    missing = sorted(set(record_axioms) - set(cert_axioms))
+    extra = sorted(set(cert_axioms) - set(record_axioms))
+    detail = []
+    if missing:
+        detail.append(f"missing: {', '.join(missing)}")
+    if extra:
+        detail.append(f"extra: {', '.join(extra)}")
+    if not detail:
+        detail.append("the lists differ")
+    return f"certificate axioms do not match the verifier record ({'; '.join(detail)})"
+
+
+def verify_certificate(
+    root: Path,
+    cert_path: Path,
+    verifier_record: Path | None = None,
+) -> list[str]:
     errors: list[str] = []
     try:
         cert = json.loads(cert_path.read_text(encoding="utf-8"))
@@ -58,15 +110,56 @@ def verify_certificate(root: Path, cert_path: Path) -> list[str]:
         if nonstandard:
             errors.append(f"non-standard axioms: {', '.join(nonstandard)}")
 
+    verifier, verifier_error = load_verifier(root)
+    if verifier is None:
+        errors.append(verifier_error or "verifier module is unavailable")
+
+    for rel in PROOF_FILES:
+        path = root / rel
+        if not path.is_file():
+            errors.append(f"{rel} is missing")
+            continue
+        if verifier is not None:
+            reasons = verifier.source_reasons(path.read_text(encoding="utf-8"))
+            if reasons:
+                errors.append(f"{rel} is not a valid proof source: {', '.join(reasons)}")
+
     theorem = cert.get("theorem")
     if not isinstance(theorem, str) or not theorem:
         errors.append("theorem name is missing")
+    elif not re.fullmatch(r"[A-Za-z_][A-Za-z0-9_'.]*", theorem):
+        errors.append("theorem name is not a Lean identifier")
     else:
         proof = root / "proof/Proof.lean"
         if not proof.is_file():
             errors.append("proof/Proof.lean is missing")
-        elif f"theorem {theorem}" not in proof.read_text(encoding="utf-8"):
-            errors.append(f"theorem {theorem} is not declared in proof/Proof.lean")
+        elif verifier is not None:
+            if not verifier.theorem_declared(proof.read_text(encoding="utf-8"), theorem):
+                errors.append(f"theorem {theorem} is not declared in proof/Proof.lean")
+
+        record_path = verifier_record
+        if record_path is None:
+            record_path = verifier_record_path(root, theorem)
+        elif not record_path.is_absolute():
+            record_path = root / record_path
+        if verifier is not None:
+            if not record_path.is_file():
+                errors.append(
+                    f"verifier record for {theorem} is missing: "
+                    f"{record_path.relative_to(root) if record_path.is_relative_to(root) else record_path}"
+                )
+            else:
+                try:
+                    record = json.loads(record_path.read_text(encoding="utf-8"))
+                except (OSError, json.JSONDecodeError) as error:
+                    errors.append(f"cannot read verifier record {record_path}: {error}")
+                    record = None
+                if record is not None:
+                    errors.extend(verifier.record_errors(record, root, theorem))
+                    record_axioms = record.get("axioms")
+                    if isinstance(axioms, list) and isinstance(record_axioms, list):
+                        if sorted(axioms) != sorted(record_axioms):
+                            errors.append(_axiom_diff(axioms, record_axioms))
 
     contracts_path = root / "proof/contracts/contracts.json"
     if not contracts_path.is_file():
@@ -91,6 +184,7 @@ def verify_certificate(root: Path, cert_path: Path) -> list[str]:
                     errors.append("row_unchanged clause is missing")
 
     digest_fields = {
+        "proof_digest": "proof/Proof.lean",
         "theory_digest": "proof/lean/Conveyor/Domain/Board.lean",
         "implementation_digest": "crates/proof-core/src/board.rs",
         "extracted_digest": "proof/extracted/ProofCore.lean",
@@ -117,6 +211,12 @@ def verify_certificate(root: Path, cert_path: Path) -> list[str]:
     return errors
 
 
+def _verification_summary(errors: list[str], target: str) -> str:
+    for error in errors:
+        print(f"FAIL: {error}", file=sys.stderr)
+    return f"acceptance certificate {target} does not verify"
+
+
 def main(argv: list[str]) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--root", type=Path, default=Path("."))
@@ -125,19 +225,42 @@ def main(argv: list[str]) -> int:
         type=Path,
         default=Path("proof/certificates/svc-10.2.json"),
     )
+    parser.add_argument(
+        "--verifier-record",
+        type=Path,
+        default=None,
+        help="verifier record path (default: proof/verifier/<theorem>.json)",
+    )
+    parser.add_argument(
+        "--all",
+        action="store_true",
+        help="verify every proof/certificates/*.json against the tree",
+    )
     parser.add_argument("--check", action="store_true", help="verify (the only mode)")
     args = parser.parse_args(argv)
     root = args.root.resolve()
-    cert_path = args.certificate
-    if not cert_path.is_absolute():
-        cert_path = root / cert_path
-    errors = verify_certificate(root, cert_path)
-    if errors:
-        for error in errors:
-            print(f"FAIL: {error}", file=sys.stderr)
-        return 1
-    print(f"ok: acceptance certificate {args.certificate} verifies")
-    return 0
+    targets: list[Path] = []
+    if args.all:
+        cert_dir = root / "proof/certificates"
+        targets = sorted(cert_dir.glob("*.json")) if cert_dir.is_dir() else []
+        if not targets:
+            print("FAIL: no certificates found in proof/certificates", file=sys.stderr)
+            return 1
+    else:
+        cert_path = args.certificate
+        if not cert_path.is_absolute():
+            cert_path = root / cert_path
+        targets = [cert_path]
+    fail = 0
+    for cert_path in targets:
+        errors = verify_certificate(root, cert_path, args.verifier_record)
+        if errors:
+            _verification_summary(errors, str(cert_path))
+            fail = 1
+        else:
+            rel = cert_path.relative_to(root) if cert_path.is_relative_to(root) else cert_path
+            print(f"ok: acceptance certificate {rel} verifies")
+    return fail
 
 
 if __name__ == "__main__":
