@@ -101,7 +101,7 @@ fn coding_github_gateway_action() {
 
     // Every proof-core coding action matches the live registry: name, path, method and the
     // read/write effect class.
-    assert_eq!(CodingAction::ALL.len(), 22);
+    assert_eq!(CodingAction::ALL.len(), 28);
     for action in CodingAction::ALL {
         let name = action.action_name();
         let spec = registry

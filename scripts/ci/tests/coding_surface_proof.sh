@@ -17,7 +17,7 @@ assert "@verify=CODING-SURFACE" in feature, "feature lacks @verify=CODING-SURFAC
 for step in (
     "CodingAction extracted by Aeneas from crates/proof-core",
     "the generated statement quantifies over every action",
-    "every action's method is POST",
+    "every action's method equals the documented method table",
     "every action's path equals the documented route table",
     "every action's write class equals the documented set",
 ):
@@ -32,8 +32,17 @@ extracted = (root / "proof/extracted/ProofCore.lean").read_text()
 block = re.search(r"inductive CodingAction where\n((?:\| .*\n)+)", extracted)
 assert block, "extracted ProofCore.lean lacks inductive CodingAction"
 constructors = re.findall(r"^\| (\w+) : CodingAction$", block.group(1), re.M)
-assert len(constructors) == 22, f"expected 22 CodingAction constructors, got {len(constructors)}"
-assert "GithubCall" in constructors, "extracted CodingAction lacks GithubCall"
+assert len(constructors) == 28, f"expected 28 CodingAction constructors, got {len(constructors)}"
+for constructor in (
+    "GithubCall",
+    "CapabilitiesGet",
+    "WorkspacesGraph",
+    "WorkspacesDiagrams",
+    "WorkspacesArchitecture",
+    "WorkspacesTraceability",
+    "WorkspacesImpact",
+):
+    assert constructor in constructors, f"extracted CodingAction lacks {constructor}"
 
 spec = (root / "proof/generated/Spec.lean").read_text()
 assert "def CodingSurface" in spec, "generated Spec.lean lacks CodingSurface"

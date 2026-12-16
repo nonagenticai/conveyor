@@ -4,8 +4,8 @@ open Aeneas Aeneas.Std Result ControlFlow Error
 open conveyor_proof_core
 namespace Spec
 
-/-- The documented coding action route table: every broker coding action calls a static POST on
-    the coding service's `/api` surface (crates/actions/src/integrations/external.rs). This is
+/-- The documented coding action route tables for the broker actions that reach the coding
+    service's `/api` surface (crates/actions/src/integrations/external.rs). This is
     the statement, not a copy of the implementation. -/
 def documentedCodingPath : CodingAction → Str
   | CodingAction.JobsCreate => toStr "/api/jobs"
@@ -30,6 +30,43 @@ def documentedCodingPath : CodingAction → Str
   | CodingAction.WorkspacesRevisions => toStr "/api/workspaces/revisions"
   | CodingAction.WorkspacesCheckpoint => toStr "/api/workspaces/checkpoint"
   | CodingAction.GithubCall => toStr "/api/github"
+  | CodingAction.CapabilitiesGet => toStr "/api/capabilities"
+  | CodingAction.WorkspacesGraph => toStr "/api/workspaces/graph"
+  | CodingAction.WorkspacesDiagrams => toStr "/api/workspaces/diagrams"
+  | CodingAction.WorkspacesArchitecture => toStr "/api/workspaces/architecture"
+  | CodingAction.WorkspacesTraceability => toStr "/api/workspaces/traceability"
+  | CodingAction.WorkspacesImpact => toStr "/api/workspaces/impact"
+
+/-- The documented HTTP method table: one GET (the capability document), the rest POST. -/
+def documentedCodingMethod : CodingAction → Str
+  | CodingAction.JobsCreate => toStr "POST"
+  | CodingAction.JobsGet => toStr "POST"
+  | CodingAction.JobsCancel => toStr "POST"
+  | CodingAction.JobsEvents => toStr "POST"
+  | CodingAction.JobsList => toStr "POST"
+  | CodingAction.JobsFiles => toStr "POST"
+  | CodingAction.WorkspacesCreate => toStr "POST"
+  | CodingAction.WorkspacesStatus => toStr "POST"
+  | CodingAction.WorkspacesTree => toStr "POST"
+  | CodingAction.WorkspacesRead => toStr "POST"
+  | CodingAction.WorkspacesSearch => toStr "POST"
+  | CodingAction.WorkspacesApply => toStr "POST"
+  | CodingAction.WorkspacesImport => toStr "POST"
+  | CodingAction.WorkspacesDiff => toStr "POST"
+  | CodingAction.WorkspacesSymbols => toStr "POST"
+  | CodingAction.WorkspacesList => toStr "POST"
+  | CodingAction.WorkspacesDelete => toStr "POST"
+  | CodingAction.WorkspacesRestore => toStr "POST"
+  | CodingAction.WorkspacesBlob => toStr "POST"
+  | CodingAction.WorkspacesRevisions => toStr "POST"
+  | CodingAction.WorkspacesCheckpoint => toStr "POST"
+  | CodingAction.GithubCall => toStr "POST"
+  | CodingAction.CapabilitiesGet => toStr "GET"
+  | CodingAction.WorkspacesGraph => toStr "POST"
+  | CodingAction.WorkspacesDiagrams => toStr "POST"
+  | CodingAction.WorkspacesArchitecture => toStr "POST"
+  | CodingAction.WorkspacesTraceability => toStr "POST"
+  | CodingAction.WorkspacesImpact => toStr "POST"
 
 /-- The documented write-class table: the coding actions that can mutate state. -/
 def documentedCodingWrite (a : CodingAction) : Bool :=
@@ -56,9 +93,15 @@ def documentedCodingWrite (a : CodingAction) : Bool :=
   | CodingAction.WorkspacesRevisions => false
   | CodingAction.WorkspacesCheckpoint => true
   | CodingAction.GithubCall => true
+  | CodingAction.CapabilitiesGet => false
+  | CodingAction.WorkspacesGraph => false
+  | CodingAction.WorkspacesDiagrams => false
+  | CodingAction.WorkspacesArchitecture => false
+  | CodingAction.WorkspacesTraceability => false
+  | CodingAction.WorkspacesImpact => false
 
 def CodingSurface : Prop := (∀ (a : CodingAction),
-  CodingAction.method a = Result.ok (toStr "POST")
+  CodingAction.method a = Result.ok (documentedCodingMethod a)
   ∧ CodingAction.path a = Result.ok (documentedCodingPath a)
   ∧ (∀ (w : Bool), CodingAction.is_write a = Result.ok w → w = documentedCodingWrite a))
 
