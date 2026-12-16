@@ -12,12 +12,18 @@
  *   - every entry's `path` must resolve to a file under `docs/design/docs/`;
  *   - every committed `output-*.html` must be named by an entry.
  *
+ * With `--require-provenance` it also holds the P2 provenance contract: every index entry
+ * carries a recorded `provenance.gate` and `provenance.commit`, and every page carries the same
+ * two values in its `data-provenance-*` attributes (never `unrecorded`). The flag is opt-in
+ * until the published data ref is republished with commits; the default run stays the pair
+ * check alone.
+ *
  * It also holds the Build Control page's pure classification (#1568): `control.js` is loaded
  * with no DOM, and the fixtures prove a cancelled check run is not a failure, the latest run per
  * check name wins, and a snapshot older than its threshold is stale. The browser-level render
  * of the same fixtures is `check-v2.cjs`.
  *
- * Run: node docs/design/scripts/check-outputs.cjs
+ * Run: node docs/design/scripts/check-outputs.cjs [--require-provenance] [--pack <dir>]
  *      node docs/design/scripts/check-outputs.cjs --self-test
  */
 "use strict";
@@ -27,8 +33,10 @@ const path = require("node:path");
 const vm = require("node:vm");
 
 const root = path.resolve(__dirname, "..");
-const docsDir = path.join(root, "docs");
-const indexFile = path.join(docsDir, "outputs.js");
+
+function docsDirOf(base = root) {
+  return path.join(base, "docs");
+}
 
 /**
  * Parse `window.CONVEYOR_OUTPUTS = {…};`, or null when the file is the placeholder.
@@ -51,9 +59,49 @@ function parseIndex(text) {
   return JSON.parse(body.trim());
 }
 
-/** The failures for one index/pages pair. Pure, so the self-test can drive it. */
-function evaluate(indexText, pageNames) {
+const PROVENANCE_FIELDS = ["gate", "commit"];
+
+/** One `data-provenance-<field>` attribute value from a rendered output page, or null. */
+function pageProvenance(html, field) {
+  const match = html.match(new RegExp(`data-provenance-${field}="([^"]*)"`));
+  return match ? match[1].trim() : null;
+}
+
+/** The strict provenance failures for one output entry and its rendered page. */
+function provenanceFailures(entry, pageText) {
   const failures = [];
+  const label = entry.id || entry.path || "an outputs entry";
+  const provenance =
+    entry.provenance && typeof entry.provenance === "object" ? entry.provenance : {};
+  for (const field of PROVENANCE_FIELDS) {
+    const value = typeof provenance[field] === "string" ? provenance[field].trim() : "";
+    if (!value) failures.push(`output ${label} has no recorded provenance.${field}`);
+  }
+  if (pageText !== null && pageText !== undefined) {
+    for (const field of PROVENANCE_FIELDS) {
+      const attr = pageProvenance(pageText, field);
+      if (!attr || attr === "unrecorded") {
+        failures.push(`output ${label} page has no recorded provenance ${field}`);
+      } else if (
+        typeof provenance[field] === "string" &&
+        provenance[field].trim() &&
+        attr !== provenance[field].trim()
+      ) {
+        failures.push(`output ${label} page provenance ${field} disagrees with the index`);
+      }
+    }
+  }
+  return failures;
+}
+
+/** The failures for one index/pages pair. Pure, so the self-test can drive it. */
+function evaluate(indexText, pageNames, options = {}) {
+  const failures = [];
+  const base = options.root || root;
+  const exists = options.exists || ((file) => fs.existsSync(file));
+  const readPage =
+    options.readPage ||
+    ((file) => (fs.existsSync(file) ? fs.readFileSync(file, "utf8") : null));
   let index;
   try {
     index = parseIndex(indexText);
@@ -78,9 +126,15 @@ function evaluate(indexText, pageNames) {
     }
     // `<id>.path` is relative to the pack root (e.g. `docs/output-<id>.html` under
     // docs/design), not to the docs dir.
-    const resolved = path.join(root, entry.path);
+    const resolved = path.join(base, entry.path);
     named.add(path.basename(resolved));
-    if (!fs.existsSync(resolved)) failures.push(`an outputs entry names a missing page: ${entry.path}`);
+    if (!exists(resolved)) {
+      failures.push(`an outputs entry names a missing page: ${entry.path}`);
+      continue;
+    }
+    if (options.requireProvenance) {
+      failures.push(...provenanceFailures(entry, readPage(resolved)));
+    }
   }
   for (const name of pageNames) {
     if (!named.has(name)) failures.push(`a committed page has no outputs entry: ${name}`);
@@ -88,7 +142,8 @@ function evaluate(indexText, pageNames) {
   return failures;
 }
 
-function committedPages() {
+function committedPages(base = root) {
+  const docsDir = docsDirOf(base);
   if (!fs.existsSync(docsDir)) return [];
   return fs
     .readdirSync(docsDir)
@@ -200,12 +255,12 @@ function controlCases() {
 
 function selfTest() {
   const cases = [];
-  const expectFail = (label, text, pages) => {
-    const failures = evaluate(text, pages);
-    cases.push([`${label}: refused`, failures.length > 0]);
+  const expectFail = (label, text, pages, options) => {
+    const failures = evaluate(text, pages, options);
+    cases.push([`${label}: refused`, failures.length > 0, failures.join("; ")]);
   };
-  const expectPass = (label, text, pages) => {
-    const failures = evaluate(text, pages);
+  const expectPass = (label, text, pages, options) => {
+    const failures = evaluate(text, pages, options);
     cases.push([`${label}: accepted`, failures.length === 0, failures.join("; ")]);
   };
   expectFail(
@@ -233,6 +288,56 @@ function selfTest() {
     ["output-orphan.html"],
   );
   expectFail("an unparsable index", "window.CONVEYOR_OUTPUTS = nope;\n", []);
+  // PROV.3: the strict provenance contract on a fixture pack (index + page).
+  const provenanceIndex = (provenance) =>
+    "window.CONVEYOR_OUTPUTS = " +
+    JSON.stringify({
+      outputs: [{ id: "out-1", path: "docs/output-out-1.html", provenance }],
+    }) +
+    ";\n";
+  const provenancePage = (gate, commit) =>
+    `<dl data-provenance-gate="${gate}" data-provenance-commit="${commit}"></dl>`;
+  const strict = (pageText) => ({
+    requireProvenance: true,
+    exists: () => true,
+    readPage: () => pageText,
+  });
+  expectPass(
+    "strict provenance complete",
+    provenanceIndex({ gate: "gate-1", commit: "abc1234" }),
+    ["output-out-1.html"],
+    strict(provenancePage("gate-1", "abc1234")),
+  );
+  expectFail(
+    "strict provenance missing gate",
+    provenanceIndex({ commit: "abc1234" }),
+    ["output-out-1.html"],
+    strict(provenancePage("gate-1", "abc1234")),
+  );
+  expectFail(
+    "strict provenance missing commit",
+    provenanceIndex({ gate: "gate-1" }),
+    ["output-out-1.html"],
+    strict(provenancePage("gate-1", "abc1234")),
+  );
+  expectFail(
+    "strict provenance page unrecorded",
+    provenanceIndex({ gate: "gate-1", commit: "abc1234" }),
+    ["output-out-1.html"],
+    strict(provenancePage("gate-1", "unrecorded")),
+  );
+  expectFail(
+    "strict provenance page disagrees with the index",
+    provenanceIndex({ gate: "gate-1", commit: "abc1234" }),
+    ["output-out-1.html"],
+    strict(provenancePage("gate-other", "abc1234")),
+  );
+  expectPass(
+    "legacy provenance accepted without the strict flag",
+    provenanceIndex({}),
+    ["output-out-1.html"],
+    { exists: () => true, readPage: () => provenancePage("unrecorded", "unrecorded") },
+  );
   // #1568: the Build Control page's own fixtures — a cancelled check and a stale snapshot.
   cases.push(...controlCases());
   let passed = 0;
@@ -248,12 +353,19 @@ if (process.argv.includes("--self-test")) {
   process.exit(selfTest() ? 0 : 1);
 }
 
+const cliArgs = process.argv.slice(2);
+const requireProvenance = cliArgs.includes("--require-provenance");
+const packAt = cliArgs.indexOf("--pack");
+const packRoot =
+  packAt !== -1 && cliArgs[packAt + 1] ? path.resolve(cliArgs[packAt + 1]) : root;
+const indexFile = path.join(docsDirOf(packRoot), "outputs.js");
 const indexText = fs.existsSync(indexFile) ? fs.readFileSync(indexFile, "utf8") : "";
-const failures = evaluate(indexText, committedPages());
+const pages = committedPages(packRoot);
+const failures = evaluate(indexText, pages, { root: packRoot, requireProvenance });
 for (const failure of failures) console.log(`FAIL ${failure}`);
 console.log(
   failures.length === 0
-    ? `check-outputs: ${committedPages().length} page(s) and the index agree`
+    ? `check-outputs: ${pages.length} page(s) and the index agree`
     : `check-outputs: ${failures.length} failure(s)`,
 );
 process.exit(failures.length === 0 ? 0 : 1);

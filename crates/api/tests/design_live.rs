@@ -507,11 +507,20 @@ async fn the_live_window_serves_published_rows_and_hides_the_rest() {
     assert!(index.contains(&published), "{index}");
     assert!(!index.contains(&private), "{index}");
     assert!(!index.contains(&foreign), "{index}");
+    // PROV.2: the live index records the configured image sha as the commit.
+    assert!(
+        index.contains("\"commit\":\"0123456789abcdef\""),
+        "the live outputs index records the configured git_sha: {index}"
+    );
 
     // One rendered page carries the Markdown as HTML.
     let page = get(&running, &format!("/design/docs/output-{published}.html")).await;
     assert_eq!(page.status(), 200);
     let page = page.text().await.expect("page");
+    assert!(
+        page.contains("data-provenance-commit=\"0123456789abcdef\""),
+        "the live page records the configured git_sha: {page}"
+    );
     assert!(page.contains("<h1>Programme note</h1>"), "{page}");
     assert!(
         page.contains("A decision recorded from the console."),

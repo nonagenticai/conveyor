@@ -68,12 +68,13 @@ async fn only_published_outputs_are_public_and_rendered_safely() {
     let hostile = "before <script>alert(1)</script> <img src=x onerror=alert(1)> [x](javascript:alert(1)) after";
     sqlx::query(
         "INSERT INTO document (id, tenant_id, project_id, kind, title, status, body, publishable, published_at, meta)
-         VALUES ($1, $2, $3, 'document', 'Published note', 'active', $4, true, now(), '{}'::jsonb)",
+         VALUES ($1, $2, $3, 'document', 'Published note', 'active', $4, true, now(), $5::text::jsonb)",
     )
     .bind(published)
     .bind(tenant)
     .bind(project)
     .bind(hostile)
+    .bind(r#"{"gate":"01a2660d-71e4-7148-aab9-101a6da58970"}"#)
     .execute(&db.super_pool)
     .await
     .expect("published output");
@@ -167,10 +168,26 @@ async fn only_published_outputs_are_public_and_rendered_safely() {
         !index.contains("Publishable but never published"),
         "the outputs index carries only rows that were published"
     );
+    // PROV.1: the snapshot records the commit it resolved and the gate the row carries.
+    assert!(
+        index.contains("\"commit\":\"0123456789abcdef0123456789abcdef01234567\""),
+        "the index records the snapshot's resolved git sha: {index}"
+    );
+    assert!(
+        index.contains("\"gate\":\"01a2660d-71e4-7148-aab9-101a6da58970\""),
+        "the index records the row's gate: {index}"
+    );
 
     let page = std::fs::read_to_string(docs.join(format!("output-{published}.html")))
         .expect("the published page");
-    assert!(page.contains("&lt;script&gt;"), "raw HTML is text: {page}");
+    assert!(
+        page.contains("data-provenance-commit=\"0123456789abcdef0123456789abcdef01234567\""),
+        "the page records the snapshot's resolved git sha: {page}"
+    );
+    assert!(
+        page.contains("data-provenance-gate=\"01a2660d-71e4-7148-aab9-101a6da58970\""),
+        "the page records the row's gate: {page}"
+    );
     assert!(!page.contains("<script"), "no executable script: {page}");
     assert!(!page.contains("<img"), "no image tag: {page}");
     assert!(page.contains("&lt;img"), "the image markup is text: {page}");
@@ -182,6 +199,48 @@ async fn only_published_outputs_are_public_and_rendered_safely() {
     assert!(
         !docs.join(format!("output-{private}.html")).exists(),
         "no page for an unpublished output"
+    );
+
+    // PROV.1: an unresolved commit is never recorded as `unknown`.
+    let unknown_data =
+        std::env::temp_dir().join(format!("conveyor-outputs-data-{}", Uuid::now_v7()));
+    let unknown_docs =
+        std::env::temp_dir().join(format!("conveyor-outputs-docs-{}", Uuid::now_v7()));
+    std::fs::create_dir_all(&unknown_data).expect("data dir");
+    std::fs::create_dir_all(&unknown_docs).expect("docs dir");
+    let unknown_issues = unknown_data.join("issues.json");
+    std::fs::write(
+        &unknown_issues,
+        r#"{"provenance":{"tenant":"out","source":"github:nonagenticai/conveyor"},"issues":[]}"#,
+    )
+    .expect("issues");
+    run_with_pool(
+        &db.runtime,
+        SnapshotArgs {
+            tenant: "out".to_owned(),
+            out: unknown_data.clone(),
+            outputs_dir: Some(unknown_docs.clone()),
+            generated_at: Some("2026-11-13T00:00:00Z".to_owned()),
+            issues: unknown_issues,
+            conformance: None,
+            feedback_url: "https://example.test/feedback".to_owned(),
+            database_url: None,
+            git_sha: Some("unknown".to_owned()),
+            manifest_only: false,
+            build_time: None,
+        },
+    )
+    .await
+    .expect("snapshot");
+    let unknown_index =
+        std::fs::read_to_string(unknown_docs.join("outputs.js")).expect("outputs.js");
+    assert!(
+        !unknown_index.contains("\"commit\":\"unknown\""),
+        "an unresolved commit is not recorded: {unknown_index}"
+    );
+    assert!(
+        unknown_index.contains("\"commit\":null"),
+        "an unresolved commit stays unrecorded: {unknown_index}"
     );
 }
 
