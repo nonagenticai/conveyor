@@ -1,4 +1,3 @@
-# syntax=docker/dockerfile:1
 #
 # conveyor-proof: one reproducible toolchain pin for Rust -> Lean extraction.
 #

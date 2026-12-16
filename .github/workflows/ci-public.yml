@@ -2247,6 +2247,8 @@ jobs:
           persist-credentials: false
           fetch-depth: 0
 
+      - name: pull the BuildKit driver image through the mirror
+        run: bash scripts/ci/docker-pull-retry.sh mirror.gcr.io/moby/buildkit:buildx-stable-1
       - name: set up buildx (a cache mount is a BuildKit feature)
         uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
         with:
