@@ -125,61 +125,56 @@
       "check": null,
       "command": "python3 scripts/ci/tests/t18_capability.py",
       "description": "the declared gate's executable evidence: every destination spec carries empty/error/happy/refusal, the coverage record's exists rests on a real route and spec, no production screen renders a fixture, and each declared chain carries a real app-driven assertion (no route stub)",
-      "detail": "exit 1: \nFAIL  four-state: studio.spec.ts (Content studio) lacks the [empty], [error], [happy], [refusal] case(s) (the test-title convention web_four_state.sh enforces)\nFAIL  flow: procedures.spec.ts has no happy publish path from the app (only the unreviewed-source refusal)\nFAIL  flow: improve.spec.ts route-stubs kata.adopt; no real signed-in tenant drives kata -> adoption from the app\nFAIL  flow: adm.spec.ts exercises only the phase-advance refusal; no successful phase advance from the app is asserted",
-      "exit": 1,
+      "detail": "exit 0",
+      "exit": 0,
       "id": "T18-capability",
       "kind": "command",
-      "result": "fail",
+      "result": "pass",
       "severity": "P0",
       "stderr": "",
-      "stdout": "t18_capability: 12 gap(s); the declared gate is not discharged\nFAIL  four-state: portfolio.spec.ts (Portfolio) lacks the [empty], [error], [happy], [refusal] case(s) (the test-title convention web_four_state.sh enforces)\nFAIL  four-state: meetings.spec.ts (Meetings) lacks the [empty], [error], [happy], [refusal] case(s) (the test-title convention web_four_state.sh enforces)\nFAIL  four-state: programme.spec.ts (Programme) lacks the [empty], [error], [happy], [refusal] case(s) (the test-title convention web_four_state.sh enforces)\nFAIL  four-state: adm.spec.ts (Architecture) lacks the [empty], [error], [happy], [refusal] case(s) (the test-title convention web_four_state.sh enforces)\nFAIL  four-state: documents.spec.ts (Documents) lacks the [empty], [error], [happy], [refusal] case(s) (the test-title convention web_four_state.sh enforces)\nFAIL  four-state: plan.spec.ts (Plan) lacks the [empty], [error], [happy], [refusal] case(s) (the test-title convention web_four_state.sh enforces)\nFAIL  four-state: operations.spec.ts (Operations) lacks the [empty], [error], [happy], [refusal] case(s) (the test-title convention web_four_state.sh enforces)\nFAIL  four-state: tools.spec.ts (Tools) lacks the [empty], [error], [happy], [refusal] case(s) (the test-title convention web_four_state.sh enforces)\nFAIL  four-state: studio.spec.ts (Content studio) lacks the [empty], [error], [happy], [refusal] case(s) (the test-title convention web_four_state.sh enforces)\nFAIL  flow: procedures.spec.ts has no happy publish path from the app (only the unreviewed-source refusal)\nFAIL  flow: improve.spec.ts route-stubs kata.adopt; no real signed-in tenant drives kata -> adoption from the app\nFAIL  flow: adm.spec.ts exercises only the phase-advance refusal; no successful phase advance from the app is asserted\n"
+      "stdout": "t18_capability: OK \u2014 the declared gate's stored-capability clauses are discharged\n"
     },
     {
       "check": "artefact_standard",
       "description": "every mandatory standard artefact this project owns is evidenced",
-      "detail": "1 mandatory artefact package(s) open: std-safe-epic-t18:T18",
+      "detail": "no open standard artefact package for this project",
       "id": "T18-artefact-standard",
       "kind": "snapshot",
-      "result": "fail",
+      "result": "pass",
       "severity": "P1"
     },
     {
       "check": "rework_resolution",
       "description": "no unresolved P0/P1 rework package remains for the project",
-      "detail": "1 unresolved P0/P1 package(s): std-safe-epic-t18:T18 (P1)",
+      "detail": "no unresolved P0/P1 package for this project",
       "id": "T18-rework",
       "kind": "snapshot",
-      "result": "fail",
+      "result": "pass",
       "severity": "P0"
     },
     {
       "check": null,
       "description": "the declared gate is discharged by executable checks",
-      "detail": "the gate check 'T18-capability' did not pass; the gate check 'T18-artefact-standard' did not pass; the gate check 'T18-rework' did not pass",
+      "detail": "gate discharged by executable checks: T18-project, T18-baseline, T18-contract, T18-review, T18-waivers, T18-pi-cadence, T18-pi-plan, T18-pi-objectives, T18-wsjf, T18-demo-credits, T18-lessons, T18-product, T18-coverage, T18-capability, T18-artefact-standard, T18-rework",
       "id": "gate",
       "kind": "manifest",
-      "result": "fail",
+      "result": "pass",
       "severity": "P0"
     }
   ],
-  "failures": [
-    "T18-capability (P0): exit 1: \nFAIL  four-state: studio.spec.ts (Content studio) lacks the [empty], [error], [happy], [refusal] case(s) (the test-title convention web_four_state.sh enforces)\nFAIL  flow: procedures.spec.ts has no happy publish path from the app (only the unreviewed-source refusal)\nFAIL  flow: improve.spec.ts route-stubs kata.adopt; no real signed-in tenant drives kata -> adoption from the app\nFAIL  flow: adm.spec.ts exercises only the phase-advance refusal; no successful phase advance from the app is asserted",
-    "T18-artefact-standard (P1): 1 mandatory artefact package(s) open: std-safe-epic-t18:T18",
-    "T18-rework (P0): 1 unresolved P0/P1 package(s): std-safe-epic-t18:T18 (P1)",
-    "gate (P0): the gate check 'T18-capability' did not pass; the gate check 'T18-artefact-standard' did not pass; the gate check 'T18-rework' did not pass"
-  ],
+  "failures": [],
   "gate": "a signed-in tenant drives portfolio \u2192 programme \u2192 project \u2192 work package, organisation \u2192 release \u2192 binding, procedures intake \u2192 publish, tools call \u2192 ledger, improve \u2192 kata \u2192 adoption, operations incident \u2192 postmortem, and the ADM phase rail from the app; every destination's spec asserts empty, error, happy and one refusal; the V2 coverage record reports exists only from a real route and a present spec; no production screen renders a fixture",
-  "generated_at": "2026-12-16T16:09:06.101163+00:00",
+  "generated_at": "2026-12-16T17:18:26.491708+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/T18.toml",
   "name": "The real V2 UI",
   "project": "T18",
   "schema": "project-acceptance/v1",
   "snapshot": {
-    "generated_at": "2026-12-16T14:38:59.448137+00:00",
-    "git_sha": "d2427cfadfd09471e5fc1ba86c11361bb6c0cb8e",
-    "path": "retained-snapshot/d2427cfadfd09471e5fc1ba86c11361bb6c0cb8e"
+    "generated_at": "2026-12-16T17:09:45.863929+00:00",
+    "git_sha": "5a1b6912f2bfc93a5f91ec694481e0dadc8b1a64",
+    "path": "retained-snapshot/5a1b6912f2bfc93a5f91ec694481e0dadc8b1a64"
   },
-  "verdict": "red",
+  "verdict": "green",
   "warnings": []
 }

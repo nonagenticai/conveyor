@@ -2,7 +2,7 @@
   "checks": [
     {
       "check": "project",
-      "description": "T16's live project row is recorded; it is closed only when the measured acceptance is green",
+      "description": "T16 is active (reopened 2026-12-16); closed only when the measured acceptance is green",
       "detail": "project T16 is active",
       "id": "T16-project",
       "kind": "snapshot",
@@ -32,15 +32,6 @@
       "stdout": ""
     },
     {
-      "check": "closure_outputs",
-      "description": "the declared closure outputs are declared and published",
-      "detail": "1 closure outputs published",
-      "id": "T16-closure-outputs",
-      "kind": "snapshot",
-      "result": "pass",
-      "severity": "P0"
-    },
-    {
       "check": "contract",
       "description": "a live board-approved delivery contract exists",
       "detail": "contract 01a27fd3-003b-7c66-a707-6c896cc1abf8 approved by board decision 01a27fd3-2d4c-7ca3-bebb-7677d9d20312 about this contract; approver 01a1e8a7-8b23-76a9-9114-aafb95f7a545 distinct from requester 01a1cf1e-09dd-7580-99cc-de395f3e86cc",
@@ -54,15 +45,6 @@
       "description": "the Phase-G review cites a published standing delegation",
       "detail": "review 01a27fd3-7b99-7932-9724-6093c5147f59 (consistent) of the live contract cites the published delegation 01a2757d-d272-74c5-ba5e-0c063c799f5b",
       "id": "T16-review",
-      "kind": "snapshot",
-      "result": "pass",
-      "severity": "P0"
-    },
-    {
-      "check": "closure_gate",
-      "description": "the closure gate was decided by an approver other than its requester",
-      "detail": "latest closure gate 01a22402-8bca-7e34-bb6b-dd5c340781d9 decided by a distinct approver",
-      "id": "T16-closure-gate",
       "kind": "snapshot",
       "result": "pass",
       "severity": "P0"
@@ -173,7 +155,7 @@
     {
       "check": null,
       "description": "the declared gate is discharged by executable checks",
-      "detail": "gate discharged by executable checks: T16-project, T16-baseline, T16-charter, T16-closure-outputs, T16-contract, T16-review, T16-closure-gate, T16-waivers, T16-pi-cadence, T16-pi-plan, T16-pi-objectives, T16-wsjf, T16-demo-credits, T16-lessons, T16-product, T16-artefact-standard, T16-rework, T16-sop-gate",
+      "detail": "gate discharged by executable checks: T16-project, T16-baseline, T16-charter, T16-contract, T16-review, T16-waivers, T16-pi-cadence, T16-pi-plan, T16-pi-objectives, T16-wsjf, T16-demo-credits, T16-lessons, T16-product, T16-artefact-standard, T16-rework, T16-sop-gate",
       "id": "gate",
       "kind": "manifest",
       "result": "pass",
@@ -182,14 +164,14 @@
   ],
   "failures": [],
   "gate": "a real SOP, an OWL file and a BPMN diagram are each ingested end to end; the procedure draft is published behind a human gate; a re-ingest creates the next draft version while the published row keeps its source and pack; a job bound to the procedure runs the PDDL steps; an unreviewed source never binds",
-  "generated_at": "2026-12-16T17:11:28.224002+00:00",
+  "generated_at": "2026-12-16T17:22:41.805760+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/T16.toml",
   "name": "SOP, RDF/OWL and process-document ingestion",
   "project": "T16",
   "schema": "project-acceptance/v1",
   "snapshot": {
-    "generated_at": "2026-12-16T17:09:23.445177+00:00",
+    "generated_at": "2026-12-16T17:09:45.863929+00:00",
     "git_sha": "5a1b6912f2bfc93a5f91ec694481e0dadc8b1a64",
     "path": "retained-snapshot/5a1b6912f2bfc93a5f91ec694481e0dadc8b1a64"
   },
