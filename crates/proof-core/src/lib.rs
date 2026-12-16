@@ -1113,8 +1113,8 @@ pub fn wip_slots(limit: WipLimit, busy: u32) -> WipSlots {
 
 /// One conveyor broker action that reaches the coding service, in registry order.
 ///
-/// The mapping is the single source for the action name, the static `/api` path it calls and
-/// whether it can mutate state. `crates/actions/src/integrations/external.rs` builds the
+/// The mapping is the single source for the action name, the static `/api` path, HTTP method
+/// and whether it can mutate state. `crates/actions/src/integrations/external.rs` builds the
 /// `coding_github.call` spec from [`CodingAction::GithubCall`], and its integration test checks
 /// every [`CodingAction::ALL`] entry against the live action registry.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
@@ -1163,11 +1163,23 @@ pub enum CodingAction {
     WorkspacesCheckpoint,
     /// `coding_github.call` — run one typed GitHub gateway operation.
     GithubCall,
+    /// `coding_capabilities.get` — read the coding service's static capability document.
+    CapabilitiesGet,
+    /// `coding_workspaces.graph` — build the deterministic code graph.
+    WorkspacesGraph,
+    /// `coding_workspaces.diagrams` — render programmatic UML / architecture diagrams.
+    WorkspacesDiagrams,
+    /// `coding_workspaces.architecture` — read a low-level architecture artifact bundle.
+    WorkspacesArchitecture,
+    /// `coding_workspaces.traceability` — read BDD and artifact-anchor traceability.
+    WorkspacesTraceability,
+    /// `coding_workspaces.impact` — read change impact for changed workspace paths.
+    WorkspacesImpact,
 }
 
 impl CodingAction {
     /// Every coding action, in registry order.
-    pub const ALL: [CodingAction; 22] = [
+    pub const ALL: [CodingAction; 28] = [
         CodingAction::JobsCreate,
         CodingAction::JobsGet,
         CodingAction::JobsCancel,
@@ -1190,6 +1202,12 @@ impl CodingAction {
         CodingAction::WorkspacesRevisions,
         CodingAction::WorkspacesCheckpoint,
         CodingAction::GithubCall,
+        CodingAction::CapabilitiesGet,
+        CodingAction::WorkspacesGraph,
+        CodingAction::WorkspacesDiagrams,
+        CodingAction::WorkspacesArchitecture,
+        CodingAction::WorkspacesTraceability,
+        CodingAction::WorkspacesImpact,
     ];
 
     /// The registered action name.
@@ -1217,12 +1235,48 @@ impl CodingAction {
             Self::WorkspacesRevisions => "coding_workspaces.revisions",
             Self::WorkspacesCheckpoint => "coding_workspaces.checkpoint",
             Self::GithubCall => "coding_github.call",
+            Self::CapabilitiesGet => "coding_capabilities.get",
+            Self::WorkspacesGraph => "coding_workspaces.graph",
+            Self::WorkspacesDiagrams => "coding_workspaces.diagrams",
+            Self::WorkspacesArchitecture => "coding_workspaces.architecture",
+            Self::WorkspacesTraceability => "coding_workspaces.traceability",
+            Self::WorkspacesImpact => "coding_workspaces.impact",
         }
     }
 
-    /// The HTTP method: every coding action is a static POST.
+    /// The HTTP method the coding service route expects: POST for every action except the
+    /// static capability document read.
     pub fn method(self) -> &'static str {
-        "POST"
+        match self {
+            Self::CapabilitiesGet => "GET",
+            Self::JobsCreate
+            | Self::JobsGet
+            | Self::JobsCancel
+            | Self::JobsEvents
+            | Self::JobsList
+            | Self::JobsFiles
+            | Self::WorkspacesCreate
+            | Self::WorkspacesStatus
+            | Self::WorkspacesTree
+            | Self::WorkspacesRead
+            | Self::WorkspacesSearch
+            | Self::WorkspacesApply
+            | Self::WorkspacesImport
+            | Self::WorkspacesDiff
+            | Self::WorkspacesSymbols
+            | Self::WorkspacesList
+            | Self::WorkspacesDelete
+            | Self::WorkspacesRestore
+            | Self::WorkspacesBlob
+            | Self::WorkspacesRevisions
+            | Self::WorkspacesCheckpoint
+            | Self::GithubCall
+            | Self::WorkspacesGraph
+            | Self::WorkspacesDiagrams
+            | Self::WorkspacesArchitecture
+            | Self::WorkspacesTraceability
+            | Self::WorkspacesImpact => "POST",
+        }
     }
 
     /// The static coding-service path the action calls.
@@ -1250,6 +1304,12 @@ impl CodingAction {
             Self::WorkspacesRevisions => "/api/workspaces/revisions",
             Self::WorkspacesCheckpoint => "/api/workspaces/checkpoint",
             Self::GithubCall => "/api/github",
+            Self::CapabilitiesGet => "/api/capabilities",
+            Self::WorkspacesGraph => "/api/workspaces/graph",
+            Self::WorkspacesDiagrams => "/api/workspaces/diagrams",
+            Self::WorkspacesArchitecture => "/api/workspaces/architecture",
+            Self::WorkspacesTraceability => "/api/workspaces/traceability",
+            Self::WorkspacesImpact => "/api/workspaces/impact",
         }
     }
 
@@ -1277,7 +1337,13 @@ impl CodingAction {
             | Self::WorkspacesSymbols
             | Self::WorkspacesList
             | Self::WorkspacesBlob
-            | Self::WorkspacesRevisions => false,
+            | Self::WorkspacesRevisions
+            | Self::CapabilitiesGet
+            | Self::WorkspacesGraph
+            | Self::WorkspacesDiagrams
+            | Self::WorkspacesArchitecture
+            | Self::WorkspacesTraceability
+            | Self::WorkspacesImpact => false,
         }
     }
 }
