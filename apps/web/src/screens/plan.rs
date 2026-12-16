@@ -18,14 +18,16 @@ use crate::screens::v2_data::{int, read_rows, rows, text};
 use crate::screens::work_package::WorkPackagePanel;
 use crate::state::AppCtx;
 
-/// The six plan tabs: `tab=` is the URL facet and an unknown value opens `wbs`.
-const PLAN_TABS: [(&str, &str); 6] = [
+/// The plan tabs: `tab=` is the URL facet and an unknown value opens `wbs`. The `contribute`
+/// tab renders the public-register Contribute view (#2668); the other six render the workspace.
+const PLAN_TABS: [(&str, &str); 7] = [
     ("wbs", "WBS"),
     ("baselines", "Baselines"),
     ("boards", "Boards"),
     ("forecast", "Baseline vs forecast"),
     ("cadence", "Cadence"),
     ("changes", "Change control"),
+    ("contribute", "Contribute"),
 ];
 
 fn plan_tab(value: &str) -> String {
@@ -171,16 +173,6 @@ pub fn PlanScreen() -> impl IntoView {
     });
     let retry = Callback::new(move |_| data.refetch());
     let detail_retry = Callback::new(move |_| detail.refetch());
-    let query = use_query_map();
-    let navigate = use_navigate();
-    let go_tab = Callback::new(move |href: String| {
-        navigate(&href, NavigateOptions::default());
-    });
-    let allowed: &[&str] = &["work", "contribute"];
-    let tab = Signal::derive(move || {
-        crate::screens::pack::tab_value(query.get().get("tab"), allowed, "work")
-    });
-
     view! {
         <section class="screen" aria-labelledby="plan-title">
             <header class="screen-head">
@@ -190,20 +182,15 @@ pub fn PlanScreen() -> impl IntoView {
                 </div>
                 <button class="btn" on:click=move |_| data.refetch()>"Refresh"</button>
             </header>
-            <nav class="tabs" aria-label="Tabs" data-testid="plan-tabs">
-                <button type="button" class="tab" class:selected=move || tab.get() == "work" data-testid="plan-tab-work"
-                    on:click=move |_| go_tab.run("/plan".to_owned())>Plan</button>
-                <button type="button" class="tab" class:selected=move || tab.get() == "contribute" data-testid="plan-tab-contribute"
-                    on:click=move |_| go_tab.run("/plan?tab=contribute".to_owned())>Contribute</button>
-            </nav>
-            {move || if tab.get() != "work" { view! { <crate::screens::pack::ContributeTab/> }.into_any() } else { view! {
             {move || match data.get() {
                 None => view! { <p class="muted">"Loading…"</p> }.into_any(),
                 Some(Err(error)) => view! { <ErrorPanel error=error on_retry=retry/> }.into_any(),
                 Some(Ok(data)) => view! { <PlanBody data=data selected=selected/> }.into_any(),
             }}
             <PlanTabs tab=tab/>
-            {move || if tab.get() == "cadence" {
+            {move || if tab.get() == "contribute" {
+                view! { <crate::screens::pack::ContributeTab/> }.into_any()
+            } else if tab.get() == "cadence" {
                 view! { <PlanCadenceTab/> }.into_any()
             } else {
                 match detail.get() {
@@ -227,7 +214,6 @@ pub fn PlanScreen() -> impl IntoView {
                     initial=None
                 />
             })}
-            }.into_any() }}
         </section>
     }
 }
