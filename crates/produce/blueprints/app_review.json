@@ -24,7 +24,9 @@
         "claims": "{{ run.inputs.phases.analyse.claims }}",
         "intent": "{{ run.inputs.phases.analyse.intent }}",
         "include_llm": "{{ run.inputs.phases.analyse.include_llm }}",
-        "auth_info": "{{ run.inputs.phases.analyse.auth_info }}"
+        "auth_info": "{{ run.inputs.phases.analyse.auth_info }}",
+        "review_lens": "{{ run.inputs.phases.analyse.review_lens }}",
+        "competitor_urls": "{{ run.inputs.phases.analyse.competitor_urls }}"
       }
     },
     {
@@ -39,6 +41,10 @@
         "language": "{{ run.inputs.phases.app_review_script.language }}",
         "pacing": "{{ run.inputs.phases.app_review_script.pacing }}",
         "opt_in": "{{ run.inputs.phases.app_review_script.opt_in }}"
+      },
+      "when": {
+        "op": "exists",
+        "left": "{{ run.inputs.phases.app_review_script }}"
       }
     },
     {
@@ -50,12 +56,34 @@
         "language": "{{ run.inputs.phases.app_review_record.language }}",
         "pacing": "{{ run.inputs.phases.app_review_record.pacing }}",
         "opt_in": "{{ run.inputs.phases.app_review_record.opt_in }}"
+      },
+      "when": {
+        "op": "exists",
+        "left": "{{ run.inputs.phases.app_review_record }}"
       }
     },
     {
       "id": "report",
       "action": "analyse.report",
-      "params": {}
+      "params": {
+        "document_id": "{{ run.inputs.phases.report.document_id }}",
+        "claims": [],
+        "reports": [
+          "{{ nodes.capture.output }}",
+          "{{ nodes.analyse.output }}"
+        ],
+        "snippets": true
+      }
+    },
+    {
+      "id": "store",
+      "action": "documents.compose",
+      "params": {
+        "title": "App review findings",
+        "project_id": "{{ run.project_id }}",
+        "body": "# App review\n\nApp evidence: {{ nodes.capture.output.url }}\n\nThe findings and assessment rows are recorded in this document's metadata.",
+        "meta": "{{ nodes.report.output }}"
+      }
     },
     {
       "id": "growth_bundle",
@@ -83,6 +111,10 @@
             "category"
           ]
         }
+      },
+      "when": {
+        "op": "exists",
+        "left": "{{ run.inputs.phases.growth_bundle }}"
       }
     }
   ],

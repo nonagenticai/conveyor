@@ -427,11 +427,16 @@ gate.
   pre-PR gate; its internal local compile route is the recorded contradiction with the 2026-11-20
   direction, raised in #2847's PR). On m4, `GATE_AFFECTED_REMOTE=m1 bash scripts/ci/gate-affected.sh` runs the same gate
   on m1 over tailnet (private cargo target, ephemeral PostgreSQL 19 + Redis, one gate at a time)
-  and writes the local `conveyor-gate-ok` stamp on success; self-test modes stay local. On m4,
+  and writes the local `conveyor-gate-ok` stamp on success; self-test modes stay local. The
+  variable (and `--host`) also accepts a comma-separated host list — `GATE_AFFECTED_REMOTE=m1,m4`
+  runs the gate on whichever of m1 and m4 has a free gate lock (each host keeps one gate at a time,
+  so two gates run concurrently; a busy host falls through to the next, a verdict is never retried
+  on another host, exit 75 when all hosts stay busy, exit 69 when none is reachable). On m4,
   `GATE_FULL_REMOTE=m1 bash scripts/ci/gate.sh` (or `bash scripts/ci/gate-remote-full.sh --host m1`)
   runs the full gate on m1 over tailnet with host PostgreSQL 19 + two Redis instances, bounded
-  concurrency, required betterleaks 1.10.1 and one gate at a time, returning its exact exit code;
-  the local Docker path stays the default.
+  concurrency, required betterleaks 1.10.1 and one gate at a time, returning its exact exit code,
+  and a host list (`GATE_FULL_REMOTE=m1,m4 bash scripts/ci/gate.sh`, or `--host m1,m4`) applies the
+  same pool selection as the affected gate; the local Docker path stays the default.
 
 | stack | gate |
 |---|---|

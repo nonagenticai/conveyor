@@ -1,6 +1,6 @@
 ---
 document: merqi/M5V/video-editor-design
-version: 1
+version: 2
 status: draft
 project: M5V
 category: architecture-design
@@ -205,7 +205,8 @@ for caption tracks). Locked tracks refuse patches that touch their clips.
 `{"id","start_ticks","end_ticks","text","words":[{"text","start_ticks","end_ticks"}],"style":
 {"font","size_pt","color","background","position","max_chars_per_line"}}`. Cues are sorted by
 start, non-overlapping, and at most one active per tick. Word timing is optional; when present it
-drives karaoke burn-in and must lie inside the cue.
+must lie inside the cue and drives only an explicitly selected `word` burn-in (§4.9); the default
+`cue` mode burns the whole phrase and `karaoke` is refused by name.
 
 ### 4.5 Concrete timeline document
 
@@ -355,6 +356,54 @@ Input shape:
 - **Conflict rebase** is `studio.timeline_apply` with `dry_run: true` against the head: the server
   replays the ops and returns either the would-be body/version or a per-op conflict. The client
   offers "rebase my changes", "load head", or "discard mine"; no merge algorithm is invented.
+
+### 4.8 Final overlay composition, still-image clips and refusal codes
+
+The final segment composer and the preview composer share one geometry, opacity and enable-window
+contract. The final render composes overlay tracks and still images that the preview already
+composes:
+
+- **Overlay composition.** Every clip on a non-hidden `overlay` track is composited above the
+  assembled base picture in track order (`index`, then clip order) between picture assembly and
+  caption burn-in. Hidden tracks contribute nothing. Each overlay clip is trimmed to the
+  segment's visible window, placed on the segment clock, fitted into its transform box and drawn
+  with its opacity and enable window, with the same geometry and opacity semantics as the
+  preview: `box_width = round(project_width × transform.scale)` and
+  `box_height = round(project_height × transform.scale)` (even, minimum 2), positioned at
+  `((project_width − box_width)/2 + transform.x × project_width,
+  (project_height − box_height)/2 + transform.y × project_height)`; `fit` is
+  `cover | contain | stretch | none`; `opacity` is clamped to `[0, 1]` (default 1.0); and the
+  enable window is the clip's visible timeline span `[rel_start, rel_end)` mapped to segment time
+  (inclusive start, exclusive end).
+- **Still-image clip duration.** A still image (`.png`, `.jpg`, `.jpeg`) on the `video` or
+  `overlay` track is looped for its declared timeline window — its source window
+  `(source_out_ticks − source_in_ticks)` scaled by speed — and scaled/cropped exactly like a
+  video clip; adjacent joins are zero-padded to that duration and every frame inside the window
+  carries the image.
+- **Unsupported shapes return named refusal codes**, never a silent drop or a written output:
+  `overlay_final_not_supported` — an overlay clip declaring a non-zero `transform.rotation_deg`
+  in the final render; `still_clip_duration_required` — a still image clip whose declared source
+  window is zero or missing on the video or overlay track; `video_rotation_unsupported` — a
+  video-track clip with a non-zero rotation in the final plan; `preview_rotation_unsupported` — a
+  non-zero rotation in a preview composition; `captions_karaoke_unsupported` and
+  `caption_cue_too_long` — the caption refusals in §4.9.
+
+### 4.9 Caption modes
+
+Render settings carry `caption_mode` (`cue | word | karaoke`), default `cue`; an older plan
+document without the field parses as `cue`. The project card's `meta.studio.captions.mode`
+defaults to `cue` and is carried into the plan settings and the segment cache key.
+
+- `cue` (the phrase default): one subtitle per caption cue, its whole phrase wrapped at word
+  boundaries to at most two lines of 42 characters; word timings inside the cue are ignored for
+  burn-in while remaining in the document. A phrase that cannot fit in two lines of 42 characters
+  is refused `caption_cue_too_long` naming the cue.
+- `word` (explicit): one subtitle per word in its spoken window when word timings are present; a
+  cue without word timings burns whole as a phrase.
+- `karaoke`: refused by name until #2437 delivers per-word highlighting, with the refusal code
+  `captions_karaoke_unsupported` naming #2437.
+
+The SRT/VTT sidecar export is unchanged in every mode: whole cues, never one cue per word.
 
 ## 5. Action catalogue
 
@@ -518,7 +567,7 @@ segment graph, concat, loudnorm); the browser executor is untouched.
 | Sources | Proxies (360p/540p) when available, originals otherwise | Originals, hash-verified |
 | Video | H.264 veryfast, CRF 28, max 960×540 | H.264 (or the project codec), CRF 18, project resolution |
 | Audio | AAC 96 kbps, ducking applied, loudness not mastered | AAC 192 kbps, two-pass loudnorm to −14 LUFS integrated ±0.5 LU, true peak ≤ −1 dBTP |
-| Captions | Burn-in optional; soft cues available | Burn-in per timeline mode, sidecar always exportable |
+| Captions | Burn-in optional; soft cues available | Burn-in per `caption_mode` (`cue` phrase default, `word` explicit, `karaoke` refused `captions_karaoke_unsupported`); sidecar SRT/VTT always exportable with whole cues |
 | Tolerance | Frame at the requested time ±1 frame; colour ΔE00 ≤ 3 against the final frame | Authoritative |
 | Deliverable | Never | Yes; only a final render creates an `export` render document |
 
@@ -560,6 +609,34 @@ On job success, `studio.render_finalize` runs in one transaction:
    `render finalize`) and returns the two ids.
 
 Re-running finalize for the same job is idempotent: it returns the existing documents.
+
+### 6.7 Final overlay composition, still-image clips and caption modes
+
+`media.render_segment` (the final segment graph) applies §4 in this order: assemble the base
+picture (`video` track), composite every non-hidden overlay clip in track order with the
+preview's geometry, opacity and enable-window semantics, then burn captions according to the
+plan's `caption_mode`. The final render is authoritative; a preview uses the same geometry and
+opacity semantics but may write nothing on refusal.
+
+- **Overlay composition.** Overlay clips are composited between picture assembly and caption
+  burn-in, in track order, each trimmed to its visible window and drawn with its transform box,
+  fit, opacity (clamped to `[0, 1]`) and enable window `[rel_start, rel_end)` — identical to the
+  preview's geometry and opacity. A rotated overlay is refused `overlay_final_not_supported`
+  before any output is written; a rotated preview clip is refused `preview_rotation_unsupported`;
+  a rotated video-track clip is refused `video_rotation_unsupported`.
+- **Still-image clip duration.** A still image on the video or overlay track is looped so its
+  declared timeline window holds, scaled and cropped like a video clip, with zero-padded joins;
+  a zero-window still is refused `still_clip_duration_required` naming the clip, and no output is
+  written.
+- **Caption modes.** `caption_mode` defaults to `cue` (phrase default): one subtitle per cue,
+  whole phrase wrapped to at most two lines of 42 characters, word timings ignored for burn-in.
+  `word` is explicit and writes one subtitle per word in its spoken window when word timings
+  are present; a cue without word timings burns whole. `karaoke` is refused by name with
+  `captions_karaoke_unsupported` (#2437). A phrase that needs a third line of 42 characters is
+  refused `caption_cue_too_long` naming the cue. An older plan without the field parses as
+  `cue`; the SRT/VTT sidecar stays whole cues in every mode; the segment cache key includes the
+  caption mode so a caption-only change invalidates exactly the segments whose burned-in pixels
+  change.
 
 ## 7. Frontend (Leptos, `/studio/edit/:card_id`)
 
