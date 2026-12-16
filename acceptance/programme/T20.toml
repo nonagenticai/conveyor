@@ -36,11 +36,14 @@ severity = "P0"
 description = "the T20 local pack validates and the coverage matrix binds its two approved artefacts"
 command = '''bash scripts/ci/tests/t20_artefact_pack.sh'''
 
+# The architecture record the check reads is the snapshot under verification when the executor
+# supplies one (`--snapshot` exports VERIFY_SNAPSHOT), and the design pack's data half in CI;
+# the script fails when the record is absent on either route.
 [[check]]
 id = "T20-script-design-doc"
 kind = "command"
 severity = "P0"
-description = "the T20 architecture design names the delivered typed artefact rows and claims no to-create state"
+description = "the T20 architecture design names the delivered typed artefact rows and claims no to-create state; the artefact record resolves under the snapshot when --snapshot is given and in docs/design/data otherwise"
 command = '''REQUIRE_PACK=1 bash scripts/ci/tests/t20_design_doc.sh'''
 
 # The five behavioural groups, measured green in CI on 2026-12-11 and recorded here by the

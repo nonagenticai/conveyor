@@ -6,11 +6,31 @@
 #   bound (authored in the pack or backed in the record).
 #
 # Run under `scripts/ci/design-pack.sh --data`, which materialises docs/design/data first.
+# `verify-project.py` runs the same command against a `--snapshot`; its executor exports the
+# snapshot's data directory as VERIFY_SNAPSHOT, so the coverage read uses the record under
+# verification rather than the build output. An absent record still fails the check.
 set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
 
+register=""
+if [ -n "${VERIFY_SNAPSHOT:-}" ]; then
+  export CONVEYOR_DESIGN_PACK_DATA="$VERIFY_SNAPSHOT"
+  # docs/plans/asset-authoring.md is a build output (#1451), never committed. On a snapshot
+  # run the design-pack build has not materialised it, so generate it from the snapshot's own
+  # record and check that copy; the register is still derived from, and must agree with, the
+  # architecture record under verification.
+  register="$(mktemp "${TMPDIR:-/tmp}/t20-asset-authoring.XXXXXX.md")"
+  trap 'rm -f "$register"' EXIT
+fi
+
 python3 -I scripts/model-artefacts.py --check --project T20
-python3 -I scripts/model-artefacts.py --coverage --check
+if [ -n "$register" ]; then
+  cp scripts/templates/asset-authoring-register.md "$register"
+  python3 -I scripts/model-artefacts.py --inventory --out "$register" >/dev/null
+  python3 -I scripts/model-artefacts.py --coverage --check --out "$register"
+else
+  python3 -I scripts/model-artefacts.py --coverage --check
+fi
 
 report="$(python3 -I scripts/model-artefacts.py --coverage --report --format json)"
 printf '%s' "$report" | python3 -I -c '
