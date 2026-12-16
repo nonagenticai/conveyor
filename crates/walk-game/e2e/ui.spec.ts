@@ -56,7 +56,7 @@ declare global {
 }
 
 /** The per-level room counts (the mock's seed, in this crate's top-down level order). */
-const ROOMS: number[] = [5, 3, 15, 10, 10, 16, 4, 4, 4];
+const ROOMS: number[] = [5, 3, 15, 10, 10, 17, 4, 4, 4];
 
 async function openGame(page: Page): Promise<void> {
   await page.goto("/");
@@ -420,7 +420,7 @@ test("@verify=W1970.P4.3 a bracket typed into a field is not a zoom", async ({ p
 });
 
 test("P4.2 every floor and room is reachable by keyboard without walking", async ({ page }) => {
-  // 9 floors and 71 rooms, each reopening the directory: the traversal is cost-bound at
+  // 9 floors and 72 rooms, each reopening the directory: the traversal is cost-bound at
   // ~1 s/frame (56 rooms took 60 min in run 47428364105) and missed even a 90-min budget on
   // the software renderer, so it is in the FRAME_BOUND set and runs only in the `frame`
   // project (default: false); it passes in ~48 s on GPU Chrome. The enforced budget is below.

@@ -11,6 +11,7 @@
 //! refusal is shown exactly as it came back.
 
 use std::collections::HashMap;
+use std::sync::atomic::{AtomicUsize, Ordering};
 
 use leptos::prelude::*;
 use serde::Deserialize;
@@ -90,6 +91,48 @@ fn details_open(event: &web_sys::Event) -> bool {
         .unwrap_or(false)
 }
 
+/// A per-sheet dialog title id, so two mounted sheets never share an `aria-labelledby` target.
+static NEXT_SHEET_ID: AtomicUsize = AtomicUsize::new(0);
+
+/// The controls a modal sheet's Tab trap cycles. Hidden controls (a closed fallback's textarea)
+/// are filtered by `offset_parent` in [`sheet_focusables`].
+const SHEET_FOCUSABLE: &str = "a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex=\"-1\"])";
+
+fn same_node(active: &web_sys::Element, target: &web_sys::Element) -> bool {
+    let active: &web_sys::Node = active.unchecked_ref();
+    let target: &web_sys::Node = target.unchecked_ref();
+    active.is_same_node(Some(target))
+}
+
+fn sheet_focusables(dialog: &web_sys::Element) -> Vec<web_sys::HtmlElement> {
+    let Ok(nodes) = dialog.query_selector_all(SHEET_FOCUSABLE) else {
+        return Vec::new();
+    };
+    let mut focusable = Vec::new();
+    for index in 0..nodes.length() {
+        let Some(node) = nodes.item(index) else {
+            continue;
+        };
+        let Some(element) = node.dyn_ref::<web_sys::HtmlElement>() else {
+            continue;
+        };
+        if element.offset_parent().is_some() {
+            focusable.push(element.clone());
+        }
+    }
+    focusable
+}
+
+/// Move focus into the sheet: its first visible focusable control, else the dialog element
+/// itself (which is `tabindex="-1"` and therefore still inside the dialog).
+fn focus_into_sheet(dialog: &web_sys::Element) {
+    if let Some(first) = sheet_focusables(dialog).into_iter().next() {
+        let _ = first.focus();
+    } else if let Some(dialog) = dialog.dyn_ref::<web_sys::HtmlElement>() {
+        let _ = dialog.focus();
+    }
+}
+
 /// The tenant's policy for one action, as `approval_policies.get` answers it.
 #[derive(Clone, Debug, Deserialize)]
 struct ApprovalPolicy {
@@ -145,6 +188,113 @@ pub fn ActionSheet(
     let result = RwSignal::new(None::<String>);
     let approval_id = RwSignal::new(String::new());
     let busy = RwSignal::new(false);
+
+    // A sheet is a modal dialog (GEMBA-WALK-SPEC §8): focus enters it on open, Tab stays inside,
+    // Escape closes, and closing returns focus to the opener that was focused before the mount.
+    let dialog_ref = NodeRef::<leptos::html::Div>::new();
+    let opener = StoredValue::new_local(None::<web_sys::Element>);
+    let title_id = format!(
+        "action-sheet-title-{}",
+        NEXT_SHEET_ID.fetch_add(1, Ordering::Relaxed)
+    );
+
+    Effect::new(move |_| {
+        let Some(dialog) = dialog_ref.get() else {
+            return;
+        };
+        let dialog: &web_sys::Element = dialog.unchecked_ref();
+        let active = web_sys::window()
+            .and_then(|window| window.document())
+            .and_then(|document| document.active_element());
+        // Read reactively so the effect runs again when the action's contract resolves.
+        let loaded = spec.with(|entry| entry.is_some());
+        let first_open = opener.get_value().is_none();
+        if first_open {
+            if let Some(active) = active.as_ref()
+                && !same_node(active, dialog)
+                && !dialog
+                    .unchecked_ref::<web_sys::Node>()
+                    .contains(Some(active.unchecked_ref::<web_sys::Node>()))
+            {
+                opener.set_value(Some(active.clone()));
+            }
+            focus_into_sheet(dialog);
+        } else if loaded
+            && active
+                .as_ref()
+                .is_some_and(|active| same_node(active, dialog))
+        {
+            // The contract resolved after the mount: move from the dialog host to its first
+            // control (the walk's sheet starts at its first field too), unless the operator
+            // has already moved focus themselves.
+            focus_into_sheet(dialog);
+        }
+    });
+
+    on_cleanup(move || {
+        let previous = opener.get_value();
+        if let Some(previous) = previous
+            && previous.unchecked_ref::<web_sys::Node>().is_connected()
+            && let Some(previous) = previous.dyn_ref::<web_sys::HtmlElement>()
+        {
+            let _ = previous.focus();
+        }
+    });
+
+    let title_action = action.clone();
+    let title_text = move || {
+        spec.get()
+            .and_then(|loaded| loaded.ok())
+            .map(|loaded| loaded.name)
+            .unwrap_or_else(|| title_action.clone())
+    };
+
+    let on_keydown = move |event: web_sys::KeyboardEvent| match event.key().as_str() {
+        "Escape" => {
+            event.prevent_default();
+            on_close.run(());
+        }
+        "Tab" => {
+            let Some(dialog) = dialog_ref.get() else {
+                return;
+            };
+            let dialog: &web_sys::Element = dialog.unchecked_ref();
+            let focusable = sheet_focusables(dialog);
+            if focusable.is_empty() {
+                event.prevent_default();
+                if let Some(dialog) = dialog.dyn_ref::<web_sys::HtmlElement>() {
+                    let _ = dialog.focus();
+                }
+                return;
+            }
+            let active = web_sys::window()
+                .and_then(|window| window.document())
+                .and_then(|document| document.active_element());
+            let inside = active.as_ref().is_some_and(|active| {
+                dialog
+                    .unchecked_ref::<web_sys::Node>()
+                    .contains(Some(active.unchecked_ref::<web_sys::Node>()))
+            });
+            let first = &focusable[0];
+            let last = &focusable[focusable.len() - 1];
+            let active_is = |target: &web_sys::HtmlElement| {
+                active.as_ref().is_some_and(|active| {
+                    same_node(active, target.unchecked_ref::<web_sys::Element>())
+                })
+            };
+            if !inside {
+                event.prevent_default();
+                let _ = first.focus();
+            } else if event.shift_key() && active_is(first) {
+                event.prevent_default();
+                let _ = last.focus();
+            } else if !event.shift_key() && active_is(last) {
+                event.prevent_default();
+                let _ = first.focus();
+            }
+        }
+        _ => {}
+    };
 
     {
         let action = action.clone();
@@ -247,6 +397,8 @@ pub fn ActionSheet(
                         payload,
                         InvokeOptions {
                             if_match: sent_version,
+                            // The client mints a fresh key from the manifest rule when the
+                            // action is not idempotent (conveyor#2723); the sheet invents none.
                             idempotency_key: None,
                             approval_id: (!approval.trim().is_empty()).then(|| approval.clone()),
                         },
@@ -629,8 +781,7 @@ pub fn ActionSheet(
                 }
             });
             view! {
-                <div class="palette-action sheet-body" data-testid="action-sheet">
-                    <h3>{spec_value.name.clone()}</h3>
+                <>
                     {binding_line}
                     {destructive_line}
                     {approval_row}
@@ -691,13 +842,28 @@ pub fn ActionSheet(
                     {move || problem.get().map(|message| view! {
                         <p class="problem" role="alert">{message}</p>
                     })}
-                </div>
+                </>
             }
             .into_any()
         }
     };
 
-    view! { {schema_view} }
+    let title_id_aria = title_id.clone();
+    view! {
+        <div
+            class="palette-action sheet-body"
+            data-testid="action-sheet"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby=title_id_aria
+            tabindex="-1"
+            node_ref=dialog_ref
+            on:keydown=on_keydown
+        >
+            <h3 id=title_id>{title_text}</h3>
+            {schema_view}
+        </div>
+    }
 }
 
 /// One record-sheet kind of the same host: the record's head, version, available actions, and

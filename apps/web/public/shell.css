@@ -379,9 +379,33 @@ main.content {
   z-index: 90;
   background: var(--panel);
   padding: 12px;
+  min-height: 44px;
 }
 .skip-link:focus {
   top: 10px;
+}
+
+/* ── §8 primary controls meet the 44 px target (GEMBA-WALK-SPEC §8) ─────
+   Primary shell, palette and sheet controls only. Generic `.btn` / `.btn.small`
+   stay at their dense sizes: inflating them to 44 px made the board card's
+   action buttons cover the tile's centre, so clicking a card opened the editor
+   instead of navigating to the card. */
+.btn.primary,
+[data-ds="studio"] .btn.primary,
+.search-button,
+.icon-button,
+.toggle,
+.breadcrumb button,
+.nav-link,
+.palette-item,
+.sheet-body input,
+.sheet-body select,
+.sheet-body textarea,
+.sheet-body button {
+  min-height: 44px;
+}
+.icon-button {
+  min-width: 44px;
 }
 
 /* ── 1250px shell rules (studio.css:2131-2189) ─────────────────────────── */

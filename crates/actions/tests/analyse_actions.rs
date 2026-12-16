@@ -19,6 +19,7 @@ use axum::response::IntoResponse as _;
 use base64::Engine as _;
 use conveyor_store::begin_scoped;
 use serde_json::{Value, json};
+use uuid::Uuid;
 
 /// One test at a time: the destination base URLs are process-global.
 static SERIAL: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
@@ -164,6 +165,33 @@ impl Fixture {
             .await
             .expect("the job-table count")
     }
+
+    /// The number of rows in the `document` table. A read writes no document.
+    async fn document_rows(&self) -> i64 {
+        sqlx::query_scalar("SELECT count(*) FROM document")
+            .fetch_one(&self.pg.super_pool)
+            .await
+            .expect("the document-table count")
+    }
+}
+
+/// Store an analysis result in the job engine: one succeeded job whose recorded result is the
+/// report — the `payload.result` shape `record_result` and the runner write, and the document
+/// `jobs.get` reports as the job's recorded output.
+async fn store_analysis(fixture: &Fixture, kind: &str, report: Value) -> String {
+    let id: Uuid = sqlx::query_scalar(
+        "INSERT INTO job (tenant_id, kind, dedupe_key, status, attempts, payload)
+         VALUES ($1, $2, $3, 'succeeded', 1, jsonb_build_object('result', $4::jsonb))
+         RETURNING id",
+    )
+    .bind(fixture.seeded.tenant_id)
+    .bind(kind)
+    .bind(Uuid::now_v7().to_string())
+    .bind(report)
+    .fetch_one(&fixture.pg.super_pool)
+    .await
+    .expect("a stored analysis job");
+    id.to_string()
 }
 
 /// A minimal ISO-BMFF-shaped mp4 the documents allowlist accepts.
@@ -271,10 +299,10 @@ async fn the_site_family_executes_and_binds_the_model() {
 /// its typed report, writes no row, and refuses another tenant's document id.
 ///
 /// The six page-reading verbs are `analyse.site`, `analyse.brand`, `analyse.content`,
-/// `analyse.report`, `analyse.app` and `analyse.assess` (the registry test ANA.P1.2 fixes the
-/// whole nine-verb family; the other three — `inspect`, `extract_frames`, `video` — dispatch a
-/// service or enqueue a job rather than read a stored page).
-// @verify=ANA.P1.1
+/// `analyse.report`, `analyse.app` and `analyse.assess` (the registry test fixes the whole
+/// twelve-verb family since #2436; the other three — `inspect`, `extract_frames`, `video` —
+/// dispatch a service or enqueue a job rather than read a stored page).
+// (#2436 re-binds the analysis A/B scenario id to compare_two_stored_analyses below.)
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn every_page_reading_analyse_action_runs_on_stored_evidence() {
     let _serial = SERIAL.lock().await;
@@ -461,4 +489,369 @@ async fn every_page_reading_analyse_action_runs_on_stored_evidence() {
             "{action} names the not-found reason: {body}"
         );
     }
+}
+
+// ── #2436 — the stored-analysis surfaces: compare, report PDF and fixes ROI ranking ─────
+
+/// The report a stored analysis carries: `{url, findings, scorecard}`, the `Report` shape the
+/// `analyse.*` actions return.
+fn report(url: &str, findings: Value, overall: f64, grade: &str, buckets: Value) -> Value {
+    json!({
+        "url": url,
+        "findings": findings,
+        "scorecard": {"overall_score": overall, "grade": grade, "buckets": buckets},
+    })
+}
+
+fn finding(category: &str, severity: &str, check_id: &str, title: &str) -> Value {
+    json!({
+        "check_id": check_id,
+        "category": category,
+        "severity": severity,
+        "title": title,
+        "description": format!("{title} was measured on the stored page."),
+        "recommendation": format!("Fix {title}."),
+        "url": "https://example.test/",
+    })
+}
+
+// @verify=ANA.P1.1
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn compare_two_stored_analyses() {
+    let _serial = SERIAL.lock().await;
+    let fixture = Fixture::new().await;
+
+    let shared = finding("seo", "high", "seo-missing-title", "Missing title");
+    let before = store_analysis(
+        &fixture,
+        "analyse.site",
+        report(
+            "https://example.test/",
+            json!([shared.clone()]),
+            80.0,
+            "B",
+            json!({"seo": 80.0, "accessibility": 70.0}),
+        ),
+    )
+    .await;
+    let after = store_analysis(
+        &fixture,
+        "analyse.site",
+        report(
+            "https://example.test/",
+            json!([
+                shared,
+                finding("accessibility", "medium", "a11y-skip-link", "No skip link"),
+            ]),
+            88.5,
+            "B",
+            json!({"seo": 90.0, "accessibility": 75.0, "ux": 60.0}),
+        ),
+    )
+    .await;
+
+    let (status, body) = fixture
+        .invoke(
+            "analyse.compare",
+            json!({"before_id": before, "after_id": after}),
+        )
+        .await;
+    assert_eq!(status, 200, "analyse.compare: {body}");
+    let out = &body["output"];
+    assert_eq!(out["before_id"], json!(before), "{out}");
+    assert_eq!(out["after_id"], json!(after), "{out}");
+    assert_eq!(out["kind"], json!("analyse.site"), "{out}");
+
+    // Every shared dimension, sorted, each with both scores and their delta; "ux" is only in
+    // the candidate, so it is not a shared dimension.
+    let dimensions = out["dimensions"].as_array().expect("dimensions");
+    let names: Vec<&str> = dimensions
+        .iter()
+        .map(|row| row["dimension"].as_str().expect("a dimension"))
+        .collect();
+    assert_eq!(names, ["accessibility", "seo"], "{out}");
+    assert_eq!(dimensions[0]["before_score"], json!(70.0), "{out}");
+    assert_eq!(dimensions[0]["after_score"], json!(75.0), "{out}");
+    assert_eq!(dimensions[0]["delta"], json!(5.0), "{out}");
+    assert_eq!(dimensions[1]["before_score"], json!(80.0), "{out}");
+    assert_eq!(dimensions[1]["after_score"], json!(90.0), "{out}");
+    assert_eq!(dimensions[1]["delta"], json!(10.0), "{out}");
+    assert_eq!(out["overall"]["delta"], json!(8.5), "{out}");
+    assert_eq!(out["findings"]["new_findings"], json!(1), "{out}");
+    assert_eq!(out["findings"]["resolved_findings"], json!(0), "{out}");
+    assert_eq!(out["findings"]["persistent_findings"], json!(1), "{out}");
+}
+
+// @verify=ANA.P1.2
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn compare_refuses_unstored_or_incomparable() {
+    let _serial = SERIAL.lock().await;
+    let fixture = Fixture::new().await;
+
+    // An id no job of this tenant carries: 404 naming the id, writing nothing.
+    let unknown = Uuid::now_v7();
+    let jobs_before = fixture.job_rows().await;
+    let documents_before = fixture.document_rows().await;
+    let (status, body) = fixture
+        .invoke(
+            "analyse.compare",
+            json!({"before_id": unknown, "after_id": unknown}),
+        )
+        .await;
+    assert_eq!(status, 404, "{body}");
+    assert_eq!(body["type"], json!("not_found"), "{body}");
+    assert!(
+        body.to_string().contains(&unknown.to_string()),
+        "the refusal names the offending id: {body}"
+    );
+    assert_eq!(
+        fixture.job_rows().await,
+        jobs_before,
+        "an unknown id writes no job"
+    );
+    assert_eq!(
+        fixture.document_rows().await,
+        documents_before,
+        "an unknown id writes no document"
+    );
+
+    // Two stored analyses of different kinds: a typed 409 naming both kinds, writing nothing.
+    let site = store_analysis(
+        &fixture,
+        "analyse.site",
+        report(
+            "https://example.test/",
+            json!([]),
+            80.0,
+            "B",
+            json!({"seo": 80.0}),
+        ),
+    )
+    .await;
+    let app = store_analysis(
+        &fixture,
+        "analyse.app",
+        report(
+            "https://example.test/",
+            json!([]),
+            70.0,
+            "C",
+            json!({"seo": 70.0}),
+        ),
+    )
+    .await;
+    let jobs_before = fixture.job_rows().await;
+    let documents_before = fixture.document_rows().await;
+    let (status, body) = fixture
+        .invoke(
+            "analyse.compare",
+            json!({"before_id": site, "after_id": app}),
+        )
+        .await;
+    assert_eq!(status, 409, "{body}");
+    assert_eq!(body["type"], json!("incomparable_analyses"), "{body}");
+    let text = body.to_string();
+    assert!(text.contains("analyse.site"), "{body}");
+    assert!(text.contains("analyse.app"), "{body}");
+    assert_eq!(
+        fixture.job_rows().await,
+        jobs_before,
+        "a refusal writes no job"
+    );
+    assert_eq!(
+        fixture.document_rows().await,
+        documents_before,
+        "a refusal writes no document"
+    );
+}
+
+// @verify=ANA.P2.1
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn critique_report_exports_pdf() {
+    let _serial = SERIAL.lock().await;
+    let fixture = Fixture::new().await;
+
+    let critique = store_analysis(
+        &fixture,
+        "analyse.assess",
+        report(
+            "https://example.test/",
+            json!([
+                finding("seo", "critical", "seo-missing-title", "Missing title"),
+                finding("accessibility", "medium", "a11y-skip-link", "No skip link"),
+            ]),
+            62.0,
+            "D",
+            json!({"seo": 50.0, "accessibility": 74.0}),
+        ),
+    )
+    .await;
+
+    let (status, body) = fixture
+        .invoke("analyse.report_pdf", json!({"analysis_id": critique}))
+        .await;
+    assert_eq!(status, 200, "analyse.report_pdf: {body}");
+    let out = &body["output"];
+    assert_eq!(out["analysis_id"], json!(critique), "{out}");
+    assert_eq!(out["content_type"], json!("application/pdf"), "{out}");
+    // One page per report section: summary, category scores, one findings page per category.
+    assert_eq!(out["pages"], json!(4), "{out}");
+    let encoded = out["base64"].as_str().expect("the PDF bytes");
+    let bytes = base64::engine::general_purpose::STANDARD
+        .decode(encoded)
+        .expect("the PDF is base64");
+    assert!(bytes.starts_with(b"%PDF-"), "the bytes are a PDF");
+    assert_eq!(out["bytes"].as_u64(), Some(bytes.len() as u64), "{out}");
+    assert_eq!(
+        out["sha256"],
+        json!(conveyor_render::sha256_hex(&bytes)),
+        "the response names the document's sha256: {out}"
+    );
+}
+
+// @verify=ANA.P2.2
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn report_pdf_unknown_id_writes_nothing() {
+    let _serial = SERIAL.lock().await;
+    let fixture = Fixture::new().await;
+    let unknown = Uuid::now_v7();
+    let jobs_before = fixture.job_rows().await;
+    let documents_before = fixture.document_rows().await;
+    let (status, body) = fixture
+        .invoke("analyse.report_pdf", json!({"analysis_id": unknown}))
+        .await;
+    assert_eq!(status, 404, "{body}");
+    assert_eq!(body["type"], json!("not_found"), "{body}");
+    assert!(body.to_string().contains(&unknown.to_string()), "{body}");
+    assert_eq!(fixture.job_rows().await, jobs_before);
+    assert_eq!(fixture.document_rows().await, documents_before);
+}
+
+// @verify=ANA.P3.1
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn fixes_rank_by_impact_against_cost() {
+    let _serial = SERIAL.lock().await;
+    let fixture = Fixture::new().await;
+
+    let mut critique = report(
+        "https://example.test/",
+        json!([finding("seo", "high", "seo-missing-title", "Missing title")]),
+        62.0,
+        "D",
+        json!({"seo": 50.0}),
+    );
+    critique["fixes"] = json!([
+        {"id": "f-low", "title": "Low impact fix", "impact": 4.0,
+         "impact_source": "finding: seo-missing-title", "cost": 2.0,
+         "cost_source": "estimated effort: 2 days"},
+        {"id": "f-fast", "title": "Quick win", "impact": 3.0,
+         "impact_source": "finding: seo-missing-title", "cost": 1.0,
+         "cost_source": "estimated effort: 1 day"},
+        {"id": "f-tie-hi", "title": "Higher impact tie", "impact": 6.0,
+         "impact_source": "finding: seo-missing-title", "cost": 3.0,
+         "cost_source": "estimated effort: 3 days"},
+        {"id": "f-alt", "title": "Best ROI", "impact": 9.0,
+         "impact_source": "finding: seo-missing-title", "cost": 2.0,
+         "cost_source": "estimated effort: 2 days"}
+    ]);
+    let critique = store_analysis(&fixture, "analyse.assess", critique).await;
+
+    let (status, body) = fixture
+        .invoke("analyse.fixes_rank", json!({"analysis_id": critique}))
+        .await;
+    assert_eq!(status, 200, "analyse.fixes_rank: {body}");
+    let out = &body["output"];
+    assert_eq!(out["analysis_id"], json!(critique), "{out}");
+    assert!(
+        out["tie_break"]
+            .as_str()
+            .is_some_and(|rule| rule.contains("roi descending")),
+        "the stated tie-break is returned: {out}"
+    );
+    let ranked = out["ranked"].as_array().expect("ranked rows");
+    let ids: Vec<&str> = ranked
+        .iter()
+        .map(|row| row["id"].as_str().expect("id"))
+        .collect();
+    assert_eq!(ids, ["f-alt", "f-fast", "f-tie-hi", "f-low"], "{out}");
+    for (index, row) in ranked.iter().enumerate() {
+        assert_eq!(row["rank"], json!(index + 1), "{row}");
+        assert!(row["impact"].is_number(), "{row}");
+        assert!(row["impact_source"].is_string(), "{row}");
+        assert!(row["cost"].is_number(), "{row}");
+        assert!(row["cost_source"].is_string(), "{row}");
+        assert!(row["roi"].is_number(), "{row}");
+    }
+    assert_eq!(ranked[0]["roi"], json!(4.5), "{out}");
+    // The tie-break: equal ROI, higher impact first.
+    assert_eq!(ranked[2]["roi"], ranked[3]["roi"], "{out}");
+    assert!(
+        ranked[2]["impact"].as_f64() > ranked[3]["impact"].as_f64(),
+        "{out}"
+    );
+}
+
+// @verify=ANA.P3.2
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn fixes_rank_marks_unmeasured_and_empty() {
+    let _serial = SERIAL.lock().await;
+    let fixture = Fixture::new().await;
+
+    let mut critique = report(
+        "https://example.test/",
+        json!([finding("seo", "high", "seo-missing-title", "Missing title")]),
+        62.0,
+        "D",
+        json!({"seo": 50.0}),
+    );
+    critique["fixes"] = json!([
+        {"id": "measured", "impact": 5.0, "impact_source": "finding: seo-missing-title",
+         "cost": 2.0, "cost_source": "estimated effort: 2 days"},
+        {"id": "no-cost", "impact": 4.0, "impact_source": "finding: seo-missing-title"},
+        {"id": "no-source", "impact": 4.0, "cost": 2.0}
+    ]);
+    let critique = store_analysis(&fixture, "analyse.assess", critique).await;
+
+    let (status, body) = fixture
+        .invoke("analyse.fixes_rank", json!({"analysis_id": critique}))
+        .await;
+    assert_eq!(status, 200, "analyse.fixes_rank: {body}");
+    let out = &body["output"];
+    assert_eq!(out["ranked"].as_array().map(Vec::len), Some(1), "{out}");
+    assert_eq!(out["ranked"][0]["id"], json!("measured"), "{out}");
+    assert_eq!(out["ranked"][0]["rank"], json!(1), "{out}");
+    let unmeasured = out["unmeasured"].as_array().expect("unmeasured rows");
+    assert_eq!(unmeasured.len(), 2, "{out}");
+    let ids: Vec<&str> = unmeasured
+        .iter()
+        .map(|row| row["id"].as_str().expect("id"))
+        .collect();
+    assert_eq!(ids, ["no-cost", "no-source"], "{out}");
+    for row in unmeasured {
+        assert!(
+            row.get("rank").is_none(),
+            "an unmeasured fix receives no rank: {row}"
+        );
+        assert!(
+            row["reason"]
+                .as_str()
+                .is_some_and(|reason| !reason.is_empty()),
+            "{row}"
+        );
+    }
+
+    // An empty fix set returns an empty ranking rather than an error.
+    let empty = store_analysis(
+        &fixture,
+        "analyse.assess",
+        report("https://example.test/", json!([]), 100.0, "A", json!({})),
+    )
+    .await;
+    let (status, body) = fixture
+        .invoke("analyse.fixes_rank", json!({"analysis_id": empty}))
+        .await;
+    assert_eq!(status, 200, "analyse.fixes_rank empty: {body}");
+    let out = &body["output"];
+    assert_eq!(out["ranked"], json!([]), "{out}");
+    assert_eq!(out["unmeasured"], json!([]), "{out}");
 }
