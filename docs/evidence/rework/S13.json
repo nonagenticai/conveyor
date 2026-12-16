@@ -52,10 +52,10 @@
     {
       "check": "review",
       "description": "the Phase-G review cites a published standing delegation",
-      "detail": "review 01a2420e-43c0-79a7-84c7-1011d81036cf (compliant) of the live contract cites the published delegation 01a1fb9f-ac2d-732d-b274-1079be3dd2b3",
+      "detail": "the live contract's review's delegation_ref is missing or unpublished, or its level is non-conformant/irrelevant without an active waiver",
       "id": "S13-review",
       "kind": "snapshot",
-      "result": "pass",
+      "result": "fail",
       "severity": "P0"
     },
     {
@@ -159,27 +159,53 @@
     },
     {
       "check": null,
+      "command": "python3 -I scripts/check-s13-process-gate.py --self-test",
+      "description": "the named tests exercise the declared gate clause by clause \u2014 the process limb with the gate parked and resumed and the coach child proving the run tree; the judge's accept, reject-rerun, two-reject BLOCK and outage wait; the bus's duplicate idempotency, FLUSHALL re-delivery and DLQ; the default catalogue's 280 matrix processes; the 348-row disposition ledger with no delta row; and the Redis-absent Postgres-only limb",
+      "detail": "exit 0",
+      "exit": 0,
+      "id": "S13-process-gate",
+      "kind": "command",
+      "result": "pass",
+      "severity": "P0",
+      "stderr": "",
+      "stdout": "s13-process-gate: 6 clauses and 21 tests are mapped and bound; ledger 348 rows (280 matrix targets, 0 delta); catalogue manifest 288 entries over 72 type files; Postgres-only limb without REDIS_URL\n"
+    },
+    {
+      "check": null,
       "description": "the declared gate is discharged by executable checks",
-      "detail": "gate discharged by executable checks: S13-project, S13-baseline, S13-charter, S13-closure-outputs, S13-contract, S13-review, S13-closure-gate, S13-waivers, S13-pi-cadence, S13-pi-plan, S13-pi-objectives, S13-lessons, S13-wsjf, S13-demo-credits, S13-product, S13-artefact-standard, S13-rework",
+      "detail": "the gate check 'S13-review' did not pass",
       "id": "gate",
       "kind": "manifest",
-      "result": "pass",
+      "result": "fail",
+      "severity": "P0"
+    },
+    {
+      "check": null,
+      "description": "a closed project must not carry a red acceptance manifest",
+      "detail": "the project is closed while its manifest is red",
+      "id": "closed-on-red",
+      "kind": "snapshot",
+      "result": "fail",
       "severity": "P0"
     }
   ],
-  "failures": [],
+  "failures": [
+    "S13-review (P0): the live contract's review's delegation_ref is missing or unpublished, or its level is non-conformant/irrelevant without an active waiver",
+    "gate (P0): the gate check 'S13-review' did not pass",
+    "closed-on-red (P0): the project is closed on a red manifest"
+  ],
   "gate": "Green when the process limb passes with the gate parked and resumed and the coach child proving the run tree; the judge proves accept, reject-rerun, the two-reject BLOCK and the outage wait; the bus proves duplicate idempotency, re-delivery after `FLUSHALL` and the DLQ; the default catalogue is exactly 280; the dispositions have no `delta:` row; and with Redis stopped the Postgres-only limb still passes.",
-  "generated_at": "2026-12-14T20:37:33.167729+00:00",
+  "generated_at": "2026-12-16T17:31:04.346227+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/S13.toml",
   "name": "Process engine, judge, map and care-bus \u2014 the process is the executor, the DAG retained as the tool-sequence engine, the 348 flows re-authored",
   "project": "S13",
   "schema": "project-acceptance/v1",
   "snapshot": {
-    "generated_at": "2026-12-13T12:36:18.572809+00:00",
-    "git_sha": "0e64230ebca73fadd29aa4f7a7ec4583da5a451c",
-    "path": "retained-snapshot/0e64230ebca73fadd29aa4f7a7ec4583da5a451c"
+    "generated_at": "2026-12-16T14:38:59.448137+00:00",
+    "git_sha": "5a1b6912f2bfc93a5f91ec694481e0dadc8b1a64",
+    "path": "docs/design/data"
   },
-  "verdict": "green",
+  "verdict": "red",
   "warnings": []
 }
