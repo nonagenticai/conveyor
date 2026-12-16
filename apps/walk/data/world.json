@@ -2,7 +2,7 @@
   "schema": 1,
   "baseline": {
     "date": "2026-12-16",
-    "git_sha": "3636a037ab15d57f82aeb3bd3e660f838f8689d3",
+    "git_sha": "d41264c12f80ea87d163d31975ca7714e3e6c31d",
     "prior": {
       "routes": 52,
       "actions": 597,
@@ -279,14 +279,14 @@
       "route": "/knowledge/memory",
       "walk": "/knowledge/memory",
       "room": "knowledge",
-      "view": "MemoryScreen",
+      "view": "KnowledgeScreen",
       "owner": "S3"
     },
     {
       "route": "/knowledge/sources",
       "walk": "/knowledge/sources",
       "room": "knowledge",
-      "view": "SourcesScreen",
+      "view": "KnowledgeScreen",
       "owner": "S3"
     },
     {

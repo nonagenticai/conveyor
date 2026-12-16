@@ -64,13 +64,13 @@
     },
     {
       "path": "/knowledge/memory",
-      "view": "MemoryScreen",
+      "view": "KnowledgeScreen",
       "room": "knowledge",
       "owner": "S3"
     },
     {
       "path": "/knowledge/sources",
-      "view": "SourcesScreen",
+      "view": "KnowledgeScreen",
       "room": "knowledge",
       "owner": "S3"
     },

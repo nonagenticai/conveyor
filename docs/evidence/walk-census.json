@@ -2,7 +2,7 @@
   "schema": 1,
   "baseline": {
     "date": "2026-12-16",
-    "git_sha": "3636a037ab15d57f82aeb3bd3e660f838f8689d3",
+    "git_sha": "d41264c12f80ea87d163d31975ca7714e3e6c31d",
     "prior": {
       "routes": 52,
       "actions": 597,
@@ -16,7 +16,7 @@
     "manual": 92
   },
   "provenance": {
-    "app_sha256": "6e373146d71ee5ba0ec746cbfc7dc04e393269187e3fd652e718a7ec12e1c9d7",
+    "app_sha256": "0be87a4720f065cb3ff42ace7c6a35fce740df8682f79c7e1ca04da97cc70ded",
     "actions_sha256": "48a8b4c1c001f42830177071729e94a1c925f99bacf9079e246fb68e2b899577",
     "actions_json_sha256": "fefd1393b01a896fa3a85dbecb05bd8d114b2ba3a778026f8239b5bcacacb6f8",
     "scope_map_entries": 83
@@ -322,7 +322,7 @@
     {
       "pattern": "/knowledge/memory",
       "walk": "/knowledge/memory",
-      "view": "MemoryScreen",
+      "view": "KnowledgeScreen",
       "room": "knowledge",
       "owner": "S3",
       "spec": "e2e/measure-operations-utilities/memory.spec.ts",
@@ -331,7 +331,7 @@
     {
       "pattern": "/knowledge/sources",
       "walk": "/knowledge/sources",
-      "view": "SourcesScreen",
+      "view": "KnowledgeScreen",
       "room": "knowledge",
       "owner": "S3",
       "spec": "e2e/measure-operations-utilities/sources.spec.ts",

@@ -17,7 +17,7 @@ use serde_json::{Value, json};
 
 use crate::api::{ApiError, InvokeOptions, Page};
 use crate::components::{Empty, ErrorPanel, StatusPill, age, short_id};
-use crate::models::{CardView, PresenceItem, RunGet};
+use crate::models::{CardView, PresenceItem, RunGet, RunOut, RunStep};
 use crate::sheet::{RecordBinding, RecordSheet, manifest_actions};
 use crate::sse;
 use crate::state::AppCtx;
@@ -697,6 +697,8 @@ fn RunBody(data: Detail, refresh: Callback<()>, notice: RwSignal<Option<String>>
             </div>
         })}
 
+        <RunContextPanel run=run.clone() steps=steps.clone()/>
+
         <section class="panel" style="margin-bottom:12px">
             <div class="ph">
                 <span>"Run tree"</span>
@@ -971,4 +973,117 @@ fn minutes_between(
 
 fn minutes_since(start: chrono::DateTime<chrono::Utc>) -> String {
     minutes_between(start, chrono::Utc::now())
+}
+
+/// Explain context on the run: what `runs.get` recorded, and the named gate for the compiled
+/// manifest detail no read provides yet (issue #2671 adds `runs.context_get`).
+#[component]
+fn RunContextPanel(run: RunOut, steps: Vec<RunStep>) -> impl IntoView {
+    let ctx = expect_context::<AppCtx>();
+    let run_id = run.id.clone();
+    let has_manifest = ctx.has_action("runs.context_get");
+    let manifest = LocalResource::new(move || {
+        let _tenant = ctx.tenant.get();
+        let client = ctx.client();
+        let id = run_id.clone();
+        let granted = ctx.has_action("runs.context_get");
+        async move {
+            if !granted {
+                return Ok(Value::Null);
+            }
+            client
+                .invoke(
+                    "runs.context_get",
+                    json!({ "run_id": id }),
+                    InvokeOptions::default(),
+                )
+                .await
+                .map(|invocation| invocation.output)
+        }
+    });
+    let executor = run
+        .executor_kind
+        .clone()
+        .unwrap_or_else(|| "not pinned".to_owned());
+    let binding = run
+        .job_binding_id
+        .clone()
+        .unwrap_or_else(|| "not pinned".to_owned());
+    let release = run
+        .release_hash
+        .clone()
+        .unwrap_or_else(|| "not pinned".to_owned());
+    let prompts: Vec<(String, String, String)> = steps
+        .iter()
+        .filter_map(|step| {
+            let hash = step.output.get("prompt_sha256").and_then(Value::as_str)?;
+            let model = step
+                .output
+                .get("model_ref")
+                .and_then(Value::as_str)
+                .unwrap_or("—");
+            Some((
+                format!("{}.{} {}", step.position, step.attempt, step.action),
+                hash.to_owned(),
+                model.to_owned(),
+            ))
+        })
+        .collect();
+    let retry = Callback::new(move |_| manifest.refetch());
+
+    view! {
+        <section class="panel" id="run-context" style="margin-bottom:12px" data-testid="run-context">
+            <div class="ph">
+                <span>"Context"</span>
+                <span class="muted">"runs.get · recorded fields"</span>
+            </div>
+            <dl class="kv">
+                <dt>"Executor"</dt>
+                <dd class="mono" data-testid="run-context-executor">{executor}</dd>
+                <dt>"Job binding"</dt>
+                <dd class="mono" data-testid="run-context-binding">{binding}</dd>
+                <dt>"Release pin"</dt>
+                <dd class="mono" data-testid="run-context-release">{release}</dd>
+            </dl>
+            <h3>"Prompt hashes"</h3>
+            {if prompts.is_empty() {
+                view! {
+                    <p class="muted" data-testid="run-context-no-prompt">
+                        "No step output recorded a prompt_sha256 on this run."
+                    </p>
+                }.into_any()
+            } else {
+                view! {
+                    <table class="table" data-testid="run-context-prompts">
+                        <thead><tr><th>"Step"</th><th>"prompt_sha256"</th><th>"Model"</th></tr></thead>
+                        <tbody>
+                            {prompts.into_iter().map(|(step, hash, model)| view! {
+                                <tr>
+                                    <td class="mono">{step}</td>
+                                    <td class="mono">{hash}</td>
+                                    <td class="mono">{model}</td>
+                                </tr>
+                            }).collect_view()}
+                        </tbody>
+                    </table>
+                }.into_any()
+            }}
+            <h3>"Retrieved context"</h3>
+            {move || if !has_manifest {
+                view! {
+                    <p class="muted" role="note" data-testid="run-context-gate">
+                        "Retrieved, selected, excluded and truncated context entries with their reasons are not recorded by this build: runs.context_get is not in this action manifest (issue #2671). No entries are invented here."
+                    </p>
+                }.into_any()
+            } else {
+                match manifest.get() {
+                    None => view! { <p class="muted">"Reading the context manifest…"</p> }.into_any(),
+                    Some(Err(error)) => view! { <ErrorPanel error=error on_retry=retry/> }.into_any(),
+                    Some(Ok(value)) => view! {
+                        <pre class="log" data-testid="run-context-manifest">{serde_json::to_string_pretty(&value).unwrap_or_default()}</pre>
+                    }.into_any(),
+                }
+            }}
+        </section>
+    }
 }
