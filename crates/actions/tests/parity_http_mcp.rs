@@ -4813,8 +4813,10 @@ fn samples(ctx: &Ctx) -> Vec<Sample> {
     let alice = serde_json::to_value(ctx.alice_user).expect("uuid");
     let mut out = vec![
         // BEGIN registry-gen: generated samples — replace with a curated sample
+        plain("analyse.brand_extract", json!({}), None),
         plain("analyse.compare", json!({}), None),
         plain("analyse.fixes_rank", json!({}), None),
+        plain("analyse.icp", json!({}), None),
         plain("analyse.report_pdf", json!({}), None),
         plain("annotations.apply", json!({}), None),
         plain("annotations.create", json!({}), None),

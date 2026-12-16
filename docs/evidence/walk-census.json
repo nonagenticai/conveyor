@@ -2,7 +2,7 @@
   "schema": 1,
   "baseline": {
     "date": "2026-12-16",
-    "git_sha": "1b21fc36b6c1da40339e75fdedf1cafb98ffc91b",
+    "git_sha": "f248a1232e7892799db6fa8d8a650dbbbd1a8f84",
     "prior": {
       "routes": 52,
       "actions": 597,
@@ -11,14 +11,14 @@
   },
   "counts": {
     "routes": 71,
-    "actions": 980,
-    "attrs": 923,
+    "actions": 982,
+    "attrs": 925,
     "manual": 57
   },
   "provenance": {
     "app_sha256": "7064fb820490de5aefb9da0155acdca70ffa19fb0efb00146bd0724504722549",
-    "actions_sha256": "fa00e1e06b34623d20501345aa9b0e98d0172f816880c3cc17d5b274eae18bb5",
-    "actions_json_sha256": "3b21ddec4bab1304d8bdf55f49fa86de1883976da60f5b13c584cf9eb2d7d3f7",
+    "actions_sha256": "2cda55c156492ba12bd522bf2819f0457e1c8c93f2aeb2bb1f26883e9fe28ce3",
+    "actions_json_sha256": "ee3ad156f1d73e76055c6f515905d0015eadb2c950542a9043ecfcc39f3259f1",
     "scope_map_entries": 83
   },
   "routes": [
@@ -770,6 +770,21 @@
       "status": "absent"
     },
     {
+      "name": "analyse.brand_extract",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "write",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": false,
+      "timeout_ms": 120000,
+      "scopes": [
+        "documents:write"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
       "name": "analyse.compare",
       "source": "attr",
       "kind": "internal",
@@ -825,6 +840,21 @@
       "timeout_ms": 30000,
       "scopes": [
         "jobs:read"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "analyse.icp",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "write",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": false,
+      "timeout_ms": 120000,
+      "scopes": [
+        "documents:write"
       ],
       "metadata_complete": true,
       "status": "absent"

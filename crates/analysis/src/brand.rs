@@ -607,6 +607,122 @@ fn brand_scorecard(findings: &[Finding]) -> Scorecard {
     }
 }
 
+// ---------------------------------------------------------------------------------------------
+// Extraction over one fetched page
+// ---------------------------------------------------------------------------------------------
+
+/// The brand facts a fetched page declares: the hex colours and font families it uses, and the
+/// keyword vocabulary its `<meta name="keywords">` names.
+///
+/// The palette and typography are the deterministic observations [`analyse`] compares a declared
+/// brand against, read here as the page's own facts; the voice is the page's declared keyword
+/// vocabulary (no forbidden term can be observed from a page alone).
+pub fn facts_from_html(html: &str) -> BrandFacts {
+    let palette: Vec<String> = observed_colours(html).into_iter().collect();
+    let typography: Vec<String> = observed_fonts(html).into_iter().collect();
+    BrandFacts {
+        palette,
+        typography,
+        voice: BrandVoice {
+            required_terms: meta_keywords(html),
+            forbidden_terms: Vec::new(),
+        },
+    }
+}
+
+/// The keyword vocabulary a page declares in `<meta name="keywords">`, trimmed and lowercased.
+pub(crate) fn meta_keywords(html: &str) -> Vec<String> {
+    let document = scraper::Html::parse_document(html);
+    let Ok(selector) = scraper::Selector::parse(r#"meta[name="keywords"]"#) else {
+        return Vec::new();
+    };
+    let mut terms: Vec<String> = Vec::new();
+    for element in document.select(&selector) {
+        let Some(content) = element.value().attr("content") else {
+            continue;
+        };
+        for term in content.split(',') {
+            let term = term.trim().to_ascii_lowercase();
+            if !term.is_empty() && !terms.contains(&term) {
+                terms.push(term);
+            }
+        }
+    }
+    terms
+}
+
+/// The extraction inputs one fetched page supplies: its title, logo candidates and description,
+/// plus the theme colour it declares (or the first colour its markup uses).
+pub fn page_facts_from_html(html: &str, url: &str) -> (PageFacts, SiteFacts) {
+    let document = scraper::Html::parse_document(html);
+    let title = select_text(&document, "title").unwrap_or_default();
+    let description = meta_content(&document, r#"meta[name="description"]"#).unwrap_or_default();
+    let og_image = meta_content(&document, r#"meta[property="og:image"]"#);
+    let mut logo_candidates: Vec<String> = Vec::new();
+    if let Ok(selector) = scraper::Selector::parse("img") {
+        for element in document.select(&selector) {
+            let src = element.value().attr("src").unwrap_or_default().trim();
+            let alt = element.value().attr("alt").unwrap_or_default();
+            if !src.is_empty()
+                && (src.to_ascii_lowercase().contains("logo")
+                    || alt.to_ascii_lowercase().contains("logo"))
+                && !logo_candidates.iter().any(|seen| seen == src)
+            {
+                logo_candidates.push(src.to_owned());
+            }
+        }
+    }
+    if logo_candidates.is_empty()
+        && let Ok(selector) = scraper::Selector::parse("link")
+    {
+        for element in document.select(&selector) {
+            let rel = element
+                .value()
+                .attr("rel")
+                .unwrap_or_default()
+                .to_ascii_lowercase();
+            let href = element.value().attr("href").unwrap_or_default().trim();
+            if rel.split_whitespace().any(|token| token.contains("icon")) && !href.is_empty() {
+                logo_candidates.push(href.to_owned());
+                break;
+            }
+        }
+    }
+    let theme = meta_content(&document, r#"meta[name="theme-color"]"#)
+        .and_then(|value| normalise_colour(&value));
+    let primary_color = theme.or_else(|| observed_colours(html).into_iter().next());
+    let page = PageFacts {
+        url: url.to_owned(),
+        title,
+        logo_candidates,
+        og_image,
+    };
+    let site = SiteFacts {
+        description,
+        primary_color,
+    };
+    (page, site)
+}
+
+fn meta_content(document: &scraper::Html, selector: &str) -> Option<String> {
+    let selector = scraper::Selector::parse(selector).ok()?;
+    document
+        .select(&selector)
+        .next()?
+        .value()
+        .attr("content")
+        .map(|value| value.trim().to_owned())
+        .filter(|value| !value.is_empty())
+}
+
+fn select_text(document: &scraper::Html, selector: &str) -> Option<String> {
+    let selector = scraper::Selector::parse(selector).ok()?;
+    let element = document.select(&selector).next()?;
+    let text = element.text().collect::<Vec<_>>().join(" ");
+    let text = text.split_whitespace().collect::<Vec<_>>().join(" ");
+    (!text.is_empty()).then_some(text)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

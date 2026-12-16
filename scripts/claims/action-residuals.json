@@ -21,6 +21,12 @@
       "owner": "solution-architect",
       "review_at": "2027-01-12"
     },
+    "analyse.brand_extract": {
+      "class": "intake",
+      "reason": "not served by the deployed manifest the last sweep measured; its branch scenario is the proof recorded, awaiting a run at a served revision",
+      "owner": "release-manager",
+      "review_at": "2027-01-12"
+    },
     "analyse.compare": {
       "class": "intake",
       "reason": "not served by the deployed manifest the last sweep measured; its branch scenario is the proof recorded, awaiting a run at a served revision",
@@ -34,6 +40,12 @@
       "review_at": "2027-01-12"
     },
     "analyse.fixes_rank": {
+      "class": "intake",
+      "reason": "not served by the deployed manifest the last sweep measured; its branch scenario is the proof recorded, awaiting a run at a served revision",
+      "owner": "release-manager",
+      "review_at": "2027-01-12"
+    },
+    "analyse.icp": {
       "class": "intake",
       "reason": "not served by the deployed manifest the last sweep measured; its branch scenario is the proof recorded, awaiting a run at a served revision",
       "owner": "release-manager",

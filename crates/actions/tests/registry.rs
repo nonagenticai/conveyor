@@ -204,9 +204,10 @@ use serde_json::{Value, json};
 /// three internal stored-analysis verbs, the #2577 lane's internal `site.plan`, `site.publish`
 /// and `site.verify` actions, conveyor#2652's `site.inventory_list|site.publish_page`, #2574's
 /// five internal blog actions, #2484's two external `analyse.vision` / `analyse.ocr` actions,
-/// and #2433's twelve internal storyboard authoring actions at the 2026-12-16 merge:
-/// **980 actions, 931 internal + 49 external**.
-const EXPECTED: [&str; 980] = [
+/// #2433's twelve internal storyboard authoring actions, and #2435's two internal
+/// `analyse.brand_extract` / `analyse.icp` actions at the 2026-12-16 merge:
+/// **982 actions, 933 internal + 49 external**.
+const EXPECTED: [&str; 982] = [
     "actions.available",
     "actions.describe",
     "actions.list",
@@ -214,10 +215,12 @@ const EXPECTED: [&str; 980] = [
     "analyse.app",
     "analyse.assess",
     "analyse.brand",
+    "analyse.brand_extract",
     "analyse.compare",
     "analyse.content",
     "analyse.extract_frames",
     "analyse.fixes_rank",
+    "analyse.icp",
     "analyse.inspect",
     "analyse.ocr",
     "analyse.report",
@@ -1356,10 +1359,10 @@ fn the_registry_is_exactly_the_declared_set() {
     // (`conversations.import_turns|upsert`), #2436's three internal stored-analysis verbs,
     // this lane's internal `site.plan`, `site.publish` and `site.verify` actions,
     // conveyor#2652's `site.inventory_list|site.publish_page`, #2574's five internal blog
-    // actions, #2484's two external `analyse.vision` / `analyse.ocr` actions, and #2433's
-    // twelve internal storyboard authoring actions at the 2026-12-16 merge:
-    // 931 internal + 49 external = 980.
-    assert_eq!((internal, external), (931, 49));
+    // actions, #2484's two external `analyse.vision` / `analyse.ocr` actions, #2433's twelve
+    // internal storyboard authoring actions, and #2435's two internal `analyse.brand_extract` /
+    // `analyse.icp` actions at the 2026-12-16 merge: 933 internal + 49 external = 982.
+    assert_eq!((internal, external), (933, 49));
     println!(
         "registry: {} actions ({} internal, {} external), all consistent",
         registry.len(),
@@ -1371,9 +1374,9 @@ fn the_registry_is_exactly_the_declared_set() {
 // @verify=U8.P4.1
 // #2436: the analysis family also carries the three stored-analysis verbs; the analysis A/B
 // scenario id is bound to compare_refuses_unstored_or_incomparable in analyse_actions.rs.
-// #2484 adds the vision/ocr pair.
+// #2484 adds the vision/ocr pair; #2435 adds brand_extract and icp.
 #[test]
-fn the_analysis_family_is_the_fourteen_declared_verbs() {
+fn the_analysis_family_is_the_sixteen_declared_verbs() {
     let registry = assert_registry_consistent().expect("the compiled registry is consistent");
     let mut names: Vec<&str> = registry
         .names()
@@ -1387,10 +1390,12 @@ fn the_analysis_family_is_the_fourteen_declared_verbs() {
             "analyse.app",
             "analyse.assess",
             "analyse.brand",
+            "analyse.brand_extract",
             "analyse.compare",
             "analyse.content",
             "analyse.extract_frames",
             "analyse.fixes_rank",
+            "analyse.icp",
             "analyse.inspect",
             "analyse.ocr",
             "analyse.report",
@@ -1399,7 +1404,7 @@ fn the_analysis_family_is_the_fourteen_declared_verbs() {
             "analyse.video",
             "analyse.vision",
         ],
-        "SPEC_V2 §10.4's six verbs, the three S11 analysis actions, the three stored-analysis verbs (#2436) and #2484's vision/ocr pair"
+        "SPEC_V2 §10.4's six verbs, the three S11 analysis actions, the three stored-analysis verbs (#2436), #2484's vision/ocr pair and #2435's brand_extract/icp pair"
     );
 }
 
