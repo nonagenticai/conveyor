@@ -33,6 +33,17 @@ impl ClickWalk {
         *self = Self::default();
     }
 
+    /// The end of the pending or planned walk, if it belongs on this map.
+    pub fn target(&self, floor: u32) -> Option<Vec2> {
+        if let Some((origin, point)) = self.pending {
+            return (origin == floor).then_some(point);
+        }
+        self.route
+            .as_ref()
+            .filter(|(origin, _)| *origin == floor)
+            .and_then(|(_, route)| route.back().copied())
+    }
+
     pub fn hint(&self) -> Option<&'static str> {
         if self.route.is_some() {
             Some("Walking to map pin · Esc  Cancel")

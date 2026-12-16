@@ -115,6 +115,46 @@ else
   bad "DORGATE.5d an all-passed corpus was refused: $out"
 fi
 
+# DORGATE.5e — a Playwright JUnit case attests a `test:web` scenario only when its spec and
+# `@verify` token match; another spec's case cannot attest it.
+cat >"$issue" <<'EOF'
+## Parts and acceptance criteria
+
+### P1 — touch
+
+@verify=WEB.1
+Scenario: the touch tap opens the map
+  Given a touch viewport
+  When the test runs
+  Then it attests
+
+Verify: `crates/walk-game/e2e/touch.spec.ts::WEB.1`
+EOF
+cat >"$tmp/junit-web.xml" <<'EOF'
+<testsuites><testsuite name="touch.spec.ts">
+<testcase classname="touch.spec.ts" name="narrow touch play › @verify=WEB.1 tap opens the map"/>
+</testsuite></testsuites>
+EOF
+if out=$(python3 scripts/ci/scenario_attest.py --issue-body "$issue" --head-sha abc1234 \
+  --junit "$tmp/junit-web.xml" 2>&1); then
+  ok "DORGATE.5e a tagged Playwright JUnit case attests test:web"
+else
+  bad "DORGATE.5e a passing Playwright JUnit case was refused: $out"
+fi
+cat >"$tmp/junit-web-other.xml" <<'EOF'
+<testsuites><testsuite name="other.spec.ts">
+<testcase classname="other.spec.ts" name="@verify=WEB.1 another spec"/>
+</testsuite></testsuites>
+EOF
+rc=0
+out=$(python3 scripts/ci/scenario_attest.py --issue-body "$issue" --head-sha abc1234 \
+  --junit "$tmp/junit-web-other.xml" 2>&1) || rc=$?
+if [ "$rc" -eq 1 ] && [[ "$out" == *"WEB.1"* ]] && [[ "$out" == *"absent"* ]]; then
+  ok "DORGATE.5f a web case from another spec is refused"
+else
+  bad "DORGATE.5f expected exit 1 naming WEB.1 as absent, got exit $rc: $out"
+fi
+
 # DORGATE.6 — the workflow shape: a need of `checks`, skipped on the merge queue, and the
 # aggregate tolerates that skip. Without all three the queue deadlocks (#2344).
 python3 - .github/workflows/ci-public.yml <<'PY' && ok "DORGATE.6 the attestation cannot deadlock the queue" || bad "DORGATE.6 the workflow shape is wrong"
