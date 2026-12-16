@@ -12,12 +12,21 @@
  *   - every entry's `path` must resolve to a file under `docs/design/docs/`;
  *   - every committed `output-*.html` must be named by an entry.
  *
+ * It holds the P2 provenance contract: every index entry carries a recorded `provenance.gate`
+ * and `provenance.commit` (never empty, `unrecorded`, or an `unknown` commit). With
+ * `--require-provenance` it also holds every page's `data-provenance-*` attributes to the same
+ * two values and requires them to agree with the index. `--allow-unrecorded-commit` tolerates a
+ * missing commit for the legacy data-only snapshot (`design-pack --precheck`), which is
+ * backfilled from the snapshot manifest by `scripts/normalize-outputs-provenance.py` during the
+ * full pack build.
+ *
  * It also holds the Build Control page's pure classification (#1568): `control.js` is loaded
  * with no DOM, and the fixtures prove a cancelled check run is not a failure, the latest run per
  * check name wins, and a snapshot older than its threshold is stale. The browser-level render
  * of the same fixtures is `check-v2.cjs`.
  *
- * Run: node docs/design/scripts/check-outputs.cjs
+ * Run: node docs/design/scripts/check-outputs.cjs [--require-provenance]
+ *          [--allow-unrecorded-commit] [--pack <dir>]
  *      node docs/design/scripts/check-outputs.cjs --self-test
  */
 "use strict";
@@ -27,8 +36,10 @@ const path = require("node:path");
 const vm = require("node:vm");
 
 const root = path.resolve(__dirname, "..");
-const docsDir = path.join(root, "docs");
-const indexFile = path.join(docsDir, "outputs.js");
+
+function docsDirOf(base = root) {
+  return path.join(base, "docs");
+}
 
 /**
  * Parse `window.CONVEYOR_OUTPUTS = {…};`, or null when the file is the placeholder.
@@ -51,9 +62,62 @@ function parseIndex(text) {
   return JSON.parse(body.trim());
 }
 
-/** The failures for one index/pages pair. Pure, so the self-test can drive it. */
-function evaluate(indexText, pageNames) {
+const PROVENANCE_FIELDS = ["gate", "commit"];
+
+/** One `data-provenance-<field>` attribute value from a rendered output page, or null. */
+function pageProvenance(html, field) {
+  const match = html.match(new RegExp(`data-provenance-${field}="([^"]*)"`));
+  return match ? match[1].trim() : null;
+}
+
+/** Whether a non-empty provenance value still names nothing recorded. */
+function unrecordedValue(value, field) {
+  return value === "unrecorded" || (field === "commit" && value === "unknown");
+}
+
+/** The strict provenance failures for one output entry and its rendered page. */
+function provenanceFailures(entry, pageText, options = {}) {
   const failures = [];
+  const label = entry.id || entry.path || "an outputs entry";
+  const hasProvenance = entry.provenance && typeof entry.provenance === "object";
+  if (!hasProvenance) failures.push(`output ${label} carries no provenance`);
+  const provenance = hasProvenance ? entry.provenance : {};
+  const fields = options.allowUnrecordedCommit
+    ? PROVENANCE_FIELDS.filter((field) => field !== "commit")
+    : PROVENANCE_FIELDS;
+  for (const field of fields) {
+    const value = typeof provenance[field] === "string" ? provenance[field].trim() : "";
+    if (!value || unrecordedValue(value, field)) {
+      failures.push(
+        `output ${label} has no recorded provenance.${field}: no recorded ${field}`,
+      );
+    }
+  }
+  if (pageText !== null && pageText !== undefined) {
+    for (const field of fields) {
+      const attr = pageProvenance(pageText, field);
+      if (!attr || unrecordedValue(attr, field)) {
+        failures.push(`output ${label} page has no recorded provenance ${field}`);
+      } else if (
+        typeof provenance[field] === "string" &&
+        provenance[field].trim() &&
+        attr !== provenance[field].trim()
+      ) {
+        failures.push(`output ${label} page provenance ${field} disagrees with the index`);
+      }
+    }
+  }
+  return failures;
+}
+
+/** The failures for one index/pages pair. Pure, so the self-test can drive it. */
+function evaluate(indexText, pageNames, options = {}) {
+  const failures = [];
+  const base = options.root || root;
+  const exists = options.exists || ((file) => fs.existsSync(file));
+  const readPage =
+    options.readPage ||
+    ((file) => (fs.existsSync(file) ? fs.readFileSync(file, "utf8") : null));
   let index;
   try {
     index = parseIndex(indexText);
@@ -78,22 +142,14 @@ function evaluate(indexText, pageNames) {
     }
     // `<id>.path` is relative to the pack root (e.g. `docs/output-<id>.html` under
     // docs/design), not to the docs dir.
-    const resolved = path.join(root, entry.path);
+    const resolved = path.join(base, entry.path);
     named.add(path.basename(resolved));
-    if (!fs.existsSync(resolved)) failures.push(`an outputs entry names a missing page: ${entry.path}`);
-    // Every published output names the gate it was published under and the commit it was
-    // rendered from (#2857). An unrecorded gate or commit is a refusal, not a warning.
-    const provenance = entry.provenance;
-    if (!provenance || typeof provenance !== "object") {
-      failures.push(`an output carries no provenance: ${entry.path}`);
-    } else {
-      if (typeof provenance.gate !== "string" || !provenance.gate.trim()) {
-        failures.push(`an output carries no recorded gate: ${entry.path}`);
-      }
-      if (typeof provenance.commit !== "string" || !provenance.commit.trim()) {
-        failures.push(`an output carries no recorded commit: ${entry.path}`);
-      }
+    if (!exists(resolved)) {
+      failures.push(`an outputs entry names a missing page: ${entry.path}`);
+      continue;
     }
+    const pageText = options.requireProvenance ? readPage(resolved) : null;
+    failures.push(...provenanceFailures(entry, pageText, options));
   }
   for (const name of pageNames) {
     if (!named.has(name)) failures.push(`a committed page has no outputs entry: ${name}`);
@@ -101,7 +157,8 @@ function evaluate(indexText, pageNames) {
   return failures;
 }
 
-function committedPages() {
+function committedPages(base = root) {
+  const docsDir = docsDirOf(base);
   if (!fs.existsSync(docsDir)) return [];
   return fs
     .readdirSync(docsDir)
@@ -213,12 +270,12 @@ function controlCases() {
 
 function selfTest() {
   const cases = [];
-  const expectFail = (label, text, pages) => {
-    const failures = evaluate(text, pages);
-    cases.push([`${label}: refused`, failures.length > 0]);
+  const expectFail = (label, text, pages, options) => {
+    const failures = evaluate(text, pages, options);
+    cases.push([`${label}: refused`, failures.length > 0, failures.join("; ")]);
   };
-  const expectPass = (label, text, pages) => {
-    const failures = evaluate(text, pages);
+  const expectPass = (label, text, pages, options) => {
+    const failures = evaluate(text, pages, options);
     cases.push([`${label}: accepted`, failures.length === 0, failures.join("; ")]);
   };
   expectFail(
@@ -246,8 +303,98 @@ function selfTest() {
     ["output-orphan.html"],
   );
   expectFail("an unparsable index", "window.CONVEYOR_OUTPUTS = nope;\n", []);
-  // #2857: every output carries the gate it was published under and the commit it was rendered
-  // from. The fixture path resolves to this script inside the pack root.
+  // PROV.3: the strict provenance contract on a fixture pack (index + page).
+  const provenanceIndex = (provenance) =>
+    "window.CONVEYOR_OUTPUTS = " +
+    JSON.stringify({
+      outputs: [{ id: "out-1", path: "docs/output-out-1.html", provenance }],
+    }) +
+    ";\n";
+  const provenancePage = (gate, commit) =>
+    `<dl data-provenance-gate="${gate}" data-provenance-commit="${commit}"></dl>`;
+  const strict = (pageText) => ({
+    requireProvenance: true,
+    exists: () => true,
+    readPage: () => pageText,
+  });
+  expectPass(
+    "strict provenance complete",
+    provenanceIndex({ gate: "gate-1", commit: "abc1234" }),
+    ["output-out-1.html"],
+    strict(provenancePage("gate-1", "abc1234")),
+  );
+  expectFail(
+    "strict provenance missing gate",
+    provenanceIndex({ commit: "abc1234" }),
+    ["output-out-1.html"],
+    strict(provenancePage("gate-1", "abc1234")),
+  );
+  expectFail(
+    "strict provenance missing commit",
+    provenanceIndex({ gate: "gate-1" }),
+    ["output-out-1.html"],
+    strict(provenancePage("gate-1", "abc1234")),
+  );
+  expectFail(
+    "strict provenance page unrecorded",
+    provenanceIndex({ gate: "gate-1", commit: "abc1234" }),
+    ["output-out-1.html"],
+    strict(provenancePage("gate-1", "unrecorded")),
+  );
+  expectFail(
+    "strict provenance page disagrees with the index",
+    provenanceIndex({ gate: "gate-1", commit: "abc1234" }),
+    ["output-out-1.html"],
+    strict(provenancePage("gate-other", "abc1234")),
+  );
+  expectFail(
+    "strict provenance index gate unrecorded",
+    provenanceIndex({ gate: "unrecorded", commit: "abc1234" }),
+    ["output-out-1.html"],
+    strict(provenancePage("gate-1", "abc1234")),
+  );
+  expectFail(
+    "strict provenance index commit unrecorded",
+    provenanceIndex({ gate: "gate-1", commit: "unrecorded" }),
+    ["output-out-1.html"],
+    strict(provenancePage("gate-1", "abc1234")),
+  );
+  expectFail(
+    "strict provenance index commit unknown",
+    provenanceIndex({ gate: "gate-1", commit: "unknown" }),
+    ["output-out-1.html"],
+    strict(provenancePage("gate-1", "abc1234")),
+  );
+  expectFail(
+    "strict provenance page gate unrecorded",
+    provenanceIndex({ gate: "gate-1", commit: "abc1234" }),
+    ["output-out-1.html"],
+    strict(provenancePage("unrecorded", "abc1234")),
+  );
+  expectFail(
+    "strict provenance page commit unknown",
+    provenanceIndex({ gate: "gate-1", commit: "abc1234" }),
+    ["output-out-1.html"],
+    strict(provenancePage("gate-1", "unknown")),
+  );
+  expectFail(
+    "legacy provenance with no gate is refused by default",
+    provenanceIndex({}),
+    ["output-out-1.html"],
+    { exists: () => true, readPage: () => provenancePage("unrecorded", "unrecorded") },
+  );
+  expectPass(
+    "legacy provenance with a gate and null commit is accepted under --allow-unrecorded-commit",
+    provenanceIndex({ gate: "gate-1", commit: null }),
+    ["output-out-1.html"],
+    {
+      allowUnrecordedCommit: true,
+      exists: () => true,
+      readPage: () => provenancePage("gate-1", "unrecorded"),
+    },
+  );
+  // #2857: the default run refuses an output with no provenance, no gate or no commit. The
+  // fixture path resolves to this script inside the pack root.
   const entry = (provenance) =>
     'window.CONVEYOR_OUTPUTS = {"outputs":[{"path":"scripts/check-outputs.cjs"' +
     (provenance === undefined ? "" : `,"provenance":${JSON.stringify(provenance)}`) +
@@ -258,6 +405,17 @@ function selfTest() {
   expectFail("an output with an empty gate", entry({ gate: "  ", commit: "abc123" }), []);
   expectFail("an output with no commit", entry({ gate: "g-1" }), []);
   expectFail("an output with an empty commit", entry({ gate: "g-1", commit: "" }), []);
+  expectPass(
+    "a legacy pack with a gate and an unrecorded commit under --allow-unrecorded-commit",
+    entry({ gate: "g-1", commit: null }),
+    [],
+    { allowUnrecordedCommit: true },
+  );
+  expectFail(
+    "a legacy pack with an unrecorded commit is refused by default",
+    entry({ gate: "g-1", commit: null }),
+    [],
+  );
   // #1568: the Build Control page's own fixtures — a cancelled check and a stale snapshot.
   cases.push(...controlCases());
   let passed = 0;
@@ -273,12 +431,24 @@ if (process.argv.includes("--self-test")) {
   process.exit(selfTest() ? 0 : 1);
 }
 
+const cliArgs = process.argv.slice(2);
+const requireProvenance = cliArgs.includes("--require-provenance");
+const allowUnrecordedCommit = cliArgs.includes("--allow-unrecorded-commit");
+const packAt = cliArgs.indexOf("--pack");
+const packRoot =
+  packAt !== -1 && cliArgs[packAt + 1] ? path.resolve(cliArgs[packAt + 1]) : root;
+const indexFile = path.join(docsDirOf(packRoot), "outputs.js");
 const indexText = fs.existsSync(indexFile) ? fs.readFileSync(indexFile, "utf8") : "";
-const failures = evaluate(indexText, committedPages());
+const pages = committedPages(packRoot);
+const failures = evaluate(indexText, pages, {
+  root: packRoot,
+  requireProvenance,
+  allowUnrecordedCommit,
+});
 for (const failure of failures) console.log(`FAIL ${failure}`);
 console.log(
   failures.length === 0
-    ? `check-outputs: ${committedPages().length} page(s) and the index agree`
+    ? `check-outputs: ${pages.length} page(s) and the index agree`
     : `check-outputs: ${failures.length} failure(s)`,
 );
 process.exit(failures.length === 0 ? 0 : 1);

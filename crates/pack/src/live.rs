@@ -163,7 +163,7 @@ pub async fn site_view(pool: &PgPool, args: SiteArgs<'_>) -> Result<SiteView, Sn
         &redacted_attachments,
         &names,
         &generated_at,
-        Some(args.git_sha),
+        crate::outputs::recorded_commit_of(Some(args.git_sha)),
     )?;
 
     Ok(SiteView {
