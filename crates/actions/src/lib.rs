@@ -65,6 +65,9 @@ pub mod conversations;
 pub mod data_master;
 // H1-D3 (conveyor#2783): the `data.lineage_query` read model over the record's ledgers.
 pub mod data;
+// conveyor#2781 (C2 H0): the metadata catalogue and glossary reads — `data.catalog_*` and
+// `data.glossary_*` over the embedded `data-entities/v2` catalogue.
+pub mod data_metadata;
 // #161 P3: the deck toolkit — one action rendering the model to .pptx, PDF or PNG.
 pub mod deck;
 // #1976 DS4: `decks.animate` — the detached composer that turns a deck into timed clips and a

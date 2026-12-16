@@ -1,7 +1,7 @@
 {
   "version": 1,
   "operations": {
-    "GET /api/actions": "37b3c4f192f4bc2080d56a15e42bc974b9f7a181cfe8edbf84bea77fc0dee9c3",
+    "GET /api/actions": "acf0d862c064576162ed78cdc86d96bf5f6a24705c6e1eab2653c2333583f02d",
     "GET /api/boards/{id}": "e1a5ad504ea61c9f6f4c9940f6bce0a13a06587c4545d9d52616852f0e67fa5b",
     "GET /api/boards/{id}/cards": "be3ca9f8fea011aa8b097206310d24ba4641698d2a8d239c5b2df6c48b784502",
     "GET /api/boards/{id}/webhooks": "5b77b802ff044156108b56072acb99bed0e2f9dfb5f2dc667b000af191cffd1b",
@@ -314,7 +314,11 @@
     "POST /api/actions/custom_fields.delete/invocations": "5f25b8257145fea8e2314e724c442cbcb38d6b4637b4f566013fdf2d4f90ac36",
     "POST /api/actions/custom_fields.set_value/invocations": "b1636e1599910e5e6e86e84db982f8d4ffbb7eb29a0f51832a90c96c9b1441cd",
     "POST /api/actions/custom_fields.update/invocations": "d9401954e953d0d7afb2abb24381576421ecd323f7b9ced42b52c39b3b6c2c3b",
+    "POST /api/actions/data.catalog_get/invocations": "95dbf32d327e9b92cd263d690149a59d8bb3a6c46b4493cf6d1801222197d93c",
+    "POST /api/actions/data.catalog_list/invocations": "6a6550e7ac75a44129bf41320929ff305f8ad8fa455ba6aa15d0c7573901e3f7",
     "POST /api/actions/data.crosswalk_get/invocations": "2cfd17a0bef02ad71b0b5613b9471bbd74a54c3c5aa2ff2af9e07f5fc8075de7",
+    "POST /api/actions/data.glossary_get/invocations": "6a4059cf78845e71e5a0f1569d785b0c0eac51fd2a0ea6015091672570fabc42",
+    "POST /api/actions/data.glossary_list/invocations": "6998cda6eb461c7e065abde6b38017076addd80aada1b4c0a46c9fd64e6038d5",
     "POST /api/actions/data.lineage_query/invocations": "a2b754013fb2a8ee61206a3ec2a35715363ace9b71e6d3ebfa7b4273e9a0b8a0",
     "POST /api/actions/data.master_list/invocations": "bad40075b844bea6dff16520d201c2b6f7069cb48a59a972056bd628d9243c44",
     "POST /api/actions/decision_options.create/invocations": "37436fe0d2ea2069b5533d766797cc0b53eacf2d1a2201fdd28d87d13400204f",

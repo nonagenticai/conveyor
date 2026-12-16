@@ -3,23 +3,29 @@
 
 WHY THIS FILE EXISTS
 --------------------
-`docs/design/architecture/data-entities.json` is the canonical catalogue of every table the
-conveyor record DB persists. It is derived from `migrations/*.sql`, not hand-typed: a replay of
-the migrations in filename order applies CREATE TABLE, ALTER TABLE ... RENAME TO, DROP TABLE,
-the RLS statements and the foreign keys. The catalogue authors only what the SQL cannot say —
-the bounded context, the lifecycle note, the core flag — and the generated Markdown catalogue and
-the canonical ERD are written from it by `--write`.
+`docs/design/architecture/data-entities.json` is the canonical catalogue of every table and
+column the conveyor record DB persists. It is derived from `migrations/*.sql`, not hand-typed: a
+replay of the migrations in filename order applies CREATE TABLE, ALTER TABLE ... RENAME TO,
+DROP TABLE, ALTER TABLE ADD/DROP/RENAME COLUMN, ALTER COLUMN, the constraints, the RLS statements
+and the foreign keys. The catalogue authors only what the SQL cannot say — the bounded context,
+the declared lifecycle class, the business definition and glossary term, the owner, classification
+and retention class, the core flag — and the generated Markdown catalogue and the canonical ERD
+are written from it by `--write`. The top-level `glossary` and `external_stores` inventories are
+authored too (conveyor#2781).
 
-    --check      fail, naming the defect, when the catalogue and the migrations disagree or the
-                 generated output is stale. Never renders (mmdc is a local step).
-    --write      derive the live table set, merge it into the catalogue (authored fields are
-                 preserved), then regenerate the Markdown section and the ERD.
+    --check      fail, naming the defect, when the catalogue and the migrations disagree, an
+                 authored metadata field is missing, a glossary term is duplicated, an external
+                 store is uncatalogued or missing a field, a lifecycle class contradicts the
+                 columns, or the generated output is stale. Never renders (mmdc is a local step).
+    --write      derive the live table/column set, merge it into the catalogue (authored fields
+                 are preserved), then regenerate the Markdown section and the ERD.
     --self-test  fixtures for the replay and every refusal; no repository files are read.
-    --wiring     prove the required `delivery-governance` block and the `checks` dependency.
+    --wiring     prove the required `policy` block and the `checks` dependency.
     --dump       print the derived table set (diagnostics).
+    --root PATH  run against another checkout/fixture root (the tests use it).
 
 The drift gate runs in `scripts/ci/design-pack.sh` (the one local/CI command list) and in the
-required `delivery-governance` job of `.github/workflows/ci-public.yml`.
+required `policy` job of `.github/workflows/ci-public.yml`.
 
 Exit codes: 0 clean, 1 a named gap, 2 usage.
 """
@@ -40,7 +46,28 @@ ERD = DIAGRAMS / "er-canonical.mmd"
 ARCH_PAGE = ROOT / "docs/design/architecture.js"
 WORKFLOW = ROOT / ".github/workflows/ci-public.yml"
 
-SCHEMA = "data-entities/v1"
+SCHEMA = "data-entities/v2"
+LIFECYCLE_CLASSES = ("append-only", "mutable", "soft-delete", "configuration")
+CLASSIFICATIONS = ("public", "internal", "confidential", "restricted")
+RETENTION_CLASSES = (
+    "permanent",
+    "tenant-lifetime",
+    "operational",
+    "snapshot-window",
+    "external-policy",
+)
+# The persistent stores outside the record DB that the inventory must name (conveyor#2781 P3,
+# review DA-R05): the four apps/* service stores, strata, MinIO and the served record.
+REQUIRED_EXTERNAL_STORES = (
+    "apps/research",
+    "apps/licenses",
+    "apps/inference-router",
+    "apps/scientific",
+    "strata",
+    "minio",
+    "served-record",
+)
+EXTERNAL_STORE_FIELDS = ("owner", "boundary", "retention_class", "access_path")
 BEGIN = "<!-- BEGIN GENERATED: physical-catalogue (scripts/check-data-architecture.py --write) -->"
 END = "<!-- END GENERATED: physical-catalogue -->"
 ERD_BEGIN = "%% BEGIN GENERATED: er-canonical (scripts/check-data-architecture.py --write)"
@@ -287,12 +314,60 @@ def _statements(text: str) -> list[str]:
     return statements
 
 
+def _split_top_level(text: str) -> list[str]:
+    """Split on commas outside quotes, dollar literals and (), [], {} nesting."""
+    out: list[str] = []
+    current: list[str] = []
+    stack: list[str] = []
+    quote = ""
+    index = 0
+    while index < len(text):
+        char = text[index]
+        if quote:
+            current.append(char)
+            if char == quote:
+                if index + 1 < len(text) and text[index + 1] == quote:
+                    current.append(text[index + 1])
+                    index += 2
+                    continue
+                quote = ""
+            index += 1
+            continue
+        if char == "$":
+            dollar = _DOLLAR_RE.match(text, index)
+            if dollar:
+                tag = dollar.group(0)
+                end = text.find(tag, dollar.end())
+                if end < 0:
+                    current.append(text[index:])
+                    break
+                current.append(text[index : end + len(tag)])
+                index = end + len(tag)
+                continue
+        if char in ("'", '"'):
+            quote = char
+            current.append(char)
+        elif char in "([{":
+            stack.append(char)
+            current.append(char)
+        elif char in ")]}":
+            if stack:
+                stack.pop()
+            current.append(char)
+        elif char == "," and not stack:
+            out.append("".join(current).strip())
+            current = []
+        else:
+            current.append(char)
+        index += 1
+    tail = "".join(current).strip()
+    if tail:
+        out.append(tail)
+    return out
+
+
 _CREATE_RE = re.compile(
     r"^CREATE\s+TABLE\s+(?:IF\s+NOT\s+EXISTS\s+)?([a-z_][a-z0-9_]*)\s*\(", re.I
-)
-_RENAME_RE = re.compile(
-    r"^ALTER\s+TABLE\s+(?:IF\s+EXISTS\s+)?([a-z_][a-z0-9_]*)\s+RENAME\s+TO\s+([a-z_][a-z0-9_]*)",
-    re.I,
 )
 _DROP_RE = re.compile(r"^DROP\s+TABLE\s+(?:IF\s+EXISTS\s+)?([a-z_][a-z0-9_]*)", re.I)
 _RLS_RE = re.compile(
@@ -304,6 +379,21 @@ _ALTER_TABLE_RE = re.compile(
     r"^ALTER\s+TABLE\s+(?:IF\s+EXISTS\s+)?([a-z_][a-z0-9_]*)\b", re.I
 )
 _REFERENCE_RE = re.compile(r"\bREFERENCES\s+([a-z_][a-z0-9_]*)", re.I)
+_CONSTRAINT_KW_RE = re.compile(
+    r"\b(PRIMARY\s+KEY|NOT\s+NULL|NULL|DEFAULT|CHECK|UNIQUE|REFERENCES|GENERATED|COLLATE|CONSTRAINT)\b",
+    re.I,
+)
+_TABLE_CONSTRAINT_RE = re.compile(
+    r"^(?:CONSTRAINT|PRIMARY\s+KEY|UNIQUE|CHECK|FOREIGN\s+KEY|EXCLUDE)\b", re.I
+)
+_PHYSICAL_COLUMN_KEYS = ("name", "type", "nullable", "default", "constraints", "renamed_in")
+_AUTHORED_COLUMN_KEYS = (
+    "definition",
+    "glossary_term",
+    "owner",
+    "classification",
+    "retention_class",
+)
 
 
 def _rls_state(mode: str) -> str:
@@ -311,106 +401,561 @@ def _rls_state(mode: str) -> str:
     return {"force": "force", "no force": "enabled", "enable": "enabled"}.get(mode, "none")
 
 
-def _link(entities: dict[int, dict], name_to_id: dict[str, int], source: int, target: str) -> None:
-    """Resolve a foreign key to the target's identity AT THIS STATEMENT.
+def _parse_ident(text: str) -> tuple[str | None, str]:
+    text = text.lstrip()
+    if text.startswith('"'):
+        match = re.match(r'"([^"]+)"', text)
+        if match:
+            return match.group(1).lower(), text[match.end() :]
+    match = re.match(r"([a-zA-Z_][a-zA-Z0-9_]*)(.*)$", text, re.S)
+    if match:
+        return match.group(1).lower(), match.group(2)
+    return None, text
 
-    A reference written before a rename follows the table to its new name; a reference written
-    after a freed name was re-created targets the new table. Resolving through a final rename
-    map (this file's first version) turned every later `REFERENCES procedure` into `process` —
-    the SOP edge `kata` and `process_step` actually carry.
-    """
-    target_id = name_to_id.get(target)
-    if target_id is None:
-        entities[source]["pending"].append(target)
-    else:
-        entities[source]["fks"].append(target_id)
+
+def _normalise_expr(expr: str) -> str:
+    return re.sub(r"\s+", " ", expr.strip())
+
+
+def _normalise_type(text: str) -> str:
+    return re.sub(r"\s+", " ", text.strip()).lower()
+
+
+def _keyword_positions(text: str) -> list[tuple[int, str]]:
+    """Top-level constraint keyword starts in a column definition (outside quotes/nesting)."""
+    positions: list[tuple[int, str]] = []
+    index = 0
+    depth = 0
+    quote = ""
+    while index < len(text):
+        char = text[index]
+        if quote:
+            if char == quote:
+                if index + 1 < len(text) and text[index + 1] == quote:
+                    index += 2
+                    continue
+                quote = ""
+            index += 1
+            continue
+        if char == "$":
+            dollar = _DOLLAR_RE.match(text, index)
+            if dollar:
+                tag = dollar.group(0)
+                end = text.find(tag, dollar.end())
+                if end < 0:
+                    break
+                index = end + len(tag)
+                continue
+        if char in ("'", '"'):
+            quote = char
+            index += 1
+            continue
+        if char in "([{":
+            depth += 1
+            index += 1
+            continue
+        if char in ")]}":
+            depth -= 1
+            index += 1
+            continue
+        if depth == 0:
+            match = _CONSTRAINT_KW_RE.match(text, index)
+            if match and (index == 0 or not (text[index - 1].isalnum() or text[index - 1] == "_")):
+                end = match.end()
+                if end == len(text) or not (text[end].isalnum() or text[end] == "_"):
+                    positions.append((index, re.sub(r"\s+", " ", match.group(1)).upper()))
+                    index = end
+                    continue
+        index += 1
+    return positions
+
+
+def _parse_coldef(item: str) -> dict | None:
+    """Parse one column definition item -> name/type/nullable/default/inline constraints."""
+    name, rest = _parse_ident(item)
+    if not name:
+        return None
+    rest = rest.lstrip()
+    positions = _keyword_positions(rest)
+    first = positions[0][0] if positions else len(rest)
+    col = {
+        "name": name,
+        "type": _normalise_type(rest[:first]),
+        "nullable": True,
+        "default": None,
+        "inline": [],
+    }
+    pending_name = None
+    for index, (start, _keyword) in enumerate(positions):
+        end = positions[index + 1][0] if index + 1 < len(positions) else len(rest)
+        segment = rest[start:end].strip()
+        match = re.match(
+            r"^(PRIMARY\s+KEY|NOT\s+NULL|NULL|DEFAULT|CHECK|UNIQUE|REFERENCES|GENERATED|COLLATE|CONSTRAINT)\b(.*)$",
+            segment,
+            re.I | re.S,
+        )
+        if not match:
+            continue
+        keyword = re.sub(r"\s+", " ", match.group(1)).upper()
+        body = match.group(2).strip()
+        if keyword == "CONSTRAINT":
+            pending_name, _tail = _parse_ident(body)
+            continue
+        cname = pending_name
+        pending_name = None
+        if keyword == "PRIMARY KEY":
+            col["nullable"] = False
+            col["inline"].append({"kind": "primary_key", "columns": [name], "name": cname})
+        elif keyword == "NOT NULL":
+            col["nullable"] = False
+        elif keyword == "NULL":
+            col["nullable"] = True
+        elif keyword == "DEFAULT":
+            col["default"] = _normalise_expr(body) or None
+        elif keyword == "CHECK":
+            col["inline"].append(
+                {
+                    "kind": "check",
+                    "columns": [name],
+                    "expr": _normalise_expr(body),
+                    "name": cname,
+                }
+            )
+        elif keyword == "UNIQUE":
+            col["inline"].append({"kind": "unique", "columns": [name], "name": cname})
+        elif keyword == "REFERENCES":
+            target, tail = _parse_ident(body)
+            refcols: list[str] = []
+            tail = tail.strip()
+            if tail.startswith("("):
+                close = tail.find(")")
+                if close > 0:
+                    refcols = [
+                        part.strip().strip('"').lower()
+                        for part in tail[1:close].split(",")
+                        if part.strip()
+                    ]
+            col["inline"].append(
+                {
+                    "kind": "foreign_key",
+                    "columns": [name],
+                    "ref_target": target,
+                    "ref_columns": refcols,
+                    "name": cname,
+                }
+            )
+    return col
+
+
+def _parse_table_constraint(item: str) -> dict:
+    """Parse a table-level constraint item."""
+    text = item.strip()
+    name = None
+    prefix = re.match(r"^CONSTRAINT\s+", text, re.I)
+    if prefix:
+        name, tail = _parse_ident(text[prefix.end() :])
+        text = tail.strip()
+    if re.match(r"^PRIMARY\s+KEY\b", text, re.I):
+        match = re.match(r"^PRIMARY\s+KEY\s*\(([^)]*)\)", text, re.I)
+        columns = (
+            [part.strip().strip('"').lower() for part in match.group(1).split(",")]
+            if match
+            else []
+        )
+        return {"kind": "primary_key", "columns": columns, "name": name}
+    if re.match(r"^UNIQUE\b", text, re.I):
+        match = re.match(r"^UNIQUE\s*\(([^)]*)\)", text, re.I)
+        columns = (
+            [part.strip().strip('"').lower() for part in match.group(1).split(",")]
+            if match
+            else []
+        )
+        return {"kind": "unique", "columns": columns, "name": name}
+    if re.match(r"^FOREIGN\s+KEY\b", text, re.I):
+        match = re.match(
+            r'^FOREIGN\s+KEY\s*\(([^)]*)\)\s*REFERENCES\s+(?:"([^"]+)"|([a-z_][a-z0-9_]*))',
+            text,
+            re.I,
+        )
+        if not match:
+            return {"kind": "unparsed", "raw": text, "name": name}
+        columns = [part.strip().strip('"').lower() for part in match.group(1).split(",")]
+        target = (match.group(2) or match.group(3)).lower()
+        tail = text[match.end() :].strip()
+        refcols: list[str] = []
+        if tail.startswith("("):
+            close = tail.find(")")
+            if close > 0:
+                refcols = [
+                    part.strip().strip('"').lower()
+                    for part in tail[1:close].split(",")
+                    if part.strip()
+                ]
+        return {
+            "kind": "foreign_key",
+            "columns": columns,
+            "ref_target": target,
+            "ref_columns": refcols,
+            "name": name,
+        }
+    if re.match(r"^CHECK\b", text, re.I):
+        match = re.match(r"^CHECK\s*(.*)$", text, re.I | re.S)
+        return {
+            "kind": "check",
+            "columns": [],
+            "expr": _normalise_expr(match.group(1)) if match else "",
+            "name": name,
+        }
+    return {"kind": "unparsed", "raw": text, "name": name}
+
+
+def _inner_create_body(body: str) -> str:
+    """The text between the CREATE TABLE's opening and matching closing parentheses."""
+    depth = 1
+    quote = ""
+    index = 0
+    while index < len(body):
+        char = body[index]
+        if quote:
+            if char == quote:
+                if index + 1 < len(body) and body[index + 1] == quote:
+                    index += 2
+                    continue
+                quote = ""
+            index += 1
+            continue
+        if char in ("'", '"'):
+            quote = char
+            index += 1
+            continue
+        if char == "(":
+            depth += 1
+        elif char == ")":
+            depth -= 1
+            if depth == 0:
+                return body[:index]
+        index += 1
+    return body
+
+
+def _add_constraint(ent: dict, constraint: dict, name_to_id: dict) -> None:
+    constraint = dict(constraint)
+    name = constraint.get("name")
+    if not name:
+        name = f"__synthetic_{ent['synthetic']}"
+        ent["synthetic"] += 1
+        constraint.pop("name", None)
+        constraint["synthetic_name"] = name
+    if constraint.get("kind") == "foreign_key":
+        target = constraint.pop("ref_target", None)
+        if target is not None:
+            if target in name_to_id:
+                constraint["target_id"] = name_to_id[target]
+            else:
+                constraint["pending_target"] = target
+    ent["constraints"][name] = constraint
+
+
+def _add_column(ent: dict, column: dict, name_to_id: dict) -> None:
+    inline = column.pop("inline", [])
+    name = column["name"]
+    if name not in ent["columns"]:
+        ent["col_order"].append(name)
+    ent["columns"][name] = column
+    for constraint in inline:
+        _add_constraint(ent, constraint, name_to_id)
 
 
 def replay_migrations(files: list[Path]) -> dict[str, dict]:
-    """The current table set: table -> {created_in, renamed_in, rls, fks, flags}.
+    """The current table set: table -> {created_in, renamed_in, rls, fks, columns, flags}.
 
     Statements are applied in file order and then in text order, and tables are tracked by
     identity: a RENAME moves the identity, and a later CREATE of the freed name starts a new
     one. 0035 does exactly that with `procedure` (renamed to `process`, then re-created as the
-    SOP), and 0067/0035 reference the SOP afterwards.
+    SOP), and 0067/0035 reference the SOP afterwards. Columns follow their table's identity;
+    ALTER TABLE ADD/DROP/RENAME COLUMN and ALTER COLUMN are replayed too.
     """
     entities: dict[int, dict] = {}
     name_to_id: dict[str, int] = {}
     next_id = 0
+
+    def add_entity(name: str, pathname: str) -> tuple[int, dict]:
+        nonlocal next_id
+        ident = next_id
+        next_id += 1
+        ent = {
+            "id": ident,
+            "name": name,
+            "created_in": pathname,
+            "renamed_in": None,
+            "rls": None,
+            "columns": {},
+            "col_order": [],
+            "constraints": {},
+            "synthetic": 0,
+        }
+        entities[ident] = ent
+        name_to_id[name] = ident
+        return ident, ent
+
     for path in files:
+        pathname = path.name
         for statement in _statements(_strip_comments(path.read_text(encoding="utf-8"))):
-            match = _CREATE_RE.match(statement)
-            if match:
-                name = match.group(1).lower()
-                body = statement[match.end() :]
-                ident = next_id
-                next_id += 1
-                entities[ident] = {
-                    "name": name,
-                    "created_in": path.name,
-                    "renamed_in": None,
-                    "rls": None,
-                    "fks": [],
-                    "pending": [],
-                    "soft_delete": bool(re.search(r"\bdeleted_at\b", body)),
-                    "updated": bool(re.search(r"\bupdated_at\b", body)),
-                    "created": bool(re.search(r"\bcreated_at\b", body)),
-                }
-                name_to_id[name] = ident
-                for target in _REFERENCE_RE.findall(body):
-                    _link(entities, name_to_id, ident, target.lower())
+            create = _CREATE_RE.match(statement)
+            if create:
+                name = create.group(1).lower()
+                body = _inner_create_body(statement[create.end() :])
+                ident, ent = add_entity(name, pathname)
+                # Register the new table before parsing its body so a self-reference resolves.
+                for item in _split_top_level(body):
+                    item = item.strip()
+                    if not item:
+                        continue
+                    if _TABLE_CONSTRAINT_RE.match(item):
+                        constraint = _parse_table_constraint(item)
+                        if constraint["kind"] == "unparsed":
+                            raise ValueError(
+                                f"unparsed table constraint in {pathname} on {name}: {item[:160]}"
+                            )
+                        _add_constraint(ent, constraint, name_to_id)
+                        continue
+                    column = _parse_coldef(item)
+                    if not column:
+                        raise ValueError(
+                            f"unparsed column definition in {pathname} on {name}: {item[:160]}"
+                        )
+                    _add_column(ent, column, name_to_id)
                 continue
-            match = _RENAME_RE.match(statement)
-            if match:
-                old, new = match.group(1).lower(), match.group(2).lower()
-                ident = name_to_id.pop(old, None)
-                if ident is not None:
-                    entities[ident]["name"] = new
-                    entities[ident]["renamed_in"] = path.name
-                    name_to_id[new] = ident
+            drop = re.match(r"^DROP\s+TABLE\s+(?:IF\s+EXISTS\s+)?(.*)$", statement, re.I | re.S)
+            if drop:
+                for raw in _split_top_level(drop.group(1)):
+                    name = raw.split()[0].strip().strip('"').lower() if raw else ""
+                    if name:
+                        ident = name_to_id.pop(name, None)
+                        if ident is not None:
+                            entities.pop(ident, None)
                 continue
-            match = _DROP_RE.match(statement)
-            if match:
-                ident = name_to_id.pop(match.group(1).lower(), None)
-                if ident is not None:
-                    entities.pop(ident, None)
+            alter = _ALTER_TABLE_RE.match(statement)
+            if alter:
+                table = alter.group(1).lower()
+                rest = statement[alter.end() :].strip()
+                ident = name_to_id.get(table)
+                for action in _split_top_level(rest):
+                    action = action.strip()
+                    if not action:
+                        continue
+                    rls = re.match(
+                        r"^(NO\s+FORCE|FORCE|ENABLE|DISABLE)\s+ROW\s+LEVEL\s+SECURITY\b",
+                        action,
+                        re.I,
+                    )
+                    if rls:
+                        if ident is not None:
+                            entities[ident]["rls"] = _rls_state(rls.group(1))
+                        continue
+                    rename_table = re.match(r"^RENAME\s+TO\s+([a-z_][a-z0-9_]*)", action, re.I)
+                    if rename_table:
+                        if ident is not None:
+                            old = entities[ident]["name"]
+                            new = rename_table.group(1).lower()
+                            entities[ident]["name"] = new
+                            entities[ident]["renamed_in"] = pathname
+                            name_to_id.pop(old, None)
+                            name_to_id[new] = ident
+                        continue
+                    if ident is None:
+                        continue
+                    ent = entities[ident]
+                    add_column = re.match(
+                        r"^ADD\s+COLUMN\s+(?:IF\s+NOT\s+EXISTS\s+)?(.*)$", action, re.I | re.S
+                    )
+                    if add_column:
+                        column = _parse_coldef(add_column.group(1))
+                        if not column:
+                            raise ValueError(
+                                f"unparsed ADD COLUMN in {pathname} on {table}: {action[:160]}"
+                            )
+                        _add_column(ent, column, name_to_id)
+                        continue
+                    drop_column = re.match(
+                        r"^DROP\s+COLUMN\s+(?:IF\s+EXISTS\s+)?([a-z_][a-z0-9_]*)", action, re.I
+                    )
+                    if drop_column:
+                        column = drop_column.group(1).lower()
+                        ent["columns"].pop(column, None)
+                        if column in ent["col_order"]:
+                            ent["col_order"].remove(column)
+                        continue
+                    rename_column = re.match(
+                        r"^RENAME\s+COLUMN\s+([a-z_][a-z0-9_]*)\s+TO\s+([a-z_][a-z0-9_]*)",
+                        action,
+                        re.I,
+                    )
+                    if rename_column:
+                        old, new = rename_column.group(1).lower(), rename_column.group(2).lower()
+                        column = ent["columns"].pop(old, None)
+                        if column is None:
+                            raise ValueError(
+                                f"RENAME COLUMN {old} on {table} in {pathname} names no column"
+                            )
+                        column["name"] = new
+                        column.setdefault("_prior_names", []).append(old)
+                        column["renamed_in"] = pathname
+                        ent["columns"][new] = column
+                        if old in ent["col_order"]:
+                            ent["col_order"][ent["col_order"].index(old)] = new
+                        else:
+                            ent["col_order"].append(new)
+                        for constraint in ent["constraints"].values():
+                            constraint["columns"] = [
+                                new if name == old else name
+                                for name in constraint.get("columns", [])
+                            ]
+                        continue
+                    alter_column = re.match(
+                        r"^ALTER\s+COLUMN\s+([a-z_][a-z0-9_]*)\s+(.*)$", action, re.I | re.S
+                    )
+                    if alter_column:
+                        column_name = alter_column.group(1).lower()
+                        body = alter_column.group(2).strip()
+                        column = ent["columns"].get(column_name)
+                        if column is None:
+                            raise ValueError(
+                                f"ALTER COLUMN {column_name} on {table} in {pathname} names no column"
+                            )
+                        if re.match(r"^SET\s+NOT\s+NULL\b", body, re.I):
+                            column["nullable"] = False
+                        elif re.match(r"^DROP\s+NOT\s+NULL\b", body, re.I):
+                            column["nullable"] = True
+                        elif re.match(r"^SET\s+DEFAULT\b", body, re.I):
+                            column["default"] = _normalise_expr(
+                                re.sub(r"^SET\s+DEFAULT\s*", "", body, flags=re.I)
+                            )
+                        elif re.match(r"^DROP\s+DEFAULT\b", body, re.I):
+                            column["default"] = None
+                        elif re.match(r"^(SET\s+DATA\s+)?TYPE\b", body, re.I):
+                            rest_type = re.sub(r"^(SET\s+DATA\s+)?TYPE\s+", "", body, flags=re.I)
+                            positions = _keyword_positions(rest_type)
+                            end = positions[0][0] if positions else len(rest_type)
+                            column["type"] = _normalise_type(rest_type[:end])
+                        continue
+                    if re.match(r"^ADD\s+PRIMARY\s+KEY\b", action, re.I) or re.match(
+                        r"^ADD\s+(?:CONSTRAINT|UNIQUE|FOREIGN\s+KEY|CHECK)\b", action, re.I
+                    ):
+                        constraint = _parse_table_constraint(re.sub(r"^ADD\s+", "", action, flags=re.I))
+                        if constraint["kind"] == "unparsed":
+                            raise ValueError(
+                                f"unparsed ADD constraint in {pathname} on {table}: {action[:160]}"
+                            )
+                        _add_constraint(ent, constraint, name_to_id)
+                        continue
+                    drop_constraint = re.match(
+                        r"^DROP\s+CONSTRAINT\s+(?:IF\s+EXISTS\s+)?([a-z_][a-z0-9_]*)", action, re.I
+                    )
+                    if drop_constraint:
+                        ent["constraints"].pop(drop_constraint.group(1).lower(), None)
+                        continue
+                    rename_constraint = re.match(
+                        r"^RENAME\s+CONSTRAINT\s+([a-z_][a-z0-9_]*)\s+TO\s+([a-z_][a-z0-9_]*)",
+                        action,
+                        re.I,
+                    )
+                    if rename_constraint:
+                        old, new = (
+                            rename_constraint.group(1).lower(),
+                            rename_constraint.group(2).lower(),
+                        )
+                        constraint = ent["constraints"].pop(old, None)
+                        if constraint is not None:
+                            constraint["name"] = new
+                            ent["constraints"][new] = constraint
+                        continue
+                    if re.match(
+                        r"^(VALIDATE\s+CONSTRAINT|SET\s+|RESET\s+|OWNER\s+TO|REPLICA\s+IDENTITY|"
+                        r"CLUSTER|INHERIT|NO\s+INHERIT)\b",
+                        action,
+                        re.I,
+                    ):
+                        continue
+                    raise ValueError(
+                        f"unparsed ALTER TABLE action in {pathname} on {table}: {action[:160]}"
+                    )
                 continue
-            match = _RLS_RE.match(statement)
-            if match:
-                ident = name_to_id.get(match.group(1).lower())
-                if ident is not None:
-                    entities[ident]["rls"] = _rls_state(match.group(2))
+
+    result: dict[str, dict] = {}
+    for ent in entities.values():
+        targets: set[str] = set()
+        for constraint in ent["constraints"].values():
+            if constraint.get("kind") != "foreign_key":
                 continue
-            match = _ALTER_TABLE_RE.match(statement)
-            if match:
-                ident = name_to_id.get(match.group(1).lower())
-                if ident is not None:
-                    # Every REFERENCES in the statement belongs to this table: a column-level
-                    # `ADD COLUMN … REFERENCES` has no FOREIGN KEY keyword, and one ALTER can
-                    # carry several constraints.
-                    for target in _REFERENCE_RE.findall(statement):
-                        _link(entities, name_to_id, ident, target.lower())
-    state: dict[str, dict] = {}
-    for entry in entities.values():
-        targets = {
-            entities[target_id]["name"]
-            for target_id in entry["fks"]
-            if target_id in entities
-        }
-        for name in entry["pending"]:
-            target_id = name_to_id.get(name)
-            if target_id is not None and target_id in entities:
+            target_id = constraint.get("target_id")
+            if target_id is None and constraint.get("pending_target") in name_to_id:
+                target_id = name_to_id.get(constraint["pending_target"])
+            if target_id in entities:
                 targets.add(entities[target_id]["name"])
-        state[entry["name"]] = {
-            "created_in": entry["created_in"],
-            "renamed_in": entry["renamed_in"],
-            "rls": entry["rls"],
+        colconstraints: dict[str, set[str]] = {name: set() for name in ent["col_order"]}
+        nullable_override: dict[str, bool] = {}
+        for constraint in ent["constraints"].values():
+            kind = constraint.get("kind")
+            columns = constraint.get("columns") or []
+            if kind == "primary_key":
+                for column in columns:
+                    if column in colconstraints:
+                        colconstraints[column].add("primary key")
+                        nullable_override[column] = False
+            elif kind == "unique":
+                label = "unique" if len(columns) == 1 else f"unique ({', '.join(columns)})"
+                for column in columns:
+                    if column in colconstraints:
+                        colconstraints[column].add(label)
+            elif kind == "foreign_key":
+                target_id = constraint.get("target_id")
+                if target_id is None and constraint.get("pending_target") in name_to_id:
+                    target_id = name_to_id.get(constraint["pending_target"])
+                if target_id not in entities:
+                    continue
+                target = entities[target_id]["name"]
+                refcols = constraint.get("ref_columns") or []
+                suffix = f"({', '.join(refcols)})" if refcols else ""
+                for column in columns:
+                    if column in colconstraints:
+                        colconstraints[column].add(f"references {target}{suffix}")
+            elif kind == "check":
+                expr = constraint.get("expr") or ""
+                affected = [c for c in columns if c in colconstraints]
+                if not affected:
+                    for candidate in ent["col_order"]:
+                        if re.search(rf"\b{re.escape(candidate)}\b", expr):
+                            affected.append(candidate)
+                for column in affected:
+                    colconstraints[column].add(f"check: {expr}")
+        columns = []
+        for column_name in ent["col_order"]:
+            column = ent["columns"][column_name]
+            entry = {
+                "name": column_name,
+                "type": column.get("type", ""),
+                "nullable": nullable_override.get(column_name, column.get("nullable", True)),
+                "default": column.get("default"),
+                "constraints": sorted(colconstraints.get(column_name, set())),
+            }
+            if column.get("renamed_in"):
+                entry["renamed_in"] = column["renamed_in"]
+            if column.get("_prior_names"):
+                entry["_prior_names"] = list(column["_prior_names"])
+            columns.append(entry)
+        names = {column["name"] for column in columns}
+        result[ent["name"]] = {
+            "created_in": ent["created_in"],
+            "renamed_in": ent["renamed_in"],
+            "rls": ent["rls"],
             "fks": sorted(targets),
-            "soft_delete": entry["soft_delete"],
-            "updated": entry["updated"],
-            "created": entry["created"],
+            "columns": columns,
+            "soft_delete": "deleted_at" in names,
+            "updated": "updated_at" in names,
+            "created": "created_at" in names,
         }
-    return state
+    return result
 
 
 # ── the catalogue as data ─────────────────────────────────────────────────────────────────────
@@ -425,42 +970,112 @@ def context_for(table: str) -> str:
     raise KeyError(f"no bounded-context rule matches table {table!r}")
 
 
-def lifecycle_for(meta: dict) -> str:
-    if meta.get("soft_delete"):
-        return "soft-delete (deleted_at)"
-    if meta.get("updated"):
-        return "mutable (updated in place)"
-    if meta.get("created"):
-        return "append-only (created, never updated)"
-    return "mutable"
+def lifecycle_class_for(meta: dict) -> str:
+    """The class the columns suggest when the catalogue has not declared one yet."""
+    columns = {column["name"] for column in meta.get("columns", [])}
+    if "deleted_at" in columns:
+        return "soft-delete"
+    if "updated_at" in columns:
+        return "mutable"
+    if "created_at" in columns:
+        return "append-only"
+    return "configuration"
+
+
+def _legacy_lifecycle(value: str | None) -> str | None:
+    text = str(value or "").strip().lower()
+    if not text:
+        return None
+    if text.startswith("soft-delete"):
+        return "soft-delete"
+    if text.startswith("append-only"):
+        return "append-only"
+    if text.startswith("mutable"):
+        return "mutable"
+    return None
 
 
 def _relationships(meta: dict) -> list[dict]:
     return [{"to": target, "kind": "foreign_key"} for target in meta["fks"]]
 
 
+def _physical_column(column: dict) -> dict:
+    entry = {
+        "name": column["name"],
+        "type": column["type"],
+        "nullable": bool(column["nullable"]),
+        "default": column.get("default"),
+        "constraints": list(column.get("constraints", [])),
+    }
+    if column.get("renamed_in"):
+        entry["renamed_in"] = column["renamed_in"]
+    return entry
+
+
 def build_catalogue(
     current: dict[str, dict], existing: dict | None = None, context_fn=context_for
 ) -> dict:
     """Merge the derived facts into the catalogue, preserving every authored field."""
-    previous = {entry["table"]: entry for entry in (existing or {}).get("entities", [])}
-    previous_allow = (existing or {}).get("tenancy_allowlist", {})
+    existing = existing or {}
+    is_v2 = existing.get("schema_version") == SCHEMA
+    previous = {entry["table"]: entry for entry in existing.get("entities", [])}
+    previous_allow = existing.get("tenancy_allowlist", {})
     entities = []
     for table in sorted(current):
         meta = current[table]
         old = previous.get(table, {})
+        old_columns = {
+            column["name"]: column
+            for column in old.get("columns", [])
+            if isinstance(column, dict) and column.get("name")
+        }
+        lifecycle_class = (
+            old.get("lifecycle_class")
+            if is_v2 and old.get("lifecycle_class")
+            else lifecycle_class_for(meta)
+        )
         entry = {
             "table": table,
             "context": old.get("context") or context_fn(table),
             "created_in": meta["created_in"],
-            "tenancy": meta["rls"] or "none",
-            "lifecycle": old.get("lifecycle") or lifecycle_for(meta),
-            "core": bool(old.get("core", False)),
-            "notes": old.get("notes", ""),
-            "relationships": _relationships(meta),
         }
         if meta.get("renamed_in"):
             entry["renamed_in"] = meta["renamed_in"]
+        elif old.get("renamed_in"):
+            entry["renamed_in"] = old["renamed_in"]
+        entry.update(
+            {
+                "tenancy": meta["rls"] or "none",
+                "lifecycle_class": lifecycle_class,
+                "definition": old.get("definition", ""),
+                "glossary_term": old.get("glossary_term", ""),
+                "owner": old.get("owner", ""),
+                "classification": old.get("classification", ""),
+                "retention_class": old.get("retention_class", ""),
+                "core": bool(old.get("core", False)),
+                "notes": old.get("notes", ""),
+                "relationships": _relationships(meta),
+            }
+        )
+        if old.get("lifecycle_exceptions"):
+            entry["lifecycle_exceptions"] = json.loads(json.dumps(old["lifecycle_exceptions"]))
+        columns = []
+        for derived in meta["columns"]:
+            previous_column = old_columns.get(derived["name"])
+            if previous_column is None:
+                for prior in derived.get("_prior_names", []):
+                    if prior in old_columns:
+                        previous_column = old_columns[prior]
+                        break
+            previous_column = previous_column or {}
+            column = _physical_column(derived)
+            for key in _AUTHORED_COLUMN_KEYS:
+                column[key] = previous_column.get(key, "")
+            for key, value in previous_column.items():
+                if key not in _PHYSICAL_COLUMN_KEYS and key not in _AUTHORED_COLUMN_KEYS:
+                    column[key] = value
+            columns.append(column)
+        entry["columns"] = columns
         entities.append(entry)
     allowlist = {}
     for table in sorted(current):
@@ -469,12 +1084,167 @@ def build_catalogue(
     return {
         "schema_version": SCHEMA,
         "contexts": dict(CONTEXTS),
+        "lifecycle_classes": list(LIFECYCLE_CLASSES),
+        "classifications": list(CLASSIFICATIONS),
+        "retention_classes": list(RETENTION_CLASSES),
         "tenancy_allowlist": allowlist,
+        "glossary": json.loads(json.dumps(existing.get("glossary", [])))
+        if isinstance(existing.get("glossary", []), list)
+        else [],
+        "external_stores": json.loads(json.dumps(existing.get("external_stores", [])))
+        if isinstance(existing.get("external_stores", []), list)
+        else [],
         "entities": entities,
     }
 
 
-def catalogue_gaps(catalogue: dict, current: dict[str, dict]) -> list[str]:
+def _lifecycle_gaps(table: str, entry: dict, meta: dict) -> list[str]:
+    gaps: list[str] = []
+    declared = entry.get("lifecycle_class")
+    if not isinstance(declared, str) or not declared.strip():
+        return [f"`{table}` has no lifecycle class"]
+    if declared not in LIFECYCLE_CLASSES:
+        return [
+            f"`{table}` has lifecycle class {declared!r}, not one of "
+            f"{', '.join(LIFECYCLE_CLASSES)}"
+        ]
+    column_names = {column["name"] for column in meta.get("columns", [])}
+    allowed: dict[str, str] = {}
+    exceptions = entry.get("lifecycle_exceptions", [])
+    if exceptions:
+        if not isinstance(exceptions, list):
+            gaps.append(f"`{table}` lifecycle_exceptions must be a list")
+        else:
+            for item in exceptions:
+                if not isinstance(item, dict):
+                    gaps.append(f"`{table}` lifecycle_exceptions entry is not an object")
+                    continue
+                column = item.get("column")
+                reason = str(item.get("reason", "")).strip()
+                if not column:
+                    gaps.append(f"`{table}` has a lifecycle exception without a column")
+                    continue
+                if column not in column_names:
+                    gaps.append(
+                        f"`{table}` lifecycle exception names unknown column `{column}`"
+                    )
+                if not reason:
+                    gaps.append(
+                        f"`{table}` lifecycle exception for `{column}` has no reason"
+                    )
+                    continue
+                allowed[column] = reason
+    if declared == "append-only":
+        contradictions = [
+            column
+            for column in ("updated_at", "deleted_at")
+            if column in column_names and column not in allowed
+        ]
+        if contradictions:
+            gaps.append(
+                f"`{table}` is declared append-only but contradicts its columns: "
+                f"{', '.join(contradictions)}"
+            )
+    elif declared == "soft-delete":
+        if "deleted_at" not in column_names:
+            gaps.append(
+                f"`{table}` is declared soft-delete but contradicts its columns: "
+                f"deleted_at is missing"
+            )
+    else:  # mutable / configuration
+        if "deleted_at" in column_names and "deleted_at" not in allowed:
+            gaps.append(
+                f"`{table}` is declared {declared} but contradicts its columns: deleted_at"
+            )
+    return gaps
+
+
+def _glossary_gaps(catalogue: dict) -> tuple[list[str], dict[str, dict]]:
+    gaps: list[str] = []
+    raw = catalogue.get("glossary")
+    terms: dict[str, dict] = {}
+    if not isinstance(raw, list):
+        return ["the catalogue has no `glossary` list"], terms
+    for entry in raw:
+        if not isinstance(entry, dict):
+            gaps.append("the glossary has a non-object entry")
+            continue
+        term = str(entry.get("term", "")).strip()
+        if not term:
+            gaps.append("the glossary has an entry with no term")
+            continue
+        if term in terms:
+            gaps.append(f"duplicate glossary term `{term}`")
+        for field in ("definition", "owner", "steward"):
+            if not str(entry.get(field, "")).strip():
+                gaps.append(f"glossary term `{term}` has no {field}")
+        terms[term] = entry
+    return gaps, terms
+
+
+def discover_external_stores(root: Path) -> list[str]:
+    """The apps/* directories that carry their own SQL migrations (external service stores)."""
+    found: list[str] = []
+    apps = root / "apps"
+    if not apps.is_dir():
+        return found
+    for app in sorted(apps.iterdir()):
+        if not app.is_dir():
+            continue
+        for child in app.iterdir():
+            if (
+                child.is_dir()
+                and "migrations" in child.name
+                and any(child.rglob("*.sql"))
+            ):
+                found.append(f"apps/{app.name}")
+                break
+    return found
+
+
+def _external_store_gaps(
+    catalogue: dict, discovered_stores: list[str] | None = None
+) -> list[str]:
+    gaps: list[str] = []
+    raw = catalogue.get("external_stores")
+    stores: dict[str, dict] = {}
+    if not isinstance(raw, list):
+        gaps.append("the catalogue has no `external_stores` inventory")
+        raw = []
+    for entry in raw:
+        if not isinstance(entry, dict):
+            gaps.append("external-store inventory has a non-object entry")
+            continue
+        store = str(entry.get("store", "")).strip()
+        if not store:
+            gaps.append("external-store inventory has an entry with no store name")
+            continue
+        if store in stores:
+            gaps.append(f"duplicate external store `{store}`")
+        stores[store] = entry
+        for field in EXTERNAL_STORE_FIELDS:
+            if not str(entry.get(field, "")).strip():
+                gaps.append(f"external store `{store}` has no {field}")
+        retention = str(entry.get("retention_class", "")).strip()
+        if retention and retention not in RETENTION_CLASSES:
+            gaps.append(
+                f"external store `{store}` retention_class {retention!r} is not one of "
+                f"{', '.join(RETENTION_CLASSES)}"
+            )
+    for store in REQUIRED_EXTERNAL_STORES:
+        if store not in stores:
+            gaps.append(f"external-store inventory omits required store `{store}`")
+    for store in discovered_stores or []:
+        if store not in stores:
+            gaps.append(f"uncatalogued external store `{store}`: it carries migrations but no inventory entry")
+    return gaps
+
+
+def catalogue_gaps(
+    catalogue: dict,
+    current: dict[str, dict],
+    discovered_stores: list[str] | None = None,
+) -> list[str]:
     """Every disagreement between the catalogue and the migrations, named one by one."""
     gaps: list[str] = []
     if catalogue.get("schema_version") != SCHEMA:
@@ -483,6 +1253,17 @@ def catalogue_gaps(catalogue: dict, current: dict[str, dict]) -> list[str]:
     for name in CONTEXTS:
         if name not in contexts:
             gaps.append(f"the contexts enum omits `{name}`")
+    for key, expected in (
+        ("lifecycle_classes", LIFECYCLE_CLASSES),
+        ("classifications", CLASSIFICATIONS),
+        ("retention_classes", RETENTION_CLASSES),
+    ):
+        actual = catalogue.get(key)
+        if not isinstance(actual, list) or list(actual) != list(expected):
+            gaps.append(f"the catalogue `{key}` vocabulary does not match the closed set")
+    glossary_gaps, glossary_terms = _glossary_gaps(catalogue)
+    gaps.extend(glossary_gaps)
+    gaps.extend(_external_store_gaps(catalogue, discovered_stores))
     entities = catalogue.get("entities") or []
     if not entities:
         return gaps + ["the catalogue has no entities"]
@@ -494,16 +1275,19 @@ def catalogue_gaps(catalogue: dict, current: dict[str, dict]) -> list[str]:
         by_table[table] = entry
     allowlist = catalogue.get("tenancy_allowlist") or {}
     for table in sorted(set(current) - set(by_table)):
-        gaps.append(f"undocumented table `{table}`: it exists in migrations/*.sql but not in the catalogue")
+        gaps.append(
+            f"undocumented table `{table}`: it exists in migrations/*.sql but not in the catalogue"
+        )
     for table in sorted(set(by_table) - set(current)):
         gaps.append(f"stale catalogue entry `{table}`: no migration defines it any more")
     for table in sorted(set(current) & set(by_table)):
         entry = by_table[table]
         meta = current[table]
         if entry.get("context") not in contexts:
-            gaps.append(f"`{table}` has context {entry.get('context')!r}, not one of the catalogue's contexts")
-        if not str(entry.get("lifecycle", "")).strip():
-            gaps.append(f"`{table}` has no lifecycle note")
+            gaps.append(
+                f"`{table}` has context {entry.get('context')!r}, not one of the catalogue's contexts"
+            )
+        gaps.extend(_lifecycle_gaps(table, entry, meta))
         derived_tenancy = meta["rls"] or "none"
         if entry.get("tenancy") != derived_tenancy:
             gaps.append(
@@ -519,6 +1303,81 @@ def catalogue_gaps(catalogue: dict, current: dict[str, dict]) -> list[str]:
             )
         if entry.get("relationships", []) != _relationships(meta):
             gaps.append(f"`{table}` relationships do not match the migrations' foreign keys")
+        if not str(entry.get("definition", "")).strip():
+            gaps.append(f"undescribed table `{table}`: definition is empty")
+        if not str(entry.get("glossary_term", "")).strip():
+            gaps.append(f"table `{table}` has no glossary_term")
+        elif str(entry.get("glossary_term", "")).strip() not in glossary_terms:
+            gaps.append(
+                f"table `{table}` names unknown glossary term `{entry.get('glossary_term')}`"
+            )
+        if not str(entry.get("owner", "")).strip():
+            gaps.append(f"table `{table}` has no owner")
+        classification = str(entry.get("classification", "")).strip()
+        if classification not in CLASSIFICATIONS:
+            gaps.append(
+                f"table `{table}` classification is {classification!r}, not one of "
+                f"{', '.join(CLASSIFICATIONS)}"
+            )
+        retention = str(entry.get("retention_class", "")).strip()
+        if retention not in RETENTION_CLASSES:
+            gaps.append(
+                f"table `{table}` retention_class is {retention!r}, not one of "
+                f"{', '.join(RETENTION_CLASSES)}"
+            )
+        derived_columns = {column["name"]: column for column in meta["columns"]}
+        stored_columns: dict[str, dict] = {}
+        for column in entry.get("columns") or []:
+            name = column.get("name", "") if isinstance(column, dict) else ""
+            if not name:
+                gaps.append(f"`{table}` has a catalogue column with no name")
+                continue
+            if name in stored_columns:
+                gaps.append(f"duplicate catalogue column `{table}.{name}`")
+            stored_columns[name] = column
+        for name in sorted(set(derived_columns) - set(stored_columns)):
+            gaps.append(
+                f"undescribed column `{table}.{name}`: missing from the catalogue"
+            )
+        for name in sorted(set(stored_columns) - set(derived_columns)):
+            gaps.append(
+                f"stale column `{table}.{name}`: no migration defines it any more"
+            )
+        for name in sorted(set(stored_columns) & set(derived_columns)):
+            column = stored_columns[name]
+            derived = derived_columns[name]
+            for field in ("type", "nullable", "default", "constraints", "renamed_in"):
+                expected = _physical_column(derived).get(field)
+                if column.get(field) != expected:
+                    gaps.append(
+                        f"column `{table}.{name}` {field} is {column.get(field)!r}, "
+                        f"the migrations say {expected!r}"
+                    )
+            if not str(column.get("definition", "")).strip():
+                gaps.append(
+                    f"undescribed column `{table}.{name}`: definition is empty"
+                )
+            term = str(column.get("glossary_term", "")).strip()
+            if not term:
+                gaps.append(f"undescribed column `{table}.{name}`: glossary_term is empty")
+            elif term not in glossary_terms:
+                gaps.append(
+                    f"column `{table}.{name}` names unknown glossary term `{term}`"
+                )
+            if not str(column.get("owner", "")).strip():
+                gaps.append(f"column `{table}.{name}` has no owner")
+            classification = str(column.get("classification", "")).strip()
+            if classification not in CLASSIFICATIONS:
+                gaps.append(
+                    f"column `{table}.{name}` classification is {classification!r}, not one of "
+                    f"{', '.join(CLASSIFICATIONS)}"
+                )
+            retention = str(column.get("retention_class", "")).strip()
+            if retention not in RETENTION_CLASSES:
+                gaps.append(
+                    f"column `{table}.{name}` retention_class is {retention!r}, not one of "
+                    f"{', '.join(RETENTION_CLASSES)}"
+                )
         if derived_tenancy == "none":
             if not str(allowlist.get(table, "")).strip():
                 gaps.append(f"`{table}` has no RLS statement and no tenancy_allowlist reason")
@@ -544,18 +1403,21 @@ def render_section(catalogue: dict) -> str:
     for entry in entries:
         by_context[entry["context"]] = by_context.get(entry["context"], 0) + 1
     core = len(core_entities(catalogue))
+    total_columns = sum(len(entry.get("columns", [])) for entry in entries)
     lines = [
         BEGIN,
         "",
-        f"{len(entries)} tables in {len(by_context)} bounded contexts; {core} core entities.",
+        f"{len(entries)} tables in {len(by_context)} bounded contexts; "
+        f"{total_columns} columns; {core} core entities.",
         "",
-        "| Table | Context | Tenancy | Lifecycle | Created in |",
-        "|---|---|---|---|---|",
+        "| Table | Context | Tenancy | Lifecycle class | Columns | Created in |",
+        "|---|---|---|---|---|---|",
     ]
     for entry in sorted(entries, key=lambda item: (item["context"], item["table"])):
         lines.append(
             f"| `{entry['table']}` | {entry['context']} | {entry['tenancy']} | "
-            f"{entry['lifecycle']} | `{entry['created_in']}` |"
+            f"{entry['lifecycle_class']} | {len(entry.get('columns', []))} | "
+            f"`{entry['created_in']}` |"
         )
     lines += ["", END]
     return "\n".join(lines)
@@ -563,7 +1425,6 @@ def render_section(catalogue: dict) -> str:
 
 def render_erd(catalogue: dict) -> str:
     entities = catalogue.get("entities") or []
-    by_table = {entry["table"]: entry for entry in entities}
     core = set(core_entities(catalogue))
     lines = [
         ERD_BEGIN,
@@ -732,7 +1593,9 @@ def run_check(root: Path) -> int:
     except json.JSONDecodeError as error:
         print(f"FAIL: {catalogue_path.name} is not JSON: {error}", file=sys.stderr)
         return 1
-    gaps = catalogue_gaps(catalogue, current)
+    gaps = catalogue_gaps(
+        catalogue, current, discovered_stores=discover_external_stores(root)
+    )
     gaps += generated_gaps(catalogue, _read(document_path), _read(erd_path))
     gaps += page_gaps(_read(root / ARCH_PAGE.relative_to(ROOT)), _read(erd_path))
     gaps += diagram_gaps(diagrams)
@@ -745,8 +1608,9 @@ def run_check(root: Path) -> int:
             print(f"FAIL: {gap}", file=sys.stderr)
         return 1
     core = len(core_entities(catalogue))
+    columns = sum(len(entry.get("columns", [])) for entry in catalogue.get("entities", []))
     print(
-        f"data architecture: {len(current)} tables, {core} core, "
+        f"data architecture: {len(current)} tables, {columns} columns, {core} core, "
         f"{len(catalogue.get('contexts', {}))} contexts, clean"
     )
     return 0
@@ -890,10 +1754,58 @@ def _fixture_state() -> dict[str, dict]:
         return replay_migrations(files)
 
 
+def _author_fixture(catalogue: dict) -> None:
+    """Fill minimal valid authored metadata into a fixture catalogue."""
+    terms: dict[str, dict] = {}
+    for entry in catalogue["entities"]:
+        entry["definition"] = f"Fixture definition for {entry['table']}."
+        entry["glossary_term"] = entry["table"]
+        entry["owner"] = "fixture-owner"
+        entry["classification"] = "internal"
+        entry["retention_class"] = "tenant-lifetime"
+        terms.setdefault(
+            entry["table"],
+            {
+                "term": entry["table"],
+                "definition": entry["definition"],
+                "owner": "fixture-owner",
+                "steward": "fixture-steward",
+            },
+        )
+        for column in entry["columns"]:
+            term = f"{entry['table']}.{column['name']}"
+            column["definition"] = f"Fixture definition for {term}."
+            column["glossary_term"] = term
+            column["owner"] = "fixture-owner"
+            column["classification"] = "internal"
+            column["retention_class"] = "tenant-lifetime"
+            terms.setdefault(
+                term,
+                {
+                    "term": term,
+                    "definition": column["definition"],
+                    "owner": "fixture-owner",
+                    "steward": "fixture-steward",
+                },
+            )
+    catalogue["glossary"] = list(terms.values())
+    catalogue["external_stores"] = [
+        {
+            "store": store,
+            "owner": "fixture-owner",
+            "boundary": "fixture boundary",
+            "retention_class": "external-policy",
+            "access_path": "fixture access",
+        }
+        for store in REQUIRED_EXTERNAL_STORES
+    ]
+
+
 def _clean_catalogue(state: dict[str, dict]) -> dict:
     catalogue = build_catalogue(state, context_fn=lambda table: "spine")
     for table in catalogue["tenancy_allowlist"]:
         catalogue["tenancy_allowlist"][table] = "fixture: global by design"
+    _author_fixture(catalogue)
     return catalogue
 
 
@@ -938,12 +1850,28 @@ def run_self_test() -> int:
     expect(state["alpha"]["rls"] == "force", "replay: FORCE RLS")
     expect("beta" not in state, "replay: a dropped table is gone")
     expect(state["omega"]["rls"] is None, "replay: no RLS statement is recorded as None")
-    expect(lifecycle_for(state["alpha"]) == "soft-delete (deleted_at)", "lifecycle: deleted_at is soft-delete")
-    expect(lifecycle_for(state["gamma"]) == "mutable", "lifecycle: no timestamps is mutable")
-    expect(lifecycle_for(state["delta"]) == "mutable (updated in place)", "lifecycle: the rename keeps flags")
+    alpha_columns = {column["name"]: column for column in state["alpha"]["columns"]}
+    expect(alpha_columns["id"]["type"] == "uuid" and alpha_columns["id"]["nullable"] is False,
+           "columns: PRIMARY KEY is derived as not nullable")
+    expect(alpha_columns["id"]["constraints"] == ["primary key"],
+           "columns: the primary key constraint is derived")
+    expect(alpha_columns["deleted_at"]["nullable"] is True,
+           "columns: a nullable column is derived as nullable")
+    gamma_columns = {column["name"]: column for column in state["gamma"]["columns"]}
+    expect("references alpha(id)" in gamma_columns["alpha_ref"]["constraints"],
+           "columns: a column-level REFERENCES is derived on the column")
+    expect(lifecycle_class_for(state["alpha"]) == "soft-delete",
+           "lifecycle: deleted_at derives soft-delete")
+    expect(lifecycle_class_for(state["delta"]) == "mutable",
+           "lifecycle: the rename keeps flags and updated_at")
+    expect(lifecycle_class_for(state["gamma"]) == "configuration",
+           "lifecycle: no timestamps derives configuration")
+    expect(lifecycle_class_for(state["omega"]) == "configuration",
+           "lifecycle: no timestamps derives configuration")
 
     catalogue = _clean_catalogue(state)
-    expect(catalogue["tenancy_allowlist"].get("omega", "").startswith("fixture"), "catalogue: omega is allowlisted")
+    expect(catalogue["tenancy_allowlist"].get("omega", "").startswith("fixture"),
+           "catalogue: omega is allowlisted")
     expect(catalogue_gaps(catalogue, state) == [], "catalogue: a complete catalogue has no gaps")
 
     missing = json.loads(json.dumps(catalogue))
@@ -954,8 +1882,10 @@ def run_self_test() -> int:
     stale = json.loads(json.dumps(catalogue))
     stale["entities"].append(
         {"table": "retired_probe", "context": "spine", "created_in": "0001_alpha.sql",
-         "tenancy": "force", "lifecycle": "mutable", "core": False, "notes": "",
-         "relationships": []}
+         "tenancy": "force", "lifecycle_class": "mutable", "definition": "fixture",
+         "glossary_term": "retired_probe", "owner": "fixture-owner",
+         "classification": "internal", "retention_class": "tenant-lifetime",
+         "core": False, "notes": "", "relationships": [], "columns": []}
     )
     gaps = catalogue_gaps(stale, state)
     expect(any("stale catalogue entry `retired_probe`" in gap for gap in gaps), "refuse: a stale entry is named")
@@ -964,10 +1894,63 @@ def run_self_test() -> int:
     for entry in blank["entities"]:
         if entry["table"] == "alpha":
             entry["context"] = "not-a-context"
-            entry["lifecycle"] = ""
+            entry["lifecycle_class"] = ""
     gaps = catalogue_gaps(blank, state)
     expect(any("`alpha` has context" in gap for gap in gaps), "refuse: an unknown context")
-    expect(any("`alpha` has no lifecycle note" in gap for gap in gaps), "refuse: a blank lifecycle")
+    expect(any("`alpha` has no lifecycle class" in gap for gap in gaps),
+           "refuse: a blank lifecycle class")
+
+    undescribed = json.loads(json.dumps(catalogue))
+    for entry in undescribed["entities"]:
+        if entry["table"] == "alpha":
+            entry["columns"] = [c for c in entry["columns"] if c["name"] != "created_at"]
+    gaps = catalogue_gaps(undescribed, state)
+    expect(any("undescribed column `alpha.created_at`" in gap for gap in gaps),
+           "refuse: an undescribed column is named by table and column")
+
+    unglossary = json.loads(json.dumps(catalogue))
+    for entry in unglossary["entities"]:
+        if entry["table"] == "alpha":
+            for column in entry["columns"]:
+                if column["name"] == "id":
+                    column["definition"] = ""
+    gaps = catalogue_gaps(unglossary, state)
+    expect(any("undescribed column `alpha.id`" in gap for gap in gaps),
+           "refuse: a column with no definition is named")
+
+    duplicate = json.loads(json.dumps(catalogue))
+    duplicate["glossary"].append(dict(duplicate["glossary"][0]))
+    term = duplicate["glossary"][0]["term"]
+    gaps = catalogue_gaps(duplicate, state)
+    expect(any(f"duplicate glossary term `{term}`" in gap for gap in gaps),
+           "refuse: a duplicate glossary term is named")
+
+    contradict = json.loads(json.dumps(catalogue))
+    for entry in contradict["entities"]:
+        if entry["table"] == "delta":
+            entry["lifecycle_class"] = "append-only"
+    gaps = catalogue_gaps(contradict, state)
+    expect(
+        any("`delta` is declared append-only" in gap and "updated_at" in gap for gap in gaps),
+        "refuse: an append-only class contradicting updated_at is refused naming table and column",
+    )
+    justified = json.loads(json.dumps(contradict))
+    for entry in justified["entities"]:
+        if entry["table"] == "delta":
+            entry["lifecycle_exceptions"] = [
+                {"column": "updated_at", "reason": "fixture grant revokes UPDATE"}
+            ]
+    gaps = catalogue_gaps(justified, state)
+    expect(not any("`delta` is declared append-only" in gap for gap in gaps),
+           "lifecycle: an authored exception with a reason permits the grant-enforced ledger")
+
+    soft = json.loads(json.dumps(catalogue))
+    for entry in soft["entities"]:
+        if entry["table"] == "omega":
+            entry["lifecycle_class"] = "soft-delete"
+    gaps = catalogue_gaps(soft, state)
+    expect(any("`omega` is declared soft-delete" in gap and "deleted_at" in gap for gap in gaps),
+           "refuse: soft-delete without deleted_at is refused naming the column")
 
     wrong = json.loads(json.dumps(catalogue))
     for entry in wrong["entities"]:
@@ -987,6 +1970,24 @@ def run_self_test() -> int:
     gaps = catalogue_gaps(allowlisted, state)
     expect(any("tenancy_allowlist names `alpha`" in gap for gap in gaps),
            "refuse: an allowlisted table that carries RLS")
+
+    no_owner = json.loads(json.dumps(catalogue))
+    for entry in no_owner["external_stores"]:
+        if entry["store"] == "strata":
+            entry["owner"] = ""
+    gaps = catalogue_gaps(no_owner, state)
+    expect(any("external store `strata` has no owner" in gap for gap in gaps),
+           "refuse: an external store missing its owner is refused by name")
+    no_store = json.loads(json.dumps(catalogue))
+    no_store["external_stores"] = [
+        entry for entry in no_store["external_stores"] if entry["store"] != "minio"
+    ]
+    gaps = catalogue_gaps(no_store, state)
+    expect(any("`minio`" in gap for gap in gaps), "refuse: a missing required store is named")
+    uncatalogued = json.loads(json.dumps(catalogue))
+    gaps = catalogue_gaps(uncatalogued, state, discovered_stores=["apps/extra"])
+    expect(any("uncatalogued external store `apps/extra`" in gap for gap in gaps),
+           "refuse: an uncatalogued external store is named")
 
     document = f"# fixture\n\n{render_section(catalogue)}\n"
     erd = render_erd(catalogue)
@@ -1069,8 +2070,14 @@ def main(argv=None) -> int:
     group.add_argument("--self-test", action="store_true", help="fixtures only")
     group.add_argument("--wiring", action="store_true", help="prove the CI wiring block")
     group.add_argument("--dump", action="store_true", help=argparse.SUPPRESS)
+    parser.add_argument(
+        "--root",
+        type=Path,
+        default=ROOT,
+        help="checkout or fixture root to read (default: this repository)",
+    )
     args = parser.parse_args(argv)
-    root = ROOT
+    root = args.root.resolve()
 
     if args.dump:
         state = replay_migrations(sorted((root / "migrations").glob("*.sql")))
@@ -1078,7 +2085,7 @@ def main(argv=None) -> int:
             entry = state[name]
             print(
                 f"{name}\t{entry['created_in']}\t{entry['rls'] or 'none'}\t"
-                f"{','.join(entry['fks']) or '-'}"
+                f"{','.join(entry['fks']) or '-'}\t{len(entry['columns'])}"
             )
         print(f"# {len(state)} tables", file=sys.stderr)
         return 0

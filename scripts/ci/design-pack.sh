@@ -185,6 +185,9 @@ DATA=(
   # conveyor#2784 (C2/H2): the master entity register, source-of-truth matrix and identity
   # crosswalk — one system of record per entity, deterministic lookup, no copied row or merge.
   "bash scripts/ci/tests/master_data.sh"
+  # #2781: metadata management — the column dictionary, glossary, declared lifecycle classes and
+  # external-store inventory; the fixture harness proves every @verify scenario.
+  "bash scripts/ci/tests/data_metadata_management.sh"
   "python3 scripts/check-output-standard.py --self-test"
   "python3 scripts/check-output-standard.py"
   "python3 scripts/generate-standards.py --self-test"

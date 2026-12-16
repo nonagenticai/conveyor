@@ -621,9 +621,33 @@
       "owner": "release-manager",
       "review_at": "2027-01-12"
     },
+    "data.catalog_get": {
+      "class": "intake",
+      "reason": "not served by the deployed manifest the last sweep measured; its branch integration tests in crates/actions/tests/data_metadata.rs are the recorded proof, awaiting a run at a served revision",
+      "owner": "release-manager",
+      "review_at": "2027-01-12"
+    },
+    "data.catalog_list": {
+      "class": "intake",
+      "reason": "not served by the deployed manifest the last sweep measured; its branch integration tests in crates/actions/tests/data_metadata.rs are the recorded proof, awaiting a run at a served revision",
+      "owner": "release-manager",
+      "review_at": "2027-01-12"
+    },
     "data.crosswalk_get": {
       "class": "intake",
       "reason": "not served by the deployed manifest the last sweep measured; its branch tests in crates/actions/src/data_master.rs, crates/actions/tests/parity_http_mcp.rs and scripts/ci/tests/master_data.sh are the recorded proof, awaiting a run at a served revision",
+      "owner": "release-manager",
+      "review_at": "2027-01-12"
+    },
+    "data.glossary_get": {
+      "class": "intake",
+      "reason": "not served by the deployed manifest the last sweep measured; its branch integration tests in crates/actions/tests/data_metadata.rs are the recorded proof, awaiting a run at a served revision",
+      "owner": "release-manager",
+      "review_at": "2027-01-12"
+    },
+    "data.glossary_list": {
+      "class": "intake",
+      "reason": "not served by the deployed manifest the last sweep measured; its branch integration tests in crates/actions/tests/data_metadata.rs are the recorded proof, awaiting a run at a served revision",
       "owner": "release-manager",
       "review_at": "2027-01-12"
     },

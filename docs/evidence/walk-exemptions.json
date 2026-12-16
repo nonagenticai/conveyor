@@ -16,6 +16,20 @@
       "expires": "2027-03-04"
     },
     {
+      "surface": "analyse.ocr",
+      "disposition": "exempt",
+      "reason": "web-only: the analysis action consumes the tenant's registered ocr endpoint for the audit and BYO-provider flows (#2484); the walk hosts no VLM/OCR surface",
+      "signer": "conveyor#2484 delivery author",
+      "expires": "2027-03-15"
+    },
+    {
+      "surface": "analyse.vision",
+      "disposition": "exempt",
+      "reason": "web-only: the analysis action consumes the tenant's registered vlm endpoint for the audit and BYO-provider flows (#2484); the walk hosts no VLM/OCR surface",
+      "signer": "conveyor#2484 delivery author",
+      "expires": "2027-03-15"
+    },
+    {
       "surface": "andon.engage",
       "disposition": "exempt",
       "reason": "web-only: the andon cord is the operator console's control surface; the walk's Operations wing renders incidents and flags",
@@ -562,6 +576,13 @@
       "expires": "2027-03-06"
     },
     {
+      "surface": "campaign.create",
+      "disposition": "exempt",
+      "reason": "server-side: the AS-31/AS-33 marketing and sales acceptance surfaces (conveyor#2719) are invoked over the API/MCP; the walk hosts no campaign or sales authoring destination",
+      "signer": "conveyor#2719 delivery author",
+      "expires": "2027-03-15"
+    },
+    {
       "surface": "capabilities.bind_knowledge",
       "disposition": "exempt",
       "reason": "web-only: the console's knowledge workbench binds knowledge to a capability (#2736); the walk's Knowledge wing has no capability-binding control",
@@ -672,6 +693,41 @@
       "reason": "server-side: the platform transcript store (#2568) \u2014 the agent platform upserts conversations over MCP/ConveyorClient; the walk hosts no conversation surface",
       "signer": "conveyor#2568 delivery author",
       "expires": "2027-03-14"
+    },
+    {
+      "surface": "data.catalog_get",
+      "disposition": "plan",
+      "reason": "conveyor#2781 metadata catalogue read; the #2796 Data governance destination renders it and the walk adopts the action when the destination lands",
+      "signer": "conveyor#2781 delivery author",
+      "expires": "2027-03-15"
+    },
+    {
+      "surface": "data.catalog_list",
+      "disposition": "plan",
+      "reason": "conveyor#2781 metadata catalogue read; the #2796 Data governance destination renders it and the walk adopts the action when the destination lands",
+      "signer": "conveyor#2781 delivery author",
+      "expires": "2027-03-15"
+    },
+    {
+      "surface": "data.glossary_get",
+      "disposition": "plan",
+      "reason": "conveyor#2781 metadata catalogue read; the #2796 Data governance destination renders it and the walk adopts the action when the destination lands",
+      "signer": "conveyor#2781 delivery author",
+      "expires": "2027-03-15"
+    },
+    {
+      "surface": "data.glossary_list",
+      "disposition": "plan",
+      "reason": "conveyor#2781 metadata catalogue read; the #2796 Data governance destination renders it and the walk adopts the action when the destination lands",
+      "signer": "conveyor#2781 delivery author",
+      "expires": "2027-03-15"
+    },
+    {
+      "surface": "data.lineage_query",
+      "disposition": "exempt",
+      "reason": "app-only: the Data governance destination (#2796) reads and renders the lineage query; the walk hosts no data governance destination",
+      "signer": "conveyor#2783 delivery author",
+      "expires": "2027-03-15"
     },
     {
       "surface": "decisions.list",
@@ -982,6 +1038,13 @@
       "expires": "2027-03-14"
     },
     {
+      "surface": "lead.intake",
+      "disposition": "exempt",
+      "reason": "server-side: the AS-31/AS-33 marketing and sales acceptance surfaces (conveyor#2719) are invoked over the API/MCP; the walk hosts no campaign or sales authoring destination",
+      "signer": "conveyor#2719 delivery author",
+      "expires": "2027-03-15"
+    },
+    {
       "surface": "me.get",
       "disposition": "exempt",
       "reason": "web-only: the M5V editor reads the signed-in identity to attribute presence and proposal decisions (conveyor#1749 W8); the walk hosts no editing surface",
@@ -1021,6 +1084,34 @@
       "disposition": "exempt",
       "reason": "app-only: the console's idempotency rule names meetings.schedule as a non-idempotent write (#2723); the walk's Meetings destination schedules from a forum policy without a direct action call in its source",
       "signer": "conveyor#2737 delivery author",
+      "expires": "2027-03-15"
+    },
+    {
+      "surface": "memory.record_exclude",
+      "disposition": "exempt",
+      "reason": "web-only: the knowledge workbench Memory panel (#2670) excludes a record from recall with a reason; the walk hosts no record-editing surface",
+      "signer": "conveyor#2671 delivery author",
+      "expires": "2027-03-15"
+    },
+    {
+      "surface": "memory.record_get",
+      "disposition": "exempt",
+      "reason": "the knowledge workbench Memory panel (#2670) reads one record and its lifecycle; the walk hosts no workbench record inspector",
+      "signer": "conveyor#2671 delivery author",
+      "expires": "2027-03-15"
+    },
+    {
+      "surface": "memory.record_supersede",
+      "disposition": "exempt",
+      "reason": "web-only: the knowledge workbench Memory panel (#2670) adds a successor record with a reason; the walk hosts no record-editing surface",
+      "signer": "conveyor#2671 delivery author",
+      "expires": "2027-03-15"
+    },
+    {
+      "surface": "memory.records_list",
+      "disposition": "exempt",
+      "reason": "the knowledge workbench Memory panel (#2670) lists memory records; the walk hosts no workbench record inspector",
+      "signer": "conveyor#2671 delivery author",
       "expires": "2027-03-15"
     },
     {
@@ -1213,10 +1304,73 @@
       "expires": "2027-03-15"
     },
     {
+      "surface": "projects.children",
+      "disposition": "exempt",
+      "reason": "server-side: the project lifecycle actions (#2439) \u2014 clone, draft, from-intent, child ordering and deliverables are invoked over the API/MCP; the walk hosts no project-lifecycle authoring surface",
+      "signer": "conveyor#2439 delivery author",
+      "expires": "2027-03-15"
+    },
+    {
+      "surface": "projects.clone",
+      "disposition": "exempt",
+      "reason": "server-side: the project lifecycle actions (#2439) \u2014 clone, draft, from-intent, child ordering and deliverables are invoked over the API/MCP; the walk hosts no project-lifecycle authoring surface",
+      "signer": "conveyor#2439 delivery author",
+      "expires": "2027-03-15"
+    },
+    {
       "surface": "projects.close",
       "disposition": "exempt",
       "reason": "web-only: the console's projects index closes a project through its lifecycle (#2726); the walk has no project lifecycle control",
       "signer": "conveyor#2737 delivery author",
+      "expires": "2027-03-15"
+    },
+    {
+      "surface": "projects.deliverable_create",
+      "disposition": "exempt",
+      "reason": "server-side: the project lifecycle actions (#2439) \u2014 clone, draft, from-intent, child ordering and deliverables are invoked over the API/MCP; the walk hosts no project-lifecycle authoring surface",
+      "signer": "conveyor#2439 delivery author",
+      "expires": "2027-03-15"
+    },
+    {
+      "surface": "projects.deliverable_delete",
+      "disposition": "exempt",
+      "reason": "server-side: the project lifecycle actions (#2439) \u2014 clone, draft, from-intent, child ordering and deliverables are invoked over the API/MCP; the walk hosts no project-lifecycle authoring surface",
+      "signer": "conveyor#2439 delivery author",
+      "expires": "2027-03-15"
+    },
+    {
+      "surface": "projects.deliverable_get",
+      "disposition": "exempt",
+      "reason": "server-side: the project lifecycle actions (#2439) \u2014 clone, draft, from-intent, child ordering and deliverables are invoked over the API/MCP; the walk hosts no project-lifecycle authoring surface",
+      "signer": "conveyor#2439 delivery author",
+      "expires": "2027-03-15"
+    },
+    {
+      "surface": "projects.deliverable_start",
+      "disposition": "exempt",
+      "reason": "server-side: the project lifecycle actions (#2439) \u2014 clone, draft, from-intent, child ordering and deliverables are invoked over the API/MCP; the walk hosts no project-lifecycle authoring surface",
+      "signer": "conveyor#2439 delivery author",
+      "expires": "2027-03-15"
+    },
+    {
+      "surface": "projects.deliverable_update",
+      "disposition": "exempt",
+      "reason": "server-side: the project lifecycle actions (#2439) \u2014 clone, draft, from-intent, child ordering and deliverables are invoked over the API/MCP; the walk hosts no project-lifecycle authoring surface",
+      "signer": "conveyor#2439 delivery author",
+      "expires": "2027-03-15"
+    },
+    {
+      "surface": "projects.draft",
+      "disposition": "exempt",
+      "reason": "server-side: the project lifecycle actions (#2439) \u2014 clone, draft, from-intent, child ordering and deliverables are invoked over the API/MCP; the walk hosts no project-lifecycle authoring surface",
+      "signer": "conveyor#2439 delivery author",
+      "expires": "2027-03-15"
+    },
+    {
+      "surface": "projects.from_intent",
+      "disposition": "exempt",
+      "reason": "server-side: the project lifecycle actions (#2439) \u2014 clone, draft, from-intent, child ordering and deliverables are invoked over the API/MCP; the walk hosts no project-lifecycle authoring surface",
+      "signer": "conveyor#2439 delivery author",
       "expires": "2027-03-15"
     },
     {
@@ -1231,6 +1385,20 @@
       "disposition": "exempt",
       "reason": "web-only: the console's projects index pauses a project through its lifecycle (#2726); the walk has no project lifecycle control",
       "signer": "conveyor#2737 delivery author",
+      "expires": "2027-03-15"
+    },
+    {
+      "surface": "projects.reorder_children",
+      "disposition": "exempt",
+      "reason": "server-side: the project lifecycle actions (#2439) \u2014 clone, draft, from-intent, child ordering and deliverables are invoked over the API/MCP; the walk hosts no project-lifecycle authoring surface",
+      "signer": "conveyor#2439 delivery author",
+      "expires": "2027-03-15"
+    },
+    {
+      "surface": "projects.set_parent",
+      "disposition": "exempt",
+      "reason": "server-side: the project lifecycle actions (#2439) \u2014 clone, draft, from-intent, child ordering and deliverables are invoked over the API/MCP; the walk hosts no project-lifecycle authoring surface",
+      "signer": "conveyor#2439 delivery author",
       "expires": "2027-03-15"
     },
     {
@@ -1325,6 +1493,27 @@
       "expires": "2027-03-12"
     },
     {
+      "surface": "runs.context_get",
+      "disposition": "exempt",
+      "reason": "the knowledge workbench Explain-context panel (#2670) reads the run context manifest; the walk hosts no workbench explain panel",
+      "signer": "conveyor#2671 delivery author",
+      "expires": "2027-03-15"
+    },
+    {
+      "surface": "sales.advance",
+      "disposition": "exempt",
+      "reason": "server-side: the AS-31/AS-33 marketing and sales acceptance surfaces (conveyor#2719) are invoked over the API/MCP; the walk hosts no campaign or sales authoring destination",
+      "signer": "conveyor#2719 delivery author",
+      "expires": "2027-03-15"
+    },
+    {
+      "surface": "sales.approve",
+      "disposition": "exempt",
+      "reason": "server-side: the AS-31/AS-33 marketing and sales acceptance surfaces (conveyor#2719) are invoked over the API/MCP; the walk hosts no campaign or sales authoring destination",
+      "signer": "conveyor#2719 delivery author",
+      "expires": "2027-03-15"
+    },
+    {
       "surface": "secrets.list",
       "disposition": "exempt",
       "reason": "web-only: the console's tools page reads secrets.list for its credential profiles (#2733); the walk has no tools or credential destination",
@@ -1374,6 +1563,20 @@
       "expires": "2027-03-14"
     },
     {
+      "surface": "sources.get",
+      "disposition": "exempt",
+      "reason": "the knowledge workbench Sources panel (#2670) reads one source and its passages; the walk hosts no workbench source inspector",
+      "signer": "conveyor#2671 delivery author",
+      "expires": "2027-03-15"
+    },
+    {
+      "surface": "sources.list",
+      "disposition": "exempt",
+      "reason": "the knowledge workbench Sources panel (#2670) lists sources; the walk hosts no workbench source inspector",
+      "signer": "conveyor#2671 delivery author",
+      "expires": "2027-03-15"
+    },
+    {
       "surface": "stakeholders.profile_create",
       "disposition": "plan",
       "reason": "web-first: the studio's stakeholder-profile surface; the walk's portfolio wing adopts it with the programme destination",
@@ -1409,6 +1612,34 @@
       "expires": "2027-03-04"
     },
     {
+      "surface": "storyboards.asset_create",
+      "disposition": "exempt",
+      "reason": "web-only: the storyboard authoring surface (draft from a brief, per-panel rewrite and image, board-scoped asset CRUD, named snapshots and the panel/scene event feed) is driven from the console's typed storyboard actions; the walk renders no storyboard artefact",
+      "signer": "conveyor#2433 delivery author",
+      "expires": "2027-03-13"
+    },
+    {
+      "surface": "storyboards.asset_delete",
+      "disposition": "exempt",
+      "reason": "web-only: the storyboard authoring surface (draft from a brief, per-panel rewrite and image, board-scoped asset CRUD, named snapshots and the panel/scene event feed) is driven from the console's typed storyboard actions; the walk renders no storyboard artefact",
+      "signer": "conveyor#2433 delivery author",
+      "expires": "2027-03-13"
+    },
+    {
+      "surface": "storyboards.asset_list",
+      "disposition": "exempt",
+      "reason": "web-only: the storyboard authoring surface (draft from a brief, per-panel rewrite and image, board-scoped asset CRUD, named snapshots and the panel/scene event feed) is driven from the console's typed storyboard actions; the walk renders no storyboard artefact",
+      "signer": "conveyor#2433 delivery author",
+      "expires": "2027-03-13"
+    },
+    {
+      "surface": "storyboards.asset_update",
+      "disposition": "exempt",
+      "reason": "web-only: the storyboard authoring surface (draft from a brief, per-panel rewrite and image, board-scoped asset CRUD, named snapshots and the panel/scene event feed) is driven from the console's typed storyboard actions; the walk renders no storyboard artefact",
+      "signer": "conveyor#2433 delivery author",
+      "expires": "2027-03-13"
+    },
+    {
       "surface": "storyboards.branches",
       "disposition": "exempt",
       "reason": "web-only: the storyboard branch surface (fork, three-way diff, merge) is driven from the studio's typed action sheet; the walk renders no storyboard artefact",
@@ -1428,6 +1659,20 @@
       "reason": "web-only: the storyboard branch surface (fork, three-way diff, merge) is driven from the studio's typed action sheet; the walk renders no storyboard artefact",
       "signer": "conveyor#1953 delivery author",
       "expires": "2027-03-10"
+    },
+    {
+      "surface": "storyboards.draft",
+      "disposition": "exempt",
+      "reason": "web-only: the storyboard authoring surface (draft from a brief, per-panel rewrite and image, board-scoped asset CRUD, named snapshots and the panel/scene event feed) is driven from the console's typed storyboard actions; the walk renders no storyboard artefact",
+      "signer": "conveyor#2433 delivery author",
+      "expires": "2027-03-13"
+    },
+    {
+      "surface": "storyboards.events",
+      "disposition": "exempt",
+      "reason": "web-only: the storyboard authoring surface (draft from a brief, per-panel rewrite and image, board-scoped asset CRUD, named snapshots and the panel/scene event feed) is driven from the console's typed storyboard actions; the walk renders no storyboard artefact",
+      "signer": "conveyor#2433 delivery author",
+      "expires": "2027-03-13"
     },
     {
       "surface": "storyboards.export",
@@ -1465,6 +1710,20 @@
       "expires": "2027-03-10"
     },
     {
+      "surface": "storyboards.panel_image",
+      "disposition": "exempt",
+      "reason": "web-only: the storyboard authoring surface (draft from a brief, per-panel rewrite and image, board-scoped asset CRUD, named snapshots and the panel/scene event feed) is driven from the console's typed storyboard actions; the walk renders no storyboard artefact",
+      "signer": "conveyor#2433 delivery author",
+      "expires": "2027-03-13"
+    },
+    {
+      "surface": "storyboards.panel_rewrite",
+      "disposition": "exempt",
+      "reason": "web-only: the storyboard authoring surface (draft from a brief, per-panel rewrite and image, board-scoped asset CRUD, named snapshots and the panel/scene event feed) is driven from the console's typed storyboard actions; the walk renders no storyboard artefact",
+      "signer": "conveyor#2433 delivery author",
+      "expires": "2027-03-13"
+    },
+    {
       "surface": "storyboards.reorder",
       "disposition": "exempt",
       "reason": "web-only: the storyboard panel board / per-line voice-over review screen; the walk renders no storyboard artefact",
@@ -1477,6 +1736,34 @@
       "reason": "web-only: the storyboard panel board / per-line voice-over review screen; the walk renders no storyboard artefact",
       "signer": "conveyor#1804 delivery author",
       "expires": "2027-03-04"
+    },
+    {
+      "surface": "storyboards.snapshot_create",
+      "disposition": "exempt",
+      "reason": "web-only: the storyboard authoring surface (draft from a brief, per-panel rewrite and image, board-scoped asset CRUD, named snapshots and the panel/scene event feed) is driven from the console's typed storyboard actions; the walk renders no storyboard artefact",
+      "signer": "conveyor#2433 delivery author",
+      "expires": "2027-03-13"
+    },
+    {
+      "surface": "storyboards.snapshot_delete",
+      "disposition": "exempt",
+      "reason": "web-only: the storyboard authoring surface (draft from a brief, per-panel rewrite and image, board-scoped asset CRUD, named snapshots and the panel/scene event feed) is driven from the console's typed storyboard actions; the walk renders no storyboard artefact",
+      "signer": "conveyor#2433 delivery author",
+      "expires": "2027-03-13"
+    },
+    {
+      "surface": "storyboards.snapshot_list",
+      "disposition": "exempt",
+      "reason": "web-only: the storyboard authoring surface (draft from a brief, per-panel rewrite and image, board-scoped asset CRUD, named snapshots and the panel/scene event feed) is driven from the console's typed storyboard actions; the walk renders no storyboard artefact",
+      "signer": "conveyor#2433 delivery author",
+      "expires": "2027-03-13"
+    },
+    {
+      "surface": "storyboards.snapshot_restore",
+      "disposition": "exempt",
+      "reason": "web-only: the storyboard authoring surface (draft from a brief, per-panel rewrite and image, board-scoped asset CRUD, named snapshots and the panel/scene event feed) is driven from the console's typed storyboard actions; the walk renders no storyboard artefact",
+      "signer": "conveyor#2433 delivery author",
+      "expires": "2027-03-13"
     },
     {
       "surface": "storyboards.update",
@@ -1764,265 +2051,6 @@
       "reason": "web-only: the runtime panel reads workers.leases; the full worker roster is the console's admin read",
       "signer": "conveyor#1457 delivery author",
       "expires": "2027-03-04"
-    },
-    {
-      "surface": "analyse.ocr",
-      "disposition": "exempt",
-      "reason": "web-only: the analysis action consumes the tenant's registered ocr endpoint for the audit and BYO-provider flows (#2484); the walk hosts no VLM/OCR surface",
-      "signer": "conveyor#2484 delivery author",
-      "expires": "2027-03-15"
-    },
-    {
-      "surface": "analyse.vision",
-      "disposition": "exempt",
-      "reason": "web-only: the analysis action consumes the tenant's registered vlm endpoint for the audit and BYO-provider flows (#2484); the walk hosts no VLM/OCR surface",
-      "signer": "conveyor#2484 delivery author",
-      "expires": "2027-03-15"
-    },
-    {
-      "surface": "campaign.create",
-      "disposition": "exempt",
-      "reason": "server-side: the AS-31/AS-33 marketing and sales acceptance surfaces (conveyor#2719) are invoked over the API/MCP; the walk hosts no campaign or sales authoring destination",
-      "signer": "conveyor#2719 delivery author",
-      "expires": "2027-03-15"
-    },
-    {
-      "surface": "data.lineage_query",
-      "disposition": "exempt",
-      "reason": "app-only: the Data governance destination (#2796) reads and renders the lineage query; the walk hosts no data governance destination",
-      "signer": "conveyor#2783 delivery author",
-      "expires": "2027-03-15"
-    },
-    {
-      "surface": "lead.intake",
-      "disposition": "exempt",
-      "reason": "server-side: the AS-31/AS-33 marketing and sales acceptance surfaces (conveyor#2719) are invoked over the API/MCP; the walk hosts no campaign or sales authoring destination",
-      "signer": "conveyor#2719 delivery author",
-      "expires": "2027-03-15"
-    },
-    {
-      "surface": "memory.record_exclude",
-      "disposition": "exempt",
-      "reason": "web-only: the knowledge workbench Memory panel (#2670) excludes a record from recall with a reason; the walk hosts no record-editing surface",
-      "signer": "conveyor#2671 delivery author",
-      "expires": "2027-03-15"
-    },
-    {
-      "surface": "memory.record_get",
-      "disposition": "exempt",
-      "reason": "the knowledge workbench Memory panel (#2670) reads one record and its lifecycle; the walk hosts no workbench record inspector",
-      "signer": "conveyor#2671 delivery author",
-      "expires": "2027-03-15"
-    },
-    {
-      "surface": "memory.record_supersede",
-      "disposition": "exempt",
-      "reason": "web-only: the knowledge workbench Memory panel (#2670) adds a successor record with a reason; the walk hosts no record-editing surface",
-      "signer": "conveyor#2671 delivery author",
-      "expires": "2027-03-15"
-    },
-    {
-      "surface": "memory.records_list",
-      "disposition": "exempt",
-      "reason": "the knowledge workbench Memory panel (#2670) lists memory records; the walk hosts no workbench record inspector",
-      "signer": "conveyor#2671 delivery author",
-      "expires": "2027-03-15"
-    },
-    {
-      "surface": "projects.children",
-      "disposition": "exempt",
-      "reason": "server-side: the project lifecycle actions (#2439) \u2014 clone, draft, from-intent, child ordering and deliverables are invoked over the API/MCP; the walk hosts no project-lifecycle authoring surface",
-      "signer": "conveyor#2439 delivery author",
-      "expires": "2027-03-15"
-    },
-    {
-      "surface": "projects.clone",
-      "disposition": "exempt",
-      "reason": "server-side: the project lifecycle actions (#2439) \u2014 clone, draft, from-intent, child ordering and deliverables are invoked over the API/MCP; the walk hosts no project-lifecycle authoring surface",
-      "signer": "conveyor#2439 delivery author",
-      "expires": "2027-03-15"
-    },
-    {
-      "surface": "projects.deliverable_create",
-      "disposition": "exempt",
-      "reason": "server-side: the project lifecycle actions (#2439) \u2014 clone, draft, from-intent, child ordering and deliverables are invoked over the API/MCP; the walk hosts no project-lifecycle authoring surface",
-      "signer": "conveyor#2439 delivery author",
-      "expires": "2027-03-15"
-    },
-    {
-      "surface": "projects.deliverable_delete",
-      "disposition": "exempt",
-      "reason": "server-side: the project lifecycle actions (#2439) \u2014 clone, draft, from-intent, child ordering and deliverables are invoked over the API/MCP; the walk hosts no project-lifecycle authoring surface",
-      "signer": "conveyor#2439 delivery author",
-      "expires": "2027-03-15"
-    },
-    {
-      "surface": "projects.deliverable_get",
-      "disposition": "exempt",
-      "reason": "server-side: the project lifecycle actions (#2439) \u2014 clone, draft, from-intent, child ordering and deliverables are invoked over the API/MCP; the walk hosts no project-lifecycle authoring surface",
-      "signer": "conveyor#2439 delivery author",
-      "expires": "2027-03-15"
-    },
-    {
-      "surface": "projects.deliverable_start",
-      "disposition": "exempt",
-      "reason": "server-side: the project lifecycle actions (#2439) \u2014 clone, draft, from-intent, child ordering and deliverables are invoked over the API/MCP; the walk hosts no project-lifecycle authoring surface",
-      "signer": "conveyor#2439 delivery author",
-      "expires": "2027-03-15"
-    },
-    {
-      "surface": "projects.deliverable_update",
-      "disposition": "exempt",
-      "reason": "server-side: the project lifecycle actions (#2439) \u2014 clone, draft, from-intent, child ordering and deliverables are invoked over the API/MCP; the walk hosts no project-lifecycle authoring surface",
-      "signer": "conveyor#2439 delivery author",
-      "expires": "2027-03-15"
-    },
-    {
-      "surface": "projects.draft",
-      "disposition": "exempt",
-      "reason": "server-side: the project lifecycle actions (#2439) \u2014 clone, draft, from-intent, child ordering and deliverables are invoked over the API/MCP; the walk hosts no project-lifecycle authoring surface",
-      "signer": "conveyor#2439 delivery author",
-      "expires": "2027-03-15"
-    },
-    {
-      "surface": "projects.from_intent",
-      "disposition": "exempt",
-      "reason": "server-side: the project lifecycle actions (#2439) \u2014 clone, draft, from-intent, child ordering and deliverables are invoked over the API/MCP; the walk hosts no project-lifecycle authoring surface",
-      "signer": "conveyor#2439 delivery author",
-      "expires": "2027-03-15"
-    },
-    {
-      "surface": "projects.reorder_children",
-      "disposition": "exempt",
-      "reason": "server-side: the project lifecycle actions (#2439) \u2014 clone, draft, from-intent, child ordering and deliverables are invoked over the API/MCP; the walk hosts no project-lifecycle authoring surface",
-      "signer": "conveyor#2439 delivery author",
-      "expires": "2027-03-15"
-    },
-    {
-      "surface": "projects.set_parent",
-      "disposition": "exempt",
-      "reason": "server-side: the project lifecycle actions (#2439) \u2014 clone, draft, from-intent, child ordering and deliverables are invoked over the API/MCP; the walk hosts no project-lifecycle authoring surface",
-      "signer": "conveyor#2439 delivery author",
-      "expires": "2027-03-15"
-    },
-    {
-      "surface": "runs.context_get",
-      "disposition": "exempt",
-      "reason": "the knowledge workbench Explain-context panel (#2670) reads the run context manifest; the walk hosts no workbench explain panel",
-      "signer": "conveyor#2671 delivery author",
-      "expires": "2027-03-15"
-    },
-    {
-      "surface": "sales.advance",
-      "disposition": "exempt",
-      "reason": "server-side: the AS-31/AS-33 marketing and sales acceptance surfaces (conveyor#2719) are invoked over the API/MCP; the walk hosts no campaign or sales authoring destination",
-      "signer": "conveyor#2719 delivery author",
-      "expires": "2027-03-15"
-    },
-    {
-      "surface": "sales.approve",
-      "disposition": "exempt",
-      "reason": "server-side: the AS-31/AS-33 marketing and sales acceptance surfaces (conveyor#2719) are invoked over the API/MCP; the walk hosts no campaign or sales authoring destination",
-      "signer": "conveyor#2719 delivery author",
-      "expires": "2027-03-15"
-    },
-    {
-      "surface": "sources.get",
-      "disposition": "exempt",
-      "reason": "the knowledge workbench Sources panel (#2670) reads one source and its passages; the walk hosts no workbench source inspector",
-      "signer": "conveyor#2671 delivery author",
-      "expires": "2027-03-15"
-    },
-    {
-      "surface": "sources.list",
-      "disposition": "exempt",
-      "reason": "the knowledge workbench Sources panel (#2670) lists sources; the walk hosts no workbench source inspector",
-      "signer": "conveyor#2671 delivery author",
-      "expires": "2027-03-15"
-    },
-    {
-      "surface": "storyboards.asset_create",
-      "disposition": "exempt",
-      "reason": "web-only: the storyboard authoring surface (draft from a brief, per-panel rewrite and image, board-scoped asset CRUD, named snapshots and the panel/scene event feed) is driven from the console's typed storyboard actions; the walk renders no storyboard artefact",
-      "signer": "conveyor#2433 delivery author",
-      "expires": "2027-03-13"
-    },
-    {
-      "surface": "storyboards.asset_delete",
-      "disposition": "exempt",
-      "reason": "web-only: the storyboard authoring surface (draft from a brief, per-panel rewrite and image, board-scoped asset CRUD, named snapshots and the panel/scene event feed) is driven from the console's typed storyboard actions; the walk renders no storyboard artefact",
-      "signer": "conveyor#2433 delivery author",
-      "expires": "2027-03-13"
-    },
-    {
-      "surface": "storyboards.asset_list",
-      "disposition": "exempt",
-      "reason": "web-only: the storyboard authoring surface (draft from a brief, per-panel rewrite and image, board-scoped asset CRUD, named snapshots and the panel/scene event feed) is driven from the console's typed storyboard actions; the walk renders no storyboard artefact",
-      "signer": "conveyor#2433 delivery author",
-      "expires": "2027-03-13"
-    },
-    {
-      "surface": "storyboards.asset_update",
-      "disposition": "exempt",
-      "reason": "web-only: the storyboard authoring surface (draft from a brief, per-panel rewrite and image, board-scoped asset CRUD, named snapshots and the panel/scene event feed) is driven from the console's typed storyboard actions; the walk renders no storyboard artefact",
-      "signer": "conveyor#2433 delivery author",
-      "expires": "2027-03-13"
-    },
-    {
-      "surface": "storyboards.draft",
-      "disposition": "exempt",
-      "reason": "web-only: the storyboard authoring surface (draft from a brief, per-panel rewrite and image, board-scoped asset CRUD, named snapshots and the panel/scene event feed) is driven from the console's typed storyboard actions; the walk renders no storyboard artefact",
-      "signer": "conveyor#2433 delivery author",
-      "expires": "2027-03-13"
-    },
-    {
-      "surface": "storyboards.events",
-      "disposition": "exempt",
-      "reason": "web-only: the storyboard authoring surface (draft from a brief, per-panel rewrite and image, board-scoped asset CRUD, named snapshots and the panel/scene event feed) is driven from the console's typed storyboard actions; the walk renders no storyboard artefact",
-      "signer": "conveyor#2433 delivery author",
-      "expires": "2027-03-13"
-    },
-    {
-      "surface": "storyboards.panel_image",
-      "disposition": "exempt",
-      "reason": "web-only: the storyboard authoring surface (draft from a brief, per-panel rewrite and image, board-scoped asset CRUD, named snapshots and the panel/scene event feed) is driven from the console's typed storyboard actions; the walk renders no storyboard artefact",
-      "signer": "conveyor#2433 delivery author",
-      "expires": "2027-03-13"
-    },
-    {
-      "surface": "storyboards.panel_rewrite",
-      "disposition": "exempt",
-      "reason": "web-only: the storyboard authoring surface (draft from a brief, per-panel rewrite and image, board-scoped asset CRUD, named snapshots and the panel/scene event feed) is driven from the console's typed storyboard actions; the walk renders no storyboard artefact",
-      "signer": "conveyor#2433 delivery author",
-      "expires": "2027-03-13"
-    },
-    {
-      "surface": "storyboards.snapshot_create",
-      "disposition": "exempt",
-      "reason": "web-only: the storyboard authoring surface (draft from a brief, per-panel rewrite and image, board-scoped asset CRUD, named snapshots and the panel/scene event feed) is driven from the console's typed storyboard actions; the walk renders no storyboard artefact",
-      "signer": "conveyor#2433 delivery author",
-      "expires": "2027-03-13"
-    },
-    {
-      "surface": "storyboards.snapshot_delete",
-      "disposition": "exempt",
-      "reason": "web-only: the storyboard authoring surface (draft from a brief, per-panel rewrite and image, board-scoped asset CRUD, named snapshots and the panel/scene event feed) is driven from the console's typed storyboard actions; the walk renders no storyboard artefact",
-      "signer": "conveyor#2433 delivery author",
-      "expires": "2027-03-13"
-    },
-    {
-      "surface": "storyboards.snapshot_list",
-      "disposition": "exempt",
-      "reason": "web-only: the storyboard authoring surface (draft from a brief, per-panel rewrite and image, board-scoped asset CRUD, named snapshots and the panel/scene event feed) is driven from the console's typed storyboard actions; the walk renders no storyboard artefact",
-      "signer": "conveyor#2433 delivery author",
-      "expires": "2027-03-13"
-    },
-    {
-      "surface": "storyboards.snapshot_restore",
-      "disposition": "exempt",
-      "reason": "web-only: the storyboard authoring surface (draft from a brief, per-panel rewrite and image, board-scoped asset CRUD, named snapshots and the panel/scene event feed) is driven from the console's typed storyboard actions; the walk renders no storyboard artefact",
-      "signer": "conveyor#2433 delivery author",
-      "expires": "2027-03-13"
     }
   ]
 }
