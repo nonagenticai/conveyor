@@ -1192,6 +1192,13 @@
       "expires": "2027-03-08"
     },
     {
+      "surface": "notifications.list",
+      "disposition": "exempt",
+      "reason": "walk-parity: the Bevy game's shell/inbox.rs reads notifications.list for the HUD inbox; the retired JS porting source does not name the action, and the console shell now carries the same inbox (conveyor#2737)",
+      "signer": "conveyor#2737 delivery author",
+      "expires": "2027-03-15"
+    },
+    {
       "surface": "ops.host_logs",
       "disposition": "plan",
       "reason": "\u00a74.2's Operations measured state names the Basement \u22123 host reads (host_status, host_logs, host_restart_unit)",
