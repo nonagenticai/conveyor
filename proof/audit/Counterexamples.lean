@@ -14,7 +14,7 @@ The extracted functions in `proof/extracted/ProofCore.lean` (and the theorems in
 * `conveyor_proof_core.decide` over `ApprovalStatus`/`DecisionKind` (`WAVE1-APPROVAL`),
 * `conveyor_proof_core.tolerated` over `AppliedVersionCase` (`WAVE1-VERSION`).
 
-The eleven `contradicted` acceptance scenarios in `proof/audit/verdicts.json` are defects in
+The twelve `contradicted` acceptance scenarios in `proof/audit/verdicts.json` are defects in
 persistence, transport/status-code mapping, validation or orchestration outside those pure
 functions:
 
@@ -29,6 +29,7 @@ functions:
 | `svc-29.2` | red CI merge refusal returns 422, not 409 | `proof/audit/witnesses/svc-29.2.py` |
 | `svc-29.3` | dev.rollback records evidence but never invokes a restore | `proof/audit/witnesses/svc-29.3.py` |
 | `svc-29.4` | dev.open accepts an unclaimed, unpushed lane | `proof/audit/witnesses/svc-29.4.py` |
+| `svc-31.2` | lead.capture accepts an unconsented lead with no owner | `proof/audit/witnesses/svc-31.2.py` |
 | `svc-41.2` | unbound capability answers 200 empty hits instead of refusing | `proof/audit/witnesses/svc-41.2.py` |
 | `svc-41.3` | unreachable strata with default `required=false` returns 200 degraded | `proof/audit/witnesses/svc-41.3.py` |
 

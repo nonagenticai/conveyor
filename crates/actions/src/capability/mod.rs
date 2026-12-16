@@ -18,6 +18,7 @@ use crate::spec::FieldError;
 
 pub mod agents;
 pub mod capabilities;
+pub mod domains;
 pub(crate) mod readiness;
 pub mod usage;
 pub mod views;
@@ -31,11 +32,15 @@ pub(crate) const DEFAULT_ITERATIONS: i32 = 8;
 pub(crate) fn capability_out(record: &CapabilityRecord) -> CapabilityOut {
     CapabilityOut {
         id: record.id,
+        portfolio_id: record.portfolio_id,
+        parent_id: record.parent_id,
+        domain_id: record.domain_id,
         code: record.code.clone(),
         label: record.label.clone(),
         description: record.description.clone(),
         status: record.status.clone(),
         meta: record.meta.clone(),
+        action_patterns: record.action_patterns.clone(),
         version: record.version,
         created_at: record.created_at,
         updated_at: record.updated_at,
@@ -142,8 +147,28 @@ pub(crate) fn store_error(error: CapabilityStoreError, action: &str, what: &str)
             "that code already names another capability in this tenant",
         ),
         CapabilityStoreError::VersionMismatch { current } => ActionError::precondition(format!(
-            "the capability agent moved to version {current} before this call"
+            "the capability moved to version {current} before this call"
         )),
+        CapabilityStoreError::ParentOutsidePortfolio { .. } => invalid(
+            "parent_id",
+            "invalid_value",
+            "the parent is not in the capability's portfolio",
+        ),
+        CapabilityStoreError::ParentCycle { .. } => invalid(
+            "parent_id",
+            "invalid_value",
+            "the parent is a descendant of this capability",
+        ),
+        CapabilityStoreError::DomainNotFound(_) => invalid(
+            "domain_id",
+            "invalid_value",
+            "the domain does not exist in this tenant",
+        ),
+        CapabilityStoreError::UnknownCeiling(raw) => invalid(
+            "ceiling",
+            "invalid_value",
+            format!("{raw:?} is not an autonomy ceiling"),
+        ),
         CapabilityStoreError::NotDraft(status) => ActionError::new(
             409,
             "capability.not_draft",

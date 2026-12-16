@@ -150,7 +150,7 @@ Wave 1 (#2422) adds `RunStatus` (`may_transition_to`, `is_terminal`), `ApprovalS
 Wave 2 (#2579) adds:
 
 ```lean
-inductive Effect where | Read | Write | Spend | Destructive
+inductive Effect where | Read | Write | Publish | Send | Spend | Destructive
 def Effect.rank (self : Effect) : Result U8
 def ceiling_permits (ceiling requested : Effect) : Result Bool
 
