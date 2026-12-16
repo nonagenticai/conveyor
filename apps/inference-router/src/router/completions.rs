@@ -23,10 +23,8 @@ use crate::contract::chunks::ChatCompletionChunk;
 use crate::contract::schemas::{
     ChatCompletionRequest, ChatCompletionResponse, HTTPValidationError, Usage,
 };
-use crate::ledger::{self, CallContext, LedgerRow, StreamRow};
-use crate::metering::{
-    CostEvent, ZERO_COST_USD, licence_is_absent, tenant_id_rejection_reason, tenant_is_unattributed,
-};
+use crate::ledger::{CallContext, LedgerRow, StreamRow};
+use crate::metering::{CostEvent, ZERO_COST_USD};
 use crate::policy::{self, ResolvedHop};
 use crate::provider::{BoxFuture, ChunkStream};
 use crate::routing::{
@@ -37,6 +35,7 @@ use crate::state::AppState;
 use crate::stream::{
     STREAM_CLIENT_DISCONNECT, STREAM_COMPLETED, STREAM_UPSTREAM_ERROR, StreamCapture,
 };
+use crate::write_queue::{self, TelemetryJob};
 
 /// FastAPI's body-validation document. The common case is a missing required field, where the
 /// reference answers `{type: "missing", loc: ["body", field], msg: "Field required", input}`;
@@ -477,42 +476,19 @@ fn capture_allowed(headers: &HeaderMap, allowlist: &[String]) -> bool {
     !app_id.is_empty() && allowlist.iter().any(|caller| caller.trim() == app_id)
 }
 
-/// Write one ledger row, booking a refused write onto the write-failure family.
-///
-/// `db_error` is the reference's insert/commit failure (`inference_ledger.py:717`);
-/// `db_not_initialised` is its missing-session-factory outcome (`:619`), which in this port is the
-/// absent pool only unit and health builds have. The reference's other two reasons are NOT
-/// simulated, because their mechanisms do not exist here: `backpressure` needs its bounded
-/// in-flight task set, and `stream_capture` needs its swallowed `on_finish` finaliser. Both writes
-/// in this port are awaited inline in the request path, so neither can fail independently; the two
-/// pre-seeded series stay, so "always zero" is distinguishable from "never registered".
+/// The streaming path's inline ledger write: the stream finalisers stay awaited inline and use the
+/// same helper the background writer calls with its own cloned pool.
 async fn write_ledger(state: &AppState, row: &LedgerRow) {
-    // One line per hinted call so shadow mode is visible while it runs; off mode logs nothing
-    // extra (the ledger is the durable surface either way).
-    if let Some(hint) = row.route_hint.as_deref() {
-        tracing::info!(
-            route_hint = hint,
-            route_hint_reason = row.route_hint_reason.as_deref(),
-            requested_model = %row.requested_model,
-            served_provider = ?row.served_provider,
-            status = %row.status,
-            "route hint recorded"
-        );
-    }
-    let Some(pool) = state.deps().ledger.as_ref() else {
-        crate::metrics::record_write_failed("db_not_initialised");
-        return;
-    };
-    if let Err(error) = ledger::insert(pool, row).await {
-        crate::metrics::record_write_failed("db_error");
-        tracing::warn!(%error, "inference ledger write failed");
-    }
+    write_queue::write_ledger(state.deps().ledger.as_ref(), row).await;
 }
 
 /// One ledger row for the served attempt, and one cost event per attempt.
 ///
-/// Both failures are booked, logged and dropped: the reference never turns a write-path problem
-/// into a failed inference, and neither does this port.
+/// The row and every `CostEvent` are built on the request path exactly as before. With a
+/// background writer installed, ONE bounded job carrying the row and the events in attempt order
+/// is enqueued with `try_send`; the response does not await the INSERT or the cost XADD. A full
+/// or closed queue drops the telemetry without failing inference and books `backpressure`. When
+/// no writer is installed (unit and integration tests), the original inline awaits are kept.
 async fn record(
     state: &AppState,
     context: CallContext,
@@ -534,15 +510,14 @@ async fn record(
     // selection.
     let served_attempt = served.and(outcome.attempts.last());
 
-    if let (Some(response), Some(attempt)) = (served, served_attempt) {
-        let row = LedgerRow::served(
+    let row = if let (Some(response), Some(attempt)) = (served, served_attempt) {
+        Some(LedgerRow::served(
             &context,
             request,
             response,
             attempt.bodies.as_ref(),
             attempt.latency.as_millis() as i64,
-        );
-        write_ledger(state, &row).await;
+        ))
     } else if let Err(refusal) = &outcome.response {
         // A request that reached a provider is a call the estate paid for, even when the answer is
         // refused — the reference records it (measured 2026-11-15 from the contract oracle: the
@@ -555,41 +530,79 @@ async fn record(
                 .iter()
                 .map(|attempt| attempt.latency.as_millis() as i64)
                 .sum();
-            let row = LedgerRow::refused(
+            Some(LedgerRow::refused(
                 &context,
                 request,
                 &refusal.status.as_u16().to_string(),
                 latency_ms,
-            );
-            write_ledger(state, &row).await;
+            ))
+        } else {
+            None
         }
-    }
+    } else {
+        None
+    };
 
-    // A refusal taken before dispatch has no attempt and therefore no cost event (the contract is
-    // one event per ATTEMPT); it would otherwise be invisible, so it is counted by reason.
-    if outcome.attempts.is_empty() {
-        crate::metrics::record_unrouted("route");
-    }
     let caller = crate::metrics::caller_label(context.app_id.as_deref());
-    for (index, attempt) in outcome.attempts.iter().enumerate() {
-        crate::metrics::record_attempt(
-            &attempt.provider,
-            attempt.path,
-            attempt.outcome,
-            &caller,
-            attempt.latency,
-            attempt_reason(attempt.outcome, attempt),
-        );
-        let event = cost_event(
-            &context,
-            request,
-            served,
-            attempt,
-            index > 0,
-            reservation_id,
-            state.router().catalog().provider(&attempt.provider),
-        );
-        emit_cost(state, &event).await;
+    if let Some(writer) = state.deps().writer.as_ref() {
+        // A refusal taken before dispatch has no attempt and therefore no cost event (the contract
+        // is one event per ATTEMPT); it would otherwise be invisible, so it is counted by reason.
+        if outcome.attempts.is_empty() {
+            crate::metrics::record_unrouted("route");
+        }
+        let mut events = Vec::with_capacity(outcome.attempts.len());
+        for (index, attempt) in outcome.attempts.iter().enumerate() {
+            crate::metrics::record_attempt(
+                &attempt.provider,
+                attempt.path,
+                attempt.outcome,
+                &caller,
+                attempt.latency,
+                attempt_reason(attempt.outcome, attempt),
+            );
+            events.push(cost_event(
+                &context,
+                request,
+                served,
+                attempt,
+                index > 0,
+                reservation_id,
+                state.router().catalog().provider(&attempt.provider),
+            ));
+        }
+        let job = TelemetryJob { row, events };
+        if !job.is_empty() {
+            let _ = writer.try_enqueue(job);
+        }
+    } else {
+        if let Some(row) = &row {
+            write_ledger(state, row).await;
+        }
+        // A refusal taken before dispatch has no attempt and therefore no cost event (the contract
+        // is one event per ATTEMPT); it would otherwise be invisible, so it is counted by reason.
+        if outcome.attempts.is_empty() {
+            crate::metrics::record_unrouted("route");
+        }
+        for (index, attempt) in outcome.attempts.iter().enumerate() {
+            crate::metrics::record_attempt(
+                &attempt.provider,
+                attempt.path,
+                attempt.outcome,
+                &caller,
+                attempt.latency,
+                attempt_reason(attempt.outcome, attempt),
+            );
+            let event = cost_event(
+                &context,
+                request,
+                served,
+                attempt,
+                index > 0,
+                reservation_id,
+                state.router().catalog().provider(&attempt.provider),
+            );
+            emit_cost(state, &event).await;
+        }
     }
 }
 
@@ -609,71 +622,10 @@ fn attempt_reason(outcome: &str, attempt: &ProviderAttempt) -> Option<&'static s
     }
 }
 
-/// The unlicensed trio's inputs for one event, or `None` when the event carries a licence.
-///
-/// Split out of [`emit_cost`] so the classification is unit-testable without a live recorder. The
-/// reference decides "unlicensed" on the licence identifier alone ([`licence_is_absent`] — none,
-/// blank, or the literal `unknown`); the caller and worker labels go through the same bounded
-/// normalisers as every other family, so a raw header can never reach a series.
-fn unlicensed_trio(event: &CostEvent) -> Option<(String, String, f64, i64)> {
-    if !licence_is_absent(&event.license_id) {
-        return None;
-    }
-    let caller = crate::metrics::caller_label(event.app_id.as_deref());
-    let worker = crate::metrics::worker_label(event.worker_name.as_deref());
-    // A malformed decimal books zero dollars; it never fails the request.
-    let cost_usd = event.cost_usd.parse::<f64>().unwrap_or(0.0);
-    let tokens = event.input_tokens.max(0) + event.output_tokens.max(0);
-    Some((caller, worker, cost_usd, tokens))
-}
-
-/// Book one cost event: refuse an unattributable tenant FIRST, then the unlicensed trio, then the
-/// XADD, then the token totals ONLY when the sink confirms delivery.
-///
-/// The order is the reference's own (`metering.py` :574, :679, :797-835, then :1011-1035). Billing
-/// dead-letters an event with no usable tenant, so the reference never emits one — it counts the
-/// refusal on its own alert-keyed family and returns before the trio, the XADD and the tokens. The
-/// trio then records what was spent without a licence whether or not the stream write succeeds
-/// (the spend happened either way), while `tokens_total` is booked after a successful XADD, so a
-/// dropped event cannot inflate the token families. Every emit site goes through this one helper
-/// so none can drift.
+/// The streaming path's inline cost emit: the stream finalisers stay awaited inline and share the
+/// exact pre-check/XADD/token ordering through [`write_queue::emit_cost`].
 async fn emit_cost(state: &AppState, event: &CostEvent) {
-    if tenant_is_unattributed(&event.tenant_id) {
-        crate::metrics::record_cost_unattributed(&event.service_key, &event.provider);
-        return;
-    }
-    if let Some(reason) = event
-        .tenant_id
-        .as_deref()
-        .and_then(tenant_id_rejection_reason)
-    {
-        crate::metrics::record_cost_malformed_tenant(&event.service_key, &event.provider, reason);
-        return;
-    }
-    if let Some((caller, worker, cost_usd, tokens)) = unlicensed_trio(event) {
-        crate::metrics::record_cost_unlicensed(
-            &event.service_key,
-            &event.provider,
-            &caller,
-            &worker,
-            cost_usd,
-            tokens,
-        );
-    }
-    if state.deps().cost.emit(event).await {
-        crate::metrics::record_tokens(
-            &event.service_key,
-            &event.provider,
-            "prompt",
-            event.input_tokens,
-        );
-        crate::metrics::record_tokens(
-            &event.service_key,
-            &event.provider,
-            "completion",
-            event.output_tokens,
-        );
-    }
+    write_queue::emit_cost(&state.deps().cost, event).await;
 }
 
 /// The terminal outcome of a streamed attempt, as the reference's `_record_stream_attempt`
@@ -1786,20 +1738,20 @@ mod tests {
             ..crate::metering::CostEvent::default()
         };
         assert_eq!(
-            super::unlicensed_trio(&event),
+            crate::write_queue::unlicensed_trio(&event),
             Some(("w2v".to_owned(), "core-app".to_owned(), 0.25, 3)),
             "no licence at all: the trio moves, labelled through the bounded normalisers"
         );
 
         event.license_id = Some("unknown".to_owned());
         assert!(
-            super::unlicensed_trio(&event).is_some(),
+            crate::write_queue::unlicensed_trio(&event).is_some(),
             "the licence server's unresolved literal is unlicensed"
         );
 
         event.license_id = Some("lic-0123456789abcdef".to_owned());
         assert_eq!(
-            super::unlicensed_trio(&event),
+            crate::write_queue::unlicensed_trio(&event),
             None,
             "a licence present means no unlicensed cost"
         );
@@ -1807,7 +1759,7 @@ mod tests {
         event.license_id = None;
         event.cost_usd = "not-a-decimal".to_owned();
         assert_eq!(
-            super::unlicensed_trio(&event).map(|trio| trio.2),
+            crate::write_queue::unlicensed_trio(&event).map(|trio| trio.2),
             Some(0.0),
             "a malformed decimal books zero dollars rather than failing"
         );

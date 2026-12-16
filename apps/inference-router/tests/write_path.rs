@@ -623,6 +623,7 @@ async fn policy_state(pool: sqlx::PgPool, address: std::net::SocketAddr) -> AppS
             cost: Arc::new(Recorder::default()),
             policy: policy_store,
             laya: Arc::new(conveyor_inference_router::laya::LayaClient::disabled()),
+            ..AppDeps::default()
         },
     )
 }
@@ -1965,6 +1966,7 @@ async fn enforce_policy_state(pool: sqlx::PgPool, address: std::net::SocketAddr)
             cost: Arc::new(Recorder::default()),
             policy: policy_store,
             laya: Arc::new(conveyor_inference_router::laya::LayaClient::disabled()),
+            ..AppDeps::default()
         },
     )
 }
