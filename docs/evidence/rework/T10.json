@@ -52,10 +52,10 @@
     {
       "check": "review",
       "description": "the Phase-G review cites a published standing delegation",
-      "detail": "review 01a23ac9-842c-7d91-8a16-cea18920d865 (consistent) of the live contract cites the published delegation 01a1ff1f-e4ba-72dc-9c1a-13049933cf14",
+      "detail": "the live contract's review's delegation_ref is missing or unpublished, or its level is non-conformant/irrelevant without an active waiver",
       "id": "T10-review",
       "kind": "snapshot",
-      "result": "pass",
+      "result": "fail",
       "severity": "P0"
     },
     {
@@ -133,10 +133,10 @@
     {
       "check": "product_findings",
       "description": "no open P0 product finding remains for the project",
-      "detail": "no open P0 package for this project",
+      "detail": "1 open P0 package(s): pi_plan_missing:tranche-15",
       "id": "T10-product",
       "kind": "snapshot",
-      "result": "pass",
+      "result": "fail",
       "severity": "P0"
     },
     {
@@ -159,27 +159,54 @@
     },
     {
       "check": null,
+      "command": "python3 -I scripts/check-t10-cadence-gate.py --self-test",
+      "description": "the named tests discharge the declared gate clause by clause: PI planning materialises cards from the backlog by WSJF within WIP; a deliverable without evidence cannot demo; retro produces lessons; an end-of-tranche review with no baselines, benefit status or risk evidence is refused; a transition that never measured its baseline cannot report the benefit realized",
+      "detail": "exit 0",
+      "exit": 0,
+      "id": "T10-cadence-gate",
+      "kind": "command",
+      "result": "pass",
+      "severity": "P0",
+      "stderr": "",
+      "stdout": "t10-cadence-gate: 5 clauses and 18 tests are mapped and bound\n"
+    },
+    {
+      "check": null,
       "description": "the declared gate is discharged by executable checks",
-      "detail": "gate discharged by executable checks: T10-project, T10-baseline, T10-charter, T10-closure-outputs, T10-contract, T10-review, T10-closure-gate, T10-waivers, T10-pi-cadence, T10-pi-plan, T10-pi-objectives, T10-wsjf, T10-demo-credits, T10-lessons, T10-product, T10-artefact-standard, T10-rework",
+      "detail": "the gate check 'T10-review' did not pass; the gate check 'T10-product' did not pass",
       "id": "gate",
       "kind": "manifest",
-      "result": "pass",
+      "result": "fail",
+      "severity": "P0"
+    },
+    {
+      "check": null,
+      "description": "a closed project must not carry a red acceptance manifest",
+      "detail": "the project is closed while its manifest is red",
+      "id": "closed-on-red",
+      "kind": "snapshot",
+      "result": "fail",
       "severity": "P0"
     }
   ],
-  "failures": [],
+  "failures": [
+    "T10-review (P0): the live contract's review's delegation_ref is missing or unpublished, or its level is non-conformant/irrelevant without an active waiver",
+    "T10-product (P0): 1 open P0 package(s): pi_plan_missing:tranche-15",
+    "gate (P0): the gate check 'T10-review' did not pass; the gate check 'T10-product' did not pass",
+    "closed-on-red (P0): the project is closed on a red manifest"
+  ],
   "gate": "PI planning materialises cards from the backlog by WSJF within WIP; a deliverable without evidence cannot demo; retro produces lessons; an end-of-tranche review with no baselines, benefit status or risk evidence is refused; a transition that never measured its baseline cannot report the benefit realized",
-  "generated_at": "2026-12-14T20:37:58.708548+00:00",
+  "generated_at": "2026-12-16T17:51:11.850324+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/T10.toml",
   "name": "SAFe cadence and MSP tranches",
   "project": "T10",
   "schema": "project-acceptance/v1",
   "snapshot": {
-    "generated_at": "2026-12-13T12:36:18.572809+00:00",
-    "git_sha": "0e64230ebca73fadd29aa4f7a7ec4583da5a451c",
-    "path": "retained-snapshot/0e64230ebca73fadd29aa4f7a7ec4583da5a451c"
+    "generated_at": "2026-12-16T14:38:59.448137+00:00",
+    "git_sha": "5a1b6912f2bfc93a5f91ec694481e0dadc8b1a64",
+    "path": "docs/design/data"
   },
-  "verdict": "green",
+  "verdict": "red",
   "warnings": []
 }
