@@ -2,7 +2,7 @@
 
 Status: active (M0 registration, issue #1513; envelope registration, issue #2450; studio roadmap
 and M8 registration, issue #2779) · Measured against the 2026-12-15 live snapshot and the 2026-12-16
-seed: 71 projects in the seed (all 71 registered rows), 58 published in the snapshot, D1–D10 on
+seed: 71 projects in the seed (all 71 registered rows), 73 published in the snapshot, D1–D10 on
 main with D11 in flight on #1749, and SPEC_V2 D80–D86 stating the wider envelope. M0 is active with
 its definition set published; M1 is closed/delivered; M2 is **paused** in tranche 14 by ADR 0037
 (2026-12-15), not closed; the M5A–M5C units are in flight; M3 and M4 are registered and gated by M2

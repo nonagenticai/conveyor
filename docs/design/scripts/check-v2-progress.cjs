@@ -32,6 +32,23 @@ const mspData = readJson("msp.json");
 const artefacts = readJson("artefacts.json");
 const coverage = readJson("coverage.json");
 const seedTotal = coverage.summary.projects.total;
+const outputsPath = path.join(docsDir, "outputs.js");
+const outputsData = fs.existsSync(outputsPath)
+  ? JSON.parse(
+      fs.readFileSync(outputsPath, "utf8")
+        .slice(fs.readFileSync(outputsPath, "utf8").indexOf("{"), fs.readFileSync(outputsPath, "utf8").lastIndexOf("}") + 1),
+    )
+  : { outputs: artefacts.documents };
+const outputsCount = outputsData.outputs.length;
+const archInstanceCount = artefacts.documents.filter((d) => d.category === "architecture-artifact-instance").length;
+const snapRaw = fs.readFileSync(path.join(dataDir, "snapshot.js"), "utf8");
+const snapshotData = JSON.parse(snapRaw.slice(snapRaw.indexOf("{"), snapRaw.lastIndexOf("}") + 1));
+const provenance = snapshotData.programme_health.provenance;
+const trancheStates = mspData.tranches.reduce((acc, t) => {
+  acc[t.state] = (acc[t.state] || 0) + 1;
+  return acc;
+}, {});
+const FMT = (n) => Number(n).toLocaleString("en-US");
 const p0 = programme.projects.find((p) => p.key === "P0");
 const p0Docs = artefacts.documents.filter((doc) => doc.project_id === p0.id);
 
@@ -362,22 +379,22 @@ const OUTPUT_LINK = /^docs\/output-[A-Za-z0-9_-]+\.html$/;
     const progressText = await content(page);
     check(progressText.includes("Programme status"), "the Progress tab renders its status panel");
     for (const token of [
-      "58 live",
+      `${programme.projects.length} live`,
       `${seedTotal} seed`,
-      "17 tranches",
-      "15 closed",
-      "1 authorised",
-      "1 planned",
+      `${mspData.tranches.length} tranches`,
+      `${trancheStates.closed || 0} closed`,
+      `${trancheStates.authorised || 0} authorised`,
+      `${trancheStates.planned || 0} planned`,
       "review_missing",
-      "2,164",
+      FMT(outputsCount),
       "architecture-artifact-instance",
-      "554",
-      "9 profiles",
-      "27 measurements",
-      "9 transitions",
-      "176 project dependency edges",
-      "0 of 2,164 outputs carry a source commit",
-      "2,164 unrecorded",
+      FMT(archInstanceCount),
+      `${mspData.benefit_profiles.length} profiles`,
+      `${mspData.benefit_measurements.length} measurements`,
+      `${mspData.benefit_transitions.length} transitions`,
+      `${mspData.project_dependencies.length} project dependency edges`,
+      `${provenance.with_source_commit} of ${FMT(provenance.documents)} outputs carry a source commit`,
+      `${FMT(provenance.unrecorded)} unrecorded`,
       "claims ledger not in this pack",
     ]) {
       check(progressText.includes(token), `Progress shows ${JSON.stringify(token)}`);
@@ -581,16 +598,16 @@ const OUTPUT_LINK = /^docs\/output-[A-Za-z0-9_-]+\.html$/;
     const signedText = await content(signed.page);
     check(!signedText.includes("[object Object]"), "signed-in Progress renders no [object Object]");
     for (const token of [
-      "58 live",
+      `${programme.projects.length} live`,
       `${seedTotal} seed`,
-      "17 tranches",
+      `${mspData.tranches.length} tranches`,
       "review_missing",
-      "2,164",
-      "9 profiles",
-      "27 measurements",
-      "9 transitions",
-      "176 project dependency edges",
-      "0 of 2,164 outputs carry a source commit",
+      FMT(outputsCount),
+      `${mspData.benefit_profiles.length} profiles`,
+      `${mspData.benefit_measurements.length} measurements`,
+      `${mspData.benefit_transitions.length} transitions`,
+      `${mspData.project_dependencies.length} project dependency edges`,
+      `${provenance.with_source_commit} of ${FMT(provenance.documents)} outputs carry a source commit`,
     ]) {
       check(signedText.includes(token), `signed-in Progress shows ${JSON.stringify(token)}`);
     }

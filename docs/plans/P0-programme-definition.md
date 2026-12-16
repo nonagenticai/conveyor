@@ -203,8 +203,8 @@ is enforced by the engine, not remembered by the session.
   artefact-standard, ADM-profile, maturity and skills categories (§12 T9) were published by #122's
   A7 as "proposed for P0 acceptance"; the typed rows behind them are T9's (#81).
 - The programme plan lists the programme's projects: `seed/programme.json` carries **71 projects**
-  (M8 registered 2026-12-16 by #2779) and the 2026-12-15 live snapshot publishes **58** of them,
-  across **17 tranches**; the published
+  (M8 registered 2026-12-16 by #2779) and the 2026-12-16 live snapshot publishes **all 71 seed rows
+  plus two snapshot-only rows** (**73 projects**), across **17 tranches**; the published
   programme-level outputs still carry the historical baseline counts (see "Progress and the live
   record" below).
 - Every benefit has a profile with baseline, target, method and owner, and at least one benefits-map
@@ -224,15 +224,16 @@ is enforced by the engine, not remembered by the session.
 
 The dated live-record dossier is [PROGRAMME-PROGRESS.md](PROGRAMME-PROGRESS.md) (rendered as
 `plans/PROGRAMME-PROGRESS.html`). It is derived from the installed design-pack-data snapshot of
-2026-12-15 (bundle 923d557ac7): 58 live snapshot projects of 70 seed, 17 tranches, 2,164 published
-outputs, 9 benefit profiles, 176 typed dependencies and 2,289 standards artefacts.
+2026-12-16 (snapshot `git_sha` 5a1b6912f2, design-pack-data `e399b0e9`): 73 live snapshot projects
+(71 seed rows plus 2 snapshot-only), 17 tranches, 2,167 published outputs, 13 benefit profiles,
+201 dependency rows (175 typed `needs` edges) and 2,599 standards artefacts.
 
 The **published programme-level outputs** on the design site are stale against that record: the
 live P0 outputs still state **48 projects**, **14 tranches** and **7 benefit profiles** (for example
 the `projects-dossier` output `01a2757c-c3ce-7685-88ac-0bae5e2fae97`, the `tranche-plan` output
 `01a2757c-c9a9-71e9-98c2-499288963244`, and the `benefits-registry` output
-`01a27588-35e7-7200-ad8b-bf7c786a6df5`), against the live snapshot's **58 projects**, **17
-tranches** and **9 benefit profiles**. Those are generated artefacts and are never hand-edited;
+`01a27588-35e7-7200-ad8b-bf7c786a6df5`), against the live snapshot's **73 projects**, **17
+tranches** and **13 benefit profiles**. Those are generated artefacts and are never hand-edited;
 regenerating the governed outputs is a follow-up unit. Until it lands, this plan and
 `PROGRAMME-PROGRESS.md` state the current record. The §2 baseline statements above are the
 historical 2026-11-17 starting state and are deliberately left as history.

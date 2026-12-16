@@ -112,7 +112,7 @@ checklist from `meta.expected_outputs`: P0's 36 expected outputs (its definition
 delivery project's brief and, for V2, its inception analysis and architecture design. Each row is
 absent, present-private or published; the first missing row is marked **next** and carries its
 compose template. P0's brief artefact is a computed `project briefs 54/54` coverage row across
-54/54 delivery projects; across all 58 live projects, 56/58 live projects have a brief at the
+54/54 delivery projects; across all 73 live projects, 56/73 live projects have a brief at the
 2026-12-15 snapshot (the two missing are `CODING-DRILL` and `WEBSITE-PROSPECTS`). A missing output
 is a visible gap; it is not a backend gate. An admin's **Review
 requests** panel lists every draft whose author asked for publication
@@ -167,7 +167,7 @@ exists (Preliminary is the programme-level capability, not a per-project phase);
 `architecture_artifact` row is its own typed page (catalog, matrix or diagram)
 with its metadata, entries, links and document, rather than one summary page per project. The
 result is a larger and more honest record: at the 2026-12-15 snapshot (bundle 923d557ac7) it is
-**2,289 artefacts — 2,246 evidenced, 17 partial, 26 absent** — where the earlier generator omitted
+**2,599 artefacts — 2,311 evidenced, 108 partial, 180 absent** — where the earlier generator omitted
 the absent ones and a single unfiltered contract made 48 statements of architecture work look
 evidenced. Absence is the work queue, not a failure of the page.
 
