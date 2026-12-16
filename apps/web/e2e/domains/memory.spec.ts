@@ -28,7 +28,9 @@ test("@verify=D1.memory.1 a remembered fact is recalled for its card", async ({ 
   await page.locator('label.field:has-text("Card id") input').fill(fixture.card.id);
   await page.getByRole("button", { name: "Recall" }).click();
   await expect(page.locator('[data-testid="memory-counts"]')).toContainText("1 hot row");
-  await expect(page.getByRole("cell", { name: fact })).toBeVisible();
+  await expect(
+    page.locator('[data-testid="memory-recall"]').getByRole("cell", { name: fact }),
+  ).toBeVisible();
 
   // The action's own answer, not the screen's: the row is the record.
   const recalled = await invoke<RecallOut>(request, "memory.recall", {
