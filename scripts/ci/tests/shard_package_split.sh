@@ -392,7 +392,12 @@ def assignment_for(packages: list[str], of: int) -> dict:
     return json.loads(completed.stdout)
 
 
-for package, expected_of in (("conveyor-actions-derive", 1), ("conveyor-billing-shim", 2)):
+# The smallest safe leg count wins: one selected crate needs one leg, never a split for its
+# two targets.
+for package, expected_of in (
+    ("conveyor-actions-derive", 1),
+    ("conveyor-billing-shim", 1),
+):
     plan = plan_for([package])
     if plan.get("mode") != "affected" or plan.get("of") != expected_of:
         print(f"FAIL: {package} plan expected affected/{expected_of}, got {plan}",

@@ -1725,10 +1725,8 @@ jobs:
           GENERATED_ONLY: ${{ needs.classify.outputs.generated_only }}
         run: |
           set -euo pipefail
-          if [ "${GENERATED_ONLY}" = "true" ]; then
-            echo "generated-only change: the shards were skipped by classify"
-            exit 0
-          fi
+          # The marker is validated before the generated-only shortcut: a red or unknown plan
+          # must not make the queue aggregate green.
           if [ "${SHARD_PLAN_RESULT}" != "success" ]; then
             echo "::error::shard-plan finished '${SHARD_PLAN_RESULT}' on the merge queue, not 'success'"
             exit 1
@@ -1752,6 +1750,10 @@ jobs:
               exit 1
               ;;
           esac
+          if [ "${GENERATED_ONLY}" = "true" ]; then
+            echo "generated-only change: the shards were skipped by classify"
+            exit 0
+          fi
           if [ "${SHARD_RESULT}" != "success" ]; then
             echo "::error::checks-shard finished '${SHARD_RESULT}' on the merge queue, not 'success'"
             exit 1
@@ -1980,17 +1982,11 @@ jobs:
             echo "::error::lean-model finished '${LEAN_RESULT}', not 'success'"
             exit 1
           fi
-          if [ "${DOCS_ONLY}" = "true" ]; then
-            echo "docs-only PR: the code gates were skipped by classify"
-            exit 0
-          fi
-          if [ "${GENERATED_ONLY}" = "true" ] && [ "${EVENT_NAME}" != "push" ]; then
-            echo "generated-only change: the code gates were skipped by classify"
-            exit 0
-          fi
           # #2805: every non-push event that reaches the shard checks carries a plan marker; a
           # missing/red marker or a plan that disagrees with its shard count is red here too.
           # A push to main skips the marker by design; merge-verdict checks the queue's proof.
+          # The marker is validated before the docs-only/generated-only shortcuts so a red plan
+          # cannot be masked by classify.
           if [ "${EVENT_NAME}" != "push" ]; then
             if [ "${SHARD_PLAN_RESULT}" != "success" ]; then
               echo "::error::shard-plan finished '${SHARD_PLAN_RESULT}', not 'success'"
@@ -2015,6 +2011,14 @@ jobs:
                 exit 1
                 ;;
             esac
+          fi
+          if [ "${DOCS_ONLY}" = "true" ]; then
+            echo "docs-only PR: the code gates were skipped by classify"
+            exit 0
+          fi
+          if [ "${GENERATED_ONLY}" = "true" ] && [ "${EVENT_NAME}" != "push" ]; then
+            echo "generated-only change: the code gates were skipped by classify"
+            exit 0
           fi
           if [ "${FAST_RESULT}" != "success" ] && [ "${FAST_RESULT}" != "cancelled" ] && [ "${FAST_RESULT}" != "skipped" ]; then
             echo "::error::checks-fast finished '${FAST_RESULT}', not 'success'"

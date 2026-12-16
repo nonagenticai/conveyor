@@ -759,6 +759,10 @@ run_case 1 "a full shard plan with the wrong shard count is red and named" "full
   "${BASE[@]}" SHARD_RESULT=success SHARD_PLAN=full SHARD_OF=2
 run_case 1 "an affected shard plan with a mismatched shard count is red and named" "disagrees" \
   "${BASE[@]}" SHARD_RESULT=success SHARD_PLAN=affected:2 SHARD_OF=3
+run_case 1 "a docs-only PR with a failed shard-plan is red and named" "shard-plan" \
+  "${BASE[@]}" DOCS_ONLY=true SHARD_RESULT=skipped SHARD_PLAN_RESULT=failure
+run_case 1 "a generated-only PR with a failed shard-plan is red and named" "shard-plan" \
+  "${BASE[@]}" GENERATED_ONLY=true SHARD_RESULT=skipped SHARD_PLAN_RESULT=failure
 
 # #2575: the queue's thin aggregate requires the planned package-partitioned shards to pass.
 # #2635 CI-COST.4: the four matrix legs (full plan) run on the merged tree and their aggregate,
@@ -771,6 +775,8 @@ run_script_case "$tmp/merge_aggregate.sh" 1 "a merge_group whose shards were ski
   SHARD_RESULT=skipped GENERATED_ONLY=false SHARD_PLAN_RESULT=success SHARD_PLAN=full SHARD_OF=4
 run_script_case "$tmp/merge_aggregate.sh" 0 "a generated-only merge_group passes with skipped shards" "" \
   SHARD_RESULT=skipped GENERATED_ONLY=true SHARD_PLAN_RESULT=success SHARD_PLAN=full SHARD_OF=4
+run_script_case "$tmp/merge_aggregate.sh" 1 "a generated-only merge_group with a failed shard-plan is red" "shard-plan" \
+  SHARD_RESULT=skipped GENERATED_ONLY=true SHARD_PLAN_RESULT=failure SHARD_PLAN=full SHARD_OF=4
 run_script_case "$tmp/merge_aggregate.sh" 0 "an affected merge_group plan is green" "" \
   SHARD_RESULT=success GENERATED_ONLY=false SHARD_PLAN_RESULT=success SHARD_PLAN=affected:2 SHARD_OF=2
 run_script_case "$tmp/merge_aggregate.sh" 1 "a merge_group with a failed shard-plan is red" "shard-plan" \

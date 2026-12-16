@@ -32,10 +32,9 @@ instead of the whole workspace. `--plan` returns the CI plan object:
     {"mode": "full"|"affected", "of": N, "shards": [1..N], "packages": [...]}
 
 A full selection (all workspace members, or no `--packages`) always uses four shards. An
-affected selection uses the largest N in 1..4 whose assignment has no empty group and weights
-within the 1.5x bound, so a small selection runs fewer legs while a heavy one keeps parallel
-legs. Any non-member package, an empty selection, or an assignment with an empty group is
-refused.
+affected selection uses the smallest N in 1..4 whose assignment has no empty group and weights
+within the 1.5x bound, so only as many legs as the selection needs run. Any non-member package,
+an empty selection, or an assignment with an empty group is refused.
 
 Each shard's output is one or more nextest argument lines, one invocation per line:
 
@@ -255,7 +254,7 @@ def plan_for(packages: list[Package], selected: list[Package] | None) -> dict:
     if not selected:
         sys.exit("no packages selected")
     reason = "no shard count in 1..4 has non-empty groups within the 1.5x weight bound"
-    for of in range(4, 0, -1):
+    for of in range(1, 5):
         assignment = assign(selected, of)
         if empty_groups(assignment):
             continue
