@@ -63,3 +63,23 @@ executable capability check `T16-sop-gate` (`python3 -I scripts/check-t16-sop-ga
 all 41 T16 outputs carry a recorded gate, commit and owner `georgiedekker`, no page renders
 `Gate unrecorded` or a placeholder, and `node docs/design/scripts/check-outputs.cjs` reports
 2,164 page(s) and the index agree.
+
+## Closing the recorded gaps (2026-12-16, same unit)
+
+The three recorded gaps are now resolved by governed writes and recorded in
+`2026-12-16-acceptance-repair.md`:
+
+- `T16-review` — the delivery contract was re-issued as `01a27fd3-003b-7c66-a707-6c896cc1abf8`
+  (board-approved under the published delegation `01a2757d-d272-74c5-ba5e-0c063c799f5b`) and its
+  Phase-G review `01a27fd3-7b99-7932-9724-6093c5147f59` (consistent) cites the published
+  delegation.
+- `T16-artefact-standard` — the SAFe epic for T16 is published as document
+  `01a27fd3-ff39-747c-874b-47912450a826` (gate `01a27fd4-265f-7375-87e7-bce3b461058f` decided by
+  `conveyor-approver` under the published delegation).
+- `seed_live_drift:T16` — `seed/programme.json` reconciles T16 to the measured live status
+  `active`.
+
+Post-repair `projects.get` read-back (`2026-12-16-projects-get.json`): T16 `active`, version 16;
+the remaining gaps are none. Fresh snapshot (2187 files, 2169 rendered outputs,
+`generated_at` 2026-12-16T17:09:23Z): `verify-project.py --project T16` exits 0 with
+`T16: green — 19 checks, 0 failures, 0 warnings`.

@@ -52,3 +52,29 @@ review-update action in the registry. The write changed nothing: the read-back o
 Repair route (not taken here, outside this unit's scope): a governed action that can amend a
 review's evidence, or superseding the live delivery contract and recording a fresh contract and
 review; neither is authorised by issue #2896.
+
+## Resolution — governed contract re-issue (2026-12-16, issue #2896)
+
+The supersession route is now taken under issue #2896, following the T2/T4/S01/T19F pattern:
+
+1. `architecture.contracts_request` (`2026-12-16-contract-reissue-request.out`) re-issued the
+   delivery contract as `01a27fd3-003b-7c66-a707-6c896cc1abf8`, superseding
+   `01a23ac6-8abf-7f32-a30c-f43bbeed3f99`, requested by `01a1cf1e-09dd-7580-99cc-de395f3e86cc`,
+   with `delegation_ref` = `01a2757d-d272-74c5-ba5e-0c063c799f5b`, `enacting_actions` =
+   `["architecture.reviews_record"]` and a `revision_note`.
+2. `architecture.board_decide` (`2026-12-16-contract-reissue-board.out`) by the Conveyor
+   Architecture Board, acting as `conveyor-approver`
+   (`01a1e8a7-8b23-76a9-9114-aafb95f7a545`) under the published delegation, approved it
+   (approval `01a27fd3-2d4c-7ca3-bebb-7677d9d20312`).
+3. `architecture.contracts_approve` (`2026-12-16-contract-reissue-approve.out`, If-Match 1)
+   made the revised contract `live` v2, approved by `conveyor-approver` distinct from the
+   requester.
+4. `architecture.reviews_record` (`2026-12-16-contract-reissue-review.out`, actor
+   `conveyor-approver`) recorded the same Phase-G verdict — level `consistent`, same findings,
+   outcome and evidence with `delegation_ref` = `01a2757d-d272-74c5-ba5e-0c063c799f5b` and a
+   `repoint` note — as review `01a27fd3-7b99-7932-9724-6093c5147f59` on the live contract.
+
+Read-backs: `2026-12-16-contract-reissue-request-readback.json`,
+`2026-12-16-contract-reissue-board-readback.json`,
+`2026-12-16-contract-reissue-review-readback.json`, and the refreshed snapshot/verify receipt
+`docs/evidence/rework/T16.json` (green, `T16-review` passes).
