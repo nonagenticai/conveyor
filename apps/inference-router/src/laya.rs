@@ -108,6 +108,8 @@ pub struct LayaClient {
     max_state_chars: usize,
     token: Option<LicenceToken>,
     permits: Arc<Semaphore>,
+    min_top_probability: f64,
+    min_margin: f64,
 }
 
 impl LayaClient {
@@ -121,6 +123,14 @@ impl LayaClient {
             config.laya_max_state_chars,
             config.laya_licence_token.clone(),
         )
+        .with_abstain(config.laya_min_top_probability, config.laya_min_margin)
+    }
+
+    /// Configure the shadow-only abstain thresholds (`0` records the argmax as before).
+    pub fn with_abstain(mut self, min_top_probability: f64, min_margin: f64) -> Self {
+        self.min_top_probability = min_top_probability;
+        self.min_margin = min_margin;
+        self
     }
 
     /// Explicit constructor (tests point it at a stub).
@@ -145,6 +155,8 @@ impl LayaClient {
             max_state_chars,
             token,
             permits: Arc::new(Semaphore::new(max_concurrency.max(1))),
+            min_top_probability: 0.0,
+            min_margin: 0.0,
         }
     }
 
@@ -170,6 +182,11 @@ impl LayaClient {
     }
 
     /// One classify call. The caller holds a permit; every failure maps to [`LayaError`].
+    /// The bounded reason this answer abstains, or `None` when it clears both thresholds.
+    fn abstain_reason(&self, answer: &LayaAnswer) -> Option<&'static str> {
+        abstain_reason(answer, self.min_top_probability, self.min_margin)
+    }
+
     pub async fn classify(&self, state: &str) -> Result<LayaAnswer, LayaError> {
         let Some(token) = self.token.as_ref() else {
             return Err(LayaError::NoToken);
@@ -215,6 +232,34 @@ pub fn request_body(model: &str, state: &str) -> Value {
             }
         }
     })
+}
+
+/// Shadow-only abstain decision: the bounded reason `top_probability` or `margin` when the
+/// answer does not clear the thresholds, `None` when it does (or both thresholds are zero).
+pub fn abstain_reason(
+    answer: &LayaAnswer,
+    min_top_probability: f64,
+    min_margin: f64,
+) -> Option<&'static str> {
+    if min_top_probability <= 0.0 && min_margin <= 0.0 {
+        return None;
+    }
+    let mut probabilities: Vec<f64> = answer
+        .probabilities
+        .as_object()
+        .map(|map| map.values().filter_map(Value::as_f64).collect())
+        .unwrap_or_default();
+    probabilities.sort_by(|a, b| b.total_cmp(a));
+    let top = probabilities.first().copied().unwrap_or(answer.confidence);
+    let second = probabilities.get(1).copied().unwrap_or(0.0);
+    let margin = (top - second).max(0.0);
+    if top < min_top_probability {
+        return Some("top_probability");
+    }
+    if margin < min_margin {
+        return Some("margin");
+    }
+    None
 }
 
 /// Parse the bridge's projected answer. `score` is 0-based over the three criteria.
@@ -435,19 +480,28 @@ pub fn record_shadow(
         let result = client.classify(&text).await;
         let elapsed = started.elapsed();
         let latency_ms = i32::try_from(elapsed.as_millis()).unwrap_or(i32::MAX);
-        match &result {
-            Ok(_) => {
+        let abstain = result
+            .as_ref()
+            .ok()
+            .and_then(|answer| client.abstain_reason(answer));
+        match (&result, abstain) {
+            (Ok(_), Some(reason)) => {
+                crate::metrics::record_laya_shadow("abstain");
+                crate::metrics::record_laya_abstain(reason);
+                crate::metrics::record_laya_shadow_latency("ok", elapsed);
+            }
+            (Ok(_), None) => {
                 crate::metrics::record_laya_shadow("ok");
                 crate::metrics::record_laya_shadow_latency("ok", elapsed);
             }
-            Err(error) => {
+            (Err(error), _) => {
                 crate::metrics::record_laya_shadow("error");
                 crate::metrics::record_laya_shadow_error(error.coverage_class());
                 crate::metrics::record_laya_shadow_latency("error", elapsed);
             }
         }
         let row = match result {
-            Ok(answer) => ShadowRow {
+            Ok(answer) if abstain.is_none() => ShadowRow {
                 request_sha256: sha,
                 tenant_id: tenant,
                 route_hint,
@@ -457,6 +511,18 @@ pub fn record_shadow(
                 laya_confidence: Some(answer.confidence),
                 laya_latency_ms: latency_ms,
                 laya_error: None,
+                laya_model: answer.model,
+            },
+            Ok(answer) => ShadowRow {
+                request_sha256: sha,
+                tenant_id: tenant,
+                route_hint,
+                route_hint_reason,
+                laya_level: None,
+                laya_probabilities: Some(answer.probabilities),
+                laya_confidence: Some(answer.confidence),
+                laya_latency_ms: latency_ms,
+                laya_error: Some(format!("abstain_{}", abstain.unwrap_or("top_probability"))),
                 laya_model: answer.model,
             },
             Err(error) => ShadowRow {
