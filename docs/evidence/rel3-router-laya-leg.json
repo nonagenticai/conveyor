@@ -1,0 +1,89 @@
+{
+  "leg": "router-laya",
+  "test": "the_live_run_executes_against_the_real_router_and_laya",
+  "result": "passed",
+  "measured_at": "2026-12-15T05:59Z",
+  "deployed_revision": "fa3f6da2fb350f00c7049eccaa9f2069f14ff692",
+  "request": {
+    "router": {
+      "model": "tier-medium",
+      "messages": [
+        {
+          "role": "user",
+          "content": "Reply with one short sentence about the conveyor."
+        }
+      ],
+      "max_tokens": 64
+    },
+    "laya": {
+      "model": "system-1",
+      "state": "Step output:\n{\"summary\": \"The conveyor compiled a prompt and produced a draft.\"}",
+      "questions": {
+        "accept": {
+          "type": "score",
+          "instructions": "Judge the step output in state against the acceptance criteria. Acceptance criteria: [\"the draft is relevant\"]",
+          "criteria": [
+            "rejected",
+            "accepted"
+          ]
+        }
+      }
+    }
+  },
+  "provider_response": {
+    "router": {
+      "choices": [
+        {
+          "finish_reason": "stop",
+          "index": 0,
+          "message": {
+            "content": "The conveyor belt carries goods steadily along the production line.",
+            "reasoning_content": null,
+            "role": "assistant",
+            "tool_call_id": null,
+            "tool_calls": null
+          }
+        }
+      ],
+      "created": 1797310472,
+      "id": "chatcmpl-5dd52eeb-f2fa-408d-af84-3c6fc314fe90",
+      "model": "tier-medium",
+      "object": "chat.completion",
+      "provider_request_id": "chatcmpl-5dd52eeb-f2fa-408d-af84-3c6fc314fe90",
+      "served_model": "local-llm",
+      "served_model_root": null,
+      "served_provider": "pgx-local",
+      "usage": {
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "completion_tokens": 12,
+        "prompt_tokens": 32,
+        "total_tokens": 44,
+        "usage_extra": null
+      }
+    },
+    "laya": {
+      "model": "laya-english-0.4.2",
+      "answers": {
+        "accept": {
+          "type": "score",
+          "score": 0.8159,
+          "legend": {
+            "0": "rejected",
+            "1": "accepted"
+          },
+          "probabilities": {
+            "0": 0.1841,
+            "1": 0.8159
+          },
+          "confidence": 0.6318
+        }
+      },
+      "usage": {
+        "input_tokens": 57,
+        "output_tokens": 0
+      }
+    }
+  },
+  "token_tenant": "nonagentic (inference-router licence 01a1e15d-f642-7793-b794-4a22f67b20d4 and laya licence 01a1e252-ae03-7306-bb48-a82cd9dd76f3; 1-day licence tokens minted 2026-12-15T04:12Z)"
+}

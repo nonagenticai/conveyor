@@ -216,7 +216,7 @@ fn check_ids(findings: &[Finding]) -> BTreeSet<String> {
 
 /// The source's overall score: the decay score of every category that produced a finding,
 /// weighted by that category's weight and divided by the weights present.
-fn scorecard(findings: &[Finding]) -> Scorecard {
+pub fn scorecard(findings: &[Finding]) -> Scorecard {
     let rubric = Rubric::default();
     let present: BTreeSet<Category> = findings.iter().map(|finding| finding.category).collect();
     let mut buckets = BTreeMap::new();

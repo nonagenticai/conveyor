@@ -113,9 +113,10 @@ async fn load(
     else {
         return Err(not_found(task_id));
     };
-    // A card-scoped run is not a project task — except the project's start-card run, which is
-    // what `projects.execute` dispatches (#2609). Any other card run keeps the same not-found
-    // answer so its id reveals nothing.
+    // A card-scoped run is not a project task — except the project's start-process run on its
+    // start card, which is what `projects.execute` dispatches (#2609). A start-type card can
+    // carry other runs; the process key is what makes a run the project task (#2654 P2). Any
+    // other card run keeps the same not-found answer so its id reveals nothing.
     if let Some(card_id) = row.run.card_id {
         let is_start_card = store::project::is_project_start_card_tx(
             &mut tx,
@@ -126,7 +127,13 @@ async fn load(
         )
         .await
         .map_err(|_| internal("read project start card"))?;
-        if !is_start_card {
+        let is_start_run = is_start_card
+            && store::run::process_key_of_run_tx(&mut tx, tenant, row.run.id)
+                .await
+                .map_err(|_| internal("read run process key"))?
+                .as_deref()
+                == Some(crate::board::projects::START_PROCESS_KEY);
+        if !is_start_run {
             return Err(not_found(task_id));
         }
     }

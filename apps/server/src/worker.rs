@@ -968,8 +968,28 @@ async fn dispatch(
                 .map_err(JobFailure::permanent)?;
             let minter = LicenceSyncClient::with_credentials(base, creds)
                 .map_err(|error| JobFailure::permanent(format!("bundle minter client: {error}")))?;
+            // The standalone `conveyor` licence token mints as the session client. An absent
+            // credential is not fatal to the whole tick: the other rows still refresh and the
+            // `image_gen.token` row reports the named refusal.
+            let mut session_error: Option<String> = None;
+            let session_client =
+                match config.session_client_credentials() {
+                    Ok(creds) => Some(LicenceSyncClient::with_credentials(base, creds).map_err(
+                        |error| JobFailure::permanent(format!("session client: {error}")),
+                    )?),
+                    Err(error) => {
+                        session_error = Some(error);
+                        None
+                    }
+                };
+            let clients = crate::admin::upstream_tokens::MintClients {
+                bundle_minter: Some(&minter),
+                session_client: session_client.as_ref(),
+                bundle_minter_error: None,
+                session_client_error: session_error.as_deref(),
+            };
             let report =
-                crate::admin::upstream_tokens::refresh_minted_tokens(pool, &minter, tenant).await;
+                crate::admin::upstream_tokens::refresh_minted_tokens(pool, clients, tenant).await;
             for filled in &report.refreshed {
                 tracing::info!(
                     tenant = %tenant,
@@ -983,6 +1003,13 @@ async fn dispatch(
                     tenant = %tenant,
                     secret = *secret,
                     "upstream_token.refresh skipped a BYO/raw row"
+                );
+            }
+            for secret in &report.kept {
+                tracing::debug!(
+                    tenant = %tenant,
+                    secret = *secret,
+                    "upstream_token.refresh kept a fresh licence token"
                 );
             }
             for (secret, error) in &report.failed {
@@ -1362,15 +1389,15 @@ async fn run_resume(
         })
 }
 
-/// `run.reap` — fail every run whose driving `run.execute` job died, and every card-scoped
-/// `running` run whose agent loop stopped beating (conveyor#2359 P6).
+/// `run.reap` — fail every run whose driving `run.execute`, `workflow.node` or `run.resume` job
+/// died, and every card-scoped `running` run whose agent loop stopped beating (conveyor#2359 P6).
 ///
-/// The store closes the runs in the caller's transaction; this handler announces `run.failed`
-/// with `error_class='crashed'` for a dead job (S06 §7 property c) and `error_class='overdue'`
-/// for a stalled loop, then enqueues `err.card` for each. A crashed run is only here because no
-/// live job remains, so its announcement cannot race a retry that would start it again; an
-/// overdue run's write is guarded on the same progress predicate, so a beat between the read and
-/// the write leaves it running.
+/// The store closes the runs in the caller's transaction (naming the dead job kind on the run's
+/// `error_message`); this handler announces `run.failed` with `error_class='crashed'` for a dead
+/// job (S06 §7 property c) and `error_class='overdue'` for a stalled loop, then enqueues `err.card`
+/// for each. A crashed run is only here because no live job remains, so its announcement cannot
+/// race a retry that would start it again; an overdue run's write is guarded on the same progress
+/// predicate, so a beat between the read and the write leaves it running.
 async fn run_reap(pool: &PgPool, tenant: TenantId) -> Result<(), JobFailure> {
     let mut tx = store::begin_scoped(pool, tenant).await.map_err(retryable)?;
     let reaped = store::run::reap_dead_runs_tx(&mut tx, tenant)

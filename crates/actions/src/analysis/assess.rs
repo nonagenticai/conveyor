@@ -154,6 +154,16 @@ pub struct AssessIn {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[schemars(extend("x-secret" = true))]
     pub auth_info: Option<AuthInfoIn>,
+    /// The app brief's review lens; carried into the assessment prompt and every finding.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub review_lens: Option<String>,
+    /// Competitor URLs from the app brief, carried into the assessment prompt.
+    #[serde(default)]
+    pub competitor_urls: Vec<String>,
+    /// The capture/inspection variant. Only the API-only path is supported; the deferred external
+    /// app-inspection service is refused by name.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub inspection_variant: Option<String>,
 }
 
 impl std::fmt::Debug for AssessIn {
@@ -167,6 +177,9 @@ impl std::fmt::Debug for AssessIn {
             .field("intent", &self.intent)
             .field("include_llm", &self.include_llm)
             .field("auth_info", &self.auth_info.as_ref().map(|_| "[redacted]"))
+            .field("review_lens", &self.review_lens)
+            .field("competitor_urls", &self.competitor_urls)
+            .field("inspection_variant", &self.inspection_variant)
             .finish()
     }
 }
@@ -176,6 +189,13 @@ impl AssessIn {
         self.intent
             .as_deref()
             .filter(|value| !value.trim().is_empty())
+    }
+
+    fn review_lens(&self) -> Option<&str> {
+        self.review_lens
+            .as_deref()
+            .map(str::trim)
+            .filter(|value| !value.is_empty())
     }
 }
 
@@ -201,6 +221,8 @@ async fn analyse_assess(
     ctx: HandlerCtx,
     input: AssessIn,
 ) -> Result<HandlerOutput<Report>, ActionError> {
+    crate::analysis::ensure_supported_variant(input.inspection_variant.as_deref())?;
+    crate::analysis::validate_competitor_urls(&input.competitor_urls)?;
     let loaded = fetch_bytes(&mut *tx, ctx.tenant, input.document_id, ACTION).await?;
     let report = assess_document(&mut *tx, &ctx, &loaded.bytes, &input).await?;
     Ok(HandlerOutput::ok(report))
@@ -229,6 +251,9 @@ async fn assess_document(
                     }
                     if let Some(intent) = intent {
                         finding.record_intent(intent);
+                    }
+                    if let Some(lens) = input.review_lens() {
+                        finding.record_review_lens(lens);
                     }
                     report.findings.push(finding);
                 }
@@ -278,6 +303,7 @@ fn assess_bytes(bytes: &[u8], input: &AssessIn) -> Report {
             finding.record_intent(intent);
         }
     }
+    crate::analysis::apply_review_lens(&mut report, input.review_lens());
     report
 }
 
@@ -404,15 +430,25 @@ async fn llm_findings(
     input: &AssessIn,
     html: &str,
 ) -> Result<Vec<Finding>, String> {
-    let system = "You assess a web page for the named rubric. Answer with a single JSON object \
-                  and nothing else: {\"findings\": [{\"check_id\": \"llm-<slug>\", \"severity\": \
-                  \"critical|high|medium|low|info\", \"title\": \"<short title>\", \
-                  \"description\": \"<what is wrong>\", \"recommendation\": \"<how to fix it>\"}]}. \
-                  Report only issues the page actually shows; an empty findings array is valid.";
+    let mut system = String::from(
+        "You assess a web page for the named rubric. Answer with a single JSON object \
+         and nothing else: {\"findings\": [{\"check_id\": \"llm-<slug>\", \"severity\": \
+         \"critical|high|medium|low|info\", \"title\": \"<short title>\", \
+         \"description\": \"<what is wrong>\", \"recommendation\": \"<how to fix it>\"}]}. \
+         Report only issues the page actually shows; an empty findings array is valid.",
+    );
+    if let Some(lens) = input.review_lens() {
+        system.push_str(&format!(
+            " Assess the page through this review lens: {lens}. Every finding must be produced \
+             for that lens."
+        ));
+    }
     let page: String = html.chars().take(LLM_MAX_HTML_CHARS).collect();
     let user = json!({
         "url": input.url,
         "intent": input.intent,
+        "review_lens": input.review_lens(),
+        "competitor_urls": input.competitor_urls,
         "rubric": input.rubric.name(),
         "html": page,
     })
@@ -422,7 +458,7 @@ async fn llm_findings(
         ctx,
         compose::Ask {
             action: ACTION,
-            system,
+            system: &system,
             user: &user,
             model: None,
             max_tokens: None,
@@ -493,6 +529,9 @@ mod tests {
             intent: None,
             include_llm: false,
             auth_info: None,
+            review_lens: None,
+            competitor_urls: Vec::new(),
+            inspection_variant: None,
         }
     }
 
@@ -632,7 +671,14 @@ mod tests {
         assert!(required.contains(&serde_json::Value::String("document_id".to_owned())));
         assert!(required.contains(&serde_json::Value::String("rubric".to_owned())));
         // The new inputs are optional, so existing callers keep their shape.
-        for optional in ["intent", "include_llm", "auth_info"] {
+        for optional in [
+            "intent",
+            "include_llm",
+            "auth_info",
+            "review_lens",
+            "competitor_urls",
+            "inspection_variant",
+        ] {
             assert!(
                 !required.contains(&serde_json::Value::String(optional.to_owned())),
                 "{optional} must stay optional: {schema}"

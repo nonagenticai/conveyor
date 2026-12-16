@@ -1,0 +1,58 @@
+%% Data maturity roadmap - docs/plans/architecture/data-maturity-roadmap.md
+%% Dimensions -> horizons -> units. v1 = unit filed from the roadmap; v2 = later horizon (proposed);
+%% ext = the measured as-is. Status is the queue and the coverage record, never this diagram.
+%% Every node is declared; every edge endpoint is a declared node id.
+flowchart LR
+  subgraph DIMS["Maturity dimensions (10) — docs/plans/architecture/data-maturity-roadmap.md section 2"]
+    D_ARCH["Data architecture and modelling"]:::v1
+    D_META["Metadata management"]:::v1
+    D_GOV["Data governance and ownership"]:::v1
+    D_LIN["Data lineage and provenance"]:::v1
+    D_MDM["Master and reference data"]:::v1
+    D_QUAL["Data quality"]:::v1
+    D_SEC["Security, tenancy and classification"]:::v1
+    D_LIFE["Lifecycle and retention"]:::v1
+    D_INT["Integration and dissemination"]:::v1
+    D_MEAS["Measurement and improvement"]:::v1
+  end
+
+  ASIS["Measured as-is (2026-12-15)<br/>architecture L3 · metadata L2 · lineage L2<br/>governance L1 · master data L1 · quality L1<br/>tenancy L3 (classification absent)<br/>lifecycle L2 · integration L3 · measurement L1"]:::ext
+
+  subgraph H0["H0 — catalogue truth"]
+    U1["U1 metadata management<br/>column dictionary · glossary<br/>owner · classification · retention fields<br/>drift gate refuses an undescribed column"]:::v1
+  end
+
+  subgraph H1["H1 — policy and provenance"]
+    U2["U2 data governance<br/>ownership, classification, quality measures,<br/>retention policy rows and gate"]:::v1
+    U3["U3 data lineage<br/>end-to-end lineage read model<br/>and provenance query over ledgers and refs"]:::v1
+  end
+
+  subgraph H2["H2 — identity"]
+    U4["U4 master data management<br/>master entity register · source-of-truth matrix<br/>cross-system identity crosswalk · no-copy gate"]:::v1
+  end
+
+  subgraph H3["H3 — standing measured loop (owner decision)"]
+    FOLLOW["Data maturity read model from rows<br/>quality and retention measures · thresholds<br/>data incidents · C1 improvement loop"]:::v2
+  end
+
+  ASIS --> H0
+  D_ARCH --> U1
+  D_META --> U1
+  D_GOV --> U2
+  D_QUAL --> U2
+  D_SEC --> U2
+  D_LIFE --> U2
+  D_LIN --> U3
+  D_MDM --> U4
+  D_INT --> FOLLOW
+  D_MEAS --> FOLLOW
+
+  H0 --> H1
+  U1 --> U2
+  U1 -.-> U3
+  H1 --> H2
+  H2 --> H3
+
+  classDef v1 fill:#eef3ef,stroke:#8aa596,color:#1f2a24
+  classDef v2 fill:#ffffff,stroke:#8aa596,stroke-dasharray:5 3,color:#1f2a24
+  classDef ext fill:#f4f1f8,stroke:#b9acce,color:#1f2a24

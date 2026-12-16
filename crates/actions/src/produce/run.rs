@@ -2,10 +2,10 @@
 //! `produce.run` — compile a committed blueprint into a published workflow and start a run from
 //! it (conveyor#2064, P5; owner decision 2026-12-10).
 //!
-//! The sixteen blueprints are data: an ordered phase list whose phases name registered actions
-//! (plan 04 §2). `produce.blueprints` serves them; this action makes them **runnable** through the
-//! one workflow engine the repository already has (`S13`), never a second scheduler or a DAG
-//! interpreter:
+//! The sixteen blueprints are data: an ordered phase list whose phases name registered actions or
+//! bind a published procedure (plan 04 §2). `produce.blueprints` serves them; this action makes
+//! them **runnable** through the one workflow engine the repository already has (`S13`), never a
+//! second scheduler or a DAG interpreter:
 //!
 //! 1. the committed blueprint is loaded and validated against the live registry;
 //! 2. `conveyor_produce::define::build` turns its phases into serial nodes — a phase bound to a
@@ -49,7 +49,9 @@ use conveyor_domain::process::ActionFacts;
 use conveyor_produce::{define, manifest};
 use conveyor_store as store;
 use conveyor_store::workflow::WorkflowStoreError;
-use conveyor_workflow::definition::{NodeKindTag, PublishError, PublishFacts, validate_publish};
+use conveyor_workflow::definition::{
+    Definition, NodeKindTag, PublishError, PublishFacts, validate_publish,
+};
 
 use crate::control::RunOut;
 use crate::invoke::{ActionError, HandlerCtx};
@@ -150,6 +152,36 @@ pub fn load_blueprint(names: &[&str], key: &str) -> Result<manifest::Blueprint, 
     Ok(blueprint)
 }
 
+/// Refuse a card-less `produce.run` whose compiled definition has a procedure node.
+///
+/// A procedure node starts a child procedure under this run and step, and the workflow executor
+/// requires a card for that edge. This is the whole of `produce.run`'s card refusal, called
+/// directly by the handler before any workflow or run write: call it with a procedure-bound
+/// blueprint, its compiled definition and no `card_id`, and the refusal names the blueprint and
+/// the procedure-bound phase (`produce.procedure_requires_card`).
+pub fn procedure_requires_card(
+    blueprint: &manifest::Blueprint,
+    definition: &Definition,
+    card_id: Option<Uuid>,
+) -> Result<(), ActionError> {
+    if card_id.is_none()
+        && let Some(node) = definition
+            .nodes
+            .iter()
+            .find(|node| node.kind == NodeKindTag::Procedure)
+    {
+        return Err(invalid(
+            "card_id",
+            "produce.procedure_requires_card",
+            format!(
+                "blueprint {:?} phase {:?} is a procedure step and needs a card-scoped run; name card_id",
+                blueprint.key, node.id
+            ),
+        ));
+    }
+    Ok(())
+}
+
 /// Compile one blueprint into a published workflow and start a run from it.
 #[crate::action(
     name = "produce.run",
@@ -169,6 +201,11 @@ async fn produce_run(
 ) -> Result<crate::spec::HandlerOutput<RunOut>, ActionError> {
     let names = crate::registry::registry().names();
     let blueprint = load_blueprint(&names, &input.blueprint)?;
+    for value in input.phases.values() {
+        if let Some(variant) = value.get("inspection_variant").and_then(Value::as_str) {
+            crate::analysis::ensure_supported_variant(Some(variant))?;
+        }
+    }
 
     let definition = define::build(&blueprint, &input.phases).map_err(define_error)?;
     let all_definition = define::build_all(&blueprint).map_err(define_error)?;
@@ -230,21 +267,7 @@ async fn produce_run(
     // A procedure node starts a child procedure under this run and step, and the workflow
     // executor requires a card for that edge. Refuse a card-less start before writing a workflow
     // or a run row rather than failing on the first tick.
-    if input.card_id.is_none()
-        && let Some(node) = definition
-            .nodes
-            .iter()
-            .find(|node| node.kind == NodeKindTag::Procedure)
-    {
-        return Err(invalid(
-            "card_id",
-            "produce.procedure_requires_card",
-            format!(
-                "blueprint {:?} phase {:?} is a procedure step and needs a card-scoped run; name card_id",
-                blueprint.key, node.id
-            ),
-        ));
-    }
+    procedure_requires_card(&blueprint, &definition, input.card_id)?;
 
     let key = format!("produce.{}", blueprint.key);
     // Two callers racing to publish the same blueprint would both compute the same next version;

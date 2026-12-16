@@ -1,0 +1,148 @@
+# Data maturity roadmap — governance, lineage, master data and metadata
+
+- **Status:** plan of record for C2 — Data governance and management, the standing project registered 2026-12-15 (D87, #2787; see §8)
+- **Baseline:** `main@cb09be41de`, measured 2026-12-15
+- **Companion review:** [`data-architecture-review.md`](data-architecture-review.md) (findings `DA-R01`–`DA-R10`, full-scope landscape)
+- **Phase C reference:** [`docs/design/architecture/data-architecture.md`](../../design/architecture/data-architecture.md)
+- **Spec / decisions:** SPEC_V2 §0 (D80–D86), §10.1 ownership matrix, §10.3 data-model additions, §11.8, §11.10; D37 (metrics are read-time), D57 (direct MinIO), D63 (architecture capability and artefacts); `docs/plans/maturity/C1-measurement-and-improvement.md` (the configuration CMMI-5 loop this roadmap feeds rather than duplicates).
+
+## 1. Objective
+
+Make the conveyor's data — the record database, the external service stores, `strata`, MinIO, the served record and the execution references — **catalogued, governed, traceable, identity-resolved and measured** to target maturity levels, through four ordered units: metadata management (H0), data governance and data lineage (H1), master data management (H2), then a standing measured loop (H3).
+
+## 2. Maturity model
+
+### 2.1 The five-level scale
+
+A level is a statement about **evidence**, not ambition: a level is reached only when the artefacts below exist at the head and a gate or read model proves them.
+
+| Level | Name | Evidence anchor |
+|---|---|---|
+| L1 | Initial | The fact is absent, ad hoc, or prose only. No row, catalogue field, gate or measure. |
+| L2 | Repeatable | An artefact or ledger exists (catalogue, document, ledger table, generated output) but is partial or not enforced; coverage and gaps are not measured. |
+| L3 | Defined | One canonical owner artefact is generated from the source (migrations/code) with a drift gate; coverage of the core domain is declared; rules exist for the core case. |
+| L4 | Managed | Policy and annotations are rows or fields with gates (owner, classification, retention, quality rules); measures and lineage are computed from rows and queryable end to end; drift is refused. |
+| L5 | Optimised | A standing measured loop: baselines, thresholds, deviation triggers, causal analysis and adoption decisions drive change (C1/D86); maturity is recomputed from rows. |
+
+### 2.2 Dimensions, as-is evidence and targets
+
+Measured at `main@cb09be41de`. The as-is level cites the evidence in [`data-architecture-review.md`](data-architecture-review.md) §2 and §4; no dimension is rated above its evidence.
+
+| # | Dimension | As-is | Evidence at baseline | Target | Horizon |
+|---|---|---|---|---|---|
+| 1 | Data architecture and modelling | L3 | Canonical Phase C doc, 239-table catalogue in 13 contexts, generated ERD, drift gate (`check-data-architecture.py`), ownership matrix in SPEC §10.1; no column-level logical model and the tenancy paragraph is stale (`DA-R01`, `DA-R06`) | L4 at H2 | H0–H2 |
+| 2 | Metadata management | L2 | Table-level `data-entities/v1` with 8 fields; notes on 3/239; 33 SQL comments; no column dictionary, glossary, owner or classification (`DA-R01`) | L4 at H0 | H0 |
+| 3 | Data governance and ownership | L1 | No owner/steward, classification, retention-policy, access-review or data-incident rows or actions; ownership matrix is prose (`DA-R03`) | L4 at H1 | H1 |
+| 4 | Data lineage and provenance | L2 | 17 recorded ledger and reference tables exist (review §2.7); `data-architecture.md` §8 is prose; `trace_links.view` is one bounded chain excluding most ledgers; record-page provenance is indirect (`DA-R02`, `DA-R09`) | L4 at H1 | H1 |
+| 5 | Master and reference data | L1 | Master entities exist in the record with natural keys; `catalogue_entry` and three global reference tables exist; no register, source-of-truth matrix or cross-system crosswalk (`DA-R04`) | L4 at H2 | H2 |
+| 6 | Data quality | L1 | Structural gates only (catalogue drift, RLS, links); `quality.score` is governed-asset document quality, not data quality; no rules, measures, thresholds or incidents (`DA-R10`) | L4 at H1 | H1 |
+| 7 | Security, tenancy and classification | L2 | Force RLS on 231/239 tables with an 8-table allowlist gate; MinIO SSE + hash + tenant prefix; sealed credentials; **no data classification or PII annotation** (`DA-R03`, `DA-R05`) | L4 at H1 | H1 |
+| 8 | Lifecycle and retention | L2 | Lifecycle derived by column-name regex (171 mutable / 60 append-only / 8 mutable / 0 soft-delete); append-only ledgers mislabeled mutable; retention is prune constants and snapshot-n=2 (`DA-R08`) | L4 at H1 | H0/H1 |
+| 9 | Integration and dissemination | L3 | Transactional outbox `event`, typed actions, tool broker, pinned references, MinIO contract, served snapshot/pages and publish scripts; external stores uncatalogued and publication provenance indirect (`DA-R05`, `DA-R09`) | L4 at H3 | H0–H3 |
+| 10 | Measurement and improvement | L1 | No data maturity, quality or retention measures; `metrics.maturity` is C0–C5 process maturity and `architecture.maturity_*` is TOGAF architecture maturity; C1 covers configuration, not data (`DA-R07`) | L5 at H3 | H3 |
+
+The as-is profile: L3 architecture, L2 metadata/lineage/tenancy/lifecycle, L1 governance/master data/quality/measurement, L3 integration. No dimension is at L4/L5 today.
+
+## 3. Horizons and deliverables
+
+Each deliverable names its observable acceptance and the issue that delivers it. Issue numbers are filed from this roadmap; the issue bodies carry the full BDD acceptance, DoR and DoD.
+
+### H0 — Catalogue truth (metadata management)
+
+- **H0-D1 — Column dictionary and glossary.** `data-entities.json` moves to `data-entities/v2`: every table and column carries the derived physical facts (type, nullability, default, constraints from the migration replay) and the authored business definition and glossary term; the glossary table holds term, definition, owner and steward. `--write` preserves authored fields; `--check` refuses an undescribed table/column or a stale generated view. Acceptance: adding a column in a migration without a definition turns `check-data-architecture.py --check` red naming the column; a read seam returns the dictionary and glossary. Issue: #2781 (metadata management, U1). Findings: `DA-R01`, `DA-R05` (inventory), `DA-R08` (declared lifecycle class).
+- **H0-D2 — Lifecycle class declared and verified.** Every catalogue entity carries a declared lifecycle class (`append-only`, `mutable`, `soft-delete`, `configuration`) and `--check` refuses a class that contradicts the columns; the outbox and evidence ledgers are labelled for what they are. Acceptance: a fixture table whose declared class contradicts its columns is refused by name; `event`, `audit_event` and `action_invocation` carry their declared class. Issue: #2781 (metadata management, U1).
+
+### H1 — Policy and provenance (data governance, data lineage)
+
+- **H1-D1 — Ownership, classification and retention rows.** A data owner and steward per domain/context; a classification vocabulary with per table/column assignment; a retention class per table/object/knowledge class with the enforcing path and its evidence; every row approved through the existing gate. Acceptance: every catalogued table resolves to an owner, a classification and a retention class, or is refused by the governance gate; classification and retention reads are rows, not code constants. Issue: #2782 (data governance, U2). Findings: `DA-R03`, `DA-R08` (retention).
+- **H1-D2 — Data quality rules, measures and incidents.** Rules attached to table/column; measures computed at read time from the record (D37 — no stored metric); versioned thresholds; a breach records a data incident and a systemic breach can open a kata. Acceptance: a seeded quality rule measures its table read-time and a breached threshold names the incident; no metric table is added. Issue: #2782 (data governance, U2). Finding: `DA-R10`.
+- **H1-D3 — End-to-end lineage read model and provenance query.** A lineage read model and query over the ledgers and reference tables of review §2.7, stored refs, hashes, snapshot/pages, documents, MinIO objects and strata pins; edges carry their evidence (table, column, value/ref); gaps are named, not hidden. Acceptance: for a document, an output page, a record page, a card/run and a strata pack, the query returns the path to sources and descendants, or the exact missing edge; an edge with no recorded ref is refused as speculation. Issue: #2783 (data lineage, U3). Findings: `DA-R02`, `DA-R09`.
+
+### H2 — Identity (master data management)
+
+- **H2-D1 — Master entity register and source-of-truth matrix.** One row per master entity with canonical key, system of record, owner and natural key; the SPEC §10.1 ownership matrix becomes rows. Acceptance: every master entity in the record resolves in the register; an entity with two declared systems of record is refused. Issue: #2784 (master data management, U4). Finding: `DA-R04`.
+- **H2-D2 — Cross-system identity crosswalk.** `(entity, record_id) ↔ (system, external_id)` rows with a pinned reference, covering strata pack/leaf/store, inference router model/provider, licensing tenant/licence, GitHub repo/issue/PR/CI run, Kubernetes namespace/job, plus deterministic match rules and an approval for any merge; a copied row is refused. Acceptance: a crosswalk lookup returns the external identity with its source and approval, and a duplicate unresolved identity is reported rather than merged. Issue: #2784 (master data management, U4). Findings: `DA-R04`, `DA-R05` (crosswalk).
+- **H2-D3 — The application surface.** The capability is a feature of the conveyor application, not only rows and documents: the Data governance destination in `apps/web` renders the Catalogue, Governance, Lineage and Master data views from the served `data.*` actions, with empty/error/happy/refusal states, a UI-map row and BDD Playwright scenarios. Acceptance: the four views render from the real actions and read no fixture; the Playwright spec passes in the required web-gate; the screen links the ArchiMate data entity catalogue, the UML derived logical data model, the BPMN delivery process and the unit BDD scenarios. Issue: #2796 (application surface, C2-D5; acceptance-blocked by #2781–#2784). Findings: `DA-R01`–`DA-R10` (the operator needs the capability in the app).
+
+### H3 — Standing measured loop (owner decision)
+
+- **H3-D1 — Data maturity read model.** Levels per dimension computed at read time from the catalogue, governance rows, lineage completeness and quality measures; published through an existing metrics family (`metrics.*` read model), never stored. Acceptance: every dimension's level is recomputed from rows at read time and no stored level exists. Issue: none filed yet — owner decision (§8).
+- **H3-D2 — Thresholds, incidents and improvement.** Versioned maturity/quality thresholds; a breach opens a data incident and, when systemic, a C1 improvement loop (baseline → causal analysis → configuration change → adoption decision); retention and access evidence are reviewed on the assurance calendar. Acceptance: a breached threshold opens an incident and a systemic breach links a C1 kata. Issue: none filed yet — owner decision (§8).
+- **H3-D3 — External-store inventory in the catalogue.** The four external service stores, strata, MinIO and the served record are named with owner, boundary, retention class and access path in the inventory and every one is governed (H0/H1 apply to them). Acceptance: every external store appears in the inventory with owner, boundary, retention class and access path. Issue: none filed yet — owner decision (§8); the H0/H1 rows (#2781, #2782) apply to them.
+
+## 4. Data model
+
+**Reuse, no second store.** The record tables already carry the facts this roadmap reads: `migrations/*.sql` (183 files), `data-entities.json`, `record_snapshot`/`record_page`/`record_state`/`record_refresh`, `document`, `runner_artefact`, `capability_knowledge`, `knowledge_retrieval`, `work_package_memory`, the ledgers of review §2.7, `revision`, `trace_link`, `governance_body`, `approval`, `decision`, `metric_threshold`, `project_register_item`, `kata`.
+
+**Proposed (not built; names are the roadmap's, to be settled at each unit's design).**
+
+| Proposed row | Horizon | Purpose | Guiding constraint |
+|---|---|---|---|
+| catalogue v2 (`data-entities/v2`) | H0 | table + column dictionary, glossary, authored annotations, declared lifecycle | Derived fields are replayed from migrations; authored fields survive `--write`; the drift gate refuses an undescribed column. |
+| `data_glossary_term` | H0 | term, definition, owner, steward | One definition per term; no duplicate synonyms without a relation. |
+| `data_asset_ownership` | H1 | owner/steward per domain/table/column | References the catalogue by name; approved through the gate. |
+| `data_classification` | H1 | class + personal-data flag per table/column | Closed vocabulary; default deny for unknown class. |
+| `data_retention_policy` | H1 | retention class per table/object/knowledge class with enforcing path and evidence | A policy with no enforcing path fails the gate. |
+| `data_quality_rule` | H1 | rule kind, target table/column, threshold ref | Measures computed read time; thresholds versioned like `metric_threshold`. |
+| `data_incident` | H1 | breach/defect record with owner and resolution | May link a `project_register_item` or a `kata`; never a second incident store. |
+| `master_entity` | H2 | master entity register (canonical key, system of record, owner) | One system of record per entity. |
+| `identity_crosswalk` | H2 | record ref ↔ external identity, with source and approval | Pinned reference; a copied row is refused; deterministic merge only. |
+
+Each unit first proves by composition that an existing table cannot express the row; if it can, the unit adds no migration. Any migration is forward-only and numbered from `ls migrations/` at build (the latest at baseline is `0186`).
+
+## 5. Actions
+
+**Existing families only at H0 (#2781).** The catalogue and glossary are read through the existing design/record read path or a read seam added by U1; no new write family is claimed here.
+
+**Proposed names (planned; no handler claimed).** `data.catalog_get|list`, `data.glossary_get|list`, `data.ownership_set|list`, `data.classification_set|list`, `data.retention_set|list`, `data.quality_rule_set|list|measure`, `data.incident_open|close|list`, `data.lineage_query`, `data.master_list`, `data.crosswalk_get|set`, `data.maturity_read` — each declared by its unit with existing scopes (`architecture:read/write`, `documents:read`, `metrics:read` as appropriate) and added to the action mirrors the registry invariants require. No unit adds a private path or a second registry.
+
+## 6. Gates and measures
+
+| Gate / measure | Where | Refuses / reports |
+|---|---|---|
+| Catalogue drift and lifecycle check | `python3 scripts/check-data-architecture.py --check` (design-pack data list; `policy` job step) | a migration table/column not described, a stale generated block, a lifecycle class contradicting the columns (H0) |
+| Governing data assertions | `bash scripts/ci/tests/data_architecture_review.sh` (design-pack data list) | the review/roadmap/diagrams missing or drifted (U0); extended by each unit with its own scenarios |
+| Governance coverage | read-time measure over `data_asset_ownership` / `data_classification` / `data_retention_policy` | a catalogued table with no owner, class or retention class (H1) |
+| Quality measures | read-time over `data_quality_rule` and the record | a rule measuring below its versioned threshold (H1) |
+| Lineage completeness | read-time over the lineage read model | a required edge with no recorded evidence (H1) |
+| Data maturity read model | read-time over the catalogue, governance rows, lineage and quality measures | dimensions and levels computed from rows, never asserted (H3) |
+
+Every measure is read-time from rows (D37); no metric table is added. Gates join `scripts/ci/design-pack.sh` and the required `policy` job so a data change cannot merge around them.
+
+## 7. Dependencies
+
+- **U1 (metadata management)** lands first: U2 consumes the catalogue fields (classification, retention, quality-rule references) and U3 consumes the column/glossary identifiers.
+- **U2 (data governance)** is `blocked-by` U1; **U3 (data lineage)** and **U4 (master data management)** are `related` to U1/U2 and file-disjoint; the roadmap's owns/related edges are recorded in the filed issue bodies.
+- **Existing instruments the units reuse:** `architecture.maturity_assess|plan|list`, `metrics.*` read models and `metric_threshold` (T11), `trace_link` and `revision`, the approval ladder and `governance_body` (T9), `record_snapshot`/`record_page`, C1's improvement shape (H3).
+- **Not blocked on:** the four units need no live deployment; H3 needs the owner's project decision and C1's first units for the improvement loop.
+
+## 8. Programme and governance
+
+The owner approved the standing project on 2026-12-15, answering the open question this section recorded: **C2 — Data governance and management** is registered in the maturity track at tranche 15 (SPEC_V2 §12 C2, D87; issue #2787, seed/programme.json and seed/programme-definition.json). Its project plan is `docs/plans/maturity/C2-data-governance-and-management.md` with the inception set `docs/plans/inception/C2/`; this roadmap is its standing implementation plan. The four units `#2781`, `#2782`, `#2783` and `#2784` carry the `C2` label (`T9` remains the owning slice label), are sub-issues of the T15 rollup `#2415`, and carry `Benefits: enabling — no direct benefit` with the reason that they enable B1, B3 and B7 by making the record's data governable and traceable. No benefit profile or map edge is added (the map stays 12 profiles / 15 links).
+
+## 9. Risks
+
+- **Second-store drift.** The roadmap must not become a second governance or metrics store; every proposed row is subject to the composition proof, and every measure is read-time (D37).
+- **Gate load.** Adding gates to `design-pack.sh` lengthens every PR; the checks are cheap (catalogue replay, row queries) and must stay bounded.
+- **Classification false confidence.** A classification is only as good as its approval; an unclassified column defaults to denied in publication, never to public.
+- **Lineage speculation.** A lineage edge must cite its recorded evidence (table/column/ref/hash); a guessed link is refused and reported as a gap.
+- **Crosswalk authority.** Merging two external identities is a human-approved decision; deterministic rules may propose, never merge silently.
+- **External stores outside the repository.** The service stores' internal retention and access are their owners'; the inventory records the owner and the contract, and the units must not copy their rows.
+
+## 10. What this roadmap does not claim
+
+- No maturity level is claimed as achieved beyond the measured as-is in §2.2; no level is advanced by this document.
+- No CMMI appraisal, no DAMA-DMBOK certification, no procurement.
+- No benefit profile or map edge claimed; C2's project row is the owner's 2026-12-15 decision (D87, #2787, §8), and no unit's implementation is claimed here.
+- No runtime change in U0; the four units are filed, not built, and their proposed row/action names are plans settled at their own design.
+
+## 11. Relation to the programme's architecture artefacts and the application
+
+The data-management capability is tied to the artefacts already produced for the conveyor development programme and is delivered as a feature of the conveyor application:
+
+- **ArchiMate.** `docs/design/architecture/data-entities.json` is the ArchiMate `data_entity_catalog` and the single owner of the data family (`docs/design/architecture/data-architecture.md` §1.1, the Phase C data architecture); `docs/plans/architecture/capability-model.md` (ArchiMate 3.2) realizes the capability under C-07 Measurement and improvement with C1 and C2; `docs/plans/architecture/programme-architecture.md` carries the data layer; the canonical ERD and the generated ERDs are drawn from the catalogue. C2's catalogue v2 is the next version of that data entity catalogue; the governance, lineage and master-data records are the data and technology objects this roadmap adds to it.
+- **UML.** The catalogue's UML `logical_data` form is **derived** from the catalogue and never authored independently (`data-architecture.md` §1.1); C2's column dictionary and glossary complete that derived model, and the typed model artefacts under `docs/architecture/*/manifest.json` cite the catalogue and the review as sources. C2 adds no second model owner.
+- **BPMN.** The delivery-unit process (`docs/design/architecture/diagrams/bpmn-delivery.mmd`, SPEC_V2 §5.6–§5.7) is the process every C2 unit follows; the H1–H2 governance procedures (quality remediation, retention enforcement, identity-merge approval) are authored as procedure/BPMN drafts behind the human review gate where a unit names them, and the lineage read model supplies the procedure's evidence chain.
+- **BDD Gherkin.** SPEC_V2 §5.8 and `docs/plans/07-BDD-DELIVERY.md` govern the units; every C2 unit's acceptance is Gherkin `@verify` scenarios — #2781 `DATA-META.*`, #2782 `DATA-GOV.*`, #2783 `DATA-LIN.*`, #2784 `DATA-MDM.*`, #2796 `DATA-APP.*` — and the application surface's Playwright spec carries the same flows with `@verify` tags.
+- **The application surface (#2796, C2-D5).** The capability is a feature of the conveyor application (the normative `apps/web` surface, SPEC_V2 §0.3), not only rows and documents: a Data governance destination with the Catalogue, Governance, Lineage and Master data views, backed by the served `data.*` registry actions, the UI map and BDD Playwright scenarios, with empty, error, happy and refusal states.
+- **The typed architecture record.** The C2 delivery authors `docs/architecture/c2/manifest.json` on the governed model-artefacts path: an ArchiMate solution concept for the data-management capability and its derived logical data and business-capability models, plus the UML and BPMN determinations the programme records through the governed model-artefacts coverage check. The manifest cites the catalogue, this roadmap and the review as sources; it is owned by #2796 (P4, `DATA-APP.5`), not invented here.

@@ -179,6 +179,13 @@ reviewed and changed by data PR; the live rows are the record after install:
 - C1 — Measurement and improvement, the CMMI-5 loop
   (`docs/plans/maturity/C1-measurement-and-improvement.md`, tranche 15): process-performance
   baselines, causal analysis, configuration evaluation and the adoption decision (D85–D86).
+- Data architecture review and data maturity roadmap
+  ([`architecture/data-architecture-review.md`](architecture/data-architecture-review.md),
+  [`architecture/data-maturity-roadmap.md`](architecture/data-maturity-roadmap.md), tranche 15):
+  the measured full-scope data landscape (record DB, external stores, `strata`, MinIO, served
+  record, execution references), the `DA-R01`–`DA-R10` findings and the four data-management
+  horizons (metadata H0, governance and lineage H1, master data H2, measured loop H3). Unit #2778
+  delivers the documents and diagrams; the four implementation units are filed from the roadmap.
 - A1 — Agent layer capability record (`docs/plans/inception/agent-layer/`, issue #1921, closed):
   the delivered role prompts, first tool grant and wiring report; the agent platform itself stays a
   separate MCP consumer (D81, D59).
@@ -272,7 +279,8 @@ procedure step executor runs as. `AGENT_TOOLS` grows to **22**: `projects.execut
 `procedures.*`/`procedure_runs.start` install surface, and `runs.cancel`/`runs.finish` — the agent platform runs
 project work and installs the improvements it designs; the allowlist remains the authorization. **S06c is BUILT**
 (MCP tasks, SEP-2663): `ActionSpec.task_capable` + the derive `task = true`, `projects.execute`
-(create-or-return the project's live card-less run, task id = run id), `tasks/get|update|cancel` backed by the
+(start-or-reattach the project's start-process run on its start card, task id = run id; #2609
+replaced the original card-less run), `tasks/get|update|cancel` backed by the
 run and answered through `approvals.decide`/`runs.cancel`, migration `0023_s06c_mcp_tasks` (the
 `uq_run_project_live` partial index + `approval_project_idx`), and the reaper now skips card-less runs. S11's
 procedure seed is **DEFERRED** (George 2026-11-09); the tenant-scoped count is 0 by decision. Counts:

@@ -712,3 +712,85 @@ async fn only_the_start_card_run_is_a_project_task() {
     );
     running.shutdown().await;
 }
+
+/// @verify=UF2.3 — a non-start run on a start-type card is not a project task.
+#[tokio::test]
+async fn start_card_non_start_run_is_not_a_project_task() {
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    conveyor_store::seed::catalogue(&pg.owner)
+        .await
+        .expect("catalogue seed");
+    conveyor_actions::board::matrix::clear_cache();
+    let running = support::Running::start(&pg).await;
+
+    // No start process is published: the project is born with a pending start, its start card
+    // in intake, and no run on that card.
+    let (status, project) = running
+        .invoke(
+            "projects.create",
+            "dev:alice",
+            json!({"title": "S06c non-start run on start card", "project_type_code": "delivery"}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 201, "{project}");
+    let project_id = project["output"]["id"]
+        .as_str()
+        .expect("a project id")
+        .to_owned();
+    let start_card = project["output"]["meta"]["start_card_id"]
+        .as_str()
+        .expect("the start card id")
+        .to_owned();
+
+    // A card-scoped run created directly on the start card is not the start-process run.
+    let (status, card_run) = running
+        .invoke(
+            "runs.create",
+            "dev:alice",
+            json!({"card_id": &start_card}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 201, "{card_run}");
+    let card_run_id = card_run["output"]["id"]
+        .as_str()
+        .expect("a card run id")
+        .to_owned();
+
+    let mut tx = begin_scoped(&pg.owner, seeded.tenant)
+        .await
+        .expect("scoped tx");
+    let (run_card, run_project, process_id): (Option<Uuid>, Uuid, Option<Uuid>) =
+        sqlx::query_as("SELECT card_id, project_id, process_id FROM run WHERE id = $1::uuid")
+            .bind(&card_run_id)
+            .fetch_one(&mut *tx)
+            .await
+            .expect("the card run row");
+    assert_eq!(
+        run_card,
+        Some(Uuid::parse_str(&start_card).expect("start card id")),
+        "the run is scoped to the project's start card"
+    );
+    assert_eq!(
+        run_project,
+        Uuid::parse_str(&project_id).expect("project id"),
+        "the run is scoped to the project"
+    );
+    assert_eq!(process_id, None, "the run is not the start-process run");
+
+    let mut mcp =
+        support::Mcp::connect_with_capabilities(&running, "dev:alice", declaring_capabilities())
+            .await;
+    assert_eq!(
+        rpc_error(&mut mcp, "tasks/get", json!({"taskId": card_run_id})).await,
+        -32602,
+        "a non-start run on a start-type card is not a project task"
+    );
+    running.shutdown().await;
+}
