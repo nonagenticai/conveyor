@@ -209,6 +209,7 @@ use serde_json::{Value, json};
 /// knowledge read models, #2784's master data, #2783's data lineage and #2719's
 /// campaign/lead/sales actions, plus main's #2460 book/coaching/lead capture/email actions):
 /// **1038 actions, 989 internal + 49 external**.
+#[allow(clippy::large_const_arrays)]
 const EXPECTED: [&str; 1038] = [
     "actions.available",
     "actions.describe",
