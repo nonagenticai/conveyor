@@ -99,6 +99,9 @@ pub mod rules {
     pub const RESEARCH_REQUIRED: &str = "research.required";
     /// `research.exempt` — `research-exempt:` on a slug outside the reviewed exemption list.
     pub const RESEARCH_EXEMPT: &str = "research.exempt";
+    /// `research.dossier` — the dossier ledger/validation finding, or a dossier marked present
+    /// whose bytes were not supplied (the ledger cannot be validated).
+    pub const RESEARCH_DOSSIER: &str = "research.dossier";
     /// `research.artefacts` — §13 row 5: the article cites a PR/repo its dossier does not name.
     pub const RESEARCH_ARTEFACTS: &str = "research.artefacts";
     /// `research.rq_stance` — the manifest `rqs:` ids and the dossier `meta.rqs` ids differ.
@@ -150,12 +153,20 @@ pub struct ArticleInput<'a> {
     /// The committed OG card's PNG bytes, when the article declares `og-slug`.
     pub og_card_png: Option<&'a [u8]>,
     /// The dossier the manifest's `research:` names, when its bytes are supplied (the ledger's
-    /// canonical TOML). The ledger, artefact-coverage and rq-stance checks run when this is
-    /// `Some` and the manifest names a valid `research:` path.
+    /// canonical TOML). The ledger, artefact-coverage and rq-stance checks run only when the
+    /// manifest names a valid `research:` path, `dossier_present` is `true`, and this is `Some`.
+    /// When `dossier_present` is `false` the bytes are ignored (the homepage never runs the
+    /// ledger for a missing dossier) and only `research.missing` is emitted; when
+    /// `dossier_present` is `true` and this is `None`, `research.dossier` is emitted instead of
+    /// silently skipping the ledger.
     pub dossier_toml: Option<&'a str>,
-    /// Whether the dossier the manifest names exists on disk.
+    /// Whether the dossier the manifest names exists on disk. See [`Self::dossier_toml`] for the
+    /// closed three-way semantics: absent → `research.missing` and no ledger (even if bytes are
+    /// supplied); present without bytes → `research.dossier`; present with bytes → the ledger.
     pub dossier_present: bool,
-    /// The `docs/blog/sources.toml` registry, for the dossier ledger's source resolution.
+    /// The `docs/blog/sources.toml` registry, for the dossier ledger's source resolution. When
+    /// `None`, the ledger falls back to the pinned vocabulary's source registry
+    /// (`Vocabulary::sources`).
     pub sources_toml: Option<&'a str>,
 }
 
@@ -674,10 +685,11 @@ pub fn check_article(article: ArticleInput<'_>, vocabulary: &Vocabulary) -> Arti
 
     // -- research dossier: exemption / required / path / existence + the ledger --------
     // Every article names its dossier or carries the reviewed exemption; there is no date gate
-    // (homepage `scripts/blog_check.py:493-530` at 22b1cc1a). When the manifest names a valid
-    // path, a missing file is `research.missing`; when the dossier bytes are supplied, the same
-    // ledger, artefact-coverage and rq-stance checks as `blog.check` run through one shared
-    // implementation.
+    // (homepage `scripts/blog_check.py:493-530` at 22b1cc1a). With a valid `research:` path the
+    // three-way semantics are closed and homepage-faithful: absent → `research.missing` alone
+    // (the ledger never runs, even if bytes were supplied); present without bytes →
+    // `research.dossier` (never a silent pass); present with bytes → the same ledger,
+    // artefact-coverage and rq-stance checks as `blog.check` through one shared implementation.
     let research = get("research").trim();
     let exempt = get("research-exempt").trim();
     let mut research_ok = true;
@@ -714,26 +726,38 @@ pub fn check_article(article: ArticleInput<'_>, vocabulary: &Vocabulary) -> Arti
         );
         research_ok = false;
     }
-    if research_valid && !article.dossier_present {
-        collector.push(
-            rules::RESEARCH_MISSING,
-            Severity::Error,
-            format!("research: '{research}' does not exist"),
-        );
-        research_ok = false;
-    }
-    if research_valid && let Some(dossier_toml) = article.dossier_toml {
-        for finding in crate::check::dossier_ledger_findings(
-            slug,
-            article.source,
-            body,
-            dossier_toml,
-            article.sources_toml,
-        ) {
-            if finding.level == Severity::Error {
-                research_ok = false;
+    if research_valid {
+        if !article.dossier_present {
+            collector.push(
+                rules::RESEARCH_MISSING,
+                Severity::Error,
+                format!("research: '{research}' does not exist"),
+            );
+            research_ok = false;
+        } else if let Some(dossier_toml) = article.dossier_toml {
+            for finding in crate::check::dossier_ledger_findings(
+                slug,
+                article.source,
+                body,
+                dossier_toml,
+                article.sources_toml,
+                vocabulary,
+            ) {
+                if finding.level == Severity::Error {
+                    research_ok = false;
+                }
+                collector.push_finding(finding);
             }
-            collector.push_finding(finding);
+        } else {
+            collector.push(
+                rules::RESEARCH_DOSSIER,
+                Severity::Error,
+                format!(
+                    "research: dossier '{research}' is marked present but its bytes were not \
+                     supplied — cannot validate the ledger"
+                ),
+            );
+            research_ok = false;
         }
     }
     verdicts.insert("research".to_string(), verdict(research_ok));

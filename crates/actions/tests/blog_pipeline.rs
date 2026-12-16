@@ -1811,6 +1811,45 @@ async fn rendered_contract_passes_the_real_checkers() {
         "the rendered manifest carries the full desc meta tag"
     );
 
+    // The rendered manifest names its dossier; merge it so both checkers' row-backed dossier
+    // read can serve the canonical bytes that `dossier_present: true` now requires.
+    let dossier_src = r#"
+[meta]
+slug = "bounded-queue-pace"
+title = "A bounded queue sets the pace"
+rqs = ["RQ-1:supports"]
+
+[[source]]
+id = "goldratt-goal"
+
+[[source.claim]]
+text = "A bounded queue sets the pace of the whole line."
+chapters = "ch. 4"
+pages = "pp. 1-2"
+"#;
+    let merged = invoke(
+        &fixture.pg.runtime,
+        registry(),
+        fixture.seeded.tenant,
+        blog_support::request(
+            "blog.dossier_merge",
+            fixture.seeded.user_id,
+            json!({ "documents": [{ "toml": dossier_src }] }),
+        ),
+    )
+    .await
+    .unwrap_or_else(|error| {
+        panic!(
+            "blog.dossier_merge refused: {} — {}",
+            error.code, error.detail
+        )
+    });
+    assert_eq!(merged.status, 201, "{}", merged.body);
+    let dossier_toml = merged.body["output"]["dossier"]["toml"]
+        .as_str()
+        .expect("the canonical merged dossier TOML")
+        .to_owned();
+
     let check_input = |source: &str| {
         json!({
             "vocabulary": vocabulary.clone(),
@@ -1818,7 +1857,8 @@ async fn rendered_contract_passes_the_real_checkers() {
                 "slug": slug,
                 "source": source,
                 "og_cards": [format!("blog-{slug}")],
-                "dossier_present": true
+                "dossier_present": true,
+                "dossier_toml": dossier_toml.clone()
             }
         })
     };
@@ -1863,6 +1903,7 @@ async fn rendered_contract_passes_the_real_checkers() {
                     "slug": slug,
                     "source": html.clone(),
                     "og_card_png_base64": base64::engine::general_purpose::STANDARD.encode(&png),
+                    "dossier_toml": dossier_toml.clone(),
                     "dossier_present": true
                 }]
             }),
@@ -1907,6 +1948,7 @@ async fn rendered_contract_passes_the_real_checkers() {
                     "slug": slug,
                     "source": warning_html,
                     "og_card_png_base64": base64::engine::general_purpose::STANDARD.encode(&png),
+                    "dossier_toml": dossier_toml.clone(),
                     "dossier_present": true
                 }]
             }),

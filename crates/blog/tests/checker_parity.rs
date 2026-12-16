@@ -207,7 +207,13 @@ fn every_article_names_and_validates_its_dossier() {
 
     // A named dossier whose path is outside research/*.toml emits research.path.
     let bad_path = with_manifest_line(&clean, "research: docs/blog/research/fields-clean.toml");
-    let report = run("fields-clean", &bad_path, true, None, None);
+    let report = run(
+        "fields-clean",
+        &bad_path,
+        true,
+        Some(common::CLEAN_DOSSIER),
+        None,
+    );
     assert!(
         report
             .findings
@@ -356,7 +362,13 @@ fn parity_checker_refuses_a_beat_label_heading() {
     let clean = clean_with_research();
 
     // Positive: the clean article's reader-question h2s pass blog.check.
-    let report = run("fields-clean", &clean, true, None, None);
+    let report = run(
+        "fields-clean",
+        &clean,
+        true,
+        Some(common::CLEAN_DOSSIER),
+        None,
+    );
     assert!(
         report.findings.is_empty(),
         "the clean article's question headings pass: {:?}",
@@ -367,7 +379,13 @@ fn parity_checker_refuses_a_beat_label_heading() {
     // Negative: a closed h2 that is the beat label is refused by blog.check with the homepage
     // rule id, error severity and exact message.
     let labelled = clean.replace("<h2>What is the evidence?</h2>", "<h2>The evidence</h2>");
-    let report = run("fields-clean", &labelled, true, None, None);
+    let report = run(
+        "fields-clean",
+        &labelled,
+        true,
+        Some(common::CLEAN_DOSSIER),
+        None,
+    );
     let finding = report
         .findings
         .iter()
@@ -387,7 +405,7 @@ fn parity_checker_refuses_a_beat_label_heading() {
             slug: "fields-clean",
             source: &labelled,
             og_card_png: None,
-            dossier_toml: None,
+            dossier_toml: Some(common::CLEAN_DOSSIER),
             dossier_present: true,
             sources_toml: None,
         },
@@ -406,7 +424,13 @@ fn parity_checker_refuses_a_beat_label_heading() {
 
     // An h2 that carries the label text but ends in `?` is accepted.
     let asked = clean.replace("<h2>What is the evidence?</h2>", "<h2>The evidence?</h2>");
-    let report = run("fields-clean", &asked, true, None, None);
+    let report = run(
+        "fields-clean",
+        &asked,
+        true,
+        Some(common::CLEAN_DOSSIER),
+        None,
+    );
     assert!(
         report
             .findings
@@ -418,7 +442,13 @@ fn parity_checker_refuses_a_beat_label_heading() {
 
     // The renderer's question headings pass the same parity checker.
     let rendered = rendered_article();
-    let report = run("rendering-prose", &rendered, true, None, None);
+    let report = run(
+        "rendering-prose",
+        &rendered,
+        true,
+        Some(common::CLEAN_DOSSIER),
+        None,
+    );
     assert!(
         report
             .findings
@@ -506,7 +536,13 @@ fn claim_must_appear_in_the_lede() {
     let clean = clean_with_research();
 
     // Positive: the lede repeats the claim, so neither engine complains.
-    let report = run("fields-clean", &clean, true, None, None);
+    let report = run(
+        "fields-clean",
+        &clean,
+        true,
+        Some(common::CLEAN_DOSSIER),
+        None,
+    );
     assert!(
         report.findings.is_empty(),
         "the clean lede carries the claim: {:?}",
@@ -523,7 +559,13 @@ fn claim_must_appear_in_the_lede() {
         body_only.contains(CLEAN_CLAIM),
         "the claim still appears in the article body"
     );
-    let report = run("fields-clean", &body_only, true, None, None);
+    let report = run(
+        "fields-clean",
+        &body_only,
+        true,
+        Some(common::CLEAN_DOSSIER),
+        None,
+    );
     let finding = report
         .findings
         .iter()
@@ -541,7 +583,7 @@ fn claim_must_appear_in_the_lede() {
             slug: "fields-clean",
             source: &body_only,
             og_card_png: None,
-            dossier_toml: None,
+            dossier_toml: Some(common::CLEAN_DOSSIER),
             dossier_present: true,
             sources_toml: None,
         },
@@ -564,7 +606,13 @@ fn claim_must_appear_in_the_lede() {
         r#"<div class="lede">An opening that is not a hero lede paragraph.</div>"#,
         1,
     );
-    let report = run("fields-clean", &no_lede, true, None, None);
+    let report = run(
+        "fields-clean",
+        &no_lede,
+        true,
+        Some(common::CLEAN_DOSSIER),
+        None,
+    );
     let finding = report
         .findings
         .iter()
@@ -581,7 +629,7 @@ fn claim_must_appear_in_the_lede() {
             slug: "fields-clean",
             source: &no_lede,
             og_card_png: None,
-            dossier_toml: None,
+            dossier_toml: Some(common::CLEAN_DOSSIER),
             dossier_present: true,
             sources_toml: None,
         },
@@ -612,7 +660,13 @@ fn lede_claim_comparison_uses_flat_normalisation() {
         r#"<p class="lede measure">A WIP limit raises completed throughput because finishing fewer things at once shortens the feedback loop .</p>"#,
         1,
     );
-    let report = run("fields-clean", &spaced, true, None, None);
+    let report = run(
+        "fields-clean",
+        &spaced,
+        true,
+        Some(common::CLEAN_DOSSIER),
+        None,
+    );
     assert!(
         report.findings.is_empty(),
         "whitespace before punctuation is flattened: {:?}",
@@ -624,7 +678,7 @@ fn lede_claim_comparison_uses_flat_normalisation() {
             slug: "fields-clean",
             source: &spaced,
             og_card_png: None,
-            dossier_toml: None,
+            dossier_toml: Some(common::CLEAN_DOSSIER),
             dossier_present: true,
             sources_toml: None,
         },
@@ -645,7 +699,13 @@ fn lede_claim_comparison_uses_flat_normalisation() {
         r#"<p class="lede measure">A WIP limit raises completed throughput because finishing fewer things at once lengthens the feedback loop .</p>"#,
         1,
     );
-    let report = run("fields-clean", &changed, true, None, None);
+    let report = run(
+        "fields-clean",
+        &changed,
+        true,
+        Some(common::CLEAN_DOSSIER),
+        None,
+    );
     let finding = report
         .findings
         .iter()
@@ -679,7 +739,13 @@ fn citations_require_a_resolvable_locator() {
         "https://example.test/page",
     ] {
         let source = clean.replacen(original, &format!("(msp-5, {locator})"), 1);
-        let report = run("fields-clean", &source, true, None, None);
+        let report = run(
+            "fields-clean",
+            &source,
+            true,
+            Some(common::CLEAN_DOSSIER),
+            None,
+        );
         assert!(
             report.findings.is_empty(),
             "locator {locator:?} counts as a citation of msp-5: {:?}",
@@ -691,7 +757,7 @@ fn citations_require_a_resolvable_locator() {
                 slug: "fields-clean",
                 source: &source,
                 og_card_png: None,
-                dossier_toml: None,
+                dossier_toml: Some(common::CLEAN_DOSSIER),
                 dossier_present: true,
                 sources_toml: None,
             },
@@ -711,7 +777,13 @@ fn citations_require_a_resolvable_locator() {
     // the declared-vs-cited finding.
     for bad in ["ch. ", "§ ."] {
         let source = clean.replacen(original, &format!("(msp-5, {bad})"), 1);
-        let report = run("fields-clean", &source, true, None, None);
+        let report = run(
+            "fields-clean",
+            &source,
+            true,
+            Some(common::CLEAN_DOSSIER),
+            None,
+        );
         let finding = report
             .findings
             .iter()
@@ -742,7 +814,7 @@ fn citations_require_a_resolvable_locator() {
                 slug: "fields-clean",
                 source: &source,
                 og_card_png: None,
-                dossier_toml: None,
+                dossier_toml: Some(common::CLEAN_DOSSIER),
                 dossier_present: true,
                 sources_toml: None,
             },
@@ -782,9 +854,15 @@ fn repeated_and_digit_section_ids_match_the_homepage() {
     let vocabulary = common::vocabulary();
     let clean = clean_with_research();
     assert!(
-        run("fields-clean", &clean, true, None, None)
-            .findings
-            .is_empty(),
+        run(
+            "fields-clean",
+            &clean,
+            true,
+            Some(common::CLEAN_DOSSIER),
+            None
+        )
+        .findings
+        .is_empty(),
         "the clean article has no repeated section ids"
     );
 
@@ -795,7 +873,13 @@ fn repeated_and_digit_section_ids_match_the_homepage() {
         "<section class=\"block\" id=\"rq-1\"><p>An extra section with a digit id.</p></section>\n</main>",
         1,
     );
-    let report = run("fields-clean", &digit, true, None, None);
+    let report = run(
+        "fields-clean",
+        &digit,
+        true,
+        Some(common::CLEAN_DOSSIER),
+        None,
+    );
     assert!(
         report.findings.is_empty(),
         "a digit-bearing id outside the beats is ignored by the beat checks: {:?}",
@@ -818,7 +902,7 @@ fn repeated_and_digit_section_ids_match_the_homepage() {
             slug: "fields-clean",
             source: &digit,
             og_card_png: None,
-            dossier_toml: None,
+            dossier_toml: Some(common::CLEAN_DOSSIER),
             dossier_present: true,
             sources_toml: None,
         },
@@ -847,7 +931,13 @@ fn repeated_and_digit_section_ids_match_the_homepage() {
         "<p>An extra section with a digit id.</p></section>\n<section class=\"block\" id=\"rq-1\"><p>A second rq-1 block.</p>",
         1,
     );
-    let report = run("fields-clean", &repeated, true, None, None);
+    let report = run(
+        "fields-clean",
+        &repeated,
+        true,
+        Some(common::CLEAN_DOSSIER),
+        None,
+    );
     let duplicates: Vec<_> = report
         .findings
         .iter()
@@ -879,7 +969,7 @@ fn repeated_and_digit_section_ids_match_the_homepage() {
             slug: "fields-clean",
             source: &repeated,
             og_card_png: None,
-            dossier_toml: None,
+            dossier_toml: Some(common::CLEAN_DOSSIER),
             dossier_present: true,
             sources_toml: None,
         },
@@ -902,10 +992,16 @@ fn questions_block_shape_matches_the_homepage() {
     let vocabulary = common::vocabulary();
     let clean = clean_with_research();
     assert!(
-        run("fields-clean", &clean, true, None, None)
-            .findings
-            .iter()
-            .all(|finding| finding.rule != "questions.shape"),
+        run(
+            "fields-clean",
+            &clean,
+            true,
+            Some(common::CLEAN_DOSSIER),
+            None
+        )
+        .findings
+        .iter()
+        .all(|finding| finding.rule != "questions.shape"),
         "the clean questions block has three short paired answers"
     );
 
@@ -936,7 +1032,13 @@ fn questions_block_shape_matches_the_homepage() {
             "          <dt>An extra question with no answer?</dt>"
         ),
     );
-    let report = run("fields-clean", &unpaired, true, None, None);
+    let report = run(
+        "fields-clean",
+        &unpaired,
+        true,
+        Some(common::CLEAN_DOSSIER),
+        None,
+    );
     assert_eq!(
         shape_findings(&report),
         vec![(
@@ -953,7 +1055,7 @@ fn questions_block_shape_matches_the_homepage() {
             slug: "fields-clean",
             source: &unpaired,
             og_card_png: None,
-            dossier_toml: None,
+            dossier_toml: Some(common::CLEAN_DOSSIER),
             dossier_present: true,
             sources_toml: None,
         },
@@ -972,7 +1074,13 @@ fn questions_block_shape_matches_the_homepage() {
 
     // Fewer than three pairs.
     let few = with_questions(&clean, &pair(q1, a1));
-    let report = run("fields-clean", &few, true, None, None);
+    let report = run(
+        "fields-clean",
+        &few,
+        true,
+        Some(common::CLEAN_DOSSIER),
+        None,
+    );
     assert_eq!(
         shape_findings(&report),
         vec![(
@@ -989,7 +1097,13 @@ fn questions_block_shape_matches_the_homepage() {
         .collect::<Vec<_>>()
         .join("\n");
     let many = with_questions(&clean, &many_pairs);
-    let report = run("fields-clean", &many, true, None, None);
+    let report = run(
+        "fields-clean",
+        &many,
+        true,
+        Some(common::CLEAN_DOSSIER),
+        None,
+    );
     assert_eq!(
         shape_findings(&report),
         vec![(
@@ -1006,7 +1120,13 @@ fn questions_block_shape_matches_the_homepage() {
         &clean,
         &format!("{}\n{}\n{}", pair(q1, &sixty), pair(q2, a2), pair(q3, a3)),
     );
-    let report = run("fields-clean", &at_cap, true, None, None);
+    let report = run(
+        "fields-clean",
+        &at_cap,
+        true,
+        Some(common::CLEAN_DOSSIER),
+        None,
+    );
     assert!(
         shape_findings(&report).is_empty(),
         "a 60-word answer is within the cap: {:?}",
@@ -1022,7 +1142,13 @@ fn questions_block_shape_matches_the_homepage() {
             pair(q3, a3)
         ),
     );
-    let report = run("fields-clean", &over_cap, true, None, None);
+    let report = run(
+        "fields-clean",
+        &over_cap,
+        true,
+        Some(common::CLEAN_DOSSIER),
+        None,
+    );
     assert_eq!(
         shape_findings(&report),
         vec![(
@@ -1037,7 +1163,7 @@ fn questions_block_shape_matches_the_homepage() {
             slug: "fields-clean",
             source: &over_cap,
             og_card_png: None,
-            dossier_toml: None,
+            dossier_toml: Some(common::CLEAN_DOSSIER),
             dossier_present: true,
             sources_toml: None,
         },
@@ -1063,7 +1189,13 @@ fn questions_block_shape_matches_the_homepage() {
             "          <dt>No answer?</dt>\n          <dt>Another without an answer?</dt>"
         ),
     );
-    let report = run("fields-clean", &ordered, true, None, None);
+    let report = run(
+        "fields-clean",
+        &ordered,
+        true,
+        Some(common::CLEAN_DOSSIER),
+        None,
+    );
     assert_eq!(
         shape_findings(&report),
         vec![
@@ -1096,7 +1228,7 @@ fn fixture_slug_in_blog_is_an_error() {
 
     // The parity checker refuses a fixture- slug with the homepage message at error severity,
     // and returns immediately (no other rule runs).
-    let report = run(slug, &clean, true, None, None);
+    let report = run(slug, &clean, true, Some(common::CLEAN_DOSSIER), None);
     assert_eq!(
         report.findings.len(),
         1,
@@ -1115,7 +1247,7 @@ fn fixture_slug_in_blog_is_an_error() {
             slug,
             source: &clean,
             og_card_png: None,
-            dossier_toml: None,
+            dossier_toml: Some(common::CLEAN_DOSSIER),
             dossier_present: true,
             sources_toml: None,
         },
@@ -1133,7 +1265,13 @@ fn fixture_slug_in_blog_is_an_error() {
     assert_eq!(finding.message, message);
 
     // A slug that merely contains "fixture-" later is not the homepage prefix check.
-    let report = run("my-fixture-sample", &clean, true, None, None);
+    let report = run(
+        "my-fixture-sample",
+        &clean,
+        true,
+        Some(common::CLEAN_DOSSIER),
+        None,
+    );
     assert!(
         report
             .findings
@@ -1162,7 +1300,13 @@ fn share_self_reference_stays_out_of_the_parity_set() {
 
     // blog.check (the parity engine) is no stricter than the homepage: no finding for a
     // share-text that says "this article".
-    let report = run("fields-clean", &source, true, None, None);
+    let report = run(
+        "fields-clean",
+        &source,
+        true,
+        Some(common::CLEAN_DOSSIER),
+        None,
+    );
     assert!(
         report
             .findings
@@ -1184,7 +1328,7 @@ fn share_self_reference_stays_out_of_the_parity_set() {
             slug: "fields-clean",
             source: &source,
             og_card_png: None,
-            dossier_toml: None,
+            dossier_toml: Some(common::CLEAN_DOSSIER),
             dossier_present: true,
             sources_toml: None,
         },
@@ -1512,5 +1656,271 @@ fn differential_corpus_covers_every_divergence() {
             .flatten()
             .all(|finding| finding.2 != "share.self_reference"),
         "no corpus fixture carries share.self_reference in the parity set"
+    );
+}
+
+/// The dossier-presence semantics are closed and homepage-faithful in both engines:
+/// absent → `research.missing` alone (no ledger, even with bytes supplied); present without
+/// bytes → `research.dossier` (never a silent pass); present with bytes → the ledger runs.
+#[test]
+fn dossier_presence_semantics_are_closed() {
+    let vocabulary = common::vocabulary();
+    let clean = clean_with_research();
+    let card = common::clean_card();
+    let missing_message = "research: 'research/fields-clean.toml' does not exist";
+    let no_bytes_message = "research: dossier 'research/fields-clean.toml' is marked present but \
+                            its bytes were not supplied — cannot validate the ledger";
+    let dirty = r#"
+[meta]
+slug = "fields-clean"
+title = "Fields clean"
+rqs = ["RQ-1:supports"]
+
+[[source]]
+id = "not-a-registered-source"
+
+[[source.claim]]
+text = "A claim that names no chapter."
+pages = "pp. 61–74"
+"#;
+    let ledger_rules = [
+        "research.dossier",
+        "sources.unknown",
+        "research.rq_stance",
+        "research.artefacts",
+    ];
+
+    // 1. Absent dossier: only `research.missing`, even when bytes are supplied — the ledger never
+    // runs, so the dirty bytes produce no ledger finding.
+    let report = run("fields-clean", &clean, false, Some(dirty), None);
+    let missing = report
+        .findings
+        .iter()
+        .find(|finding| finding.rule == "research.missing")
+        .unwrap_or_else(|| panic!("research.missing expected: {:?}", report.findings));
+    assert_eq!(missing.level, Severity::Error);
+    assert_eq!(missing.message, missing_message);
+    assert!(
+        report
+            .findings
+            .iter()
+            .all(|finding| !ledger_rules.contains(&finding.rule.as_str())),
+        "bytes supplied with dossier_present=false must produce no ledger findings: {:?}",
+        report.findings
+    );
+
+    let article = check_article(
+        ArticleInput {
+            slug: "fields-clean",
+            source: &clean,
+            og_card_png: Some(&card),
+            dossier_toml: Some(dirty),
+            dossier_present: false,
+            sources_toml: None,
+        },
+        &vocabulary,
+    );
+    let missing = article
+        .findings
+        .iter()
+        .find(|finding| finding.rule == "research.missing")
+        .unwrap_or_else(|| panic!("research.missing expected: {:?}", article.findings));
+    assert_eq!(missing.level, Severity::Error);
+    assert_eq!(missing.message, missing_message);
+    assert!(
+        article
+            .findings
+            .iter()
+            .all(|finding| !ledger_rules.contains(&finding.rule.as_str())),
+        "bytes supplied with dossier_present=false must produce no ledger findings: {:?}",
+        article.findings
+    );
+
+    // 2. Present without bytes: `research.dossier` is an error in both engines; no silent pass.
+    let report = run("fields-clean", &clean, true, None, None);
+    let refused = report
+        .findings
+        .iter()
+        .find(|finding| finding.rule == "research.dossier")
+        .unwrap_or_else(|| panic!("research.dossier expected: {:?}", report.findings));
+    assert_eq!(refused.level, Severity::Error);
+    assert_eq!(refused.message, no_bytes_message);
+    assert!(!report.ok);
+    assert!(
+        report
+            .findings
+            .iter()
+            .all(|finding| finding.rule != "research.missing"),
+        "a present dossier is not research.missing: {:?}",
+        report.findings
+    );
+
+    let article = check_article(
+        ArticleInput {
+            slug: "fields-clean",
+            source: &clean,
+            og_card_png: Some(&card),
+            dossier_toml: None,
+            dossier_present: true,
+            sources_toml: None,
+        },
+        &vocabulary,
+    );
+    let refused = article
+        .findings
+        .iter()
+        .find(|finding| finding.rule == "research.dossier")
+        .unwrap_or_else(|| panic!("research.dossier expected: {:?}", article.findings));
+    assert_eq!(refused.level, Severity::Error);
+    assert_eq!(refused.message, no_bytes_message);
+    assert_eq!(
+        article
+            .evidence
+            .field_verdicts
+            .get("research")
+            .map(String::as_str),
+        Some("failed")
+    );
+
+    // 3. Present with bytes: the ledger runs. Dirty bytes surface ledger findings; clean bytes
+    // leave both engines silent.
+    let report = run("fields-clean", &clean, true, Some(dirty), None);
+    assert!(
+        report
+            .findings
+            .iter()
+            .any(|finding| finding.rule == "research.dossier"),
+        "dirty dossier ledger finding expected: {:?}",
+        report.findings
+    );
+    assert!(
+        report
+            .findings
+            .iter()
+            .any(|finding| finding.rule == "sources.unknown"),
+        "unregistered source expected: {:?}",
+        report.findings
+    );
+    assert!(
+        report
+            .findings
+            .iter()
+            .all(|finding| finding.rule != "research.missing"),
+        "a present dossier is not research.missing: {:?}",
+        report.findings
+    );
+    let article = check_article(
+        ArticleInput {
+            slug: "fields-clean",
+            source: &clean,
+            og_card_png: Some(&card),
+            dossier_toml: Some(dirty),
+            dossier_present: true,
+            sources_toml: None,
+        },
+        &vocabulary,
+    );
+    assert!(
+        article
+            .findings
+            .iter()
+            .any(|finding| finding.rule == "research.dossier"),
+        "dirty dossier ledger finding expected: {:?}",
+        article.findings
+    );
+    assert!(
+        article
+            .findings
+            .iter()
+            .any(|finding| finding.rule == "sources.unknown"),
+        "unregistered source expected: {:?}",
+        article.findings
+    );
+
+    let report = run(
+        "fields-clean",
+        &clean,
+        true,
+        Some(common::CLEAN_DOSSIER),
+        None,
+    );
+    assert!(
+        report.findings.is_empty(),
+        "clean bytes with present true pass: {:?}",
+        report.findings
+    );
+    let article = check_article(
+        ArticleInput {
+            slug: "fields-clean",
+            source: &clean,
+            og_card_png: Some(&card),
+            dossier_toml: Some(common::CLEAN_DOSSIER),
+            dossier_present: true,
+            sources_toml: None,
+        },
+        &vocabulary,
+    );
+    assert!(
+        article.findings.is_empty(),
+        "clean bytes with present true pass: {:?}",
+        article.findings
+    );
+}
+
+/// With no `sources.toml` supplied, the ledger resolves the dossier's `[[source]].id` against
+/// the pinned vocabulary's source registry, so an unregistered dossier source is caught.
+#[test]
+fn unregistered_dossier_source_is_caught_from_vocabulary() {
+    let vocabulary = common::vocabulary();
+    let clean = clean_with_research();
+    let card = common::clean_card();
+    let dossier = r#"
+[meta]
+slug = "fields-clean"
+title = "Fields clean"
+rqs = ["RQ-2:complicates"]
+
+[[source]]
+id = "not-a-registered-source"
+
+[[source.claim]]
+text = "A claim about the throughput result."
+chapters = "ch. 4"
+pages = "pp. 61–74"
+"#;
+    let report = run("fields-clean", &clean, true, Some(dossier), None);
+    let finding = report
+        .findings
+        .iter()
+        .find(|finding| finding.rule == "sources.unknown")
+        .unwrap_or_else(|| panic!("sources.unknown expected: {:?}", report.findings));
+    assert_eq!(finding.level, Severity::Error);
+    assert!(
+        finding.message.contains("not-a-registered-source"),
+        "the finding names the unregistered source: {}",
+        finding.message
+    );
+
+    let article = check_article(
+        ArticleInput {
+            slug: "fields-clean",
+            source: &clean,
+            og_card_png: Some(&card),
+            dossier_toml: Some(dossier),
+            dossier_present: true,
+            sources_toml: None,
+        },
+        &vocabulary,
+    );
+    let finding = article
+        .findings
+        .iter()
+        .find(|finding| finding.rule == "sources.unknown")
+        .unwrap_or_else(|| panic!("sources.unknown expected: {:?}", article.findings));
+    assert_eq!(finding.level, Severity::Error);
+    assert!(
+        finding.message.contains("not-a-registered-source"),
+        "the finding names the unregistered source: {}",
+        finding.message
     );
 }

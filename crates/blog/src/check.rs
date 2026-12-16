@@ -31,9 +31,6 @@ use crate::model::{Dossier, Meta};
 use crate::validate::{ArticleCitations, ValidateInput, validate};
 use crate::vocabulary::Vocabulary;
 
-/// The B06 rule id for a dossier-ledger violation with no more specific B06 id.
-const RESEARCH_DOSSIER: &str = "research.dossier";
-
 /// The input the review gate hands `blog.check`.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
@@ -45,13 +42,24 @@ pub struct CheckInput {
     /// The OG cards present in `assets/og/`, as bare card ids (`blog-<slug>`, no `.png`).
     #[serde(default)]
     pub og_cards: Vec<String>,
-    /// The dossier the manifest's `research:` names, when it is present (the ledger's bytes).
+    /// The dossier the manifest's `research:` names, when its bytes are supplied (the ledger's
+    /// canonical TOML). The ledger (citation validation, §13 row 5 artefact coverage and
+    /// rq-stance consistency) runs only when the manifest names a valid `research:` path,
+    /// `dossier_present` is `true`, and this is `Some`. When `dossier_present` is `false` the
+    /// bytes are ignored — homepage `scripts/blog_check.py:493-530` never runs the ledger for a
+    /// missing dossier — and only `research.missing` is emitted. When `dossier_present` is `true`
+    /// and this is `None`, the checker emits `research.dossier` (an error) instead of silently
+    /// skipping the ledger.
     #[serde(default)]
     pub dossier_toml: Option<String>,
-    /// Whether the dossier the manifest names exists on disk.
+    /// Whether the dossier the manifest names exists on disk. See [`Self::dossier_toml`] for the
+    /// closed three-way semantics: absent → `research.missing` and no ledger (even if bytes are
+    /// supplied); present without bytes → `research.dossier`; present with bytes → the ledger.
     #[serde(default)]
     pub dossier_present: bool,
-    /// The `docs/blog/sources.toml` registry, for the dossier ledger's source resolution.
+    /// The `docs/blog/sources.toml` registry, for the dossier ledger's source resolution. When
+    /// `None`, the ledger falls back to the pinned vocabulary's source registry
+    /// (`Vocabulary::sources`).
     #[serde(default)]
     pub sources_toml: Option<String>,
 }
@@ -123,21 +131,42 @@ pub fn check(input: &CheckInput, vocabulary: &Vocabulary) -> CheckReport {
         });
     }
 
-    // B06 row 15: the dossier ledger (B04's citation validator), when the manifest names a valid
-    // `research:` dossier and the caller supplies its bytes. Homepage
-    // `scripts/blog_check.py:493-530` runs the ledger only inside the valid-path branch; a missing
-    // or invalid `research:` path never reaches it, even if bytes were supplied.
-    if let Some(toml) = input.dossier_toml.as_deref()
-        && manifest_names_valid_research(&input.source)
+    // B06 row 15: the dossier ledger (B04's citation validator), under the closed three-way
+    // semantics homepage `scripts/blog_check.py:493-530` establishes:
+    //   * manifest names a valid `research:` path and `dossier_present == false` → `research.missing`
+    //     alone (already emitted by `check_pinned`); the ledger never runs, even if bytes were
+    //     supplied;
+    //   * valid path, `dossier_present == true`, `dossier_toml == None` → `research.dossier` error:
+    //     a present dossier whose bytes were not supplied cannot be validated silently;
+    //   * valid path, `dossier_present == true`, bytes `Some` → run the ledger.
+    // An invalid or absent `research:` path never reaches the ledger, and neither does an article
+    // the homepage checker returns early for (a generated page or a `fixture-` slug in `blog/`),
+    // even if the caller supplied dossier bytes.
+    let early_return = pinned.generated || input.slug.starts_with("fixture-");
+    if !early_return
+        && let Some(research) = manifest_research_path(&input.source)
+        && input.dossier_present
     {
-        push_dossier_ledger(
-            &mut findings,
-            &input.slug,
-            &input.source,
-            toml,
-            input.sources_toml.as_deref(),
-            &pinned.body,
-        );
+        match input.dossier_toml.as_deref() {
+            Some(toml) => push_dossier_ledger(
+                &mut findings,
+                &input.slug,
+                &input.source,
+                toml,
+                input.sources_toml.as_deref(),
+                &pinned.body,
+                vocabulary,
+            ),
+            None => findings.push(Finding {
+                rule: rules::RESEARCH_DOSSIER.to_string(),
+                level: Severity::Error,
+                slug: input.slug.clone(),
+                message: format!(
+                    "research: dossier '{research}' is marked present but its bytes were not \
+                     supplied — cannot validate the ledger"
+                ),
+            }),
+        }
     }
 
     let ok = !findings
@@ -171,17 +200,19 @@ fn transfer_section_text(body: &str) -> Option<String> {
     )
 }
 
-/// Whether the article's manifest names a non-empty, valid `research:` dossier path.
-fn manifest_names_valid_research(source: &str) -> bool {
-    parse_manifest(source).is_some_and(|parsed| {
-        parsed.fields.get("research").is_some_and(|value| {
+/// The article's manifest `research:` path when it is non-empty and valid.
+fn manifest_research_path(source: &str) -> Option<String> {
+    parse_manifest(source).and_then(|parsed| {
+        parsed.fields.get("research").and_then(|value| {
             let value = value.trim();
-            !value.is_empty() && crate::contract::valid_research_path(value)
+            (!value.is_empty() && crate::contract::valid_research_path(value))
+                .then(|| value.to_string())
         })
     })
 }
 
 /// Run the B04 citation validator over the named dossier and surface its errors as findings.
+#[allow(clippy::too_many_arguments)]
 fn push_dossier_ledger(
     findings: &mut Vec<Finding>,
     slug: &str,
@@ -189,8 +220,11 @@ fn push_dossier_ledger(
     dossier_toml: &str,
     sources_toml: Option<&str>,
     body: &str,
+    vocabulary: &Vocabulary,
 ) {
-    for finding in dossier_ledger_findings(slug, source, body, dossier_toml, sources_toml) {
+    for finding in
+        dossier_ledger_findings(slug, source, body, dossier_toml, sources_toml, vocabulary)
+    {
         if !findings
             .iter()
             .any(|existing| existing.rule == finding.rule && existing.message == finding.message)
@@ -217,13 +251,14 @@ pub(crate) fn dossier_ledger_findings(
     body: &str,
     dossier_toml: &str,
     sources_toml: Option<&str>,
+    vocabulary: &Vocabulary,
 ) -> Vec<Finding> {
     let mut findings = Vec::new();
     let dossier = match Dossier::parse_toml(dossier_toml) {
         Ok(dossier) => dossier,
         Err(_) => {
             findings.push(Finding {
-                rule: RESEARCH_DOSSIER.to_string(),
+                rule: rules::RESEARCH_DOSSIER.to_string(),
                 level: Severity::Error,
                 slug: slug.to_string(),
                 message: "research: the dossier is not valid TOML".to_string(),
@@ -232,7 +267,13 @@ pub(crate) fn dossier_ledger_findings(
         }
     };
 
-    let registry = sources_toml.and_then(|text| SourceRegistry::from_toml(text).ok());
+    // The source registry: the explicit `sources.toml` when supplied (the differential corpus
+    // and tests resolve it from the fixture home), else the pinned vocabulary's source ids —
+    // the same registry homepage `sources.toml` carries at the content pin.
+    let registry = match sources_toml {
+        Some(text) => SourceRegistry::from_toml(text).ok(),
+        None => Some(SourceRegistry::from_ids(vocabulary.sources.iter().cloned())),
+    };
     let registry_ids: Option<Vec<String>> = registry
         .as_ref()
         .map(|registry| registry.ids.iter().cloned().collect());
@@ -441,7 +482,7 @@ fn dossier_rule(code: &str) -> &'static str {
         "source_unresolved" => rules::SOURCES_UNKNOWN,
         "citation_not_in_claims" => rules::SOURCES_CITED_NOT_DECLARED,
         "declared_not_cited" => rules::SOURCES_DECLARED_NOT_CITED,
-        _ => RESEARCH_DOSSIER,
+        _ => rules::RESEARCH_DOSSIER,
     }
 }
 

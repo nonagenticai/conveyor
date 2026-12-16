@@ -159,13 +159,19 @@ pub struct ContractArticleIn {
     #[serde(default)]
     pub og_card_document_id: Option<Uuid>,
     /// The dossier the article's manifest names, when its bytes are supplied. Canonicalised
-    /// through the merged dossier rows before the pure checker sees it.
+    /// through the merged dossier rows before the pure checker sees it. The ledger runs only
+    /// when the manifest names a valid `research:` path, `dossier_present` is `true` and this is
+    /// `Some`; absent with bytes supplied emits `research.missing` alone, and present without
+    /// bytes emits `research.dossier` (never a silent pass).
     #[serde(default)]
     pub dossier_toml: Option<String>,
-    /// Whether the dossier the manifest names exists on disk.
+    /// Whether the dossier the manifest names exists on disk. See [`Self::dossier_toml`] for the
+    /// closed three-way semantics: absent → `research.missing` and no ledger; present without
+    /// bytes → `research.dossier`; present with bytes → the ledger.
     #[serde(default)]
     pub dossier_present: bool,
-    /// The `docs/blog/sources.toml` registry, for the dossier ledger's source resolution.
+    /// The `docs/blog/sources.toml` registry, for the dossier ledger's source resolution. When
+    /// `None`, the ledger falls back to the pinned vocabulary's source registry.
     #[serde(default)]
     pub sources_toml: Option<String>,
 }
