@@ -31,6 +31,7 @@ if shutil.which("shellcheck"):
 
 assert "ok: CONV.COD.5" in source, "coding_live_proof.py must print ok: CONV.COD.5 on success"
 for marker in (
+    "process_runs.start",
     "workspace_graph",
     "workspace_diagrams",
     "workspace_architecture",

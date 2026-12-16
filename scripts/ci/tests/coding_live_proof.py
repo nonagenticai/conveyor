@@ -35,6 +35,7 @@ Environment:
   EVIDENCE_FILE      default docs/evidence/coding-live-proof.json
   PROJECT_KEY        project to run the proof on (default CODING-DRILL)
   CARD_TYPE          card type code for the run (default rewrite_slice)
+  PROCESS_KEY        published process to start the proof run with (default <CARD_TYPE>.DOING)
   TARGET_REPO/SOURCE_A/SOURCE_B  fixture repositories (conveyor-coding sandbox)
 """
 
@@ -316,7 +317,11 @@ class Proof:
         }
 
         # 3. Card + run (cancelled promptly so no model call is spent; the broker only needs the
-        # run's capability-agent binding).
+        # run's capability-agent binding). The run starts through the published process for the
+        # card type: the live card types carry no capability_id of their own, so `runs.create`
+        # resolves no executor, while the process names both the capability and its process
+        # agent — the same path the board's Start run uses, which records the agent whose
+        # enabled role grant is the coding binding.
         board = self.ok("boards.get", {"id": boards[0]["id"]})
         lists = [entry["list"] for entry in board.get("lists", [])]
         intake = next((lst for lst in lists if lst.get("kind") == "intake"), None) or lists[0]
@@ -331,11 +336,20 @@ class Proof:
             },
         )
         card_id = card["id"]
-        run = self.ok("runs.create", {"card_id": card_id})
+        process_key = args.process_key or f"{args.card_type}.DOING"
+        run = self.ok(
+            "process_runs.start", {"card_id": card_id, "process_key": process_key}
+        )
         self.run_id = run["id"]
         self.evidence["run_id"] = self.run_id
         self.evidence["card_id"] = card_id
-        self.record("run_create", "runs.create", {"card_id": card_id}, run)
+        self.evidence["process_key"] = process_key
+        self.record(
+            "run_create",
+            "process_runs.start",
+            {"card_id": card_id, "process_key": process_key},
+            run,
+        )
         try:
             self.ok("runs.cancel", {"id": self.run_id, "reason": "LIVE.2 proof run; card only"})
         except RuntimeError as error:
@@ -1145,6 +1159,7 @@ def main() -> int:
     )
     parser.add_argument("--project-key", default=os.environ.get("PROJECT_KEY", "CODING-DRILL"))
     parser.add_argument("--card-type", default=os.environ.get("CARD_TYPE", "rewrite_slice"))
+    parser.add_argument("--process-key", default=os.environ.get("PROCESS_KEY") or None)
     parser.add_argument(
         "--target-repo",
         default=os.environ.get("TARGET_REPO", "conveyor-coding/py2rs-fixture-svc-rs"),
