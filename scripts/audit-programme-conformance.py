@@ -3641,7 +3641,11 @@ def self_test() -> None:
     expect(zeroed_wsjf, "wsjf_inputs_missing", "P1")
 
     def seed_drift(data: Dataset) -> None:
+        # T1's manifest pins the held-open target status `active`; the rule suppresses a seed
+        # mismatch only while the live row equals that pin. Move the live row off the pin and
+        # let the seed say closed: the drift must be reported.
         data.seed_by_key["T1"]["status"] = "closed"
+        data.by_key["T1"]["status"] = "draft"
 
     expect(seed_drift, "seed_live_drift")
 
