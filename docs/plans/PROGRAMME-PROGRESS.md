@@ -563,4 +563,3 @@ plan; the profile documents are [`benefits/B8.md`](benefits/B8.md),
 (the merqi increment), [`03-DELIVERY.md`](03-DELIVERY.md) (delivery contract), and the source
 bundle files `docs/design/data/{programme,msp,artefacts,register,work,architecture,actions}.json`
 with `docs/design/docs/outputs.js`.
-
