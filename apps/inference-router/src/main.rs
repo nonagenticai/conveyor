@@ -5,6 +5,7 @@
 //! must be runnable in a bare workspace (and in CI) with no environment at all.
 
 use std::process::ExitCode;
+use std::sync::Arc;
 
 use clap::{Parser, Subcommand};
 use conveyor_inference_router::SERVICE_NAME;
@@ -15,6 +16,9 @@ use conveyor_inference_router::db;
 use conveyor_inference_router::router::{self, ROUTES};
 use conveyor_inference_router::routing::RouterService;
 use conveyor_inference_router::state::{AppDeps, AppState};
+use conveyor_inference_router::write_queue::{
+    DEFAULT_WRITE_QUEUE_CAPACITY, SHUTDOWN_DRAIN_TIMEOUT, TelemetryWriter,
+};
 
 #[derive(Debug, Parser)]
 #[command(
@@ -194,6 +198,14 @@ async fn serve_inner() -> Result<(), Box<dyn std::error::Error>> {
             std::sync::Arc::new(conveyor_inference_router::metering::NoopCostSink)
         }
     };
+    // The non-streaming telemetry writer starts only after the pool and the cost sink exist: it
+    // owns cloned handles to both and never touches AppState. Its bounded queue keeps a slow
+    // database or Redis off the request path.
+    let writer = Arc::new(TelemetryWriter::spawn(
+        Some(pool.clone()),
+        Arc::clone(&cost),
+        DEFAULT_WRITE_QUEUE_CAPACITY,
+    ));
     // The scrape listener is a dedicated port: the API listener's document is the captured
     // contract, so `/metrics` must never appear there. A bind failure fails the boot.
     if config.metrics_port != 0 {
@@ -220,6 +232,7 @@ async fn serve_inner() -> Result<(), Box<dyn std::error::Error>> {
         laya: std::sync::Arc::new(conveyor_inference_router::laya::LayaClient::from_config(
             &config,
         )),
+        writer: Some(Arc::clone(&writer)),
     };
     let state = AppState::with_deps(config, router_service, deps);
     let listener = tokio::net::TcpListener::bind(state.config().bind).await?;
@@ -228,8 +241,45 @@ async fn serve_inner() -> Result<(), Box<dyn std::error::Error>> {
         listener,
         router::router(state).into_make_service_with_connect_info::<std::net::SocketAddr>(),
     )
+    .with_graceful_shutdown(shutdown_signal())
     .await?;
+    // Drain queued telemetry for a bounded window, then account for whatever could not be written.
+    let report = writer.shutdown(SHUTDOWN_DRAIN_TIMEOUT).await;
+    tracing::info!(
+        drained = report.drained,
+        dropped = report.dropped,
+        "telemetry writer shutdown complete"
+    );
     Ok(())
+}
+
+/// Resolve when the process receives Ctrl-C or SIGTERM, so `axum::serve` stops accepting requests
+/// and the writer can drain its queued telemetry before the binary exits.
+async fn shutdown_signal() {
+    let ctrl_c = async {
+        if let Err(error) = tokio::signal::ctrl_c().await {
+            tracing::warn!(%error, "failed to install Ctrl-C handler");
+            std::future::pending::<()>().await;
+        }
+    };
+    #[cfg(unix)]
+    let terminate = async {
+        match tokio::signal::unix::signal(tokio::signal::unix::SignalKind::terminate()) {
+            Ok(mut signal) => {
+                signal.recv().await;
+            }
+            Err(error) => {
+                tracing::warn!(%error, "failed to install SIGTERM handler");
+                std::future::pending::<()>().await;
+            }
+        }
+    };
+    #[cfg(not(unix))]
+    let terminate = std::future::pending::<()>();
+    tokio::select! {
+        _ = ctrl_c => {}
+        _ = terminate => {}
+    }
 }
 
 fn migrate(baseline: bool) -> ExitCode {
