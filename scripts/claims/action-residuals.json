@@ -592,9 +592,9 @@
       "review_at": "2027-01-12"
     },
     "produce.film_plan": {
-      "class": "unclassified",
-      "reason": "no probe recorded",
-      "owner": "operations",
+      "class": "intake",
+      "reason": "not served by the deployed manifest yet: the action is new on this branch (#2738); its tests in crates/actions/tests/film_plan.rs prove the behaviour, and the live receipt is recorded once a deployed build serves it",
+      "owner": "release-manager",
       "review_at": "2027-01-12"
     },
     "produce.qc": {

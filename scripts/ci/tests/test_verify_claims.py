@@ -1042,9 +1042,14 @@ class WriteProofs(unittest.TestCase):
             # (strategy.set_create, strategy.claim_add, strategy.brand_identity_set):
             # `business_capabilities.create|update` are retired with the table
             # (`capabilities.create|update` replace them) and `site.publish` is one write
-            # claim bound to crates/actions/tests/site_actions.rs. Merged: 456 writes,
-            # 41 destructive, 15 spend.
-            {"write": 465, "destructive": 41, "spend": 18},
+            # claim bound to crates/actions/tests/site_actions.rs. Re-measured 2026-12-16
+            # after merging #2596's residual re-sweep and the #2711 demo-film actions
+            # (analyse.design_tokens, analyse.environment, media.capture_static_insert,
+            # media.prepare_image, media.render_static_insert, media.verify_selectors,
+            # produce.demo_film, produce.film_storyboard, produce.film_timeline,
+            # produce.package, produce.scene_plan, produce.vo_pack): 522 writes,
+            # 44 destructive, 25 spend.
+            {"write": 522, "destructive": 44, "spend": 25},
             "the measured write set changed without a re-measure",
         )
         # Two real bindings, so the fixture proves the measured set is covered by executions.
@@ -1137,13 +1142,14 @@ class WriteProofs(unittest.TestCase):
 
         # The checked-in map is reproducible from the test tree, and every binding re-resolves.
         # Merged 2026-12-16: main's narration/audiobook, site and #2574 blog actions plus
-        # #2377's retired business_capabilities rows and #2779's strategy actions; 476
-        # bindings and 34 residuals reproduce from the merged tree.
+        # #2377's retired business_capabilities rows, #2779's strategy actions, #2596's
+        # residual re-sweep and the #2711 demo-film actions; 488 bindings and 97 residuals
+        # reproduce from the merged tree.
         generated = run(
             sys.executable, "-I", "scripts/claims/generate-write-bindings.py", "--check"
         )
         self.assertEqual(generated.returncode, 0, generated.stdout + generated.stderr)
-        self.assertIn("488 bindings and 34 residuals reproduce", generated.stdout)
+        self.assertIn("488 bindings and 97 residuals reproduce", generated.stdout)
 
     # @verify=WRITE.3
     def test_a_passed_run_records_revision_test_and_run_id(self) -> None:
