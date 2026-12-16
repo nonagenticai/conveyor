@@ -73,4 +73,3 @@ Verified on a fresh live read-only snapshot (`git_sha` `4c00efab90...`, `generat
 2026-12-16T17:09:45Z): `S06-review` now passes; refreshed receipt
 `docs/evidence/rework/S06.json` shows `17 checks, 3 failures`.
 Remaining failures: S06-artefact-standard (std-safe-epic-s06:S06) and S06-rework (std-safe-epic-s06:S06).
-

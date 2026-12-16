@@ -64,4 +64,3 @@ Verified on a fresh live read-only snapshot (`git_sha` `4c00efab90...`, `generat
 2026-12-16T17:09:45Z): `S03-review` now passes; refreshed receipt
 `docs/evidence/rework/S03.json` shows `19 checks, 3 failures`.
 Remaining failures: S03-artefact-standard (std-safe-epic-s03:S03 and five TOGAF architecture-artifact-instance packages) and S03-rework (std-safe-epic-s03:S03, seed_live_drift:S03).
-

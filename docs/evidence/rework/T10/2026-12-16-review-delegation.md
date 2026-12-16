@@ -30,4 +30,3 @@ live contract. All four governed steps through `scripts/programme-record.py` exi
 
 The note above recorded the gap as measured before the repair; the contract has since been
 re-issued and the gap is closed on the live record.
-

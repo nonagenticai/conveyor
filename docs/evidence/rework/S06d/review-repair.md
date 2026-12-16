@@ -74,4 +74,3 @@ Remaining failures on the fresh snapshot:
 These are shared open standards packages (`std-*`, `seed_live_drift`) present on the live
 record and outside this repair; no register, claim, shared script or other project's file was
 touched. The verification output is `reissue-verify-fresh-snapshot.txt`.
-
