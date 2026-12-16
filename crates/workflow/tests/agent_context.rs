@@ -357,7 +357,7 @@ fn a_prompt_under_budget_is_unchanged() {
     let first = call("call-1");
     let plan = complete_calls(
         &mut agent,
-        &[first.clone()],
+        std::slice::from_ref(&first),
         &["short result".to_owned()],
         None,
     );
@@ -531,7 +531,7 @@ fn every_model_call_is_within_a_small_budget() {
 
     for n in 1..=4u32 {
         let c = call(&format!("call-{n}"));
-        let plan = complete_calls(&mut agent, &[c], &[result.clone()], None);
+        let plan = complete_calls(&mut agent, &[c], std::slice::from_ref(&result), None);
         let (_, messages, sent_tools) = expect_model(plan);
         assert!(
             prompt_chars(&messages, &sent_tools) <= budget,
@@ -602,7 +602,7 @@ fn an_oversized_tool_result_is_truncated_with_a_marker() {
     let plan = complete_calls(
         &mut agent,
         &[call("call-1")],
-        &[original.clone()],
+        std::slice::from_ref(&original),
         Some(invocation_id),
     );
     let (_, sent, _) = expect_model(plan);
@@ -711,7 +711,12 @@ fn a_tool_result_within_the_cap_is_untouched() {
     expect_model(plan);
 
     let content = "x".repeat(64);
-    let plan = complete_calls(&mut agent, &[call("call-1")], &[content.clone()], None);
+    let plan = complete_calls(
+        &mut agent,
+        &[call("call-1")],
+        std::slice::from_ref(&content),
+        None,
+    );
     let (_, sent, _) = expect_model(plan);
     assert_eq!(
         sent.last().and_then(|message| message.content.as_deref()),
@@ -838,7 +843,7 @@ fn newest_oversized_exchange_is_shrunk_and_kept() {
     expect_model(plan);
 
     let result = "r".repeat(result_len);
-    let plan = complete_calls(&mut agent, &[c.clone()], &[result], None);
+    let plan = complete_calls(&mut agent, std::slice::from_ref(&c), &[result], None);
     let (_, sent, sent_tools) = expect_model(plan);
     assert!(prompt_chars(&sent, &sent_tools) <= budget);
     assert_eq!(&sent[..prefix.len()], prefix.as_slice());
