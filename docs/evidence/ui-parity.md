@@ -13,7 +13,7 @@ Verdicts — absent: 2, backend-absent: 1, live: 38, pack-only: 1, partial: 2.
 | game-feature | `game-link` | `live` | — | apps/web/src/app.rs:384 |  |
 | game-feature | `queues` | `live` | — | apps/web/src/status.rs:304 |  |
 | studio-page | `scope` | `absent` | #2672 | apps/web/src/app.rs (no route) | no console route for the mock page (planned on /scope) |
-| studio-page | `constraints` | `pack-only` | — | docs/design/v2.js:5705 | the mock's own banner: a design-pack study, not a console destination |
+| studio-page | `constraints` | `pack-only` | — | docs/design/v2.js:5724 | the mock's own banner: a design-pack study, not a console destination |
 | studio-page | `adm` | `live` | — | apps/web/src/screens/architecture.rs:211<br>apps/web/e2e/adm.spec.ts<br>18 action literal(s) in apps/web/src/screens/architecture.rs |  |
 | studio-page | `agents` | `live` | — | apps/web/src/screens/agents.rs:86<br>apps/web/e2e/agents.spec.ts<br>2 action literal(s) in apps/web/src/screens/agents.rs |  |
 | studio-page | `architecture` | `live` | — | apps/web/src/screens/system_architecture.rs:61<br>apps/web/e2e/shell.spec.ts<br>5 action literal(s) in apps/web/src/screens/system_architecture.rs |  |

@@ -1,0 +1,235 @@
+{
+  "contradicted": {
+    "svc-31.2": {
+      "command": "python3 proof/audit/witnesses/proof_bridge.py svc-31.2",
+      "observed": "lead.capture accepts the lead (201) and writes the lead card and lead_capture row; no consent/owner field or 422 refusal",
+      "required": "a lead with no consent record or accountable owner is refused 422 and no campaign or lead row is written"
+    }
+  },
+  "extraction_wall": {
+    "svc-01.1": {
+      "blocker": "Postgres transaction + outbox insert (async sqlx)",
+      "next_leaf": "none substantial (key/name trim is trivial String handling)"
+    },
+    "svc-01.2": {
+      "blocker": "Postgres unique index + async sqlx transaction",
+      "next_leaf": "none: uniqueness is intentionally the DB constraint"
+    },
+    "svc-01.3": {
+      "blocker": "Postgres transaction + If-Match precondition (async sqlx)",
+      "next_leaf": "none: precondition status mapping lives at the HTTP/action boundary"
+    },
+    "svc-01.4": {
+      "blocker": "Postgres/RLS scoped queries + async handler",
+      "next_leaf": "in_flight_set_tx status default/parse over the tenant JSON setting (crates/store/src/spine.rs:1320)"
+    },
+    "svc-01.5": {
+      "blocker": "Postgres RLS/scoped transaction + SQL tenant predicate",
+      "next_leaf": "none: tenancy guard is the DB predicate"
+    },
+    "svc-06.1": {
+      "blocker": "Postgres/sqlx async transaction + event outbox",
+      "next_leaf": "artifact-kind completeness predicate ensure_artifact_complete_tx (crates/store/src/architecture.rs:1482)"
+    },
+    "svc-06.2": {
+      "blocker": "sqlx async queries over profile/catalogue/artifacts",
+      "next_leaf": "mandatory_sets_tx resolution/merge over JSON requirements (crates/store/src/architecture.rs:2972)"
+    },
+    "svc-06.4": {
+      "blocker": "Postgres transaction + FOR UPDATE row lock (async sqlx)",
+      "next_leaf": "none: supersede is a persistence mutation"
+    },
+    "svc-08.1": {
+      "blocker": "sqlx transaction inserts/asset/approval rows, async",
+      "next_leaf": "none substantial; the missing sponsor-seat input is a doc-vs-input gap noted in the summary"
+    },
+    "svc-08.2": {
+      "blocker": "Postgres policy/approval reads + async transaction",
+      "next_leaf": "separation predicate requested_by == Some(approver_id) && !sole_holder_waiver (crates/store/src/approval.rs:1155)"
+    },
+    "svc-08.3": {
+      "blocker": "sqlx async guard reading baseline/register/approval",
+      "next_leaf": "guard decision rule over change kind/approved/baseline_ref (crates/actions/src/spine/mod.rs:2113-2147)"
+    },
+    "svc-08.4": {
+      "blocker": "Postgres published-document read + async transaction",
+      "next_leaf": "closure_review_open_items / closure_review_items_are_none (crates/actions/src/programme.rs:293,320; String/Vec parsing blocker)"
+    },
+    "svc-10.1": {
+      "blocker": "sqlx transaction insert + outbox event async",
+      "next_leaf": "none substantial; owner/assignee is absent from CardCreateIn (summary)"
+    },
+    "svc-10.3": {
+      "blocker": "DB/HTTP/async action + Gherkin parser/String/Vec",
+      "next_leaf": "validate/parse_feature/verify_id (crates/domain/src/work_package_spec.rs:159,181,471)"
+    },
+    "svc-10.4": {
+      "blocker": "Postgres transaction + board decision kernel + gate reads (async sqlx)",
+      "next_leaf": "conveyor_proof_core::board::decide_move (crates/proof-core/src/board.rs)"
+    },
+    "svc-14.1": {
+      "blocker": "Postgres/sqlx transaction and async handler",
+      "next_leaf": "decision-rule outcome arithmetic over (approve, reject, chair, rule) (crates/store/src/meetings.rs:2510-2586)"
+    },
+    "svc-14.2": {
+      "blocker": "sqlx async transaction",
+      "next_leaf": "participation-sufficiency arithmetic and required_departments/required_seats helpers (crates/store/src/meetings.rs:2358-2392,2796,2848)"
+    },
+    "svc-14.3": {
+      "blocker": "sqlx async transaction + approval/gate reads",
+      "next_leaf": "stricter-policy comparison and evidence_count (crates/store/src/meetings.rs:2592-2615,306)"
+    },
+    "svc-14.4": {
+      "blocker": "sqlx async transaction + HTTP/MCP surface plumbing",
+      "next_leaf": "via construction and outcome arithmetic (crates/store/src/meetings.rs:2484-2586)"
+    },
+    "svc-16.1": {
+      "blocker": "async Postgres transaction + recursive CTE",
+      "next_leaf": "ScopeColumns::parse (crates/actions/src/positions.rs:740) or validate_chain (:786)"
+    },
+    "svc-16.2": {
+      "blocker": "async DB walk over recursive chain_of_command view",
+      "next_leaf": "class-holding predicate position_holds_class_tx (crates/store/src/positions.rs:917-940)"
+    },
+    "svc-16.3": {
+      "blocker": "async Postgres now() comparison + transaction wrapper",
+      "next_leaf": "delegation liveness window predicate live_delegation_tx (crates/store/src/positions.rs:750-761)"
+    },
+    "svc-16.4": {
+      "blocker": "async DB recursive view + SQL walk",
+      "next_leaf": "class-holding predicate position_holds_class_tx (crates/store/src/positions.rs:917-940)"
+    },
+    "svc-20.1": {
+      "blocker": "async SQL aggregation in flow_tx",
+      "next_leaf": "read-time rate ratio arithmetic in the handler (crates/actions/src/metrics/mod.rs:799)"
+    },
+    "svc-20.2": {
+      "blocker": "Postgres transaction + ledger measurement query (async sqlx)",
+      "next_leaf": "measurement classification match over metric names (crates/actions/src/metrics/mod.rs:168-177)"
+    },
+    "svc-20.3": {
+      "blocker": "input validation + async DB card creation/ledger write",
+      "next_leaf": "conveyor_domain::metrics::reconcile (crates/domain/src/metrics.rs:190) and ReconciliationState::as_str (:178-188)"
+    },
+    "svc-20.4": {
+      "blocker": "async SQL aggregation + Postgres RLS/scoped transaction",
+      "next_leaf": "none: tenant scoping is a SQL predicate"
+    },
+    "svc-25.1": {
+      "blocker": "async Postgres resolve/ledger/outbox + HTTP destination dispatch",
+      "next_leaf": "validate_input schema decision (crates/actions/src/spec.rs:1467)"
+    },
+    "svc-25.2": {
+      "blocker": "HTTP broker dispatch + Postgres ledger/outbox (async)",
+      "next_leaf": "validate_input schema decision (crates/actions/src/spec.rs)"
+    },
+    "svc-25.3": {
+      "blocker": "async DB approval/policy read + transaction",
+      "next_leaf": "Effect::rank (crates/actions/src/spec.rs:113) and the approval-match predicate"
+    },
+    "svc-25.4": {
+      "blocker": "async Postgres tool resolution + HTTP dispatch",
+      "next_leaf": "credential candidate precedence loop (crates/actions/src/invoke.rs:2882-2958)"
+    },
+    "svc-29.1": {
+      "blocker": "Postgres transaction + development step store (async sqlx)",
+      "next_leaf": "none: step/gate persistence is transactional"
+    },
+    "svc-29.2": {
+      "blocker": "Postgres transaction + gate store (async sqlx)",
+      "next_leaf": "none: gate creation is persistence"
+    },
+    "svc-29.3": {
+      "blocker": "Kubernetes HTTP restore (ops.rollback) + Postgres step store (async)",
+      "next_leaf": "rollback_target/level decision (crates/actions/src/ops/writes.rs)"
+    },
+    "svc-29.4": {
+      "blocker": "Postgres transaction + charter insert (async sqlx)",
+      "next_leaf": "none: claim check is string parsing plus DB uniqueness"
+    },
+    "svc-41.1": {
+      "blocker": "Postgres transaction + async reqwest HTTP to strata + String/Vec/serde_json::Value",
+      "next_leaf": "input validation + top_k clamp (crates/actions/src/knowledge/query.rs:74-92); required-vs-optional degradation decision (retrieval.rs:142-149,179-213)"
+    },
+    "svc-41.2": {
+      "blocker": "Postgres capability resolution + async handler transaction",
+      "next_leaf": "target resolution over manifest/audience rows (crates/actions/src/knowledge/retrieval.rs)"
+    },
+    "svc-41.3": {
+      "blocker": "reqwest HTTP to strata + Postgres binding resolution (async)",
+      "next_leaf": "required-vs-optional degradation decision (crates/actions/src/knowledge/retrieval.rs:142-215)"
+    },
+    "svc-41.4": {
+      "blocker": "Postgres RLS/scoped transactions + HTTP strata tenant header",
+      "next_leaf": "none: tenant predicate lives in SQL/RLS; pack ownership refusal is external strata"
+    },
+    "svc-43.1": {
+      "blocker": "Postgres run/job rows + async handler + axum/rmcp transport",
+      "next_leaf": "start_result (crates/actions/src/mcp/tasks.rs:81-95) and output_run_id (:63-68)"
+    },
+    "svc-43.2": {
+      "blocker": "Postgres approval/run reads + approvals.decide invocation + async rmcp transport",
+      "next_leaf": "response_decision/response_reason/delegation_ref (crates/actions/src/mcp/tasks.rs:322-346,371-374)"
+    },
+    "svc-43.3": {
+      "blocker": "auth session/role policy resolution + async invoke/DB transaction",
+      "next_leaf": "permits_with (spec.rs:1065-1069) + Scope::granted_to (586-687) + precheck authority match (invoke.rs:1387-1395)"
+    },
+    "svc-43.4": {
+      "blocker": "axum middleware + async auth/DB identity lookup + HTTP licence introspection + JWKS fetch/JWT verification",
+      "next_leaf": "AuthError::code (crates/auth/src/error.rs:57-74), is_asymmetric (jwks.rs:318), is_jwt_shaped (machine.rs:67)"
+    }
+  },
+  "schema": "conveyor.classification-evidence/v1",
+  "spec_mismatch": {},
+  "unimplemented": {
+    "svc-06.3": {
+      "command": "python3 scripts/proof/absence.py svc-06.3",
+      "detail": "Unimplemented: ContractRequestIn has no purpose, scope or review_date fields and request_contract_tx validates only kind/phase/supersedes, then inserts; there is no 422 metadata refusal. The named test never invokes architecture.contracts_request."
+    },
+    "svc-31.1": {
+      "command": "python3 scripts/proof/absence.py svc-31.1",
+      "detail": "Unimplemented: AS-31 target family campaign.* is absent; no campaign.* action exists to write the campaign row from a brief (lead.capture from #2377 U3 writes one typed lead card and lead_capture row only). crates/actions/tests/campaign_lead.rs does not exist."
+    },
+    "svc-31.3": {
+      "command": "python3 scripts/proof/absence.py svc-31.3",
+      "detail": "Unimplemented: AS-31 target family campaign.* is absent; no campaign.* action or tenant campaign-contract lookup/error exists. crates/actions/tests/campaign_lead.rs does not exist."
+    },
+    "svc-31.4": {
+      "command": "python3 scripts/proof/absence.py svc-31.4",
+      "detail": "Unimplemented: AS-31 target lead consent model and outbound-step refusal are absent; lead.capture has no consent field or outbound action, and crates/actions/tests/campaign_lead.rs does not exist."
+    },
+    "svc-33.1": {
+      "command": "python3 scripts/proof/absence.py svc-33.1",
+      "detail": "Unimplemented: AS-33 is marked ABSENT (target family sales.*); no sales.* advance action exists to move a qualified lead card or record the procedure step. The only partial test is m3_sales_procedure_run, which uses cards.create/runs.create and accepts 404 as success; the sales gate test is an #[ignore] placeholder; sales_lead_order.rs does not exist."
+    },
+    "svc-33.2": {
+      "command": "python3 scripts/proof/absence.py svc-33.2",
+      "detail": "Unimplemented: AS-33 is marked ABSENT (target family sales.*); no sales qualification refusal exists. The only partial test is m3_sales_procedure_run, which uses cards.create/runs.create and accepts 404 as success; the sales gate test is an #[ignore] placeholder; sales_lead_order.rs does not exist."
+    },
+    "svc-33.3": {
+      "command": "python3 scripts/proof/absence.py svc-33.3",
+      "detail": "Unimplemented: AS-33 is marked ABSENT (target family sales.*); no sales approval action carries the self-approval refusal. The only partial test is m3_sales_procedure_run, which uses cards.create/runs.create and accepts 404 as success; the sales gate test is an #[ignore] placeholder; sales_lead_order.rs does not exist."
+    },
+    "svc-33.4": {
+      "command": "python3 scripts/proof/absence.py svc-33.4",
+      "detail": "Unimplemented: AS-33 is marked ABSENT (target family sales.*); no sales procedure lookup or missing-procedure error exists. The only partial test is m3_sales_procedure_run, which uses cards.create/runs.create and accepts 404 as success; the sales gate test is an #[ignore] placeholder; sales_lead_order.rs does not exist."
+    },
+    "svc-40.1": {
+      "command": "python3 scripts/proof/absence.py svc-40.1",
+      "detail": "Unimplemented: publish.start/publish.status implement #70 design-pack repository publishing, not AS-40 page-spec publication; no page-spec input, review gate, publish version or served-revision output exists; publish.start enqueues a #70 design-pack repository publish returning job_id/state/already_running."
+    },
+    "svc-40.2": {
+      "command": "python3 scripts/proof/absence.py svc-40.2",
+      "detail": "Unimplemented: publish.start/publish.status implement #70 design-pack repository publishing, not AS-40 page-spec publication; no review-approval check or 409 refusal for an unreviewed page spec exists; publish.start's only refusals are 422 publish_not_configured."
+    },
+    "svc-40.3": {
+      "command": "python3 scripts/proof/absence.py svc-40.3",
+      "detail": "Unimplemented: publish.start/publish.status implement #70 design-pack repository publishing, not AS-40 page-spec publication; the named test a_harness_failure_is_reported_not_half_published does not exist and no shared harness publication is implemented (the design-pack worker failure path is for repository pack PRs)."
+    },
+    "svc-40.4": {
+      "command": "python3 scripts/proof/absence.py svc-40.4",
+      "detail": "Unimplemented: publish.start/publish.status implement #70 design-pack repository publishing, not AS-40 page-spec publication; no version store or prior-version retrieval exists; publish.status reads the latest job for the repository and publish.start dedupes one live job."
+    }
+  }
+}

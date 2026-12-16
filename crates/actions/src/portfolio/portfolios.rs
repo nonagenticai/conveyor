@@ -151,6 +151,15 @@ async fn portfolios_update(
 ) -> Result<HandlerOutput<PortfolioOut>, ActionError> {
     let action = ctx.action;
     let before = read_portfolio(&mut *tx, &ctx, input.id).await?;
+    // AS-01 svc-01.3: an update without its precondition is refused with 409 and the stored
+    // version is unchanged. A stale or malformed If-Match remains the CONTRACT §3 412.
+    if ctx.version.is_none() && ctx.if_match.is_none() {
+        return Err(ActionError::new(
+            409,
+            "precondition_refused",
+            format!("{action}: an update without a matching If-Match is refused"),
+        ));
+    }
     let expected = require_precondition_with(&ctx, action, portfolio_json(&before))?;
 
     let name = match input.name {

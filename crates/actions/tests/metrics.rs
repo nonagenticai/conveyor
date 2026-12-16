@@ -152,12 +152,13 @@ async fn programme_metrics(running: &support::Running, programme: Uuid) -> Value
 async fn a_level_moves_only_when_the_evidence_crosses_the_recorded_threshold() {
     let (pg, running, seeded) = fixture().await;
     threshold(&running, "C0", json!({"runs.total": 0})).await;
-    let c1 = threshold(&running, "C1", json!({"approvals.approval_rate": 0.8})).await;
-    assert_eq!(c1["version"], 1, "the first C1 version");
-
+    // AS-20 svc-20.2: a threshold change needs measured evidence, so the approvals the ladder
+    // is calibrated against exist before the C1 threshold is configured.
     for _ in 0..5 {
         approval(&pg, &seeded, "quality_gate", false, true).await;
     }
+    let c1 = threshold(&running, "C1", json!({"approvals.approval_rate": 0.8})).await;
+    assert_eq!(c1["version"], 1, "the first C1 version");
     let first = maturity(&running).await;
     assert_eq!(first["level"], "C1", "{first}");
     assert_eq!(first["threshold_version"], 1);
@@ -1637,4 +1638,52 @@ async fn flow_filters_by_team_and_tranche() {
     let by_programme = flow(&running, json!({"programme_id": programme_id})).await;
     assert_eq!(by_programme["throughput"], 2, "{by_programme}");
     assert_eq!(by_programme["wip"], 1, "{by_programme}");
+}
+
+/// @verify=PBF-20.2 — AS-20 svc-20.2: a threshold change without measured evidence is refused
+/// and the stored threshold is unchanged.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_threshold_update_without_measured_evidence_is_refused() {
+    let (pg, running, seeded) = fixture().await;
+    // A stored C1 threshold exists, but the tenant has no decided approvals or measured
+    // evidence in the window.
+    sqlx::query(
+        "INSERT INTO metric_threshold (tenant_id, level, version, metrics, note)
+         VALUES ($1, 'C1', 1, '{\"approvals.approval_rate\": 0.8}'::jsonb, 'baseline')",
+    )
+    .bind(seeded.tenant_id)
+    .execute(&pg.super_pool)
+    .await
+    .expect("seed the C1 threshold");
+
+    let (status, body) = running
+        .invoke(
+            "metrics.threshold_update",
+            TOKEN,
+            json!({"level": "C1", "metrics": {"approvals.approval_rate": 0.9}}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert!(
+        status >= 400,
+        "a threshold change without measured evidence is refused: {status} {body}"
+    );
+    assert_eq!(body["type"], "threshold_unmeasured", "{body}");
+
+    let stored: (i64, Value) = sqlx::query_as(
+        "SELECT version, metrics FROM metric_threshold
+          WHERE tenant_id = $1 AND level = 'C1'",
+    )
+    .bind(seeded.tenant_id)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("read the stored threshold");
+    assert_eq!(stored.0, 1, "no new threshold version was inserted");
+    assert_eq!(
+        stored.1,
+        json!({"approvals.approval_rate": 0.8}),
+        "the stored threshold is unchanged"
+    );
 }

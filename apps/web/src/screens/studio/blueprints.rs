@@ -34,15 +34,13 @@ struct PhaseOut {
     #[serde(default)]
     action: String,
     /// The phase's committed params. An empty object means the caller supplies its input; a
-    /// template reading `run.inputs.phases.<id>` also takes the caller's input (the document
-    /// names the fields without pinning their values); literal params run verbatim and refuse a
-    /// caller input.
+    /// non-empty one is what the phase runs, and the action refuses a caller input for it.
     #[serde(default)]
     params: Value,
 }
 
-/// Whether a phase's committed params read the caller's own phase input through
-/// `run.inputs.phases.<this phase id>`. Mirrors `params_templated` in `crates/produce/src/define.rs`.
+/// Whether a phase's committed params read the caller's own phase input
+/// (`run.inputs.phases.<this phase id>`), matching `conveyor_produce::define::params_templated`.
 fn params_templated(phase: &PhaseOut) -> bool {
     let own = format!("run.inputs.phases.{}", phase.id);
     fn has_own_input(value: &Value, own: &str) -> bool {
@@ -56,8 +54,9 @@ fn params_templated(phase: &PhaseOut) -> bool {
     has_own_input(&phase.params, &own)
 }
 
-/// Whether the caller must supply this phase's input: the committed params are empty, or they
-/// read the caller's own phase input as a template (`crates/produce/src/define.rs: params_templated`).
+/// Whether the caller must supply this phase's input: an empty committed params object, or a
+/// templated params object that reads `run.inputs.phases.<id>`. Literal committed params are
+/// refused a caller input by the action, so pre-filling one would make the form's default a 422.
 fn needs_input(phase: &PhaseOut) -> bool {
     matches!(&phase.params, Value::Object(map) if map.is_empty()) || params_templated(phase)
 }
@@ -89,9 +88,9 @@ fn catalogue_from(output: Value) -> Result<Catalogue, ApiError> {
         .map_err(|error| ApiError::Network(format!("produce.blueprints: {error}")))
 }
 
-/// The pre-filled input object: one `{}` per phase the caller must supply. A phase with literal
-/// committed params is left out — the action refuses a caller input for it, so pre-filling one
-/// would make the form's own default a guaranteed 422.
+/// The pre-filled input object: one `{}` per phase the caller must supply. A phase with committed
+/// params is left out — the action refuses a caller input for it, so pre-filling one would make
+/// the form's own default a guaranteed 422.
 fn example_inputs(blueprint: &BlueprintOut) -> String {
     let mut inputs = BTreeMap::new();
     for phase in &blueprint.phases {

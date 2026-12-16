@@ -1,0 +1,107 @@
+# AS-43 acceptance step bindings (#2675).
+
+[[step]]
+kind = "given"
+pattern = "an MCP caller holding the task scope in a tenant"
+[step.emit]
+kind = "precondition"
+name = "authorised_seat"
+[step.emit.args]
+role = "mcp_caller"
+scope = "task"
+tenancy = "tenant"
+
+[[step]]
+kind = "given"
+pattern = "a task request whose next step needs a human approval"
+[step.emit]
+kind = "precondition"
+name = "task_next_needs_approval"
+
+[[step]]
+kind = "given"
+pattern = "an MCP caller with no task scope"
+[step.emit]
+kind = "precondition"
+name = "mcp_caller_no_scope"
+
+[[step]]
+kind = "given"
+pattern = "a request with no valid session or expired token"
+[step.emit]
+kind = "precondition"
+name = "no_valid_session"
+
+[[step]]
+kind = "when"
+pattern = "projects.execute is invoked with a valid task request"
+[step.emit]
+kind = "when"
+action = "projects.execute"
+
+[[step]]
+kind = "when"
+pattern = "the run reaches that gate"
+[step.emit]
+kind = "when"
+action = "run.gate"
+
+[[step]]
+kind = "then"
+pattern = "one task/run is created on the same run path as a card-run"
+[step.emit]
+kind = "clause"
+name = "task_created"
+[step.emit.args]
+path = "card_run"
+
+[[step]]
+kind = "then"
+pattern = "its progress is reported as task updates"
+[step.emit]
+kind = "clause"
+name = "task_updates"
+
+[[step]]
+kind = "then"
+pattern = "the gate is returned as a task input request"
+[step.emit]
+kind = "clause"
+name = "gate_input_request"
+
+[[step]]
+kind = "then"
+pattern = "the decision is recorded as one approval row"
+[step.emit]
+kind = "clause"
+name = "approval_recorded"
+[step.emit.args]
+count = 1
+
+[[step]]
+kind = "then"
+pattern = "no run is created"
+[step.emit]
+kind = "clause"
+name = "row_count"
+[step.emit.args]
+entity = "run"
+count = 0
+
+[[step]]
+kind = "then"
+pattern = "the call fails before any task is created"
+[step.emit]
+kind = "clause"
+name = "failed_closed"
+[step.emit.args]
+before = "task"
+
+[[step]]
+kind = "then"
+pattern = "the error names the identity failure"
+[step.emit]
+kind = "clause"
+name = "error_names"
+[step.emit.args]
+subject = "identity"
