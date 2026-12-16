@@ -124,19 +124,19 @@
     {
       "check": "artefact_standard",
       "description": "every mandatory standard artefact this project owns is evidenced",
-      "detail": "1 mandatory artefact package(s) open: std-safe-epic-s05:S05",
+      "detail": "no open standard artefact package for this project",
       "id": "S05-artefact-standard",
       "kind": "snapshot",
-      "result": "fail",
+      "result": "pass",
       "severity": "P1"
     },
     {
       "check": "rework_resolution",
       "description": "no unresolved P0/P1 rework package remains for the project",
-      "detail": "1 unresolved P0/P1 package(s): std-safe-epic-s05:S05 (P1)",
+      "detail": "no unresolved P0/P1 package for this project",
       "id": "S05-rework",
       "kind": "snapshot",
-      "result": "fail",
+      "result": "pass",
       "severity": "P0"
     },
     {
@@ -155,30 +155,26 @@
     {
       "check": null,
       "description": "the declared gate is discharged by executable checks",
-      "detail": "the gate check 'S05-artefact-standard' did not pass; the gate check 'S05-rework' did not pass",
+      "detail": "gate discharged by executable checks: S05-project, S05-baseline, S05-charter, S05-contract, S05-review, S05-waivers, S05-pi-cadence, S05-pi-plan, S05-pi-objectives, S05-lessons, S05-wsjf, S05-demo-credits, S05-product, S05-artefact-standard, S05-rework, S05-board-gate",
       "id": "gate",
       "kind": "manifest",
-      "result": "fail",
+      "result": "pass",
       "severity": "P0"
     }
   ],
-  "failures": [
-    "S05-artefact-standard (P1): 1 mandatory artefact package(s) open: std-safe-epic-s05:S05",
-    "S05-rework (P0): 1 unresolved P0/P1 package(s): std-safe-epic-s05:S05 (P1)",
-    "gate (P0): the gate check 'S05-artefact-standard' did not pass; the gate check 'S05-rework' did not pass"
-  ],
+  "failures": [],
   "gate": "replay a board export, win a two-client race and survive the 1k-card load \u2014 zero deltas on 1,000 cards, one 200 and one 412 with the current representation, p95 \u2264 120 ms at 20 rps, the exact webhook shape, SSE within 200 ms, and no second store",
-  "generated_at": "2026-12-16T18:40:05.104749+00:00",
+  "generated_at": "2026-12-16T20:07:07.035343+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/S05.toml",
   "name": "Board \u2014 projects, boards, lists, cards, labels, comments, tasks, custom fields, webhooks, SSE",
   "project": "S05",
   "schema": "project-acceptance/v1",
   "snapshot": {
-    "generated_at": "2026-12-16T18:02:57.221761+00:00",
-    "git_sha": "886cc3ead606962bcd90807a97eca8f2a2bd9298",
+    "generated_at": "2026-12-16T19:42:30.894189+00:00",
+    "git_sha": "5bdd9cc49f975c5bc883581adc17b4b706ea2787",
     "path": "docs/design/data"
   },
-  "verdict": "red",
+  "verdict": "green",
   "warnings": []
 }

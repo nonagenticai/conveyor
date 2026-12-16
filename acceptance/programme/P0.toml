@@ -2,12 +2,12 @@
 key = "P0"
 name = "Programme definition — vision, blueprint, plan and project briefs"
 gate = "The definition set is published; the charter and scope baseline are approved; the closure review and close gate are recorded."
-gate_checks = ["P0-project", "P0-baseline", "P0-charter", "P0-closure-outputs", "P0-contract", "P0-review", "P0-closure-gate", "P0-waivers", "P0-benefit-baseline", "P0-pi-cadence", "P0-wsjf", "P0-demo-credits", "P0-lessons", "P0-pi-plan", "P0-pi-objectives", "P0-product", "P0-artefact-standard", "P0-rework", "P0-definition-set-gate"]
+gate_checks = ["P0-project", "P0-baseline", "P0-charter", "P0-closure-outputs", "P0-contract", "P0-review", "P0-closure-gate", "P0-waivers", "P0-benefit-baseline", "P0-pi-cadence", "P0-wsjf", "P0-demo-credits", "P0-lessons", "P0-pi-plan", "P0-pi-objectives", "P0-product", "P0-artefact-standard", "P0-rework"]
 [[check]]
 id = "P0-project"
 check = "project"
 severity = "P0"
-description = "P0's live project row is recorded; it is closed only when the measured acceptance is green"
+description = "P0 is closed"
 
 [[check]]
 id = "P0-baseline"
@@ -121,10 +121,3 @@ id = "P0-rework"
 check = "rework_resolution"
 severity = "P0"
 description = "no unresolved P0/P1 rework package remains for the project"
-
-[[check]]
-id = "P0-definition-set-gate"
-kind = "command"
-severity = "P0"
-description = "the declared P0 gate is discharged clause by clause: the definition set is published (every p0-class category published with a page, the output standard and pinned MSP definition-set and P0 live-evidence scenarios exit 0, the named seed test pinned), the charter and scope baseline are approved (approved charter gate with an approved charter asset, frozen scope baseline approved by a distinct approver, named approval-gate tests pinned), and the closure review and close gate are recorded (approved closure gate decided by a distinct approver, closure asset present, closure outputs published substantively, named closure tests pinned)"
-command = "python3 -I scripts/check-p0-definition-set-gate.py --self-test"

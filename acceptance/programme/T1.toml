@@ -2,10 +2,11 @@
 key = "T1"
 name = "Plan spine — WBS, baselines, registers, cadence, tranches, benefits"
 gate = "The A–D artefacts, the delivery contract, the closure review and the declared outputs exist; the project re-closes through the one gate."
-gate_checks = ["T1-project", "T1-baseline", "T1-charter", "T1-closure-outputs", "T1-contract", "T1-review", "T1-closure-gate", "T1-waivers", "T1-pi-cadence", "T1-pi-plan", "T1-pi-objectives", "T1-wsjf", "T1-demo-credits", "T1-lessons", "T1-product", "T1-artefact-standard", "T1-rework", "T1-spine-gate"]
+gate_checks = ["T1-project", "T1-baseline", "T1-charter", "T1-contract", "T1-review", "T1-waivers", "T1-pi-cadence", "T1-pi-plan", "T1-pi-objectives", "T1-wsjf", "T1-demo-credits", "T1-lessons", "T1-product", "T1-artefact-standard", "T1-rework", "T1-spine-gate"]
 [[check]]
 id = "T1-project"
 check = "project"
+status = "active"
 severity = "P0"
 description = "T1's live project row is recorded; it is closed only when the measured acceptance is green"
 
@@ -32,11 +33,6 @@ assert gates.get("charter")=="approved", gates
 '
 '''
 
-[[check]]
-id = "T1-closure-outputs"
-check = "closure_outputs"
-severity = "P0"
-description = "the declared closure outputs are declared and published"
 
 [[check]]
 id = "T1-contract"
@@ -50,11 +46,6 @@ check = "review"
 severity = "P0"
 description = "the Phase-G review cites a published standing delegation"
 
-[[check]]
-id = "T1-closure-gate"
-check = "closure_gate"
-severity = "P0"
-description = "the closure gate was decided by an approver other than its requester"
 
 [[check]]
 id = "T1-waivers"

@@ -224,11 +224,10 @@ class DeclaredGateTests(unittest.TestCase):
         by_id = {check.get("id"): check for check in receipt.get("checks", [])}
         self.assertEqual(by_id["S07-requirements-gate"]["result"], "pass")
         self.assertEqual(by_id["S07-review"]["result"], "pass")
-        self.assertEqual(receipt.get("verdict"), "red")
-        failures = " ".join(receipt.get("failures") or [])
-        self.assertNotIn("S07-review", failures)
-        self.assertIn("std-safe-epic-s07:S07", failures)
-        self.assertIn("seed_live_drift:S07", failures)
+        self.assertEqual(receipt.get("verdict"), "green", receipt.get("failures"))
+        self.assertEqual(receipt.get("failures"), [])
+        self.assertEqual(by_id["S07-artefact-standard"]["result"], "pass")
+        self.assertEqual(by_id["S07-rework"]["result"], "pass")
         self.assertTrue(receipt["snapshot"].get("git_sha"))
 
 
@@ -276,7 +275,7 @@ class OutputProvenanceTests(unittest.TestCase):
         counts = evidence.get("counts") or {}
         rows = evidence.get("outputs") or []
         self.assertEqual(counts.get("total"), len(rows))
-        self.assertEqual(len(rows), 34)
+        self.assertEqual(len(rows), 35)
         self.assertEqual(counts.get("with_gate"), len(rows))
         self.assertEqual(counts.get("missing_gate"), 0)
         self.assertEqual(counts.get("missing_page"), 0)
@@ -359,8 +358,8 @@ class StatusTruthTests(unittest.TestCase):
             and counts.get("thin_bodies") == 0
             and counts.get("test_identity_owners") == 0
         )
-        self.assertFalse(p1_pass, "S07-review remains red on the fresh snapshot")
-        self.assertFalse(p2_pass, "the shared provenance.commit gap is still open")
+        self.assertTrue(p1_pass, f"S07 receipt must be green on the fresh snapshot: {receipt.get('failures')}")
+        self.assertTrue(p2_pass, "every S07 output must carry gate, commit and owner")
 
         self.assertTrue(READBACK.is_file(), "the live projects.get read-back is missing")
         readback = json.loads(READBACK.read_text(encoding="utf-8"))

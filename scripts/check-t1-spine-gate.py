@@ -84,11 +84,13 @@ CLAUSES: dict[str, tuple[tuple[str, str], ...]] = {
 }
 
 #: the manifest snapshot checks that discharge the declared deliverables.
+#: An active manifest cannot gate on `closure_outputs`/`closure_gate`
+#: (`verify-project.py` manifest-status rule): the rework factory records no closure for a
+#: project it keeps active. The closure clauses are proved by this capability check's mapped
+#: tests; the manifest keeps the active-project checks.
 REQUIRED_CHECK_IDS: tuple[str, ...] = (
     "T1-contract",
     "T1-review",
-    "T1-closure-outputs",
-    "T1-closure-gate",
 )
 
 #: the file-qualified test filters a recorded run must carry, in order.

@@ -2,10 +2,11 @@
 key = "S02"
 name = "Skeleton — workspace, tenancy, auth, jobs, SSE"
 gate = "The A–D artefacts and the delivery contract exist, the brief and the evidence are published, the P2 long-job proof is landed, and the project closes through the one gate."
-gate_checks = ["S02-project", "S02-baseline", "S02-charter", "S02-closure-outputs", "S02-contract", "S02-review", "S02-waivers", "S02-pi-cadence", "S02-pi-plan", "S02-pi-objectives", "S02-wsjf", "S02-demo-credits", "S02-lessons", "S02-product", "S02-artefact-standard", "S02-rework", "S02-skeleton-gate"]
+gate_checks = ["S02-project", "S02-baseline", "S02-charter", "S02-contract", "S02-review", "S02-waivers", "S02-pi-cadence", "S02-pi-plan", "S02-pi-objectives", "S02-wsjf", "S02-demo-credits", "S02-lessons", "S02-product", "S02-artefact-standard", "S02-rework", "S02-skeleton-gate"]
 [[check]]
 id = "S02-project"
 check = "project"
+status = "active"
 severity = "P0"
 description = "S02's live project row is recorded; it is closed only when the measured acceptance is green"
 
@@ -32,11 +33,6 @@ assert gates.get("charter")=="approved", gates
 '
 '''
 
-[[check]]
-id = "S02-closure-outputs"
-check = "closure_outputs"
-severity = "P0"
-description = "the declared closure outputs are declared and published"
 
 [[check]]
 id = "S02-contract"

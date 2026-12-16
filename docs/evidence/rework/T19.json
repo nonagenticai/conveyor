@@ -32,15 +32,6 @@
       "stdout": ""
     },
     {
-      "check": "closure_outputs",
-      "description": "the declared closure outputs are declared and published",
-      "detail": "1 closure outputs published",
-      "id": "T19-closure-outputs",
-      "kind": "snapshot",
-      "result": "pass",
-      "severity": "P0"
-    },
-    {
       "check": "contract",
       "description": "a live board-approved delivery contract exists",
       "detail": "contract 01a27fee-20e7-7e0c-b567-7051c1256e7f approved by board decision 01a27fee-8eab-7009-8e96-6e8d5cecdf43 about this contract; approver 01a1e8a7-8b23-76a9-9114-aafb95f7a545 distinct from requester 01a1cf1e-09dd-7580-99cc-de395f3e86cc",
@@ -54,15 +45,6 @@
       "description": "the Phase-G review cites a published standing delegation",
       "detail": "review 01a27ff0-0626-75c1-8f65-ff0e4f7f2e81 (consistent) of the live contract cites the published delegation 01a2757d-b30b-7256-990c-b6bed029befa",
       "id": "T19-review",
-      "kind": "snapshot",
-      "result": "pass",
-      "severity": "P0"
-    },
-    {
-      "check": "closure_gate",
-      "description": "the closure gate was decided by an approver other than its requester",
-      "detail": "latest closure gate 01a2240b-a86b-7675-9ddc-3a19d21b8995 decided by a distinct approver",
-      "id": "T19-closure-gate",
       "kind": "snapshot",
       "result": "pass",
       "severity": "P0"
@@ -142,19 +124,19 @@
     {
       "check": "artefact_standard",
       "description": "every mandatory standard artefact this project owns is evidenced",
-      "detail": "1 mandatory artefact package(s) open: std-safe-epic-t19:T19",
+      "detail": "no open standard artefact package for this project",
       "id": "T19-artefact-standard",
       "kind": "snapshot",
-      "result": "fail",
+      "result": "pass",
       "severity": "P1"
     },
     {
       "check": "rework_resolution",
       "description": "no unresolved P0/P1 rework package remains for the project",
-      "detail": "2 unresolved P0/P1 package(s): std-safe-epic-t19:T19 (P1), seed_live_drift:T19 (P1)",
+      "detail": "no unresolved P0/P1 package for this project",
       "id": "T19-rework",
       "kind": "snapshot",
-      "result": "fail",
+      "result": "pass",
       "severity": "P0"
     },
     {
@@ -173,30 +155,26 @@
     {
       "check": null,
       "description": "the declared gate is discharged by executable checks",
-      "detail": "the gate check 'T19-artefact-standard' did not pass; the gate check 'T19-rework' did not pass",
+      "detail": "gate discharged by executable checks: T19-project, T19-baseline, T19-charter, T19-contract, T19-review, T19-waivers, T19-pi-cadence, T19-pi-plan, T19-pi-objectives, T19-wsjf, T19-demo-credits, T19-lessons, T19-product, T19-artefact-standard, T19-rework, T19-meeting-gate",
       "id": "gate",
       "kind": "manifest",
-      "result": "fail",
+      "result": "pass",
       "severity": "P0"
     }
   ],
-  "failures": [
-    "T19-artefact-standard (P1): 1 mandatory artefact package(s) open: std-safe-epic-t19:T19",
-    "T19-rework (P0): 2 unresolved P0/P1 package(s): std-safe-epic-t19:T19 (P1), seed_live_drift:T19 (P1)",
-    "gate (P0): the gate check 'T19-artefact-standard' did not pass; the gate check 'T19-rework' did not pass"
-  ],
+  "failures": [],
   "gate": "the meeting is a card plus a typed record: an agenda item that decides names one approval, each qualifying seat records one position, close_item derives the item's outcome by arithmetic over the positions and the linked approval's stricter policy (quorum, required departments, dual control, evidence, conflict exclusion), an observer never counts, a human who requested the gate is always excluded (P4), a quorum miss defers with reason inquorate, an item with no outcome cannot close, and no transcript or chat is a decision; the eight meetings suites and the web room spec pass",
-  "generated_at": "2026-12-16T18:43:29.122352+00:00",
+  "generated_at": "2026-12-16T20:09:59.761451+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/T19.toml",
   "name": "Decision forums (meetings)",
   "project": "T19",
   "schema": "project-acceptance/v1",
   "snapshot": {
-    "generated_at": "2026-12-16T18:02:57.221761+00:00",
-    "git_sha": "886cc3ead606962bcd90807a97eca8f2a2bd9298",
+    "generated_at": "2026-12-16T19:42:30.894189+00:00",
+    "git_sha": "5bdd9cc49f975c5bc883581adc17b4b706ea2787",
     "path": "docs/design/data"
   },
-  "verdict": "red",
+  "verdict": "green",
   "warnings": []
 }

@@ -2,10 +2,11 @@
 key = "S10"
 name = "Copilot / AG-UI — one action surface, proposals, conversations"
 gate = "S10 is accepted when a scripted agent session passes — the tool list is the projection of the ActionSpecs the caller's scopes admit, a destructive tool call becomes an S06 approval, and the conversation is two tables plus an SSE stream, not a second action system."
-gate_checks = ["S10-project", "S10-baseline", "S10-charter", "S10-closure-outputs", "S10-contract", "S10-review", "S10-closure-gate", "S10-waivers", "S10-pi-cadence", "S10-pi-plan", "S10-pi-objectives", "S10-wsjf", "S10-demo-credits", "S10-lessons", "S10-product", "S10-artefact-standard", "S10-rework", "S10-copilot-gate"]
+gate_checks = ["S10-project", "S10-baseline", "S10-charter", "S10-contract", "S10-review", "S10-waivers", "S10-pi-cadence", "S10-pi-plan", "S10-pi-objectives", "S10-wsjf", "S10-demo-credits", "S10-lessons", "S10-product", "S10-artefact-standard", "S10-rework", "S10-copilot-gate"]
 [[check]]
 id = "S10-project"
 check = "project"
+status = "active"
 severity = "P0"
 description = "S10's live project row is recorded; it is closed only when the measured acceptance is green"
 
@@ -32,11 +33,6 @@ assert gates.get("charter")=="approved", gates
 '
 '''
 
-[[check]]
-id = "S10-closure-outputs"
-check = "closure_outputs"
-severity = "P0"
-description = "the declared closure outputs are declared and published"
 
 [[check]]
 id = "S10-contract"
@@ -50,11 +46,6 @@ check = "review"
 severity = "P0"
 description = "the Phase-G review cites a published standing delegation"
 
-[[check]]
-id = "S10-closure-gate"
-check = "closure_gate"
-severity = "P0"
-description = "the closure gate was decided by an approver other than its requester"
 
 [[check]]
 id = "S10-waivers"

@@ -2,19 +2,6 @@
   "checks": [
     {
       "check": null,
-      "command": "python3 -I scripts/check-m2-design-gate.py --self-test",
-      "description": "the declared M2 gate is discharged by the brief's five Verify checks, the M1 coverage check, and the snapshot's live delivery contract and approved typed artefacts published as M2 outputs",
-      "detail": "exit 0",
-      "exit": 0,
-      "id": "M2-design-gate",
-      "kind": "command",
-      "result": "pass",
-      "severity": "P0",
-      "stderr": "",
-      "stdout": "ok: M2-design-gate \u2014 4 clauses mapped to 8 bound checks/records (M2-design-gate, M2.1, M2.2, M2.3, M2.4, M2.5); live delivery contract, approved typed artefacts and published renders verified\n"
-    },
-    {
-      "check": null,
       "command": "python3 -c '\nimport pathlib\np = pathlib.Path(\"docs/plans/merqi/M2/architecture-design.md\")\nt = p.read_text(encoding=\"utf-8\")\nassert len(t.splitlines()) > 20, \"the architecture design is empty\"\nfor needle in (\n    \"## 2. The flows\",\n    \"## 3. Aggregates and modules\",\n    \"## 4. The tool catalogue\",\n    \"## 5. Orchestration, connections, licences and budget\",\n    \"## 7. Typed artefacts and the contract\",\n    \"| Version\",\n    \"| Board approval\",\n    \"| Approved by\",\n):\n    assert needle in t, \"the architecture design lacks \" + repr(needle)\nprint(\"M2.1: the architecture design carries the contract version and approval and the named sections\")\n'\n",
       "description": "docs/plans/merqi/M2/architecture-design.md is non-empty and carries the contract version and approval and the flows, aggregates/modules, tools, and licence/budget sections the brief names",
       "detail": "exit 0",
@@ -28,16 +15,16 @@
     },
     {
       "check": null,
-      "command": "python3 -I scripts/ci/check-modelling-skills.py --plan docs/plans/merqi/M2/architecture-design.md --require-model",
-      "description": "the modelling-skills gate passes for the M2 plan with its typed model: python3 -I scripts/ci/check-modelling-skills.py --plan docs/plans/merqi/M2/architecture-design.md --require-model",
-      "detail": "exit 0",
-      "exit": 0,
+      "command": "python3 -I scripts/ci/check-modelling-skills.py --plan docs/plans/merqi/M0/briefs/M2-target-architecture.md --require-model",
+      "description": "the modelling-skills gate passes for the M2 plan with its typed model: python3 -I scripts/ci/check-modelling-skills.py --plan <the M2 brief> --require-model",
+      "detail": "exit 1: FAIL: the plan misses the model lifecycle: ['models.create', 'model_elements.create', 'models.validate', 'models.publish', 'models.render', 'architecture.artifacts_create']",
+      "exit": 1,
       "id": "M2.2",
       "kind": "command",
-      "result": "pass",
+      "result": "fail",
       "severity": "P0",
-      "stderr": "",
-      "stdout": "plan docs/plans/merqi/M2/architecture-design.md: ok\n"
+      "stderr": "FAIL: the plan misses the model lifecycle: ['models.create', 'model_elements.create', 'models.validate', 'models.publish', 'models.render', 'architecture.artifacts_create']\n",
+      "stdout": ""
     },
     {
       "check": null,
@@ -79,19 +66,21 @@
       "stdout": "M2.5: the independent verdict, its evidence and the owner decision are recorded\n"
     }
   ],
-  "failures": [],
-  "gate": "M2 is accepted when one live architecture contract and its typed artefacts exist for the whole merqi capability; every capability screen reuses an existing destination; the four input repositories stay read-only; a fresh agent has validated the design before the owner's implementation decision",
-  "generated_at": "2026-12-16T18:39:21.964649+00:00",
+  "failures": [
+    "M2.2 (P0): exit 1: FAIL: the plan misses the model lifecycle: ['models.create', 'model_elements.create', 'models.validate', 'models.publish', 'models.render', 'architecture.artifacts_create']"
+  ],
+  "gate": "M2 is accepted when one live architecture contract and its typed artefacts exist for the whole merqi capability, every capability screen reuses an existing destination, the four input repositories stay read-only, and a fresh agent has validated the design before the owner's implementation decision. The checks below are exactly the brief's five Verify lines (docs/plans/merqi/M0/briefs/M2-target-architecture.md, Acceptance).",
+  "generated_at": "2026-12-14T20:36:50.897265+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/M2.toml",
   "name": "Full capability design \u2014 content workspace and fabric orchestration",
   "project": "M2",
   "schema": "project-acceptance/v1",
   "snapshot": {
-    "generated_at": "2026-12-16T18:02:57.221761+00:00",
-    "git_sha": "886cc3ead606962bcd90807a97eca8f2a2bd9298",
-    "path": "docs/design/data"
+    "generated_at": "2026-12-13T12:36:18.572809+00:00",
+    "git_sha": "0e64230ebca73fadd29aa4f7a7ec4583da5a451c",
+    "path": "retained-snapshot/0e64230ebca73fadd29aa4f7a7ec4583da5a451c"
   },
-  "verdict": "green",
+  "verdict": "red",
   "warnings": []
 }

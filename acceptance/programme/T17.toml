@@ -6,6 +6,7 @@ gate_checks = ["T17-project", "T17-baseline", "T17-charter", "T17-contract", "T1
 [[check]]
 id = "T17-project"
 check = "project"
+status = "active"
 severity = "P0"
 description = "T17's live project row is recorded; it is closed only when the measured acceptance is green"
 

@@ -133,10 +133,10 @@
     {
       "check": "rework_resolution",
       "description": "no unresolved P0/P1 rework package remains for the project",
-      "detail": "1 unresolved P0/P1 package(s): seed_live_drift:T15 (P1)",
+      "detail": "no unresolved P0/P1 package for this project",
       "id": "T15-rework",
       "kind": "snapshot",
-      "result": "fail",
+      "result": "pass",
       "severity": "P0"
     },
     {
@@ -155,29 +155,26 @@
     {
       "check": null,
       "description": "the declared gate is discharged by executable checks",
-      "detail": "the gate check 'T15-rework' did not pass",
+      "detail": "gate discharged by executable checks: T15-project, T15-baseline, T15-charter, T15-contract, T15-review, T15-waivers, T15-pi-cadence, T15-pi-plan, T15-pi-objectives, T15-wsjf, T15-demo-credits, T15-lessons, T15-product, T15-artefact-standard, T15-rework, T15-tool-gate",
       "id": "gate",
       "kind": "manifest",
-      "result": "fail",
+      "result": "pass",
       "severity": "P0"
     }
   ],
-  "failures": [
-    "T15-rework (P0): 1 unresolved P0/P1 package(s): seed_live_drift:T15 (P1)",
-    "gate (P0): the gate check 'T15-rework' did not pass"
-  ],
+  "failures": [],
   "gate": "T15 is closed on delivered acceptance \u2014 `SPEC_V2` \u00a712: 'a tool generated from a spec is published and called by a job; publication approval defaults to a human and is tenant-configurable; a BYO MCP server is bound, narrowed and audited; a tenant cannot exceed its effect ceiling' \u2014 delivered by PR #666 (merge `a2ef9194eb2c`) and recorded by the published closure review `01a2121b-2e58-7407-84a3-3329dc2c1a8c`; the record row is closed and measured built.",
-  "generated_at": "2026-12-16T18:43:15.544678+00:00",
+  "generated_at": "2026-12-16T20:09:50.673178+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/T15.toml",
   "name": "Tool authoring and BYO",
   "project": "T15",
   "schema": "project-acceptance/v1",
   "snapshot": {
-    "generated_at": "2026-12-16T18:02:57.221761+00:00",
-    "git_sha": "886cc3ead606962bcd90807a97eca8f2a2bd9298",
+    "generated_at": "2026-12-16T19:42:30.894189+00:00",
+    "git_sha": "5bdd9cc49f975c5bc883581adc17b4b706ea2787",
     "path": "docs/design/data"
   },
-  "verdict": "red",
+  "verdict": "green",
   "warnings": []
 }

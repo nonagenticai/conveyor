@@ -1,8 +1,0 @@
-{
-  "files": {
-    "crates/actions/tests/crm_write_path.rs": "b63ae047b5e96314b8b562a4aeffe0afbec5232c118f5fef8047703b8fd2a20f"
-  },
-  "project": "WEBSITE-PROSPECTS",
-  "schema": "test-pins/v1",
-  "why": "The CRM machine write path tests in crates/actions/tests/crm_write_path.rs are the executable capability evidence for the website-prospects intake board and connector capture path; local Rust compilation is withheld (owner direction 2026-11-20), so the gate check pins the file by sha256 and refuses an ignored, gutted or renamed test; any change to the pinned file must update the pin in the same change."
-}

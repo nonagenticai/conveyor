@@ -32,15 +32,6 @@
       "stdout": ""
     },
     {
-      "check": "closure_outputs",
-      "description": "the declared closure outputs are declared and published",
-      "detail": "1 closure outputs published",
-      "id": "S07-closure-outputs",
-      "kind": "snapshot",
-      "result": "pass",
-      "severity": "P0"
-    },
-    {
       "check": "contract",
       "description": "a live board-approved delivery contract exists",
       "detail": "contract 01a27fff-1e8b-73c4-8c51-706d09ca8e10 approved by board decision 01a27fff-2d90-7d2d-9014-d2985698471b about this contract; approver 01a1e8a7-8b23-76a9-9114-aafb95f7a545 distinct from requester 01a1cf1e-09dd-7580-99cc-de395f3e86cc",
@@ -54,15 +45,6 @@
       "description": "the Phase-G review cites a published standing delegation",
       "detail": "review 01a27fff-4d40-7756-82d2-f5f68e5dfedd (consistent) of the live contract cites the published delegation 01a2757d-b30b-7256-990c-b6bed029befa",
       "id": "S07-review",
-      "kind": "snapshot",
-      "result": "pass",
-      "severity": "P0"
-    },
-    {
-      "check": "closure_gate",
-      "description": "the closure gate was decided by an approver other than its requester",
-      "detail": "latest closure gate 01a223ee-a662-71d0-a57c-3e71efcd0663 decided by a distinct approver",
-      "id": "S07-closure-gate",
       "kind": "snapshot",
       "result": "pass",
       "severity": "P0"
@@ -142,19 +124,19 @@
     {
       "check": "artefact_standard",
       "description": "every mandatory standard artefact this project owns is evidenced",
-      "detail": "1 mandatory artefact package(s) open: std-safe-epic-s07:S07",
+      "detail": "no open standard artefact package for this project",
       "id": "S07-artefact-standard",
       "kind": "snapshot",
-      "result": "fail",
+      "result": "pass",
       "severity": "P1"
     },
     {
       "check": "rework_resolution",
       "description": "no unresolved P0/P1 rework package remains for the project",
-      "detail": "2 unresolved P0/P1 package(s): std-safe-epic-s07:S07 (P1), seed_live_drift:S07 (P1)",
+      "detail": "no unresolved P0/P1 package for this project",
       "id": "S07-rework",
       "kind": "snapshot",
-      "result": "fail",
+      "result": "pass",
       "severity": "P0"
     },
     {
@@ -173,30 +155,26 @@
     {
       "check": null,
       "description": "the declared gate is discharged by executable checks",
-      "detail": "the gate check 'S07-artefact-standard' did not pass; the gate check 'S07-rework' did not pass",
+      "detail": "gate discharged by executable checks: S07-project, S07-baseline, S07-charter, S07-contract, S07-review, S07-waivers, S07-pi-cadence, S07-pi-plan, S07-pi-objectives, S07-lessons, S07-wsjf, S07-demo-credits, S07-product, S07-artefact-standard, S07-rework, S07-requirements-gate",
       "id": "gate",
       "kind": "manifest",
-      "result": "fail",
+      "result": "pass",
       "severity": "P0"
     }
   ],
-  "failures": [
-    "S07-artefact-standard (P1): 1 mandatory artefact package(s) open: std-safe-epic-s07:S07",
-    "S07-rework (P0): 2 unresolved P0/P1 package(s): std-safe-epic-s07:S07 (P1), seed_live_drift:S07 (P1)",
-    "gate (P0): the gate check 'S07-artefact-standard' did not pass; the gate check 'S07-rework' did not pass"
-  ],
+  "failures": [],
   "gate": "the relevance eval set beats the agreed baseline \u2014 3 revisions with a dense sequence, an idempotent seed, both GIN indexes used, relevance targets met, traceability in both directions with 0 cross-tenant rows, quality read-only, and no orphan",
-  "generated_at": "2026-12-16T18:40:36.244903+00:00",
+  "generated_at": "2026-12-16T20:07:39.994254+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/S07.toml",
   "name": "Requirements, catalogues, revisions, quality scoring, search",
   "project": "S07",
   "schema": "project-acceptance/v1",
   "snapshot": {
-    "generated_at": "2026-12-16T18:02:57.221761+00:00",
-    "git_sha": "886cc3ead606962bcd90807a97eca8f2a2bd9298",
+    "generated_at": "2026-12-16T19:42:30.894189+00:00",
+    "git_sha": "5bdd9cc49f975c5bc883581adc17b4b706ea2787",
     "path": "docs/design/data"
   },
-  "verdict": "red",
+  "verdict": "green",
   "warnings": []
 }

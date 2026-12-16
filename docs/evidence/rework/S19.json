@@ -124,19 +124,19 @@
     {
       "check": "artefact_standard",
       "description": "every mandatory standard artefact this project owns is evidenced",
-      "detail": "1 mandatory artefact package(s) open: std-safe-epic-s19:S19",
+      "detail": "no open standard artefact package for this project",
       "id": "S19-artefact-standard",
       "kind": "snapshot",
-      "result": "fail",
+      "result": "pass",
       "severity": "P1"
     },
     {
       "check": "rework_resolution",
       "description": "no unresolved P0/P1 rework package remains for the project",
-      "detail": "1 unresolved P0/P1 package(s): std-safe-epic-s19:S19 (P1)",
+      "detail": "no unresolved P0/P1 package for this project",
       "id": "S19-rework",
       "kind": "snapshot",
-      "result": "fail",
+      "result": "pass",
       "severity": "P0"
     },
     {
@@ -155,30 +155,26 @@
     {
       "check": null,
       "description": "the declared gate is discharged by executable checks",
-      "detail": "the gate check 'S19-artefact-standard' did not pass; the gate check 'S19-rework' did not pass",
+      "detail": "gate discharged by executable checks: S19-project, S19-baseline, S19-charter, S19-contract, S19-review, S19-waivers, S19-pi-cadence, S19-pi-plan, S19-pi-objectives, S19-lessons, S19-wsjf, S19-demo-credits, S19-product, S19-artefact-standard, S19-rework, S19-eval-gate",
       "id": "gate",
       "kind": "manifest",
-      "result": "fail",
+      "result": "pass",
       "severity": "P0"
     }
   ],
-  "failures": [
-    "S19-artefact-standard (P1): 1 mandatory artefact package(s) open: std-safe-epic-s19:S19",
-    "S19-rework (P0): 1 unresolved P0/P1 package(s): std-safe-epic-s19:S19 (P1)",
-    "gate (P0): the gate check 'S19-artefact-standard' did not pass; the gate check 'S19-rework' did not pass"
-  ],
+  "failures": [],
   "gate": "S19 is accepted when its twelve-step gate is green: ten tables RLS-forced and `0026` in the ledger, the second pending sign-off refused, no run without both sign-offs, the answer key unreachable from the subject input, the held-out wall enforced by access, a failed attempt unable to occupy its `(case,rep)` slot, cost derived with no cost column, the oracle \u2248100% and null \u22480% controls, the variant grammar and grade shape enforced as database invariants, no answer-key or sign-off action machine-reachable, the served surface matching the lock, and `rbuild --gate`.",
-  "generated_at": "2026-12-16T18:41:54.222276+00:00",
+  "generated_at": "2026-12-16T20:08:50.247288+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/S19.toml",
   "name": "Eval builder",
   "project": "S19",
   "schema": "project-acceptance/v1",
   "snapshot": {
-    "generated_at": "2026-12-16T18:02:57.221761+00:00",
-    "git_sha": "886cc3ead606962bcd90807a97eca8f2a2bd9298",
+    "generated_at": "2026-12-16T19:42:30.894189+00:00",
+    "git_sha": "5bdd9cc49f975c5bc883581adc17b4b706ea2787",
     "path": "docs/design/data"
   },
-  "verdict": "red",
+  "verdict": "green",
   "warnings": []
 }

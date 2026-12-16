@@ -2,49 +2,401 @@
 {
   "approvals": 0,
   "card_id": null,
-  "created_at": "2026-12-16T18:02:37.957166Z",
+  "created_at": "2026-12-16T19:41:52.068359Z",
   "decisions": [],
-  "description": "Publish the T13 SAFe epic output 01a28004-fcfb-744b-88eb-d0afcc8662e1 composed from the live record for issue #2893 (std-safe-epic-t13:T13).",
+  "description": "Publish the T13 epic output 01a28060-007c-72f8-8862-455aeeb9d655 composed from the live record for audit issue #?.",
   "expires_at": null,
   "gate": "documents.publish",
-  "id": "01a28005-4377-763e-9e6a-4215610aeb92",
+  "id": "01a28060-1d61-786d-9600-1926064288d8",
   "kind": "document.publish",
   "project_id": "01a1d039-0d37-730f-8f8a-2f50e5a0933d",
   "proposed_input": {
-    "id": "01a28004-fcfb-744b-88eb-d0afcc8662e1",
+    "id": "01a28060-007c-72f8-8862-455aeeb9d655",
     "publish": true
   },
-  "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
-  "requested_by_label": "FR Test",
+  "requested_by": "01a1efd4-c3e5-7b74-b32b-1b15683a8c4e",
+  "requested_by_label": "georgiedekker",
   "required_decisions": 1,
   "requires_answer": false,
   "run_id": null,
   "status": "pending",
-  "target": "document/01a28004-fcfb-744b-88eb-d0afcc8662e1",
+  "target": "document/01a28060-007c-72f8-8862-455aeeb9d655",
   "version": 1
 }
 == read-back: approvals.list ==
 {
-  "approvals": 0,
-  "card_id": null,
-  "created_at": "2026-12-16T18:02:37.957166Z",
-  "decisions": [],
-  "description": "Publish the T13 SAFe epic output 01a28004-fcfb-744b-88eb-d0afcc8662e1 composed from the live record for issue #2893 (std-safe-epic-t13:T13).",
-  "expires_at": null,
-  "gate": "documents.publish",
-  "id": "01a28005-4377-763e-9e6a-4215610aeb92",
-  "kind": "document.publish",
-  "project_id": "01a1d039-0d37-730f-8f8a-2f50e5a0933d",
-  "proposed_input": {
-    "id": "01a28004-fcfb-744b-88eb-d0afcc8662e1",
-    "publish": true
-  },
-  "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
-  "requested_by_label": "FR Test",
-  "required_decisions": 1,
-  "requires_answer": false,
-  "run_id": null,
-  "status": "pending",
-  "target": "document/01a28004-fcfb-744b-88eb-d0afcc8662e1",
-  "version": 1
+  "items": [
+    {
+      "approvals": 0,
+      "card_id": null,
+      "created_at": "2026-12-16T19:41:52.068359Z",
+      "decisions": [],
+      "description": "Publish the T13 epic output 01a28060-007c-72f8-8862-455aeeb9d655 composed from the live record for audit issue #?.",
+      "expires_at": null,
+      "gate": "documents.publish",
+      "id": "01a28060-1d61-786d-9600-1926064288d8",
+      "kind": "document.publish",
+      "project_id": "01a1d039-0d37-730f-8f8a-2f50e5a0933d",
+      "proposed_input": {
+        "id": "01a28060-007c-72f8-8862-455aeeb9d655",
+        "publish": true
+      },
+      "requested_by": "01a1efd4-c3e5-7b74-b32b-1b15683a8c4e",
+      "requested_by_label": "georgiedekker",
+      "required_decisions": 1,
+      "requires_answer": false,
+      "run_id": null,
+      "status": "pending",
+      "target": "document/01a28060-007c-72f8-8862-455aeeb9d655",
+      "version": 1
+    },
+    {
+      "approvals": 1,
+      "card_id": null,
+      "created_at": "2026-12-16T18:02:37.957166Z",
+      "decisions": [
+        {
+          "approver": "conveyor-approver",
+          "approver_id": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+          "decided_at": "2026-12-16T18:02:47.811599Z",
+          "decided_by_kind": "rule",
+          "decision": "approve",
+          "note": "Approved under the published standing delegation 01a2757d-d272-74c5-ba5e-0c063c799f5b: the T13 SAFe epic output carries the standard required headings and content derived from the live T13 record (issue #2893).",
+          "via": {
+            "channel": "internal",
+            "delegation_ref": "01a2757d-d272-74c5-ba5e-0c063c799f5b"
+          }
+        }
+      ],
+      "description": "Publish the T13 SAFe epic output 01a28004-fcfb-744b-88eb-d0afcc8662e1 composed from the live record for issue #2893 (std-safe-epic-t13:T13).",
+      "expires_at": null,
+      "gate": "documents.publish",
+      "id": "01a28005-4377-763e-9e6a-4215610aeb92",
+      "kind": "document.publish",
+      "project_id": "01a1d039-0d37-730f-8f8a-2f50e5a0933d",
+      "proposed_input": {
+        "id": "01a28004-fcfb-744b-88eb-d0afcc8662e1",
+        "publish": true
+      },
+      "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+      "requested_by_label": "FR Test",
+      "required_decisions": 1,
+      "requires_answer": false,
+      "run_id": null,
+      "status": "approved",
+      "target": "document/01a28004-fcfb-744b-88eb-d0afcc8662e1",
+      "version": 2
+    },
+    {
+      "approvals": 1,
+      "card_id": null,
+      "created_at": "2026-11-28T12:23:44.170533Z",
+      "decisions": [
+        {
+          "approver": "conveyor-approver",
+          "approver_id": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+          "decided_at": "2026-11-28T12:23:45.063239Z",
+          "decided_by_kind": "rule",
+          "decision": "approve",
+          "note": "Rule approval under the standing delegation: the cost baseline is frozen over the project's existing WBS and approved artefacts.",
+          "via": {
+            "channel": "internal",
+            "delegation_ref": "01a2021d-cca2-757c-bfc2-21bd4e4b6d85"
+          }
+        }
+      ],
+      "description": "Approve the cost baseline",
+      "expires_at": null,
+      "gate": "baseline",
+      "id": "01a2221c-8543-72fd-86ab-d116681b5e78",
+      "kind": "pm",
+      "project_id": "01a1d039-0d37-730f-8f8a-2f50e5a0933d",
+      "requested_by": "01a1e607-17d9-77d3-98d3-a43a87c4633d",
+      "requested_by_label": "conveyor-e2e",
+      "required_decisions": 1,
+      "requires_answer": false,
+      "run_id": null,
+      "status": "approved",
+      "version": 2
+    },
+    {
+      "approvals": 1,
+      "card_id": null,
+      "created_at": "2026-11-28T12:23:42.057761Z",
+      "decisions": [
+        {
+          "approver": "conveyor-approver",
+          "approver_id": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+          "decided_at": "2026-11-28T12:23:43.123479Z",
+          "decided_by_kind": "rule",
+          "decision": "approve",
+          "note": "Rule approval under the standing delegation: the schedule baseline is frozen over the project's existing WBS and approved artefacts.",
+          "via": {
+            "channel": "internal",
+            "delegation_ref": "01a2021d-cca2-757c-bfc2-21bd4e4b6d85"
+          }
+        }
+      ],
+      "description": "Approve the schedule baseline",
+      "expires_at": null,
+      "gate": "baseline",
+      "id": "01a2221c-7d15-72b7-9a13-146fb0589fd7",
+      "kind": "pm",
+      "project_id": "01a1d039-0d37-730f-8f8a-2f50e5a0933d",
+      "requested_by": "01a1e607-17d9-77d3-98d3-a43a87c4633d",
+      "requested_by_label": "conveyor-e2e",
+      "required_decisions": 1,
+      "requires_answer": false,
+      "run_id": null,
+      "status": "approved",
+      "version": 2
+    },
+    {
+      "approvals": 1,
+      "card_id": null,
+      "created_at": "2026-11-28T12:08:21.037998Z",
+      "decisions": [
+        {
+          "approver": "conveyor-approver",
+          "approver_id": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+          "decided_at": "2026-11-28T12:08:23.208554Z",
+          "decided_by_kind": "rule",
+          "decision": "approve",
+          "note": "approve the destructive close",
+          "via": {
+            "channel": "internal",
+            "delegation_ref": "01a2021d-cca2-757c-bfc2-21bd4e4b6d85"
+          }
+        }
+      ],
+      "description": "Close T13 after the retrospective rework",
+      "evidence": [
+        {
+          "id": "01a2220e-5bf2-711b-8b1e-2f369c537200",
+          "kind": "governed_asset"
+        }
+      ],
+      "expires_at": null,
+      "gate": "projects.close",
+      "id": "01a2220e-6f43-7016-b5e7-24d5e08ca3ca",
+      "kind": "action",
+      "project_id": "01a1d039-0d37-730f-8f8a-2f50e5a0933d",
+      "proposed_input": {
+        "id": "01a1d039-0d37-730f-8f8a-2f50e5a0933d",
+        "reason": "the retrospective rework of T13"
+      },
+      "requested_by": "01a1e607-17d9-77d3-98d3-a43a87c4633d",
+      "requested_by_label": "conveyor-e2e",
+      "required_decisions": 1,
+      "requires_answer": false,
+      "run_id": null,
+      "status": "approved",
+      "target": "project/01a1d039-0d37-730f-8f8a-2f50e5a0933d/close",
+      "version": 2
+    },
+    {
+      "approvals": 1,
+      "card_id": null,
+      "created_at": "2026-11-28T12:08:16.086687Z",
+      "decisions": [
+        {
+          "approver": "conveyor-approver",
+          "approver_id": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+          "decided_at": "2026-11-28T12:08:19.027057Z",
+          "decided_by_kind": "rule",
+          "decision": "approve",
+          "note": "decide the closure gate",
+          "via": {
+            "channel": "internal",
+            "delegation_ref": "01a2021d-cca2-757c-bfc2-21bd4e4b6d85"
+          }
+        }
+      ],
+      "description": "Rework complete through tr3; closure decided on the manifest with the open items named.",
+      "expires_at": null,
+      "gate": "closure",
+      "id": "01a2220e-5c02-7e23-9229-1c4aa60c0df9",
+      "kind": "pm",
+      "project_id": "01a1d039-0d37-730f-8f8a-2f50e5a0933d",
+      "requested_by": "01a1e607-17d9-77d3-98d3-a43a87c4633d",
+      "requested_by_label": "conveyor-e2e",
+      "required_decisions": 1,
+      "requires_answer": false,
+      "run_id": null,
+      "status": "approved",
+      "version": 2
+    },
+    {
+      "approvals": 1,
+      "card_id": null,
+      "created_at": "2026-11-28T12:06:28.117982Z",
+      "decisions": [
+        {
+          "approver": "conveyor-approver",
+          "approver_id": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+          "decided_at": "2026-11-28T12:06:32.154282Z",
+          "decided_by_kind": "rule",
+          "decision": "approve",
+          "note": "Rule approval under the standing delegation 01a2021d for the B2 baseline change",
+          "via": {
+            "channel": "internal",
+            "delegation_ref": "01a2021d-cca2-757c-bfc2-21bd4e4b6d85"
+          }
+        }
+      ],
+      "description": "Approve change 01a2220c-b650-7ef8-a879-b0c3d3193115",
+      "evidence": [
+        {
+          "id": "01a20279-854d-79f6-a751-a34d51be7589",
+          "kind": "baseline"
+        }
+      ],
+      "expires_at": null,
+      "gate": "change",
+      "id": "01a2220c-b65d-713f-bfb7-48b01385d24f",
+      "kind": "pm",
+      "project_id": "01a1d039-0d37-730f-8f8a-2f50e5a0933d",
+      "requested_by": "01a1efd4-c3e5-7b74-b32b-1b15683a8c4e",
+      "requested_by_label": "georgiedekker",
+      "required_decisions": 1,
+      "requires_answer": false,
+      "run_id": null,
+      "status": "approved",
+      "version": 2
+    },
+    {
+      "approvals": 1,
+      "card_id": null,
+      "created_at": "2026-11-22T10:17:36.771330Z",
+      "decisions": [
+        {
+          "approver": "conveyor-approver",
+          "approver_id": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+          "decided_at": "2026-11-22T10:17:43.673270Z",
+          "decided_by_kind": "rule",
+          "decision": "approve",
+          "note": "approve the change that authorises the acceptance",
+          "via": {
+            "channel": "internal",
+            "delegation_ref": "01a1ff1f-e4ba-72dc-9c1a-13049933cf14"
+          }
+        }
+      ],
+      "description": "Approve change 01a202c2-e964-7130-8d6e-cb922e2667cb",
+      "evidence": [
+        {
+          "id": "01a20279-854d-79f6-a751-a34d51be7589",
+          "kind": "baseline"
+        }
+      ],
+      "expires_at": null,
+      "gate": "change",
+      "id": "01a202c2-eae1-76ac-8d64-6a548051cc27",
+      "kind": "pm",
+      "project_id": "01a1d039-0d37-730f-8f8a-2f50e5a0933d",
+      "requested_by": "01a1e607-17d9-77d3-98d3-a43a87c4633d",
+      "requested_by_label": "conveyor-e2e",
+      "required_decisions": 1,
+      "requires_answer": false,
+      "run_id": null,
+      "status": "approved",
+      "version": 2
+    },
+    {
+      "approvals": 1,
+      "card_id": null,
+      "created_at": "2026-11-22T08:57:26.477641Z",
+      "decisions": [
+        {
+          "approver": "conveyor-approver",
+          "approver_id": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+          "decided_at": "2026-11-22T08:57:33.781641Z",
+          "decided_by_kind": "rule",
+          "decision": "approve",
+          "note": "approve the project baseline",
+          "via": {
+            "channel": "internal",
+            "delegation_ref": "01a1ff1f-e4ba-72dc-9c1a-13049933cf14"
+          }
+        }
+      ],
+      "description": "Approve the scope baseline",
+      "expires_at": null,
+      "gate": "baseline",
+      "id": "01a20279-8672-70c6-86b4-975cad387b8c",
+      "kind": "pm",
+      "project_id": "01a1d039-0d37-730f-8f8a-2f50e5a0933d",
+      "requested_by": "01a1e607-17d9-77d3-98d3-a43a87c4633d",
+      "requested_by_label": "conveyor-e2e",
+      "required_decisions": 1,
+      "requires_answer": false,
+      "run_id": null,
+      "status": "approved",
+      "version": 2
+    },
+    {
+      "approvals": 1,
+      "card_id": null,
+      "created_at": "2026-11-22T08:55:18.027529Z",
+      "decisions": [
+        {
+          "approver": "conveyor-approver",
+          "approver_id": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+          "decided_at": "2026-11-22T08:55:26.310036Z",
+          "decided_by_kind": "rule",
+          "decision": "approve",
+          "note": "approve the project baseline",
+          "via": {
+            "channel": "internal",
+            "delegation_ref": "01a1ff1f-e4ba-72dc-9c1a-13049933cf14"
+          }
+        }
+      ],
+      "description": "Approve the scope baseline",
+      "expires_at": null,
+      "gate": "baseline",
+      "id": "01a20277-92f1-7e49-9675-5bb2717081e8",
+      "kind": "pm",
+      "project_id": "01a1d039-0d37-730f-8f8a-2f50e5a0933d",
+      "requested_by": "01a1e607-17d9-77d3-98d3-a43a87c4633d",
+      "requested_by_label": "conveyor-e2e",
+      "required_decisions": 1,
+      "requires_answer": false,
+      "run_id": null,
+      "status": "approved",
+      "version": 2
+    },
+    {
+      "approvals": 1,
+      "card_id": null,
+      "created_at": "2026-11-22T08:47:51.804813Z",
+      "decisions": [
+        {
+          "approver": "conveyor-approver",
+          "approver_id": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+          "decided_at": "2026-11-22T08:48:00.371944Z",
+          "decided_by_kind": "rule",
+          "decision": "approve",
+          "note": "approve the charter",
+          "via": {
+            "channel": "internal",
+            "delegation_ref": "01a1ff1f-e4ba-72dc-9c1a-13049933cf14"
+          }
+        }
+      ],
+      "description": "Approve the charter for T13",
+      "expires_at": null,
+      "gate": "charter",
+      "id": "01a20270-c046-7214-8aca-d2c89b386bd0",
+      "kind": "pm",
+      "project_id": "01a1d039-0d37-730f-8f8a-2f50e5a0933d",
+      "requested_by": "01a1e607-17d9-77d3-98d3-a43a87c4633d",
+      "requested_by_label": "conveyor-e2e",
+      "required_decisions": 1,
+      "requires_answer": false,
+      "run_id": null,
+      "status": "approved",
+      "version": 2
+    }
+  ]
 }

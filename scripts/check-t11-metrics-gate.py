@@ -115,13 +115,15 @@ TESTS: tuple[str, ...] = tuple(
 
 #: the check ids the manifest must keep in its gate_checks so the declared gate is
 #: discharged by its executable checks as well as this capability check.
+#: An active manifest cannot gate on `closure_outputs`/`closure_gate`
+#: (`verify-project.py` manifest-status rule): the rework factory records no closure for a
+#: project it keeps active. The closure clauses of the declared gate are therefore proved by
+#: this capability check's mapped tests, while the manifest keeps the active-project checks.
 REQUIRED_GATE_CHECKS: tuple[str, ...] = (
     CHECK_ID,
-    "T11-closure-outputs",
     "T11-contract",
     "T11-review",
     "T11-artefact-standard",
-    "T11-closure-gate",
 )
 
 

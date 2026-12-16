@@ -124,19 +124,19 @@
     {
       "check": "artefact_standard",
       "description": "every mandatory standard artefact this project owns is evidenced",
-      "detail": "1 mandatory artefact package(s) open: std-safe-epic-s17:S17",
+      "detail": "no open standard artefact package for this project",
       "id": "S17-artefact-standard",
       "kind": "snapshot",
-      "result": "fail",
+      "result": "pass",
       "severity": "P1"
     },
     {
       "check": "rework_resolution",
       "description": "no unresolved P0/P1 rework package remains for the project",
-      "detail": "1 unresolved P0/P1 package(s): std-safe-epic-s17:S17 (P1)",
+      "detail": "no unresolved P0/P1 package for this project",
       "id": "S17-rework",
       "kind": "snapshot",
-      "result": "fail",
+      "result": "pass",
       "severity": "P0"
     },
     {
@@ -155,30 +155,26 @@
     {
       "check": null,
       "description": "the declared gate is discharged by executable checks",
-      "detail": "the gate check 'S17-artefact-standard' did not pass; the gate check 'S17-rework' did not pass",
+      "detail": "gate discharged by executable checks: S17-project, S17-baseline, S17-charter, S17-contract, S17-review, S17-waivers, S17-pi-cadence, S17-pi-plan, S17-pi-objectives, S17-wsjf, S17-demo-credits, S17-lessons, S17-product, S17-artefact-standard, S17-rework, S17-benchmark-gate",
       "id": "gate",
       "kind": "manifest",
-      "result": "fail",
+      "result": "pass",
       "severity": "P0"
     }
   ],
-  "failures": [
-    "S17-artefact-standard (P1): 1 mandatory artefact package(s) open: std-safe-epic-s17:S17",
-    "S17-rework (P0): 1 unresolved P0/P1 package(s): std-safe-epic-s17:S17 (P1)",
-    "gate (P0): the gate check 'S17-artefact-standard' did not pass; the gate check 'S17-rework' did not pass"
-  ],
+  "failures": [],
   "gate": "`conveyor-bench` is absorbed: the conveyor becomes the whole measurement loop \u2014 seed the SWE-bench subset, produce a patch per instance for an arm, run the graded test in a sandbox, parse the log with a ported swebench parser, resolve it, store the verdict, and compare runs.",
-  "generated_at": "2026-12-16T18:41:41.184322+00:00",
+  "generated_at": "2026-12-16T20:08:37.141834+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/S17.toml",
   "name": "Native benchmark harness",
   "project": "S17",
   "schema": "project-acceptance/v1",
   "snapshot": {
-    "generated_at": "2026-12-16T18:02:57.221761+00:00",
-    "git_sha": "886cc3ead606962bcd90807a97eca8f2a2bd9298",
+    "generated_at": "2026-12-16T19:42:30.894189+00:00",
+    "git_sha": "5bdd9cc49f975c5bc883581adc17b4b706ea2787",
     "path": "docs/design/data"
   },
-  "verdict": "red",
+  "verdict": "green",
   "warnings": []
 }

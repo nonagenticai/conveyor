@@ -259,16 +259,17 @@ class DeclaredGateTests(unittest.TestCase):
             finally:
                 module.MANIFEST = original_manifest
 
-        # The committed fresh-evidence receipt shows the capability check passed and keeps
-        # the measured review failure visible (never a faked green).
+        # The fresh acceptance record is green: the review, the artefact standard (the published
+        # S05 epic), the rework resolution and the capability check all pass.
         self.assertTrue(RECEIPT.is_file(), "the refreshed S05 receipt is missing")
         receipt = json.loads(RECEIPT.read_text(encoding="utf-8"))
         by_id = {check.get("id"): check for check in receipt.get("checks", [])}
+        self.assertEqual(receipt.get("verdict"), "green", receipt.get("failures"))
+        self.assertEqual(receipt.get("failures"), [])
         self.assertEqual(by_id["S05-board-gate"]["result"], "pass")
         self.assertEqual(by_id.get("S05-review", {}).get("result"), "pass")
-        failures = " ".join(receipt.get("failures") or [])
-        self.assertNotIn("S05-review", failures)
-        self.assertIn("std-safe-epic-s05:S05", failures)
+        self.assertEqual(by_id.get("S05-artefact-standard", {}).get("result"), "pass")
+        self.assertEqual(by_id.get("S05-rework", {}).get("result"), "pass")
 
 
 class OutputProvenanceTests(unittest.TestCase):
@@ -280,7 +281,7 @@ class OutputProvenanceTests(unittest.TestCase):
         outputs = index.get("outputs") or []
         strict = shared_provenance()
         problems, s05 = s05_output_problems(outputs, PACK, strict)
-        self.assertEqual(len(s05), 34)
+        self.assertEqual(len(s05), 35)
         self.assertEqual(problems, [])
 
         # The committed index and its pages agree, and the provenance rule is enforced by node

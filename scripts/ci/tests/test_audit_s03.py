@@ -489,17 +489,15 @@ class StatusTruthTests(unittest.TestCase):
             self.assertTrue(meta.get("reopen_decision_ref"))
         if not p2_pass:
             self.assertIn("commit", str(meta.get("reopen_reason") or "").lower())
+        # The fresh acceptance record is green: the executable capability check, the artefact
+        # standard (the published S03 epic and the four TOGAF link edges) and the rework
+        # resolution all pass, with the active row reconciled on the published record.
+        self.assertTrue(p1_pass, f"S03 receipt is not green: {receipt.get('failures')}")
+        self.assertTrue(p2_pass, f"S03 outputs are not fully proven: {counts}")
+        self.assertEqual(receipt.get("failures"), [])
         self.assertEqual(checks.get("S03-review", {}).get("result"), "pass")
-        self.assertTrue(receipt.get("failures"), "the red receipt must record its remaining gaps")
-        failures = " ".join(receipt["failures"])
-        self.assertNotIn("S03-review", failures)
-        self.assertTrue(
-            any("S03-artefact-standard" in failure for failure in receipt["failures"])
-            and any("S03-rework" in failure for failure in receipt["failures"]),
-            receipt["failures"],
-        )
-        self.assertIn("std-safe-epic-s03:S03", failures)
-        self.assertIn("seed_live_drift:S03", failures)
+        self.assertEqual(checks.get("S03-artefact-standard", {}).get("result"), "pass")
+        self.assertEqual(checks.get("S03-rework", {}).get("result"), "pass")
 
 
 if __name__ == "__main__":

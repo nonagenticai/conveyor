@@ -136,7 +136,7 @@ class DeclaredGateTests(unittest.TestCase):
         self.assertEqual(completed.returncode, 0, completed.stderr)
         self.assertIn("2 clauses", completed.stdout)
         self.assertIn("11 tests", completed.stdout)
-        self.assertIn("4 backing manifest checks", completed.stdout)
+        self.assertIn("2 backing manifest checks", completed.stdout)
 
         module = load_by_path("check_t1_spine_gate", ROOT / "scripts" / "check-t1-spine-gate.py")
         self.assertEqual(module.mapping_problems(), [])
@@ -297,7 +297,7 @@ class OutputProvenanceTests(unittest.TestCase):
             key=lambda row: str(row.get("id")),
         )
         self.assertEqual(len(rows), len(actual))
-        self.assertEqual(len(rows), 34)
+        self.assertEqual(len(rows), 35)
         self.assertEqual(sorted(row["id"] for row in rows), sorted(row.get("id") for row in actual))
         assertions = measured.get("assertions") or {}
         self.assertTrue(assertions.get("every_t1_output_has_gate"))

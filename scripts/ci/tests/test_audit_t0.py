@@ -346,8 +346,10 @@ class StatusTruthTests(unittest.TestCase):
         self.assertFalse(status_rule("active", False, True, False))
 
         receipt = json.loads(RECEIPT.read_text(encoding="utf-8"))
-        p1_pass = receipt.get("verdict") == "green"
+        p1_pass = receipt.get("verdict") == "green" and receipt.get("failures") == []
+        self.assertTrue(p1_pass, f"T0 receipt is not green: {receipt.get('failures')}")
         p2_pass = pack_p2_pass()
+        self.assertTrue(p2_pass, "T0 outputs are not fully proven on the pack")
         self.assertTrue(READBACK.is_file(), "the live projects.get read-back is missing")
         readback = json.loads(READBACK.read_text(encoding="utf-8"))
         row = readback.get("project", readback)

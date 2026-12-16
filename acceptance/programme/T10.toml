@@ -2,10 +2,11 @@
 key = "T10"
 name = "SAFe cadence and MSP tranches"
 gate = "PI planning materialises cards from the backlog by WSJF within WIP; a deliverable without evidence cannot demo; retro produces lessons; an end-of-tranche review with no baselines, benefit status or risk evidence is refused; a transition that never measured its baseline cannot report the benefit realized"
-gate_checks = ["T10-project", "T10-baseline", "T10-charter", "T10-closure-outputs", "T10-contract", "T10-review", "T10-closure-gate", "T10-waivers", "T10-pi-cadence", "T10-pi-plan", "T10-pi-objectives", "T10-wsjf", "T10-demo-credits", "T10-lessons", "T10-product", "T10-artefact-standard", "T10-rework", "T10-cadence-gate"]
+gate_checks = ["T10-project", "T10-baseline", "T10-charter", "T10-contract", "T10-review", "T10-waivers", "T10-pi-cadence", "T10-pi-plan", "T10-pi-objectives", "T10-wsjf", "T10-demo-credits", "T10-lessons", "T10-product", "T10-artefact-standard", "T10-rework", "T10-cadence-gate"]
 [[check]]
 id = "T10-project"
 check = "project"
+status = "active"
 severity = "P0"
 description = "T10 is closed"
 
@@ -32,11 +33,6 @@ assert gates.get("charter")=="approved", gates
 '
 '''
 
-[[check]]
-id = "T10-closure-outputs"
-check = "closure_outputs"
-severity = "P0"
-description = "the declared closure outputs are declared and published"
 
 [[check]]
 id = "T10-contract"
@@ -50,11 +46,6 @@ check = "review"
 severity = "P0"
 description = "the Phase-G review cites a published standing delegation"
 
-[[check]]
-id = "T10-closure-gate"
-check = "closure_gate"
-severity = "P0"
-description = "the closure gate was decided by an approver other than its requester"
 
 [[check]]
 id = "T10-waivers"

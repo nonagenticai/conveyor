@@ -243,15 +243,14 @@ class DeclaredGateTests(unittest.TestCase):
         receipt = json.loads(RECEIPT.read_text(encoding="utf-8"))
         by_id = {check.get("id"): check for check in receipt.get("checks", [])}
         self.assertEqual(by_id["S08-render-export-gate"].get("result"), "pass")
-        # The manifest gate is red on the fresh snapshot's open packages; the review is repaired
-        # and the capability check passes.
+        # The fresh acceptance record is green: the review, the artefact standard (the published
+        # S08 epic), the rework resolution and the executable capability check all pass.
+        self.assertEqual(receipt.get("verdict"), "green", receipt.get("failures"))
+        self.assertEqual(receipt.get("failures"), [])
         self.assertEqual(by_id["S08-review"].get("result"), "pass")
-        self.assertEqual(by_id["gate"].get("result"), "fail")
-        failures = " ".join(receipt.get("failures") or [])
-        self.assertNotIn("S08-review", failures)
-        self.assertIn("std-safe-epic-s08:S08", failures)
-        self.assertIn("seed_live_drift:S08", failures)
-        self.assertIn("S08-artefact-standard", by_id["gate"].get("detail", ""))
+        self.assertEqual(by_id["S08-artefact-standard"].get("result"), "pass")
+        self.assertEqual(by_id["S08-rework"].get("result"), "pass")
+        self.assertEqual(by_id["gate"].get("result"), "pass")
 
 
 class OutputProvenanceTests(unittest.TestCase):

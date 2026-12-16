@@ -1,0 +1,475 @@
+== write: approvals.decide ==
+{
+  "approvals": 1,
+  "card_id": null,
+  "created_at": "2026-12-16T19:40:07.186591Z",
+  "decisions": [],
+  "description": "Publish the S15 epic output 01a2805e-6655-77ed-8e08-1a831e7bb4d6 composed from the live record for audit issue #2880.",
+  "expires_at": null,
+  "gate": "documents.publish",
+  "id": "01a2805e-83b9-7c6d-9249-cae14d1675fa",
+  "kind": "document.publish",
+  "project_id": "01a1d039-0d2f-7ca0-9d3d-534ca7d673fb",
+  "proposed_input": {
+    "id": "01a2805e-6655-77ed-8e08-1a831e7bb4d6",
+    "publish": true
+  },
+  "requested_by": "01a1efd4-c3e5-7b74-b32b-1b15683a8c4e",
+  "requested_by_label": "georgiedekker",
+  "required_decisions": 1,
+  "requires_answer": false,
+  "run_id": null,
+  "status": "approved",
+  "target": "document/01a2805e-6655-77ed-8e08-1a831e7bb4d6",
+  "version": 2
+}
+== read-back: approvals.list ==
+{
+  "items": [
+    {
+      "approvals": 1,
+      "card_id": null,
+      "created_at": "2026-12-16T19:40:07.186591Z",
+      "decisions": [
+        {
+          "approver": "conveyor-approver",
+          "approver_id": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+          "decided_at": "2026-12-16T19:40:11.250819Z",
+          "decided_by_kind": "rule",
+          "decision": "approve",
+          "note": "Approved under the published standing delegation 01a2757d-d272-74c5-ba5e-0c063c799f5b: the S15 epic output carries the standard required headings and content derived from the live S15 record (issue #2880).",
+          "via": {
+            "channel": "internal",
+            "delegation_ref": "01a2757d-d272-74c5-ba5e-0c063c799f5b"
+          }
+        }
+      ],
+      "description": "Publish the S15 epic output 01a2805e-6655-77ed-8e08-1a831e7bb4d6 composed from the live record for audit issue #2880.",
+      "expires_at": null,
+      "gate": "documents.publish",
+      "id": "01a2805e-83b9-7c6d-9249-cae14d1675fa",
+      "kind": "document.publish",
+      "project_id": "01a1d039-0d2f-7ca0-9d3d-534ca7d673fb",
+      "proposed_input": {
+        "id": "01a2805e-6655-77ed-8e08-1a831e7bb4d6",
+        "publish": true
+      },
+      "requested_by": "01a1efd4-c3e5-7b74-b32b-1b15683a8c4e",
+      "requested_by_label": "georgiedekker",
+      "required_decisions": 1,
+      "requires_answer": false,
+      "run_id": null,
+      "status": "approved",
+      "target": "document/01a2805e-6655-77ed-8e08-1a831e7bb4d6",
+      "version": 2
+    },
+    {
+      "approvals": 1,
+      "card_id": null,
+      "created_at": "2026-12-16T19:32:45.852740Z",
+      "decisions": [
+        {
+          "approver": "conveyor-approver",
+          "approver_id": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+          "decided_at": "2026-12-16T19:32:49.617259Z",
+          "decided_by_kind": "rule",
+          "decision": "approve",
+          "note": "Approved under the published standing delegation 01a2757d-d272-74c5-ba5e-0c063c799f5b: the S15 SAFe epic output carries the standard required headings (Epic, Features, Enablers, WSJF) and content derived from the live S15 record (audit issue #2880).",
+          "via": {
+            "channel": "internal",
+            "delegation_ref": "01a2757d-d272-74c5-ba5e-0c063c799f5b"
+          }
+        }
+      ],
+      "description": "Publish the S15 SAFe epic output 01a28056-95c3-768b-8a19-6714130bf448 composed from the live record for audit issue #2880 (std-safe-epic-s15:S15).",
+      "expires_at": null,
+      "gate": "documents.publish",
+      "id": "01a28057-c7b7-71af-a325-428beb64e581",
+      "kind": "document.publish",
+      "project_id": "01a1d039-0d2f-7ca0-9d3d-534ca7d673fb",
+      "proposed_input": {
+        "id": "01a28056-95c3-768b-8a19-6714130bf448",
+        "publish": true
+      },
+      "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+      "requested_by_label": "FR Test",
+      "required_decisions": 1,
+      "requires_answer": false,
+      "run_id": null,
+      "status": "approved",
+      "target": "document/01a28056-95c3-768b-8a19-6714130bf448",
+      "version": 2
+    },
+    {
+      "approvals": 1,
+      "card_id": null,
+      "created_at": "2026-12-12T06:46:34.182731Z",
+      "decisions": [
+        {
+          "approver": "conveyor-approver",
+          "approver_id": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+          "decided_at": "2026-12-12T06:47:45.083652Z",
+          "decided_by_kind": "human",
+          "decision": "approve",
+          "note": "Owner directed: close the standards-coverage MISSING-DOCS classes, 2026-12-12. Publication of a mechanically composed document from the live record; no content verdict recorded.",
+          "via": {
+            "channel": "web"
+          }
+        }
+      ],
+      "description": "Publish the statement-of-intent document for S15 composed from the live record (standards-coverage #2356).",
+      "expires_at": null,
+      "gate": "documents.publish",
+      "id": "01a26900-ddcb-7cae-ba7d-1cbc6e036bec",
+      "kind": "document.publish",
+      "project_id": "01a1d039-0d2f-7ca0-9d3d-534ca7d673fb",
+      "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+      "requested_by_label": "FR Test",
+      "required_decisions": 1,
+      "requires_answer": false,
+      "run_id": null,
+      "status": "approved",
+      "target": "document/01a26900-dc84-775f-861d-3ee6683f1cc6",
+      "version": 2
+    },
+    {
+      "approvals": 1,
+      "card_id": null,
+      "created_at": "2026-12-07T20:10:31.348821Z",
+      "decisions": [
+        {
+          "approver": "conveyor-approver",
+          "approver_id": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+          "decided_at": "2026-12-07T20:10:37.156911Z",
+          "decided_by_kind": "rule",
+          "decision": "approve",
+          "note": "Approve the destructive close of S15 after the re-certification against merged PR #1782.",
+          "via": {
+            "channel": "internal",
+            "delegation_ref": "01a2021d-cca2-757c-bfc2-21bd4e4b6d85"
+          }
+        }
+      ],
+      "description": "Close S15 after the re-certification against merged PR #1782",
+      "evidence": [
+        {
+          "id": "01a25220-dad7-7fbb-a42f-bf740290cbcd",
+          "kind": "governed_asset"
+        }
+      ],
+      "expires_at": null,
+      "gate": "projects.close",
+      "id": "01a25221-1dc5-757b-a1a5-a74f3066b00e",
+      "kind": "action",
+      "project_id": "01a1d039-0d2f-7ca0-9d3d-534ca7d673fb",
+      "proposed_input": {
+        "id": "01a1d039-0d2f-7ca0-9d3d-534ca7d673fb",
+        "reason": "re-certify S15 on the merged review (PR #1782)"
+      },
+      "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+      "requested_by_label": "FR Test",
+      "required_decisions": 1,
+      "requires_answer": false,
+      "run_id": null,
+      "status": "approved",
+      "target": "project/01a1d039-0d2f-7ca0-9d3d-534ca7d673fb/close",
+      "version": 2
+    },
+    {
+      "approvals": 1,
+      "card_id": null,
+      "created_at": "2026-12-07T20:10:14.039680Z",
+      "decisions": [
+        {
+          "approver": "conveyor-approver",
+          "approver_id": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+          "decided_at": "2026-12-07T20:10:21.625273Z",
+          "decided_by_kind": "human",
+          "decision": "approve",
+          "note": "S15 re-closure: the merged review (PR #1782, run 47806612094) and its live review document are the closure evidence; the authorised human approver records the owner or SRO decision.",
+          "via": {
+            "channel": "web"
+          }
+        }
+      ],
+      "description": "Close S15",
+      "evidence": [
+        {
+          "id": "01a23fc5-de4e-7259-8a6a-984d5528e755",
+          "kind": "document"
+        },
+        {
+          "id": "01a22912-5d90-7a53-b1e6-00b91a31bd70",
+          "kind": "baseline"
+        }
+      ],
+      "expires_at": null,
+      "gate": "closure",
+      "id": "01a25220-dbfa-79bb-bf63-869d2cc23f8f",
+      "kind": "pm",
+      "project_id": "01a1d039-0d2f-7ca0-9d3d-534ca7d673fb",
+      "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+      "requested_by_label": "FR Test",
+      "required_decisions": 1,
+      "requires_answer": false,
+      "run_id": null,
+      "status": "approved",
+      "version": 2
+    },
+    {
+      "approvals": 1,
+      "card_id": null,
+      "created_at": "2026-12-04T06:37:49.469624Z",
+      "decisions": [
+        {
+          "approver": "conveyor-approver",
+          "approver_id": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+          "decided_at": "2026-12-04T06:37:51.590244Z",
+          "decided_by_kind": "rule",
+          "decision": "approve",
+          "note": "S15 close authorised: closure gate approved, typed evidence resolved. Decided under the owner standing delegation 2026-11-30.",
+          "via": {
+            "channel": "internal",
+            "delegation_ref": "01a2021d-cca2-757c-bfc2-21bd4e4b6d85"
+          }
+        }
+      ],
+      "description": "Close S15 after its approved closure gate.",
+      "evidence": [
+        {
+          "id": "01a23fc5-ecb7-794e-b4a2-c53dbfad8011",
+          "kind": "governed_asset"
+        },
+        {
+          "id": "01a22912-5d90-7a53-b1e6-00b91a31bd70",
+          "kind": "baseline"
+        }
+      ],
+      "expires_at": null,
+      "gate": "projects.close",
+      "id": "01a23fc5-fc33-7347-a46d-655c73e02a01",
+      "kind": "destructive",
+      "project_id": "01a1d039-0d2f-7ca0-9d3d-534ca7d673fb",
+      "proposed_input": {
+        "id": "01a1d039-0d2f-7ca0-9d3d-534ca7d673fb",
+        "reason": "S15 closure: the closure review is published, the closure gate is approved, the delivered scope, its contracts and Phase-G review are live, and the rework register carries no open package for the project."
+      },
+      "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+      "requested_by_label": "FR Test",
+      "required_decisions": 1,
+      "requires_answer": false,
+      "run_id": null,
+      "status": "approved",
+      "target": "project/01a1d039-0d2f-7ca0-9d3d-534ca7d673fb/close",
+      "version": 2
+    },
+    {
+      "approvals": 1,
+      "card_id": null,
+      "created_at": "2026-12-04T06:37:45.508816Z",
+      "decisions": [
+        {
+          "approver": "conveyor-approver",
+          "approver_id": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+          "decided_at": "2026-12-04T06:37:47.347527Z",
+          "decided_by_kind": "rule",
+          "decision": "approve",
+          "note": "S15 closure gate approved: the closure review is published and the delivered record is live. Decided under the owner standing delegation 2026-11-30.",
+          "via": {
+            "channel": "internal",
+            "delegation_ref": "01a2021d-cca2-757c-bfc2-21bd4e4b6d85"
+          }
+        }
+      ],
+      "description": "S15 closure: the closure review is published, the closure gate is approved, the delivered scope, its contracts and Phase-G review are live, and the rework register carries no open package for the project.",
+      "evidence": [
+        {
+          "id": "01a23fc5-de4e-7259-8a6a-984d5528e755",
+          "kind": "document"
+        },
+        {
+          "id": "01a22912-5d90-7a53-b1e6-00b91a31bd70",
+          "kind": "baseline"
+        }
+      ],
+      "expires_at": null,
+      "gate": "closure",
+      "id": "01a23fc5-ecc8-7918-a6b5-72ee9fe4243d",
+      "kind": "pm",
+      "project_id": "01a1d039-0d2f-7ca0-9d3d-534ca7d673fb",
+      "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+      "requested_by_label": "FR Test",
+      "required_decisions": 1,
+      "requires_answer": false,
+      "run_id": null,
+      "status": "approved",
+      "version": 2
+    },
+    {
+      "approvals": 1,
+      "card_id": null,
+      "created_at": "2026-11-29T20:51:00.801905Z",
+      "decisions": [
+        {
+          "approver": "conveyor-approver",
+          "approver_id": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+          "decided_at": "2026-11-29T20:51:05.824493Z",
+          "decided_by_kind": "rule",
+          "decision": "approve",
+          "note": "approve the change that records the retrospective rework",
+          "via": {
+            "channel": "internal",
+            "delegation_ref": "01a1ff1f-e4ba-72dc-9c1a-13049933cf14"
+          }
+        }
+      ],
+      "description": "Approve change 01a22913-4e56-772a-8b18-cf89bf3e339f",
+      "evidence": [
+        {
+          "id": "01a22912-5d90-7a53-b1e6-00b91a31bd70",
+          "kind": "baseline"
+        }
+      ],
+      "expires_at": null,
+      "gate": "change",
+      "id": "01a22913-4e5f-75fc-bd1d-49e4f4bd7e2c",
+      "kind": "pm",
+      "project_id": "01a1d039-0d2f-7ca0-9d3d-534ca7d673fb",
+      "requested_by": "01a1efd4-c3e5-7b74-b32b-1b15683a8c4e",
+      "requested_by_label": "georgiedekker",
+      "required_decisions": 1,
+      "requires_answer": false,
+      "run_id": null,
+      "status": "approved",
+      "version": 2
+    },
+    {
+      "approvals": 1,
+      "card_id": null,
+      "created_at": "2026-11-29T20:50:04.573161Z",
+      "decisions": [
+        {
+          "approver": "conveyor-approver",
+          "approver_id": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+          "decided_at": "2026-11-29T20:50:06.330460Z",
+          "decided_by_kind": "rule",
+          "decision": "approve",
+          "note": "approve the cost baseline",
+          "via": {
+            "channel": "internal",
+            "delegation_ref": "01a1ff1f-e4ba-72dc-9c1a-13049933cf14"
+          }
+        }
+      ],
+      "description": "Approve the cost baseline",
+      "expires_at": null,
+      "gate": "baseline",
+      "id": "01a22912-72c3-7217-9423-b05225467663",
+      "kind": "pm",
+      "project_id": "01a1d039-0d2f-7ca0-9d3d-534ca7d673fb",
+      "requested_by": "01a1efd4-c3e5-7b74-b32b-1b15683a8c4e",
+      "requested_by_label": "georgiedekker",
+      "required_decisions": 1,
+      "requires_answer": false,
+      "run_id": null,
+      "status": "approved",
+      "version": 2
+    },
+    {
+      "approvals": 1,
+      "card_id": null,
+      "created_at": "2026-11-29T20:50:01.137958Z",
+      "decisions": [
+        {
+          "approver": "conveyor-approver",
+          "approver_id": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+          "decided_at": "2026-11-29T20:50:02.842479Z",
+          "decided_by_kind": "rule",
+          "decision": "approve",
+          "note": "approve the schedule baseline",
+          "via": {
+            "channel": "internal",
+            "delegation_ref": "01a1ff1f-e4ba-72dc-9c1a-13049933cf14"
+          }
+        }
+      ],
+      "description": "Approve the schedule baseline",
+      "expires_at": null,
+      "gate": "baseline",
+      "id": "01a22912-6566-78a9-8e73-96adf912b85e",
+      "kind": "pm",
+      "project_id": "01a1d039-0d2f-7ca0-9d3d-534ca7d673fb",
+      "requested_by": "01a1efd4-c3e5-7b74-b32b-1b15683a8c4e",
+      "requested_by_label": "georgiedekker",
+      "required_decisions": 1,
+      "requires_answer": false,
+      "run_id": null,
+      "status": "approved",
+      "version": 2
+    },
+    {
+      "approvals": 1,
+      "card_id": null,
+      "created_at": "2026-11-29T20:49:59.122576Z",
+      "decisions": [
+        {
+          "approver": "conveyor-approver",
+          "approver_id": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+          "decided_at": "2026-11-29T20:50:56.686034Z",
+          "decided_by_kind": "rule",
+          "decision": "approve",
+          "note": "approve the project baseline",
+          "via": {
+            "channel": "internal",
+            "delegation_ref": "01a1ff1f-e4ba-72dc-9c1a-13049933cf14"
+          }
+        }
+      ],
+      "description": "Approve the scope baseline",
+      "expires_at": null,
+      "gate": "baseline",
+      "id": "01a22912-5d9b-75b5-b2ff-4f8574e038bf",
+      "kind": "pm",
+      "project_id": "01a1d039-0d2f-7ca0-9d3d-534ca7d673fb",
+      "requested_by": "01a1efd4-c3e5-7b74-b32b-1b15683a8c4e",
+      "requested_by_label": "georgiedekker",
+      "required_decisions": 1,
+      "requires_answer": false,
+      "run_id": null,
+      "status": "approved",
+      "version": 2
+    },
+    {
+      "approvals": 1,
+      "card_id": null,
+      "created_at": "2026-11-29T20:47:19.155968Z",
+      "decisions": [
+        {
+          "approver": "conveyor-approver",
+          "approver_id": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+          "decided_at": "2026-11-29T20:47:21.352942Z",
+          "decided_by_kind": "rule",
+          "decision": "approve",
+          "note": "approve the charter",
+          "via": {
+            "channel": "internal",
+            "delegation_ref": "01a1ff1f-e4ba-72dc-9c1a-13049933cf14"
+          }
+        }
+      ],
+      "description": "Approve the charter for S15",
+      "expires_at": null,
+      "gate": "charter",
+      "id": "01a2290f-ec99-796f-973a-1220c22ffc4f",
+      "kind": "pm",
+      "project_id": "01a1d039-0d2f-7ca0-9d3d-534ca7d673fb",
+      "requested_by": "01a1efd4-c3e5-7b74-b32b-1b15683a8c4e",
+      "requested_by_label": "georgiedekker",
+      "required_decisions": 1,
+      "requires_answer": false,
+      "run_id": null,
+      "status": "approved",
+      "version": 2
+    }
+  ]
+}

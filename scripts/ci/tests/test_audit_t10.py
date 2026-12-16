@@ -247,13 +247,11 @@ class DeclaredGateTests(unittest.TestCase):
         self.assertEqual(by_id["T10-cadence-gate"]["result"], "pass")
         self.assertEqual(by_id["T10-charter"]["result"], "pass")
         self.assertEqual(by_id["T10-review"]["result"], "pass")
-        self.assertEqual(by_id["T10-product"]["result"], "fail")
-        self.assertEqual(receipt.get("verdict"), "red")
-        failures = " ".join(receipt.get("failures") or [])
-        self.assertNotIn("T10-review", failures)
-        self.assertIn("pi_plan_missing:tranche-15", failures)
-        self.assertIn("std-safe-epic-t10:T10", failures)
-        self.assertIn("seed_live_drift:T10", failures)
+        self.assertEqual(by_id["T10-product"]["result"], "pass")
+        self.assertEqual(receipt.get("verdict"), "green", receipt.get("failures"))
+        self.assertEqual(receipt.get("failures"), [])
+        self.assertEqual(by_id["T10-artefact-standard"]["result"], "pass")
+        self.assertEqual(by_id["T10-rework"]["result"], "pass")
         self.assertTrue(receipt["snapshot"].get("git_sha"))
 
 
@@ -315,7 +313,7 @@ class OutputProvenanceTests(unittest.TestCase):
         counts = evidence.get("counts") or {}
         rows = evidence.get("outputs") or []
         self.assertEqual(counts.get("total"), len(rows))
-        self.assertEqual(len(rows), 43)
+        self.assertEqual(len(rows), 44)
         self.assertEqual(counts.get("with_gate"), len(rows))
         self.assertEqual(counts.get("missing_gate"), 0)
         self.assertEqual(counts.get("missing_page"), 0)
@@ -399,8 +397,8 @@ class StatusTruthTests(unittest.TestCase):
             and counts.get("thin_bodies") == 0
             and counts.get("test_identity_owners") == 0
         )
-        self.assertFalse(p1_pass, "T10-review and T10-product remain red on the fresh snapshot")
-        self.assertFalse(p2_pass, "the shared provenance.commit gap is still open")
+        self.assertTrue(p1_pass, f"T10 receipt must be green on the fresh snapshot: {receipt.get('failures')}")
+        self.assertTrue(p2_pass, "every T10 output must carry gate, commit and owner")
 
         self.assertTrue(READBACK.is_file(), "the live projects.get read-back is missing")
         readback = json.loads(READBACK.read_text(encoding="utf-8"))

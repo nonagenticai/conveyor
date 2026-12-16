@@ -1,7 +1,0 @@
-{
-  "id": "01a1d039-0d39-7414-b43c-450de170ffe1",
-  "reason": "P1 capability acceptance is proved by the executable DESIGN-PUBLISH-capability-gate check and the repaired Phase-G review delegation (the delivery contract was re-issued as 01a28000-7164-7445-8fb6-4b981f2125eb under the published standing delegation decision 01a2757d-b30b-7256-990c-b6bed029befa); P2 output provenance is not yet recorded: all 48 DESIGN-PUBLISH outputs carry provenance.commit=null, 31 of 48 are retrospective-titled bulk authoring and 4 are attachment-only rendered-svg pages, pending the shared output-provenance mechanism (#2918). The project is reopened because it is closed only when P1 and P2 pass.",
-  "decision_ref": "01a2757d-b30b-7256-990c-b6bed029befa",
-  "cost": "one acceptance repair unit (#2856); no scope or delivery change",
-  "scope": "DESIGN-PUBLISH acceptance only: the DESIGN-PUBLISH-capability-gate capability check and the repaired Phase-G review delegation stand; output commit provenance, the 31 retrospective-titled outputs and the 4 attachment-only rendered-svg pages remain to be repaired through the shared output-provenance mechanism (#2918)"
-}

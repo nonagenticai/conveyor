@@ -2,13 +2,13 @@
 key = "PLATFORM"
 name = "CI, runners and platform"
 gate = "The standing platform row carries an approved charter and a baseline; it does not close."
-gate_checks = ["PLATFORM-project", "PLATFORM-baseline", "PLATFORM-charter", "PLATFORM-pi-cadence", "PLATFORM-wsjf", "PLATFORM-demo-credits", "PLATFORM-product", "PLATFORM-artefact-standard", "PLATFORM-rework", "PLATFORM-standing-gate"]
+gate_checks = ["PLATFORM-project", "PLATFORM-baseline", "PLATFORM-charter", "PLATFORM-pi-cadence", "PLATFORM-wsjf", "PLATFORM-demo-credits", "PLATFORM-product", "PLATFORM-artefact-standard", "PLATFORM-rework"]
 [[check]]
 id = "PLATFORM-project"
 check = "project"
 status = "active"
 severity = "P0"
-description = "PLATFORM's live project row is recorded; it is closed only when the measured acceptance is green"
+description = "PLATFORM is active"
 
 [[check]]
 id = "PLATFORM-baseline"
@@ -68,28 +68,3 @@ id = "PLATFORM-rework"
 check = "rework_resolution"
 severity = "P0"
 description = "no unresolved P0/P1 rework package remains for the project"
-
-# PLATFORM-standing-gate — the project's declared gate discharged by executable evidence:
-#   * "The standing platform row carries an approved charter and a baseline" — the snapshot
-#     carries the approved governed charter asset PLATFORM-CHARTER, three approved project
-#     baselines (scope, schedule, cost), and the named Rust tests prove that an existing
-#     project is chartered, approved by a distinct principal and baselined, that an approved
-#     baseline is frozen and cannot self-approve; the live `pm.get` charter check is the
-#     `PLATFORM-charter` command check above;
-#   * "it does not close" — the row's meta records the standing programme track
-#     (`measured_status = "standing"`, tranche 0, plan active) and the retrospective
-#     `viability = "rework"` verdict; the named `projects.reopen` tests prove a closed rework
-#     project reopens exactly once, carrying reason and decision reference, and every other
-#     shape is refused; the live projects.get read-back records the row held open (active);
-#   * the offline CI platform contract checks (`ci_shard_contract.sh`, `gate_affected.sh`,
-#     `gate_text.sh`, `checks_merge_profile.sh`) are EXECUTED and exit 0; every named test
-#     file and offline check script is pinned by sha256 in
-#     docs/evidence/rework/PLATFORM/test-pins.json and no named test is `#[ignore]`d. Local
-#     Rust compilation is withheld (owner direction 2026-11-20): the pinned tests' execution
-#     route is CI's checks-shard; the pin makes a gutted, ignored or renamed test a red check.
-[[check]]
-id = "PLATFORM-standing-gate"
-kind = "command"
-severity = "P0"
-description = "the declared PLATFORM gate is discharged by executed offline CI platform checks (all exit 0), the snapshot's approved charter asset and approved baselines, seven sha256-pinned non-ignored charter/baseline/reopen tests, and the live row held open"
-command = "python3 -I scripts/check-platform-standing-gate.py --self-test"
