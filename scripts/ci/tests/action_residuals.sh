@@ -8,6 +8,9 @@
 # scenario_attest.py runs this harness for the Verify: lines in the issue body and reads its
 # `ok: <ID>` / `FAIL: <ID>` lines. Each id runs the real check and exits non-zero unless it
 # passed.
+#
+# @verify=ACT.OWNER.1
+# @verify=ACT.OWNER.2
 set -uo pipefail
 
 ROOT="$(git rev-parse --show-toplevel 2>/dev/null || (cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd))"
