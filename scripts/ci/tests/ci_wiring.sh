@@ -17,6 +17,8 @@
 # @verify=ci-flow.queue-batch.6 image and service-image skip at job level on merge_group
 # @verify=ci-flow.push-proof.5 checks-fast runs on merge_group and the proven-push gate skip is wired
 # @verify=ci-flow.policy-report.1 checks downloads the policy report only when policy ran
+# @verify=ci-flow.early-format.1 checks-early carries fmt and the five cheap offline fixtures on ubuntu-latest, and checks-fast no longer does
+# @verify=ci-flow.early-format.6 wiring mutation controls refuse a weakened early gate
 #
 # Before #2032 both controls ran only inside a local gate a session can skip: no workflow
 # referenced `check-skills.py` or `test-guards.py`. This fixture asserts the workflow carries both
@@ -90,6 +92,71 @@ job_block() {
   awk -v job="$1" '
     $0 ~ "^  " job ":$" {f=1; next} f && /^  [A-Za-z0-9_-]+:$/ {exit} f' "$2"
 }
+# #2804: `checks-early` carries fmt and the five cheap offline fixtures on ubuntu-latest; the
+# four shards and the queue aggregate wait on it, and `checks` names it.
+early_gaps() { # <workflow> -> every missing early-gate assertion, one per line
+  local wf="$1" out="" early fast shard merge checks early_if fast_if
+  early="$(job_block checks-early "$wf")"
+  fast="$(job_block checks-fast "$wf")"
+  shard="$(job_block checks-shard "$wf")"
+  merge="$(job_block checks-merge "$wf")"
+  checks="$(job_block checks "$wf")"
+  [ -n "$early" ] || { printf 'no checks-early job; ' ; return 0; }
+  grep -qx '    needs: classify' <<<"$early" || out+="checks-early does not need classify; "
+  grep -qx '    runs-on: ubuntu-latest' <<<"$early" \
+    || out+="checks-early does not run on ubuntu-latest; "
+  early_if="$(grep -m1 '^    if:' <<<"$early" || true)"
+  fast_if="$(grep -m1 '^    if:' <<<"$fast" || true)"
+  [ -n "$early_if" ] && [ "$early_if" = "$fast_if" ] \
+    || out+="checks-early condition differs from checks-fast; "
+  for clause in '!github.event.repository.private' \
+                "needs.classify.outputs.docs_only != 'true'" \
+                "(github.event_name == 'push' || needs.classify.outputs.generated_only != 'true')" \
+                "needs.classify.outputs.merge_proven == 'true'"; do
+    grep -qF -- "$clause" <<<"$early_if" \
+      || out+="checks-early condition lacks '$clause'; "
+  done
+  for needle in 'rustup show' 'rustc --version' \
+                'rust-toolchain.toml' 'ARG RUST_TOOLCHAIN=' \
+                '- name: cargo fmt' \
+                'run: cargo fmt --all -- --check'; do
+    grep -qF -- "$needle" <<<"$early" \
+      || out+="checks-early lacks '$needle'; "
+  done
+  for cmd in 'bash scripts/ci/tests/merge_proven.sh' \
+             'bash scripts/ci/tests/merge_verdict.sh' \
+             'bash scripts/ci/tests/ci_shard_contract.sh' \
+             'bash scripts/ci/tests/checks_shard_disk_reclaim.sh' \
+             'bash scripts/ci/tests/shard_package_split.sh'; do
+    grep -qF -- "$cmd" <<<"$early" \
+      || out+="checks-early does not run $cmd; "
+    grep -qF -- "$cmd" <<<"$fast" \
+      && out+="checks-fast still runs $cmd; "
+  done
+  grep -qF -- '- name: cargo fmt' <<<"$fast" \
+    && out+="checks-fast still runs cargo fmt; "
+  grep -qF -- 'cargo fmt --all -- --check' <<<"$fast" \
+    && out+="checks-fast still runs cargo fmt --all -- --check; "
+  grep -qF -- 'needs: [classify, policy, no-private-refs, design-precheck, checks-early]' <<<"$shard" \
+    || out+="checks-shard needs checks-early; "
+  grep -qF -- "(needs.checks-early.result == 'success' || needs.checks-early.result == 'skipped')" <<<"$shard" \
+    || out+="checks-shard does not gate on checks-early result; "
+  grep -qF -- 'needs: [classify, policy, checks-shard, checks-early]' <<<"$merge" \
+    || out+="checks-merge needs checks-early; "
+  grep -qF -- 'EARLY_RESULT: ${{ needs.checks-early.result }}' <<<"$merge" \
+    || out+="checks-merge does not read checks-early result; "
+  grep -qF -- 'checks-early finished' <<<"$merge" \
+    || out+="checks-merge does not name a failed checks-early; "
+  grep -qF -- 'checks-early' <<<"$(grep -m1 '^    needs:' <<<"$checks" || true)" \
+    || out+="checks does not need checks-early; "
+  grep -qF -- 'EARLY_RESULT: ${{ needs.checks-early.result }}' <<<"$checks" \
+    || out+="checks does not read checks-early result; "
+  grep -qF -- "echo \"::error::checks-early finished '\${EARLY_RESULT}', not 'success'\"" <<<"$checks" \
+    || out+="checks does not fail naming checks-early; "
+  grep -qF -- 'checks-early=${EARLY_RESULT}' <<<"$checks" \
+    || out+="checks skipped-shard message does not name checks-early; "
+  printf '%s' "$out"
+}
 staging_gaps() {
   local wf="$1" doc="${2:-docs/plans/03-DELIVERY.md}" out=""
   grep -qx '  policy:' "$wf" || out+="no policy job; "
@@ -116,8 +183,8 @@ staging_gaps() {
   # conflict hunk, so no conflict was raised.
   grep -q 'PACK_CARRY_REGISTER=1 docs/design/scripts/publish-standards.sh' <<<"$policy" \
     || out+="the policy design-pack step lost PACK_CARRY_REGISTER=1 (#2005); "
-  grep -q 'needs: \[classify, policy, no-private-refs, design-precheck\]' "$wf" \
-    || out+="checks-shard does not need design-precheck; "
+  grep -q 'needs: \[classify, policy, no-private-refs, design-precheck, checks-early\]' "$wf" \
+    || out+="checks-shard does not need design-precheck and checks-early; "
   checks_shard="$(job_block checks-shard "$wf")"
   grep -q 'needs.policy.result' <<<"$checks_shard" || out+="checks-shard does not read policy; "
   grep -q 'needs.design-precheck.result' <<<"$checks_shard" || out+="checks-shard does not read design-precheck; "
@@ -127,8 +194,8 @@ staging_gaps() {
   # The queue's shards are expensive (a full package group compile). Gating the queue aggregate
   # on `policy` keeps the same fast-stop the shard has: a DCO/lint refusal in a queued entry
   # must not pay the compile. #2575: the aggregate also needs the four shards it reports on.
-  grep -q 'needs: \[classify, policy, checks-shard\]' <<<"$(job_block checks-merge "$wf")" \
-    || out+="checks-merge does not need policy and checks-shard (a policy-red queue entry pays the whole gate); "
+  grep -q 'needs: \[classify, policy, checks-shard, checks-early\]' <<<"$(job_block checks-merge "$wf")" \
+    || out+="checks-merge does not need policy, checks-shard and checks-early (a policy- or early-red queue entry pays the whole gate); "
   grep -q 'needs.classify.outputs.design_needed' <<<"$(job_block design-pack "$wf")" \
     || out+="design-pack carries no design_needed gate; "
   grep -q 'needs.classify.outputs.lean_needed' <<<"$(job_block lean-model "$wf")" \
@@ -241,7 +308,7 @@ fi
 # Mutation (h): the merge gate loses its policy need -> the fast-stop case must fail.
 awk '
   /^  checks-merge:$/ {in_job=1; print; next}
-  in_job && /^    needs: \[classify, policy, checks-shard\]$/ {print "    needs: classify"; next}
+  in_job && /^    needs: \[classify, policy, checks-shard, checks-early\]$/ {print "    needs: classify"; next}
   in_job && /^  [A-Za-z0-9_-]+:$/ {in_job=0}
   {print}
 ' "$workflow" > "$tmpd/no-merge-gate.yml"
@@ -267,7 +334,7 @@ if staging_gaps "$workflow" "$tmpd/doc-old-seven.md" >/dev/null; then
   echo "FAIL: mutation control (j) was not refused"; fail=1
 fi
 # Mutation (k): the old serial pack need restored -> refused (#2657).
-sed 's/needs: \[classify, policy, no-private-refs, design-precheck\]/needs: [classify, policy, no-private-refs, design-pack]/' \
+sed 's/needs: \[classify, policy, no-private-refs, design-precheck, checks-early\]/needs: [classify, policy, no-private-refs, design-pack]/' \
   "$workflow" > "$tmpd/old-serial-need.yml"
 if staging_gaps "$tmpd/old-serial-need.yml" >/dev/null; then
   echo "FAIL: mutation control (k) was not refused"; fail=1
@@ -282,6 +349,48 @@ fi
 sed "s/ && github.event_name != 'merge_group'//g" "$workflow" > "$tmpd/no-queue-skip.yml"
 if staging_gaps "$tmpd/no-queue-skip.yml" >/dev/null; then
   echo "FAIL: mutation control (k) was not refused"; fail=1
+fi
+
+# ---- #2804: the cheap early gate is wired and its regressions are refused ---------------------
+egaps="$(early_gaps "$workflow")"
+if [ -z "$egaps" ]; then
+  echo "ok: ci-flow.early-format.1 checks-early carries fmt and the five cheap offline fixtures on ubuntu-latest, and checks-fast no longer does"
+else
+  printf 'FAIL: checks-early wiring: %s\n' "$egaps"; fail=1
+fi
+# Mutation: remove `cargo fmt` from checks-early -> refused, naming the missing fmt step.
+sed '/^      - name: cargo fmt$/,+1d' "$workflow" > "$tmpd/early-no-fmt.yml"
+emut="$(early_gaps "$tmpd/early-no-fmt.yml")"
+if [ -z "$emut" ] || [[ "$emut" != *"cargo fmt"* ]]; then
+  echo "FAIL: mutation control (early fmt removed) was not refused with its assertion named"; fail=1
+fi
+# Mutation: checks-early moves to arc-medium (no rustup) -> refused, naming ubuntu-latest.
+awk '
+  /^  checks-early:$/ {in_early=1; print; next}
+  in_early && /^  [A-Za-z0-9_-]+:$/ {in_early=0}
+  in_early && /^    runs-on: ubuntu-latest$/ {print "    runs-on: arc-medium"; next}
+  {print}
+' "$workflow" > "$tmpd/early-arc-medium.yml"
+emut="$(early_gaps "$tmpd/early-arc-medium.yml")"
+if [ -z "$emut" ] || [[ "$emut" != *"ubuntu-latest"* ]]; then
+  echo "FAIL: mutation control (checks-early arc-medium) was not refused with its assertion named"; fail=1
+fi
+# Mutation: checks-shard drops its checks-early need -> refused, naming the shard need.
+sed 's/needs: \[classify, policy, no-private-refs, design-precheck, checks-early\]/needs: [classify, policy, no-private-refs, design-precheck]/' \
+  "$workflow" > "$tmpd/shard-no-early.yml"
+emut="$(early_gaps "$tmpd/shard-no-early.yml")"
+if [ -z "$emut" ] || [[ "$emut" != *"checks-shard needs checks-early"* ]]; then
+  echo "FAIL: mutation control (checks-shard early need dropped) was not refused with its assertion named"; fail=1
+fi
+# Mutation: checks-merge drops its checks-early need -> refused, naming the merge need.
+sed 's/needs: \[classify, policy, checks-shard, checks-early\]/needs: [classify, policy, checks-shard]/' \
+  "$workflow" > "$tmpd/merge-no-early.yml"
+emut="$(early_gaps "$tmpd/merge-no-early.yml")"
+if [ -z "$emut" ] || [[ "$emut" != *"checks-merge needs checks-early"* ]]; then
+  echo "FAIL: mutation control (checks-merge early need dropped) was not refused with its assertion named"; fail=1
+fi
+if [ "$fail" -eq 0 ]; then
+  echo "ok: ci-flow.early-format.6 wiring mutation controls refuse a weakened early gate"
 fi
 
 # ---- #2674: the merge_group classify diff covers the whole HEADGREEN stack, not one entry ----
