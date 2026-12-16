@@ -737,8 +737,9 @@ async fn a_project_outside_its_programme_tranche_plan_cannot_start() {
             .fetch_one(&pg.super_pool)
             .await
             .expect("insert the programme");
-    // A plan exists — tranche 0 — but the project's tranche number (the meta default, 1) has no
-    // row. That is an undeclared tranche, not an ungoverned programme.
+    // A plan exists — tranche 0 — but the project has no tranche assignment (`tranche_id` is
+    // null and it names no `meta.tranche`), so the gate finds no row for it. That is an
+    // undeclared tranche, not an ungoverned programme.
     sqlx::query(
         "INSERT INTO programme_tranche (tenant_id, programme_id, number)
          VALUES ($1, $2, 0)",
@@ -1388,8 +1389,9 @@ async fn programme_project(
     .await
     .expect("insert the programme");
     let tranche: Uuid = sqlx::query_scalar(
-        // Number 1 is the project's default tranche when it names none, so the start gate reads
-        // this row; a number-0 plan would make the project sit in an undeclared tranche.
+        // Tranche 1 exists so its continue review authorises tranche 2; the test moves the
+        // project to tranche 2 through `projects.programme_meta`, so the gate reads a real
+        // authorised row in the plan.
         "INSERT INTO programme_tranche (tenant_id, programme_id, number, state)
          VALUES ($1, $2, 1, 'authorised') RETURNING id",
     )
@@ -2416,8 +2418,8 @@ async fn meta_depends_on_backfills_typed_edge() {
     );
 }
 
-/// @verify=GT6.3 — a project created with `tranche_id` of tranche 2 is checked against tranche 2,
-/// not the legacy default tranche 1; activation is refused naming tranche 2.
+/// @verify=GT6.3 — a project created with `tranche_id` of tranche 2 is checked against tranche 2;
+/// activation is refused naming tranche 2.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn activation_checks_project_tranche_two() {
     let (pg, running, seeded) = running_fixture().await;
@@ -2465,6 +2467,181 @@ async fn activation_checks_project_tranche_two() {
     assert_eq!(status, 201, "{created}");
     let project_id = text(output(&created), "id");
 
+    let (status, refused) = running
+        .invoke(
+            "projects.activate",
+            "dev:alice",
+            json!({"id": &project_id}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 409, "{refused}");
+    assert_eq!(refused["type"], "tranche_not_authorised", "{refused}");
+    assert!(
+        refused["detail"]
+            .as_str()
+            .unwrap_or_default()
+            .contains("tranche 2"),
+        "the refusal names tranche 2: {refused}"
+    );
+}
+
+/// @verify=UF3.2 — a project whose `projects.programme_meta` `meta.depends_on` names an open
+/// project records a typed `blocks` edge, and the start gate refuses `409 blocked_by` naming
+/// the open blocker (#2654 P3).
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn programme_meta_depends_on_blocks_start() {
+    let (pg, running, seeded) = running_fixture().await;
+    let (blocker_id, blocker_key, _blocker_board, _blocker_card) =
+        gt6_project_with_card(&running, "UF3 blocker").await;
+    let (dependent_id, _dependent_key, _dependent_board, _dependent_card) =
+        gt6_project_with_card(&running, "UF3 dependent").await;
+    let (status, view) = running
+        .invoke(
+            "projects.get",
+            "dev:alice",
+            json!({"id": &dependent_id}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{view}");
+    let version = output(&view)["project"]["version"]
+        .as_i64()
+        .expect("a project version");
+    let (status, updated) = running
+        .invoke(
+            "projects.programme_meta",
+            "dev:alice",
+            json!({"id": &dependent_id, "meta": {"depends_on": [&blocker_key]}}),
+            Some(&format!("\"{version}\"")),
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{updated}");
+    let edges: Vec<(Uuid, String)> = sqlx::query_as(
+        "SELECT from_project, meta->>'source' FROM project_dependency
+          WHERE tenant_id = $1 AND to_project = $2 AND kind = 'blocks'",
+    )
+    .bind(seeded.tenant_id)
+    .bind(Uuid::parse_str(&dependent_id).expect("dependent project uuid"))
+    .fetch_all(&pg.super_pool)
+    .await
+    .expect("read the typed blocks edges");
+    assert_eq!(edges.len(), 1, "one typed edge exists: {edges:?}");
+    assert_eq!(
+        edges[0].0,
+        Uuid::parse_str(&blocker_id).expect("blocker project uuid")
+    );
+    assert_eq!(edges[0].1, "meta.depends_on");
+
+    let (status, refused) = running
+        .invoke(
+            "projects.execute",
+            "dev:alice",
+            json!({"project_id": &dependent_id}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 409, "{refused}");
+    assert_eq!(refused["type"], "blocked_by", "{refused}");
+    assert!(
+        refused["detail"]
+            .as_str()
+            .unwrap_or_default()
+            .contains(&blocker_key),
+        "the refusal names the open blocker: {refused}"
+    );
+    let runs: i64 =
+        sqlx::query_scalar("SELECT count(*) FROM run WHERE tenant_id = $1 AND project_id = $2")
+            .bind(seeded.tenant_id)
+            .bind(Uuid::parse_str(&dependent_id).expect("dependent project uuid"))
+            .fetch_one(&pg.super_pool)
+            .await
+            .expect("count the dependent project's runs");
+    assert_eq!(runs, 0, "the refused start creates no run");
+}
+
+/// @verify=UF3.3 — `projects.programme_meta` writes `meta.tranche` to the project's `tranche_id`
+/// column; activation then consults that tranche and refuses a project moved to unauthorised
+/// tranche 2 (#2654 P3).
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn programme_meta_tranche_edit_is_consulted() {
+    let (pg, running, seeded) = running_fixture().await;
+    let programme: Uuid =
+        sqlx::query_scalar("INSERT INTO programme (tenant_id, name) VALUES ($1, $2) RETURNING id")
+            .bind(seeded.tenant_id)
+            .bind(format!("Tranche edit {}", Uuid::now_v7().simple()))
+            .fetch_one(&pg.super_pool)
+            .await
+            .expect("insert the programme");
+    let tranche_one: Uuid = sqlx::query_scalar(
+        "INSERT INTO programme_tranche (tenant_id, programme_id, number, name, state)
+         VALUES ($1, $2, 1, 'Tranche 1', 'authorised') RETURNING id",
+    )
+    .bind(seeded.tenant_id)
+    .bind(programme)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("insert authorised tranche 1");
+    let tranche_two: Uuid = sqlx::query_scalar(
+        "INSERT INTO programme_tranche (tenant_id, programme_id, number, name, state)
+         VALUES ($1, $2, 2, 'Tranche 2', 'planned') RETURNING id",
+    )
+    .bind(seeded.tenant_id)
+    .bind(programme)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("insert unauthorised tranche 2");
+    let (status, created) = running
+        .invoke(
+            "projects.create",
+            "dev:alice",
+            json!({
+                "title": format!("Tranche edit project {}", Uuid::now_v7().simple()),
+                "project_type_code": "delivery",
+                "programme_id": programme,
+                "tranche_id": tranche_one,
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 201, "{created}");
+    let project_id = text(output(&created), "id");
+    let version = output(&created)["version"]
+        .as_i64()
+        .expect("a project version");
+    let (status, updated) = running
+        .invoke(
+            "projects.programme_meta",
+            "dev:alice",
+            json!({"id": &project_id, "meta": {"tranche": 2}}),
+            Some(&format!("\"{version}\"")),
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{updated}");
+    let bound: Option<Uuid> =
+        sqlx::query_scalar("SELECT tranche_id FROM project WHERE tenant_id = $1 AND id = $2")
+            .bind(seeded.tenant_id)
+            .bind(Uuid::parse_str(&project_id).expect("project uuid"))
+            .fetch_one(&pg.super_pool)
+            .await
+            .expect("read the project's tranche assignment");
+    assert_eq!(
+        bound,
+        Some(tranche_two),
+        "programme_meta writes the tranche column the start gate reads"
+    );
     let (status, refused) = running
         .invoke(
             "projects.activate",

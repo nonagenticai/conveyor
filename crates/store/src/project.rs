@@ -632,6 +632,31 @@ pub async fn set_project_start_meta_tx(
     Ok(())
 }
 
+/// Assign (or clear) the project's tranche column — the tranche the start gate reads.
+///
+/// The caller owns the version guard and the validation that the tranche belongs to the
+/// project's programme; this writes the column in the caller's transaction without bumping the
+/// row's version, so a `projects.programme_meta` call still answers the one version its
+/// `projects.update` did.
+pub async fn set_project_tranche_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    id: Uuid,
+    tranche_id: Option<Uuid>,
+) -> Result<(), sqlx::Error> {
+    sqlx::query(
+        "UPDATE project
+            SET tranche_id = $3, updated_at = now()
+          WHERE tenant_id = $1 AND id = $2",
+    )
+    .bind(tenant.as_uuid())
+    .bind(id)
+    .bind(tranche_id)
+    .execute(&mut *conn)
+    .await?;
+    Ok(())
+}
+
 // ── the S05 reads, the derived key and the close transition ─────────────────────────────
 
 /// One keyset page of projects, ordered by `(key, id)`.

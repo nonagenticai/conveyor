@@ -707,6 +707,10 @@ async fn project_requests_promote(
         board_template_code.as_deref(),
     )
     .await?;
+    // The start card and its pending/started start state are part of BIRTH, exactly as
+    // `projects.create` records them (#2609, #2654 P3): a promoted project must carry the same
+    // start authority, never a board without a start card.
+    crate::board::projects::insert_start_card_and_run(&mut *tx, &ctx, project_id).await?;
     let project = store::project::get_project_tx(&mut *tx, ctx.tenant, project_id)
         .await
         .map_err(|error| store_error(error, action))?

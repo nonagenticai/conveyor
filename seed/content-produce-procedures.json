@@ -69,6 +69,71 @@
       ]
     },
     {
+      "id": "PR-P31",
+      "blueprint": "app_review",
+      "stage": "app_review_record",
+      "kind": "procedure",
+      "action": "media.record_browser",
+      "key": "merqi.app_review.app_review_record",
+      "title": "App Review — app review record",
+      "description": "the app walkthrough recording bound to the capture; calls media.record_browser.",
+      "steps": [
+        {
+          "action": "media.record_browser",
+          "inspection": {
+            "kind": "checker",
+            "rule": "non_empty"
+          },
+          "acceptance_criteria": [
+            "the walkthrough recording is one enqueued media job over the captured app evidence"
+          ],
+          "outputs": [
+            "job_id",
+            "kind"
+          ],
+          "input_template": {
+            "html": "{{run.inputs.html}}",
+            "duration_ms": "{{run.inputs.duration_ms}}",
+            "width": "{{run.inputs.width}}",
+            "height": "{{run.inputs.height}}",
+            "part_id": "{{run.inputs.part_id}}"
+          },
+          "stage": "PR-P31"
+        }
+      ]
+    },
+    {
+      "id": "PR-P32",
+      "blueprint": "app_review",
+      "stage": "app_review_compile",
+      "kind": "procedure",
+      "action": "media.compile_video",
+      "key": "merqi.app_review.app_review_compile",
+      "title": "App Review — app review compile",
+      "description": "the review video compiled from the script shots and recorded walkthrough; calls media.compile_video.",
+      "steps": [
+        {
+          "action": "media.compile_video",
+          "inspection": {
+            "kind": "checker",
+            "rule": "non_empty"
+          },
+          "acceptance_criteria": [
+            "the recorded walkthrough compiles into the review video"
+          ],
+          "outputs": [
+            "job_id",
+            "kind"
+          ],
+          "input_template": {
+            "shots": "{{run.inputs.shots}}",
+            "name": "{{run.inputs.name}}"
+          },
+          "stage": "PR-P32"
+        }
+      ]
+    },
+    {
       "id": "PR-P33",
       "blueprint": "app_review",
       "stage": "growth_bundle",
@@ -2511,39 +2576,6 @@
       ]
     },
     {
-      "id": "PR-P32",
-      "blueprint": "app_review",
-      "stage": "app_review_compile",
-      "kind": "procedure",
-      "action": "media.compile_video",
-      "key": "merqi.app_review.app_review_compile",
-      "title": "App Review \u2014 app review compile",
-      "description": "the app_review_compile stage executes its authored app_review_compile parameters; calls media.compile_video.",
-      "steps": [
-        {
-          "action": "media.compile_video",
-          "inspection": {
-            "kind": "checker",
-            "rule": "non_empty"
-          },
-          "acceptance_criteria": [
-            "the app_review_compile step returns its declared outputs"
-          ],
-          "outputs": [],
-          "input_template": {
-            "width": "{{run.inputs.width}}",
-            "height": "{{run.inputs.height}}",
-            "cadence": "{{run.inputs.cadence}}",
-            "shots": "{{run.inputs.shots}}",
-            "documents": "{{run.inputs.documents}}",
-            "name": "{{run.inputs.name}}",
-            "emit_shot_timeline": "{{run.inputs.emit_shot_timeline}}"
-          },
-          "stage": "PR-P32"
-        }
-      ]
-    },
-    {
       "id": "PR-P41",
       "blueprint": "audiobook",
       "stage": "audiobook_stitch",
@@ -3467,37 +3499,6 @@
             "opt_in": "{{run.inputs.opt_in}}"
           },
           "stage": "PR-P24"
-        }
-      ]
-    },
-    {
-      "id": "PR-P31",
-      "blueprint": "app_review",
-      "stage": "app_review_record",
-      "kind": "procedure",
-      "action": "media.record_browser",
-      "key": "merqi.app_review.app_review_record",
-      "title": "App Review \u2014 app review record",
-      "description": "record the app walkthrough; calls media.record_browser.",
-      "steps": [
-        {
-          "action": "media.record_browser",
-          "inspection": {
-            "kind": "checker",
-            "rule": "non_empty"
-          },
-          "acceptance_criteria": [
-            "the app_review_record step returns its declared outputs"
-          ],
-          "outputs": [],
-          "input_template": {
-            "source_refs": "{{run.inputs.source_refs}}",
-            "duration_ms": "{{run.inputs.duration_ms}}",
-            "language": "{{run.inputs.language}}",
-            "pacing": "{{run.inputs.pacing}}",
-            "opt_in": "{{run.inputs.opt_in}}"
-          },
-          "stage": "PR-P31"
         }
       ]
     },

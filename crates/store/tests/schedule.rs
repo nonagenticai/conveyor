@@ -450,7 +450,7 @@ async fn upsert_same_name_updates() {
     assert_eq!(rows[0].version, 2);
 }
 
-/// @verify=SC4.3 — the 0181 migration backfills `name = kind` under FORCE RLS and the row runs.
+/// @verify=SC4.3 — the 0182 migration backfills `name = kind` under FORCE RLS and the row runs.
 #[tokio::test]
 async fn migration_backfills_schedule_name() {
     const MIGRATION: &str = include_str!("../../../migrations/0182_schedule_identity.sql");
@@ -476,7 +476,7 @@ async fn migration_backfills_schedule_name() {
     sqlx::raw_sql(MIGRATION)
         .execute(&db.owner)
         .await
-        .expect("apply the 0181 migration as the schema owner");
+        .expect("apply the 0182 migration as the schema owner");
 
     for (tenant, id) in tenants.iter().zip(&ids) {
         let (name, policy): (String, String) =
@@ -667,5 +667,123 @@ async fn catch_up_is_bounded_by_the_cap() {
         next_run_at,
         at(2026, 12, 14, 11, 10),
         "the cursor sits on the first occurrence the cap left for the next tick"
+    );
+}
+
+/// @verify=UF1.1 — a leap-day schedule materialises its due occurrence and advances past it.
+#[tokio::test]
+async fn leap_day_schedule_materialises_due_occurrence() {
+    let db = common::TestDb::fresh().await;
+    let tenant = tenants(&db).await[0];
+    let pool = &db.runtime;
+    let due = at(2028, 2, 29, 0, 0);
+    upsert_schedule(
+        pool,
+        tenant,
+        "workflow.start",
+        "leap-day",
+        "0 0 29 2 *",
+        due,
+        CATCH_UP_CATCH_UP,
+        json!({"workflow_key": "leap-day"}),
+    )
+    .await;
+
+    let now = at(2028, 2, 29, 0, 1);
+    let created = schedule::materialise(pool, tenant, now)
+        .await
+        .expect("materialise");
+    assert_eq!(
+        created.len(),
+        1,
+        "the due occurrence materialises once: {created:?}"
+    );
+    assert_eq!(live_jobs(pool, tenant, "workflow.start").await, 1);
+
+    let (last_run_at, next_run_at): (Option<DateTime<Utc>>, DateTime<Utc>) = sqlx::query_as(
+        "SELECT last_run_at, next_run_at FROM schedule
+          WHERE tenant_id = $1 AND kind = 'workflow.start' AND name = 'leap-day'",
+    )
+    .bind(tenant.as_uuid())
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("schedule row");
+    assert_eq!(last_run_at, Some(now));
+    assert_eq!(
+        next_run_at,
+        at(2032, 2, 29, 0, 0),
+        "next_run_at advances to the next real leap-day occurrence instead of staying due"
+    );
+    assert!(next_run_at > now);
+}
+
+/// @verify=UF1.2 — a pre-0182 pending bare-key job does not duplicate the catch-up occurrence.
+#[tokio::test]
+async fn upgrade_pending_bare_key_job_does_not_duplicate() {
+    let db = common::TestDb::fresh().await;
+    let tenant = tenants(&db).await[0];
+    let pool = &db.runtime;
+    let due = at(2026, 12, 14, 12, 0);
+    let row = upsert_schedule(
+        pool,
+        tenant,
+        "workflow.start",
+        "legacy-key",
+        "0 * * * *",
+        due,
+        CATCH_UP_CATCH_UP,
+        json!({"workflow_key": "legacy-key"}),
+    )
+    .await;
+
+    // Pre-0182 materialisation keyed the live job on the bare schedule id.
+    sqlx::query(
+        "INSERT INTO job (tenant_id, kind, dedupe_key, payload)
+         VALUES ($1, 'workflow.start', $2, $3)",
+    )
+    .bind(tenant.as_uuid())
+    .bind(row.id.to_string())
+    .bind(json!({"workflow_key": "legacy-key"}))
+    .execute(&db.super_pool)
+    .await
+    .expect("pre-upgrade pending job");
+
+    let now = at(2026, 12, 14, 12, 1);
+    let created = schedule::materialise(pool, tenant, now)
+        .await
+        .expect("materialise");
+    assert!(
+        created.is_empty(),
+        "the legacy pending job is the occurrence's single job: {created:?}"
+    );
+    assert_eq!(
+        live_jobs(pool, tenant, "workflow.start").await,
+        1,
+        "exactly one live workflow.start job exists for the occurrence"
+    );
+    let keys: Vec<String> = sqlx::query_scalar(
+        "SELECT dedupe_key FROM job WHERE tenant_id = $1 AND kind = 'workflow.start'",
+    )
+    .bind(tenant.as_uuid())
+    .fetch_all(&db.super_pool)
+    .await
+    .expect("job dedupe keys");
+    assert_eq!(
+        keys,
+        vec![format!("{}:{}", row.id, due.timestamp())],
+        "the legacy bare-key job is adopted under the occurrence key"
+    );
+    let next_run_at: DateTime<Utc> = sqlx::query_scalar(
+        "SELECT next_run_at FROM schedule
+          WHERE tenant_id = $1 AND kind = 'workflow.start' AND name = 'legacy-key'",
+    )
+    .bind(tenant.as_uuid())
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("next_run_at");
+    assert_eq!(
+        next_run_at,
+        at(2026, 12, 14, 13, 0),
+        "the schedule advances past the due occurrence"
     );
 }

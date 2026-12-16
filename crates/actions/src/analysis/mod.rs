@@ -27,3 +27,69 @@ pub mod ocr;
 pub mod report;
 pub mod video;
 pub mod vision;
+
+use crate::control::invalid;
+use crate::invoke::ActionError;
+
+/// Refuse the deferred external app-inspection variant with the DR-02 reason and name the
+/// API-only path as the supported one. The API-only path is the only variant this build runs;
+/// any other non-empty value asks for the dormant app-inspection service and must not be called
+/// silently.
+pub(crate) fn ensure_supported_variant(variant: Option<&str>) -> Result<(), ActionError> {
+    let Some(variant) = variant.map(str::trim).filter(|value| !value.is_empty()) else {
+        return Ok(());
+    };
+    if matches!(
+        variant,
+        "api" | "api_only" | "api-only" | "app_review_api" | "app_review_api_only"
+    ) {
+        return Ok(());
+    }
+    Err(invalid(
+        "inspection_variant",
+        "app_inspection_deferred",
+        format!(
+            "the external app-inspection service is deferred by DR-02 (owner ruling 2026-11-15); \
+             variant {variant:?} is not carried — the supported path is API-only capture through \
+             analyse.app, analyse.inspect and analyse.assess"
+        ),
+    ))
+}
+
+/// Validate the optional competitor URLs an app brief carries and return the trimmed list.
+///
+/// An absent or empty list is the legitimate empty list; a blank or malformed entry is a typed
+/// validation refusal naming the field.
+pub(crate) fn validate_competitor_urls(urls: &[String]) -> Result<Vec<String>, ActionError> {
+    let mut validated = Vec::with_capacity(urls.len());
+    for candidate in urls {
+        let candidate = candidate.trim();
+        let parsed = url::Url::parse(candidate).ok();
+        let valid = parsed.as_ref().is_some_and(|url| {
+            matches!(url.scheme(), "http" | "https") && url.host_str().is_some()
+        });
+        if !valid {
+            return Err(invalid(
+                "competitor_urls",
+                "not_a_url",
+                format!("competitor URL {candidate:?} is not an http(s) URL"),
+            ));
+        }
+        validated.push(candidate.to_owned());
+    }
+    Ok(validated)
+}
+
+/// Record a review lens on every finding in a report (and as the report's intent when no intent
+/// was set), preserving any existing evidence.
+pub(crate) fn apply_review_lens(report: &mut conveyor_analysis::model::Report, lens: Option<&str>) {
+    let Some(lens) = lens.map(str::trim).filter(|value| !value.is_empty()) else {
+        return;
+    };
+    if report.intent.is_none() {
+        report.intent = Some(lens.to_owned());
+    }
+    for finding in &mut report.findings {
+        finding.record_review_lens(lens);
+    }
+}

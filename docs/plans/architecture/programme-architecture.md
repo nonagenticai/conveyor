@@ -163,6 +163,22 @@ the slice plans, so this description cites `docs/SPEC_V2.md` §10.3 (data model 
 (action families) rather than asserting table or action names of its own. Document bytes are
 `document` + MinIO under tenant-separated prefixes (`docs/SPEC_V2.md` §10.1, §11.10).
 
+**Full-scope data and the data-management target.** The record DB is the spine; the external
+service stores under `apps/*`, the `strata` knowledge store, MinIO object storage, the served
+record/design pack and the execution references complete the scope — measured in
+[`data-architecture-review.md`](data-architecture-review.md) §2 (239 record tables in 13 contexts;
+24 migration files and 88 tables across four service stores; strata and MinIO pins; the served
+record snapshot/pages). One system of record per fact holds across the scope and the join is a
+typed action or a pinned reference, never a copy. The target adds no second store: metadata
+(column dictionary, glossary, annotations), data governance (owner and steward, classification,
+retention class, quality rules and thresholds), data lineage (a read model over the ledgers and
+pinned references) and master data (the master entity register and the cross-system identity
+crosswalk) are rows and read models with gates, ordered in
+[`data-maturity-roadmap.md`](data-maturity-roadmap.md) (H0–H3) with principles P7–P13 and findings
+`DA-R01`–`DA-R10`. The existing `architecture_maturity` (TOGAF nine dimensions) and
+`metrics.maturity` (C0–C5 process evidence) remain distinct instruments; data maturity is computed
+in the roadmap's read model.
+
 ## 7. Technology layer
 
 - **PostgreSQL 19** is the estate's standard application database; the conveyor uses one schema

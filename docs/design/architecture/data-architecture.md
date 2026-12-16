@@ -162,8 +162,9 @@ licensing and commercial records.
 - One published `process` per (tenant, card type, key): the partial unique index is the invariant,
   not a handler check.
 - One live root `run` per card; one live child run per (parent run, step); run depth is capped at 3.
-- One live `schedule` row per (tenant, kind, dedupe_key): a re-enqueue while one is pending or
-  running is a no-op, never a second worker.
+- One `schedule` row per (tenant_id, kind, name): that tuple is the schedule's identity. One
+  live `job` row per (tenant, kind, dedupe_key): a re-enqueue while one is pending or running is
+  a no-op, never a second worker.
 - One governance body membership per (tenant, body, user); one approval decision per gate and user.
 - A `card` may name a parent card; a `wbs_node` may name a parent node; an `architecture_artifact`
   may supersede another of the same key. These self-references are parent/supersession edges, not
@@ -204,12 +205,14 @@ Every tenant-scoped table in the record runs `ALTER TABLE … ENABLE ROW LEVEL S
 the table owner is then subject to the policy too. A migration that backfills across tenants
 temporarily uses `NO FORCE` and restores `FORCE`, the pattern the Phase C artefact seed follows.
 
-Five tables are deliberately global, and the catalogue's `tenancy_allowlist` names them with the
+Eight tables are deliberately global, and the catalogue's `tenancy_allowlist` names them with the
 reason: `tenant` (the root itself — its id is the scoping key), `app_user` (a global identity; the
 tenant scope is carried by `membership`), `platform_admin` (a platform operator grant),
-`host_registry` (the estate host registry) and `commercial_price` (a global price list). The gate
-refuses a table with no RLS statement and no reason, and refuses an allowlisted table that does carry
-RLS — so the boundary cannot drift in either direction.
+`host_registry` (the estate host registry), `commercial_price` (a global price list),
+`dependency_registry` (the estate dependency registry), `gate_kind` (the global gate vocabulary)
+and `worker_heartbeat` (global worker liveness). The gate refuses a table with no RLS statement
+and no reason, and refuses an allowlisted table that does carry RLS — so the boundary cannot drift
+in either direction.
 
 ## 6. Lifecycle, retention and deletion
 
@@ -251,6 +254,13 @@ The record carries its own evidence chain: `card_ledger` (card transitions), `de
 `event` (the outbox). `trace_link` is the one many-to-many across governed assets, cards and model
 elements. A provenance question is answered by joining those ledgers, never by a second shadow
 history.
+
+**Full-scope lineage review.** The end-to-end chain, the bounded `trace_links.view` (rooted at a
+requirement or run and excluding most ledgers) and the missing links (record page → document,
+output page → source rows, loose ledger references, fetched-not-persisted `leaf_ids`) are measured
+in [`../../plans/architecture/data-architecture-review.md`](../../plans/architecture/data-architecture-review.md)
+(`DA-R02`, `DA-R09`); the lineage read model is planned in
+[`../../plans/architecture/data-maturity-roadmap.md`](../../plans/architecture/data-maturity-roadmap.md).
 
 ## 9. The canonical ERD
 
@@ -549,11 +559,17 @@ The catalogue's `external_stores` inventory names every persistent store outside
 the four `apps/*` service stores (research, licenses, inference-router, scientific), `strata`,
 MinIO and the served record — each with its owner, boundary, retention class and access path. The
 four applications under `apps/` keep their own databases and migrations and are outside this record
-by design: the record DB never joins across them, and the conveyor reaches each through its typed
-actions. `strata` holds domain knowledge bytes and embeddings (the record stores only pins and
-ledgers), MinIO holds tenant-prefixed object bytes through the storage adapter, and the served
-record is the disseminated snapshot/pages projection. `--check` refuses an uncatalogued store or a
-store entry missing any of the four fields.
+by design: measured in
+[`../../plans/architecture/data-architecture-review.md`](../../plans/architecture/data-architecture-review.md)
+§2 as 24 migration files and 88 `CREATE TABLE` statements, the record DB never joins across them,
+and the conveyor reaches each through its typed actions. `strata` holds domain knowledge bytes and
+embeddings (the record keeps only pinned packs and ledgers), MinIO object storage holds
+tenant-prefixed object bytes (`tenant/<tenant_id>/` keys, content hash, SSE; D57 and §11.10)
+through the storage adapter, and the served record snapshot and design pack (`record_snapshot`,
+`record_page`, published output pages) is the disseminated snapshot/pages projection. `--check`
+refuses an uncatalogued store or a store entry missing any of the four fields. Their governance,
+lineage, master-data and metadata targets are in
+[`../../plans/architecture/data-maturity-roadmap.md`](../../plans/architecture/data-maturity-roadmap.md).
 
 ## 12. How this stays true
 
@@ -564,8 +580,9 @@ store entry missing any of the four fields.
 2. `--write` merges the derived table/column facts into `data-entities.json`, preserving every
    authored field and the glossary and store inventory, then regenerates the physical catalogue
    above and the ERD.
-3. The gate runs in `scripts/ci/design-pack.sh` (the one local/CI command list) and in the required
-   `delivery-governance` CI job, which fails the `checks` context — including on a docs-only PR, so
-   an architecture change cannot merge around it.
+3. The gate runs in `scripts/ci/design-pack.sh` (the one local/CI command list) and as the
+   `delivery-governance: the data-architecture drift gate` step of the required `policy` job in
+   `.github/workflows/ci-public.yml`, which the `checks` context depends on — including on a
+   docs-only PR, so an architecture change cannot merge around it.
 4. The PR template's architecture/data-impact row and `issue-deliver`'s Definition of Done make the
    update part of the unit's evidence, not a follow-up.
