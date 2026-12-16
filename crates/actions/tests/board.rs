@@ -1507,6 +1507,55 @@ async fn zero_step_running_runs(pg: &support::Pg, tenant_id: Uuid, project_id: &
     .expect("count zero-step running runs")
 }
 
+async fn project_run_inputs(pg: &support::Pg, tenant_id: Uuid, project_id: &str) -> Value {
+    sqlx::query_scalar(
+        "SELECT inputs FROM run
+          WHERE tenant_id = $1 AND project_id = $2
+          ORDER BY id
+          LIMIT 1",
+    )
+    .bind(tenant_id)
+    .bind(Uuid::parse_str(project_id).expect("project id"))
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("the project's start run inputs")
+}
+
+async fn project_start_run_id(pg: &support::Pg, tenant_id: Uuid, project_id: &str) -> Uuid {
+    sqlx::query_scalar(
+        "SELECT id FROM run
+          WHERE tenant_id = $1 AND project_id = $2
+          ORDER BY id
+          LIMIT 1",
+    )
+    .bind(tenant_id)
+    .bind(Uuid::parse_str(project_id).expect("project id"))
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("the project's start run id")
+}
+
+/// The effective spend ceiling `run_budget_tx` resolves for a run, as a float.
+async fn resolved_run_budget_limit(
+    pg: &support::Pg,
+    tenant: conveyor_domain::TenantId,
+    run_id: Uuid,
+) -> Option<f64> {
+    let mut tx = begin_scoped(&pg.runtime, tenant)
+        .await
+        .expect("scope the budget read");
+    let budget = conveyor_store::inference::run_budget_tx(&mut tx, tenant, run_id, &[])
+        .await
+        .expect("read the run's spend budget");
+    tx.commit().await.expect("commit the budget read");
+    budget.limit_usd.map(|limit| {
+        limit
+            .to_string()
+            .parse::<f64>()
+            .expect("the decimal budget parses as f64")
+    })
+}
+
 async fn create_programme(running: &support::Running, name: &str) -> String {
     let (status, body) = running
         .invoke(
@@ -2574,5 +2623,442 @@ async fn project_create_surfaces_a_non_pending_start_refusal() {
         projects, 0,
         "a non-pending start refusal rolls the creation back"
     );
+    running.shutdown().await;
+}
+
+// ── #2925 — project-start runs declare a validated spend ceiling ───────────────────────────
+
+/// @verify=PSB.1 — a project created through the handoff starts its start-process run with the
+/// documented finite default `limits.cost_budget_usd`, and `run_budget_tx` resolves it.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn project_start_run_declares_default_spend_budget() {
+    let (pg, running, seeded) = fixture().await;
+    publish_start_process(&running).await;
+    let (status, created) = running
+        .invoke(
+            "projects.create",
+            "dev:alice",
+            json!({
+                "title": format!("Start budget default {}", Uuid::now_v7().simple()),
+                "project_type_code": "delivery",
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 201, "{created}");
+    let project_id = id_of(output(&created), "id");
+
+    let inputs = project_run_inputs(&pg, seeded.tenant_id, &project_id).await;
+    let budget = inputs["limits"]["cost_budget_usd"]
+        .as_f64()
+        .unwrap_or_else(|| panic!("start run inputs carry no cost budget: {inputs}"));
+    assert_eq!(
+        budget,
+        conveyor_actions::board::projects::DEFAULT_PROJECT_START_COST_BUDGET_USD,
+        "the handoff supplies the documented default ceiling: {inputs}"
+    );
+    assert!(
+        budget.is_finite() && budget > 0.0,
+        "finite positive: {budget}"
+    );
+
+    let run_id = project_start_run_id(&pg, seeded.tenant_id, &project_id).await;
+    assert_eq!(
+        resolved_run_budget_limit(&pg, seeded.tenant, run_id).await,
+        Some(budget),
+        "run_budget_tx resolves the declared default"
+    );
+
+    // projects.execute re-attaches the one live run and does not rewrite its inputs.
+    let (status, executed) = running
+        .invoke(
+            "projects.execute",
+            "dev:alice",
+            json!({"project_id": &project_id}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{executed}");
+    assert_eq!(id_of(output(&executed), "id"), run_id.to_string());
+    assert_eq!(
+        project_run_count(&pg, seeded.tenant_id, &project_id).await,
+        1,
+        "one start run"
+    );
+    assert_eq!(
+        project_run_inputs(&pg, seeded.tenant_id, &project_id).await,
+        inputs,
+        "reattach keeps the run's inputs"
+    );
+    running.shutdown().await;
+}
+
+/// @verify=PSB.2 — an explicit project meta `limits.cost_budget_usd` override is honored by the
+/// start run, and clearing it back to null restores the documented default.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn project_start_run_honors_meta_cost_budget_override() {
+    let (pg, running, seeded) = fixture().await;
+    let (status, created) = running
+        .invoke(
+            "projects.create",
+            "dev:alice",
+            json!({
+                "title": format!("Start budget override {}", Uuid::now_v7().simple()),
+                "project_type_code": "delivery",
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 201, "{created}");
+    let project_id = id_of(output(&created), "id");
+    let version = output(&created)["version"]
+        .as_i64()
+        .expect("created project version");
+    let etag = format!("\"{version}\"");
+    let (status, updated) = running
+        .invoke(
+            "projects.update",
+            "dev:alice",
+            json!({
+                "id": &project_id,
+                "meta": {"limits": {"cost_budget_usd": 2.5}},
+            }),
+            Some(&etag),
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{updated}");
+    assert_eq!(
+        output(&updated)["project"]["meta"]["limits"]["cost_budget_usd"].as_f64(),
+        Some(2.5),
+        "{updated}"
+    );
+
+    // A second project is created before the start process exists as well; its limits are set
+    // and then cleared to null.
+    let (status, second) = running
+        .invoke(
+            "projects.create",
+            "dev:alice",
+            json!({
+                "title": format!("Start budget cleared {}", Uuid::now_v7().simple()),
+                "project_type_code": "delivery",
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 201, "{second}");
+    let second_id = id_of(output(&second), "id");
+    let second_version = output(&second)["version"]
+        .as_i64()
+        .expect("second project version");
+    let second_etag = format!("\"{second_version}\"");
+    let (status, set) = running
+        .invoke(
+            "projects.update",
+            "dev:alice",
+            json!({
+                "id": &second_id,
+                "meta": {"limits": {"cost_budget_usd": 3.0}},
+            }),
+            Some(&second_etag),
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{set}");
+    let next_version = output(&set)["project"]["version"]
+        .as_i64()
+        .expect("updated project version");
+    let next_etag = format!("\"{next_version}\"");
+    let (status, cleared) = running
+        .invoke(
+            "projects.update",
+            "dev:alice",
+            json!({"id": &second_id, "meta": {"limits": null}}),
+            Some(&next_etag),
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{cleared}");
+
+    publish_start_process(&running).await;
+
+    let (status, executed) = running
+        .invoke(
+            "projects.execute",
+            "dev:alice",
+            json!({"project_id": &project_id}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{executed}");
+    let inputs = project_run_inputs(&pg, seeded.tenant_id, &project_id).await;
+    assert_eq!(
+        inputs["limits"]["cost_budget_usd"].as_f64(),
+        Some(2.5),
+        "the explicit override is used: {inputs}"
+    );
+    let run_id = project_start_run_id(&pg, seeded.tenant_id, &project_id).await;
+    assert_eq!(
+        resolved_run_budget_limit(&pg, seeded.tenant, run_id).await,
+        Some(2.5)
+    );
+
+    let (status, executed) = running
+        .invoke(
+            "projects.execute",
+            "dev:alice",
+            json!({"project_id": &second_id}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{executed}");
+    let inputs = project_run_inputs(&pg, seeded.tenant_id, &second_id).await;
+    assert_eq!(
+        inputs["limits"]["cost_budget_usd"].as_f64(),
+        Some(conveyor_actions::board::projects::DEFAULT_PROJECT_START_COST_BUDGET_USD),
+        "clearing limits restores the default: {inputs}"
+    );
+    running.shutdown().await;
+}
+
+/// @verify=PSB.3 — pending start retry and a later execute keep the declared ceiling, start one
+/// run, and preserve the existing no-duplicate and reattach behaviour.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn pending_start_retry_and_reattach_keep_budget() {
+    let (pg, running, seeded) = fixture().await;
+    let (status, created) = running
+        .invoke(
+            "projects.create",
+            "dev:alice",
+            json!({
+                "title": format!("Start budget retry {}", Uuid::now_v7().simple()),
+                "project_type_code": "delivery",
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 201, "{created}");
+    let project_id = id_of(output(&created), "id");
+    assert_eq!(
+        output(&created)["meta"]["start_state"],
+        "pending",
+        "creation without a start process records pending: {created}"
+    );
+    let version = output(&created)["version"]
+        .as_i64()
+        .expect("project version");
+    let etag = format!("\"{version}\"");
+    let (status, updated) = running
+        .invoke(
+            "projects.update",
+            "dev:alice",
+            json!({
+                "id": &project_id,
+                "meta": {"limits": {"cost_budget_usd": 1.5}},
+            }),
+            Some(&etag),
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{updated}");
+
+    publish_start_process(&running).await;
+    let started = conveyor_actions::board::projects::retry_pending_project_starts(
+        &pg.runtime,
+        "conveyor",
+        seeded.tenant,
+    )
+    .await
+    .expect("retry pending starts");
+    assert_eq!(
+        started.len(),
+        1,
+        "the pending start retried exactly once: {started:?}"
+    );
+    let run_id = started[0];
+    assert_eq!(
+        project_start_run_id(&pg, seeded.tenant_id, &project_id).await,
+        run_id
+    );
+    let inputs = project_run_inputs(&pg, seeded.tenant_id, &project_id).await;
+    assert_eq!(
+        inputs["limits"]["cost_budget_usd"].as_f64(),
+        Some(1.5),
+        "the retried run carries the project ceiling: {inputs}"
+    );
+    assert_eq!(
+        resolved_run_budget_limit(&pg, seeded.tenant, run_id).await,
+        Some(1.5)
+    );
+    let (status, view) = running
+        .invoke(
+            "projects.get",
+            "dev:alice",
+            json!({"id": &project_id}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{view}");
+    assert_eq!(
+        output(&view)["project"]["meta"]["start_state"],
+        "started",
+        "the retry records the started state: {view}"
+    );
+
+    // A second retry starts nothing; projects.execute reattaches the same run.
+    let again = conveyor_actions::board::projects::retry_pending_project_starts(
+        &pg.runtime,
+        "conveyor",
+        seeded.tenant,
+    )
+    .await
+    .expect("second retry");
+    assert!(
+        again.is_empty(),
+        "a started project is not retried: {again:?}"
+    );
+    let (status, executed) = running
+        .invoke(
+            "projects.execute",
+            "dev:alice",
+            json!({"project_id": &project_id}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{executed}");
+    assert_eq!(id_of(output(&executed), "id"), run_id.to_string());
+    assert_eq!(
+        project_run_count(&pg, seeded.tenant_id, &project_id).await,
+        1,
+        "no second start run is created"
+    );
+    running.shutdown().await;
+}
+
+/// @verify=PSB.4 — invalid meta.limits.cost_budget_usd values (zero, negative, non-number,
+/// null or non-object limits) are refused with a typed 422 error at write and at start, and no
+/// run is created with a silently substituted default.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn invalid_project_meta_cost_budget_is_refused() {
+    let (pg, running, seeded) = fixture().await;
+    let (status, created) = running
+        .invoke(
+            "projects.create",
+            "dev:alice",
+            json!({
+                "title": format!("Start budget invalid {}", Uuid::now_v7().simple()),
+                "project_type_code": "delivery",
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 201, "{created}");
+    let project_id = id_of(output(&created), "id");
+    let version = output(&created)["version"]
+        .as_i64()
+        .expect("project version");
+    let etag = format!("\"{version}\"");
+
+    for invalid in [
+        json!({"limits": {"cost_budget_usd": 0}}),
+        json!({"limits": {"cost_budget_usd": -2.5}}),
+        json!({"limits": {"cost_budget_usd": "2.5"}}),
+        json!({"limits": {"cost_budget_usd": null}}),
+        json!({"limits": "not-an-object"}),
+    ] {
+        let (status, refused) = running
+            .invoke(
+                "projects.update",
+                "dev:alice",
+                json!({"id": &project_id, "meta": invalid}),
+                Some(&etag),
+                None,
+                None,
+            )
+            .await;
+        assert_eq!(
+            status, 422,
+            "invalid limits refused at write ({invalid}): {refused}"
+        );
+        assert_eq!(refused["errors"][0]["field"], "meta", "{refused}");
+        assert_eq!(refused["errors"][0]["code"], "invalid_value", "{refused}");
+        let detail = refused["errors"][0]["detail"].as_str().unwrap_or_default();
+        assert!(
+            detail.contains("limits.cost_budget_usd") || detail.contains("meta.limits"),
+            "the refusal names the invalid limit: {refused}"
+        );
+    }
+
+    publish_start_process(&running).await;
+    // A stored invalid value (written outside the action) is refused by the start seam too.
+    for invalid in [
+        json!({"cost_budget_usd": 0}),
+        json!({"cost_budget_usd": -1}),
+        json!({"cost_budget_usd": "2.5"}),
+    ] {
+        sqlx::query(
+            "UPDATE project
+                SET meta = coalesce(meta, '{}'::jsonb)
+                           || jsonb_build_object('limits', $3::jsonb)
+              WHERE tenant_id = $1 AND id = $2",
+        )
+        .bind(seeded.tenant_id)
+        .bind(Uuid::parse_str(&project_id).expect("project id"))
+        .bind(invalid.to_string())
+        .execute(&pg.super_pool)
+        .await
+        .expect("store invalid limits meta");
+        let (status, refused) = running
+            .invoke(
+                "projects.execute",
+                "dev:alice",
+                json!({"project_id": &project_id}),
+                None,
+                None,
+                None,
+            )
+            .await;
+        assert_eq!(
+            status, 422,
+            "invalid stored limits refused at start ({invalid}): {refused}"
+        );
+        assert_eq!(refused["errors"][0]["field"], "meta", "{refused}");
+        assert_eq!(refused["errors"][0]["code"], "invalid_value", "{refused}");
+        let detail = refused["errors"][0]["detail"].as_str().unwrap_or_default();
+        assert!(
+            detail.contains("limits.cost_budget_usd") || detail.contains("meta.limits"),
+            "the refusal names the invalid limit: {refused}"
+        );
+        assert_eq!(
+            project_run_count(&pg, seeded.tenant_id, &project_id).await,
+            0,
+            "a refused start creates no run"
+        );
+    }
     running.shutdown().await;
 }
