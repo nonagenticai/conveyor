@@ -16,7 +16,7 @@
 
 use leptos::prelude::*;
 use leptos_router::components::A;
-use leptos_router::hooks::use_params_map;
+use leptos_router::hooks::{use_params_map, use_query_map};
 use serde_json::{Value, json};
 use wasm_bindgen::JsCast;
 
@@ -309,6 +309,7 @@ fn load_index(ctx: AppCtx) -> LocalResource<Result<Vec<EvalSummary>, ApiError>> 
 #[component]
 pub fn Evals() -> impl IntoView {
     let ctx = expect_context::<AppCtx>();
+    let query = use_query_map();
     let data = load_index(ctx);
     let retry = Callback::new(move |_| data.refetch());
 
@@ -323,6 +324,19 @@ pub fn Evals() -> impl IntoView {
                         />
                     }.into_any();
                 }
+                // `/evals?subject=<kind>&id=<id>`: an object's Evaluate link opens the instruments
+                // that measure that subject. An absent subject shows the whole tenant set.
+                let current = query.get();
+                let subject = current
+                    .get("subject")
+                    .unwrap_or_default()
+                    .trim()
+                    .to_owned();
+                let subject_id = current
+                    .get("id")
+                    .unwrap_or_default()
+                    .trim()
+                    .to_owned();
                 view! {
                     <header class="screen-head">
                         <div>
@@ -333,50 +347,77 @@ pub fn Evals() -> impl IntoView {
                             <button class="btn" on:click=move |_| data.refetch()>"Refresh"</button>
                         </div>
                     </header>
-                    {move || match data.get() {
-                        None => view! { <p class="muted">"Reading the instruments…"</p> }.into_any(),
-                        Some(Err(error)) => view! { <ErrorPanel error=error on_retry=retry/> }.into_any(),
-                        Some(Ok(rows)) => view! {
-                            {if rows.is_empty() {
-                                view! { <Empty message="No eval in this tenant yet.".to_owned()/> }.into_any()
-                            } else {
+                    {let subject = subject.clone();
+                     let subject_id = subject_id.clone();
+                     move || {
+                        let subject = subject.clone();
+                        let subject_id = subject_id.clone();
+                        match data.get() {
+                            None => view! { <p class="muted">"Reading the instruments…"</p> }.into_any(),
+                            Some(Err(error)) => view! { <ErrorPanel error=error on_retry=retry/> }.into_any(),
+                            Some(Ok(all)) => {
+                                let filtered = !subject.is_empty();
+                                let rows: Vec<EvalSummary> = if filtered {
+                                    all.into_iter().filter(|row| row.subject_kind == subject).collect()
+                                } else {
+                                    all
+                                };
+                                let filter_bar = filtered.then(|| view! {
+                                    <p class="panel note" data-testid="evals-subject-filter">
+                                        {format!("Evaluating subject {subject} · object {subject_id}")}
+                                        " "
+                                        <A href="/evals">"Clear filter"</A>
+                                    </p>
+                                });
                                 view! {
-                                    <table class="wtbl">
-                                        <thead><tr>
-                                            <th>"Eval"</th><th>"Subject"</th><th>"Entry action"</th>
-                                            <th>"Status"</th><th>"Version"</th><th>"Changed"</th>
-                                        </tr></thead>
-                                        <tbody>
-                                            {rows.clone().into_iter().map(|row| {
-                                                let id = row.id.clone();
-                                                let href = format!("/evals/{id}/report");
-                                                view! {
-                                                    <tr>
-                                                        <td>
-                                                            <A href=href><span class="row-title">{row.name.clone()}</span></A>
-                                                            <span class="adv mono">" "{short_id(Some(&id))}</span>
-                                                        </td>
-                                                        <td class="mono">{row.subject_kind.clone()}</td>
-                                                        <td class="mono">{row.entry_action.clone()}</td>
-                                                        <td><StatusPill status=row.status.clone()/></td>
-                                                        <td>
-                                                            {row.current_version_id.clone().map(|version| view! {
-                                                                <span class="mono">{short_id(Some(&version))}</span>
-                                                            })}
-                                                        </td>
-                                                        <td>{row.updated_at.map(|at| age(Some(at))).unwrap_or_else(|| "—".to_owned())}</td>
-                                                    </tr>
-                                                }
-                                            }).collect_view()}
-                                        </tbody>
-                                    </table>
+                                    {filter_bar}
+                                    {if rows.is_empty() {
+                                        let message = if filtered {
+                                            format!("No eval instrument measures this subject yet ({subject}).")
+                                        } else {
+                                            "No eval in this tenant yet.".to_owned()
+                                        };
+                                        view! { <Empty message=message/> }.into_any()
+                                    } else {
+                                        view! {
+                                            <table class="wtbl">
+                                                <thead><tr>
+                                                    <th>"Eval"</th><th>"Subject"</th><th>"Entry action"</th>
+                                                    <th>"Status"</th><th>"Version"</th><th>"Changed"</th>
+                                                </tr></thead>
+                                                <tbody>
+                                                    {rows.clone().into_iter().map(|row| {
+                                                        let id = row.id.clone();
+                                                        let href = format!("/evals/{id}/report");
+                                                        view! {
+                                                            <tr>
+                                                                <td>
+                                                                    <A href=href><span class="row-title">{row.name.clone()}</span></A>
+                                                                    <span class="adv mono">" "{short_id(Some(&id))}</span>
+                                                                </td>
+                                                                <td class="mono">{row.subject_kind.clone()}</td>
+                                                                <td class="mono">{row.entry_action.clone()}</td>
+                                                                <td><StatusPill status=row.status.clone()/></td>
+                                                                <td>
+                                                                    {row.current_version_id.clone().map(|version| view! {
+                                                                        <span class="mono">{short_id(Some(&version))}</span>
+                                                                    })}
+                                                                </td>
+                                                                <td>{row.updated_at.map(|at| age(Some(at))).unwrap_or_else(|| "—".to_owned())}</td>
+                                                            </tr>
+                                                        }
+                                                    }).collect_view()}
+                                                </tbody>
+                                            </table>
+                                        }.into_any()
+                                    }}
+                                    {move || ctx.has_action("evals.create").then(|| view! {
+                                        <EvalCreateForm on_created=retry/>
+                                    })}
                                 }.into_any()
-                            }}
-                            {move || ctx.has_action("evals.create").then(|| view! {
-                                <EvalCreateForm on_created=retry/>
-                            })}
-                        }.into_any(),
-                    }}
+                            }
+                        }
+                     }}
                 }
                 .into_any()
             }}
