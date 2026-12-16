@@ -511,17 +511,12 @@ def render_mirrors(root: Path) -> tuple[dict[str, str], list[str]]:
     match = EXPECTED_DECL.search(expected_text)
     if not match:
         raise ValueError(f"cannot parse EXPECTED in {EXPECTED_PATH}")
-    allow = "#[allow(clippy::large_const_arrays)]\n"
     block = (
-        allow
-        + f"const EXPECTED: [&str; {len(names)}] = [\n"
+        f"const EXPECTED: [&str; {len(names)}] = [\n"
         + "".join(f'    "{name}",\n' for name in names)
         + "];"
     )
-    prefix = expected_text[: match.start()]
-    if prefix.endswith(allow):
-        prefix = prefix[: -len(allow)]
-    expected_text = prefix + block + expected_text[match.end() :]
+    expected_text = expected_text[: match.start()] + block + expected_text[match.end() :]
     # The pattern stops at the count tuple's `)`, so the `assert_eq!` call's own `)` stays in the
     # surrounding text and must not be duplicated here.
     expected_text, count_assertions = INTERNAL_EXTERNAL.subn(
