@@ -34,8 +34,8 @@ acceptance gaps into the row's `meta` — the row is held open (not closed) with
 P2 gap recorded:
 
 ```
-CONVEYOR_SSH_KEY=$HOME/.ssh/strato-vps CONVEYOR_HOST=admin@100.81.177.99 \
-  python3 scripts/programme-record.py \
+# with the estate transport env set (host and key are documented on the machine, not here)
+python3 scripts/programme-record.py \
   --action projects.update \
   --input @/tmp/2858-m0-projects-update.json \
   --if-match 2 \
