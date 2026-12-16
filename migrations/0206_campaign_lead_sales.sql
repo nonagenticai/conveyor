@@ -1,4 +1,4 @@
--- 0193_campaign_lead_sales.sql — AS-31 campaign/lead intake and AS-33 sales lead-to-order
+-- 0206_campaign_lead_sales.sql — AS-31 campaign/lead intake and AS-33 sales lead-to-order
 -- (conveyor#2719).
 --
 -- The campaign, lead and sales-transition records are typed rows beside the card board spine:

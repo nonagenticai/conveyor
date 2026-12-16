@@ -166,8 +166,9 @@ impl Manifest {
     }
 }
 
-/// One manifest row. Deliberately the exact server field set (S04 §5.1): no input schema,
-/// no `effect`, no precondition flag — those live on `actions.describe`.
+/// One manifest row: the server's manifest field set (S04 §5.1) plus the effect and confirm
+/// columns the registry now serves, so a console can render the effect without a describe call.
+/// Input schema and precondition still live on `actions.describe`.
 #[allow(dead_code)]
 #[derive(Clone, Debug, Deserialize)]
 pub struct ActionEntry {
@@ -184,6 +185,13 @@ pub struct ActionEntry {
     pub idempotent: bool,
     #[serde(default)]
     pub timeout_ms: u32,
+    /// `read | write | spend | destructive` — the manifest carries it so a console can render the
+    /// action's effect without a per-action describe call.
+    #[serde(default)]
+    pub effect: String,
+    /// `none | card | card-typed`.
+    #[serde(default)]
+    pub confirm: String,
 }
 
 #[allow(dead_code)]

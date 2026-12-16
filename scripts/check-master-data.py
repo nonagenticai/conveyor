@@ -13,7 +13,7 @@ conveyor#2784 (C2 data governance and management, H2-D1/H2-D2; DA-R04) requires:
 
 The authored source is ``docs/design/architecture/master-data.json`` (mirrored into the
 ``master_entity``, ``source_of_truth_matrix`` and ``identity_crosswalk`` tables by
-``migrations/0191_master_data.sql``). This checker is the read-time gate the design-pack list
+``migrations/0204_master_data.sql``). This checker is the read-time gate the design-pack list
 runs; it also accepts a fixture file via ``--data`` so the refusal scenarios are witnessed
 without a database.
 

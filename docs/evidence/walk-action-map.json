@@ -715,10 +715,14 @@
       "step": "I click \".button\"",
       "why": "the shell palette lists every served action from GET /api/actions and opens its schema sheet; this step opens the palette",
       "actions": [
-        "business_capabilities.create",
-        "business_capabilities.get",
-        "business_capabilities.list",
-        "business_capabilities.update"
+        "authority.autonomy",
+        "authority.autonomy_set",
+        "authority.halt_set",
+        "capabilities.create",
+        "capabilities.retire",
+        "capabilities.update",
+        "capability_domains.list",
+        "capability_domains.update"
       ]
     },
     {

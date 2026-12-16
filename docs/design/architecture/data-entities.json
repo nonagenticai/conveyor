@@ -826,6 +826,144 @@
       ]
     },
     {
+      "table": "book_asset_import",
+      "context": "work",
+      "created_in": "0196_book_catalog.sql",
+      "tenancy": "force",
+      "lifecycle": "mutable",
+      "core": false,
+      "notes": "",
+      "relationships": [
+        {
+          "to": "document",
+          "kind": "foreign_key"
+        }
+      ]
+    },
+    {
+      "table": "book_audio_download",
+      "context": "work",
+      "created_in": "0197_book_requests_downloads.sql",
+      "tenancy": "force",
+      "lifecycle": "mutable",
+      "core": false,
+      "notes": "",
+      "relationships": [
+        {
+          "to": "book_request",
+          "kind": "foreign_key"
+        }
+      ]
+    },
+    {
+      "table": "book_coaching_conversation",
+      "context": "work",
+      "created_in": "0199_book_coaching.sql",
+      "tenancy": "force",
+      "lifecycle": "append-only (created, never updated)",
+      "core": false,
+      "notes": "",
+      "relationships": [
+        {
+          "to": "conversation",
+          "kind": "foreign_key"
+        }
+      ]
+    },
+    {
+      "table": "book_coaching_session",
+      "context": "work",
+      "created_in": "0199_book_coaching.sql",
+      "tenancy": "force",
+      "lifecycle": "mutable (updated in place)",
+      "core": false,
+      "notes": "",
+      "relationships": [
+        {
+          "to": "book_request",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "card",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "conversation",
+          "kind": "foreign_key"
+        }
+      ]
+    },
+    {
+      "table": "book_download_token",
+      "context": "work",
+      "created_in": "0197_book_requests_downloads.sql",
+      "tenancy": "force",
+      "lifecycle": "mutable (updated in place)",
+      "core": false,
+      "notes": "",
+      "relationships": [
+        {
+          "to": "book_request",
+          "kind": "foreign_key"
+        }
+      ]
+    },
+    {
+      "table": "book_edition",
+      "context": "work",
+      "created_in": "0196_book_catalog.sql",
+      "tenancy": "force",
+      "lifecycle": "mutable (updated in place)",
+      "core": false,
+      "notes": "",
+      "relationships": [
+        {
+          "to": "document",
+          "kind": "foreign_key"
+        }
+      ]
+    },
+    {
+      "table": "book_email_log",
+      "context": "work",
+      "created_in": "0197_book_requests_downloads.sql",
+      "tenancy": "force",
+      "lifecycle": "append-only (created, never updated)",
+      "core": false,
+      "notes": "",
+      "relationships": [
+        {
+          "to": "book_request",
+          "kind": "foreign_key"
+        }
+      ]
+    },
+    {
+      "table": "book_interview_token",
+      "context": "work",
+      "created_in": "0197_book_requests_downloads.sql",
+      "tenancy": "force",
+      "lifecycle": "mutable",
+      "core": false,
+      "notes": "",
+      "relationships": [
+        {
+          "to": "book_request",
+          "kind": "foreign_key"
+        }
+      ]
+    },
+    {
+      "table": "book_request",
+      "context": "work",
+      "created_in": "0197_book_requests_downloads.sql",
+      "tenancy": "force",
+      "lifecycle": "mutable (updated in place)",
+      "core": false,
+      "notes": "",
+      "relationships": []
+    },
+    {
       "table": "business_capability",
       "context": "delivery",
       "created_in": "0145_safe_work_items.sql",
@@ -847,7 +985,7 @@
     {
       "table": "campaign",
       "context": "work",
-      "created_in": "0193_campaign_lead_sales.sql",
+      "created_in": "0206_campaign_lead_sales.sql",
       "tenancy": "force",
       "lifecycle": "mutable (updated in place)",
       "core": false,
@@ -871,7 +1009,20 @@
       "lifecycle": "mutable (updated in place)",
       "core": false,
       "notes": "",
-      "relationships": []
+      "relationships": [
+        {
+          "to": "capability",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "capability_domain",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "portfolio",
+          "kind": "foreign_key"
+        }
+      ]
     },
     {
       "table": "capability_agent",
@@ -887,6 +1038,35 @@
           "kind": "foreign_key"
         }
       ]
+    },
+    {
+      "table": "capability_autonomy",
+      "context": "inference",
+      "created_in": "0189_capability_autonomy.sql",
+      "tenancy": "force",
+      "lifecycle": "mutable (updated in place)",
+      "core": false,
+      "notes": "",
+      "relationships": [
+        {
+          "to": "capability",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "programme",
+          "kind": "foreign_key"
+        }
+      ]
+    },
+    {
+      "table": "capability_domain",
+      "context": "inference",
+      "created_in": "0188_capability_domain_patterns.sql",
+      "tenancy": "force",
+      "lifecycle": "mutable (updated in place)",
+      "core": false,
+      "notes": "",
+      "relationships": []
     },
     {
       "table": "capability_knowledge",
@@ -1521,6 +1701,59 @@
       ]
     },
     {
+      "table": "email_send",
+      "context": "spine",
+      "created_in": "0195_email_send.sql",
+      "tenancy": "force",
+      "lifecycle": "append-only (created, never updated)",
+      "core": false,
+      "notes": "",
+      "relationships": [
+        {
+          "to": "email_sender",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "tenant",
+          "kind": "foreign_key"
+        }
+      ]
+    },
+    {
+      "table": "email_sender",
+      "context": "spine",
+      "created_in": "0193_email_sender.sql",
+      "tenancy": "force",
+      "lifecycle": "mutable (updated in place)",
+      "core": false,
+      "notes": "",
+      "relationships": [
+        {
+          "to": "secret",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "tenant",
+          "kind": "foreign_key"
+        }
+      ]
+    },
+    {
+      "table": "email_suppression",
+      "context": "spine",
+      "created_in": "0194_email_suppression.sql",
+      "tenancy": "force",
+      "lifecycle": "append-only (created, never updated)",
+      "core": false,
+      "notes": "",
+      "relationships": [
+        {
+          "to": "tenant",
+          "kind": "foreign_key"
+        }
+      ]
+    },
+    {
       "table": "epic",
       "context": "delivery",
       "created_in": "0145_safe_work_items.sql",
@@ -1868,7 +2101,7 @@
     {
       "table": "identity_crosswalk",
       "context": "spine",
-      "created_in": "0191_master_data.sql",
+      "created_in": "0204_master_data.sql",
       "tenancy": "force",
       "lifecycle": "mutable (updated in place)",
       "core": false,
@@ -2273,7 +2506,7 @@
     {
       "table": "lead",
       "context": "work",
-      "created_in": "0193_campaign_lead_sales.sql",
+      "created_in": "0206_campaign_lead_sales.sql",
       "tenancy": "force",
       "lifecycle": "mutable (updated in place)",
       "core": false,
@@ -2289,6 +2522,25 @@
         },
         {
           "to": "card",
+          "kind": "foreign_key"
+        }
+      ]
+    },
+    {
+      "table": "lead_capture",
+      "context": "work",
+      "created_in": "0192_lead_capture.sql",
+      "tenancy": "force",
+      "lifecycle": "append-only (created, never updated)",
+      "core": false,
+      "notes": "",
+      "relationships": [
+        {
+          "to": "card",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "tenant",
           "kind": "foreign_key"
         }
       ]
@@ -2342,7 +2594,7 @@
     {
       "table": "master_entity",
       "context": "spine",
-      "created_in": "0191_master_data.sql",
+      "created_in": "0204_master_data.sql",
       "tenancy": "none",
       "lifecycle": "mutable (updated in place)",
       "core": false,
@@ -2490,7 +2742,7 @@
     {
       "table": "memory_record_exclusion",
       "context": "inference",
-      "created_in": "0190_knowledge_read_models.sql",
+      "created_in": "0203_knowledge_read_models.sql",
       "tenancy": "force",
       "lifecycle": "mutable",
       "core": false,
@@ -3425,7 +3677,7 @@
     {
       "table": "project_deliverable",
       "context": "delivery",
-      "created_in": "0188_project_lifecycle.sql",
+      "created_in": "0201_project_lifecycle.sql",
       "tenancy": "force",
       "lifecycle": "mutable (updated in place)",
       "core": false,
@@ -3897,7 +4149,7 @@
     {
       "table": "run_context_call",
       "context": "work",
-      "created_in": "0190_knowledge_read_models.sql",
+      "created_in": "0203_knowledge_read_models.sql",
       "tenancy": "force",
       "lifecycle": "append-only (created, never updated)",
       "core": false,
@@ -3920,7 +4172,7 @@
     {
       "table": "run_context_manifest",
       "context": "work",
-      "created_in": "0190_knowledge_read_models.sql",
+      "created_in": "0203_knowledge_read_models.sql",
       "tenancy": "force",
       "lifecycle": "mutable (updated in place)",
       "core": false,
@@ -4038,7 +4290,7 @@
     {
       "table": "sales_transition",
       "context": "work",
-      "created_in": "0193_campaign_lead_sales.sql",
+      "created_in": "0206_campaign_lead_sales.sql",
       "tenancy": "force",
       "lifecycle": "append-only (created, never updated)",
       "core": false,
@@ -4087,9 +4339,28 @@
       "relationships": []
     },
     {
+      "table": "site_publish",
+      "context": "knowledge",
+      "created_in": "0191_site_publish.sql",
+      "tenancy": "force",
+      "lifecycle": "mutable (updated in place)",
+      "core": false,
+      "notes": "",
+      "relationships": [
+        {
+          "to": "repository",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "tenant",
+          "kind": "foreign_key"
+        }
+      ]
+    },
+    {
       "table": "source",
       "context": "knowledge",
-      "created_in": "0190_knowledge_read_models.sql",
+      "created_in": "0203_knowledge_read_models.sql",
       "tenancy": "force",
       "lifecycle": "mutable (updated in place)",
       "core": false,
@@ -4108,7 +4379,7 @@
     {
       "table": "source_of_truth_matrix",
       "context": "spine",
-      "created_in": "0191_master_data.sql",
+      "created_in": "0204_master_data.sql",
       "tenancy": "none",
       "lifecycle": "mutable (updated in place)",
       "core": false,
@@ -4123,7 +4394,7 @@
     {
       "table": "source_pack",
       "context": "knowledge",
-      "created_in": "0190_knowledge_read_models.sql",
+      "created_in": "0203_knowledge_read_models.sql",
       "tenancy": "force",
       "lifecycle": "mutable (updated in place)",
       "core": false,
@@ -4138,7 +4409,7 @@
     {
       "table": "source_pack_member",
       "context": "knowledge",
-      "created_in": "0190_knowledge_read_models.sql",
+      "created_in": "0203_knowledge_read_models.sql",
       "tenancy": "force",
       "lifecycle": "append-only (created, never updated)",
       "core": false,
@@ -4165,7 +4436,7 @@
     {
       "table": "source_passage",
       "context": "knowledge",
-      "created_in": "0190_knowledge_read_models.sql",
+      "created_in": "0203_knowledge_read_models.sql",
       "tenancy": "force",
       "lifecycle": "mutable (updated in place)",
       "core": false,
@@ -4255,7 +4526,7 @@
     {
       "table": "storyboard_event",
       "context": "knowledge",
-      "created_in": "0187_storyboard_authoring.sql",
+      "created_in": "0200_storyboard_authoring.sql",
       "tenancy": "force",
       "lifecycle": "append-only (created, never updated)",
       "core": false,
@@ -4312,7 +4583,7 @@
     {
       "table": "storyboard_panel_image",
       "context": "knowledge",
-      "created_in": "0187_storyboard_authoring.sql",
+      "created_in": "0200_storyboard_authoring.sql",
       "tenancy": "force",
       "lifecycle": "append-only (created, never updated)",
       "core": false,
@@ -4350,7 +4621,7 @@
     {
       "table": "storyboard_snapshot",
       "context": "knowledge",
-      "created_in": "0187_storyboard_authoring.sql",
+      "created_in": "0200_storyboard_authoring.sql",
       "tenancy": "force",
       "lifecycle": "append-only (created, never updated)",
       "core": false,
@@ -4436,6 +4707,21 @@
       "core": true,
       "notes": "",
       "relationships": []
+    },
+    {
+      "table": "tenant_halt",
+      "context": "spine",
+      "created_in": "0190_tenant_halt.sql",
+      "tenancy": "force",
+      "lifecycle": "mutable (updated in place)",
+      "core": false,
+      "notes": "",
+      "relationships": [
+        {
+          "to": "tenant",
+          "kind": "foreign_key"
+        }
+      ]
     },
     {
       "table": "tenant_role_scope",

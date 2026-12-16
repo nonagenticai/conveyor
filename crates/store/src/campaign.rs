@@ -281,6 +281,7 @@ pub async fn insert_lead_card_tx(
             position,
             parent_card_id: None,
             due_at: None,
+            start_at: None,
             assignee_id: None,
             created_by,
             job_binding_id: None,

@@ -206,9 +206,10 @@ use serde_json::{Value, json};
 /// five internal blog actions, #2484's two external `analyse.vision` / `analyse.ocr` actions,
 /// #2433's twelve internal storyboard authoring actions, and #2435's two internal
 /// `analyse.brand_extract` / `analyse.icp` actions at the 2026-12-16 merge (with #2439's project lifecycle, #2417's runs lineage, #2671's
-/// knowledge read models, #2784's master data and #2783's data lineage):
-/// **1007 actions, 958 internal + 49 external**.
-const EXPECTED: [&str; 1011] = [
+/// knowledge read models, #2784's master data, #2783's data lineage and #2719's
+/// campaign/lead/sales actions, plus main's #2460 book/coaching/lead capture/email actions):
+/// **1038 actions, 989 internal + 49 external**.
+const EXPECTED: [&str; 1038] = [
     "actions.available",
     "actions.describe",
     "actions.list",
@@ -299,7 +300,10 @@ const EXPECTED: [&str; 1011] = [
     "authoring.intakes",
     "authoring.publish",
     "authoring.review",
+    "authority.autonomy",
+    "authority.autonomy_set",
     "authority.grant",
+    "authority.halt_set",
     "authority.list",
     "authority.resolve",
     "authority.revoke",
@@ -382,10 +386,27 @@ const EXPECTED: [&str; 1011] = [
     "blog.vocabulary_load",
     "boards.get",
     "boards.set_member",
-    "business_capabilities.create",
-    "business_capabilities.get",
-    "business_capabilities.list",
-    "business_capabilities.update",
+    "book.asset_import",
+    "book.coaching_finalize",
+    "book.coaching_get",
+    "book.coaching_message",
+    "book.coaching_reap",
+    "book.coaching_start",
+    "book.coaching_stats",
+    "book.coaching_transcript_read",
+    "book.delivery_read",
+    "book.downloads_audio_mint",
+    "book.downloads_consume",
+    "book.downloads_expire",
+    "book.downloads_issue",
+    "book.downloads_read",
+    "book.editions_ensure",
+    "book.editions_list",
+    "book.followup_run",
+    "book.followup_schedule",
+    "book.interview_event",
+    "book.request_create",
+    "book.waitlist_backfill",
     "cadences.approve_plan",
     "cadences.create",
     "cadences.credit_demo",
@@ -400,15 +421,20 @@ const EXPECTED: [&str; 1011] = [
     "cadences.update",
     "campaign.create",
     "capabilities.bind_knowledge",
+    "capabilities.create",
     "capabilities.design",
     "capabilities.get",
     "capabilities.list",
     "capabilities.publish",
+    "capabilities.retire",
+    "capabilities.update",
     "capability_agents.create",
     "capability_agents.get",
     "capability_agents.list",
     "capability_agents.update",
     "capability_agents.usage",
+    "capability_domains.list",
+    "capability_domains.update",
     "card_types.list",
     "cards.add_label",
     "cards.archive",
@@ -530,6 +556,7 @@ const EXPECTED: [&str; 1011] = [
     "documents.revision_list",
     "documents.revision_restore",
     "documents.update",
+    "email.send",
     "epics.create",
     "epics.get",
     "epics.list",
@@ -654,6 +681,7 @@ const EXPECTED: [&str; 1011] = [
     "laya.judge",
     "laya_configs.create",
     "laya_configs.list",
+    "lead.capture",
     "lead.intake",
     "lean4.check",
     "lean4.elaborate",
@@ -1393,9 +1421,10 @@ fn the_registry_is_exactly_the_declared_set() {
     // internal storyboard authoring actions, and #2435's two internal `analyse.brand_extract` /
     // `analyse.icp` actions, #2439's project lifecycle actions, #2417's runs lineage actions and
     // #2671's knowledge read-model actions, #2784's master-data actions, #2783's data lineage
-    // action and #2719's campaign/lead/sales actions at the 2026-12-16 merge:
-    // 962 internal + 49 external = 1011.
-    assert_eq!((internal, external), (962, 49));
+    // action, #2719's campaign/lead/sales actions and main's #2460 book/coaching/lead
+    // capture/email actions at the 2026-12-16 merge:
+    // 989 internal + 49 external = 1038.
+    assert_eq!((internal, external), (989, 49));
     println!(
         "registry: {} actions ({} internal, {} external), all consistent",
         registry.len(),

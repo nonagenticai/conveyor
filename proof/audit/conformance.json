@@ -1,8 +1,8 @@
 {
   "baseline": "fe5fea6bd546cd5077d18986f382f2873454d4e9",
   "counts": {
-    "contradicted": 11,
-    "extraction-wall": 42,
+    "contradicted": 12,
+    "extraction-wall": 41,
     "proven": 0,
     "unimplemented": 4
   },
@@ -235,7 +235,7 @@
         },
         {
           "detail": "migration adds nullable purpose, scope and review_date columns",
-          "ref": "migrations/0192_architecture_contract_metadata.sql:7-10"
+          "ref": "migrations/0205_architecture_contract_metadata.sql:7-10"
         },
         {
           "detail": "named test invokes architecture.contracts_request and asserts 422 on missing metadata",
@@ -1194,24 +1194,24 @@
     {
       "evidence": [
         {
-          "detail": "lead.intake registration and consent/owner validation",
-          "ref": "crates/actions/src/campaign.rs:389"
+          "command": "python3 proof/audit/witnesses/svc-31.2.py",
+          "observed": "CONTRADICTED svc-31.2 (exit 1)"
         },
         {
-          "detail": "insert_lead_tx persists consent and accountable seat fields",
-          "ref": "crates/store/src/campaign.rs:344-370"
+          "detail": "LeadCaptureIn has address, source, name, message, site, locale, utm, board_id, list_id and meta — no consent or owner field",
+          "ref": "crates/actions/src/lead.rs:51-81"
         },
         {
-          "detail": "named test asserts a lead without consent or owner is refused 422",
-          "ref": "crates/actions/tests/campaign_lead.rs:206-269"
+          "detail": "lead_capture validates address/source/caps, then inserts the lead card and lead_capture row; no consent/owner 422",
+          "ref": "crates/actions/src/lead.rs:293-559"
         },
         {
-          "command": "cargo test -p conveyor-actions --test campaign_lead a_lead_without_consent_or_owner_is_refused",
-          "observed": "named Verification test; Postgres-backed integration test — implementation and test assertions verified statically at the cited file:line (not executed locally)"
+          "detail": "actions.json registers lead.capture",
+          "ref": "docs/design/data/actions.json:445"
         }
       ],
-      "kind": "extraction-wall",
-      "reason": "Implemented: lead.intake refuses a lead with no recorded consent or accountable seat with 422; the named test asserts the refusal writes nothing.",
+      "kind": "contradicted",
+      "reason": "Contradicted: lead.capture accepts a lead with no consent record or accountable owner — LeadCaptureIn has no consent/owner field and the handler validates only address, source and caps, then writes the lead card and lead_capture row instead of refusing with 422. crates/actions/tests/campaign_lead.rs does not exist.",
       "source": "docs/plans/architecture/services/AS-31-marketing-campaign-and-lead-intake.md",
       "verify": "svc-31.2"
     },

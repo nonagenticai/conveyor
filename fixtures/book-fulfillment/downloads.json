@@ -1,0 +1,210 @@
+{
+  "schema": "book-fulfillment-parity/v1",
+  "recorded_at": "2026-12-14T00:00:00Z",
+  "source": "nonagenticai/book-fulfillment source snapshot (src/routes/*, src/tokens.ts, src/storage.ts) — read-only reference; re-record with scripts/book_parity_probe.py --record",
+  "endpoint": "GET/POST /api/downloads/*",
+  "cases": [
+    {
+      "name": "get_issued",
+      "request": {
+        "method": "GET",
+        "path": "/api/downloads/tok_issued"
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "state": "issued",
+          "language": "en",
+          "epub_ready": true,
+          "audio_ready": true
+        }
+      }
+    },
+    {
+      "name": "get_consumed",
+      "request": {
+        "method": "GET",
+        "path": "/api/downloads/tok_consumed"
+      },
+      "response": {
+        "status": 410,
+        "body": {
+          "state": "consumed",
+          "language": "en"
+        }
+      }
+    },
+    {
+      "name": "get_expired",
+      "request": {
+        "method": "GET",
+        "path": "/api/downloads/tok_expired"
+      },
+      "response": {
+        "status": 410,
+        "body": {
+          "state": "expired",
+          "language": "en"
+        }
+      }
+    },
+    {
+      "name": "get_unknown",
+      "request": {
+        "method": "GET",
+        "path": "/api/downloads/tok_missing"
+      },
+      "response": {
+        "status": 410,
+        "body": {
+          "state": "consumed"
+        }
+      }
+    },
+    {
+      "name": "consume_ok",
+      "request": {
+        "method": "POST",
+        "path": "/api/downloads/tok_issued/consume",
+        "headers": {
+          "cf-ipcountry": "NL"
+        }
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "state": "consumed",
+          "download_url": "https://books.nonagentic.ai/api/downloads/file?h=HANDLE",
+          "filename": "common-practice-en.epub"
+        }
+      }
+    },
+    {
+      "name": "consume_second_refused",
+      "request": {
+        "method": "POST",
+        "path": "/api/downloads/tok_issued/consume"
+      },
+      "response": {
+        "status": 410,
+        "body": {
+          "state": "consumed"
+        }
+      }
+    },
+    {
+      "name": "consume_expired_refused",
+      "request": {
+        "method": "POST",
+        "path": "/api/downloads/tok_expired/consume"
+      },
+      "response": {
+        "status": 410,
+        "body": {
+          "state": "consumed"
+        }
+      }
+    },
+    {
+      "name": "consume_epub_not_ready",
+      "request": {
+        "method": "POST",
+        "path": "/api/downloads/tok_notready/consume"
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "state": "not_ready",
+          "language": "fr"
+        }
+      }
+    },
+    {
+      "name": "file_stream_epub",
+      "request": {
+        "method": "GET",
+        "path": "/api/downloads/file?h=HANDLE",
+        "note": "valid signed handle, 10-minute TTL"
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "content-type": "application/epub+zip",
+          "content-disposition": "attachment; filename=\"common-practice-en.epub\"",
+          "cache-control": "private, no-store"
+        },
+        "body_kind": "binary"
+      }
+    },
+    {
+      "name": "file_stream_expired_handle",
+      "request": {
+        "method": "GET",
+        "path": "/api/downloads/file?h=BAD"
+      },
+      "response": {
+        "status": 410,
+        "body_kind": "text",
+        "body": "invalid or expired handle"
+      }
+    },
+    {
+      "name": "audio_ready_existing_token",
+      "request": {
+        "method": "POST",
+        "path": "/api/downloads/tok_issued/audio"
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "state": "ready",
+          "audio_download_url": "https://books.nonagentic.ai/api/downloads/file?h=AUDIO_HANDLE",
+          "audio_filename": "Common_Practice_audiobook_EN.mp3"
+        }
+      }
+    },
+    {
+      "name": "get_issued_after_audio_mint",
+      "request": {
+        "method": "GET",
+        "path": "/api/downloads/tok_issued"
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "state": "issued",
+          "language": "en",
+          "epub_ready": true,
+          "audio_ready": true
+        }
+      }
+    },
+    {
+      "name": "audio_not_ready_existing_token",
+      "request": {
+        "method": "POST",
+        "path": "/api/downloads/tok_notready/audio"
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "state": "not_ready",
+          "language": "fr"
+        }
+      }
+    },
+    {
+      "name": "audio_expired_token",
+      "request": {
+        "method": "POST",
+        "path": "/api/downloads/tok_expired/audio"
+      },
+      "response": {
+        "status": 410,
+        "body": {
+          "state": "expired"
+        }
+      }
+    }
+  ]
+}
