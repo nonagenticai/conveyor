@@ -840,10 +840,15 @@ mod tests {
                 // conveyor#2779 (M8): strategy capability, brand identity and claim ledger
                 // (0200_strategy_capability.sql).
                 (200, "strategy capability".to_owned()),
+                // conveyor#2689: the PI materialiser writes the typed `card.wbs_node_id` link and
+                // a partial unique index refuses a second card for the same deliverable
+                // (0201_card_wbs_node_unique.sql; renumbered from 0187 above main's
+                // 0187_capability_merge .. 0200_strategy_capability at this merge).
+                (201, "card wbs node unique".to_owned()),
                 // conveyor#2679: task ownership, workflow status and blocker text
-                // (0201_task_owner_status_blocker.sql; renumbered from 0187 over main's
-                // 0187_capability_merge .. 0199_book_coaching, and over #2779's 0200).
-                (201, "task owner status blocker".to_owned()),
+                // (0202_task_owner_status_blocker.sql; renumbered from 0187 over main's
+                // 0187_capability_merge .. 0201_card_wbs_node_unique).
+                (202, "task owner status blocker".to_owned()),
             ],
             "the embedded migration set is {embedded:?}; a wrong sqlx::migrate! path or a \
              file outside the set changes it"

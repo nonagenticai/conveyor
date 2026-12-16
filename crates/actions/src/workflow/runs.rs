@@ -320,7 +320,18 @@ pub async fn start_published_tx(
             }
             let run = store::run::insert_run_tx(&mut *tx, ctx.tenant, &new_run)
                 .await
-                .map_err(|error| crate::control::run_error(error, action))?;
+                .map_err(|error| match error {
+                    // A root start refused by the one-live-run index is a WAIT on the target's
+                    // slot, not a permanent refusal. Give it its own slug so the scheduled
+                    // `workflow.start` seam can defer the occurrence until the slot frees instead
+                    // of dead-lettering it; every other refusal keeps its existing status/slug.
+                    store::RunStoreError::LiveRunExists => ActionError::new(
+                        409,
+                        "live_run_exists",
+                        format!("{action}: the run target already has a live run"),
+                    ),
+                    other => crate::control::run_error(other, action),
+                })?;
             // §5.8 (conveyor#1099): a ROOT run on a work-package card records the plan it
             // executes and pins the spec version. A child inherits its parent's plan in the
             // store; a project-scoped run has no card and records no plan.
