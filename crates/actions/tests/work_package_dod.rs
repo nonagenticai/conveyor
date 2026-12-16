@@ -454,7 +454,9 @@ async fn a_stale_spec_version_does_not_prove_a_scenario() {
 /// The owner's 2026-12-06 rule: a step's declaration is the workflow author's claim; only a
 /// runner invocation turns it into executed evidence. A succeeded in-process `cards.get` step
 /// that declares the scenario is refused at close instead of counting as executed — and the
-/// same declaration with a succeeded runner attempt behind it derives the evidence.
+/// same declaration with a succeeded runner attempt behind it derives the evidence. (The
+/// 2026-12-15 owner amendment admits a bound `internal_agent` step's recorded keys as
+/// `asserted` evidence; this in-process `cards.get` step is not that either.)
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn a_declared_step_without_a_runner_invocation_proves_nothing() {
     let (pg, seeded) = fixture().await;

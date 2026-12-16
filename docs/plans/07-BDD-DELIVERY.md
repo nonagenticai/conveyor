@@ -136,7 +136,11 @@ a second baseline.
    an absent or not-ready spec.
 6. **Acceptance DoD** — derived, one row per scenario; the `card_done` gate's evidence must name
    every scenario key and a run/step of the card, and a step must carry the key it is cited for;
-   a waiver is recorded, never an edit.
+   a waiver is recorded, never an edit. Automatic derivation records `executed` evidence only
+   when a registered scenario executor's own runner attempt proves every scenario
+   (`media.run_gherkin`, `verify.command`); a bound `internal_agent` step's recorded scenario
+   keys are admitted in the automatic path as `asserted` evidence (owner amendment 2026-12-15,
+   conveyor#2691), with the `card_done` gate approval still the independent check.
 7. **Gate order** — DoR at run start → work → DoD at done; domain validator, typed 422, DB CHECK.
 8. **Issue contract** — the buildout's instance: one `## User story`, Gherkin per part with a
    `Verify:`, six INVEST rows with evidence, one DoD row per scenario.
