@@ -1898,7 +1898,7 @@ async fn a_non_commercial_caller_keeps_todays_provider_while_the_hint_is_recorde
 }
 
 #[tokio::test]
-async fn a_commercial_caller_gets_the_fast_tier() {
+async fn commercial_caller_records_small_hint_without_rerouting() {
     let db = common::fresh().await;
     conveyor_inference_router::db::migrate(&db.pool)
         .await
@@ -1941,7 +1941,7 @@ async fn a_commercial_caller_gets_the_fast_tier() {
         .expect("router answers");
     assert_eq!(response.status(), axum::http::StatusCode::OK);
     let row = one_row(&db.pool).await;
-    assert_eq!(row["served_provider"], "stub-low");
+    assert_eq!(row["served_provider"], "stub-openai");
     assert_eq!(row["requested_model"], "gemma");
     assert_eq!(row["route_hint"], "tier-small");
 }
@@ -1971,8 +1971,9 @@ async fn enforce_policy_state(pool: sqlx::PgPool, address: std::net::SocketAddr)
     )
 }
 
+/// @verify=IRM-1.2
 #[tokio::test]
-async fn a_policy_tenants_declared_small_tier_is_enforced() {
+async fn policy_short_prompt_does_not_use_small_tier_by_length() {
     let db = common::fresh().await;
     conveyor_inference_router::db::migrate(&db.pool)
         .await
@@ -1991,7 +1992,7 @@ async fn a_policy_tenants_declared_small_tier_is_enforced() {
         .expect("router answers");
     assert_eq!(response.status(), axum::http::StatusCode::OK);
     let row = one_row(&db.pool).await;
-    assert_eq!(row["served_provider"], "stub-low");
+    assert_eq!(row["served_provider"], "stub-openai");
     assert_eq!(row["route_hint"], "tier-small");
     assert_eq!(row["policy_version"], 1);
     assert_eq!(row["hop_index"], 0);
@@ -2041,7 +2042,7 @@ async fn a_shadow_mode_never_routes_on_the_hint() {
         },
     );
 
-    // The same short sentinel request that enforce routes to stub-low.
+    // The same short sentinel request still records the small hint without rerouting.
     let response = send_request(state, hint_request()).await;
     assert_eq!(response.status(), axum::http::StatusCode::OK);
     let row = one_row(&db.pool).await;
@@ -2133,10 +2134,11 @@ async fn hint_state(
     )
 }
 
-/// AR-1: the flag the listings read is the routing population. A caller no commercial list names
-/// reaches the low tier when — and only when — the catalog declares it customer-eligible.
+/// IRM-1.1: a short prompt records the small hint, but length alone no longer reroutes to the
+/// customer-eligible small provider; the baseline chain serves it.
+/// @verify=IRM-1.1
 #[tokio::test]
-async fn a_non_commercial_caller_is_routed_to_a_customer_eligible_small_tier() {
+async fn short_prompt_records_small_hint_without_rerouting() {
     let db = common::fresh().await;
     conveyor_inference_router::db::migrate(&db.pool)
         .await
@@ -2147,18 +2149,15 @@ async fn a_non_commercial_caller_is_routed_to_a_customer_eligible_small_tier() {
     let response = send_request(state, hint_request()).await;
     assert_eq!(response.status(), axum::http::StatusCode::OK);
     let row = one_row(&db.pool).await;
-    assert_eq!(row["served_provider"], "stub-low");
+    assert_eq!(row["served_provider"], "stub-openai");
     assert_eq!(row["requested_model"], "gemma");
     assert_eq!(row["route_hint"], "tier-small");
     assert_eq!(row["route_hint_reason"], "short_prompt");
 }
 
-/// AR-1, streamed: the website-shaped path gets the same decision (the shared gate runs in both
-/// handlers).
-/// AR-6: the live probe sends these same shapes to the deployed router; this test holds the
-/// streamed half of that decision against the real route-hint gate.
+/// Streamed half of IRM-1.1: the hint is recorded in shadow, but the baseline provider serves.
 #[tokio::test]
-async fn a_streamed_router_pick_reaches_the_eligible_low_tier() {
+async fn streamed_router_pick_records_small_hint_without_rerouting() {
     let db = common::fresh().await;
     conveyor_inference_router::db::migrate(&db.pool)
         .await
@@ -2184,7 +2183,7 @@ async fn a_streamed_router_pick_reaches_the_eligible_low_tier() {
     wait_for_rows(&db.pool, 1).await;
     let row = one_row(&db.pool).await;
     assert_eq!(row["streamed"], true);
-    assert_eq!(row["served_provider"], "stub-low");
+    assert_eq!(row["served_provider"], "stub-openai");
     assert_eq!(row["route_hint"], "tier-small");
 }
 
