@@ -16,8 +16,8 @@ if ! docker info >/dev/null 2>&1; then
   exit 0
 fi
 
-name="pg1811-gate-proof"
-port=55471
+name="pg1811-gate-proof-$$"
+port="$(python3 -c 'import socket; s=socket.socket(); s.bind(("127.0.0.1",0)); print(s.getsockname()[1]); s.close()')"
 pass="proof1811"
 docker rm -f "$name" >/dev/null 2>&1 || true
 trap 'docker rm -f "$name" >/dev/null 2>&1 || true' EXIT
