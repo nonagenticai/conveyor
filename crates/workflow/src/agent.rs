@@ -79,11 +79,11 @@ fn default_max_tool_result_chars() -> usize {
 pub fn prompt_chars(messages: &[Message], tools: &[Value]) -> usize {
     let messages_chars = messages
         .iter()
-        .map(|message| serialized_chars(message))
+        .map(serialized_chars)
         .fold(0usize, usize::saturating_add);
     let tools_chars = tools
         .iter()
-        .map(|tool| serialized_chars(tool))
+        .map(serialized_chars)
         .fold(0usize, usize::saturating_add);
     messages_chars.saturating_add(tools_chars)
 }
