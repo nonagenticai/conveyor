@@ -55,8 +55,16 @@ use super::render;
 /// #2418, whose §10.4 studio row lists the three per-clip operations; merged with main's
 /// #2099 amendment, #2423 and #2359: the model is unchanged, so this is a spec re-pin, not a
 /// model edit. §5.8's acceptance-route table (#2512) re-pins it over the merged main; the
-/// model is still unchanged, so this remains a spec re-pin.
-pub const SPEC_V2_SHA256: &str = "30d3de977d2fe811aa3d9896a599e91f52933c26fe7fc6c7d3eb69c77ac5e370";
+/// model is still unchanged, so this remains a spec re-pin. Re-pinned at #2650 for the owner's
+/// scope statement rescued verbatim into the document's title area; the model is unchanged,
+/// so this is a spec re-pin, not a model edit. Re-pinned at #2691 for the owner amendment of
+/// 2026-12-15 to §5.8 (the bound agent step's recorded scenario keys in the automatic
+/// `card_done` derivation, classified `asserted`); the model is unchanged, so this is a spec
+/// re-pin, not a model edit. Re-pinned at #2826 for the consolidated coding surface: the §10.4
+/// and §11.10 tool tables name the coding fleet's full action set (`coding_jobs.*`,
+/// `coding_workspaces.*`, `coding_github.call`); the model is unchanged, so this is a spec
+/// re-pin, not a model edit.
+pub const SPEC_V2_SHA256: &str = "4e1bbe210ca3115a593af54944253c12798004eafae9668bcf62e642d9c2e0ba";
 
 /// The slices the programme is delivered as, per `docs/SPEC_V2.md` §12.
 ///

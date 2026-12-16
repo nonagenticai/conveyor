@@ -115,6 +115,8 @@ pub mod rules {
     pub const QUESTIONS_MISSING: &str = "questions.missing";
     /// `words.range`
     pub const WORDS_RANGE: &str = "words.range";
+    /// `a11y.heading_label` — `<h2>` text that is a beat label and not a question (§8.1).
+    pub const A11Y_HEADING_LABEL: &str = "a11y.heading_label";
 }
 
 /// The research dossier became mandatory from this publication date (the checker's
@@ -858,6 +860,15 @@ pub fn check_article(article: ArticleInput<'_>, vocabulary: &Vocabulary) -> Arti
         );
         a11y_ok = false;
     }
+    let heading_labels = heading_label_problems(body, &vocabulary.taxonomy.beat_labels);
+    if !heading_labels.is_empty() {
+        collector.push(
+            rules::A11Y_HEADING_LABEL,
+            Severity::Error,
+            heading_labels.join("; "),
+        );
+        a11y_ok = false;
+    }
     let unlabelled = images_without_alt(body);
     if unlabelled > 0 {
         collector.push(
@@ -1049,7 +1060,41 @@ fn visible_text(fragment: &str) -> String {
         .to_string()
 }
 
-fn sentence_count(text: &str) -> usize {
+/// The homepage checker's `heading_label_problems` (§8.1): a heading phrased as the beat label is
+/// scaffolding, not the reader's question.
+///
+/// Only the seven fixed labels are machine-detectable ("The claim", "The evidence"); whether a
+/// chosen question is a good one stays review-only (§13 row 12). A heading that ends in `?` is
+/// always accepted — "What is still unproven?" is label text but it is also a question, and the
+/// checker can see the shape, not the quality.
+pub fn heading_label_problems(body: &str, labels: &BTreeMap<String, String>) -> Vec<String> {
+    fn normalise(text: &str) -> String {
+        heading_punctuation_regex()
+            .replace_all(text, " ")
+            .trim()
+            .to_lowercase()
+    }
+
+    let label_set: BTreeSet<String> = labels.values().map(|label| normalise(label)).collect();
+    let mut problems = Vec::new();
+    for caps in h2_regex().captures_iter(body) {
+        let raw = caps.get(1).map(|m| m.as_str()).unwrap_or("");
+        let shown = visible_text(raw);
+        if shown.trim_end().ends_with('?') {
+            continue;
+        }
+        if label_set.contains(&normalise(&shown)) {
+            problems.push(format!(
+                "<h2> '{shown}' is the beat label, not the question a reader would ask — §8.1 \
+                 requires the heading phrased as the question"
+            ));
+        }
+    }
+    problems
+}
+
+/// The pinned checker's sentence count: `[.!?]` followed by whitespace or end of text.
+pub fn sentence_count(text: &str) -> usize {
     sentence_regex().find_iter(text.trim()).count()
 }
 
@@ -1065,7 +1110,9 @@ fn parse_date(value: &str) -> Option<NaiveDate> {
     NaiveDate::parse_from_str(value, "%Y-%m-%d").ok()
 }
 
-fn valid_research_path(value: &str) -> bool {
+/// The checker's `research:` path rule: a relative path under `research/`, ending `.toml`, with
+/// no parent-directory traversal.
+pub fn valid_research_path(value: &str) -> bool {
     if value.starts_with('/') {
         return false;
     }
@@ -1373,6 +1420,12 @@ regex!(
     "main shell regex"
 );
 regex!(heading_regex, r"<h([1-6])\b", "heading regex");
+regex!(h2_regex, r"(?s)<h2\b[^>]*>(.*?)</h2>", "h2 regex");
+regex!(
+    heading_punctuation_regex,
+    r"[\s.?!]+",
+    "heading punctuation regex"
+);
 regex!(img_tag_regex, r"<img\b[^>]*>", "img tag regex");
 regex!(img_alt_regex, r#"\balt\s*="#, "img alt regex");
 regex!(caption_regex, r"(?i)<caption\b", "caption regex");

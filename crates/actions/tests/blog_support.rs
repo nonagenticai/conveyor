@@ -64,6 +64,8 @@ pub struct GhState {
     pub base_tree: String,
     pub base_entries: Vec<Entry>,
     pub blobs: BTreeMap<String, Vec<u8>>,
+    /// Files served by the Contents API (`GET /repos/<o>/<r>/contents/<path>`), keyed by path.
+    pub files: BTreeMap<String, Vec<u8>>,
     pub trees: BTreeMap<String, Vec<Entry>>,
     pub commits: BTreeMap<String, String>,
     pub refs: BTreeMap<String, String>,
@@ -125,6 +127,50 @@ impl GitHubStub {
             github_read_token: Some("test-github-token".to_owned()),
             github_api_base: self.base.clone(),
         }
+    }
+
+    /// Serve one file through the Contents API at any repo path (vocabulary reads).
+    pub fn set_file(&self, path: &str, body: impl AsRef<[u8]>) {
+        self.state
+            .lock()
+            .expect("gh")
+            .files
+            .insert(path.to_owned(), body.as_ref().to_vec());
+    }
+
+    /// Put one file in the base branch tree and serve it through the Contents API.
+    pub fn add_base_file(&self, path: &str, body: &[u8]) {
+        let mut state = self.state.lock().expect("gh");
+        let sha = format!("blob-base-{}", path.replace('/', "-"));
+        state.blobs.insert(sha.clone(), body.to_vec());
+        state.files.insert(path.to_owned(), body.to_vec());
+        if !state.base_entries.iter().any(|entry| entry.path == path) {
+            state.base_entries.push(Entry {
+                path: path.to_owned(),
+                sha,
+            });
+        }
+    }
+
+    /// The bytes a created tree carries for `path` (from the blob its entry names).
+    pub fn created_file_bytes(&self, path: &str) -> Option<Vec<u8>> {
+        let state = self.state.lock().expect("gh");
+        let mut tree_keys: Vec<&String> = state
+            .trees
+            .keys()
+            .filter(|key| key.starts_with("tree-new-"))
+            .collect();
+        tree_keys.sort();
+        for key in tree_keys.into_iter().rev() {
+            if let Some(entry) = state
+                .trees
+                .get(key)
+                .and_then(|entries| entries.iter().find(|entry| entry.path == path))
+            {
+                return state.blobs.get(&entry.sha).cloned();
+            }
+        }
+        None
     }
 
     /// Register a merged PR with its merge commit and head SHA.
@@ -321,6 +367,22 @@ fn route(
     }
     if segments.len() < 4 || segments[0] != "repos" {
         return None;
+    }
+    // GET /repos/<owner>/<repo>/contents/<path> — the vocabulary reads and the base register.
+    if method == "GET" && segments[3] == "contents" && segments.len() >= 5 {
+        let path = segments[4..].join("/");
+        return state.files.get(&path).map(|bytes| {
+            (
+                200,
+                json!({
+                    "type": "file",
+                    "path": path,
+                    "sha": format!("{}-blob", path.replace('/', "-")),
+                    "encoding": "base64",
+                    "content": base64::engine::general_purpose::STANDARD.encode(bytes),
+                }),
+            )
+        });
     }
     // Conveyor never merges: record and refuse any merge-shaped call so a test can see it.
     if method == "POST" && segments.last().copied() == Some("merge") {
