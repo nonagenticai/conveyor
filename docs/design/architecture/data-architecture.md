@@ -154,8 +154,9 @@ licensing and commercial records.
 - One published `process` per (tenant, card type, key): the partial unique index is the invariant,
   not a handler check.
 - One live root `run` per card; one live child run per (parent run, step); run depth is capped at 3.
-- One live `schedule` row per (tenant, kind, dedupe_key): a re-enqueue while one is pending or
-  running is a no-op, never a second worker.
+- One `schedule` row per (tenant_id, kind, name): that tuple is the schedule's identity. One
+  live `job` row per (tenant, kind, dedupe_key): a re-enqueue while one is pending or running is
+  a no-op, never a second worker.
 - One governance body membership per (tenant, body, user); one approval decision per gate and user.
 - A `card` may name a parent card; a `wbs_node` may name a parent node; an `architecture_artifact`
   may supersede another of the same key. These self-references are parent/supersession edges, not

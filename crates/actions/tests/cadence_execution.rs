@@ -1004,3 +1004,151 @@ async fn boardless_project_deliverable_is_never_carded_on_another_board() {
 
     running.shutdown().await;
 }
+
+/// @verify=UF8.1 — one drafted project's refused start handoff (`409 blocked_by`) keeps every
+/// drafted card and records that project's pending start instead of rolling the plan back.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn cadence_plan_keeps_drafts_when_one_handoff_refused() {
+    let (pg, running, seeded) = fixture().await;
+    let programme = create_programme(&running, "PI refused handoff").await;
+    let project_a = create_project(&running, "Blocker A", Some(&programme)).await;
+    let project_b = create_project(&running, "Blocked B", Some(&programme)).await;
+    // The blocked project passes the active and tranche start gates, so its handoff reaches the
+    // typed dependency gate and is refused `409 blocked_by`.
+    authorise_project(&pg, &running, &seeded, &project_b, &programme).await;
+    let (status, edge) = running
+        .invoke(
+            "project_dependencies.create",
+            TOKEN,
+            json!({
+                "from_project": &project_a,
+                "to_project": &project_b,
+                "kind": "blocks",
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 201, "{edge}");
+
+    let board_a = project_board_id(&pg, seeded.tenant_id, &project_a).await;
+    let cadence: Uuid = sqlx::query_scalar(
+        "INSERT INTO programme_cadence (tenant_id, programme_id, kind, period, meta)
+         VALUES ($1, $2, 'pi', 'PI 1', $3) RETURNING id",
+    )
+    .bind(seeded.tenant_id)
+    .bind(Uuid::parse_str(&programme).expect("the programme id"))
+    .bind(json!({
+        "board_id": board_a.to_string(),
+        "card_type_code": "feature",
+    }))
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("insert the PI cadence");
+    approve_plan(&pg, seeded.tenant, cadence).await;
+    let node_a = backlog(
+        &pg,
+        seeded.tenant_id,
+        &project_a,
+        "A deliverable",
+        (3, 1, 1, 1),
+    )
+    .await;
+    let node_b = backlog(
+        &pg,
+        seeded.tenant_id,
+        &project_b,
+        "B deliverable",
+        (2, 1, 1, 1),
+    )
+    .await;
+
+    let (status, body) = running
+        .invoke(
+            "cadences.plan",
+            TOKEN,
+            json!({"cadence_id": cadence}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{body}");
+    assert_eq!(output(&body)["state"], "materialised", "{body}");
+    assert_eq!(
+        output(&body)["card_ids"]
+            .as_array()
+            .expect("the drafted cards")
+            .len(),
+        2,
+        "both projects' deliverables are drafted: {body}"
+    );
+
+    // Cards are drafted for both projects, each on its own project's board.
+    for (node, project) in [(node_a, &project_a), (node_b, &project_b)] {
+        let card: Option<Uuid> =
+            sqlx::query_scalar("SELECT card_id FROM wbs_node WHERE tenant_id = $1 AND id = $2")
+                .bind(seeded.tenant_id)
+                .bind(node)
+                .fetch_one(&pg.super_pool)
+                .await
+                .expect("read the node's drafted card");
+        let card = card.unwrap_or_else(|| panic!("node {node} was not carded: {body}"));
+        let card_project: Uuid = sqlx::query_scalar(
+            "SELECT b.project_id
+               FROM card c
+               JOIN board b ON b.tenant_id = c.tenant_id AND b.id = c.board_id
+              WHERE c.tenant_id = $1 AND c.id = $2",
+        )
+        .bind(seeded.tenant_id)
+        .bind(card)
+        .fetch_one(&pg.super_pool)
+        .await
+        .expect("read the card's board project");
+        assert_eq!(
+            card_project,
+            Uuid::parse_str(project).expect("the project id"),
+            "the card sits on its own project's board"
+        );
+    }
+
+    let meta: Value =
+        sqlx::query_scalar("SELECT meta FROM project WHERE tenant_id = $1 AND id = $2")
+            .bind(seeded.tenant_id)
+            .bind(Uuid::parse_str(&project_b).expect("the blocked project id"))
+            .fetch_one(&pg.super_pool)
+            .await
+            .expect("read the blocked project's meta");
+    assert_eq!(meta["start_state"], "pending", "{meta}");
+    assert_eq!(meta["start_reason"], "blocked_by", "{meta}");
+    assert!(
+        meta["start_detail"]
+            .as_str()
+            .unwrap_or_default()
+            .contains("blocked by"),
+        "the pending start names the refusal: {meta}"
+    );
+
+    let state: String =
+        sqlx::query_scalar("SELECT state FROM programme_cadence WHERE tenant_id = $1 AND id = $2")
+            .bind(seeded.tenant_id)
+            .bind(cadence)
+            .fetch_one(&pg.super_pool)
+            .await
+            .expect("read the cadence state");
+    assert_eq!(state, "materialised", "the cadence still materialises");
+    let events: i64 = sqlx::query_scalar(
+        "SELECT count(*) FROM event
+          WHERE tenant_id = $1 AND aggregate_type = 'programme_cadence' AND aggregate_id = $2
+            AND payload ->> 'op' = 'planned'",
+    )
+    .bind(seeded.tenant_id)
+    .bind(cadence)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("count the planned events");
+    assert_eq!(events, 1, "the plan emits its planned event");
+
+    running.shutdown().await;
+}

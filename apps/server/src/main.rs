@@ -360,7 +360,8 @@ enum AdminCommand {
     ///
     /// Idempotent: the tenant is resolved by slug (or the given id), `platform::create`
     /// converges, the catalogue and process catalogue create nothing on a second run, and each
-    /// schedule is upserted by kind. Content is installed through the real action engine.
+    /// schedule is upserted by `(kind, name)`. Content is installed through the real action
+    /// engine.
     Install {
         /// The canonical tenant slug.
         #[arg(long)]

@@ -11,8 +11,19 @@
 //!
 //! - `catch_up` (default for `workflow.start`) materialises every missed occurrence from
 //!   `next_run_at` through `now`, bounded by [`CATCH_UP_CAP`] per tick, one job per occurrence.
+//!   Occurrences are keyed by `format!("{schedule_id}:{occurrence_timestamp}")`; a pending
+//!   job enqueued before migration 0182 under the bare schedule id is adopted (its key
+//!   rewritten to the occurrence key) so an upgrade never leaves two live jobs for the same
+//!   occurrence.
 //! - `skip_backlog` (the maintenance kinds: `event.prune`, `licence.sync`, …) computes
 //!   `next_run_at` from `now` and creates ONE job, skipping the backlog nobody needs.
+//!
+//! A cron with no occurrence at all (for example `0 0 31 2 *`) is a terminal configuration
+//! error: the row is disabled with an error log rather than left due forever (a catch-up row
+//! whose stored due occurrence has no successor still materialises that occurrence, then is
+//! disabled). The cron lookahead covers the widest gap between realizable five-field cron
+//! occurrences (Feb 29 across a non-leap century year, eight years), so a leap-day schedule
+//! advances instead of stalling.
 //!
 //! **Cron subset, stated rather than implied.** The parser accepts the standard five-field
 //! form with `*`, `*/n`, `a`, `a-b`, `a-b/n` and comma lists. Day-of-month and day-of-week
@@ -95,9 +106,12 @@ pub const DEFAULT_SCHEDULES: [(&str, &str); 26] = [
     ("runner.reap", "*/15 * * * *"),
 ];
 
-/// The furthest ahead the next-run search looks. A cron with no occurrence inside a year
-/// is a bug (`0 0 31 2 *`), and an unbounded search would spin.
-pub const MAX_LOOKAHEAD_DAYS: i64 = 366;
+/// The furthest ahead the next-run search looks. Eight calendar years (8 × 366 days) covers
+/// the widest gap between realizable occurrences of a valid five-field cron: Feb 29 either
+/// side of a non-leap century year (2096-02-29 -> 2104-02-29, 2920 days). A cron with no
+/// occurrence inside this window is impossible (`0 0 31 2 *`), and an unbounded search would
+/// spin.
+pub const MAX_LOOKAHEAD_DAYS: i64 = 366 * 8;
 
 /// Skip the backlog after downtime: one job per due tick (maintenance kinds).
 pub const CATCH_UP_SKIP_BACKLOG: &str = "skip_backlog";
@@ -185,7 +199,7 @@ impl Cron {
     /// The first occurrence strictly after `after`.
     pub fn next_after(&self, after: DateTime<Utc>) -> Result<DateTime<Utc>, CronError> {
         // Cron has minute resolution: start at the next whole minute.
-        let mut candidate = Utc
+        let floor = Utc
             .with_ymd_and_hms(
                 after.year(),
                 after.month(),
@@ -195,29 +209,60 @@ impl Cron {
                 0,
             )
             .single()
-            .ok_or_else(|| CronError::NoOccurrence(self.spec.clone()))?
-            + ChronoDuration::minutes(1);
-        for _ in 0..MAX_LOOKAHEAD_DAYS * 24 * 60 {
-            if self.matches(&candidate) {
-                return Ok(candidate);
+            .ok_or_else(|| CronError::NoOccurrence(self.spec.clone()))?;
+        let start = floor + ChronoDuration::minutes(1);
+        let start_date = start.date_naive();
+        let start_hour = start.hour();
+        let start_minute = start.minute();
+        // Walk whole days rather than every minute: the lookahead covers eight years and a
+        // day-level scan stays cheap while still supporting a leap-day schedule.
+        for offset in 0..=MAX_LOOKAHEAD_DAYS {
+            let date = start_date + ChronoDuration::days(offset);
+            if !bit(self.month, date.month()) {
+                continue;
             }
-            candidate += ChronoDuration::minutes(1);
+            let day_ok = if self.dom_restricted {
+                bit(self.day_of_month, date.day())
+            } else if self.dow_restricted {
+                bit(self.day_of_week, date.weekday().num_days_from_sunday())
+            } else {
+                true
+            };
+            if !day_ok {
+                continue;
+            }
+            let (from_hour, from_minute) = if offset == 0 {
+                (start_hour, start_minute)
+            } else {
+                (0, 0)
+            };
+            for hour in from_hour..24 {
+                if !bit(self.hour, hour) {
+                    continue;
+                }
+                let minute_from = if offset == 0 && hour == from_hour {
+                    from_minute
+                } else {
+                    0
+                };
+                for minute in minute_from..60 {
+                    if bit(self.minute, minute) {
+                        return Utc
+                            .with_ymd_and_hms(
+                                date.year(),
+                                date.month(),
+                                date.day(),
+                                hour,
+                                minute,
+                                0,
+                            )
+                            .single()
+                            .ok_or_else(|| CronError::NoOccurrence(self.spec.clone()));
+                    }
+                }
+            }
         }
         Err(CronError::NoOccurrence(self.spec.clone()))
-    }
-
-    fn matches(&self, at: &DateTime<Utc>) -> bool {
-        let day_ok = if self.dom_restricted {
-            bit(self.day_of_month, at.day())
-        } else if self.dow_restricted {
-            bit(self.day_of_week, at.weekday().num_days_from_sunday())
-        } else {
-            true
-        };
-        day_ok
-            && bit(self.month, at.month())
-            && bit(self.hour, at.hour())
-            && bit(self.minute, at.minute())
     }
 }
 
@@ -454,32 +499,69 @@ pub async fn materialise(
         let next_future = match cron.next_after(now) {
             Ok(next) => next,
             Err(error) => {
-                tracing::warn!(schedule = %row.id, kind = row.kind, %error, "no next occurrence; skipping");
+                // A satisfiable five-field cron recurs within MAX_LOOKAHEAD_DAYS, so this is
+                // a terminal configuration error (`0 0 31 2 *`). Disable the row so it cannot
+                // stay due and fail every tick forever.
+                tracing::error!(
+                    schedule = %row.id,
+                    kind = %row.kind,
+                    cron = %row.cron,
+                    %error,
+                    "cron has no occurrence; disabling the schedule"
+                );
+                sqlx::query(
+                    "UPDATE schedule SET enabled = false, updated_at = now() WHERE id = $1",
+                )
+                .bind(row.id)
+                .execute(&mut *tx)
+                .await?;
                 continue;
             }
         };
 
+        let mut disable = false;
         let next = if row.catch_up_policy == CATCH_UP_CATCH_UP {
             // Every occurrence from the stored `next_run_at` through `now`, bounded by the cap.
             // With no missed tick this is the single due occurrence, matching skip-backlog.
+            // The due occurrence is recorded before asking for its successor, so a due
+            // occurrence still materialises when no further occurrence exists.
             let mut occurrences = Vec::new();
             let mut cursor = row.next_run_at;
-            let mut step_error = None;
+            let mut terminal_error = None;
             while cursor <= now && occurrences.len() < CATCH_UP_CAP {
+                occurrences.push(cursor);
                 match cron.next_after(cursor) {
-                    Ok(after) => {
-                        occurrences.push(cursor);
-                        cursor = after;
-                    }
+                    Ok(after) => cursor = after,
                     Err(error) => {
-                        step_error = Some(error);
+                        terminal_error = Some(error);
                         break;
                     }
                 }
             }
-            if let Some(error) = step_error {
-                tracing::warn!(schedule = %row.id, kind = row.kind, %error, "no next occurrence; skipping");
-                continue;
+            if let Some(first) = occurrences.first() {
+                // Pre-0182 materialisation keyed a live job on the bare schedule id. Adopt
+                // that pending job under this occurrence's key so the catch-up insert below
+                // dedupes against it instead of creating a second live job for the same
+                // occurrence (#2654 UF1.2).
+                let canonical_key = format!("{}:{}", row.id, first.timestamp());
+                sqlx::query(
+                    "UPDATE job
+                        SET dedupe_key = $1, updated_at = now()
+                      WHERE tenant_id = $2 AND kind = $3 AND dedupe_key = $4
+                        AND status IN ('pending', 'running')
+                        AND NOT EXISTS (
+                            SELECT 1 FROM job live
+                             WHERE live.tenant_id = $2 AND live.kind = $3
+                               AND live.dedupe_key = $1
+                               AND live.status IN ('pending', 'running')
+                        )",
+                )
+                .bind(&canonical_key)
+                .bind(tenant.as_uuid())
+                .bind(&row.kind)
+                .bind(row.id.to_string())
+                .execute(&mut *tx)
+                .await?;
             }
             for occurrence in &occurrences {
                 // Distinct key per occurrence so missed ticks coexist as separate live jobs;
@@ -502,6 +584,16 @@ pub async fn materialise(
                 if let Some((job_id,)) = job {
                     created.push(job_id);
                 }
+            }
+            if let Some(error) = terminal_error {
+                tracing::error!(
+                    schedule = %row.id,
+                    kind = %row.kind,
+                    cron = %row.cron,
+                    %error,
+                    "cron has no further occurrence; materialised the due occurrence and disabling the schedule"
+                );
+                disable = true;
             }
             // `cursor` is the first occurrence not materialised: the next future tick when the
             // backlog finished, or still due when the cap stopped the loop (the next tick
@@ -534,16 +626,29 @@ pub async fn materialise(
         };
 
         // Advance even when the insert was deduped: the tick was materialised either way.
-        sqlx::query(
-            "UPDATE schedule
-                SET last_run_at = $1, next_run_at = $2, updated_at = now()
-              WHERE id = $3",
-        )
-        .bind(now)
-        .bind(next)
-        .bind(row.id)
-        .execute(&mut *tx)
-        .await?;
+        // A cron with no further occurrence is disabled instead of left due forever.
+        if disable {
+            sqlx::query(
+                "UPDATE schedule
+                    SET last_run_at = $1, enabled = false, updated_at = now()
+                  WHERE id = $2",
+            )
+            .bind(now)
+            .bind(row.id)
+            .execute(&mut *tx)
+            .await?;
+        } else {
+            sqlx::query(
+                "UPDATE schedule
+                    SET last_run_at = $1, next_run_at = $2, updated_at = now()
+                  WHERE id = $3",
+            )
+            .bind(now)
+            .bind(next)
+            .bind(row.id)
+            .execute(&mut *tx)
+            .await?;
+        }
     }
     tx.commit().await?;
     Ok(created)
@@ -672,5 +777,25 @@ mod tests {
         assert!(Cron::parse("* * * * 7").is_err());
         assert!(Cron::parse("1-2-3 * * * *").is_err());
         assert!(Cron::parse("5-1 * * * *").is_err());
+    }
+
+    #[test]
+    fn a_leap_day_cron_resolves_across_a_four_year_gap() {
+        let cron = Cron::parse("0 0 29 2 *").unwrap();
+        assert_eq!(
+            cron.next_after(at(2028, 2, 29, 0, 1)),
+            Ok(at(2032, 2, 29, 0, 0))
+        );
+        assert_eq!(
+            cron.next_after(at(2096, 3, 1, 0, 0)),
+            Ok(at(2104, 2, 29, 0, 0)),
+            "the lookahead covers Feb 29 either side of a non-leap century year"
+        );
+        assert!(matches!(
+            Cron::parse("0 0 31 2 *")
+                .unwrap()
+                .next_after(at(2026, 1, 1, 0, 0)),
+            Err(CronError::NoOccurrence(_))
+        ));
     }
 }
