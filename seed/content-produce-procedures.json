@@ -2434,6 +2434,42 @@
           "stage": "PR-P155"
         }
       ]
+    },
+    {
+      "id": "PR-P157",
+      "blueprint": "website_review",
+      "stage": "growth_bundle",
+      "kind": "knowledge",
+      "action": "documents.compose",
+      "key": "merqi.website_review.growth_bundle",
+      "title": "Website Review \u2014 growth bundle",
+      "description": "the typed snippet pack composed from the analysis and script outputs into one active document.",
+      "steps": [
+        {
+          "action": "documents.compose",
+          "inspection": {
+            "kind": "checker",
+            "rule": "non_empty"
+          },
+          "acceptance_criteria": [
+            "the pack is one active document carrying its typed parts"
+          ],
+          "outputs": [
+            "id",
+            "status",
+            "body",
+            "meta",
+            "category"
+          ],
+          "input_template": {
+            "title": "{{run.inputs.title}}",
+            "body": "{{run.inputs.body}}",
+            "meta": "{{run.inputs.meta}}",
+            "category": "evidence"
+          },
+          "stage": "PR-P157"
+        }
+      ]
     }
   ],
   "procedures": [
@@ -2591,14 +2627,15 @@
     {
       "key": "merqi.produce.growth_bundle",
       "title": "Growth bundle \u2014 typed snippet pack from the analysis and the script",
-      "description": "PR-P33/PR-P47/PR-P71/PR-P83/PR-P102/PR-P139: an analysis output and a script output in the run's steps are composed into one active snippet-pack document; produce.deliver accepts that document as a manifest entry.",
+      "description": "PR-P33/PR-P47/PR-P71/PR-P83/PR-P102/PR-P139/PR-P157: an analysis output and a script output in the run's steps are composed into one active snippet-pack document; produce.deliver accepts that document as a manifest entry.",
       "serves": [
         "PR-P33",
         "PR-P47",
         "PR-P71",
         "PR-P83",
         "PR-P102",
-        "PR-P139"
+        "PR-P139",
+        "PR-P157"
       ],
       "steps": [
         {
@@ -2952,6 +2989,79 @@
             "requirements": "{{run.inputs.requirements}}"
           },
           "stage": "PR-P40"
+        }
+      ]
+    },
+    {
+      "key": "merqi.produce.delivery",
+      "title": "Delivery \u2014 record the manifest as the project's deliverable",
+      "description": "The delivery phase binds the project's deliverable record and the manifest: produce.deliver composes the manifest over the run's active documents, and the delivery handoff records the project deliverable carrying the manifest document id and its source hash. A delivery phase with no artefact is refused by name.",
+      "serves": [],
+      "deliverable": {
+        "record": "project_deliverable",
+        "project_id": "{{run.project_id}}",
+        "name": "{{run.inputs.deliverable_name}}",
+        "kind": "{{run.inputs.deliverable_kind}}",
+        "manifest_document_id": "{{steps.1.output.manifest_document_id}}",
+        "manifest_source_hash": "{{steps.1.output.source_hash}}"
+      },
+      "steps": [
+        {
+          "action": "produce.deliver",
+          "inspection": {
+            "kind": "checker",
+            "rule": "non_empty"
+          },
+          "acceptance_criteria": [
+            "the manifest names every artefact and carries its source hash",
+            "the manifest is recorded as the project's deliverable with its manifest reference"
+          ],
+          "outputs": [
+            "manifest_document_id",
+            "source_hash",
+            "entries"
+          ],
+          "input_template": {
+            "documents": "{{run.inputs.documents}}",
+            "title": "{{run.inputs.title}}",
+            "notes": "{{run.inputs.notes}}"
+          },
+          "stage": null
+        }
+      ]
+    },
+    {
+      "key": "merqi.produce.publish",
+      "title": "Publish \u2014 hand a publishable deliverable to youtube.upload",
+      "description": "The publish phase binds youtube.* for a publishable artefact and stays separate from the deliverable; a non-publishable deliverable is never uploaded. The live upload proof is #2442.",
+      "serves": [],
+      "publishable": {
+        "required": true,
+        "action": "youtube.upload",
+        "deliverable_action": "produce.deliver",
+        "artefact_field": "document_id"
+      },
+      "steps": [
+        {
+          "action": "youtube.upload",
+          "inspection": {
+            "kind": "checker",
+            "rule": "non_empty"
+          },
+          "acceptance_criteria": [
+            "the upload is invoked with the publishable deliverable's artefact and metadata",
+            "a non-publishable deliverable is never uploaded"
+          ],
+          "outputs": [
+            "job_id"
+          ],
+          "input_template": {
+            "document_id": "{{run.inputs.document_id}}",
+            "title": "{{run.inputs.title}}",
+            "description": "{{run.inputs.description}}",
+            "privacy": "{{run.inputs.privacy}}"
+          },
+          "stage": null
         }
       ]
     }

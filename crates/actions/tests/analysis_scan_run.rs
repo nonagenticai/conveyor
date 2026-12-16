@@ -233,7 +233,15 @@ async fn a_scan_assess_report_run_stores_its_findings() {
                         "slide_durations_ms": [4000],
                         "title_card_duration_ms": 2000
                     },
-                    "report": {"document_id": page, "claims": []}
+                    "report": {"document_id": page, "claims": []},
+                    "growth_bundle": {
+                        "title": "Growth snippets",
+                        "body": "# Growth bundle\n\nThe snippet pack.",
+                        "analysis_title": "Analysis",
+                        "analysis_body": "# Analysis\n\nThe site scores well.",
+                        "brief": "a growth bundle brief",
+                        "target_duration_ms": 3000
+                    }
                 }
             }),
             None,
@@ -244,8 +252,8 @@ async fn a_scan_assess_report_run_stores_its_findings() {
     assert!(status == 200 || status == 201, "produce.run: {body}");
     let run_id = Uuid::parse_str(body["output"]["id"].as_str().expect("the run id")).expect("uuid");
 
-    // six action nodes: six execute ticks and a seventh that settles the run.
-    for tick in 1..=7 {
+    // seven action nodes: seven execute ticks and an eighth that settles the run.
+    for tick in 1..=8 {
         conveyor_actions::workflow::node::execute_node(&pg.runtime, seeded.tenant, "dev", run_id)
             .await
             .unwrap_or_else(|failure| panic!("tick {tick}: {}", failure.message));
@@ -272,6 +280,7 @@ async fn a_scan_assess_report_run_stores_its_findings() {
             ("slides", "decks.render"),
             ("report", "analyse.report"),
             ("store", "documents.compose"),
+            ("growth_bundle", "documents.compose"),
         ],
         "{rows:?}"
     );

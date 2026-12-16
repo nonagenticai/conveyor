@@ -5395,7 +5395,8 @@
           "capture",
           "inspect",
           "analyse",
-          "report"
+          "report",
+          "growth_bundle"
         ],
         "card_types": [],
         "matrix": {}
@@ -5449,6 +5450,7 @@
           "outline",
           "per_lesson_compilation",
           "stitch",
+          "growth_bundle",
           "thumbnail"
         ],
         "card_types": [],
@@ -5493,6 +5495,7 @@
           "narration",
           "slides",
           "render",
+          "growth_bundle",
           "publish"
         ],
         "card_types": [],
@@ -5537,7 +5540,8 @@
           "analyse",
           "score",
           "report",
-          "store"
+          "store",
+          "growth_bundle"
         ],
         "card_types": [],
         "matrix": {}
@@ -5596,6 +5600,7 @@
           "script",
           "source_ingest",
           "asset_search",
+          "growth_bundle",
           "slides",
           "render"
         ],
@@ -5688,6 +5693,7 @@
           "narrate",
           "record",
           "compile",
+          "growth_bundle",
           "deliver"
         ],
         "card_types": [],
@@ -5708,6 +5714,7 @@
           "narration",
           "slides",
           "render",
+          "growth_bundle",
           "publish"
         ],
         "card_types": [],

@@ -746,7 +746,15 @@ fn website_review_phases(page: &str) -> Value {
             "source": "script"
         },
         "slides": deck(),
-        "report": {"document_id": page, "claims": []}
+        "report": {"document_id": page, "claims": []},
+        "growth_bundle": {
+            "title": "Growth snippets",
+            "body": "# Growth bundle\n\nThe snippet pack.",
+            "analysis_title": "Analysis",
+            "analysis_body": "# Analysis\n\nThe site scores well.",
+            "brief": "a growth bundle brief",
+            "target_duration_ms": 3000
+        }
     })
 }
 
@@ -1192,6 +1200,7 @@ async fn website_review_opt_ins() {
             ("store", "documents.compose"),
             ("critique", "analyse.assess"),
             ("critique_store", "documents.compose"),
+            ("growth_bundle", "documents.compose"),
         ],
         "website_review: critique opt-in",
     );
@@ -1232,6 +1241,7 @@ async fn website_review_opt_ins() {
             ("store", "documents.compose"),
             ("redesign", "produce.redesign"),
             ("redesign_store", "documents.compose"),
+            ("growth_bundle", "documents.compose"),
         ],
         "website_review: redesign opt-in",
     );
@@ -1289,6 +1299,7 @@ async fn website_review_opt_ins() {
             ("narrate", "produce.speech"),
             ("record", "media.record_browser"),
             ("compile", "media.compile_video"),
+            ("growth_bundle", "documents.compose"),
             ("deliver", "produce.deliver"),
         ],
         "website_review: video opt-in",
@@ -1387,7 +1398,15 @@ async fn marketing_scorecard_and_growth_bundle_run_and_store() {
         json!({
             "crawl": {"document_id": page, "url": TARGET},
             "analyse": {"document_id": page, "url": TARGET, "rubric": "site"},
-            "score": {"document_ids": [page]}
+            "score": {"document_ids": [page]},
+            "growth_bundle": {
+                "title": "Growth snippets",
+                "body": "# Growth bundle\n\nThe snippet pack.",
+                "analysis_title": "Analysis",
+                "analysis_body": "# Analysis\n\nThe site scores well.",
+                "brief": "a growth bundle brief",
+                "target_duration_ms": 3000
+            }
         }),
     )
     .await;
@@ -1400,6 +1419,7 @@ async fn marketing_scorecard_and_growth_bundle_run_and_store() {
             ("score", "analyse.content"),
             ("report", "analyse.report"),
             ("store", "documents.compose"),
+            ("growth_bundle", "documents.compose"),
         ],
         "growth_bundle",
     );

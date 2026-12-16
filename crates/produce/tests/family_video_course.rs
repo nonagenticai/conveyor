@@ -58,12 +58,13 @@ fn course_stitches_a_four_lesson_syllabus_and_renders_its_thumbnail() {
     let definition = compile("course", &inputs);
     assert_publishable(&definition);
 
-    // The course blueprint declares exactly its lesson, stitch, thumbnail and outline phases,
-    // each bound to the action it names.
+    // The course blueprint declares exactly its lesson, stitch, growth-bundle, thumbnail and
+    // outline phases, each bound to the action it names.
     let stages = [
         ("outline", "produce.script"),
         ("per_lesson_compilation", "media.compile_video"),
         ("stitch", "media.compile_video"),
+        ("growth_bundle", "documents.compose"),
         ("thumbnail", "media.thumbnail"),
     ];
     assert_eq!(
@@ -78,11 +79,21 @@ fn course_stitches_a_four_lesson_syllabus_and_renders_its_thumbnail() {
             Some(action),
             "the `{id}` stage resolves to `{action}`"
         );
-        assert_eq!(
-            node.input_template,
-            Some(json!(format!("{{{{ run.inputs.phases.{id} }}}}"))),
-            "the `{id}` phase carries empty committed params, so it reads the caller's whole phase input"
-        );
+        if action == "documents.compose" {
+            assert_eq!(
+                node.input_template
+                    .as_ref()
+                    .expect("growth_bundle template")["title"],
+                json!("{{ run.inputs.phases.growth_bundle.title }}"),
+                "the `{id}` phase carries its authored growth-bundle params"
+            );
+        } else {
+            assert_eq!(
+                node.input_template,
+                Some(json!(format!("{{{{ run.inputs.phases.{id} }}}}"))),
+                "the `{id}` phase carries empty committed params, so it reads the caller's whole phase input"
+            );
+        }
     }
 
     // The engine resolves each template against the caller's input for the phase it names, so the
