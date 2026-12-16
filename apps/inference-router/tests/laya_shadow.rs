@@ -24,7 +24,10 @@ use axum::{Json, Router};
 use conveyor_inference_router::billing::AllowAllGate;
 use conveyor_inference_router::catalog::Catalog;
 use conveyor_inference_router::config::Config;
-use conveyor_inference_router::laya::LayaClient;
+use conveyor_inference_router::contract::schemas::ChatCompletionRequest;
+use conveyor_inference_router::laya::{
+    LayaClient, LayaError, parse_answer, request_body, state_text,
+};
 use conveyor_inference_router::routing::RouterService;
 use conveyor_inference_router::state::{AppDeps, AppState};
 use serde_json::{Value, json};
@@ -585,4 +588,84 @@ async fn sampling_and_saturation_skip_without_a_row() {
     assert_eq!(rows.len(), 1);
     assert_eq!(shadow_count(&sat_db.pool).await, 1);
     assert_eq!(hang_handle.hits(), 1, "the saturated request made a call");
+}
+
+// ── context-aware state and rubric ───────────────────────────────────────────────────────────
+
+fn context_request(value: Value) -> ChatCompletionRequest {
+    serde_json::from_value(value).expect("a request")
+}
+
+/// @verify=LAYA-CTX-1.1
+#[test]
+fn state_text_keeps_context_and_both_ends_of_the_current_message() {
+    let long = format!("{}TAIL_QUESTION", "x".repeat(500));
+    let request = context_request(json!({
+        "messages": [
+            {"role": "system", "content": "Follow repo rules"},
+            {"role": "user", "content": "earlier"},
+            {"role": "assistant", "content": "noted"},
+            {"role": "user", "content": long}
+        ]
+    }));
+    let state = state_text(&request, 200).expect("state");
+    assert!(state.chars().count() <= 200);
+    assert!(state.starts_with("system: Follow repo rules"));
+    assert!(state.contains("TAIL_QUESTION"));
+    assert!(state.contains('…'));
+}
+
+/// @verify=LAYA-CTX-1.2
+#[test]
+fn no_user_text_is_no_observation() {
+    let system_only = context_request(json!({
+        "messages": [{"role": "system", "content": "only a system prompt"}]
+    }));
+    assert_eq!(state_text(&system_only, 4000), None);
+    let blank = context_request(json!({
+        "messages": [{"role": "user", "content": "   "}]
+    }));
+    assert_eq!(state_text(&blank, 4000), None);
+}
+
+/// @verify=LAYA-CTX-2.1
+#[test]
+fn criteria_are_actionable_route_bands() {
+    let body = request_body("jev-latest", "hello");
+    let criteria = body["questions"]["complexity"]["criteria"]
+        .as_array()
+        .expect("criteria");
+    let text = criteria
+        .iter()
+        .filter_map(Value::as_str)
+        .collect::<Vec<_>>()
+        .join(" | ");
+    assert!(text.contains("small model"));
+    assert!(text.contains("primary reasoning model"));
+    assert!(text.contains("external data"));
+    assert!(text.contains("code"));
+    assert!(text.contains("e.g."));
+}
+
+/// @verify=LAYA-CTX-2.2
+#[test]
+fn a_live_float_score_uses_the_probability_argmax_for_the_level() {
+    let answer = parse_answer(&json!({
+        "model": "laya-english-0.4.2",
+        "answers": {
+            "complexity": {
+                "type": "score",
+                "score": 0.5987,
+                "probabilities": {"0": 0.5959, "1": 0.2094, "2": 0.1946},
+                "confidence": 0.102
+            }
+        }
+    }))
+    .expect("parses");
+    assert_eq!(answer.level, 1);
+    assert_eq!(answer.confidence, 0.102);
+    let invalid = parse_answer(&json!({
+        "answers": {"complexity": {"type": "score", "score": 3, "confidence": 0.5}}
+    }));
+    assert_eq!(invalid, Err(LayaError::InvalidLevel));
 }
