@@ -455,6 +455,9 @@ async fn record_live(
     config: &Config,
 ) -> Result<Value, CapabilityError> {
     let frames_dir = config.work_dir.join(format!("{}-frames", plan.stem));
+    std::fs::create_dir_all(&frames_dir).map_err(|error| {
+        CapabilityError::Failed(format!("cannot create {frames_dir:?}: {error}"))
+    })?;
     let headless_args = vec![
         format!("--window-size={},{}", plan.width, plan.height),
         "--hide-scrollbars".to_string(),
