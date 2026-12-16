@@ -1,0 +1,17 @@
+{
+  "schema": "model-artefacts/v1",
+  "project_key": "CONTENT",
+  "process_key": "content-video-input-pack",
+  "source_key": "content-content-video-input-pack-v1",
+  "title": "CONTENT — Video-input pack",
+  "xml": "processes/content-video-input-pack.bpmn",
+  "artifact_type_key": "process_flow",
+  "authoring_key": "content-process-content-video-input-pack-v1",
+  "purpose": "The video-input pack flow: video brief, compose the pack referencing brief and script, attach storyboard, narration, captions, music and asset manifest, record the M5V timeline hand-off, and complete missing references in a bounded loop; ends handed off with no rendering action.",
+  "links": [
+    {
+      "to": "process_application_realization",
+      "kind": "derivation"
+    }
+  ]
+}
