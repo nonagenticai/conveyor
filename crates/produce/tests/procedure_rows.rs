@@ -752,7 +752,8 @@ fn the_six_evaluation_modules_are_published_rows_bound_by_their_qa_phases() {
 
     let served: BTreeSet<&str> = conveyor_actions::registry().names().into_iter().collect();
 
-    // The owned QA phase stage rows from the coverage register (#2481).
+    // The owned QA phase stage rows from the coverage register (#2481), resolved to the
+    // committed content-stages ids the gate procedure's `serves` list names.
     let owned_ids: BTreeSet<String> = register["rows"]
         .as_array()
         .expect("coverage-register rows")
@@ -761,7 +762,16 @@ fn the_six_evaluation_modules_are_published_rows_bound_by_their_qa_phases() {
         .filter_map(|row| row["id"].as_str())
         .filter_map(|id| {
             let parts: Vec<&str> = id.split('|').collect();
-            (parts.len() == 3 && parts[0] == "stage").then(|| id.to_owned())
+            (parts.len() == 3 && parts[0] == "stage").then(|| {
+                rows.iter()
+                    .find(|row| {
+                        row["blueprint"].as_str() == Some(parts[1])
+                            && row["stage"].as_str() == Some(parts[2])
+                    })
+                    .and_then(|row| row["id"].as_str())
+                    .unwrap_or_else(|| panic!("no content-stages row for {id}"))
+                    .to_owned()
+            })
         })
         .collect();
     assert_eq!(owned_ids.len(), 10, "the ten QA phase stage rows");
