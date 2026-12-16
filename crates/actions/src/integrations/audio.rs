@@ -8,7 +8,7 @@
 //! this file would bypass all six and fails `crates/api/tests/externals_declared.rs`.
 //!
 //! **The services.** The estate's own model hosts, both already Rust and both outside this
-//! repository by ADR 0007: the speech host serves Kokoro through `mlx_inference`, the transcription
+//! repository by ADR 0007: the speech host serves TTS through `mlx_inference`, the transcription
 //! host serves Whisper the same way. Their addresses are configuration only —
 //! `CONVEYOR_EXTERNAL_TTS_URL` and `CONVEYOR_EXTERNAL_ASR_URL`, no default. An unset value is a
 //! visible `unconfigured` refusal, never a guessable host.
