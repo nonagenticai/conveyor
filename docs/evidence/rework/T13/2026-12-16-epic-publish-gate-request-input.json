@@ -1,0 +1,11 @@
+{
+  "gate": "documents.publish",
+  "kind": "document.publish",
+  "project_id": "01a1d039-0d37-730f-8f8a-2f50e5a0933d",
+  "target": "document/01a28004-fcfb-744b-88eb-d0afcc8662e1",
+  "proposed_input": {
+    "id": "01a28004-fcfb-744b-88eb-d0afcc8662e1",
+    "publish": true
+  },
+  "description": "Publish the T13 SAFe epic output 01a28004-fcfb-744b-88eb-d0afcc8662e1 composed from the live record for issue #2893 (std-safe-epic-t13:T13)."
+}
