@@ -243,11 +243,11 @@ async fn clone_copies_configuration_without_runs() {
     .await
     .expect("source intake lane");
     let card_type_id: Uuid =
-        sqlx::query_scalar("SELECT id FROM card_type WHERE tenant_id = $1 AND code = 'feature'")
+        sqlx::query_scalar("SELECT id FROM card_type WHERE tenant_id = $1 ORDER BY code LIMIT 1")
             .bind(seeded.tenant_id)
             .fetch_one(&pg.super_pool)
             .await
-            .expect("feature card type");
+            .expect("a seeded card type");
     let source_card_id: Uuid = sqlx::query_scalar(
         "INSERT INTO card (tenant_id, board_id, list_id, card_type_id, name, position, created_by)
          VALUES ($1, $2, $3, $4, 'Work package one', 1024, $5) RETURNING id",

@@ -2050,18 +2050,19 @@ async fn projects_clone(
                 "the cloned project's board has no intake lane; the board template must list `intake`",
             )
         })?;
-    let feature_type = store::board::get_card_type_by_code_tx(&mut *tx, ctx.tenant, "feature")
+    let fallback_card_type = store::board::list_card_types_tx(&mut *tx, ctx.tenant)
         .await
         .map_err(|error| {
-            tracing::error!(%error, "read the feature card type for the clone");
+            tracing::error!(%error, "read the card types for the clone");
             ActionError::internal()
         })?
-        .filter(|card_type| card_type.is_active)
+        .into_iter()
+        .find(|card_type| card_type.is_active)
         .ok_or_else(|| {
             ActionError::new(
                 409,
                 "card-type-not-seeded",
-                "no active card_type row has the code \"feature\" in this tenant; run the catalogue seed (`migrate --seed`)",
+                "no active card_type row exists in this tenant; run the catalogue seed (`migrate --seed`)",
             )
         })?;
     store::project::copy_project_wbs_tx(
@@ -2070,7 +2071,7 @@ async fn projects_clone(
         source.id,
         cloned.id,
         intake.list.id,
-        feature_type.id,
+        fallback_card_type.id,
         Some(ctx.actor_id),
     )
     .await
