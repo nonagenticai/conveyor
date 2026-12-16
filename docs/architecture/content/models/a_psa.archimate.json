@@ -1,0 +1,997 @@
+{
+  "schema": "model-artefacts/v1",
+  "project_key": "CONTENT",
+  "language": "archimate",
+  "language_version": "3.2",
+  "phase_code": "a",
+  "plateau": "psa",
+  "authoring_key": "content-archimate-a-psa-v1",
+  "title": "CONTENT — Solution concept (A / PSA)",
+  "description": "The content-production solution shape: tenant owner, SRO and reader stakeholders, the fragmentation driver, the one governed channel-neutral path goal, two outcomes, requirements R1–R20, three business services and the content core, document store and channel adapter components.",
+  "elements": [
+    {
+      "key": "stakeholder-tenant",
+      "kind": "stakeholder",
+      "name": "Tenant content owner",
+      "documentation": "Owns the content programme: commissions briefs, accepts delivered content and holds the tenant-scoped evidence and delivery records."
+    },
+    {
+      "key": "stakeholder-sro",
+      "kind": "stakeholder",
+      "name": "SRO / programme board",
+      "documentation": "Sponsors the programme, accepts the architecture and benefit claims, and signs gates through a distinct approver."
+    },
+    {
+      "key": "stakeholder-reader",
+      "kind": "stakeholder",
+      "name": "Reader / audience",
+      "documentation": "The audience that consumes the published content in each channel."
+    },
+    {
+      "key": "drv-content",
+      "kind": "driver",
+      "name": "Content production is fragmented across channels",
+      "documentation": "Website pages, newsletters, video inputs and multimedia assets each follow a separate ad hoc path, so evidence, checks and delivery cannot be compared or assured."
+    },
+    {
+      "key": "goal-content",
+      "kind": "goal",
+      "name": "One governed channel-neutral content path",
+      "documentation": "One channel-neutral content core turns a brief and a pinned evidence ledger into checked, provenanced and delivered content for every channel."
+    },
+    {
+      "key": "outcome-verified",
+      "kind": "outcome",
+      "name": "Content is checked, provenanced and approved before delivery",
+      "documentation": "Every delivered item passes deterministic checks, browser QA and build/verify on the same plan sha, with claims grounded in committed pinned evidence."
+    },
+    {
+      "key": "outcome-owned",
+      "kind": "outcome",
+      "name": "One owning row for the content core with channel specifics preserved",
+      "documentation": "The content core has one owning project row; channel specifics stay on W1, BLOG-PROGRAMME, M5A/M5T/M5V, M4 and M8."
+    },
+    {
+      "key": "req-r1",
+      "kind": "requirement",
+      "name": "A channel-neutral content spec schema `/2` extending W1 `site.page_spec/1` with typed closed blocks, channel/target refs and no raw HTML, while `/1` stays accepted as legacy",
+      "documentation": "CONTENT requirement R1, delivered by WP1 and realised through svc-content."
+    },
+    {
+      "key": "req-r2",
+      "kind": "requirement",
+      "name": "A `content.content_brief/1` document names channel, audience, goals, claims/messages, caveats, i18n policy and target binding",
+      "documentation": "CONTENT requirement R2, delivered by WP1 and realised through svc-content."
+    },
+    {
+      "key": "req-r3",
+      "kind": "requirement",
+      "name": "A `content.evidence_ledger/1` document records pinned sources (repo/ref/commit/path/sha256), claims, decisions and typed open questions",
+      "documentation": "CONTENT requirement R3, delivered by WP1 and realised through svc-content."
+    },
+    {
+      "key": "req-r4",
+      "kind": "requirement",
+      "name": "Corrections take precedence through `supersedes` and `content.architecture_audit/1`; a superseded or retracted claim is refused by the evidence check",
+      "documentation": "CONTENT requirement R4, delivered by WP1 and realised through svc-review."
+    },
+    {
+      "key": "req-r5",
+      "kind": "requirement",
+      "name": "Benchmark records normalise with paired counts checked through existing domain McNemar/paired-delta code, caveats and comparability; a misordered W/L/T is refused",
+      "documentation": "CONTENT requirement R5, delivered by WP1 and realised through svc-content."
+    },
+    {
+      "key": "req-r6",
+      "kind": "requirement",
+      "name": "A pinned leaderboard snapshot records revision, CSV hash, hidden-row policy, visible stats/median and `official_rank: false`, with reference-only caveats",
+      "documentation": "CONTENT requirement R6, delivered by WP1 and realised through svc-content."
+    },
+    {
+      "key": "req-r7",
+      "kind": "requirement",
+      "name": "A `content.figure_plan/1` records source→render sha256, renderer version, data refs, alt, caption and dimensions; Mermaid→SVG, chart-from-ledger and HTML 2×/full-page renderers are pinned and checked",
+      "documentation": "CONTENT requirement R7, delivered by WP2 and realised through svc-review."
+    },
+    {
+      "key": "req-r8",
+      "kind": "requirement",
+      "name": "Deterministic checks gate public-safe copy, evidence/caveats, SEO/a11y + i18n policy, figure provenance and public repo/licence links",
+      "documentation": "CONTENT requirement R8, delivered by WP2 and realised through svc-review."
+    },
+    {
+      "key": "req-r9",
+      "kind": "requirement",
+      "name": "Browser QA (`media.qa_page` runner) produces `content.qa_report/1` with viewport, overflow, console/network, asset, anchor, click-through and legibility checks, and gates delivery on the matching plan sha",
+      "documentation": "CONTENT requirement R9, delivered by WP3 and realised through svc-review."
+    },
+    {
+      "key": "req-r10",
+      "kind": "requirement",
+      "name": "A sandboxed workspace build/verify runner runs only repository-admin configured profiles with no write token and no egress default, returning a report and changed build outputs",
+      "documentation": "CONTENT requirement R10, delivered by WP3 and realised through svc-delivery."
+    },
+    {
+      "key": "req-r11",
+      "kind": "requirement",
+      "name": "The git delivery lane claims a branch, commits content and build outputs with bounded non-forcing retry, opens one non-draft PR, never merges, reads status once and supports governed approval/cleanup",
+      "documentation": "CONTENT requirement R11, delivered by WP4 and realised through svc-delivery."
+    },
+    {
+      "key": "req-r12",
+      "kind": "requirement",
+      "name": "Fresh-agent roles use a versioned prompt/checklist pack; deterministic checks always block; model critique quotes findings with a bounded loop; separation of duties holds",
+      "documentation": "CONTENT requirement R12, delivered by WP5 and realised through svc-content."
+    },
+    {
+      "key": "req-r13",
+      "kind": "requirement",
+      "name": "A seeded content card type and workflow and a workbench UI expose the spec, checks, QA and delivery state through actions only",
+      "documentation": "CONTENT requirement R13, delivered by WP5 and realised through svc-content."
+    },
+    {
+      "key": "req-r14",
+      "kind": "requirement",
+      "name": "A versioned repo-native website adapter emits manifest/body/assets to the renderer repository beside W1's unchanged `site.publish_page` seam",
+      "documentation": "CONTENT requirement R14, delivered by WP4 and realised through svc-delivery."
+    },
+    {
+      "key": "req-r15",
+      "kind": "requirement",
+      "name": "The blog programme's actions, five typed tables, workflows and publish pattern are reused unchanged",
+      "documentation": "CONTENT requirement R15, delivered by WP2 and realised through svc-content."
+    },
+    {
+      "key": "req-r16",
+      "kind": "requirement",
+      "name": "A newsletter issue spec, preview/QA and approval-gated send compose `email.send`, `email_suppression` and M4 consent with no new transport and no auto-send",
+      "documentation": "CONTENT requirement R16, delivered by WP4 and realised through svc-delivery."
+    },
+    {
+      "key": "req-r17",
+      "kind": "requirement",
+      "name": "A video-input pack hands off brief, script, storyboard, narration/VO, captions, asset manifest and timeline to M5V with no rendering action and adopts the open storyboard/produce units",
+      "documentation": "CONTENT requirement R17, delivered by WP4 and realised through svc-delivery."
+    },
+    {
+      "key": "req-r18",
+      "kind": "requirement",
+      "name": "Stills, audio and decks share the figure/asset plan and checks; deck theme/export stays with #2742",
+      "documentation": "CONTENT requirement R18, delivered by WP2 and realised through svc-review."
+    },
+    {
+      "key": "req-r19",
+      "kind": "requirement",
+      "name": "The proposed `CONTENT` row is registered by the first build unit with pinned counts/coverage and an open unit, channel specifics stay on existing rows, no umbrella merqi row exists, and open issues are adopted not duplicated",
+      "documentation": "CONTENT requirement R19, delivered by WP1 and realised through svc-content."
+    },
+    {
+      "key": "req-r20",
+      "kind": "requirement",
+      "name": "Milestones deliver an M1 deterministic vertical slice, M2 orchestration/depth and M3 optional depth, proven by an end-to-end record",
+      "documentation": "CONTENT requirement R20, delivered by WP5 and realised through svc-content."
+    },
+    {
+      "key": "svc-content",
+      "kind": "business_service",
+      "name": "Content production core",
+      "documentation": "Tenant-facing content production core: brief, content spec at /2, evidence ledger, figure plan and deterministic checks through documents.* and content.* actions."
+    },
+    {
+      "key": "svc-delivery",
+      "kind": "business_service",
+      "name": "Channel delivery and hand-off",
+      "documentation": "Channel delivery and hand-off: the website adapter file plan, the git delivery lane, the approval-gated newsletter send and the video-input pack."
+    },
+    {
+      "key": "svc-review",
+      "kind": "business_service",
+      "name": "Content review and QA",
+      "documentation": "Content review and QA: deterministic checks, browser QA reports and sandboxed build/verify that gate delivery."
+    },
+    {
+      "key": "app-engine",
+      "kind": "application_component",
+      "name": "Conveyor engine",
+      "documentation": "Runs the seeded content workflow one node at a time, executes builtin actions and records the run ledger."
+    },
+    {
+      "key": "app-registry",
+      "kind": "application_component",
+      "name": "Builtin action registry",
+      "documentation": "Compiled ActionSpec registry and HTTP, OpenAPI, MCP and audit projections for the content.*, site.* and media.* actions."
+    },
+    {
+      "key": "app-content-core",
+      "kind": "application_component",
+      "name": "Content core",
+      "documentation": "Builtin content core actions: the page-spec /2 validation hook, evidence ingest and revise, benchmark and leaderboard records and deterministic actions."
+    },
+    {
+      "key": "app-docs",
+      "kind": "application_component",
+      "name": "Document store",
+      "documentation": "Tenant-scoped versioned document store carrying every content document format and its revisions."
+    },
+    {
+      "key": "app-workflow",
+      "kind": "application_component",
+      "name": "Content workflow and card type",
+      "documentation": "Seeded content_publication card type, content.publication workflow and the versioned prompt/checklist pack installed for fresh agent roles."
+    },
+    {
+      "key": "app-media-runner",
+      "kind": "application_component",
+      "name": "Media and render runner",
+      "documentation": "Media and render runner kinds: media.render_mermaid, media.render_html extensions, content.render_chart and content.figure_check."
+    },
+    {
+      "key": "app-browser-qa",
+      "kind": "application_component",
+      "name": "Browser QA runner",
+      "documentation": "Browser QA runner media.qa_page with one Chromium per pod (LaunchLock), a viewport matrix, click-through expectations and allow_network false by default."
+    },
+    {
+      "key": "app-build-verify",
+      "kind": "application_component",
+      "name": "Sandbox build/verify runner",
+      "documentation": "Sandboxed workspace build/verify runner limited to repository-admin configured profiles with read-only fetch, no write token, no egress default, non-root and caps."
+    },
+    {
+      "key": "app-git-lane",
+      "kind": "application_component",
+      "name": "Git delivery lane",
+      "documentation": "Git delivery lane: branch claim, bounded non-forcing commit retry, one non-draft PR, one bounded status read, never merges and supports governed approval and cleanup."
+    },
+    {
+      "key": "app-website-adapter",
+      "kind": "application_component",
+      "name": "Website adapter (homepage_manifest_v1)",
+      "documentation": "Versioned repo-native homepage_manifest_v1 adapter emitting manifest front-matter, a typed-block body, asset files and an optional index entry beside W1's unchanged site.publish_page seam."
+    },
+    {
+      "key": "app-newsletter-gate",
+      "kind": "application_component",
+      "name": "Newsletter gate",
+      "documentation": "Newsletter gate: per-issue distinct-reviewer approval, approved recipient set, tenant consent and suppression check, then existing email.send once per recipient."
+    },
+    {
+      "key": "app-video-handoff",
+      "kind": "application_component",
+      "name": "Video-input hand-off",
+      "documentation": "Video-input pack composition and hand-off of brief, script, storyboard, narration/VO, captions, music and M5V timeline references; exposes no render action."
+    }
+  ],
+  "relationships": [
+    {
+      "key": "a1",
+      "kind": "influence",
+      "source": "stakeholder-tenant",
+      "target": "goal-content"
+    },
+    {
+      "key": "a2",
+      "kind": "influence",
+      "source": "stakeholder-sro",
+      "target": "goal-content"
+    },
+    {
+      "key": "a3",
+      "kind": "influence",
+      "source": "stakeholder-reader",
+      "target": "goal-content"
+    },
+    {
+      "key": "a4",
+      "kind": "influence",
+      "source": "drv-content",
+      "target": "goal-content"
+    },
+    {
+      "key": "a5",
+      "kind": "realization",
+      "source": "outcome-verified",
+      "target": "goal-content"
+    },
+    {
+      "key": "a6",
+      "kind": "realization",
+      "source": "outcome-owned",
+      "target": "goal-content"
+    },
+    {
+      "key": "a7",
+      "kind": "realization",
+      "source": "svc-content",
+      "target": "goal-content"
+    },
+    {
+      "key": "a8",
+      "kind": "realization",
+      "source": "svc-delivery",
+      "target": "goal-content"
+    },
+    {
+      "key": "a9",
+      "kind": "realization",
+      "source": "svc-review",
+      "target": "outcome-verified"
+    },
+    {
+      "key": "a10",
+      "kind": "serving",
+      "source": "svc-delivery",
+      "target": "stakeholder-reader"
+    },
+    {
+      "key": "a11",
+      "kind": "serving",
+      "source": "app-content-core",
+      "target": "svc-content"
+    },
+    {
+      "key": "a12",
+      "kind": "serving",
+      "source": "app-docs",
+      "target": "svc-content"
+    },
+    {
+      "key": "a13",
+      "kind": "serving",
+      "source": "app-engine",
+      "target": "svc-content"
+    },
+    {
+      "key": "a14",
+      "kind": "serving",
+      "source": "app-registry",
+      "target": "app-engine"
+    },
+    {
+      "key": "a15",
+      "kind": "serving",
+      "source": "app-workflow",
+      "target": "svc-content"
+    },
+    {
+      "key": "a16",
+      "kind": "serving",
+      "source": "app-media-runner",
+      "target": "svc-review"
+    },
+    {
+      "key": "a17",
+      "kind": "serving",
+      "source": "app-browser-qa",
+      "target": "svc-review"
+    },
+    {
+      "key": "a18",
+      "kind": "serving",
+      "source": "app-build-verify",
+      "target": "svc-review"
+    },
+    {
+      "key": "a19",
+      "kind": "serving",
+      "source": "app-git-lane",
+      "target": "svc-delivery"
+    },
+    {
+      "key": "a20",
+      "kind": "serving",
+      "source": "app-website-adapter",
+      "target": "svc-delivery"
+    },
+    {
+      "key": "a21",
+      "kind": "serving",
+      "source": "app-newsletter-gate",
+      "target": "svc-delivery"
+    },
+    {
+      "key": "a22",
+      "kind": "serving",
+      "source": "app-video-handoff",
+      "target": "svc-delivery"
+    },
+    {
+      "key": "a23",
+      "kind": "realization",
+      "source": "svc-content",
+      "target": "req-r1"
+    },
+    {
+      "key": "a24",
+      "kind": "realization",
+      "source": "svc-content",
+      "target": "req-r2"
+    },
+    {
+      "key": "a25",
+      "kind": "realization",
+      "source": "svc-content",
+      "target": "req-r3"
+    },
+    {
+      "key": "a26",
+      "kind": "realization",
+      "source": "svc-review",
+      "target": "req-r4"
+    },
+    {
+      "key": "a27",
+      "kind": "realization",
+      "source": "svc-content",
+      "target": "req-r5"
+    },
+    {
+      "key": "a28",
+      "kind": "realization",
+      "source": "svc-content",
+      "target": "req-r6"
+    },
+    {
+      "key": "a29",
+      "kind": "realization",
+      "source": "svc-review",
+      "target": "req-r7"
+    },
+    {
+      "key": "a30",
+      "kind": "realization",
+      "source": "svc-review",
+      "target": "req-r8"
+    },
+    {
+      "key": "a31",
+      "kind": "realization",
+      "source": "svc-review",
+      "target": "req-r9"
+    },
+    {
+      "key": "a32",
+      "kind": "realization",
+      "source": "svc-delivery",
+      "target": "req-r10"
+    },
+    {
+      "key": "a33",
+      "kind": "realization",
+      "source": "svc-delivery",
+      "target": "req-r11"
+    },
+    {
+      "key": "a34",
+      "kind": "realization",
+      "source": "svc-content",
+      "target": "req-r12"
+    },
+    {
+      "key": "a35",
+      "kind": "realization",
+      "source": "svc-content",
+      "target": "req-r13"
+    },
+    {
+      "key": "a36",
+      "kind": "realization",
+      "source": "svc-delivery",
+      "target": "req-r14"
+    },
+    {
+      "key": "a37",
+      "kind": "realization",
+      "source": "svc-content",
+      "target": "req-r15"
+    },
+    {
+      "key": "a38",
+      "kind": "realization",
+      "source": "svc-delivery",
+      "target": "req-r16"
+    },
+    {
+      "key": "a39",
+      "kind": "realization",
+      "source": "svc-delivery",
+      "target": "req-r17"
+    },
+    {
+      "key": "a40",
+      "kind": "realization",
+      "source": "svc-review",
+      "target": "req-r18"
+    },
+    {
+      "key": "a41",
+      "kind": "realization",
+      "source": "svc-content",
+      "target": "req-r19"
+    },
+    {
+      "key": "a42",
+      "kind": "realization",
+      "source": "svc-content",
+      "target": "req-r20"
+    }
+  ],
+  "views": [
+    {
+      "key": "view-solution-concept",
+      "artifact_type_key": "solution_concept",
+      "kind": "archimate_view",
+      "name": "CONTENT — Solution concept (A / PSA) — view-solution-concept",
+      "meta": {
+        "viewpoint": "Solution Concept",
+        "metamodel": "ArchiMate 3.2"
+      },
+      "objects": [
+        {
+          "element": "stakeholder-tenant",
+          "bounds": {
+            "x": 40,
+            "y": 40,
+            "w": 200,
+            "h": 70
+          },
+          "position": 0
+        },
+        {
+          "element": "stakeholder-sro",
+          "bounds": {
+            "x": 300,
+            "y": 40,
+            "w": 200,
+            "h": 70
+          },
+          "position": 1
+        },
+        {
+          "element": "stakeholder-reader",
+          "bounds": {
+            "x": 560,
+            "y": 40,
+            "w": 200,
+            "h": 70
+          },
+          "position": 2
+        },
+        {
+          "element": "drv-content",
+          "bounds": {
+            "x": 820,
+            "y": 40,
+            "w": 200,
+            "h": 70
+          },
+          "position": 3
+        },
+        {
+          "element": "goal-content",
+          "bounds": {
+            "x": 1080,
+            "y": 40,
+            "w": 200,
+            "h": 70
+          },
+          "position": 4
+        },
+        {
+          "element": "outcome-verified",
+          "bounds": {
+            "x": 1340,
+            "y": 40,
+            "w": 200,
+            "h": 70
+          },
+          "position": 5
+        },
+        {
+          "element": "outcome-owned",
+          "bounds": {
+            "x": 40,
+            "y": 160,
+            "w": 200,
+            "h": 70
+          },
+          "position": 6
+        },
+        {
+          "element": "req-r1",
+          "bounds": {
+            "x": 300,
+            "y": 160,
+            "w": 200,
+            "h": 70
+          },
+          "position": 7
+        },
+        {
+          "element": "req-r2",
+          "bounds": {
+            "x": 560,
+            "y": 160,
+            "w": 200,
+            "h": 70
+          },
+          "position": 8
+        },
+        {
+          "element": "req-r3",
+          "bounds": {
+            "x": 820,
+            "y": 160,
+            "w": 200,
+            "h": 70
+          },
+          "position": 9
+        },
+        {
+          "element": "req-r4",
+          "bounds": {
+            "x": 1080,
+            "y": 160,
+            "w": 200,
+            "h": 70
+          },
+          "position": 10
+        },
+        {
+          "element": "req-r5",
+          "bounds": {
+            "x": 1340,
+            "y": 160,
+            "w": 200,
+            "h": 70
+          },
+          "position": 11
+        },
+        {
+          "element": "req-r6",
+          "bounds": {
+            "x": 40,
+            "y": 280,
+            "w": 200,
+            "h": 70
+          },
+          "position": 12
+        },
+        {
+          "element": "req-r7",
+          "bounds": {
+            "x": 300,
+            "y": 280,
+            "w": 200,
+            "h": 70
+          },
+          "position": 13
+        },
+        {
+          "element": "req-r8",
+          "bounds": {
+            "x": 560,
+            "y": 280,
+            "w": 200,
+            "h": 70
+          },
+          "position": 14
+        },
+        {
+          "element": "req-r9",
+          "bounds": {
+            "x": 820,
+            "y": 280,
+            "w": 200,
+            "h": 70
+          },
+          "position": 15
+        },
+        {
+          "element": "req-r10",
+          "bounds": {
+            "x": 1080,
+            "y": 280,
+            "w": 200,
+            "h": 70
+          },
+          "position": 16
+        },
+        {
+          "element": "req-r11",
+          "bounds": {
+            "x": 1340,
+            "y": 280,
+            "w": 200,
+            "h": 70
+          },
+          "position": 17
+        },
+        {
+          "element": "req-r12",
+          "bounds": {
+            "x": 40,
+            "y": 400,
+            "w": 200,
+            "h": 70
+          },
+          "position": 18
+        },
+        {
+          "element": "req-r13",
+          "bounds": {
+            "x": 300,
+            "y": 400,
+            "w": 200,
+            "h": 70
+          },
+          "position": 19
+        },
+        {
+          "element": "req-r14",
+          "bounds": {
+            "x": 560,
+            "y": 400,
+            "w": 200,
+            "h": 70
+          },
+          "position": 20
+        },
+        {
+          "element": "req-r15",
+          "bounds": {
+            "x": 820,
+            "y": 400,
+            "w": 200,
+            "h": 70
+          },
+          "position": 21
+        },
+        {
+          "element": "req-r16",
+          "bounds": {
+            "x": 1080,
+            "y": 400,
+            "w": 200,
+            "h": 70
+          },
+          "position": 22
+        },
+        {
+          "element": "req-r17",
+          "bounds": {
+            "x": 1340,
+            "y": 400,
+            "w": 200,
+            "h": 70
+          },
+          "position": 23
+        },
+        {
+          "element": "req-r18",
+          "bounds": {
+            "x": 40,
+            "y": 520,
+            "w": 200,
+            "h": 70
+          },
+          "position": 24
+        },
+        {
+          "element": "req-r19",
+          "bounds": {
+            "x": 300,
+            "y": 520,
+            "w": 200,
+            "h": 70
+          },
+          "position": 25
+        },
+        {
+          "element": "req-r20",
+          "bounds": {
+            "x": 560,
+            "y": 520,
+            "w": 200,
+            "h": 70
+          },
+          "position": 26
+        },
+        {
+          "element": "svc-content",
+          "bounds": {
+            "x": 820,
+            "y": 520,
+            "w": 200,
+            "h": 70
+          },
+          "position": 27
+        },
+        {
+          "element": "svc-delivery",
+          "bounds": {
+            "x": 1080,
+            "y": 520,
+            "w": 200,
+            "h": 70
+          },
+          "position": 28
+        },
+        {
+          "element": "svc-review",
+          "bounds": {
+            "x": 1340,
+            "y": 520,
+            "w": 200,
+            "h": 70
+          },
+          "position": 29
+        },
+        {
+          "element": "app-engine",
+          "bounds": {
+            "x": 40,
+            "y": 640,
+            "w": 200,
+            "h": 70
+          },
+          "position": 30
+        },
+        {
+          "element": "app-registry",
+          "bounds": {
+            "x": 300,
+            "y": 640,
+            "w": 200,
+            "h": 70
+          },
+          "position": 31
+        },
+        {
+          "element": "app-content-core",
+          "bounds": {
+            "x": 560,
+            "y": 640,
+            "w": 200,
+            "h": 70
+          },
+          "position": 32
+        },
+        {
+          "element": "app-docs",
+          "bounds": {
+            "x": 820,
+            "y": 640,
+            "w": 200,
+            "h": 70
+          },
+          "position": 33
+        },
+        {
+          "element": "app-workflow",
+          "bounds": {
+            "x": 1080,
+            "y": 640,
+            "w": 200,
+            "h": 70
+          },
+          "position": 34
+        },
+        {
+          "element": "app-media-runner",
+          "bounds": {
+            "x": 1340,
+            "y": 640,
+            "w": 200,
+            "h": 70
+          },
+          "position": 35
+        },
+        {
+          "element": "app-browser-qa",
+          "bounds": {
+            "x": 40,
+            "y": 760,
+            "w": 200,
+            "h": 70
+          },
+          "position": 36
+        },
+        {
+          "element": "app-build-verify",
+          "bounds": {
+            "x": 300,
+            "y": 760,
+            "w": 200,
+            "h": 70
+          },
+          "position": 37
+        },
+        {
+          "element": "app-git-lane",
+          "bounds": {
+            "x": 560,
+            "y": 760,
+            "w": 200,
+            "h": 70
+          },
+          "position": 38
+        },
+        {
+          "element": "app-website-adapter",
+          "bounds": {
+            "x": 820,
+            "y": 760,
+            "w": 200,
+            "h": 70
+          },
+          "position": 39
+        },
+        {
+          "element": "app-newsletter-gate",
+          "bounds": {
+            "x": 1080,
+            "y": 760,
+            "w": 200,
+            "h": 70
+          },
+          "position": 40
+        },
+        {
+          "element": "app-video-handoff",
+          "bounds": {
+            "x": 1340,
+            "y": 760,
+            "w": 200,
+            "h": 70
+          },
+          "position": 41
+        }
+      ],
+      "connections": [
+        "a1",
+        "a2",
+        "a3",
+        "a4",
+        "a5",
+        "a6",
+        "a7",
+        "a8",
+        "a9",
+        "a10",
+        "a11",
+        "a12",
+        "a13",
+        "a14",
+        "a15",
+        "a16",
+        "a17",
+        "a18",
+        "a19",
+        "a20",
+        "a21",
+        "a22",
+        "a23",
+        "a24",
+        "a25",
+        "a26",
+        "a27",
+        "a28",
+        "a29",
+        "a30",
+        "a31",
+        "a32",
+        "a33",
+        "a34",
+        "a35",
+        "a36",
+        "a37",
+        "a38",
+        "a39",
+        "a40",
+        "a41",
+        "a42"
+      ]
+    }
+  ]
+}

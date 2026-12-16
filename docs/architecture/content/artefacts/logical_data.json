@@ -1,0 +1,32 @@
+{
+  "schema": "model-artefacts/v1",
+  "project_key": "CONTENT",
+  "artifact_type_key": "logical_data",
+  "authoring_key": "content-logical_data-v1",
+  "model": "models/c_hld.archimate.json",
+  "view": "view-logical-data",
+  "title": "CONTENT — Logical data",
+  "purpose": "The ten content-production data objects — spec, brief, evidence ledger, grounding audit, figure plan, QA report, video-input pack, newsletter issue, delivery record and page plan — with their composition, aggregation and association structure and application access edges.",
+  "scope": "CONTENT — the document-first content data model and the optional delivery record.",
+  "stakeholders": [
+    "The programme office",
+    "the content programme owner",
+    "the editors"
+  ],
+  "building_block": "ArchiMate 3.2",
+  "viewpoint": "Data",
+  "metamodel": "ArchiMate 3.2",
+  "notation": "ArchiMate 3.2",
+  "ruleset": "conveyor-archimate-3.2-v1",
+  "format": "svg",
+  "links": [
+    {
+      "to": "application_communication",
+      "kind": "derivation"
+    },
+    {
+      "to": "application_communication",
+      "kind": "dependency"
+    }
+  ]
+}

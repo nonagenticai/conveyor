@@ -1,0 +1,28 @@
+{
+  "schema": "model-artefacts/v1",
+  "project_key": "CONTENT",
+  "artifact_type_key": "process_application_realization",
+  "authoring_key": "content-process_application_realization-v1",
+  "model": "models/c_hld.archimate.json",
+  "view": "view-process-realization",
+  "title": "CONTENT — Process/application realization",
+  "purpose": "The content-production business process and its eight functions — spec, evidence, figures, checks, QA, build/verify, deliver and orchestrate — composed under Content production and realized or served by the application components and services.",
+  "scope": "CONTENT — the process-to-application realization of content production.",
+  "stakeholders": [
+    "The programme office",
+    "the content programme owner",
+    "the editors"
+  ],
+  "building_block": "ArchiMate 3.2",
+  "viewpoint": "Implementation & Migration / Realization",
+  "metamodel": "ArchiMate 3.2",
+  "notation": "ArchiMate 3.2",
+  "ruleset": "conveyor-archimate-3.2-v1",
+  "format": "svg",
+  "links": [
+    {
+      "to": "business_capability_map",
+      "kind": "derivation"
+    }
+  ]
+}
