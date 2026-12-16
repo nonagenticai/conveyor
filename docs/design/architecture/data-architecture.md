@@ -263,7 +263,7 @@ diagram changes only when the catalogue's core set or the migrations' foreign ke
 
 <!-- BEGIN GENERATED: physical-catalogue (scripts/check-data-architecture.py --write) -->
 
-239 tables in 13 bounded contexts; 2938 columns; 28 core entities.
+256 tables in 13 bounded contexts; 3121 columns; 28 core entities.
 
 | Table | Context | Tenancy | Lifecycle class | Columns | Created in |
 |---|---|---|---|---|---|
@@ -357,8 +357,10 @@ diagram changes only when the catalogue's core set or the migrations' foreign ke
 | `eval_run` | eval | force | append-only | 22 | `0026_s19_eval.sql` |
 | `eval_trace` | eval | force | append-only | 9 | `0026_s19_eval.sql` |
 | `eval_version` | eval | force | append-only | 11 | `0026_s19_eval.sql` |
-| `capability` | inference | force | mutable | 11 | `0020_capability.sql` |
+| `capability` | inference | force | mutable | 15 | `0020_capability.sql` |
 | `capability_agent` | inference | force | mutable | 16 | `0020_capability.sql` |
+| `capability_autonomy` | inference | force | mutable | 8 | `0189_capability_autonomy.sql` |
+| `capability_domain` | inference | force | mutable | 7 | `0188_capability_domain_patterns.sql` |
 | `capability_knowledge` | inference | force | mutable | 9 | `0020_capability.sql` |
 | `capability_relation` | inference | force | append-only | 5 | `0020_capability.sql` |
 | `inference_call` | inference | force | append-only | 28 | `0024_s16_inference_audit.sql` |
@@ -406,6 +408,7 @@ diagram changes only when the catalogue's core set or the migrations' foreign ke
 | `narration_phrase_event` | knowledge | force | append-only | 8 | `0181_narration.sql` |
 | `narration_pronunciation_proposal` | knowledge | force | append-only | 9 | `0181_narration.sql` |
 | `procedure` | knowledge | force | mutable | 20 | `0035_process_tree.sql` |
+| `site_publish` | knowledge | force | mutable | 14 | `0191_site_publish.sql` |
 | `storyboard` | knowledge | force | mutable | 14 | `0154_storyboard.sql` |
 | `storyboard_asset` | knowledge | force | mutable | 8 | `0154_storyboard.sql` |
 | `storyboard_branch` | knowledge | force | mutable | 13 | `0161_storyboard_branch.sql` |
@@ -464,6 +467,9 @@ diagram changes only when the catalogue's core set or the migrations' foreign ke
 | `decision_policy_refinement` | spine | force | mutable | 11 | `0040_organisation.sql` |
 | `delivery` | spine | force | mutable | 14 | `0005_control_plane.sql` |
 | `dependency_registry` | spine | none | configuration | 8 | `0152_dependency_registry.sql` |
+| `email_send` | spine | force | append-only | 11 | `0195_email_send.sql` |
+| `email_sender` | spine | force | mutable | 13 | `0193_email_sender.sql` |
+| `email_suppression` | spine | force | append-only | 5 | `0194_email_suppression.sql` |
 | `event` | spine | force | append-only | 14 | `0001_platform.sql` |
 | `gate_kind` | spine | none | configuration | 5 | `0149_gate_kind.sql` |
 | `gate_refusal` | spine | force | append-only | 6 | `0105_gate_refusal_ledger.sql` |
@@ -477,22 +483,33 @@ diagram changes only when the catalogue's core set or the migrations' foreign ke
 | `schedule` | spine | force | mutable | 14 | `0001_platform.sql` |
 | `secret` | spine | force | mutable | 9 | `0013_documents.sql` |
 | `tenant` | spine | none | mutable | 8 | `0001_platform.sql` |
+| `tenant_halt` | spine | force | mutable | 6 | `0190_tenant_halt.sql` |
 | `tenant_role_scope` | spine | force | mutable | 6 | `0028_rbac_provisioning.sql` |
 | `webhook_subscription` | spine | force | mutable | 12 | `0004_board.sql` |
 | `worker_heartbeat` | spine | none | mutable | 2 | `0184_worker_heartbeat.sql` |
 | `app_review` | work | force | mutable | 10 | `0165_app_review.sql` |
 | `board` | work | force | mutable | 9 | `0002_domain.sql` |
 | `board_membership` | work | force | mutable | 10 | `0004_board.sql` |
-| `card` | work | force | mutable | 29 | `0002_domain.sql` |
+| `book_asset_import` | work | force | configuration | 11 | `0196_book_catalog.sql` |
+| `book_audio_download` | work | force | configuration | 7 | `0197_book_requests_downloads.sql` |
+| `book_coaching_conversation` | work | force | append-only | 5 | `0199_book_coaching.sql` |
+| `book_coaching_session` | work | force | mutable | 25 | `0199_book_coaching.sql` |
+| `book_download_token` | work | force | mutable | 13 | `0197_book_requests_downloads.sql` |
+| `book_edition` | work | force | mutable | 17 | `0196_book_catalog.sql` |
+| `book_email_log` | work | force | append-only | 8 | `0197_book_requests_downloads.sql` |
+| `book_interview_token` | work | force | configuration | 7 | `0197_book_requests_downloads.sql` |
+| `book_request` | work | force | mutable | 12 | `0197_book_requests_downloads.sql` |
+| `card` | work | force | mutable | 30 | `0002_domain.sql` |
 | `card_label` | work | force | append-only | 4 | `0004_board.sql` |
 | `card_ledger` | work | force | append-only | 9 | `0053_card_ledger.sql` |
 | `card_type` | work | force | mutable | 10 | `0002_domain.sql` |
 | `comment` | work | force | mutable | 9 | `0004_board.sql` |
 | `conversation` | work | force | mutable | 12 | `0018_copilot.sql` |
-| `conversation_turn` | work | force | mutable | 10 | `0018_copilot.sql` |
+| `conversation_turn` | work | force | mutable | 13 | `0018_copilot.sql` |
 | `custom_field` | work | force | mutable | 12 | `0004_board.sql` |
 | `custom_field_value` | work | force | mutable | 7 | `0004_board.sql` |
 | `label` | work | force | mutable | 9 | `0004_board.sql` |
+| `lead_capture` | work | force | append-only | 6 | `0192_lead_capture.sql` |
 | `list` | work | force | mutable | 11 | `0002_domain.sql` |
 | `process` | work | force | mutable | 22 | `0015_s11_procedure.sql` |
 | `process_map` | work | force | mutable | 11 | `0035_process_tree.sql` |

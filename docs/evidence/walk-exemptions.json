@@ -331,6 +331,153 @@
       "expires": "2027-03-14"
     },
     {
+      "surface": "book.asset_import",
+      "disposition": "plan",
+      "reason": "the book campaign's conveyor surface (#2377 U2) is API/console-first; the walk destination adopts it when U4/U7 lands",
+      "signer": "conveyor#2377 delivery author",
+      "expires": "2027-03-14"
+    },
+    {
+      "surface": "book.coaching_finalize",
+      "disposition": "plan",
+      "reason": "the book campaign's conveyor surface (#2377 U2) is API/console-first; the walk destination adopts it when U4/U7 lands",
+      "signer": "conveyor#2377 delivery author",
+      "expires": "2027-03-14"
+    },
+    {
+      "surface": "book.coaching_get",
+      "disposition": "plan",
+      "reason": "the book campaign's conveyor surface (#2377 U2) is API/console-first; the walk destination adopts it when U4/U7 lands",
+      "signer": "conveyor#2377 delivery author",
+      "expires": "2027-03-14"
+    },
+    {
+      "surface": "book.coaching_message",
+      "disposition": "plan",
+      "reason": "the book campaign's conveyor surface (#2377 U2) is API/console-first; the walk destination adopts it when U4/U7 lands",
+      "signer": "conveyor#2377 delivery author",
+      "expires": "2027-03-14"
+    },
+    {
+      "surface": "book.coaching_reap",
+      "disposition": "plan",
+      "reason": "the book campaign's conveyor surface (#2377 U2) is API/console-first; the walk destination adopts it when U4/U7 lands",
+      "signer": "conveyor#2377 delivery author",
+      "expires": "2027-03-14"
+    },
+    {
+      "surface": "book.coaching_start",
+      "disposition": "plan",
+      "reason": "the book campaign's conveyor surface (#2377 U2) is API/console-first; the walk destination adopts it when U4/U7 lands",
+      "signer": "conveyor#2377 delivery author",
+      "expires": "2027-03-14"
+    },
+    {
+      "surface": "book.coaching_stats",
+      "disposition": "plan",
+      "reason": "the book campaign's conveyor surface (#2377 U2) is API/console-first; the walk destination adopts it when U4/U7 lands",
+      "signer": "conveyor#2377 delivery author",
+      "expires": "2027-03-14"
+    },
+    {
+      "surface": "book.coaching_transcript_read",
+      "disposition": "plan",
+      "reason": "the book campaign's conveyor surface (#2377 U2) is API/console-first; the walk destination adopts it when U4/U7 lands",
+      "signer": "conveyor#2377 delivery author",
+      "expires": "2027-03-14"
+    },
+    {
+      "surface": "book.delivery_read",
+      "disposition": "plan",
+      "reason": "the book campaign's conveyor surface (#2377 U2) is API/console-first; the walk destination adopts it when U4/U7 lands",
+      "signer": "conveyor#2377 delivery author",
+      "expires": "2027-03-14"
+    },
+    {
+      "surface": "book.downloads_audio_mint",
+      "disposition": "plan",
+      "reason": "the book campaign's conveyor surface (#2377 U2) is API/console-first; the walk destination adopts it when U4/U7 lands",
+      "signer": "conveyor#2377 delivery author",
+      "expires": "2027-03-14"
+    },
+    {
+      "surface": "book.downloads_consume",
+      "disposition": "plan",
+      "reason": "the book campaign's conveyor surface (#2377 U2) is API/console-first; the walk destination adopts it when U4/U7 lands",
+      "signer": "conveyor#2377 delivery author",
+      "expires": "2027-03-14"
+    },
+    {
+      "surface": "book.downloads_expire",
+      "disposition": "plan",
+      "reason": "the book campaign's conveyor surface (#2377 U2) is API/console-first; the walk destination adopts it when U4/U7 lands",
+      "signer": "conveyor#2377 delivery author",
+      "expires": "2027-03-14"
+    },
+    {
+      "surface": "book.downloads_issue",
+      "disposition": "plan",
+      "reason": "the book campaign's conveyor surface (#2377 U2) is API/console-first; the walk destination adopts it when U4/U7 lands",
+      "signer": "conveyor#2377 delivery author",
+      "expires": "2027-03-14"
+    },
+    {
+      "surface": "book.downloads_read",
+      "disposition": "plan",
+      "reason": "the book campaign's conveyor surface (#2377 U2) is API/console-first; the walk destination adopts it when U4/U7 lands",
+      "signer": "conveyor#2377 delivery author",
+      "expires": "2027-03-14"
+    },
+    {
+      "surface": "book.editions_ensure",
+      "disposition": "plan",
+      "reason": "the book campaign's conveyor surface (#2377 U2) is API/console-first; the walk destination adopts it when U4/U7 lands",
+      "signer": "conveyor#2377 delivery author",
+      "expires": "2027-03-14"
+    },
+    {
+      "surface": "book.editions_list",
+      "disposition": "plan",
+      "reason": "the book campaign's conveyor surface (#2377 U2) is API/console-first; the walk destination adopts it when U4/U7 lands",
+      "signer": "conveyor#2377 delivery author",
+      "expires": "2027-03-14"
+    },
+    {
+      "surface": "book.followup_run",
+      "disposition": "plan",
+      "reason": "the book campaign's conveyor surface (#2377 U2) is API/console-first; the walk destination adopts it when U4/U7 lands",
+      "signer": "conveyor#2377 delivery author",
+      "expires": "2027-03-14"
+    },
+    {
+      "surface": "book.followup_schedule",
+      "disposition": "plan",
+      "reason": "the book campaign's conveyor surface (#2377 U2) is API/console-first; the walk destination adopts it when U4/U7 lands",
+      "signer": "conveyor#2377 delivery author",
+      "expires": "2027-03-14"
+    },
+    {
+      "surface": "book.interview_event",
+      "disposition": "plan",
+      "reason": "the book campaign's conveyor surface (#2377 U2) is API/console-first; the walk destination adopts it when U4/U7 lands",
+      "signer": "conveyor#2377 delivery author",
+      "expires": "2027-03-14"
+    },
+    {
+      "surface": "book.request_create",
+      "disposition": "plan",
+      "reason": "the book campaign's conveyor surface (#2377 U2) is API/console-first; the walk destination adopts it when U4/U7 lands",
+      "signer": "conveyor#2377 delivery author",
+      "expires": "2027-03-14"
+    },
+    {
+      "surface": "book.waitlist_backfill",
+      "disposition": "plan",
+      "reason": "the book campaign's conveyor surface (#2377 U2) is API/console-first; the walk destination adopts it when U4/U7 lands",
+      "signer": "conveyor#2377 delivery author",
+      "expires": "2027-03-14"
+    },
+    {
       "surface": "cadences.approve_plan",
       "disposition": "plan",
       "reason": "web-first: the studio's programme-cadence surface; the walk's portfolio wing adopts it with the portfolio destination",
@@ -674,6 +821,13 @@
       "expires": "2027-03-06"
     },
     {
+      "surface": "email.send",
+      "disposition": "plan",
+      "reason": "governed outbound is a server-side send (#2377 U3); no walk destination",
+      "signer": "conveyor#2377 delivery author",
+      "expires": "2027-03-14"
+    },
+    {
       "surface": "eval_audits.get",
       "disposition": "plan",
       "reason": "room-level plan: \u00a74.2 names the /evals room and its reads; the audit detail lands with its tab",
@@ -847,6 +1001,13 @@
       "reason": "web-only: the console's improve screen reads kata.list for its Six Gets and adoption flows (#2728); the walk has no improve destination",
       "signer": "conveyor#2737 delivery author",
       "expires": "2027-03-15"
+    },
+    {
+      "surface": "lead.capture",
+      "disposition": "plan",
+      "reason": "lead capture is invoked from the public site form channel (#2377 U3); the walk destination arrives with U5",
+      "signer": "conveyor#2377 delivery author",
+      "expires": "2027-03-14"
     },
     {
       "surface": "me.get",
@@ -1218,6 +1379,27 @@
       "reason": "web-first: /settings/services (#1725) replaces the inference-only settings screen; the walk's Utilities wing (GEMBA-WALK S3) adopts the endpoint-registry write with its settings destination",
       "signer": "conveyor#1725 delivery author",
       "expires": "2027-03-08"
+    },
+    {
+      "surface": "site.plan",
+      "disposition": "plan",
+      "reason": "site authoring is API-first (#2377 U3); the walk's studio destination adopts it when U5 lands",
+      "signer": "conveyor#2377 delivery author",
+      "expires": "2027-03-14"
+    },
+    {
+      "surface": "site.publish",
+      "disposition": "plan",
+      "reason": "site authoring is API-first (#2377 U3); the walk's studio destination adopts it when U5 lands",
+      "signer": "conveyor#2377 delivery author",
+      "expires": "2027-03-14"
+    },
+    {
+      "surface": "site.verify",
+      "disposition": "plan",
+      "reason": "site authoring is API-first (#2377 U3); the walk's studio destination adopts it when U5 lands",
+      "signer": "conveyor#2377 delivery author",
+      "expires": "2027-03-14"
     },
     {
       "surface": "stakeholders.profile_create",

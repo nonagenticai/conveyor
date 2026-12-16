@@ -194,4 +194,19 @@ export default [
     spec: "e2e/measure-operations-utilities/storyboards.spec.ts",
     load: () => import("../../destinations/storyboards.js"),
   },
+  // conveyor#2377 U2 — the autonomy console's Spend and Halt screens.
+  {
+    walk: "/spend",
+    app: "/spend",
+    room: "measure",
+    spec: "e2e/measure-operations-utilities/spend.spec.ts",
+    load: () => import("../../destinations/spend.js"),
+  },
+  {
+    walk: "/halt",
+    app: "/halt",
+    room: "operations",
+    spec: "e2e/measure-operations-utilities/halt.spec.ts",
+    load: () => import("../../destinations/halt.js"),
+  },
 ];

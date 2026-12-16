@@ -99,6 +99,24 @@
       "owner": "solution-architect",
       "review_at": "2027-01-12"
     },
+    "authority.autonomy": {
+      "class": "unclassified",
+      "reason": "no probe recorded",
+      "owner": "operations",
+      "review_at": "2027-01-12"
+    },
+    "authority.autonomy_set": {
+      "class": "unclassified",
+      "reason": "no probe recorded",
+      "owner": "operations",
+      "review_at": "2027-01-12"
+    },
+    "authority.halt_set": {
+      "class": "unclassified",
+      "reason": "no probe recorded",
+      "owner": "operations",
+      "review_at": "2027-01-12"
+    },
     "authority.resolve": {
       "class": "rejected",
       "reason": "input rejected (422): the input does not match the action schema [action:invalid_value]",
@@ -297,10 +315,130 @@
       "owner": "solution-architect",
       "review_at": "2027-01-12"
     },
-    "business_capabilities.get": {
-      "class": "fixture",
-      "reason": "input fixture absent (id): business_capabilities.list returned no rows",
-      "owner": "solution-architect",
+    "book.asset_import": {
+      "class": "unclassified",
+      "reason": "no probe recorded",
+      "owner": "operations",
+      "review_at": "2027-01-12"
+    },
+    "book.coaching_finalize": {
+      "class": "unclassified",
+      "reason": "no probe recorded",
+      "owner": "operations",
+      "review_at": "2027-01-12"
+    },
+    "book.coaching_get": {
+      "class": "unclassified",
+      "reason": "no probe recorded",
+      "owner": "operations",
+      "review_at": "2027-01-12"
+    },
+    "book.coaching_message": {
+      "class": "unclassified",
+      "reason": "no probe recorded",
+      "owner": "operations",
+      "review_at": "2027-01-12"
+    },
+    "book.coaching_reap": {
+      "class": "unclassified",
+      "reason": "no probe recorded",
+      "owner": "operations",
+      "review_at": "2027-01-12"
+    },
+    "book.coaching_start": {
+      "class": "unclassified",
+      "reason": "no probe recorded",
+      "owner": "operations",
+      "review_at": "2027-01-12"
+    },
+    "book.coaching_stats": {
+      "class": "unclassified",
+      "reason": "no probe recorded",
+      "owner": "operations",
+      "review_at": "2027-01-12"
+    },
+    "book.coaching_transcript_read": {
+      "class": "unclassified",
+      "reason": "no probe recorded",
+      "owner": "operations",
+      "review_at": "2027-01-12"
+    },
+    "book.delivery_read": {
+      "class": "unclassified",
+      "reason": "no probe recorded",
+      "owner": "operations",
+      "review_at": "2027-01-12"
+    },
+    "book.downloads_audio_mint": {
+      "class": "unclassified",
+      "reason": "no probe recorded",
+      "owner": "operations",
+      "review_at": "2027-01-12"
+    },
+    "book.downloads_consume": {
+      "class": "unclassified",
+      "reason": "no probe recorded",
+      "owner": "operations",
+      "review_at": "2027-01-12"
+    },
+    "book.downloads_expire": {
+      "class": "unclassified",
+      "reason": "no probe recorded",
+      "owner": "operations",
+      "review_at": "2027-01-12"
+    },
+    "book.downloads_issue": {
+      "class": "unclassified",
+      "reason": "no probe recorded",
+      "owner": "operations",
+      "review_at": "2027-01-12"
+    },
+    "book.downloads_read": {
+      "class": "unclassified",
+      "reason": "no probe recorded",
+      "owner": "operations",
+      "review_at": "2027-01-12"
+    },
+    "book.editions_ensure": {
+      "class": "unclassified",
+      "reason": "no probe recorded",
+      "owner": "operations",
+      "review_at": "2027-01-12"
+    },
+    "book.editions_list": {
+      "class": "unclassified",
+      "reason": "no probe recorded",
+      "owner": "operations",
+      "review_at": "2027-01-12"
+    },
+    "book.followup_run": {
+      "class": "unclassified",
+      "reason": "no probe recorded",
+      "owner": "operations",
+      "review_at": "2027-01-12"
+    },
+    "book.followup_schedule": {
+      "class": "unclassified",
+      "reason": "no probe recorded",
+      "owner": "operations",
+      "review_at": "2027-01-12"
+    },
+    "book.interview_event": {
+      "class": "unclassified",
+      "reason": "no probe recorded",
+      "owner": "operations",
+      "review_at": "2027-01-12"
+    },
+    "book.request_create": {
+      "class": "unclassified",
+      "reason": "no probe recorded",
+      "owner": "operations",
+      "review_at": "2027-01-12"
+    },
+    "book.waitlist_backfill": {
+      "class": "unclassified",
+      "reason": "no probe recorded",
+      "owner": "operations",
       "review_at": "2027-01-12"
     },
     "cadences.demo": {
@@ -327,6 +465,12 @@
       "owner": "release-manager",
       "review_at": "2027-01-12"
     },
+    "capabilities.create": {
+      "class": "unclassified",
+      "reason": "no probe recorded",
+      "owner": "operations",
+      "review_at": "2027-01-12"
+    },
     "capabilities.design": {
       "class": "intake",
       "reason": "declared at main after the 06:37 intake sweep; no probe has run against a build serving it \u2014 the next sweep intakes it",
@@ -343,6 +487,30 @@
       "class": "intake",
       "reason": "declared at main after the 06:37 intake sweep; no probe has run against a build serving it \u2014 the next sweep intakes it",
       "owner": "release-manager",
+      "review_at": "2027-01-12"
+    },
+    "capabilities.retire": {
+      "class": "unclassified",
+      "reason": "no probe recorded",
+      "owner": "operations",
+      "review_at": "2027-01-12"
+    },
+    "capabilities.update": {
+      "class": "unclassified",
+      "reason": "no probe recorded",
+      "owner": "operations",
+      "review_at": "2027-01-12"
+    },
+    "capability_domains.list": {
+      "class": "unclassified",
+      "reason": "no probe recorded",
+      "owner": "operations",
+      "review_at": "2027-01-12"
+    },
+    "capability_domains.update": {
+      "class": "unclassified",
+      "reason": "no probe recorded",
+      "owner": "operations",
       "review_at": "2027-01-12"
     },
     "cards.get": {
@@ -471,6 +639,12 @@
       "owner": "release-manager",
       "review_at": "2027-01-12"
     },
+    "email.send": {
+      "class": "unclassified",
+      "reason": "no probe recorded",
+      "owner": "operations",
+      "review_at": "2027-01-12"
+    },
     "epics.get": {
       "class": "fixture",
       "reason": "input fixture absent (id): epics.list returned no rows",
@@ -583,6 +757,12 @@
       "class": "rejected",
       "reason": "input rejected (422): no decision policy covers this case",
       "owner": "solution-architect",
+      "review_at": "2027-01-12"
+    },
+    "lead.capture": {
+      "class": "unclassified",
+      "reason": "no probe recorded",
+      "owner": "operations",
       "review_at": "2027-01-12"
     },
     "media.export_captions": {
