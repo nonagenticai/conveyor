@@ -113,15 +113,18 @@ def latest_by_name(checks: list[dict]) -> list[dict]:
     """Collapse repeated runs of one check to the latest run.
 
     A red check that was cancelled and then re-run green must not keep reading red: the
-    measured 2026-12-04 example was a cancelled "Check the label contract" run. The latest run
-    is ordered by completion time, then start time, then the numeric run id."""
+    measured 2026-12-04 example was a cancelled "Check the label contract" run. GitHub gives a
+    rerun a higher numeric id, so the newest run is the highest id (completion and start time
+    break a tie when id is absent). Ordering by completion time first read a still-running
+    rerun's `None` completed_at below the run it superseded, hiding the rerun behind stale
+    state."""
     latest: dict[tuple[str, str], dict] = {}
     for check in checks:
         key = (check.get("kind") or "check", check.get("name") or "unnamed")
         order = (
+            int(check.get("id") or 0),
             check.get("completed_at") or "",
             check.get("started_at") or "",
-            int(check.get("id") or 0),
         )
         current = latest.get(key)
         if current is None or order > current["_order"]:
@@ -737,6 +740,31 @@ def self_test() -> bool:
 
     check("an unreadable pull request has no counts",
           summarise_checks([])["state"] == "unknown")
+
+    # A rerun (higher id) that is still queued/in-progress has completed_at None; ordering by
+    # completed_at first let the older completed run win and hid the rerun behind stale state.
+    rerun_in_progress = summarise_checks([
+        {"name": "checks", "kind": "check", "status": "completed", "conclusion": "failure",
+         "started_at": "2026-12-15T10:00:00Z", "completed_at": "2026-12-15T10:05:00Z", "id": 1},
+        {"name": "checks", "kind": "check", "status": "in_progress", "conclusion": None,
+         "started_at": "2026-12-15T10:10:00Z", "completed_at": None, "id": 2},
+    ])
+    check("an in-progress rerun supersedes an older completed run",
+          len(rerun_in_progress["items"]) == 1
+          and rerun_in_progress["items"][0]["id"] == 2
+          and rerun_in_progress["state"] == "in-progress",
+          json.dumps(rerun_in_progress))
+    queued_rerun = summarise_checks([
+        {"name": "checks", "kind": "check", "status": "completed", "conclusion": "success",
+         "started_at": "2026-12-15T10:00:00Z", "completed_at": "2026-12-15T10:05:00Z", "id": 1},
+        {"name": "checks", "kind": "check", "status": "queued", "conclusion": None,
+         "started_at": None, "completed_at": None, "id": 2},
+    ])
+    check("a queued rerun supersedes an older completed success",
+          len(queued_rerun["items"]) == 1
+          and queued_rerun["items"][0]["id"] == 2
+          and queued_rerun["state"] == "in-progress",
+          json.dumps(queued_rerun))
 
     refs = (
         "aaa\trefs/heads/issue/1568-control-page\n"
