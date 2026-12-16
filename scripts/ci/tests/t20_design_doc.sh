@@ -11,6 +11,12 @@
 #
 # Usage: REQUIRE_PACK=1 bash scripts/ci/tests/t20_design_doc.sh   (under design-pack.sh --data,
 #        which materialises refs/heads/design-pack-live first)
+#
+# In CI the architecture record is the design pack's checked-out half, docs/design/data/
+# architecture.json. `verify-project.py` runs the same command against a `--snapshot`; the
+# executor exports that snapshot's data directory as VERIFY_SNAPSHOT, so the check reads the
+# record under verification instead of the build output. The data file is still mandatory in
+# both routes: an absent record is a red check, never a pass over an empty source.
 set -euo pipefail
 
 cd "$(git rev-parse --show-toplevel)"
@@ -21,18 +27,21 @@ doc="docs/plans/T20/architecture-design.md"
   echo "t20_design_doc: run under design-pack.sh --data (REQUIRE_PACK=1)" >&2
   exit 1
 }
-[ -f docs/design/data/architecture.json ] || {
-  echo "t20_design_doc: docs/design/data/architecture.json is absent — run design-pack.sh --data" >&2
+architecture_json="${VERIFY_SNAPSHOT:+$VERIFY_SNAPSHOT/architecture.json}"
+architecture_json="${architecture_json:-docs/design/data/architecture.json}"
+[ -f "$architecture_json" ] || {
+  echo "t20_design_doc: $architecture_json is absent — run design-pack.sh --data, or pass --snapshot carrying architecture.json" >&2
   exit 1
 }
 
-python3 -I - <<'PY'
+ARCHITECTURE_JSON="$architecture_json" python3 -I - <<'PY'
 import json
+import os
 from pathlib import Path
 
 doc = Path("docs/plans/T20/architecture-design.md").read_text()
 flat = " ".join(doc.split())
-pack = json.loads(Path("docs/design/data/architecture.json").read_text())
+pack = json.loads(Path(os.environ["ARCHITECTURE_JSON"]).read_text())
 rows = [a for a in pack.get("artifacts") or []
         if "T20" in (a.get("title") or "")
         and str(a.get("status") or "").lower() not in {"superseded", "archived"}]
