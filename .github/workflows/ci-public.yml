@@ -2083,6 +2083,8 @@ jobs:
 
       - name: set up buildx (a cache mount is a BuildKit feature)
         uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+        with:
+          driver-opts: image=mirror.gcr.io/moby/buildkit:buildx-stable-1
 
       # The registry cache export is a PUSH to ghcr, and BuildKit uses the Docker credential
       # store. Before 2026-12-02 the build ran before any login, so every main run died
@@ -2198,6 +2200,7 @@ jobs:
           # job on. The conditional append is an `if`, not `[ -n ] && …`, because the `&&` form
           # returns 1 when the test fails and `set -e` would abort a green build.
           args=(--file Dockerfile
+                --build-arg "BASE_IMAGE=mirror.gcr.io/library/debian:12-slim@sha256:734a72b3d6142a71993b4bc580ca01d8ca687f77a2c422d96a961d3376b179bc"
                 --build-arg "GIT_SHA=$GITHUB_SHA"
                 --build-arg "BUILD_TIME=$(date -u +%Y-%m-%dT%H:%M:%SZ)"
                 --tag "$IMG"
@@ -2276,6 +2279,7 @@ jobs:
         run: |
           set -euo pipefail
           docker build --file docker/Dockerfile.service \
+            --build-arg BASE_IMAGE=mirror.gcr.io/library/debian:12-slim@sha256:734a72b3d6142a71993b4bc580ca01d8ca687f77a2c422d96a961d3376b179bc \
             --build-arg PACKAGE=conveyor-platform \
             --build-arg BIN=conveyor-health \
             --tag "$IMG" .
@@ -2385,6 +2389,7 @@ jobs:
         run: |
           set -euo pipefail
           docker build --file docker/Dockerfile.service \
+            --build-arg BASE_IMAGE=mirror.gcr.io/library/debian:12-slim@sha256:734a72b3d6142a71993b4bc580ca01d8ca687f77a2c422d96a961d3376b179bc \
             --build-arg PACKAGE="$PKG" \
             --build-arg BIN="$BIN" \
             --build-arg TOOLS="$TOOLS" \
