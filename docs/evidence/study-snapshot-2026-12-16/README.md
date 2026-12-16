@@ -1,4 +1,4 @@
-# Study snapshot — 2026-12-16 (installed bundle e399b0e908)
+# Study snapshot — 2026-12-16 (design-pack-data bundle e399b0e9)
 
 `figures.json` is the evidence behind every live figure in
 `docs/design/Program_Architecture_and_Benefits_Realization.md` §5 and the §7 realization sentence.
@@ -13,8 +13,7 @@ installed `docs/design/data/snapshot.js`, whose four sections equal the projecti
 each file's top-level `schema` and `generated_at` fields.
 
 This directory is the re-measure on the **2026-12-16** installed design-pack-data bundle
-**e399b0e908** (snapshot bundle `20261216T160331Z`: `generated_at`
-**2026-12-16T14:38:59.448137+00:00**, `git_sha`
+**e399b0e9** (`generated_at` **2026-12-16T14:38:59.448137+00:00**, `git_sha`
 **5a1b6912f2bfc93a5f91ec694481e0dadc8b1a64**; bundle manifest `generated_at`
 2026-12-16T14:38:59.448137+00:00 / `git_sha` 5a1b6912f2bfc93a5f91ec694481e0dadc8b1a64, migration
 **200** `strategy capability`, tenant `nonagentic`). No database URL, host name or secret is
@@ -23,17 +22,15 @@ recorded here, and there were no supplementary live reads (`supplementary_live_r
 The record now carries:
 
 - **2,167 documents** (all published: 2,167 of 2,167), up 3 from the 2,164 of the 2026-12-15
-  measure; **303 governed assets**, unchanged.
+  measure; **303 governed assets** (unchanged).
 - **17 live tranches (numbers 0–16): 15 closed / 1 authorised / 1 planned** — tranche 15 was
-  authorised 2026-12-15T10:53:46Z by tranche 14's `continue` review; tranche 16 is planned.
-  **17 reviews (14 continue, 1 pause, 1 stop, 1 close)**. Tranches 15 and 16 carry the
-  reconciliation `review_missing` flag.
-- **73 projects** (51 closed, 17 active, 2 paused (`M2`, `M6`), 1 archived (`S06a`), 2 draft
-  (`BLOG-PROGRAMME`, `M7`)), against **71 projects in the committed seed**; all 71 seed rows are
-  now present in the snapshot, plus `CODING-DRILL` and `WEBSITE-PROSPECTS`. 53 have a live
-  architecture contract and 20 do not (`A1`, `ASSET`, `BLOG-PROGRAMME`, `C1`, `CODING-DRILL`,
-  `M0`, `M1`, `M3`, `M4`, `M5A`, `M5B`, `M5C`, `M5T`, `M5V`, `M6`, `M7`, `M8`, `S06a`, `W1`,
-  `WEBSITE-PROSPECTS`).
+  authorised 2026-12-15T10:53:46Z; tranche 16 is planned. **17 reviews (14 continue, 1 pause,
+  1 stop, 1 close)**. Tranches 15 and 16 carry the reconciliation `review_missing` flag.
+- **73 projects** (51 closed, 17 active, 2 paused (`M2`, `M6`), 2 draft (`BLOG-PROGRAMME`, `M7`),
+  1 archived (`S06a`)), against **71 projects in the committed seed** — the 71 seed rows plus
+  `CODING-DRILL` and `WEBSITE-PROSPECTS`; 53 have a live architecture contract and 20 do not
+  (`A1`, `ASSET`, `BLOG-PROGRAMME`, `C1`, `CODING-DRILL`, `M0`, `M1`, `M3`, `M4`, `M5A`, `M5B`,
+  `M5C`, `M5T`, `M5V`, `M6`, `M7`, `M8`, `S06a`, `W1`, `WEBSITE-PROSPECTS`).
 - **272 architecture contracts: 151 live and 121 superseded**, with 127 compliance reviews (100
   live contracts without a compliance review).
 - **13 benefit profiles** (4 active, 3 realized, 6 draft), 18 benefit-map links, 31 measurements,
@@ -42,10 +39,10 @@ The record now carries:
   bindings**, **8 approved strategy assets**, the six approved plan kinds, and one published
   document in each of the four guide-paired plan categories.
 - P0's definition set: all **36** declared outputs published, plus the `evidence` and
-  `closure-review` closure outputs. **5 streams, 85 cells, 17 tranches and 18 unassigned
-  projects**.
+  `closure-review` closure outputs. **5 streams, 85 cells, 17 tranches and 18 unassigned projects**.
 
-Every other cited figure is unchanged from `docs/evidence/study-snapshot-2026-12-15/`.
+The prior measure is `docs/evidence/study-snapshot-2026-12-15/`
+(bundle 0d8ccfcbce, 2,164 documents, 58 projects).
 
 ## Derivation
 

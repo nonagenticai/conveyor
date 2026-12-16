@@ -11,19 +11,18 @@ review_date: 2027-01-15
 
 # Benefits — profiles, strategy and realization
 
-This is the index of the programme's benefits documentation: **B1–B12 and B-LOOP**. It names which
-profiles are registered live (**B1–B8, B-LOOP**) and which are proposed / not registered
-(**B9–B12**). The measurement method for every benefit is in
+This is the index of the programme's benefits documentation: **B1–B12 and B-LOOP**, all 13
+registered in the live record (B9–B12 as draft profiles baselined on 2026-12-16). The measurement method for every benefit is in
 [`BENEFITS-STRATEGY.md`](BENEFITS-STRATEGY.md); the transition, embedding and post-closure
 measurement plan is in [`REALIZATION-PLAN.md`](REALIZATION-PLAN.md); the narrative definition is
 [`../P0-programme-definition.md`](../P0-programme-definition.md) §6 and the live programme record
 is [`../PROGRAMME-PROGRESS.md`](../PROGRAMME-PROGRESS.md) §5.
 
-**The benefits baseline at the 2026-12-15 live snapshot** (`docs/design/data/msp.json`):
-**9 registered live benefit profiles** (B1–B8, B-LOOP), **27 measurements**, **9 transitions**
-and **9 realisation rows** — 4 `realised` (B-LOOP, B3, B7, B8), 4 `transitioned` (B1, B2, B5, B6)
-and 1 `baselined` (B4). Four further profiles, B9–B12, are defined in
-`seed/programme-definition.json` but are **not registered** in the live record.
+**The benefits baseline at the 2026-12-16 live snapshot** (`docs/design/data/msp.json`):
+**13 registered benefit profiles** (B1–B12, B-LOOP: 3 `realized`, 4 `active`, 6 `draft`),
+**31 measurements** (19 baseline, 3 interim, 9 post), **13 transitions**, **18 benefit links**
+and **13 realisation rows** — 4 `realised` (B-LOOP, B3, B7, B8), 4 `transitioned` (B1, B2, B5, B6)
+and 5 `baselined` (B4, B9, B10, B11, B12).
 
 ## The profiles
 
@@ -38,12 +37,12 @@ and 1 `baselined` (B4). Four further profiles, B9–B12, are defined in
 | B6 | P0 + T1 plan spine | Predictable delivery | Registered live (`01a1e9df-27b8-7827-ae4e-6d48ca5904e8`, status `active`) | `transitioned`: baseline 28 open register findings | published output [01a275a9-ae9b-773c-b475-3c1dbac4e5a2](https://conveyor.nonagentic.ai/design/docs/output-01a275a9-ae9b-773c-b475-3c1dbac4e5a2.html) |
 | B7 | T19 decision forums; T19F forum governance | Deliberated cross-department decisions | Registered live (`01a20c80-c0c3-7788-9cc2-bb18a102a2f7`, status `active`) | `realised`: baseline 0, latest 1.0, delta +1.0 | live profile only (no standalone doc or published benefit-profile output) |
 | B8 | **Collision:** M3/M4 marketing and sales (seed definition) vs GEMBA-WALK (live profile) | Seed definition: Marketing and sales outcomes for product applications. Live profile: Enabling benefit — the Gemba Walk proves the action contract is UI-independent | Live record's B8 is the **Gemba Walk** profile (`01a21af9-cfcd-73ab-8eff-39cab33f7525`, project GEMBA-WALK); the M3/M4 marketing B8 is seed-defined but has **no live profile** | `realised` (Gemba Walk): baseline 0, target 52 destinations, latest 59.0, delta +59.0 | [`B8.md`](B8.md) — the M3/M4 seed definition, with the collision named |
-| B9 | W1 web presence | Website content authored and published through one governed path | **Proposed** — seed-defined, not registered live | not measured (no profile, transition or measurement row) | [`B9.md`](B9.md) |
-| B10 | M5A content creation | Content production (text, stills, audio) usable in campaigns | **Proposed** — seed-defined, not registered live | not measured (no profile, transition or measurement row) | [`B10.md`](B10.md) |
-| B11 | C1 measurement and improvement | Configuration improvement measured before adoption | **Proposed** — seed-defined, not registered live | not measured (no profile, transition or measurement row) | [`B11.md`](B11.md) |
-| B12 | A1 agent layer | One governed integration boundary for the agent platform and its product application | **Proposed** — seed-defined, not registered live | not measured (no profile, transition or measurement row) | [`B12.md`](B12.md) |
+| B9 | W1 web presence | Website content authored and published through one governed path | Registered live (`01a27f47-4863-7268-b892-d3468bebd96b`, status `draft`) | `baselined` 2026-12-16; no post reading | [`B9.md`](B9.md) |
+| B10 | M5A content creation | Content production (text, stills, audio) usable in campaigns | Registered live (`01a27f47-4899-7328-aeee-80f416ff1699`, status `draft`) | `baselined` 2026-12-16; no post reading | [`B10.md`](B10.md) |
+| B11 | C1 measurement and improvement | Configuration improvement measured before adoption | Registered live (`01a27f47-48cc-7737-a4fd-3c90e580de5d`, status `draft`) | `baselined` 2026-12-16; no post reading | [`B11.md`](B11.md) |
+| B12 | A1 agent layer | One governed integration boundary for the agent platform and its product application | Registered live (`01a27f47-48ff-7731-8531-75c4fb1eac5c`, status `draft`) | `baselined` 2026-12-16; no post reading | [`B12.md`](B12.md) |
 
-The live record carries 12 benefit links, 4 benefit dependencies (B-LOOP → B3, B6 → B4, B7 → B1,
+The live record carries 18 benefit links, 4 benefit dependencies (B-LOOP → B3, B6 → B4, B7 → B1,
 B8 → B2) and the profile statuses shown above; the profile `status` field, the realisation `state`
 field and the benefit `realised` count are different axes and are reported separately.
 
@@ -68,13 +67,12 @@ Benefits view renders the **live Gemba Walk profile**; the **M3/M4 marketing B8*
 definition in [`B8.md`](B8.md). Renumbering the seed or the live profile is a governed change for a
 follow-up decision, not a documentation edit.
 
-## Proposed, unregistered profiles
+## Draft profiles B9–B12
 
-B9–B12 are complete draft profiles in `seed/programme-definition.json` and this directory, mapped to
-W1, M5A, C1 and A1 respectively, with `baseline: not measured` and no instrument yet. None has a
-row in `benefit_profiles`, a `benefit_transition` or a `benefit_measurement`; they become live
-profiles only when the governed register writes them. Each profile document carries a status note
-saying so.
+B9–B12 are complete profiles in `seed/programme-definition.json` and this directory, mapped to W1,
+M5A, C1 and A1 respectively. The 2026-12-16 live snapshot registers all four as `draft` profiles
+with baselined measurements and transitions (state `baselined`), no post reading yet; each profile
+document carries a status note saying so.
 
 ## Related documents
 

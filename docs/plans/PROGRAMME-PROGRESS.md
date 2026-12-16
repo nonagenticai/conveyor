@@ -1,6 +1,6 @@
 ---
 document: programme-progress
-title: Programme progress — the live record at 2026-12-15
+title: Programme progress — the live record at 2026-12-16
 version: 1
 status: current
 category: programme-progress
@@ -10,11 +10,11 @@ reviewer: SRO
 review_date: 2027-01-15
 ---
 
-# Programme progress — the live record at 2026-12-15
+# Programme progress — the live record at 2026-12-16
 
 **Dated 2026-12-16.** This dossier states the conveyor programme record measured from the
-installed design-pack-data snapshot generated **2026-12-15T18:43:25.930425+00:00** (snapshot
-`git_sha` `393c8063bc9f2a1847b4eb5491250be94b6c1f92`, tenant `nonagentic`, bundle `0d8ccfcbce`, first installed as `923d557ac7`; same 2026-12-15 snapshot). Sources:
+installed design-pack-data snapshot generated **2026-12-16T14:38:59.448137+00:00** (snapshot `git_sha` `5a1b6912f2bfc93a5f91ec694481e0dadc8b1a64`, tenant
+`nonagentic`, `payload_sha256` `6157c8e90fd01bf4818a56a7452c132909f794334cc558021d837f710cd467ab`). Sources:
 `docs/design/data/programme.json`, `msp.json`, `artefacts.json`, `register.json`, `work.json`,
 `architecture.json`, `docs/design/docs/outputs.js`, `docs/evidence/claims.json` and
 `docs/evidence/closure-open-items.json`; the standards counts come from the standards record
@@ -27,33 +27,32 @@ from an older baseline.
 
 | Measure | Live value | Source |
 |---|---|---|
-| Live snapshot stamp | `2026-12-15T18:43:25.930425+00:00` · `git_sha` `393c8063bc9f2a1847b4eb5491250be94b6c1f92` · tenant `nonagentic` · `payload_sha256` `6c13a80e431c385e…` | `programme.json`, `snapshot.js` |
-| Projects | **58 published snapshot projects of 71 seed rows** (the 2026-12-15 snapshot carried 70; M8 registered 2026-12-16 by #2779); 2 snapshot-only keys (CODING-DRILL, WEBSITE-PROSPECTS); 15 seed/coverage-only keys | `programme.json`, `seed/programme.json` |
+| Live snapshot stamp | `2026-12-16T14:38:59.448137+00:00` · `git_sha` `5a1b6912f2bfc93a5f91ec694481e0dadc8b1a64` · tenant `nonagentic` · `payload_sha256` `6157c8e90fd01bf4818a56a7452c132909f794334cc558021d837f710cd467ab` | `programme.json`, `snapshot.js` |
+| Projects | **73 published snapshot projects of 71 seed rows** (71 seed rows + 2 snapshot-only keys CODING-DRILL, WEBSITE-PROSPECTS; 0 seed/coverage-only keys) | `programme.json`, `seed/programme.json` |
 | Tranches | **17** (0–16): 15 `closed`, 1 `authorised` (15), 1 `planned` (16); 2 with `review_missing` (15, 16) | `msp.json` |
-| Published outputs | **2,164** (`outputs.js`; 2,164 rendered `output-<id>.html` pages) | `outputs.js` |
-| Standards artefacts | **2,289**: 2,246 evidenced · 17 partial · 26 absent (standard version 7, scope through tranche 8, 5 findings) | generated standards record |
-| Benefits | **9 live benefit profiles** (B1–B8 + B-LOOP) · **27 measurements** · **9 transitions** · **9 realisation rows** (4 realised, 4 transitioned, 1 baselined) | `msp.json`, `programme_health` |
-| Typed dependencies | **176** project dependency rows · **176 typed dependencies** (`needs` edges; all 176 typed · 0 cycles · 0 untyped) | `msp.json` |
+| Published outputs | **2,167** (`outputs.js`; 2,167 rendered `output-<id>.html` pages) | `outputs.js` |
+| Standards artefacts | **2,599**: 2,311 evidenced · 108 partial · 180 absent (standard version 7, scope through tranche 8, 5 findings) | generated standards record |
+| Benefits | **13 registered benefit profiles** (B1–B12 + B-LOOP: 3 realized, 4 active, 6 draft) · **31 measurements** (19 baseline, 3 interim, 9 post) · **13 transitions** · **13 realisation rows** (4 realised, 4 transitioned, 5 baselined) | `msp.json`, `programme_health` |
+| Typed dependencies | **201** project dependency rows · **175 typed dependencies** (`needs` edges) · **26** untyped edges · 0 cycles | `msp.json` |
 | Closure debt | **117 closure reviews / 327 open items** (303 carried by issue, 24 historical) | `docs/evidence/closure-open-items.json` |
-| Claims ledger | **3,338 rows**: 2,990 PROVEN · 323 UNPROVEN · 17 HONEST-EMPTY · 8 MISSING | `docs/evidence/claims.json` |
-| Project status (snapshot) | closed 49 · active 6 · draft 1 · paused 1 · archived 1 | `programme.json` |
-| Work record | 417 runs · 1,014 approvals · 900 approval decisions · 562 cards · 715 comments | `work.json` |
+| Claims ledger | **3,342 rows**: 2,990 PROVEN · 324 UNPROVEN · 17 HONEST-EMPTY · 8 MISSING · 3 FALSE | `docs/evidence/claims.json` |
+| Project status (snapshot) | closed 51 · active 17 · draft 2 · paused 2 · archived 1 | `programme.json` |
+| Work record | 417 runs · 1,021 approvals · 907 approval decisions · 562 cards · 715 comments | `work.json` |
 | Governed assets | 303 (111 ADR-kind rows) | `artefacts.json` |
-| Provenance | **0 of 2,164 outputs** carry `provenance.commit` (2,164 unrecorded) | `outputs.js`, `programme_health.provenance` |
+| Provenance | **0 of 2,167 outputs** carry `provenance.commit` (2,167 unrecorded) | `outputs.js`, `programme_health.provenance` |
 | Issue registry (fallback) | 1,291 issues (1,201 closed · 90 open · max #2779), generated `2026-12-14T13:28:32Z` | `docs/design/data/issues.json` |
 
-The seed `seed/programme.json` carries 71 project rows (M8 added 2026-12-16 by #2779); the
-2026-12-15 live snapshot publishes 58 of the 70 rows seeded at snapshot time, adds the two
-snapshot-only rows `CODING-DRILL` and `WEBSITE-PROSPECTS`, and the
-live work record records 710 register items, 141 project
-baselines, 115 WBS nodes, 60 cadences and 35 lessons.
+The seed `seed/programme.json` carries 71 project rows; the 2026-12-16 live snapshot publishes all 71
+of them plus the two snapshot-only rows `CODING-DRILL` and `WEBSITE-PROSPECTS` (73 rows in
+all), and the live work record records 710 register items, 141 project
+baselines, 138 WBS nodes, 60 cadences and 35 lessons.
 
-**In short:** 58 live snapshot projects of 71 seed rows (70 at the 2026-12-15 snapshot), 17 tranches, 2,164 published outputs, 2,289 standards artefacts (2,246 evidenced / 17 partial / 26 absent), 9 benefit profiles with 27 measurements and 9 transitions, 176 typed dependencies, 117 closure reviews with 327 open items, and a 3,338-row claims ledger.
+**In short:** 73 live snapshot projects (71 seed rows plus 2 snapshot-only), 17 tranches, 2,167 published outputs, 2,599 standards artefacts (2,311 evidenced / 108 partial / 180 absent), 13 benefit profiles with 31 measurements and 13 transitions, 201 dependency rows (175 typed `needs` edges), 117 closure reviews / 327 open items, and a 3,342-row claims ledger.
 
 ## 2. Definition set map (P0)
 
 The P0 class in `seed/output-standard.json` names **36 expected output categories** (plus closure
-`evidence` and `closure-review`). In the 2026-12-15 snapshot **36 of 36 categories have at least one
+`evidence` and `closure-review`). In the 2026-12-16 snapshot **36 of 36 categories have at least one
 published P0 output**: 75 P0 definition outputs across those 36 categories, within 201 P0 outputs
 in all. Every definition artefact below carries its published output id, its title and its rendered
 page `docs/output-<id>.html`.
@@ -217,7 +216,7 @@ publishes these supporting documents (all rendered at `docs/output-<id>.html`):
 **Historical counts in the published outputs (stale baseline, not current).** Several published
 programme-level outputs are historical baselines and have not been regenerated. **Stale historical
 baseline counts (not current): 48 projects, 14 tranches and 7 benefit profiles** — against the live
-snapshot's **58 projects**, **17 tranches** and **9 benefit profiles**. The affected P0 outputs include the
+snapshot's **73 projects**, **17 tranches** and **13 benefit profiles**. The affected P0 outputs include the
 `projects-dossier` `01a2757c-c3ce-7685-88ac-0bae5e2fae97`, the `programme-plan`
 `01a2757b-ebc8-75d4-92db-6ad301db06e9`, the `tranche-plan`
 `01a2757c-c9a9-71e9-98c2-499288963244`, the `programme-brief`
@@ -251,39 +250,45 @@ the recorded review decision(s).
 | 10 | `closed` | 2026-11-30T07:09:58.513344+00:00 | 2026-11-30T08:10:51.635984+00:00 | closed 2, active 1, draft 0, paused 0, archived 0, total 3 | S12, T20, T5 | continue (2026-11-30) | none |
 | 11 | `closed` | 2026-11-30T08:10:51.635984+00:00 | 2026-11-30T12:21:03.758752+00:00 | closed 3, active 0, draft 0, paused 0, archived 0, total 3 | S14, T6, T8 | continue (2026-11-30) | none |
 | 12 | `closed` | 2026-11-30T12:21:03.758752+00:00 | 2026-11-30T12:49:24.212083+00:00 | closed 1, active 0, draft 0, paused 0, archived 0, total 1 | T15 | continue (2026-11-30) | none |
-| 13 | `closed` | 2026-11-30T12:49:24.212083+00:00 | 2026-12-03T12:57:25.159186+00:00 | closed 1, active 0, draft 0, paused 0, archived 0, total 1 | T12 | stop (2026-12-02); close (2026-12-03) | none |
-| 14 | `closed` | — | 2026-12-15T10:53:46.08644+00:00 | closed 0, active 4, draft 0, paused 1, archived 0, total 4 | CODING-DRILL, M0, M2, WEBSITE-PROSPECTS | continue (2026-12-15) | none |
-| 15 | `authorised` | 2026-12-15T10:53:46.08644+00:00 | — | closed 0, active 0, draft 0, paused 0, archived 0, total 0 | — | — (no review) | review_missing |
-| 16 | `planned` | — | — | closed 0, active 0, draft 0, paused 0, archived 0, total 0 | — | — (no review) | review_missing |
+| 13 | `closed` | 2026-11-30T12:49:24.212083+00:00 | 2026-12-03T12:57:25.159186+00:00 | closed 2, active 0, draft 0, paused 0, archived 0, total 2 | A1, T12 | stop (2026-12-02); close (2026-12-03) | none |
+| 14 | `closed` | — | 2026-12-15T10:53:46.08644+00:00 | closed 1, active 5, draft 0, paused 1, archived 0, total 6 | CODING-DRILL, M0, M1, M2, W1, WEBSITE-PROSPECTS | continue (2026-12-15) | none |
+| 15 | `authorised` | 2026-12-15T10:53:46.08644+00:00 | — | closed 0, active 12, draft 1, paused 1, archived 0, total 12 | ASSET, BLOG-PROGRAMME, C1, M3, M4, M5A, M5B, M5C, M5T, M5V, M6, M8 | — | review_missing |
+| 16 | `planned` | — | 2027-01-15T00:00:00+00:00 | closed 0, active 1, draft 1, paused 0, archived 0, total 1 | M7 | — | review_missing |
 
-- **Tranches 0–14 are `closed`.** Tranche 14 closed at its review on 2026-12-15 (decision
-  `continue`, which authorised tranche 15).
-- **Tranche 15 is `authorised`** (2026-12-15T10:53:46.086440+00:00) with flag `review_missing`; it
-  has no review yet and no snapshot project assigned to it (`total` 0 in reconciliation; its
-  merqi delivery projects are seed/coverage-only keys, not in the published snapshot).
-- **Tranche 16 is `planned`** with flag `review_missing`; no review date and no snapshot project.
-- The 17 `tranche_reviews` rows carry 14 `continue`, 1 `pause` (tranche 2, superseded by the same
-  tranche's `continue`), 1 `stop` (tranche 13, followed by `close`) and 1 `close` (tranche 13).
-- Reconciliation discrepancy reported verbatim: tranche 14's reconciliation row records
-  `active: 4, paused: 1, total: 4`, whereas the four snapshot projects assigned `meta.tranche=14`
-  are CODING-DRILL (active), M0 (active), M2 (paused) and WEBSITE-PROSPECTS (active). BLOG-PROGRAMME
-  is `draft` with no `meta.tranche`, so it is not counted in any tranche row.
+- **Tranches 0–14 are `closed`.** Tranche 14 closed at its review on 2026-12-15 (decision `continue`, which authorised tranche 15).
+- **Tranche 15 is `authorised`** (2026-12-15T10:53:46.08644+00:00) with flag `review_missing`; reconciliation records `{'active': 12, 'archived': 0, 'closed': 0, 'draft': 1, 'paused': 1, 'total': 12}` and the snapshot assigns 12 projects (`ASSET, BLOG-PROGRAMME, C1, M3, M4, M5A, M5B, M5C, M5T, M5V, M6, M8`).
+- **Tranche 16 is `planned`** with flag `review_missing`; reconciliation records `{'active': 1, 'archived': 0, 'closed': 0, 'draft': 1, 'paused': 0, 'total': 1}` and the snapshot assigns 1 project(s) (`M7`).
+- The 17 `tranche_reviews` rows carry 14 `continue`, 1 `pause`, 1 `stop` and 1 `close`.
+- Reconciliation notes (reported verbatim): tranche 14 reconciliation status counts sum to 7 but its total is 6; tranche 15 reconciliation status counts sum to 14 but its total is 12; tranche 16 reconciliation status counts sum to 2 but its total is 1.
 
 ## 4. Projects
 
-All **58 live snapshot projects** from `programme.json`, with status, phase/tranche,
-published output count (`outputs.js`), typed dependency degree (out = `needs` prerequisites, in =
-projects needing it, from `msp.dependencies.edges`) and project-brief presence (a published
+All **73 live snapshot projects** from `programme.json`, with status, phase/tranche,
+published output count (`outputs.js`), dependency degree (out / in, from `msp.dependencies.edges`) and project-brief presence (a published
 `project-brief` output on the project).
 
 | Key | Name | Status | Tranche | Stage | Phase | Docs | Deps (out / in) | Brief |
 |---|---|---|---|---|---|---|---|---|
-| `BLOG-PROGRAMME` | BLOG-PROGRAMME — the conveyor-native blog programme | `draft` | — | — | — | 53 | 0 / 0 | yes |
+| `A1` | Agent layer capability record | `closed` | 13 | capability | G | 0 | 1 / 0 | **missing** |
+| `ASSET` | Asset-authoring register | `active` | 15 | delivery | G | 0 | 1 / 0 | **missing** |
+| `BLOG-PROGRAMME` | Blog programme | `draft` | 15 | delivery | — | 53 | 0 / 0 | yes |
+| `C1` | Measurement and improvement (the CMMI-5 loop) | `active` | 15 | capability | G | 0 | 1 / 0 | **missing** |
 | `CODING-DRILL` | coding-drill | `active` | 14 | — | — | 1 | 0 / 0 | **missing** |
 | `DESIGN-PUBLISH` | Publish the SPEC_V2 studio design pack, live | `closed` | 0 | definition | Preliminary | 48 | 0 / 0 | yes |
 | `GEMBA-WALK` | The Gemba Walk — a separate game-style client | `closed` | 0 | definition | Preliminary | 38 | 0 / 0 | yes |
-| `M0` | Programme registration — merqi consolidation increment | `active` | 14 | definition | Preliminary | 16 | 0 / 1 | yes |
-| `M2` | Full capability design — content workspace and fabric orchestration | `paused` | 14 | — | A | 19 | 1 / 0 | yes |
+| `M0` | Programme registration — merqi consolidation increment | `active` | 14 | definition | Preliminary | 16 | 0 / 4 | yes |
+| `M1` | As-is audit of the merqi applications | `closed` | 14 | definition | A | 0 | 1 / 3 | **missing** |
+| `M2` | Full capability design — content workspace and fabric orchestration | `paused` | 14 | definition | A | 19 | 1 / 7 | yes |
+| `M3` | Sales capability | `active` | 15 | delivery | A | 0 | 1 / 2 | **missing** |
+| `M4` | Marketing capability | `active` | 15 | delivery | A | 1 | 1 / 3 | **missing** |
+| `M5A` | Content creation | `active` | 15 | delivery | A | 0 | 2 / 1 | **missing** |
+| `M5B` | Content analysis | `active` | 15 | delivery | A | 0 | 2 / 1 | **missing** |
+| `M5C` | Website review and redesign | `active` | 15 | delivery | A | 0 | 2 / 1 | **missing** |
+| `M5T` | Content tool estate — content analysis and creation | `active` | 15 | delivery | G | 0 | 1 / 0 | **missing** |
+| `M5V` | Video editing studio — the multi-track NLE | `active` | 15 | delivery | G | 0 | 1 / 0 | **missing** |
+| `M6` | Growth and Twenty | `paused` | 15 | delivery | A | 0 | 2 / 0 | **missing** |
+| `M7` | w2v cutover and decommission | `draft` | 16 | delivery | G | 0 | 5 / 0 | **missing** |
+| `M8` | Strategy capability — the strategy and brand set | `active` | 15 | delivery | A | 0 | 2 / 0 | **missing** |
 | `P0` | Programme definition — vision, blueprint, plan and project briefs | `closed` | 0 | definition | Preliminary | 201 | 0 / 21 | yes |
 | `PLATFORM` | CI, runners and platform | `closed` | 0 | definition | Preliminary | 67 | 0 / 0 | yes |
 | `S00` | Usage inventory → parity/parity.yaml | `closed` | 0 | delivery | G | 38 | 0 / 2 | yes |
@@ -316,13 +321,13 @@ projects needing it, from `msp.dependencies.edges`) and project-brief presence (
 | `T0` | Model and contracts | `closed` | 0 | capability | G | 35 | 0 / 4 | yes |
 | `T1` | Plan spine | `closed` | 1 | capability | G | 34 | 2 / 7 | yes |
 | `T10` | SAFe cadence and MSP tranches | `closed` | 4 | capability | G | 43 | 3 / 3 | yes |
-| `T11` | Metrics, metering and maturity | `closed` | 1 | capability | G | 34 | 1 / 1 | yes |
+| `T11` | Metrics, metering and maturity | `closed` | 1 | capability | G | 34 | 1 / 2 | yes |
 | `T12` | One organisation loop | `closed` | 13 | capability | G | 34 | 18 / 0 | yes |
-| `T13` | Tool platform | `closed` | 3 | capability | G | 42 | 2 / 7 | yes |
+| `T13` | Tool platform | `closed` | 3 | capability | G | 42 | 2 / 8 | yes |
 | `T14` | Estate toolkits | `closed` | 4 | capability | G | 36 | 2 / 1 | yes |
 | `T15` | Tool authoring and BYO | `closed` | 12 | capability | G | 36 | 3 / 1 | yes |
 | `T16` | SOP, RDF/OWL and process-document ingestion | `closed` | 4 | capability | G | 41 | 3 / 2 | yes |
-| `T17` | Tenant asset authoring | `closed` | 5 | capability | G | 35 | 3 / 2 | yes |
+| `T17` | Tenant asset authoring | `closed` | 5 | capability | G | 35 | 3 / 4 | yes |
 | `T18` | The real V2 UI | `closed` | 4 | capability | G | 34 | 5 / 0 | yes |
 | `T19` | Decision forums (meetings) | `closed` | 4 | capability | G | 36 | 4 / 2 | yes |
 | `T19F` | Decision-forum governance (follow-on) | `closed` | 6 | capability | G | 36 | 5 / 0 | yes |
@@ -335,46 +340,21 @@ projects needing it, from `msp.dependencies.edges`) and project-brief presence (
 | `T7` | Operations | `closed` | 5 | capability | G | 36 | 4 / 1 | yes |
 | `T8` | Organisational memory | `closed` | 11 | capability | G | 35 | 2 / 1 | yes |
 | `T9` | TOGAF ADM capability | `closed` | 4 | capability | G | 46 | 3 / 3 | yes |
+| `W1` | Web presence | `active` | 14 | delivery | A | 0 | 2 / 0 | **missing** |
 | `WEBSITE-PROSPECTS` | Website prospects | `active` | 14 | — | — | 1 | 0 / 0 | **missing** |
 
 **Briefs:** 56 of
-58 live projects carry a published `project-brief` output; the exceptions are
-`CODING-DRILL` and `WEBSITE-PROSPECTS` (both snapshot-only rows, one output each).
+73 live projects carry a published `project-brief` output; the exceptions are the 15 newly published seed rows (`A1`, `ASSET`, `C1`, `M1`, `M3`–`M8`, `W1`) plus `CODING-DRILL` and `WEBSITE-PROSPECTS` (both snapshot-only rows, one output each).
 
-**The 15 seed/coverage-only keys (not in the published snapshot).** The 71-row seed and the
-71-project coverage record contain these keys that the 58-project live snapshot does not publish:
-
-| Key | Seed status | Seed tranche | Measured status | Seed track |
-|---|---|---|---|---|
-| `A1` | `closed` | 13 | `unproven` | `agent` |
-| `ASSET` | `active` | 15 | `planned` | `programme` |
-| `C1` | `active` | 15 | `planned` | `maturity` |
-| `M1` | `closed` | 14 | `unproven` | `merqi` |
-| `M3` | `active` | 15 | `planned` | `merqi` |
-| `M4` | `active` | 15 | `planned` | `merqi` |
-| `M5A` | `active` | 15 | `planned` | `merqi` |
-| `M5B` | `active` | 15 | `planned` | `merqi` |
-| `M5C` | `active` | 15 | `planned` | `merqi` |
-| `M5T` | `active` | 15 | `planned` | `merqi` |
-| `M5V` | `active` | 15 | `unproven` | `merqi` |
-| `M6` | `paused` | 15 | `planned` | `merqi` |
-| `M7` | `draft` | 16 | `planned` | `merqi` |
-| `M8` | `active` | 15 | `planned` | `merqi` |
-| `W1` | `active` | 14 | `planned` | `web` |
-
-So the 58 live projects are the 56 keys shared with the seed (`71 − 15`) plus the two
-snapshot-only keys `CODING-DRILL` and `WEBSITE-PROSPECTS`.
+**All 71 seed rows are published in this snapshot.** The 73-project snapshot is the 71 `seed/programme.json` rows plus the two snapshot-only keys `CODING-DRILL` and `WEBSITE-PROSPECTS`; no seed/coverage-only key remains.
 
 ## 5. Benefits
 
-**Live registered set: 9 profiles — B1–B8 and B-LOOP** — with 27 measurements (15 baseline, 3
-interim, 9 post), 9 transitions and 9 realisation rows: 4 `realised` (B-LOOP, B3, B7, B8), 4
-`transitioned` (B1, B2, B5, B6) and 1 `baselined` (B4). B9–B12 are defined in
-`seed/programme-definition.json` but are **proposed and not registered** in the live record.
+**Registered benefit profiles: 13 — B1–B12 and B-LOOP** — 3 `realized`, 4 `active`, 6 `draft` — with 31 measurements (19 baseline, 3 interim, 9 post), 13 transitions and 13 realisation rows: 4 `realised` (B-LOOP, B3, B7, B8), 4 `transitioned` (B1, B2, B5, B6) and 5 `baselined` (B10, B11, B12, B4, B9). B9–B12 are registered live profiles in `draft` status with baselined measurements from 2026-12-16.
 
 | Ref | Seed definition (project) | Live profile | Live realization | Latest post & delta | Published profile output / doc |
 |---|---|---|---|---|---|
-| `B-LOOP` | — (live-only; not in seed/programme-definition.json) | registered (`01a24254-95b3-7965-a84b-7db46e35d455`, status `draft`) | `realised` | 34.51 (delta +24.51) | live profile only (no standalone doc) |
+| `B-LOOP` | — (live-only; not in seed/programme-definition.json) | registered (`01a24254-95b3-7965-a84b-7db46e35d455`, status `draft`) | `realised` | 34.51 (delta +24.51) | live profile only (no standalone doc or published benefit-profile output) |
 | `B1` | Auditable decisions (—) | registered (`01a1e9de-4e4f-757e-a8c8-bf3522e5adcf`, status `realized`) | `transitioned` | — | [docs/output-01a2757c-c301-7265-baa0-9107c0f70fc9.html](https://conveyor.nonagentic.ai/design/docs/output-01a2757c-c301-7265-baa0-9107c0f70fc9.html) |
 | `B2` | Less bespoke tooling (T13) | registered (`01a1e9df-0308-7fdc-8492-32db1e582a2d`, status `active`) | `transitioned` | — | [docs/output-01a275a9-ae40-759c-8c40-f2f6e692eacf.html](https://conveyor.nonagentic.ai/design/docs/output-01a275a9-ae40-759c-8c40-f2f6e692eacf.html) |
 | `B3` | Self-development (T6) | registered (`01a1e9df-0c4b-7807-b35c-5810ec418d45`, status `draft`) | `realised` | 1 (delta +1) | [docs/output-01a275a9-ad9a-7434-9097-e645fd71cc0e.html](https://conveyor.nonagentic.ai/design/docs/output-01a275a9-ad9a-7434-9097-e645fd71cc0e.html) |
@@ -383,56 +363,56 @@ interim, 9 post), 9 transitions and 9 realisation rows: 4 `realised` (B-LOOP, B3
 | `B6` | Predictable delivery (P0) | registered (`01a1e9df-27b8-7827-ae4e-6d48ca5904e8`, status `active`) | `transitioned` | — | [docs/output-01a275a9-ae9b-773c-b475-3c1dbac4e5a2.html](https://conveyor.nonagentic.ai/design/docs/output-01a275a9-ae9b-773c-b475-3c1dbac4e5a2.html) |
 | `B7` | Deliberated cross-department decisions (T19) | registered (`01a20c80-c0c3-7788-9cc2-bb18a102a2f7`, status `active`) | `realised` | 1 (delta +1) | live profile only (no standalone doc or published benefit-profile output) |
 | `B8` | **Collision:** seed says "Marketing and sales outcomes for product applications" (M3/M4); live B8 is the enabling Gemba Walk profile (GEMBA-WALK) | registered (`01a21af9-cfcd-73ab-8eff-39cab33f7525`, status `realized`) | `realised` | 59 (delta +59) | [`B8.md`](benefits/B8.md) |
-| `B9` | Website content authored and published through one governed path (W1) | **proposed — not registered live** | not measured | — | [`B9.md`](benefits/B9.md) |
-| `B10` | Content production (text, stills, audio) usable in campaigns (M5A) | **proposed — not registered live** | not measured | — | [`B10.md`](benefits/B10.md) |
-| `B11` | Configuration improvement measured before adoption (C1) | **proposed — not registered live** | not measured | — | [`B11.md`](benefits/B11.md) |
-| `B12` | One governed integration boundary for the agent platform and its product application (A1) | **proposed — not registered live** | not measured | — | [`B12.md`](benefits/B12.md) |
+| `B9` | Website content authored and published through one governed path (W1) | registered (`01a27f47-4863-7268-b892-d3468bebd96b`, status `draft`) | `baselined` | — | [`B9.md`](benefits/B9.md) |
+| `B10` | Content production (text, stills, audio) usable in campaigns (M5A) | registered (`01a27f47-4899-7328-aeee-80f416ff1699`, status `draft`) | `baselined` | — | [`B10.md`](benefits/B10.md) |
+| `B11` | Configuration improvement measured before adoption (C1) | registered (`01a27f47-48cc-7737-a4fd-3c90e580de5d`, status `draft`) | `baselined` | — | [`B11.md`](benefits/B11.md) |
+| `B12` | One governed integration boundary for the agent platform and its product application (A1) | registered (`01a27f47-48ff-7731-8531-75c4fb1eac5c`, status `draft`) | `baselined` | — | [`B12.md`](benefits/B12.md) |
 
-**Mapping (12 benefit links in `msp.json`):** B1 ← T2 decision ladder and T18 real V2 UI; B2 ← T13
+**Mapping (18 benefit links in `msp.json`):** B1 ← T2 decision ladder and T18 real V2 UI; B2 ← T13
 tool platform; B3 ← T6 development project; B4 ← DESIGN-PUBLISH public site; B5 ← T0 model and
-contracts; B6 ← P0 + T1 plan spine; B7 ← T19 decision forums and T19F forum governance (plus one
-inference-ledger link); B8 (live) ← Gemba Walk (enabling); B-LOOP ← the one-organisation loop;
-the seed definition's B8 is the M3/M4 marketing and sales benefit. `benefit_dependencies` holds 4
-edges: B-LOOP → B3, B6 → B4, B7 → B1, B8 → B2.
+contracts; B6 ← P0 + T1 plan spine; B7 ← T19 decision forums, T19F forum governance and one
+inference-ledger link; B8 (live) ← GEMBA-WALK (enabling), M3 sales capability and M4 marketing capability; B9 ← W1 web
+presence; B10 ← M5A content creation; B11 ← C1 measurement and improvement; B12 ← A1 agent layer
+capability record; B-LOOP ← the one-organisation loop; the seed definition's B8 is the M3/M4
+marketing and sales benefit. `benefit_dependencies` holds 4 edges: B-LOOP → B3, B6 → B4, B7 → B1, B8 → B2.
 
 **The B8 collision and the gaps.** The seed definition and `docs/plans/benefits/B8.md` describe
 B8 as the M3/M4 marketing and sales benefit (strategic), but the live registered B8 profile
 `01a21af9-cfcd-73ab-8eff-39cab33f7525` is the **Gemba Walk** enabling benefit (project
-GEMBA-WALK, status `realized`, latest 59 destinations against target 52, delta +59). The M3/M4
-definition has no live profile row; the reference is kept and the collision is documented in
-[`benefits/README.md`](benefits/README.md) and [`benefits/B8.md`](benefits/B8.md). B-LOOP is
-live-only (not in the seed); B9–B12 are seed-only (not live). Realisation gaps: B1, B2, B5 and B6
-are `transitioned` with no `latest_post`/`delta` recorded on the realisation row; B4 is
-`baselined` with no post reading; the six published P0 benefit-profile outputs cover B1–B6 only
-(B7, B8, B-LOOP have no published benefit-profile output).
+GEMBA-WALK, status `realized`, latest 59 destinations against target 52, delta +59); the live
+profile also carries M3/M4 benefit links. The M3/M4 definition has no separate live profile row;
+the reference is kept and the collision is documented in [`benefits/README.md`](benefits/README.md)
+and [`benefits/B8.md`](benefits/B8.md). B-LOOP is live-only (not in the seed); B9–B12 are
+registered draft profiles (baselined 2026-12-16) with no post readings. Realisation gaps: B1, B2,
+B5 and B6 are `transitioned` with no `latest_post`/`delta` recorded on the realisation row; B4 and
+B9–B12 are `baselined` with no post reading; the published benefit-profile outputs cover B1–B6
+(plus an M0 programme-registration profile), while B7, B8 and B-LOOP have no published
+benefit-profile output.
 
 ## 6. Standards and architecture
 
-**Standards artefacts: 2,289 — 2,246 evidenced, 17 partial,
-26 absent** (standard version 7, scope through tranche
+**Standards artefacts: 2,599 — 2,311 evidenced, 108 partial,
+180 absent** (standard version 7, scope through tranche
 8; 5 findings; mandatory
-2,014, optional 275; due
-1,982 of which 1,967 evidenced, 15 partial,
-0 due-absent; 307 scheduled).
+2,276, optional 323; due
+1,993 of which 1,978 evidenced, 15 partial,
+0 due-absent; 606 scheduled).
 
 | Body | Artefacts | Evidenced | Partial | Absent |
 |---|---|---|---|---|
-| Delivery | 317 | 309 | 8 | 0 |
-| MSP | 66 | 66 | 0 | 0 |
-| PMP | 374 | 364 | 0 | 10 |
-| SAFe | 13 | 9 | 2 | 2 |
+| Delivery | 381 | 313 | 68 | 0 |
+| MSP | 78 | 78 | 0 | 0 |
+| PMP | 486 | 379 | 0 | 107 |
+| SAFe | 24 | 9 | 2 | 13 |
 | SPEC | 338 | 338 | 0 | 0 |
-| TOGAF | 1,181 | 1,160 | 7 | 14 |
-| **Total** | **2,289** | **2,246** | **17** | **26** |
+| TOGAF | 1,292 | 1,194 | 38 | 60 |
+| **Total** | **2,599** | **2,311** | **108** | **180** |
 
-**Partial classes (17):** Delivery `work-package-spec` 8; TOGAF
-`architecture-artifact-instance` 5 (all owned by S03); TOGAF `compliance-review` 2 (M2, T20); SAFe
-`pi-objectives` 1; SAFe `safe-portfolio` 1.
 
-**Absent classes (26):** TOGAF `statement-of-intent` 12; PMP `closure-review` 3; PMP `change-control` 2;
-PMP `project-baseline` 2; PMP `project-registers` 2; SAFe `epic` 2; TOGAF `waiver` 2; PMP
-`project-wbs` 1. By owner project the absent rows are M2 7, T20 7, M0 2, and one each for S12,
-S14, S18, S20, S21, T12, T15, T5, T6 and T8.
+
+**Partial classes (108):** TOGAF `compliance-review` 18; Delivery `acceptance-criteria` 15; Delivery `definition-of-done` 15; Delivery `definition-of-ready` 15; Delivery `user-stories` 15; TOGAF `architecture-artifact` 15; Delivery `work-package-spec` 8; TOGAF `architecture-artifact-instance` 5; SAFe `pi-objectives` 1; SAFe `safe-portfolio` 1.
+
+**Absent classes (180):** PMP `closure-review` 19; PMP `change-control` 18; PMP `project-baseline` 18; PMP `project-registers` 18; TOGAF `delivery-contract` 16; PMP `inception-analysis` 15; PMP `project-brief` 15; TOGAF `architecture-analysis` 15; TOGAF `architecture-design` 15; SAFe `epic` 13; TOGAF `statement-of-intent` 12; PMP `project-wbs` 4; TOGAF `waiver` 2. By owner project the absent rows are ASSET 11, A1 10, C1 10, M1 10, M3 10, M4 10, M5A 10, M5B 10, M5C 10, M5T 10, M5V 10, M8 10, W1 10, M6 9, M7 9, M2 7, T20 7, BLOG-PROGRAMME 5, M0 2, S12 1, S14 1, S18 1, S20 1, S21 1, T12 1, T15 1, T5 1, T6 1, T8 1.
 
 **Open S03 link packages (5, all TOGAF `architecture-artifact-instance`, partial).** Each is
 partial because its `Links` section is absent ("No row or document satisfies 'Links'"); the open
@@ -452,8 +432,7 @@ draft, 1 superseded. The 303 governed assets also include 70 closures, 51 charte
 
 **Architecture record (`docs/design/data/architecture.json`).** 935 artefacts (430 catalogs, 380
 diagrams, 118 matrices, 7 principles catalogs); 762 links (413 derivation, 170 realization, 149
-dependency, 30 reuse); 269 contracts (118 delivery contracts, 105 statements of architecture work,
-41 statements of intent, 5 requests for architecture); 124 compliance reviews; 55 phase-progress
+dependency, 30 reuse); 272 contracts (121 delivery contracts, 105 statements of architecture work, 41 statements of intent, 5 requests for architecture); 127 compliance reviews; 70 phase-progress
 rows; 18 maturity rows; 42 skills rows; 38 standard rows; 2 board entries; 1 profile. The action
 census (`docs/design/data/actions.json`) holds **1002 actions across 193 families**;
 the largest families are architecture 42, blog 38, studio 24, media 23, benefits 22, book 21,
@@ -471,30 +450,31 @@ Architecture and plateau documents: [`current-state.md`](architecture/current-st
 
 ## 7. Evidence, claims and provenance
 
-**Claims verdict table (`docs/evidence/claims.json`, 3,338 rows).**
+**Claims verdict table (`docs/evidence/claims.json`, 3,342 rows).**
 
 | Verdict | Rows | Share |
 |---|---|---|
-| PROVEN | 2,990 | 89.57% |
-| UNPROVEN | 323 | 9.68% |
+| PROVEN | 2,990 | 89.47% |
+| UNPROVEN | 324 | 9.69% |
 | HONEST-EMPTY | 17 | 0.51% |
 | MISSING | 8 | 0.24% |
-| **Total** | **3,338** | 100.00% |
+| FALSE | 3 | 0.09% |
+| **Total** | **3,342** | 100.00% |
 
-| Kind | Rows | PROVEN | UNPROVEN | HONEST-EMPTY | MISSING |
-|---|---|---|---|---|---|
-| action | 998 | 702 | 286 | 2 | 8 |
-| instrument | 3 | 3 | 0 | 0 | 0 |
-| output | 2,164 | 2,164 | 0 | 0 | 0 |
-| output-category | 71 | 71 | 0 | 0 | 0 |
-| project | 71 | 50 | 6 | 15 | 0 |
-| screen | 31 | 0 | 31 | 0 | 0 |
+| Kind | Rows | PROVEN | UNPROVEN | HONEST-EMPTY | MISSING | FALSE |
+|---|---|---|---|---|---|---|
+| action | 998 | 702 | 286 | 2 | 8 | 0 |
+| instrument | 3 | 3 | 0 | 0 | 0 | 0 |
+| output | 2,167 | 2,164 | 0 | 0 | 0 | 3 |
+| output-category | 72 | 71 | 1 | 0 | 0 | 0 |
+| project | 71 | 50 | 6 | 15 | 0 | 0 |
+| screen | 31 | 0 | 31 | 0 | 0 | 0 |
 
-The ledger covers 2,164 outputs, 998 actions (against the
-1002-action registry), 71 output categories,
+The ledger covers 2,167 outputs, 998 actions (against the
+1002-action registry), 72 output categories,
 71 projects, 31 screens and 3
 instruments. Project rows are 50 PROVEN, 6 UNPROVEN and 15 HONEST-EMPTY; every screen row is
-UNPROVEN; all 2,164 output rows are PROVEN.
+UNPROVEN; 2,164 of 2,167 output rows are PROVEN and 3 are FALSE (FR Test-authored outputs).
 
 **Closure debt.** `docs/evidence/closure-open-items.json` (generated from the published closure-review
 outputs, 2026-12-13) carries **117
@@ -507,14 +487,14 @@ bundle is live benefit B8: baseline 2026-11-27 at `10e65315` (54 of 56 routes re
 absent, 0 verified) and post-transition 59.0 destinations with a passing spec against a target of
 52 (state `realised`, delta +59.0).
 
-**Provenance gap.** All 2,164 outputs carry a `provenance` block (gate, hash, kind,
-owner, status, version), but **0 of 2,164 carry `provenance.commit`**:
-`programme_health.provenance` reads documents 2164,
-unrecorded 2164, with_source_commit
-0. The 2,164 output pages therefore
+**Provenance gap.** All 2,167 outputs carry a `provenance` block (gate, hash, kind,
+owner, status, version), but **0 of 2,167 carry `provenance.commit`**:
+`programme_health.provenance` reads documents 2,167,
+unrecorded 2,167, with_source_commit
+0. The 2,167 output pages therefore
 cannot be traced to a source commit from the snapshot alone.
 
-The snapshot also carries 1,888 evidence-file hashes, 38 proof
+The snapshot also carries 1,934 evidence-file hashes, 38 proof
 certificates, 6 operations incidents, 0 delivery units and 0 feedback issues.
 
 ## 8. Documentation map
@@ -524,12 +504,12 @@ How the studio destinations map to their sources, and where the programme docume
 | Studio destination | Source(s) | Rendered documentation |
 |---|---|---|
 | `#programme` — Definition, Dossier, Benefits map & profiles, Tranches & reviews, Benefits realization, Stakeholders, and the #2841 Progress tab | `docs/design/data/programme.json`, `msp.json`, `snapshot.js` (`programme`, `msp`, `programme_health`); signed-in `documents.list`; `docs/design/docs/outputs.js` for the P0 definition outputs | `plans/PROGRAMME-PROGRESS.html` (this dossier), `plans/P0-programme-definition.html`, `plans/CAPABILITY-PROGRAMME-DOSSIER.html`, `design/Program_Architecture_and_Benefits_Realization.html` |
-| `#projects` / `#projects/<projectId>` | `programme.projects` (58 rows), `outputs.js` project outputs, `register.json` coverage rows | `plans/merqi/00-INDEX.html`, `plans/merqi/M0/projects-dossier.html`, `plans/CAPABILITY-PROGRAMME-DOSSIER.html` |
-| `#portfolio` / `#delivery` | `programme.projects`, `msp.dependencies` (176 `needs` edges), `msp.project_dependencies` (176 rows), `work.progress` | `plans/00-INDEX.html`, `plans/architecture/programme-architecture.html` |
+| `#projects` / `#projects/<projectId>` | `programme.projects` (73 rows), `outputs.js` project outputs, `register.json` coverage rows | `plans/merqi/00-INDEX.html`, `plans/merqi/M0/projects-dossier.html`, `plans/CAPABILITY-PROGRAMME-DOSSIER.html` |
+| `#portfolio` / `#delivery` | `programme.projects`, `msp.dependencies` (175 `needs` edges, 26 untyped edges), `msp.project_dependencies` (201 rows), `work.progress` | `plans/00-INDEX.html`, `plans/architecture/programme-architecture.html` |
 | `#documents` | `docs/design/docs/documents.js` + `documents.json`, built by `docs/design/scripts/build-docs.py` from every tracked `docs/**/*.md` and `README.md` | every plan, evidence and decision page, including `plans/PROGRAMME-PROGRESS.html` |
 | `#standards` / `#validation` | `docs/design/data/standards.json` (from `scripts/generate-standards.py`), `register.json`, `seed/output-standard.json`, `coverage.json` (from `scripts/build-coverage.py`), `docs/evidence/claims.json` | `docs/standards/index.html` and one page per artefact |
-| `#architecture` / `#adm` / `#plan` | `architecture.json` (935 artefacts, 762 links, 269 contracts, 124 compliance reviews), `programme.json`, `msp.json` | `plans/architecture/*.html` |
-| `#outputs` / `#contribute` | `docs/design/docs/outputs.js` (2,164 outputs) and `docs/output-<id>.html` pages | each published output page |
+| `#architecture` / `#adm` / `#plan` | `architecture.json` (935 artefacts, 762 links, 272 contracts, 127 compliance reviews), `programme.json`, `msp.json` | `plans/architecture/*.html` |
+| `#outputs` / `#contribute` | `docs/design/docs/outputs.js` (2,167 outputs) and `docs/output-<id>.html` pages | each published output page |
 | `#organisation`, `#jobs`, `#procedures`, `#meetings`, `#operations`, `#toolkits`, `#metering`, `#authoring`, `#improve`, `#scope`, `#control` | `organisation.json`, `config.json`, `work.json`, `ops.json`, `measure.json`, `register.json`, `proofs.json`, `delivery.json`, `actions.json`, `seed/*.json` | the matching `plans/*` and `docs/decisions/*` pages |
 
 **Programme definition and architecture pages.**

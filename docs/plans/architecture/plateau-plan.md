@@ -88,7 +88,7 @@ The seed declares **no plateau**: `seed/programme-definition.json` `projects` re
 `adm_phase` and `programme_stage` only. `state-by-tranche.md` §1 rule 2 therefore reports a
 plateau only where the project's own plan declares one in its frontmatter (a `plateau:` line) or
 its ADM phase/plateau line; every other cell is `—` and means "the seed and the plan declare none".
-No plateau is inferred from `adm_phase` (54 of 70 seed rows carry `adm_phase: G`) or from
+No plateau is inferred from `adm_phase` (54 of 71 seed rows carry `adm_phase: G`) or from
 `programme_stage`.
 
 Six projects declare a plateau in the PSA/HLD/SD vocabulary; they are the only project plateaus in
@@ -350,7 +350,7 @@ exit (`seed/programme-definition.json`).
 
 ### 5.2 The gaps the model reveals
 
-1. **64 of 70 projects have no declared plateau.** Six declare one: GEMBA-WALK, T19, T19F, T20,
+1. **65 of 71 projects have no declared plateau.** Six declare one: GEMBA-WALK, T19, T19F, T20,
    M5T and W1. By track: `v1` 0 of 26, `v2` 3 of 22, `merqi` 1 of 12, `programme` 1 of 7,
    `agent` 0 of 1, `maturity` 0 of 1, `web` 1 of 1. The seed declares none for any row. A
    delivery project therefore reaches a design gate without a recorded plateau obligation unless
@@ -377,10 +377,9 @@ exit (`seed/programme-definition.json`).
    (briefs, inception analyses, WBS/baseline) and `plateau: capability` (closure reviews,
    evidence) beside PSA/HLD/SD. `programme_stage` in the seed uses `definition`, `delivery` and
    `capability` too. The two vocabularies are not reconciled.
-9. **Proof is programme-wide absent (G-13).** Only S08 and S10 are `built`/`PROVEN`; 49 rows are
-   `unproven` and 17 `planned`. No plateau's exit evidence can be a live proof today; the best
+9. **Proof is programme-wide absent (G-13).** 40 rows are `built`, 12 `unproven`, 17 `planned`, 1 `standing` and 1 `archived`. No plateau's exit evidence can be a live proof today; the best
    available evidence is a seed review record and the coverage record.
-10. **`adm_phase` cannot distinguish plateaus.** 54 of 70 seed rows carry `adm_phase: G`; nine
+10. **`adm_phase` cannot distinguish plateaus.** 54 of 71 seed rows carry `adm_phase: G`; ten
     carry `A`, six `Preliminary`, one `None`. A plateau derived from `adm_phase` would collapse
     most of the programme into one cell.
 

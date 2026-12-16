@@ -1072,10 +1072,9 @@ class WriteProofs(unittest.TestCase):
             # (strategy.set_create, strategy.claim_add, strategy.brand_identity_set):
             # `business_capabilities.create|update` are retired with the table
             # (`capabilities.create|update` replace them) and `site.publish` is one write
-            # claim bound to crates/actions/tests/site_actions.rs. Merged: 456 writes,
-            # 41 destructive, 15 spend.
-            # Re-measured 2026-12-16 after #2920 (claims ledger re-link closing residual
-            # action claims against named owners): 513 writes, 44 destructive, 22 spend.
+            # claim bound to crates/actions/tests/site_actions.rs.
+            # Re-measured 2026-12-16 after #2920 re-probed unproven non-read rows into the
+            # write-owned residual set: 513 writes, 44 destructive, 22 spend.
             {"write": 513, "destructive": 44, "spend": 22},
             "the measured write set changed without a re-measure",
         )
@@ -1169,10 +1168,9 @@ class WriteProofs(unittest.TestCase):
 
         # The checked-in map is reproducible from the test tree, and every binding re-resolves.
         # Merged 2026-12-16: main's narration/audiobook, site and #2574 blog actions plus
-        # #2377's retired business_capabilities rows and #2779's strategy actions; 476
-        # bindings and 34 residuals reproduce from the merged tree.
-        # Re-measured 2026-12-16 after #2920 (claims ledger re-link closing residual action
-        # claims against named owners): 476 bindings and 97 residuals reproduce from the tree.
+        # #2377's retired business_capabilities rows and #2779's strategy actions; #2920 moved
+        # the unproven non-read rows to write-owned residuals; 476 bindings and 97 residuals
+        # reproduce from the merged tree.
         generated = run(
             sys.executable, "-I", "scripts/claims/generate-write-bindings.py", "--check"
         )

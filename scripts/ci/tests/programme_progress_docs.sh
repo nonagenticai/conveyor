@@ -121,12 +121,12 @@ case "$ID" in
       "## 8. Documentation map"; do
       has "$D" "$heading" "the dossier carries $heading"
     done
-    has "$D" "58 published snapshot projects of 71 seed rows" "the dossier states 58 live projects of 71 seed"
+    has "$D" "73 published snapshot projects of 71 seed rows" "the dossier states 73 live projects of 71 seed"
     has "$D" "17 tranches" "the dossier states 17 tranches"
-    has "$D" "2,164" "the dossier states 2,164 published outputs"
-    has "$D" "9 benefit profiles" "the dossier states 9 benefit profiles"
-    has "$D" "176 typed dependencies" "the dossier states 176 typed dependencies"
-    has "$D" "2,289" "the dossier states 2,289 standards artefacts"
+    has "$D" "2,167" "the dossier states 2,167 published outputs"
+    has "$D" "13 registered benefit profiles" "the dossier states 13 benefit profiles"
+    has "$D" "175 typed dependencies" "the dossier states 175 typed dependencies"
+    has "$D" "2,599" "the dossier states 2,599 standards artefacts"
     # Every definition-set row in §2 links its rendered docs/output-<id>.html page.
     sec2="$(awk '/^## 2\. /{f=1;next}/^## 3\. /{f=0}f' "$D")"
     rows="$(printf '%s\n' "$sec2" | grep -c '^| `' || true)"
@@ -276,20 +276,20 @@ PY
     B="docs/plans/benefits/README.md"
     need "$B" "the benefits index exists"
     has "$B" "B1–B12 and B-LOOP" "the benefits index names B1–B12 and B-LOOP"
-    has "$B" "B1–B8, B-LOOP" "the index names the registered live profiles"
-    has "$B" "B9–B12" "the index names the proposed profiles"
-    has "$B" "not registered" "the index names B9–B12 as not registered live"
+    has "$B" "13 registered benefit profiles" "the index names the 13 registered live profiles"
+    has "$B" "B9–B12" "the index names the draft profiles B9–B12"
+    lacks "$B" "not registered" "the index no longer says B9–B12 are not registered live"
     has "$B" "B8 collision" "the B8 collision is named"
     has "docs/plans/benefits/B8.md" "B8 collision" "the B8 document names the collision"
     for f in B9.md B10.md B11.md B12.md; do
-      has "docs/plans/benefits/$f" "proposed, not registered live" "$f marks itself proposed and unregistered"
+      has "docs/plans/benefits/$f" "registered live as a draft profile and baselined" "$f marks itself registered live as a draft and baselined"
     done
     P="docs/plans/P0-programme-definition.md"
     has "$P" "PROGRAMME-PROGRESS.md" "P0 points at the progress dossier"
     has "$P" "Progress and the live record (2026-12-16)" "the P0 pointer is dated"
     has "$P" "48 projects" "P0 names the stale 48 projects baseline"
     has "$P" "14 tranches" "P0 names the stale 14 tranches baseline"
-    has "$P" "58 projects" "P0 names the live 58 projects"
+    has "$P" "73 projects" "P0 names the live 73 projects"
     has "$P" "17 tranches" "P0 names the live 17 tranches"
     lacks "$P" "20 are published" "P0 no longer says 20 are published"
     ;;
@@ -366,9 +366,9 @@ PY
     T="docs/design/STUDIO-SPEC.md"
     need "$R" "the design README exists"
     need "$T" "the studio spec exists"
-    has "$R" "2,289 artefacts — 2,246 evidenced, 17 partial, 26 absent" "README states the 2,289 artefact record"
+    has "$R" "2,599 artefacts — 2,311 evidenced, 108 partial, 180 absent" "README states the 2,599 artefact record"
     has "$R" "54/54" "README states the 54/54 delivery briefs"
-    has "$R" "56/58" "README states the 56/58 live project briefs"
+    has "$R" "56/73" "README states the 56/73 live project briefs"
     has "$R" "71 rows" "README states the 71-row seed"
     has "$R" "P0's 36 expected outputs" "README states P0's 36 expected outputs"
     lacks "$R" "505 artefacts" "README no longer says 505 artefacts"
@@ -389,7 +389,7 @@ PY
     lacks "$T" "holds no approval row" "STUDIO-SPEC no longer claims the live tenant has no approval row"
     lacks "$T" "holds no run" "STUDIO-SPEC no longer claims the live tenant has no run"
     has "$T" "417 runs" "STUDIO-SPEC states the measured 417 runs"
-    for token in "1,014 approvals" "900 approval decisions" "562 cards" "715 comments"; do
+    for token in "1,021 approvals" "907 approval decisions" "562 cards" "715 comments"; do
       has "$T" "$token" "STUDIO-SPEC states the measured $token"
     done
     ;;
@@ -399,7 +399,7 @@ PY
     has "$P" "36 categories" "P0 states the 36 definition categories"
     has "$P" "36 of 36" "P0 states 36 of 36 categories published"
     has "$P" "71 projects" "P0 states the 71-project seed"
-    has "$P" "58" "P0 states the 58 live projects"
+    has "$P" "73 projects" "P0 states the 73 live projects"
     lacks "$P" "20 are published" "P0 states no stale 20-are-published count"
     M="docs/plans/merqi/00-INDEX.md"
     D="docs/plans/merqi/M0/projects-dossier.md"
@@ -429,8 +429,8 @@ PY
     surfaces="$(grep -c '^\*\*Surfaces\.\*\*' "$C" || true)"
     if [ "$surfaces" = 1 ]; then ok "CAPABILITY-PROGRAMME-DOSSIER has one Surfaces paragraph"; else
       bad "CAPABILITY-PROGRAMME-DOSSIER has $surfaces Surfaces paragraphs (want 1)"; fi
-    has "docs/plans/benefits/README.md" "9 registered live benefit profiles" "the benefits baseline names 9 registered profiles"
-    has "docs/plans/PROGRAMME-PROGRESS.md" "Live registered set: 9 profiles" "the progress dossier names 9 live benefit profiles"
+    has "docs/plans/benefits/README.md" "13 registered benefit profiles" "the benefits baseline names 13 registered profiles"
+    has "docs/plans/PROGRAMME-PROGRESS.md" "Registered benefit profiles: 13" "the progress dossier names 13 live benefit profiles"
     if python3 -I scripts/check-data-architecture.py --check >/dev/null 2>&1; then
       ok "check-data-architecture.py --check passes"
     else

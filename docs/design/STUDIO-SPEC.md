@@ -1010,8 +1010,8 @@ the signed-in pack is asserted to send the intake/move/comment/claim/release req
 zero external network dependencies for the offline study.
 
 Runs, steps, gates and text outputs are wired. The live record is not empty: the 2026-12-15
-snapshot (`docs/design/data/work.json`) carries **417 runs**, **1,014 approvals**,
-**900 approval decisions**, **562 cards** and **715 comments**, so the Execution room renders the
+snapshot (`docs/design/data/work.json`) carries **417 runs**, **1,021 approvals**,
+**907 approval decisions**, **562 cards** and **715 comments**, so the Execution room renders the
 tenant's measured queue; binary artefacts and object storage remain a separate unit. Native
 dialogs, text-labelled status, keyboard navigation, reduced motion and internal scrolling support
 the interaction study. Wider WBS tables, models, timelines and graphs keep internal scroll.
