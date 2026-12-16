@@ -5,7 +5,7 @@
 
 mod common;
 
-use conveyor_blog::{ArticleInput, ArticleReport, check_article};
+use conveyor_blog::{ArticleInput, ArticleReport, Severity, check_article};
 
 /// The fixtures predate the unconditional research requirement (docs/blog fixtures are refreshed
 /// by the parity slice); add a valid `research:` path so these tests isolate their own rule.
@@ -25,6 +25,9 @@ fn report(name: &str, slug: &str, card: &[u8]) -> ArticleReport {
             slug,
             source: source.as_str(),
             og_card_png: Some(card),
+            dossier_toml: None,
+            dossier_present: true,
+            sources_toml: None,
         },
         &vocabulary,
     )
@@ -91,6 +94,9 @@ fn non_question_heading_label_is_refused() {
             slug: "fields-clean",
             source: source.as_str(),
             og_card_png: Some(card.as_slice()),
+            dossier_toml: None,
+            dossier_present: true,
+            sources_toml: None,
         },
         &vocabulary,
     );
@@ -116,6 +122,9 @@ fn one_finding_per_rule_not_per_offending_value() {
             slug: "fields-clean",
             source: source.as_str(),
             og_card_png: Some(card.as_slice()),
+            dossier_toml: None,
+            dossier_present: true,
+            sources_toml: None,
         },
         &vocabulary,
     );
@@ -128,5 +137,151 @@ fn one_finding_per_rule_not_per_offending_value() {
         1,
         "{:?}",
         report.findings
+    );
+}
+
+/// `check_article` runs the same dossier contract as `blog.check`: existence, the ledger,
+/// §13 row 5 artefact coverage and rq-stance consistency, with the homepage's rule ids/messages.
+#[test]
+fn check_article_enforces_the_dossier_contract() {
+    let vocabulary = common::vocabulary();
+    let card = common::clean_card();
+    let clean_source = with_research(common::source("contract/fields-clean.html"), "fields-clean");
+    let sources = common::source("homepage/sources.toml");
+    let dossier = r#"
+[meta]
+slug = "fields-clean"
+title = "Fields clean"
+rqs = ["RQ-2:complicates"]
+
+[[source]]
+id = "msp-5"
+
+[[source.claim]]
+text = "A claim about the throughput result."
+chapters = "ch. 4"
+pages = "pp. 61–74"
+"#;
+
+    // A named dossier whose file is absent is `research.missing` with the homepage message.
+    let missing = check_article(
+        ArticleInput {
+            slug: "fields-clean",
+            source: &clean_source,
+            og_card_png: Some(card.as_slice()),
+            dossier_toml: None,
+            dossier_present: false,
+            sources_toml: None,
+        },
+        &vocabulary,
+    );
+    let finding = missing
+        .findings
+        .iter()
+        .find(|finding| finding.rule == "research.missing")
+        .unwrap_or_else(|| panic!("research.missing expected: {:?}", missing.findings));
+    assert_eq!(finding.level, Severity::Error);
+    assert_eq!(
+        finding.message,
+        "research: 'research/fields-clean.toml' does not exist"
+    );
+    assert_eq!(
+        missing
+            .evidence
+            .field_verdicts
+            .get("research")
+            .map(String::as_str),
+        Some("failed")
+    );
+
+    // A clean, matching dossier passes with no findings.
+    let clean = check_article(
+        ArticleInput {
+            slug: "fields-clean",
+            source: &clean_source,
+            og_card_png: Some(card.as_slice()),
+            dossier_toml: Some(dossier),
+            dossier_present: true,
+            sources_toml: Some(&sources),
+        },
+        &vocabulary,
+    );
+    assert!(
+        clean.findings.is_empty(),
+        "the clean dossier must pass: {:?}",
+        clean.findings
+    );
+
+    // A dossier that fails the B04 ledger surfaces the mapped rule id and message.
+    let bad_ledger = dossier.replace("chapters = \"ch. 4\"\n", "");
+    let ledger = check_article(
+        ArticleInput {
+            slug: "fields-clean",
+            source: &clean_source,
+            og_card_png: Some(card.as_slice()),
+            dossier_toml: Some(&bad_ledger),
+            dossier_present: true,
+            sources_toml: Some(&sources),
+        },
+        &vocabulary,
+    );
+    let finding = ledger
+        .findings
+        .iter()
+        .find(|finding| finding.rule == "research.dossier")
+        .unwrap_or_else(|| panic!("research.dossier expected: {:?}", ledger.findings));
+    assert_eq!(finding.level, Severity::Error);
+    assert!(
+        finding.message.contains("chapter"),
+        "the ledger message names the missing chapter: {}",
+        finding.message
+    );
+
+    // An article citing PR #123 that the dossier does not name is `research.artefacts`.
+    let cited = format!("{clean_source}<!-- PR #123 -->");
+    let artefacts = check_article(
+        ArticleInput {
+            slug: "fields-clean",
+            source: &cited,
+            og_card_png: Some(card.as_slice()),
+            dossier_toml: Some(dossier),
+            dossier_present: true,
+            sources_toml: Some(&sources),
+        },
+        &vocabulary,
+    );
+    let finding = artefacts
+        .findings
+        .iter()
+        .find(|finding| finding.rule == "research.artefacts")
+        .unwrap_or_else(|| panic!("research.artefacts expected: {:?}", artefacts.findings));
+    assert_eq!(finding.level, Severity::Error);
+    assert_eq!(
+        finding.message,
+        "cites PR #123 but no dossier artefact names it (§13 row 5)"
+    );
+
+    // A dossier whose meta.rqs differs from the manifest rqs is `research.rq_stance`.
+    let mismatched = dossier.replace("rqs = [\"RQ-2:complicates\"]", "rqs = [\"RQ-1:supports\"]");
+    let stance = check_article(
+        ArticleInput {
+            slug: "fields-clean",
+            source: &clean_source,
+            og_card_png: Some(card.as_slice()),
+            dossier_toml: Some(&mismatched),
+            dossier_present: true,
+            sources_toml: Some(&sources),
+        },
+        &vocabulary,
+    );
+    let finding = stance
+        .findings
+        .iter()
+        .find(|finding| finding.rule == "research.rq_stance")
+        .unwrap_or_else(|| panic!("research.rq_stance expected: {:?}", stance.findings));
+    assert_eq!(finding.level, Severity::Error);
+    assert_eq!(
+        finding.message,
+        "rqs: ['RQ-2'] but the dossier records ['RQ-1']"
     );
 }

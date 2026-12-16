@@ -107,6 +107,9 @@ fn research_exempt_is_a_reviewed_exemption() {
             slug: exempt_slug,
             source: &exempt,
             og_card_png: None,
+            dossier_toml: None,
+            dossier_present: true,
+            sources_toml: None,
         },
         &vocabulary,
     );
@@ -139,6 +142,9 @@ fn research_exempt_is_a_reviewed_exemption() {
             slug: "fields-clean",
             source: &other,
             og_card_png: None,
+            dossier_toml: None,
+            dossier_present: true,
+            sources_toml: None,
         },
         &vocabulary,
     );
@@ -381,6 +387,9 @@ fn parity_checker_refuses_a_beat_label_heading() {
             slug: "fields-clean",
             source: &labelled,
             og_card_png: None,
+            dossier_toml: None,
+            dossier_present: true,
+            sources_toml: None,
         },
         &vocabulary,
     );
@@ -532,6 +541,9 @@ fn claim_must_appear_in_the_lede() {
             slug: "fields-clean",
             source: &body_only,
             og_card_png: None,
+            dossier_toml: None,
+            dossier_present: true,
+            sources_toml: None,
         },
         &vocabulary,
     );
@@ -569,6 +581,9 @@ fn claim_must_appear_in_the_lede() {
             slug: "fields-clean",
             source: &no_lede,
             og_card_png: None,
+            dossier_toml: None,
+            dossier_present: true,
+            sources_toml: None,
         },
         &vocabulary,
     );
@@ -609,6 +624,9 @@ fn lede_claim_comparison_uses_flat_normalisation() {
             slug: "fields-clean",
             source: &spaced,
             og_card_png: None,
+            dossier_toml: None,
+            dossier_present: true,
+            sources_toml: None,
         },
         &vocabulary,
     );
@@ -673,6 +691,9 @@ fn citations_require_a_resolvable_locator() {
                 slug: "fields-clean",
                 source: &source,
                 og_card_png: None,
+                dossier_toml: None,
+                dossier_present: true,
+                sources_toml: None,
             },
             &vocabulary,
         );
@@ -721,6 +742,9 @@ fn citations_require_a_resolvable_locator() {
                 slug: "fields-clean",
                 source: &source,
                 og_card_png: None,
+                dossier_toml: None,
+                dossier_present: true,
+                sources_toml: None,
             },
             &vocabulary,
         );
@@ -794,6 +818,9 @@ fn repeated_and_digit_section_ids_match_the_homepage() {
             slug: "fields-clean",
             source: &digit,
             og_card_png: None,
+            dossier_toml: None,
+            dossier_present: true,
+            sources_toml: None,
         },
         &vocabulary,
     );
@@ -852,6 +879,9 @@ fn repeated_and_digit_section_ids_match_the_homepage() {
             slug: "fields-clean",
             source: &repeated,
             og_card_png: None,
+            dossier_toml: None,
+            dossier_present: true,
+            sources_toml: None,
         },
         &vocabulary,
     );
@@ -923,6 +953,9 @@ fn questions_block_shape_matches_the_homepage() {
             slug: "fields-clean",
             source: &unpaired,
             og_card_png: None,
+            dossier_toml: None,
+            dossier_present: true,
+            sources_toml: None,
         },
         &vocabulary,
     );
@@ -1004,6 +1037,9 @@ fn questions_block_shape_matches_the_homepage() {
             slug: "fields-clean",
             source: &over_cap,
             og_card_png: None,
+            dossier_toml: None,
+            dossier_present: true,
+            sources_toml: None,
         },
         &vocabulary,
     );
@@ -1079,6 +1115,9 @@ fn fixture_slug_in_blog_is_an_error() {
             slug,
             source: &clean,
             og_card_png: None,
+            dossier_toml: None,
+            dossier_present: true,
+            sources_toml: None,
         },
         &vocabulary,
     );
@@ -1145,6 +1184,9 @@ fn share_self_reference_stays_out_of_the_parity_set() {
             slug: "fields-clean",
             source: &source,
             og_card_png: None,
+            dossier_toml: None,
+            dossier_present: true,
+            sources_toml: None,
         },
         &vocabulary,
     );

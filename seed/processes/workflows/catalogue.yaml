@@ -518,7 +518,12 @@ workflows:
           action: blog.check
           input_template:
             vocabulary: "{{run.inputs.vocabulary}}"
-            article: "{{run.inputs.article}}"
+            article:
+              slug: "{{run.inputs.article.slug}}"
+              source: "{{run.inputs.article.source}}"
+              og_cards: "{{run.inputs.article.og_cards}}"
+              dossier_present: "{{run.inputs.article.dossier_present}}"
+              dossier_toml: "{{run.inputs.dossier_toml}}"
         - id: claim_map
           kind: action
           action: blog.claim_map
@@ -687,6 +692,7 @@ workflows:
               source: "{{nodes.render1.output.html}}"
               og_cards: "{{run.inputs.article.og_cards}}"
               dossier_present: "{{run.inputs.article.dossier_present}}"
+              dossier_toml: "{{run.inputs.dossier_toml}}"
         - id: editor1
           kind: action
           action: agent.run
@@ -771,6 +777,7 @@ workflows:
               source: "{{nodes.render2.output.html}}"
               og_cards: "{{run.inputs.article.og_cards}}"
               dossier_present: "{{run.inputs.article.dossier_present}}"
+              dossier_toml: "{{run.inputs.dossier_toml}}"
         - id: editor2
           kind: action
           action: agent.run
@@ -855,6 +862,7 @@ workflows:
               source: "{{nodes.render3.output.html}}"
               og_cards: "{{run.inputs.article.og_cards}}"
               dossier_present: "{{run.inputs.article.dossier_present}}"
+              dossier_toml: "{{run.inputs.dossier_toml}}"
         - id: editor3
           kind: action
           action: agent.run

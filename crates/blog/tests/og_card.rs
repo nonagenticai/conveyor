@@ -20,6 +20,9 @@ fn report(name: &str, slug: &str, card: Option<&[u8]>) -> ArticleReport {
             slug,
             source: source.as_str(),
             og_card_png: card,
+            dossier_toml: None,
+            dossier_present: true,
+            sources_toml: None,
         },
         &vocabulary,
     )

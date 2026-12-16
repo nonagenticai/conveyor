@@ -464,9 +464,11 @@ pub fn review_definition() -> Definition {
                     // The OG cards the article declares and whether its named dossier exists are
                     // the caller's facts (the same ones the initial `check` node receives on
                     // `run.inputs.article`); the real checker needs them to judge `og-slug` and
-                    // `research:`.
+                    // `research:`. The dossier bytes travel from the run so the ledger, artefact
+                    // coverage and rq stance run on every re-check as at the first check.
                     "og_cards": "{{run.inputs.article.og_cards}}",
-                    "dossier_present": "{{run.inputs.article.dossier_present}}"
+                    "dossier_present": "{{run.inputs.article.dossier_present}}",
+                    "dossier_toml": "{{run.inputs.dossier_toml}}"
                 }
             }),
         )
@@ -543,7 +545,15 @@ pub fn review_definition() -> Definition {
             "blog.check",
             json!({
                 "vocabulary": "{{run.inputs.vocabulary}}",
-                "article": "{{run.inputs.article}}"
+                // Built explicitly so the check always carries the run's dossier bytes, whatever
+                // the caller's `article` map does.
+                "article": {
+                    "slug": "{{run.inputs.article.slug}}",
+                    "source": "{{run.inputs.article.source}}",
+                    "og_cards": "{{run.inputs.article.og_cards}}",
+                    "dossier_present": "{{run.inputs.article.dossier_present}}",
+                    "dossier_toml": "{{run.inputs.dossier_toml}}"
+                }
             }),
         ),
         action_node(

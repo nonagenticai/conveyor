@@ -123,8 +123,13 @@ pub fn check(input: &CheckInput, vocabulary: &Vocabulary) -> CheckReport {
         });
     }
 
-    // B06 row 15: the dossier ledger (B04's citation validator), when the dossier is supplied.
-    if let Some(toml) = input.dossier_toml.as_deref() {
+    // B06 row 15: the dossier ledger (B04's citation validator), when the manifest names a valid
+    // `research:` dossier and the caller supplies its bytes. Homepage
+    // `scripts/blog_check.py:493-530` runs the ledger only inside the valid-path branch; a missing
+    // or invalid `research:` path never reaches it, even if bytes were supplied.
+    if let Some(toml) = input.dossier_toml.as_deref()
+        && manifest_names_valid_research(&input.source)
+    {
         push_dossier_ledger(
             &mut findings,
             &input.slug,
@@ -166,13 +171,17 @@ fn transfer_section_text(body: &str) -> Option<String> {
     )
 }
 
+/// Whether the article's manifest names a non-empty, valid `research:` dossier path.
+fn manifest_names_valid_research(source: &str) -> bool {
+    parse_manifest(source).is_some_and(|parsed| {
+        parsed.fields.get("research").is_some_and(|value| {
+            let value = value.trim();
+            !value.is_empty() && crate::contract::valid_research_path(value)
+        })
+    })
+}
+
 /// Run the B04 citation validator over the named dossier and surface its errors as findings.
-///
-/// The dossier's structural rules come from [`crate::validate`] (B04 owns them). Row 15's
-/// citation coverage is computed here, from the dossier's source ids and the article's
-/// `<span class="cite">…</span>` spans: a citation the dossier does not claim is
-/// `sources.cited_not_declared`; a source the dossier claims but the article never cites is
-/// `sources.declared_not_cited`.
 fn push_dossier_ledger(
     findings: &mut Vec<Finding>,
     slug: &str,
@@ -181,6 +190,35 @@ fn push_dossier_ledger(
     sources_toml: Option<&str>,
     body: &str,
 ) {
+    for finding in dossier_ledger_findings(slug, source, body, dossier_toml, sources_toml) {
+        if !findings
+            .iter()
+            .any(|existing| existing.rule == finding.rule && existing.message == finding.message)
+        {
+            findings.push(finding);
+        }
+    }
+}
+
+/// The findings the B04 citation validator, §13 row 5 artefact coverage and rq-stance consistency
+/// emit for an article with a named, present dossier.
+///
+/// This is the ONE implementation shared by `blog.check` ([`check`]) and `blog.contract_check`
+/// ([`crate::contract::check_article`]): the regexes and messages are not forked between them.
+///
+/// The dossier's structural rules come from [`crate::validate`] (B04 owns them). Row 15's
+/// citation coverage is computed here, from the dossier's source ids and the article's
+/// `<span class="cite">…</span>` spans: a citation the dossier does not claim is
+/// `sources.cited_not_declared`; a source the dossier claims but the article never cites is
+/// `sources.declared_not_cited`.
+pub(crate) fn dossier_ledger_findings(
+    slug: &str,
+    source: &str,
+    body: &str,
+    dossier_toml: &str,
+    sources_toml: Option<&str>,
+) -> Vec<Finding> {
+    let mut findings = Vec::new();
     let dossier = match Dossier::parse_toml(dossier_toml) {
         Ok(dossier) => dossier,
         Err(_) => {
@@ -190,7 +228,7 @@ fn push_dossier_ledger(
                 slug: slug.to_string(),
                 message: "research: the dossier is not valid TOML".to_string(),
             });
-            return;
+            return findings;
         }
     };
 
@@ -282,6 +320,7 @@ fn push_dossier_ledger(
             message: mismatch,
         });
     }
+    findings
 }
 
 /// The homepage checker's `check_artefacts_cover_body` (§13 row 5): every typed PR/issue

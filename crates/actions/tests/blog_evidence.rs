@@ -556,7 +556,11 @@ fn empty_vocabulary() -> conveyor_blog::Vocabulary {
 fn check_input(slug: &str, dossier_toml: String) -> conveyor_blog::CheckInput {
     conveyor_blog::CheckInput {
         slug: slug.to_owned(),
-        source: "The line sets its own pace.\n".to_owned(),
+        // The manifest names a valid `research:` path, the homepage condition for running the
+        // dossier ledger.
+        source: format!(
+            "<!--build\nresearch: research/{slug}.toml\n-->\nThe line sets its own pace.\n"
+        ),
         og_cards: Vec::new(),
         dossier_toml: Some(dossier_toml),
         dossier_present: true,
@@ -661,6 +665,14 @@ async fn rows_and_document_agree() {
     let vocabulary = empty_vocabulary();
     let article = check_input("r095-differential", toml.clone());
     let expected_check = conveyor_blog::check(&article, &vocabulary);
+    assert!(
+        expected_check
+            .findings
+            .iter()
+            .any(|finding| finding.rule == "sources.declared_not_cited"),
+        "the ledger really ran over the merged dossier: {:?}",
+        expected_check.findings
+    );
     let checked = invoke_body(
         &pg,
         &seeded,

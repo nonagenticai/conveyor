@@ -149,6 +149,14 @@ pub struct ArticleInput<'a> {
     pub source: &'a str,
     /// The committed OG card's PNG bytes, when the article declares `og-slug`.
     pub og_card_png: Option<&'a [u8]>,
+    /// The dossier the manifest's `research:` names, when its bytes are supplied (the ledger's
+    /// canonical TOML). The ledger, artefact-coverage and rq-stance checks run when this is
+    /// `Some` and the manifest names a valid `research:` path.
+    pub dossier_toml: Option<&'a str>,
+    /// Whether the dossier the manifest names exists on disk.
+    pub dossier_present: bool,
+    /// The `docs/blog/sources.toml` registry, for the dossier ledger's source resolution.
+    pub sources_toml: Option<&'a str>,
 }
 
 /// What was found at the declared `og-slug`.
@@ -664,9 +672,12 @@ pub fn check_article(article: ArticleInput<'_>, vocabulary: &Vocabulary) -> Arti
     }
     verdicts.insert("published/updated".to_string(), verdict(dates_ok));
 
-    // -- research dossier (path + presence; the ledger lives in B06) --------
+    // -- research dossier: exemption / required / path / existence + the ledger --------
     // Every article names its dossier or carries the reviewed exemption; there is no date gate
-    // (homepage `scripts/blog_check.py:493-530` at 22b1cc1a).
+    // (homepage `scripts/blog_check.py:493-530` at 22b1cc1a). When the manifest names a valid
+    // path, a missing file is `research.missing`; when the dossier bytes are supplied, the same
+    // ledger, artefact-coverage and rq-stance checks as `blog.check` run through one shared
+    // implementation.
     let research = get("research").trim();
     let exempt = get("research-exempt").trim();
     let mut research_ok = true;
@@ -692,7 +703,8 @@ pub fn check_article(article: ArticleInput<'_>, vocabulary: &Vocabulary) -> Arti
         );
         research_ok = false;
     }
-    if !research.is_empty() && !valid_research_path(research) {
+    let research_valid = !research.is_empty() && valid_research_path(research);
+    if !research.is_empty() && !research_valid {
         collector.push(
             rules::RESEARCH_PATH,
             Severity::Error,
@@ -701,6 +713,28 @@ pub fn check_article(article: ArticleInput<'_>, vocabulary: &Vocabulary) -> Arti
             ),
         );
         research_ok = false;
+    }
+    if research_valid && !article.dossier_present {
+        collector.push(
+            rules::RESEARCH_MISSING,
+            Severity::Error,
+            format!("research: '{research}' does not exist"),
+        );
+        research_ok = false;
+    }
+    if research_valid && let Some(dossier_toml) = article.dossier_toml {
+        for finding in crate::check::dossier_ledger_findings(
+            slug,
+            article.source,
+            body,
+            dossier_toml,
+            article.sources_toml,
+        ) {
+            if finding.level == Severity::Error {
+                research_ok = false;
+            }
+            collector.push_finding(finding);
+        }
     }
     verdicts.insert("research".to_string(), verdict(research_ok));
 
@@ -1042,6 +1076,39 @@ impl<'a> Collector<'a> {
             self.index.insert(rule.to_string(), self.findings.len());
             self.findings.push(Finding {
                 rule: rule.to_string(),
+                level,
+                slug: self.slug.to_string(),
+                message,
+            });
+        }
+    }
+
+    /// Push a shared finding under the same one-rule convention, skipping an exact duplicate.
+    /// A shared dossier finding whose message is already present (for example the loose-citation
+    /// row that `check_article` emits against the vocabulary) is not repeated.
+    fn push_finding(&mut self, finding: Finding) {
+        let Finding {
+            rule,
+            level,
+            message,
+            ..
+        } = finding;
+        if let Some(&position) = self.index.get(&rule) {
+            let existing = &mut self.findings[position];
+            if existing.message.as_str() == message.as_str()
+                || existing
+                    .message
+                    .split("; ")
+                    .any(|part| part == message.as_str())
+            {
+                return;
+            }
+            existing.message.push_str("; ");
+            existing.message.push_str(&message);
+        } else {
+            self.index.insert(rule.clone(), self.findings.len());
+            self.findings.push(Finding {
+                rule,
                 level,
                 slug: self.slug.to_string(),
                 message,
