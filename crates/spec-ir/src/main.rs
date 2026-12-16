@@ -6,8 +6,8 @@ use std::process::ExitCode;
 
 use clap::{Parser, Subcommand};
 use conveyor_spec_ir::{
-    build, build_contracts, check_committed, check_contracts_outputs, check_generated, write,
-    write_contracts_outputs, write_generated,
+    build, build_contracts, build_rules, check_committed, check_contracts_outputs, check_generated,
+    check_rules_outputs, write, write_contracts_outputs, write_generated, write_rules_outputs,
 };
 
 #[derive(Parser)]
@@ -82,6 +82,27 @@ enum Command {
         #[arg(long)]
         check: bool,
     },
+    /// Compile the decision tables under proof/rules into Lean, runtime JSON, vectors and Python.
+    Rules {
+        /// Directory of authored decision tables (*.toml).
+        #[arg(long, default_value = "proof/rules")]
+        table_dir: PathBuf,
+        /// Directory for the generated Lean rule modules (<Name>.lean).
+        #[arg(long, default_value = "proof/lean/Conveyor/Rules")]
+        lean_dir: PathBuf,
+        /// Directory for the canonical runtime JSON and vectors (<name>.json, <name>.vectors.json).
+        #[arg(long, default_value = "proof/rules")]
+        data_dir: PathBuf,
+        /// Directory for the generated pure-Python modules (<name>_rules.py).
+        #[arg(long, default_value = "scripts/ci")]
+        python_dir: PathBuf,
+        /// Rebuild in memory and fail when any committed artefact is absent or differs; write nothing.
+        #[arg(long, conflicts_with = "write")]
+        check: bool,
+        /// Write every generated artefact.
+        #[arg(long, conflicts_with = "check")]
+        write: bool,
+    },
 }
 
 fn main() -> ExitCode {
@@ -111,6 +132,71 @@ fn main() -> ExitCode {
             lean_out,
             check,
         } => contracts_command(&services, &bindings, &out, &lean_out, check),
+        Command::Rules {
+            table_dir,
+            lean_dir,
+            data_dir,
+            python_dir,
+            check,
+            write,
+        } => rules_command(&table_dir, &lean_dir, &data_dir, &python_dir, check, write),
+    }
+}
+
+fn rules_command(
+    table_dir: &Path,
+    lean_dir: &Path,
+    data_dir: &Path,
+    python_dir: &Path,
+    check: bool,
+    write: bool,
+) -> ExitCode {
+    if check == write {
+        eprintln!("spec-ir: rules requires exactly one of --check or --write");
+        return ExitCode::from(2);
+    }
+    let tables = match build_rules(table_dir) {
+        Ok(tables) => tables,
+        Err(error) => {
+            eprintln!("spec-ir: {error}");
+            return ExitCode::FAILURE;
+        }
+    };
+    if check {
+        return match check_rules_outputs(&tables, lean_dir, data_dir, python_dir) {
+            Ok(()) => {
+                println!(
+                    "{} decision table(s) up to date in {}, {}, {}",
+                    tables.len(),
+                    lean_dir.display(),
+                    data_dir.display(),
+                    python_dir.display()
+                );
+                ExitCode::SUCCESS
+            }
+            Err(error) => {
+                eprintln!("spec-ir: {error}");
+                ExitCode::from(1)
+            }
+        };
+    }
+    match write_rules_outputs(&tables, lean_dir, data_dir, python_dir) {
+        Ok(()) => {
+            for table in &tables {
+                println!(
+                    "wrote rules `{}` ({} input(s), {} rule(s), {} outcome(s))",
+                    table.name,
+                    table.inputs.len(),
+                    table.rules.len(),
+                    table.outcomes.len()
+                );
+            }
+            ExitCode::SUCCESS
+        }
+        Err(error) => {
+            eprintln!("spec-ir: {error}");
+            ExitCode::FAILURE
+        }
     }
 }
 

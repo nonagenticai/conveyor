@@ -1,8 +1,8 @@
 {
   "counts": {
     "contradicted": 1,
-    "extraction-wall": 46,
-    "proved": 1,
+    "extraction-wall": 45,
+    "proved": 2,
     "spec-mismatch": 1,
     "traced": 0,
     "unformalised": 0,
@@ -116,11 +116,18 @@
     {
       "action": "approvals.decide",
       "evidence": {
-        "blocker": "Postgres policy/approval reads + async transaction",
-        "next_leaf": "separation predicate requested_by == Some(approver_id) && !sole_holder_waiver in record_decision_tx (crates/store/src/approval.rs:1184-1220); refusal 409 conflict"
+        "axioms": [
+          "propext",
+          "Classical.choice",
+          "Quot.sound"
+        ],
+        "certificate": "proof/certificates/svc-08.2.json",
+        "grade": "refined",
+        "method": "aeneas",
+        "theorem": "svc_08_2_holds"
       },
       "service": "AS-08",
-      "status": "extraction-wall",
+      "status": "proved",
       "verify": "svc-08.2"
     },
     {
@@ -615,5 +622,5 @@
     }
   ],
   "schema": "conveyor.classification/v1",
-  "tree_sha256": "b283ac650caa3fce1286d1de3083218d98c976dbfac1ae9e8429e61c7ec65490"
+  "tree_sha256": "5d8124d1b72ce81833abbe29a729368cea5f903e881ff4fb242e58c5b68342d6"
 }

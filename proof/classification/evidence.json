@@ -43,10 +43,6 @@
       "blocker": "sqlx transaction inserts/asset/approval rows, async",
       "next_leaf": "pm_charter requires assert_pm on input.job_binding_id and returns charter_asset_id (crates/actions/src/pm/mod.rs:601,595)"
     },
-    "svc-08.2": {
-      "blocker": "Postgres policy/approval reads + async transaction",
-      "next_leaf": "separation predicate requested_by == Some(approver_id) && !sole_holder_waiver in record_decision_tx (crates/store/src/approval.rs:1184-1220); refusal 409 conflict"
-    },
     "svc-08.3": {
       "blocker": "sqlx async guard reading baseline/register/approval",
       "next_leaf": "guard decision rule over change kind/approved/baseline_ref (crates/actions/src/spine/mod.rs:2113-2147)"

@@ -1,6 +1,8 @@
 import ProofCore
 import Spec
 import Conveyor.Domain.Board
+import Conveyor.Domain.Approval
+import Conveyor.Rules.VerifyRoute
 import Conveyor.Scenarios
 
 /-!
@@ -214,3 +216,90 @@ theorem svc_10_2_holds :
     exact hdec
   have h := hnorm hreq s target f hnorm_not
   simpa [Conveyor.Domain.Board.moveWith, board_decide_refines f] using h
+
+/-! ## P4 (#2912): `svc-08.2` over the extracted `approvals.decide` separation kernel
+
+The Approval domain theory (`Conveyor.Domain.Approval`) is normative and mentions no
+implementation. The bridge below maps the Aeneas-extracted
+`conveyor_proof_core.approval.decide_separation` onto the theory's four-fact decision and
+proves the refinement for every input. The generated `svc_08_2_semantics` obligation is then
+discharged for the extracted kernel, so a mutation to the kernel, the theory or the compiled
+contract breaks the build.
+
+`#check conveyor_proof_core.approval.decide_separation` is the compiler-enforced link: a rename
+or a signature change in `crates/proof-core/src/approval.rs` stops this file elaborating after
+re-extraction. -/
+
+#check conveyor_proof_core.approval.decide_separation
+
+/-- Map the extracted kernel's outcome onto the normative decision. -/
+private def kernelSeparation (result : Result conveyor_proof_core.approval.Separation) :
+    Conveyor.Domain.Approval.Decision :=
+  match result.match with
+  | .ok conveyor_proof_core.approval.Separation.Allowed => .allowed
+  | .ok conveyor_proof_core.approval.Separation.ImplementerCannotDecide =>
+      .refused .implementerCannotDecide
+  | .ok conveyor_proof_core.approval.Separation.RequesterCannotDecide =>
+      .refused .requesterCannotDecide
+  | .vis _ _ => .refused .implementerCannotDecide
+  | .div => .refused .implementerCannotDecide
+
+/-- The implementation decision as the theory's `Facts → Decision` function. -/
+private def approvalImplDecide (f : Conveyor.Domain.Approval.Facts) :
+    Conveyor.Domain.Approval.Decision :=
+  kernelSeparation (conveyor_proof_core.approval.decide_separation
+    f.implementerIsApprover f.requesterIsApprover
+    f.humanDecision f.soleHolderIsApprover)
+
+/-- The extracted kernel refines the normative Approval decision on every input. -/
+theorem approval_decide_refines (f : Conveyor.Domain.Approval.Facts) :
+    approvalImplDecide f = Conveyor.Domain.Approval.decide f := by
+  unfold approvalImplDecide kernelSeparation
+  cases f with
+  | mk implementerIsApprover requesterIsApprover humanDecision soleHolderIsApprover =>
+    cases implementerIsApprover <;> cases requesterIsApprover <;>
+      cases humanDecision <;> cases soleHolderIsApprover <;>
+      simp [conveyor_proof_core.approval.decide_separation,
+        Conveyor.Domain.Approval.decide, Conveyor.Domain.Approval.waiver]
+
+/-- The normative Approval acceptance holds for the normative decision. -/
+theorem approval_acceptance_normative (a : Conveyor.Domain.Approval.Acceptance)
+    (hreq : a.requiresGatePlan = true)
+    (hstatus : a.refusedStatus = 409)
+    (hcode : a.refusedCode = "conflict")
+    (hrow : a.rowCount = 0)
+    (hentity : a.entity = "approval_decision") :
+    Conveyor.Domain.Approval.Acceptance.HoldsWith Conveyor.Domain.Approval.decide a := by
+  unfold Conveyor.Domain.Approval.Acceptance.HoldsWith
+  intro _ s f hdec
+  exact Conveyor.Domain.Approval.holdsWith_requester_refuse Conveyor.Domain.Approval.decide
+    a hreq hstatus hcode hrow hentity s f hdec
+
+/-- SVC-08.2: an approval decision refused on the requester path returns `409 conflict`,
+    writes no approval-decision row and leaves the gate unchanged — proved for the extracted
+    decision kernel. -/
+theorem svc_08_2_holds :
+    Conveyor.Scenarios.svc_08_2_semantics approvalImplDecide := by
+  unfold Conveyor.Scenarios.svc_08_2_semantics Conveyor.Domain.Approval.Acceptance.HoldsWith
+  intro _hreq s f hdec
+  have hnorm := approval_acceptance_normative Conveyor.Scenarios.svc_08_2_approvalAcceptance
+    (by decide) (by decide) (by rfl) (by decide) (by rfl)
+  have hdec_norm : Conveyor.Domain.Approval.decide f =
+      Conveyor.Domain.Approval.Decision.refused
+        Conveyor.Domain.Approval.Refusal.requesterCannotDecide := by
+    rw [← approval_decide_refines f]
+    exact hdec
+  have h := hnorm (by decide) s f hdec_norm
+  simpa [Conveyor.Domain.Approval.decideWith, approval_decide_refines f, hdec] using h
+
+/-! ## P3 (#2912): the generated `verify_route` decision table
+
+`Conveyor.Rules.VerifyRoute` is emitted by `cargo run -p conveyor-spec-ir -- rules` from
+`proof/rules/verify_route.toml`. The theorem below checks the emitted total `decide` against
+its exhaustive generated vector list; a table edit without regeneration, or a compiler change
+that breaks the emitted function, fails elaboration. -/
+
+set_option maxRecDepth 20000 in
+theorem verify_route_holds :
+    Conveyor.Rules.VerifyRoute.vectors.all
+      (fun v => Conveyor.Rules.VerifyRoute.decide v.1 == v.2) = true := by decide

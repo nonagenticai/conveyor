@@ -1478,6 +1478,65 @@ pub fn render_contracts(document: &Contracts) -> Result<Vec<u8>, ContractsError>
     Ok(text.into_bytes())
 }
 
+/// The Approval domain-theory acceptance a compiled `svc-08.2` contract lowers to, if the
+/// contract carries the recognised `gate_plan_by_job` precondition, the `refused` clause
+/// `409 conflict` and the `row_count` clause `0` of entity `approval_decision`.
+#[derive(Clone, Debug, PartialEq, Eq)]
+struct ApprovalAcceptance {
+    requires_gate_plan: bool,
+    refused_status: u16,
+    refused_code: String,
+    row_count: u32,
+    entity: String,
+}
+
+fn approval_acceptance(contract: &Contract) -> Option<ApprovalAcceptance> {
+    if contract.action != "approvals.decide" {
+        return None;
+    }
+    let gate_plan = contract.given.iter().any(|clause| {
+        clause.kind == "precondition" && clause.name == "gate_plan_by_job" && clause.args.is_empty()
+    });
+    if !gate_plan {
+        return None;
+    }
+    let (refused_status, refused_code) = contract.then.iter().find_map(|clause| {
+        if clause.kind == "clause" && clause.name == "refused" {
+            let status = clause.args.get("status")?.as_str()?.parse::<u16>().ok()?;
+            let code = clause.args.get("code")?.as_str()?.to_owned();
+            Some((status, code))
+        } else {
+            None
+        }
+    })?;
+    if refused_status != 409 || refused_code != "conflict" {
+        return None;
+    }
+    let (row_count, entity) = contract.then.iter().find_map(|clause| {
+        if clause.kind == "clause" && clause.name == "row_count" {
+            let count = clause
+                .args
+                .get("count")?
+                .as_u64()
+                .and_then(|value| u32::try_from(value).ok())?;
+            let entity = clause.args.get("entity")?.as_str()?.to_owned();
+            Some((count, entity))
+        } else {
+            None
+        }
+    })?;
+    if row_count != 0 || entity != "approval_decision" {
+        return None;
+    }
+    Some(ApprovalAcceptance {
+        requires_gate_plan: true,
+        refused_status,
+        refused_code,
+        row_count,
+        entity,
+    })
+}
+
 /// The Board domain-theory acceptance a compiled `svc-10.2` contract lowers to, if the
 /// contract carries the recognised `card_unmovable` precondition and the `refused` +
 /// `row_unchanged` clauses. Returns `(refused_status, row_unchanged)`.
@@ -1525,6 +1584,13 @@ pub fn emit_scenarios_lean(document: &Contracts) -> Vec<u8> {
         .any(|contract| board_acceptance(contract).is_some())
     {
         out.push_str("import Conveyor.Domain.Board\n");
+    }
+    if document
+        .contracts
+        .iter()
+        .any(|contract| approval_acceptance(contract).is_some())
+    {
+        out.push_str("import Conveyor.Domain.Approval\n");
     }
     out.push('\n');
     out.push_str("namespace Conveyor.Scenarios\n");
@@ -1577,6 +1643,38 @@ pub fn emit_scenarios_lean(document: &Contracts) -> Vec<u8> {
             out.push_str("  Conveyor.Domain.Board.Acceptance.HoldsWith decide ");
             out.push_str(&identifier);
             out.push_str("_boardAcceptance\n");
+        }
+        if let Some(acceptance) = approval_acceptance(contract) {
+            out.push('\n');
+            out.push_str("def ");
+            out.push_str(&identifier);
+            out.push_str("_approvalAcceptance : Conveyor.Domain.Approval.Acceptance :=\n");
+            out.push_str("  { requiresGatePlan := ");
+            out.push_str(if acceptance.requires_gate_plan {
+                "true"
+            } else {
+                "false"
+            });
+            out.push('\n');
+            out.push_str("    refusedStatus := ");
+            out.push_str(&acceptance.refused_status.to_string());
+            out.push('\n');
+            out.push_str("    refusedCode := ");
+            out.push_str(&lean_string(&acceptance.refused_code));
+            out.push('\n');
+            out.push_str("    rowCount := ");
+            out.push_str(&acceptance.row_count.to_string());
+            out.push('\n');
+            out.push_str("    entity := ");
+            out.push_str(&lean_string(&acceptance.entity));
+            out.push_str(" }\n");
+            out.push('\n');
+            out.push_str("def ");
+            out.push_str(&identifier);
+            out.push_str("_semantics (decide : Conveyor.Domain.Approval.Facts → Conveyor.Domain.Approval.Decision) : Prop :=\n");
+            out.push_str("  Conveyor.Domain.Approval.Acceptance.HoldsWith decide ");
+            out.push_str(&identifier);
+            out.push_str("_approvalAcceptance\n");
         }
     }
     out.push_str("end Conveyor.Scenarios\n");

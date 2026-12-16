@@ -179,8 +179,11 @@ verifier = Path("proof/scripts/verify-slice.sh")
 if not verifier.is_file() or not verifier.stat().st_mode & 0o111:
     problems.append("proof/scripts/verify-slice.sh is missing or not executable")
 workflow = Path(".github/workflows/proof.yml").read_text(encoding="utf-8")
-if "bash proof/scripts/verify-slice.sh svc_10_2_holds" not in workflow:
-    problems.append("proof.yml does not run verify-slice.sh svc_10_2_holds")
+for theorem in ("svc_10_2_holds", "svc_08_2_holds", "verify_route_holds"):
+    if theorem not in workflow:
+        problems.append(f"proof.yml does not run verify-slice.sh {theorem}")
+if "bash proof/scripts/verify-slice.sh" not in workflow:
+    problems.append("proof.yml does not invoke verify-slice.sh")
 for p in problems:
     print(f"FAIL: {p}", file=sys.stderr)
 sys.exit(1 if problems else 0)
@@ -418,7 +421,7 @@ checks = [
 for verify, ok, what in checks:
     if not ok:
         problems.append(f"{verify}: {what} unmet")
-for verify in ("svc-14.4", "svc-16.1", "svc-43.2", "svc-43.3", "svc-43.4", "svc-43.1", "svc-01.4", "svc-08.1", "svc-08.2"):
+for verify in ("svc-14.4", "svc-16.1", "svc-43.2", "svc-43.3", "svc-43.4", "svc-43.1", "svc-01.4", "svc-08.1"):
     if verify not in evidence.get("extraction_wall", {}):
         problems.append(f"{verify}: no extraction-wall evidence after rebinding")
 for action in ("meetings.close_item", "positions.chart", "approvals.decide", "projects.execute", "messages.send", "site.publish_page"):

@@ -15,7 +15,8 @@ use std::str::FromStr;
 
 use chrono::{DateTime, Utc};
 use conveyor_domain::{
-    Approval, ApprovalError, ApprovalStatus, DeciderKind, Decision, RunStatus, TenantId,
+    Approval, ApprovalError, ApprovalStatus, DeciderKind, Decision, RunStatus, Separation,
+    TenantId, decide_separation,
 };
 use serde_json::Value;
 use sqlx::PgConnection;
@@ -1191,33 +1192,39 @@ pub async fn record_decision_tx(
         };
     let sole_holder_waiver =
         decision.decided_by_kind == DeciderKind::Human && sole_holder == Some(decision.approver_id);
-    // T6 (SPEC_V2 §5.4, §9.3): a development project's implementing principal can never decide
-    // the review, merge or deploy gate that judges its own work — unless it is the tenant's only
-    // human and the gate's stored policy carries the sole-holder waiver (D77). The gate is
-    // project-scoped and carries `meta.development_project_id`; every other gate answers `None`
-    // and is unchanged. The refusal is before the insert, so a refused attempt leaves no decision
-    // row and the gate stays pending for a different principal.
-    if crate::development::implementer_for_approval_tx(&mut *conn, tenant, approval_id).await?
-        == Some(decision.approver_id)
-        && !sole_holder_waiver
-    {
-        return Err(ApprovalStoreError::ImplementerCannotDecide);
-    }
-    // T1 P1.3 / SPEC_V2 §5.4 / P4: the requester cannot decide the gate that judges their own
-    // work. This is the one writer every decision path traverses, so the exclusion lives here
-    // rather than in a UI or in `approvals.decide` alone. D77 admits exactly one exception: the
-    // sole human member of the tenant, under a stored `self_approval = allowed` policy for this
-    // gate. Every other tenant keeps the unconditional rule.
+    // T6 (SPEC_V2 §5.4, §9.3) and T1 P1.3 / P4: a development project's implementing principal
+    // can never decide the review, merge or deploy gate that judges its own work, and the
+    // requester cannot decide the gate that judges their own work. This is the one writer every
+    // decision path traverses, so the exclusion lives here rather than in a UI or in
+    // `approvals.decide` alone. D77 admits exactly one exception: the sole human member of the
+    // tenant, under a stored `self_approval = allowed` policy for this gate, deciding personally.
+    // The gate is project-scoped and carries `meta.development_project_id`; every other gate
+    // answers `None` and is unchanged. The decision is the extracted pure kernel, the implementer
+    // check comes first, and a refusal before the insert leaves no decision row and keeps the
+    // gate pending for a different principal.
     let requested_by: Option<Uuid> =
         sqlx::query_scalar("SELECT requested_by FROM approval WHERE tenant_id = $1 AND id = $2")
             .bind(tenant.as_uuid())
             .bind(approval_id)
             .fetch_one(&mut *conn)
             .await?;
-    if requested_by == Some(decision.approver_id) && !sole_holder_waiver {
-        return Err(ApprovalStoreError::Illegal(
-            ApprovalError::RequesterCannotDecide,
-        ));
+    let implementer =
+        crate::development::implementer_for_approval_tx(&mut *conn, tenant, approval_id).await?;
+    match decide_separation(
+        implementer == Some(decision.approver_id),
+        requested_by == Some(decision.approver_id),
+        decision.decided_by_kind == DeciderKind::Human,
+        sole_holder == Some(decision.approver_id),
+    ) {
+        Separation::Allowed => {}
+        Separation::ImplementerCannotDecide => {
+            return Err(ApprovalStoreError::ImplementerCannotDecide);
+        }
+        Separation::RequesterCannotDecide => {
+            return Err(ApprovalStoreError::Illegal(
+                ApprovalError::RequesterCannotDecide,
+            ));
+        }
     }
     // A free-text question must be answered. `approvals.request` marks one with
     // `meta.requires_answer`; a decision that records no note answers nothing. This is the one

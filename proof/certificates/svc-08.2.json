@@ -1,0 +1,24 @@
+{
+  "schema": "conveyor.acceptance-certificate/v1",
+  "verify": "svc-08.2",
+  "action": "approvals.decide",
+  "grade": "refined",
+  "method": "aeneas",
+  "theorem": "svc_08_2_holds",
+  "axioms": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+  ],
+  "contract_digest": "d3acbc0a084639e577563e4c86fb857202b63d0ab60765b56862369b097d4666",
+  "proof_digest": "c5f00384d1d8c53cbbc64af37a273f6d271dcd84583913874478d5dcdacabb83",
+  "theory": "proof/lean/Conveyor/Domain/Approval.lean",
+  "theory_digest": "09b8252c9e143f13953a86d8bd2e4946b7c08fdbc8d40a70be6e110abd73cba1",
+  "implementation": "crates/proof-core/src/approval.rs",
+  "implementation_digest": "7070db5fc378462cbf30c6f17ebed33b862b85697d6d4a1babe33ffcbfc8af0f",
+  "extracted_digest": "4fa4e592993ec57286a7bea51809e7628f11767c7079b8aa9a298fa848bd05d2",
+  "checker": {
+    "lean_toolchain": "leanprover/lean4:v4.36.0",
+    "verifier": "proof/scripts/verify-lean.py"
+  }
+}

@@ -36,6 +36,11 @@ from __future__ import annotations
 import datetime as dt
 import re
 
+# The generated pure-Python target of `verify_route` (`proof/rules/verify_route.toml` compiled by
+# `spec-ir rules` into `scripts/ci/verify_route_rules.py`). It imports nothing and does no I/O,
+# so this module stays a pure parser; the decision precedence lives in the table, not in Python.
+import verify_route_rules as _verify_route_rules
+
 # `03-DELIVERY.md` § "Issue content contract": the programme context is required for issues
 # created on/after this date; an earlier issue gains it at its next claim. Keep the two in step.
 PROGRAMME_SINCE = dt.date(2026, 11, 18)
@@ -538,45 +543,65 @@ def verify_route(command: str) -> tuple[str, str]:
     `scripts/ci/tests/*.sh` run that prints `ok: <id>`), `script` (a repository script executed
     and read by its exit code) and `produced` (a live/lean record produced by a job at the head).
     Anything else is `refused` with the exact repair: an acceptance must be a repository artifact.
+
+    The regexes above are the fact extractor only: the precedence is the decision table
+    `proof/rules/verify_route.toml`, compiled by `spec-ir rules` into the pure-Python
+    `scripts/ci/verify_route_rules.py` (`decide(**facts)`). This function maps the returned outcome
+    name to its `(route, detail)` tuple; the detail templates stay here, byte-for-byte.
     """
     cmd = (command or "").strip().strip("`").strip()
-    if not cmd:
-        return ("refused", "no `Verify:` command on the scenario")
-    if PRODUCED_RE.match(cmd):
-        return ("produced", cmd)
     target = TEST_TARGET_RE.match(cmd)
-    if target:
-        ext = target.group("path").rsplit(".", 1)[-1].lower()
-        if ext == "rs":
-            return ("test:rust", cmd)
-        if ext in {"ts", "js"}:
-            return ("test:web", cmd)
+    ext = target.group("path").rsplit(".", 1)[-1].lower() if target else ""
+    if target is None:
+        test_target = "none"
+    elif ext == "rs":
+        test_target = "rs"
+    elif ext in {"ts", "js"}:
+        test_target = "ts_js"
+    else:
+        test_target = "other"
+    outcome = _verify_route_rules.decide(
+        empty=not cmd,
+        produced=bool(PRODUCED_RE.match(cmd)),
+        test_target=test_target,
+        harness=bool(HARNESS_RE.match(cmd)),
+        cargo_test=bool(CARGO_TEST_RE.match(cmd)),
+        cargo_test_has_target=bool(re.search(r"(?:^|\s)--test[\s=]\S+", cmd)),
+        script=bool(SCRIPT_RE.match(cmd)),
+    )
+    if outcome == "RefusedEmpty":
+        return ("refused", "no `Verify:` command on the scenario")
+    if outcome == "Produced":
+        return ("produced", cmd)
+    if outcome == "TestRustTarget":
+        return ("test:rust", cmd)
+    if outcome == "TestWebTarget":
+        return ("test:web", cmd)
+    if outcome == "RefusedTargetCorpus":
         return (
             "refused",
             f"`{cmd}` names a `.`{ext}` target the pipeline has no executed corpus for; cite a "
             "`scripts/ci/tests/*.sh` harness instead",
         )
-    if HARNESS_RE.match(cmd):
+    if outcome == "Harness":
         return ("harness", cmd)
-    if CARGO_TEST_RE.match(cmd):
-        # The JUnit corpus proves the scenario, not a shell run — and only a named target can be
-        # bound to it. A bare `cargo test -p <crate>` runs the crate's whole suite with nothing a
-        # scenario can be matched to, so the DoR refused it only after the merge gate already
-        # could not prove it (measured 2026-12-13).
-        if not re.search(r"(?:^|\s)--test[\s=]\S+", cmd):
-            return (
-                "refused",
-                f"`{cmd}` names no test target, so no executed node can prove the scenario; add "
-                "`--test <target>` or cite `path::test`",
-            )
+    if outcome == "CargoTestTarget":
         return ("test:rust", cmd)
-    if SCRIPT_RE.match(cmd):
+    if outcome == "RefusedCargoNoTarget":
+        return (
+            "refused",
+            f"`{cmd}` names no test target, so no executed node can prove the scenario; add "
+            "`--test <target>` or cite `path::test`",
+        )
+    if outcome == "Script":
         return ("script", cmd)
-    return (
-        "refused",
-        f"`{cmd}` is inline code or prose, not a repository artifact; move the acceptance into a "
-        "`scripts/ci/tests/*.sh` harness that prints `ok: <id>` and cite that",
-    )
+    if outcome == "RefusedInline":
+        return (
+            "refused",
+            f"`{cmd}` is inline code or prose, not a repository artifact; move the acceptance into a "
+            "`scripts/ci/tests/*.sh` harness that prints `ok: <id>` and cite that",
+        )
+    raise AssertionError(f"verify_route_rules returned unknown outcome {outcome!r}")
 
 
 def duplicate_verify_ids(body: str) -> list[str]:

@@ -2,8 +2,8 @@
   "baseline": "fe5fea6bd546cd5077d18986f382f2873454d4e9",
   "counts": {
     "contradicted": 1,
-    "extraction-wall": 46,
-    "proven": 1,
+    "extraction-wall": 45,
+    "proven": 2,
     "spec-mismatch": 1,
     "unimplemented": 8
   },
@@ -378,7 +378,8 @@
     },
     {
       "blocker": "Postgres policy/approval reads + async transaction",
-      "classification": "extraction-wall",
+      "certificate": "proof/certificates/svc-08.2.json",
+      "classification": "proven",
       "evidence": [
         {
           "detail": "open_gate sets approval.requested_by = Some(ctx.actor_id)",
@@ -389,8 +390,8 @@
           "ref": "crates/actions/src/pm/mod.rs:1004-1119"
         },
         {
-          "detail": "requested_by == Some(decision.approver_id) -> RequesterCannotDecide before INSERT",
-          "ref": "crates/store/src/approval.rs:1144-1159"
+          "detail": "decide_separation refuses implementer then requester in record_decision_tx before INSERT",
+          "ref": "crates/store/src/approval.rs:1193-1225"
         },
         {
           "detail": "approval_error maps Illegal to 409 conflict",
@@ -407,6 +408,10 @@
         {
           "command": "cargo test -p conveyor-actions --test pm_gate_proof",
           "observed": "named Verification command; Postgres-backed integration test unless noted \u2014 implementation and test assertions verified statically at the cited file:line (not executed locally)"
+        },
+        {
+          "detail": "Proved: svc_08_2_holds over conveyor_proof_core.approval.decide_separation; certificate verifies",
+          "ref": "proof/Proof.lean + proof/certificates/svc-08.2.json"
         }
       ],
       "feature": "Project lifecycle and PM",
@@ -414,7 +419,8 @@
       "scenario": "the executor cannot approve its own gate",
       "service": "AS-08",
       "source": "docs/plans/architecture/services/AS-08-project-lifecycle-and-pm.md",
-      "summary": "Implemented: gates opened by pm.route_gate record requested_by = ctx.actor_id; the single decision writer refuses decided-by-requester with RequesterCannotDecide mapped to 409 and inserts no decision row. The named test checks proof kinds; actual coverage is pm_self_approval.rs.",
+      "summary": "Implemented: gates opened by pm.route_gate record requested_by = ctx.actor_id; the single decision writer refuses decided-by-requester with RequesterCannotDecide mapped to 409 and inserts no decision row. The named test checks proof kinds; actual coverage is pm_self_approval.rs. Proved: svc_08_2_holds over conveyor_proof_core.approval.decide_separation (standard axioms only); certificate proof/certificates/svc-08.2.json.",
+      "theorem": "svc_08_2_holds",
       "verification": "cargo test -p conveyor-actions --test pm_gate_proof",
       "verify": "svc-08.2"
     },

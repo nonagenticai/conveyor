@@ -11,10 +11,12 @@
     "Quot.sound"
   ],
   "contract_digest": "cbfff580449377d92f936593688ad8dde8e8c050882ff3dbc7e7e53349af25e4",
-  "proof_digest": "fd2a347d5ffba2f2db6845c61fcbd5f66f17d782202c5d2a31d4f621b8f54aa2",
+  "proof_digest": "c5f00384d1d8c53cbbc64af37a273f6d271dcd84583913874478d5dcdacabb83",
+  "theory": "proof/lean/Conveyor/Domain/Board.lean",
   "theory_digest": "26b1febf8c21c9be2e05889975e2bf9383ad23be3a0cc7d54d965a5c9d1a3b0b",
+  "implementation": "crates/proof-core/src/board.rs",
   "implementation_digest": "cd5b85b3e86fc91bcb584ec713d58271812ec19e04ba455abd10da48735bc06c",
-  "extracted_digest": "f9edfccc678b00c91545c21502e1b8492ef593faa3bd00a949b3025bb9cb61a4",
+  "extracted_digest": "4fa4e592993ec57286a7bea51809e7628f11767c7079b8aa9a298fa848bd05d2",
   "checker": {
     "lean_toolchain": "leanprover/lean4:v4.36.0",
     "verifier": "proof/scripts/verify-lean.py"
