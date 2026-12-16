@@ -270,6 +270,6 @@ async fn a_delivery_card_under_another_type_code_needs_the_link() {
     let refused = move_to_done(&pg, &seeded, &card, version, &done)
         .await
         .expect_err("the linked card owes the per-scenario card_done gate");
-    assert_eq!(refused.status, 422, "{}", refused.detail);
+    assert_eq!(refused.status, 409, "{}", refused.detail);
     assert_eq!(refused.code, "card_done_criteria_unmet");
 }

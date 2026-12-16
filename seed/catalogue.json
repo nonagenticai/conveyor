@@ -4519,6 +4519,27 @@
               "archive"
             ]
           },
+          "crm_lead": {
+            "intake": [
+              "active",
+              "archive"
+            ],
+            "active": [
+              "waiting",
+              "done",
+              "archive"
+            ],
+            "waiting": [
+              "active",
+              "archive"
+            ],
+            "done": [
+              "archive"
+            ],
+            "archive": [
+              "intake"
+            ]
+          },
           "feature": {
             "intake": [
               "active",

@@ -221,3 +221,98 @@ async fn a_bound_pack_returns_a_platform_hit_from_the_real_strata() {
     assert_eq!(hit["pack"], expected, "the hit keeps its pack");
     assert_eq!(hit["layer"], "platform", "the hit keeps its layer");
 }
+
+/// @verify=PBF-41.3 — AS-41 svc-41.3: an unreachable strata service fails closed by default
+/// (no `required` flag named) before returning a hit, and the error names the endpoint or
+/// credential.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn an_unreachable_strata_fails_closed_naming_endpoint_or_credential() {
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    let running = support::Running::start(&pg).await;
+
+    let mut tx = begin_scoped(&pg.runtime, seeded.tenant)
+        .await
+        .expect("scope");
+    let capability_id: Uuid = sqlx::query_scalar(
+        "INSERT INTO capability (tenant_id, code, label, status)
+         VALUES ($1, $2, 'Bound capability', 'active') RETURNING id",
+    )
+    .bind(seeded.tenant_id)
+    .bind(format!("cap.unreachable.{}", Uuid::now_v7().simple()))
+    .fetch_one(&mut *tx)
+    .await
+    .expect("insert capability");
+    conveyor_store::secret::create_secret_tx(
+        &mut tx,
+        seeded.tenant,
+        "strata_rag.token",
+        b"stub-token",
+        "tenant",
+    )
+    .await
+    .expect("seed the tenant's strata token");
+    tx.commit().await.expect("commit");
+
+    // A down strata stub: the pack leaf lookup answers 503.
+    let app = axum::Router::new().route(
+        "/api/platform/packs/{key}/{version}/stores",
+        axum::routing::get(|| async {
+            (
+                axum::http::StatusCode::SERVICE_UNAVAILABLE,
+                axum::Json(json!({"error": "strata unreachable"})),
+            )
+        }),
+    );
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0")
+        .await
+        .expect("bind strata stub");
+    let base = format!("http://{}", listener.local_addr().expect("addr"));
+    tokio::spawn(async move {
+        let _ = axum::serve(listener, app).await;
+    });
+    support::set_env("CONVEYOR_STRATA_RAG_URL", &base);
+
+    // Bind with no `required` field: the contract requires fail-closed by default.
+    let (bind_status, bind_body) = running
+        .invoke(
+            "capabilities.bind_knowledge",
+            TOKEN,
+            json!({
+                "capability_id": capability_id,
+                "pack_key": "proofpack",
+                "pack_version": 1,
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(bind_status, 200, "bind knowledge: {bind_body}");
+
+    let (status, body) = running
+        .invoke(
+            "knowledge.query",
+            TOKEN,
+            json!({"capability_id": capability_id, "query": "what is the answer"}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert!(
+        status >= 400,
+        "an unreachable knowledge service fails closed: {status} {body}"
+    );
+    assert!(
+        body.get("output").is_none(),
+        "the failure carries no hit: {body}"
+    );
+    let detail = body["detail"].as_str().unwrap_or_default();
+    assert!(
+        detail.contains(&base)
+            || detail.contains("strata_rag.token")
+            || detail.contains("CONVEYOR_STRATA_RAG_URL"),
+        "the error names the endpoint or credential: {body}"
+    );
+}

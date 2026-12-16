@@ -1,0 +1,142 @@
+# AS-01 acceptance step bindings (#2675).
+
+[[step]]
+kind = "given"
+pattern = "an authorised programme manager in a tenant scope"
+[step.emit]
+kind = "precondition"
+name = "authorised_seat"
+[step.emit.args]
+role = "programme_manager"
+scope = "tenant"
+tenancy = "tenant"
+
+[[step]]
+kind = "given"
+pattern = "a portfolio already exists in the tenant scope"
+[step.emit]
+kind = "precondition"
+name = "portfolio_exists"
+[step.emit.args]
+tenancy = "tenant"
+
+[[step]]
+kind = "given"
+pattern = "an existing portfolio with version 3"
+[step.emit]
+kind = "precondition"
+name = "portfolio_version"
+[step.emit.args]
+version = "3"
+
+[[step]]
+kind = "given"
+pattern = "one portfolio with two programmes and one solo project"
+[step.emit]
+kind = "precondition"
+name = "inflight_fixture"
+[step.emit.args]
+programmes = "2"
+solo_projects = "1"
+
+[[step]]
+kind = "given"
+pattern = "a caller scoped to tenant B"
+[step.emit]
+kind = "precondition"
+name = "caller_tenant"
+[step.emit.args]
+tenant = "B"
+target = "A"
+
+[[step]]
+kind = "when"
+pattern = "portfolios.create is invoked with a valid name and owner"
+[step.emit]
+kind = "when"
+action = "portfolios.create"
+
+[[step]]
+kind = "when"
+pattern = "portfolios.create is invoked with the same key"
+[step.emit]
+kind = "when"
+action = "portfolios.create"
+
+[[step]]
+kind = "when"
+pattern = "portfolios.update is invoked without a matching If-Match"
+[step.emit]
+kind = "when"
+action = "portfolios.update"
+
+[[step]]
+kind = "when"
+pattern = "portfolio.in_flight is invoked for that portfolio"
+[step.emit]
+kind = "when"
+action = "portfolio.in_flight"
+
+[[step]]
+kind = "when"
+pattern = "the caller reads a portfolio that belongs to tenant A"
+[step.emit]
+kind = "when"
+action = "portfolios.get"
+
+[[step]]
+kind = "then"
+pattern = "exactly one event is recorded for the creation"
+[step.emit]
+kind = "clause"
+name = "event_count"
+[step.emit.args]
+event = "creation"
+count = 1
+
+[[step]]
+kind = "then"
+pattern = "no second row is written"
+[step.emit]
+kind = "clause"
+name = "row_count"
+[step.emit.args]
+entity = "portfolio"
+count = 1
+
+[[step]]
+kind = "then"
+pattern = "the stored row keeps version 3"
+[step.emit]
+kind = "clause"
+name = "field_equals"
+[step.emit.args]
+entity = "portfolio"
+field = "version"
+value = "3"
+
+[[step]]
+kind = "then"
+pattern = "the response names both programmes and the solo project"
+[step.emit]
+kind = "clause"
+name = "response_contains"
+[step.emit.args]
+items = ["programmes", "solo_project"]
+
+[[step]]
+kind = "then"
+pattern = "no row is copied; each item carries its pinned id"
+[step.emit]
+kind = "clause"
+name = "linked_by_pinned_id"
+[step.emit.args]
+entity = "portfolio_items"
+target = "pinned_id"
+
+[[step]]
+kind = "then"
+pattern = "the call is refused and returns no row"
+[step.emit]
+kind = "clause"
+name = "refused_no_row"
