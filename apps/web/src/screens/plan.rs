@@ -29,6 +29,14 @@ const PLAN_TABS: [(&str, &str); 6] = [
 ];
 
 fn plan_tab(value: &str) -> String {
+    // The Contribute tab (#2668) shares the `tab=` facet with the six plan tabs (#2727); the
+    // pre-#2727 `work` value is the WBS tab.
+    if value == "contribute" {
+        return "contribute".to_owned();
+    }
+    if value == "work" {
+        return "wbs".to_owned();
+    }
     if PLAN_TABS.iter().any(|(key, _)| *key == value) {
         value.to_owned()
     } else {
@@ -124,6 +132,9 @@ pub fn PlanScreen() -> impl IntoView {
     let ctx = expect_context::<AppCtx>();
     let query = use_query_map();
     let navigate = use_navigate();
+    let go_tab = Callback::new(move |href: String| {
+        navigate(&href, NavigateOptions::default());
+    });
     let initial = query.get_untracked();
     let tab = RwSignal::new(plan_tab(&initial.get("tab").unwrap_or_default()));
     // The URL is the state in both directions: an external change (reload, Back, deep link)
@@ -142,7 +153,7 @@ pub fn PlanScreen() -> impl IntoView {
         if current_tab == value {
             return;
         }
-        navigate(&format!("/plan?tab={value}"), NavigateOptions::default());
+        go_tab.run(format!("/plan?tab={value}"));
     });
     let data = LocalResource::new(move || {
         let _tenant = ctx.tenant.get();
@@ -171,15 +182,6 @@ pub fn PlanScreen() -> impl IntoView {
     });
     let retry = Callback::new(move |_| data.refetch());
     let detail_retry = Callback::new(move |_| detail.refetch());
-    let query = use_query_map();
-    let navigate = use_navigate();
-    let go_tab = Callback::new(move |href: String| {
-        navigate(&href, NavigateOptions::default());
-    });
-    let allowed: &[&str] = &["work", "contribute"];
-    let tab = Signal::derive(move || {
-        crate::screens::pack::tab_value(query.get().get("tab"), allowed, "work")
-    });
 
     view! {
         <section class="screen" aria-labelledby="plan-title">
@@ -191,12 +193,12 @@ pub fn PlanScreen() -> impl IntoView {
                 <button class="btn" on:click=move |_| data.refetch()>"Refresh"</button>
             </header>
             <nav class="tabs" aria-label="Tabs" data-testid="plan-tabs">
-                <button type="button" class="tab" class:selected=move || tab.get() == "work" data-testid="plan-tab-work"
+                <button type="button" class="tab" class:selected=move || tab.get() == "wbs" data-testid="plan-tab-work"
                     on:click=move |_| go_tab.run("/plan".to_owned())>Plan</button>
                 <button type="button" class="tab" class:selected=move || tab.get() == "contribute" data-testid="plan-tab-contribute"
                     on:click=move |_| go_tab.run("/plan?tab=contribute".to_owned())>Contribute</button>
             </nav>
-            {move || if tab.get() != "work" { view! { <crate::screens::pack::ContributeTab/> }.into_any() } else { view! {
+            {move || if tab.get() == "contribute" { view! { <crate::screens::pack::ContributeTab/> }.into_any() } else { view! {
             {move || match data.get() {
                 None => view! { <p class="muted">"Loading…"</p> }.into_any(),
                 Some(Err(error)) => view! { <ErrorPanel error=error on_retry=retry/> }.into_any(),
