@@ -37,6 +37,7 @@ const PLAN: Uuid = Uuid::from_u128(0x0000_0000_0000_7300_8000_0000_0000_0003);
 const SUBJECT: Uuid = Uuid::from_u128(0x0000_0000_0000_7300_8000_0000_0000_0004);
 const LICENSE: Uuid = Uuid::from_u128(0x0000_0000_0000_7300_8000_0000_0000_0005);
 const OTHER_TENANT: Uuid = Uuid::from_u128(0x0000_0000_0000_7300_8000_0000_0000_000a);
+const OTHER_APP: Uuid = Uuid::from_u128(0x0000_0000_0000_7300_8000_0000_0000_0006);
 
 /// The Keycloak `sub` the portal passes as `subject_id`.
 const SUB: &str = "0195f48b-d000-7000-8000-000000000045";
@@ -677,21 +678,6 @@ async fn invalid_bodies_are_fastapi_422s() {
     assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY, "{body}");
     assert_eq!(body["detail"][0]["type"], "datetime_parsing");
 
-    // A non-human realm cannot hide a person from the seat count.
-    let (status, body) = send(
-        app.clone(),
-        "POST",
-        &format!("/licenses/user/{SUB}"),
-        Some(json!({
-            "app_id": APP.to_string(),
-            "plan_id": PLAN.to_string(),
-            "subject_realm": "service",
-        })),
-    )
-    .await;
-    assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY, "{body}");
-    assert_eq!(body["detail"][0]["type"], "value_error");
-
     let (status, body) = send(
         app,
         "POST",
@@ -705,6 +691,139 @@ async fn invalid_bodies_are_fastapi_422s() {
     .await;
     assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY, "{body}");
     assert_eq!(body["detail"][0]["type"], "string_pattern_mismatch");
+}
+
+/// `@verify=SVC-REALM.1`: the exact `svc:<tenant>:<app_key>` subject for the licence's app is
+/// accepted with `subject_realm: "service"` and stored in realm `service`.
+#[tokio::test]
+async fn service_realm_is_accepted_for_the_exact_tenant_service_subject() {
+    let db = seeded().await;
+    let service_sub = format!("svc:{TENANT}:demo");
+    let app = route(
+        state(db.pool.clone(), None),
+        user(
+            &["license-admin"],
+            "operator-sub",
+            Some(TENANT),
+            Some("owner-a"),
+        ),
+    );
+    let (status, body) = send(
+        app,
+        "POST",
+        &format!("/licenses/user/{service_sub}"),
+        Some(json!({
+            "app_id": APP.to_string(),
+            "plan_id": PLAN.to_string(),
+            "subject_realm": "service",
+        })),
+    )
+    .await;
+    assert_eq!(status, StatusCode::CREATED, "{body}");
+    assert_eq!(body["tenant_id"], TENANT.to_string());
+    assert_eq!(body["app_id"], APP.to_string());
+
+    let subject_id =
+        Uuid::parse_str(body["subject_id"].as_str().expect("subject_id")).expect("subject uuid");
+    let (keycloak_sub, keycloak_realm): (String, String) =
+        sqlx::query_as("SELECT keycloak_sub, keycloak_realm FROM subject WHERE id = $1")
+            .bind(subject_id)
+            .fetch_one(&db.pool)
+            .await
+            .expect("subject row");
+    assert_eq!(keycloak_sub, service_sub);
+    assert_eq!(keycloak_realm, "service");
+
+    let licence_count: i64 = sqlx::query_scalar("SELECT count(*) FROM license")
+        .fetch_one(&db.pool)
+        .await
+        .expect("licence count");
+    assert_eq!(licence_count, 1);
+}
+
+/// `@verify=SVC-REALM.2`: any other subject or app pairing with `subject_realm: "service"` is
+/// refused 422 and writes no subject or licence.
+#[tokio::test]
+async fn service_realm_is_refused_for_any_other_subject_or_app() {
+    let db = seeded().await;
+    sqlx::query("INSERT INTO app (id, key, name, created_at) VALUES ($1, 'other', 'Other', now())")
+        .bind(OTHER_APP)
+        .execute(&db.pool)
+        .await
+        .expect("other app");
+    sqlx::query("INSERT INTO app_issuer (app_id, owner_key) VALUES ($1, 'owner-a')")
+        .bind(OTHER_APP)
+        .execute(&db.pool)
+        .await
+        .expect("other app issuer");
+    let app = route(
+        state(db.pool.clone(), None),
+        user(
+            &["license-admin"],
+            "operator-sub",
+            Some(TENANT),
+            Some("owner-a"),
+        ),
+    );
+
+    let cases = [
+        // Non-matching app key for app A.
+        (
+            format!("svc:{TENANT}:other"),
+            json!({"app_id": APP.to_string(), "plan_id": PLAN.to_string(), "subject_realm": "service"}),
+        ),
+        // Matching app A's key, but the licence names app B.
+        (
+            format!("svc:{TENANT}:demo"),
+            json!({"app_id": OTHER_APP.to_string(), "plan_id": PLAN.to_string(), "subject_realm": "service"}),
+        ),
+        // Matching app key, but another tenant.
+        (
+            format!("svc:{OTHER_TENANT}:demo"),
+            json!({"app_id": APP.to_string(), "plan_id": PLAN.to_string(), "subject_realm": "service"}),
+        ),
+        // A human UUID subject may never claim the service realm.
+        (
+            SUB.to_owned(),
+            json!({"app_id": APP.to_string(), "plan_id": PLAN.to_string(), "subject_realm": "service"}),
+        ),
+    ];
+    for (subject, body) in cases {
+        let (status, response) = send(
+            app.clone(),
+            "POST",
+            &format!("/licenses/user/{subject}"),
+            Some(body),
+        )
+        .await;
+        assert_eq!(
+            status,
+            StatusCode::UNPROCESSABLE_ENTITY,
+            "{subject}: {response}"
+        );
+        let detail = response["detail"].as_str().unwrap_or_default();
+        assert!(
+            detail.contains("subject_realm 'service'"),
+            "{subject}: {response}"
+        );
+    }
+
+    let subjects: i64 = sqlx::query_scalar("SELECT count(*) FROM subject")
+        .fetch_one(&db.pool)
+        .await
+        .expect("subject count");
+    let licences: i64 = sqlx::query_scalar("SELECT count(*) FROM license")
+        .fetch_one(&db.pool)
+        .await
+        .expect("licence count");
+    assert_eq!(
+        subjects, 0,
+        "a refused service realm must not write a subject"
+    );
+    assert_eq!(
+        licences, 0,
+        "a refused service realm must not write a licence"
+    );
 }
 
 #[tokio::test]

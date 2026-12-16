@@ -220,7 +220,26 @@ register_path = Path("docs/evidence/choice-analysis/shortcut-register.json")
 register = json.loads(register_path.read_text(encoding="utf-8"))
 assert register["schema"] == "conveyor-choice-analysis/v1", register.get("schema")
 findings = register["findings"]
-assert len(findings) >= 18, len(findings)
+issues = json.loads(Path("docs/evidence/choice-analysis/issues.json").read_text(encoding="utf-8"))
+snapshot = Path("docs/design/data")
+architecture = json.loads((snapshot / "architecture.json").read_text(encoding="utf-8"))
+msp = json.loads((snapshot / "msp.json").read_text(encoding="utf-8"))
+# The live snapshot is the register's measured population: derive the anomaly expectations
+# from it instead of pinning one bundle's literal counts.
+expected_non_conformant = sum(
+    1 for row in (architecture.get("compliance_reviews") or [])
+    if str(row.get("level")) == "non_conformant"
+)
+expected_drafts = sum(
+    1 for row in (architecture.get("artifacts") or []) if str(row.get("status")) == "draft"
+)
+reviews_by_tranche = {}
+for row in msp.get("tranche_reviews") or []:
+    reviews_by_tranche[row.get("tranche_id")] = reviews_by_tranche.get(row.get("tranche_id"), 0) + 1
+expected_reviews = sum(1 for count in reviews_by_tranche.values() if count >= 2)
+expected_measured = len(issues.get("measured_code") or {})
+expected_min = expected_non_conformant + expected_drafts + expected_reviews + expected_measured + 1
+assert len(findings) >= expected_min, (len(findings), expected_min)
 ids = [row["id"] for row in findings]
 assert len(set(ids)) == len(ids), "a finding is repeated"
 
@@ -239,16 +258,16 @@ for row in findings:
         assert match and Path(match.group(1)).exists(), (row["id"], command)
 owned = {row["disposition"]["issue"] for row in findings
          if row["disposition"]["kind"] == "issue"}
-for issue in (1555, 1556, 853, 1478, 1547):
-    assert issue in owned, (issue, sorted(owned))
+for key, owner in (issues.get("measured_code") or {}).items():
+    assert owner["issue"] in owned, (key, owner["issue"], sorted(owned))
 
 # CHA.4 — every anomaly carries its disposition.
 non_conformant = [row for row in findings if row["id"].startswith("anomaly:non_conformant:")]
 drafts = [row for row in findings if row["id"].startswith("anomaly:draft_artefact:")]
 reviews = [row for row in findings if row["id"].startswith("anomaly:re_review:")]
-assert len(non_conformant) == 3, len(non_conformant)
-assert len(drafts) == 1, len(drafts)
-assert len(reviews) == 2, len(reviews)
+assert len(non_conformant) == expected_non_conformant, (len(non_conformant), expected_non_conformant)
+assert len(drafts) == expected_drafts, (len(drafts), expected_drafts)
+assert len(reviews) == expected_reviews, (len(reviews), expected_reviews)
 for row in non_conformant:
     assert "superseded" in row["disposition"]["determination"], row["id"]
 for row in drafts:
@@ -265,7 +284,6 @@ for heading in ("Claim", "Evidence", "Verification", "Links", "Gap"):
     assert f"## {heading}" in body, heading
 
 # The issue map is the reconciliation the register's owners came from.
-issues = json.loads(Path("docs/evidence/choice-analysis/issues.json").read_text(encoding="utf-8"))
 assert issues["seed_live_drift"] == 1555
 assert issues["measured_code"]["instrument_followups"]["issue"] == 1556
 

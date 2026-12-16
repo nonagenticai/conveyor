@@ -113,16 +113,34 @@ fn one_verifier_per_sentence() {
     .expect("the plan serialises");
     assert_eq!(plan_value["count"], 6, "six unresolved sentences");
 
+    let beat_map: serde_json::Map<String, Value> = DRAFT_BEATS
+        .iter()
+        .map(|beat| ((*beat).to_owned(), json!(format!("the {beat} beat"))))
+        .collect();
+    let beat_slices: serde_json::Map<String, Value> = DRAFT_BEATS
+        .iter()
+        .map(|beat| ((*beat).to_owned(), json!(format!("slice-{beat}"))))
+        .collect();
     let inputs = json!({
         "vocabulary": {},
-        "article": {},
+        "article": {
+            "slug": "r08",
+            "source": "unused by the host",
+            "og_cards": ["blog-r08"],
+            "dossier_present": true
+        },
         "slug": "r08",
         "body": "the article body",
         "dossier_toml": "unused by the host",
         "writer_run": "run-authoring-1",
-        "sections": {"order": [], "beats": {}},
-        "failing_beat": "transfer",
-        "dossier_slice": "the sliced dossier",
+        "sections": {"order": DRAFT_BEATS, "beats": Value::Object(beat_map)},
+        "beat_slices": beat_slices,
+        "contract": {},
+        "questions": [
+            {"question": "Q1?", "answer": "A1."},
+            {"question": "Q2?", "answer": "A2."},
+            {"question": "Q3?", "answer": "A3."}
+        ],
     });
 
     let mut rows: Vec<conveyor_workflow::engine::RecordedStep> = Vec::new();
@@ -144,9 +162,24 @@ fn one_verifier_per_sentence() {
         match plan {
             Plan::Execute(request) => {
                 let output = match request.node_id.as_str() {
-                    "check" => json!({"evidence": {"first_40_words": "the first forty words"}}),
+                    "check" => json!({
+                        "slug": "r08",
+                        "ok": true,
+                        "findings": [],
+                        "evidence": {"first_40_words": "the first forty words"}
+                    }),
                     "claim_map" => map_value.clone(),
                     "review_plan" => plan_value.clone(),
+                    "editor" => json!({
+                        "output": serde_json::to_string(&json!({
+                            "row": "transfer",
+                            "verdict": "pass",
+                            "quote": "a judged sentence",
+                            "reason": "the row is met"
+                        }))
+                        .expect("editor verdict")
+                    }),
+                    "certify" => json!({"publication_state": "pass", "accepted": true}),
                     "verify" => {
                         let iteration = request
                             .iteration
@@ -168,10 +201,33 @@ fn one_verifier_per_sentence() {
                         serde_json::to_value(review_converge(&input)).expect("converge output")
                     }
                     id if id.starts_with("fix") => json!({"output": "{}"}),
-                    id if id.starts_with("apply") => json!({"sections": {}, "changed_beats": []}),
-                    id if id.starts_with("recheck") => {
-                        json!({"state": {}, "decision": "terminal"})
+                    id if id.starts_with("apply") => {
+                        let beat_map: serde_json::Map<String, Value> = DRAFT_BEATS
+                            .iter()
+                            .map(|beat| ((*beat).to_owned(), json!(format!("the {beat} beat"))))
+                            .collect();
+                        json!({
+                            "sections": {"order": DRAFT_BEATS, "beats": Value::Object(beat_map)},
+                            "changed_beats": []
+                        })
                     }
+                    id if id.starts_with("render") => json!({
+                        "html": "<main id=\"main\"></main>",
+                        "sha256": "sha-r08",
+                        "document_id": format!("doc-{id}"),
+                    }),
+                    id if id.starts_with("check") => json!({
+                        "slug": "r08",
+                        "ok": true,
+                        "findings": [],
+                        "evidence": {"first_40_words": "the first forty words"},
+                    }),
+                    // The first recheck passes, so no second fix runs and `render_final1` ends
+                    // the seeded graph as the last succeeded output.
+                    id if id.starts_with("recheck") => json!({
+                        "state": {"attempts": 1, "last": null, "passed": true},
+                        "decision": "Passed",
+                    }),
                     _ => json!({"output": "PASS"}),
                 };
                 let row = conveyor_workflow::scheduler::apply(

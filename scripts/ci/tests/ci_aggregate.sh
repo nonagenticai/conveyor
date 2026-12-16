@@ -38,5 +38,27 @@ grep -q 'unreadable' <<<"$out" || { echo "FAIL: the unreadable report is not nam
 agg --declared policy --report "$fx/pass.json" >/dev/null \
   || { echo "FAIL: an all-pass set must exit 0"; fail=1; }
 
+# @verify=CISCRIPT.5
+# A findings verdict with an empty or missing findings array is malformed, not a pass.
+printf '{"schema":"conveyor.ci-report/1","check":"policy","verdict":"findings","findings":[]}' \
+  > "$tmp/findings-empty.json"
+out="$(agg --declared policy --report "$tmp/findings-empty.json")" && rc=0 || rc=$?
+[ "$rc" -eq 2 ] || { echo "FAIL: empty findings must exit 2 (got $rc)"; fail=1; }
+grep -q 'non-empty findings' <<<"$out" \
+  || { echo "FAIL: the empty findings report is not named"; fail=1; }
+grep -q 'all .* gate(s) pass' <<<"$out" \
+  && { echo "FAIL: a malformed findings report must not read as pass"; fail=1; } || true
+printf '{"schema":"conveyor.ci-report/1","check":"policy","verdict":"findings"}' \
+  > "$tmp/findings-missing.json"
+out="$(agg --declared policy --report "$tmp/findings-missing.json")" && rc=0 || rc=$?
+[ "$rc" -eq 2 ] || { echo "FAIL: missing findings must exit 2 (got $rc)"; fail=1; }
+printf '{"schema":"conveyor.ci-report/1","check":"policy","verdict":"findings","findings":["oops"]}' \
+  > "$tmp/findings-shape.json"
+out="$(agg --declared policy --report "$tmp/findings-shape.json")" && rc=0 || rc=$?
+[ "$rc" -eq 2 ] || { echo "FAIL: a non-object finding must exit 2 (got $rc)"; fail=1; }
+if [ "$fail" -eq 0 ]; then
+  echo "ok: CISCRIPT.5 a findings verdict with empty, missing or malformed findings is an instrument failure"
+fi
+
 [ "$fail" -eq 0 ] || exit 1
 echo "ci_aggregate: OK"

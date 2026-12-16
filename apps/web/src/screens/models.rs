@@ -235,7 +235,16 @@ pub(crate) fn Diagram(model_id: String, selected: RwSignal<Option<String>>) -> i
             let Some(view_id) = view_id.filter(|id| !id.is_empty()) else {
                 return Err(ApiError::NotFound("no view to draw".to_owned()));
             };
-            render_svg(&Client { token, tenant }, &model_id, &view_id).await
+            render_svg(
+                &Client {
+                    token,
+                    tenant,
+                    ..Client::default()
+                },
+                &model_id,
+                &view_id,
+            )
+            .await
         }
     });
 

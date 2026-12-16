@@ -106,6 +106,15 @@ per-proof native axioms), and returns the axiom list + toolchain/library digests
 `lean4-prover` accepts `sorry` and custom axioms as valid and cannot import Aeneas; producing a
 `refined` certificate requires that fix (separate repo unit).
 
+`proof/scripts/verify-slice.sh <theorem>` writes the verifier record
+`proof/verifier/<theorem>.json` (verdict, axioms, checker identity and sha256 digests of
+`proof/Proof.lean`, `proof/extracted/ProofCore.lean`, `proof/lean/Conveyor/Domain/Board.lean`,
+the generated Lean and the verifier). `scripts/proof/certificate.py --check` accepts only a
+fresh record whose axioms equal the certificate's `axioms` list and whose digests match the
+tree, and requires an exact theorem declaration (not a substring). The standalone check and
+`verify-slice.sh` run the same certificate check, so a hand-edited axiom list or proof cannot
+pass as `refined`.
+
 ## Computed classification
 
 Each contract is `proved`, `traced`, `contradicted` (code violates the criterion; generated
