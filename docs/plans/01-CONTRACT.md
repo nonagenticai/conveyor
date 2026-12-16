@@ -113,7 +113,10 @@ renderer is useless if only a crate that may not exist yet can call it. `render`
   `(sort_key, id)` and must never be documented as stable.
 - POST accepts `Idempotency-Key`, scoped `(tenant_id, action_or_route, key)`, 24 h TTL; replay returns the
   original status and body.
-- Health: `/health`, `/health/live`, `/health/ready`. `/health/ready` checks Postgres.
+- Health: `/health`, `/health/live`, `/health/ready`. `/health/ready` checks Postgres, the
+  approved action-registry surface and the worker heartbeat; a 200 reports the `database`,
+  `action_registry` and `worker` components `ok`, while a failure (including an absent or stale
+  worker heartbeat) answers 503 with a ProblemDetail naming the dependency or worker.
   Tenant schedulability is a separate read, `GET /api/platform/tenants/{id}/readiness` — whether
   one tenant owns its default schedules, published process catalogue and active prompts. A
   tenant's content gap is reported there and never changes `/health/ready`'s status (#2692).
@@ -903,7 +906,9 @@ every card read expose it. `cards.duplicate` does not copy it — an assignment 
 **A run inherits the card's binding.** `runs.create` uses the request's `job_binding_id` when it is
 present; when it is absent and the card names one, the card's binding is used. A request naming a
 different binding than the card's is refused `422 card_binding_mismatch` before the INSERT. A card
-with no binding keeps the plain-run path, and `projects.execute` (card-less) is untouched. The
+with no binding keeps the plain-run path; `projects.execute` dispatches the tenant's published
+start process (`project_start_request_analysis.READY`) on the project's start card, not a
+card-less run (#2609). The
 retired-binding and stale-pin checks stay in `insert_run_tx`, the one writer — inheritance adds no
 second check path.
 

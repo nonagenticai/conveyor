@@ -42,11 +42,11 @@ resolves in `docs/design/data/actions.json`; a proposed action is marked `(propo
 | Page spec | conveyor document (`documents.*`; `crates/store/src/document.rs`), no new table claimed | one version per approved change; sections, copy, media refs, locale and tenant/domain binding; never mutates a published version | reuse `documents.create`, `documents.update`, `documents.publish`, `documents.revision_*`; `web_page_spec.drafted` (proposed) |
 | Authoring from a brief | no store; composes existing actions | every generated element cites the brief or a supplied source | reuse `produce.brief`, `produce.asset`, `analyse.site`, `analyse.content`, `webdesign.redesign`, `media.render_html`, `media.generate_image` |
 | Review gate | reuse the approval primitive (`approvals.*`); optionally T19 meetings | one review record per version; the author cannot approve its own version | reuse `approvals.request`, `approvals.decide`; `web_page_spec.reviewed` (proposed) |
-| Publication seam | no table; one action to the harness | a reviewed version publishes; an unreviewed or self-approved version is refused; no harness change | `site.publish` (proposed); `web_page_spec.published` (proposed) |
+| Publication seam | no table; one action to the harness | a reviewed version publishes; an unreviewed or self-approved version is refused; no harness change | `site.publish_page` (proposed); `web_page_spec.published` (proposed) |
 | Tenant/domain mapping | tenant configuration; no new decision store | a domain maps to exactly one product application | reused configuration reads; `site.inventory_list` (proposed) reads the mapping |
 | Site inventory | a read over the configuration and the tenant's sites; no new table claimed | names every product application and its domain; reports an unmapped application | `site.inventory_list` (proposed) |
 
-Proposed actions (`site.publish`, `site.inventory_list`) are declared and registered only when a
+Proposed actions (`site.publish_page`, `site.inventory_list`) are declared and registered only when a
 delivery unit builds them; none is present in `docs/design/data/actions.json` at this baseline. The
 refusal set (proposed, 409): `page_spec_not_reviewed`, `page_spec_self_approved`,
 `domain_not_mapped`, `harness_unavailable`.
@@ -115,7 +115,7 @@ re-approved; then a new version supersedes the old and the published history is 
 versioning test (to create).
 
 **Scenario W1.7 — a reviewed page spec publishes.** Given a reviewed spec for a mapped domain; when
-`site.publish` (proposed) runs; then the harness receives the versioned content and serves it for that
+`site.publish_page` (proposed) runs; then the harness receives the versioned content and serves it for that
 domain. Verify: the live publish test (to create; waits on the external harness).
 
 **Scenario W1.8 — republishing needs no harness change.** Given an already-served page; when a new
@@ -168,6 +168,6 @@ policy over code.
 **Solution concept (diagram; viewpoint: delivery lead; question "how does a brief become served
 content without the conveyor owning the site?").** The brief composes the existing produce/analyse/
 media actions into a page spec stored as a versioned document; the approval primitive gates each
-version; an approved version publishes through the single `site.publish` seam into the shared harness,
+version; an approved version publishes through the single `site.publish_page` seam into the shared harness,
 which serves it; a configuration-derived inventory maps tenants and domains. Links: derivation →
 R1–R8; realisation → D1–D7.

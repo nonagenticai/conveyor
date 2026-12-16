@@ -66,6 +66,21 @@ const ACTION: &str = "media.generate_video";
 /// The service key: `CONVEYOR_EXTERNAL_VIDEO_GEN_URL`.
 pub const SERVICE: &str = "video_gen";
 
+/// Resolve the `media.generate_video` destination: the tenant's registered destination wins over
+/// the deployment environment, and no destination is the typed `unconfigured(video_gen)` refusal.
+///
+/// `video_gen` is a tenant-registrable service with no platform host: there is never a guessed
+/// default and never a silent skip. The refusal is what a phase bound to an unregistered provider
+/// reports when it is run.
+pub fn resolve_destination(
+    registered: Option<String>,
+    environment: Option<String>,
+) -> Result<String, ActionError> {
+    registered
+        .or(environment)
+        .ok_or_else(|| ActionError::unconfigured(SERVICE))
+}
+
 /// The tenant's optional bearer for the provider; sealed per tenant, never logged.
 pub const TOKEN_SECRET: &str = "video_gen.token";
 
@@ -221,9 +236,7 @@ pub(crate) async fn generate_video(
             tracing::error!(%error, "media.generate_video: read the tenant video_gen destination");
             ActionError::internal()
         })?;
-    let base = registered
-        .or_else(|| service_url(SERVICE))
-        .ok_or_else(|| ActionError::unconfigured(SERVICE))?;
+    let base = resolve_destination(registered, service_url(SERVICE))?;
 
     // The dialect and model are the registration's (conveyor#2106). Reading them before the
     // bearer means an unknown dialect is a 422 even when the destination is also unconfigured.

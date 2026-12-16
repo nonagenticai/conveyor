@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 # Acceptance (#2101): @verify=RIVER.5, @verify=RIVER.6
+# @verify=ci-flow.queue-audit.3 an unverified implicated PR still receives the refusal comment
 """Offline unit tests for the queue_heal guardrails and class table.
 
 No network, no GitHub token: every guardrail is a pure function over a PR snapshot or a step
@@ -8,11 +9,13 @@ name. Run: python3 scripts/ci/tests/queue-heal.py
 
 import sys
 import contextlib
+import subprocess
 import importlib.util
 import io
 import os
 import unittest
 from pathlib import Path
+from types import SimpleNamespace
 from unittest import mock
 
 HERE = Path(__file__).resolve().parent
@@ -230,6 +233,154 @@ class MarkerFailureTest(unittest.TestCase):
         self.assertNotIn("::warning", out)
         self.assertIn("queue_heal: pushed " + "a" * 40, out)
         self.assertEqual(err, "")
+
+
+class HealBatchTest(unittest.TestCase):
+    """@verify=ci-flow.queue-batch.4 — a batch is healed only for exactly one verified PR."""
+
+    def entries(self):
+        GE = heal.queue_alarm.GroupEntry
+        return (GE(998, "1" * 40, "a" * 40), GE(999, "2" * 40, "1" * 40))
+
+    def test_one_implicated_pr_is_chosen_when_its_head_matches(self):
+        changed = {998: {"served-spec.lock.json": "b1"}, 999: {"docs/x.md": "b2"}}
+        blobs = {998: {"served-spec.lock.json": "b1"}, 999: {"docs/x.md": "b2"}}
+        pr, refusal = heal.choose_heal_pr(
+            self.entries(), changed, blobs,
+            "served-spec lock (a stale lock must not merge)", "")
+        self.assertEqual(pr, 998)
+        self.assertEqual(refusal, "")
+
+    def test_two_implicated_prs_refuse_to_push(self):
+        changed = {998: {"served-spec.lock.json": "b1"}, 999: {"served-spec.lock.json": "b2"}}
+        blobs = dict(changed)
+        pr, refusal = heal.choose_heal_pr(
+            self.entries(), changed, blobs,
+            "served-spec lock (a stale lock must not merge)", "")
+        self.assertIsNone(pr)
+        self.assertIn("batch of 2 PRs", refusal)
+        self.assertIn("#998", refusal)
+        self.assertIn("#999", refusal)
+        # Mutation control: flip the second PR off the lock file — now the first is uniquely
+        # implicated, so the same helper must choose it instead of refusing.
+        changed2 = {998: {"served-spec.lock.json": "b1"}, 999: {"docs/x.md": "b2"}}
+        pr2, refusal2 = heal.choose_heal_pr(
+            self.entries(), changed2, changed2,
+            "served-spec lock (a stale lock must not merge)", "")
+        self.assertEqual(pr2, 998)
+        self.assertEqual(refusal2, "")
+
+    def test_an_implicated_pr_moved_off_the_queued_commit_is_refused(self):
+        changed = {998: {"served-spec.lock.json": "b1-new"}, 999: {"docs/x.md": "b2"}}
+        blobs = {998: {"served-spec.lock.json": "b1-old"}, 999: {"docs/x.md": "b2"}}
+        pr, refusal = heal.choose_heal_pr(
+            self.entries(), changed, blobs,
+            "served-spec lock (a stale lock must not merge)", "")
+        # The refusal is about #998, so it must be posted on #998 — never on the ref PR #999.
+        self.assertEqual(pr, 998)
+        self.assertIn("#998", refusal)
+        self.assertIn("does not match the queued commit", refusal)
+
+    def test_fmt_batch_uses_the_log_paths_to_pick_the_owner(self):
+        changed = {998: {"crates/foo/src.rs": "b1"}, 999: {"crates/bar/src.rs": "b2"}}
+        blobs = {998: {"crates/foo/src.rs": "b1"}, 999: {"crates/bar/src.rs": "b2"}}
+        log = "Diff in /home/runner/work/conveyor/conveyor/crates/foo/src.rs at line 3:\n"
+        pr, refusal = heal.choose_heal_pr(self.entries(), changed, blobs, "cargo fmt", log)
+        self.assertEqual(pr, 998)
+        self.assertEqual(refusal, "")
+
+
+class RefusalAndFallbackTest(unittest.TestCase):
+    """Regression tests for the validator findings: no wrong label, no unverified heal."""
+
+    def test_batch_refusal_comments_without_labelling(self):
+        calls = []
+
+        def fake_sh(cmd, **kw):
+            calls.append(cmd)
+            return subprocess.CompletedProcess(cmd, 0, "", "")
+
+        args = SimpleNamespace(repo="test/repo", pr=999, dry_run=False)
+        with mock.patch.object(heal, "sh", side_effect=fake_sh):
+            heal.refuse(args, {"labels": []}, "batch ambiguous",
+                        "served-spec lock (a stale lock must not merge)", add_label=False)
+        flat = [" ".join(c) for c in calls]
+        self.assertFalse(any("--add-label" in f or "label create" in f for f in flat), flat)
+        self.assertTrue(any(f.startswith("gh pr comment 999") for f in flat), flat)
+
+    def test_commit_less_entry_is_not_healed_unverified(self):
+        GE = heal.queue_alarm.GroupEntry
+        pr, refusal = heal.choose_heal_pr(
+            (GE(998, "", ""),), {998: {"served-spec.lock.json": "b1"}}, {998: None},
+            "served-spec lock (a stale lock must not merge)", "")
+        self.assertEqual(pr, 998)
+        self.assertIn("could not be verified", refusal)
+
+    def test_unreadable_group_falls_back_to_a_refusal_not_a_heal(self):
+        base = "a" * 40
+        run = {"event": "merge_group", "conclusion": "failure",
+               "head_branch": f"gh-readonly-queue/main/pr-999-{base}",
+               "head_sha": "c" * 40}
+
+        def fake_gh_json(args):
+            if args[:2] == ["api", f"repos/{r}/actions/runs/123"]:
+                return run
+            return {}
+
+        def fake_sh(cmd, **kw):
+            if cmd[:2] == ["gh", "run"]:
+                return subprocess.CompletedProcess(cmd, 0, "cargo fmt failed\n", "")
+            return subprocess.CompletedProcess(cmd, 0, "", "")
+
+        r = "test/repo"
+        failed = subprocess.CompletedProcess(["gh"], 1, "", "boom")
+        with mock.patch.object(heal, "gh_json", side_effect=fake_gh_json), \
+                mock.patch.object(heal, "sh", side_effect=fake_sh), \
+                mock.patch.object(heal.queue_alarm, "sh", return_value=failed):
+            got = heal.derive_from_run(r, "123")
+        self.assertIsNotNone(got)
+        pr, _sha, _step, _cls, refusal = got
+        self.assertEqual(pr, 999)
+        self.assertIn("could not be resolved", refusal)
+
+
+class MainRefusalWiringTest(unittest.TestCase):
+    """The main() path must not label on a derived batch refusal, even when head_guard fails."""
+
+    def _run_main(self, state):
+        calls = []
+
+        def fake_sh(cmd, **kw):
+            calls.append(cmd)
+            return subprocess.CompletedProcess(cmd, 0, "", "")
+
+        with mock.patch.object(heal, "derive_from_run",
+                               return_value=(999, "", "served-spec lock (a stale lock must not merge)",
+                                             "red", "batch ambiguous")), \
+                mock.patch.object(heal, "pr_state", return_value=state), \
+                mock.patch.object(heal, "sh", side_effect=fake_sh):
+            rc = heal.main(["--run", "123", "--apply", "--repo", "test/repo"])
+        return rc, calls
+
+    def test_derived_refusal_posts_comment_without_labelling(self):
+        state = {"state": "OPEN", "headRefOid": "a" * 40, "headRefName": "issue/999-x",
+                 "labels": [], "comments": [], "isCrossRepository": False, "body": ""}
+        rc, calls = self._run_main(state)
+        flat = [" ".join(c) for c in calls]
+        self.assertEqual(rc, 0)
+        self.assertTrue(any(f.startswith("gh pr comment 999") for f in flat), flat)
+        self.assertFalse(any("--add-label" in f or f.startswith("gh label create") for f in flat),
+                         flat)
+
+    def test_derived_refusal_beats_a_labelling_head_guard_refusal(self):
+        state = {"state": "CLOSED", "headRefOid": "a" * 40, "headRefName": "issue/999-x",
+                 "labels": [], "comments": [], "isCrossRepository": False, "body": ""}
+        rc, calls = self._run_main(state)
+        flat = [" ".join(c) for c in calls]
+        self.assertEqual(rc, 0)
+        self.assertTrue(any(f.startswith("gh pr comment 999") for f in flat), flat)
+        self.assertFalse(any("--add-label" in f or f.startswith("gh label create") for f in flat),
+                         flat)
 
 
 if __name__ == "__main__":

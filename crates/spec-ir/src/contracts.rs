@@ -11,8 +11,10 @@
 //!   `Conveyor.Contract`.
 //!
 //! Missing step bindings are gaps (`no binding for <kind> step "<text>"`); a bound scenario
-//! whose emissions are malformed (no Given, not exactly one When with a non-empty action, no
-//! Then, malformed clause emission) is a hard error. Every binding validation refusal names the
+//! whose emissions are malformed (no Given, no When with a non-empty action, no Then, malformed
+//! clause emission) is a hard error. A scenario may have several When steps (`And` after `When`
+//! inherits `When`); `action` is the first and `actions` the ordered list. Every binding
+//! validation refusal names the
 //! file and, where possible, the TOML line.
 
 use std::collections::{BTreeMap, BTreeSet};
@@ -64,8 +66,14 @@ pub struct Contract {
     pub source: String,
     /// The command from the document's `## Verification` table.
     pub verification: String,
-    /// The resolved action id from the single When emission.
+    /// The primary action id: the first resolved When emission in authored order.
     pub action: String,
+    /// Every resolved When action id, in authored order; `actions[0] == action`.
+    ///
+    /// A scenario may carry more than one When step (a `When` followed by `And` inherits
+    /// `When`): for example `svc-06.1` creates then approves an artefact. `action` remains the
+    /// primary action for backward compatibility; `actions` records the whole ordered list.
+    pub actions: Vec<String>,
     /// Given clauses, in authored order.
     pub given: Vec<Clause>,
     /// Then clauses, in authored order.
@@ -1186,6 +1194,7 @@ fn convert_emit(
 
 // ── Contract compilation ─────────────────────────────────────────────────────────────────────
 
+#[allow(clippy::large_enum_variant)] // a compiled Contract is the common outcome; rounding stays flat
 enum ScenarioOutcome {
     Contract(Contract),
     Gap(String),
@@ -1296,13 +1305,10 @@ fn compile_scenario(
             "contract has no Given step".to_string(),
         ));
     }
-    if when_steps.len() != 1 {
+    if when_steps.is_empty() {
         return Err(contract_error(
             &scenario.verify,
-            format!(
-                "contract needs exactly one When step, found {}",
-                when_steps.len()
-            ),
+            "contract has no When step".to_string(),
         ));
     }
     if then_steps.is_empty() {
@@ -1311,46 +1317,50 @@ fn compile_scenario(
             "contract has no Then step".to_string(),
         ));
     }
-    let when_step = &when_steps[0].1;
-    let when_object = when_step.emit.as_object().ok_or_else(|| {
-        contract_error(&scenario.verify, "when emission is not a table".to_string())
-    })?;
-    let when_kind = when_object
-        .get("kind")
-        .and_then(|value| value.as_str())
-        .ok_or_else(|| {
-            contract_error(
-                &scenario.verify,
-                format!(
-                    "when emission has no string `kind` ({})",
-                    binding_ref(when_step)
-                ),
-            )
+    let mut actions = Vec::with_capacity(when_steps.len());
+    for (_, when_step) in &when_steps {
+        let when_object = when_step.emit.as_object().ok_or_else(|| {
+            contract_error(&scenario.verify, "when emission is not a table".to_string())
         })?;
-    if when_kind != "when" {
-        return Err(contract_error(
-            &scenario.verify,
-            format!(
-                "when emission kind is `{when_kind}`, expected `when` ({})",
-                binding_ref(when_step)
-            ),
-        ));
-    }
-    let action = when_object
-        .get("action")
-        .and_then(|value| value.as_str())
-        .map(str::trim)
-        .filter(|action| !action.is_empty())
-        .ok_or_else(|| {
-            contract_error(
+        let when_kind = when_object
+            .get("kind")
+            .and_then(|value| value.as_str())
+            .ok_or_else(|| {
+                contract_error(
+                    &scenario.verify,
+                    format!(
+                        "when emission has no string `kind` ({})",
+                        binding_ref(when_step)
+                    ),
+                )
+            })?;
+        if when_kind != "when" {
+            return Err(contract_error(
                 &scenario.verify,
                 format!(
-                    "when emission has no non-empty string `action` ({})",
+                    "when emission kind is `{when_kind}`, expected `when` ({})",
                     binding_ref(when_step)
                 ),
-            )
-        })?
-        .to_string();
+            ));
+        }
+        let action = when_object
+            .get("action")
+            .and_then(|value| value.as_str())
+            .map(str::trim)
+            .filter(|action| !action.is_empty())
+            .ok_or_else(|| {
+                contract_error(
+                    &scenario.verify,
+                    format!(
+                        "when emission has no non-empty string `action` ({})",
+                        binding_ref(when_step)
+                    ),
+                )
+            })?
+            .to_string();
+        actions.push(action);
+    }
+    let action = actions[0].clone();
 
     let mut given = Vec::with_capacity(given_steps.len());
     for (_, step) in &given_steps {
@@ -1368,6 +1378,7 @@ fn compile_scenario(
         source: scenario.source.clone(),
         verification: scenario.verification.clone(),
         action,
+        actions,
         given,
         then,
     }))

@@ -11,7 +11,7 @@ mod family_support;
 
 use conveyor_produce::define;
 use conveyor_workflow::definition::{Definition, Node};
-use family_support::{assert_publishable, compile, inputs_for, load_blueprint};
+use family_support::{assert_publishable, compile, inputs_for, load_blueprint, phase_params};
 use serde_json::json;
 
 /// conveyor#2118 VID.P1.1: the reel's variants reach the phases that carry them.
@@ -39,17 +39,34 @@ fn action_reel_variants_reach_the_declared_phase_params() {
     assert_eq!(brief.action.as_deref(), Some("produce.brief"));
     assert_eq!(
         brief.input_template,
-        Some(json!("{{ run.inputs.phases.brief }}")),
-        "the brief phase reads the caller's whole phase input"
+        Some(phase_params(&blueprint, "brief")),
+        "the brief phase carries its authored params as the node template"
+    );
+    let brief_template = brief.input_template.as_ref().expect("the brief template");
+    assert_eq!(
+        brief_template["goal"],
+        json!("{{ run.inputs.phases.brief.goal }}"),
+        "the brief template reads the caller's goal"
+    );
+    assert_eq!(
+        brief_template["tone"],
+        json!("{{ run.inputs.phases.brief.tone }}"),
+        "the brief template reads the caller's tone"
     );
 
     let render = node(&definition, "render");
     assert_eq!(render.action.as_deref(), Some("media.compile_video"));
-    assert_eq!(
-        render.input_template,
-        Some(json!("{{ run.inputs.phases.render }}")),
-        "the render phase reads the caller's whole phase input"
-    );
+    let render_params = render
+        .input_template
+        .as_ref()
+        .expect("the render phase carries its committed params");
+    for key in ["shots", "cadence", "width", "height", "name"] {
+        assert_eq!(
+            render_params[key],
+            json!(format!("{{{{ run.inputs.phases.render.{key} }}}}")),
+            "the render phase reads the caller's {key}"
+        );
+    }
 
     // The engine resolves each template to the caller's input for the phase it names, so the
     // variants reach the phase params exactly when they sit at those paths.

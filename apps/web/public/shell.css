@@ -2,49 +2,50 @@
    Served at /shell.css. Tokens and shell chrome only; screen styles are not here.
    IBM Plex is loaded separately by /assets/plex-sans.css and /assets/plex-mono.css. */
 
-/* ── tokens (studio.css:1-45) ─────────────────────────────────────────── */
+/* ── tokens (studio.css:1-56) ─────────────────────────────────────────── */
 :root {
-  --bg: #f5f6f5;
-  --panel: #fff;
-  --sunk: #f0f3f1;
-  --ink: #172c2b;
-  --muted: #687976;
-  --faint: #8b9793;
-  --line: #dfe6e2;
-  --accent: #176b59;
-  --accent-soft: #e7f2eb;
-  --orange: #d16c3f;
-  --orange-soft: #fff0e5;
-  --amber: #95641d;
-  --amber-soft: #fff6e6;
-  --purple: #7662ab;
-  --purple-soft: #f0ecf8;
-  --red: #b74443;
-  --nav: #132c29;
-  --nav-muted: #93aaa1;
-  --shadow: 0 5px 22px #173b2d06;
+  --bg: #FBF9F3;
+  --panel: #FBF9F3;
+  --sunk: #EFEBDF;
+  --ink: #1C1E19;
+  --muted: #5A5D52;
+  --faint: #5A5D52;
+  --line: #D9D4C5;
+  --accent: #B5432B;
+  --accent-soft: #F4E5DB;
+  --orange: #4F5C3A;
+  --orange-soft: #E4E9D5;
+  --amber: #8E3320;
+  --amber-soft: #F4E5DB;
+  --purple: #4F5C3A;
+  --purple-soft: #E4E9D5;
+  --red: #8E3320;
+  --nav: #1C1E19;
+  --nav-muted: #B9B5A6;
+  --shadow: 0 5px 22px #1C1E1906;
   --ds-sans: "IBM Plex Sans", system-ui, sans-serif;
   --ds-mono: "IBM Plex Mono", monospace;
   color-scheme: light;
 }
 :root[data-theme="dark"] {
-  --bg: #101b1a;
-  --panel: #172624;
-  --sunk: #1e302d;
-  --ink: #e4eee7;
-  --muted: #a1b5ac;
-  --faint: #80988e;
-  --line: #30453d;
-  --accent: #8ac5aa;
-  --accent-soft: #254638;
-  --orange: #f0a578;
-  --orange-soft: #483124;
-  --amber: #e5bc74;
-  --amber-soft: #433820;
-  --purple: #bbabe0;
-  --purple-soft: #342e47;
-  --red: #f49792;
-  --nav: #0c211c;
+  --bg: #14170F;
+  --panel: #1F2318;
+  --sunk: #14170F;
+  --ink: #F3EFE4;
+  --muted: #B9B5A6;
+  --faint: #B9B5A6;
+  --line: #343A2B;
+  --accent: #E9C9BC;
+  --accent-soft: #2B2E27;
+  --orange: #B8C88B;
+  --orange-soft: #343A2B;
+  --amber: #E9C9BC;
+  --amber-soft: #2B2E27;
+  --purple: #B8C88B;
+  --purple-soft: #343A2B;
+  --red: #E9C9BC;
+  --nav: #1F2318;
+  --nav-muted: #B9B5A6;
   --shadow: none;
   color-scheme: dark;
 }
@@ -87,7 +88,7 @@ a:focus-visible,
 input:focus-visible,
 textarea:focus-visible,
 select:focus-visible {
-  outline: 2px solid var(--orange);
+  outline: 2px solid var(--accent);
   outline-offset: 3px;
 }
 svg.icon {
@@ -111,7 +112,7 @@ svg.icon {
 }
 .sidebar {
   background: var(--nav);
-  color: #ecf3ee;
+  color: #F3EFE4;
   display: flex;
   flex-direction: column;
   padding: 27px 15px 16px;
@@ -135,12 +136,12 @@ svg.icon {
 .brand-mark {
   width: 29px;
   height: 28px;
-  background: #e3976b;
+  background: #D9552F;
   display: grid;
   place-items: center;
   border-radius: 6px;
   transform: rotate(-5deg);
-  color: #142e27;
+  color: #14170F;
 }
 .brand-mark svg {
   transform: rotate(5deg);
@@ -152,7 +153,7 @@ svg.icon {
   margin-top: 1px;
 }
 .tenant-switch {
-  border: 1px solid #ffffff23;
+  border: 1px solid #F3EFE423;
   border-radius: 7px;
   padding: 10px;
   margin-bottom: 25px;
@@ -162,8 +163,8 @@ svg.icon {
   font-size: 12px;
 }
 .tenant-switch .tenant-mark {
-  background: #3e5749;
-  color: #d8e3da;
+  background: #2B2E27;
+  color: #F3EFE4;
 }
 .nav-group {
   margin: 0 0 19px;
@@ -181,7 +182,7 @@ svg.icon {
   gap: 10px;
   align-items: center;
   text-align: left;
-  color: #bbcdc3;
+  color: #B9B5A6;
   padding: 8px 11px;
   border-radius: 5px;
   font-size: 12.5px;
@@ -195,8 +196,8 @@ svg.icon {
 }
 .nav-link.active,
 .nav-link[aria-current="page"] {
-  background: #2e4b3e;
-  color: #fff;
+  background: #343A2B;
+  color: #FBF9F3;
 }
 .nav-link.active:before,
 .nav-link[aria-current="page"]:before {
@@ -205,33 +206,33 @@ svg.icon {
   left: -15px;
   height: 16px;
   width: 3px;
-  background: #e7aa7a;
+  background: #D9552F;
   border-radius: 0 2px 2px 0;
 }
 .nav-link:hover {
-  background: #ffffff0c;
+  background: #F3EFE40C;
 }
 .nav-count {
   margin-left: auto;
   font: 10px var(--mono);
-  background: #ffffff12;
+  background: #F3EFE412;
   padding: 1px 6px;
   border-radius: 3px;
 }
 .nav-count.attention {
-  background: #b47a3c32;
-  color: #edc587;
+  background: #D9552F32;
+  color: #E9C9BC;
 }
 .sidebar-bottom {
   margin-top: auto;
   padding: 20px 10px 0;
-  border-top: 1px solid #ffffff17;
+  border-top: 1px solid #F3EFE417;
   font-size: 11px;
   color: var(--nav-muted);
 }
 .sidebar-bottom b {
   display: block;
-  color: #d9e8df;
+  color: #F3EFE4;
   font-size: 12px;
   font-weight: 500;
   margin-bottom: 4px;
@@ -328,8 +329,8 @@ kbd {
   width: 29px;
   height: 29px;
   border-radius: 50%;
-  background: #dfe8d9;
-  color: #47623f;
+  background: #E4E9D5;
+  color: #4F5C3A;
   font: 10px var(--mono);
 }
 main.content {
@@ -378,9 +379,33 @@ main.content {
   z-index: 90;
   background: var(--panel);
   padding: 12px;
+  min-height: 44px;
 }
 .skip-link:focus {
   top: 10px;
+}
+
+/* ── §8 primary controls meet the 44 px target (GEMBA-WALK-SPEC §8) ─────
+   Primary shell, palette and sheet controls only. Generic `.btn` / `.btn.small`
+   stay at their dense sizes: inflating them to 44 px made the board card's
+   action buttons cover the tile's centre, so clicking a card opened the editor
+   instead of navigating to the card. */
+.btn.primary,
+[data-ds="studio"] .btn.primary,
+.search-button,
+.icon-button,
+.toggle,
+.breadcrumb button,
+.nav-link,
+.palette-item,
+.sheet-body input,
+.sheet-body select,
+.sheet-body textarea,
+.sheet-body button {
+  min-height: 44px;
+}
+.icon-button {
+  min-width: 44px;
 }
 
 /* ── 1250px shell rules (studio.css:2131-2189) ─────────────────────────── */
@@ -433,7 +458,7 @@ main.content {
   .nav-scrim {
     position: fixed;
     inset: 0;
-    background: #071e1966;
+    background: #14170F66;
     z-index: 40;
   }
   .shell {

@@ -2002,7 +2002,7 @@ def check():
 # call and no write — and proves all three facts in the Decision section, while the evidence
 # record still carries the original claim wording unrewritten.
 
-T16_DECISION = ROOT / "docs" / "decisions" / "deferred" / "0030-package-b-governance-contracts.md"
+T16_DECISION = ROOT / "docs" / "decisions" / "0030-package-b-governance-contracts.md"
 T16_CLAIM_RECORD = ROOT / "docs" / "evidence" / "rework" / "tranche-4" / "T16-pack-readiness.md"
 
 T16_CLAUSES = [

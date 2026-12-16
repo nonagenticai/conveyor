@@ -1,0 +1,21 @@
+{
+  "schema": "merqi.coverage-register/1",
+  "rows": [
+    {
+      "id": "type|action_reel",
+      "kind": "type",
+      "source_ref": "docs/plans/merqi/M5T/legacy-source.json#project_types/action_reel",
+      "m1_refs": ["PR-P01"],
+      "owner": {"kind": "issue", "issue": 2118},
+      "note": "video family"
+    },
+    {
+      "id": "stage|action_reel|source_ingest",
+      "kind": "stage",
+      "source_ref": "docs/plans/merqi/M5T/legacy-source.json#project_types/action_reel/stages/source_ingest",
+      "m1_refs": ["PR-P18"],
+      "owner": {"kind": "issue", "issue": 2478},
+      "note": "capture/ingest/assets"
+    }
+  ]
+}

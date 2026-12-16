@@ -13,6 +13,7 @@ use std::collections::BTreeMap;
 use std::sync::Arc;
 
 use conveyor_auth::{Role, Session};
+use conveyor_domain::organisation::SideEffect;
 
 use crate::invoke::{ActionError, HandlerCtx};
 use serde::{Deserialize, Serialize};
@@ -81,6 +82,22 @@ impl ActionKind {
 }
 
 pub use conveyor_domain::{Effect, Scope, ceiling_permits};
+
+/// Whether a tool effect sits within a release grant's stored `max_side_effect` ceiling.
+///
+/// The ceiling is a [`SideEffect`] — the coarse stored vocabulary, `read < write < spend <
+/// destructive` — while the tool effect is an [`Effect`], which also carries `publish` and
+/// `send` between `write` and `spend`. Map the ceiling onto the `Effect` scale and compare like
+/// with like, never raw ranks.
+pub fn admitted_by(effect: Effect, ceiling: SideEffect) -> bool {
+    let ceiling = match ceiling {
+        SideEffect::Read => Effect::Read,
+        SideEffect::Write => Effect::Write,
+        SideEffect::Spend => Effect::Spend,
+        SideEffect::Destructive => Effect::Destructive,
+    };
+    effect.rank() <= ceiling.rank()
+}
 
 /// How a channel asks the human before executing.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

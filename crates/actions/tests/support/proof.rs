@@ -382,7 +382,7 @@ pub async fn drive_unit_to_live(pg: &Pg, seeded: &Seeded, unit: &Unit) {
         seeded,
         unit,
         "merge",
-        json!({"merge_sha": format!("{:040x}", Uuid::now_v7().as_u128())}),
+        json!({"merge_sha": unit.head_sha.as_str()}),
     )
     .await;
     record_step(
@@ -416,6 +416,7 @@ pub async fn drive_unit_to_live(pg: &Pg, seeded: &Seeded, unit: &Unit) {
         json!({
             "health_status": 200,
             "serving_digest": unit.digest.as_str(),
+            "check_url": "https://conveyor.invalid/health",
             "acceptance_command": "curl -fsS \"$CONVEYOR_BASE_URL/health\"",
             "acceptance_exit": 0,
         }),

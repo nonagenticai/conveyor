@@ -1,0 +1,51 @@
+{
+  "decision": "approve",
+  "dry_run": false,
+  "failed": [],
+  "generated_at": "2026-12-15T18:28:56+00:00",
+  "items": [
+    {
+      "approval_id": "01a27af6-e8a4-7b94-9da4-0bdeb1765fd3",
+      "approver": "conveyor-approver",
+      "decided_at": "2026-12-15T18:29:43+00:00",
+      "decision": "approve",
+      "document_id": "01a27af6-cab5-745c-bb7d-a94bac975291",
+      "http_status": 200,
+      "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+      "source_id": "01a27955-12d1-739e-a0cb-12ec4b80819b",
+      "state": "approved",
+      "status": "approved",
+      "target": "document/01a27af6-cab5-745c-bb7d-a94bac975291"
+    },
+    {
+      "approval_id": "01a27af6-e8a6-7aa4-a42e-01ce768fcc8b",
+      "approver": "conveyor-approver",
+      "decided_at": "2026-12-15T18:29:45+00:00",
+      "decision": "approve",
+      "document_id": "01a27af6-caef-705f-b649-3880a9773e9c",
+      "http_status": 200,
+      "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+      "source_id": "01a27957-5356-7671-a755-269a53f65193",
+      "state": "approved",
+      "status": "approved",
+      "target": "document/01a27af6-caef-705f-b649-3880a9773e9c"
+    },
+    {
+      "approval_id": "01a27af6-e83e-7bf4-8518-cb5f05c95fe7",
+      "approver": "conveyor-approver",
+      "decided_at": "2026-12-15T18:29:47+00:00",
+      "decision": "approve",
+      "document_id": "01a27af6-cb61-72ca-8652-f055097f9fdd",
+      "http_status": 200,
+      "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+      "source_id": "01a27957-5a37-766a-9872-ba947130ed92",
+      "state": "approved",
+      "status": "approved",
+      "target": "document/01a27af6-cb61-72ca-8652-f055097f9fdd"
+    }
+  ],
+  "population": 3,
+  "schema": "decisions/v1",
+  "skipped": [],
+  "tenant": "nonagentic"
+}

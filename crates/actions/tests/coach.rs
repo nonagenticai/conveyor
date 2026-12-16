@@ -2647,6 +2647,160 @@ async fn a_nested_coach_run_is_refused() {
     );
 }
 
+/// @verify=UF7.1 — `err.card` on a project that may not start
+///
+/// Scenario: err.card on a paused project records the coach skip instead of failing
+///
+/// Given a failed card-scoped run on a project that is paused or dependency-blocked
+/// When `err.card` runs for the failed run
+/// Then the card is in the waiting lane with its comment and the coach start is skipped with
+/// the named refusal
+/// And `err.card` returns its outcome rather than a permanent 4xx failure
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn err_card_on_paused_project_does_not_dead_letter() {
+    let (pg, running, seeded) = fixture().await;
+    publish_processes(&running).await;
+
+    // Paused project: fail a real card-scoped run while the project is active, then pause the
+    // project so the coach's root start would meet `409 project_not_active`.
+    let (board, active, waiting) = board_lanes(&pg, &seeded).await;
+    let card = create_card(&running, &board, &active, "feature", "paused error").await;
+    let failed = fail_run(&pg, &seeded, &running, &card, FAILING_KEY).await;
+    let paused_project: Uuid =
+        sqlx::query_scalar("SELECT project_id FROM board WHERE tenant_id = $1 AND id = $2")
+            .bind(seeded.tenant_id)
+            .bind(Uuid::parse_str(&board).expect("board"))
+            .fetch_one(&pg.super_pool)
+            .await
+            .expect("the board's project");
+    let (status, paused) = running
+        .invoke(
+            "projects.pause",
+            TOKEN,
+            json!({"id": paused_project}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{paused}");
+
+    let outcome = conveyor_actions::board::pull::err_card(
+        &pg.runtime,
+        APP_KEY,
+        seeded.tenant,
+        Uuid::parse_str(&failed).expect("run id"),
+    )
+    .await
+    .expect("err.card returns an outcome on a paused project, never a permanent 4xx");
+    assert_eq!(outcome.card_id, Some(Uuid::parse_str(&card).expect("card")));
+    assert!(outcome.moved, "the card moves to waiting: {outcome:?}");
+    assert!(
+        outcome.commented,
+        "the failure is still commented: {outcome:?}"
+    );
+    assert!(outcome.coach_skipped, "the coach is skipped: {outcome:?}");
+    assert_eq!(outcome.coach_run_id, None, "no coach run was started");
+    assert_eq!(
+        outcome.coach_skip_reason,
+        Some("project_not_active"),
+        "the named refusal is recorded: {outcome:?}"
+    );
+    assert_eq!(
+        card_lane(&pg, &seeded, &card).await,
+        Uuid::parse_str(&waiting).expect("waiting lane"),
+        "the card sits in the waiting lane"
+    );
+    let bodies: Vec<String> =
+        sqlx::query_scalar("SELECT body FROM comment WHERE tenant_id = $1 AND card_id = $2")
+            .bind(seeded.tenant_id)
+            .bind(Uuid::parse_str(&card).expect("card"))
+            .fetch_all(&pg.super_pool)
+            .await
+            .expect("the card's comments");
+    assert_eq!(bodies.len(), 1, "one failure comment: {bodies:?}");
+    assert!(bodies[0].contains("BLOCKED/flow_error"), "{bodies:?}");
+    assert!(bodies[0].contains(&failed), "{bodies:?}");
+    assert_eq!(
+        count_cards_of_type(&pg, &seeded, &board, "coach").await,
+        0,
+        "no coach card is opened on a project that may not start"
+    );
+
+    // Dependency-blocked project: the same authority refuses with `blocked_by` when an open
+    // typed `blocks` edge names an active blocker.
+    let (blocker_board, blocker_active, _blocker_waiting) = board_lanes(&pg, &seeded).await;
+    let _blocker_card = create_card(
+        &running,
+        &blocker_board,
+        &blocker_active,
+        "feature",
+        "blocker",
+    )
+    .await;
+    let blocker_project: Uuid =
+        sqlx::query_scalar("SELECT project_id FROM board WHERE tenant_id = $1 AND id = $2")
+            .bind(seeded.tenant_id)
+            .bind(Uuid::parse_str(&blocker_board).expect("blocker board"))
+            .fetch_one(&pg.super_pool)
+            .await
+            .expect("the blocker's project");
+    let (blocked_board, blocked_active, blocked_waiting) = board_lanes(&pg, &seeded).await;
+    let blocked_card = create_card(
+        &running,
+        &blocked_board,
+        &blocked_active,
+        "feature",
+        "blocked error",
+    )
+    .await;
+    let blocked_failed = fail_run(&pg, &seeded, &running, &blocked_card, FAILING_KEY).await;
+    let blocked_project: Uuid =
+        sqlx::query_scalar("SELECT project_id FROM board WHERE tenant_id = $1 AND id = $2")
+            .bind(seeded.tenant_id)
+            .bind(Uuid::parse_str(&blocked_board).expect("blocked board"))
+            .fetch_one(&pg.super_pool)
+            .await
+            .expect("the blocked board's project");
+    sqlx::query(
+        "INSERT INTO project_dependency (tenant_id, from_project, to_project, kind)
+         VALUES ($1, $2, $3, 'blocks')",
+    )
+    .bind(seeded.tenant_id)
+    .bind(blocker_project)
+    .bind(blocked_project)
+    .execute(&pg.super_pool)
+    .await
+    .expect("the open blocking dependency");
+
+    let blocked = conveyor_actions::board::pull::err_card(
+        &pg.runtime,
+        APP_KEY,
+        seeded.tenant,
+        Uuid::parse_str(&blocked_failed).expect("blocked run id"),
+    )
+    .await
+    .expect("err.card returns an outcome on a dependency-blocked project");
+    assert!(blocked.moved, "the card moves to waiting: {blocked:?}");
+    assert!(blocked.commented, "the failure is commented: {blocked:?}");
+    assert!(blocked.coach_skipped, "the coach is skipped: {blocked:?}");
+    assert_eq!(
+        blocked.coach_skip_reason,
+        Some("blocked_by"),
+        "the named refusal is recorded: {blocked:?}"
+    );
+    assert_eq!(
+        card_lane(&pg, &seeded, &blocked_card).await,
+        Uuid::parse_str(&blocked_waiting).expect("blocked waiting lane"),
+        "the blocked card sits in the waiting lane"
+    );
+    assert_eq!(
+        count_cards_of_type(&pg, &seeded, &blocked_board, "coach").await,
+        0,
+        "no coach card is opened on a blocked project"
+    );
+}
+
 /// v1-p6-5: a §6.2 flow input opens an interruption with no run. The producer carries its own
 /// repeat key, and the row records which input opened it — so a WIP breach no longer waits for a
 /// downstream crash to be noticed.

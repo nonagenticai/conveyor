@@ -1,0 +1,103 @@
+# AS-25 acceptance step bindings (#2675).
+
+[[step]]
+kind = "given"
+pattern = "a published toolkit with a pinned binding and a closed input schema"
+[step.emit]
+kind = "precondition"
+name = "toolkit_published"
+[step.emit.args]
+pinned = true
+schema = "closed"
+
+[[step]]
+kind = "given"
+pattern = "a call whose input violates the closed schema"
+[step.emit]
+kind = "precondition"
+name = "schema_invalid"
+
+[[step]]
+kind = "given"
+pattern = "a tool whose effect class is destructive"
+[step.emit]
+kind = "precondition"
+name = "destructive_tool"
+
+[[step]]
+kind = "given"
+pattern = "no matching approval exists"
+[step.emit]
+kind = "precondition"
+name = "no_matching_approval"
+
+[[step]]
+kind = "given"
+pattern = "a binding whose credential alias is not configured"
+[step.emit]
+kind = "precondition"
+name = "credential_alias_missing"
+
+[[step]]
+kind = "when"
+pattern = "tools.call is invoked with valid input by an authorised run"
+[step.emit]
+kind = "when"
+action = "tools.call"
+
+[[step]]
+kind = "then"
+pattern = "the backend alias is called once"
+[step.emit]
+kind = "clause"
+name = "effect_count"
+[step.emit.args]
+effect = "backend"
+count = 1
+
+[[step]]
+kind = "then"
+pattern = "exactly one tool_call row and one event are recorded"
+[step.emit]
+kind = "clause"
+name = "row_and_event"
+[step.emit.args]
+entity = "tool_call"
+count = 1
+
+[[step]]
+kind = "then"
+pattern = "no backend call and no tool_call row occur"
+[step.emit]
+kind = "clause"
+name = "no_effect"
+[step.emit.args]
+effects = ["backend_call", "tool_call_row"]
+
+[[step]]
+kind = "then"
+pattern = "no backend call is made"
+[step.emit]
+kind = "clause"
+name = "effect_count"
+[step.emit.args]
+effect = "backend"
+count = 0
+
+[[step]]
+kind = "then"
+pattern = "the call fails before any backend call"
+[step.emit]
+kind = "clause"
+name = "failed_closed"
+[step.emit.args]
+before = "backend"
+
+[[step]]
+kind = "then"
+pattern = "the error names the missing alias"
+[step.emit]
+kind = "clause"
+name = "error_names"
+[step.emit.args]
+subject = "credential_alias"

@@ -1,0 +1,28 @@
+{
+  "unit": "conveyor#2237",
+  "measured_at": "2026-12-15T04:27:42Z",
+  "sha": "fa3f6da2fb350f00c7049eccaa9f2069f14ff692",
+  "image": "ghcr.io/nonagenticai/conveyor:latest@sha256:26d09414cf78f85797ceaa4562910e05fa220cdb8beb220e120cb0bf7c80700c",
+  "image_digest": "sha256:26d09414cf78f85797ceaa4562910e05fa220cdb8beb220e120cb0bf7c80700c",
+  "pods": {
+    "conveyor-76cf96cb57-89rjx": "2026-12-15T03:58:25Z",
+    "conveyor-76cf96cb57-b7k7d": "2026-12-15T04:00:02Z",
+    "conveyor-worker-649c574fbc-jzrsw": "2026-12-15T03:58:25Z"
+  },
+  "ready": "conveyor 2/2, conveyor-worker 1/1",
+  "on_origin_main": true,
+  "carries_t7_content": true,
+  "t7_content_check": "the #526 rework merge fa0ba44ace is an ancestor of the deployed 1edfb055 (git merge-base --is-ancestor exit 0); crates/actions/tests/destructive_gate.rs is tracked at the deployed sha",
+  "command": "ssh -i ~/.ssh/<operator-key> <operator>@<control-plane-host> 'sudo KUBECONFIG=/etc/rancher/k3s/k3s.yaml kubectl -n conveyor get deploy conveyor -o custom-columns=NAME:.metadata.name,IMAGE:.spec.template.spec.containers[*].image,REPLICAS:.status.readyReplicas; kubectl -n conveyor get pods; kubectl -n conveyor exec deploy/conveyor -- printenv CONVEYOR_GIT_SHA'",
+  "ghcr_tags": [
+    "main-006474",
+    "sha-1edfb05",
+    "latest"
+  ],
+  "previous": {
+    "sha": "6fd3218564ae16842930dee1cc1089afb6944710",
+    "image": "sha256:f4fb50903ad55e9ce18a6af4517cf76bcafe18d2729d55386841cbd869d32c8c",
+    "measured_at": "2026-12-15T03:40Z"
+  },
+  "build_time": "2026-12-15T03:40:55Z"
+}

@@ -49,15 +49,20 @@ python3 scripts/ci/board.py --repo <owner/name> --dor N        # the claim gate
 python3 scripts/ci/board.py --contract-body /tmp/body.md       # offline preview of the full contract
 python3 scripts/ci/pr_contract.py --pr-body <file> --issue-body <file> \
   --issue-number N --issue-created YYYY-MM-DD                 # the PR gate (required `checks`)
+python3 scripts/ci/scenario_attest.py --issue-body <issue> --pr-body <pr> \
+  --head-sha <sha> --junit <xml> --run-exec                   # the scenario proof gate (`scenario-attest`)
 ```
 
 The PR gate reads the same four artefacts in the PR's own forms — the heading may carry a
 descriptive suffix and the Definition of Ready may be the template's table — and refuses a missing
-issue `@verify` scenario, INVEST criterion or unfilled DoD evidence cell. Run it on the body file
-before `gh pr create`; the required context runs it again.
+issue `@verify` scenario, INVEST criterion or unfilled DoD evidence cell; a DoD row whose `Verify:`
+differs from the command the issue declared is refused as `unit_scenario_rewritten`. Run it on the
+body file before `gh pr create`; the required context runs it again. `scenario_attest.py` proves
+every `@verify` id has an executed result at the PR head (the JUnit node, a declared harness/script,
+or a produced record); an unfilled, skipped or absent node is refused as `unit_scenario_unverified`.
 
-- Exit 0 is the gate; exit 1 names the missing section, INVEST criterion, story, part scenario or
-  DoD row.
+- Exit 0 is the gate; exit 1 names the missing section, INVEST criterion, story, part scenario,
+  DoD row, `unit_scenario_rewritten` or `unit_scenario_unverified` gap.
 - What it checks: the contract sections and Programme rows; the six INVEST criteria, refusing a
   row that restates the template; one `Verify:` per part; one `## User story` in `As a …, I want
   …, so that …` form; a `Scenario:` per part with a `@verify` tag on each scenario; and a DoD row

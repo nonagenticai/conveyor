@@ -14,7 +14,7 @@
 //! | [`walkthrough`] | `produce.walkthrough` — the detached one-run composer (#1802): record, compile, narrate/mux, upload |
 //! | [`blueprint`] | `produce.blueprints` — the sixteen committed production blueprints, served for a client (#2064) |
 //! | [`run`] | `produce.run` — compile a committed blueprint into a published workflow and start a run (#2064) |
-//! | [`speech_voices`] | `speech.voices` — the canonical Kokoro voice catalogue (#2345) |
+//! | [`speech_voices`] | `speech.voices` — the Qwen3-TTS speaker catalogue (#2775) |
 //!
 //! The four model-backed actions share [`compose`], the one transport in this family. That file is
 //! the only one here that speaks HTTP, and it is the one named in
@@ -36,7 +36,7 @@ mod deliver;
 mod qc;
 mod redesign;
 mod run;
-pub use run::{load_blueprint, stage_action_unknown, unresolved_refusal};
+pub use run::{load_blueprint, procedure_requires_card, stage_action_unknown, unresolved_refusal};
 mod script;
 // #2416: the script prompt's verbatim-phrase assembly, proved from the integration test.
 pub use script::script_system_prompt;
@@ -46,6 +46,6 @@ mod walkthrough;
 // #2347: the model-backed web design — a stored, self-contained HTML page.
 mod webdesign;
 
-// #2345: the Kokoro speech catalogue — registration and the wire schema.
+// #2775: the Qwen3-TTS speaker catalogue — registration and the wire schema.
 mod speech_voices;
 pub use speech_voices::{VoicesIn, VoicesOut};

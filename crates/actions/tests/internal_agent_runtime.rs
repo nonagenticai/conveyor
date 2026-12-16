@@ -483,7 +483,7 @@ async fn a_bound_run_generates_a_draft() {
             .expect("scope");
         let count = sqlx::query_scalar(
             "SELECT count(*) FROM document
-              WHERE tenant_id = $1 AND meta->>'generated' = 'true' AND meta->>'run_id' = $2",
+              WHERE tenant_id = $1 AND meta->>'generated' = 'true' AND meta->>'run_id' = $2::text",
         )
         .bind(seeded.tenant.as_uuid())
         .bind(run.to_string())
@@ -1581,35 +1581,30 @@ async fn a_refused_tool_call_feeds_the_field_errors_back() {
     assert_eq!(errors[0]["code"], "invalid_type", "{errors:?}");
 }
 
-/// @verify=AGENT.2 — a refused call leaves one ledger row carrying the input.
+/// @verify=AGENT.2 — a refused call writes no `tool_call` row (AS-25 svc-25.2).
 #[tokio::test]
-async fn a_refused_tool_call_is_recorded_with_its_input() {
+async fn a_refused_tool_call_writes_no_ledger_row() {
     let _guard = STUBS.lock().await;
     let (pg, seeded, run, _bodies) = run_one_tool_call("{\"message\":42}").await;
-    let (status, input, error_class): (String, Option<Value>, Option<String>) = {
+    let rows: i64 = {
         let mut tx = begin_scoped(&pg.runtime, seeded.tenant)
             .await
             .expect("scope");
-        let row = sqlx::query_as(
-            "SELECT status, input, error_class FROM tool_call
-              WHERE tenant_id = $1 AND run_id = $2",
+        let count: i64 = sqlx::query_scalar(
+            "SELECT count(*) FROM tool_call WHERE tenant_id = $1 AND run_id = $2",
         )
         .bind(seeded.tenant.as_uuid())
         .bind(run)
         .fetch_one(&mut *tx)
         .await
-        .expect("the refused call's ledger row");
+        .expect("count the refused call's ledger rows");
         tx.commit().await.expect("commit");
-        row
+        count
     };
-
-    assert_eq!(status, "refused", "the refusal is recorded, not silent");
     assert_eq!(
-        input,
-        Some(json!({"message": 42})),
-        "the row carries what the agent actually sent"
+        rows, 0,
+        "a schema-invalid call is refused before the backend and writes no tool_call row"
     );
-    assert_eq!(error_class.as_deref(), Some("tool_input_invalid"));
 
     // A refused call is evidence, not use: it must not inflate the usage summary, and it must
     // not read as an unpriced call (a nonzero unpriced count makes a billing reconciliation
@@ -1774,32 +1769,55 @@ async fn a_string_typed_member_and_a_non_json_string_are_untouched() {
     assert_eq!(errors[0]["field"], "payload", "{errors:?}");
     assert_eq!(errors[0]["code"], "invalid_type", "{errors:?}");
 
-    let (status, input): (String, Option<Value>) = {
+    // svc-25.2: a schema-invalid call is refused with 422 before the backend and writes no
+    // tool_call row; the two strings stayed strings (only `payload` is reported invalid_type).
+    let rows: i64 = {
         let mut tx = begin_scoped(&_pg.runtime, _seeded.tenant)
             .await
             .expect("scope");
-        let row = sqlx::query_as(
-            "SELECT status, input FROM tool_call WHERE tenant_id = $1 AND run_id = $2",
+        let count: i64 = sqlx::query_scalar(
+            "SELECT count(*) FROM tool_call WHERE tenant_id = $1 AND run_id = $2",
         )
         .bind(_seeded.tenant.as_uuid())
         .bind(run)
         .fetch_one(&mut *tx)
         .await
-        .expect("the refused call's ledger row");
+        .expect("count the refused call's ledger rows");
         tx.commit().await.expect("commit");
-        row
+        count
     };
     assert_eq!(
-        status, "refused",
-        "the non-JSON string is refused, not coerced"
+        rows, 0,
+        "a schema-invalid call is refused with 422 and writes no tool_call row"
     );
+
+    // A refused call is evidence, not use: it must not inflate the usage summary, and it must
+    // not read as an unpriced call (a nonzero unpriced count makes a billing reconciliation
+    // refuse an exact verdict).
+    let summary = {
+        let mut tx = begin_scoped(&_pg.runtime, _seeded.tenant)
+            .await
+            .expect("scope");
+        let summary = conveyor_store::metrics::usage_summary_tx(
+            &mut tx,
+            _seeded.tenant,
+            chrono::Utc::now() - chrono::Duration::hours(1),
+            chrono::Utc::now() + chrono::Duration::hours(1),
+        )
+        .await
+        .expect("usage summary");
+        tx.commit().await.expect("commit");
+        summary
+    };
     assert_eq!(
-        input,
-        Some(json!({
-            "message": "{\"looks\":1}",
-            "payload": "not json"
-        })),
-        "both strings are exactly as the model sent them"
+        summary.tool_calls, 0,
+        "a refused call is not a billed tool call"
+    );
+    // The two stub model turns carry no commercial price; the refused tool call must not be a
+    // third unpriced entry — it never reached a destination, so it has no price to miss.
+    assert_eq!(
+        summary.unpriced_calls, 2,
+        "only the two stub model calls are unpriced"
     );
 }
 
@@ -2050,7 +2068,7 @@ async fn the_live_run_executes_against_the_real_router_and_laya() {
     let drafts: i64 = scalar(
         &pg,
         seeded.tenant,
-        "SELECT count(*) FROM document WHERE tenant_id = $1 AND meta->>'run_id' = $2",
+        "SELECT count(*) FROM document WHERE tenant_id = $1 AND meta->>'run_id' = $2::text",
         run,
     )
     .await;
@@ -2143,7 +2161,7 @@ async fn the_live_model_executes_the_compiled_prompt() {
     let drafts: i64 = scalar(
         &pg,
         seeded.tenant,
-        "SELECT count(*) FROM document WHERE tenant_id = $1 AND meta->>'run_id' = $2",
+        "SELECT count(*) FROM document WHERE tenant_id = $1 AND meta->>'run_id' = $2::text",
         run,
     )
     .await;

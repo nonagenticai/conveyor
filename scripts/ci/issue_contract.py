@@ -117,6 +117,12 @@ TAG_LINE_RE = re.compile(r"^\s*(?:[-*+]\s+)?`?@verify[=:]\s*([A-Za-z0-9._:/-]+)`
 # repository artifact the pipeline can execute and read at the head. Forward-only from the day
 # after the rule's own merge, so no unit already in flight is reddened retroactively.
 ROUTE_SINCE = dt.date(2026, 12, 15)
+# The produced-acceptance gate (conveyor#2539): a `produced:`/`live:` scenario is ready only
+# when the unit names the acceptance gate that will prove it after the merge
+# (`acceptance-blocked-by #N`, an open issue). Forward-only from the day after the rule's own
+# merge: #2539 is still open on 2026-12-15, so units created that day are not retroactively
+# reddened.
+PRODUCED_GATE_SINCE = dt.date(2026, 12, 16)
 # The `Verify:` line's command binding. The template puts the tag above the scenario and the
 # `Verify:` line below its steps; both the DoR gate and the attestation read this one parser.
 VERIFY_LINE_RE = re.compile(r"^\s*[*_`]*verify\s*:\s*(.+?)\s*$", re.IGNORECASE)
@@ -124,7 +130,7 @@ BACKTICKED = re.compile(r"`([^`]+)`")
 # A `path::test` target (`crates/x/tests/a.rs::test_name`), as the issue template writes it.
 TEST_TARGET_RE = re.compile(
     r"^(?P<path>[A-Za-z0-9_./-]+\.(?:rs|py|js|cjs|ts|sh|cpp))::"
-    r"(?P<name>[A-Za-z0-9_:<>,.\[\]-]+)$"
+    r"(?P<name>[A-Za-z0-9_@:=<>.,\[\]-]+)$"
 )
 HARNESS_RE = re.compile(
     r"^bash\s+scripts/ci/tests/(?P<file>[A-Za-z0-9_.-]+\.sh)(?:\s+(?P<filter>\S+))?$"
@@ -591,12 +597,71 @@ def duplicate_verify_ids(body: str) -> list[str]:
     return duplicates
 
 
-def acceptance_gaps(body: str) -> list[str]:
+ACCEPTANCE_BLOCKED_RE = re.compile(
+    r"^\|\s*acceptance-blocked-by\s*\|\s*#(?P<number>\d+)", re.IGNORECASE
+)
+
+
+def acceptance_blocker(body: str) -> int | None:
+    """The issue number the Dependencies table names on its `acceptance-blocked-by` row."""
+    for line in body.splitlines():
+        match = ACCEPTANCE_BLOCKED_RE.match(line.strip())
+        if match:
+            return int(match.group("number"))
+    return None
+
+
+def produced_gate_gaps(body: str, issue_state=None) -> list[str]:
+    """Every `produced`/`live` scenario with no open acceptance gate (empty = pass).
+
+    A produced acceptance cannot be proven before the merge (conveyor#2512): the unit's
+    Dependencies table must name `acceptance-blocked-by #N` and #N must be an open issue, so the
+    acceptance gate that closes the row after the merge is recorded on the unit (conveyor#2539).
+    A `test:web` scenario may pass in the web job's JUnit without a gate, but a deferred
+    `test:web` row relies on the same gate, so when the unit declares one it must also be open.
+    `issue_state(number)` returns "open", "closed" or "unknown"; absent, only the declaration is
+    checked (the offline body check cannot query GitHub).
+    """
+    commands = scenario_verify_commands(body)
+    blocker = acceptance_blocker(body)
+    gaps: list[str] = []
+    for verify_id in scenario_verify_ids(body):
+        route, _detail = verify_route(commands.get(verify_id, ""))
+        if route == "produced":
+            if blocker is None:
+                gaps.append(
+                    f"the scenario `{verify_id}` has a `produced` acceptance with no closing gate: "
+                    "name `acceptance-blocked-by #N` in the Dependencies table so the open issue "
+                    "that will prove it after the merge is recorded"
+                )
+                continue
+        elif route == "test:web":
+            if blocker is None:
+                continue
+        else:
+            continue
+        if issue_state is not None:
+            state = issue_state(blocker)
+            if state != "open":
+                gaps.append(
+                    f"the scenario `{verify_id}` names `acceptance-blocked-by #{blocker}`, "
+                    f"which is {state}, not an open issue: name the open gate that will prove "
+                    "the deferred acceptance"
+                )
+    return gaps
+
+
+def acceptance_gaps(
+    body: str,
+    issue_state=None,
+    require_produced_gate: bool = False,
+) -> list[str]:
     """Every scenario whose acceptance is unprovable or shares its id (empty = pass).
 
     This is the DoR half of conveyor#2512: an acceptance that no route can prove is not a
     Definition of Ready, however confidently its INVEST row asserts "Testable". Forward-only via
-    `ROUTE_SINCE`.
+    `ROUTE_SINCE`. With `require_produced_gate`, a `produced` scenario must also name its open
+    acceptance gate (conveyor#2539); a produced route is never also reported as a route gap.
     """
     gaps = [f"the `@verify` id `{dup}` is shared by more than one scenario" for dup in duplicate_verify_ids(body)]
     commands = scenario_verify_commands(body)
@@ -604,6 +669,8 @@ def acceptance_gaps(body: str) -> list[str]:
         route, detail = verify_route(commands.get(verify_id, ""))
         if route == "refused":
             gaps.append(f"the scenario `{verify_id}` has no provable acceptance: {detail}")
+    if require_produced_gate:
+        gaps.extend(produced_gate_gaps(body, issue_state))
     return gaps
 
 
@@ -855,18 +922,43 @@ def dod_evidence_gaps(body: str) -> list[str]:
     return gaps
 
 
+PRODUCER_TOKEN_RE = re.compile(r"\bproducer\s*[:=]\s*`?([A-Za-z0-9._-]+)`?", re.IGNORECASE)
+PRODUCED_AT_TOKEN_RE = re.compile(
+    r"\b(?:produced[_\s-]?at|head(?:_sha)?|sha)\s*[:=]\s*`?([0-9a-f]{7,40})`?", re.IGNORECASE
+)
+DEFERRED_SINCE_TOKEN_RE = re.compile(
+    r"\bdeferred(?:[\s_-]+since)?\s*[:=]\s*`?(\d{4}-\d{2}-\d{2})`?", re.IGNORECASE
+)
+
+
 def _route_detail(body: str) -> list[dict]:
     """Per scenario: its id, the route its `Verify:` maps to, and the command when refused.
 
     Public vocabulary only — a route name and the id; the body's prose never enters the record.
+    For a `produced` scenario the DoD evidence cell's typed citation (`producer=…`, `head=…`,
+    `deferred-since=…`) is carried so the unit panel can render the producer, the sha it was
+    produced at and the deferral's age (conveyor#2539). The age is derived from `deferred_since`
+    by the panel, never baked in as a clock value (this module has no clock).
     """
     commands = scenario_verify_commands(body)
+    evidence_by_id = {row["scenario"]: row["evidence"] for row in _dod_detail(body)}
     rows: list[dict] = []
     for verify_id in scenario_verify_ids(body):
         route, detail = verify_route(commands.get(verify_id, ""))
         row = {"id": verify_id, "route": route}
         if route == "refused":
             row["reason"] = detail
+        if route == "produced":
+            evidence = evidence_by_id.get(verify_id, "")
+            producer = PRODUCER_TOKEN_RE.search(evidence)
+            if producer:
+                row["producer"] = producer.group(1)
+            produced_at = PRODUCED_AT_TOKEN_RE.search(evidence)
+            if produced_at:
+                row["produced_at"] = produced_at.group(1)
+            since = DEFERRED_SINCE_TOKEN_RE.search(evidence)
+            if since:
+                row["deferred_since"] = since.group(1)
         rows.append(row)
     return rows
 
@@ -897,13 +989,16 @@ def contract_gaps(
     require_story: bool = False,
     require_evidence: bool = False,
     require_routes: bool = False,
+    require_produced_gates: bool = False,
+    issue_state=None,
 ) -> list[str]:
     """Every section or field the issue content contract requires and this body lacks.
 
     A gap names the missing thing, not a rule number: the report is posted on the issue, where a
-    reader has the body in front of them. `require_invest`, `require_story`, `require_evidence`
-    and `require_routes` are the forward-only switches; the CLI derives each from the issue's
-    creation date.
+    reader has the body in front of them. `require_invest`, `require_story`, `require_evidence`,
+    `require_routes` and `require_produced_gates` are the forward-only switches; the CLI derives
+    each from the issue's creation date. `issue_state(number)` resolves an acceptance gate's
+    state for the produced gate; absent, only its declaration is checked.
     """
     gaps: list[str] = []
     for name in CONTRACT_SECTIONS:
@@ -938,7 +1033,13 @@ def contract_gaps(
     if require_evidence:
         gaps.extend(dod_evidence_gaps(body))
     if require_routes:
-        gaps.extend(acceptance_gaps(body))
+        gaps.extend(
+            acceptance_gaps(
+                body, issue_state=issue_state, require_produced_gate=require_produced_gates
+            )
+        )
+    elif require_produced_gates:
+        gaps.extend(produced_gate_gaps(body, issue_state))
     if require_story:
         gaps.extend(story_gaps(body))
         gaps.extend(scenario_gaps(body))

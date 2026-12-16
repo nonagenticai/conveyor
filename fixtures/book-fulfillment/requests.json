@@ -1,0 +1,165 @@
+{
+  "schema": "book-fulfillment-parity/v1",
+  "recorded_at": "2026-12-14T00:00:00Z",
+  "source": "nonagenticai/book-fulfillment source snapshot (src/routes/*, src/tokens.ts, src/storage.ts) — read-only reference; re-record with scripts/book_parity_probe.py --record",
+  "endpoint": "POST /api/requests",
+  "cases": [
+    {
+      "name": "invalid_json",
+      "request": {
+        "method": "POST",
+        "path": "/api/requests",
+        "body": "not json"
+      },
+      "response": {
+        "status": 400,
+        "body": {
+          "error": "invalid_json"
+        }
+      }
+    },
+    {
+      "name": "invalid_email",
+      "request": {
+        "method": "POST",
+        "path": "/api/requests",
+        "body": {
+          "email": "nope",
+          "language": "en"
+        }
+      },
+      "response": {
+        "status": 400,
+        "body": {
+          "error": "invalid_email"
+        }
+      }
+    },
+    {
+      "name": "invalid_language",
+      "request": {
+        "method": "POST",
+        "path": "/api/requests",
+        "body": {
+          "email": "reader@example.com",
+          "language": "zz"
+        }
+      },
+      "response": {
+        "status": 400,
+        "body": {
+          "error": "invalid_language"
+        }
+      }
+    },
+    {
+      "name": "issued",
+      "request": {
+        "method": "POST",
+        "path": "/api/requests",
+        "body": {
+          "email": "reader@example.com",
+          "language": "en"
+        }
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "name": "duplicate_within_10m",
+      "request": {
+        "method": "POST",
+        "path": "/api/requests",
+        "body": {
+          "email": "reader@example.com",
+          "language": "en"
+        }
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "ok": true,
+          "duplicate": true
+        }
+      }
+    },
+    {
+      "name": "waitlist_edition_not_ready",
+      "request": {
+        "method": "POST",
+        "path": "/api/requests",
+        "body": {
+          "email": "reader@example.com",
+          "language": "fr"
+        }
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "ok": true,
+          "state": "waitlist",
+          "language": "fr"
+        }
+      }
+    },
+    {
+      "name": "waitlist_duplicate",
+      "request": {
+        "method": "POST",
+        "path": "/api/requests",
+        "body": {
+          "email": "reader@example.com",
+          "language": "fr"
+        }
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "ok": true,
+          "state": "waitlist",
+          "language": "fr",
+          "duplicate": true
+        }
+      }
+    },
+    {
+      "name": "rate_limited",
+      "request": {
+        "method": "POST",
+        "path": "/api/requests",
+        "body": {
+          "email": "reader@example.com",
+          "language": "en"
+        }
+      },
+      "response": {
+        "status": 429,
+        "body": {
+          "error": "rate_limited",
+          "retry_after_seconds": 86400
+        }
+      }
+    },
+    {
+      "name": "storage_unavailable",
+      "request": {
+        "method": "POST",
+        "path": "/api/requests",
+        "body": {
+          "email": "reader@example.com",
+          "language": "en"
+        }
+      },
+      "response": {
+        "status": 503,
+        "body": {
+          "error": "storage_unavailable"
+        }
+      }
+    }
+  ]
+}

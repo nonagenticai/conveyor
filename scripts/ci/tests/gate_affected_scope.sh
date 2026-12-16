@@ -51,6 +51,10 @@ chmod +x "$REPO"/scripts/ci/*.sh "$REPO"/scripts/ci/tests/*.sh
 # The fixture decides the closure the gate sees.
 cat > "$REPO/scripts/ci/affected.sh" <<EOF
 #!/usr/bin/env bash
+if [ -f "$SB/affected_fail" ]; then
+  echo "affected: simulated closure failure" >&2
+  exit 2
+fi
 cat "$SB/affected.txt" 2>/dev/null || true
 EOF
 chmod +x "$REPO/scripts/ci/affected.sh"
@@ -125,6 +129,7 @@ run_gate() { # $1 = the affected closure the stub returns
   printf '%s\n' "$1" > "$SB/affected.txt"
   rm -f "$SB/test-invocations"
   ( cd "$REPO" && env -u BASE -u HEAD -u MERGE_GATE_NEXTEST -u NEXTEST_BIN \
+      -u GATE_AFFECTED_REMOTE -u GATE_FULL_REMOTE -u GATE_REMOTE_INNER \
       PATH="$BIN:$PATH" CARGO_GUARD="$BIN/cargo-guard" \
       TEST_DATABASE_URL="postgres://fixture/db" \
       bash scripts/ci/gate-affected.sh --no-fetch ) > "$SB/out.log" 2>&1
@@ -134,6 +139,7 @@ run_gate_no_db() { # as run_gate, with no test Postgres in the environment
   printf '%s\n' "$1" > "$SB/affected.txt"
   rm -f "$SB/test-invocations"
   ( cd "$REPO" && env -u BASE -u HEAD -u MERGE_GATE_NEXTEST -u NEXTEST_BIN \
+      -u GATE_AFFECTED_REMOTE -u GATE_FULL_REMOTE -u GATE_REMOTE_INNER \
       PATH="$BIN:$PATH" CARGO_GUARD="$BIN/cargo-guard" \
       env -u TEST_DATABASE_URL bash scripts/ci/gate-affected.sh --no-fetch ) > "$SB/out.log" 2>&1
 }
@@ -221,6 +227,28 @@ grep -Fxq 'check 1: skipped — the diff changes no Rust source, manifest or bui
 [ ! -s "$SB/test-invocations" ] \
   && ok "a skills-only diff runs no package test target" \
   || bad "a skills-only diff must run no package test target"
+
+# 2d. A `.githooks/`-only diff (the repo early-gate and pre-push chain, #2847) has no Rust
+# surface either: without this, adding a hook made gate-affected select every package and try to
+# compile locally, against the 2026-11-20 no-local-compile direction.
+git -C "$REPO" checkout -q main
+git -C "$REPO" checkout -q -b hooks-only
+mkdir -p "$REPO/.githooks"
+printf '#!/usr/bin/env bash\nexit 0\n' > "$REPO/.githooks/pre-push"
+git -C "$REPO" add -A
+git -C "$REPO" commit -q -m hooks-only
+rm -f "$SB/clippy-invocations"
+if run_gate "demo-pkg"; then ok "a hooks-only diff passes the gate"; else
+  bad "a hooks-only diff must pass (see $SB/out.log)"; cat "$SB/out.log"; fi
+grep -Fxq 'check 1: skipped — the diff changes no Rust source, manifest or build input (RUST_SURFACE empty)' "$SB/out.log" \
+  && ok "check 1 treats a hooks-only diff as no Rust surface" \
+  || bad "check 1 must treat .githooks/ as CI config (RUST_SURFACE empty)"
+[ ! -s "$SB/clippy-invocations" ] \
+  && ok "a hooks-only diff runs no clippy" \
+  || bad "a hooks-only diff must run no clippy"
+[ ! -s "$SB/test-invocations" ] \
+  && ok "a hooks-only diff runs no package test target" \
+  || bad "a hooks-only diff must run no package test target"
 fi
 
 # 3. a docs-only diff runs no test target.
@@ -297,6 +325,25 @@ if run_gate ""; then ok "a new migration file passes the gate"; else
 grep -q 'no applied migration edited or deleted' "$SB/out.log" \
   && ok "check 3b reports no edit when only a file is added" \
   || bad "check 3b must report no edit for an addition"
+
+# 3c. a failing affected.sh is refused, not silently treated as an empty closure.
+# @verify=CISCRIPT.3
+: > "$SB/affected_fail"
+if run_gate "demo-pkg"; then
+  bad "CISCRIPT.3 a failing affected.sh must refuse the gate"
+else
+  ok "CISCRIPT.3 a failing affected.sh refuses the gate"
+fi
+grep -q 'REFUSED check 1: scripts/ci/affected.sh failed to compute the diff closure' "$SB/out.log" \
+  && ok "CISCRIPT.3 the closure failure names check 1" \
+  || bad "CISCRIPT.3 check 1 must name the affected closure failure"
+grep -q 'check 1: affected closure' "$SB/out.log" \
+  && ok "CISCRIPT.3 the refusal records the affected closure failure" \
+  || bad "CISCRIPT.3 the refusal must record the affected closure failure"
+grep -q 'gate-affected: OK' "$SB/out.log" \
+  && bad "CISCRIPT.3 a failed closure must not print gate-affected: OK" \
+  || ok "CISCRIPT.3 a failed closure does not stamp the gate OK"
+rm -f "$SB/affected_fail"
 
 # 4. the edited script's own self-test stays green (#1744).
 # @verify=GATEAFFECTED.3
