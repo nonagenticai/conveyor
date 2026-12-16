@@ -89,8 +89,8 @@
           "kind": "precondition",
           "name": "authorised_seat",
           "args": {
-            "role": "programme_manager",
-            "scope": "tenant",
+            "role": "admin",
+            "scope": "portfolio:write",
             "tenancy": "tenant"
           }
         }
@@ -219,16 +219,16 @@
           "args": {
             "items": [
               "programmes",
-              "solo_project"
+              "items"
             ]
           }
         },
         {
           "kind": "clause",
-          "name": "linked_by_pinned_id",
+          "name": "identity_carried",
           "args": {
-            "entity": "portfolio_items",
-            "target": "pinned_id"
+            "entity": "project",
+            "field": "id"
           }
         }
       ]
@@ -279,8 +279,8 @@
           "kind": "precondition",
           "name": "authorised_seat",
           "args": {
-            "role": "programme_architect",
-            "scope": "tenant",
+            "role": "admin",
+            "scope": "projects:write",
             "tenancy": "tenant"
           }
         }
@@ -436,8 +436,9 @@
           "kind": "precondition",
           "name": "authorised_seat",
           "args": {
-            "role": "project_manager",
-            "scope": "tenant",
+            "job_binding": "required",
+            "role": "admin",
+            "scope": "projects:write",
             "tenancy": "tenant"
           }
         }
@@ -456,7 +457,7 @@
           "name": "linked_by_pinned_id",
           "args": {
             "entity": "project",
-            "field": "charter_artifact"
+            "field": "charter_asset_id"
           }
         }
       ]
@@ -484,10 +485,8 @@
           "kind": "clause",
           "name": "refused",
           "args": {
-            "statuses": [
-              403,
-              409
-            ]
+            "code": "conflict",
+            "status": "409"
           }
         },
         {
@@ -495,7 +494,7 @@
           "name": "row_count",
           "args": {
             "count": 0,
-            "entity": "approval"
+            "entity": "approval_decision"
           }
         }
       ]
@@ -587,8 +586,8 @@
           "kind": "precondition",
           "name": "authorised_seat",
           "args": {
-            "role": "seat",
-            "scope": "board",
+            "role": "admin",
+            "scope": "cards:write",
             "tenancy": "tenant"
           }
         }
@@ -843,9 +842,9 @@
       "scenario": "an asynchronous seat decision is recorded as the meeting's",
       "source": "docs/plans/architecture/services/AS-14-meeting.md",
       "verification": "cargo test -p conveyor-api --test meetings_human_seat",
-      "action": "meetings.respond",
+      "action": "meetings.close_item",
       "actions": [
-        "meetings.respond"
+        "meetings.close_item"
       ],
       "given": [
         {
@@ -887,8 +886,8 @@
           "kind": "precondition",
           "name": "authorised_seat",
           "args": {
-            "role": "administrator",
-            "scope": "tenant",
+            "role": "admin",
+            "scope": "organisation:write",
             "tenancy": "tenant"
           }
         }
@@ -1478,8 +1477,7 @@
           "name": "authorised_seat",
           "args": {
             "brief": "reviewed",
-            "role": "marketing_seat",
-            "scope": "campaign",
+            "role": "admin",
             "tenancy": "tenant"
           }
         }
@@ -1583,9 +1581,9 @@
       "scenario": "intake is pull-based",
       "source": "docs/plans/architecture/services/AS-31-marketing-campaign-and-lead-intake.md",
       "verification": "to create at `crates/actions/tests/campaign_lead.rs::an_unconsented_outbound_step_is_refused`",
-      "action": "campaign.outbound_step",
+      "action": "messages.send",
       "actions": [
-        "campaign.outbound_step"
+        "messages.send"
       ],
       "given": [
         {
@@ -1721,7 +1719,7 @@
           "name": "row_count",
           "args": {
             "count": 0,
-            "entity": "approval"
+            "entity": "approval_decision"
           }
         }
       ]
@@ -1768,9 +1766,9 @@
       "scenario": "a reviewed page spec publishes as a new version",
       "source": "docs/plans/architecture/services/AS-40-publication-seam.md",
       "verification": "cargo test -p conveyor-api --test publish_action",
-      "action": "publish.start",
+      "action": "site.publish_page",
       "actions": [
-        "publish.start"
+        "site.publish_page"
       ],
       "given": [
         {
@@ -1790,7 +1788,9 @@
         {
           "kind": "clause",
           "name": "served_revision",
-          "args": {}
+          "args": {
+            "via": "site.publish_page"
+          }
         }
       ]
     },
@@ -1801,9 +1801,9 @@
       "scenario": "an unreviewed page spec is refused",
       "source": "docs/plans/architecture/services/AS-40-publication-seam.md",
       "verification": "cargo test -p conveyor-api --test publish_action",
-      "action": "publish.start",
+      "action": "site.publish_page",
       "actions": [
-        "publish.start"
+        "site.publish_page"
       ],
       "given": [
         {
@@ -1837,9 +1837,9 @@
       "scenario": "a harness failure is reported, not half-published",
       "source": "docs/plans/architecture/services/AS-40-publication-seam.md",
       "verification": "to create at `crates/api/tests/publish_action.rs::a_harness_failure_is_reported_not_half_published`",
-      "action": "publish.start",
+      "action": "site.publish_page",
       "actions": [
-        "publish.start"
+        "site.publish_page"
       ],
       "given": [
         {
@@ -1854,7 +1854,7 @@
           "name": "outcome",
           "args": {
             "name": "failed",
-            "via": "publish.status"
+            "via": "site.publish_page"
           }
         },
         {
@@ -1873,9 +1873,9 @@
       "scenario": "republishing keeps the prior version",
       "source": "docs/plans/architecture/services/AS-40-publication-seam.md",
       "verification": "cargo test -p conveyor-api --test publish_action",
-      "action": "publish.start",
+      "action": "site.publish_page",
       "actions": [
-        "publish.start"
+        "site.publish_page"
       ],
       "given": [
         {
@@ -2062,8 +2062,8 @@
           "kind": "precondition",
           "name": "authorised_seat",
           "args": {
-            "role": "mcp_caller",
-            "scope": "task",
+            "role": "admin",
+            "scope": "projects:write",
             "tenancy": "tenant"
           }
         }
@@ -2090,9 +2090,9 @@
       "scenario": "a gate surfaces as a task input request",
       "source": "docs/plans/architecture/services/AS-43-mcp-task-surface.md",
       "verification": "cargo test -p conveyor-actions --test agent_run_resolved",
-      "action": "run.gate",
+      "action": "approvals.decide",
       "actions": [
-        "run.gate"
+        "approvals.decide"
       ],
       "given": [
         {
@@ -2105,13 +2105,16 @@
         {
           "kind": "clause",
           "name": "gate_input_request",
-          "args": {}
+          "args": {
+            "surface": "mcp.tasks"
+          }
         },
         {
           "kind": "clause",
           "name": "approval_recorded",
           "args": {
-            "count": 1
+            "count": 1,
+            "entity": "approval_decision"
           }
         }
       ]

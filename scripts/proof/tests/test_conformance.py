@@ -26,7 +26,7 @@ import tempfile
 ROOT = pathlib.Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(ROOT / "scripts" / "proof"))
 
-CLASSES = ("proven", "extraction-wall", "unimplemented", "contradicted")
+CLASSES = ("proven", "extraction-wall", "unimplemented", "contradicted", "spec-mismatch")
 
 
 def _load(name: str, relative: str):
@@ -288,6 +288,40 @@ def test_committed_conformance_publishes_every_scenario_as_a_typed_gap():
             assert False, "an audit gap must not shadow an extraction"
 
 
+def test_absence_probe_is_contract_derived():
+    """@verify=PBC-4 — absence probes derive the action and fields from the compiled contract."""
+    import importlib.util
+
+    path = ROOT / "scripts/proof/absence.py"
+    spec = importlib.util.spec_from_file_location("proof_absence", path)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+
+    text = path.read_text(encoding="utf-8")
+    for stale in ("PublishStartIn", "campaign.outbound_step", "crates/actions/src/publish.rs",
+                  "ARCH_ACTION", "publish_checks", "contract_metadata_check"):
+        assert stale not in text, f"absence.py still hardcodes {stale}"
+
+    contracts = json.loads((ROOT / "proof/contracts/contracts.json").read_text(encoding="utf-8"))
+    by_id = {contract["verify"]: contract for contract in contracts["contracts"]}
+    assert by_id["svc-40.1"]["action"] == "site.publish_page"
+    assert by_id["svc-31.4"]["action"] == "messages.send"
+    assert by_id["svc-06.3"]["action"] == "architecture.contracts_request"
+
+    rc, _ = module.check_one("svc-06.3", by_id["svc-06.3"], ROOT)
+    assert rc == 0, "svc-06.3 metadata refusal is absent"
+    rc, _ = module.check_one("svc-31.4", by_id["svc-31.4"], ROOT)
+    assert rc == 0, "svc-31.4 consent gate is absent"
+    rc, _ = module.check_one("svc-40.1", by_id["svc-40.1"], ROOT)
+    assert rc == 1, "site.publish_page exists; the contract-derived probe reports PRESENT/STALE"
+
+    classification = json.loads((ROOT / "proof/classification.json").read_text(encoding="utf-8"))
+    expected = sorted(
+        row["verify"] for row in classification["scenarios"] if row["status"] == "unimplemented"
+    )
+    assert module.probe_list() == expected, "probe list derives from the classification, not evidence keys"
+
+
 if __name__ == "__main__":
     tests = [
         test_corpus_is_57_unique_scenarios_with_their_verification_commands,
@@ -296,6 +330,7 @@ if __name__ == "__main__":
         test_witness_suite_passes,
         test_extraction_index_merges_audit_gaps_with_kind_and_evidence,
         test_committed_conformance_publishes_every_scenario_as_a_typed_gap,
+        test_absence_probe_is_contract_derived,
     ]
     for test in tests:
         test()
