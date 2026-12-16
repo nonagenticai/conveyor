@@ -68,3 +68,16 @@ all 36 T14 outputs carry a recorded gate and owner `georgiedekker`, no page rend
 36 entries until the shared output-provenance mechanism (#2918 / batch branch) fills it from
 the snapshot manifest; `node docs/design/scripts/check-outputs.cjs` currently reports 2,167
 page(s) and the index agree.
+
+## Update 2026-12-16 — Phase-G review delegation repaired live (unit #2892 batch E)
+
+The review delegation gap is repaired in the live record: the live delivery contract
+`01a23ac5-8ddd-742e-aed9-d821772fc776` was superseded by `01a2800e-19eb-7c4b-8755-0407618353b7`
+(live v2, approved by board decision `01a2800e-44a2-7c17-bea0-7b5c4ffbeb9d`), and the unchanged
+`consistent` Phase-G review is `01a2800e-8d0c-7232-8cae-404bb3a5db91`, citing the published
+delegation `01a2757d-d272-74c5-ba5e-0c063c799f5b` (`review-repair.md`,
+`post-live-readback.json`). The installed `docs/design/data` snapshot (generated_at
+2026-12-16T14:38:59Z) predates the reopen and this repair, so the receipt regenerated on that
+snapshot is still red on `T14-review`, `gate` and `closed-on-red` until the next design-pack
+publish; the live read-backs prove the contract, review, approval and reopened row. Output
+commit provenance (`provenance.commit = null` on all 36 outputs, #2918) remains open.
