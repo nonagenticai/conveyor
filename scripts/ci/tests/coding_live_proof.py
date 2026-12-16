@@ -21,8 +21,7 @@ database (read-only SELECT) and writes the evidence JSON.
 Environment:
   CONVEYOR_KUBECTL   kubectl command (default `kubectl`; prefix with ssh/sudo for a remote
                      control plane)
-  CONVEYOR_SSH       ssh command for read-only psql queries (default `ssh -i ~/.ssh/strato-vps
-                     admin@100.81.177.99`)
+  CONVEYOR_SSH       ssh command for read-only psql queries (operator-supplied; default `ssh`)
   TENANT             tenant slug (default `nonagentic`)
   ACTOR_ID           member uuid to act as (default georgiedekker member)
   EVIDENCE_FILE      default docs/evidence/coding-live-proof.json
@@ -659,13 +658,7 @@ def main() -> int:
         default=os.environ.get("EVIDENCE_FILE", "docs/evidence/coding-live-proof.json"),
     )
     parser.add_argument("--kubectl", default=os.environ.get("CONVEYOR_KUBECTL", "kubectl"))
-    parser.add_argument(
-        "--ssh",
-        default=os.environ.get(
-            "CONVEYOR_SSH",
-            "ssh -i " + os.path.expanduser("~/.ssh/strato-vps") + " admin@100.81.177.99",
-        ),
-    )
+    parser.add_argument("--ssh", default=os.environ.get("CONVEYOR_SSH", "ssh"))
     parser.add_argument("--tenant", default=os.environ.get("TENANT", "nonagentic"))
     parser.add_argument(
         "--actor-id", default=os.environ.get("ACTOR_ID", "01a1efd4-c3e5-7b74-b32b-1b15683a8c4e")
