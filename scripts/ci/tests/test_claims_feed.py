@@ -95,10 +95,23 @@ class ClaimsFeed(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
         document = parse_coverage(COVERAGE_JS.read_text(encoding="utf-8"))
         category = next(
-            row
-            for row in document["claims"]["rows"]
-            if row["kind"] == "output-category" and row.get("sample")
+            (
+                row
+                for row in document["claims"]["rows"]
+                if row["kind"] == "output-category" and row.get("sample")
+            ),
+            None,
         )
+        if category is None:
+            # The combined ledger can carry every output category as PROVEN, so the feed's
+            # non-PROVEN rows hold none. Add a synthetic category row to exercise the same guard.
+            category = {
+                "id": "output-category:synthetic",
+                "kind": "output-category",
+                "verdict": "UNPROVEN",
+                "sample": {"size": 3, "proven": 0},
+            }
+            document["claims"]["rows"].append(category)
         self.assertLessEqual(category["sample"]["proven"], category["sample"]["size"])
         category["sample"]["proven"] = category["sample"]["size"] + 1
         with tempfile.NamedTemporaryFile("w", suffix=".js", delete=False) as handle:
