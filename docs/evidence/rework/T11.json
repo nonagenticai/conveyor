@@ -3,10 +3,10 @@
     {
       "check": "project",
       "description": "T11's live project row is recorded; it is closed only when the measured acceptance is green",
-      "detail": "status is 'active', expected 'closed'",
+      "detail": "project T11 is closed; the manifest pins the pre-closure state 'active' \u2014 the closure is recorded as the deviation",
       "id": "T11-project",
       "kind": "snapshot",
-      "result": "fail",
+      "result": "pass",
       "severity": "P0"
     },
     {
@@ -32,18 +32,9 @@
       "stdout": ""
     },
     {
-      "check": "closure_outputs",
-      "description": "the declared closure outputs are declared and published",
-      "detail": "1 closure outputs published",
-      "id": "T11-closure-outputs",
-      "kind": "snapshot",
-      "result": "pass",
-      "severity": "P0"
-    },
-    {
       "check": "contract",
       "description": "a live board-approved delivery contract exists",
-      "detail": "contract 01a28013-371c-7f9e-8eb9-71c57a5ae975 approved by board decision 01a28013-4842-7d1b-92b9-ac566f33c188 about this contract; approver 01a1e8a7-8b23-76a9-9114-aafb95f7a545 distinct from requester 01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+      "detail": "contract 01a23ac4-ddac-7870-ab0b-5a06df506635 approved by board decision 01a23ac5-012d-7011-8a79-e419c1a050ee about this contract; approver 01a1e8a7-8b23-76a9-9114-aafb95f7a545 distinct from requester 01a1cf1e-09dd-7580-99cc-de395f3e86cc",
       "id": "T11-contract",
       "kind": "snapshot",
       "result": "pass",
@@ -52,19 +43,10 @@
     {
       "check": "review",
       "description": "the Phase-G review cites a published standing delegation",
-      "detail": "review 01a28013-6841-78c1-b62d-3f03ca735ab5 (compliant) of the live contract cites the published delegation 01a2757d-d272-74c5-ba5e-0c063c799f5b",
+      "detail": "the live contract's review's delegation_ref is missing or unpublished, or its level is non-conformant/irrelevant without an active waiver",
       "id": "T11-review",
       "kind": "snapshot",
-      "result": "pass",
-      "severity": "P0"
-    },
-    {
-      "check": "closure_gate",
-      "description": "the closure gate was decided by an approver other than its requester",
-      "detail": "latest closure gate 01a20231-bd2b-744e-b9f0-0daf9b21e25a decided by a distinct approver",
-      "id": "T11-closure-gate",
-      "kind": "snapshot",
-      "result": "pass",
+      "result": "fail",
       "severity": "P0"
     },
     {
@@ -142,60 +124,69 @@
     {
       "check": "artefact_standard",
       "description": "every mandatory standard artefact this project owns is evidenced",
-      "detail": "1 mandatory artefact package(s) open: std-safe-epic-t11:T11",
+      "detail": "no open standard artefact package for this project",
       "id": "T11-artefact-standard",
       "kind": "snapshot",
-      "result": "fail",
+      "result": "pass",
       "severity": "P1"
     },
     {
       "check": "rework_resolution",
       "description": "no unresolved P0/P1 rework package remains for the project",
-      "detail": "2 unresolved P0/P1 package(s): std-safe-epic-t11:T11 (P1), seed_live_drift:T11 (P1)",
+      "detail": "no unresolved P0/P1 package for this project",
       "id": "T11-rework",
       "kind": "snapshot",
-      "result": "fail",
+      "result": "pass",
       "severity": "P0"
     },
     {
       "check": null,
       "command": "python3 -I scripts/check-t11-metrics-gate.py --self-test",
       "description": "the named tests exercise the declared gate clause by clause: the A\u2013D artefacts, the delivery contract, the closure review and the declared outputs exist; and the project re-closes through the one gate.",
-      "detail": "exit 0",
-      "exit": 0,
+      "detail": "exit 1: t11-metrics-gate: T11-closure-outputs is not in the manifest gate_checks\nt11-metrics-gate: the manifest carries no check row with id T11-closure-outputs\nt11-metrics-gate: T11-closure-gate is not in the manifest gate_checks\nt11-metrics-gate: the manifest carries no check row with id T11-closure-gate",
+      "exit": 1,
       "id": "T11-metrics-gate",
       "kind": "command",
-      "result": "pass",
+      "result": "fail",
       "severity": "P0",
-      "stderr": "",
-      "stdout": "t11-metrics-gate: 5 clauses and 15 tests are mapped and bound\n"
+      "stderr": "t11-metrics-gate: T11-closure-outputs is not in the manifest gate_checks\nt11-metrics-gate: the manifest carries no check row with id T11-closure-outputs\nt11-metrics-gate: T11-closure-gate is not in the manifest gate_checks\nt11-metrics-gate: the manifest carries no check row with id T11-closure-gate\n",
+      "stdout": ""
     },
     {
       "check": null,
       "description": "the declared gate is discharged by executable checks",
-      "detail": "the gate check 'T11-project' did not pass; the gate check 'T11-artefact-standard' did not pass; the gate check 'T11-rework' did not pass",
+      "detail": "the gate check 'T11-review' did not pass; the gate check 'T11-metrics-gate' did not pass",
       "id": "gate",
       "kind": "manifest",
+      "result": "fail",
+      "severity": "P0"
+    },
+    {
+      "check": null,
+      "description": "a closed project must not carry a red acceptance manifest",
+      "detail": "the project is closed while its manifest is red",
+      "id": "closed-on-red",
+      "kind": "snapshot",
       "result": "fail",
       "severity": "P0"
     }
   ],
   "failures": [
-    "T11-project (P0): status is 'active', expected 'closed'",
-    "T11-artefact-standard (P1): 1 mandatory artefact package(s) open: std-safe-epic-t11:T11",
-    "T11-rework (P0): 2 unresolved P0/P1 package(s): std-safe-epic-t11:T11 (P1), seed_live_drift:T11 (P1)",
-    "gate (P0): the gate check 'T11-project' did not pass; the gate check 'T11-artefact-standard' did not pass; the gate check 'T11-rework' did not pass"
+    "T11-review (P0): the live contract's review's delegation_ref is missing or unpublished, or its level is non-conformant/irrelevant without an active waiver",
+    "T11-metrics-gate (P0): exit 1: t11-metrics-gate: T11-closure-outputs is not in the manifest gate_checks\nt11-metrics-gate: the manifest carries no check row with id T11-closure-outputs\nt11-metrics-gate: T11-closure-gate is not in the manifest gate_checks\nt11-metrics-gate: the manifest carries no check row with id T11-closure-gate",
+    "gate (P0): the gate check 'T11-review' did not pass; the gate check 'T11-metrics-gate' did not pass",
+    "closed-on-red (P0): the project is closed on a red manifest"
   ],
   "gate": "The A\u2013D artefacts, the delivery contract, the closure review and the declared outputs exist; the project re-closes through the one gate.",
-  "generated_at": "2026-12-16T18:42:42.202210+00:00",
+  "generated_at": "2026-12-16T18:55:16.447685+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/T11.toml",
   "name": "Metrics, metering and maturity",
   "project": "T11",
   "schema": "project-acceptance/v1",
   "snapshot": {
-    "generated_at": "2026-12-16T18:02:57.221761+00:00",
-    "git_sha": "886cc3ead606962bcd90807a97eca8f2a2bd9298",
+    "generated_at": "2026-12-16T14:38:59.448137+00:00",
+    "git_sha": "5a1b6912f2bfc93a5f91ec694481e0dadc8b1a64",
     "path": "docs/design/data"
   },
   "verdict": "red",
