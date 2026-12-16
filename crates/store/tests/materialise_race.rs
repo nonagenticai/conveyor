@@ -359,9 +359,19 @@ async fn two_concurrent_pi_cadences_draft_one_deliverable_once() {
     .bind(f.card_type)
     .bind(node)
     .fetch_one(&db.super_pool)
-    .await;
-    assert!(
-        duplicate.is_err(),
-        "the database refuses a second card for the same wbs_node_id"
+    .await
+    .expect_err("the database refuses a second card for the same wbs_node_id");
+    let database = duplicate
+        .as_database_error()
+        .unwrap_or_else(|| panic!("expected a database refusal, got {duplicate}"));
+    assert_eq!(
+        database.code().as_deref(),
+        Some("23505"),
+        "the refusal must be a unique violation, not another error class: {duplicate}"
+    );
+    assert_eq!(
+        database.constraint(),
+        Some("card_tenant_wbs_node_unique_idx"),
+        "the refusal must name the one-card-per-WBS-node index: {duplicate}"
     );
 }
