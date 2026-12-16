@@ -568,7 +568,9 @@ gh pr create --base main --head issue/N-<slug> \
   unowned path, or a failed workspace read selects every package (`full`, four shards). An owned
   code diff selects the owning packages plus their reverse-dependency closure and
   `shard_packages.py --packages` assigns only that subset to the smallest safe `--of` in 1..4
-  (non-empty groups, each selected target once, within the 1.5x weight bound). The cheap
+  (non-empty groups, each selected target once, within the 1.5x weight bound, and no group
+  heavier than the full four-shard assignment's heaviest group; otherwise it fails safe to the
+  full four-shard plan). The cheap
   `shard-plan (full|affected:N)` job records the expected legs; `checks-merge`, `checks`, the
   merge verdict and `merge_proven.py` accept only the declared shards and reject a missing,
   extra, red, partial or unknown-marker run.

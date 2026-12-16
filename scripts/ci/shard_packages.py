@@ -32,9 +32,12 @@ instead of the whole workspace. `--plan` returns the CI plan object:
     {"mode": "full"|"affected", "of": N, "shards": [1..N], "packages": [...]}
 
 A full selection (all workspace members, or no `--packages`) always uses four shards. An
-affected selection uses the smallest N in 1..4 whose assignment has no empty group and weights
-within the 1.5x bound, so only as many legs as the selection needs run. Any non-member package,
-an empty selection, or an assignment with an empty group is refused.
+affected selection uses the smallest N in 1..4 whose assignment has no empty group, weights
+within the 1.5x bound, and no group heavier than the full four-shard assignment's heaviest
+group, so only as many legs as the selection needs run without exceeding the full-shard
+maximum weight. When no N satisfies all three (a heavy selection cannot be spread within the
+cap in 1..4 legs), it fails safe to the full four-shard plan. Any non-member package, an empty
+selection, or a full assignment with an empty group is refused.
 
 Each shard's output is one or more nextest argument lines, one invocation per line:
 
@@ -239,21 +242,22 @@ def empty_groups(assignment: dict) -> list[int]:
 def plan_for(packages: list[Package], selected: list[Package] | None) -> dict:
     """The CI plan for the full workspace or an affected selection (#2805)."""
     all_names = [package.name for package in packages]
+    full_assignment = assign(packages, 4)
+    gaps = empty_groups(full_assignment)
+    if gaps:
+        sys.exit(f"the full workspace assignment leaves empty shard(s): {gaps}")
+    full_plan = {
+        "mode": "full",
+        "of": 4,
+        "shards": [1, 2, 3, 4],
+        "packages": all_names,
+    }
     if selected is None or {package.name for package in selected} == set(all_names):
-        assignment = assign(packages, 4)
-        gaps = empty_groups(assignment)
-        if gaps:
-            sys.exit(f"the full workspace assignment leaves empty shard(s): {gaps}")
-        return {
-            "mode": "full",
-            "of": 4,
-            "shards": [1, 2, 3, 4],
-            "packages": all_names,
-        }
+        return full_plan
     selected_names = sorted(package.name for package in selected)
     if not selected:
         sys.exit("no packages selected")
-    reason = "no shard count in 1..4 has non-empty groups within the 1.5x weight bound"
+    full_max_weight = max(group["weight"] for group in full_assignment["groups"])
     for of in range(1, 5):
         assignment = assign(selected, of)
         if empty_groups(assignment):
@@ -261,13 +265,16 @@ def plan_for(packages: list[Package], selected: list[Package] | None) -> dict:
         weights = [group["weight"] for group in assignment["groups"]]
         if min(weights) <= 0 or max(weights) > 1.5 * min(weights):
             continue
+        if max(weights) > full_max_weight:
+            continue
         return {
             "mode": "affected",
             "of": of,
             "shards": list(range(1, of + 1)),
             "packages": selected_names,
         }
-    sys.exit(reason)
+    # Fail safe: never put a heavy selection on an unsafe single leg; run the full four shards.
+    return full_plan
 
 
 def github_output(plan: dict) -> list[str]:

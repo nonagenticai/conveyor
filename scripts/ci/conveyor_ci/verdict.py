@@ -92,11 +92,7 @@ def select_shards(jobs) -> list[dict]:
 
 def parse_plan(jobs) -> tuple[str | None, set[int] | None, dict | None, list[str]]:
     """The single `shard-plan (full|affected:N)` marker: label, expected shards, reasons."""
-    markers = [
-        job
-        for job in jobs
-        if str(job.get("name", "")).strip().startswith("shard-plan")
-    ]
+    markers = [job for job in jobs if str(job.get("name", "")).strip().startswith("shard-plan")]
     if not markers:
         return None, None, None, ["no shard-plan marker job in the run"]
     if len(markers) > 1:

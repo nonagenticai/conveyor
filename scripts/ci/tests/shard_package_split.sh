@@ -392,6 +392,37 @@ def assignment_for(packages: list[str], of: int) -> dict:
     return json.loads(completed.stdout)
 
 
+# A heavy selection must not collapse to one leg: it chooses >1 leg and no group exceeds the
+# full four-shard maximum weight (#2805).
+full_max_weight = max(weights)
+heavy_closure = subprocess.run(
+    [sys.executable, "-I", "scripts/ci/affected.py", "--fail-closed",
+     "--files", "crates/domain/src/lib.rs"],
+    capture_output=True, text=True, check=False,
+)
+if heavy_closure.returncode != 0:
+    print(f"FAIL: affected.py failed for the crates/domain closure: "
+          f"{heavy_closure.stderr.strip()[:200]}", file=sys.stderr)
+    sys.exit(1)
+heavy_closure_packages = json.loads(heavy_closure.stdout)["packages"]
+for heavy_label, heavy_selection in (
+    ("conveyor-actions", ["conveyor-actions"]),
+    ("crates/domain closure", heavy_closure_packages),
+):
+    heavy_plan = plan_for(heavy_selection)
+    if heavy_plan.get("mode") != "affected" or heavy_plan.get("of", 0) <= 1:
+        print(f"FAIL: heavy selection {heavy_label} did not choose >1 leg: {heavy_plan}",
+              file=sys.stderr)
+        sys.exit(1)
+    heavy_assignment = assignment_for(heavy_plan["packages"], heavy_plan["of"])
+    heavy_weights = [group["weight"] for group in heavy_assignment["groups"]]
+    if max(heavy_weights) > full_max_weight:
+        print(f"FAIL: heavy selection {heavy_label} weights {heavy_weights} exceed the "
+              f"full-shard max {full_max_weight}", file=sys.stderr)
+        sys.exit(1)
+    print(f"ok: heavy selection {heavy_label} chooses affected:{heavy_plan['of']}, "
+          f"weights {heavy_weights} <= full-shard max {full_max_weight}")
+
 # The smallest safe leg count wins: one selected crate needs one leg, never a split for its
 # two targets.
 for package, expected_of in (
