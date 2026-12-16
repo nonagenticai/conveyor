@@ -83,3 +83,15 @@ and owner `georgiedekker`, 0 placeholder or thin bodies remain, but `provenance.
 `null` and 57/57 pages render `data-provenance-commit="unrecorded"`; the shared fix is #2918 /
 commit `d2427cfadf`. 34 outputs carry retrospective titles from #526. `node
 docs/design/scripts/check-outputs.cjs` reports 2,167 page(s) and the index agree.
+
+## Post-repair addendum (2026-12-16)
+
+The `SPEC-V2-review` delegation gap recorded above has been repaired live by the governed
+contract re-issue chain in `review-repair.md`: the live delivery contract is now
+`01a2800e-332c-75a1-8e14-aa98d1f89e8c` with Phase-G review
+`01a2800e-a419-704e-9ba9-1425db10df30` citing the published delegation
+`01a2757d-b30b-7256-990c-b6bed029befa` (read-backs in `post-live-readback.json` and
+`reissue-*.json`). The regenerated `SPEC-V2.json` still shows `SPEC-V2-review`, `gate` and
+`closed-on-red` red only because the installed snapshot bundle predates the reopen and these
+writes; the next published bundle carries the repaired rows. The P2 output-provenance gap
+above remains open and outside this repair.
