@@ -60,6 +60,24 @@ pub const RESEARCHER_MAX_TOOL_CALLS: u8 = 20;
 /// The researcher's wall clock.
 pub const RESEARCHER_TIMEOUT_MS: i64 = 300_000;
 
+/// The outline planner's cap profile: the same narrow profile as a researcher, no tools.
+pub const OUTLINE_MAX_TURNS: u8 = 8;
+/// The outline planner's tool-call cap.
+pub const OUTLINE_MAX_TOOL_CALLS: u8 = 20;
+/// The outline planner's wall clock.
+pub const OUTLINE_TIMEOUT_MS: i64 = 300_000;
+
+/// The outline planner's system instruction: partition the merged dossier's stable claim ids across
+/// the beats and return one JSON object carrying the outline and the beat→claim-id map.
+pub const OUTLINE_SYSTEM: &str = r#"You are a blog outline planner. Given the brief (claim, rqs, series, audience, word_target) and the merged dossier TOML, partition the dossier's stable claim ids across the beats and write the article outline plus the manifest keys the article contract needs. Return ONLY a JSON object {"outline": string, "beat_claims": {"claim": [ids], "transfer": [ids], "mechanism": [ids], "frontier": [ids], plus optional "classical", "evidence", "action" when the dossier supports them}, "manifest": {"title": string (10-60 chars, no ": "), "description": string (110-160 chars), "roles": "role-id:primary|secondary|context, ..." using role-map.md ids, at most three primary, "topics": "2-5 comma-separated taxonomy.json topics", "evidence": one taxonomy.json evidence id, "share_text": standalone share copy (<=200 chars, max 2 hashtags, never "this article")}}. Every one of the four core beats needs at least one stable claim id from the dossier; use only ids present in the dossier; a beat slice must not name every claim in the dossier."#;
+
+/// The outline planner's user prompt: the brief fields and the merged dossier TOML. The template
+/// engine refuses an embedded array, so `rqs_text` carries the brief's research questions as the
+/// scalar rendering of the brief's `rqs` array.
+pub const OUTLINE_USER: &str = r#"Brief claim: {{run.inputs.claim}}. Brief rqs: {{run.inputs.rqs_text}}. Series: {{run.inputs.series}}. Audience: {{run.inputs.audience}}. Word target: {{run.inputs.word_target}}. Merged dossier TOML:
+{{nodes.merge.output.dossier.toml}}
+Write the article outline and manifest keys as the JSON object {"outline": string, "beat_claims": {"claim": [ids], "transfer": [ids], "mechanism": [ids], "frontier": [ids], optional "classical", "evidence", "action"}, "manifest": {"title": string, "description": string, "roles": string, "topics": string, "evidence": string, "share_text": string}}."#;
+
 // ── the deterministic plan (`blog.research_plan`) ─────────────────────────────────────────────
 
 /// `blog.research_plan` input: the brief's claim, questions, sources and artefacts.
@@ -346,10 +364,19 @@ pub fn researcher_tools() -> Vec<Value> {
 /// is a single agent run bound to `loops.research.item`; the loop collects
 /// `loops.research.outputs`, `research_compose` (`blog.research_compose`) flattens them into typed
 /// research references, and one `merge` (`blog.dossier_merge`) runs once, after the loop.
+/// `outline` (`agent.run`, no tools) reads the brief and the merged dossier TOML and returns the
+/// outline with its beat→claim-id map; `slices` (`blog.beat_slices`) is the LAST node, storing one
+/// slice per beat and returning the beat slice map, the merged dossier and the outline as the
+/// child's hand-off artefact for `process.call`.
+///
+/// Inputs: `claim`, `rqs` (an array, passed to `research_plan`), `sources`, `artefacts`, `series`,
+/// `audience`, `word_target`, and `rqs_text` — the scalar rendering of the brief's `rqs` array,
+/// because the template engine refuses to embed an array in text.
 ///
 /// A refused or split plan yields no `kind == "plan"`, so `research.ok` takes no true edge and no
 /// researcher starts. Node ids referenced by a template (`research_plan`, `research`, `researcher`,
-/// `research_compose`, `merge`) are dot-free; `research.ok` is reached by edges only.
+/// `research_compose`, `merge`, `outline`, `slices`) are dot-free; `research.ok` is reached by
+/// edges only.
 pub fn definition() -> Definition {
     let agent_input = json!({
         "model": "local-llm",
@@ -360,6 +387,16 @@ pub fn definition() -> Definition {
         "messages": [
             {"role": "system", "content": RESEARCHER_SYSTEM},
             {"role": "user", "content": RESEARCHER_USER}
+        ]
+    });
+    let outline_input = json!({
+        "model": "local-llm",
+        "max_turns": OUTLINE_MAX_TURNS,
+        "max_tool_calls": OUTLINE_MAX_TOOL_CALLS,
+        "timeout_ms": OUTLINE_TIMEOUT_MS,
+        "messages": [
+            {"role": "system", "content": OUTLINE_SYSTEM},
+            {"role": "user", "content": OUTLINE_USER}
         ]
     });
 
@@ -382,11 +419,6 @@ pub fn definition() -> Definition {
             "blog.research_compose",
             json!({"items": "{{loops.research.outputs}}"}),
         ),
-        action_node(
-            "merge",
-            "blog.dossier_merge",
-            json!({"research": "{{nodes.research_compose.output.research}}"}),
-        ),
         // A refused plan (`needs_split` / `missing_slice`) must reach a terminal typed refusal;
         // without the false edge the condition cannot be published and a split would leave every
         // downstream node Pending while the run reported `Succeeded`.
@@ -394,6 +426,31 @@ pub fn definition() -> Definition {
             "split_refuse",
             "blog.split_refuse",
             json!({"kind": "{{steps.1.output.kind}}"}),
+        ),
+        action_node(
+            "merge",
+            "blog.dossier_merge",
+            json!({
+                "research": "{{nodes.research_compose.output.research}}",
+                "meta": {
+                    "slug": "{{run.inputs.slug}}",
+                    "title": "{{run.inputs.claim}}",
+                    "series": "{{run.inputs.series}}",
+                    "rqs": "{{run.inputs.rqs}}"
+                }
+            }),
+        ),
+        // The hand-off chain: the merged dossier feeds the outline planner, and `slices` (the
+        // child's LAST node) stores one slice per beat and returns the beat slice map, the merged
+        // dossier and the outline for the parent process.
+        agent_node("outline", outline_input, OUTLINE_TIMEOUT_MS),
+        action_node(
+            "slices",
+            "blog.beat_slices",
+            json!({
+                "dossier": {"toml": "{{nodes.merge.output.dossier.toml}}"},
+                "outline_result": "{{nodes.outline.output.output}}"
+            }),
         ),
     ];
 
@@ -405,6 +462,8 @@ pub fn definition() -> Definition {
         edge("researcher", "research"),
         branch("research", "research_compose", EdgeWhen::Done),
         edge("research_compose", "merge"),
+        edge("merge", "outline"),
+        edge("outline", "slices"),
     ];
 
     Definition {
