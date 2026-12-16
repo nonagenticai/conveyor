@@ -1,0 +1,62 @@
+== write: architecture.reviews_record ==
+{
+  "contract_id": "01a27ff8-0a4a-701d-83a9-f336f713abbf",
+  "evidence": {
+    "acceptance_manifest": "acceptance/programme/T15.toml",
+    "delegation_ref": "01a2757d-d272-74c5-ba5e-0c063c799f5b",
+    "delivery_contract": "01a23ac6-0a9a-70a0-87fb-77c7e341e0b3",
+    "gate": "docs/plans/T15/closure-review.md \u00a7 Decision",
+    "live_review": "01a23ac6-1c3c-761e-8699-6be9a59c6961",
+    "manifest": "acceptance/programme/T15.toml",
+    "plan": "docs/SPEC_V2.md \u00a712",
+    "repoint": {
+      "manifest": "acceptance/programme/T15.toml",
+      "note": "re-recorded on the re-issued live delivery contract under the re-authored standing delegation after the 2026-12 re-authoring superseded and unpublished 01a1ff1f-e4ba-72dc-9c1a-13049933cf14",
+      "reason": "architecture.reviews_record refuses a second review on the same (project, contract); the live delivery contract was re-issued as 01a27ff8-0a4a-701d-83a9-f336f713abbf superseding 01a23ac6-0a9a-70a0-87fb-77c7e341e0b3 so the review cites the published replacement",
+      "source_contract_id": "01a23ac6-0a9a-70a0-87fb-77c7e341e0b3",
+      "source_review_id": "01a23ac6-1c3c-761e-8699-6be9a59c6961",
+      "superseded_delegation_ref": "01a1ff1f-e4ba-72dc-9c1a-13049933cf14"
+    },
+    "rework_note": "docs/evidence/rework/T15/2026-12-16-review-repair.md",
+    "sha": "7f0fed9447c2cdfd42604378c132ebd698ab3bbd"
+  },
+  "findings": "This retrospective Phase-G review records the level compliant for the record set it assesses under the standing delegation 01a1ff1f-e4ba-72dc-9c1a-13049933cf14, and it names every open package this pack resolves or leaves standing rather than leaving them implicit. At the current baseline the register (generated 2026-11-28T12:46:29Z at 4f771d53) carries 3 open T15 packages: it clears contract_missing:T15 through the delivery contract and mandatory_artefacts:T15 through the seven A-D artefacts, the Statement of Architecture Work, the charter and both declared output bodies. The 2026-11-25 receipt also named seven P2 standard packages (change-control, project-baseline, project-registers, project-wbs, architecture-artifact, compliance-review, phase-g); they are no longer open at this baseline, but the pack still authors their subjects through the charter, the scope, schedule and cost baselines the factory takes, the registers, the WBS, the nine authored documents, the contract (including its change-control clause) and this review. It does not clear project_in_unauthorised_tranche:T15: that P0 is the programme owner's authorisation act, which #1044 records, and no pack may claim it. The manifest is reconciled to the record's closed status: the T15-project pin reads closed and the gate text states the delivered acceptance with the closure review, rather than the stale statement that the project is not built. On 2026-12-16 the delivery contract was re-issued (01a27ff8-0a4a-701d-83a9-f336f713abbf superseding 01a23ac6-0a9a-70a0-87fb-77c7e341e0b3) to carry the published standing-delegation decision 01a2757d-d272-74c5-ba5e-0c063c799f5b in place of the unpublished 01a1ff1f-e4ba-72dc-9c1a-13049933cf14; the verdict and findings are unchanged.",
+  "id": "01a27ff9-512e-7e19-9133-fc8df3449af2",
+  "level": "compliant",
+  "outcome": null,
+  "project_id": "01a1d039-0d37-7f20-9959-979c31daeb5e",
+  "reviewed_at": "2026-12-16T17:49:34.638744Z",
+  "reviewed_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+  "version": 1
+}
+== read-back: architecture.reviews_get ==
+{
+  "contract_id": "01a27ff8-0a4a-701d-83a9-f336f713abbf",
+  "evidence": {
+    "acceptance_manifest": "acceptance/programme/T15.toml",
+    "delegation_ref": "01a2757d-d272-74c5-ba5e-0c063c799f5b",
+    "delivery_contract": "01a23ac6-0a9a-70a0-87fb-77c7e341e0b3",
+    "gate": "docs/plans/T15/closure-review.md \u00a7 Decision",
+    "live_review": "01a23ac6-1c3c-761e-8699-6be9a59c6961",
+    "manifest": "acceptance/programme/T15.toml",
+    "plan": "docs/SPEC_V2.md \u00a712",
+    "repoint": {
+      "manifest": "acceptance/programme/T15.toml",
+      "note": "re-recorded on the re-issued live delivery contract under the re-authored standing delegation after the 2026-12 re-authoring superseded and unpublished 01a1ff1f-e4ba-72dc-9c1a-13049933cf14",
+      "reason": "architecture.reviews_record refuses a second review on the same (project, contract); the live delivery contract was re-issued as 01a27ff8-0a4a-701d-83a9-f336f713abbf superseding 01a23ac6-0a9a-70a0-87fb-77c7e341e0b3 so the review cites the published replacement",
+      "source_contract_id": "01a23ac6-0a9a-70a0-87fb-77c7e341e0b3",
+      "source_review_id": "01a23ac6-1c3c-761e-8699-6be9a59c6961",
+      "superseded_delegation_ref": "01a1ff1f-e4ba-72dc-9c1a-13049933cf14"
+    },
+    "rework_note": "docs/evidence/rework/T15/2026-12-16-review-repair.md",
+    "sha": "7f0fed9447c2cdfd42604378c132ebd698ab3bbd"
+  },
+  "findings": "This retrospective Phase-G review records the level compliant for the record set it assesses under the standing delegation 01a1ff1f-e4ba-72dc-9c1a-13049933cf14, and it names every open package this pack resolves or leaves standing rather than leaving them implicit. At the current baseline the register (generated 2026-11-28T12:46:29Z at 4f771d53) carries 3 open T15 packages: it clears contract_missing:T15 through the delivery contract and mandatory_artefacts:T15 through the seven A-D artefacts, the Statement of Architecture Work, the charter and both declared output bodies. The 2026-11-25 receipt also named seven P2 standard packages (change-control, project-baseline, project-registers, project-wbs, architecture-artifact, compliance-review, phase-g); they are no longer open at this baseline, but the pack still authors their subjects through the charter, the scope, schedule and cost baselines the factory takes, the registers, the WBS, the nine authored documents, the contract (including its change-control clause) and this review. It does not clear project_in_unauthorised_tranche:T15: that P0 is the programme owner's authorisation act, which #1044 records, and no pack may claim it. The manifest is reconciled to the record's closed status: the T15-project pin reads closed and the gate text states the delivered acceptance with the closure review, rather than the stale statement that the project is not built. On 2026-12-16 the delivery contract was re-issued (01a27ff8-0a4a-701d-83a9-f336f713abbf superseding 01a23ac6-0a9a-70a0-87fb-77c7e341e0b3) to carry the published standing-delegation decision 01a2757d-d272-74c5-ba5e-0c063c799f5b in place of the unpublished 01a1ff1f-e4ba-72dc-9c1a-13049933cf14; the verdict and findings are unchanged.",
+  "id": "01a27ff9-512e-7e19-9133-fc8df3449af2",
+  "level": "compliant",
+  "outcome": null,
+  "project_id": "01a1d039-0d37-7f20-9959-979c31daeb5e",
+  "reviewed_at": "2026-12-16T17:49:34.638744Z",
+  "reviewed_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+  "version": 1
+}
