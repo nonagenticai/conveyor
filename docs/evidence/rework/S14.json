@@ -2,7 +2,7 @@
   "checks": [
     {
       "check": "project",
-      "description": "S14 is active",
+      "description": "S14's live project row is recorded; it is closed only when the measured acceptance is green",
       "detail": "project S14 is closed; the manifest pins the pre-closure state 'active' \u2014 the closure is recorded as the deviation",
       "id": "S14-project",
       "kind": "snapshot",
@@ -43,10 +43,10 @@
     {
       "check": "review",
       "description": "the Phase-G review cites a published standing delegation",
-      "detail": "review 01a23fc5-7237-7d59-a7d8-1d449b81b799 (consistent) of the live contract cites the published delegation 01a2021d-cca2-757c-bfc2-21bd4e4b6d85",
+      "detail": "the live contract's review's delegation_ref is missing or unpublished, or its level is non-conformant/irrelevant without an active waiver",
       "id": "S14-review",
       "kind": "snapshot",
-      "result": "pass",
+      "result": "fail",
       "severity": "P0"
     },
     {
@@ -141,27 +141,53 @@
     },
     {
       "check": null,
+      "command": "python3 -I scripts/check-s14-cutover-gate.py --self-test",
+      "description": "the named executable checks exercise the declared gate clause by clause: the native parity map passes and refuses a missing or unknown row; the plan records docs/cutover/ as absent at HEAD and the R0\u2013R7 cutover receipts stay NOT PROVEN under the owner's 2026-11-22 residual decision.",
+      "detail": "exit 0",
+      "exit": 0,
+      "id": "S14-cutover-gate",
+      "kind": "command",
+      "result": "pass",
+      "severity": "P0",
+      "stderr": "",
+      "stdout": "s14-cutover-gate: 3 clauses and 5 checks are mapped and bound\n"
+    },
+    {
+      "check": null,
       "description": "the declared gate is discharged by executable checks",
-      "detail": "gate discharged by executable checks: S14-project, S14-baseline, S14-charter, S14-contract, S14-review, S14-waivers, S14-pi-cadence, S14-pi-plan, S14-pi-objectives, S14-lessons, S14-wsjf, S14-demo-credits, S14-product, S14-artefact-standard, S14-rework",
+      "detail": "the gate check 'S14-review' did not pass",
       "id": "gate",
       "kind": "manifest",
-      "result": "pass",
+      "result": "fail",
+      "severity": "P0"
+    },
+    {
+      "check": null,
+      "description": "a closed project must not carry a red acceptance manifest",
+      "detail": "the project is closed while its manifest is red",
+      "id": "closed-on-red",
+      "kind": "snapshot",
+      "result": "fail",
       "severity": "P0"
     }
   ],
-  "failures": [],
-  "gate": "S14 is accepted when the native gate passes \u2014 every used id in `parity/native.tsv` resolves to an `action:`, `test:`, `replacement:` or `dropped:` disposition and the check refuses a missing or unknown row \u2014 and the R0\u2013R7 cutover receipts exist; the plan records `docs/cutover/` as absent at HEAD.",
-  "generated_at": "2026-12-14T20:37:35.378886+00:00",
+  "failures": [
+    "S14-review (P0): the live contract's review's delegation_ref is missing or unpublished, or its level is non-conformant/irrelevant without an active waiver",
+    "gate (P0): the gate check 'S14-review' did not pass",
+    "closed-on-red (P0): the project is closed on a red manifest"
+  ],
+  "gate": "S14 is accepted when the native gate passes \u2014 every used id in `parity/native.tsv` resolves to an `action:`, `test:`, `replacement:` or `dropped:` disposition and the check refuses a missing or unknown row \u2014 the plan records `docs/cutover/` as absent at HEAD and the R0\u2013R7 cutover receipts stay NOT PROVEN under the owner's 2026-11-22 residual decision.",
+  "generated_at": "2026-12-16T17:53:03.022478+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/S14.toml",
   "name": "Cutover \u2014 deploy, seed, rehearse, decommission fr / RM / Planka",
   "project": "S14",
   "schema": "project-acceptance/v1",
   "snapshot": {
-    "generated_at": "2026-12-13T12:36:18.572809+00:00",
-    "git_sha": "0e64230ebca73fadd29aa4f7a7ec4583da5a451c",
-    "path": "retained-snapshot/0e64230ebca73fadd29aa4f7a7ec4583da5a451c"
+    "generated_at": "2026-12-16T14:38:59.448137+00:00",
+    "git_sha": "5a1b6912f2bfc93a5f91ec694481e0dadc8b1a64",
+    "path": "docs/design/data"
   },
-  "verdict": "green",
+  "verdict": "red",
   "warnings": []
 }
