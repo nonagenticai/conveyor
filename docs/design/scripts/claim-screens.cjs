@@ -135,10 +135,16 @@ async function exerciseControls(page) {
     if (!candidate) break;
     attempted.add(candidate.key);
     const seen = [];
+    const calledActions = new Set();
     const onResponse = (response) => {
       if (response.url().includes("/api/")) seen.push(response.status());
     };
+    const onRequest = (request) => {
+      const match = String(request.url()).match(/\/api\/actions\/([^/?#]+)\/invocations/);
+      if (match) calledActions.add(decodeURIComponent(match[1]));
+    };
     page.on("response", onResponse);
+    page.on("request", onRequest);
     let threw = null;
     // The page may re-render while we click (async loads). A detached or intercepted element is a
     // probe race, not a screen defect: re-find the first visible control of the same kind and
@@ -168,11 +174,15 @@ async function exerciseControls(page) {
     }
     await dismissDialogs(page);
     page.off("response", onResponse);
+    page.off("request", onRequest);
     const ok = seen.filter((status) => status >= 200 && status < 300).length;
     const bad = seen.filter((status) => status >= 400).length;
     apiCalls += seen.length;
     apiOk += ok;
-    const actions = actionsOf(candidate.kind);
+    // #2597: record the action(s) the click actually invoked when the request URL names them;
+    // the static inventory mapping remains the fallback for a control that answers locally.
+    const intendedActions = actionsOf(candidate.kind);
+    const actions = calledActions.size ? [...calledActions].sort() : intendedActions;
     if (threw) {
       failures.push({ control: candidate.kind, label: candidate.label, actions, error: threw });
     } else if (bad) {

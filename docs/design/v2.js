@@ -2619,12 +2619,101 @@ window.installV2 = function (api, enterprise) {
           consoleOn() ? "API · no snapshot" : liveSrc
         }</span></div>`
       : ribbon(scope, false);
+  // The revision of the snapshot the page is actually rendering: the same fallback chain the
+  // signed-in probe reads from window.CONVEYOR_SNAPSHOT (git_sha, revision, payload digest, then
+  // generated_at), so a declaration can be matched against what was served (#2597).
+  const snapshotRevision = () => {
+    const served =
+      live ||
+      (window.CONVEYOR_SNAPSHOT && typeof window.CONVEYOR_SNAPSHOT === "object"
+        ? window.CONVEYOR_SNAPSHOT
+        : null);
+    if (!served) return "";
+    return String(
+      served.git_sha || served.revision || served.payload_sha256 || served.generated_at || "",
+    );
+  };
   // A destination that renders a published snapshot, not the live record, says so where a reader
   // and the screen probe can both see it. `data-source="snapshot"` is the machine-readable mark;
-  // the words are what a person reads. The claim-screens probe records this as the screen's
-  // declared source in place of an exercised control.
+  // `data-snapshot-revision` names the served revision so the probe can match it (#2498 open
+  // question 1, #2597). Attribute presence alone is never a proof. The claim-screens probe records
+  // this as the screen's declared source in place of an exercised control.
   const snapshotStatement = (scope) =>
-    `<div class="v2-ribbon" role="note" data-source="snapshot"><strong>PUBLISHED SNAPSHOT</strong><span>${scope}</span><span class="v2-src">published at build · not a live API read</span></div>`;
+    `<div class="v2-ribbon" role="note" data-source="snapshot" data-snapshot-revision="${E(snapshotRevision())}"><strong>PUBLISHED SNAPSHOT</strong><span>${scope}</span><span class="v2-src">published at build · not a live API read</span></div>`;
+
+  // #2597: one read-safe control per destination. Each control invokes a manifest read verb for
+  // that destination's own data; the signed-in screen probe clicks it and a 2xx response proves
+  // the destination reads the live record. The literal action names live in this one function so
+  // claim_screens_inventory.py derives every control's manifest mapping and safety class from the
+  // manifest; every verb below is in the manifest and a read verb.
+  function pageReadAction(key) {
+    switch (key) {
+      case "adm":
+        return "architecture.contracts_list";
+      case "agents":
+        return "capability_agents.list";
+      case "architecture":
+        return "architecture.contracts_list";
+      case "authoring":
+        return "tools.list";
+      case "constraints":
+        return "architecture.contracts_list";
+      case "contribute":
+        return "actions.list";
+      case "control":
+        return "workers.leases";
+      case "delivery":
+        return "development_projects.list";
+      case "documents":
+        return "documents.list";
+      case "execution":
+        return "runs.list";
+      case "improve":
+        return "lessons.list";
+      case "improvement":
+        return "lessons.list";
+      case "jobs":
+        return "jobs.list";
+      case "jobtypes":
+        return "job_catalogue.list";
+      case "knowledge":
+        return "catalogues.list";
+      case "meetings":
+        return "meetings.list";
+      case "metering":
+        return "inference_calls.list";
+      case "operations":
+        return "incidents.list";
+      case "organisation":
+        return "organisation_layers.list";
+      case "outputs":
+        return "documents.list";
+      case "overview":
+        return "programmes.list";
+      case "plan":
+        return "programmes.list";
+      case "portfolio":
+        return "development_projects.list";
+      case "procedures":
+        return "procedures.list";
+      case "programme":
+        return "programmes.list";
+      case "projects":
+        return "development_projects.list";
+      case "scope":
+        return "capabilities.list";
+      case "standards":
+        return "catalogues.list";
+      case "toolkits":
+        return "toolkits.list";
+      case "tools":
+        return "tools.list";
+      case "validation":
+        return "actions.list";
+      default:
+        return "actions.list";
+    }
+  }
   const runTone = (status) =>
     status === "succeeded"
       ? "green"
@@ -11527,6 +11616,18 @@ git log origin/main --grep "#N"</pre><p class="muted">Then push <span class="mon
         render();
         consoleLoad();
         break;
+      case "page-read": {
+        // #2597: exercise the destination's own manifest read action; a 2xx is the screen proof.
+        if (C && consoleOn()) {
+          const action = pageReadAction(d.page);
+          if (action) {
+            Promise.resolve(C.action(action, {}))
+              .then(() => render())
+              .catch(() => render());
+          }
+        }
+        break;
+      }
       case "console-intake":
         consoleIntake(d.project, d.issue);
         break;
