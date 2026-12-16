@@ -61,6 +61,7 @@ def load(name: str, filename: str):
 
 commit_guard = load("block_shared_root_commit", "block-shared-root-commit.py")
 pr_guard = load("block_unissued_pr", "block-unissued-pr.py")
+pr_flags_guard = load("block_pr_flags", "block-pr-flags.py")
 
 # The four headings `scripts/ci/pr_contract.py` reads; a body with them satisfies the hook's
 # section rule. No apostrophes: these strings are embedded in single-quoted shell commands.
@@ -295,6 +296,26 @@ def main() -> int:
     )
     add("pr-abs-gh-deny", pr_guard, "/opt/homebrew/bin/gh pr create --head lane/x --body 'Closes #1'", SHARED_ROOT, False)
     add("pr-unparseable-allow", pr_guard, "gh pr create --head \"unterminated", SHARED_ROOT,True)
+
+    # ---- PR-flag guard (draft create, squash/delete-branch merge) -----------------------
+    # @verify=claude-flow.hooks.2 draft create and squash/delete-branch merge are denied;
+    #   gh pr merge <n> --auto is allowed
+    add("pr-flag-draft-deny", pr_flags_guard, "gh pr create --head issue/39-x --draft --body 'x'", ROOT, False)
+    add("pr-flag-draft-short-deny", pr_flags_guard, "gh pr create -d", ROOT, False)
+    add("pr-flag-squash-deny", pr_flags_guard, "gh pr merge 123 --squash", ROOT, False)
+    add("pr-flag-squash-short-deny", pr_flags_guard, "gh pr merge 123 -s", ROOT, False)
+    add("pr-flag-delete-branch-deny", pr_flags_guard, "gh pr merge 123 --delete-branch", ROOT, False)
+    add("pr-flag-delete-branch-short-deny", pr_flags_guard, "gh pr merge 123 -d", ROOT, False)
+    add("pr-flag-auto-allow", pr_flags_guard, "gh pr merge 123 --auto", ROOT, True)
+    add("pr-flag-auto-plus-delete-deny", pr_flags_guard, "gh pr merge 123 --auto --delete-branch", ROOT, False)
+    add("pr-flag-plain-merge-allow", pr_flags_guard, "gh pr merge 123", ROOT, True)
+    add("pr-flag-create-no-draft-allow", pr_flags_guard, "gh pr create --head issue/39-x --body 'x'", ROOT, True)
+    add("pr-flag-global-repo-squash-deny", pr_flags_guard, "gh -R nonagenticai/conveyor pr merge 123 --squash", ROOT, False)
+    add("pr-flag-other-repo-allow", pr_flags_guard, "gh pr merge 123 -R other/repo --squash", ROOT, True)
+    add("pr-flag-bash-c-deny", pr_flags_guard, 'bash -c "gh pr merge 1 --squash"', ROOT, False)
+    add("pr-flag-mention-allow", pr_flags_guard, "echo gh pr create --draft", ROOT, True)
+    add("pr-flag-heredoc-allow", pr_flags_guard, "cat > /tmp/doc.md <<'EOF'\ngh pr merge 1 --squash\nEOF", ROOT, True)
+    add("pr-flag-unparseable-allow", pr_flags_guard, "gh pr merge 'unterminated", ROOT, True)
 
     with tempfile.NamedTemporaryFile("w", suffix=".md", delete=False) as fh:
         fh.write(COMPLETE_BODY)
@@ -1022,14 +1043,54 @@ def main() -> int:
         and ungated_hook
         and not lane_cap_hook
     )
-    print(f"{'PASS' if registered else 'FAIL':4} {'settings-registration':34} "
+    pr_flags_hook = any("block-pr-flags.py" in (hook.get("command") or "") for hook in hooks)
+    pr_flags_registered = registered and pr_flags_hook
+    print(f"{'PASS' if pr_flags_registered else 'FAIL':4} {'settings-registration':34} "
           f"root={root_hook} pr={pr_hook} wip-lane={wip_hook} signoff={sob_hook} "
-          f"thrash={thrash_hook} push={push_hook} ungated={ungated_hook} lane-cap={lane_cap_hook}")
-    if not registered:
+          f"thrash={thrash_hook} push={push_hook} ungated={ungated_hook} pr-flags={pr_flags_hook} "
+          f"lane-cap={lane_cap_hook}")
+    if not pr_flags_registered:
         failures += 1
 
-    total = len(cases) + extras + len(lane_cases) + 31 + 6 + dor_total
-    # pings above: deny, override, unknown, cap-surface, settings, cap-fallback,
+    # Every shipped block-*.py except the retired block-lane-cap.py must be registered.
+    registered_names = [
+        os.path.basename(part)
+        for hook in hooks
+        for part in (hook.get("command") or "").replace('"', " ").split()
+        if part.endswith(".py")
+    ]
+    hook_files = sorted(
+        os.path.basename(path)
+        for path in os.listdir(HOOKS)
+        if path.startswith("block-") and path.endswith(".py")
+    )
+    missing_hooks = [
+        name for name in hook_files if name != "block-lane-cap.py" and name not in registered_names
+    ]
+    all_registered = not missing_hooks
+    print(f"{'PASS' if all_registered else 'FAIL':4} {'all-block-hooks-registered':34} "
+          f"missing={missing_hooks or 'none'}")
+    if not all_registered:
+        failures += 1
+
+    # DCO wording: step `id: dco` in `policy`, required through `checks`, not a standalone context.
+    unsigned_source = open(
+        os.path.join(HOOKS, "block-unsigned-commit.py"), encoding="utf-8"
+    ).read()
+    wording_ok = (
+        "id: dco" in unsigned_source
+        and "policy" in unsigned_source
+        and "checks" in unsigned_source
+        and "`dco` is a required" not in unsigned_source
+    )
+    print(f"{'PASS' if wording_ok else 'FAIL':4} {'unsigned-wording':34} "
+          f"dco-in-policy={wording_ok}")
+    if not wording_ok:
+        failures += 1
+
+    total = len(cases) + extras + len(lane_cases) + 33 + 6 + dor_total
+    # pings above: deny, override, unknown, cap-surface, settings, all-block-hooks-registered,
+    # unsigned-wording, cap-fallback,
     # cap-documents, +4 thrash, +20 ungated-PR, +6 push guard, + the unready-claim cases
     print(f"\n{total - failures}/{total} cases passed")
     return 1 if failures else 0

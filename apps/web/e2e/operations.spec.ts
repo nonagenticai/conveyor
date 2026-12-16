@@ -473,11 +473,25 @@ test("@verify=OPS1.1 the operations tabs render on-call, postmortem and runbook 
   const postmortemId = withPostmortem.postmortem_asset_id;
   expect(postmortemId).toBeTruthy();
 
-  // Record every action the page invokes, so the dry-run preview can be proven not to execute.
+  // Record every screen action the page invokes, so the dry-run preview can be proven not to
+  // execute. The shell's status rail and the route's supplementary walk reads re-fire on SSE
+  // resyncs independently of the preview; they are not the preview's work.
+  const SHELL_READS = new Set([
+    "andon.state",
+    "approvals.list",
+    "meetings.list",
+    "documents.list",
+    "review.inbox",
+    "presence.list",
+    "ops.events",
+    "ops.ci_status",
+  ]);
   const invoked: string[] = [];
   page.on("request", (request) => {
     const match = /\/api\/actions\/([^/]+)\/invocations$/.exec(new URL(request.url()).pathname);
-    if (match) invoked.push(decodeURIComponent(match[1]));
+    if (!match) return;
+    const action = decodeURIComponent(match[1]);
+    if (!SHELL_READS.has(action)) invoked.push(action);
   });
   // The shell's own background reads ride SSE resyncs and the status rail, so they can arrive
   // at any moment while a sibling test drives the shared tenant. They are not caused by the
