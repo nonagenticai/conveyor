@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 # @verify=LIVE.2 — the multi-repository rewrite scenario runs through the conveyor broker.
+# @verify=CONV.COD.5 — the #2785 live wiring and no-bash broker proof harness is present.
 #
 # Drives the deployed conveyor (`tools.call` only) through a workspace with protected Python
 # source roots and a writable Rust target: protected edits refused path_protected, analysis,

@@ -779,6 +779,8 @@ fn the_coding_toolkit_declares_the_workspace_tools() {
     }
 }
 
+/// @verify=CONV.COD.2 — the coding toolkit exposes every coding action, including the
+/// workspace intelligence routes, capabilities and the github gateway op.
 /// @verify=CR3-P2.1 — the coding toolkit publishes the round-3 action set and validates.
 #[test]
 fn coding_toolkit_round3() {
@@ -794,6 +796,13 @@ fn coding_toolkit_round3() {
         "workspace_blob",
         "workspace_revisions",
         "workspace_checkpoint",
+        "github_call",
+        "capabilities_get",
+        "workspace_graph",
+        "workspace_diagrams",
+        "workspace_architecture",
+        "workspace_traceability",
+        "workspace_impact",
     ] {
         assert!(
             keys.contains(&expected),
