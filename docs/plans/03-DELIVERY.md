@@ -594,15 +594,29 @@ gh pr create --base main --head issue/N-<slug> \
   `scripts/ci/tests/ci_wiring.sh` name the same set; `pr_state.py` reads classic protection and
   the ruleset together. `checks-early` (#2804) is internal: it gates the shards and is named
   through `checks`, and the live required set stays nine.
-- **The merge queue batches entries.** Ruleset 27178695 (`main`, verified 2026-12-16) carries only
-  the `merge_queue` rule: merge method `SQUASH`, grouping strategy **ALLGREEN**,
-  `max_entries_to_build: 3`, `min_entries_to_merge: 3`, `min_entries_to_merge_wait_minutes: 10`,
-  `max_entries_to_merge: 5`; the live required contexts come from classic branch protection.
-  The queue groups ready PRs (pilot `min_entries_to_merge: 2`, wait 5 on 2026-12-15, then 3 and
-  10, #2674). GitHub dispatches one `merge_group` build per
-  queued entry and chains each entry's synthetic commit on the previous entry's (measured
-  2026-12-15: a 5-entry queue produced four cumulative builds); the merge limits batch the
-  landings, not the builds. The queue ref `gh-readonly-queue/<base>/pr-<n>-<sha>` names only the
+- **The merge queue validates one group head.** Ruleset 27178695 (`main`, verified 2026-12-16)
+  carries only the `merge_queue` rule: merge method `SQUASH`, grouping strategy **HEADGREEN**,
+  `max_entries_to_build: 1`, `min_entries_to_merge: 3`, `min_entries_to_merge_wait_minutes: 10`,
+  `max_entries_to_merge: 5`, `check_response_timeout_minutes: 300`; the live required contexts
+  come from classic branch protection. (Before the 2026-12-16 reconcile recorded on #2917 the
+  same rule was `ALLGREEN` with `max_entries_to_build: 3`; those are the rollback values, with
+  the queue empty at measurement.) The queue groups ready PRs (pilot `min_entries_to_merge: 2`,
+  wait 5 on 2026-12-15, then 3 and 10, #2674). Under `ALLGREEN` and build 3 GitHub dispatched
+  one `merge_group` build per queued entry and chained each entry's synthetic commit on the
+  previous entry's (measured 2026-12-15: a 5-entry queue produced four cumulative builds); the
+  merge limits batched the landings, not the builds. Under **HEADGREEN** with
+  `max_entries_to_build: 1` the head-only gate builds only the group head, so a group of N
+  entries completes **one validation** (`checks`, `checks-merge`, plus the sibling `web-gate`
+  and `walk-gate`) at that head instead of N cumulative full suites; the merge limits still
+  batch the landings. A newer cumulative generation supersedes an older one: the `sweep` job in
+  `queue-alarm.yml` (trusted `arc-small` default-branch code, job-scoped `actions: write`,
+  triggered by `merge_group` `workflow_run` events for `ci`/`web`/`walk`) runs
+  `scripts/ci/queue_sweep.py --apply`. The sweep cancels an older active `merge_group`
+  generation only when GitHub `compare(H_old...H_new)` proves H_old is contained in the newest
+  head (`merge_base_commit.sha == H_old` or status `ahead`/`identical`); an unreadable, missing
+  or ambiguous compare fails closed (no cancel); it never cancels the newest head, the
+  triggering run id, a terminal run, any non-`merge_group` run, or any `push` run. The queue ref
+  `gh-readonly-queue/<base>/pr-<n>-<sha>` names only the
   LAST entry and `sha` is the PREVIOUS entry's commit, so the whole group is
   `compare(<base branch>...head)` and the `ci` and `walk` classifiers diff from the base
   branch merge-base — never `base_sha..head`, which sees only the last entry. The `web`
