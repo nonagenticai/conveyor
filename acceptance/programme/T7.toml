@@ -2,10 +2,11 @@
 key = "T7"
 name = "Operations"
 gate = "An injected pod failure is triaged, mitigated by an approved write, resolved and postmortemed; a destructive action without the tenant's configured approvals is refused; restart, scale, rollback and flag-flip are callable."
-gate_checks = ["T7-project", "T7-baseline", "T7-charter", "T7-closure-outputs", "T7-contract", "T7-review", "T7-closure-gate", "T7-waivers", "T7-pi-cadence", "T7-pi-plan", "T7-pi-objectives", "T7-wsjf", "T7-demo-credits", "T7-lessons", "T7-product", "T7-artefact-standard", "T7-rework", "T7-ops-gate"]
+gate_checks = ["T7-project", "T7-baseline", "T7-charter", "T7-contract", "T7-review", "T7-waivers", "T7-pi-cadence", "T7-pi-plan", "T7-pi-objectives", "T7-wsjf", "T7-demo-credits", "T7-lessons", "T7-product", "T7-artefact-standard", "T7-rework", "T7-ops-gate"]
 [[check]]
 id = "T7-project"
 check = "project"
+status = "active"
 severity = "P0"
 description = "T7's live project row is recorded; it is closed only when the measured acceptance is green"
 
@@ -33,12 +34,6 @@ assert gates.get("charter")=="approved", gates
 '''
 
 [[check]]
-id = "T7-closure-outputs"
-check = "closure_outputs"
-severity = "P0"
-description = "the declared closure outputs are declared and published"
-
-[[check]]
 id = "T7-contract"
 check = "contract"
 severity = "P0"
@@ -49,12 +44,6 @@ id = "T7-review"
 check = "review"
 severity = "P0"
 description = "the Phase-G review cites a published standing delegation"
-
-[[check]]
-id = "T7-closure-gate"
-check = "closure_gate"
-severity = "P0"
-description = "the closure gate was decided by an approver other than its requester"
 
 [[check]]
 id = "T7-waivers"

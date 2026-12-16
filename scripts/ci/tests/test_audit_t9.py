@@ -237,8 +237,8 @@ class OutputProvenanceTests(unittest.TestCase):
         self.assertEqual(check.returncode, 0, check.stdout + check.stderr)
         self.assertIn("page(s) and the index agree", check.stdout)
 
-        # The provenance evidence records the measured state; a missing commit is the shared
-        # output-provenance gap (#2918) recorded on the reopened live row, never hidden.
+        # The provenance evidence records the measured state; the shared output-provenance
+        # mechanism (#2918) now records the snapshot commit on every output, raw and normalised.
         self.assertTrue(PROVENANCE.is_file(), "the T9 output-provenance evidence is missing")
         evidence = json.loads(PROVENANCE.read_text(encoding="utf-8"))
         assertions = evidence.get("assertions") or {}
@@ -248,7 +248,8 @@ class OutputProvenanceTests(unittest.TestCase):
         self.assertTrue(assertions.get("no_gate_unrecorded_page"))
         self.assertTrue(assertions.get("no_placeholder_or_todo_marker"))
         self.assertTrue(assertions.get("no_thin_body"))
-        self.assertFalse(assertions.get("raw_snapshot_every_t9_output_has_commit"))
+        self.assertTrue(assertions.get("raw_snapshot_every_t9_output_has_commit"))
+        self.assertTrue(assertions.get("every_t9_output_has_commit_after_manifest_normalisation"))
         if commit_gaps:
             readback = json.loads(READBACK.read_text(encoding="utf-8"))
             row = readback.get("project", readback)
