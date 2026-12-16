@@ -158,6 +158,12 @@ pub enum ProjectStoreError {
     /// The portfolio family refused the placement.
     #[error(transparent)]
     Portfolio(#[from] crate::portfolio::PortfolioStoreError),
+    /// Assigning this parent would form a cycle among projects.
+    #[error("the parent assignment would form a cycle among projects")]
+    ParentCycle,
+    /// A child reorder names a set that is not exactly the parent's children.
+    #[error("the child_ids list does not match the parent's children: {0}")]
+    ChildSetMismatch(String),
     /// The database refused the statement.
     #[error(transparent)]
     Database(#[from] sqlx::Error),
@@ -201,6 +207,7 @@ struct ProjectRow {
     repo_url: Option<String>,
     meta: Value,
     version: i64,
+    parent_project_id: Option<Uuid>,
 }
 
 impl From<ProjectRow> for Project {
@@ -218,6 +225,7 @@ impl From<ProjectRow> for Project {
             owner_user_id: row.owner_user_id,
             repo_url: row.repo_url,
             meta: row.meta,
+            parent_project_id: row.parent_project_id,
             version: version_of(row.version),
         }
     }
@@ -337,7 +345,7 @@ pub async fn insert_project_tx(
                               owner_user_id, repo_url, meta)
          VALUES ($1, $2, $3, $4, coalesce($5, 'active'), $6, $7, $8, $9, $10, $11, $12, $13)
          RETURNING id, key, name, description, status, programme_id, portfolio_id,
-                   project_type_code, phase_code, owner_user_id, repo_url, meta, version",
+                   project_type_code, phase_code, owner_user_id, repo_url, meta, version, parent_project_id",
     )
     .bind(tenant.as_uuid())
     .bind(&input.key)
@@ -410,7 +418,7 @@ pub async fn get_project_tx(
 ) -> Result<Option<Project>, sqlx::Error> {
     let row: Option<ProjectRow> = sqlx::query_as(
         "SELECT id, key, name, description, status, programme_id, portfolio_id,
-                project_type_code, phase_code, owner_user_id, repo_url, meta, version
+                project_type_code, phase_code, owner_user_id, repo_url, meta, version, parent_project_id
            FROM project WHERE tenant_id = $1 AND id = $2",
     )
     .bind(tenant.as_uuid())
@@ -431,7 +439,7 @@ pub async fn get_project_by_key_tx(
 ) -> Result<Option<Project>, sqlx::Error> {
     let row: Option<ProjectRow> = sqlx::query_as(
         "SELECT id, key, name, description, status, programme_id, portfolio_id,
-                project_type_code, phase_code, owner_user_id, repo_url, meta, version
+                project_type_code, phase_code, owner_user_id, repo_url, meta, version, parent_project_id
            FROM project WHERE tenant_id = $1 AND key = $2",
     )
     .bind(tenant.as_uuid())
@@ -482,7 +490,7 @@ pub async fn update_project_tx(
                 version = version + 1, updated_at = now()
           WHERE tenant_id = $1 AND id = $2 AND version = $8
           RETURNING id, key, name, description, status, programme_id, portfolio_id,
-                    project_type_code, phase_code, owner_user_id, repo_url, meta, version",
+                    project_type_code, phase_code, owner_user_id, repo_url, meta, version, parent_project_id",
     )
     .bind(tenant.as_uuid())
     .bind(id)
@@ -640,7 +648,7 @@ pub async fn list_projects_tx(
         None => {
             sqlx::query_as(
                 "SELECT id, key, name, description, status, programme_id, portfolio_id,
-                        project_type_code, phase_code, owner_user_id, repo_url, meta, version
+                        project_type_code, phase_code, owner_user_id, repo_url, meta, version, parent_project_id
                    FROM project
                   WHERE tenant_id = $1 AND NOT hidden
                   ORDER BY key, id
@@ -654,7 +662,7 @@ pub async fn list_projects_tx(
         Some((key, id)) => {
             sqlx::query_as(
                 "SELECT id, key, name, description, status, programme_id, portfolio_id,
-                        project_type_code, phase_code, owner_user_id, repo_url, meta, version
+                        project_type_code, phase_code, owner_user_id, repo_url, meta, version, parent_project_id
                    FROM project
                   WHERE tenant_id = $1 AND NOT hidden AND (key, id) > ($2, $3)
                   ORDER BY key, id
@@ -757,7 +765,7 @@ pub async fn close_project_tx(
                 updated_at = now()
           WHERE tenant_id = $1 AND id = $2 AND status NOT IN ('closed', 'archived')
           RETURNING id, key, name, description, status, programme_id, portfolio_id,
-                    project_type_code, phase_code, owner_user_id, repo_url, meta, version",
+                    project_type_code, phase_code, owner_user_id, repo_url, meta, version, parent_project_id",
     )
     .bind(tenant.as_uuid())
     .bind(id)
@@ -782,7 +790,7 @@ pub async fn transition_project_status_tx(
             SET status = $3, version = version + 1, updated_at = now()
           WHERE tenant_id = $1 AND id = $2 AND status = ANY($4)
           RETURNING id, key, name, description, status, programme_id, portfolio_id,
-                    project_type_code, phase_code, owner_user_id, repo_url, meta, version",
+                    project_type_code, phase_code, owner_user_id, repo_url, meta, version, parent_project_id",
     )
     .bind(tenant.as_uuid())
     .bind(id)
@@ -824,7 +832,7 @@ pub async fn reopen_project_tx(
                 updated_at = now()
           WHERE tenant_id = $1 AND id = $2 AND status = 'closed'
           RETURNING id, key, name, description, status, programme_id, portfolio_id,
-                    project_type_code, phase_code, owner_user_id, repo_url, meta, version",
+                    project_type_code, phase_code, owner_user_id, repo_url, meta, version, parent_project_id",
     )
     .bind(tenant.as_uuid())
     .bind(id)
@@ -835,6 +843,288 @@ pub async fn reopen_project_tx(
     .fetch_optional(&mut *conn)
     .await?;
     Ok(row.map(Into::into))
+}
+
+/// List a project's visible child projects in their persisted order.
+pub async fn list_children_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    parent_id: Uuid,
+) -> Result<Vec<Project>, sqlx::Error> {
+    let rows: Vec<ProjectRow> = sqlx::query_as(
+        "SELECT id, key, name, description, status, programme_id, portfolio_id,
+                project_type_code, phase_code, owner_user_id, repo_url, meta, version,
+                parent_project_id
+           FROM project
+          WHERE tenant_id = $1 AND parent_project_id = $2 AND NOT hidden
+          ORDER BY child_position, created_at, id",
+    )
+    .bind(tenant.as_uuid())
+    .bind(parent_id)
+    .fetch_all(&mut *conn)
+    .await?;
+    Ok(rows.into_iter().map(Into::into).collect())
+}
+
+/// Set or clear one project's parent, refusing a cycle and assigning the next child position.
+pub async fn set_project_parent_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    project_id: Uuid,
+    parent_id: Option<Uuid>,
+) -> Result<Project, ProjectStoreError> {
+    get_project_tx(&mut *conn, tenant, project_id)
+        .await?
+        .ok_or(ProjectStoreError::NotFound)?;
+    let position = match parent_id {
+        Some(parent_id) => {
+            if parent_id == project_id {
+                return Err(ProjectStoreError::ParentCycle);
+            }
+            let parent_exists: bool = sqlx::query_scalar(
+                "SELECT EXISTS (SELECT 1 FROM project WHERE tenant_id = $1 AND id = $2)",
+            )
+            .bind(tenant.as_uuid())
+            .bind(parent_id)
+            .fetch_one(&mut *conn)
+            .await?;
+            if !parent_exists {
+                return Err(ProjectStoreError::Parent(ParentError::NotFound {
+                    parent: Parent::Project,
+                }));
+            }
+            let in_cycle: bool = sqlx::query_scalar(
+                "WITH RECURSIVE ancestors AS (
+                     SELECT id, parent_project_id FROM project
+                      WHERE tenant_id = $1 AND id = $2
+                     UNION
+                     SELECT p.id, p.parent_project_id FROM project p
+                       JOIN ancestors a ON p.id = a.parent_project_id
+                      WHERE p.tenant_id = $1
+                 )
+                 SELECT EXISTS (SELECT 1 FROM ancestors WHERE id = $3)",
+            )
+            .bind(tenant.as_uuid())
+            .bind(parent_id)
+            .bind(project_id)
+            .fetch_one(&mut *conn)
+            .await?;
+            if in_cycle {
+                return Err(ProjectStoreError::ParentCycle);
+            }
+            // Serialise sibling-position assignment on the parent row.
+            let _: Option<Uuid> = sqlx::query_scalar(
+                "SELECT id FROM project WHERE tenant_id = $1 AND id = $2 FOR UPDATE",
+            )
+            .bind(tenant.as_uuid())
+            .bind(parent_id)
+            .fetch_optional(&mut *conn)
+            .await?;
+            sqlx::query_scalar(
+                "SELECT coalesce(max(child_position), -1) + 1 FROM project
+                  WHERE tenant_id = $1 AND parent_project_id = $2",
+            )
+            .bind(tenant.as_uuid())
+            .bind(parent_id)
+            .fetch_one(&mut *conn)
+            .await?
+        }
+        None => 0i64,
+    };
+    let row: Option<ProjectRow> = sqlx::query_as(
+        "UPDATE project
+            SET parent_project_id = $3, child_position = $4,
+                version = version + 1, updated_at = now()
+          WHERE tenant_id = $1 AND id = $2
+          RETURNING id, key, name, description, status, programme_id, portfolio_id,
+                    project_type_code, phase_code, owner_user_id, repo_url, meta, version,
+                    parent_project_id",
+    )
+    .bind(tenant.as_uuid())
+    .bind(project_id)
+    .bind(parent_id)
+    .bind(position)
+    .fetch_optional(&mut *conn)
+    .await?;
+    row.map(Into::into).ok_or(ProjectStoreError::NotFound)
+}
+
+/// Reorder a parent's children to exactly the supplied order.
+pub async fn reorder_children_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    parent_id: Uuid,
+    child_ids: &[Uuid],
+) -> Result<Vec<Project>, ProjectStoreError> {
+    let parent_exists: bool = sqlx::query_scalar(
+        "SELECT EXISTS (SELECT 1 FROM project WHERE tenant_id = $1 AND id = $2)",
+    )
+    .bind(tenant.as_uuid())
+    .bind(parent_id)
+    .fetch_one(&mut *conn)
+    .await?;
+    if !parent_exists {
+        return Err(ProjectStoreError::NotFound);
+    }
+    let current: Vec<Uuid> = sqlx::query_scalar(
+        "SELECT id FROM project
+          WHERE tenant_id = $1 AND parent_project_id = $2 AND NOT hidden
+          ORDER BY child_position, created_at, id",
+    )
+    .bind(tenant.as_uuid())
+    .bind(parent_id)
+    .fetch_all(&mut *conn)
+    .await?;
+    let current_set: std::collections::HashSet<Uuid> = current.into_iter().collect();
+    let mut seen = std::collections::HashSet::new();
+    for id in child_ids {
+        if !seen.insert(*id) {
+            return Err(ProjectStoreError::ChildSetMismatch(
+                "the child_ids list repeats an id".to_owned(),
+            ));
+        }
+        if !current_set.contains(id) {
+            return Err(ProjectStoreError::ChildSetMismatch(format!(
+                "{id} is not a child of this project"
+            )));
+        }
+    }
+    if seen.len() != current_set.len() {
+        return Err(ProjectStoreError::ChildSetMismatch(format!(
+            "the parent has {} children; the request names {}",
+            current_set.len(),
+            seen.len()
+        )));
+    }
+    for (index, child_id) in child_ids.iter().enumerate() {
+        sqlx::query(
+            "UPDATE project
+                SET child_position = $4, version = version + 1, updated_at = now()
+              WHERE tenant_id = $1 AND id = $2 AND parent_project_id = $3",
+        )
+        .bind(tenant.as_uuid())
+        .bind(*child_id)
+        .bind(parent_id)
+        .bind(index as i64)
+        .execute(&mut *conn)
+        .await?;
+    }
+    list_children_tx(&mut *conn, tenant, parent_id)
+        .await
+        .map_err(ProjectStoreError::Database)
+}
+
+#[derive(Debug, sqlx::FromRow)]
+struct CloneWbsRow {
+    id: Uuid,
+    parent_id: Option<Uuid>,
+    position: f64,
+    kind: String,
+    title: String,
+    body: String,
+    status: String,
+    acceptance: Value,
+    business_value: i32,
+    time_criticality: i32,
+    risk_reduction: i32,
+    job_size: i32,
+    meta: Value,
+}
+
+async fn copy_project_wbs_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    source_id: Uuid,
+    target_id: Uuid,
+) -> Result<(), sqlx::Error> {
+    let nodes: Vec<CloneWbsRow> = sqlx::query_as(
+        "SELECT id, parent_id, position::float8 AS position, kind, title, body, status,
+                acceptance, business_value, time_criticality, risk_reduction, job_size, meta
+           FROM wbs_node
+          WHERE tenant_id = $1 AND project_id = $2 AND kind <> 'deliverable'
+          ORDER BY position, created_at, id",
+    )
+    .bind(tenant.as_uuid())
+    .bind(source_id)
+    .fetch_all(&mut *conn)
+    .await?;
+    let mut mapping = std::collections::HashMap::new();
+    for node in &nodes {
+        let new_id: Uuid = sqlx::query_scalar(
+            "INSERT INTO wbs_node (tenant_id, project_id, parent_id, position, kind, title, body,
+                                   status, acceptance, evidence, card_id, business_value,
+                                   time_criticality, risk_reduction, job_size, meta)
+             VALUES ($1, $2, NULL, $3::float8::numeric, $4, $5, $6, $7, $8, '[]'::jsonb, NULL,
+                     $9, $10, $11, $12, $13)
+             RETURNING id",
+        )
+        .bind(tenant.as_uuid())
+        .bind(target_id)
+        .bind(node.position)
+        .bind(&node.kind)
+        .bind(&node.title)
+        .bind(&node.body)
+        .bind(&node.status)
+        .bind(&node.acceptance)
+        .bind(node.business_value)
+        .bind(node.time_criticality)
+        .bind(node.risk_reduction)
+        .bind(node.job_size)
+        .bind(&node.meta)
+        .fetch_one(&mut *conn)
+        .await?;
+        mapping.insert(node.id, new_id);
+    }
+    for node in &nodes {
+        if let Some(parent) = node.parent_id
+            && let Some(new_parent) = mapping.get(&parent)
+        {
+            sqlx::query("UPDATE wbs_node SET parent_id = $3 WHERE tenant_id = $1 AND id = $2")
+                .bind(tenant.as_uuid())
+                .bind(mapping[&node.id])
+                .bind(*new_parent)
+                .execute(&mut *conn)
+                .await?;
+        }
+    }
+    Ok(())
+}
+
+/// Clone a project: copy its configuration and its WBS phases/work packages, and nothing else.
+pub async fn clone_project_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    source_id: Uuid,
+    key: &str,
+    name: &str,
+    owner_user_id: Option<Uuid>,
+) -> Result<Project, ProjectStoreError> {
+    let row: Option<ProjectRow> = sqlx::query_as(
+        "INSERT INTO project (tenant_id, key, name, description, status, programme_id,
+                              portfolio_id, tranche_id, project_type_code, phase_code,
+                              owner_user_id, repo_url, meta, programme_stage,
+                              parent_project_id, child_position)
+         SELECT $1, $2, $3, description, 'draft', programme_id, portfolio_id, tranche_id,
+                project_type_code, phase_code, $4, repo_url,
+                coalesce(meta, '{}'::jsonb) - 'start_state' - 'start_reason' - 'start_detail'
+                    - 'start_card_id' - 'start_run_id',
+                programme_stage, NULL, 0
+           FROM project
+          WHERE tenant_id = $1 AND id = $5
+         RETURNING id, key, name, description, status, programme_id, portfolio_id,
+                   project_type_code, phase_code, owner_user_id, repo_url, meta, version,
+                   parent_project_id",
+    )
+    .bind(tenant.as_uuid())
+    .bind(key)
+    .bind(name)
+    .bind(owner_user_id)
+    .bind(source_id)
+    .fetch_optional(&mut *conn)
+    .await?;
+    let row = row.ok_or(ProjectStoreError::NotFound)?;
+    copy_project_wbs_tx(&mut *conn, tenant, source_id, row.id).await?;
+    Ok(row.into())
 }
 
 /// A project-page cursor: `base64url("<key>|<uuid>")`, unpadded (CONTRACT §5).

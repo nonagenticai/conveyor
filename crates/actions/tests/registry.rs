@@ -205,9 +205,9 @@ use serde_json::{Value, json};
 /// and `site.verify` actions, conveyor#2652's `site.inventory_list|site.publish_page`, #2574's
 /// five internal blog actions, #2484's two external `analyse.vision` / `analyse.ocr` actions,
 /// #2433's twelve internal storyboard authoring actions, and #2435's two internal
-/// `analyse.brand_extract` / `analyse.icp` actions at the 2026-12-16 merge:
-/// **982 actions, 933 internal + 49 external**.
-const EXPECTED: [&str; 982] = [
+/// `analyse.brand_extract` / `analyse.icp` actions at the 2026-12-16 merge (with #2439's project lifecycle actions):
+/// **993 actions, 944 internal + 49 external**.
+const EXPECTED: [&str; 993] = [
     "actions.available",
     "actions.describe",
     "actions.list",
@@ -902,14 +902,25 @@ const EXPECTED: [&str; 982] = [
     "projects.archive",
     "projects.baseline",
     "projects.charter",
+    "projects.children",
+    "projects.clone",
     "projects.close",
     "projects.close_request",
     "projects.create",
+    "projects.deliverable_create",
+    "projects.deliverable_delete",
+    "projects.deliverable_get",
+    "projects.deliverable_start",
+    "projects.deliverable_update",
+    "projects.draft",
     "projects.execute",
+    "projects.from_intent",
     "projects.get",
     "projects.pause",
     "projects.programme_meta",
     "projects.reopen",
+    "projects.reorder_children",
+    "projects.set_parent",
     "projects.update",
     "prompt_audits.check",
     "prompt_audits.get",
@@ -1361,8 +1372,9 @@ fn the_registry_is_exactly_the_declared_set() {
     // conveyor#2652's `site.inventory_list|site.publish_page`, #2574's five internal blog
     // actions, #2484's two external `analyse.vision` / `analyse.ocr` actions, #2433's twelve
     // internal storyboard authoring actions, and #2435's two internal `analyse.brand_extract` /
-    // `analyse.icp` actions at the 2026-12-16 merge: 933 internal + 49 external = 982.
-    assert_eq!((internal, external), (933, 49));
+    // `analyse.icp` actions and #2439's project lifecycle actions at the 2026-12-16 merge:
+    // 944 internal + 49 external = 993.
+    assert_eq!((internal, external), (944, 49));
     println!(
         "registry: {} actions ({} internal, {} external), all consistent",
         registry.len(),

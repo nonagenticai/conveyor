@@ -789,6 +789,18 @@
       "owner": "solution-architect",
       "review_at": "2027-01-12"
     },
+    "projects.children": {
+      "class": "intake",
+      "reason": "not served by the deployed manifest yet: the action is new on this branch (#2439); its tests in crates/actions/tests/project_lifecycle.rs prove the behaviour, and the live receipt is recorded once a deployed build serves it",
+      "owner": "release-manager",
+      "review_at": "2027-01-12"
+    },
+    "projects.deliverable_get": {
+      "class": "intake",
+      "reason": "not served by the deployed manifest yet: the action is new on this branch (#2439); its tests in crates/actions/tests/project_lifecycle.rs prove the behaviour, and the live receipt is recorded once a deployed build serves it",
+      "owner": "release-manager",
+      "review_at": "2027-01-12"
+    },
     "prompt_recipes.get": {
       "class": "fixture",
       "reason": "input fixture absent (resource not found): the action answered 404 to the synthesised input (no prompt version in this tenant)",

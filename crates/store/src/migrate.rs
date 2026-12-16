@@ -799,6 +799,9 @@ mod tests {
                 // renumbered from 0186 above main's 0186_conversation_external at the
                 // 2026-12-15 merge).
                 (187, "storyboard authoring".to_owned()),
+                // conveyor#2439: child-project ordering and project deliverables
+                // (0188_project_lifecycle.sql).
+                (188, "project lifecycle".to_owned()),
             ],
             "the embedded migration set is {embedded:?}; a wrong sqlx::migrate! path or a \
              file outside the set changes it"

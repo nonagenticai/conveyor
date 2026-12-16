@@ -1680,6 +1680,83 @@
       "reason": "web-only: the storyboard authoring surface (draft from a brief, per-panel rewrite and image, board-scoped asset CRUD, named snapshots and the panel/scene event feed) is driven from the console's typed storyboard actions; the walk renders no storyboard artefact",
       "signer": "conveyor#2433 delivery author",
       "expires": "2027-03-13"
+    },
+    {
+      "surface": "projects.children",
+      "disposition": "exempt",
+      "reason": "server-side: the project lifecycle actions (#2439) \u2014 clone, draft, from-intent, child ordering and deliverables are invoked over the API/MCP; the walk hosts no project-lifecycle authoring surface",
+      "signer": "conveyor#2439 delivery author",
+      "expires": "2027-03-15"
+    },
+    {
+      "surface": "projects.clone",
+      "disposition": "exempt",
+      "reason": "server-side: the project lifecycle actions (#2439) \u2014 clone, draft, from-intent, child ordering and deliverables are invoked over the API/MCP; the walk hosts no project-lifecycle authoring surface",
+      "signer": "conveyor#2439 delivery author",
+      "expires": "2027-03-15"
+    },
+    {
+      "surface": "projects.deliverable_create",
+      "disposition": "exempt",
+      "reason": "server-side: the project lifecycle actions (#2439) \u2014 clone, draft, from-intent, child ordering and deliverables are invoked over the API/MCP; the walk hosts no project-lifecycle authoring surface",
+      "signer": "conveyor#2439 delivery author",
+      "expires": "2027-03-15"
+    },
+    {
+      "surface": "projects.deliverable_delete",
+      "disposition": "exempt",
+      "reason": "server-side: the project lifecycle actions (#2439) \u2014 clone, draft, from-intent, child ordering and deliverables are invoked over the API/MCP; the walk hosts no project-lifecycle authoring surface",
+      "signer": "conveyor#2439 delivery author",
+      "expires": "2027-03-15"
+    },
+    {
+      "surface": "projects.deliverable_get",
+      "disposition": "exempt",
+      "reason": "server-side: the project lifecycle actions (#2439) \u2014 clone, draft, from-intent, child ordering and deliverables are invoked over the API/MCP; the walk hosts no project-lifecycle authoring surface",
+      "signer": "conveyor#2439 delivery author",
+      "expires": "2027-03-15"
+    },
+    {
+      "surface": "projects.deliverable_start",
+      "disposition": "exempt",
+      "reason": "server-side: the project lifecycle actions (#2439) \u2014 clone, draft, from-intent, child ordering and deliverables are invoked over the API/MCP; the walk hosts no project-lifecycle authoring surface",
+      "signer": "conveyor#2439 delivery author",
+      "expires": "2027-03-15"
+    },
+    {
+      "surface": "projects.deliverable_update",
+      "disposition": "exempt",
+      "reason": "server-side: the project lifecycle actions (#2439) \u2014 clone, draft, from-intent, child ordering and deliverables are invoked over the API/MCP; the walk hosts no project-lifecycle authoring surface",
+      "signer": "conveyor#2439 delivery author",
+      "expires": "2027-03-15"
+    },
+    {
+      "surface": "projects.draft",
+      "disposition": "exempt",
+      "reason": "server-side: the project lifecycle actions (#2439) \u2014 clone, draft, from-intent, child ordering and deliverables are invoked over the API/MCP; the walk hosts no project-lifecycle authoring surface",
+      "signer": "conveyor#2439 delivery author",
+      "expires": "2027-03-15"
+    },
+    {
+      "surface": "projects.from_intent",
+      "disposition": "exempt",
+      "reason": "server-side: the project lifecycle actions (#2439) \u2014 clone, draft, from-intent, child ordering and deliverables are invoked over the API/MCP; the walk hosts no project-lifecycle authoring surface",
+      "signer": "conveyor#2439 delivery author",
+      "expires": "2027-03-15"
+    },
+    {
+      "surface": "projects.reorder_children",
+      "disposition": "exempt",
+      "reason": "server-side: the project lifecycle actions (#2439) \u2014 clone, draft, from-intent, child ordering and deliverables are invoked over the API/MCP; the walk hosts no project-lifecycle authoring surface",
+      "signer": "conveyor#2439 delivery author",
+      "expires": "2027-03-15"
+    },
+    {
+      "surface": "projects.set_parent",
+      "disposition": "exempt",
+      "reason": "server-side: the project lifecycle actions (#2439) \u2014 clone, draft, from-intent, child ordering and deliverables are invoked over the API/MCP; the walk hosts no project-lifecycle authoring surface",
+      "signer": "conveyor#2439 delivery author",
+      "expires": "2027-03-15"
     }
   ]
 }
