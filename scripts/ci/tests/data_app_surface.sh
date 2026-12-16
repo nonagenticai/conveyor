@@ -183,6 +183,38 @@ for action in (
 ):
     need(action in screen, f"screen never names {action}")
 need("has_action(" in screen, "screen does not gate reads on ctx.has_action")
+# Each governance read is invoked, not merely named: the list reads come from
+# GOVERNANCE_SECTIONS through ctx.has_action(action) + client.invoke(action, ...), and the
+# read-time quality measure is invoked by its own literal call inside load_governance.
+sections = re.search(r"const GOVERNANCE_SECTIONS:[^=]*=\s*\[(.*?)\];", screen, re.S)
+need(sections is not None, "screen lacks the GOVERNANCE_SECTIONS read table")
+if sections is not None:
+    listed = set(re.findall(r'\(\s*"[^"]+",\s*"(data\.[a-z_]+)",\s*"[^"]*",', sections.group(1)))
+    for action in (
+        "data.ownership_list",
+        "data.classification_list",
+        "data.retention_list",
+        "data.quality_rule_list",
+        "data.incident_list",
+    ):
+        need(action in listed, f"GOVERNANCE_SECTIONS never lists {action}")
+need(
+    re.search(r"for\s*\([^)]*\)\s+in\s+GOVERNANCE_SECTIONS", screen) is not None,
+    "load_governance never loops over GOVERNANCE_SECTIONS",
+)
+need(
+    re.search(r"has_action\(action\)", screen) is not None
+    and re.search(r"\.invoke\(\s*action\s*,", screen) is not None,
+    "governance list reads are not invoked through ctx.has_action(action) and client.invoke(action, ...)",
+)
+need(
+    re.search(r'\.invoke\(\s*"data\.quality_rule_measure"\s*,', screen) is not None,
+    "screen never invokes data.quality_rule_measure",
+)
+need(
+    re.search(r'has_action\(\s*"data\.quality_rule_measure"\s*\)', screen) is not None,
+    "data.quality_rule_measure is not gated on ctx.has_action",
+)
 need("ErrorPanel" in screen, "screen does not render ErrorPanel")
 need("Empty" in screen, "screen does not render Empty")
 need("Planned" in screen, "screen does not render Planned")

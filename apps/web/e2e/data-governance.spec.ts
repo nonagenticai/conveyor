@@ -12,6 +12,7 @@ const GOVERNANCE_READS = [
   "data.classification_list",
   "data.retention_list",
   "data.quality_rule_list",
+  "data.quality_rule_measure",
   "data.incident_list",
 ];
 
@@ -172,6 +173,7 @@ test("@verify=DATA-APP.2 [four-state][happy] the four data views render the real
   for (const label of ["Ownership", "Classification", "Retention", "Quality rules", "Incidents"]) {
     await expect(page.getByTestId("data-governance-view")).toContainText(label);
   }
+  await expect(page.getByTestId("data-governance-quality-measures")).toBeVisible();
 
   // Lineage: the gap register is the real query answer.
   await page.getByRole("tab", { name: "Lineage" }).click();
@@ -267,6 +269,84 @@ test("@verify=DATA-APP.4 the data screen links its architecture artefacts and th
   await page.goto("/architecture");
   await expect(page.locator('[data-testid="system-ui-map"]')).toContainText("/data");
   await expect(page.locator('[data-testid="system-ui-map"]')).toContainText("Data governance");
+});
+
+test("the governance view calls data.quality_rule_measure once per listed rule", async ({
+  page,
+}) => {
+  test.skip(!isDevAuth(), "the manifest rewrite is a dev-seed check");
+  await page.route(/\/api\/actions$/, async (route) => {
+    const response = await route.fetch();
+    const body = (await response.json()) as { actions?: { name: string; effect?: string }[] };
+    body.actions = (body.actions ?? []).filter((entry) => !entry.name.startsWith("data."));
+    body.actions.push(
+      { name: "data.quality_rule_list", effect: "read" },
+      { name: "data.quality_rule_measure", effect: "read" },
+    );
+    await route.fulfill({ response, body: JSON.stringify(body) });
+  });
+  const ruleId = "00000000-0000-4000-8000-000000000901";
+  await page.route("**/api/actions/data.quality_rule_list/invocations", (route) =>
+    route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({
+        output: {
+          rules: [
+            {
+              id: ruleId,
+              key: "orders_not_null",
+              kind: "not_null",
+              target_table: "orders",
+              target_column: "id",
+              owner: "data-team",
+            },
+          ],
+        },
+      }),
+    }),
+  );
+  const bodies: unknown[] = [];
+  await page.route("**/api/actions/data.quality_rule_measure/invocations", async (route) => {
+    bodies.push(route.request().postDataJSON());
+    await route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({
+        output: {
+          measures: [
+            {
+              rule_id: ruleId,
+              key: "orders_not_null",
+              kind: "not_null",
+              target_table: "orders",
+              target_column: "id",
+              systemic: false,
+              value: 0,
+              comparison: "eq",
+              threshold_value: 0,
+              threshold_version: 1,
+              breached: false,
+              measured_at: "2026-12-16T00:00:00Z",
+              incident_id: null,
+              incident: null,
+            },
+          ],
+          breached: false,
+        },
+      }),
+    });
+  });
+
+  await page.goto("/data");
+  await page.getByRole("tab", { name: "Governance" }).click();
+  await expect(page.getByTestId("data-governance-quality-rules-table")).toContainText(
+    "orders_not_null",
+  );
+  await expect(page.getByTestId("data-governance-quality-measures-table")).toContainText(
+    "orders_not_null",
+  );
+  expect(bodies).toEqual([{ rule_id: ruleId }]);
 });
 
 test("the destination names the planned reads when the manifest has no data action", async ({

@@ -762,10 +762,38 @@ struct SectionData {
     rows: Option<Vec<Value>>,
 }
 
-#[derive(Clone, Default)]
+/// The read-time measures (`data.quality_rule_measure`) of the listed quality rules.
+#[derive(Clone)]
+enum QualityMeasures {
+    /// `data.quality_rule_measure` is not in this role's manifest yet.
+    Planned,
+    /// No listed quality rule to measure (the list read is absent or empty).
+    NoRules,
+    /// The measures returned for the listed rules, concatenated in rule order.
+    Measured(Vec<Value>),
+}
+
+#[derive(Clone)]
 struct GovernanceData {
     catalogue: Option<Vec<Value>>,
     sections: Vec<SectionData>,
+    quality_measures: QualityMeasures,
+}
+
+/// The rows a measure answer carries: `{measures: [...]}` (the minimal contract), the shared
+/// `{items}`/bare-array envelopes, or one measure object returned for a single `{"rule_id"}` read.
+fn measure_rows(value: &Value) -> Vec<Value> {
+    if let Some(measures) = value.get("measures").and_then(Value::as_array) {
+        return measures.clone();
+    }
+    let rows = list_rows(value);
+    if !rows.is_empty() {
+        return rows;
+    }
+    if value.get("rule_id").is_some() || value.get("key").is_some() {
+        return vec![value.clone()];
+    }
+    Vec::new()
 }
 
 async fn load_governance(ctx: AppCtx) -> Result<GovernanceData, ApiError> {
@@ -796,10 +824,73 @@ async fn load_governance(ctx: AppCtx) -> Result<GovernanceData, ApiError> {
             rows,
         });
     }
+    // Quality measures are computed read-time (`data.quality_rule_measure`), one call per
+    // listed rule naming its id. The contract shape is minimal while #2782 settles:
+    // `data.quality_rule_list` returns `{rules: [...]}` and the measure read takes
+    // `{"rule_id": id}` and answers `{measures: [...]}` (or one measure object).
+    let quality_measures = if !ctx.has_action("data.quality_rule_measure") {
+        QualityMeasures::Planned
+    } else {
+        let rules = sections
+            .iter()
+            .find(|section| section.action == "data.quality_rule_list")
+            .and_then(|section| section.rows.as_ref());
+        match rules {
+            Some(rules) if !rules.is_empty() => {
+                let mut measures = Vec::new();
+                for rule in rules {
+                    let Some(rule_id) = rule.get("id") else {
+                        continue;
+                    };
+                    let invocation = client
+                        .invoke(
+                            "data.quality_rule_measure",
+                            json!({ "rule_id": rule_id }),
+                            InvokeOptions::default(),
+                        )
+                        .await?;
+                    measures.extend(measure_rows(&invocation.output));
+                }
+                QualityMeasures::Measured(measures)
+            }
+            _ => QualityMeasures::NoRules,
+        }
+    };
     Ok(GovernanceData {
         catalogue,
         sections,
+        quality_measures,
     })
+}
+
+fn quality_measures_panel(state: QualityMeasures) -> AnyView {
+    let body = match state {
+        QualityMeasures::Planned => view! {
+            <Planned
+                title="Quality measures are planned".to_owned()
+                detail="data.quality_rule_measure is not in this role's manifest; the read-time measures appear when the governance unit (#2782) lands.".to_owned()
+            />
+        }
+        .into_any(),
+        QualityMeasures::NoRules => view! {
+            <Empty message="No listed quality rule to measure yet.".to_owned()/>
+        }
+        .into_any(),
+        QualityMeasures::Measured(measures) if measures.is_empty() => view! {
+            <Empty message="No quality measure returned for the listed rules.".to_owned()/>
+        }
+        .into_any(),
+        QualityMeasures::Measured(measures) => {
+            generic_table(measures, "data-governance-quality-measures-table".to_owned())
+        }
+    };
+    view! {
+        <section class="panel" style="margin-top:12px" data-testid="data-governance-quality-measures">
+            <div class="ph"><span>"Quality measures"</span><span class="muted">"data.quality_rule_measure"</span></div>
+            {body}
+        </section>
+    }
+    .into_any()
 }
 
 #[component]
@@ -819,7 +910,7 @@ fn GovernanceView() -> impl IntoView {
                 None => view! { <p class="muted">"Reading the governance rows…"</p> }.into_any(),
                 Some(Err(error)) => view! { <ErrorPanel error=error on_retry=retry/> }.into_any(),
                 Some(Ok(data)) => {
-                    let GovernanceData { catalogue, sections } = data;
+                    let GovernanceData { catalogue, sections, quality_measures } = data;
                     view! {
                         <section class="panel" style="margin-top:12px">
                             <div class="ph"><span>"Governance coverage"</span><span class="muted">"computed from data.catalog_list"</span></div>
@@ -869,6 +960,7 @@ fn GovernanceView() -> impl IntoView {
                                 </section>
                             }
                         }).collect_view()}
+                        {quality_measures_panel(quality_measures)}
                     }.into_any()
                 }
             }}
