@@ -63,8 +63,12 @@ use super::render;
 /// re-pin, not a model edit. Re-pinned at #2826 for the consolidated coding surface: the §10.4
 /// and §11.10 tool tables name the coding fleet's full action set (`coding_jobs.*`,
 /// `coding_workspaces.*`, `coding_github.call`); the model is unchanged, so this is a spec
+/// re-pin, not a model edit. Re-pinned again for #2826 mirror slice 2: §6.4 and §11.3 name the
+/// Java/CSharp profiles, `coverage`/`list_tests`/`race` options, `parity_schema`/`parity_behaviour`,
+/// the `graph`/`diagram`/`architecture`/`traceability`/`impact` batch kinds, the five workspace
+/// intelligence routes and `coding_capabilities.get`; the model is unchanged, so this is a spec
 /// re-pin, not a model edit.
-pub const SPEC_V2_SHA256: &str = "4e1bbe210ca3115a593af54944253c12798004eafae9668bcf62e642d9c2e0ba";
+pub const SPEC_V2_SHA256: &str = "dfadfb604d3a888b97ab732a3ee8c23d4fd4720e312df7b8c9394c23cfcd65dd";
 
 /// The slices the programme is delivered as, per `docs/SPEC_V2.md` §12.
 ///

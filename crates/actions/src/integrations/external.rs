@@ -25,6 +25,7 @@ use crate::spec::{
     Scope, Tenancy,
 };
 use std::borrow::Cow;
+use std::collections::BTreeMap;
 
 /// The scope every external read carries.
 const READ: &[Scope] = &[Scope::IntegrationsRead];
@@ -117,10 +118,24 @@ enum CodingJobKind {
     RepoCreate,
     /// Rewrite parity: `OpenAPI` contract diff.
     ParityOpenapi,
+    /// Rewrite parity: database schema diff.
+    ParitySchema,
+    /// Rewrite parity: recorded request/response behaviour diff.
+    ParityBehaviour,
     /// Read a branch's pinned tree through the App; no Pod is spawned.
     RepoTree,
     /// Read one file at a full commit through the App; no Pod is spawned.
     RepoFile,
+    /// Deterministic multi-language code graph (worker-side, no Pod).
+    Graph,
+    /// Programmatic UML / architecture diagrams (worker-side, no Pod).
+    Diagram,
+    /// Architecture artifact bundle (worker-side, no Pod).
+    Architecture,
+    /// BDD and artifact-anchor traceability (worker-side, no Pod).
+    Traceability,
+    /// Change impact for changed paths (worker-side, no Pod).
+    Impact,
 }
 
 /// The coding service's `JobInput`, restricted to the fields a request may set. The server-filled
@@ -154,7 +169,8 @@ struct CodingJobInput {
     /// The analysis family selection for kind `analyze`.
     #[serde(default)]
     analyze: Option<CodingAnalyzeSpec>,
-    /// The parity contract for `parity_openapi`; no other kind may set it.
+    /// The parity contract for `parity_openapi`, `parity_schema` and `parity_behaviour`; no
+    /// other kind may set it.
     #[serde(default)]
     parity: Option<CodingParitySpec>,
     /// The repository read for `repo_tree` or `repo_file`; no other kind may set it.
@@ -163,7 +179,8 @@ struct CodingJobInput {
     /// The container image reference for `image_scan`; only that kind may set it.
     #[serde(default)]
     image: Option<String>,
-    /// Per-job plan options (`skip_doc_tests`, `test_filter`).
+    /// Per-job plan options (`skip_doc_tests`, `test_filter`, `paths`, `result_files`,
+    /// `coverage`, `list_tests`, `race`).
     #[serde(default)]
     options: Option<CodingJobOptions>,
     /// The trial edits for `evaluate`; only that kind may set it.
@@ -175,6 +192,10 @@ struct CodingJobInput {
     /// The upgrade settings for `dependency_upgrade`; only that kind may set it.
     #[serde(default)]
     upgrade: Option<CodingUpgradeSpec>,
+    /// The code-intelligence options for `graph`, `diagram`, `architecture`, `traceability` and
+    /// `impact`; only those worker-side kinds may set it.
+    #[serde(default)]
+    intelligence: Option<CodingIntelligenceSpec>,
 }
 
 /// The coding service's `JobOptions`: per-job plan options, closed to the fields the service
@@ -196,6 +217,18 @@ struct CodingJobOptions {
     /// Where a mutating job returns changed files: `inline` (default) or `artifact`.
     #[serde(default)]
     result_files: Option<CodingResultFiles>,
+    /// Measure test coverage and return the normalized report in `result.coverage`; `test` jobs
+    /// only, on profiles with a coverage plan. Default false.
+    #[serde(default)]
+    coverage: Option<bool>,
+    /// List the repository's test names into `result.list_tests` instead of running them; `test`
+    /// jobs only, exclusive with `coverage`, `race` and `test_filter`. Default false.
+    #[serde(default)]
+    list_tests: Option<bool>,
+    /// Run Go tests with the race detector (`go test -race`); `test` jobs on the `go` profile
+    /// only. Default false.
+    #[serde(default)]
+    race: Option<bool>,
 }
 
 /// `JobOptions.paths`: restrict changed files by prefix and globs.
@@ -360,6 +393,11 @@ enum CodingProfile {
     Go,
     /// C/C++: clang-format with cmake/ctest or make.
     C,
+    /// Java: Maven or Gradle with google-java-format.
+    Java,
+    /// C#: dotnet build, test and format.
+    #[serde(rename = "csharp")]
+    CSharp,
 }
 
 /// The coding service's `Source`, tagged by `kind`.
@@ -457,7 +495,7 @@ struct CodingOutputSpec {
     mark_ready: Option<bool>,
 }
 
-/// The parity contract for a `parity_openapi` job.
+/// The parity contract shared by `parity_openapi`, `parity_schema` and `parity_behaviour`.
 #[derive(schemars::JsonSchema)]
 #[serde(deny_unknown_fields)]
 #[allow(dead_code)]
@@ -465,9 +503,150 @@ struct CodingParitySpec {
     /// The named source that carries the rewrite's contract; default `target`.
     #[serde(default = "default_parity_target")]
     target: String,
-    /// The routes the slice names; empty means every origin's document.
+    /// The routes the slice names; empty means every origin's document. Only `parity_openapi`
+    /// uses this field.
     #[serde(default)]
     routes: Vec<CodingParityRoute>,
+    /// The `parity_schema` contract: per-source mapping and ignore lists.
+    #[serde(default)]
+    schema: Option<CodingParitySchemaSpec>,
+    /// The `parity_behaviour` contract: ordered replay cases and per-source side configs.
+    #[serde(default)]
+    behaviour: Option<CodingParityBehaviourSpec>,
+}
+
+/// The `parity_schema` contract: optional per-source normalization applied to each snapshot.
+#[derive(schemars::JsonSchema)]
+#[serde(deny_unknown_fields)]
+#[allow(dead_code)]
+struct CodingParitySchemaSpec {
+    /// Per-source renames, keyed by a named source in `input.sources`.
+    #[serde(default)]
+    mapping: BTreeMap<String, CodingParitySchemaMapping>,
+    /// Per-source excluded object names, keyed by a named source in `input.sources`.
+    #[serde(default)]
+    ignore: BTreeMap<String, Vec<String>>,
+}
+
+/// One source's name normalization for `parity_schema`.
+#[derive(schemars::JsonSchema)]
+#[serde(deny_unknown_fields)]
+#[allow(dead_code)]
+struct CodingParitySchemaMapping {
+    /// The schema in this source whose objects are normalized to `public`.
+    #[serde(default)]
+    schema: Option<String>,
+    /// A table-name prefix stripped from this source's tables, sequences and references.
+    #[serde(default)]
+    table_prefix: Option<String>,
+}
+
+/// The `parity_behaviour` contract: an ordered, bounded replay against every side.
+#[derive(schemars::JsonSchema)]
+#[serde(deny_unknown_fields)]
+#[allow(dead_code)]
+struct CodingParityBehaviourSpec {
+    /// Ordered cases replayed against every side (1..=100).
+    cases: Vec<CodingParityBehaviourCase>,
+    /// JSON Pointer paths ignored when comparing JSON bodies (at most 64).
+    #[serde(default)]
+    ignore_paths: Vec<String>,
+    /// Whether CLI sides compare stderr in addition to exit code and stdout.
+    #[serde(default)]
+    compare_stderr: Option<bool>,
+    /// Per-source side configuration, keyed by every named source in `input.sources`.
+    sides: BTreeMap<String, CodingParityBehaviourSide>,
+}
+
+/// How one `parity_behaviour` side is driven.
+#[derive(schemars::JsonSchema)]
+#[serde(rename_all = "snake_case")]
+#[allow(dead_code)]
+enum CodingParitySideKind {
+    /// Run `side.start` plus case `args` as a bounded child process.
+    Cli,
+    /// Start `side.start` as an HTTP service and replay case requests against it.
+    Http,
+}
+
+/// One `parity_behaviour` side: how to run or start one named source.
+#[derive(schemars::JsonSchema)]
+#[serde(deny_unknown_fields)]
+#[allow(dead_code)]
+struct CodingParityBehaviourSide {
+    /// Whether this side is a CLI invocation or an HTTP service.
+    kind: CodingParitySideKind,
+    /// Relative working directory inside the source tree; default the source root.
+    #[serde(default)]
+    workdir: Option<String>,
+    /// Compiled-in allowlisted argv: the CLI program or the HTTP service start command.
+    start: Vec<String>,
+    /// Optional allowlisted migration argv run against a fresh throwaway database first.
+    #[serde(default)]
+    migrate: Option<Vec<String>>,
+    /// HTTP health path polled after start; default `/health`.
+    #[serde(default)]
+    health: Option<String>,
+    /// Environment variables added to the side processes (at most 32).
+    #[serde(default)]
+    env: BTreeMap<String, String>,
+    /// Headers sent on health checks and every HTTP request (at most 32).
+    #[serde(default)]
+    headers: BTreeMap<String, String>,
+}
+
+/// One ordered `parity_behaviour` case.
+#[derive(schemars::JsonSchema)]
+#[serde(deny_unknown_fields)]
+#[allow(dead_code)]
+struct CodingParityBehaviourCase {
+    /// Unique case name carried in the report.
+    name: String,
+    /// CLI sides: argv elements appended to `side.start`.
+    #[serde(default)]
+    args: Vec<String>,
+    /// HTTP sides: the request replayed in order.
+    #[serde(default)]
+    request: Option<CodingParityBehaviourRequest>,
+    /// CLI sides: expected exit code.
+    #[serde(default)]
+    expected_exit: Option<i32>,
+    /// HTTP sides: expected status code.
+    #[serde(default)]
+    expected_status: Option<u16>,
+    /// HTTP sides: expected response header subset.
+    #[serde(default)]
+    expected_headers: BTreeMap<String, String>,
+    /// CLI sides: expected stdout, verbatim, bounded to 1 MiB.
+    #[serde(default)]
+    expected_stdout: Option<String>,
+    /// CLI sides: expected stderr when `compare_stderr` is true.
+    #[serde(default)]
+    expected_stderr: Option<String>,
+    /// HTTP sides: expected JSON body (ignored paths removed before comparison).
+    #[serde(default)]
+    expected_body: Option<serde_json::Value>,
+    /// Relative path to a bounded JSON recording supplying expected fields.
+    #[serde(default)]
+    recording: Option<String>,
+}
+
+/// One HTTP request replayed by a `parity_behaviour` case.
+#[derive(schemars::JsonSchema)]
+#[serde(deny_unknown_fields)]
+#[allow(dead_code)]
+struct CodingParityBehaviourRequest {
+    /// HTTP method; default `GET`.
+    #[serde(default = "default_parity_method")]
+    method: String,
+    /// Request path beginning with `/`.
+    path: String,
+    /// Request headers; case headers override side headers with the same name.
+    #[serde(default)]
+    headers: BTreeMap<String, String>,
+    /// Optional JSON request body.
+    #[serde(default)]
+    body: Option<serde_json::Value>,
 }
 
 /// One route a parity slice names.
@@ -511,6 +690,87 @@ fn default_branch_prefix() -> String {
 
 fn default_parity_target() -> String {
     "target".to_owned()
+}
+
+fn default_parity_method() -> String {
+    "GET".to_owned()
+}
+
+/// One diagram request for a `diagram` job or `coding_workspaces.diagrams`: kind and optional
+/// output formats (default `conveyor_uml` and `mermaid`).
+#[derive(schemars::JsonSchema)]
+#[serde(deny_unknown_fields)]
+#[allow(dead_code)]
+struct CodingIntelligenceDiagram {
+    /// Diagram family: `class`, `package`, `component`, `sequence`, `er` or `use_case`.
+    kind: String,
+    /// Output formats: `conveyor_uml`, `mermaid`, `plantuml` or `dot`; empty means the default pair.
+    #[serde(default)]
+    formats: Vec<String>,
+}
+
+/// One caller-supplied high-level artifact anchor for `traceability`.
+#[derive(schemars::JsonSchema)]
+#[serde(deny_unknown_fields)]
+#[allow(dead_code)]
+struct CodingAnchorInput {
+    /// The anchor id carried in the report.
+    id: String,
+    /// Optional artifact kind.
+    #[serde(default)]
+    kind: Option<String>,
+    /// Repository paths selecting code anchors.
+    #[serde(default)]
+    paths: Vec<String>,
+    /// Symbol names selecting code anchors.
+    #[serde(default)]
+    symbols: Vec<String>,
+    /// Route literals selecting code anchors.
+    #[serde(default)]
+    routes: Vec<String>,
+    /// Test names selecting code anchors.
+    #[serde(default)]
+    tests: Vec<String>,
+    /// BDD `@verify` ids selecting code anchors.
+    #[serde(default)]
+    verify: Vec<String>,
+}
+
+/// The code-intelligence options for the batch kinds `graph`, `diagram`, `architecture`,
+/// `traceability` and `impact`. Closed and `deny_unknown_fields`: scope fields apply to all five
+/// and each kind-specific field is refused for the other kinds.
+#[derive(schemars::JsonSchema)]
+#[serde(deny_unknown_fields)]
+#[allow(dead_code)]
+struct CodingIntelligenceSpec {
+    /// Restrict analysis to files under this relative directory.
+    #[serde(default)]
+    path_prefix: Option<String>,
+    /// Keep only paths matching these globs (at most 64).
+    #[serde(default)]
+    include: Vec<String>,
+    /// Skip paths matching these globs (at most 64).
+    #[serde(default)]
+    exclude: Vec<String>,
+    /// Restrict analysis to these language names.
+    #[serde(default)]
+    languages: Vec<String>,
+    /// For `graph`: analyses to run (`cycles`, `coupling`, `routes`, `dead_code`, `boundaries`);
+    /// empty means the graph alone.
+    #[serde(default)]
+    analyses: Vec<String>,
+    /// For `diagram`: the diagrams to generate; required non-empty for `diagram`.
+    #[serde(default)]
+    diagrams: Vec<CodingIntelligenceDiagram>,
+    /// For `traceability`: caller-supplied artifact anchors.
+    #[serde(default)]
+    anchors: Vec<CodingAnchorInput>,
+    /// For `impact`: changed paths relative to the tree root.
+    #[serde(default)]
+    paths: Vec<String>,
+    /// For `impact`: include the workspace diff when the source is a workspace (default true).
+    #[serde(default)]
+    include_workspace_diff: Option<bool>,
 }
 
 /// The closed set of `github` job operations (worker-side read or comment).
@@ -1052,6 +1312,125 @@ struct CodingWorkspaceSymbolsIn {
     exclude: Option<Vec<String>>,
 }
 
+/// `coding_workspaces.graph` — deterministic code graph and optional graph analyses.
+#[derive(schemars::JsonSchema)]
+#[serde(deny_unknown_fields)]
+#[allow(dead_code)]
+struct CodingWorkspaceGraphIn {
+    /// Workspace id.
+    id: String,
+    /// Restrict analysis to files under this relative directory.
+    #[serde(default)]
+    path_prefix: Option<String>,
+    /// Keep only paths matching these globs (at most 64).
+    #[serde(default)]
+    include: Vec<String>,
+    /// Skip paths matching these globs (at most 64).
+    #[serde(default)]
+    exclude: Vec<String>,
+    /// Restrict analysis to these language names.
+    #[serde(default)]
+    languages: Vec<String>,
+    /// Analyses to run (`cycles`, `coupling`, `routes`, `dead_code`, `boundaries`).
+    #[serde(default)]
+    analyses: Vec<String>,
+}
+
+/// `coding_workspaces.architecture` — low-level architecture artifact bundle.
+#[derive(schemars::JsonSchema)]
+#[serde(deny_unknown_fields)]
+#[allow(dead_code)]
+struct CodingWorkspaceArchitectureIn {
+    /// Workspace id.
+    id: String,
+    /// Restrict analysis to files under this relative directory.
+    #[serde(default)]
+    path_prefix: Option<String>,
+    /// Keep only paths matching these globs (at most 64).
+    #[serde(default)]
+    include: Vec<String>,
+    /// Skip paths matching these globs (at most 64).
+    #[serde(default)]
+    exclude: Vec<String>,
+    /// Restrict analysis to these language names.
+    #[serde(default)]
+    languages: Vec<String>,
+}
+
+/// `coding_workspaces.diagrams` — programmatic UML / architecture diagrams.
+#[derive(schemars::JsonSchema)]
+#[serde(deny_unknown_fields)]
+#[allow(dead_code)]
+struct CodingWorkspaceDiagramsIn {
+    /// Workspace id.
+    id: String,
+    /// Restrict analysis to files under this relative directory.
+    #[serde(default)]
+    path_prefix: Option<String>,
+    /// Keep only paths matching these globs (at most 64).
+    #[serde(default)]
+    include: Vec<String>,
+    /// Skip paths matching these globs (at most 64).
+    #[serde(default)]
+    exclude: Vec<String>,
+    /// Restrict analysis to these language names.
+    #[serde(default)]
+    languages: Vec<String>,
+    /// The diagrams to generate; at least one is required.
+    diagrams: Vec<CodingIntelligenceDiagram>,
+}
+
+/// `coding_workspaces.traceability` — BDD and artifact-anchor traceability.
+#[derive(schemars::JsonSchema)]
+#[serde(deny_unknown_fields)]
+#[allow(dead_code)]
+struct CodingWorkspaceTraceabilityIn {
+    /// Workspace id.
+    id: String,
+    /// Restrict analysis to files under this relative directory.
+    #[serde(default)]
+    path_prefix: Option<String>,
+    /// Keep only paths matching these globs (at most 64).
+    #[serde(default)]
+    include: Vec<String>,
+    /// Skip paths matching these globs (at most 64).
+    #[serde(default)]
+    exclude: Vec<String>,
+    /// Restrict analysis to these language names.
+    #[serde(default)]
+    languages: Vec<String>,
+    /// Caller-supplied artifact anchors.
+    #[serde(default)]
+    anchors: Vec<CodingAnchorInput>,
+}
+
+/// `coding_workspaces.impact` — change impact for changed paths.
+#[derive(schemars::JsonSchema)]
+#[serde(deny_unknown_fields)]
+#[allow(dead_code)]
+struct CodingWorkspaceImpactIn {
+    /// Workspace id.
+    id: String,
+    /// Changed paths relative to the workspace root.
+    #[serde(default)]
+    paths: Vec<String>,
+    /// Include the workspace diff when true (default true).
+    #[serde(default)]
+    include_workspace_diff: Option<bool>,
+    /// Restrict analysis to files under this relative directory.
+    #[serde(default)]
+    path_prefix: Option<String>,
+    /// Keep only paths matching these globs (at most 64).
+    #[serde(default)]
+    include: Vec<String>,
+    /// Skip paths matching these globs (at most 64).
+    #[serde(default)]
+    exclude: Vec<String>,
+    /// Restrict analysis to these language names.
+    #[serde(default)]
+    languages: Vec<String>,
+}
+
 /// The closed set of `POST /api/github` operations (mirrors `coding/src/github_gateway.rs`).
 #[derive(schemars::JsonSchema)]
 #[serde(rename_all = "snake_case")]
@@ -1095,7 +1474,9 @@ enum CodingGithubOp {
     BranchesDelete,
     /// Read one commit.
     CommitsGet,
-    /// Compare two refs or commits.
+    /// List the files changed by a commit with bounded patches.
+    CommitsFiles,
+    /// Compare two refs or commits with a bounded commit and file/patch list.
     CommitsCompare,
     /// Create or update files in one commit on a non-default branch.
     CommitsCreateFileChanges,
@@ -1103,10 +1484,14 @@ enum CodingGithubOp {
     PullsCreate,
     /// Read one pull request.
     PullsGet,
+    /// List the changed files of a pull request with bounded patches.
+    PullsFiles,
     /// List pull requests.
     PullsList,
-    /// List a pull request's files.
+    /// List the files changed by a pull request (raw GitHub page).
     PullsListFiles,
+    /// List the commits in a pull request, paged and bounded.
+    PullsCommitsList,
     /// Update a pull request.
     PullsUpdate,
     /// Submit a review.
@@ -1354,6 +1739,21 @@ fn coding_workspace_diff_input() -> Schema {
 fn coding_workspace_symbols_input() -> Schema {
     schemars::schema_for!(CodingWorkspaceSymbolsIn)
 }
+fn coding_workspace_graph_input() -> Schema {
+    schemars::schema_for!(CodingWorkspaceGraphIn)
+}
+fn coding_workspace_architecture_input() -> Schema {
+    schemars::schema_for!(CodingWorkspaceArchitectureIn)
+}
+fn coding_workspace_diagrams_input() -> Schema {
+    schemars::schema_for!(CodingWorkspaceDiagramsIn)
+}
+fn coding_workspace_traceability_input() -> Schema {
+    schemars::schema_for!(CodingWorkspaceTraceabilityIn)
+}
+fn coding_workspace_impact_input() -> Schema {
+    schemars::schema_for!(CodingWorkspaceImpactIn)
+}
 fn coding_github_call_input() -> Schema {
     schemars::schema_for!(CodingGithubCallIn)
 }
@@ -1501,6 +1901,91 @@ fn coding_workspaces_symbols() -> ActionSpec {
     action
 }
 inventory::submit! { ActionRegistration::new(coding_workspaces_symbols) }
+
+/// `coding_workspaces.graph` — build the deterministic code graph and optional analyses.
+fn coding_workspaces_graph() -> ActionSpec {
+    let mut action = spec(Target {
+        name: "coding_workspaces.graph",
+        service: "coding",
+        method: "POST",
+        path: "/api/workspaces/graph",
+        scopes: READ,
+        timeout_ms: 60_000,
+        effect: Effect::Read,
+        idempotent: true,
+    });
+    action.input = SchemaRef::Compiled(coding_workspace_graph_input);
+    action
+}
+inventory::submit! { ActionRegistration::new(coding_workspaces_graph) }
+
+/// `coding_workspaces.architecture` — low-level architecture artifact bundle.
+fn coding_workspaces_architecture() -> ActionSpec {
+    let mut action = spec(Target {
+        name: "coding_workspaces.architecture",
+        service: "coding",
+        method: "POST",
+        path: "/api/workspaces/architecture",
+        scopes: READ,
+        timeout_ms: 60_000,
+        effect: Effect::Read,
+        idempotent: true,
+    });
+    action.input = SchemaRef::Compiled(coding_workspace_architecture_input);
+    action
+}
+inventory::submit! { ActionRegistration::new(coding_workspaces_architecture) }
+
+/// `coding_workspaces.diagrams` — programmatic UML / architecture diagrams.
+fn coding_workspaces_diagrams() -> ActionSpec {
+    let mut action = spec(Target {
+        name: "coding_workspaces.diagrams",
+        service: "coding",
+        method: "POST",
+        path: "/api/workspaces/diagrams",
+        scopes: READ,
+        timeout_ms: 60_000,
+        effect: Effect::Read,
+        idempotent: true,
+    });
+    action.input = SchemaRef::Compiled(coding_workspace_diagrams_input);
+    action
+}
+inventory::submit! { ActionRegistration::new(coding_workspaces_diagrams) }
+
+/// `coding_workspaces.traceability` — BDD and artifact-anchor traceability.
+fn coding_workspaces_traceability() -> ActionSpec {
+    let mut action = spec(Target {
+        name: "coding_workspaces.traceability",
+        service: "coding",
+        method: "POST",
+        path: "/api/workspaces/traceability",
+        scopes: READ,
+        timeout_ms: 60_000,
+        effect: Effect::Read,
+        idempotent: true,
+    });
+    action.input = SchemaRef::Compiled(coding_workspace_traceability_input);
+    action
+}
+inventory::submit! { ActionRegistration::new(coding_workspaces_traceability) }
+
+/// `coding_workspaces.impact` — change impact for changed workspace paths.
+fn coding_workspaces_impact() -> ActionSpec {
+    let mut action = spec(Target {
+        name: "coding_workspaces.impact",
+        service: "coding",
+        method: "POST",
+        path: "/api/workspaces/impact",
+        scopes: READ,
+        timeout_ms: 60_000,
+        effect: Effect::Read,
+        idempotent: true,
+    });
+    action.input = SchemaRef::Compiled(coding_workspace_impact_input);
+    action
+}
+inventory::submit! { ActionRegistration::new(coding_workspaces_impact) }
 
 /// `coding_workspaces.list` — list the tenant's workspaces.
 #[derive(schemars::JsonSchema)]
@@ -1808,6 +2293,22 @@ mod tests {
         assert!(properties.contains_key("top_k"), "{schema}");
     }
 }
+
+/// `coding_capabilities.get` — the coding service's static capability document (profiles,
+/// accepted/refused job kinds, runner flags and code-intelligence schema versions).
+fn coding_capabilities_get() -> ActionSpec {
+    spec(Target {
+        name: "coding_capabilities.get",
+        service: "coding",
+        method: "GET",
+        path: "/api/capabilities",
+        scopes: READ,
+        timeout_ms: 10_000,
+        effect: Effect::Read,
+        idempotent: true,
+    })
+}
+inventory::submit! { ActionRegistration::new(coding_capabilities_get) }
 
 /// `coding_github.call` — one typed `POST /api/github` operation; the path and method come from
 /// the proof-core coding surface table (#2780).
