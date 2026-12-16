@@ -12,7 +12,9 @@
 //!
 //! [`manifest_parse`] layers the manifest *key sets* on top (unknown and missing keys are
 //! findings, not a silent pass). Those sets are the checker's `SITE_KEYS` / `BLOG_KEYS` /
-//! `REQUIRED` / `KNOWN`; `research` is conditional and `generated` marks a build-time page.
+//! `REQUIRED` / `KNOWN`; `research` and `research-exempt` are conditional and `generated` marks
+//! a build-time page. The key sets mirror `scripts/blog_check.py:44-64` at homepage commit
+//! `22b1cc1a` (blob `fe454bde268f557f30c2a918c873a3d0e10fe294`).
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::OnceLock;
@@ -39,8 +41,9 @@ pub const SITE_KEYS: [&str; 12] = [
     "mode",
 ];
 
-/// The blog-specific keys. `research` is legal but conditional (see [`CONDITIONAL_KEYS`]).
-pub const BLOG_KEYS: [&str; 13] = [
+/// The blog-specific keys. `research` and `research-exempt` are legal but conditional (see
+/// [`CONDITIONAL_KEYS`]).
+pub const BLOG_KEYS: [&str; 14] = [
     "claim",
     "series",
     "audience",
@@ -54,14 +57,27 @@ pub const BLOG_KEYS: [&str; 13] = [
     "og-slug",
     "share-text",
     "research",
+    "research-exempt",
 ];
 
 /// A build-time generated page carries this key and no blog fields; it is not an article.
 pub const GENERATED_KEY: &str = "generated";
 
-/// Known keys that are not unconditionally required: `research:` is required only from
-/// 2026-12-07 (the day the research capability existed).
-pub const CONDITIONAL_KEYS: [&str; 1] = ["research"];
+/// Known keys that are not unconditionally required: every article must carry exactly one of
+/// `research:` or `research-exempt:` (enforced by the checker as `research.required` and
+/// `research.exempt`, never by the manifest key-set finding).
+pub const CONDITIONAL_KEYS: [&str; 2] = ["research", "research-exempt"];
+
+/// The reviewed dossier-exemption list, mirrored verbatim from the homepage authority
+/// `scripts/blog_check.py:60` at homepage commit `22b1cc1a` (blob
+/// `fe454bde268f557f30c2a918c873a3d0e10fe294`). An exemption is this reviewed constant, not a
+/// manifest field an author can create for themselves.
+pub const EXEMPT_DOSSIERS: [&str; 1] = ["conveyor-as-a-game-of-life"];
+
+/// Whether `slug` is in the reviewed dossier-exemption list.
+pub fn is_exempt_dossier(slug: &str) -> bool {
+    EXEMPT_DOSSIERS.contains(&slug)
+}
 
 /// The parser's view of an article: every field verbatim and the body after the block.
 #[derive(Clone, Debug, PartialEq, Eq, Default, Serialize, Deserialize)]
