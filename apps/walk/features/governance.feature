@@ -60,3 +60,16 @@ Feature: the walk's governance routes are grounded
     Then I expect the page to have a "h1" element
     And I expect no ".problem" element
     And I expect not to see "No walk destination for"
+  @route=/modes
+  Scenario: /modes mounts its destination
+    Given I open "{{WALK_ORIGIN}}/modes"
+    Then I expect the page to have a "h1" element
+    And I expect no ".problem" element
+    And I expect not to see "No walk destination for"
+
+  @route=/audit
+  Scenario: /audit mounts its destination
+    Given I open "{{WALK_ORIGIN}}/audit"
+    Then I expect the page to have a "h1" element
+    And I expect no ".problem" element
+    And I expect not to see "No walk destination for"

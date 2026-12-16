@@ -57,6 +57,7 @@ ALLOW: dict[str, str] = {
     # The send and the `drained_at` mark share one transaction, so the transport cannot be routed
     # through the engine; it owns its one POST and error mapping.
     "crates/actions/src/usage.rs": "declared transport: billing shim usage rollup",
+    "crates/actions/src/email.rs": "declared transport: governed email.send Microsoft Graph sender",
     "crates/actions/src/channel/connectors/webhook.rs": "declared transport: channel webhook",
     "crates/actions/src/control/channels.rs": "declared transport: channel control",
     "crates/actions/src/control/run_gate.rs": "declared transport: the per-step run gate's tenant gate endpoint",

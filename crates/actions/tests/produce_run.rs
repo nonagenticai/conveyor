@@ -183,8 +183,9 @@ async fn a_blueprint_starts_a_run_whose_steps_follow_the_blueprint() {
         "the run's first step is the blueprint's first action"
     );
     assert_eq!(
-        definition["nodes"][0]["input_template"], "{{ run.inputs.phases.outline }}",
-        "the caller's input travels as a run input"
+        definition["nodes"][0]["input_template"]["lessons"],
+        "{{ run.inputs.phases.outline.lessons }}",
+        "the outline phase's authored params carry the caller's syllabus as a run input"
     );
     assert_eq!(definition["edges"].as_array().expect("edges").len(), 4);
 

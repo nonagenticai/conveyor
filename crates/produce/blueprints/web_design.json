@@ -3,10 +3,26 @@
   "title": "A redesigned site",
   "family": "analysis",
   "phases": [
-    { "id": "capture", "action": "analyse.site", "params": {} },
-    { "id": "redesign", "action": "produce.redesign", "params": {} },
-    { "id": "screenshot", "action": "media.render_html", "params": {} },
-    { "id": "animate", "action": "decks.animate", "params": {} },
+    {
+      "id": "capture",
+      "action": "analyse.site",
+      "params": {}
+    },
+    {
+      "id": "redesign",
+      "action": "produce.redesign",
+      "params": {}
+    },
+    {
+      "id": "screenshot",
+      "action": "media.render_html",
+      "params": {}
+    },
+    {
+      "id": "animate",
+      "action": "decks.animate",
+      "params": {}
+    },
     {
       "id": "deliver",
       "action": "produce.deliver",

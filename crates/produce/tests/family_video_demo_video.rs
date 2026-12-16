@@ -87,9 +87,17 @@ fn demo_video_variants_reach_the_declared_phase_params() {
     assert_eq!(brief.action.as_deref(), Some("produce.brief"));
     assert_eq!(
         brief.input_template,
-        Some(json!("{{ run.inputs.phases.brief }}")),
-        "the brief phase reads the caller's whole phase input"
+        Some(family_support::phase_params(&blueprint, "brief")),
+        "the brief phase carries its authored params as the node template"
     );
+    let brief_template = brief.input_template.as_ref().expect("the brief template");
+    for key in ["focus_areas", "max_scenarios_per_feature", "auth_config"] {
+        assert_eq!(
+            brief_template[key],
+            json!(format!("{{{{ run.inputs.phases.brief.{key} }}}}")),
+            "the brief template reads the caller's {key}"
+        );
+    }
 
     // The engine resolves each template against the caller's phase input, so the variants reach
     // the declared params exactly when they sit at the paths those params name: the capture's

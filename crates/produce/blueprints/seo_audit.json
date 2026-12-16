@@ -3,8 +3,16 @@
   "title": "A search audit",
   "family": "analysis",
   "phases": [
-    { "id": "crawl", "action": "analyse.site", "params": {} },
-    { "id": "analyse", "action": "analyse.assess", "params": {} },
+    {
+      "id": "crawl",
+      "action": "analyse.site",
+      "params": {}
+    },
+    {
+      "id": "analyse",
+      "action": "analyse.assess",
+      "params": {}
+    },
     {
       "id": "script",
       "action": "produce.script",
@@ -12,20 +20,40 @@
       "when": {
         "op": "and",
         "of": [
-          { "op": "eq", "left": "{{ run.inputs.phases.crawl.generate_video }}", "right": true },
-          { "op": "ne", "left": "{{ run.inputs.phases.crawl.narrated }}", "right": false }
+          {
+            "op": "eq",
+            "left": "{{ run.inputs.phases.crawl.generate_video }}",
+            "right": true
+          },
+          {
+            "op": "ne",
+            "left": "{{ run.inputs.phases.crawl.narrated }}",
+            "right": false
+          }
         ]
       }
     },
     {
       "id": "slides",
       "action": "decks.render",
-      "params": {"deck": "{{ run.inputs.phases.slides.deck }}", "format": "{{ run.inputs.phases.slides.format }}", "base": "{{ run.inputs.phases.slides.base }}"},
+      "params": {
+        "deck": "{{ run.inputs.phases.slides.deck }}",
+        "format": "{{ run.inputs.phases.slides.format }}",
+        "base": "{{ run.inputs.phases.slides.base }}"
+      },
       "when": {
         "op": "and",
         "of": [
-          { "op": "eq", "left": "{{ run.inputs.phases.crawl.generate_video }}", "right": true },
-          { "op": "ne", "left": "{{ run.inputs.phases.crawl.narrated }}", "right": false }
+          {
+            "op": "eq",
+            "left": "{{ run.inputs.phases.crawl.generate_video }}",
+            "right": true
+          },
+          {
+            "op": "ne",
+            "left": "{{ run.inputs.phases.crawl.narrated }}",
+            "right": false
+          }
         ]
       }
     },
@@ -42,8 +70,16 @@
       "when": {
         "op": "and",
         "of": [
-          { "op": "eq", "left": "{{ run.inputs.phases.crawl.generate_video }}", "right": true },
-          { "op": "ne", "left": "{{ run.inputs.phases.crawl.narrated }}", "right": false }
+          {
+            "op": "eq",
+            "left": "{{ run.inputs.phases.crawl.generate_video }}",
+            "right": true
+          },
+          {
+            "op": "ne",
+            "left": "{{ run.inputs.phases.crawl.narrated }}",
+            "right": false
+          }
         ]
       }
     },
@@ -62,8 +98,16 @@
       "when": {
         "op": "and",
         "of": [
-          { "op": "eq", "left": "{{ run.inputs.phases.crawl.generate_video }}", "right": true },
-          { "op": "ne", "left": "{{ run.inputs.phases.crawl.narrated }}", "right": false }
+          {
+            "op": "eq",
+            "left": "{{ run.inputs.phases.crawl.generate_video }}",
+            "right": true
+          },
+          {
+            "op": "ne",
+            "left": "{{ run.inputs.phases.crawl.narrated }}",
+            "right": false
+          }
         ]
       }
     },
@@ -80,8 +124,16 @@
       "when": {
         "op": "and",
         "of": [
-          { "op": "eq", "left": "{{ run.inputs.phases.crawl.generate_video }}", "right": true },
-          { "op": "ne", "left": "{{ run.inputs.phases.crawl.narrated }}", "right": false }
+          {
+            "op": "eq",
+            "left": "{{ run.inputs.phases.crawl.generate_video }}",
+            "right": true
+          },
+          {
+            "op": "ne",
+            "left": "{{ run.inputs.phases.crawl.narrated }}",
+            "right": false
+          }
         ]
       }
     },
@@ -91,7 +143,10 @@
       "params": {
         "document_id": "{{ run.inputs.phases.crawl.document_id }}",
         "claims": [],
-        "reports": ["{{ nodes.crawl.output }}", "{{ nodes.analyse.output }}"]
+        "reports": [
+          "{{ nodes.crawl.output }}",
+          "{{ nodes.analyse.output }}"
+        ]
       }
     },
     {
@@ -108,14 +163,25 @@
       "id": "deliver",
       "action": "produce.deliver",
       "params": {
-        "documents": ["{{ nodes.store.output.id }}", "{{ nodes.compile.output.job_id }}"],
+        "documents": [
+          "{{ nodes.store.output.id }}",
+          "{{ nodes.compile.output.job_id }}"
+        ],
         "title": "SEO audit delivery"
       },
       "when": {
         "op": "and",
         "of": [
-          { "op": "eq", "left": "{{ run.inputs.phases.crawl.generate_video }}", "right": true },
-          { "op": "ne", "left": "{{ run.inputs.phases.crawl.narrated }}", "right": false }
+          {
+            "op": "eq",
+            "left": "{{ run.inputs.phases.crawl.generate_video }}",
+            "right": true
+          },
+          {
+            "op": "ne",
+            "left": "{{ run.inputs.phases.crawl.narrated }}",
+            "right": false
+          }
         ]
       }
     }

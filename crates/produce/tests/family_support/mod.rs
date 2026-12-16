@@ -121,12 +121,31 @@ pub fn compile(project_type: &str, inputs: &BTreeMap<String, Value>) -> Definiti
     define::build(&blueprint, inputs).unwrap_or_else(|error| panic!("{project_type}: {error}"))
 }
 
-/// Assert the workflow crate's publish validator accepts `definition` against the live registry.
+/// The published procedure keys the seed commits (the SOPs a procedure-bound phase names).
+pub fn seed_procedures() -> Vec<String> {
+    let path = format!(
+        "{}/../../seed/content-produce-procedures.json",
+        env!("CARGO_MANIFEST_DIR")
+    );
+    let raw = std::fs::read_to_string(&path).unwrap_or_else(|error| panic!("read {path}: {error}"));
+    let document: Value =
+        serde_json::from_str(&raw).unwrap_or_else(|error| panic!("parse {path}: {error}"));
+    document["procedures"]
+        .as_array()
+        .expect("the procedures array")
+        .iter()
+        .filter_map(|row| row["key"].as_str().map(str::to_owned))
+        .collect()
+}
+
+/// Assert the workflow crate's publish validator accepts `definition` against the live registry
+/// and the published procedure keys the seed installs.
 pub fn assert_publishable(definition: &Definition) {
     let facts = registry_facts();
+    let procedures = seed_procedures();
     let publish_facts = PublishFacts {
         actions: &facts,
-        procedures: &[],
+        procedures: &procedures,
         gates: &[],
     };
     validate_publish(definition, &publish_facts)

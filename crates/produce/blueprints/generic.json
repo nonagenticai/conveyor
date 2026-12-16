@@ -6,7 +6,17 @@
     {
       "id": "brief",
       "action": "produce.brief",
-      "params": {}
+      "params": {
+        "topic": "{{ run.inputs.phases.brief.topic }}",
+        "tone": "{{ run.inputs.phases.brief.tone }}",
+        "target_duration_ms": "{{ run.inputs.phases.brief.target_duration_ms }}",
+        "audience": "{{ run.inputs.phases.brief.audience }}",
+        "source_refs": "{{ run.inputs.phases.brief.source_refs }}",
+        "language": "{{ run.inputs.phases.brief.language }}",
+        "pacing": "{{ run.inputs.phases.brief.pacing }}",
+        "opt_in": "{{ run.inputs.phases.brief.opt_in }}",
+        "angle": "{{ run.inputs.phases.brief.angle }}"
+      }
     },
     {
       "id": "source_ingest",
@@ -23,7 +33,17 @@
     {
       "id": "script",
       "action": "produce.script",
-      "params": {}
+      "params": {
+        "topic": "{{ run.inputs.phases.script.topic }}",
+        "tone": "{{ run.inputs.phases.script.tone }}",
+        "target_duration_ms": "{{ run.inputs.phases.script.target_duration_ms }}",
+        "audience": "{{ run.inputs.phases.script.audience }}",
+        "source_refs": "{{ run.inputs.phases.script.source_refs }}",
+        "language": "{{ run.inputs.phases.script.language }}",
+        "pacing": "{{ run.inputs.phases.script.pacing }}",
+        "opt_in": "{{ run.inputs.phases.script.opt_in }}",
+        "source_script": "{{ run.inputs.phases.script.source_script }}"
+      }
     },
     {
       "id": "storyboard",

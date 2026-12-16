@@ -847,16 +847,14 @@ async fn every_production_family_reaches_an_authoring_procedure() {
     let names = conveyor_actions::registry().names();
     let served: std::collections::BTreeSet<&str> = names.iter().copied().collect();
 
-    // All 98 stage rows exist once and name a registered action, and each has executable steps.
-    // The original M1 produce family is 24 rows; #2481 adds seven critique/QA bindings, #2478
-    // adds 28 capture/ingest/asset rows, #2479 adds nine slide/motion rows, #2483 adds one
-    // website_review growth_bundle row, #2482 adds 18 compile/render/manifest rows and #2480
-    // adds 11 narration/audio/music rows.
+    // All 116 stage rows exist once and name a registered action, and each has executable steps.
+    // The original M1 produce family is 24 rows; the folded units add #2481's seven, #2478's 28,
+    // #2479's nine, #2483's one, #2482's eighteen, #2480's eleven and #2477's eighteen rows.
     let stages = document["stages"].as_array().expect("stages");
     assert_eq!(
         stages.len(),
-        98,
-        "the M1 produce family plus the #2481, #2478, #2479, #2483, #2482 and #2480 stage rows is 98 rows"
+        116,
+        "the M1 produce family plus the #2481, #2478, #2479, #2483, #2482, #2480 and #2477 stage rows is 116 rows"
     );
     let mut ids = std::collections::BTreeSet::new();
     for stage in stages {
@@ -931,7 +929,7 @@ async fn every_production_family_reaches_an_authoring_procedure() {
         }
     }
 
-    // Every one of the 98 rows is storable as a published process through the existing API: the
+    // Every one of the 116 rows is storable as a published process through the existing API: the
     // content is the seed, the database rows are what the run engine executes.
     let fixture = Fixture::new().await;
     for stage in stages {
@@ -952,7 +950,7 @@ async fn every_production_family_reaches_an_authoring_procedure() {
     .await
     .expect("the published procedure count");
     assert_eq!(
-        published, 98,
+        published, 116,
         "every stage row is one published database-resident procedure"
     );
 }

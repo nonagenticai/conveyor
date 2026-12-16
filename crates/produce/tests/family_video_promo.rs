@@ -10,7 +10,7 @@
 mod family_support;
 
 use conveyor_produce::define;
-use conveyor_workflow::definition::{Definition, Node};
+use conveyor_workflow::definition::{Definition, Node, NodeKindTag};
 use family_support::{assert_publishable, compile, inputs_for, load_blueprint};
 use serde_json::json;
 
@@ -41,39 +41,77 @@ fn promo_runs_the_full_stage_list() {
     let definition = compile("promo", &inputs);
     assert_publishable(&definition);
 
-    // The full stage list: brief, script, narration, source ingest, asset search, growth bundle,
-    // slides and render.
+    // The full stage list: the analysis and direction phases, the authored narration, the
+    // brief/script chain, the growth bundle and the render.
     let stages = [
-        ("brief", "produce.brief"),
-        ("script", "produce.script"),
-        ("promo_narrate", "produce.speech"),
-        ("source_ingest", "webscraper.scrape_bulk"),
-        ("asset_search", "media_discovery.search"),
-        ("growth_bundle", "documents.compose"),
-        ("slides", "decks.render"),
-        ("render", "media.compile_video"),
+        ("promo_analyze", Some("analyse.content")),
+        ("brief", Some("produce.brief")),
+        ("script", Some("produce.script")),
+        ("promo_narrate", Some("produce.speech")),
+        ("promo_image_prompts", Some("media.generate_image")),
+        ("promo_visual_director", None),
+        ("promo_footage_direction", None),
+        ("promo_sound_director", None),
+        ("promo_motion_brief", Some("media.record_browser")),
+        ("source_ingest", Some("webscraper.scrape_bulk")),
+        ("asset_search", Some("media_discovery.search")),
+        ("growth_bundle", Some("documents.compose")),
+        ("slides", Some("decks.render")),
+        ("render", Some("media.compile_video")),
     ];
     assert_eq!(
         definition.nodes.len(),
         stages.len(),
-        "the definition carries exactly the seven declared promo stages"
+        "the definition carries exactly the fourteen declared promo stages"
     );
     for &(id, action) in &stages {
-        assert_eq!(
-            node(&definition, id).action.as_deref(),
-            Some(action),
-            "the `{id}` stage resolves to `{action}`"
-        );
+        let node = node(&definition, id);
+        match action {
+            Some(action) => assert_eq!(
+                node.action.as_deref(),
+                Some(action),
+                "the `{id}` stage resolves to `{action}`"
+            ),
+            None => {
+                assert_eq!(
+                    node.kind,
+                    NodeKindTag::Procedure,
+                    "the `{id}` direction phase binds its published procedure"
+                );
+                assert!(
+                    node.procedure_key
+                        .as_deref()
+                        .is_some_and(|key| key.starts_with("merqi.promo.")),
+                    "the `{id}` direction phase names its procedure key: {:?}",
+                    node.procedure_key
+                );
+            }
+        }
     }
 
-    // The brief phase carries empty committed params, so it reads the caller's whole phase input.
+    // The brief phase carries its authored params as the node template and reads the caller's
+    // authored variants through it.
     let brief = node(&definition, "brief");
     assert_eq!(brief.action.as_deref(), Some("produce.brief"));
     assert_eq!(
         brief.input_template,
-        Some(json!("{{ run.inputs.phases.brief }}")),
-        "the brief phase reads the caller's whole phase input"
+        Some(family_support::phase_params(&blueprint, "brief")),
+        "the brief phase carries its authored params as the node template"
     );
+    let brief_template = brief.input_template.as_ref().expect("the brief template");
+    for key in [
+        "audience",
+        "value_proposition",
+        "cta",
+        "link",
+        "instructions",
+    ] {
+        assert_eq!(
+            brief_template[key],
+            json!(format!("{{{{ run.inputs.phases.brief.{key} }}}}")),
+            "the brief template reads the caller's {key}"
+        );
+    }
 
     // The engine resolves the template against the caller's phase input, so the brief's variants
     // reach the phase params exactly when they sit at that path.

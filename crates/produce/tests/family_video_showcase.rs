@@ -18,9 +18,9 @@
 mod family_support;
 
 use conveyor_produce::define;
-use conveyor_workflow::definition::{Definition, Node};
+use conveyor_workflow::definition::{Definition, Node, NodeKindTag};
 use family_support::{
-    assert_publishable, compile, inputs_for, load_blueprint, phase_input_template,
+    assert_publishable, compile, inputs_for, load_blueprint, phase_input_template, phase_params,
 };
 use serde_json::json;
 
@@ -46,16 +46,23 @@ fn showcase_authored_and_generated_modes_both_compile() {
     let generated = compile("showcase", &generated_inputs);
     assert_publishable(&generated);
 
-    // Both variants run the same declared demo_video refactor: brief, screen capture, narration,
-    // slides, render, growth bundle and publish.
+    // Both variants run the same declared demo_video refactor: the script/direction procedure
+    // phases, brief, screen capture, narration, slides, render, the growth bundle and publish.
     let stages = [
-        ("brief", "produce.brief"),
-        ("screen_capture", "media.record_browser"),
-        ("narration", "produce.speech"),
-        ("slides", "decks.render"),
-        ("render", "media.compile_video"),
-        ("growth_bundle", "documents.compose"),
-        ("publish", "youtube.upload"),
+        ("brief", Some("produce.brief")),
+        ("demo_video_gen", Some("media.run_gherkin")),
+        ("script_doctor", None),
+        ("claim_finish", None),
+        ("retention_plan", None),
+        ("screen_capture", Some("media.record_browser")),
+        ("reconcile_timeline", None),
+        ("demo_video_sound_director", None),
+        ("demo_video_footage_direction", None),
+        ("narration", Some("produce.speech")),
+        ("slides", Some("decks.render")),
+        ("render", Some("media.compile_video")),
+        ("growth_bundle", Some("documents.compose")),
+        ("publish", Some("youtube.upload")),
     ];
     assert_eq!(
         authored.nodes.len(),
@@ -68,16 +75,27 @@ fn showcase_authored_and_generated_modes_both_compile() {
         "the generated variant carries exactly the declared showcase stages"
     );
     for &(id, action) in &stages {
-        assert_eq!(
-            node(&authored, id).action.as_deref(),
-            Some(action),
-            "the authored variant's `{id}` stage resolves to `{action}`"
-        );
-        assert_eq!(
-            node(&generated, id).action.as_deref(),
-            Some(action),
-            "the generated variant's `{id}` stage resolves to `{action}`"
-        );
+        for definition in [&authored, &generated] {
+            let node = node(definition, id);
+            match action {
+                Some(action) => assert_eq!(
+                    node.action.as_deref(),
+                    Some(action),
+                    "the `{id}` stage resolves to `{action}`"
+                ),
+                None => {
+                    assert_eq!(
+                        node.kind,
+                        NodeKindTag::Procedure,
+                        "the `{id}` phase binds its published procedure"
+                    );
+                    assert!(
+                        node.procedure_key.is_some(),
+                        "the `{id}` procedure phase names its key"
+                    );
+                }
+            }
+        }
     }
 
     let authored_run = define::run_inputs(&authored_inputs);
@@ -217,9 +235,17 @@ fn showcase_authored_inputs_reach_the_declared_phase_params() {
     assert_eq!(brief.action.as_deref(), Some("produce.brief"));
     assert_eq!(
         brief.input_template,
-        Some(json!("{{ run.inputs.phases.brief }}")),
-        "the brief phase reads the caller's whole phase input"
+        Some(phase_params(&blueprint, "brief")),
+        "the brief phase carries its authored params as the node template"
     );
+    let brief_template = brief.input_template.as_ref().expect("the brief template");
+    for key in ["mode", "lines", "clip_roster", "open_style"] {
+        assert_eq!(
+            brief_template[key],
+            json!(format!("{{{{ run.inputs.phases.brief.{key} }}}}")),
+            "the brief template reads the caller's {key}"
+        );
+    }
 
     let render = node(&definition, "render");
     assert_eq!(render.action.as_deref(), Some("media.compile_video"));

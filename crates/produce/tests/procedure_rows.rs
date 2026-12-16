@@ -925,3 +925,119 @@ fn the_six_evaluation_modules_are_published_rows_bound_by_their_qa_phases() {
         );
     }
 }
+
+/// The `run.inputs.<key>` paths a template reads, e.g. `{{run.inputs.topic}}` -> `topic`.
+fn run_input_keys(value: &Value, out: &mut BTreeSet<String>) {
+    match value {
+        Value::String(text) => {
+            let mut rest = text.as_str();
+            while let Some(start) = rest.find("{{") {
+                let after = &rest[start + 2..];
+                let Some(end) = after.find("}}") else {
+                    break;
+                };
+                let expr = after[..end].trim();
+                if let Some(key) = expr.strip_prefix("run.inputs.") {
+                    out.insert(key.trim().to_owned());
+                }
+                rest = &after[end + 2..];
+            }
+        }
+        Value::Array(items) => items.iter().for_each(|item| run_input_keys(item, out)),
+        Value::Object(map) => map.values().for_each(|item| run_input_keys(item, out)),
+        _ => {}
+    }
+}
+
+#[test]
+// @verify=U1.P1.2 conveyor#2477: the authoring procedure binds each family's script phase and the phase's params reach the procedure's step.
+fn the_authoring_procedure_binds_each_familys_script_phase() {
+    use conveyor_produce::manifest;
+
+    let root = env!("CARGO_MANIFEST_DIR");
+    let procedures = read_json(&format!(
+        "{root}/../../seed/content-produce-procedures.json"
+    ));
+    let procedure = procedures["procedures"]
+        .as_array()
+        .expect("procedures")
+        .iter()
+        .find(|row| row["key"] == "merqi.produce.authoring")
+        .expect("merqi.produce.authoring is committed");
+    let steps = procedure["steps"].as_array().expect("authoring steps");
+
+    let names = conveyor_actions::registry().names();
+    let loaded = manifest::load_all(&names).expect("the committed blueprints load");
+    let families = procedures["families"].as_array().expect("families");
+    assert_eq!(families.len(), 8, "the eight production families");
+
+    for family in families {
+        let blueprint_key = family["blueprint"].as_str().expect("a family blueprint");
+        assert_eq!(
+            family["procedure"].as_str(),
+            Some("merqi.produce.authoring"),
+            "{blueprint_key}: the family's authoring procedure"
+        );
+        // showcase refactors onto the demo_video blueprint (M1 PR-P14).
+        let blueprint_name = if blueprint_key == "showcase" {
+            "demo_video"
+        } else {
+            blueprint_key
+        };
+        let blueprint = loaded
+            .blueprints
+            .iter()
+            .find(|blueprint| blueprint.key == blueprint_name)
+            .unwrap_or_else(|| panic!("{blueprint_key}: no committed blueprint"));
+        let authoring_phases = family["authoring_phases"]
+            .as_array()
+            .expect("authoring phases");
+        assert!(
+            !authoring_phases.is_empty(),
+            "{blueprint_key}: no authoring phase"
+        );
+        for phase_name in authoring_phases {
+            let phase_name = phase_name.as_str().expect("a phase id");
+            let phase = blueprint
+                .phases
+                .iter()
+                .find(|phase| phase.id == phase_name)
+                .unwrap_or_else(|| panic!("{blueprint_key}/{phase_name}: no committed phase"));
+            let action = phase.action.as_str();
+            assert!(
+                matches!(
+                    action,
+                    "produce.brief" | "produce.script" | "produce.storyboard"
+                ),
+                "{blueprint_key}/{phase_name}: {action} is not an authoring action"
+            );
+            let step = steps
+                .iter()
+                .find(|step| step["action"].as_str() == Some(action))
+                .unwrap_or_else(|| panic!("the authoring procedure has no step calling {action}"));
+            // The phase's params reach the procedure's step: every run.inputs.<key> the step
+            // template reads is carried by the phase params under the same authored key.
+            let mut read = BTreeSet::new();
+            run_input_keys(&step["input_template"], &mut read);
+            let params = phase
+                .params
+                .as_object()
+                .unwrap_or_else(|| panic!("{blueprint_key}/{phase_name}: params is not an object"));
+            for key in read {
+                let value = params.get(&key).unwrap_or_else(|| {
+                    panic!(
+                        "{blueprint_key}/{phase_name}: the phase params must carry `{key}`, which the authoring procedure's {action} step reads"
+                    )
+                });
+                let text = value.as_str().unwrap_or_else(|| {
+                    panic!("{blueprint_key}/{phase_name}: params.{key} must be a template")
+                });
+                assert_eq!(
+                    text,
+                    format!("{{{{ run.inputs.phases.{phase_name}.{key} }}}}"),
+                    "{blueprint_key}/{phase_name}: params.{key} must read the caller's authored value"
+                );
+            }
+        }
+    }
+}

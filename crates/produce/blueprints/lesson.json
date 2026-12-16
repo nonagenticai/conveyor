@@ -6,7 +6,18 @@
     {
       "id": "script",
       "action": "produce.script",
-      "params": {}
+      "params": {
+        "topic": "{{ run.inputs.phases.script.topic }}",
+        "tone": "{{ run.inputs.phases.script.tone }}",
+        "target_duration_ms": "{{ run.inputs.phases.script.target_duration_ms }}",
+        "audience": "{{ run.inputs.phases.script.audience }}",
+        "source_refs": "{{ run.inputs.phases.script.source_refs }}",
+        "language": "{{ run.inputs.phases.script.language }}",
+        "pacing": "{{ run.inputs.phases.script.pacing }}",
+        "opt_in": "{{ run.inputs.phases.script.opt_in }}",
+        "course_id": "{{ run.inputs.phases.script.course_id }}",
+        "source_script": "{{ run.inputs.phases.script.source_script }}"
+      }
     },
     {
       "id": "slides",

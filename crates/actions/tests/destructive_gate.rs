@@ -147,6 +147,14 @@ fn declaring_targets() -> Vec<(&'static str, Value)> {
     let id = Uuid::nil().to_string();
     let other = Uuid::max().to_string();
     vec![
+        (
+            "authority.autonomy_set",
+            json!({ "capability_id": id, "ceiling": "off" }),
+        ),
+        (
+            "authority.halt_set",
+            json!({ "halted": true, "reason": "drill" }),
+        ),
         ("cards.archive", json!({ "id": id })),
         ("architecture.artifacts_delete", json!({ "id": id })),
         (

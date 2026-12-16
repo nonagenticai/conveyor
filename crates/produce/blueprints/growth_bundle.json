@@ -3,15 +3,30 @@
   "title": "A combined growth pack",
   "family": "analysis",
   "phases": [
-    { "id": "crawl", "action": "analyse.site", "params": {} },
-    { "id": "analyse", "action": "analyse.assess", "params": {} },
-    { "id": "score", "action": "analyse.content", "params": {} },
+    {
+      "id": "crawl",
+      "action": "analyse.site",
+      "params": {}
+    },
+    {
+      "id": "analyse",
+      "action": "analyse.assess",
+      "params": {}
+    },
+    {
+      "id": "score",
+      "action": "analyse.content",
+      "params": {}
+    },
     {
       "id": "report",
       "action": "analyse.report",
       "params": {
         "document_id": "{{ run.inputs.phases.crawl.document_id }}",
-        "reports": ["{{ nodes.analyse.output }}", "{{ nodes.score.output }}"],
+        "reports": [
+          "{{ nodes.analyse.output }}",
+          "{{ nodes.score.output }}"
+        ],
         "snippets": true
       }
     },
@@ -43,7 +58,13 @@
             "target_duration_ms": "{{ run.inputs.phases.growth_bundle.target_duration_ms }}",
             "title": "{{ run.inputs.phases.growth_bundle.title }}"
           },
-          "output_shape": ["id", "status", "body", "meta", "category"]
+          "output_shape": [
+            "id",
+            "status",
+            "body",
+            "meta",
+            "category"
+          ]
         }
       }
     }

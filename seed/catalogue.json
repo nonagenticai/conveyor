@@ -244,28 +244,28 @@
         "human_task": false
       }
     },
-  {
-    "code": "blog_article",
-    "label": "Blog article",
-    "definition": {
-      "rules": [],
-      "inputs": [],
-      "outputs": [
-        "draft_artifact_id",
-        "reviewed_artifact_id",
-        "published_artifact_id"
-      ],
-      "acceptance": [
-        "READY: outline_within_card_scope",
-        "DOING: every_claim_cites_a_source",
-        "DOING: every_cited_source_exists",
-        "QA: no_unsupported_claims",
-        "QA: capability_acceptance_met",
-        "DONE: artifact_is_qa_version"
-      ],
-      "human_task": false
-    }
-  },
+    {
+      "code": "blog_article",
+      "label": "Blog article",
+      "definition": {
+        "rules": [],
+        "inputs": [],
+        "outputs": [
+          "draft_artifact_id",
+          "reviewed_artifact_id",
+          "published_artifact_id"
+        ],
+        "acceptance": [
+          "READY: outline_within_card_scope",
+          "DOING: every_claim_cites_a_source",
+          "DOING: every_cited_source_exists",
+          "QA: no_unsupported_claims",
+          "QA: capability_acceptance_met",
+          "DONE: artifact_is_qa_version"
+        ],
+        "human_task": false
+      }
+    },
     {
       "code": "bug_analysis",
       "label": "Bug analysis",
@@ -2054,6 +2054,7 @@
       }
     }
   ],
+  "capabilities_note": "The 17 kind='capability' rows moved to seed/capability.json (S15, 2026-11-09); this document carries no capability vocabulary.",
   "entries": [
     {
       "kind": "project_type",
@@ -4828,128 +4829,128 @@
       "sort": 0,
       "is_active": true
     },
-  {
-    "kind": "project_type",
-    "code": "blog_programme",
-    "label": "Blog programme",
-    "meta": {
-      "description": "Blog programme project: the architecture register and the governance of the article sibling projects; commission -> research -> draft -> review -> publish -> verify (BLOG-SPEC §1, §15).",
-      "phases": [
-        "commission",
-        "research",
-        "draft",
-        "review",
-        "publish",
-        "verify"
-      ],
-      "card_types": [
-        {
-          "code": "project_start_request_analysis",
-          "phase": "commission",
-          "is_entry": true
+    {
+      "kind": "project_type",
+      "code": "blog_programme",
+      "label": "Blog programme",
+      "meta": {
+        "description": "Blog programme project: the architecture register and the governance of the article sibling projects; commission -> research -> draft -> review -> publish -> verify (BLOG-SPEC \u00a71, \u00a715).",
+        "phases": [
+          "commission",
+          "research",
+          "draft",
+          "review",
+          "publish",
+          "verify"
+        ],
+        "card_types": [
+          {
+            "code": "project_start_request_analysis",
+            "phase": "commission",
+            "is_entry": true
+          }
+        ],
+        "matrix": {
+          "project_start_request_analysis": {
+            "intake": [
+              "active",
+              "archive"
+            ],
+            "active": [
+              "waiting",
+              "done",
+              "archive"
+            ],
+            "waiting": [
+              "active",
+              "archive"
+            ],
+            "done": [
+              "archive"
+            ],
+            "archive": [
+              "intake"
+            ]
+          }
         }
-      ],
-      "matrix": {
-        "project_start_request_analysis": {
-          "intake": [
-            "active",
-            "archive"
-          ],
-          "active": [
-            "waiting",
-            "done",
-            "archive"
-          ],
-          "waiting": [
-            "active",
-            "archive"
-          ],
-          "done": [
-            "archive"
-          ],
-          "archive": [
-            "intake"
-          ]
-        }
-      }
+      },
+      "sort": 0,
+      "is_active": true
     },
-    "sort": 0,
-    "is_active": true
-  },
-  {
-    "kind": "project_type",
-    "code": "blog_article",
-    "label": "Blog article",
-    "meta": {
-      "description": "Blog article project: one article is one project and one work package; commission -> research -> draft -> review -> publish -> verify (BLOG-SPEC §1, §15).",
-      "phases": [
-        "commission",
-        "research",
-        "draft",
-        "review",
-        "publish",
-        "verify"
-      ],
-      "card_types": [
-        {
-          "code": "project_start_request_analysis",
-          "phase": "commission",
-          "is_entry": true
-        },
-        {
-          "code": "blog_article",
-          "phase": "commission",
-          "is_entry": false
+    {
+      "kind": "project_type",
+      "code": "blog_article",
+      "label": "Blog article",
+      "meta": {
+        "description": "Blog article project: one article is one project and one work package; commission -> research -> draft -> review -> publish -> verify (BLOG-SPEC \u00a71, \u00a715).",
+        "phases": [
+          "commission",
+          "research",
+          "draft",
+          "review",
+          "publish",
+          "verify"
+        ],
+        "card_types": [
+          {
+            "code": "project_start_request_analysis",
+            "phase": "commission",
+            "is_entry": true
+          },
+          {
+            "code": "blog_article",
+            "phase": "commission",
+            "is_entry": false
+          }
+        ],
+        "matrix": {
+          "project_start_request_analysis": {
+            "intake": [
+              "active",
+              "archive"
+            ],
+            "active": [
+              "waiting",
+              "done",
+              "archive"
+            ],
+            "waiting": [
+              "active",
+              "archive"
+            ],
+            "done": [
+              "archive"
+            ],
+            "archive": [
+              "intake"
+            ]
+          },
+          "blog_article": {
+            "intake": [
+              "active",
+              "archive"
+            ],
+            "active": [
+              "waiting",
+              "done",
+              "archive"
+            ],
+            "waiting": [
+              "active",
+              "archive"
+            ],
+            "done": [
+              "archive"
+            ],
+            "archive": [
+              "intake"
+            ]
+          }
         }
-      ],
-      "matrix": {
-        "project_start_request_analysis": {
-          "intake": [
-            "active",
-            "archive"
-          ],
-          "active": [
-            "waiting",
-            "done",
-            "archive"
-          ],
-          "waiting": [
-            "active",
-            "archive"
-          ],
-          "done": [
-            "archive"
-          ],
-          "archive": [
-            "intake"
-          ]
-        },
-        "blog_article": {
-          "intake": [
-            "active",
-            "archive"
-          ],
-          "active": [
-            "waiting",
-            "done",
-            "archive"
-          ],
-          "waiting": [
-            "active",
-            "archive"
-          ],
-          "done": [
-            "archive"
-          ],
-          "archive": [
-            "intake"
-          ]
-        }
-      }
+      },
+      "sort": 0,
+      "is_active": true
     },
-    "sort": 0,
-    "is_active": true
-  },
     {
       "kind": "phase",
       "code": "analysis",
@@ -5377,6 +5378,11 @@
           "brief",
           "source_ingest",
           "asset_search",
+          "footage_probe",
+          "shot_analysis",
+          "segment_select",
+          "cut_plan",
+          "graphics_design",
           "narrate",
           "render"
         ],
@@ -5396,6 +5402,8 @@
           "capture",
           "inspect",
           "analyse",
+          "app_review_script",
+          "app_review_record",
           "report",
           "growth_bundle"
         ],
@@ -5413,6 +5421,8 @@
         "description": "A narrated long-form reading",
         "phases": [
           "script",
+          "audiobook_plan",
+          "audiobook_segment",
           "narration",
           "compile"
         ],
@@ -5492,7 +5502,14 @@
         "description": "A product demonstration",
         "phases": [
           "brief",
+          "demo_video_gen",
+          "script_doctor",
+          "claim_finish",
+          "retention_plan",
           "screen_capture",
+          "reconcile_timeline",
+          "demo_video_sound_director",
+          "demo_video_footage_direction",
           "narration",
           "slides",
           "render",
@@ -5597,9 +5614,15 @@
       "meta": {
         "description": "A promotional clip",
         "phases": [
+          "promo_analyze",
           "brief",
           "script",
           "promo_narrate",
+          "promo_image_prompts",
+          "promo_visual_director",
+          "promo_footage_direction",
+          "promo_sound_director",
+          "promo_motion_brief",
           "source_ingest",
           "asset_search",
           "growth_bundle",
@@ -5712,7 +5735,14 @@
         "description": "A showcase demo that refactors onto the demo_video blueprint (authored lines/package as brief parameters)",
         "phases": [
           "brief",
+          "demo_video_gen",
+          "script_doctor",
+          "claim_finish",
+          "retention_plan",
           "screen_capture",
+          "reconcile_timeline",
+          "demo_video_sound_director",
+          "demo_video_footage_direction",
           "narration",
           "slides",
           "render",
@@ -5725,6 +5755,5 @@
       "sort": 26,
       "is_active": true
     }
-  ],
-  "capabilities_note": "The 17 kind='capability' rows moved to seed/capability.json (S15, 2026-11-09); this document carries no capability vocabulary."
+  ]
 }
