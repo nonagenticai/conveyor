@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<definitions xmlns="http://www.omg.org/spec/BPMN/20100524/MODEL" targetNamespace="https://nonagentic.ai/content">
+  <process id="content-page-production" name="CONTENT — Page production" isExecutable="false">
+    <startEvent id="start" name="Content brief and channel target received" />
+    <sequenceFlow id="f1" sourceRef="start" targetRef="compose_spec" />
+    <serviceTask id="compose_spec" name="Compose the content spec and figure plan" />
+    <sequenceFlow id="f2" sourceRef="compose_spec" targetRef="render_plan" />
+    <serviceTask id="render_plan" name="Render figures and build the file plan" />
+    <sequenceFlow id="f3" sourceRef="render_plan" targetRef="checks" />
+    <serviceTask id="checks" name="Run deterministic checks" />
+    <sequenceFlow id="f4" sourceRef="checks" targetRef="checks_gate" />
+    <exclusiveGateway id="checks_gate" name="Deterministic checks passed?" />
+    <sequenceFlow id="f5" name="fail" sourceRef="checks_gate" targetRef="revise_checks" />
+    <task id="revise_checks" name="Revise the failing blocks after deterministic checks">
+      <standardLoopCharacteristics loopMaximum="3" />
+    </task>
+    <sequenceFlow id="f6" sourceRef="revise_checks" targetRef="checks" />
+    <sequenceFlow id="f7" name="pass" sourceRef="checks_gate" targetRef="qa" />
+    <serviceTask id="qa" name="Run browser QA on the rendered page plan" />
+    <sequenceFlow id="f8" sourceRef="qa" targetRef="qa_gate" />
+    <exclusiveGateway id="qa_gate" name="Browser QA passed?" />
+    <sequenceFlow id="f9" name="fail" sourceRef="qa_gate" targetRef="revise_qa" />
+    <task id="revise_qa" name="Revise the failing blocks after browser QA">
+      <standardLoopCharacteristics loopMaximum="3" />
+    </task>
+    <sequenceFlow id="f10" sourceRef="revise_qa" targetRef="qa" />
+    <sequenceFlow id="f11" name="pass" sourceRef="qa_gate" targetRef="build_verify" />
+    <serviceTask id="build_verify" name="Run sandbox build and verify" />
+    <sequenceFlow id="f12" sourceRef="build_verify" targetRef="build_gate" />
+    <exclusiveGateway id="build_gate" name="Sandbox build and verify passed?" />
+    <sequenceFlow id="f13" name="fail" sourceRef="build_gate" targetRef="end_refused" />
+    <endEvent id="end_refused" name="Delivery refused on failed sandbox build and verify" />
+    <sequenceFlow id="f14" name="pass" sourceRef="build_gate" targetRef="commit" />
+    <serviceTask id="commit" name="Commit content and build outputs on one branch" />
+    <sequenceFlow id="f15" sourceRef="commit" targetRef="open_pr" />
+    <serviceTask id="open_pr" name="Open exactly one non-draft PR (never merged)" />
+    <sequenceFlow id="f16" sourceRef="open_pr" targetRef="end_pr_open" />
+    <endEvent id="end_pr_open" name="One PR open for human review; never merged" />
+  </process>
+</definitions>

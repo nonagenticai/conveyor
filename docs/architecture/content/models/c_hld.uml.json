@@ -1,0 +1,447 @@
+{
+  "schema": "model-artefacts/v1",
+  "project_key": "CONTENT",
+  "language": "uml",
+  "language_version": "2.5.1",
+  "phase_code": "c",
+  "plateau": "hld",
+  "authoring_key": "content-uml-c-hld-v1",
+  "title": "CONTENT \u2014 Application use case (C / HLD)",
+  "description": "The three system actors (content workflow run, fresh agent role, distinct approver) and the twelve application use cases the content core serves: compose the /2 spec, ingest and revise evidence, render figures, run deterministic checks, record browser QA, build and verify, open one PR, emit the website file plan, send a newsletter behind approval, build the video-input pack and read workbench status. Opening the PR includes checks, QA, build/verify and the website adapter; the newsletter send includes checks and QA; revising evidence extends ingest.",
+  "elements": [
+    {
+      "key": "actor-workflow",
+      "kind": "actor",
+      "name": "Content workflow run",
+      "documentation": "The seeded content.publication workflow run; starts each system use case and holds no merge or send authority."
+    },
+    {
+      "key": "actor-agent",
+      "kind": "actor",
+      "name": "Fresh agent role",
+      "documentation": "Fresh agent role with a versioned prompt and checklist pack and a strict allowed-action list."
+    },
+    {
+      "key": "actor-approver",
+      "kind": "actor",
+      "name": "Distinct reviewer / approver",
+      "documentation": "Distinct reviewer or approver; never the builder or requester; approves a newsletter issue or reads status."
+    },
+    {
+      "key": "auc-compose-spec",
+      "kind": "use_case",
+      "name": "Compose the content spec at /2",
+      "documentation": "Compose site.page_spec/2 with typed closed blocks, channel target and active brief, evidence and figure references; /1 stays legacy."
+    },
+    {
+      "key": "auc-ingest-evidence",
+      "kind": "use_case",
+      "name": "Ingest pinned evidence into the ledger",
+      "documentation": "content.evidence_ingest and content.leaderboard_snapshot: pinned committed sources and CSV snapshots into content.evidence_ledger/1; idempotent by content hash."
+    },
+    {
+      "key": "auc-revise-evidence",
+      "kind": "use_case",
+      "name": "Revise evidence with supersedes",
+      "documentation": "content.evidence_revise: apply a content.architecture_audit/1 correction as a new ledger revision with supersedes; unknown claim or no evidence refused."
+    },
+    {
+      "key": "auc-render-figures",
+      "kind": "use_case",
+      "name": "Render and check figures",
+      "documentation": "content.render_chart, media.render_mermaid and the media.render_html extension; record source-to-render sha256 and renderer version in content.figure_plan/1."
+    },
+    {
+      "key": "auc-run-checks",
+      "kind": "use_case",
+      "name": "Run deterministic checks",
+      "documentation": "content.copy_check, content.evidence_check, content.seo_a11y_check, content.figure_check, content.public_link_check and content.benchmark_record; findings pin checklist_version."
+    },
+    {
+      "key": "auc-record-qa",
+      "kind": "use_case",
+      "name": "Run browser QA and record the report",
+      "documentation": "media.qa_page runner and content.qa_record: store content.qa_report/1 with report.json and screenshots.zip bound to page_plan_sha and source commit."
+    },
+    {
+      "key": "auc-build-verify",
+      "kind": "use_case",
+      "name": "Run sandboxed build and verify",
+      "documentation": "content.build_verify: run the repository-admin configured profile in a sandbox with no write token and no egress by default; a non-zero verify fails delivery."
+    },
+    {
+      "key": "auc-open-pr",
+      "kind": "use_case",
+      "name": "Commit and open exactly one PR",
+      "documentation": "content.page_commit, content.page_open_pr and content.page_status: claim a branch, retry at most twice without force, open one non-draft PR and never merge."
+    },
+    {
+      "key": "auc-website-adapter",
+      "kind": "use_case",
+      "name": "Emit the website file plan",
+      "documentation": "homepage_manifest_v1 adapter and content.page_render: emit manifest, body and asset file plan plus page_plan_sha; no build script edits and W1 site.publish_page stays unchanged."
+    },
+    {
+      "key": "auc-newsletter-send",
+      "kind": "use_case",
+      "name": "Send a newsletter issue behind approval",
+      "documentation": "content.newsletter_send: require a current distinct-reviewer approval for the issue version and an approved recipient set, then call existing email.send per recipient with server-side suppression."
+    },
+    {
+      "key": "auc-video-pack",
+      "kind": "use_case",
+      "name": "Build the video-input pack",
+      "documentation": "Build content.video_input_pack/1 referencing brief, script, storyboard, narration/VO, captions, music, asset manifest and the M5V timeline; no render action or output."
+    },
+    {
+      "key": "auc-workbench",
+      "kind": "use_case",
+      "name": "Read content status in the workbench",
+      "documentation": "content.page_list and content.page_get: expose spec status, check findings, QA artifacts and delivery state through actions only."
+    }
+  ],
+  "relationships": [
+    {
+      "key": "v1",
+      "kind": "association",
+      "source": "actor-workflow",
+      "target": "auc-compose-spec"
+    },
+    {
+      "key": "v2",
+      "kind": "association",
+      "source": "actor-workflow",
+      "target": "auc-ingest-evidence"
+    },
+    {
+      "key": "v3",
+      "kind": "association",
+      "source": "actor-workflow",
+      "target": "auc-render-figures"
+    },
+    {
+      "key": "v4",
+      "kind": "association",
+      "source": "actor-workflow",
+      "target": "auc-run-checks"
+    },
+    {
+      "key": "v5",
+      "kind": "association",
+      "source": "actor-workflow",
+      "target": "auc-record-qa"
+    },
+    {
+      "key": "v6",
+      "kind": "association",
+      "source": "actor-workflow",
+      "target": "auc-build-verify"
+    },
+    {
+      "key": "v7",
+      "kind": "association",
+      "source": "actor-workflow",
+      "target": "auc-open-pr"
+    },
+    {
+      "key": "v8",
+      "kind": "association",
+      "source": "actor-workflow",
+      "target": "auc-website-adapter"
+    },
+    {
+      "key": "v9",
+      "kind": "association",
+      "source": "actor-workflow",
+      "target": "auc-newsletter-send"
+    },
+    {
+      "key": "v10",
+      "kind": "association",
+      "source": "actor-workflow",
+      "target": "auc-video-pack"
+    },
+    {
+      "key": "v11",
+      "kind": "association",
+      "source": "actor-agent",
+      "target": "auc-compose-spec"
+    },
+    {
+      "key": "v12",
+      "kind": "association",
+      "source": "actor-agent",
+      "target": "auc-ingest-evidence"
+    },
+    {
+      "key": "v13",
+      "kind": "association",
+      "source": "actor-agent",
+      "target": "auc-revise-evidence"
+    },
+    {
+      "key": "v14",
+      "kind": "association",
+      "source": "actor-agent",
+      "target": "auc-render-figures"
+    },
+    {
+      "key": "v15",
+      "kind": "association",
+      "source": "actor-approver",
+      "target": "auc-newsletter-send"
+    },
+    {
+      "key": "v16",
+      "kind": "association",
+      "source": "actor-approver",
+      "target": "auc-workbench"
+    },
+    {
+      "key": "v17",
+      "kind": "include",
+      "source": "auc-compose-spec",
+      "target": "auc-ingest-evidence"
+    },
+    {
+      "key": "v18",
+      "kind": "include",
+      "source": "auc-open-pr",
+      "target": "auc-run-checks"
+    },
+    {
+      "key": "v19",
+      "kind": "include",
+      "source": "auc-open-pr",
+      "target": "auc-record-qa"
+    },
+    {
+      "key": "v20",
+      "kind": "include",
+      "source": "auc-open-pr",
+      "target": "auc-build-verify"
+    },
+    {
+      "key": "v21",
+      "kind": "include",
+      "source": "auc-open-pr",
+      "target": "auc-website-adapter"
+    },
+    {
+      "key": "v22",
+      "kind": "include",
+      "source": "auc-newsletter-send",
+      "target": "auc-run-checks"
+    },
+    {
+      "key": "v23",
+      "kind": "include",
+      "source": "auc-newsletter-send",
+      "target": "auc-record-qa"
+    },
+    {
+      "key": "v24",
+      "kind": "include",
+      "source": "auc-video-pack",
+      "target": "auc-run-checks"
+    },
+    {
+      "key": "v25",
+      "kind": "extend",
+      "source": "auc-revise-evidence",
+      "target": "auc-ingest-evidence"
+    }
+  ],
+  "views": [
+    {
+      "key": "view-app-use-case",
+      "artifact_type_key": "application_use_case",
+      "kind": "uml_diagram",
+      "name": "CONTENT \u2014 Application use case (C / HLD) \u2014 view-app-use-case",
+      "meta": {
+        "viewpoint": "Use Case",
+        "metamodel": "UML 2.5.1",
+        "diagram_kind": "use_case"
+      },
+      "objects": [
+        {
+          "element": "actor-workflow",
+          "bounds": {
+            "x": 40,
+            "y": 40,
+            "w": 200,
+            "h": 70
+          },
+          "position": 0
+        },
+        {
+          "element": "actor-agent",
+          "bounds": {
+            "x": 300,
+            "y": 40,
+            "w": 200,
+            "h": 70
+          },
+          "position": 1
+        },
+        {
+          "element": "actor-approver",
+          "bounds": {
+            "x": 560,
+            "y": 40,
+            "w": 200,
+            "h": 70
+          },
+          "position": 2
+        },
+        {
+          "element": "auc-compose-spec",
+          "bounds": {
+            "x": 820,
+            "y": 40,
+            "w": 200,
+            "h": 70
+          },
+          "position": 3
+        },
+        {
+          "element": "auc-ingest-evidence",
+          "bounds": {
+            "x": 40,
+            "y": 160,
+            "w": 200,
+            "h": 70
+          },
+          "position": 4
+        },
+        {
+          "element": "auc-revise-evidence",
+          "bounds": {
+            "x": 300,
+            "y": 160,
+            "w": 200,
+            "h": 70
+          },
+          "position": 5
+        },
+        {
+          "element": "auc-render-figures",
+          "bounds": {
+            "x": 560,
+            "y": 160,
+            "w": 200,
+            "h": 70
+          },
+          "position": 6
+        },
+        {
+          "element": "auc-run-checks",
+          "bounds": {
+            "x": 820,
+            "y": 160,
+            "w": 200,
+            "h": 70
+          },
+          "position": 7
+        },
+        {
+          "element": "auc-record-qa",
+          "bounds": {
+            "x": 40,
+            "y": 280,
+            "w": 200,
+            "h": 70
+          },
+          "position": 8
+        },
+        {
+          "element": "auc-build-verify",
+          "bounds": {
+            "x": 300,
+            "y": 280,
+            "w": 200,
+            "h": 70
+          },
+          "position": 9
+        },
+        {
+          "element": "auc-open-pr",
+          "bounds": {
+            "x": 560,
+            "y": 280,
+            "w": 200,
+            "h": 70
+          },
+          "position": 10
+        },
+        {
+          "element": "auc-website-adapter",
+          "bounds": {
+            "x": 820,
+            "y": 280,
+            "w": 200,
+            "h": 70
+          },
+          "position": 11
+        },
+        {
+          "element": "auc-newsletter-send",
+          "bounds": {
+            "x": 40,
+            "y": 400,
+            "w": 200,
+            "h": 70
+          },
+          "position": 12
+        },
+        {
+          "element": "auc-video-pack",
+          "bounds": {
+            "x": 300,
+            "y": 400,
+            "w": 200,
+            "h": 70
+          },
+          "position": 13
+        },
+        {
+          "element": "auc-workbench",
+          "bounds": {
+            "x": 560,
+            "y": 400,
+            "w": 200,
+            "h": 70
+          },
+          "position": 14
+        }
+      ],
+      "connections": [
+        "v1",
+        "v2",
+        "v3",
+        "v4",
+        "v5",
+        "v6",
+        "v7",
+        "v8",
+        "v9",
+        "v10",
+        "v11",
+        "v12",
+        "v13",
+        "v14",
+        "v15",
+        "v16",
+        "v17",
+        "v18",
+        "v19",
+        "v20",
+        "v21",
+        "v22",
+        "v23",
+        "v24",
+        "v25"
+      ]
+    }
+  ]
+}

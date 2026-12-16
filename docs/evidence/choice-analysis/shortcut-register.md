@@ -4,22 +4,22 @@ Every measured shortcut has exactly one disposition: an issue (with an executabl
 
 ## Metrics
 
-- projects: 58
-- projects_by_status: {'active': 6, 'archived': 1, 'closed': 49, 'draft': 1, 'paused': 1}
+- projects: 73
+- projects_by_status: {'active': 17, 'archived': 1, 'closed': 51, 'draft': 2, 'paused': 2}
 - tranches: 17
 - tranche_reviews: 17
-- compliance_reviews: 124
+- compliance_reviews: 127
 - non_conformant: 3
 - waivers: 0
-- documents: 2164
+- documents: 2167
 
 ## Findings
 
 | Finding | Kind | Severity | Subject | Disposition | Test |
 |---|---|---|---|---|---|
-| anomaly:non_conformant:01a2028e-a1be-779d-a762-8d118fc2ec0b | record | P1 | 01a1d039-0d33-7e7e-890e-b437b0c78db9 | superseded: the reviewed contract is no longer live; the project's live delivery contract carries review 01a23ac8-bfa2-7559-9f5e-b264e9629cc3 (#1476) | — |
+| anomaly:non_conformant:01a2028e-a1be-779d-a762-8d118fc2ec0b | record | P1 | 01a1d039-0d33-7e7e-890e-b437b0c78db9 | superseded: the reviewed contract is no longer live; the project's live delivery contract carries review 01a27f94-64ba-7b02-aec1-11e1e2fd59fa (#1476) | — |
 | anomaly:non_conformant:01a20204-542b-77bb-846a-183671a18675 | record | P1 | 01a1d039-0d39-79ce-84b6-1173b94bc67f | superseded: the reviewed contract is no longer live; the project's live delivery contract carries review 01a2420d-fc1f-72f5-8215-f72218f3624a (#1476) | — |
-| anomaly:non_conformant:01a2005d-20eb-72af-a5de-4606c0b16008 | record | P1 | 01a1d039-0d33-7282-b7b0-6dde32c38ab1 | superseded: the reviewed contract is no longer live; the project's live delivery contract carries review 01a23ac8-3257-707e-bea1-82c6817a95bf (#1476) | — |
+| anomaly:non_conformant:01a2005d-20eb-72af-a5de-4606c0b16008 | record | P1 | 01a1d039-0d33-7282-b7b0-6dde32c38ab1 | superseded: the reviewed contract is no longer live; the project's live delivery contract carries review 01a27f93-cea3-7c16-89f0-f0898e2db366 (#1476) | — |
 | anomaly:draft_artefact:01a260fa-6e53-704a-96ce-2d3ef382b150 | record | P2 | 01a260f9-567f-7bf9-a803-d62df315f434 | recorded as a draft, not evidence: no rule requires it approved and the published artefact set counts approved and superseded rows only | — |
 | anomaly:draft_artefact:01a2317b-bf99-7485-b256-1d2cd45e97bc | record | P2 | 01a1d039-0d39-79ce-84b6-1173b94bc67f | recorded as a draft, not evidence: no rule requires it approved and the published artefact set counts approved and superseded rows only | — |
 | anomaly:draft_artefact:01a260ff-f65e-77ad-a04d-a9a341eeb1d9 | record | P2 | 01a260f9-567f-7bf9-a803-d62df315f434 | recorded as a draft, not evidence: no rule requires it approved and the published artefact set counts approved and superseded rows only | — |

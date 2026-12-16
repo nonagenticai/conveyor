@@ -1,0 +1,47 @@
+# inference-router: catalog hot reload and capability scheduling
+
+`apps/inference-router` polls its providers file (`INFERENCE_ROUTER_PROVIDERS_CONFIG_PATH`, the
+whole-directory ConfigMap mount) every `INFERENCE_ROUTER_CATALOG_RELOAD_SECONDS` (default 10;
+`0` disables reload). A changed file that parses and validates becomes the next generation; an
+invalid file, missing credential or unbuildable provider is rejected and the active generation is
+kept. In-flight requests finish on the snapshot they started with. The admin catalogue response
+carries the active `routing` block: generation, provider capacity/health, capabilities, breaker
+states and the last reload rejection.
+
+## Capabilities and routing aliases
+
+A provider may declare optional `capabilities` (`context_window`, `max_output_tokens`,
+`input_modalities`, `output_modalities`, `supports_tools`, `family`, `quality_tier`, `speed_tps`,
+`quantization`, `accelerator`, `vram_gb`, `loaded_adapters`). Absent capabilities mean unknown and
+never exclude a provider, so an existing catalog keeps its behaviour. Malformed capability blocks
+or unknown keys reject the reload.
+
+Implicit-chain requests (`default_chain`) are filtered only when a declared capability contradicts
+the request (tools, context/output budget, input/output modality). Candidates are ordered by
+scheduler breaker state, free slots, quality preference and declared speed, with `default_chain`
+order as the final tiebreak. Pinned `X-Provider`, provider-alias auto-pin and tenant-policy hops
+are unchanged.
+
+A catalog-level `routing_aliases` map defines logical names (for example `auto`) resolved through
+the scheduler over all enabled providers instead of auto-pinning:
+`quality_tier`, `requires_tools`, `input_modalities`, `output_modalities`, `min_context`.
+
+## Admission semantics
+
+`max_concurrent` is a per-process semaphore. With N replicas the fleet ceiling is N x
+`max_concurrent`; the scheduler's free-slot read is a per-pod snapshot, not a global reservation.
+Size `max_concurrent` against the backend's real concurrency limit divided by replica count.
+There is no cross-replica limiter.
+
+## Breakers and thresholds
+
+- `INFERENCE_ROUTER_SCHEDULER_BREAKER_THRESHOLD` (default 3, `0` disables) and
+  `INFERENCE_ROUTER_SCHEDULER_BREAKER_COOLDOWN_SECONDS` (default 30) control the scheduling
+  breaker. Only scheduler-routed chain attempts update it.
+- `INFERENCE_ROUTER_BUDGET_GATE_BREAKER_THRESHOLD` (default 5, `0` disables) and
+  `INFERENCE_ROUTER_BUDGET_GATE_BREAKER_COOLDOWN_SECONDS` (default 30) skip the billing reserve
+  (`circuit_open`, allowed) after consecutive infrastructure failures. Explicit billing verdicts
+  never open the breaker.
+- `INFERENCE_ROUTER_LAYA_MIN_TOP_PROBABILITY` and `INFERENCE_ROUTER_LAYA_MIN_MARGIN` (default 0)
+  make the shadow classifier record an abstain (metric plus `abstain_*` in the shadow row's error
+  field) instead of a level. Routing never reads Laya.
