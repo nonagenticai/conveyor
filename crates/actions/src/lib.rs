@@ -61,6 +61,7 @@ pub mod control;
 pub mod conversations;
 // conveyor#2781 (C2 H0): the metadata catalogue and glossary reads — `data.catalog_*` and
 // `data.glossary_*` over the embedded `data-entities/v2` catalogue.
+pub mod data_governance;
 pub mod data_metadata;
 // #161 P3: the deck toolkit — one action rendering the model to .pptx, PDF or PNG.
 pub mod deck;

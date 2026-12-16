@@ -273,7 +273,7 @@ diagram changes only when the catalogue's core set or the migrations' foreign ke
 
 <!-- BEGIN GENERATED: physical-catalogue (scripts/check-data-architecture.py --write) -->
 
-260 tables in 13 bounded contexts; 3177 columns; 28 core entities.
+265 tables in 13 bounded contexts; 3222 columns; 28 core entities.
 
 | Table | Context | Tenancy | Lifecycle class | Columns | Created in |
 |---|---|---|---|---|---|
@@ -289,6 +289,11 @@ diagram changes only when the catalogue's core set or the migrations' foreign ke
 | `architecture_skill_assessment` | architecture | force | mutable | 12 | `0054_architecture.sql` |
 | `architecture_waiver` | architecture | force | mutable | 12 | `0054_architecture.sql` |
 | `artifact_type` | architecture | force | configuration | 12 | `0054_architecture.sql` |
+| `data_asset_ownership` | architecture | force | mutable | 11 | `0208_data_governance.sql` |
+| `data_classification` | architecture | force | mutable | 11 | `0208_data_governance.sql` |
+| `data_classification_class` | architecture | none | configuration | 6 | `0208_data_governance.sql` |
+| `data_retention_class` | architecture | none | configuration | 4 | `0208_data_governance.sql` |
+| `data_retention_policy` | architecture | force | mutable | 13 | `0208_data_governance.sql` |
 | `governance_body` | architecture | force | mutable | 14 | `0054_architecture.sql` |
 | `governed_asset` | architecture | force | mutable | 24 | `0002_domain.sql` |
 | `model` | architecture | force | mutable | 13 | `0009_s08_models.sql` |
