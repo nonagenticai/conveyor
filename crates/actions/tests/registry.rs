@@ -1405,6 +1405,8 @@ fn the_analysis_family_is_the_twelve_declared_verbs() {
             "analyse.brand",
             "analyse.compare",
             "analyse.content",
+            "analyse.design_tokens",
+            "analyse.environment",
             "analyse.extract_frames",
             "analyse.fixes_rank",
             "analyse.inspect",
@@ -1413,7 +1415,7 @@ fn the_analysis_family_is_the_twelve_declared_verbs() {
             "analyse.site",
             "analyse.video",
         ],
-        "SPEC_V2 §10.4's six verbs, the three S11 analysis actions and the three stored-analysis verbs (#2436)"
+        "SPEC_V2 §10.4's six verbs, the three S11 analysis actions, the three stored-analysis verbs (#2436), and the demo-film design-tokens and environment probes (#2711)"
     );
 }
 
