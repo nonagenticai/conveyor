@@ -22,6 +22,7 @@ pass="proof1811"
 docker rm -f "$name" >/dev/null 2>&1 || true
 trap 'docker rm -f "$name" >/dev/null 2>&1 || true' EXIT
 
+bash scripts/ci/docker-pull-retry.sh mirror.gcr.io/library/postgres:19 >/dev/null
 docker run -d --rm --name "$name" -e POSTGRES_PASSWORD="$pass" -p "$port:5432" mirror.gcr.io/library/postgres:19 >/dev/null
 # Wait for the FINAL server (TCP); the init-phase temporary server listens on the socket only.
 ready=no
