@@ -381,6 +381,30 @@ pub async fn last_step_output_tx(
     .await
 }
 
+/// The error text and resolved input of a run's last failed step, when one exists.
+///
+/// A failed workflow child records the typed refusal code (`needs_split`, `shape_invalid`,
+/// `convergence_failed`, …) on its failed `run_step.error`, while the run row carries only the
+/// generic `workflow_failed` message. Its failed row's input also holds the refusal detail (the
+/// convergence document naming the failed sentences). A parent `call` step reads this so the
+/// child's typed code and detail reach the parent's step error and the run's `error_message`.
+pub async fn last_step_failure_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    run_id: Uuid,
+) -> Result<Option<(String, serde_json::Value)>, sqlx::Error> {
+    sqlx::query_as(
+        "SELECT error, input FROM run_step
+          WHERE tenant_id = $1 AND run_id = $2 AND status = 'failed' AND error IS NOT NULL
+          ORDER BY position DESC, attempt DESC
+          LIMIT 1",
+    )
+    .bind(tenant.as_uuid())
+    .bind(run_id)
+    .fetch_optional(&mut *conn)
+    .await
+}
+
 /// One `run` row with the read projection's sort key.
 ///
 /// [`Run`] is the domain value and carries no `created_at`; the list projection sorts and

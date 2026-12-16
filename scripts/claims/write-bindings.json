@@ -209,6 +209,10 @@
       "class": "write",
       "target": "crates/actions/tests/benefit_lifecycle.rs::a_benefit_profile_gate_approval_also_protects_the_measurement"
     },
+    "blog.beat_slices": {
+      "class": "write",
+      "target": "crates/actions/tests/blog_pipeline.rs::beat_slices_partition_one_slice_per_beat"
+    },
     "blog.dossier_merge": {
       "class": "write",
       "target": "crates/actions/tests/blog_ingestion.rs::complete_reference_accepted"
@@ -236,6 +240,10 @@
     "blog.verify_retrieval": {
       "class": "write",
       "target": "crates/actions/tests/blog_verify_retrieval.rs::reads_merge_sha"
+    },
+    "blog.verify_start": {
+      "class": "write",
+      "target": "crates/actions/tests/blog_publish.rs::verify_requires_a_merge_sha"
     },
     "boards.set_member": {
       "class": "write",

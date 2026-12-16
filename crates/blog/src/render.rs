@@ -20,9 +20,11 @@
 use std::collections::BTreeSet;
 use std::fmt;
 
+use regex::Regex;
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 
+use crate::contract::{sentence_count, valid_research_path};
 use crate::model::MAX_QUOTE_WORDS;
 
 /// The seven argument beats, in the only order the article shape allows.
@@ -36,17 +38,19 @@ pub const BEATS: [&str; 7] = [
     "action",
 ];
 
-/// The site's fixed `<h2>` for a beat id. The author writes prose; the heading is the shape's.
+/// The site's fixed `<h2>` for a beat id, phrased as the reader's question (BLOG-SPEC §8.1:
+/// one idea per `<h2>`, phrased as the question the reader would ask). The template's beat labels
+/// ("The claim", "The evidence") are scaffolding and `blog_check.py` rejects them as headings.
 fn beat_heading(id: &str) -> &'static str {
     match id {
-        "claim" => "The claim",
-        "classical" => "What the classical account says",
-        "transfer" => "What transfers, and what does not",
-        "mechanism" => "What conveyor actually does",
-        "evidence" => "The evidence",
-        "frontier" => "What is still unproven",
-        "action" => "What you can do next",
-        _ => "The argument",
+        "claim" => "What is the claim?",
+        "classical" => "What does the classical account say?",
+        "transfer" => "What transfers, and what does not?",
+        "mechanism" => "What does conveyor actually do?",
+        "evidence" => "What is the evidence?",
+        "frontier" => "What is still unproven?",
+        "action" => "What can you do next?",
+        _ => "What is the argument?",
     }
 }
 
@@ -79,12 +83,72 @@ const TITLE_MAX_CHARS: usize = 60;
 const DESCRIPTION_MIN_CHARS: usize = 110;
 const DESCRIPTION_MAX_CHARS: usize = 160;
 
+/// The site pipeline's fixed manifest keys, with the canonical values every published article
+/// carries. `render` emits them in the manifest block; a contract may override any of them.
+pub const DEFAULT_ROBOTS: &str = r#"<meta name="robots" content="index,follow">"#;
+/// Default `theme:`.
+pub const DEFAULT_THEME: &str = "#1C1E19";
+/// Default `fonts:`.
+pub const DEFAULT_FONTS: &str = "default";
+/// Default `stylesheets:`.
+pub const DEFAULT_STYLESHEETS: &str = "/site.css,/editorial.css";
+/// Default `nav:`.
+pub const DEFAULT_NAV: &str = "blog";
+/// Default `footer:`.
+pub const DEFAULT_FOOTER: &str = "blog";
+/// Default `brand-title:`.
+pub const DEFAULT_BRAND_TITLE: &str = "nonagentic.ai";
+/// Default `brand-sub:`.
+pub const DEFAULT_BRAND_SUB: &str = "AI-native tools &amp; platforms";
+/// Default `scripts:`.
+pub const DEFAULT_SCRIPTS: &str = "blog-filter.js";
+/// Default `mode:`.
+pub const DEFAULT_MODE: &str = "standard";
+
+fn default_robots() -> String {
+    DEFAULT_ROBOTS.to_owned()
+}
+fn default_theme() -> String {
+    DEFAULT_THEME.to_owned()
+}
+fn default_fonts() -> String {
+    DEFAULT_FONTS.to_owned()
+}
+fn default_stylesheets() -> String {
+    DEFAULT_STYLESHEETS.to_owned()
+}
+fn default_nav() -> String {
+    DEFAULT_NAV.to_owned()
+}
+fn default_footer() -> String {
+    DEFAULT_FOOTER.to_owned()
+}
+fn default_brand_title() -> String {
+    DEFAULT_BRAND_TITLE.to_owned()
+}
+fn default_brand_sub() -> String {
+    DEFAULT_BRAND_SUB.to_owned()
+}
+fn default_scripts() -> String {
+    DEFAULT_SCRIPTS.to_owned()
+}
+fn default_mode() -> String {
+    DEFAULT_MODE.to_owned()
+}
+
 /// The article contract: the manifest keys the renderer emits.
-#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+///
+/// The twelve site keys (`robots` … `mode`, `title`, `desc`) and the blog keys are the complete
+/// manifest the pinned `scripts/blog_check.py` (`crates/blog/src/manifest.rs`) requires: the
+/// renderer emits every known key, so a rendered article never fails `manifest.missing_key` or
+/// `manifest.unknown_key`. The site keys have deterministic defaults; the article-specific keys
+/// come from `blog.contract_build` (or a caller).
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 pub struct RenderContract {
-    /// `title:` — the article's display title (≤ 60 characters).
+    /// `title:` — the article's display title (10–60 characters, no colon-suffix).
     pub title: String,
-    /// `desc:` — the article's description (110–160 characters).
+    /// `desc:` — the article's description (110–160 characters); emitted as the full
+    /// `<meta name="description" content="…">` manifest value the checker requires.
     pub description: String,
     /// `claim:` — the one-sentence claim the lede repeats verbatim.
     pub claim: String,
@@ -102,18 +166,83 @@ pub struct RenderContract {
     pub evidence: String,
     /// `sources:` — the comma-separated declared source ids.
     pub sources: String,
+    /// `research:` — the dossier path, `research/<slug>.toml`.
+    #[serde(default)]
+    pub research: String,
     /// `published:` — `YYYY-MM-DD`.
     pub published: String,
     /// `updated:` — `YYYY-MM-DD`.
     pub updated: String,
-    /// `og-slug:` — the social-card slug.
+    /// `og-slug:` — the social-card slug (`blog-<slug>`).
     pub og_slug: String,
-    /// `share-text:` — the standalone share copy.
+    /// `share-text:` — the standalone share copy (≤ 200 chars, ≤ 2 hashtags, no "this article").
     pub share_text: String,
+    /// `robots:` — the site key (default [`DEFAULT_ROBOTS`]).
+    #[serde(default = "default_robots")]
+    pub robots: String,
+    /// `theme:` — the site key (default [`DEFAULT_THEME`]).
+    #[serde(default = "default_theme")]
+    pub theme: String,
+    /// `fonts:` — the site key (default [`DEFAULT_FONTS`]).
+    #[serde(default = "default_fonts")]
+    pub fonts: String,
+    /// `stylesheets:` — the site key (default [`DEFAULT_STYLESHEETS`]).
+    #[serde(default = "default_stylesheets")]
+    pub stylesheets: String,
+    /// `nav:` — the site key (default [`DEFAULT_NAV`]).
+    #[serde(default = "default_nav")]
+    pub nav: String,
+    /// `footer:` — the site key (default [`DEFAULT_FOOTER`]).
+    #[serde(default = "default_footer")]
+    pub footer: String,
+    /// `brand-title:` — the site key (default [`DEFAULT_BRAND_TITLE`]).
+    #[serde(default = "default_brand_title")]
+    pub brand_title: String,
+    /// `brand-sub:` — the site key (default [`DEFAULT_BRAND_SUB`]).
+    #[serde(default = "default_brand_sub")]
+    pub brand_sub: String,
+    /// `scripts:` — the site key (default [`DEFAULT_SCRIPTS`]).
+    #[serde(default = "default_scripts")]
+    pub scripts: String,
+    /// `mode:` — the site key (default [`DEFAULT_MODE`]).
+    #[serde(default = "default_mode")]
+    pub mode: String,
+}
+
+impl Default for RenderContract {
+    fn default() -> Self {
+        Self {
+            title: String::new(),
+            description: String::new(),
+            claim: String::new(),
+            series: String::new(),
+            audience: String::new(),
+            roles: String::new(),
+            topics: String::new(),
+            rqs: String::new(),
+            evidence: String::new(),
+            sources: String::new(),
+            research: String::new(),
+            published: String::new(),
+            updated: String::new(),
+            og_slug: String::new(),
+            share_text: String::new(),
+            robots: default_robots(),
+            theme: default_theme(),
+            fonts: default_fonts(),
+            stylesheets: default_stylesheets(),
+            nav: default_nav(),
+            footer: default_footer(),
+            brand_title: default_brand_title(),
+            brand_sub: default_brand_sub(),
+            scripts: default_scripts(),
+            mode: default_mode(),
+        }
+    }
 }
 
 /// One argument beat: its fixed id and its authored prose. The `<h2>` is the site's fixed
-/// heading for that beat, so the author cannot rename a section of the argument.
+/// reader-question heading for that beat, so the author cannot rename a section of the argument.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Beat {
     /// The beat id, one of [`BEATS`].
@@ -212,6 +341,9 @@ pub fn render_with_figures(
 ) -> Result<String, RenderError> {
     validate_title(contract)?;
     validate_description(contract)?;
+    validate_research(contract)?;
+    validate_share(contract)?;
+    validate_scripts(contract)?;
     validate_beats(draft)?;
     validate_prose(contract, draft)?;
     validate_claim(contract, draft)?;
@@ -225,7 +357,7 @@ pub fn render_with_figures(
     for (key, value) in manifest_fields(contract) {
         out.push_str(key);
         out.push_str(": ");
-        out.push_str(value);
+        out.push_str(&value);
         out.push('\n');
     }
     out.push_str("-->\n");
@@ -287,7 +419,7 @@ pub fn render_with_figures(
     out.push_str("  <section class=\"block tight\" id=\"questions\">\n");
     out.push_str("    <div class=\"wrap\">\n");
     out.push_str("      <div class=\"measure\">\n");
-    out.push_str("        <h2>Questions this answers</h2>\n");
+    out.push_str("        <h2>What questions does this answer?</h2>\n");
     out.push_str("        <dl>\n");
     for question in &draft.questions {
         out.push_str("          <dt>");
@@ -308,12 +440,29 @@ pub fn render_with_figures(
 
 // ── validation ─────────────────────────────────────────────────────────────────────────
 
+/// The title lower bound; mirrors the checker's `title.range` (10–60 characters).
+const TITLE_MIN_CHARS: usize = 10;
+
 fn validate_title(contract: &RenderContract) -> Result<(), RenderError> {
     let chars = contract.title.chars().count();
+    if chars < TITLE_MIN_CHARS {
+        return Err(RenderError::new(
+            "title_too_short",
+            format!("title is {chars} characters; the floor is {TITLE_MIN_CHARS}"),
+        ));
+    }
     if chars > TITLE_MAX_CHARS {
         return Err(RenderError::new(
             "title_too_long",
             format!("title is {chars} characters; the cap is {TITLE_MAX_CHARS}"),
+        ));
+    }
+    // Mirrors the checker's `title.colon_suffix`: the title is a claim, not a "Name: explainer"
+    // label.
+    if contract.title.contains(": ") {
+        return Err(RenderError::new(
+            "title.colon_suffix",
+            "title has a colon-suffix ('Name: explainer'); the title is a claim, not a label",
         ));
     }
     Ok(())
@@ -329,6 +478,91 @@ fn validate_description(contract: &RenderContract) -> Result<(), RenderError> {
                  {DESCRIPTION_MIN_CHARS}–{DESCRIPTION_MAX_CHARS}"
             ),
         ));
+    }
+    if contract.description.contains('"')
+        || contract.description.contains('\n')
+        || contract.description.contains('\r')
+    {
+        return Err(RenderError::new(
+            "description_invalid",
+            "description must be one line and carry no double quote — it is emitted inside a \
+             <meta name=\"description\" content=\"…\"> manifest value",
+        ));
+    }
+    Ok(())
+}
+
+/// `research:` must name the dossier path `research/<slug>.toml`; the checker requires it for
+/// every article and refuses a path outside `research/*.toml`.
+fn validate_research(contract: &RenderContract) -> Result<(), RenderError> {
+    let research = contract.research.trim();
+    if research.is_empty() {
+        return Err(RenderError::new(
+            "research_invalid",
+            "research: names no dossier — every article names its dossier as research/<slug>.toml",
+        ));
+    }
+    if !valid_research_path(research) {
+        return Err(RenderError::new(
+            "research_invalid",
+            format!("research: '{research}' must be a relative path under research/*.toml"),
+        ));
+    }
+    Ok(())
+}
+
+fn count_hashtags(text: &str) -> usize {
+    static RE: std::sync::OnceLock<Regex> = std::sync::OnceLock::new();
+    RE.get_or_init(|| Regex::new(r"#\w+").expect("hashtag regex"))
+        .find_iter(text)
+        .count()
+}
+
+/// `share-text:` must fit the checker's cap, hashtag bound and standalone rule.
+fn validate_share(contract: &RenderContract) -> Result<(), RenderError> {
+    let chars = contract.share_text.chars().count();
+    if chars > 200 {
+        return Err(RenderError::new(
+            "share_text_too_long",
+            format!("share-text is {chars} characters; the cap is 200"),
+        ));
+    }
+    let hashtags = count_hashtags(&contract.share_text);
+    if hashtags > 2 {
+        return Err(RenderError::new(
+            "share_text_hashtags",
+            format!("share-text carries {hashtags} hashtags; the cap is 2"),
+        ));
+    }
+    if contract
+        .share_text
+        .to_ascii_lowercase()
+        .contains("this article")
+    {
+        return Err(RenderError::new(
+            "share_text_self_reference",
+            "share-text must stand alone and must not say 'this article'",
+        ));
+    }
+    Ok(())
+}
+
+/// `scripts:` entries must be bare `.js` basenames (the checker's `scripts.basename`).
+fn validate_scripts(contract: &RenderContract) -> Result<(), RenderError> {
+    for entry in contract
+        .scripts
+        .split(',')
+        .map(str::trim)
+        .filter(|entry| !entry.is_empty())
+    {
+        if !entry.ends_with(".js") || entry.contains('/') {
+            return Err(RenderError::new(
+                "scripts_invalid",
+                format!(
+                    "scripts: '{entry}' must be a bare file name ending in .js (e.g. blog-filter.js)"
+                ),
+            ));
+        }
     }
     Ok(())
 }
@@ -460,6 +694,19 @@ fn validate_claim(contract: &RenderContract, draft: &Draft) -> Result<(), Render
             "the contract claim does not appear verbatim in the claim beat's prose",
         ));
     }
+    let chars = contract.claim.chars().count();
+    if chars > 200 {
+        return Err(RenderError::new(
+            "claim_too_long",
+            format!("claim is {chars} characters; the cap is 200"),
+        ));
+    }
+    if sentence_count(&contract.claim) != 1 {
+        return Err(RenderError::new(
+            "claim_sentences",
+            "claim must be exactly one sentence",
+        ));
+    }
     Ok(())
 }
 
@@ -517,24 +764,40 @@ fn validate_figures(draft: &Draft, figures: &[SplicedFigure]) -> Result<(), Rend
 
 // ── rendering ─────────────────────────────────────────────────────────────────────────
 
-/// The contract's keys in the manifest key order: `SITE_KEYS` then `BLOG_KEYS`, filtered to the
-/// keys the contract carries (see `crates/blog/src/manifest.rs`).
-fn manifest_fields(contract: &RenderContract) -> [(&'static str, &str); 14] {
-    [
-        ("title", &contract.title),
-        ("desc", &contract.description),
-        ("claim", &contract.claim),
-        ("series", &contract.series),
-        ("audience", &contract.audience),
-        ("roles", &contract.roles),
-        ("topics", &contract.topics),
-        ("rqs", &contract.rqs),
-        ("evidence", &contract.evidence),
-        ("sources", &contract.sources),
-        ("published", &contract.published),
-        ("updated", &contract.updated),
-        ("og-slug", &contract.og_slug),
-        ("share-text", &contract.share_text),
+/// The complete manifest the pinned checker requires, in a deterministic key order: every blog
+/// key, `desc` as the full `<meta name="description" content="…">` tag, `research` naming the
+/// dossier, and all ten remaining site keys (see `crates/blog/src/manifest.rs`).
+fn manifest_fields(contract: &RenderContract) -> Vec<(&'static str, String)> {
+    let desc = format!(
+        r#"<meta name="description" content="{}">"#,
+        contract.description
+    );
+    vec![
+        ("title", contract.title.clone()),
+        ("desc", desc),
+        ("claim", contract.claim.clone()),
+        ("series", contract.series.clone()),
+        ("audience", contract.audience.clone()),
+        ("roles", contract.roles.clone()),
+        ("topics", contract.topics.clone()),
+        ("rqs", contract.rqs.clone()),
+        ("evidence", contract.evidence.clone()),
+        ("sources", contract.sources.clone()),
+        ("research", contract.research.trim().to_owned()),
+        ("published", contract.published.clone()),
+        ("updated", contract.updated.clone()),
+        ("og-slug", contract.og_slug.clone()),
+        ("share-text", contract.share_text.clone()),
+        ("robots", contract.robots.clone()),
+        ("theme", contract.theme.clone()),
+        ("fonts", contract.fonts.clone()),
+        ("stylesheets", contract.stylesheets.clone()),
+        ("nav", contract.nav.clone()),
+        ("footer", contract.footer.clone()),
+        ("brand-title", contract.brand_title.clone()),
+        ("brand-sub", contract.brand_sub.clone()),
+        ("scripts", contract.scripts.clone()),
+        ("mode", contract.mode.clone()),
     ]
 }
 

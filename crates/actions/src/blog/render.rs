@@ -53,6 +53,10 @@ pub struct RenderIn {
 }
 
 /// `blog.render` output.
+///
+/// The HTML and its stored document are the rendered article; `sections`, `questions` and `body`
+/// carry the authored draft forward so a parent process can seed the review child's inputs
+/// without a second database read (the authoring child's hand-off to `blog.review`).
 #[derive(Clone, Debug, Serialize, JsonSchema)]
 pub struct RenderOut {
     /// The rendered article HTML (byte-identical for identical input).
@@ -61,6 +65,12 @@ pub struct RenderOut {
     pub sha256: String,
     /// The stored document's id.
     pub document_id: String,
+    /// The seven authored beats as the review graph's `ArticleSections` (`order` and `beats`).
+    pub sections: conveyor_blog::ArticleSections,
+    /// The authored closing Q&A pairs.
+    pub questions: Vec<conveyor_workflow::blog::QaPair>,
+    /// The authored article body text: the seven beats joined for the review's claim map.
+    pub body: String,
 }
 
 /// Render the contract and draft into the article HTML and store it as a document.
@@ -82,6 +92,25 @@ async fn blog_render(
 ) -> Result<HandlerOutput<RenderOut>, ActionError> {
     let draft_in: conveyor_workflow::blog::ArticleDraft =
         super::parse_object_or_text(&input.draft, "draft")?;
+    let sections = conveyor_blog::ArticleSections {
+        order: draft_in
+            .sections
+            .iter()
+            .map(|section| section.id.clone())
+            .collect(),
+        beats: draft_in
+            .sections
+            .iter()
+            .map(|section| (section.id.clone(), section.text.clone()))
+            .collect(),
+    };
+    let body = draft_in
+        .sections
+        .iter()
+        .map(|section| section.text.as_str())
+        .collect::<Vec<_>>()
+        .join("\n\n");
+    let questions = draft_in.questions.clone();
     let draft = Draft {
         beats: draft_in
             .sections
@@ -145,6 +174,9 @@ async fn blog_render(
         html,
         sha256,
         document_id: id.to_string(),
+        sections,
+        questions,
+        body,
     }))
 }
 
@@ -177,8 +209,10 @@ async fn write_article(
             publishable: false,
             category: None,
             unit: None,
-            created_by: Some(ctx.actor_id),
-            updated_by: Some(ctx.actor_id),
+            // A workflow child's service actor is nil and has no `app_user` row; record no
+            // author rather than a foreign id (the documents actions' convention).
+            created_by: (!ctx.actor_id.is_nil()).then_some(ctx.actor_id),
+            updated_by: (!ctx.actor_id.is_nil()).then_some(ctx.actor_id),
         },
     )
     .await

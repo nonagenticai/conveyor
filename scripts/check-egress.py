@@ -52,9 +52,6 @@ ALLOW: dict[str, str] = {
     # typed result and writing nothing.
     "crates/actions/src/service_endpoint/probe.rs": "declared transport: tenant service-endpoint probe",
     "crates/actions/src/board/webhooks.rs": "declared transport: board webhook delivery",
-    # conveyor#2377 U3: `email.send` posts Microsoft Graph sendMail with the tenant's M365
-    # sender token; one bounded POST with a timeout, an error mapping and its own ledger row.
-    "crates/actions/src/email.rs": "declared transport: governed Microsoft 365 sendMail",
     # conveyor#2443: the usage-ledger drain sends un-drained `usage_event` rows to the declared
     # `billing.rollup` destination (`/api/usage/rollup`, `CONVEYOR_EXTERNAL_BILLING_SHIM_URL`).
     # The send and the `drained_at` mark share one transaction, so the transport cannot be routed
@@ -121,9 +118,10 @@ ALLOW: dict[str, str] = {
     "apps/inference-router/src/provider/openai.rs": "service client: inference-router",
     "apps/licenses/src/billing/metering.rs": "service client: licenses",
     "apps/media/src/common/runner.rs": "service client: media",
-    # #2438: the browser capability's completion webhook — the job-requested result delivery,
-    # bounded by a 10 s timeout and an http/https scheme check.
-    "apps/media/src/browser/mod.rs": "service client: media browser completion webhook",
+    # #2438 browser produce/record webhook delivery: one bounded 10 s POST to the request's
+    # webhook_url with a sha256 signature header; the media service's own client, not the
+    # conveyor server's egress.
+    "apps/media/src/browser/mod.rs": "service client: media",
     "apps/research/src/fetch.rs": "service client: research",
     # The discovery service's vendor clients: nine published scholarly APIs, every call
     # through one shared client with a per-source token-bucket rate limit and circuit
