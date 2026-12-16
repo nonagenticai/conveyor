@@ -59,9 +59,10 @@ use super::render;
 /// scope statement rescued verbatim into the document's title area; the model is unchanged,
 /// so this is a spec re-pin, not a model edit. Re-pinned at #2691 for the owner amendment of
 /// 2026-12-15 to §5.8 (the bound agent step's recorded scenario keys in the automatic
-/// `card_done` derivation, classified `asserted`); the model is unchanged, so this is a spec
-/// re-pin, not a model edit.
-pub const SPEC_V2_SHA256: &str = "64f767ba898415f68b3fedbf17b6bb22cf6e6aba633dface3b670bc0a9866edf";
+/// `card_done` derivation, classified `asserted`), and again over the #2787 C2 registration
+/// changes to the merged spec; the model is unchanged, so this is a spec re-pin, not a model
+/// edit.
+pub const SPEC_V2_SHA256: &str = "653b725d4fbf545e731209c9d1d0326e83922f9f7756e8a29259dcf667b157e2";
 
 /// The slices the programme is delivered as, per `docs/SPEC_V2.md` §12.
 ///

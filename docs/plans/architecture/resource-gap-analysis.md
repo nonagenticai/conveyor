@@ -6,7 +6,7 @@ owner: programme-architect
 reviewer: Board
 review_date: 2027-01-15
 category: architecture-analysis
-related_project: T9, C1
+related_project: T9, C1, C2
 rationale: an evidence-cited gap analysis of the resources behind the capability model, against the updated programme and project plans, so the Board can decide definition and plan changes before the Marketing/Sales and content tranches build.
 ---
 
@@ -29,7 +29,7 @@ re-derived: it was read (`status`, `measured_status`, coverage `status`/`proof`)
 
 **Evidence rule.** Every statement is one of: a resolving path; a `file:line`; or a value read from
 a checked-in JSON at this worktree on 2026-12-13. Measured reads used here: `seed/programme.json`
-has 70 projects; `docs/design/data/actions.json` has 925 action names at `version: 1`;
+has 71 projects; `docs/design/data/actions.json` has 925 action names at `version: 1`;
 `docs/design/data/issues.json` has 1,217 issues. No runtime probe, no live service call and no
 private host, slug or credential appears. A resource that is "absent" means absent from the cited
 registry, not necessarily from the estate.
@@ -52,7 +52,7 @@ Verdict is one of **Sound**, **Definition**, **Seat**, **Delivering set**, **Abs
 | **C-04** Work-package completion | one | implementer/bound job (R-H10) | T0, T1, T18 | **Sound** |
 | **C-05** Decision forums | one | "meeting chair" — no R-H row; `governance_body` is a row, not a seat | T19, T19F | **Seat**: add the chair seat and stop naming a data object as accountable |
 | **C-06** Accountability (RACI) | one | RACI `A` (R-H12) | T20 (sole; seed `active`, `measured_status` null) | **Sound** (watch: single, unmeasured delivering project) |
-| **C-07** Measurement and improvement | four steps (baseline→analyse→version→adopt) | quality manager/kata owner (R-H05, R-H08) | T5, T11, S17–S21, C1 | **Definition**: narrow to the adoption decision as the outcome; instrumentation is the enabler |
+| **C-07** Measurement and improvement | four steps (baseline→analyse→version→adopt) | quality manager/kata owner (R-H05, R-H08) | T5, T11, S17–S21, C1, C2 | **Definition**: narrow to the adoption decision as the outcome; instrumentation is the enabler |
 | **C-08** Tool governance | one | "toolkit owner per service" — no R-H row | T13, T14, T15 (omits M5T) | **Seat + Delivering set**: add the toolkit-owner seat; add M5T (per-tenant endpoint/credential registry) |
 | **C-09** Software delivery | one | "development job; release gate" — a gate is not a seat | T6, T13, T16 | **Seat**: name the release-manager seat instead of the gate |
 | **C-10** Marketing | one | "M4/M6 accountable seat" — generic, not an R-H row | M4, M6, BLOG-PROGRAMME | **Seat + Delivering set + Absent service**: drop M6 (paused CRM-gap project); map to R-H12; AS-31 is `ABSENT` |

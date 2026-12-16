@@ -6,7 +6,7 @@ owner: programme-architect
 reviewer: Board
 review_date: 2027-01-15
 category: architecture-analysis
-related_project: T9, C1
+related_project: T9, C1, C2
 rationale: the current state at each tranche's entry and the future state at its exit, derived from the as-is baseline, the target model and the measured coverage record, so every tranche review can read what exists, what it adds and what plateau it reaches without re-deriving the architecture.
 ---
 
@@ -77,7 +77,7 @@ plateau column reports only what a project plan declares; the seed declares none
 | 12 | planned | T15 (1) | tranche-11 review decides continue; S14 is `planned`, T6/T8 measured but unproven | every tranche-12 project meets its acceptance with published evidence; review records continue/pause/stop | none declared |
 | 13 | planned | A1, T12 (2) | tranche-12 review decides continue; T15 measures 10 actions, unproven | every tranche-13 project meets its acceptance with published evidence; review records continue/pause/stop | none declared |
 | 14 | planned | M0, M1, M2, W1 (4) | the owner authorises the merqi increment; M0 is registered | M0's definition set is accepted; M1 and M2 publish; W1's boundary is defined; review records continue/pause/stop | W1 declares Preliminary and HLD (proposed) |
-| 15 | planned | ASSET, BLOG-PROGRAMME, C1, M3, M4, M5A, M5B, M5C, M5T, M5V, M6 (11) | tranche-14 review decides continue | M3, M4, M5A–M5C meet their BDD acceptance; W1, C1, BLOG-PROGRAMME, ASSET meet theirs; M6 reopens only on a measured case; review records continue/pause/stop | PSA + HLD + capability declared by M5T's artefacts |
+| 15 | planned | ASSET, BLOG-PROGRAMME, C1, C2, M3, M4, M5A, M5B, M5C, M5T, M5V, M6 (12) | tranche-14 review decides continue | M3, M4, M5A–M5C meet their BDD acceptance; W1, C1, BLOG-PROGRAMME, ASSET, C2 meet theirs; M6 reopens only on a measured case; review records continue/pause/stop | PSA + HLD + capability declared by M5T's artefacts |
 | 16 | planned | M7 (1) | tranche-15 review decides continue | the remaining w2v services retire with parity evidence, the drop register is signed, live probes pass; the old applications are untouched (D4) | none declared |
 
 ## 3. Tranches 0–16
@@ -594,8 +594,8 @@ declared tranche (14) and computed level (6) disagree; §5 explains why.
 
 - **Entry (definition):** "the tranche-14 review decides continue".
 - **Exit (definition):** "M3, M4, M5A, M5B and M5C meet their BDD acceptance with published
-  evidence; W1, C1, BLOG-PROGRAMME and ASSET meet theirs; M6 reopens only on a measured case; the
-  review records continue, pause or stop".
+  evidence; W1, C1, BLOG-PROGRAMME, ASSET and C2 meet theirs; M6 reopens only on a measured case;
+  the review records continue, pause or stop".
 
 **Entry state (measured now).** Fifty-eight earlier rows: 49 `unproven`, 1 `archived`, 2 `built`,
 5 `planned`, 1 `standing`; 400 actions and 145 table sightings. The merqi definition set and W1
@@ -614,6 +614,7 @@ exist as documents; none is proven.
 | M5V | active / planned | 15/1 | video editing studio — multi-track NLE | #2418 ready |
 | M6 | paused / planned | 15/3 | growth and Twenty — reopen only on a measured case | #2455 ready |
 | C1 | active / planned | 15/2 | measurement and improvement — the CMMI-5 loop | #2458 ready |
+| C2 | active / planned | 15/5 | data governance and management — the data maturity roadmap (metadata, governance, lineage, master data) | #2781, #2783, #2784 ready; #2782 blocked on #2781 |
 | BLOG-PROGRAMME | draft / planned | 15/0 | blog programme — one project/run per article | rollup #1940 open |
 | ASSET | active / planned | 15/0 | asset-authoring register — every approved row resolves to a governed output | #1289 ready |
 
@@ -633,14 +634,17 @@ The definition's exit text names W1 (seed tranche 14), and omits M5T and M5V (se
 | M5V | no timeline document or multi-track NLE | the studio: revisioned timeline, media bin, multi-track edit, partial re-render, AI proposals | `docs/plans/merqi/M0/briefs/M5V-video-editing-studio.md`; dossier §10 |
 | M6 | no CRM facts beyond the native card model | the reopen-or-retire decision and, only on a measured gap, a closure on an existing primitive | `docs/plans/merqi/M0/briefs/M6-growth-and-twenty.md`; dossier §11 |
 | C1 | the instruments exist; the standing loop is `planned` (`current-state.md` §2.4, G-02) | the standing CMMI-5 loop: baseline, causal analysis, versioned change, adoption decision | `docs/plans/maturity/C1-measurement-and-improvement.md`; dossier §14 |
+| C2 | the table catalogue and the ledgers exist; metadata is table-level and lineage is prose (`data-architecture-review.md` `DA-R01`–`DA-R10`) | data governance, lineage, master data and metadata management over the existing record | `docs/plans/maturity/C2-data-governance-and-management.md`; dossier §15 |
 | BLOG-PROGRAMME | no blog production seam in this register | the article production seam (one project/run per article), research/evidence/check/publish tools, the register | `docs/plans/blog/00-INDEX.md`; dossier §16 |
 | ASSET | approved architecture rows are not all governed outputs | every approved row model- or document-backed, rendered and live-verified; exceptions recorded; coverage instrument | `docs/plans/asset-authoring-synthesis.md`; dossier §17 |
 
 **Exit state.** Marketing and Sales run as typed-card service contracts; content is produced and
-analysed; licences and metering gate paid calls; the CMMI-5 loop is standing; web content publishes
+analysed; licences and metering gate paid calls; the CMMI-5 loop is standing; the record's data is
+catalogued, governed, traceable and identity-resolved; web content publishes
 into the harness (`future-state.md` §7.2). Plateau: PSA + HLD + capability declared by M5T's
 statement of architecture work, analysis and delivery contract; the seed declares none. The review
-checks M3/M4/M5A–M5C BDD acceptance, W1's publication, C1's loop, and M6's measured-case condition;
+checks M3/M4/M5A–M5C BDD acceptance, W1's publication, C1's loop, C2's data governance acceptance, and
+M6's measured-case condition;
 it records continue, pause or stop.
 
 ### 3.16 Tranche 16 — planned
@@ -649,8 +653,8 @@ it records continue, pause or stop.
 - **Exit (definition):** "the remaining w2v services are retired with parity evidence, the drop
   register is signed, and live probes pass; the old applications are untouched (D4)".
 
-**Entry state (measured now).** Sixty-nine earlier rows: 49 `unproven`, 1 `archived`, 2 `built`,
-16 `planned`, 1 `standing`; 400 actions and 145 table sightings. The merqi/content/web outputs are
+**Entry state (measured now).** Seventy earlier rows: 49 `unproven`, 1 `archived`, 2 `built`,
+17 `planned`, 1 `standing`; 400 actions and 145 table sightings. The merqi/content/web outputs are
 registered or planned; none is proven beyond S08 and S10.
 
 **Projects in this tranche.**
@@ -672,7 +676,7 @@ pause or stop.
 
 ## 4. Consolidated per-project table
 
-70 rows, one per `seed/programme.json` project, ordered by declared tranche. `T` is
+71 rows, one per `seed/programme.json` project, ordered by declared tranche. `T` is
 declared/computed (coverage). Current state is the coverage row (`status` / proof, measured
 actions-modules-table sightings); future state is the target element; plateau is the plan's declared
 plateau or `—` (the seed declares none); open units are the labelled open issues with their status.
@@ -740,6 +744,7 @@ plateau or `—` (the seed declares none); open units are the labelled open issu
 | ASSET | Asset-authoring register | 15/6 | planned, 0/0/0 | governed, rendered, live-verified asset rows | — | #1289 ready |
 | BLOG-PROGRAMME | Blog programme | 15/0 | planned, 0/0/0 | article production seam and publish path | — | rollup #1940 |
 | C1 | CMMI-5 loop | 15/2 | planned, 0/0/0 | baseline, causal analysis, change, adoption | — | #2458 ready |
+| C2 | Data governance and management | 15/5 | planned, 0/0/0 | catalogue, governance, lineage, master data | — | #2781, #2783, #2784 ready; #2782 blocked on #2781 |
 | M3 | Sales capability | 15/2 | planned, 0/0/0 | lead typed card; governed sales procedures | — | #2453 ready |
 | M4 | Marketing capability | 15/2 | planned, 0/0/0 | discovery, campaigns, scored handover | — | #2454 ready |
 | M5A | Content creation | 15/2 | planned, 0/0/0 | text/still/audio production, budget gate | — | #2416, #2433, #2434, #2437, #2438 ready; #2117, #2118, #2442, #2445 claimed; #2417 blocked |
@@ -754,8 +759,8 @@ plateau or `—` (the seed declares none); open units are the labelled open issu
 
 1. **The declared tranche is the seed's, not the graph's.** `seed/programme.json` `meta.tranche` is
    used for membership. The coverage record's `tranche` is `scripts/build-coverage.py`'s longest
-   dependency path, and it differs for **18 rows**: A1 (13/4), ASSET (15/6), BLOG-PROGRAMME (15/0),
-   C1 (15/2), M0 (14/0), M1 (14/1), M2 (14/1), M3 (15/2), M4 (15/2), M5A (15/2), M5B (15/2),
+   dependency path, and it differs for **19 rows**: A1 (13/4), ASSET (15/6), BLOG-PROGRAMME (15/0),
+   C1 (15/2), C2 (15/5), M0 (14/0), M1 (14/1), M2 (14/1), M3 (15/2), M4 (15/2), M5A (15/2), M5B (15/2),
    M5C (15/2), M5T (15/1), M5V (15/1), M6 (15/3), M7 (16/3), T20 (10/5), W1 (14/6). The cause is a
    seed `depends_on` set that does not chain the merqi increment to its tranche predecessors (M0 has
    no dependency; the M5* rows depend only on M0/M1/M2; T20's latest dependency is tranche-4 T19).

@@ -6,7 +6,7 @@ owner: programme-architect
 reviewer: Board
 review_date: 2027-01-15
 category: architecture-design
-related_project: T9, T20, C1
+related_project: T9, T20, C1, C2
 rationale: an ArchiMate 3.2 capability model that relates each business capability to the resources that enable it, so a layered service map can feed a service-oriented architecture and a per-service BDD.
 ---
 
@@ -72,7 +72,7 @@ defined, managed, measured).
 | **C-04** | Work-package completion | Carries a work package as a §5.8 story, Gherkin acceptance, INVEST readiness and acceptance DoD through card, run, approval and evidence. | the bound job; implementer seat (§0.1, §5.8) | T0, T1, T18 | 5 — measured |
 | **C-05** | Decision forums | Convenes a typed meeting that resolves agenda items into approvals, with quorum, decision rule and minutes. | meeting chair; `governance_body` (§6.8) | T19, T19F | 4 — managed |
 | **C-06** | Accountability assignment (RACI) | Names one accountable and at least one responsible seat per subject, with the solver and delegation that resolve who may decide. | accountable seat (RACI `A`); position holder (§4.7, D70–D77) | T20 | 4 — managed |
-| **C-07** | Measurement and improvement | Baselines process performance, analyses measured deviation, versions a configuration change and records the adoption decision (the CMMI-5 loop). | quality manager; kata owner (§0.1, §6.3, §9) | T5, T11, S17–S21, C1 | 5 — measured |
+| **C-07** | Measurement and improvement | Baselines process performance, analyses measured deviation, versions a configuration change and records the adoption decision (the CMMI-5 loop). | quality manager; kata owner (§0.1, §6.3, §9) | T5, T11, S17–S21, C1, C2 | 5 — measured |
 | **C-08** | Tool governance | Owns the tool estate — toolkit versions, bindings, credential profiles, effect classes and the `tool_call` ledger — through one broker. | toolkit owner per service (§11.2, §11.3) | T13, T14, T15 | 4 — managed |
 | **C-09** | Software delivery | Runs a development project through lane → PR → CI → review → merge → deploy → live verify, with rollback. | development job; release gate (§6.4, §5.2) | T6, T13, T16 | 4 — managed |
 | **C-10** | Marketing | Turns a tenant brief into pull-based campaign and content work whose leads are typed cards. | M4/M6 accountable seat (§0.2) | M4, M6, BLOG-PROGRAMME | 3 — defined |

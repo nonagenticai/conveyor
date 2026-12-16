@@ -217,6 +217,7 @@ flowchart TB
     P_ASSET["ASSET"]:::v1
     P_BLOGPROGRAMME["BLOG-PROGRAMME"]:::v1
     P_C1["C1"]:::v1
+    P_C2["C2"]:::v1
     P_M3["M3"]:::v1
     P_M4["M4"]:::v1
     P_M5A["M5A"]:::v1
@@ -228,6 +229,7 @@ flowchart TB
     PT15 --> P_ASSET
     PT15 --> P_BLOGPROGRAMME
     PT15 --> P_C1
+    PT15 --> P_C2
     PT15 --> P_M3
     PT15 --> P_M4
     PT15 --> P_M5A
@@ -692,7 +694,7 @@ flowchart LR
     G10["G-10 bucket lifecycle unowned"]:::v1
     G11["G-11 website harness external"]:::v1
     G12["G-12 backends owned outside"]:::v1
-    G13["G-13 proof-thin (49/70)"]:::v1
+    G13["G-13 proof-thin (49/71)"]:::v1
   end
 
   subgraph V2["Tranches 0–13 — V2 capability"]
@@ -726,6 +728,7 @@ flowchart LR
     M5T["M5T tool estate and licences"]:::v2
     M5V["M5V video studio"]:::v1
     C1["C1 CMMI-5 loop"]:::v2
+    C2["C2 data governance"]:::v2
     BLOG["BLOG-PROGRAMME"]:::v1
     ASSET["ASSET register"]:::v1
   end
@@ -779,6 +782,7 @@ flowchart LR
   M3 --> TGT_B
   M4 --> TGT_B
   C1 --> TGT_B
+  C2 --> TGT_B
   P_T12 --> TGT_B
   P_T10 --> TGT_B
   P_T20 --> TGT_B
@@ -1192,7 +1196,7 @@ flowchart TB
     SOFT["Software delivery"]:::v2
     MKT["Marketing and sales M1-M7"]:::v2
     CONT["Content, web and media M5A-M5C, W1"]:::v2
-    MEAS["Measurement and improvement C1"]:::v2
+    MEAS["Measurement and improvement C1, C2"]:::v2
   end
   subgraph PROD["Product applications"]
     CV["conveyor itself"]:::ext
@@ -1248,7 +1252,7 @@ flowchart TB
     P2["T6 · T13 · T14 · T15 · T16 · T17"]:::v2
     P3["M0 (definition) · M1 · M2 · M3 · M4"]:::v2
     P4["M5A · M5B · M5C · W1 · BLOG-PROGRAMME · ASSET"]:::v2
-    P5["T11 · S17 · S18 · S19 · S20 · S21 · C1"]:::v2
+    P5["T11 · S17 · S18 · S19 · S20 · S21 · C1 · C2"]:::v2
   end
   NOTE["Each domain delivers project keys that staff one or more layers of the chain<br/>SPEC_V2 §0.1, §2.1"]:::v1
   D1 --> P1

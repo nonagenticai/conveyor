@@ -179,6 +179,11 @@ reviewed and changed by data PR; the live rows are the record after install:
 - C1 — Measurement and improvement, the CMMI-5 loop
   (`docs/plans/maturity/C1-measurement-and-improvement.md`, tranche 15): process-performance
   baselines, causal analysis, configuration evaluation and the adoption decision (D85–D86).
+- C2 — Data governance and management, the data maturity roadmap
+  (`docs/plans/maturity/C2-data-governance-and-management.md`, tranche 15; D87, registered
+  #2787): metadata management, data governance, data lineage and master data management, with the
+  measured review `docs/plans/architecture/data-architecture-review.md` and the roadmap
+  `docs/plans/architecture/data-maturity-roadmap.md`; units #2781–#2784.
 - A1 — Agent layer capability record (`docs/plans/inception/agent-layer/`, issue #1921, closed):
   the delivered role prompts, first tool grant and wiring report; the agent platform itself stays a
   separate MCP consumer (D81, D59).
