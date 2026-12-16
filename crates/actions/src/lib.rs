@@ -209,6 +209,9 @@ pub mod storage_actions;
 // M5V (#1749): the video-editing studio — the project card, the `studio.timeline/1`
 // document and their W1 actions (`docs/plans/merqi/M5V/video-editor-design.md`).
 pub mod studio;
+// M8 (#2779 P3): the strategy + brand capability — strategy sets, evidence-backed claims, brand
+// identity, the person-approval gates and the publish gate for their governed documents.
+pub mod strategy;
 // T13 (SPEC_V2 §11.3): the `tools.call` action declaration (the broker enforces it).
 pub mod tools;
 // T15 (#86, SPEC_V2 §11.3–§11.6): tool authoring and BYO — OpenAPI draft import, the

@@ -891,6 +891,503 @@
       }
     },
     {
+      "number": 2779,
+      "title": "roadmap: the merqi v2 studio roadmap on the existing rows and the M8 strategy + brand capability",
+      "state": "OPEN",
+      "url": "https://github.com/nonagenticai/conveyor/issues/2779",
+      "updatedAt": "2026-12-15T15:10:17Z",
+      "labels": [
+        {
+          "name": "unit",
+          "color": "1D76DB"
+        },
+        {
+          "name": "status:claimed",
+          "color": "FBCA04"
+        },
+        {
+          "name": "M8",
+          "color": "0E8A16"
+        }
+      ],
+      "readiness": {
+        "schema": "unit-readiness-detail/v1",
+        "story": "As the conveyor programme owner, I want the entire merqi v2 + w2v + blog + web + agent/CRM roadmap rendered on the existing live programme rows (public), with the M8 strategy capability producing an approved, evidence-backed strategy + brand set for conveyor itself and then commonpractice, so that merqi v2 is usable for pull-based strategy and marketing of conveyor and its clients (sales deferred).",
+        "scenarios": [
+          {
+            "key": "ROADMAP-DOC",
+            "name": "The roadmap document carries the whole roadmap",
+            "part": "P1",
+            "given": [
+              "the roadmap document at docs/plans/merqi/V2-ROADMAP.md"
+            ],
+            "when": [
+              "the roadmap harness reads it and docs/plans/merqi/00-INDEX.md"
+            ],
+            "then": [
+              "it names the vision, the sales boundary (lead capture + qualification handover), tenant A first, the combined roadmap + M8 lane, and waves A\u2013E",
+              "it carries the motion \u2192 conveyor home map for all ten merqi.nl motion stages with owning rows and measured state",
+              "it carries the split definition of usable for strategy and marketing (M8 strategy + brand set; wave D)",
+              "the merqi index links it"
+            ]
+          },
+          {
+            "key": "M8-PLAN",
+            "name": "The M8 plan states the strategy + brand capability",
+            "part": "P1",
+            "given": [
+              "the M8 plan document at docs/plans/merqi/M8/strategy-capability.md"
+            ],
+            "when": [
+              "the roadmap harness reads it and docs/plans/merqi/00-INDEX.md"
+            ],
+            "then": [
+              "it names positioning, ICP, personas, evidence-backed claims, messaging and brand identity (name, voice, visuals, narrative, Perceived Value Index candidate identity)",
+              "it states that a person approves every claim and the identity, and an unapproved claim cannot be used or published",
+              "it names the subjects conveyor (tenant A) then commonpractice",
+              "the merqi index links it"
+            ]
+          },
+          {
+            "key": "ROADMAP-ROWS",
+            "name": "The existing rows carry their part of the roadmap and M8 has its row",
+            "part": "P2",
+            "given": [
+              "seed/programme.json after this unit"
+            ],
+            "when": [
+              "the roadmap harness validates the extended rows, the M8 row and seed/programme-definition.json"
+            ],
+            "then": [
+              "M4, W1, BLOG-PROGRAMME, M5A, M5B, M5C, M5T, M5V, M6, M7 and C1 each carry meta.roadmap and a resolving meta.plan",
+              "every issue number in their meta.issues resolves in the issue registry",
+              "the M8 row carries track merqi, tranche 15 and a resolving meta.plan",
+              "seed/programme-definition.json lists the M8 key",
+              "no MERQI-V2 project row exists in seed/programme.json",
+              "M3 carries the deferred marker"
+            ]
+          },
+          {
+            "key": "ROADMAP-COVERAGE",
+            "name": "The studio coverage gates pass with the extended rows and the M8 row",
+            "part": "P2",
+            "given": [
+              "the extended seed rows and the rebuilt coverage record"
+            ],
+            "when": [
+              "the coverage build and the studio coverage gate run"
+            ],
+            "then": [
+              "both exit 0"
+            ]
+          },
+          {
+            "key": "M8-SET",
+            "name": "A strategy set carries the strategy and brand elements as governed documents",
+            "part": "P3",
+            "given": [
+              "a tenant with the strategy capability"
+            ],
+            "when": [
+              "the strategy set is authored and read back"
+            ],
+            "then": [
+              "the set carries positioning, ICP, personas, claims, messaging and brand identity (name, voice, visuals, narrative, Perceived Value Index candidate identity)",
+              "each element is a governed conveyor document with a version",
+              "every registered strategy action resolves to a capability and none is ungoverned"
+            ]
+          },
+          {
+            "key": "M8-CLAIM-EVIDENCE",
+            "name": "A claim without a cited approved source is refused",
+            "part": "P3",
+            "given": [
+              "a claim that cites no source"
+            ],
+            "when": [
+              "the claim is saved"
+            ],
+            "then": [
+              "it is refused with a 422 naming the missing source",
+              "a claim that cites an approved source resolves that source"
+            ]
+          },
+          {
+            "key": "M8-CLAIM-APPROVAL",
+            "name": "A person approves every claim and the identity before use",
+            "part": "P3",
+            "given": [
+              "an unapproved claim and an unapproved brand identity"
+            ],
+            "when": [
+              "they are published or consumed by another action"
+            ],
+            "then": [
+              "they are refused",
+              "a person's approval records the approver, the version and the timestamp",
+              "an agent cannot self-approve a claim or the identity"
+            ]
+          },
+          {
+            "key": "M8-BRAND-IDENTITY",
+            "name": "The brand identity is grounded in brand facts and person-approved",
+            "part": "P3",
+            "given": [
+              "brand facts supplied by analyse.brand (#2435) or recorded by the caller"
+            ],
+            "when": [
+              "the brand identity is composed and approved"
+            ],
+            "then": [
+              "it carries name, voice, visuals, narrative and the Perceived Value Index candidate identity",
+              "the brand facts and their provenance are recorded with it"
+            ]
+          },
+          {
+            "key": "M8-TENANT",
+            "name": "Two tenants' strategy data is isolated and the same actions serve both subjects",
+            "part": "P3",
+            "given": [
+              "tenant A (conveyor) and tenant C (commonpractice) each with a strategy set"
+            ],
+            "when": [
+              "tenant A reads a strategy document owned by tenant C"
+            ],
+            "then": [
+              "the read is refused",
+              "the same strategy actions author both tenants' sets"
+            ]
+          },
+          {
+            "key": "ROADMAP-LIVE-ROWS",
+            "name": "The seed-only rows and M8 are installed live and idempotent",
+            "part": "P4",
+            "given": [
+              "tenant nonagentic on the merged image"
+            ],
+            "when": [
+              "programmes.refresh is called twice"
+            ],
+            "then": [
+              "the 14 seed-only rows (A1, ASSET, C1, M1, M3\u2013M7, M5A\u2013M5C, M5T, M5V, W1) and M8 exist as live project rows with boards",
+              "the second call creates 0 and updates 0"
+            ]
+          },
+          {
+            "key": "ROADMAP-WBS",
+            "name": "Each wave is a WBS milestone on its owning project",
+            "part": "P4",
+            "given": [
+              "the live project rows and the roadmap waves A\u2013E"
+            ],
+            "when": [
+              "the WBS list is read for the owning projects"
+            ],
+            "then": [
+              "each wave is a milestone node on its owning project"
+            ]
+          },
+          {
+            "key": "ROADMAP-STUDIO",
+            "name": "Studio.html shows the whole roadmap",
+            "part": "P4",
+            "given": [
+              "the refreshed published pack data"
+            ],
+            "when": [
+              "the studio Projects, Plan & WBS, Validation and Outputs are opened signed out"
+            ],
+            "then": [
+              "the extended rows appear with their linked issues and plan links",
+              "the WBS tab shows the roadmap milestones",
+              "the roadmap document appears as a published programme-plan output",
+              "no MERQI-V2 project row appears"
+            ]
+          },
+          {
+            "key": "M8-LIVE-DOCS",
+            "name": "Conveyor's strategy + brand set is authored, approved and readable in the studio",
+            "part": "P4",
+            "given": [
+              "tenant nonagentic after the merged image"
+            ],
+            "when": [
+              "conveyor's strategy set is authored, each claim cites a source, and a person approves the claims and the brand identity"
+            ],
+            "then": [
+              "the approved strategy + brand set is readable in the studio Documents",
+              "an unapproved claim is refused by the publish path"
+            ]
+          }
+        ],
+        "invest": [
+          {
+            "criterion": "Independent",
+            "evidence": "lands in `docs/plans/merqi/V2-ROADMAP.md`, `docs/plans/merqi/M8/strategy-capability.md`, `docs/plans/merqi/00-INDEX.md`, `seed/programme.json`, `seed/programme-definition.json`, `scripts/build-coverage.py`, the new strategy action module + migration + tests and `scripts/ci/tests/studio_roadmap.sh`; the #2377 branch touches none of the new M8 files, and no other open unit shares the same paths (the roadmap row edits are in `seed/programme.json`, which no other open unit edits).",
+            "met": true
+          },
+          {
+            "criterion": "Negotiable",
+            "evidence": "the outcome (the whole roadmap on the existing rows, public; the strategy + brand set governed with person approval) is fixed by rulings 25\u201336; the exact `meta.roadmap` key shape, wave ids, M8 action names and table shape are settled at delivery without changing the scenarios.",
+            "met": true
+          },
+          {
+            "criterion": "Valuable",
+            "evidence": "closes the measured G8 strategy gate and removes the measured gap: the live pack lists 58 projects while the seed has 70, the 14 merqi rows are invisible in the studio, no roadmap document exists, and no strategy capability exists.",
+            "met": true
+          },
+          {
+            "criterion": "Estimable",
+            "evidence": "baseline `main@cb09be41de` + substrate `#2377` head `3fac6301aa`; files are named; one roadmap document, one M8 plan, twelve row edits + one new row, one strategy action module with its migration and tests, one harness.",
+            "met": true
+          },
+          {
+            "criterion": "Small",
+            "evidence": "thirteen scenarios in four parts; one branch, one PR; no umbrella project row; no campaign execution.",
+            "met": true
+          },
+          {
+            "criterion": "Testable",
+            "evidence": "ROADMAP-DOC / M8-PLAN / ROADMAP-ROWS via `scripts/ci/tests/studio_roadmap.sh`, ROADMAP-COVERAGE via `node docs/design/scripts/check-coverage.cjs`, M8-SET / M8-CLAIM-EVIDENCE / M8-CLAIM-APPROVAL / M8-BRAND-IDENTITY / M8-TENANT via `crates/actions/tests/strategy_capability.rs`, and the four `live:` outcomes.",
+            "met": true
+          }
+        ],
+        "dod": [
+          {
+            "scenario": "ROADMAP-DOC",
+            "evidence": "to fill",
+            "evidenced": false
+          },
+          {
+            "scenario": "M8-PLAN",
+            "evidence": "to fill",
+            "evidenced": false
+          },
+          {
+            "scenario": "ROADMAP-ROWS",
+            "evidence": "to fill",
+            "evidenced": false
+          },
+          {
+            "scenario": "ROADMAP-COVERAGE",
+            "evidence": "to fill",
+            "evidenced": false
+          },
+          {
+            "scenario": "M8-SET",
+            "evidence": "to fill",
+            "evidenced": false
+          },
+          {
+            "scenario": "M8-CLAIM-EVIDENCE",
+            "evidence": "to fill",
+            "evidenced": false
+          },
+          {
+            "scenario": "M8-CLAIM-APPROVAL",
+            "evidence": "to fill",
+            "evidenced": false
+          },
+          {
+            "scenario": "M8-BRAND-IDENTITY",
+            "evidence": "to fill",
+            "evidenced": false
+          },
+          {
+            "scenario": "M8-TENANT",
+            "evidence": "to fill",
+            "evidenced": false
+          },
+          {
+            "scenario": "ROADMAP-LIVE-ROWS",
+            "evidence": "to fill",
+            "evidenced": false
+          },
+          {
+            "scenario": "ROADMAP-WBS",
+            "evidence": "to fill",
+            "evidenced": false
+          },
+          {
+            "scenario": "ROADMAP-STUDIO",
+            "evidence": "to fill",
+            "evidenced": false
+          },
+          {
+            "scenario": "M8-LIVE-DOCS",
+            "evidence": "to fill",
+            "evidenced": false
+          }
+        ]
+      },
+      "verdict": {
+        "ready": false,
+        "gaps": [
+          "the DoD row for `ROADMAP-DOC` has no evidence",
+          "the DoD row for `M8-PLAN` has no evidence",
+          "the DoD row for `ROADMAP-ROWS` has no evidence",
+          "the DoD row for `ROADMAP-COVERAGE` has no evidence",
+          "the DoD row for `M8-SET` has no evidence",
+          "the DoD row for `M8-CLAIM-EVIDENCE` has no evidence",
+          "the DoD row for `M8-CLAIM-APPROVAL` has no evidence",
+          "the DoD row for `M8-BRAND-IDENTITY` has no evidence",
+          "the DoD row for `M8-TENANT` has no evidence",
+          "the DoD row for `ROADMAP-LIVE-ROWS` has no evidence",
+          "the DoD row for `ROADMAP-WBS` has no evidence",
+          "the DoD row for `ROADMAP-STUDIO` has no evidence",
+          "the DoD row for `M8-LIVE-DOCS` has no evidence"
+        ]
+      }
+    },
+    {
+      "number": 2652,
+      "title": "W1 \u2014 the page spec, the site inventory and the governed publish seam",
+      "state": "OPEN",
+      "url": "https://github.com/nonagenticai/conveyor/issues/2652",
+      "updatedAt": "2026-12-15T14:45:14Z",
+      "labels": [
+        {
+          "name": "unit",
+          "color": "1D76DB"
+        },
+        {
+          "name": "status:claimed",
+          "color": "FBCA04"
+        },
+        {
+          "name": "W1",
+          "color": "0E8A16"
+        }
+      ],
+      "readiness": {
+        "schema": "unit-readiness-detail/v1",
+        "story": "As a tenant marketing seat, I want a brief to become a reviewed page spec and a publish that the shared website harness serves, so that website content is governed conveyor work and the harness stays external",
+        "scenarios": [
+          {
+            "key": "W1-INVENTORY",
+            "name": "Every product site is inventoried",
+            "part": "P1",
+            "given": [
+              "the product applications the estate serves configured with domains, owners and content sources"
+            ],
+            "when": [
+              "the site inventory is read"
+            ],
+            "then": [
+              "every product application is named with its domain, owner and current content source",
+              "an application with no domain is reported as unmapped"
+            ]
+          },
+          {
+            "key": "W1-SPEC",
+            "name": "A brief becomes a page spec",
+            "part": "P1",
+            "given": [
+              "a tenant brief document and supplied asset documents"
+            ],
+            "when": [
+              "the page spec is composed through the documents family"
+            ],
+            "then": [
+              "it names its ordered sections, assets, locale and draft review status",
+              "it is stored and versioned as a conveyor document",
+              "a page spec missing its required sections is refused"
+            ]
+          },
+          {
+            "key": "W1-PUBLISH",
+            "name": "A publish is gated and versioned",
+            "part": "P2",
+            "given": [
+              "a page spec for a mapped domain"
+            ],
+            "when": [
+              "publication is requested before review, with a self-approved review, or for an unmapped domain"
+            ],
+            "then": [
+              "each request is refused with its typed code",
+              "an approved version is sent to the harness as a versioned content bundle and the publish record names its version and digest",
+              "a content change is a new version that must be re-reviewed before publication"
+            ]
+          },
+          {
+            "key": "W1-NOHARNESS",
+            "name": "The conveyor owns no harness",
+            "part": "P2",
+            "given": [
+              "a reviewed page spec for a mapped domain and a failing harness"
+            ],
+            "when": [
+              "the page spec is published"
+            ],
+            "then": [
+              "the call is refused with harness_unavailable",
+              "the failure is recorded against the page spec and bundle digest",
+              "the conveyor does not serve the site itself: the document stays unpublished and no publish event is recorded"
+            ]
+          }
+        ],
+        "invest": [
+          {
+            "criterion": "Independent",
+            "evidence": "lands in `crates/actions/src/site/page_spec.rs`, `crates/actions/src/documents/actions.rs`, `crates/store/src/approval.rs`, `crates/actions/src/invoke.rs`, `crates/actions/tests/w1.rs` and the generated action mirrors; no `blocked-by` is open (#2104 is closed) and no other open unit shares those files.",
+            "met": true
+          },
+          {
+            "criterion": "Negotiable",
+            "evidence": "the outcome is fixed by `docs/plans/web-presence.md` and `02-architecture-design.md`; the exact `meta.page_spec` field names, tenant-settings key and harness POST body are settled at delivery without changing the four scenarios.",
+            "met": true
+          },
+          {
+            "criterion": "Valuable",
+            "evidence": "removes the measured W1 gap at `main@fa3f6da2fb`: no page spec validation, no site inventory read, no publish seam; a tenant brief can become a reviewed, versioned page spec and a recorded content hand-off to the external harness.",
+            "met": true
+          },
+          {
+            "criterion": "Estimable",
+            "evidence": "baseline `main@fa3f6da2fb`; the files are named (`crates/actions/src/site/page_spec.rs` to create, `crates/actions/tests/w1.rs` to create, `documents/actions.rs`, `store/approval.rs`, `invoke.rs`, generated registry/walk/claims mirrors); two actions and four tests.",
+            "met": true
+          },
+          {
+            "criterion": "Small",
+            "evidence": "four `@verify` scenarios in two parts; one branch, one PR; no new table, migration, harness or product runtime.",
+            "met": true
+          },
+          {
+            "criterion": "Testable",
+            "evidence": "`W1-INVENTORY`, `W1-SPEC`, `W1-PUBLISH` and `W1-NOHARNESS`, each with a `Verify:` line naming its test in `crates/actions/tests/w1.rs`.",
+            "met": true
+          }
+        ],
+        "dod": [
+          {
+            "scenario": "W1-INVENTORY",
+            "evidence": "`crates/actions/tests/w1.rs::w1_inventory_names_every_product_site` passed (10 passed / 0 failed, exit 0 at `f27f022809379ea3291dbfc3cdb6067625356f0b`)",
+            "evidenced": true
+          },
+          {
+            "scenario": "W1-SPEC",
+            "evidence": "`crates/actions/tests/w1.rs::w1_brief_drafts_versioned_page_spec` passed (10 passed / 0 failed, exit 0 at `f27f022809379ea3291dbfc3cdb6067625356f0b`)",
+            "evidenced": true
+          },
+          {
+            "scenario": "W1-PUBLISH",
+            "evidence": "`crates/actions/tests/w1.rs::w1_publish_is_gated_and_versioned` passed (10 passed / 0 failed, exit 0 at `f27f022809379ea3291dbfc3cdb6067625356f0b`)",
+            "evidenced": true
+          },
+          {
+            "scenario": "W1-NOHARNESS",
+            "evidence": "`crates/actions/tests/w1.rs::w1_harness_failure_is_recorded_and_not_served` passed (10 passed / 0 failed, exit 0 at `f27f022809379ea3291dbfc3cdb6067625356f0b`)",
+            "evidenced": true
+          }
+        ]
+      },
+      "verdict": {
+        "ready": true,
+        "gaps": []
+      }
+    },
+    {
       "number": 2598,
       "title": "web: the Portfolio workspace \u2014 URL-state tabs, typed dependencies and the delivery level selector",
       "state": "OPEN",

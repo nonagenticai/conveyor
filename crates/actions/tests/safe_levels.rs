@@ -272,7 +272,7 @@ async fn project_tranche_backfill_covers_the_seed() {
         linked, seeded_with_tranche,
         "every seeded project whose meta names a tranche carries one"
     );
-    assert_eq!(linked, 71, "all 71 seeded projects carry a tranche");
+    assert_eq!(linked, 72, "all 72 seeded projects carry a tranche");
 
     let odd_tranche: Option<Uuid> =
         sqlx::query_scalar("SELECT tranche_id FROM project WHERE tenant_id = $1 AND id = $2")

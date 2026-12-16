@@ -208,10 +208,10 @@ use serde_json::{Value, json};
 /// `analyse.brand_extract` / `analyse.icp` actions at the 2026-12-16 merge (with #2439's project lifecycle, #2417's runs lineage, #2671's
 /// knowledge read models, #2784's master data, #2783's data lineage and #2719's
 /// campaign/lead/sales actions, plus main's #2460 book/coaching/lead capture/email actions and
-/// #2781's metadata catalogue/glossary reads):
-/// **1042 actions, 993 internal + 49 external**.
+/// #2781's metadata catalogue/glossary reads and #2779's strategy/brand actions):
+/// **1047 actions, 998 internal + 49 external**.
 #[allow(clippy::large_const_arrays)]
-const EXPECTED: [&str; 1042] = [
+const EXPECTED: [&str; 1047] = [
     "actions.available",
     "actions.describe",
     "actions.list",
@@ -1120,6 +1120,11 @@ const EXPECTED: [&str; 1042] = [
     "strategic_themes.get",
     "strategic_themes.list",
     "strategic_themes.update",
+    "strategy.brand_identity_set",
+    "strategy.claim_add",
+    "strategy.claim_use",
+    "strategy.set_create",
+    "strategy.set_get",
     "studio.caption_transcribe",
     "studio.caption_update",
     "studio.clip_regenerate",
@@ -1429,8 +1434,8 @@ fn the_registry_is_exactly_the_declared_set() {
     // #2671's knowledge read-model actions, #2784's master-data actions, #2783's data lineage
     // action, #2719's campaign/lead/sales actions and main's #2460 book/coaching/lead
     // capture/email actions at the 2026-12-16 merge:
-    // 993 internal + 49 external = 1042.
-    assert_eq!((internal, external), (993, 49));
+    // 998 internal + 49 external = 1047.
+    assert_eq!((internal, external), (998, 49));
     println!(
         "registry: {} actions ({} internal, {} external), all consistent",
         registry.len(),

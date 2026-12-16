@@ -3238,7 +3238,14 @@
         "plan": "docs/plans/merqi/M0/briefs/M5T-content-tool-estate.md",
         "plan_status": "active",
         "track": "merqi",
-        "tranche": 15
+        "tranche": 15,
+        "roadmap": {
+          "path": "docs/plans/merqi/V2-ROADMAP.md",
+          "waves": [
+            "B",
+            "D"
+          ]
+        }
       },
       "name": "Content tool estate \u2014 content analysis and creation",
       "programme_stage": "delivery",
@@ -3287,7 +3294,14 @@
           "closure-review"
         ],
         "adm_phase": "G",
-        "gate": "the M5V design adopted; the multi-track NLE build green before closure"
+        "gate": "the M5V design adopted; the multi-track NLE build green before closure",
+        "roadmap": {
+          "path": "docs/plans/merqi/V2-ROADMAP.md",
+          "waves": [
+            "B",
+            "D"
+          ]
+        }
       },
       "programme_stage": "delivery"
     },
@@ -3390,6 +3404,7 @@
       "key": "M3",
       "meta": {
         "adm_phase": "A",
+        "closure_deferred_to_tranche": 15,
         "closure_outputs": [
           "evidence",
           "closure-review"
@@ -3468,6 +3483,13 @@
         "measured_status": "proposed",
         "plan": "docs/plans/merqi/M0/briefs/M4-marketing-capability.md",
         "plan_status": "planned",
+        "roadmap": {
+          "path": "docs/plans/merqi/V2-ROADMAP.md",
+          "waves": [
+            "A",
+            "D"
+          ]
+        },
         "status_source": "github issue state > measured coverage > plan frontmatter",
         "track": "merqi",
         "tranche": 15
@@ -3525,6 +3547,13 @@
         "measured_status": "proposed",
         "plan": "docs/plans/merqi/M0/briefs/M5A-content-creation.md",
         "plan_status": "active",
+        "roadmap": {
+          "path": "docs/plans/merqi/V2-ROADMAP.md",
+          "waves": [
+            "B",
+            "D"
+          ]
+        },
         "status_source": "github issue state > measured coverage > plan frontmatter",
         "track": "merqi",
         "tranche": 15
@@ -3575,6 +3604,13 @@
         "measured_status": "proposed",
         "plan": "docs/plans/merqi/M0/briefs/M5B-content-analysis.md",
         "plan_status": "active",
+        "roadmap": {
+          "path": "docs/plans/merqi/V2-ROADMAP.md",
+          "waves": [
+            "B",
+            "D"
+          ]
+        },
         "status_source": "github issue state > measured coverage > plan frontmatter",
         "track": "merqi",
         "tranche": 15
@@ -3623,6 +3659,13 @@
         "measured_status": "proposed",
         "plan": "docs/plans/merqi/M0/briefs/M5C-website-review-redesign.md",
         "plan_status": "active",
+        "roadmap": {
+          "path": "docs/plans/merqi/V2-ROADMAP.md",
+          "waves": [
+            "B",
+            "D"
+          ]
+        },
         "status_source": "github issue state > measured coverage > plan frontmatter",
         "track": "merqi",
         "tranche": 15
@@ -3670,6 +3713,13 @@
         "measured_status": "proposed",
         "plan": "docs/plans/merqi/M0/briefs/M6-growth-and-twenty.md",
         "plan_status": "planned",
+        "roadmap": {
+          "path": "docs/plans/merqi/V2-ROADMAP.md",
+          "waves": [
+            "A",
+            "E"
+          ]
+        },
         "status_source": "github issue state > measured coverage > plan frontmatter",
         "track": "merqi",
         "tranche": 15
@@ -3720,6 +3770,12 @@
         "measured_status": "proposed",
         "plan": "docs/plans/merqi/M0/briefs/M7-cutover-decommission.md",
         "plan_status": "planned",
+        "roadmap": {
+          "path": "docs/plans/merqi/V2-ROADMAP.md",
+          "waves": [
+            "E"
+          ]
+        },
         "status_source": "github issue state > measured coverage > plan frontmatter",
         "track": "merqi",
         "tranche": 16
@@ -3728,6 +3784,60 @@
       "programme_stage": "delivery",
       "repo_url": "https://github.com/nonagenticai/conveyor",
       "status": "draft"
+    },
+    {
+      "description": "Delivery project (plan: docs/plans/merqi/M8/strategy-capability.md)",
+      "key": "M8",
+      "meta": {
+        "adm_phase": "A",
+        "closure_outputs": [
+          "evidence",
+          "closure-review"
+        ],
+        "depends_on": [
+          "M2",
+          "M4"
+        ],
+        "expected_outputs": [
+          "project-brief",
+          "inception-analysis",
+          "architecture-design",
+          "architecture-analysis",
+          "architecture-artifact",
+          "statement-of-architecture-work",
+          "delivery-contract",
+          "compliance-review",
+          "project-wbs",
+          "project-baseline",
+          "project-registers",
+          "change-control",
+          "user-stories",
+          "acceptance-criteria",
+          "definition-of-ready",
+          "definition-of-done"
+        ],
+        "gate": "a strategy set carries positioning, ICP, personas, evidence-backed claims, messaging and brand identity as governed documents; every claim cites an approved source and a person approves every claim and the identity",
+        "issues": [
+          2779,
+          2435
+        ],
+        "measured_status": "proposed",
+        "plan": "docs/plans/merqi/M8/strategy-capability.md",
+        "plan_status": "planned",
+        "roadmap": {
+          "path": "docs/plans/merqi/V2-ROADMAP.md",
+          "waves": [
+            "M8"
+          ]
+        },
+        "status_source": "github issue state > measured coverage > plan frontmatter",
+        "track": "merqi",
+        "tranche": 15
+      },
+      "name": "Strategy capability \u2014 the strategy and brand set",
+      "programme_stage": "delivery",
+      "repo_url": "https://github.com/nonagenticai/conveyor",
+      "status": "active"
     },
     {
       "description": "Delivery project (plan: docs/plans/web-presence.md)",
@@ -3762,12 +3872,20 @@
         ],
         "gate": "a tenant brief becomes a reviewed page spec and a publish the shared harness serves; the conveyor owns no harness or hosting",
         "issues": [
-          2383,
+          2652,
           2457
         ],
         "measured_status": "proposed",
         "plan": "docs/plans/web-presence.md",
         "plan_status": "active",
+        "roadmap": {
+          "path": "docs/plans/merqi/V2-ROADMAP.md",
+          "waves": [
+            "A",
+            "B",
+            "D"
+          ]
+        },
         "status_source": "github issue state > measured coverage > plan frontmatter",
         "track": "web",
         "tranche": 14
@@ -3814,6 +3932,12 @@
         "measured_status": "proposed",
         "plan": "docs/plans/maturity/C1-measurement-and-improvement.md",
         "plan_status": "active",
+        "roadmap": {
+          "path": "docs/plans/merqi/V2-ROADMAP.md",
+          "waves": [
+            "D"
+          ]
+        },
         "status_source": "github issue state > measured coverage > plan frontmatter",
         "track": "maturity",
         "tranche": 15
@@ -3955,6 +4079,13 @@
         "measured_status": "proposed",
         "plan": "docs/plans/blog/00-INDEX.md",
         "plan_status": "active",
+        "roadmap": {
+          "path": "docs/plans/merqi/V2-ROADMAP.md",
+          "waves": [
+            "B",
+            "D"
+          ]
+        },
         "status_source": "github issue state > measured coverage > plan frontmatter",
         "track": "programme",
         "tranche": 15,

@@ -1,4 +1,4 @@
--- 0203_knowledge_read_models.sql — the knowledge workbench's three recorded read models
+-- 0204_knowledge_read_models.sql — the knowledge workbench's three recorded read models
 -- (conveyor#2671; docs/design/STUDIO-SPEC.md § Sources and retrieval, § Memory,
 -- § Explain context).
 --

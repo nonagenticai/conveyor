@@ -313,7 +313,7 @@ chartered to close that gap; it is stated, not hidden.
 | **G-01** | C-10/C-11 have no action family | AS-31/AS-33 as target services | M4 (#2454), M3 (#2453) | 15 | the chosen contract recorded in §10.4; a service-level BDD with a `@verify` per scenario; the M3.1/M4.3 acceptance |
 | **G-02** | C-07 standing loop `planned` | the CMMI-5 loop as a standing capability | C1 (#2458) | 15 | a change without an instrument is refused; a deviation opens a causal analysis; adoption has a before/after pair (C1-D1…D4) |
 | **G-03** | T12 loop `unproven` | the one-organisation loop acceptance | T12 | 13 | the audited request→delivery→ops→lesson loop within budget, plus one baselined and measured benefit; a fresh live probe |
-| **G-04** | 29/71 rows zero-measured; ~40 zero actions | the coverage record regenerated per tranche | P0 (instrument; B6) | 0 and every review | `coverage.json` and `seed/programme.json` regenerated and checked in CI; zero-action rows only where the row is definition-only |
+| **G-04** | 30/72 rows zero-measured; ~41 zero actions | the coverage record regenerated per tranche | P0 (instrument; B6) | 0 and every review | `coverage.json` and `seed/programme.json` regenerated and checked in CI; zero-action rows only where the row is definition-only |
 | **G-05** | two process vocabularies | one procedure engine on the T0 run path; retained workflow engine is the tool-sequence executor | T0 | 0 | T0 gate: a test-only third executor kind registers without editing the run path; one run path; §2.13 retention row |
 | **G-06** | component persistence/retention `to measure` | the §10.1 ownership boundary; conveyor owns no aggregate for them | T13 for the conveyor-side seam; **retention: none named** | 3 | the seam is a broker call and a ledger row; the components' own retention is their owners' — `to measure` |
 | **G-07** | tables without a served family (T1 11/0, T10 1/0, T13 4/0) | the same aggregates with the served family recorded | P0 (re-attribution); rows T1/T10/T13 | 0/1/3/4 | a non-zero coverage row for the named family and a live probe; no new table |
@@ -322,7 +322,7 @@ chartered to close that gap; it is stated, not hidden.
 | **G-10** | MinIO bucket lifecycle unowned | the storage adapter and tenant-prefix boundary | T13 (adapter); **lifecycle owner: none named** | 3 | a tenant-prefixed object written and read with no S3 key in the prompt; the lifecycle owner remains `to measure` |
 | **G-11** | shared harness external; W1 `planned` | the publication seam into the harness | W1 (#2457) | 14 | W1.7: the harness serves the versioned content; W1.8: republishing needs no harness change |
 | **G-12** | backends owned outside the repo | the broker seam to the external backends | T13, T14 | 3, 4 | each published toolkit has a probe and one live call; a backend outage unbinds new runs |
-| **G-13** | proof-thin: 49/71 `unproven` | the proof rule per delivery | **none named** (programme-wide) | every review | a release receipt naming the deployed revision and a live probe per delivered unit; coverage regenerated at each tranche review |
+| **G-13** | proof-thin: 49/72 `unproven` | the proof rule per delivery | **none named** (programme-wide) | every review | a release receipt naming the deployed revision and a live probe per delivered unit; coverage regenerated at each tranche review |
 
 **Gaps with no delivering project:** G-06 (the external components' persistence and retention), G-10
 (the bucket-lifecycle owner), G-13 (the programme-wide proof obligation). They are `to measure` or

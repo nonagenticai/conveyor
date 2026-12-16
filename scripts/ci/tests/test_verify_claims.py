@@ -1037,13 +1037,14 @@ class WriteProofs(unittest.TestCase):
             # measured set; produce.run stays named in the bindings file and bound to
             # crates/actions/tests/produce_run.rs.
             # Re-measured 2026-12-16 on the merge of main (#2460 book/coaching, #2377's
-            # retired business_capabilities, #2383 site.publish, #2574 blog actions) with
-            # Batch E: #2433 storyboard authoring (eight write, one spend), #2439 project
-            # lifecycle (eight write, one destructive), #2671 memory.record_exclude /
-            # memory.record_supersede writes, #2719's four AS-31/AS-33 writes
-            # (campaign.create, lead.intake, sales.advance, sales.approve) and #2417's
-            # runs.checkpoints_edit write: write 476, destructive 42, spend 16.
-            {"write": 476, "destructive": 42, "spend": 16},
+            # retired business_capabilities, #2383 site.publish, #2574 blog actions, #2779's
+            # three strategy write claims strategy.set_create, strategy.claim_add and
+            # strategy.brand_identity_set) with Batch E: #2433 storyboard authoring (eight
+            # write, one spend), #2439 project lifecycle (eight write, one destructive),
+            # #2671 memory.record_exclude / memory.record_supersede writes, #2719's four
+            # AS-31/AS-33 writes (campaign.create, lead.intake, sales.advance, sales.approve)
+            # and #2417's runs.checkpoints_edit write: write 479, destructive 42, spend 16.
+            {"write": 479, "destructive": 42, "spend": 16},
             "the measured write set changed without a re-measure",
         )
         # Two real bindings, so the fixture proves the measured set is covered by executions.
@@ -1135,14 +1136,14 @@ class WriteProofs(unittest.TestCase):
                 self.assertIn("not a #[test]", result.stderr)
 
         # The checked-in map is reproducible from the test tree, and every binding re-resolves.
-        # 498 bindings at the 2026-12-16 merge of main (#2460 book/coaching, #2377 retired
-        # business_capabilities) with Batch E's storyboard, project, knowledge, AS-31/AS-33 and
-        # runs.checkpoints_edit bindings; 34 residuals reproduce from the merged tree.
+        # 501 bindings at the 2026-12-16 merge of main (#2460 book/coaching, #2377 retired
+        # business_capabilities, #2779 strategy writes) with Batch E's storyboard, project,
+        # knowledge, AS-31/AS-33 and runs.checkpoints_edit bindings; 34 residuals reproduce.
         generated = run(
             sys.executable, "-I", "scripts/claims/generate-write-bindings.py", "--check"
         )
         self.assertEqual(generated.returncode, 0, generated.stdout + generated.stderr)
-        self.assertIn("498 bindings and 34 residuals reproduce", generated.stdout)
+        self.assertIn("501 bindings and 34 residuals reproduce", generated.stdout)
 
     # @verify=WRITE.3
     def test_a_passed_run_records_revision_test_and_run_id(self) -> None:

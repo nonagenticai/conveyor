@@ -1,9 +1,10 @@
 # merqi — programme pack index
 
-Status: active (M0 registration, issue #1513; envelope registration, issue #2450) · Measured
-against `main@2fd283f3a5`, 2026-12-13: 70 projects in the seed, D1–D10 on main with D11 in flight
-on #1749, and SPEC_V2 D80–D86 stating the wider envelope. M0, M1 and M2 are recorded delivered; the
-M5A–M5C units are in flight; M3 and M4 are gated by the owner's implementation decision after M2.
+Status: active (M0 registration, issue #1513; envelope registration, issue #2450; studio roadmap
+and M8 registration, issue #2779) · Measured against `main@cb09be41de`, 2026-12-15: 72 projects in
+the seed, D1–D10 on main with D11 in flight on #1749, and SPEC_V2 D80–D86 stating the wider
+envelope. M0, M1 and M2 are recorded delivered; the M5A–M5C units are in flight; M3 and M4 are
+gated by the owner's implementation decision after M2.
 
 This pack registers and defines the **merqi consolidation increment** of the `conveyor-buildout`
 programme: the marketing and sales capability, including the w2v production toolset it depends on,
@@ -31,6 +32,12 @@ UML 2.5.1, BPMN 2.0 — before any work package or delivery issue is created.
    known.
 8. `M0/analysis-plan.md` — how the next sessions audit the existing applications.
 9. `M0/briefs/M1…M4`, `M5A…M5C`, `M6…M7` — one brief per candidate project.
+10. [V2 roadmap](V2-ROADMAP.md) — the merqi v2 studio roadmap: vision and rulings 25–36, the
+    merqi.nl motion → conveyor home map, waves A–E, the definition of usable for strategy and
+    marketing, and the standing queue.
+11. [M8 strategy capability](M8/strategy-capability.md) — the M8 brief and design: the strategy +
+    brand set as governed conveyor documents and actions, evidence citation, person approval and
+    the two subjects conveyor → commonpractice.
 
 ## Files
 
@@ -67,6 +74,8 @@ UML 2.5.1, BPMN 2.0 — before any work package or delivery issue is created.
 | `M0/briefs/M1-as-is-analysis.md` … `M7-cutover-decommission.md` | project-brief | One P0 §4 brief per candidate project |
 | `M0/briefs/M5T-content-tool-estate.md` | project-brief | The M5T content tool estate brief (D10): tools, registry, platform exposure, video boundary |
 | `M0/briefs/M5V-video-editing-studio.md` | project-brief | The M5V video editing studio brief (D11): the multi-track NLE, its boundary and reuse sources |
+| `V2-ROADMAP.md` | programme-plan | The merqi v2 studio roadmap on the existing rows: vision, rulings 25–36, motion → conveyor home map, waves A–E, definition of usable for strategy and marketing, standing queue |
+| `M8/strategy-capability.md` | project-brief | The M8 strategy + brand capability brief and design: governed strategy + brand documents, evidence citation, person approval, subjects conveyor → commonpractice |
 
 ## Programme increment
 
@@ -78,6 +87,10 @@ track `merqi`:
 - **Registered and in flight:** `M5T` — content tool estate, issue #1725, tranche 15 (D10);
   `M5V` — video editing studio, issue #1749, tranche 15 (D11); `M5A`, `M5B` and `M5C` — content
   creation, analysis and website review/redesign, their units open in tranche 15.
+- **Registered, tranche 15:** `M8` — strategy capability (the strategy + brand set), its own
+  merqi project row registered by issue #2779; its plan is
+  [M8/strategy-capability.md](M8/strategy-capability.md) and the roadmap is
+  [V2-ROADMAP.md](V2-ROADMAP.md).
 - **Registered, not started:** `M3` sales and `M4` marketing (tranche 15), `M6` growth/Twenty
   (tranche 15, paused; reopens only on a measured M1 case) and `M7` cutover/retirement (tranche 16).
 - **Beside the increment:** `W1` — web presence (`docs/plans/web-presence.md`) carries website
@@ -91,8 +104,7 @@ track `merqi`:
   yet see. This is the owner's staging: registration and documentation first, then the analysis and
   architecture units, then work packages and delivery issues.
 - **Tranches:** 14 (`M0`, `M1`, `M2` — define and design), 15 (`M3`, `M4`, `M5A`–`M5C`, `M5T`,
-  `M5V`,
-  `M6` — deliver), 16 (`M7` — w2v retirement).
+  `M5V`, `M6`, `M8` — deliver), 16 (`M7` — w2v retirement).
 
 ## The standards, in one line each
 

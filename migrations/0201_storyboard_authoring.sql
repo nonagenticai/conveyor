@@ -1,4 +1,4 @@
--- 0174 — storyboard authoring: board-scoped assets, panel images, snapshots and event feeds
+-- 0201 — storyboard authoring: board-scoped assets, panel images, snapshots and event feeds
 -- (#2433).
 --
 -- P3: an asset is scoped to its owning board — the version family keyed by `storyboard.key`.

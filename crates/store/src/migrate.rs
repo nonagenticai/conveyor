@@ -837,31 +837,34 @@ mod tests {
                 // conveyor#2377 (D12, U2): coaching conversations and sessions over the existing
                 // chat channel, plus the coaching turn flags (0199_book_coaching.sql).
                 (199, "book coaching".to_owned()),
+                // conveyor#2779 P3: the M8 strategy + brand capability — strategy sets, claims,
+                // brand facts and brand identity (0200_strategy_capability.sql).
+                (200, "strategy capability".to_owned()),
                 // conveyor#2433 M5A: storyboard authoring — board-scoped assets, panel images,
-                // named snapshots and the panel/scene event feed (0200_storyboard_authoring.sql;
-                // renumbered above main's 0186–0199 at the 2026-12-16 merge).
-                (200, "storyboard authoring".to_owned()),
+                // named snapshots and the panel/scene event feed (0201_storyboard_authoring.sql;
+                // renumbered above main's 0186–0200 at the 2026-12-16 merge).
+                (201, "storyboard authoring".to_owned()),
                 // conveyor#2439: child-project ordering and project deliverables
-                // (0201_project_lifecycle.sql).
-                (201, "project lifecycle".to_owned()),
+                // (0202_project_lifecycle.sql).
+                (202, "project lifecycle".to_owned()),
                 // conveyor#2417: the run trace's checkpoint version — `runs.checkpoints.edit`
                 // addresses a `run_step` row's recorded output with `If-Match`
-                // (0202_run_step_version.sql).
-                (202, "run step version".to_owned()),
+                // (0203_run_step_version.sql).
+                (203, "run step version".to_owned()),
                 // conveyor#2671: the knowledge workbench's recorded read models — the run
                 // context manifest, memory-record validity/exclusions and source passages/packs
-                // (0203_knowledge_read_models.sql).
-                (203, "knowledge read models".to_owned()),
+                // (0204_knowledge_read_models.sql).
+                (204, "knowledge read models".to_owned()),
                 // conveyor#2784 (C2 data governance and management, H2-D1/H2-D2): the master
                 // entity register, source-of-truth matrix and tenant-scoped identity crosswalk
-                // (0204_master_data.sql).
-                (204, "master data".to_owned()),
+                // (0205_master_data.sql).
+                (205, "master data".to_owned()),
                 // conveyor#2719 (AS-06.3): the contract request's purpose, scope and review date
-                // (0205_architecture_contract_metadata.sql).
-                (205, "architecture contract metadata".to_owned()),
+                // (0206_architecture_contract_metadata.sql).
+                (206, "architecture contract metadata".to_owned()),
                 // conveyor#2719 (AS-31/AS-33): campaign, lead and sales-transition rows
-                // (0206_campaign_lead_sales.sql).
-                (206, "campaign lead sales".to_owned()),
+                // (0207_campaign_lead_sales.sql).
+                (207, "campaign lead sales".to_owned()),
             ],
             "the embedded migration set is {embedded:?}; a wrong sqlx::migrate! path or a \
              file outside the set changes it"

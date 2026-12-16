@@ -676,7 +676,7 @@ pause or stop.
 
 ## 4. Consolidated per-project table
 
-71 rows, one per `seed/programme.json` project, ordered by declared tranche. `T` is
+72 rows, one per `seed/programme.json` project, ordered by declared tranche. `T` is
 declared/computed (coverage). Current state is the coverage row (`status` / proof, measured
 actions-modules-table sightings); future state is the target element; plateau is the plan's declared
 plateau or `—` (the seed declares none); open units are the labelled open issues with their status.

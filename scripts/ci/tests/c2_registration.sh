@@ -18,8 +18,8 @@ check_C2REG.1() {
 import json, pathlib, sys
 s = json.loads(pathlib.Path("seed/programme.json").read_text())
 d = json.loads(pathlib.Path("seed/programme-definition.json").read_text())
-assert isinstance(s["projects"], list) and len(s["projects"]) == 71
-assert isinstance(d["projects"], dict) and len(d["projects"]) == 71
+assert isinstance(s["projects"], list) and len(s["projects"]) == 72
+assert isinstance(d["projects"], dict) and len(d["projects"]) == 72
 pk = {p["key"] for p in s["projects"]}
 assert pk == set(d["projects"]), (pk ^ set(d["projects"]))
 c2 = next((p for p in s["projects"] if p.get("key") == "C2"), None)
@@ -122,12 +122,12 @@ A = pathlib.Path("docs/plans/architecture")
 scope = pathlib.Path("docs/design/scope.js").read_text()
 assert '"C1", "C2"' in scope
 cur = (A / "current-state.md").read_text()
-assert "71 project rows" in cur
-assert any("Total" in l and re.search(r"(?<!\d)71(?!\d)", l) for l in cur.splitlines() if l.startswith("|"))
-assert "49 of 71 rows" in cur
+assert "72 project rows" in cur
+assert any("Total" in l and re.search(r"(?<!\d)72(?!\d)", l) for l in cur.splitlines() if l.startswith("|"))
+assert "49 of 72 rows" in cur
 assert "Data domain (as-is)" in cur
 fut = (A / "future-state.md").read_text()
-assert "G-04" in fut and "29/71" in fut and "49/71" in fut
+assert "G-04" in fut and "30/72" in fut and "49/72" in fut
 assert "Gap closure matrix" in fut
 assert len(re.findall(r"^\| \*\*G-", fut, re.M)) >= 13
 plat = (A / "plateau-plan.md").read_text()
@@ -135,7 +135,7 @@ assert "the 4 projects" in plat
 assert any(l.startswith("| C2 | maturity | 15 |") for l in plat.splitlines())
 sbt = (A / "state-by-tranche.md").read_text()
 assert any(l.startswith("| C2 |") for l in sbt.splitlines())
-assert "71 rows" in sbt
+assert "72 rows" in sbt
 assert len(re.findall(r"^### 3\.", sbt, re.M)) == 17
 cap = (A / "capability-model.md").read_text()
 assert "T5, T11, S17–S21, C1, C2" in cap
@@ -147,7 +147,7 @@ expect = {
     "capability-envelope": ["Measurement and improvement C1, C2"],
     "programme-capability-map": ["C1 · C2"],
     "plateau-roadmap": ['P_C2["C2"]', "PT15 --> P_C2"],
-    "future-state-transition": ["C2 data governance", "49/71"],
+    "future-state-transition": ["C2 data governance", "49/72"],
 }
 for key, needles in expect.items():
     mmd = (D / f"{key}.mmd").read_text()
@@ -173,25 +173,25 @@ check_C2REG.6() {
   python3 -I - <<'PY'
 import pathlib
 store_src = pathlib.Path("crates/store/src/seed_programme.rs").read_text()
-assert "assert_eq!(definition.projects.len(), 71);" in store_src
+assert "assert_eq!(definition.projects.len(), 72);" in store_src
 store_test = pathlib.Path("crates/store/tests/seed_programme.rs").read_text()
-assert '"the programme and its 71 projects"' in store_test
-assert "assert_eq!(projects, 71);" in store_test
-assert "counts.created, 72" in store_test
+assert '"the programme and its 72 projects"' in store_test
+assert "assert_eq!(projects, 72);" in store_test
+assert "counts.created, 73" in store_test
 run_test = pathlib.Path("crates/store/tests/seed_runnability.rs").read_text()
-assert 'first[0].1.created, 72, "the programme and its 71 projects"' in run_test
-assert "first[0].1.boards_created, 70," in run_test
-assert "assert_eq!(boards, 70);" in run_test
+assert 'first[0].1.created, 73, "the programme and its 72 projects"' in run_test
+assert "first[0].1.boards_created, 71," in run_test
+assert "assert_eq!(boards, 71);" in run_test
 refresh = pathlib.Path("crates/actions/tests/programme_refresh.rs").read_text()
-assert 'output(&body)["created"], 72' in refresh
-assert 'output(&body)["boards_created"],\n        70,' in refresh
-assert '71, "the tenant owns the seeded projects"' in refresh
-assert 'output(&body)["skipped"], 72' in refresh
+assert 'output(&body)["created"], 73' in refresh
+assert 'output(&body)["boards_created"],\n        71,' in refresh
+assert '72, "the tenant owns the seeded projects"' in refresh
+assert 'output(&body)["skipped"], 73' in refresh
 safe = pathlib.Path("crates/actions/tests/safe_levels.rs").read_text()
-assert 'assert_eq!(linked, 71, "all 71 seeded projects carry a tranche");' in safe
+assert 'assert_eq!(linked, 72, "all 72 seeded projects carry a tranche");' in safe
 for t in (store_src, store_test, run_test, refresh, safe):
-    assert "the programme and its 70 projects" not in t
-    assert "all 70 seeded projects" not in t
+    assert "the programme and its 71 projects" not in t
+    assert "all 71 seeded projects" not in t
 PY
 }
 
@@ -232,12 +232,12 @@ run() {
   fi
 }
 
-run C2REG.1 "seed, definition and coverage agree on C2 and 71 projects" check_C2REG.1
+run C2REG.1 "seed, definition and coverage agree on C2 and 72 projects" check_C2REG.1
 run C2REG.2 "claims row and issue registry carry C2" check_C2REG.2
 run C2REG.3 "SPEC_V2 rows, D87 heading and digest pin" check_C2REG.3
 run C2REG.4 "plan, inception, dossier and index name C2" check_C2REG.4
 run C2REG.5 "scope, architecture docs and diagrams include C2" check_C2REG.5
-run C2REG.6 "Rust seed tests and actions tests use 71/72/70" check_C2REG.6
+run C2REG.6 "Rust seed tests and actions tests use 72/73/71" check_C2REG.6
 run C2REG.7 "the five C2 units are attached in seed, registry and dossier" check_C2REG.7
 
 [ "$fail" -eq 0 ]

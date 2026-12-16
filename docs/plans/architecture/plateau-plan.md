@@ -351,7 +351,7 @@ exit (`seed/programme-definition.json`).
 
 ### 5.2 The gaps the model reveals
 
-1. **65 of 71 projects have no declared plateau.** Six declare one: GEMBA-WALK, T19, T19F, T20,
+1. **66 of 72 projects have no declared plateau.** Six declare one: GEMBA-WALK, T19, T19F, T20,
    M5T and W1. By track: `v1` 0 of 26, `v2` 3 of 22, `merqi` 1 of 12, `programme` 1 of 7,
    `agent` 0 of 1, `maturity` 0 of 2, `web` 1 of 1. The seed declares none for any row. A
    delivery project therefore reaches a design gate without a recorded plateau obligation unless
