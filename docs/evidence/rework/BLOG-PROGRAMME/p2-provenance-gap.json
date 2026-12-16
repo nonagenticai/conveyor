@@ -1,13 +1,26 @@
 {
   "commit_recorded": 0,
+  "detail": "docs/evidence/rework/BLOG-PROGRAMME/output-provenance.json",
   "gate_recorded": 53,
+  "gate_unrecorded_pages": 0,
   "issue": 2854,
   "measured_on": "2026-12-16",
-  "note": "P2 is not discharged by this lane: commit provenance is unrecorded on every output and the strict check-outputs gate lands in #2918; recorded open, not closed.",
+  "note": "P2 is not discharged by this lane: gate, owner and pages pass (53/53 gate recorded, no Gate unrecorded, no placeholder or thin page, one historical retrospective title with substantive body), but commit provenance is unrecorded on every output (0/53) and the strict check-outputs gate lands in #2918; recorded open, not closed.",
   "outputs": 53,
   "owner": "#2918 (issue/2918-output-provenance, PR #2923) \u2014 Lane A output provenance",
+  "owner_recorded": 53,
+  "page_commit_unrecorded_pages": 53,
+  "placeholder_pages": 0,
   "project": "BLOG-PROGRAMME",
+  "retrospective_titles": 1,
   "schema": "p2-provenance-gap/v1",
-  "source": "docs/design/docs/outputs.js from design-pack-live manifest git_sha 393c8063bc9f2a1847b4eb5491250be94b6c1f92 generated_at 2026-12-15T18:43:25.930425+00:00",
-  "state": "OPEN"
+  "snapshot": {
+    "generated_at": "2026-12-16T14:38:59.448137+00:00",
+    "git_sha": "5a1b6912f2bfc93a5f91ec694481e0dadc8b1a64",
+    "source_bundle_commit": "e399b0e908221b11c44ce4db6040e431d34720c8",
+    "source_ref": "refs/heads/design-pack-data"
+  },
+  "source": "docs/design/docs/outputs.js from design-pack-data bundle e399b0e908221b11c44ce4db6040e431d34720c8 manifest git_sha 5a1b6912f2bfc93a5f91ec694481e0dadc8b1a64 generated_at 2026-12-16T14:38:59.448137+00:00",
+  "state": "OPEN",
+  "thin_pages": 0
 }
