@@ -15,6 +15,7 @@
 //! history.
 
 use leptos::prelude::*;
+use leptos_router::components::A;
 use serde_json::{Value, json};
 
 use crate::api::{ApiError, InvokeOptions};
@@ -30,7 +31,7 @@ const RECORD_VIEWS: [(&str, &str); 3] = [
 ];
 
 #[component]
-pub fn MemoryScreen() -> impl IntoView {
+pub fn MemoryScreen(#[prop(default = false)] embedded: bool) -> impl IntoView {
     let ctx = expect_context::<AppCtx>();
     let (card, set_card) = signal(String::new());
     let (query, set_query) = signal(String::new());
@@ -291,14 +292,16 @@ pub fn MemoryScreen() -> impl IntoView {
 
     view! {
         <section class="screen" data-testid="memory-workbench">
-            <div class="screen-head">
-                <h1>"Memory"</h1>
-                <p class="muted">
-                    "A work package's hot rows are the record; the semantic digest is derived from
-                    them, never a replacement. A lesson becomes doctrine only through two independent
-                    evidence references and a person's review."
-                </p>
-            </div>
+            {(!embedded).then(|| view! {
+                <div class="screen-head">
+                    <h1>"Memory"</h1>
+                    <p class="muted">
+                        "A work package's hot rows are the record; the semantic digest is derived from
+                        them, never a replacement. A lesson becomes doctrine only through two independent
+                        evidence references and a person's review."
+                    </p>
+                </div>
+            })}
 
             {move || notice.get().map(|message| view! {
                 <p class="panel note" data-testid="memory-notice">{message}</p>
@@ -442,19 +445,27 @@ pub fn MemoryScreen() -> impl IntoView {
                     {move || match lesson.get() {
                         None => view! { <p class="muted">"The lifecycle is proposed → reviewed → promoted (or rejected)."</p> }.into_any(),
                         Some(Err(error)) => view! { <ErrorPanel error=error on_retry=retry/> }.into_any(),
-                        Some(Ok(body)) => view! {
-                            <table class="table" data-testid="memory-lesson">
-                                <thead><tr><th>"Id"</th><th>"State"</th><th>"Independent"</th><th>"Statement"</th></tr></thead>
-                                <tbody>
-                                    <tr>
-                                        <td class="mono">{text(&body, "id")}</td>
-                                        <td><StatusPill status=text(&body, "state")/></td>
-                                        <td class="num">{int(&body, "independent_count")}</td>
-                                        <td>{text(&body, "statement")}</td>
-                                    </tr>
-                                </tbody>
-                            </table>
-                        }.into_any(),
+                        Some(Ok(body)) => {
+                            let lesson_id = text(&body, "id");
+                            view! {
+                                <table class="table" data-testid="memory-lesson">
+                                    <thead><tr><th>"Id"</th><th>"State"</th><th>"Independent"</th><th>"Statement"</th><th></th></tr></thead>
+                                    <tbody>
+                                        <tr>
+                                            <td class="mono">{lesson_id.clone()}</td>
+                                            <td><StatusPill status=text(&body, "state")/></td>
+                                            <td class="num">{int(&body, "independent_count")}</td>
+                                            <td>{text(&body, "statement")}</td>
+                                            <td>
+                                                <A href=format!("/evals?subject=copilot&id={lesson_id}") attr:class="btn small">
+                                                    "Evaluate"
+                                                </A>
+                                            </td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            }.into_any()
+                        }
                     }}
                 </div>
             </div>

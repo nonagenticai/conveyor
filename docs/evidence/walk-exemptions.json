@@ -1827,6 +1827,13 @@
    "reason": "web-only: the runtime panel reads workers.leases; the full worker roster is the console's admin read",
    "signer": "conveyor#1457 delivery author",
    "expires": "2027-03-04"
+  },
+  {
+   "surface": "notifications.list",
+   "disposition": "exempt",
+   "reason": "walk-parity: the Bevy game's shell/inbox.rs reads notifications.list for the HUD inbox; the retired JS porting source does not name the action, and the console shell now carries the same inbox (conveyor#2737)",
+   "signer": "conveyor#2737 delivery author",
+   "expires": "2027-03-15"
   }
  ]
 }

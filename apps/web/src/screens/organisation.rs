@@ -1,11 +1,22 @@
 //! Organisation — the tenant's industries, departments, catalogue positions, policy sets and
-//! decision ladder.
+//! decision ladder, carried in the studio's five tabs (conveyor#2730).
+//!
+//! The tabs mirror `docs/design/v2.js` organisation: Authority matrix, Approval policies,
+//! Decision ladder, Refinements & laya config and Job performance. `tab=` is the URL facet, so
+//! `/organisation?tab=authority` is the authority matrix deep link; an unknown tab opens the
+//! authority matrix. Every read is an existing action (no new action and no new table). A read
+//! absent from the principal's manifest names its gate, never an empty tenant.
 //!
 //! T18-2 reads the owning slices' existing actions; it adds no action and no row. The write
 //! verbs (create/update/release/retire) stay with their slices; this screen renders what the
 //! principal's manifest lets it read, and says so when a family is absent.
 
+use std::collections::BTreeMap;
+
 use leptos::prelude::*;
+use leptos_router::NavigateOptions;
+use leptos_router::components::A;
+use leptos_router::hooks::{use_navigate, use_query_map};
 use serde_json::{Value, json};
 
 use crate::api::{ApiError, InvokeOptions, Page};
@@ -13,6 +24,34 @@ use crate::components::{Empty, ErrorPanel, StatusPill, Tile, fmt_int};
 use crate::screens::v2_data::{count, int, read_rows, text};
 use crate::sheet::{ActionSheet, RecordBinding};
 use crate::state::AppCtx;
+
+/// The studio's five organisation tabs; `tab=` is the URL facet.
+const ORG_TABS: [(&str, &str); 5] = [
+    ("authority", "Authority matrix"),
+    ("approval-policies", "Approval policies"),
+    ("ladder", "Decision ladder"),
+    ("refinements", "Refinements & laya config"),
+    ("performance", "Job performance"),
+];
+
+/// Normalise the `tab=` facet; an unknown value opens the authority matrix.
+fn organisation_tab(value: &str) -> String {
+    match value.trim().to_ascii_lowercase().as_str() {
+        "authority" | "authority-matrix" | "authority_matrix" => "authority",
+        "approval-policies" | "approval_policies" | "approvals" | "policies" => "approval-policies",
+        "ladder"
+        | "decision-ladder"
+        | "decision-ladder-and-ledger"
+        | "decisions"
+        | "decision-ledger" => "ladder",
+        "refinements" | "refinements-laya" | "refinements-laya-config" | "refinements-and-laya" => {
+            "refinements"
+        }
+        "performance" | "job-performance" | "job_performance" => "performance",
+        _ => "authority",
+    }
+    .to_owned()
+}
 
 /// The Organisation read: one section per action family.
 #[derive(Clone, Debug, Default)]
@@ -25,6 +64,10 @@ struct OrgData {
     refinements: Vec<Value>,
     laya_configs: Vec<Value>,
     ladder: Vec<Value>,
+    /// `job_authorities.get` effective cells — the tenant's meta-role × action matrix rows.
+    authority_matrix: Vec<Value>,
+    /// `authority.list` seat-level authority rows.
+    authority_rows: Vec<Value>,
 }
 
 async fn load(ctx: AppCtx) -> Result<OrgData, ApiError> {
@@ -64,15 +107,172 @@ async fn load(ctx: AppCtx) -> Result<OrgData, ApiError> {
     if ctx.has_action("ladder.list") {
         data.ladder = read_rows(&client, "ladder.list", json!({ "page": { "limit": 50 } })).await?;
     }
+    if ctx.has_action("job_authorities.get") {
+        // One read returns the effective table for all five §6.7 meta-role columns; the queried
+        // role names which stored overrides are echoed, not which effective cells return.
+        let invocation = client
+            .invoke(
+                "job_authorities.get",
+                json!({ "meta_role": "pm" }),
+                InvokeOptions::default(),
+            )
+            .await?;
+        if let Some(cells) = invocation.output.get("effective").and_then(Value::as_array) {
+            data.authority_matrix = cells.clone();
+        }
+    }
+    if ctx.has_action("authority.list") {
+        data.authority_rows = read_rows(&client, "authority.list", json!({})).await?;
+    }
     Ok(data)
+}
+
+/// Pivot `job_authorities.get`'s effective cells into one row per action, one column per
+/// meta-role, plus the sources that decided the row.
+fn authority_matrix_rows(cells: &[Value]) -> Vec<Value> {
+    const ROLES: [(&str, &str); 5] = [
+        ("pm", "PM"),
+        ("coach", "Coach"),
+        ("kata", "Kata"),
+        ("delivery", "Delivery job"),
+        ("ops", "Ops"),
+    ];
+    let mut grouped: BTreeMap<String, BTreeMap<String, bool>> = BTreeMap::new();
+    let mut sources: BTreeMap<String, Vec<String>> = BTreeMap::new();
+    for cell in cells {
+        let action = text(cell, "action");
+        let role = text(cell, "meta_role");
+        let allowed = cell
+            .get("allowed")
+            .and_then(Value::as_bool)
+            .unwrap_or(false);
+        let source = text(cell, "source");
+        grouped
+            .entry(action.clone())
+            .or_default()
+            .insert(role, allowed);
+        let entry = sources.entry(action).or_default();
+        if !entry.contains(&source) {
+            entry.push(source);
+        }
+    }
+    grouped
+        .into_iter()
+        .map(|(action, roles)| {
+            let source_summary = sources
+                .get(&action)
+                .map(|items| items.join(", "))
+                .unwrap_or_default();
+            let mut row = serde_json::Map::new();
+            row.insert("action".to_owned(), json!(action));
+            for (key, _label) in ROLES {
+                let value = match roles.get(key) {
+                    Some(true) => "granted",
+                    Some(false) => "withheld",
+                    None => "—",
+                };
+                row.insert(key.to_owned(), json!(value));
+            }
+            row.insert("sources".to_owned(), json!(source_summary));
+            Value::Object(row)
+        })
+        .collect()
+}
+
+/// A short hash/id for a monospace cell; `—` is preserved.
+fn short(value: &str) -> String {
+    if value == "—" || value.len() <= 14 {
+        value.to_owned()
+    } else {
+        format!("{}…", &value[..14])
+    }
+}
+
+/// The policy, refinement and laya pins a ladder decision carries.
+fn decision_pins(row: &Value) -> String {
+    let mut parts: Vec<String> = Vec::new();
+    if let Some(id) = row.get("policy_id").and_then(Value::as_str) {
+        let version = row
+            .get("policy_version")
+            .and_then(Value::as_i64)
+            .map(|value| format!(" v{value}"))
+            .unwrap_or_default();
+        parts.push(format!("policy {}{version}", short(id)));
+    }
+    if let Some(id) = row.get("policy_refinement_id").and_then(Value::as_str) {
+        let version = row
+            .get("refinement_version")
+            .and_then(Value::as_i64)
+            .map(|value| format!(" v{value}"))
+            .unwrap_or_default();
+        parts.push(format!("refinement {}{version}", short(id)));
+    }
+    if let Some(id) = row.get("laya_config_id").and_then(Value::as_str) {
+        let version = row
+            .get("laya_config_version")
+            .and_then(Value::as_i64)
+            .map(|value| format!(" v{value}"))
+            .unwrap_or_default();
+        parts.push(format!("laya {}{version}", short(id)));
+    }
+    if parts.is_empty() {
+        "—".to_owned()
+    } else {
+        parts.join(" · ")
+    }
+}
+
+fn number(row: &Value, key: &str) -> f64 {
+    row.get(key).and_then(Value::as_f64).unwrap_or(0.0)
+}
+
+/// The primary department name a catalogue position is placed in.
+fn primary_department(job: &Value) -> String {
+    let Some(departments) = job.get("departments").and_then(Value::as_array) else {
+        return "—".to_owned();
+    };
+    departments
+        .iter()
+        .find(|row| {
+            row.get("is_primary")
+                .and_then(Value::as_bool)
+                .unwrap_or(false)
+        })
+        .or_else(|| departments.first())
+        .map(|row| text(row, "name"))
+        .unwrap_or_else(|| "—".to_owned())
 }
 
 #[component]
 pub fn OrganisationScreen() -> impl IntoView {
     let ctx = expect_context::<AppCtx>();
+    let query = use_query_map();
+    let navigate = use_navigate();
     let data = LocalResource::new(move || {
         let _tenant = ctx.tenant.get();
         async move { load(ctx).await }
+    });
+    let tab = RwSignal::new(organisation_tab(
+        &query.get_untracked().get("tab").unwrap_or_default(),
+    ));
+    // The URL is the state in both directions: a tab click mirrors into `?tab=`, and a deep link
+    // or back navigation sets the signal.
+    Effect::new(move |_| {
+        let value = tab.get();
+        navigate(
+            &format!("/organisation?tab={value}"),
+            NavigateOptions {
+                replace: true,
+                ..NavigateOptions::default()
+            },
+        );
+    });
+    Effect::new(move |_| {
+        let query = query.get();
+        let requested = organisation_tab(&query.get("tab").unwrap_or_default());
+        if requested != tab.get_untracked() {
+            tab.set(requested);
+        }
     });
     let retry = Callback::new(move |_| data.refetch());
 
@@ -81,30 +281,96 @@ pub fn OrganisationScreen() -> impl IntoView {
             <header class="screen-head">
                 <div>
                     <h1 id="organisation-title">"Organisation"</h1>
-                    <p class="muted">"The tenant's positions, policy sets and decision ladder, from its own rows."</p>
+                    <p class="muted">"Industry → department(s) → job; the authority matrix, tenant approval policy, the decision ladder and the laya configuration that every run pins."</p>
                 </div>
                 <button class="btn" on:click=move |_| data.refetch()>"Refresh"</button>
             </header>
-            {move || match data.get() {
-                None => view! { <p class="muted">"Loading…"</p> }.into_any(),
-                Some(Err(error)) => view! { <ErrorPanel error=error on_retry=retry/> }.into_any(),
-                Some(Ok(data)) => view! { <OrganisationBody data=data refresh=retry/> }.into_any(),
+            <nav class="tabs" role="tablist" aria-label="Organisation tabs" data-testid="organisation-tabs">
+                {ORG_TABS
+                    .into_iter()
+                    .map(|(key, label)| {
+                        let active = move || tab.get() == key;
+                        view! {
+                            <button
+                                type="button"
+                                class="tab"
+                                role="tab"
+                                class:selected=active
+                                aria-selected=move || (tab.get() == key).to_string()
+                                data-testid=format!("organisation-tab-{key}")
+                                on:click=move |_| tab.set(key.to_owned())
+                            >
+                                {label}
+                            </button>
+                        }
+                    })
+                    .collect_view()}
+            </nav>
+            {move || {
+                let tab_key = tab.get();
+                match data.get() {
+                    None => view! { <p class="muted">"Loading…"</p> }.into_any(),
+                    Some(Err(error)) => view! { <ErrorPanel error=error on_retry=retry/> }.into_any(),
+                    Some(Ok(data)) => view! {
+                        <OrganisationBody tab=tab_key data=data refresh=retry/>
+                    }.into_any(),
+                }
             }}
         </section>
     }
 }
 
 #[component]
-fn OrganisationBody(data: OrgData, refresh: Callback<()>) -> impl IntoView {
+fn OrganisationBody(tab: String, data: OrgData, refresh: Callback<()>) -> impl IntoView {
+    let performance_jobs = data.jobs.clone();
+    match tab.as_str() {
+        "approval-policies" => view! {
+            <ApprovalPoliciesTab rows=data.approval_policies/>
+        }
+        .into_any(),
+        "ladder" => view! {
+            <DecisionLadderTab rows=data.ladder/>
+        }
+        .into_any(),
+        "refinements" => view! {
+            <RefinementsTab
+                decision_policies=data.decision_policies
+                refinements=data.refinements
+                laya_configs=data.laya_configs
+            />
+        }
+        .into_any(),
+        "performance" => view! {
+            <PerformanceTab jobs=performance_jobs/>
+        }
+        .into_any(),
+        _ => view! {
+            <AuthorityTab
+                industries=data.industries
+                departments=data.departments
+                jobs=data.jobs
+                authority_matrix=data.authority_matrix
+                authority_rows=data.authority_rows
+                refresh=refresh
+            />
+        }
+        .into_any(),
+    }
+}
+
+// ── Authority matrix ──────────────────────────────────────────────────────────────────────
+
+#[component]
+fn AuthorityTab(
+    industries: Vec<Value>,
+    departments: Vec<Value>,
+    jobs: Vec<Value>,
+    authority_matrix: Vec<Value>,
+    authority_rows: Vec<Value>,
+    refresh: Callback<()>,
+) -> impl IntoView {
     let ctx = expect_context::<AppCtx>();
-    let industries = data.industries;
-    let departments = data.departments;
-    let jobs = data.jobs;
-    let approval_policies = data.approval_policies;
-    let decision_policies = data.decision_policies;
-    let refinements = data.refinements;
-    let laya_configs = data.laya_configs;
-    let ladder = data.ladder;
+    let matrix_rows = authority_matrix_rows(&authority_matrix);
     let department_name = {
         let departments = departments.clone();
         move |id: &str| -> String {
@@ -203,6 +469,61 @@ fn OrganisationBody(data: OrgData, refresh: Callback<()>) -> impl IntoView {
     };
 
     view! {
+        <h2 id="authority-matrix">"Authority matrix"</h2>
+        <p class="muted">"The matrix is data — tenant_role_scope and the binding's authority — not branches in code."</p>
+        {if !ctx.has_action("job_authorities.get") {
+            view! { <p class="muted" role="note" data-testid="organisation-authority-gate">"job_authorities.get is not in this role's manifest, so the authority matrix is unavailable to your role."</p> }.into_any()
+        } else if matrix_rows.is_empty() {
+            view! { <Empty message="No authority matrix rows in this tenant yet.".to_owned()/> }.into_any()
+        } else {
+            view! {
+                <div class="tablewrap">
+                    <table class="table" data-testid="organisation-authority-matrix">
+                        <thead><tr><th>"Action"</th><th>"PM"</th><th>"Coach"</th><th>"Kata"</th><th>"Delivery job"</th><th>"Ops"</th><th>"Source"</th></tr></thead>
+                        <tbody>
+                            {matrix_rows.into_iter().map(|row| view! {
+                                <tr>
+                                    <td class="mono">{text(&row, "action")}</td>
+                                    <td>{text(&row, "pm")}</td>
+                                    <td>{text(&row, "coach")}</td>
+                                    <td>{text(&row, "kata")}</td>
+                                    <td>{text(&row, "delivery")}</td>
+                                    <td>{text(&row, "ops")}</td>
+                                    <td class="muted">{text(&row, "sources")}</td>
+                                </tr>
+                            }).collect_view()}
+                        </tbody>
+                    </table>
+                </div>
+                <p class="hint">"The matrix is the tenant's stored overrides over the compiled §6.7 defaults; every gate's required decisions and approver kinds are tenant-configured policy rows defaulting to human approval."</p>
+            }.into_any()
+        }}
+
+        <h3>"Position authority rows"</h3>
+        {if !ctx.has_action("authority.list") {
+            view! { <p class="muted" role="note" data-testid="organisation-authority-rows-gate">"authority.list is not in this role's manifest, so the position authority rows are unavailable to your role."</p> }.into_any()
+        } else if authority_rows.is_empty() {
+            view! { <Empty message="No position authority rows in this tenant yet.".to_owned()/> }.into_any()
+        } else {
+            view! {
+                <table class="table" data-testid="organisation-authority-rows">
+                    <thead><tr><th>"Position"</th><th>"Action"</th><th>"Class"</th><th>"Allowed"</th><th>"Ceiling"</th></tr></thead>
+                    <tbody>
+                        {authority_rows.into_iter().map(|row| view! {
+                            <tr>
+                                <td class="mono">{short(&text(&row, "position_id"))}</td>
+                                <td class="mono">{text(&row, "action")}</td>
+                                <td>{text(&row, "decision_class")}</td>
+                                <td>{if row.get("allowed").and_then(Value::as_bool).unwrap_or(false) { "yes" } else { "no" }}</td>
+                                <td>{text(&row, "max_effect")}</td>
+                            </tr>
+                        }).collect_view()}
+                    </tbody>
+                </table>
+            }.into_any()
+        }}
+
+        <h2 id="spine">"Organisation spine"</h2>
         <div class="grid-3">
             <Tile label="Industries".to_owned() value=fmt_int(industries.len() as i64) detail="tenant rows".to_owned()/>
             <Tile label="Departments".to_owned() value=fmt_int(departments.len() as i64) detail="tenant rows".to_owned()/>
@@ -277,93 +598,6 @@ fn OrganisationBody(data: OrgData, refresh: Callback<()>) -> impl IntoView {
                                 <td>{text(row, "family")}</td>
                                 <td><StatusPill status=text(row, "status")/></td>
                                 <td>{fmt_int(count(row, "departments") as i64)}</td>
-                            </tr>
-                        }).collect_view()}
-                    </tbody>
-                </table>
-            }.into_any()
-        }}
-
-        <h2 id="approval-policies">"Approval policies"</h2>
-        {if approval_policies.is_empty() {
-            view! { <Empty message="No approval policies in this tenant yet.".to_owned()/> }.into_any()
-        } else {
-            view! {
-                <table class="table" data-testid="organisation-approval-policies">
-                    <thead><tr><th>"Action"</th><th>"Approval"</th><th>"Self approval"</th></tr></thead>
-                    <tbody>
-                        {approval_policies.iter().map(|row| view! {
-                            <tr>
-                                <td class="mono">{text(row, "action")}</td>
-                                <td><StatusPill status=text(row, "approval")/></td>
-                                <td>{text(row, "self_approval")}</td>
-                            </tr>
-                        }).collect_view()}
-                    </tbody>
-                </table>
-            }.into_any()
-        }}
-
-        <h2 id="decision-policies">"Decision policies and refinements"</h2>
-        {if decision_policies.is_empty() {
-            view! { <Empty message="No decision policies in this tenant yet.".to_owned()/> }.into_any()
-        } else {
-            view! {
-                <table class="table" data-testid="organisation-decision-policies">
-                    <thead><tr><th>"Kind"</th><th>"Gate"</th><th>"Threshold"</th><th>"Fail policy"</th><th>"Action"</th><th>"Version"</th></tr></thead>
-                    <tbody>
-                        {decision_policies.iter().map(|row| view! {
-                            <tr>
-                                <td>{text(row, "kind")}</td>
-                                <td class="mono">{text(row, "gate")}</td>
-                                <td class="mono">{row.get("threshold").map(|value| value.to_string()).unwrap_or_else(|| "—".to_owned())}</td>
-                                <td>{text(row, "fail_policy")}</td>
-                                <td>{text(row, "action")}</td>
-                                <td class="mono">{int(row, "version").to_string()}</td>
-                            </tr>
-                        }).collect_view()}
-                    </tbody>
-                </table>
-            }.into_any()
-        }}
-        {if refinements.is_empty() {
-            view! { <Empty message="No refinements in this tenant yet.".to_owned()/> }.into_any()
-        } else {
-            view! {
-                <table class="table" data-testid="organisation-refinements">
-                    <thead><tr><th>"Policy"</th><th>"Threshold override"</th><th>"Fail action"</th><th>"Laya config"</th><th>"Version"</th></tr></thead>
-                    <tbody>
-                        {refinements.iter().map(|row| view! {
-                            <tr>
-                                <td class="mono">{text(row, "policy_id")}</td>
-                                <td class="mono">{row.get("threshold_override").map(|value| value.to_string()).unwrap_or_else(|| "—".to_owned())}</td>
-                                <td>{text(row, "fail_action")}</td>
-                                <td class="mono">{text(row, "laya_config_id")}</td>
-                                <td class="mono">{int(row, "version").to_string()}</td>
-                            </tr>
-                        }).collect_view()}
-                    </tbody>
-                </table>
-            }.into_any()
-        }}
-        <p class="muted">
-            {format!("{} laya configuration row(s) readable for this principal.", laya_configs.len())}
-        </p>
-
-        <h2 id="ladder">"Decision ladder"</h2>
-        {if ladder.is_empty() {
-            view! { <Empty message="No ladder decisions in this tenant yet.".to_owned()/> }.into_any()
-        } else {
-            view! {
-                <table class="table" data-testid="organisation-ladder">
-                    <thead><tr><th>"Kind"</th><th>"Rung"</th><th>"Question"</th><th>"Answer"</th></tr></thead>
-                    <tbody>
-                        {ladder.iter().map(|row| view! {
-                            <tr>
-                                <td>{text(row, "kind")}</td>
-                                <td><StatusPill status=text(row, "rung")/></td>
-                                <td>{text(row, "question")}</td>
-                                <td>{text(row, "answer")}</td>
                             </tr>
                         }).collect_view()}
                     </tbody>
@@ -458,6 +692,307 @@ fn OrganisationBody(data: OrgData, refresh: Callback<()>) -> impl IntoView {
                 <p class="notice" role="alert">{text}</p>
             })}
         </div>
+    }
+}
+
+// ── Approval policies ─────────────────────────────────────────────────────────────────────
+
+#[component]
+fn ApprovalPoliciesTab(rows: Vec<Value>) -> impl IntoView {
+    let ctx = expect_context::<AppCtx>();
+    view! {
+        <h2 id="approval-policies">"Approval policies"</h2>
+        <p class="muted">"Dual control is required_decisions ≥ 2 with distinct approvers; the executor, assignee or requester cannot approve the gate that judges their work."</p>
+        {if !ctx.has_action("approval_policies.list") {
+            view! { <p class="muted" role="note" data-testid="organisation-approval-policies-gate">"approval_policies.list is not in this role's manifest, so the approval policies are unavailable to your role."</p> }.into_any()
+        } else if rows.is_empty() {
+            view! { <Empty message="No approval policies in this tenant yet.".to_owned()/> }.into_any()
+        } else {
+            view! {
+                <div class="tablewrap">
+                    <table class="table" data-testid="organisation-approval-policies">
+                        <thead><tr><th>"Action"</th><th>"Approval"</th><th>"Self approval"</th><th>"Approver kind"</th><th>"Required decisions"</th><th>"Expiry"</th><th>"Conditions"</th></tr></thead>
+                        <tbody>
+                            {rows.into_iter().map(|row| view! {
+                                <tr>
+                                    <td class="mono">{text(&row, "action")}</td>
+                                    <td><StatusPill status=text(&row, "approval")/></td>
+                                    <td>{text(&row, "self_approval")}</td>
+                                    <td>{text(&row, "approver_kind")}</td>
+                                    <td class="num">{int(&row, "required_decisions").to_string()}</td>
+                                    <td class="mono">{text(&row, "expires_at")}</td>
+                                    <td class="mono">{row.get("conditions").map(|value| if value.is_null() { "—".to_owned() } else { value.to_string() }).unwrap_or_else(|| "—".to_owned())}</td>
+                                </tr>
+                            }).collect_view()}
+                        </tbody>
+                    </table>
+                </div>
+            }.into_any()
+        }}
+    }
+}
+
+// ── Decision ladder and decision ledger ───────────────────────────────────────────────────
+
+#[component]
+fn DecisionLadderTab(rows: Vec<Value>) -> impl IntoView {
+    let ctx = expect_context::<AppCtx>();
+    view! {
+        <h2 id="decision-ladder">"Decision ladder"</h2>
+        <section class="panel" data-testid="organisation-ladder-rungs">
+            <h3>"L0 · RULE"</h3>
+            <p class="muted">"Deterministic: state transitions, WIP limits, WSJF arithmetic, thresholds, policy checks and acceptance — the row plus action_invocation."</p>
+            <h3>"L1 · LAYA"</h3>
+            <p class="muted">"Calibrated choice: triage, routing, job selection, remedy, severity, priority band, gate pre-check — a decision row with answer, probabilities and confidence."</p>
+            <h3>"L2 · GENERATION"</h3>
+            <p class="muted">"LLM draft: drafts, patches, narratives and candidate procedures — an inference_call plus a draft artefact. No path to a state transition."</p>
+            <h3>"L3 · HUMAN"</h3>
+            <p class="muted">"Approval: every gate, override and irreversible action — an approval plus approval_decision with decided_by_kind and via."</p>
+            <p class="hint">"The hard rule: L2 has no path to a state transition. A generated output is a draft artefact; applying it is an action, and the action's gate is L1/L3."</p>
+        </section>
+
+        <h3 id="decision-ledger">"Decision ledger"</h3>
+        {if !ctx.has_action("ladder.list") {
+            view! { <p class="muted" role="note" data-testid="organisation-ladder-gate">"ladder.list is not in this role's manifest, so the decision ledger is unavailable to your role."</p> }.into_any()
+        } else if rows.is_empty() {
+            view! { <Empty message="No ladder decisions in this tenant yet.".to_owned()/> }.into_any()
+        } else {
+            view! {
+                <div class="tablewrap">
+                    <table class="table" data-testid="organisation-decision-ledger">
+                        <thead><tr><th>"Case"</th><th>"Answer"</th><th>"Confidence"</th><th>"Probabilities"</th><th>"Policy / refinement / laya"</th><th>"Latency"</th><th>"Input hash"</th><th>"Outcome"</th></tr></thead>
+                        <tbody>
+                            {rows.into_iter().map(|row| {
+                                let confidence = row
+                                    .get("confidence")
+                                    .and_then(Value::as_f64)
+                                    .map(|value| format!("{value:.2}"))
+                                    .unwrap_or_else(|| "—".to_owned());
+                                let probabilities = match row.get("probabilities") {
+                                    Some(Value::Object(map)) if !map.is_empty() => {
+                                        Value::Object(map.clone()).to_string()
+                                    }
+                                    _ => "—".to_owned(),
+                                };
+                                let latency = row
+                                    .get("latency_ms")
+                                    .and_then(Value::as_i64)
+                                    .map(|value| format!("{value} ms"))
+                                    .unwrap_or_else(|| "—".to_owned());
+                                let pins = decision_pins(&row);
+                                view! {
+                                    <tr>
+                                        <td><span class="mono">{text(&row, "kind")}</span>{" · "}<strong>{text(&row, "rung")}</strong><br/><small>{text(&row, "question")}</small></td>
+                                        <td>{text(&row, "answer")}</td>
+                                        <td class="num">{confidence}</td>
+                                        <td class="mono">{probabilities}</td>
+                                        <td class="mono">{pins}</td>
+                                        <td class="num">{latency}</td>
+                                        <td class="mono" title=text(&row, "input_hash")>{short(&text(&row, "input_hash"))}</td>
+                                        <td><StatusPill status=text(&row, "outcome")/></td>
+                                    </tr>
+                                }
+                            }).collect_view()}
+                        </tbody>
+                    </table>
+                </div>
+            }.into_any()
+        }}
+    }
+}
+
+// ── Refinements and laya config ───────────────────────────────────────────────────────────
+
+#[component]
+fn RefinementsTab(
+    decision_policies: Vec<Value>,
+    refinements: Vec<Value>,
+    laya_configs: Vec<Value>,
+) -> impl IntoView {
+    let ctx = expect_context::<AppCtx>();
+    let laya_count = laya_configs.len();
+    view! {
+        <h2 id="refinements">"Refinements & laya config"</h2>
+        <p class="muted">"A refinement overrides the threshold or rule, the fail action and optionally the laya inference config. It is versioned; changing one is a gated policy change. Every decision pins the refinement version it used."</p>
+
+        <h3 id="decision-policies">"Decision policies"</h3>
+        {if !ctx.has_action("decision_policies.list") {
+            view! { <p class="muted" role="note" data-testid="organisation-decision-policies-gate">"decision_policies.list is not in this role's manifest, so the decision policies are unavailable to your role."</p> }.into_any()
+        } else if decision_policies.is_empty() {
+            view! { <Empty message="No decision policies in this tenant yet.".to_owned()/> }.into_any()
+        } else {
+            view! {
+                <table class="table" data-testid="organisation-decision-policies">
+                    <thead><tr><th>"Kind"</th><th>"Gate"</th><th>"Threshold"</th><th>"Fail policy"</th><th>"Action"</th><th>"Version"</th></tr></thead>
+                    <tbody>
+                        {decision_policies.iter().map(|row| view! {
+                            <tr>
+                                <td>{text(row, "kind")}</td>
+                                <td class="mono">{text(row, "gate")}</td>
+                                <td class="mono">{row.get("threshold").map(|value| value.to_string()).unwrap_or_else(|| "—".to_owned())}</td>
+                                <td>{text(row, "fail_policy")}</td>
+                                <td>{text(row, "action")}</td>
+                                <td class="mono">{int(row, "version").to_string()}</td>
+                            </tr>
+                        }).collect_view()}
+                    </tbody>
+                </table>
+            }.into_any()
+        }}
+
+        <h3 id="refinement-rows">"Refinements"</h3>
+        {if !ctx.has_action("refinements.list") {
+            view! { <p class="muted" role="note" data-testid="organisation-refinements-gate">"refinements.list is not in this role's manifest, so the refinements are unavailable to your role."</p> }.into_any()
+        } else if refinements.is_empty() {
+            view! { <Empty message="No refinements in this tenant yet.".to_owned()/> }.into_any()
+        } else {
+            view! {
+                <table class="table" data-testid="organisation-refinements">
+                    <thead><tr><th>"Policy"</th><th>"Threshold override"</th><th>"Fail action"</th><th>"Laya config"</th><th>"Version"</th></tr></thead>
+                    <tbody>
+                        {refinements.iter().map(|row| view! {
+                            <tr>
+                                <td class="mono">{text(row, "policy_id")}</td>
+                                <td class="mono">{row.get("threshold_override").map(|value| value.to_string()).unwrap_or_else(|| "—".to_owned())}</td>
+                                <td>{text(row, "fail_action")}</td>
+                                <td class="mono">{text(row, "laya_config_id")}</td>
+                                <td class="mono">{int(row, "version").to_string()}</td>
+                            </tr>
+                        }).collect_view()}
+                    </tbody>
+                </table>
+            }.into_any()
+        }}
+
+        <h3 id="laya-configs">"Laya inference config"</h3>
+        {if !ctx.has_action("laya_configs.list") {
+            view! { <p class="muted" role="note" data-testid="organisation-laya-gate">"laya_configs.list is not in this role's manifest, so the laya configuration is unavailable to your role."</p> }.into_any()
+        } else if laya_configs.is_empty() {
+            view! { <Empty message="No laya configurations in this tenant yet.".to_owned()/> }.into_any()
+        } else {
+            view! {
+                <p class="muted">{format!("{laya_count} laya configuration row(s) readable for this principal.")}</p>
+                <table class="table" data-testid="organisation-laya-configs">
+                    <thead><tr><th>"Id"</th><th>"Model ref"</th><th>"Params"</th><th>"Timeout (ms)"</th><th>"Version"</th></tr></thead>
+                    <tbody>
+                        {laya_configs.into_iter().map(|row| view! {
+                            <tr>
+                                <td class="mono">{short(&text(&row, "id"))}</td>
+                                <td class="mono">{text(&row, "model_ref")}</td>
+                                <td class="mono">{row.get("params").map(|value| value.to_string()).unwrap_or_else(|| "—".to_owned())}</td>
+                                <td class="num">{int(&row, "timeout_ms").to_string()}</td>
+                                <td class="mono">{int(&row, "version").to_string()}</td>
+                            </tr>
+                        }).collect_view()}
+                    </tbody>
+                </table>
+            }.into_any()
+        }}
+    }
+}
+
+// ── Job performance ───────────────────────────────────────────────────────────────────────
+
+/// `metrics.usage` at level `job` returns `{level, rows}`, not the `{items}` page the shared
+/// reader expects.
+async fn load_performance(ctx: AppCtx) -> Result<Vec<Value>, ApiError> {
+    if !ctx.has_action("metrics.usage") {
+        return Ok(Vec::new());
+    }
+    let client = ctx.client();
+    let invocation = client
+        .invoke(
+            "metrics.usage",
+            json!({ "level": "job" }),
+            InvokeOptions::default(),
+        )
+        .await?;
+    Ok(invocation
+        .output
+        .get("rows")
+        .and_then(Value::as_array)
+        .cloned()
+        .unwrap_or_default())
+}
+
+#[component]
+fn PerformanceTab(jobs: Vec<Value>) -> impl IntoView {
+    let ctx = expect_context::<AppCtx>();
+    let usage = LocalResource::new(move || {
+        let _tenant = ctx.tenant.get();
+        async move { load_performance(ctx).await }
+    });
+    let retry = Callback::new(move |_| usage.refetch());
+
+    view! {
+        <h2 id="job-performance">"Job performance"</h2>
+        <p class="muted">"Computed from execution rows, never stored as opinion. Cost is the same derivation the API serves; the run inspector drills to step and tool call."</p>
+
+        <h3 id="job-performance-usage">"Execution rows by job binding"</h3>
+        {if !ctx.has_action("metrics.usage") {
+            view! { <p class="muted" role="note" data-testid="organisation-performance-usage-gate">"metrics.usage is not in this role's manifest, so the job performance metrics are unavailable to your role."</p> }.into_any()
+        } else {
+            view! {
+                {move || match usage.get() {
+                    None => view! { <p class="muted">"Loading…"</p> }.into_any(),
+                    Some(Err(error)) => view! { <ErrorPanel error=error on_retry=retry/> }.into_any(),
+                    Some(Ok(rows)) if rows.is_empty() => view! {
+                        <Empty message="No job execution rows in this tenant yet.".to_owned()/>
+                    }.into_any(),
+                    Some(Ok(rows)) => view! {
+                        <div class="tablewrap">
+                            <table class="table" data-testid="organisation-performance">
+                                <thead><tr><th>"Binding"</th><th>"Calls"</th><th>"Tool calls"</th><th>"Tokens"</th><th>"Cost"</th><th>"Runs"</th></tr></thead>
+                                <tbody>
+                                    {rows.into_iter().map(|row| {
+                                        let key = text(&row, "key");
+                                        let cost = number(&row, "cost_usd") + number(&row, "tool_cost_usd");
+                                        view! {
+                                            <tr>
+                                                <td class="mono">{if key == "unattributed" { key } else { short(&key) }}</td>
+                                                <td class="num">{fmt_int(int(&row, "calls"))}</td>
+                                                <td class="num">{fmt_int(int(&row, "tool_calls"))}</td>
+                                                <td class="num">{fmt_int(int(&row, "tokens"))}</td>
+                                                <td class="num">{format!("${cost:.4}")}</td>
+                                                <td class="num">{fmt_int(int(&row, "runs"))}</td>
+                                            </tr>
+                                        }
+                                    }).collect_view()}
+                                </tbody>
+                            </table>
+                        </div>
+                    }.into_any(),
+                }}
+            }.into_any()
+        }}
+
+        <h3 id="job-performance-positions">"Catalogue positions"</h3>
+        {if !ctx.has_action("job_catalogue.list") {
+            view! { <p class="muted" role="note" data-testid="organisation-performance-jobs-gate">"job_catalogue.list is not in this role's manifest, so the job performance positions are unavailable to your role."</p> }.into_any()
+        } else if jobs.is_empty() {
+            view! { <Empty message="No catalogue positions in this tenant yet.".to_owned()/> }.into_any()
+        } else {
+            view! {
+                <div class="tablewrap">
+                    <table class="table" data-testid="organisation-performance-jobs">
+                        <thead><tr><th>"Job"</th><th>"Department"</th><th>"Family"</th><th>"Status"</th></tr></thead>
+                        <tbody>
+                            {jobs.iter().map(|row| view! {
+                                <tr>
+                                    <td><strong>{text(row, "title")}</strong> <small class="mono">{text(row, "key")}</small></td>
+                                    <td>{primary_department(row)}</td>
+                                    <td>{text(row, "family")}</td>
+                                    <td><StatusPill status=text(row, "status")/></td>
+                                </tr>
+                            }).collect_view()}
+                        </tbody>
+                    </table>
+                </div>
+            }.into_any()
+        }}
+
+        <p class="muted"><A href="/metering">"Open metering"</A></p>
+        <p class="hint">"A job may lower a limit at run time, never raise it. The resolved {job_key, release_hash, procedure_ref, model_ref, allowed_actions} travels in the run's input hash."</p>
     }
 }
 
