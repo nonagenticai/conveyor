@@ -341,11 +341,7 @@ fn head_tail(text: &str, max_chars: usize) -> String {
         return text.to_owned();
     }
     if max_chars == 1 {
-        return text
-            .chars()
-            .next()
-            .map(|c| c.to_string())
-            .unwrap_or_default();
+        return text.chars().take(1).collect();
     }
     let head_chars = max_chars / 2;
     let tail_chars = max_chars - head_chars - 1;
