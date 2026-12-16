@@ -483,8 +483,8 @@ pub(crate) fn rq_stance_mismatch_value(manifest_rqs: &str, dossier: &Value) -> O
 
 /// Split a research-reference locator into its chapter and page-span spellings when both are
 /// present (e.g. `"ch. 3, pp. 41–50"` -> `("ch. 3", "pp. 41–50")`). The merged dossier records
-/// them as the claim's `chapters`/`pages` fields so the claim is a valid primary reading when the
-/// locator carries both.
+/// them as the claim's `chapters`/`pages` fields alongside the full `sections` locator; the claim
+/// remains the secondary source kind the reference declares, never relabelled primary.
 pub fn split_locator(locator: &str) -> (Option<String>, Option<String>) {
     let chapter = chapter_regex().find(locator).map(|matched| {
         matched
@@ -550,15 +550,37 @@ fn parse_registry(
                     id.clone(),
                     RegistryEntry {
                         kind: metadata
-                            .and_then(|metadata| metadata.kind.clone())
-                            .map(Value::String),
+                            .and_then(|metadata| metadata.kind.as_ref())
+                            .and_then(json_to_toml),
                         form: metadata
-                            .and_then(|metadata| metadata.form.clone())
-                            .map(Value::String),
+                            .and_then(|metadata| metadata.form.as_ref())
+                            .and_then(json_to_toml),
                     },
                 )
             })
             .collect(),
+    }
+}
+
+/// Convert a vocabulary metadata value back to the TOML value the explicit `sources.toml`
+/// parser holds, so the fallback registry and the explicit registry emit identical findings.
+fn json_to_toml(value: &serde_json::Value) -> Option<Value> {
+    match value {
+        serde_json::Value::Null => None,
+        serde_json::Value::Bool(flag) => Some(Value::Boolean(*flag)),
+        serde_json::Value::Number(number) => number
+            .as_i64()
+            .map(Value::Integer)
+            .or_else(|| number.as_f64().map(Value::Float)),
+        serde_json::Value::String(text) => Some(Value::String(text.clone())),
+        serde_json::Value::Array(items) => Some(Value::Array(
+            items.iter().filter_map(json_to_toml).collect(),
+        )),
+        serde_json::Value::Object(map) => Some(Value::Table(
+            map.iter()
+                .filter_map(|(key, value)| json_to_toml(value).map(|value| (key.clone(), value)))
+                .collect(),
+        )),
     }
 }
 

@@ -833,8 +833,8 @@ fn research_reference(user: &str) -> String {
         .unwrap_or_else(|| "goldratt-goal".to_owned());
     // The locator forms the homepage ledger accepts for a captured secondary: the cited
     // goldratt-goal claim carries chapter + pages (`ch. 4, pp. 1-2`), the cited msp-5 claim a
-    // section heading (`§ Local efficiencies`), and the rest keep the original chapter-only
-    // (`ch. N`) locator recorded in `sections` — every one a typed secondary with its url.
+    // section heading (`§ Local efficiencies`), and the remaining claims use chapter-only
+    // (`ch. N`) locators recorded in `sections` — every one a typed secondary with its url.
     let claims: Vec<(&str, &str)> = if source_id.contains("goldratt") {
         vec![
             (PIPELINE_CLAIM, "ch. 4, pp. 1-2"),

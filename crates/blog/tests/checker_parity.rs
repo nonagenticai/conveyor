@@ -2045,6 +2045,15 @@ fn ledger_messages(
     slug: &str,
     dossier: &str,
 ) -> Vec<String> {
+    ledger_messages_with_sources(vocabulary, slug, dossier, None)
+}
+
+fn ledger_messages_with_sources(
+    vocabulary: &conveyor_blog::Vocabulary,
+    slug: &str,
+    dossier: &str,
+    sources_toml: Option<&str>,
+) -> Vec<String> {
     let source = format!("<!--build\nresearch: research/{slug}.toml\n-->\n<p>A note.</p>\n");
     check(
         &CheckInput {
@@ -2053,7 +2062,7 @@ fn ledger_messages(
             og_cards: Vec::new(),
             dossier_toml: Some(dossier.to_owned()),
             dossier_present: true,
-            sources_toml: None,
+            sources_toml: sources_toml.map(str::to_owned),
         },
         vocabulary,
     )
@@ -2203,5 +2212,56 @@ sections = "§ Results"
     assert!(
         messages.is_empty(),
         "a secondary claim with url and section passes the pure ledger: {messages:?}"
+    );
+}
+
+/// A malformed registry value (`form = 3`) is preserved by the vocabulary loader, not coerced to
+/// absent: the live fallback registry emits the same homepage finding the explicit `sources.toml`
+/// registry does, including the raw malformed value in the message.
+#[test]
+fn ledger_fallback_matches_explicit_sources_toml_on_malformed_form() {
+    let sources = r#"
+[weird-form]
+id = "weird-form"
+form = 3
+
+[weird-kind]
+id = "weird-kind"
+kind = 3
+"#;
+    let vocabulary = vocabulary_with_sources(sources);
+    let dossier = r#"
+[meta]
+slug = "malformed-form"
+title = "Malformed form"
+
+[[source]]
+id = "weird-form"
+
+[[source.claim]]
+text = "A claim from a malformed-form source."
+chapters = "ch. 1"
+pages = "pp. 1-2"
+
+[[source]]
+id = "weird-kind"
+
+[[source.claim]]
+text = "A claim from a malformed-kind source."
+chapters = "ch. 1"
+pages = "pp. 1-2"
+"#;
+    let fallback = ledger_messages_with_sources(&vocabulary, "malformed-form", dossier, None);
+    let explicit =
+        ledger_messages_with_sources(&vocabulary, "malformed-form", dossier, Some(sources));
+    let expected = "docs/blog/research/malformed-form.toml: source 'weird-form' has form 3; \
+                    form must be paper or book";
+    assert!(
+        fallback.iter().any(|message| message == expected),
+        "the live fallback emits the homepage malformed-form finding: {fallback:?}"
+    );
+    assert_eq!(
+        fallback, explicit,
+        "the vocabulary fallback registry and an explicit sources.toml agree on malformed values"
     );
 }

@@ -40,7 +40,7 @@ use conveyor_blog::validate::{ArticleCitations, ValidateInput, validate};
 use conveyor_store::blog_evidence::{
     self, BlogEvidenceError, DossierIdentity, NewArtefact, NewClaim, NewOpenQuestion, NewReview,
 };
-use conveyor_store::document::{NewDocument, create_document_tx, get_document_tx};
+use conveyor_store::document::{DocumentRecord, NewDocument, create_document_tx, get_document_tx};
 
 use crate::spec::HandlerOutput;
 
@@ -792,6 +792,27 @@ pub struct DossierMergeOut {
     pub stats: StatsOut,
 }
 
+/// The URL a captured research document recorded: its ingestion `external_ref` first, then
+/// `meta.url` (the shape `research.web_capture` stores through `document_from_capture`). A
+/// stored document whose URL is blank or absent yields `None`.
+fn capture_document_url(captured: &DocumentRecord) -> Option<String> {
+    captured
+        .external_ref
+        .as_deref()
+        .map(str::trim)
+        .filter(|url| !url.is_empty())
+        .map(str::to_owned)
+        .or_else(|| {
+            captured
+                .meta
+                .get("url")
+                .and_then(serde_json::Value::as_str)
+                .map(str::trim)
+                .filter(|url| !url.is_empty())
+                .map(str::to_owned)
+        })
+}
+
 /// Merge evidence documents into one canonical dossier and store it.
 #[crate::action(
     name = "blog.dossier_merge",
@@ -841,7 +862,7 @@ async fn blog_dossier_merge(
                 ));
             }
             Some(capture) => {
-                let url = capture
+                let mut url = capture
                     .url
                     .as_deref()
                     .map(str::trim)
@@ -856,14 +877,14 @@ async fn blog_dossier_merge(
                         ),
                     ));
                 }
-                if let Some(document_id) = capture.document_id {
+                let document_id = if let Some(document_id) = capture.document_id {
                     let captured = get_document_tx(&mut *tx, ctx.tenant, document_id)
                         .await
                         .map_err(|error| {
                             tracing::error!(%error, "read the research capture document");
                             ActionError::internal()
                         })?;
-                    if captured.is_none() {
+                    let Some(captured) = captured else {
                         return Err(bad(
                             "source_uncaptured",
                             format!(
@@ -872,9 +893,18 @@ async fn blog_dossier_merge(
                                 reference.source_id
                             ),
                         ));
+                    };
+                    // A document-only capture stores its URL on the fetched document
+                    // (`external_ref` / `meta.url`); derive it so the merged secondary claim
+                    // carries the captured url the ledger requires.
+                    if url.is_none() {
+                        url = capture_document_url(&captured);
                     }
-                }
-                (url, capture.document_id.map(|id| id.to_string()))
+                    Some(document_id.to_string())
+                } else {
+                    None
+                };
+                (url, document_id)
             }
         };
 

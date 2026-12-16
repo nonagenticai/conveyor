@@ -189,13 +189,13 @@ kind = "secondary"
         .sources_metadata
         .get("paper-1")
         .expect("the paper source metadata");
-    assert_eq!(paper.kind.as_deref(), Some("primary"));
-    assert_eq!(paper.form.as_deref(), Some("paper"));
+    assert_eq!(paper.kind, Some(serde_json::json!("primary")));
+    assert_eq!(paper.form, Some(serde_json::json!("paper")));
     let secondary = vocabulary
         .sources_metadata
         .get("secondary-1")
         .expect("the secondary source metadata");
-    assert_eq!(secondary.kind.as_deref(), Some("secondary"));
+    assert_eq!(secondary.kind, Some(serde_json::json!("secondary")));
     assert_eq!(secondary.form, None);
     assert_eq!(
         vocabulary.sources,

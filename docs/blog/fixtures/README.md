@@ -18,13 +18,15 @@ code reads these files. The pipeline reads the homepage vocabulary at the pinned
   span), `research-ledger-citation.html` (citation span outside the claim's pages/chapter) and
   `research-ledger-declared.html` (declared source with no dossier claim), each naming its dossier
   under `homepage/research/`. The contract fixtures that name no `research:` dossier are the
-  older fixtures predating D1–D8, plus `research-exempt-other`, `research-required`,
-  `citation-locators`, `citation-prefix-only` and `fixture-sample`; none of those five is exempt.
-  Both checkers emit `research.required` on the older fixtures and on `research-required`,
-  `citation-locators` and `citation-prefix-only`; `research-exempt-other` instead emits
-  `research.exempt` (its `research-exempt:` field is refused, not honoured) and `fixture-sample`
-  returns early with `fixture.in_published_dir` alone. The `og-*.png` files are real IHDR-only
-  PNGs used by the `og.dimensions` and clean-card cases.
+  older fixtures predating D1–D8, plus `conveyor-as-a-game-of-life`, `research-exempt-other`,
+  `research-required`, `citation-locators`, `citation-prefix-only` and `fixture-sample`; only
+  `conveyor-as-a-game-of-life` is exempt (it carries `research-exempt:` on the reviewed slug and
+  passes both checkers with no findings), and none of the other five is exempt. Both checkers emit
+  `research.required` on the older fixtures and on `research-required`, `citation-locators` and
+  `citation-prefix-only`; `research-exempt-other` instead emits `research.exempt` (its
+  `research-exempt:` field is refused, not honoured) and `fixture-sample` returns early with
+  `fixture.in_published_dir` alone. The `og-*.png` files are real IHDR-only PNGs used by the
+  `og.dimensions` and clean-card cases.
 - `corpus/` — the two articles the migration test runs against `taxonomy-renamed.json`.
 - `dossier/` — B04's typed-dossier corpus: `*.toml` dossiers, one violation each, plus the clean
   dossier and the artefacts-only case. `cite-*.toml` pairs with a `.html` article (a
