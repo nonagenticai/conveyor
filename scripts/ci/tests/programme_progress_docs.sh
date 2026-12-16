@@ -249,7 +249,7 @@ PY
     for doc in README.md CONTRIBUTING.md docs/runbooks/walk-local-suite.md; do
       need "$doc" "$doc exists"
       lacks "$doc" "Postgres 18" "$doc makes no current Postgres 18 claim"
-      has "$doc" "Postgres 19" "$doc states Postgres 19"
+      has_re "$doc" 'Postgre(s|SQL)? 19' "$doc states Postgres 19"
     done
     has "README.md" "studio.html" "README links the studio"
     has "README.md" "PROGRAMME-PROGRESS" "README links the programme progress record"
