@@ -96,6 +96,34 @@ SCENARIOS = (
     "merqi-m0-build",
 )
 
+#: the declared gate, clause by clause, bound to the named records and executable scenarios
+#: that prove it. A manifest clause with no binding, a binding for a clause the gate does not
+#: carry, or a binding naming a scenario the pinned script does not declare is refused.
+CLAUSE_BINDINGS: dict[str, dict[str, tuple[str, ...]]] = {
+    "the definition set is published and adopted at the tranche-14 review": {
+        "records": DEFINITION_SET + ("seed/programme.json", "seed/programme-definition.json"),
+        "scenarios": (
+            "merqi-m0-pack",
+            "merqi-m0-doctrine",
+            "merqi-m0-produce-evidence",
+            "merqi-m0-standard",
+            "merqi-m0-outputs",
+            "merqi-m0-index",
+            "merqi-m0-build",
+        ),
+    },
+    "no M1–M7 unit is claimed before it": {
+        "records": (
+            "seed/programme.json",
+            "seed/programme-definition.json",
+            "crates/store/tests/seed_programme.rs",
+            "crates/store/tests/seed_runnability.rs",
+            TEST_SCRIPT,
+        ),
+        "scenarios": ("merqi-m0-seed-row", "merqi-m0-tranches", "merqi-m0-seed-counts"),
+    },
+}
+
 
 def read_text(path: Path) -> str:
     return path.read_text(encoding="utf-8")
@@ -129,34 +157,113 @@ def require(condition: bool, message: str) -> None:
         raise SystemExit(f"m0-gate: {message}")
 
 
+def mapping_problems(
+    *,
+    manifest_data: dict | None = None,
+    test_source: str | None = None,
+    bindings: dict[str, dict[str, tuple[str, ...]]] | None = None,
+    root: Path | None = None,
+) -> list[str]:
+    """Every problem binding the declared gate clauses to named records and scenarios."""
+    declared = manifest_data if manifest_data is not None else manifest()
+    gate = str(declared.get("project", {}).get("gate") or "").strip()
+    clauses = [part.strip() for part in gate.split(";") if part.strip()]
+    source = test_source if test_source is not None else read_text(ROOT / TEST_SCRIPT)
+    declared_scenarios = shell_scenarios(source)
+    table = bindings if bindings is not None else CLAUSE_BINDINGS
+    base = root if root is not None else ROOT
+    problems: list[str] = []
+    if clauses != list(CLAUSES):
+        problems.append(f"the manifest gate clauses do not match: {clauses!r}")
+    for clause in clauses:
+        if clause not in table:
+            problems.append(f"gate clause {clause!r} maps to no binding")
+    for clause, binding in table.items():
+        if clause not in clauses:
+            problems.append(f"binding {clause!r} is not a manifest gate clause")
+        records = tuple(binding.get("records") or ())
+        scenarios = tuple(binding.get("scenarios") or ())
+        if not records:
+            problems.append(f"clause {clause!r} names no proving record")
+        if not scenarios:
+            problems.append(f"clause {clause!r} maps to no executable scenario")
+        for record in records:
+            if not (base / record).is_file():
+                problems.append(f"clause {clause!r} names a missing record {record}")
+        for scenario in scenarios:
+            if scenario not in declared_scenarios:
+                problems.append(
+                    f"clause {clause!r} names scenario {scenario!r} absent from {TEST_SCRIPT}"
+                )
+    covered = {scenario for binding in table.values() for scenario in binding.get("scenarios") or ()}
+    for scenario in SCENARIOS:
+        if scenario not in covered:
+            problems.append(f"scenario {scenario!r} is bound to no gate clause")
+    return problems
+
+
+def binding_problems(
+    *,
+    manifest_data: dict | None = None,
+    pins_data: dict | None = None,
+    test_source: str | None = None,
+    root: Path | None = None,
+) -> list[str]:
+    """Every problem binding the manifest to this executable check and its pinned script."""
+    declared = manifest_data if manifest_data is not None else manifest()
+    base = root if root is not None else ROOT
+    pins = pins_data if pins_data is not None else json.loads(read_text(PINS))
+    source = test_source if test_source is not None else read_text(ROOT / TEST_SCRIPT)
+    project = declared.get("project", {})
+    problems: list[str] = []
+    rows = [row for row in declared.get("check", []) if str(row.get("id")) == CHECK_ID]
+    if len(rows) != 1:
+        problems.append(f"the manifest has {len(rows)} check rows {CHECK_ID!r}, expected 1")
+    else:
+        row = rows[0]
+        if str(row.get("kind")) != "command":
+            problems.append(f"{CHECK_ID} is not kind=command")
+        command = str(row.get("command") or "")
+        if not command.startswith("python3 -I scripts/check-m0-definition-set-gate.py"):
+            problems.append(f"{CHECK_ID} command does not run this script: {command!r}")
+        if "--self-test" not in command:
+            problems.append(f"{CHECK_ID} command does not run --self-test: {command!r}")
+    if CHECK_ID not in (project.get("gate_checks") or []):
+        problems.append(f"gate_checks does not name {CHECK_ID!r}")
+    if pins.get("project") != "M0":
+        problems.append("the pin file names another project")
+    pinned = pins.get("files") or {}
+    if TEST_SCRIPT not in pinned:
+        problems.append(f"{TEST_SCRIPT} is not pinned")
+    else:
+        actual = hashlib.sha256((base / TEST_SCRIPT).read_bytes()).hexdigest()
+        if actual != pinned[TEST_SCRIPT]:
+            problems.append(
+                f"{TEST_SCRIPT} changed since it was pinned "
+                f"({actual[:12]} != {str(pinned[TEST_SCRIPT])[:12]}); "
+                "update docs/evidence/rework/M0/test-pins.json in the same change"
+            )
+    declared_scenarios = shell_scenarios(source)
+    for scenario in SCENARIOS:
+        if scenario not in declared_scenarios:
+            problems.append(f"{TEST_SCRIPT} declares no scenario {scenario!r}")
+    return problems
+
+
 def self_test() -> None:
     declared = manifest()
     project = declared.get("project", {})
     require(project.get("key") == "M0", "the manifest does not declare key M0")
     clauses = manifest_clauses()
-    require(clauses == list(CLAUSES), f"the manifest gate clauses do not match: {clauses!r}")
-    check_ids = {str(row.get("id")) for row in declared.get("check", [])}
-    require(CHECK_ID in check_ids, f"the manifest has no check row {CHECK_ID!r}")
-    require(CHECK_ID in (project.get("gate_checks") or []), f"gate_checks does not name {CHECK_ID!r}")
+    mapping = mapping_problems()
+    require(not mapping, "; ".join(mapping))
+    binding = binding_problems()
+    require(not binding, "; ".join(binding))
 
     for relative in DEFINITION_SET:
         require((ROOT / relative).is_file(), f"definition-set record {relative} is missing")
     for relative, marker in MARKERS:
         require(marker in read_text(ROOT / relative), f"{relative} lacks {marker!r}")
-
-    pins = json.loads(read_text(PINS))
-    require(pins.get("project") == "M0", "the pin file names another project")
-    pinned = pins.get("files") or {}
-    require(TEST_SCRIPT in pinned, f"{TEST_SCRIPT} is not pinned")
-    actual = hashlib.sha256((ROOT / TEST_SCRIPT).read_bytes()).hexdigest()
-    require(
-        actual == pinned[TEST_SCRIPT],
-        f"{TEST_SCRIPT} changed since it was pinned ({actual[:12]} != {pinned[TEST_SCRIPT][:12]}); "
-        "update docs/evidence/rework/M0/test-pins.json in the same change",
-    )
-    scenarios = shell_scenarios(read_text(ROOT / TEST_SCRIPT))
-    for scenario in SCENARIOS:
-        require(scenario in scenarios, f"{TEST_SCRIPT} declares no scenario {scenario!r}")
 
     # ── the registration assertions, executed here (merqi-m0-seed-row / tranches / counts) ──
     raw_seed = read_text(ROOT / "seed" / "programme.json")
@@ -246,8 +353,8 @@ def self_test() -> None:
         "tranche 14 carries no recorded continue review with a reviewer",
     )
     print(
-        f"ok: M0 definition-set gate — {len(clauses)} clauses; "
-        f"{len(DEFINITION_SET)} definition-set records, {len(SCENARIOS)} pinned scenarios, "
+        f"ok: M0 definition-set gate — {len(clauses)} clauses and {len(SCENARIOS)} scenarios "
+        f"are mapped and bound; {len(DEFINITION_SET)} definition-set records, "
         f"seed checked at {count} projects, {STANDARD_CHECK} exit 0, "
         "tranche 14 closed by a recorded continue review"
     )
