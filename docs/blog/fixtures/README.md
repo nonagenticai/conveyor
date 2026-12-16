@@ -41,8 +41,13 @@ code reads these files. The pipeline reads the homepage vocabulary at the pinned
 `desc.range`, `claim.sentences`, `claim.verbatim`, `share.length`, `vocab.unknown_topic`,
 `vocab.unknown_role`, `vocab.unknown_stance`, `roles.too_many_primary`, `furniture.authored`,
 `og.missing`, `og.dimensions`, `slug.words`, `slug.i18n_collision`, `a11y.classes`,
-`a11y.heading_order`, `a11y.img_alt`, `a11y.table_header`, `a11y.figure_caption`,
-`a11y.contrast`.
+`a11y.heading_order`, `a11y.heading_label`, `a11y.img_alt`, `a11y.table_header`,
+`a11y.figure_caption`, `a11y.contrast`.
+
+`a11y.heading_label` (BLOG-SPEC §8.1) refuses an `<h2>` phrased as a beat label instead of the
+reader's question. The vocabulary loader therefore requires `taxonomy.json` to carry a
+non-empty `beats.labels` object, matching the homepage `taxonomy_problems` rule; a missing or
+empty map is refused as an invalid vocabulary before any article is checked.
 
 ## Regeneration
 

@@ -19,6 +19,8 @@
 //! and prove the merged page retrievable by a second run pinned to the merge SHA. The publish run
 //! ends at the PR; verification is a separate run.
 
+use std::collections::BTreeMap;
+
 use base64::Engine as _;
 use chrono::NaiveDate;
 use sqlx::PgConnection;
@@ -49,6 +51,7 @@ pub mod pr_status;
 pub mod publish;
 pub mod render;
 pub mod verify;
+pub mod verify_start;
 
 /// Map a GitHub transport failure onto the action's status surface.
 ///
@@ -151,6 +154,10 @@ pub struct ContractArticleIn {
     /// The committed OG card's PNG bytes, standard base64, when the article declares `og-slug`.
     #[serde(default)]
     pub og_card_png_base64: Option<String>,
+    /// The stored PNG document (as `blog.og_render` returns it), used when the bytes are not
+    /// supplied inline. Exactly one of this and `og_card_png_base64` may be given.
+    #[serde(default)]
+    pub og_card_document_id: Option<Uuid>,
 }
 
 /// `blog.contract_check`: the pinned vocabulary plus one or more articles.
@@ -161,6 +168,12 @@ pub struct ContractCheckIn {
     pub vocabulary: conveyor_blog::Vocabulary,
     /// The articles to check. One article is a one-element list; the corpus is the migration run.
     pub articles: Vec<ContractArticleIn>,
+    /// When `true`, any **error** finding refuses the call with `422 contract_failed` instead of
+    /// returning the report; warnings do not block (the same rule `blog.review_recheck`'s
+    /// `CheckReport.ok` applies). The process publish chain sets this so a bad article stops
+    /// before transport.
+    #[serde(default)]
+    pub require_clean: bool,
 }
 
 /// Run the contract check over the supplied articles and return the corpus evidence.
@@ -176,15 +189,14 @@ pub struct ContractCheckIn {
     tenancy = "tenant"
 )]
 async fn blog_contract_check(
-    _tx: &mut PgConnection,
-    _ctx: HandlerCtx,
+    tx: &mut PgConnection,
+    ctx: HandlerCtx,
     input: ContractCheckIn,
 ) -> Result<conveyor_blog::CorpusReport, ActionError> {
     let mut cards: Vec<Option<Vec<u8>>> = Vec::with_capacity(input.articles.len());
     for article in &input.articles {
-        let card = match &article.og_card_png_base64 {
-            None => None,
-            Some(encoded) => Some(
+        let card = match (&article.og_card_png_base64, article.og_card_document_id) {
+            (Some(encoded), None) => Some(
                 base64::engine::general_purpose::STANDARD
                     .decode(encoded.as_bytes())
                     .map_err(|error| {
@@ -198,6 +210,41 @@ async fn blog_contract_check(
                         }])
                     })?,
             ),
+            (None, Some(id)) => {
+                let loaded = crate::documents::actions::fetch_bytes(
+                    &mut *tx,
+                    ctx.tenant,
+                    id,
+                    "blog.contract_check",
+                )
+                .await
+                .map_err(|error| {
+                    if error.status == 404 {
+                        ActionError::new(
+                            422,
+                            "og_card_document_missing",
+                            format!(
+                                "article '{}' names OG card document {id}, which is not readable",
+                                article.slug
+                            ),
+                        )
+                    } else {
+                        error
+                    }
+                })?;
+                Some(loaded.bytes)
+            }
+            (Some(_), Some(_)) => {
+                return Err(ActionError::new(
+                    422,
+                    "og_card_source_conflict",
+                    format!(
+                        "article '{}' supplies both og_card_png_base64 and og_card_document_id",
+                        article.slug
+                    ),
+                ));
+            }
+            (None, None) => None,
         };
         cards.push(card);
     }
@@ -213,7 +260,38 @@ async fn blog_contract_check(
         })
         .collect();
 
-    Ok(conveyor_blog::check_corpus(&articles, &input.vocabulary))
+    let report = conveyor_blog::check_corpus(&articles, &input.vocabulary);
+    // Aligned with `blog.review_recheck`'s `CheckReport.ok`: errors block, warnings do not.
+    let has_error = report.articles.iter().any(|article| {
+        article
+            .findings
+            .iter()
+            .any(|finding| finding.level == conveyor_blog::Severity::Error)
+    });
+    if input.require_clean && has_error {
+        let mut detail = String::from("the article failed the contract check:");
+        for article in &report.articles {
+            for finding in &article.findings {
+                if finding.level != conveyor_blog::Severity::Error {
+                    continue;
+                }
+                use std::fmt::Write as _;
+                let _ = write!(
+                    detail,
+                    " {}: {} ({})",
+                    article.slug, finding.rule, finding.message
+                );
+            }
+        }
+        let mut error = ActionError::new(422, "contract_failed", detail.clone());
+        error.errors.push(FieldError {
+            field: "articles".to_owned(),
+            code: "contract_failed".to_owned(),
+            detail,
+        });
+        return Err(error);
+    }
+    Ok(report)
 }
 
 fn vocabulary_error(error: conveyor_blog::LoadError) -> ActionError {
@@ -463,8 +541,10 @@ async fn write_dossier(
             publishable: false,
             category: None,
             unit: None,
-            created_by: Some(ctx.actor_id),
-            updated_by: Some(ctx.actor_id),
+            // A workflow child's service actor is nil and has no `app_user` row; record no
+            // author rather than a foreign id (the documents actions' convention).
+            created_by: (!ctx.actor_id.is_nil()).then_some(ctx.actor_id),
+            updated_by: (!ctx.actor_id.is_nil()).then_some(ctx.actor_id),
         },
     )
     .await
@@ -473,6 +553,29 @@ async fn write_dossier(
         ActionError::internal()
     })?;
     Ok(id)
+}
+
+/// Render one sliced dossier to TOML, derive its content-addressed identity, and store it as its
+/// own `blog-dossier` document.
+///
+/// This is the one storage step for a slice: `blog.dossier_slice` and `blog.beat_slices` both use
+/// it, so the document kind, identity and content hash are never duplicated per action.
+async fn store_slice(
+    tx: &mut PgConnection,
+    ctx: &HandlerCtx,
+    dossier: &Dossier,
+    title: String,
+) -> Result<DossierOut, ActionError> {
+    let toml = dossier
+        .to_toml()
+        .map_err(|error| bad("dossier_render_failed", error.to_string()))?;
+    let (id, sha256) = dossier_identity(ctx.tenant, &toml);
+    write_dossier(&mut *tx, ctx, id, &title, &toml, &sha256).await?;
+    Ok(DossierOut {
+        document_id: id.to_string(),
+        sha256,
+        toml,
+    })
 }
 
 /// A captured source a research reference rests on.
@@ -546,6 +649,11 @@ pub struct DossierMergeIn {
     /// capture and one `[[source.claim]]` per claim, merged after the documents.
     #[serde(default)]
     pub research: Vec<ResearchRef>,
+    /// The article identity written into `[meta]` on every merged document before stable ids are
+    /// assigned. The research workflow sets the slug/title/series/rqs from its run inputs, so the
+    /// merged dossier is the site's `research/<slug>.toml` identity.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub meta: Option<Meta>,
     /// The title of the stored merged dossier.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub title: Option<String>,
@@ -834,6 +942,20 @@ async fn blog_dossier_merge(
         });
     }
 
+    // The caller's explicit meta becomes the first document's meta (merge takes the first) — and
+    // every document's, so stable ids derive from the article slug rather than an empty one.
+    if let Some(meta) = input.meta.clone() {
+        if dossiers.is_empty() {
+            dossiers.push(Dossier {
+                meta,
+                ..Default::default()
+            });
+        } else {
+            for dossier in &mut dossiers {
+                dossier.meta = meta.clone();
+            }
+        }
+    }
     let merged = merge(&dossiers);
     let toml = merged
         .dossier
@@ -1100,22 +1222,168 @@ async fn blog_dossier_slice(
             }
             conveyor_blog::slice::SliceError::Unknown(id) => bad("slice_unknown_claim", id),
         })?;
-    let toml = out
-        .dossier
-        .to_toml()
-        .map_err(|error| bad("dossier_render_failed", error.to_string()))?;
-    let (id, sha256) = dossier_identity(ctx.tenant, &toml);
     let title = input
         .title
         .unwrap_or_else(|| format!("dossier slice {}", out.dossier.meta.slug));
-    write_dossier(&mut *tx, &ctx, id, &title, &toml, &sha256).await?;
+    let dossier = store_slice(&mut *tx, &ctx, &out.dossier, title).await?;
     Ok(HandlerOutput::created(DossierSliceOut {
-        dossier: DossierOut {
-            document_id: id.to_string(),
-            sha256,
-            toml,
-        },
+        dossier,
         claim_ids: out.claim_ids,
+    }))
+}
+
+/// `blog.beat_slices` input.
+#[derive(Debug, Clone, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct BeatSlicesIn {
+    /// The merged dossier (it must carry stable ids).
+    pub dossier: DossierRef,
+    /// The outline agent's return: the object `{outline, beat_claims}` or the model's JSON text
+    /// for it. [`parse_object_or_text`] accepts both.
+    pub outline_result: Value,
+}
+
+/// The manifest keys the outline planner proposes alongside the outline.
+///
+/// `blog.contract_build` validates these against the fetched vocabulary and the brief and merges
+/// them into the `RenderContract` the authoring and review children consume. The struct lives
+/// beside `blog.beat_slices` so the research child's hand-off carries the manifest keys durably.
+#[derive(Clone, Debug, Deserialize, Serialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct ManifestSeed {
+    /// `title:` — 10–60 chars, no colon suffix.
+    pub title: String,
+    /// `desc:` — the article description, 110–160 chars.
+    pub description: String,
+    /// `roles:` — comma-separated `role-id:relevance` pairs.
+    pub roles: String,
+    /// `topics:` — 2–5 comma-separated taxonomy topic ids.
+    pub topics: String,
+    /// `evidence:` — one taxonomy evidence id.
+    pub evidence: String,
+    /// `share-text:` — the standalone social copy.
+    pub share_text: String,
+}
+
+/// The outline agent's return, decoded: the approved outline, the beat→claim-id map and,
+/// optionally, the manifest keys `blog.contract_build` needs.
+#[derive(Debug, Clone, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct OutlineResult {
+    /// The approved outline text, echoed in the output.
+    outline: String,
+    /// The stable claim ids each beat may see.
+    beat_claims: BTreeMap<String, Vec<String>>,
+    /// The manifest keys the outline planner proposed (absent in the older hand-fed callers).
+    #[serde(default)]
+    manifest: Option<ManifestSeed>,
+}
+
+/// `blog.beat_slices` output: one stored slice per beat, the map `blog.framings_plan` takes, the
+/// merged dossier and the outline as the research child's final hand-off.
+#[derive(Debug, Clone, Serialize, JsonSchema)]
+pub struct BeatSlicesOut {
+    /// One stored slice document id per beat, in deterministic (BTree) order.
+    pub beat_slices: BTreeMap<String, String>,
+    /// The claim ids each beat's slice carries, in deterministic (BTree) order.
+    pub claim_ids: BTreeMap<String, Vec<String>>,
+    /// The merged dossier the slices were drawn from.
+    pub dossier: DossierOut,
+    /// The approved outline, passed through untouched.
+    pub outline: String,
+    /// The manifest keys the outline planner proposed, when it returned them.
+    #[serde(default)]
+    pub manifest: Option<ManifestSeed>,
+}
+
+/// Slice a merged dossier once per beat from an explicit beat→claim-id map.
+///
+/// The core beats (`claim`, `transfer`, `mechanism`, `frontier`) are mandatory and must each name
+/// at least one claim id; an optional beat present with ids is sliced, and an optional beat with an
+/// empty list is skipped. Every beat must be one of [`conveyor_workflow::blog::DRAFT_BEATS`].
+///
+/// A beat slice is a strict subset of the dossier: [`conveyor_blog::slice::slice`] refuses a
+/// selection that covers every claim, so no writer is ever handed the whole dossier as its beat.
+///
+/// Refusals: `outline_unreadable` (the outline result is neither the object nor JSON text for it),
+/// `unknown_beat`, `missing_core_beat`, `slice_unknown_claim` and `slice_covers_whole_dossier`.
+#[crate::action(
+    name = "blog.beat_slices",
+    version = 1,
+    kind = "internal",
+    scopes = ["documents:read", "documents:write"],
+    idempotent = true,
+    timeout_ms = 30000,
+    effect = "write",
+    confirm = "none",
+    tenancy = "tenant"
+)]
+async fn blog_beat_slices(
+    tx: &mut PgConnection,
+    ctx: HandlerCtx,
+    input: BeatSlicesIn,
+) -> Result<HandlerOutput<BeatSlicesOut>, ActionError> {
+    // A post-agent action: the outline agent returns JSON text, a hand-fed caller an object.
+    let outline = parse_object_or_text::<OutlineResult>(&input.outline_result, "outline_result")
+        .map_err(|error| bad("outline_unreadable", error.detail))?;
+    for beat in outline.beat_claims.keys() {
+        if !conveyor_workflow::blog::DRAFT_BEATS.contains(&beat.as_str()) {
+            return Err(bad(
+                "unknown_beat",
+                format!(
+                    "beat {beat:?} is not one of {:?}",
+                    conveyor_workflow::blog::DRAFT_BEATS
+                ),
+            ));
+        }
+    }
+    for beat in conveyor_workflow::blog::CORE_BEATS {
+        match outline.beat_claims.get(beat) {
+            Some(ids) if !ids.is_empty() => {}
+            _ => {
+                return Err(bad(
+                    "missing_core_beat",
+                    format!("core beat {beat:?} needs at least one claim id"),
+                ));
+            }
+        }
+    }
+
+    // The bytes identify the merged dossier; the same content-addressed id and hash are echoed in
+    // the hand-off so the parent can carry the dossier the slices were drawn from.
+    let merged_toml = read_dossier_text(&mut *tx, &ctx, &input.dossier).await?;
+    let (dossier_id, dossier_sha256) = dossier_identity(ctx.tenant, &merged_toml);
+    let dossier = read_merged_dossier(&mut *tx, &ctx, &input.dossier).await?;
+
+    let mut beat_slices = BTreeMap::new();
+    let mut claim_ids = BTreeMap::new();
+    for (beat, ids) in &outline.beat_claims {
+        if ids.is_empty() {
+            // An optional beat with no claim ids is skipped; a core beat was refused above.
+            continue;
+        }
+        let sliced = slice(&dossier, ids, Some(beat)).map_err(|error| match error {
+            conveyor_blog::slice::SliceError::CoversWholeDossier => {
+                bad("slice_covers_whole_dossier", error.to_string())
+            }
+            conveyor_blog::slice::SliceError::Unknown(id) => bad("slice_unknown_claim", id),
+        })?;
+        let title = format!("dossier slice {} {beat}", sliced.dossier.meta.slug);
+        let stored = store_slice(&mut *tx, &ctx, &sliced.dossier, title).await?;
+        beat_slices.insert(beat.clone(), stored.document_id);
+        claim_ids.insert(beat.clone(), sliced.claim_ids);
+    }
+
+    Ok(HandlerOutput::created(BeatSlicesOut {
+        beat_slices,
+        claim_ids,
+        dossier: DossierOut {
+            document_id: dossier_id.to_string(),
+            sha256: dossier_sha256,
+            toml: merged_toml,
+        },
+        outline: outline.outline,
+        manifest: outline.manifest,
     }))
 }
 
@@ -1430,7 +1698,7 @@ async fn blog_dossier_export(
 }
 // ── B05 (#1717): the divergent-authoring tools ─────────────────────────────────────────────
 
-/// `blog.framings_plan`: the three fixed framings and the beat-to-slice map, or NEEDS-SPLIT.
+/// `blog.framings_plan`: one to five framings and the beat-to-slice map, or NEEDS-SPLIT.
 #[crate::action(
     name = "blog.framings_plan",
     version = 1,
@@ -1604,6 +1872,9 @@ async fn blog_cores_compose(
 }
 
 /// `blog.check_shape`: the seven-section order, questions bounds and claim equality.
+///
+/// A draft that fails the shape guard is a typed `422 shape_invalid` refusal carrying the
+/// serialized `ShapeReport`, so the action node fails the run before any downstream render.
 #[derive(Clone, Debug, serde::Deserialize, schemars::JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct CheckShapeIn {
@@ -1632,10 +1903,14 @@ async fn blog_check_shape(
     input: CheckShapeIn,
 ) -> Result<conveyor_workflow::blog::ShapeReport, ActionError> {
     let draft: conveyor_workflow::blog::ArticleDraft = parse_object_or_text(&input.draft, "draft")?;
-    Ok(conveyor_workflow::blog::check_shape(
-        &draft,
-        &input.manifest_claim,
-    ))
+    let report = conveyor_workflow::blog::check_shape(&draft, &input.manifest_claim);
+    if !report.ok {
+        let detail = serde_json::to_string(&report).unwrap_or_else(|_| {
+            "the article draft failed the seven-section shape check".to_owned()
+        });
+        return Err(bad("shape_invalid", detail));
+    }
+    Ok(report)
 }
 
 // ── B06 (#1718): the review rung ────────────────────────────────────────────────────────────
@@ -2025,6 +2300,13 @@ pub enum RefusalCode {
     NeedsSplit,
     /// The merge guard disqualified the plan (`merge.ok` was false).
     MergeDisqualified,
+    /// The review convergence found at least one failed sentence; the refusal names the
+    /// convergence document carrying every failed sentence.
+    ConvergenceFailed,
+    /// The review re-check loop reached its terminal decision after the third attempt; the
+    /// refusal code names the last verdict (`review_terminal_fail`,
+    /// `review_terminal_unverifiable`, `review_terminal_pass` or `review_terminal`).
+    ReviewTerminal,
 }
 
 impl RefusalCode {
@@ -2033,6 +2315,8 @@ impl RefusalCode {
         match self {
             Self::NeedsSplit => "needs_split",
             Self::MergeDisqualified => "merge_disqualified",
+            Self::ConvergenceFailed => "convergence_failed",
+            Self::ReviewTerminal => "review_terminal",
         }
     }
 }
@@ -2060,12 +2344,17 @@ pub struct SplitRefuseIn {
     /// The sentences a review plan could not place, when the review plan refused.
     #[serde(default)]
     pub sentences: Vec<String>,
+    /// The last recorded editor verdict when `code` is [`RefusalCode::ReviewTerminal`]. The
+    /// typed refusal code names it (`review_terminal_fail`, `review_terminal_unverifiable`,
+    /// `review_terminal_pass`, or plain `review_terminal` for an unknown value).
+    #[serde(default)]
+    pub last_verdict: Option<String>,
 }
 
 /// `blog.split_refuse` never succeeds: it is a terminal typed refusal.
 #[derive(Clone, Debug, serde::Serialize, schemars::JsonSchema)]
 pub struct SplitRefuseOut {
-    /// Always `true`; the handler returns `needs_split` instead of this value.
+    /// Never returned: the handler answers with the named typed refusal error instead.
     pub refused: bool,
 }
 
@@ -2097,15 +2386,30 @@ fn split_refuse_detail(input: &SplitRefuseIn) -> String {
             input.sentences.join("; ")
         ));
     }
+    if let Some(last_verdict) = input
+        .last_verdict
+        .as_deref()
+        .map(str::trim)
+        .filter(|value| !value.is_empty())
+    {
+        detail.push_str(&format!("; last verdict: {last_verdict}"));
+    }
     detail
 }
 
-/// `blog.split_refuse`: fail the run on a typed split.
+/// `blog.split_refuse`: fail the run on a typed split or a terminal review refusal.
 ///
 /// Without this node a refused plan leaves every downstream node Pending and the engine reports
 /// `Succeeded` — a green review (or run) that never happened. The handler always returns a typed
-/// error with the named code (default `needs_split`, or `merge_disqualified` from the merge
-/// guard's false branch), so the node fails and the run ends `Failed`, never `Succeeded`.
+/// error with the named code, so the node fails and the run ends `Failed`, never `Succeeded`.
+///
+/// Refusal codes: `needs_split` (the default), `merge_disqualified` (the merge guard's false
+/// branch), `convergence_failed` (the review convergence found a failed sentence), and — when
+/// `code` is `review_terminal` — `review_terminal_fail`, `review_terminal_unverifiable`,
+/// `review_terminal_pass` or `review_terminal`, naming the last editor verdict from
+/// `last_verdict`. The detail is the supplied `detail` (the terminal finding or the convergence
+/// document) when present, else the generated split detail, which names `last_verdict` when it
+/// was supplied.
 #[crate::action(
     name = "blog.split_refuse",
     version = 1,
@@ -2122,8 +2426,14 @@ async fn blog_split_refuse(
     _ctx: HandlerCtx,
     input: SplitRefuseIn,
 ) -> Result<SplitRefuseOut, ActionError> {
-    let code = input.code.unwrap_or(RefusalCode::NeedsSplit);
-    Err(bad(code.as_str(), split_refuse_detail(&input)))
+    let named = input.code.unwrap_or(RefusalCode::NeedsSplit);
+    let code = match (named, input.last_verdict.as_deref().map(str::trim)) {
+        (RefusalCode::ReviewTerminal, Some("fail")) => "review_terminal_fail",
+        (RefusalCode::ReviewTerminal, Some("unverifiable")) => "review_terminal_unverifiable",
+        (RefusalCode::ReviewTerminal, Some("pass")) => "review_terminal_pass",
+        _ => named.as_str(),
+    };
+    Err(bad(code, split_refuse_detail(&input)))
 }
 
 /// `blog.review_fix`: apply a fixer patch that changes only the failing beat.
@@ -2180,14 +2490,39 @@ async fn blog_review_fix(
 }
 
 /// `blog.review_recheck`: record one re-check attempt and return the bounded decision.
+///
+/// One attempt source is required:
+/// * `attempt` — a direct [`conveyor_blog::Attempt`] object or model JSON text (the existing
+///   caller contract), or
+/// * `check` + `verdict` — the deterministic [`conveyor_blog::CheckReport`] on the re-rendered
+///   fixed article and the editor's [`conveyor_blog::EditorVerdict`] (object or model JSON text).
+///   The attempt is derived deterministically from BOTH checks: [`conveyor_blog::Attempt::Passed`]
+///   requires the check to be clean (`ok` — errors block, warnings do not) **and** the editor's
+///   verdict to clear; otherwise the attempt is `StillFailing`, carrying the editor's verdict and
+///   the first error finding's message (or the editor's reason when the mechanical check passed).
+///
+/// Refusal codes (`422`): `action-invalid-input` (unreadable `attempt`), `attempt_required` (neither
+/// source supplied), `attempt_conflict` (both supplied), `verdict_required` (a `check` result with
+/// no editor verdict), `verdict_unreadable` (the editor verdict is not an `EditorVerdict`), and
+/// `recheck_exhausted` (a fourth attempt is refused; the bound is three).
 #[derive(Clone, Debug, serde::Deserialize, schemars::JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct ReviewRecheckIn {
     /// The bounded loop state carried forward from the previous attempt.
     pub state: conveyor_blog::RecheckLoop,
-    /// This attempt's outcome: an `Attempt` object, or the model's JSON text for it (the
-    /// production `{{nodes.fixN.output.output}}` string). [`parse_object_or_text`] accepts both.
-    pub attempt: serde_json::Value,
+    /// This attempt's outcome as an `Attempt` object, or the model's JSON text for it.
+    /// Mutually exclusive with `check`.
+    #[serde(default)]
+    pub attempt: Option<serde_json::Value>,
+    /// The deterministic `blog.check` result on the re-rendered fixed article. When present the
+    /// attempt is derived from it; `attempt` must be absent.
+    #[serde(default)]
+    pub check: Option<conveyor_blog::CheckReport>,
+    /// The editor's verdict (`EditorVerdict` object or model JSON text), required whenever
+    /// `check` is supplied; B06 requires both the mechanical and the L2 check on the fixed
+    /// article, so a clean check with a failing editor verdict is `StillFailing`.
+    #[serde(default)]
+    pub verdict: Option<serde_json::Value>,
 }
 
 /// The loop state after the attempt and the next decision.
@@ -2195,8 +2530,52 @@ pub struct ReviewRecheckIn {
 pub struct ReviewRecheckOut {
     /// The loop state to carry to the next attempt.
     pub state: conveyor_blog::RecheckLoop,
-    /// The next decision (`recheck`, `passed` or `terminal`).
+    /// The next decision (`Recheck`, `Passed` or `Terminal { finding, last_verdict, attempts }`).
     pub decision: conveyor_blog::Decision,
+}
+
+/// Derive one [`conveyor_blog::Attempt`] from the deterministic check result and the editor's
+/// verdict. B06 re-runs both checks on the whole fixed article: `Passed` needs a clean check
+/// (errors block, warnings do not) AND an editor verdict that clears.
+fn attempt_from_check(
+    report: &conveyor_blog::CheckReport,
+    verdict: Option<&serde_json::Value>,
+) -> Result<conveyor_blog::Attempt, ActionError> {
+    let first_error = report
+        .findings
+        .iter()
+        .find(|finding| finding.level == conveyor_blog::Severity::Error);
+    let raw = verdict.ok_or_else(|| {
+        bad(
+            "verdict_required",
+            "a check result needs the editor's verdict to record the attempt".to_owned(),
+        )
+    })?;
+    let editor: conveyor_blog::EditorVerdict =
+        parse_object_or_text(raw, "verdict").map_err(|error| {
+            bad(
+                "verdict_unreadable",
+                format!("the editor's verdict did not parse: {}", error.detail),
+            )
+        })?;
+    if report.ok && first_error.is_none() && editor.verdict.clears() {
+        return Ok(conveyor_blog::Attempt::Passed);
+    }
+    let finding = if let Some(finding) = first_error {
+        finding.message.clone()
+    } else if !editor.verdict.clears() {
+        if editor.reason.trim().is_empty() {
+            format!("the editor returned {}", editor.verdict.publication_state())
+        } else {
+            editor.reason.clone()
+        }
+    } else {
+        "the check failed without an error finding".to_owned()
+    };
+    Ok(conveyor_blog::Attempt::StillFailing {
+        verdict: editor.verdict,
+        finding,
+    })
 }
 
 /// Record one re-check attempt; refuse a fourth (the bound is three).
@@ -2217,7 +2596,22 @@ async fn blog_review_recheck(
     input: ReviewRecheckIn,
 ) -> Result<ReviewRecheckOut, ActionError> {
     let mut state = input.state;
-    let attempt: conveyor_blog::Attempt = parse_object_or_text(&input.attempt, "attempt")?;
+    let attempt = match (&input.attempt, &input.check) {
+        (Some(_), Some(_)) => {
+            return Err(bad(
+                "attempt_conflict",
+                "pass either attempt or check, not both".to_owned(),
+            ));
+        }
+        (None, None) => {
+            return Err(bad(
+                "attempt_required",
+                "pass an attempt object or a check result".to_owned(),
+            ));
+        }
+        (Some(value), None) => parse_object_or_text::<conveyor_blog::Attempt>(value, "attempt")?,
+        (None, Some(report)) => attempt_from_check(report, input.verdict.as_ref())?,
+    };
     state.record(attempt).map_err(|error| {
         ActionError::invalid_input(vec![FieldError {
             field: "state".to_owned(),
@@ -2227,6 +2621,252 @@ async fn blog_review_recheck(
     })?;
     let decision = state.decision();
     Ok(ReviewRecheckOut { state, decision })
+}
+
+/// `blog.review_target` input: derive the structural beat a fixer may change and its minimal
+/// dossier slice from the actual failure.
+#[derive(Clone, Debug, serde::Deserialize, schemars::JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct ReviewTargetIn {
+    /// The editor's verdict with its quoted evidence (`EditorVerdict` object or model JSON text).
+    pub verdict: serde_json::Value,
+    /// The deterministic convergence result; a failed sentence selects the beat that carries it.
+    #[serde(default)]
+    pub convergence: Option<conveyor_workflow::blog_review::ReviewConvergeOut>,
+    /// The deterministic `blog.check` report on the current article.
+    #[serde(default)]
+    pub check: Option<conveyor_blog::CheckReport>,
+    /// The current article sections the failing sentence is located in.
+    pub sections: conveyor_blog::ArticleSections,
+    /// The per-beat slice document ids the research child handed over (`beat` → document id).
+    #[serde(default)]
+    pub beat_slices: std::collections::BTreeMap<String, String>,
+    /// The merged dossier bytes, only to refuse a slice that equals the whole dossier.
+    #[serde(default)]
+    pub dossier_toml: Option<String>,
+}
+
+/// The derived fixer target and its minimal dossier slice.
+#[derive(Clone, Debug, serde::Serialize, schemars::JsonSchema)]
+pub struct ReviewTargetOut {
+    /// The structural beat the fixer may change.
+    pub beat: String,
+    /// The minimal dossier slice TOML for that beat (never the whole dossier).
+    pub dossier_slice: String,
+    /// The stored slice document id.
+    pub slice_document_id: String,
+    /// How the beat was derived (`convergence`, `editor_row` or `check_finding`).
+    pub source: String,
+    /// The failing sentence, quote or finding the derivation used.
+    pub evidence: String,
+}
+
+/// Derive the failing beat and its minimal dossier slice, failing closed on anything underivable.
+///
+/// The derivation is deterministic and never guesses: a failed convergence sentence locates the
+/// beat that carries it; an editor `fail` maps its row structurally (row 3 → `transfer`, row 6 →
+/// `evidence`, row 12 → `claim`); a pass with a dirty deterministic check maps only a rule that
+/// names one beat. An unverifiable verdict, an unmappable finding, a sentence outside every beat
+/// or a missing/whole-dossier slice is a typed refusal.
+struct DerivedTarget {
+    beat: String,
+    source: &'static str,
+    evidence: String,
+}
+
+/// Derive the structural beat from the first actual failure, refusing typed when none maps.
+fn derive_review_target(
+    verdict: &conveyor_blog::EditorVerdict,
+    convergence: Option<&conveyor_workflow::blog_review::ReviewConvergeOut>,
+    check: Option<&conveyor_blog::CheckReport>,
+    sections: &conveyor_blog::ArticleSections,
+) -> Result<DerivedTarget, ActionError> {
+    if let Some(convergence) = convergence
+        && !convergence.ok
+    {
+        let failing = convergence.failing.first().ok_or_else(|| {
+            bad(
+                "review_target_underivable",
+                "the fact gate failed without naming a failing sentence".to_owned(),
+            )
+        })?;
+        let beat = conveyor_blog::beat_for_text(sections, &failing.sentence).ok_or_else(|| {
+            bad(
+                "review_target_underivable",
+                format!(
+                    "the failing sentence {:?} does not occur in any article beat",
+                    failing.sentence
+                ),
+            )
+        })?;
+        return Ok(DerivedTarget {
+            beat,
+            source: "convergence",
+            evidence: failing.sentence.clone(),
+        });
+    }
+    match verdict.verdict {
+        conveyor_blog::Verdict::Unverifiable => Err(bad(
+            "review_unverifiable",
+            "the editor returned unverifiable; no beat can be derived and no fixer runs".to_owned(),
+        )),
+        conveyor_blog::Verdict::Fail => {
+            let beat = verdict.row.structural_beat().to_owned();
+            if !sections.beats.contains_key(&beat) {
+                return Err(bad(
+                    "review_target_underivable",
+                    format!(
+                        "editor row {} maps to beat {beat:?}, which the article does not carry",
+                        verdict.row.checklist_row()
+                    ),
+                ));
+            }
+            Ok(DerivedTarget {
+                beat,
+                source: "editor_row",
+                evidence: verdict.quote.clone(),
+            })
+        }
+        conveyor_blog::Verdict::Pass => {
+            let finding = check.and_then(|report| {
+                report
+                    .findings
+                    .iter()
+                    .find(|finding| finding.level == conveyor_blog::Severity::Error)
+            });
+            let Some(finding) = finding else {
+                return Err(bad(
+                    "review_target_underivable",
+                    "the article passed the editor and the deterministic check; there is no \
+                     failing beat to fix"
+                        .to_owned(),
+                ));
+            };
+            let Some(beat) = conveyor_blog::beat_for_check_rule(&finding.rule) else {
+                return Err(bad(
+                    "review_target_underivable",
+                    format!(
+                        "the deterministic check rule {:?} names no single article beat",
+                        finding.rule
+                    ),
+                ));
+            };
+            if !sections.beats.contains_key(beat) {
+                return Err(bad(
+                    "review_target_underivable",
+                    format!(
+                        "check rule {:?} maps to beat {beat:?}, which the article does not carry",
+                        finding.rule
+                    ),
+                ));
+            }
+            Ok(DerivedTarget {
+                beat: beat.to_owned(),
+                source: "check_finding",
+                evidence: finding.message.clone(),
+            })
+        }
+    }
+}
+
+/// Read the minimal per-beat slice document and refuse a slice equal to the whole dossier.
+async fn load_review_slice(
+    tx: &mut PgConnection,
+    ctx: &HandlerCtx,
+    beat: &str,
+    beat_slices: &std::collections::BTreeMap<String, String>,
+    dossier_toml: Option<&str>,
+) -> Result<(String, String), ActionError> {
+    let slice_id = beat_slices.get(beat).ok_or_else(|| {
+        bad(
+            "review_slice_missing",
+            format!("no per-beat slice was handed over for beat {beat:?}"),
+        )
+    })?;
+    let slice_uuid = Uuid::parse_str(slice_id).map_err(|error| {
+        bad(
+            "review_slice_missing",
+            format!("the {beat:?} slice id {slice_id:?} is not a document id: {error}"),
+        )
+    })?;
+    let document = get_document_tx(&mut *tx, ctx.tenant, slice_uuid)
+        .await
+        .map_err(|error| {
+            tracing::error!(%error, "blog.review_target: read the beat slice document");
+            ActionError::internal()
+        })?
+        .ok_or_else(|| {
+            bad(
+                "review_slice_missing",
+                format!("the stored slice document {slice_uuid} for beat {beat:?} does not exist"),
+            )
+        })?;
+    let dossier_slice = document
+        .body
+        .filter(|body| !body.trim().is_empty())
+        .ok_or_else(|| {
+            bad(
+                "review_slice_missing",
+                format!("the stored slice document {slice_uuid} for beat {beat:?} has no body"),
+            )
+        })?;
+    if let Some(dossier) = dossier_toml
+        && dossier.trim() == dossier_slice.trim()
+    {
+        return Err(bad(
+            "review_slice_whole_dossier",
+            format!("the {beat:?} slice equals the whole dossier; the fixer may not see it"),
+        ));
+    }
+    Ok((dossier_slice, slice_uuid.to_string()))
+}
+
+/// Derive the failing beat and its minimal dossier slice, failing closed on anything underivable.
+///
+/// The derivation is deterministic and never guesses: a failed convergence sentence locates the
+/// beat that carries it; an editor `fail` maps its row structurally (row 3 → `transfer`, row 6 →
+/// `evidence`, row 12 → `claim`); a pass with a dirty deterministic check maps only a rule that
+/// names one beat. An unverifiable verdict, an unmappable finding, a sentence outside every beat
+/// or a missing/whole-dossier slice is a typed refusal.
+#[crate::action(
+    name = "blog.review_target",
+    version = 1,
+    kind = "internal",
+    scopes = ["documents:read"],
+    idempotent = true,
+    timeout_ms = 30000,
+    effect = "read",
+    confirm = "none",
+    tenancy = "tenant"
+)]
+async fn blog_review_target(
+    tx: &mut PgConnection,
+    ctx: HandlerCtx,
+    input: ReviewTargetIn,
+) -> Result<ReviewTargetOut, ActionError> {
+    let verdict: conveyor_blog::EditorVerdict = parse_object_or_text(&input.verdict, "verdict")
+        .map_err(|error| bad("verdict_unreadable", error.detail))?;
+    let target = derive_review_target(
+        &verdict,
+        input.convergence.as_ref(),
+        input.check.as_ref(),
+        &input.sections,
+    )?;
+    let (dossier_slice, slice_document_id) = load_review_slice(
+        tx,
+        &ctx,
+        &target.beat,
+        &input.beat_slices,
+        input.dossier_toml.as_deref(),
+    )
+    .await?;
+    Ok(ReviewTargetOut {
+        beat: target.beat,
+        dossier_slice,
+        slice_document_id,
+        source: target.source.to_owned(),
+        evidence: target.evidence,
+    })
 }
 
 // ── R08 (#1979): the deterministic review fan-out ─────────────────────────────────────────────
@@ -2912,6 +3552,557 @@ async fn blog_research_compose(
             }])
         })?;
     Ok(ComposeResearchOut { research })
+}
+
+// ── Phase 4 (#2574): the vocabulary fetch and render-contract builder ───────────────────────
+
+/// `docs/blog/role-map.md` — the role ids the article's `roles:` pairs must name.
+pub const ROLE_MAP_PATH: &str = "docs/blog/role-map.md";
+/// `docs/blog/research-questions.md` — the register the `rqs:` ids resolve in.
+pub const RESEARCH_QUESTIONS_PATH: &str = "docs/blog/research-questions.md";
+/// `docs/blog/sources.toml` — the source registry the `sources:` ids resolve in.
+pub const SOURCES_TOML_PATH: &str = "docs/blog/sources.toml";
+/// `scripts/build.py` — the site build file whose `I18N_PAGES` block is read.
+pub const BUILD_PY_PATH: &str = "scripts/build.py";
+
+/// `blog.vocabulary_fetch` input: the homepage repository and the pinned reference.
+#[derive(Clone, Debug, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct VocabularyFetchIn {
+    /// `owner/name` or a `github.com` URL.
+    pub repo: String,
+    /// The pinned commit (or ref) the five vocabulary files are read at.
+    pub reference: String,
+}
+
+async fn fetch_vocabulary_file(
+    github: &crate::integrations::github::GitHub,
+    repo: &crate::integrations::github::RepoRef,
+    reference: &str,
+    path: &str,
+) -> Result<String, ActionError> {
+    use crate::integrations::github::GitHubError;
+    let file = github
+        .file_at(repo, path, Some(reference))
+        .await
+        .map_err(|error| {
+            let status = match error {
+                GitHubError::NotFound { .. } => 422,
+                _ => 502,
+            };
+            ActionError::new(
+                status,
+                "vocabulary_file_unreadable",
+                format!(
+                    "blog.vocabulary_fetch: {path} could not be read at {reference:?}: {error}"
+                ),
+            )
+        })?;
+    String::from_utf8(file.content).map_err(|_| {
+        ActionError::new(
+            422,
+            "vocabulary_file_unreadable",
+            format!("blog.vocabulary_fetch: {path} is not UTF-8 at {reference:?}"),
+        )
+    })
+}
+
+/// `blog.vocabulary_fetch`: read the five pinned vocabulary files at `reference` and load the
+/// [`conveyor_blog::Vocabulary`] the review child consumes.
+///
+/// The GitHub client is the one the blog commission uses: the invocation's
+/// `sources.github_read_token`, falling back to the tenant's sealed `github.token` secret. A
+/// missing credential is a typed `503 github_unconfigured`; a file that cannot be read at the ref
+/// is `422` (missing) or `502` (transport) `vocabulary_file_unreadable`; a malformed file surfaces
+/// the loader's own field error as `422 invalid_vocabulary`.
+#[crate::action(
+    name = "blog.vocabulary_fetch",
+    version = 1,
+    kind = "internal",
+    scopes = ["integrations:read"],
+    idempotent = true,
+    timeout_ms = 60000,
+    effect = "read",
+    confirm = "none",
+    tenancy = "tenant"
+)]
+async fn blog_vocabulary_fetch(
+    tx: &mut PgConnection,
+    ctx: HandlerCtx,
+    input: VocabularyFetchIn,
+) -> Result<conveyor_blog::Vocabulary, ActionError> {
+    use crate::integrations::github::RepoRef;
+
+    let raw_repo = input.repo.trim();
+    let repo = RepoRef::parse(raw_repo)
+        .or_else(|| RepoRef::parse_slug(raw_repo))
+        .ok_or_else(|| {
+            bad(
+                "invalid_repo",
+                format!("blog.vocabulary_fetch: {raw_repo:?} is not an owner/name or GitHub URL"),
+            )
+        })?;
+    let reference = input.reference.trim();
+    if reference.is_empty() {
+        return Err(bad(
+            "reference_missing",
+            "blog.vocabulary_fetch: reference must name the pinned commit or ref".to_owned(),
+        ));
+    }
+    let Some(github) = crate::blog_commission::github_client(&mut *tx, &ctx).await else {
+        return Err(ActionError::new(
+            503,
+            "github_unconfigured",
+            "blog.vocabulary_fetch: no GitHub credential is configured \
+             (sources.github_read_token or the tenant github.token secret)",
+        ));
+    };
+    let taxonomy_json = fetch_vocabulary_file(
+        &github,
+        &repo,
+        reference,
+        crate::blog_commission::TAXONOMY_PATH,
+    )
+    .await?;
+    let role_map_md = fetch_vocabulary_file(&github, &repo, reference, ROLE_MAP_PATH).await?;
+    let research_questions_md =
+        fetch_vocabulary_file(&github, &repo, reference, RESEARCH_QUESTIONS_PATH).await?;
+    let sources_toml = fetch_vocabulary_file(&github, &repo, reference, SOURCES_TOML_PATH).await?;
+    let build_py = fetch_vocabulary_file(&github, &repo, reference, BUILD_PY_PATH).await?;
+    conveyor_blog::load_vocabulary(&conveyor_blog::VocabularyInput {
+        content_ref: reference.to_owned(),
+        taxonomy_json,
+        role_map_md,
+        research_questions_md,
+        sources_toml,
+        build_py,
+    })
+    .map_err(vocabulary_error)
+}
+
+/// `blog.contract_build` input: the pinned vocabulary, the outline planner's manifest keys, the
+/// brief fields, and the explicit publication dates.
+///
+/// The action is pure and deterministic — no clock, no network, no row. `published` and `updated`
+/// are explicit inputs frozen into the run by `blog.start`, so a replay renders the same contract
+/// bytes.
+#[derive(Clone, Debug, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct ContractBuildIn {
+    /// The vocabulary fetched at the pinned reference by `blog.vocabulary_fetch`.
+    pub vocabulary: conveyor_blog::Vocabulary,
+    /// The manifest keys the research child's outline planner returned.
+    #[serde(default)]
+    pub manifest: Option<ManifestSeed>,
+    /// The article slug (`og-slug` is `blog-<slug>`).
+    pub slug: String,
+    /// The falsifiable claim, verbatim from the brief.
+    pub claim: String,
+    /// The series id from the brief (must exist in the taxonomy).
+    pub series: String,
+    /// The audience id(s) from the brief (comma-separated, 1–2 taxonomy ids).
+    pub audience: String,
+    /// The brief's research questions (`RQ-n:stance` entries).
+    #[serde(default)]
+    pub rqs: Vec<String>,
+    /// The brief's source ids.
+    #[serde(default)]
+    pub sources: Vec<String>,
+    /// The article's publication date, `YYYY-MM-DD`.
+    pub published: String,
+    /// The article's last-updated date, `YYYY-MM-DD` (not earlier than `published`).
+    pub updated: String,
+}
+
+fn contract_error(field: &str, code: &str, detail: impl Into<String>) -> ActionError {
+    ActionError::invalid_input(vec![FieldError {
+        field: field.to_owned(),
+        code: code.to_owned(),
+        detail: detail.into(),
+    }])
+}
+
+/// Split a comma-separated manifest field into trimmed non-empty values.
+fn comma_values(raw: &str) -> Vec<String> {
+    raw.split(',')
+        .map(str::trim)
+        .filter(|value| !value.is_empty())
+        .map(str::to_owned)
+        .collect()
+}
+
+/// Split `id:value` comma pairs, refusing an entry without a colon.
+fn colon_pairs(raw: &str, field: &str) -> Result<Vec<(String, String)>, ActionError> {
+    let mut out = Vec::new();
+    for entry in comma_values(raw) {
+        let Some((id, value)) = entry.split_once(':') else {
+            return Err(contract_error(
+                field,
+                "pair_format",
+                format!("{field} entry {entry:?} is not an id:value pair"),
+            ));
+        };
+        let id = id.trim();
+        let value = value.trim();
+        if id.is_empty() || value.is_empty() {
+            return Err(contract_error(
+                field,
+                "pair_format",
+                format!("{field} entry {entry:?} has an empty id or value"),
+            ));
+        }
+        out.push((id.to_owned(), value.to_owned()));
+    }
+    Ok(out)
+}
+
+/// Build and validate the `RenderContract` from the brief, the outline planner's manifest keys and
+/// the pinned vocabulary.
+///
+/// This settles the issue's open question 1: the contract is **not** hand-fed by the caller. The
+/// research child's outline planner returns the manifest keys (`manifest`), the orchestration
+/// fetches the vocabulary at the pinned ref (`blog.vocabulary_fetch`), and this deterministic
+/// builtin validates every field against the taxonomy, role map, research-question register and
+/// sources registry before emitting the `RenderContract`. The claim, series, audience, rqs and
+/// sources come from the brief; `og_slug` is `blog-<slug>`, `research` is `research/<slug>.toml`,
+/// and the site keys carry their deterministic defaults; `published`/`updated` are explicit
+/// inputs frozen into the run by `blog.start` (this action never reads the clock). A valid
+/// contract renders an article whose manifest satisfies the pinned `blog.check` and
+/// `blog.contract_check` field rules. The result is stored durably in the parent step's output and
+/// passed to the authoring and review children through their run inputs.
+#[crate::action(
+    name = "blog.contract_build",
+    version = 1,
+    kind = "internal",
+    scopes = ["documents:read"],
+    idempotent = true,
+    timeout_ms = 30000,
+    effect = "read",
+    confirm = "none",
+    tenancy = "tenant"
+)]
+async fn blog_contract_build(
+    _tx: &mut PgConnection,
+    _ctx: HandlerCtx,
+    input: ContractBuildIn,
+) -> Result<conveyor_blog::render::RenderContract, ActionError> {
+    let manifest = input.manifest.as_ref().ok_or_else(|| {
+        contract_error(
+            "manifest",
+            "manifest_missing",
+            "the outline planner returned no manifest keys",
+        )
+    })?;
+    let vocabulary = &input.vocabulary;
+
+    let claim = input.claim.clone();
+    if claim.trim().is_empty() {
+        return Err(contract_error(
+            "claim",
+            "claim_empty",
+            "the brief carries no claim",
+        ));
+    }
+    let claim_chars = claim.chars().count();
+    if claim_chars > 200 {
+        return Err(contract_error(
+            "claim",
+            "claim_too_long",
+            format!("claim is {claim_chars} characters; the cap is 200"),
+        ));
+    }
+    if conveyor_blog::contract::sentence_count(&claim) != 1 {
+        return Err(contract_error(
+            "claim",
+            "claim_sentences",
+            "claim must be exactly one sentence",
+        ));
+    }
+    let slug = input.slug.trim();
+    if slug.is_empty() {
+        return Err(contract_error(
+            "slug",
+            "slug_empty",
+            "the article slug is empty",
+        ));
+    }
+    let kebab = !slug.starts_with('-')
+        && !slug.ends_with('-')
+        && !slug.contains("--")
+        && slug
+            .bytes()
+            .all(|byte| byte.is_ascii_lowercase() || byte.is_ascii_digit() || byte == b'-');
+    if !kebab {
+        return Err(contract_error(
+            "slug",
+            "slug_kebab",
+            format!("slug {slug:?} is not kebab-case"),
+        ));
+    }
+    let slug_words = slug.split('-').count();
+    if slug_words > 6 {
+        return Err(contract_error(
+            "slug",
+            "slug_words",
+            format!("slug is {slug_words} words; the cap is 6"),
+        ));
+    }
+
+    let title = manifest.title.trim();
+    let title_chars = title.chars().count();
+    if !(10..=60).contains(&title_chars) {
+        return Err(contract_error(
+            "manifest.title",
+            "title_out_of_range",
+            format!("title is {title_chars} chars; expected 10–60"),
+        ));
+    }
+    if title.contains(": ") {
+        return Err(contract_error(
+            "manifest.title",
+            "title_colon_suffix",
+            "title has a colon suffix; the title is a claim, not a label",
+        ));
+    }
+    let description = manifest.description.trim();
+    let desc_chars = description.chars().count();
+    if !(110..=160).contains(&desc_chars) {
+        return Err(contract_error(
+            "manifest.description",
+            "description_out_of_range",
+            format!("description is {desc_chars} chars; expected 110–160"),
+        ));
+    }
+    if description.contains('"') || description.contains('\n') || description.contains('\r') {
+        return Err(contract_error(
+            "manifest.description",
+            "description_invalid",
+            "description must be one line and carry no double quote",
+        ));
+    }
+    let share = manifest.share_text.trim();
+    if share.chars().count() > 200 {
+        return Err(contract_error(
+            "manifest.share_text",
+            "share_text_too_long",
+            format!(
+                "share_text is {} chars; the cap is 200",
+                share.chars().count()
+            ),
+        ));
+    }
+    let hashtags = share
+        .split_whitespace()
+        .filter(|word| word.starts_with('#'))
+        .count();
+    if hashtags > 2 {
+        return Err(contract_error(
+            "manifest.share_text",
+            "share_text_hashtags",
+            format!("share_text carries {hashtags} hashtags; the cap is 2"),
+        ));
+    }
+    if share.to_ascii_lowercase().contains("this article") {
+        return Err(contract_error(
+            "manifest.share_text",
+            "share_text_self_reference",
+            "share_text must stand alone and must not say 'this article'",
+        ));
+    }
+
+    let series = input.series.trim();
+    if !vocabulary.taxonomy.series.contains_key(series) {
+        return Err(contract_error(
+            "series",
+            "vocab_unknown_series",
+            format!("series {series:?} is not in the taxonomy"),
+        ));
+    }
+
+    let audiences = comma_values(&input.audience);
+    if !(1..=2).contains(&audiences.len()) {
+        return Err(contract_error(
+            "audience",
+            "audience_count",
+            format!("{} audiences; expected 1 or 2", audiences.len()),
+        ));
+    }
+    for audience in &audiences {
+        if !vocabulary.taxonomy.audience.contains(audience.as_str()) {
+            return Err(contract_error(
+                "audience",
+                "vocab_unknown_audience",
+                format!("audience {audience:?} is not in the taxonomy"),
+            ));
+        }
+    }
+
+    let topics = comma_values(&manifest.topics);
+    if !(2..=5).contains(&topics.len()) {
+        return Err(contract_error(
+            "manifest.topics",
+            "topics_count",
+            format!("{} topics; expected 2–5", topics.len()),
+        ));
+    }
+    for topic in &topics {
+        if !vocabulary.taxonomy.topics.contains(topic.as_str()) {
+            return Err(contract_error(
+                "manifest.topics",
+                "vocab_unknown_topic",
+                format!("topic {topic:?} is not in the taxonomy"),
+            ));
+        }
+    }
+
+    let evidence = manifest.evidence.trim();
+    if !vocabulary.taxonomy.evidence.contains(evidence) {
+        return Err(contract_error(
+            "manifest.evidence",
+            "vocab_unknown_evidence",
+            format!("evidence {evidence:?} is not in the taxonomy"),
+        ));
+    }
+
+    let roles = colon_pairs(&manifest.roles, "manifest.roles")?;
+    let mut primaries = 0usize;
+    for (id, relevance) in &roles {
+        if !vocabulary.roles.contains(id.as_str()) {
+            return Err(contract_error(
+                "manifest.roles",
+                "vocab_unknown_role",
+                format!("role {id:?} is not in role-map.md"),
+            ));
+        }
+        if !vocabulary.taxonomy.relevance.contains(relevance.as_str()) {
+            return Err(contract_error(
+                "manifest.roles",
+                "vocab_unknown_relevance",
+                format!("role {id:?} relevance {relevance:?} is not in the taxonomy"),
+            ));
+        }
+        if relevance == "primary" {
+            primaries += 1;
+        }
+    }
+    if primaries > 3 {
+        return Err(contract_error(
+            "manifest.roles",
+            "roles_too_many_primary",
+            format!("{primaries} primary roles; the cap is 3"),
+        ));
+    }
+
+    let mut rq_pairs = Vec::new();
+    for raw in &input.rqs {
+        let entry = raw.trim();
+        if entry.is_empty() {
+            continue;
+        }
+        let Some((id, stance)) = entry.split_once(':') else {
+            return Err(contract_error(
+                "rqs",
+                "pair_format",
+                format!("rqs entry {entry:?} is not an id:stance pair"),
+            ));
+        };
+        let id = id.trim();
+        let stance = stance.trim();
+        if !vocabulary.rqs.contains_key(id) {
+            return Err(contract_error(
+                "rqs",
+                "vocab_unknown_rq",
+                format!("research question {id:?} is not in research-questions.md"),
+            ));
+        }
+        if !vocabulary.taxonomy.stance.contains(stance) {
+            return Err(contract_error(
+                "rqs",
+                "vocab_unknown_stance",
+                format!("research question {id:?} stance {stance:?} is not in the taxonomy"),
+            ));
+        }
+        rq_pairs.push((id.to_owned(), stance.to_owned()));
+    }
+
+    let mut sources: Vec<String> = input
+        .sources
+        .iter()
+        .map(|source| source.trim().to_owned())
+        .filter(|source| !source.is_empty())
+        .collect();
+    sources.retain(|source| source != "none");
+    for source in &sources {
+        if !vocabulary.sources.contains(source.as_str()) {
+            return Err(contract_error(
+                "sources",
+                "sources_unknown",
+                format!("source {source:?} is not in sources.toml"),
+            ));
+        }
+    }
+    if series == "origins" && sources.is_empty() {
+        return Err(contract_error(
+            "sources",
+            "sources_origins_empty",
+            "an origins article must cite at least one source",
+        ));
+    }
+    let sources_text = if sources.is_empty() {
+        "none".to_owned()
+    } else {
+        sources.join(", ")
+    };
+
+    let published =
+        NaiveDate::parse_from_str(input.published.trim(), "%Y-%m-%d").map_err(|_| {
+            contract_error(
+                "published",
+                "date_format",
+                format!("published {:?} is not YYYY-MM-DD", input.published),
+            )
+        })?;
+    let updated = NaiveDate::parse_from_str(input.updated.trim(), "%Y-%m-%d").map_err(|_| {
+        contract_error(
+            "updated",
+            "date_format",
+            format!("updated {:?} is not YYYY-MM-DD", input.updated),
+        )
+    })?;
+    if updated < published {
+        return Err(contract_error(
+            "updated",
+            "date_order",
+            "updated is earlier than published",
+        ));
+    }
+
+    let join_pairs = |pairs: &[(String, String)]| -> String {
+        pairs
+            .iter()
+            .map(|(id, value)| format!("{id}:{value}"))
+            .collect::<Vec<_>>()
+            .join(", ")
+    };
+
+    Ok(conveyor_blog::render::RenderContract {
+        title: title.to_owned(),
+        description: description.to_owned(),
+        claim,
+        series: series.to_owned(),
+        audience: audiences.join(", "),
+        roles: join_pairs(&roles),
+        topics: topics.join(", "),
+        rqs: join_pairs(&rq_pairs),
+        evidence: evidence.to_owned(),
+        sources: sources_text,
+        research: format!("research/{slug}.toml"),
+        published: published.format("%Y-%m-%d").to_string(),
+        updated: updated.format("%Y-%m-%d").to_string(),
+        og_slug: format!("blog-{slug}"),
+        share_text: share.to_owned(),
+        ..conveyor_blog::render::RenderContract::default()
+    })
 }
 
 #[cfg(test)]
