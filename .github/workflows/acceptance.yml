@@ -85,6 +85,7 @@ jobs:
         if: ${{ github.event_name == 'workflow_dispatch' && !inputs.skip_commands }}
         run: |
           set -euo pipefail
+          bash scripts/ci/docker-pull-retry.sh "$PG_IMAGE" "$REDIS_IMAGE"
           # Both storage choices are load-bearing and are different resources: /dev/shm's 64 MB
           # default makes Postgres parallel workers fail with `53100 could not resize shared
           # memory segment`, while a tmpfs data directory is RAM-capped and fills under the
