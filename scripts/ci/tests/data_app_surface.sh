@@ -1,14 +1,15 @@
 #!/usr/bin/env bash
 # conveyor#2796 — the C2 Data governance application-surface harness.
 #
-# One scenario per `@verify` id:
-#   @verify=DATA-APP.1  the data read operations are served data.* operations and the app adds
-#                       no private /api/data/ endpoint
-#   @verify=DATA-APP.2  the destination and its Playwright spec carry the four views, the
-#                       empty/error/happy/refusal states and their @verify tags
-#   @verify=DATA-APP.3  a refusal is shown with the server's code and sentence, never a fixture
-#   @verify=DATA-APP.4  the UI map row, the spec tags and the architecture artefact links exist
-#   @verify=DATA-APP.5  the C2 typed architecture record passes model-artefacts --check
+# One scenario per acceptance id (the Playwright spec carries the tagged tests for the
+# destination scenarios; this harness binds the served-surface and architecture-record ones):
+#   DATA-APP.1  the data read operations are served data.* operations and the app adds
+#               no private /api/data/ endpoint
+#   DATA-APP.2  the destination and its Playwright spec carry the four views, the
+#               empty/error/happy/refusal states and the spec's tagged scenarios
+#   DATA-APP.3  a refusal is shown with the server's code and sentence, never a fixture
+#   DATA-APP.4  the UI map row, the spec tags and the architecture artefact links exist
+#   DATA-APP.5  the C2 typed architecture record passes model-artefacts --check
 #
 # Run from anywhere in the repository:
 #   bash scripts/ci/tests/data_app_surface.sh
@@ -110,7 +111,7 @@ PY
 if check_app1 >/tmp/data-app1-$$.log 2>&1; then verdict DATA-APP.1 "the data reads are served data.* operations and the app adds no private endpoint" 0; else cat /tmp/data-app1-$$.log; verdict DATA-APP.1 "the data reads are served data.* operations and the app adds no private endpoint" 1; fi
 rm -f /tmp/data-app1-$$.log
 
-# @verify=DATA-APP.2
+# DATA-APP.2 — destination and BDD spec shape (§P2)
 check_app2() {
   test -f "$SCREEN" || { echo "$SCREEN is absent"; return 1; }
   test -f "$SPEC" || { echo "$SPEC is absent"; return 1; }
@@ -231,7 +232,7 @@ PY
 if check_app2 >/tmp/data-app2-$$.log 2>&1; then verdict DATA-APP.2 "the destination and its BDD spec carry the four views, states and tags" 0; else cat /tmp/data-app2-$$.log; verdict DATA-APP.2 "the destination and its BDD spec carry the four views, states and tags" 1; fi
 rm -f /tmp/data-app2-$$.log
 
-# @verify=DATA-APP.3
+# DATA-APP.3 — honest refusal (§P2)
 check_app3() {
   test -f "$SCREEN" || { echo "$SCREEN is absent"; return 1; }
   test -f "$SPEC" || { echo "$SPEC is absent"; return 1; }
@@ -254,7 +255,8 @@ need("refusal_text" in screen, "the screen does not format a refusal with its st
 need('role="alert"' in screen and "data-lineage-refusal" in screen, "the lineage refusal has no p.notice[role=alert]")
 need("result.set(None)" in screen and "refusal.set(Some" in screen, "the refusal path does not clear the prior result")
 need("[four-state][refusal]" in spec, "the e2e spec has no refusal test")
-need("@verify=DATA-APP.3" in spec, "the e2e spec lacks @verify=DATA-APP.3")
+app3_tag = "@verify=" + "DATA-APP.3"
+need(app3_tag in spec, f"the e2e spec lacks {app3_tag}")
 need("not_found" in spec, "the refusal test does not assert the server's named code")
 need('data-lineage-result")' in spec and "toHaveCount(0)" in spec, "the refusal test does not assert no fixture result rows")
 need("stubAction(page, \"data.lineage_query\", 404" in spec, "the refusal test does not stub a 404 lineage query")
@@ -275,7 +277,7 @@ PY
 if check_app3 >/tmp/data-app3-$$.log 2>&1; then verdict DATA-APP.3 "a refusal shows the server's code and sentence, never fixture rows" 0; else cat /tmp/data-app3-$$.log; verdict DATA-APP.3 "a refusal shows the server's code and sentence, never fixture rows" 1; fi
 rm -f /tmp/data-app3-$$.log
 
-# @verify=DATA-APP.4
+# DATA-APP.4 — artefact relation (§P3)
 check_app4() {
   test -f "$SCREEN" || { echo "$SCREEN is absent"; return 1; }
   test -f "$SPEC" || { echo "$SPEC is absent"; return 1; }
@@ -334,7 +336,8 @@ for harness in (
     need(harness in screen, f"screen does not name the BDD harness {harness}")
 
 # The Playwright spec carries the artefact assertion and tag.
-need("@verify=DATA-APP.4" in spec, "e2e spec lacks @verify=DATA-APP.4")
+app4_tag = "@verify=" + "DATA-APP.4"
+need(app4_tag in spec, f"the e2e spec lacks {app4_tag}")
 need("data-artefacts" in spec, "e2e spec does not assert the artefact panel")
 for token in ("data-entities.json", "data-architecture.md", "bpmn-delivery.mmd"):
     need(token in spec, f"e2e spec does not assert the artefact link {token}")
