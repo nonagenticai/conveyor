@@ -14,9 +14,9 @@
  *
  * With `--require-provenance` it also holds the P2 provenance contract: every index entry
  * carries a recorded `provenance.gate` and `provenance.commit`, and every page carries the same
- * two values in its `data-provenance-*` attributes (never `unrecorded`). The flag is opt-in
- * until the published data ref is republished with commits; the default run stays the pair
- * check alone.
+ * two values in its `data-provenance-*` attributes (never `unrecorded`, and a commit is never
+ * `unknown`). The flag is opt-in until the published data ref is republished with commits; the
+ * default run stays the pair check alone.
  *
  * It also holds the Build Control page's pure classification (#1568): `control.js` is loaded
  * with no DOM, and the fixtures prove a cancelled check run is not a failure, the latest run per
@@ -67,6 +67,11 @@ function pageProvenance(html, field) {
   return match ? match[1].trim() : null;
 }
 
+/** Whether a non-empty provenance value still names nothing recorded. */
+function unrecordedValue(value, field) {
+  return value === "unrecorded" || (field === "commit" && value === "unknown");
+}
+
 /** The strict provenance failures for one output entry and its rendered page. */
 function provenanceFailures(entry, pageText) {
   const failures = [];
@@ -75,12 +80,14 @@ function provenanceFailures(entry, pageText) {
     entry.provenance && typeof entry.provenance === "object" ? entry.provenance : {};
   for (const field of PROVENANCE_FIELDS) {
     const value = typeof provenance[field] === "string" ? provenance[field].trim() : "";
-    if (!value) failures.push(`output ${label} has no recorded provenance.${field}`);
+    if (!value || unrecordedValue(value, field)) {
+      failures.push(`output ${label} has no recorded provenance.${field}`);
+    }
   }
   if (pageText !== null && pageText !== undefined) {
     for (const field of PROVENANCE_FIELDS) {
       const attr = pageProvenance(pageText, field);
-      if (!attr || attr === "unrecorded") {
+      if (!attr || unrecordedValue(attr, field)) {
         failures.push(`output ${label} page has no recorded provenance ${field}`);
       } else if (
         typeof provenance[field] === "string" &&
@@ -331,6 +338,36 @@ function selfTest() {
     provenanceIndex({ gate: "gate-1", commit: "abc1234" }),
     ["output-out-1.html"],
     strict(provenancePage("gate-other", "abc1234")),
+  );
+  expectFail(
+    "strict provenance index gate unrecorded",
+    provenanceIndex({ gate: "unrecorded", commit: "abc1234" }),
+    ["output-out-1.html"],
+    strict(provenancePage("gate-1", "abc1234")),
+  );
+  expectFail(
+    "strict provenance index commit unrecorded",
+    provenanceIndex({ gate: "gate-1", commit: "unrecorded" }),
+    ["output-out-1.html"],
+    strict(provenancePage("gate-1", "abc1234")),
+  );
+  expectFail(
+    "strict provenance index commit unknown",
+    provenanceIndex({ gate: "gate-1", commit: "unknown" }),
+    ["output-out-1.html"],
+    strict(provenancePage("gate-1", "abc1234")),
+  );
+  expectFail(
+    "strict provenance page gate unrecorded",
+    provenanceIndex({ gate: "gate-1", commit: "abc1234" }),
+    ["output-out-1.html"],
+    strict(provenancePage("unrecorded", "abc1234")),
+  );
+  expectFail(
+    "strict provenance page commit unknown",
+    provenanceIndex({ gate: "gate-1", commit: "abc1234" }),
+    ["output-out-1.html"],
+    strict(provenancePage("gate-1", "unknown")),
   );
   expectPass(
     "legacy provenance accepted without the strict flag",

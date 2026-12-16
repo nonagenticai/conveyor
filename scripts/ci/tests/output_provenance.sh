@@ -5,8 +5,9 @@
 # Builds a fixture pack in a temp directory (docs/outputs.js + docs/output-out-1.html) and
 # drives `check-outputs.cjs --require-provenance --pack <dir>`:
 #   - a complete pack (gate + commit in the index and the page) exits 0;
-#   - a missing gate, a missing commit, an unrecorded page attribute and a page/index
-#     disagreement each exit non-zero and name the missing field and output;
+#   - a missing gate, a missing commit, an `unrecorded` value in the index or page, an
+#     `unknown` commit and a page/index disagreement each exit non-zero and name the missing
+#     field and output;
 #   - the default (non-strict) run still accepts a legacy pack.
 #
 # Usage: bash scripts/ci/tests/output_provenance.sh
@@ -87,6 +88,22 @@ expect_fail "page unrecorded" "$unrecorded_page" "page has no recorded provenanc
 disagree="$work/disagree"
 write_pack "$disagree" gate-1 abc1234 gate-other abc1234
 expect_fail "page disagrees" "$disagree" "disagrees with the index" --require-provenance
+
+unrecorded_gate="$work/unrecorded-gate"
+write_pack "$unrecorded_gate" unrecorded abc1234 gate-1 abc1234
+expect_fail "index gate unrecorded" "$unrecorded_gate" "provenance.gate" --require-provenance
+
+unrecorded_commit="$work/unrecorded-commit"
+write_pack "$unrecorded_commit" gate-1 unrecorded gate-1 unrecorded
+expect_fail "index commit unrecorded" "$unrecorded_commit" "provenance.commit" --require-provenance
+
+unknown_commit="$work/unknown-commit"
+write_pack "$unknown_commit" gate-1 unknown gate-1 unknown
+expect_fail "unknown commit" "$unknown_commit" "provenance.commit" --require-provenance
+
+unknown_page="$work/unknown-page"
+write_pack "$unknown_page" gate-1 abc1234 gate-1 unknown
+expect_fail "page commit unknown" "$unknown_page" "page has no recorded provenance commit" --require-provenance
 
 expect_pass "legacy pack without the strict flag" "$no_gate"
 
