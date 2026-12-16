@@ -891,7 +891,11 @@ fn the_default_schedule_set_is_the_maintenance_kinds() {
             "benchmark.reap",
             // #144: deletes the objects an abandoned runner attempt left behind. Polling a live
             // one is not a cron — it rides the job's own deferred row.
-            "runner.reap"
+            "runner.reap",
+            // #2377 U2: the book campaign ticks — due is `card.start_at`, not the cron.
+            "book.followup.run",
+            "book.downloads.expire",
+            "book.coaching.reap"
         ]
     );
 }

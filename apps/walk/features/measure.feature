@@ -80,3 +80,9 @@ Feature: the walk's measure routes are grounded
     Then I expect the page to have a "h1" element
     And I expect no ".problem" element
     And I expect not to see "No walk destination for"
+  @route=/spend
+  Scenario: /spend mounts its destination
+    Given I open "{{WALK_ORIGIN}}/spend"
+    Then I expect the page to have a "h1" element
+    And I expect no ".problem" element
+    And I expect not to see "No walk destination for"

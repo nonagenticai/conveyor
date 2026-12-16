@@ -298,27 +298,31 @@ def tolerated (case : AppliedVersionCase) : Result Bool := do
   | AppliedVersionCase.EmbeddedChecksumChanged => ok false
 
 /-- [conveyor_proof_core::Effect]
-    Source: 'crates/proof-core/src/lib.rs', lines 438:0-449:1
+    Source: 'crates/proof-core/src/lib.rs', lines 438:0-455:1
     Visibility: public -/
 @[discriminant isize]
 inductive Effect where
 | Read : Effect
 | Write : Effect
+| Publish : Effect
+| Send : Effect
 | Spend : Effect
 | Destructive : Effect
 
 /-- [conveyor_proof_core::{conveyor_proof_core::Effect}::rank]:
-    Source: 'crates/proof-core/src/lib.rs', lines 466:4-473:5
+    Source: 'crates/proof-core/src/lib.rs', lines 475:4-484:5
     Visibility: public -/
 def Effect.rank (self : Effect) : Result Std.U8 := do
   match self with
   | Effect.Read => ok 0#u8
   | Effect.Write => ok 1#u8
-  | Effect.Spend => ok 2#u8
-  | Effect.Destructive => ok 3#u8
+  | Effect.Publish => ok 2#u8
+  | Effect.Send => ok 3#u8
+  | Effect.Spend => ok 4#u8
+  | Effect.Destructive => ok 5#u8
 
 /-- [conveyor_proof_core::ceiling_permits]:
-    Source: 'crates/proof-core/src/lib.rs', lines 490:0-492:1
+    Source: 'crates/proof-core/src/lib.rs', lines 503:0-505:1
     Visibility: public -/
 def ceiling_permits (ceiling : Effect) (requested : Effect) : Result Bool := do
   let i ← Effect.rank requested
@@ -326,7 +330,7 @@ def ceiling_permits (ceiling : Effect) (requested : Effect) : Result Bool := do
   ok (i <= i1)
 
 /-- [conveyor_proof_core::Role]
-    Source: 'crates/proof-core/src/lib.rs', lines 503:0-516:1
+    Source: 'crates/proof-core/src/lib.rs', lines 516:0-529:1
     Visibility: public -/
 @[discriminant isize]
 inductive Role where
@@ -336,7 +340,7 @@ inductive Role where
 | KataExecutor : Role
 
 /-- [conveyor_proof_core::{conveyor_proof_core::Role}::ALL]
-    Source: 'crates/proof-core/src/lib.rs', lines 520:4-520:93
+    Source: 'crates/proof-core/src/lib.rs', lines 533:4-533:93
     Visibility: public -/
 @[global_simps, irreducible]
 def Role.ALL : Array Role 4#usize :=
@@ -345,7 +349,7 @@ def Role.ALL : Array Role 4#usize :=
     ]
 
 /-- [conveyor_proof_core::{conveyor_proof_core::Role}::as_str]:
-    Source: 'crates/proof-core/src/lib.rs', lines 523:4-530:5
+    Source: 'crates/proof-core/src/lib.rs', lines 536:4-543:5
     Visibility: public -/
 def Role.as_str (self : Role) : Result Str := do
   match self with
@@ -355,7 +359,7 @@ def Role.as_str (self : Role) : Result Str := do
   | Role.KataExecutor => ok (toStr "kata_executor")
 
 /-- [conveyor_proof_core::{conveyor_proof_core::Role}::is_admin]:
-    Source: 'crates/proof-core/src/lib.rs', lines 533:4-538:5
+    Source: 'crates/proof-core/src/lib.rs', lines 546:4-551:5
     Visibility: public -/
 def Role.is_admin (self : Role) : Result Bool := do
   match self with
@@ -365,7 +369,7 @@ def Role.is_admin (self : Role) : Result Bool := do
   | Role.KataExecutor => ok false
 
 /-- [conveyor_proof_core::{conveyor_proof_core::Role}::is_kata_executor]:
-    Source: 'crates/proof-core/src/lib.rs', lines 542:4-547:5
+    Source: 'crates/proof-core/src/lib.rs', lines 555:4-560:5
     Visibility: public -/
 def Role.is_kata_executor (self : Role) : Result Bool := do
   match self with
@@ -375,7 +379,7 @@ def Role.is_kata_executor (self : Role) : Result Bool := do
   | Role.KataExecutor => ok true
 
 /-- [conveyor_proof_core::Scope]
-    Source: 'crates/proof-core/src/lib.rs', lines 560:0-758:1
+    Source: 'crates/proof-core/src/lib.rs', lines 573:0-771:1
     Visibility: public -/
 @[discriminant isize]
 inductive Scope where
@@ -464,7 +468,7 @@ inductive Scope where
 | StudioPropose : Scope
 
 /-- [conveyor_proof_core::{conveyor_proof_core::Scope}::granted_to]:
-    Source: 'crates/proof-core/src/lib.rs', lines 958:4-1077:5
+    Source: 'crates/proof-core/src/lib.rs', lines 971:4-1090:5
     Visibility: public -/
 def Scope.granted_to (self : Scope) (role : Role) : Result Bool := do
   let admin ←
@@ -585,7 +589,7 @@ def Scope.granted_to (self : Scope) (role : Role) : Result Bool := do
     | Role.KataExecutor => ok true
 
 /-- [conveyor_proof_core::WipLimit]
-    Source: 'crates/proof-core/src/lib.rs', lines 1084:0-1089:1
+    Source: 'crates/proof-core/src/lib.rs', lines 1097:0-1102:1
     Visibility: public -/
 @[discriminant isize]
 inductive WipLimit where
@@ -593,7 +597,7 @@ inductive WipLimit where
 | Capped : Std.U32 → WipLimit
 
 /-- [conveyor_proof_core::WipSlots]
-    Source: 'crates/proof-core/src/lib.rs', lines 1093:0-1098:1
+    Source: 'crates/proof-core/src/lib.rs', lines 1106:0-1111:1
     Visibility: public -/
 @[discriminant isize]
 inductive WipSlots where
@@ -601,7 +605,7 @@ inductive WipSlots where
 | Remaining : Std.U32 → WipSlots
 
 /-- [conveyor_proof_core::wip_slots]:
-    Source: 'crates/proof-core/src/lib.rs', lines 1105:0-1110:1
+    Source: 'crates/proof-core/src/lib.rs', lines 1118:0-1123:1
     Visibility: public -/
 def wip_slots (limit : WipLimit) (busy : Std.U32) : Result WipSlots := do
   match limit with
@@ -611,7 +615,7 @@ def wip_slots (limit : WipLimit) (busy : Std.U32) : Result WipSlots := do
     ok (WipSlots.Remaining i)
 
 /-- [conveyor_proof_core::CodingAction]
-    Source: 'crates/proof-core/src/lib.rs', lines 1121:0-1178:1
+    Source: 'crates/proof-core/src/lib.rs', lines 1134:0-1191:1
     Visibility: public -/
 @[discriminant isize]
 inductive CodingAction where
@@ -645,7 +649,7 @@ inductive CodingAction where
 | WorkspacesImpact : CodingAction
 
 /-- [conveyor_proof_core::{conveyor_proof_core::CodingAction}::ALL]
-    Source: 'crates/proof-core/src/lib.rs', lines 1182:4-1211:6
+    Source: 'crates/proof-core/src/lib.rs', lines 1195:4-1224:6
     Visibility: public -/
 @[global_simps, irreducible]
 def CodingAction.ALL : Array CodingAction 28#usize :=
@@ -666,7 +670,7 @@ def CodingAction.ALL : Array CodingAction 28#usize :=
     ]
 
 /-- [conveyor_proof_core::{conveyor_proof_core::CodingAction}::action_name]:
-    Source: 'crates/proof-core/src/lib.rs', lines 1214:4-1245:5
+    Source: 'crates/proof-core/src/lib.rs', lines 1227:4-1258:5
     Visibility: public -/
 def CodingAction.action_name (self : CodingAction) : Result Str := do
   match self with
@@ -704,7 +708,7 @@ def CodingAction.action_name (self : CodingAction) : Result Str := do
   | CodingAction.WorkspacesImpact => ok (toStr "coding_workspaces.impact")
 
 /-- [conveyor_proof_core::{conveyor_proof_core::CodingAction}::method]:
-    Source: 'crates/proof-core/src/lib.rs', lines 1249:4-1280:5
+    Source: 'crates/proof-core/src/lib.rs', lines 1262:4-1293:5
     Visibility: public -/
 def CodingAction.method (self : CodingAction) : Result Str := do
   match self with
@@ -738,7 +742,7 @@ def CodingAction.method (self : CodingAction) : Result Str := do
   | CodingAction.WorkspacesImpact => ok (toStr "POST")
 
 /-- [conveyor_proof_core::{conveyor_proof_core::CodingAction}::path]:
-    Source: 'crates/proof-core/src/lib.rs', lines 1283:4-1314:5
+    Source: 'crates/proof-core/src/lib.rs', lines 1296:4-1327:5
     Visibility: public -/
 def CodingAction.path (self : CodingAction) : Result Str := do
   match self with
@@ -775,7 +779,7 @@ def CodingAction.path (self : CodingAction) : Result Str := do
   | CodingAction.WorkspacesImpact => ok (toStr "/api/workspaces/impact")
 
 /-- [conveyor_proof_core::{conveyor_proof_core::CodingAction}::is_write]:
-    Source: 'crates/proof-core/src/lib.rs', lines 1317:4-1348:5
+    Source: 'crates/proof-core/src/lib.rs', lines 1330:4-1361:5
     Visibility: public -/
 def CodingAction.is_write (self : CodingAction) : Result Bool := do
   match self with

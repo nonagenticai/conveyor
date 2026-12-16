@@ -14,6 +14,8 @@ pub mod install;
 pub mod intake;
 /// `conveyor admin machine-principal` — provision the row a licence bearer resolves to (#760).
 pub mod machine_principal;
+/// `conveyor admin provision` — the shared idempotent tenant-provisioning command (#2377 U2).
+pub mod provision;
 /// `conveyor admin retire-plan-seed` — archive the retired plan-seed cards.
 pub mod retire_plan_seed;
 pub mod trace_diff;

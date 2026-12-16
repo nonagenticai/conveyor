@@ -132,4 +132,19 @@ export default [
     spec: "e2e/procedures-governance/copilot.spec.ts",
     load: () => import("../../destinations/copilot.js"),
   },
+  // conveyor#2377 U2 — the autonomy console's Modes and Audit screens.
+  {
+    walk: "/modes",
+    app: "/modes",
+    room: "governance",
+    spec: "e2e/procedures-governance/modes.spec.ts",
+    load: () => import("../../destinations/modes.js"),
+  },
+  {
+    walk: "/audit",
+    app: "/audit",
+    room: "governance",
+    spec: "e2e/procedures-governance/audit.spec.ts",
+    load: () => import("../../destinations/audit.js"),
+  },
 ];
