@@ -33,7 +33,7 @@ path (`docs/SPEC_V2.md` §4.5, §5.6; `seed/processes/README.md`). It is not a h
 not a second engine.
 
 **Action names are real.** Every action named below resolves in
-[`../../design/data/actions.json`](../../design/data/actions.json) (993 actions, version 1), except a
+[`../../design/data/actions.json`](../../design/data/actions.json) (997 actions, version 1), except a
 step explicitly marked **`to create`** where the registry serves no action. A step marked
 `to create` is a design target, not a callable claim. Tables are named only where
 `docs/SPEC_V2.md` §10.3 or §11.8 names them; this document adds none.

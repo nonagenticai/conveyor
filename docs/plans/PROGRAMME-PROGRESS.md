@@ -35,7 +35,7 @@ from an older baseline.
 | Benefits | **9 live benefit profiles** (B1–B8 + B-LOOP) · **27 measurements** · **9 transitions** · **9 realisation rows** (4 realised, 4 transitioned, 1 baselined) | `msp.json`, `programme_health` |
 | Typed dependencies | **176** project dependency rows · **176 typed dependencies** (`needs` edges; all 176 typed · 0 cycles · 0 untyped) | `msp.json` |
 | Closure debt | **117 closure reviews / 327 open items** (303 carried by issue, 24 historical) | `docs/evidence/closure-open-items.json` |
-| Claims ledger | **3,328 rows**: 2,912 PROVEN · 364 UNPROVEN · 44 HONEST-EMPTY · 8 MISSING | `docs/evidence/claims.json` |
+| Claims ledger | **3,332 rows**: 2,912 PROVEN · 368 UNPROVEN · 44 HONEST-EMPTY · 8 MISSING | `docs/evidence/claims.json` |
 | Project status (snapshot) | closed 49 · active 6 · draft 1 · paused 1 · archived 1 | `programme.json` |
 | Work record | 417 runs · 1,014 approvals · 900 approval decisions · 562 cards · 715 comments | `work.json` |
 | Governed assets | 303 (111 ADR-kind rows) | `artefacts.json` |
@@ -47,7 +47,7 @@ The seed `seed/programme.json` carries 70 project rows; the live snapshot publis
 live work record records 710 register items, 141 project
 baselines, 115 WBS nodes, 60 cadences and 35 lessons.
 
-**In short:** 58 live snapshot projects of 70 seed rows, 17 tranches, 2,164 published outputs, 2,289 standards artefacts (2,246 evidenced / 17 partial / 26 absent), 9 benefit profiles with 27 measurements and 9 transitions, 176 typed dependencies, 117 closure reviews with 327 open items, and a 3,328-row claims ledger.
+**In short:** 58 live snapshot projects of 70 seed rows, 17 tranches, 2,164 published outputs, 2,289 standards artefacts (2,246 evidenced / 17 partial / 26 absent), 9 benefit profiles with 27 measurements and 9 transitions, 176 typed dependencies, 117 closure reviews with 327 open items, and a 3,332-row claims ledger.
 
 ## 2. Definition set map (P0)
 
@@ -453,7 +453,7 @@ diagrams, 118 matrices, 7 principles catalogs); 762 links (413 derivation, 170 r
 dependency, 30 reuse); 269 contracts (118 delivery contracts, 105 statements of architecture work,
 41 statements of intent, 5 requests for architecture); 124 compliance reviews; 55 phase-progress
 rows; 18 maturity rows; 42 skills rows; 38 standard rows; 2 board entries; 1 profile. The action
-census (`docs/design/data/actions.json`) holds **993 actions across 191 families**;
+census (`docs/design/data/actions.json`) holds **997 actions across 192 families**;
 the largest families are architecture 42, blog 38, studio 24, media 23, benefits 22, book 21,
 ops 21, cards 20, models 16, documents 16, produce 15, tools 15, programmes 14, meetings 14,
 kata 14, projects 13, procedures 13, analyse 12, cadences 12, storyboards 12.
@@ -469,27 +469,27 @@ Architecture and plateau documents: [`current-state.md`](architecture/current-st
 
 ## 7. Evidence, claims and provenance
 
-**Claims verdict table (`docs/evidence/claims.json`, 3,328 rows).**
+**Claims verdict table (`docs/evidence/claims.json`, 3,332 rows).**
 
 | Verdict | Rows | Share |
 |---|---|---|
-| PROVEN | 2,912 | 87.50% |
-| UNPROVEN | 364 | 10.94% |
+| PROVEN | 2,912 | 87.39% |
+| UNPROVEN | 368 | 11.04% |
 | HONEST-EMPTY | 44 | 1.32% |
 | MISSING | 8 | 0.24% |
-| **Total** | **3,328** | 100.00% |
+| **Total** | **3,332** | 100.00% |
 
 | Kind | Rows | PROVEN | UNPROVEN | HONEST-EMPTY | MISSING |
 |---|---|---|---|---|---|
-| action | 989 | 702 | 277 | 2 | 8 |
+| action | 993 | 702 | 281 | 2 | 8 |
 | instrument | 3 | 3 | 0 | 0 | 0 |
 | output | 2,164 | 2,140 | 24 | 0 | 0 |
 | output-category | 71 | 65 | 6 | 0 | 0 |
 | project | 70 | 2 | 26 | 42 | 0 |
 | screen | 31 | 0 | 31 | 0 | 0 |
 
-The ledger covers 2,164 outputs, 989 actions (against the
-993-action registry), 71 output categories,
+The ledger covers 2,164 outputs, 993 actions (against the
+997-action registry), 71 output categories,
 70 projects, 31 screens and 3
 instruments. Every project row is either HONEST-EMPTY/UNPROVEN except 2 PROVEN; every screen row
 is UNPROVEN; 2,140 of 2,164 output rows are PROVEN.
