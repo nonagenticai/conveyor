@@ -634,6 +634,14 @@ gh pr create --base main --head issue/N-<slug> \
   run, not a full suite — **this applies to the PR run only; the merge run is still a full suite
   until #32.** One code path — a `Cargo.toml`, a migration, `.gitignore`, a workflow file — puts
   the whole suite back.
+- **The service-image PR path gate (#2803).** On a `pull_request`, `classify` computes
+  `service_image_needed` with the fail-closed `scripts/ci/classify_paths.py service-image`
+  predicate over the `docker/Dockerfile.service` inputs (`docker/Dockerfile.service`,
+  `.dockerignore`, `Cargo.toml`, `Cargo.lock`, `rust-toolchain.toml`, `.cargo/**`,
+  `crates/platform/**`) and the gate's own definition (`.github/workflows/ci-public.yml`,
+  `scripts/ci/classify_paths.py`). The required `service-image` job runs on a PR only when the
+  predicate is `true` and is **created and skipped** otherwise; a push to `main` stays
+  always-on and `merge_group` stays job-skipped.
 - **One issue is one branch and exactly one PR.** A live `issue/<n>-*` branch or an open PR from
   one is the work in flight; a claimed issue with neither is a reservation.
   **At most fifty active lanes at claim time (owner decision 2026-12-15; thirty on 2026-12-13; twenty-four on 2026-12-10; eight on 2026-12-08).**

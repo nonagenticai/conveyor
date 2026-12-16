@@ -617,6 +617,90 @@ else
   fail=1
 fi
 
+# ---- #2803: the service-image PR path gate is wired and its regressions are refused -----------
+# @verify=ci-flow.service-image-gate.3 classify emits a fail-closed service_image_needed output from the tested predicate
+# @verify=ci-flow.service-image-gate.6 the wiring fixture refuses a removed service-image PR clause or classify computation
+service_image_gaps() { # <workflow> -> every missing service-image gate assertion, one per line
+  local wf="$1" out="" svc svc_if block_file
+  grep -qF 'service_image_needed: ${{ steps.classify.outputs.service_image_needed }}' "$wf" \
+    || out+="classify has no service_image_needed output; "
+  block_file="$(mktemp)"
+  if ! classify_script "$wf" "$block_file"; then
+    out+="classify step could not be extracted; "
+    rm -f "$block_file"
+    printf '%s' "$out"
+    return 0
+  fi
+  grep -qF 'echo "service_image_needed=true"' "$block_file" \
+    || out+="classify fail-safe block does not default service_image_needed=true; "
+  grep -qF 'echo "service_image_needed=$(printf' "$block_file" \
+    && grep -qF ' | python3 scripts/ci/classify_paths.py service-image)"' "$block_file" \
+    || out+="classify does not compute service_image_needed with classify_paths.py service-image; "
+  rm -f "$block_file"
+  svc="$(job_block service-image "$wf")"
+  svc_if="$(grep -m1 '^    if:' <<<"$svc" || true)"
+  grep -qF "github.event_name != 'merge_group'" <<<"$svc_if" \
+    || out+="service-image condition lacks the merge_group job skip; "
+  grep -qF "needs.classify.outputs.docs_only != 'true'" <<<"$svc_if" \
+    || out+="service-image condition lacks the docs_only skip; "
+  grep -qF "needs.classify.outputs.service_image_needed == 'true'" <<<"$svc_if" \
+    || out+="service-image condition lacks the PR service_image_needed clause; "
+  printf '%s' "$out"
+}
+svc_fail=0
+sgaps="$(service_image_gaps "$workflow")"
+if [ -n "$sgaps" ]; then
+  printf 'FAIL: service-image gate wiring: %s\n' "$sgaps"; svc_fail=1
+fi
+# Scenario .3: run the tested predicate over the fixture lists (crates/platform selects; apps/server skips).
+svc_true="$(printf '%s\n' 'crates/platform/Cargo.toml' | python3 -I scripts/ci/classify_paths.py service-image)"
+svc_false="$(printf '%s\n' 'apps/server/src/lib.rs' | python3 -I scripts/ci/classify_paths.py service-image)"
+if [ "$svc_true" = "true" ] && [ "$svc_false" = "false" ] && [ -z "$sgaps" ]; then
+  echo "ok: ci-flow.service-image-gate.3 classify emits a fail-closed service_image_needed output from the tested predicate"
+else
+  echo "FAIL: service-image predicate fixture: crates/platform=>'$svc_true' apps/server=>'$svc_false'"
+  svc_fail=1
+fi
+# Mutation control: remove the PR clause -> the assertion must refuse it.
+python3 - "$workflow" "$tmpd/no-svc-pr-clause.yml" <<'PYMUT'
+import sys
+from pathlib import Path
+text = Path(sys.argv[1]).read_text()
+clause = " && (github.event_name != 'pull_request' || needs.classify.outputs.service_image_needed == 'true')"
+if clause not in text:
+    raise SystemExit("mutation anchor not found: service-image PR clause")
+Path(sys.argv[2]).write_text(text.replace(clause, "", 1))
+PYMUT
+svc_mut="$(service_image_gaps "$tmpd/no-svc-pr-clause.yml")"
+if [ -z "$svc_mut" ] || [[ "$svc_mut" != *"PR service_image_needed clause"* ]]; then
+  echo "FAIL: mutation control: removing the service-image PR clause was not refused"; svc_fail=1
+fi
+# Mutation control: remove the classify_paths.py service-image computation -> refused.
+python3 - "$workflow" "$tmpd/no-svc-compute.yml" <<'PYMUT'
+import sys
+from pathlib import Path
+lines = Path(sys.argv[1]).read_text().splitlines(keepends=True)
+kept = []
+removed = False
+for line in lines:
+    if 'echo "service_image_needed=$(printf' in line:
+        removed = True
+        continue
+    kept.append(line)
+if not removed:
+    raise SystemExit("mutation anchor not found: service-image classify computation")
+Path(sys.argv[2]).write_text("".join(kept))
+PYMUT
+svc_mut="$(service_image_gaps "$tmpd/no-svc-compute.yml")"
+if [ -z "$svc_mut" ] || [[ "$svc_mut" != *"compute service_image_needed"* ]]; then
+  echo "FAIL: mutation control: removing the service-image classify computation was not refused"; svc_fail=1
+fi
+if [ "$svc_fail" -eq 0 ]; then
+  echo "ok: ci-flow.service-image-gate.6 the wiring fixture refuses a removed service-image PR clause or classify computation"
+else
+  fail=1
+fi
+
 [ "$fail" -eq 0 ] || exit 1
 echo "ok: CI-HK.2 the required-set contract names the live nine contexts in the workflow and DELIVERY and refuses the old seven"
 echo "ci_wiring: OK"
