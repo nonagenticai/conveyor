@@ -7,9 +7,10 @@ pattern = "an authorised project manager in a tenant scope"
 kind = "precondition"
 name = "authorised_seat"
 [step.emit.args]
-role = "project_manager"
-scope = "tenant"
+role = "admin"
+scope = "projects:write"
 tenancy = "tenant"
+job_binding = "required"
 
 [[step]]
 kind = "given"
@@ -61,7 +62,7 @@ kind = "clause"
 name = "linked_by_pinned_id"
 [step.emit.args]
 entity = "project"
-field = "charter_artifact"
+field = "charter_asset_id"
 
 [[step]]
 kind = "then"
@@ -70,7 +71,8 @@ pattern = "the call is refused with a 403 or 409"
 kind = "clause"
 name = "refused"
 [step.emit.args]
-statuses = [403, 409]
+status = "409"
+code = "conflict"
 
 [[step]]
 kind = "then"

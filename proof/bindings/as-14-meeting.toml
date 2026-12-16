@@ -57,7 +57,7 @@ kind = "when"
 pattern = "that seat responds to the item"
 [step.emit]
 kind = "when"
-action = "meetings.respond"
+action = "meetings.close_item"
 
 [[step]]
 kind = "then"
