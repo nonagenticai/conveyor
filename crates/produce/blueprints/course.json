@@ -3,10 +3,10 @@
   "title": "A multi-lesson course",
   "family": "production",
   "phases": [
-    { "id": "outline", "action": "produce.script", "params": {} },
-    { "id": "per_lesson_compilation", "action": "media.compile_video", "params": {} },
-    { "id": "stitch", "action": "media.compile_video", "params": {} },
-    { "id": "thumbnail", "action": "media.thumbnail", "params": {} }
+    {"id": "outline", "action": "produce.script", "params": {"topic": "{{ run.inputs.phases.outline.topic }}", "tone": "{{ run.inputs.phases.outline.tone }}", "target_duration_ms": "{{ run.inputs.phases.outline.target_duration_ms }}", "audience": "{{ run.inputs.phases.outline.audience }}", "source_refs": "{{ run.inputs.phases.outline.source_refs }}", "language": "{{ run.inputs.phases.outline.language }}", "pacing": "{{ run.inputs.phases.outline.pacing }}", "opt_in": "{{ run.inputs.phases.outline.opt_in }}", "outcome": "{{ run.inputs.phases.outline.outcome }}", "lessons": "{{ run.inputs.phases.outline.lessons }}"}},
+    {"id": "per_lesson_compilation", "action": "media.compile_video", "params": {}},
+    {"id": "stitch", "action": "media.compile_video", "params": {}},
+    {"id": "thumbnail", "action": "media.thumbnail", "params": {}}
   ],
   "unresolved": []
 }

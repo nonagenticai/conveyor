@@ -461,6 +461,12 @@ SURFACES=(
   "node docs/design/scripts/check-game-surfaces.cjs"
   "node docs/design/scripts/check-console.cjs"
   "node docs/design/scripts/check-v2.cjs"
+  # #2557: the V2 delivery/portfolio and revision surfaces were split from check-v2.cjs so every
+  # browser checker fits the 300 s per-check deadline while the surfaces runner runs them in
+  # parallel.
+  "node docs/design/scripts/check-v2-delivery.cjs"
+  "node docs/design/scripts/check-v2-portfolio.cjs"
+  "node docs/design/scripts/check-v2-revisions.cjs"
   "node docs/design/scripts/check-studio.cjs"
   "node docs/design/scripts/check-learning.cjs"
   "node docs/design/scripts/check-workbench.cjs"

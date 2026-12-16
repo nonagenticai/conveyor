@@ -28,7 +28,7 @@
   overflow-y: auto;
   min-height: 0;
   scrollbar-width: thin;
-  scrollbar-color: #38534b transparent;
+  scrollbar-color: #6F7F52 transparent;
 }
 .sidebar .nav-label {
   font-size: 8px;
@@ -874,7 +874,7 @@
   border-radius: 6px;
   text-align: left;
   padding: 13px 11px;
-  box-shadow: 0 3px 8px #00000006;
+  box-shadow: 0 3px 8px #1C1E1906;
 }
 .e-flow-node > span {
   display: flex;

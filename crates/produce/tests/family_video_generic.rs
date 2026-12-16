@@ -61,23 +61,38 @@ fn generic_runs_every_phase() {
         );
     }
 
-    // The brief phase carries empty committed params, so it reads the caller's whole phase input.
+    // The brief phase carries its authored params as the node template and reads the caller's
+    // angle and audience through it.
     let brief = node(&definition, "brief");
     assert_eq!(brief.action.as_deref(), Some("produce.brief"));
     assert_eq!(
         brief.input_template,
-        Some(json!("{{ run.inputs.phases.brief }}")),
-        "the brief phase reads the caller's whole phase input"
+        Some(family_support::phase_params(&blueprint, "brief")),
+        "the brief phase carries its authored params as the node template"
+    );
+    let brief_template = brief.input_template.as_ref().expect("the brief template");
+    assert_eq!(
+        brief_template["angle"],
+        json!("{{ run.inputs.phases.brief.angle }}")
+    );
+    assert_eq!(
+        brief_template["audience"],
+        json!("{{ run.inputs.phases.brief.audience }}")
     );
 
-    // The script phase carries empty committed params too, so the supplied script reaches it as
-    // its whole phase input.
+    // The script phase carries its authored params too, and reads the supplied source script.
     let script = node(&definition, "script");
     assert_eq!(script.action.as_deref(), Some("produce.script"));
     assert_eq!(
         script.input_template,
-        Some(json!("{{ run.inputs.phases.script }}")),
-        "the script phase reads the caller's whole phase input"
+        Some(family_support::phase_params(&blueprint, "script")),
+        "the script phase carries its authored params as the node template"
+    );
+    let script_template = script.input_template.as_ref().expect("the script template");
+    assert_eq!(
+        script_template["source_script"],
+        json!("{{ run.inputs.phases.script.source_script }}"),
+        "the script template reads the caller's source_script"
     );
 
     // The engine resolves each template against the caller's input for the phase it names, so the

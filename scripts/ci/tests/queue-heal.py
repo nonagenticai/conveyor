@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 # Acceptance (#2101): @verify=RIVER.5, @verify=RIVER.6
+# @verify=ci-flow.queue-audit.3 an unverified implicated PR still receives the refusal comment
 """Offline unit tests for the queue_heal guardrails and class table.
 
 No network, no GitHub token: every guardrail is a pure function over a PR snapshot or a step
@@ -275,7 +276,9 @@ class HealBatchTest(unittest.TestCase):
         pr, refusal = heal.choose_heal_pr(
             self.entries(), changed, blobs,
             "served-spec lock (a stale lock must not merge)", "")
-        self.assertIsNone(pr)
+        # The refusal is about #998, so it must be posted on #998 — never on the ref PR #999.
+        self.assertEqual(pr, 998)
+        self.assertIn("#998", refusal)
         self.assertIn("does not match the queued commit", refusal)
 
     def test_fmt_batch_uses_the_log_paths_to_pick_the_owner(self):
@@ -310,7 +313,7 @@ class RefusalAndFallbackTest(unittest.TestCase):
         pr, refusal = heal.choose_heal_pr(
             (GE(998, "", ""),), {998: {"served-spec.lock.json": "b1"}}, {998: None},
             "served-spec lock (a stale lock must not merge)", "")
-        self.assertIsNone(pr)
+        self.assertEqual(pr, 998)
         self.assertIn("could not be verified", refusal)
 
     def test_unreadable_group_falls_back_to_a_refusal_not_a_heal(self):
