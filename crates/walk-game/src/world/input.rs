@@ -202,7 +202,9 @@ pub(super) struct GroundInput {
 pub(super) struct InspectRequests(usize);
 
 /// Sample camera-relative held input and retain discrete edges before the fixed loop.
+#[allow(clippy::too_many_arguments)]
 pub(super) fn sample_controls(
+    fingers: Res<super::touch::Fingers>,
     keys: Res<ButtonInput<KeyCode>>,
     boom: Res<Boom>,
     capture: Res<KeyboardCapture>,
@@ -218,22 +220,26 @@ pub(super) fn sample_controls(
     }
     let forward = Vec2::new(-boom.yaw.sin(), -boom.yaw.cos());
     let right = Vec2::new(boom.yaw.cos(), -boom.yaw.sin());
+    let held = |key| keys.pressed(key) || fingers.walking(key);
     let mut intent = Vec2::ZERO;
-    if keys.pressed(KeyCode::KeyW) {
+    if held(KeyCode::KeyW) {
         intent += forward;
     }
-    if keys.pressed(KeyCode::KeyS) {
+    if held(KeyCode::KeyS) {
         intent -= forward;
     }
-    if keys.pressed(KeyCode::KeyD) {
+    if held(KeyCode::KeyD) {
         intent += right;
     }
-    if keys.pressed(KeyCode::KeyA) {
+    if held(KeyCode::KeyA) {
         intent -= right;
     }
     input.intent = intent;
     input.running = keys.pressed(KeyCode::ShiftLeft) || keys.pressed(KeyCode::ShiftRight);
-    input.manual = keys.any_pressed([KeyCode::KeyW, KeyCode::KeyA, KeyCode::KeyS, KeyCode::KeyD])
+    input.manual = [KeyCode::KeyW, KeyCode::KeyA, KeyCode::KeyS, KeyCode::KeyD]
+        .into_iter()
+        .any(held)
+        || fingers.interact
         || keys.any_just_pressed([
             KeyCode::Escape,
             KeyCode::KeyE,
@@ -256,7 +262,7 @@ pub(super) fn sample_controls(
     } else if keys.just_pressed(KeyCode::PageUp) {
         presses.0.push_back(Press::Floor(-1));
     }
-    if keys.just_pressed(KeyCode::KeyE) {
+    if fingers.interact || keys.just_pressed(KeyCode::KeyE) {
         presses.0.push_back(Press::Interact);
     }
 }
@@ -331,7 +337,9 @@ pub(super) fn move_avatar(
 }
 
 /// Left-drag orbits the boom; the wheel zooms it; the arrow keys turn it.
+#[allow(clippy::too_many_arguments)]
 pub(super) fn orbit(
+    fingers: Res<super::touch::Fingers>,
     time: Res<Time<Virtual>>,
     buttons: Res<ButtonInput<MouseButton>>,
     motion: Res<AccumulatedMouseMotion>,
@@ -346,9 +354,13 @@ pub(super) fn orbit(
     if keys.just_pressed(KeyCode::KeyV) {
         boom.first_person = !boom.first_person;
     }
-    if buttons.pressed(MouseButton::Left) && motion.delta != Vec2::ZERO {
-        boom.yaw -= motion.delta.x * 0.005;
-        boom.pitch = (boom.pitch + motion.delta.y * 0.004).clamp(0.05, 0.85);
+    let mut delta = fingers.delta;
+    if buttons.pressed(MouseButton::Left) {
+        delta += motion.delta;
+    }
+    if delta != Vec2::ZERO {
+        boom.yaw -= delta.x * 0.005;
+        boom.pitch = (boom.pitch + delta.y * 0.004).clamp(0.05, 0.85);
     }
     let dt = time.delta_secs().min(0.1);
     if keys.pressed(KeyCode::ArrowLeft) {
@@ -917,7 +929,7 @@ pub(super) struct SeatRole;
 #[derive(Component)]
 pub(super) struct ZoneChips;
 
-/// The chip row's z: above the label plates (12) and the game bar (10), below the work sheet.
+/// World actions float above the exploration HUD and below sheets and dialogs.
 const CONTROLS_Z: i32 = 14;
 
 fn controls_node(bottom: f32) -> Node {
@@ -925,6 +937,7 @@ fn controls_node(bottom: f32) -> Node {
         position_type: PositionType::Absolute,
         left: Val::Px(16.0),
         bottom: Val::Px(bottom),
+        max_width: Val::Percent(40.0),
         flex_direction: FlexDirection::Column,
         row_gap: Val::Px(6.0),
         ..default()
@@ -1008,7 +1021,7 @@ pub(super) fn sync_seat_controls(
             SeatControls,
             family,
             GlobalZIndex(CONTROLS_Z),
-            controls_node(150.0),
+            controls_node(192.0),
         ))
         .id();
     match family {
@@ -1083,23 +1096,10 @@ pub(super) fn sync_zone_chips(
     kinds: Query<&ButtonKind>,
 ) {
     let wanted = filter.chips(&building.0);
-    let layer = match chips.iter().next() {
-        Some((entity, _)) => entity,
-        None => commands
-            .spawn((
-                ZoneChips,
-                GlobalZIndex(CONTROLS_Z),
-                Node {
-                    position_type: PositionType::Absolute,
-                    left: Val::Px(16.0),
-                    bottom: Val::Px(60.0),
-                    flex_direction: FlexDirection::Row,
-                    column_gap: Val::Px(6.0),
-                    ..default()
-                },
-            ))
-            .id(),
-    };
+    let layer = chips.iter().next().map_or_else(
+        || spawn_zone_controls(&mut commands, &theme.tokens),
+        |(entity, _)| entity,
+    );
 
     // What the floor shows for each wanted chip, read in the palette's order: `zone_reconcile`
     // indexes `present` by that same order, so the shell reads it chip by chip (#2387).
@@ -1189,10 +1189,76 @@ pub(super) fn sync_zone_chips(
                     TextRole::Hint,
                     plan.state_value.to_owned(),
                 );
-                commands
-                    .entity(line)
-                    .insert(UiKey::new(plan.state_key.clone()));
+                commands.entity(line).insert((
+                    UiKey::new(plan.state_key.clone()),
+                    Node {
+                        display: Display::None,
+                        ..default()
+                    },
+                ));
             }
         }
     }
+}
+
+/// Keep the filter in reach of the player without covering the minimap or the world.
+fn spawn_zone_controls(commands: &mut Commands, tokens: &crate::ui::tokens::Tokens) -> Entity {
+    let root = commands
+        .spawn((
+            GlobalZIndex(CONTROLS_Z),
+            bevy::input_focus::tab_navigation::TabGroup::new(3),
+            Pickable::IGNORE,
+            Node {
+                position_type: PositionType::Absolute,
+                right: Val::Px(16.0),
+                bottom: Val::Px(16.0),
+                align_items: AlignItems::FlexEnd,
+                flex_direction: FlexDirection::Column,
+                row_gap: Val::Px(5.0),
+                max_width: Val::Percent(85.0),
+                ..default()
+            },
+        ))
+        .id();
+    let (background, border) = style::panel_colours(tokens);
+    let list = commands
+        .spawn((
+            ZoneChips,
+            UiKey::new("world.zones"),
+            Node {
+                display: Display::None,
+                width: Val::Px(260.0),
+                max_width: Val::Percent(100.0),
+                flex_direction: FlexDirection::Row,
+                flex_wrap: FlexWrap::Wrap,
+                column_gap: Val::Px(tokens.space[0]),
+                ..style::panel_node(tokens, tokens.space[1])
+            },
+            background,
+            border,
+        ))
+        .id();
+    commands.entity(root).add_child(list);
+    let toggle = button::spawn_button(
+        commands,
+        root,
+        tokens,
+        &ButtonSpec {
+            key: "hud.zones".into(),
+            label: "Zone filters".into(),
+            kind: ButtonKind::Default,
+        },
+    );
+    commands.entity(toggle).observe(
+        move |_: On<Activate>, mut filters: Query<&mut Node, With<ZoneChips>>| {
+            if let Ok(mut node) = filters.get_mut(list) {
+                node.display = if node.display == Display::None {
+                    Display::Flex
+                } else {
+                    Display::None
+                };
+            }
+        },
+    );
+    list
 }

@@ -96,9 +96,14 @@ export default defineConfig({
   fullyParallel: false,
   workers: 1,
   // The list output is the run's log; the JSON report is the artefact the bevy workflow records
-  // (#1482), written where the job uploads `test-results/`. A CLI --reporter would replace this
-  // pair, so the job never passes one.
-  reporter: [["list"], ["json", { outputFile: "test-results/report.json" }]],
+  // (#1482), written where the job uploads `test-results/`. The JUnit report is the `test:web`
+  // proof route `scenario-attest` reads at the PR head. A CLI --reporter would replace these,
+  // so the jobs never pass one.
+  reporter: [
+    ["list"],
+    ["json", { outputFile: "test-results/report.json" }],
+    ["junit", { outputFile: "test-results/junit-touch.xml" }],
+  ],
   use: {
     baseURL: "http://127.0.0.1:8977",
     channel: process.env.PLAYWRIGHT_CHANNEL ?? "chrome",

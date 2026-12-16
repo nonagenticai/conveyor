@@ -5,6 +5,7 @@ type Rect = [number, number, number, number];
 type Walk = {
   avatar: [number, number];
   avatarY: number;
+  yaw: number;
   floor: number;
   floorBase: number;
   frame: number;
@@ -104,11 +105,17 @@ test("the in-car floor selector rides directly to a nonadjacent stop", async ({ 
   await page.goto("/");
   await ready(page);
 
-  await walkUntil(page, "KeyS", ({ avatar }) => avatar[1] > 7.72);
-  await walkUntil(page, "KeyD", ({ avatar }) => avatar[0] > 6.40);
-  await walkUntil(page, "KeyW", ({ avatar }) => avatar[1] < 5.55);
+  // Route to a pin between the planter and the lift door and board the car on foot.
+  await page.keyboard.press("KeyM");
+  await expect.poll(() => node(page, "map.plan")).toBeDefined();
+  const [x, y, width, height] = (await node(page, "map.plan"))!;
+  await page.mouse.move(x + width * (6.35 + 16) / 32, y + height * (5.55 + 9) / 21.6);
+  await page.waitForTimeout(t(140));
+  await page.mouse.down();
+  await page.waitForTimeout(t(140));
+  await page.mouse.up();
   await expect.poll(async () => (await read(page, "state")).prompt).toContain("Call lift");
-  await page.keyboard.press("KeyE");
+  await click(page, "hud.prompt.E");
   await expect.poll(async () => (await read(page, "state")).liftPhase).toBe("open");
   const frame = (await read(page, "state")).frame;
   await page.keyboard.press("KeyF");
@@ -117,7 +124,7 @@ test("the in-car floor selector rides directly to a nonadjacent stop", async ({ 
 
   await walkUntil(page, "KeyW", ({ avatar }) => avatar[1] < 3.70);
   const base = (await read(page, "state")).floorBase;
-  await page.keyboard.press("KeyF");
+  await click(page, "hud.prompt.F");
   await expect.poll(() => node(page, "lift.stop.S2")).toBeDefined();
   const keys = Object.keys((await read(page, "ui")).nodes);
   expect(keys.filter((key) => key.startsWith("lift.stop.")).sort())
@@ -225,4 +232,135 @@ test("the physical Andon cord confirms a reason and displays a tenant refusal (c
     { action: "andon.release", tenant: tenant!.id, input: { scope_kind: "tenant" } },
   ]);
   expect(requests.every(({ tenant: active }) => active === tenant!.id)).toBe(true);
+});
+
+test.describe("narrow touch play", () => {
+  test.use({ hasTouch: true, viewport: { width: 390, height: 844 } });
+
+  test("@verify=GEMBA-TOUCH.1 walk and look independently, cancel, then tap and use desktop input", async ({ page }, testInfo) => {
+    await page.goto("/");
+    await ready(page);
+    const state = () => read(page, "state");
+    const centre = async (name: string) => {
+      const [x, y, w, h] = (await node(page, name))!;
+      if (name.startsWith("hud.touch.")) {
+        expect(Math.min(w, h)).toBeGreaterThanOrEqual(44);
+      }
+      return { x: x + w / 2, y: y + h / 2 };
+    };
+    const cdp = await page.context().newCDPSession(page);
+    type Point = { x: number; y: number; id: number };
+    const touch = (type: "touchStart" | "touchMove" | "touchEnd" | "touchCancel", ...touchPoints: Point[]) =>
+      cdp.send("Input.dispatchTouchEvent", { type, touchPoints });
+    const still = async () => {
+      const before = await state();
+      await expect.poll(async () => (await state()).frame).toBeGreaterThan(before.frame + 5);
+      const after = await state();
+      expect(after.avatar).toEqual(before.avatar);
+      expect(after.yaw).toEqual(before.yaw);
+    };
+    const up = { ...await centre("hud.touch.up"), id: 1 };
+    const look = { x: 110, y: 380, id: 2 };
+    const start = await state();
+    await touch("touchStart", up);
+    await expect.poll(async () => (await state()).avatar[1]).toBeLessThan(start.avatar[1] - 0.1);
+    await touch("touchStart", up, look);
+    await touch("touchMove", up, { ...look, x: 175 });
+    await expect.poll(async () => (await state()).yaw).toBeLessThan(start.yaw - 0.2);
+    await testInfo.attach("walking", { body: await page.screenshot(), contentType: "image/png" });
+    await touch("touchEnd", look);
+    const walking = await state();
+    await expect.poll(async () => (await state()).avatar).not.toEqual(walking.avatar);
+    await touch("touchCancel");
+    await page.waitForTimeout(t(250));
+    await still();
+
+    const back = { ...await centre("hud.touch.down"), id: 3 };
+    for (const event of ["blur", "pagehide"]) {
+      const stopped = await state();
+      await touch("touchStart", back);
+      await expect.poll(async () => (await state()).avatar).not.toEqual(stopped.avatar);
+      await page.evaluate((name) => {
+        if (name === "blur") {
+          window.dispatchEvent(new Event("blur"));
+        } else {
+          // A non-persisted pagehide permanently unloads the game.
+          window.dispatchEvent(new PageTransitionEvent("pagehide", { persisted: true }));
+          window.dispatchEvent(new PageTransitionEvent("pageshow", { persisted: true }));
+        }
+      }, event);
+      await page.waitForTimeout(t(250));
+      await still();
+      await touch("touchEnd");
+    }
+
+    // Release movement first this time. The remaining finger still owns look.
+    const left = { ...await centre("hud.touch.left"), id: 5 };
+    const turn = { ...look, id: 6 };
+    await touch("touchStart", left);
+    await touch("touchStart", left, turn);
+    await touch("touchEnd", left);
+    await page.waitForTimeout(t(250));
+    const stationary = await state();
+    await touch("touchMove", { ...turn, x: 185 });
+    await expect.poll(async () => (await state()).yaw).toBeLessThan(stationary.yaw - 0.2);
+    expect((await state()).avatar).toEqual(stationary.avatar);
+    await touch("touchEnd");
+
+    const map = await centre("hud.map");
+    // Even when the drag ends over its original target, it must not click.
+    const drag = { ...map, id: 7 };
+    await touch("touchStart", drag);
+    await page.waitForTimeout(t(140));
+    await touch("touchMove", { ...drag, x: map.x + 25 });
+    await touch("touchEnd");
+    const released = await state();
+    await expect.poll(async () => (await state()).frame).toBeGreaterThan(released.frame + 4);
+    expect(await node(page, "map.plan")).toBeUndefined();
+    await page.touchscreen.tap(map.x, map.y);
+    await expect.poll(() => node(page, "map.plan")).toBeDefined();
+    await page.keyboard.press("Escape");
+    await expect.poll(() => node(page, "map.plan")).toBeUndefined();
+    const before = await state();
+    await walkUntil(page, "KeyS", ({ avatar }) => avatar[1] > before.avatar[1] + 0.1);
+    await page.mouse.move(110, 380);
+    await page.mouse.down();
+    await page.mouse.move(215, 380, { steps: 6 });
+    await page.mouse.up();
+    await expect.poll(async () => (await state()).yaw).not.toEqual(before.yaw);
+  });
+
+  test("@verify=GEMBA-TOUCH.2 hold directions to reach the Andon cord and tap Use", async ({ page }, testInfo) => {
+    await page.goto("/");
+    await ready(page);
+    const cdp = await page.context().newCDPSession(page);
+    const holdUntil = async (direction: string, reached: (state: Walk) => boolean) => {
+      const [x, y, w, h] = (await node(page, "hud.touch." + direction))!;
+      await cdp.send("Input.dispatchTouchEvent", {
+        type: "touchStart", touchPoints: [{ x: x + w / 2, y: y + h / 2 }],
+      });
+      try {
+        await expect.poll(async () => reached(await read(page, "state")), {
+          intervals: [30, 40, 50], timeout: t(12_000),
+        }).toBe(true);
+      } finally {
+        await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+      }
+    };
+    await holdUntil("down", ({ avatar }) => avatar[1] > 5.2);
+    await holdUntil("right", ({ avatar }) => avatar[0] > -1.2);
+    await expect.poll(async () => (await read(page, "state")).prompt).toContain("Inspect the andon cord");
+    await testInfo.attach("touch-prompt", { body: await page.screenshot(), contentType: "image/png" });
+    const [x, y, w, h] = (await node(page, "hud.touch.use"))!;
+    await cdp.send("Input.dispatchTouchEvent", {
+      type: "touchStart", touchPoints: [{ x: x + w / 2, y: y + h / 2 }],
+    });
+    await cdp.send("Input.dispatchTouchEvent", { type: "touchCancel", touchPoints: [] });
+    const frame = (await read(page, "state")).frame;
+    await expect.poll(async () => (await read(page, "state")).frame).toBeGreaterThan(frame + 4);
+    expect(await node(page, "andon.close")).toBeUndefined();
+    await page.touchscreen.tap(x + w / 2, y + h / 2);
+    await expect.poll(() => node(page, "andon.close")).toBeDefined();
+    await testInfo.attach("touch-andon", { body: await page.screenshot(), contentType: "image/png" });
+  });
 });
