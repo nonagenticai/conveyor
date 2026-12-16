@@ -231,9 +231,11 @@ test("@verify=M5V.10 the brief-to-export run exercises every registered phase, i
   expect(composed.body.tracks[2].clips[0].id).toBe("clip_narration");
   expect(composed.body.tracks[4].captions).toHaveLength(2);
 
-  // ── The export entry points (§5.2 rows 13/15). This harness runs no job runner, so the
-  //    enqueued final render stays queued: render_start plans and enqueues it, the stored plan
-  //    is a `studio.render-plan/1` document, render_status reports the queue, and
+  // ── The export entry points (§5.2 rows 13/15). No render runner is configured in this
+  //    harness: the worker either has not claimed the enqueued job yet (queued), is rendering
+  //    it, or has failed it permanently because no runner image/endpoint is configured. It
+  //    never succeeds here: render_start plans and enqueues it, the stored plan is a
+  //    `studio.render-plan/1` document, render_status reports the non-succeeded state, and
   //    render_finalize answers its typed refusal. The succeeded-job half — export document,
   //    report and delivery manifest — is proven by `crates/actions/tests/studio_render.rs`. ──
   const started = await invoke<{ job_id: string; plan_document_id: string }>(
@@ -257,8 +259,8 @@ test("@verify=M5V.10 the brief-to-export run exercises every registered phase, i
     { job_id: started.job_id },
   );
   expect(
-    ["queued", "rendering"],
-    "the render job has not succeeded yet: the stack runs a worker, so it may already be rendering",
+    ["queued", "rendering", "failed"],
+    "the render job has not succeeded yet: the worker may leave it queued, start it, or fail it without a runner image",
   ).toContain(status.state);
   expect(status.segments_done, "an unfinished render has completed no segments").toBe(0);
   // A job that has not succeeded is a refusal, and `invoke` throws on one, so read the raw
@@ -272,7 +274,7 @@ test("@verify=M5V.10 the brief-to-export run exercises every registered phase, i
   const problem = (await refusal.json()) as { type: string; detail: string };
   expect(problem.type, "the refusal carries the render_not_ready code").toBe("render_not_ready");
   expect(problem.detail, "the refusal states the job has not succeeded").toMatch(
-    /queued|rendering/,
+    /queued|rendering|failed/,
   );
 
   // ── The comment phase: the project card's thread and a timecoded comment. ──
