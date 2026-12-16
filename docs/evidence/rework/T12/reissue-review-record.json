@@ -1,0 +1,92 @@
+== write: architecture.reviews_record ==
+{
+  "contract_id": "01a27ff9-e2d4-77bd-bdff-ff1443a34b77",
+  "evidence": {
+    "acceptance_manifest": "acceptance/programme/T12.toml",
+    "artefacts": 7,
+    "delegation_ref": "01a2757d-d272-74c5-ba5e-0c063c799f5b",
+    "delivery_contract": "01a23ac7-81d9-7bd8-9272-0471ef489c68",
+    "documents": 9,
+    "manifest": "acceptance/programme/T12.toml",
+    "open_acceptance_items": 4,
+    "packages_left_standing": [
+      "project_in_unauthorised_tranche:T12"
+    ],
+    "packages_resolved": [
+      "closed_without_closure_review:T12",
+      "unpublished_declared_output:T12",
+      "contract_missing:T12",
+      "mandatory_artefacts:T12",
+      "pi_cadence_missing:tranche-13",
+      "backlog_refinement_missing:tranche-13"
+    ],
+    "record": "replay copy at schema 110, [redacted-ip]:55458",
+    "registers": 5,
+    "repoint": {
+      "manifest": "acceptance/programme/T12.toml",
+      "note": "re-recorded on the re-issued live delivery contract under the re-authored standing delegation after the 2026-12 re-authoring superseded and unpublished 01a1ff1f-e4ba-72dc-9c1a-13049933cf14",
+      "reason": "architecture.reviews_record refuses a second review on the same (project, contract); the live delivery contract was re-issued superseding 01a23ac7-81d9-7bd8-9272-0471ef489c68 so the review cites the published replacement",
+      "source_contract_id": "01a23ac7-81d9-7bd8-9272-0471ef489c68",
+      "source_review_id": "01a23ac7-939f-75b8-9699-0d92117420af",
+      "source_reviewed_at": "2026-12-03T07:21:27.384437+00:00",
+      "superseded_delegation_ref": "01a1ff1f-e4ba-72dc-9c1a-13049933cf14"
+    },
+    "rework_note": "docs/evidence/rework/T12/review-repair.md",
+    "sha": "5a1b6912f2bfc93a5f91ec694481e0dadc8b1a64",
+    "snapshot": "/tmp/snap-13"
+  },
+  "findings": "This retrospective Phase-G review records the level consistent for the record set it assesses under the standing delegation 01a2757d-d272-74c5-ba5e-0c063c799f5b, and it names every open package this pack resolves or leaves standing rather than leaving them implicit. The register's measured set for T12 is seven open packages. The replay record carries T12 closed at version 12 with `updated_at` 2026-11-27T03:02:59Z \u2014 a timestamp older than today's record, so the row arrived with the record copy taken at 2026-11-28T17:04:57.486Z rather than being written on this record \u2014 with meta.measured_status built and closure_outputs [closure-review] unpublished, which the audit carries as closed_without_closure_review:T12 and unpublished_declared_output:T12. The pack authors the closure and the closure review, which publish the declared closure output when the factory runs. It carries the delivery contract that clears contract_missing:T12, and the seven Phase A\u2013D artefacts, the Statement of Architecture Work, the charter, the five register kinds and the WBS deliverable that mandatory_artefacts:T12 requires, together with both declared output bodies. It does not clear project_in_unauthorised_tranche:T12, which is P0 and clears only on the sponsoring group's authorisation recorded by #755; the two tranche-scope cadence packages are resolved by the readiness rows in this same unit. The level is consistent rather than compliant because the acceptance is open on four items \u2014 P7's live half unexercised, the rollback not run, no conveyor-side budget refusal and no live benefit delta \u2014 and the closure carries them as open items. Naming those is the honest level; a compliant claim would overstate a record whose acceptance the evidence document itself states is open. On 2026-12-16 the delivery contract was re-issued so the Phase-G review cites the published standing-delegation decision 01a2757d-d272-74c5-ba5e-0c063c799f5b in place of the unpublished 01a1ff1f-e4ba-72dc-9c1a-13049933cf14; the verdict and findings are unchanged.",
+  "id": "01a27ffa-71b2-7d90-9a99-d340e596b89c",
+  "level": "consistent",
+  "outcome": null,
+  "project_id": "01a1d039-0d36-7de8-891c-4d3dcf110cf5",
+  "reviewed_at": "2026-12-16T17:50:48.940847Z",
+  "reviewed_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+  "version": 1
+}
+== read-back: architecture.reviews_get ==
+{
+  "contract_id": "01a27ff9-e2d4-77bd-bdff-ff1443a34b77",
+  "evidence": {
+    "acceptance_manifest": "acceptance/programme/T12.toml",
+    "artefacts": 7,
+    "delegation_ref": "01a2757d-d272-74c5-ba5e-0c063c799f5b",
+    "delivery_contract": "01a23ac7-81d9-7bd8-9272-0471ef489c68",
+    "documents": 9,
+    "manifest": "acceptance/programme/T12.toml",
+    "open_acceptance_items": 4,
+    "packages_left_standing": [
+      "project_in_unauthorised_tranche:T12"
+    ],
+    "packages_resolved": [
+      "closed_without_closure_review:T12",
+      "unpublished_declared_output:T12",
+      "contract_missing:T12",
+      "mandatory_artefacts:T12",
+      "pi_cadence_missing:tranche-13",
+      "backlog_refinement_missing:tranche-13"
+    ],
+    "record": "replay copy at schema 110, [redacted-ip]:55458",
+    "registers": 5,
+    "repoint": {
+      "manifest": "acceptance/programme/T12.toml",
+      "note": "re-recorded on the re-issued live delivery contract under the re-authored standing delegation after the 2026-12 re-authoring superseded and unpublished 01a1ff1f-e4ba-72dc-9c1a-13049933cf14",
+      "reason": "architecture.reviews_record refuses a second review on the same (project, contract); the live delivery contract was re-issued superseding 01a23ac7-81d9-7bd8-9272-0471ef489c68 so the review cites the published replacement",
+      "source_contract_id": "01a23ac7-81d9-7bd8-9272-0471ef489c68",
+      "source_review_id": "01a23ac7-939f-75b8-9699-0d92117420af",
+      "source_reviewed_at": "2026-12-03T07:21:27.384437+00:00",
+      "superseded_delegation_ref": "01a1ff1f-e4ba-72dc-9c1a-13049933cf14"
+    },
+    "rework_note": "docs/evidence/rework/T12/review-repair.md",
+    "sha": "5a1b6912f2bfc93a5f91ec694481e0dadc8b1a64",
+    "snapshot": "/tmp/snap-13"
+  },
+  "findings": "This retrospective Phase-G review records the level consistent for the record set it assesses under the standing delegation 01a2757d-d272-74c5-ba5e-0c063c799f5b, and it names every open package this pack resolves or leaves standing rather than leaving them implicit. The register's measured set for T12 is seven open packages. The replay record carries T12 closed at version 12 with `updated_at` 2026-11-27T03:02:59Z \u2014 a timestamp older than today's record, so the row arrived with the record copy taken at 2026-11-28T17:04:57.486Z rather than being written on this record \u2014 with meta.measured_status built and closure_outputs [closure-review] unpublished, which the audit carries as closed_without_closure_review:T12 and unpublished_declared_output:T12. The pack authors the closure and the closure review, which publish the declared closure output when the factory runs. It carries the delivery contract that clears contract_missing:T12, and the seven Phase A\u2013D artefacts, the Statement of Architecture Work, the charter, the five register kinds and the WBS deliverable that mandatory_artefacts:T12 requires, together with both declared output bodies. It does not clear project_in_unauthorised_tranche:T12, which is P0 and clears only on the sponsoring group's authorisation recorded by #755; the two tranche-scope cadence packages are resolved by the readiness rows in this same unit. The level is consistent rather than compliant because the acceptance is open on four items \u2014 P7's live half unexercised, the rollback not run, no conveyor-side budget refusal and no live benefit delta \u2014 and the closure carries them as open items. Naming those is the honest level; a compliant claim would overstate a record whose acceptance the evidence document itself states is open. On 2026-12-16 the delivery contract was re-issued so the Phase-G review cites the published standing-delegation decision 01a2757d-d272-74c5-ba5e-0c063c799f5b in place of the unpublished 01a1ff1f-e4ba-72dc-9c1a-13049933cf14; the verdict and findings are unchanged.",
+  "id": "01a27ffa-71b2-7d90-9a99-d340e596b89c",
+  "level": "consistent",
+  "outcome": null,
+  "project_id": "01a1d039-0d36-7de8-891c-4d3dcf110cf5",
+  "reviewed_at": "2026-12-16T17:50:48.940847Z",
+  "reviewed_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+  "version": 1
+}
