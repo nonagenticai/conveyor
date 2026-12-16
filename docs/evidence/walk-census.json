@@ -2,7 +2,7 @@
   "schema": 1,
   "baseline": {
     "date": "2026-12-16",
-    "git_sha": "1960bb35a744248157c18f6ec599f0e20db68c4a",
+    "git_sha": "5bdd9cc49f975c5bc883581adc17b4b706ea2787",
     "prior": {
       "routes": 52,
       "actions": 597,
@@ -11,14 +11,14 @@
   },
   "counts": {
     "routes": 75,
-    "actions": 1014,
-    "attrs": 959,
+    "actions": 1019,
+    "attrs": 964,
     "manual": 55
   },
   "provenance": {
     "app_sha256": "0be87a4720f065cb3ff42ace7c6a35fce740df8682f79c7e1ca04da97cc70ded",
-    "actions_sha256": "0ceeeecf0250f34016088fc8f73f0435ebc87868df09c2f1feadb0b194018fab",
-    "actions_json_sha256": "192fb9f5e5769c357a26c2882352d9c9e9c0d5b6b0a21107abe89dd34ec687b0",
+    "actions_sha256": "d53d131e700e937e104b8433a852c087830a7933ff5ca9c21133f2f2ded8b4a1",
+    "actions_json_sha256": "df0454e741e3eb56c8383f7fa74916e6305363c2a6215b21578b41242099caa8",
     "scope_map_entries": 83
   },
   "routes": [
@@ -7867,6 +7867,81 @@
     },
     {
       "name": "lead.capture",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "write",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": false,
+      "timeout_ms": 30000,
+      "scopes": [
+        "cards:write"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "lead.handover",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "write",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
+      "timeout_ms": 30000,
+      "scopes": [
+        "cards:write"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "lead.handover_get",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "read",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
+      "timeout_ms": 30000,
+      "scopes": [
+        "cards:read"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "lead.handover_list",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "read",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
+      "timeout_ms": 30000,
+      "scopes": [
+        "cards:read"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "lead.qualification_get",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "read",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
+      "timeout_ms": 30000,
+      "scopes": [
+        "cards:read"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "lead.qualify",
       "source": "attr",
       "kind": "internal",
       "effect": "write",

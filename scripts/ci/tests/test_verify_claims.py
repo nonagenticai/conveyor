@@ -1044,12 +1044,10 @@ class WriteProofs(unittest.TestCase):
             # (strategy.set_create, strategy.claim_add, strategy.brand_identity_set):
             # `business_capabilities.create|update` are retired with the table
             # (`capabilities.create|update` replace them) and `site.publish` is one write
-            # claim bound to crates/actions/tests/site_actions.rs. Re-measured 2026-12-16 for
-            # #2782: the seven data governance write claims (data.ownership_set,
-            # data.classification_set, data.retention_set, data.quality_rule_set,
-            # data.quality_rule_measure, data.incident_open, data.incident_close) add to the
-            # set: 463 writes, 41 destructive, 15 spend.
-            {"write": 463, "destructive": 41, "spend": 15},
+            # claim bound to crates/actions/tests/site_actions.rs. Re-measured 2026-12-16 on
+            # the merged #2782 + #2916 tree after #2596's residual policy: 520 writes,
+            # 44 destructive, 22 spend (the seven data governance write claims included).
+            {"write": 520, "destructive": 44, "spend": 22},
             "the measured write set changed without a re-measure",
         )
         # Two real bindings, so the fixture proves the measured set is covered by executions.
@@ -1142,14 +1140,14 @@ class WriteProofs(unittest.TestCase):
 
         # The checked-in map is reproducible from the test tree, and every binding re-resolves.
         # Merged 2026-12-16: main's narration/audiobook, site and #2574 blog actions plus
-        # #2377's retired business_capabilities rows, #2779's strategy actions and #2782's
-        # seven data governance write actions; 483 bindings and 34 residuals reproduce from
-        # the merged tree.
+        # #2377's retired business_capabilities rows, #2779's strategy actions, #2596's residual
+        # policy, #2782's data governance write actions and #2916's lead qualification/handover
+        # actions; 485 bindings and 97 residuals reproduce from the merged tree.
         generated = run(
             sys.executable, "-I", "scripts/claims/generate-write-bindings.py", "--check"
         )
         self.assertEqual(generated.returncode, 0, generated.stdout + generated.stderr)
-        self.assertIn("483 bindings and 34 residuals reproduce", generated.stdout)
+        self.assertIn("485 bindings and 97 residuals reproduce", generated.stdout)
 
     # @verify=WRITE.3
     def test_a_passed_run_records_revision_test_and_run_id(self) -> None:
