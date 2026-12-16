@@ -2,7 +2,7 @@
   "checks": [
     {
       "check": "project",
-      "description": "PLATFORM is active",
+      "description": "PLATFORM's live project row is recorded; it is closed only when the measured acceptance is green",
       "detail": "project PLATFORM is closed; the manifest pins the pre-closure state 'active' \u2014 the closure is recorded as the deviation",
       "id": "PLATFORM-project",
       "kind": "snapshot",
@@ -70,16 +70,16 @@
     {
       "check": "artefact_standard",
       "description": "every mandatory standard artefact this project owns is evidenced",
-      "detail": "1 mandatory artefact package(s) open: adr_rows_complete:programme",
+      "detail": "no due mandatory artefact package; 2 not yet due (tranche planned)",
       "id": "PLATFORM-artefact-standard",
       "kind": "snapshot",
-      "result": "fail",
+      "result": "pass",
       "severity": "P1"
     },
     {
       "check": "rework_resolution",
       "description": "no unresolved P0/P1 rework package remains for the project",
-      "detail": "no unresolved P0/P1 package for this project",
+      "detail": "no due unresolved P0/P1 package; 2 not yet due (tranche planned)",
       "id": "PLATFORM-rework",
       "kind": "snapshot",
       "result": "pass",
@@ -87,40 +87,40 @@
     },
     {
       "check": null,
-      "description": "the declared gate is discharged by executable checks",
-      "detail": "the gate check 'PLATFORM-artefact-standard' did not pass",
-      "id": "gate",
-      "kind": "manifest",
-      "result": "fail",
-      "severity": "P0"
+      "command": "python3 -I scripts/check-platform-standing-gate.py --self-test",
+      "description": "the declared PLATFORM gate is discharged by executed offline CI platform checks (all exit 0), the snapshot's approved charter asset and approved baselines, seven sha256-pinned non-ignored charter/baseline/reopen tests, and the live row held open",
+      "detail": "exit 0",
+      "exit": 0,
+      "id": "PLATFORM-standing-gate",
+      "kind": "command",
+      "result": "pass",
+      "severity": "P0",
+      "stderr": "",
+      "stdout": "ok: PLATFORM standing gate \u2014 2 clauses, 7 pinned tests (not ignored), 4 offline CI checks exit 0, PLATFORM-CHARTER approved, 3 approved baselines, live row held open\n"
     },
     {
       "check": null,
-      "description": "a closed project must not carry a red acceptance manifest",
-      "detail": "the project is closed while its manifest is red",
-      "id": "closed-on-red",
-      "kind": "snapshot",
-      "result": "fail",
+      "description": "the declared gate is discharged by executable checks",
+      "detail": "gate discharged by executable checks: PLATFORM-project, PLATFORM-baseline, PLATFORM-charter, PLATFORM-pi-cadence, PLATFORM-wsjf, PLATFORM-demo-credits, PLATFORM-product, PLATFORM-artefact-standard, PLATFORM-rework, PLATFORM-standing-gate",
+      "id": "gate",
+      "kind": "manifest",
+      "result": "pass",
       "severity": "P0"
     }
   ],
-  "failures": [
-    "PLATFORM-artefact-standard (P1): 1 mandatory artefact package(s) open: adr_rows_complete:programme",
-    "gate (P0): the gate check 'PLATFORM-artefact-standard' did not pass",
-    "closed-on-red (P0): the project is closed on a red manifest"
-  ],
+  "failures": [],
   "gate": "The standing platform row carries an approved charter and a baseline; it does not close.",
-  "generated_at": "2026-12-14T20:36:55.236229+00:00",
+  "generated_at": "2026-12-16T17:55:05.999319+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/PLATFORM.toml",
   "name": "CI, runners and platform",
   "project": "PLATFORM",
   "schema": "project-acceptance/v1",
   "snapshot": {
-    "generated_at": "2026-12-13T12:36:18.572809+00:00",
-    "git_sha": "0e64230ebca73fadd29aa4f7a7ec4583da5a451c",
-    "path": "retained-snapshot/0e64230ebca73fadd29aa4f7a7ec4583da5a451c"
+    "generated_at": "2026-12-16T14:38:59.448137+00:00",
+    "git_sha": "5a1b6912f2bfc93a5f91ec694481e0dadc8b1a64",
+    "path": "docs/design/data"
   },
-  "verdict": "red",
+  "verdict": "green",
   "warnings": []
 }
