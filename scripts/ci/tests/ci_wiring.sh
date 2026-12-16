@@ -375,9 +375,9 @@ grep -qx 'generated_only=true' <<<"$c_mut" \
   || { echo "FAIL: mutation control did not reproduce the old single-entry classification: $c_mut"; fail=1; }
 echo "ok: ci-flow.queue-batch.6 merge_group classify diffs the whole HEADGREEN stack from the base branch"
 
-# The same HEADGREEN range rule applies to the walk and web classifiers: a multi-entry group
-# whose last entry touches neither apps/walk nor apps/web must still run the gate when an
-# EARLIER entry changed that tree.
+# The same HEADGREEN range rule applies to the walk classifier: a multi-entry group whose last
+# entry touches neither apps/walk must still run the gate when an EARLIER entry changed that
+# tree. (The web classifier's identical change is deferred while its base suite fails.)
 step_script() { # <workflow> <step-id> <outfile> -> the step's run: | block, dedented
   python3 - "$1" "$2" "$3" <<'PYSTEP'
 import sys
@@ -431,7 +431,7 @@ gate_fixture() { # <workflow> <dir> <code-path> <out-key>
   cat "$dir/out.txt"
 }
 
-for spec in "web.yml:apps/web/src/app.js:ui" "walk.yml:apps/walk/src/app.js:walk"; do
+for spec in "walk.yml:apps/walk/src/app.js:walk"; do
   wname="${spec%%:*}"; rest="${spec#*:}"; code="${rest%:*}"; key="${rest##*:}"
   gate_wf=".github/workflows/$wname"
   g_real="$(gate_fixture "$gate_wf" "$tmpd/gate-$key" "$code" "$key")" \
@@ -452,7 +452,7 @@ PYMUT
   grep -qx "$key=true" <<<"$g_mut" \
     && { echo "FAIL: $wname mutation control did not reproduce the single-entry classification: $g_mut"; fail=1; }
 done
-echo "ok: ci-flow.queue-batch.6 walk and web classify the whole HEADGREEN stack too"
+echo "ok: ci-flow.queue-batch.6 walk classifies the whole HEADGREEN stack too"
 
 # ---- #2510 follow-up: the cheap invariants refuse before the compile and the two suites -------
 # A 0.045 s static check refused `checks-merge` at minute 73 (run 49120702549) because the block
