@@ -19,6 +19,8 @@ Modes:
                  Requirements table, the artefact traceability table, the issue map and the
                  draft bodies; every draft scenario id appears in the map; the manifest names
                  existing files
+  --verification the independent verification record exists, carries a PASS verdict and
+                 lists the required command results and the pending live gates
   (no flag)      every check above
 
 Exit 0 clean; exit 1 names each gap. Offline only: no network, no build, no database.
@@ -42,6 +44,7 @@ PLAN = ROOT / "docs" / "plans" / "content-production.md"
 PACK = ROOT / "docs" / "plans" / "content-production"
 ISSUE_MAP = PACK / "issue-map.md"
 ISSUES = PACK / "issues"
+VERIFICATION = PACK / "verification.md"
 ARCH = ROOT / "docs" / "architecture" / "content"
 MANIFEST = ARCH / "manifest.json"
 
@@ -587,6 +590,29 @@ def check_traceability(gaps: Gaps, wps: list[dict], bodies: dict[str, list[str]]
             )
 
 
+def check_verification(gaps: Gaps) -> None:
+    if not VERIFICATION.is_file():
+        gaps.add("verification", f"{VERIFICATION.relative_to(ROOT)} is missing")
+        return
+    text = read(VERIFICATION)
+    if len(text.encode("utf-8")) < 1000:
+        gaps.add("verification", "the verification record is too short")
+    if not re.search(r"Final verdict:\s*\*\*PASS\*\*", text):
+        gaps.add("verification", "the record carries no final PASS verdict")
+    for token in (
+        "check-content-plan.py",
+        "model-artefacts.py --check --project CONTENT",
+        "bpmn-validate.py",
+        "check-modelling-skills.py --all",
+        "board.py --contract-body",
+        "Correctly pending",
+    ):
+        if token not in text:
+            gaps.add("verification", f"the record does not name {token!r}")
+    if "open findings" in text.lower() and "No blocking or unaddressed findings" not in text:
+        gaps.add("verification", "the record mentions open findings without recording their closure")
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--definition", action="store_true")
@@ -594,8 +620,10 @@ def main() -> int:
     parser.add_argument("--issue-map", action="store_true")
     parser.add_argument("--issues", action="store_true")
     parser.add_argument("--traceability", action="store_true")
+    parser.add_argument("--verification", action="store_true")
     args = parser.parse_args()
-    modes = [args.definition, args.continuity, args.issue_map, args.issues, args.traceability]
+    modes = [args.definition, args.continuity, args.issue_map, args.issues, args.traceability,
+             args.verification]
     all_modes = not any(modes)
     gaps = Gaps()
     wps: list[dict] = []
@@ -617,6 +645,8 @@ def main() -> int:
                 for path in sorted(ISSUES.glob("*.md"))
             }
         check_traceability(gaps, wps, bodies)
+    if all_modes or args.verification:
+        check_verification(gaps)
     if gaps.items:
         return gaps.fail("content production design")
     print("ok: content production design pack satisfies its contract")
