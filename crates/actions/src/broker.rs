@@ -1287,7 +1287,7 @@ fn enforce_release_grant(
             format!("{op} is not granted by the run's release"),
         ));
     };
-    if grant.max_side_effect.rank() < effect.rank() {
+    if !crate::spec::admitted_by(effect, grant.max_side_effect) {
         return Err(ActionError::new(
             403,
             "tool_grant_forbidden",
@@ -1385,5 +1385,49 @@ mod tests {
             .expect_err("a release that declared no grants allows none");
         assert_eq!(error.status, 403);
         assert_eq!(error.code, "tool_grant_forbidden");
+    }
+
+    // The ceiling is a `SideEffect` and the tool effect an `Effect`; the two enums rank on
+    // different scales (`SideEffect` stops at 3, `Effect` at 5). #2377 re-ranked `spend` and
+    // `destructive` to make room for `publish`/`send`, and a raw-rank compare then refused an
+    // equal-effect tool (`3 < 5`). These pin the boundary (#2377).
+
+    #[test]
+    fn a_spend_grant_admits_a_spend_tool() {
+        let anatomy = anatomy(vec![grant("ops.spend", SideEffect::Spend, true)], true);
+        assert!(
+            enforce_release_grant(&anatomy, "ops.spend", Effect::Spend).is_ok(),
+            "a spend ceiling must admit a spend tool"
+        );
+    }
+
+    #[test]
+    fn a_destructive_grant_admits_a_destructive_tool() {
+        let anatomy = anatomy(
+            vec![grant("ops.scale", SideEffect::Destructive, true)],
+            true,
+        );
+        assert!(
+            enforce_release_grant(&anatomy, "ops.scale", Effect::Destructive).is_ok(),
+            "a destructive ceiling must admit a destructive tool"
+        );
+    }
+
+    #[test]
+    fn a_write_grant_refuses_a_publish_tool() {
+        let anatomy = anatomy(vec![grant("blog.publish", SideEffect::Write, true)], true);
+        let error = enforce_release_grant(&anatomy, "blog.publish", Effect::Publish)
+            .expect_err("a write ceiling must not cover an outward publish");
+        assert_eq!(error.status, 403);
+        assert_eq!(error.code, "tool_grant_forbidden");
+    }
+
+    #[test]
+    fn a_spend_grant_admits_a_send_tool() {
+        let anatomy = anatomy(vec![grant("comms.send", SideEffect::Spend, true)], true);
+        assert!(
+            enforce_release_grant(&anatomy, "comms.send", Effect::Send).is_ok(),
+            "spend outranks send on the effect scale, so the ceiling covers it"
+        );
     }
 }

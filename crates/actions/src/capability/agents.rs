@@ -11,6 +11,7 @@ use conveyor_domain::capability::{AgentConfig, CapabilityStatus, validate_agent_
 use conveyor_store as store;
 use conveyor_store::capability::{AgentPatch, NewAgent};
 use sqlx::PgConnection;
+use uuid::Uuid;
 
 use crate::board::{etag_of, require_precondition_with};
 use crate::capability::{
@@ -21,6 +22,28 @@ use crate::capability::{
 use crate::invoke::{ActionError, HandlerCtx};
 use crate::spec::HandlerOutput;
 use crate::views::Page;
+
+/// Refuse a spec whose `allowed_actions` reach outside its capability's `action_patterns`
+/// (#2377). Registration is still a readiness blocker: this checks only the capability's
+/// coverage, not whether the action exists.
+fn ensure_actions_within_capability(
+    action: &str,
+    capability_id: Uuid,
+    allowed: &[String],
+    patterns: &[String],
+) -> Result<(), ActionError> {
+    match store::capability::allowed_within_patterns(allowed, patterns) {
+        Ok(()) => Ok(()),
+        Err(offending) => Err(ActionError::new(
+            422,
+            "capability_out_of_coverage",
+            format!(
+                "{action}: capability {capability_id} does not cover these allowed actions: {}",
+                offending.join(", ")
+            ),
+        )),
+    }
+}
 
 /// Create one executor spec for a capability.
 #[crate::action(
@@ -67,6 +90,23 @@ async fn capability_agents_create(
         timeout_secs,
     })
     .map_err(config_error)?;
+
+    if !allowed_actions.is_empty() {
+        let patterns =
+            store::capability::capability_patterns_tx(&mut *tx, ctx.tenant, input.capability_id)
+                .await
+                .map_err(|error| store_error(error, action, "capability"))?;
+        // An undeclared capability (empty patterns) governs nothing yet; the legacy fixtures
+        // create their agents before any pattern exists.
+        if !patterns.is_empty() {
+            ensure_actions_within_capability(
+                action,
+                input.capability_id,
+                &allowed_actions,
+                &patterns,
+            )?;
+        }
+    }
 
     let record = store::capability::create_agent_tx(
         &mut *tx,
@@ -162,6 +202,21 @@ async fn capability_agents_update(
         timeout_secs,
     })
     .map_err(config_error)?;
+
+    if !allowed_actions.is_empty() {
+        let patterns =
+            store::capability::capability_patterns_tx(&mut *tx, ctx.tenant, current.capability_id)
+                .await
+                .map_err(|error| store_error(error, action, "capability"))?;
+        if !patterns.is_empty() {
+            ensure_actions_within_capability(
+                action,
+                current.capability_id,
+                &allowed_actions,
+                &patterns,
+            )?;
+        }
+    }
 
     let expected_version = i64::try_from(expected.get()).map_err(|_| ActionError::internal())?;
     let record = store::capability::update_agent_tx(

@@ -363,6 +363,7 @@ async fn the_bindings_meta_authority_narrows_the_tenant_grant() {
         fixture.seeded.tenant,
         "delivery",
         "coach.remedy",
+        false,
     )
     .await
     .expect("read the effective tenant cell");

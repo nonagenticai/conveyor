@@ -1473,7 +1473,8 @@ fn bytes_match_type(content_type: &str, bytes: &[u8]) -> bool {
         // the proof.
         "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
         | "application/vnd.openxmlformats-officedocument.presentationml.presentation"
-        | "application/zip" => bytes.starts_with(b"PK\x03\x04"),
+        | "application/zip"
+        | "application/epub+zip" => bytes.starts_with(b"PK\x03\x04"),
         _ => false,
     }
 }

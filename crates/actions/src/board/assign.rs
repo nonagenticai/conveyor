@@ -225,6 +225,7 @@ async fn cards_assign(
         name: None,
         description: None,
         due_at: None,
+        start_at: None,
         due_done: None,
         job_binding_id: Some(job_binding_id),
         feature_id: None,

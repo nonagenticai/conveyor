@@ -1528,8 +1528,22 @@ pub async fn precheck(
                 tracing::error!(%error, run = %run_id, "scope the run's job authority read");
                 ActionError::internal()
             })?;
+        // #2377: "above write" is the *capability-governed* above-write cell. An action no
+        // capability covers keeps the prior-release fallback; the dial governs capabilities, and
+        // flipping the fallback for every spend action would refuse the engine's own
+        // `inference.chat` on every run whose capability declares no patterns.
+        let governed = match store::capability::resolve_action_tx(&mut tx, tenant, &spec.name).await
+        {
+            Ok(resolved) => resolved.is_some(),
+            Err(error) => {
+                tracing::error!(%error, action = %spec.name, "read the action's capability coverage");
+                return Err(ActionError::internal());
+            }
+        };
+        let above_write = spec.effect.rank() > crate::spec::Effect::Write.rank() && governed;
         let authority =
-            store::job_authority::enforce_run_tx(&mut tx, tenant, run_id, &spec.name).await;
+            store::job_authority::enforce_run_tx(&mut tx, tenant, run_id, &spec.name, above_write)
+                .await;
         let _ = tx.rollback().await;
         match authority {
             Ok(()) | Err(store::job_authority::JobAuthorityError::RunNotFound { .. }) => {}
@@ -1546,6 +1560,94 @@ pub async fn precheck(
             }
             Err(store::job_authority::JobAuthorityError::Database(error)) => {
                 tracing::error!(%error, run = %run_id, "read the run's job authority");
+                return Err(ActionError::internal());
+            }
+        }
+    }
+
+    // #2377: the run-capability coverage guard. A run that names a capability may invoke only the
+    // actions that capability's `action_patterns` cover. Like the job-authority block above, a
+    // `run_id` that names no row is not gated: a dangling attribution has no capability to read.
+    // This runs before the input is parsed and before any handler transaction opens, so a refusal
+    // writes nothing.
+    if let Some(run_id) = request.usage.as_ref().and_then(|usage| usage.run_id) {
+        let mut tx = store::begin_scoped_read_only(pool, tenant)
+            .await
+            .map_err(|error| {
+                tracing::error!(%error, run = %run_id, "scope the run's capability coverage read");
+                ActionError::internal()
+            })?;
+        let mut refusal = None;
+        match store::run::get_run_context_tx(&mut tx, tenant, run_id).await {
+            Ok(Some(context)) => {
+                if let Some(capability_id) = context.capability_id {
+                    match store::capability::capability_patterns_tx(&mut tx, tenant, capability_id)
+                        .await
+                    {
+                        Ok(patterns) => {
+                            // An empty pattern list is an undeclared capability (the legacy
+                            // tests and the pre-dial agents): it does not gate its run.
+                            if !patterns.is_empty()
+                                && store::capability::best_pattern(&patterns, spec.name.as_ref())
+                                    .is_none()
+                            {
+                                refusal = Some(ActionError::new(
+                                    403,
+                                    "capability_out_of_coverage",
+                                    format!(
+                                        "capability {capability_id} does not cover {}; the run \
+                                         may not invoke an action outside its capability's \
+                                         action patterns",
+                                        spec.name
+                                    ),
+                                ));
+                            }
+                        }
+                        Err(error) => {
+                            tracing::error!(%error, run = %run_id, capability = %capability_id, "read the capability's action patterns");
+                            refusal = Some(ActionError::internal());
+                        }
+                    }
+                }
+            }
+            Ok(None) => {}
+            Err(error) => {
+                tracing::error!(%error, run = %run_id, "read the run's capability coverage");
+                refusal = Some(ActionError::internal());
+            }
+        }
+        let _ = tx.rollback().await;
+        if let Some(error) = refusal {
+            return Err(error);
+        }
+    }
+
+    // #2377 P5b: the tenant halt gate. A halted tenant refuses every effect above `read` before
+    // the input is parsed and before any handler transaction opens, so a refusal writes nothing.
+    // Reads stay open so the halt can be inspected, and `authority.halt_set` stays open so the
+    // halt can be released.
+    if spec.effect.rank() > crate::spec::Effect::Read.rank()
+        && spec.name.as_str() != "authority.halt_set"
+    {
+        let mut tx = store::begin_scoped_read_only(pool, tenant)
+            .await
+            .map_err(|error| {
+                tracing::error!(%error, "scope the tenant halt read");
+                ActionError::internal()
+            })?;
+        let halt = store::halt::get_halt_tx(&mut tx, tenant).await;
+        let _ = tx.rollback().await;
+        match halt {
+            Ok(Some(row)) => {
+                return Err(ActionError::new(
+                    409,
+                    "tenant_halted",
+                    format!("the tenant is halted: {}", row.reason),
+                ));
+            }
+            Ok(None) => {}
+            Err(error) => {
+                tracing::error!(%error, "read the tenant halt");
                 return Err(ActionError::internal());
             }
         }
@@ -1721,9 +1823,16 @@ async fn enforce_seat_authority(
         }
     };
     let meta_default = match family.as_deref() {
-        Some(role) => {
-            Some(store::job_authority::effective(&mut tx, tenant, role, &spec.name).await)
-        }
+        Some(role) => Some(
+            store::job_authority::effective(
+                &mut tx,
+                tenant,
+                role,
+                &spec.name,
+                spec.effect.rank() > crate::spec::Effect::Write.rank(),
+            )
+            .await,
+        ),
         None => None,
     };
     let _ = tx.rollback().await;
@@ -1992,6 +2101,85 @@ async fn invoke_imported(
     request: InvokeRequest,
 ) -> Result<InvokeOutcome, ActionError> {
     let action = crate::resolve::get(pool, tenant, &request.action).await?;
+    // #2377: the imported (external) path bypasses `precheck`, so it carries the same two gates:
+    // a run that names a capability may invoke only covered actions, and a halted tenant refuses
+    // every effect above `read`. Both run before the input is parsed and before the destination.
+    if let Some(run_id) = request.usage.as_ref().and_then(|usage| usage.run_id) {
+        let mut tx = store::begin_scoped_read_only(pool, tenant)
+            .await
+            .map_err(|error| {
+                tracing::error!(%error, run = %run_id, "scope the run's capability coverage read");
+                ActionError::internal()
+            })?;
+        let mut refusal = None;
+        match store::run::get_run_context_tx(&mut tx, tenant, run_id).await {
+            Ok(Some(context)) => {
+                if let Some(capability_id) = context.capability_id {
+                    match store::capability::capability_patterns_tx(&mut tx, tenant, capability_id)
+                        .await
+                    {
+                        Ok(patterns) => {
+                            // An undeclared capability (empty patterns) does not gate its run.
+                            if !patterns.is_empty()
+                                && store::capability::best_pattern(&patterns, action.name.as_str())
+                                    .is_none()
+                            {
+                                refusal = Some(ActionError::new(
+                                    403,
+                                    "capability_out_of_coverage",
+                                    format!(
+                                        "capability {capability_id} does not cover {}; the run \
+                                         may not invoke an action outside its capability's \
+                                         action patterns",
+                                        action.name
+                                    ),
+                                ));
+                            }
+                        }
+                        Err(error) => {
+                            tracing::error!(%error, run = %run_id, capability = %capability_id, "read the capability's action patterns");
+                            refusal = Some(ActionError::internal());
+                        }
+                    }
+                }
+            }
+            Ok(None) => {}
+            Err(error) => {
+                tracing::error!(%error, run = %run_id, "read the run's capability coverage");
+                refusal = Some(ActionError::internal());
+            }
+        }
+        let _ = tx.rollback().await;
+        if let Some(error) = refusal {
+            return Err(error);
+        }
+    }
+    if action.effect.rank() > crate::spec::Effect::Read.rank()
+        && action.name.as_str() != "authority.halt_set"
+    {
+        let mut tx = store::begin_scoped_read_only(pool, tenant)
+            .await
+            .map_err(|error| {
+                tracing::error!(%error, "scope the tenant halt read");
+                ActionError::internal()
+            })?;
+        let halt = store::halt::get_halt_tx(&mut tx, tenant).await;
+        let _ = tx.rollback().await;
+        match halt {
+            Ok(Some(row)) => {
+                return Err(ActionError::new(
+                    409,
+                    "tenant_halted",
+                    format!("the tenant is halted: {}", row.reason),
+                ));
+            }
+            Ok(None) => {}
+            Err(error) => {
+                tracing::error!(%error, "read the tenant halt");
+                return Err(ActionError::internal());
+            }
+        }
+    }
     let (input, _precondition) = crate::resolve::precheck(&action, &request)?;
     let crate::resolve::ResolvedHandler::External(external) = &action.handler else {
         return Err(ActionError::workflow(&action.name));
