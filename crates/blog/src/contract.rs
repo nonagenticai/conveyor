@@ -51,8 +51,10 @@ pub mod rules {
     pub const CLAIM_LENGTH: &str = "claim.length";
     /// `claim.sentences`
     pub const CLAIM_SENTENCES: &str = "claim.sentences";
-    /// `claim.verbatim`
+    /// `claim.verbatim` — the claim does not appear verbatim in the hero lede's visible text.
     pub const CLAIM_VERBATIM: &str = "claim.verbatim";
+    /// `claim.lede` — the body has no `<p class="lede…">` hero lede carrying the claim.
+    pub const CLAIM_LEDE: &str = "claim.lede";
     /// `vocab.unknown_series`
     pub const VOCAB_UNKNOWN_SERIES: &str = "vocab.unknown_series";
     /// `audience.count`
@@ -375,12 +377,8 @@ pub fn check_article(article: ArticleInput<'_>, vocabulary: &Vocabulary) -> Arti
             );
             claim_ok = false;
         }
-        if !visible.contains(normalize_ws(claim).as_str()) {
-            collector.push(
-                rules::CLAIM_VERBATIM,
-                Severity::Error,
-                "claim does not appear verbatim in the body — the lede must repeat it word for word",
-            );
+        if let Some((rule, message)) = claim_problem(claim, body) {
+            collector.push(rule, Severity::Error, message);
             claim_ok = false;
         }
     }
@@ -1060,8 +1058,34 @@ pub(crate) fn pairs(value: &str) -> Vec<(String, String)> {
         .collect()
 }
 
-fn normalize_ws(value: &str) -> String {
-    ws_regex().replace_all(value, " ").trim().to_string()
+/// The homepage checker's `_flat`: whitespace-normalised text with no space before punctuation.
+fn flat_text(text: &str) -> String {
+    let collapsed = ws_regex().replace_all(text, " ");
+    let tightened = space_before_punctuation_regex().replace_all(collapsed.as_ref(), "$1");
+    tightened.trim().to_string()
+}
+
+/// The homepage checker's `claim_problem`: the claim must appear verbatim (after `_flat`) in the
+/// hero lede `<p class="lede…">`, not merely somewhere in the body.
+///
+/// Returns the rule id and the homepage's exact message when the claim fails, or `None` when the
+/// lede repeats it.
+fn claim_problem(claim: &str, body: &str) -> Option<(&'static str, String)> {
+    let Some(caps) = lede_regex().captures(body) else {
+        return Some((
+            rules::CLAIM_LEDE,
+            "no hero lede (<p class=\"lede\">) — the claim must open the article".to_string(),
+        ));
+    };
+    let lede = caps.get(1).map(|m| m.as_str()).unwrap_or("");
+    if !flat_text(&visible_text(lede)).contains(&flat_text(claim)) {
+        return Some((
+            rules::CLAIM_VERBATIM,
+            "claim does not appear verbatim in the lede — it must repeat it word for word"
+                .to_string(),
+        ));
+    }
+    None
 }
 
 fn visible_text(fragment: &str) -> String {
@@ -1217,9 +1241,16 @@ fn authored_furniture(body: &str) -> Vec<&'static str> {
     found
 }
 
-fn cite_regex(sources: &BTreeSet<String>) -> Regex {
+/// The homepage checker's `citation_re`: a citation names a registered source and a locator a
+/// reader can resolve — `ch./§/pt./p./pp.` followed by a number or roman numeral, a `§` named
+/// section heading, or a captured-page URL. A bare marker prefix (`ch. `, `§ .`) is not a
+/// locator.
+pub(crate) fn cite_regex(sources: &BTreeSet<String>) -> Regex {
     let alternatives: Vec<String> = sources.iter().map(|id| regex::escape(id)).collect();
-    let pattern = format!(r"\(({}),\s*(?:ch\.|§|pt\.|pp\.)", alternatives.join("|"));
+    let pattern = format!(
+        r"\(({}),\s*(?:ch\.\s*[0-9IVXLC]+|§\s*[0-9IVXLC][0-9IVXLC.]*|pt\.\s*[0-9IVXLC]+|p{{1,2}}\.\s*\d+|§\s*[^\W\d_][^)]{{2,}}|https?://[^\s)]+)",
+        alternatives.join("|")
+    );
     Regex::new(&pattern).expect("cite regex")
 }
 
@@ -1394,6 +1425,16 @@ regex!(
 );
 regex!(tag_regex, r"<[^>]+>", "tag regex");
 regex!(ws_regex, r"\s+", "whitespace regex");
+regex!(
+    space_before_punctuation_regex,
+    r" ([.,;:!?])",
+    "space-before-punctuation regex"
+);
+regex!(
+    lede_regex,
+    r#"(?s)<p class="lede[^"]*"[^>]*>(.*?)</p>"#,
+    "lede regex"
+);
 regex!(sentence_regex, r"[.!?](?:\s|$)", "sentence regex");
 regex!(hashtag_regex, r"#\w+", "hashtag regex");
 regex!(kebab_regex, r"^[a-z0-9]+(?:-[a-z0-9]+)*$", "kebab regex");
@@ -1684,13 +1725,8 @@ pub fn check_pinned(
                 "claim must be exactly one sentence".to_string(),
             );
         }
-        if !normalize_ws(&visible_text(body)).contains(&normalize_ws(claim)) {
-            bad(
-                &mut findings,
-                rules::CLAIM_VERBATIM,
-                "claim does not appear verbatim in the body — the lede must repeat it word for word"
-                    .to_string(),
-            );
+        if let Some((rule, message)) = claim_problem(claim, body) {
+            bad(&mut findings, rule, message);
         }
     }
 
@@ -2028,6 +2064,11 @@ pub fn check_pinned(
             rules::QUESTIONS_MISSING,
             "no closing 'questions' section (the retrieval Q&A block)".to_string(),
         );
+    }
+
+    // -- headings are questions (§8.1) --------------------------------------
+    for problem in heading_label_problems(body, &vocabulary.taxonomy.beat_labels) {
+        bad(&mut findings, rules::A11Y_HEADING_LABEL, problem);
     }
 
     // -- length -------------------------------------------------------------

@@ -487,19 +487,15 @@ pub fn extract_citations(article: &str) -> Vec<Citation> {
     citations
 }
 
-/// The pinned `blog_check.py:291` citation regex: a citation names a **registered** source and
-/// carries one of the `ch.|§|pt.|pp.` markers. `None` when the registry is empty (the pinned
+/// The pinned `blog_check.py:citation_re` citation regex: a citation names a **registered**
+/// source and carries a resolvable locator (the same pattern the contract engine uses, so the
+/// cited/loose rules agree with `check_pinned`). `None` when the registry is empty (the pinned
 /// checker then treats every citation as loose).
 fn registered_cite_re(registry: &SourceRegistry) -> Option<Regex> {
     if registry.ids.is_empty() {
         return None;
     }
-    let alternation: Vec<String> = registry.ids.iter().map(|id| regex::escape(id)).collect();
-    Regex::new(&format!(
-        r"\(({}),\s*(?:ch\.|§|pt\.|pp\.)",
-        alternation.join("|")
-    ))
-    .ok()
+    Some(crate::contract::cite_regex(&registry.ids))
 }
 
 /// The pinned `blog_check.py` citation set: source ids whose `<span class="cite">` inner text
