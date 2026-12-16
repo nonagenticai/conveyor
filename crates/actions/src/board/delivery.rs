@@ -8,8 +8,10 @@
 //! refusal leaves it in Active with `meta.delivery = {state: "pending", reason, detail}`, so no
 //! card is left silently parked with neither a run nor a named reason.
 //!
-//! The project's start card (`project_start_request_analysis`) is handed to the project-start
-//! seam by `wip.pull` itself; it is not delivery work and is skipped here.
+//! The project's actual start card — resolved from the project's `meta.start_card_id` and
+//! `store::project::project_start_card_tx` — is handed to the project-start seam by `wip.pull`
+//! itself; it is not delivery work and is skipped here. Another card that merely shares the
+//! start card's type is not skipped: it goes through delivery admission like any other card.
 
 use conveyor_domain::TenantId;
 use conveyor_store as store;
@@ -22,7 +24,7 @@ use crate::control::run_create::{BoundRun, card_plan_tx, create_bound_run_tx};
 use crate::control::run_error;
 use crate::invoke::{ActionError, HandlerCtx};
 
-use super::projects::START_CARD_TYPE_CODE;
+use super::projects::{START_CARD_TYPE_CODE, START_META_CARD_ID};
 use super::store_error;
 
 /// The card `meta` key carrying the delivery handoff state.
@@ -70,7 +72,7 @@ pub(crate) async fn handoff_delivery(
         .await
         .map_err(|error| store_error(error, action))?
         .ok_or_else(|| ActionError::resource_not_found("card"))?;
-    if record.card_type_code == START_CARD_TYPE_CODE {
+    if is_project_start_card_tx(&mut tx, tenant, &record).await {
         tx.commit().await.map_err(|error| {
             tracing::error!(%error, "wip.pull: close the start-card handoff transaction");
             ActionError::internal()
@@ -116,6 +118,97 @@ pub(crate) async fn handoff_delivery(
                 "wip.pull: delivery run admission refused; recording the card pending"
             );
             record_pending_delivery(pool, tenant, card_id, &reason, &detail, action).await
+        }
+    }
+}
+
+/// Whether `record` is its project's actual start card.
+///
+/// Resolves the project through the card's board, reads the recorded `meta.start_card_id` as
+/// the preferred card, and asks `store::project::project_start_card_tx` for the project's start
+/// card. When the lookup fails (a database error, or no start card resolves) it logs and falls
+/// back to the card-type check, so the real start card can never be admitted by mistake while a
+/// second card of the same type still goes through delivery admission.
+async fn is_project_start_card_tx(
+    tx: &mut PgConnection,
+    tenant: TenantId,
+    record: &CardRecord,
+) -> bool {
+    let type_fallback = record.card_type_code == START_CARD_TYPE_CODE;
+    let board = match store::board::get_board_tx(&mut *tx, tenant, record.card.board_id).await {
+        Ok(Some(board)) => board,
+        Ok(None) => {
+            tracing::warn!(
+                card_id = %record.card.id,
+                "wip.pull: the card's board is missing; falling back to the start-card type check"
+            );
+            return type_fallback;
+        }
+        Err(error) => {
+            tracing::warn!(
+                %error,
+                card_id = %record.card.id,
+                "wip.pull: read the card's board for the start-card check; falling back to the \
+                 start-card type check"
+            );
+            return type_fallback;
+        }
+    };
+    let project = match store::project::get_project_tx(&mut *tx, tenant, board.project_id).await {
+        Ok(Some(project)) => project,
+        Ok(None) => {
+            tracing::warn!(
+                project_id = %board.project_id,
+                card_id = %record.card.id,
+                "wip.pull: the card's project is missing; falling back to the start-card type \
+                 check"
+            );
+            return type_fallback;
+        }
+        Err(error) => {
+            tracing::warn!(
+                %error,
+                project_id = %board.project_id,
+                card_id = %record.card.id,
+                "wip.pull: read the card's project for the start-card check; falling back to \
+                 the start-card type check"
+            );
+            return type_fallback;
+        }
+    };
+    let preferred = project
+        .meta
+        .get(START_META_CARD_ID)
+        .and_then(Value::as_str)
+        .and_then(|raw| Uuid::parse_str(raw).ok());
+    match store::project::project_start_card_tx(
+        &mut *tx,
+        tenant,
+        board.project_id,
+        START_CARD_TYPE_CODE,
+        preferred,
+    )
+    .await
+    {
+        Ok(Some(start_card)) => start_card == record.card.id,
+        Ok(None) => {
+            tracing::warn!(
+                project_id = %board.project_id,
+                card_id = %record.card.id,
+                "wip.pull: no live start card resolved; falling back to the start-card type \
+                 check"
+            );
+            type_fallback
+        }
+        Err(error) => {
+            tracing::warn!(
+                %error,
+                project_id = %board.project_id,
+                card_id = %record.card.id,
+                "wip.pull: read the project start card; falling back to the start-card type \
+                 check"
+            );
+            type_fallback
         }
     }
 }

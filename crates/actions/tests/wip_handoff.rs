@@ -7,6 +7,14 @@
 
 mod support;
 
+use conveyor_domain::TenantId;
+use conveyor_domain::executor::{ExecutorKind, Registry};
+use conveyor_domain::organisation::BindingStatus;
+use conveyor_store::begin_scoped;
+use conveyor_store::organisation::{
+    NewBinding, NewIndustry, NewJob, PlacementIn, industry_create_tx, job_binding_create_tx,
+    job_create_tx, job_release_publish_tx,
+};
 use serde_json::{Value, json};
 use uuid::Uuid;
 
@@ -111,26 +119,125 @@ async fn seed_delivery_card_type(pg: &support::Pg, seeded: &support::Seeded) {
     conveyor_actions::board::matrix::clear_cache_for(seeded.tenant);
 }
 
+/// One active `internal_agent` binding on a fresh job/release, as the product creates it.
+///
+/// A `delivery` card must name a binding to enter Active (`cards.move` refuses `422
+/// card_unassigned`), and the bound run needs the binding's declared spend ceiling (D45).
+async fn seed_binding(pg: &support::Pg, tenant: TenantId) -> Uuid {
+    let nonce = Uuid::now_v7().simple().to_string();
+    let mut tx = begin_scoped(&pg.runtime, tenant).await.expect("scope");
+    let industry = industry_create_tx(
+        &mut tx,
+        tenant,
+        &NewIndustry {
+            key: format!("ind-wip-{nonce}"),
+            name: "Industry".to_owned(),
+            meta: json!({}),
+        },
+    )
+    .await
+    .expect("industry");
+    let department_name = format!("delivery-{nonce}");
+    let department = conveyor_store::actions::department_create(
+        &mut tx,
+        tenant,
+        &conveyor_store::actions::NewDepartment {
+            name: &department_name,
+            parent_id: None,
+            industry_id: Some(industry.id),
+            ordinal: Some(1),
+            is_primary: true,
+        },
+    )
+    .await
+    .expect("department");
+    let job = job_create_tx(
+        &mut tx,
+        tenant,
+        &NewJob {
+            job_key: format!("wip_handoff_{nonce}"),
+            industry_id: industry.id,
+            family: "engineering".to_owned(),
+            title: "Wip handoff binding job".to_owned(),
+            status: "active".to_owned(),
+            definition: json!({
+                "executor_kind": "internal_agent",
+                "charter": "prove the delivery binding"
+            }),
+            meta: json!({}),
+            departments: vec![PlacementIn {
+                department_id: department.id,
+                ordinal: 1,
+                is_primary: true,
+            }],
+        },
+    )
+    .await
+    .expect("job");
+    let release = job_release_publish_tx(&mut tx, tenant, job.id)
+        .await
+        .expect("release");
+    let capability: Uuid = sqlx::query_scalar(
+        "INSERT INTO capability (tenant_id, code, label, status)
+         VALUES ($1, $2, 'Wip handoff binding', 'active') RETURNING id",
+    )
+    .bind(tenant.as_uuid())
+    .bind(format!("cap.wip.{nonce}"))
+    .fetch_one(&mut *tx)
+    .await
+    .expect("capability");
+    let agent: Uuid = sqlx::query_scalar(
+        "INSERT INTO capability_agent
+             (tenant_id, capability_id, key, role, status, model_ref, prompt_ref, allowed_actions,
+              max_iterations, timeout_secs)
+         VALUES ($1, $2, $3, 'tool_agent', 'active', 'router/medium', 'agent@1', '{}', 3, 60)
+         RETURNING id",
+    )
+    .bind(tenant.as_uuid())
+    .bind(capability)
+    .bind(format!("wip_binding_{nonce}"))
+    .fetch_one(&mut *tx)
+    .await
+    .expect("agent");
+    let binding = job_binding_create_tx(
+        &mut tx,
+        tenant,
+        &NewBinding {
+            job_id: job.id,
+            release_id: release.id,
+            executor_kind: ExecutorKind::internal_agent(),
+            process_id: None,
+            capability_agent_id: Some(agent),
+            capability_id: Some(capability),
+            meta: json!({"limits": {"cost_budget_usd": 1.0}}),
+            status: BindingStatus::Active,
+        },
+        &Registry::builtin(),
+    )
+    .await
+    .expect("binding");
+    tx.commit().await.expect("commit");
+    binding.id
+}
+
 async fn create_card(
     running: &support::Running,
     board: &str,
     lane: &str,
     card_type: &str,
+    job_binding_id: Option<&str>,
 ) -> String {
+    let mut input = json!({
+        "board_id": board,
+        "list_id": lane,
+        "name": format!("Handoff card {}", Uuid::now_v7().simple()),
+        "card_type_code": card_type,
+    });
+    if let Some(binding) = job_binding_id {
+        input["job_binding_id"] = json!(binding);
+    }
     let (status, body) = running
-        .invoke(
-            "cards.create",
-            TOKEN,
-            json!({
-                "board_id": board,
-                "list_id": lane,
-                "name": format!("Handoff card {}", Uuid::now_v7().simple()),
-                "card_type_code": card_type,
-            }),
-            None,
-            None,
-            None,
-        )
+        .invoke("cards.create", TOKEN, input, None, None, None)
         .await;
     assert_eq!(status, 201, "{body}");
     text(output(&body), "id")
@@ -360,8 +467,10 @@ async fn approve_plan(pg: &support::Pg, tenant: conveyor_domain::TenantId, caden
 async fn wip_pull_hands_ready_work_package_to_delivery_run() {
     let (pg, running, seeded) = fixture().await;
     seed_delivery_card_type(&pg, &seeded).await;
+    let binding = seed_binding(&pg, seeded.tenant).await;
+    let binding_id = binding.to_string();
     let (_project, board, intake, _active) = project_board_and_lanes(&running).await;
-    let card = create_card(&running, &board, &intake, "delivery").await;
+    let card = create_card(&running, &board, &intake, "delivery", Some(&binding_id)).await;
     let (status, spec) = put_spec(&running, &card, ready_dor()).await;
     assert_eq!(status, 200, "{spec}");
 
@@ -414,8 +523,10 @@ async fn wip_pull_hands_ready_work_package_to_delivery_run() {
 async fn wip_pull_leaves_invest_unready_work_package_pending() {
     let (pg, running, seeded) = fixture().await;
     seed_delivery_card_type(&pg, &seeded).await;
+    let binding = seed_binding(&pg, seeded.tenant).await;
+    let binding_id = binding.to_string();
     let (_project, board, intake, _active) = project_board_and_lanes(&running).await;
-    let card = create_card(&running, &board, &intake, "delivery").await;
+    let card = create_card(&running, &board, &intake, "delivery", Some(&binding_id)).await;
     let mut dor = ready_dor();
     dor["independent"]["met"] = json!(false);
     let (status, spec) = put_spec(&running, &card, dor).await;
@@ -683,16 +794,18 @@ async fn wip_pull_board_state_reflects_handoff() {
 async fn wip_pull_hard_handoff_error_restores_unhandled_cards() {
     let (pg, running, seeded) = fixture().await;
     seed_delivery_card_type(&pg, &seeded).await;
+    let binding = seed_binding(&pg, seeded.tenant).await;
+    let binding_id = binding.to_string();
     let (project, board, intake, _active) = project_board_and_lanes(&running).await;
-    let first = create_card(&running, &board, &intake, "delivery").await;
-    let second = create_card(&running, &board, &intake, "delivery").await;
+    let first = create_card(&running, &board, &intake, "delivery", Some(&binding_id)).await;
+    let second = create_card(&running, &board, &intake, "delivery", Some(&binding_id)).await;
     for card in [&first, &second] {
         let (status, spec) = put_spec(&running, card, ready_dor()).await;
         assert_eq!(status, 200, "{spec}");
     }
 
-    // The start card is at intake position 0; the two cards keep their creation order, so the
-    // first is handed off before the second fails.
+    // Place the two delivery cards ahead of the start card so the compensation's remaining
+    // suffix holds both the failing card and the start card.
     let start_card: Uuid = sqlx::query_scalar(
         "SELECT c.id
            FROM card c
@@ -709,13 +822,8 @@ async fn wip_pull_hard_handoff_error_restores_unhandled_cards() {
     .fetch_one(&pg.super_pool)
     .await
     .expect("the project's start card");
-    sqlx::query("UPDATE card SET position = 0 WHERE tenant_id = $1 AND id = $2")
-        .bind(seeded.tenant_id)
-        .bind(start_card)
-        .execute(&pg.super_pool)
-        .await
-        .expect("place the start card first");
-    for (card, position) in [(&first, 1), (&second, 2)] {
+    let start_card_text = start_card.to_string();
+    for (card, position) in [(&first, 1), (&second, 2), (&start_card_text, 3)] {
         sqlx::query("UPDATE card SET position = $3 WHERE tenant_id = $1 AND id = $2")
             .bind(seeded.tenant_id)
             .bind(Uuid::parse_str(card).expect("card uuid"))

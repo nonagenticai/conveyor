@@ -216,10 +216,12 @@ pub async fn wip_pull(
 /// Put the moved cards a failed delivery handoff left unhanded back into the intake lane.
 ///
 /// `remaining` is the suffix of the moved cards the delivery loop did not finish. The project's
-/// start card is excluded: `handoff_project_start` already succeeded, so the start seam owns it
-/// (its start run or its named pending start reason), and returning it to intake would strand a
-/// started card. Cards the loop already handed off are never in `remaining`, so they keep their
-/// delivery run or named pending meta in Active.
+/// actual start card is excluded: `handoff_project_start` already succeeded, so the start seam
+/// owns it (its start run or its named pending start reason), and returning it to intake would
+/// strand a started card. When the start card cannot be resolved (a database error or no live
+/// start card), the compensation falls back to excluding cards of the start card type so the
+/// real start card is never restored. Cards the loop already handed off are never in
+/// `remaining`, so they keep their delivery run or named pending meta in Active.
 async fn restore_unhandled_moved_cards(
     pool: &PgPool,
     app_key: &str,
@@ -228,51 +230,153 @@ async fn restore_unhandled_moved_cards(
     project_id: Uuid,
     remaining: &[(Uuid, rust_decimal::Decimal)],
 ) {
-    let start_card = match store::begin_scoped(pool, tenant).await {
-        Ok(mut tx) => {
-            let read = store::project::project_start_card_tx(
-                &mut *tx,
-                tenant,
-                project_id,
-                super::projects::START_CARD_TYPE_CODE,
-                None,
-            )
-            .await;
-            match read {
-                Ok(card) => {
-                    if let Err(error) = tx.commit().await {
-                        tracing::warn!(
-                            %error,
-                            "wip.pull: close the start-card read for the compensation"
-                        );
-                    }
-                    card
-                }
-                Err(error) => {
-                    tracing::warn!(
-                        %error,
-                        "wip.pull: read the start card for the compensation"
-                    );
-                    None
-                }
+    if remaining.is_empty() {
+        return;
+    }
+    let to_restore: Vec<(Uuid, rust_decimal::Decimal)> =
+        match resolve_project_start_card(pool, tenant, project_id).await {
+            Some(start_card) => remaining
+                .iter()
+                .copied()
+                .filter(|(card_id, _)| *card_id != start_card)
+                .collect(),
+            None => {
+                let excluded = start_card_type_ids(pool, tenant, remaining).await;
+                remaining
+                    .iter()
+                    .copied()
+                    .filter(|(card_id, _)| !excluded.contains(card_id))
+                    .collect()
             }
-        }
+        };
+    if !to_restore.is_empty() {
+        restore_moved_cards(pool, app_key, tenant, lane, &to_restore).await;
+    }
+}
+
+/// Resolve the project's actual start card, preferring the id the project recorded in its
+/// `meta.start_card_id`. `None` means the lookup failed (a database error or no live start
+/// card), so the caller falls back to the start-card type check.
+async fn resolve_project_start_card(
+    pool: &PgPool,
+    tenant: TenantId,
+    project_id: Uuid,
+) -> Option<Uuid> {
+    let mut tx = match store::begin_scoped(pool, tenant).await {
+        Ok(tx) => tx,
         Err(error) => {
             tracing::warn!(
                 %error,
                 "wip.pull: open the start-card read for the compensation"
             );
-            None
+            return None;
         }
     };
-    let to_restore: Vec<(Uuid, rust_decimal::Decimal)> = remaining
-        .iter()
-        .copied()
-        .filter(|(card_id, _)| Some(*card_id) != start_card)
-        .collect();
-    if !to_restore.is_empty() {
-        restore_moved_cards(pool, app_key, tenant, lane, &to_restore).await;
+    let project = match store::project::get_project_tx(&mut tx, tenant, project_id).await {
+        Ok(Some(project)) => project,
+        Ok(None) => {
+            tracing::warn!(
+                project_id = %project_id,
+                "wip.pull: the project is missing; falling back to the start-card type check \
+                 for the compensation"
+            );
+            let _ = tx.rollback().await;
+            return None;
+        }
+        Err(error) => {
+            tracing::warn!(
+                %error,
+                project_id = %project_id,
+                "wip.pull: read the project for the start-card compensation; falling back to \
+                 the start-card type check"
+            );
+            let _ = tx.rollback().await;
+            return None;
+        }
+    };
+    let preferred = project
+        .meta
+        .get(super::projects::START_META_CARD_ID)
+        .and_then(|value| value.as_str())
+        .and_then(|raw| Uuid::parse_str(raw).ok());
+    match store::project::project_start_card_tx(
+        &mut tx,
+        tenant,
+        project_id,
+        super::projects::START_CARD_TYPE_CODE,
+        preferred,
+    )
+    .await
+    {
+        Ok(Some(start_card)) => {
+            if let Err(error) = tx.commit().await {
+                tracing::warn!(
+                    %error,
+                    "wip.pull: close the start-card read for the compensation"
+                );
+            }
+            Some(start_card)
+        }
+        Ok(None) => {
+            tracing::warn!(
+                project_id = %project_id,
+                "wip.pull: no live start card resolved; falling back to the start-card type \
+                 check for the compensation"
+            );
+            let _ = tx.rollback().await;
+            None
+        }
+        Err(error) => {
+            tracing::warn!(
+                %error,
+                project_id = %project_id,
+                "wip.pull: read the project start card for the compensation; falling back to \
+                 the start-card type check"
+            );
+            let _ = tx.rollback().await;
+            None
+        }
     }
+}
+
+/// The remaining card ids whose card type is the start-card type, for the compensation's
+/// type-based fallback when the project's actual start card cannot be resolved. A card whose
+/// type cannot be read is excluded too, so a failed lookup never restores the start card.
+async fn start_card_type_ids(
+    pool: &PgPool,
+    tenant: TenantId,
+    remaining: &[(Uuid, rust_decimal::Decimal)],
+) -> std::collections::HashSet<Uuid> {
+    let mut ids = std::collections::HashSet::new();
+    let mut tx = match store::begin_scoped(pool, tenant).await {
+        Ok(tx) => tx,
+        Err(error) => {
+            tracing::warn!(
+                %error,
+                "wip.pull: open the start-card type read for the compensation"
+            );
+            return remaining.iter().map(|(card_id, _)| *card_id).collect();
+        }
+    };
+    for (card_id, _) in remaining {
+        match store::card::get_card_record_tx(&mut tx, tenant, *card_id).await {
+            Ok(Some(record)) if record.card_type_code == super::projects::START_CARD_TYPE_CODE => {
+                ids.insert(*card_id);
+            }
+            Ok(Some(_)) | Ok(None) => {}
+            Err(error) => {
+                tracing::warn!(
+                    %error,
+                    %card_id,
+                    "wip.pull: read a remaining card's type for the compensation; not restoring \
+                     it"
+                );
+                ids.insert(*card_id);
+            }
+        }
+    }
+    let _ = tx.rollback().await;
+    ids
 }
 
 /// The lanes a rejected handoff's moved cards are returned to.
