@@ -21829,7 +21829,7 @@
     {
       "table": "data_asset_ownership",
       "context": "architecture",
-      "created_in": "0208_data_governance.sql",
+      "created_in": "0201_data_governance.sql",
       "tenancy": "force",
       "lifecycle_class": "mutable",
       "definition": "The `data_asset_ownership` table stores the data ownership rows (owner and steward per domain, context, table or column) in the architecture bounded context.",
@@ -22007,7 +22007,7 @@
     {
       "table": "data_classification",
       "context": "architecture",
-      "created_in": "0208_data_governance.sql",
+      "created_in": "0201_data_governance.sql",
       "tenancy": "force",
       "lifecycle_class": "mutable",
       "definition": "The `data_classification` table stores per table/column classification assignments (class and personal-data flag) in the architecture bounded context.",
@@ -22185,7 +22185,7 @@
     {
       "table": "data_classification_class",
       "context": "architecture",
-      "created_in": "0208_data_governance.sql",
+      "created_in": "0201_data_governance.sql",
       "tenancy": "none",
       "lifecycle_class": "configuration",
       "definition": "The `data_classification_class` table stores the closed classification vocabulary in the architecture bounded context.",
@@ -22284,7 +22284,7 @@
     {
       "table": "data_incident",
       "context": "operations",
-      "created_in": "0209_data_quality.sql",
+      "created_in": "0202_data_quality.sql",
       "tenancy": "force",
       "lifecycle_class": "mutable",
       "definition": "The `data_incident` table stores recorded data-quality breaches and defects with owner, severity and resolution, linking an existing `kata` and/or `project_register_item` when relevant rather than a second incident store.",
@@ -22579,7 +22579,7 @@
     {
       "table": "data_quality_rule",
       "context": "operations",
-      "created_in": "0209_data_quality.sql",
+      "created_in": "0202_data_quality.sql",
       "tenancy": "force",
       "lifecycle_class": "mutable",
       "definition": "The `data_quality_rule` table stores tenant data-quality rules in the operations bounded context: rule kind, catalogued target table/column, owner and the systemic flag. Measures are computed at read time from target rows; no computed value is stored (SPEC_V2 D37).",
@@ -22775,7 +22775,7 @@
     {
       "table": "data_quality_threshold",
       "context": "operations",
-      "created_in": "0209_data_quality.sql",
+      "created_in": "0202_data_quality.sql",
       "tenancy": "force",
       "lifecycle_class": "append-only",
       "definition": "The `data_quality_threshold` table stores versioned quality-rule thresholds (one row per tenant, rule and version), mirroring `metric_threshold`. A change is a new version, never an edit; threshold configuration only, never a stored measured value.",
@@ -22924,7 +22924,7 @@
     {
       "table": "data_retention_class",
       "context": "architecture",
-      "created_in": "0208_data_governance.sql",
+      "created_in": "0201_data_governance.sql",
       "tenancy": "none",
       "lifecycle_class": "configuration",
       "definition": "The `data_retention_class` table stores the closed retention-class vocabulary in the architecture bounded context.",
@@ -22996,7 +22996,7 @@
     {
       "table": "data_retention_policy",
       "context": "architecture",
-      "created_in": "0208_data_governance.sql",
+      "created_in": "0201_data_governance.sql",
       "tenancy": "force",
       "lifecycle_class": "mutable",
       "definition": "The `data_retention_policy` table stores retention policies with their enforcing path and evidence in the architecture bounded context.",
@@ -35169,7 +35169,7 @@
     {
       "table": "lead_handover",
       "context": "work",
-      "created_in": "0210_lead_qualification_handover.sql",
+      "created_in": "0203_lead_qualification_handover.sql",
       "tenancy": "force",
       "lifecycle_class": "append-only",
       "definition": "The `lead_handover` table stores the single immutable handover record per lead card carrying the qualification snapshot, the named owner and the handover note into manual sales (#2916).",
@@ -35407,7 +35407,7 @@
     {
       "table": "lead_qualification",
       "context": "work",
-      "created_in": "0210_lead_qualification_handover.sql",
+      "created_in": "0203_lead_qualification_handover.sql",
       "tenancy": "force",
       "lifecycle_class": "append-only",
       "definition": "The `lead_qualification` table stores append-only qualification snapshots (weighted criteria, score, threshold, band and evidence) for a lead card (#2916).",

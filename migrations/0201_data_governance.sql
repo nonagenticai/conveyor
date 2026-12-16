@@ -1,4 +1,4 @@
--- 0208_data_governance.sql — data ownership, classification and retention policy rows.
+-- 0201_data_governance.sql — data ownership, classification and retention policy rows.
 --
 -- conveyor#2782 (C2 data governance and management; H1-D1 ownership, classification and
 -- retention rows; DA-R03, DA-R08). Forward-only.

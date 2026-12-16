@@ -18,7 +18,7 @@ conveyor#2782 (C2 data governance and management, H1-D1/H1-D2/P3; DA-R03, DA-R08
 The authored source is ``docs/design/architecture/data-governance.json`` (mirrored into the
 ``data_classification_class``, ``data_retention_class``, ``data_asset_ownership``,
 ``data_classification`` and ``data_retention_policy`` tables by
-``migrations/0208_data_governance.sql``). The coverage read model is computed over the
+``migrations/0201_data_governance.sql``). The coverage read model is computed over the
 catalogue ``docs/design/architecture/data-entities.json``.
 
 Modes:

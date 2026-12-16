@@ -839,14 +839,14 @@ mod tests {
                 (199, "book coaching".to_owned()),
                 (200, "strategy capability".to_owned()),
                 // conveyor#2782 (C2 H1-D1): data ownership, classification and retention policy
-                // rows with their closed vocabularies (0208_data_governance.sql).
-                (208, "data governance".to_owned()),
+                // rows with their closed vocabularies (0201_data_governance.sql).
+                (201, "data governance".to_owned()),
                 // conveyor#2782 (C2 H1-D2; DA-R10): data quality rules, versioned thresholds
-                // and data incidents (0209_data_quality.sql). No metric table is added (D37).
-                (209, "data quality".to_owned()),
+                // and data incidents (0202_data_quality.sql). No metric table is added (D37).
+                (202, "data quality".to_owned()),
                 // M4 Wave D D4 (#2916): lead qualification snapshots and the one-per-card
-                // handover record (0210_lead_qualification_handover.sql).
-                (210, "lead qualification handover".to_owned()),
+                // handover record (0203_lead_qualification_handover.sql).
+                (203, "lead qualification handover".to_owned()),
             ],
             "the embedded migration set is {embedded:?}; a wrong sqlx::migrate! path or a \
              file outside the set changes it"

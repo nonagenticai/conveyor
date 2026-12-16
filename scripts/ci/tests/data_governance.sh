@@ -23,7 +23,7 @@ cd "$ROOT" || exit 2
 CHECK="python3 -I scripts/check-data-governance.py"
 DATA="docs/design/architecture/data-governance.json"
 CATALOGUE="docs/design/architecture/data-entities.json"
-MIGRATION="migrations/0208_data_governance.sql"
+MIGRATION="migrations/0201_data_governance.sql"
 FIX="scripts/ci/tests/fixtures/data-governance"
 TMP="$(mktemp -d "${TMPDIR:-/tmp}/data-governance.XXXXXX")"
 trap 'rm -rf "$TMP"' EXIT
@@ -91,7 +91,7 @@ if "governed_fixture" in missing:
 PY
   [ $? -eq 0 ] || return 1
 
-  # The governance schema is enforced rows in migration 0208 and matches the ledger.
+  # The governance schema is enforced rows in migration 0201 and matches the ledger.
   [ -f "$MIGRATION" ] \
     && grep -q 'CREATE TABLE data_asset_ownership' "$MIGRATION" \
     && grep -q 'CREATE TABLE data_classification (' "$MIGRATION" \

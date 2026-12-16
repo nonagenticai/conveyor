@@ -1,4 +1,4 @@
--- 0210_lead_qualification_handover.sql — M4 Wave D D4: lead qualification and handover record.
+-- 0203_lead_qualification_handover.sql — M4 Wave D D4: lead qualification and handover record.
 --
 -- Expand-only. A qualification is an append-only snapshot of weighted criteria, the computed
 -- score, the threshold and the band; a handover is one immutable record per lead card carrying

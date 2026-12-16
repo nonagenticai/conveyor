@@ -1,4 +1,4 @@
--- 0209_data_quality.sql — data quality rules, read-time measures and data incidents.
+-- 0202_data_quality.sql — data quality rules, read-time measures and data incidents.
 --
 -- conveyor#2782 (C2 data governance and management; H1-D2 data quality rules, measures and
 -- incidents; DA-R10).

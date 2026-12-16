@@ -17,7 +17,7 @@ cd "$ROOT" || exit 2
 
 CHECK="scripts/check-data-quality.py"
 FIXTURE="scripts/ci/tests/fixtures/data-governance/quality_rules.json"
-MIGRATION="migrations/0209_data_quality.sql"
+MIGRATION="migrations/0202_data_quality.sql"
 ACTION_SRC="crates/actions/src/data_quality.rs"
 STORE_SRC="crates/store/src/data_quality.rs"
 CATALOGUE="docs/design/architecture/data-entities.json"
@@ -41,7 +41,7 @@ stripped = re.sub(r"/\*.*?\*/", "", stripped, flags=re.S)
 tables = set(re.findall(r"CREATE\s+TABLE\s+(?:IF\s+NOT\s+EXISTS\s+)?([a-z_][a-z0-9_]*)", stripped, re.I))
 expected = {"data_quality_rule", "data_quality_threshold", "data_incident"}
 if tables != expected:
-    print(f"migration 0209 table set is {sorted(tables)}, expected {sorted(expected)}")
+    print(f"migration 0202 table set is {sorted(tables)}, expected {sorted(expected)}")
     sys.exit(1)
 for table in tables:
     if "metric" in table or "measure" in table:
@@ -49,15 +49,15 @@ for table in tables:
         sys.exit(1)
 
 catalogue = json.load(open(sys.argv[2], encoding="utf-8"))
-unit = [e for e in catalogue.get("entities", []) if e.get("created_in") == "0209_data_quality.sql"]
+unit = [e for e in catalogue.get("entities", []) if e.get("created_in") == "0202_data_quality.sql"]
 names = {e.get("table") for e in unit}
 if names != expected:
-    print(f"catalogue 0209 entity set is {sorted(names)}, expected {sorted(expected)}")
+    print(f"catalogue 0202 entity set is {sorted(names)}, expected {sorted(expected)}")
     sys.exit(1)
 for entry in unit:
     table = entry["table"]
     if "metric" in table or "measure" in table:
-        print(f"catalogue 0209 adds stored metric-like table {table}")
+        print(f"catalogue 0202 adds stored metric-like table {table}")
         sys.exit(1)
     columns = {c.get("name") for c in entry.get("columns", [])}
     forbidden = columns & {"value", "measure", "measure_value", "measured_value", "score"}
