@@ -468,6 +468,7 @@ mod tests {
         );
     }
 
+    /// @verify=LAYA-CTX-2.1
     #[test]
     fn criteria_are_actionable_route_bands() {
         let body = request_body("jev-latest", "hello");
@@ -486,6 +487,7 @@ mod tests {
         assert!(text.contains("e.g."));
     }
 
+    /// @verify=LAYA-CTX-2.2
     #[test]
     fn a_live_float_score_uses_the_probability_argmax_for_the_level() {
         // The live bridge's exact shape (measured 2026-12-04): a FLOAT expected-level score,
@@ -571,6 +573,7 @@ mod tests {
         assert!(state.ends_with("second"));
     }
 
+    /// @verify=LAYA-CTX-1.1
     #[test]
     fn state_text_keeps_context_and_both_ends_of_the_current_message() {
         let long = format!("{}TAIL_QUESTION", "x".repeat(500));
@@ -602,6 +605,7 @@ mod tests {
         assert_eq!(state_text(&request, 5).as_deref(), Some("hé…ld"));
     }
 
+    /// @verify=LAYA-CTX-1.2
     #[test]
     fn no_user_text_is_no_observation() {
         let system_only = request(json!({
