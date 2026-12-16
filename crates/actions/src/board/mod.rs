@@ -31,6 +31,7 @@ pub mod card_types;
 pub mod cards;
 pub mod comments;
 pub mod custom_fields;
+pub mod delivery;
 pub mod events;
 pub mod labels;
 pub mod ledger;
