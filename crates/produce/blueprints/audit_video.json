@@ -3,10 +3,26 @@
   "title": "A video quality audit",
   "family": "analysis",
   "phases": [
-    { "id": "extract_frames", "action": "analyse.extract_frames", "params": {} },
-    { "id": "ocr", "action": "media.ocr", "params": {} },
-    { "id": "vision_verification", "action": "analyse.video", "params": {} },
-    { "id": "report", "action": "analyse.report", "params": {} },
+    {
+      "id": "extract_frames",
+      "action": "analyse.extract_frames",
+      "params": {}
+    },
+    {
+      "id": "ocr",
+      "action": "media.ocr",
+      "params": {}
+    },
+    {
+      "id": "vision_verification",
+      "action": "analyse.video",
+      "params": {}
+    },
+    {
+      "id": "report",
+      "action": "analyse.report",
+      "params": {}
+    },
     {
       "id": "store",
       "action": "documents.compose",

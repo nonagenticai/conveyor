@@ -1,0 +1,40 @@
+[project]
+key = "GEMBA-WALK"
+name = "The Gemba Walk — a separate game-style client"
+gate = "every §10.5 destination and every retained V1 route has a walk route and a Playwright spec asserting empty, error, happy and one refusal or write; every action in the frozen census is reachable and schema-rendered; the named write flows round-trip with the correct headers; the parity instrument is green with no expired exemption; accessibility and performance budgets are met; the building map assigns every census route a home room"
+gate_checks = ["GEMBA-WALK-project", "GEMBA-WALK-walk-coverage", "GEMBA-WALK-walk-grounding", "GEMBA-WALK-walk-gate", "GEMBA-WALK-motivation"]
+
+[[check]]
+id = "GEMBA-WALK-project"
+check = "project"
+status = "closed"
+severity = "P0"
+description = "GEMBA-WALK is closed in the live record"
+
+[[check]]
+id = "GEMBA-WALK-walk-coverage"
+kind = "command"
+severity = "P0"
+description = "the walk coverage instrument, the frozen census and the claims integrity gate pass"
+command = '''bash scripts/ci/tests/walk_coverage.sh'''
+
+[[check]]
+id = "GEMBA-WALK-walk-grounding"
+kind = "command"
+severity = "P0"
+description = "every census route and served action is grounded in a walk scenario"
+command = '''bash scripts/ci/tests/walk_grounding.sh'''
+
+[[check]]
+id = "GEMBA-WALK-walk-gate"
+kind = "command"
+severity = "P0"
+description = "the walk-gate decision names the census and never vetoes the suite"
+command = '''bash scripts/ci/tests/walk_gate_decision.sh'''
+
+[[check]]
+id = "GEMBA-WALK-motivation"
+kind = "command"
+severity = "P0"
+description = "the motivation skill edges and the recorded operator proof pass"
+command = '''bash scripts/ci/tests/gemba_walk_motivation.sh'''
