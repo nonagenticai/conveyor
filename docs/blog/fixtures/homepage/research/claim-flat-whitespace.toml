@@ -1,0 +1,13 @@
+# Clean dossier fixture for contract/claim-flat-whitespace.html.
+[meta]
+slug = "claim-flat-whitespace"
+title = "A clean evidence dossier"
+rqs = ["RQ-2:complicates"]
+
+[[source]]
+id = "msp-5"
+
+[[source.claim]]
+text = "A programme is a temporary flexible organisation created to coordinate, direct and oversee the implementation of a set of related projects and activities."
+chapters = "ch. 4"
+pages = "pp. 61–74"
