@@ -1,7 +1,0 @@
-{
-  "id": "01a1d039-0d34-73db-975e-5d178d729cef",
-  "reason": "P2 output provenance is not yet complete: all 36 T5 outputs carry a recorded gate and owner, no page renders Gate unrecorded and none is a placeholder, but provenance.commit is null on every output pending the shared output-provenance mechanism (#2918 / batch branch). P1 is repaired: the T5-kata-gate executable capability check passes (4 clauses, 7 tests mapped and bound, exit 0) and the Phase-G review delegation was re-issued under the published delegation 01a2757d-d272-74c5-ba5e-0c063c799f5b (contract 01a27ff9-7e29-77f9-9e30-f96788009d72, review 01a27ffa-86d4-7336-97a9-884797e03afc). The project is reopened because it is closed only when P1 and P2 pass.",
-  "decision_ref": "01a2757d-d272-74c5-ba5e-0c063c799f5b",
-  "cost": "one acceptance repair unit (#2905); no scope or delivery change",
-  "scope": "T5 acceptance only: the T5-kata-gate capability check, the reviewed closure outputs and the re-issued Phase-G review stand; the recorded output commit provenance remains to be filled by the shared output-provenance mechanism (#2918 / batch branch)."
-}

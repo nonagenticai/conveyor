@@ -1,7 +1,0 @@
-{
-  "id": "01a1d039-0d34-7f89-a0be-f3de3c9f540e",
-  "reason": "P2 output provenance is not yet recorded: all 36 T7 outputs carry provenance.commit=null (page attribute data-provenance-commit=\"unrecorded\") pending the shared output-provenance mechanism (#2918 / batch branch), and 13 of 36 published outputs are retrospective bulk authoring. P1 is green on fresh evidence: the T7-ops-gate executable capability check passes (3 clauses and 11 tests mapped and bound) and the Phase-G review was re-recorded on the re-issued live delivery contract 01a27ff6-51d2-739e-a567-cbc31aab3464 citing the published delegation 01a2757d-d272-74c5-ba5e-0c063c799f5b. The project is reopened because it is closed only when P1 and P2 pass.",
-  "decision_ref": "01a2757d-d272-74c5-ba5e-0c063c799f5b",
-  "cost": "one acceptance repair unit (#2907); no scope or delivery change",
-  "scope": "T7 acceptance only: the T7-ops-gate capability check, the re-issued live delivery contract and Phase-G review delegation citation stand; output commit provenance and retrospective bulk authoring remain to be repaired through the shared output-provenance mechanism (#2918 / batch branch)."
-}

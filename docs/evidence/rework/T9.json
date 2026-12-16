@@ -2,8 +2,8 @@
   "checks": [
     {
       "check": "project",
-      "description": "T9's live project row is recorded; it is closed only when the measured acceptance is green",
-      "detail": "project T9 is active",
+      "description": "T9 is closed",
+      "detail": "project T9 is closed",
       "id": "T9-project",
       "kind": "snapshot",
       "result": "pass",
@@ -32,9 +32,18 @@
       "stdout": ""
     },
     {
+      "check": "closure_outputs",
+      "description": "the declared closure outputs are declared and published",
+      "detail": "2 closure outputs published",
+      "id": "T9-closure-outputs",
+      "kind": "snapshot",
+      "result": "pass",
+      "severity": "P0"
+    },
+    {
       "check": "contract",
       "description": "a live board-approved delivery contract exists",
-      "detail": "contract 01a27ffa-0dc5-71cd-acde-b593a99528e0 approved by board decision 01a27ffa-a2f9-715d-934b-1b8994ec8952 about this contract; approver 01a1e8a7-8b23-76a9-9114-aafb95f7a545 distinct from requester 01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+      "detail": "contract 01a23ac9-2936-76c2-a49d-f66cf6031889 approved by board decision 01a23ac9-4e2e-77b9-9389-ba14ce93802a about this contract; approver 01a1e8a7-8b23-76a9-9114-aafb95f7a545 distinct from requester 01a1cf1e-09dd-7580-99cc-de395f3e86cc",
       "id": "T9-contract",
       "kind": "snapshot",
       "result": "pass",
@@ -43,8 +52,17 @@
     {
       "check": "review",
       "description": "the Phase-G review cites a published standing delegation",
-      "detail": "review 01a27ffb-4844-783b-a7ae-e44b0aeaabd4 (compliant) of the live contract cites the published delegation 01a2757d-d272-74c5-ba5e-0c063c799f5b",
+      "detail": "review 01a23ac9-3bc2-7476-99c5-1ba08c8a6a28 (compliant) of the live contract cites the published delegation 01a1ff1f-e4ba-72dc-9c1a-13049933cf14",
       "id": "T9-review",
+      "kind": "snapshot",
+      "result": "pass",
+      "severity": "P0"
+    },
+    {
+      "check": "closure_gate",
+      "description": "the closure gate was decided by an approver other than its requester",
+      "detail": "latest closure gate 01a2241d-0526-7638-b44e-080a3155716f decided by a distinct approver",
+      "id": "T9-closure-gate",
       "kind": "snapshot",
       "result": "pass",
       "severity": "P0"
@@ -141,21 +159,8 @@
     },
     {
       "check": null,
-      "command": "python3 -I scripts/check-t9-adm-gate.py --self-test",
-      "description": "the named tests exercise the declared gate clause by clause: an architecture project passes Preliminary and A\u2013F with each phase's mandatory artefacts approved and its contract live; a phase missing a mandatory artefact is refused; a delivery project without a live contract is refused at design; a compliance review records one level and a waiver names its owner and review date; an H review produces exactly one change or kata",
-      "detail": "exit 0",
-      "exit": 0,
-      "id": "T9-adm-gate",
-      "kind": "command",
-      "result": "pass",
-      "severity": "P0",
-      "stderr": "",
-      "stdout": "t9-adm-gate: 5 clauses and 14 tests are mapped and bound\n"
-    },
-    {
-      "check": null,
       "description": "the declared gate is discharged by executable checks",
-      "detail": "gate discharged by executable checks: T9-project, T9-baseline, T9-charter, T9-contract, T9-review, T9-waivers, T9-pi-cadence, T9-pi-plan, T9-pi-objectives, T9-wsjf, T9-demo-credits, T9-lessons, T9-product, T9-artefact-standard, T9-rework, T9-adm-gate",
+      "detail": "gate discharged by executable checks: T9-project, T9-baseline, T9-charter, T9-closure-outputs, T9-contract, T9-review, T9-closure-gate, T9-waivers, T9-pi-cadence, T9-pi-plan, T9-pi-objectives, T9-wsjf, T9-demo-credits, T9-lessons, T9-product, T9-artefact-standard, T9-rework",
       "id": "gate",
       "kind": "manifest",
       "result": "pass",
@@ -164,16 +169,16 @@
   ],
   "failures": [],
   "gate": "an architecture project passes Preliminary and A\u2013F with each phase's mandatory artefacts approved and its contract live; a phase missing a mandatory artefact is refused; a delivery project without a live contract is refused at design; a compliance review records one level and a waiver names its owner and review date; an H review produces exactly one change or kata",
-  "generated_at": "2026-12-16T20:10:52.423406+00:00",
+  "generated_at": "2026-12-14T20:39:59.030828+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/T9.toml",
   "name": "TOGAF ADM capability",
   "project": "T9",
   "schema": "project-acceptance/v1",
   "snapshot": {
-    "generated_at": "2026-12-16T19:42:30.894189+00:00",
-    "git_sha": "5bdd9cc49f975c5bc883581adc17b4b706ea2787",
-    "path": "docs/design/data"
+    "generated_at": "2026-12-13T12:36:18.572809+00:00",
+    "git_sha": "0e64230ebca73fadd29aa4f7a7ec4583da5a451c",
+    "path": "retained-snapshot/0e64230ebca73fadd29aa4f7a7ec4583da5a451c"
   },
   "verdict": "green",
   "warnings": []

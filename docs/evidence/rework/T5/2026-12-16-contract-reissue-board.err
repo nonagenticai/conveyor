@@ -1,3 +1,0 @@
-error: architecture.board_get refused (422): the input does not match the action schema [key: supply the body's id or its stable key (required)]
-command terminated with exit code 1
-FAILED: architecture.board_get: transport exited 1
