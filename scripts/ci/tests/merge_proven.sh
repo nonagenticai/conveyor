@@ -141,7 +141,6 @@ assert rc == 0 and out == "true", (rc, out, err)
 print("ok: ci-flow.merge-proven-skip.1 the designed merge_group skip of image and service-image is proven")
 
 # #2805: marked full and affected plans are proven; generated-only all-skipped stays proven.
-release = "9f" * 20  # not used; sha stays the fixture's
 rc, out, err = run(tmp / "affected.json", web_green_path, walk_green_path)
 assert rc == 0 and out == "true", ("affected plan", rc, out, err)
 print("ok: ci-flow.affected-shards.7 a marked affected plan with its planned shards is proven")
