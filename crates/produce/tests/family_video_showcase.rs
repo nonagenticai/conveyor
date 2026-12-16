@@ -134,11 +134,17 @@ fn showcase_two_voice_dialogue_reaches_the_narration_phase() {
         Some("media.compile_video"),
         "the render stage binds the video compiler"
     );
-    assert_eq!(
-        render.input_template,
-        Some(json!("{{ run.inputs.phases.render }}")),
-        "the render phase compiles the caller's whole phase input"
-    );
+    let render_params = render
+        .input_template
+        .as_ref()
+        .expect("the render phase carries its committed params");
+    for key in ["shots", "cadence", "width", "height", "name"] {
+        assert_eq!(
+            render_params[key],
+            json!(format!("{{{{ run.inputs.phases.render.{key} }}}}")),
+            "the render phase reads the caller's {key}"
+        );
+    }
 
     // Each speaker's line is narrated by its assigned voice exactly when both voices sit in the
     // narration phase params: the engine resolves the template to the caller's phase input.
@@ -215,11 +221,17 @@ fn showcase_authored_inputs_reach_the_declared_phase_params() {
 
     let render = node(&definition, "render");
     assert_eq!(render.action.as_deref(), Some("media.compile_video"));
-    assert_eq!(
-        render.input_template,
-        Some(json!("{{ run.inputs.phases.render }}")),
-        "the render phase reads the caller's whole phase input"
-    );
+    let render_params = render
+        .input_template
+        .as_ref()
+        .expect("the render phase carries its committed params");
+    for key in ["shots", "cadence", "width", "height", "name"] {
+        assert_eq!(
+            render_params[key],
+            json!(format!("{{{{ run.inputs.phases.render.{key} }}}}")),
+            "the render phase reads the caller's {key}"
+        );
+    }
 
     // The engine resolves each template against the caller's phase input, so the authored spine
     // and tokens reach the phase params exactly when they sit at these paths.

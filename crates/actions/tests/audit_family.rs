@@ -791,7 +791,7 @@ async fn seo_audit_runs_the_narrated_chain_and_stores_the_deliverable() {
                 "height": 720,
                 "part_id": "seo-broll"
             },
-            "compile": {"shots": [{"id": "clip", "seconds": 1.5}], "name": "seo-audit.mp4"}
+            "compile": {"shots": [{"id": "clip", "seconds": 1.5}], "name": "seo-audit.mp4", "width": 1280, "height": 720, "cadence": 30}
         }),
     )
     .await;
@@ -877,7 +877,7 @@ async fn include_llm_and_generate_video_variants() {
                 "height": 720,
                 "part_id": "seo-broll"
             },
-            "compile": {"shots": [{"id": "clip", "seconds": 1.5}], "name": "seo-audit.mp4"}
+            "compile": {"shots": [{"id": "clip", "seconds": 1.5}], "name": "seo-audit.mp4", "width": 1280, "height": 720, "cadence": 30}
         }),
     )
     .await;
@@ -1077,7 +1077,7 @@ async fn cro_audit_ai_intent_and_video_toggle() {
                 "height": 720,
                 "part_id": "cro-broll"
             },
-            "compile": {"shots": [{"id": "clip", "seconds": 1.5}], "name": "cro-audit.mp4"}
+            "compile": {"shots": [{"id": "clip", "seconds": 1.5}], "name": "cro-audit.mp4", "width": 1280, "height": 720, "cadence": 30}
         }),
     )
     .await;
@@ -1281,8 +1281,7 @@ async fn website_review_opt_ins() {
         "height": 720,
         "part_id": "site-broll"
     });
-    phases["compile"] =
-        json!({"shots": [{"id": "clip", "seconds": 1.5}], "name": "site-review.mp4"});
+    phases["compile"] = json!({"shots": [{"id": "clip", "seconds": 1.5}], "name": "site-review.mp4", "width": 1280, "height": 720, "cadence": 30});
     let project = fixture.create_project("website_review").await;
     let run = start_run(&fixture, "website_review", &project, phases).await;
     let trace = drive_run(&fixture, run, "website_review").await;

@@ -45,11 +45,17 @@ fn action_reel_variants_reach_the_declared_phase_params() {
 
     let render = node(&definition, "render");
     assert_eq!(render.action.as_deref(), Some("media.compile_video"));
-    assert_eq!(
-        render.input_template,
-        Some(json!("{{ run.inputs.phases.render }}")),
-        "the render phase reads the caller's whole phase input"
-    );
+    let render_params = render
+        .input_template
+        .as_ref()
+        .expect("the render phase carries its committed params");
+    for key in ["shots", "cadence", "width", "height", "name"] {
+        assert_eq!(
+            render_params[key],
+            json!(format!("{{{{ run.inputs.phases.render.{key} }}}}")),
+            "the render phase reads the caller's {key}"
+        );
+    }
 
     // The engine resolves each template to the caller's input for the phase it names, so the
     // variants reach the phase params exactly when they sit at those paths.

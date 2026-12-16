@@ -19,7 +19,8 @@
             "rule": "non_empty"
           },
           "acceptance_criteria": [
-            "the manifest names every source document and carries its source hash"
+            "the manifest names every source document and carries its source hash",
+            "every artefact records its document id, content hash and size, and a repeated run is idempotent"
           ],
           "outputs": [
             "manifest_document_id",
@@ -28,7 +29,8 @@
           ],
           "input_template": {
             "documents": "{{run.inputs.documents}}",
-            "title": "{{run.inputs.title}}"
+            "title": "{{run.inputs.title}}",
+            "notes": "{{run.inputs.notes}}"
           },
           "stage": "PR-P27"
         }
@@ -297,7 +299,8 @@
             "rule": "non_empty"
           },
           "acceptance_criteria": [
-            "the manifest names every source document and carries its source hash"
+            "the manifest names every source document and carries its source hash",
+            "every artefact records its document id, content hash and size, and a repeated run is idempotent"
           ],
           "outputs": [
             "manifest_document_id",
@@ -306,7 +309,8 @@
           ],
           "input_template": {
             "documents": "{{run.inputs.documents}}",
-            "title": "{{run.inputs.title}}"
+            "title": "{{run.inputs.title}}",
+            "notes": "{{run.inputs.notes}}"
           },
           "stage": "PR-P72"
         }
@@ -733,7 +737,8 @@
             "rule": "non_empty"
           },
           "acceptance_criteria": [
-            "the manifest names every source document and carries its source hash"
+            "the manifest names every source document and carries its source hash",
+            "every artefact records its document id, content hash and size, and a repeated run is idempotent"
           ],
           "outputs": [
             "manifest_document_id",
@@ -742,7 +747,8 @@
           ],
           "input_template": {
             "documents": "{{run.inputs.documents}}",
-            "title": "{{run.inputs.title}}"
+            "title": "{{run.inputs.title}}",
+            "notes": "{{run.inputs.notes}}"
           },
           "stage": "PR-P140"
         }
@@ -2470,6 +2476,593 @@
           "stage": "PR-P157"
         }
       ]
+    },
+    {
+      "id": "PR-P26",
+      "blueprint": "action_reel",
+      "stage": "compile",
+      "kind": "procedure",
+      "action": "media.compile_video",
+      "key": "merqi.action_reel.compile",
+      "title": "Action Reel \u2014 compile",
+      "description": "the compile stage executes its authored compile parameters; calls media.compile_video.",
+      "steps": [
+        {
+          "action": "media.compile_video",
+          "inspection": {
+            "kind": "checker",
+            "rule": "non_empty"
+          },
+          "acceptance_criteria": [
+            "the compile step returns its declared outputs"
+          ],
+          "outputs": [],
+          "input_template": {
+            "width": "{{run.inputs.width}}",
+            "height": "{{run.inputs.height}}",
+            "cadence": "{{run.inputs.cadence}}",
+            "shots": "{{run.inputs.shots}}",
+            "documents": "{{run.inputs.documents}}",
+            "name": "{{run.inputs.name}}",
+            "emit_shot_timeline": "{{run.inputs.emit_shot_timeline}}"
+          },
+          "stage": "PR-P26"
+        }
+      ]
+    },
+    {
+      "id": "PR-P32",
+      "blueprint": "app_review",
+      "stage": "app_review_compile",
+      "kind": "procedure",
+      "action": "media.compile_video",
+      "key": "merqi.app_review.app_review_compile",
+      "title": "App Review \u2014 app review compile",
+      "description": "the app_review_compile stage executes its authored app_review_compile parameters; calls media.compile_video.",
+      "steps": [
+        {
+          "action": "media.compile_video",
+          "inspection": {
+            "kind": "checker",
+            "rule": "non_empty"
+          },
+          "acceptance_criteria": [
+            "the app_review_compile step returns its declared outputs"
+          ],
+          "outputs": [],
+          "input_template": {
+            "width": "{{run.inputs.width}}",
+            "height": "{{run.inputs.height}}",
+            "cadence": "{{run.inputs.cadence}}",
+            "shots": "{{run.inputs.shots}}",
+            "documents": "{{run.inputs.documents}}",
+            "name": "{{run.inputs.name}}",
+            "emit_shot_timeline": "{{run.inputs.emit_shot_timeline}}"
+          },
+          "stage": "PR-P32"
+        }
+      ]
+    },
+    {
+      "id": "PR-P41",
+      "blueprint": "audiobook",
+      "stage": "audiobook_stitch",
+      "kind": "procedure",
+      "action": "media.concat_audio",
+      "key": "merqi.audiobook.audiobook_stitch",
+      "title": "Audiobook \u2014 audiobook stitch",
+      "description": "the audiobook_stitch stage executes its authored audiobook_stitch parameters; calls media.concat_audio.",
+      "steps": [
+        {
+          "action": "media.concat_audio",
+          "inspection": {
+            "kind": "checker",
+            "rule": "non_empty"
+          },
+          "acceptance_criteria": [
+            "the audiobook_stitch step returns its declared outputs"
+          ],
+          "outputs": [],
+          "input_template": {
+            "clips": "{{run.inputs.clips}}",
+            "output_format": "{{run.inputs.output_format}}",
+            "gap_ms": "{{run.inputs.gap_ms}}"
+          },
+          "stage": "PR-P41"
+        }
+      ]
+    },
+    {
+      "id": "PR-P45",
+      "blueprint": "course",
+      "stage": "course_compile_lessons",
+      "kind": "procedure",
+      "action": "media.compile_video",
+      "key": "merqi.course.course_compile_lessons",
+      "title": "Course \u2014 course compile lessons",
+      "description": "the course_compile_lessons stage executes its authored course_compile_lessons parameters; calls media.compile_video.",
+      "steps": [
+        {
+          "action": "media.compile_video",
+          "inspection": {
+            "kind": "checker",
+            "rule": "non_empty"
+          },
+          "acceptance_criteria": [
+            "the course_compile_lessons step returns its declared outputs"
+          ],
+          "outputs": [],
+          "input_template": {
+            "width": "{{run.inputs.width}}",
+            "height": "{{run.inputs.height}}",
+            "cadence": "{{run.inputs.cadence}}",
+            "shots": "{{run.inputs.shots}}",
+            "documents": "{{run.inputs.documents}}",
+            "name": "{{run.inputs.name}}",
+            "emit_shot_timeline": "{{run.inputs.emit_shot_timeline}}"
+          },
+          "stage": "PR-P45"
+        }
+      ]
+    },
+    {
+      "id": "PR-P46",
+      "blueprint": "course",
+      "stage": "course_stitch",
+      "kind": "procedure",
+      "action": "media.compile_video",
+      "key": "merqi.course.course_stitch",
+      "title": "Course \u2014 course stitch",
+      "description": "the course_stitch stage executes its authored course_stitch parameters; calls media.compile_video.",
+      "steps": [
+        {
+          "action": "media.compile_video",
+          "inspection": {
+            "kind": "checker",
+            "rule": "non_empty"
+          },
+          "acceptance_criteria": [
+            "the course_stitch step returns its declared outputs"
+          ],
+          "outputs": [],
+          "input_template": {
+            "width": "{{run.inputs.width}}",
+            "height": "{{run.inputs.height}}",
+            "cadence": "{{run.inputs.cadence}}",
+            "shots": "{{run.inputs.shots}}",
+            "documents": "{{run.inputs.documents}}",
+            "name": "{{run.inputs.name}}",
+            "emit_shot_timeline": "{{run.inputs.emit_shot_timeline}}"
+          },
+          "stage": "PR-P46"
+        }
+      ]
+    },
+    {
+      "id": "PR-P49",
+      "blueprint": "course",
+      "stage": "course_thumbnail",
+      "kind": "procedure",
+      "action": "media.thumbnail",
+      "key": "merqi.course.course_thumbnail",
+      "title": "Course \u2014 course thumbnail",
+      "description": "the course_thumbnail stage executes its authored course_thumbnail parameters; calls media.thumbnail.",
+      "steps": [
+        {
+          "action": "media.thumbnail",
+          "inspection": {
+            "kind": "checker",
+            "rule": "non_empty"
+          },
+          "acceptance_criteria": [
+            "the course_thumbnail step returns its declared outputs"
+          ],
+          "outputs": [],
+          "input_template": {
+            "video_url": "{{run.inputs.video_url}}",
+            "count": "{{run.inputs.count}}",
+            "format": "{{run.inputs.format}}"
+          },
+          "stage": "PR-P49"
+        }
+      ]
+    },
+    {
+      "id": "PR-P56",
+      "blueprint": "cro_audit",
+      "stage": "cro_audit_compile",
+      "kind": "procedure",
+      "action": "media.compile_video",
+      "key": "merqi.cro_audit.cro_audit_compile",
+      "title": "Cro Audit \u2014 cro audit compile",
+      "description": "the cro_audit_compile stage executes its authored cro_audit_compile parameters; calls media.compile_video.",
+      "steps": [
+        {
+          "action": "media.compile_video",
+          "inspection": {
+            "kind": "checker",
+            "rule": "non_empty"
+          },
+          "acceptance_criteria": [
+            "the cro_audit_compile step returns its declared outputs"
+          ],
+          "outputs": [],
+          "input_template": {
+            "width": "{{run.inputs.width}}",
+            "height": "{{run.inputs.height}}",
+            "cadence": "{{run.inputs.cadence}}",
+            "shots": "{{run.inputs.shots}}",
+            "documents": "{{run.inputs.documents}}",
+            "name": "{{run.inputs.name}}",
+            "emit_shot_timeline": "{{run.inputs.emit_shot_timeline}}"
+          },
+          "stage": "PR-P56"
+        }
+      ]
+    },
+    {
+      "id": "PR-P67",
+      "blueprint": "demo_video",
+      "stage": "demo_video_compile",
+      "kind": "procedure",
+      "action": "media.compile_video",
+      "key": "merqi.demo_video.demo_video_compile",
+      "title": "Demo Video \u2014 demo video compile",
+      "description": "the demo_video_compile stage executes its authored demo_video_compile parameters; calls media.compile_video.",
+      "steps": [
+        {
+          "action": "media.compile_video",
+          "inspection": {
+            "kind": "checker",
+            "rule": "non_empty"
+          },
+          "acceptance_criteria": [
+            "the demo_video_compile step returns its declared outputs"
+          ],
+          "outputs": [],
+          "input_template": {
+            "width": "{{run.inputs.width}}",
+            "height": "{{run.inputs.height}}",
+            "cadence": "{{run.inputs.cadence}}",
+            "shots": "{{run.inputs.shots}}",
+            "documents": "{{run.inputs.documents}}",
+            "name": "{{run.inputs.name}}",
+            "emit_shot_timeline": "{{run.inputs.emit_shot_timeline}}"
+          },
+          "stage": "PR-P67"
+        }
+      ]
+    },
+    {
+      "id": "PR-P69",
+      "blueprint": "demo_video",
+      "stage": "demo_video_encode_master",
+      "kind": "procedure",
+      "action": "media.compile_video",
+      "key": "merqi.demo_video.demo_video_encode_master",
+      "title": "Demo Video \u2014 demo video encode master",
+      "description": "the demo_video_encode_master stage executes its authored demo_video_encode_master parameters; calls media.compile_video.",
+      "steps": [
+        {
+          "action": "media.compile_video",
+          "inspection": {
+            "kind": "checker",
+            "rule": "non_empty"
+          },
+          "acceptance_criteria": [
+            "the demo_video_encode_master step returns its declared outputs"
+          ],
+          "outputs": [],
+          "input_template": {
+            "width": "{{run.inputs.width}}",
+            "height": "{{run.inputs.height}}",
+            "cadence": "{{run.inputs.cadence}}",
+            "shots": "{{run.inputs.shots}}",
+            "documents": "{{run.inputs.documents}}",
+            "name": "{{run.inputs.name}}",
+            "emit_shot_timeline": "{{run.inputs.emit_shot_timeline}}"
+          },
+          "stage": "PR-P69"
+        }
+      ]
+    },
+    {
+      "id": "PR-P77",
+      "blueprint": "generic",
+      "stage": "video_render",
+      "kind": "procedure",
+      "action": "media.compile_video",
+      "key": "merqi.generic.video_render",
+      "title": "Generic \u2014 video render",
+      "description": "the video_render stage executes its authored video_render parameters; calls media.compile_video.",
+      "steps": [
+        {
+          "action": "media.compile_video",
+          "inspection": {
+            "kind": "checker",
+            "rule": "non_empty"
+          },
+          "acceptance_criteria": [
+            "the video_render step returns its declared outputs"
+          ],
+          "outputs": [],
+          "input_template": {
+            "width": "{{run.inputs.width}}",
+            "height": "{{run.inputs.height}}",
+            "cadence": "{{run.inputs.cadence}}",
+            "shots": "{{run.inputs.shots}}",
+            "documents": "{{run.inputs.documents}}",
+            "name": "{{run.inputs.name}}",
+            "emit_shot_timeline": "{{run.inputs.emit_shot_timeline}}"
+          },
+          "stage": "PR-P77"
+        }
+      ]
+    },
+    {
+      "id": "PR-P89",
+      "blueprint": "lesson",
+      "stage": "lesson_compile",
+      "kind": "procedure",
+      "action": "media.compile_video",
+      "key": "merqi.lesson.lesson_compile",
+      "title": "Lesson \u2014 lesson compile",
+      "description": "the lesson_compile stage executes its authored lesson_compile parameters; calls media.compile_video.",
+      "steps": [
+        {
+          "action": "media.compile_video",
+          "inspection": {
+            "kind": "checker",
+            "rule": "non_empty"
+          },
+          "acceptance_criteria": [
+            "the lesson_compile step returns its declared outputs"
+          ],
+          "outputs": [],
+          "input_template": {
+            "width": "{{run.inputs.width}}",
+            "height": "{{run.inputs.height}}",
+            "cadence": "{{run.inputs.cadence}}",
+            "shots": "{{run.inputs.shots}}",
+            "documents": "{{run.inputs.documents}}",
+            "name": "{{run.inputs.name}}",
+            "emit_shot_timeline": "{{run.inputs.emit_shot_timeline}}"
+          },
+          "stage": "PR-P89"
+        }
+      ]
+    },
+    {
+      "id": "PR-P99",
+      "blueprint": "promo",
+      "stage": "promo_render",
+      "kind": "procedure",
+      "action": "media.compile_video",
+      "key": "merqi.promo.promo_render",
+      "title": "Promo \u2014 promo render",
+      "description": "the promo_render stage executes its authored promo_render parameters; calls media.compile_video.",
+      "steps": [
+        {
+          "action": "media.compile_video",
+          "inspection": {
+            "kind": "checker",
+            "rule": "non_empty"
+          },
+          "acceptance_criteria": [
+            "the promo_render step returns its declared outputs"
+          ],
+          "outputs": [],
+          "input_template": {
+            "width": "{{run.inputs.width}}",
+            "height": "{{run.inputs.height}}",
+            "cadence": "{{run.inputs.cadence}}",
+            "shots": "{{run.inputs.shots}}",
+            "documents": "{{run.inputs.documents}}",
+            "name": "{{run.inputs.name}}",
+            "emit_shot_timeline": "{{run.inputs.emit_shot_timeline}}"
+          },
+          "stage": "PR-P99"
+        }
+      ]
+    },
+    {
+      "id": "PR-P109",
+      "blueprint": "promo",
+      "stage": "promo_html",
+      "kind": "procedure",
+      "action": "media.render_html",
+      "key": "merqi.promo.promo_html",
+      "title": "Promo \u2014 promo html",
+      "description": "the promo_html stage executes its authored promo_html parameters; calls media.render_html.",
+      "steps": [
+        {
+          "action": "media.render_html",
+          "inspection": {
+            "kind": "checker",
+            "rule": "non_empty"
+          },
+          "acceptance_criteria": [
+            "the promo_html step returns its declared outputs"
+          ],
+          "outputs": [],
+          "input_template": {
+            "html": "{{run.inputs.html}}",
+            "input": "{{run.inputs.input}}",
+            "format": "{{run.inputs.format}}",
+            "width": "{{run.inputs.width}}",
+            "height": "{{run.inputs.height}}",
+            "wait_ms": "{{run.inputs.wait_ms}}",
+            "name": "{{run.inputs.name}}"
+          },
+          "stage": "PR-P109"
+        }
+      ]
+    },
+    {
+      "id": "PR-P122",
+      "blueprint": "seo_audit",
+      "stage": "seo_audit_compile",
+      "kind": "procedure",
+      "action": "media.compile_video",
+      "key": "merqi.seo_audit.seo_audit_compile",
+      "title": "Seo Audit \u2014 seo audit compile",
+      "description": "the seo_audit_compile stage executes its authored seo_audit_compile parameters; calls media.compile_video.",
+      "steps": [
+        {
+          "action": "media.compile_video",
+          "inspection": {
+            "kind": "checker",
+            "rule": "non_empty"
+          },
+          "acceptance_criteria": [
+            "the seo_audit_compile step returns its declared outputs"
+          ],
+          "outputs": [],
+          "input_template": {
+            "width": "{{run.inputs.width}}",
+            "height": "{{run.inputs.height}}",
+            "cadence": "{{run.inputs.cadence}}",
+            "shots": "{{run.inputs.shots}}",
+            "documents": "{{run.inputs.documents}}",
+            "name": "{{run.inputs.name}}",
+            "emit_shot_timeline": "{{run.inputs.emit_shot_timeline}}"
+          },
+          "stage": "PR-P122"
+        }
+      ]
+    },
+    {
+      "id": "PR-P135",
+      "blueprint": "showcase",
+      "stage": "demo_video_compile",
+      "kind": "procedure",
+      "action": "media.compile_video",
+      "key": "merqi.showcase.demo_video_compile",
+      "title": "Showcase \u2014 demo video compile",
+      "description": "the demo_video_compile stage executes its authored demo_video_compile parameters; calls media.compile_video.",
+      "steps": [
+        {
+          "action": "media.compile_video",
+          "inspection": {
+            "kind": "checker",
+            "rule": "non_empty"
+          },
+          "acceptance_criteria": [
+            "the demo_video_compile step returns its declared outputs"
+          ],
+          "outputs": [],
+          "input_template": {
+            "width": "{{run.inputs.width}}",
+            "height": "{{run.inputs.height}}",
+            "cadence": "{{run.inputs.cadence}}",
+            "shots": "{{run.inputs.shots}}",
+            "documents": "{{run.inputs.documents}}",
+            "name": "{{run.inputs.name}}",
+            "emit_shot_timeline": "{{run.inputs.emit_shot_timeline}}"
+          },
+          "stage": "PR-P135"
+        }
+      ]
+    },
+    {
+      "id": "PR-P137",
+      "blueprint": "showcase",
+      "stage": "demo_video_encode_master",
+      "kind": "procedure",
+      "action": "media.compile_video",
+      "key": "merqi.showcase.demo_video_encode_master",
+      "title": "Showcase \u2014 demo video encode master",
+      "description": "the demo_video_encode_master stage executes its authored demo_video_encode_master parameters; calls media.compile_video.",
+      "steps": [
+        {
+          "action": "media.compile_video",
+          "inspection": {
+            "kind": "checker",
+            "rule": "non_empty"
+          },
+          "acceptance_criteria": [
+            "the demo_video_encode_master step returns its declared outputs"
+          ],
+          "outputs": [],
+          "input_template": {
+            "width": "{{run.inputs.width}}",
+            "height": "{{run.inputs.height}}",
+            "cadence": "{{run.inputs.cadence}}",
+            "shots": "{{run.inputs.shots}}",
+            "documents": "{{run.inputs.documents}}",
+            "name": "{{run.inputs.name}}",
+            "emit_shot_timeline": "{{run.inputs.emit_shot_timeline}}"
+          },
+          "stage": "PR-P137"
+        }
+      ]
+    },
+    {
+      "id": "PR-P145",
+      "blueprint": "web_design_v2",
+      "stage": "assemble",
+      "kind": "procedure",
+      "action": "produce.deliver",
+      "key": "merqi.web_design_v2.assemble",
+      "title": "Web Design V2 \u2014 assemble",
+      "description": "the assemble stage executes its authored assemble parameters; calls produce.deliver.",
+      "steps": [
+        {
+          "action": "produce.deliver",
+          "inspection": {
+            "kind": "checker",
+            "rule": "non_empty"
+          },
+          "acceptance_criteria": [
+            "the manifest names every source document and carries its source hash",
+            "every artefact records its document id, content hash and size, and a repeated run is idempotent"
+          ],
+          "outputs": [
+            "manifest_document_id",
+            "source_hash",
+            "entries"
+          ],
+          "input_template": {
+            "documents": "{{run.inputs.documents}}",
+            "title": "{{run.inputs.title}}",
+            "notes": "{{run.inputs.notes}}"
+          },
+          "stage": "PR-P145"
+        }
+      ]
+    },
+    {
+      "id": "PR-P156",
+      "blueprint": "website_review",
+      "stage": "website_review_compile",
+      "kind": "procedure",
+      "action": "media.compile_video",
+      "key": "merqi.website_review.website_review_compile",
+      "title": "Website Review \u2014 website review compile",
+      "description": "the website_review_compile stage executes its authored website_review_compile parameters; calls media.compile_video.",
+      "steps": [
+        {
+          "action": "media.compile_video",
+          "inspection": {
+            "kind": "checker",
+            "rule": "non_empty"
+          },
+          "acceptance_criteria": [
+            "the website_review_compile step returns its declared outputs"
+          ],
+          "outputs": [],
+          "input_template": {
+            "width": "{{run.inputs.width}}",
+            "height": "{{run.inputs.height}}",
+            "cadence": "{{run.inputs.cadence}}",
+            "shots": "{{run.inputs.shots}}",
+            "documents": "{{run.inputs.documents}}",
+            "name": "{{run.inputs.name}}",
+            "emit_shot_timeline": "{{run.inputs.emit_shot_timeline}}"
+          },
+          "stage": "PR-P156"
+        }
+      ]
     }
   ],
   "procedures": [
@@ -2608,7 +3201,8 @@
             "rule": "non_empty"
           },
           "acceptance_criteria": [
-            "the manifest names every source document and carries its source hash"
+            "the manifest names every source document and carries its source hash",
+            "the manifest records every artefact's document id, content hash and size, and the final-critique gate reads the manifest entries"
           ],
           "outputs": [
             "manifest_document_id",
