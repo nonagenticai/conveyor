@@ -294,6 +294,25 @@ impl Health {
     }
 }
 
+/// The public `/health` document: liveness plus the deployment-injected serving digest (#2310 Design A); `digest` is omitted when unset.
+#[derive(Debug, Serialize, ToSchema)]
+pub struct ServingHealth {
+    /// `ok` when the probe succeeded.
+    pub status: String,
+    /// The serving image digest the deployment injected (`CONVEYOR_DEPLOYED_DIGEST`).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub digest: Option<String>,
+}
+
+impl ServingHealth {
+    fn ok(digest: Option<&str>) -> Self {
+        Self {
+            status: "ok".to_owned(),
+            digest: digest.map(str::to_owned),
+        }
+    }
+}
+
 /// One readiness component's state.
 #[derive(Debug, Serialize, ToSchema)]
 pub struct ComponentHealth {
@@ -342,10 +361,10 @@ impl ReadyHealth {
     get,
     path = "/health",
     tag = "health",
-    responses((status = 200, description = "The process is up", body = Health))
+    responses((status = 200, description = "The process is up", body = ServingHealth))
 )]
-pub async fn health() -> Json<Health> {
-    Json(Health::ok())
+pub async fn health(State(state): State<AppState>) -> Json<ServingHealth> {
+    Json(ServingHealth::ok(state.config.deployed_digest.as_deref()))
 }
 
 /// Liveness, explicit name. No database.

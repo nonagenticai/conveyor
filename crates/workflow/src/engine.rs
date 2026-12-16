@@ -716,9 +716,14 @@ impl Engine {
 
     /// The `loops` template root for the current attempt.
     ///
-    /// One entry per loop that is mid-iteration: the bound `item` and the outputs collected from
-    /// the completed iterations. A body node's template names its loop by id, so the scheduler
-    /// resolves `loops.<id>.item` and `loops.<id>.outputs` without guessing which loop it is in.
+    /// One entry per resolved loop: the bound `item` while a body node is mid-iteration and the
+    /// outputs collected from the completed iterations. A body node's template names its loop by
+    /// id, so the scheduler resolves `loops.<id>.item` and `loops.<id>.outputs` without guessing
+    /// which loop it is in.
+    ///
+    /// A zero-iteration loop (its resolved item array is empty) has no `item` to bind, but its
+    /// `outputs` is the empty array: a downstream `Done` node (e.g. the review's `converge`)
+    /// addresses `loops.<id>.outputs` and must resolve it, not hit a template fault (#2574).
     pub fn loop_bindings(&self) -> Value {
         let mut loops = serde_json::Map::new();
         for (id, state) in &self.loops {
@@ -726,6 +731,7 @@ impl Engine {
                 continue;
             };
             if state.started == 0 {
+                loops.insert(id.clone(), serde_json::json!({ "outputs": state.outputs }));
                 continue;
             }
             let Some(index) = (state.started as usize).checked_sub(1) else {

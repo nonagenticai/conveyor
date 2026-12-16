@@ -58,6 +58,19 @@ class ReportTest(unittest.TestCase):
         self.assertEqual(record["verdict"], Verdict.PASS.value)
         self.assertEqual(record["findings"], [])
 
+    # @verify=CISCRIPT.6
+    def test_an_unwritable_report_path_is_an_instrument_failure(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            blocker = Path(tmp) / "file"
+            blocker.write_text("not a directory", encoding="utf-8")
+            path = blocker / "ci-report.json"
+            err = io.StringIO()
+            with contextlib.redirect_stderr(err):
+                code = _quiet("demo", lambda: [], report_path=path)
+        self.assertEqual(code, 2)
+        self.assertIn("INSTRUMENT FAILURE", err.getvalue())
+        self.assertIn("ci-report.json", err.getvalue())
+
 
 if __name__ == "__main__":
     unittest.main()

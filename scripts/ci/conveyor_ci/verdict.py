@@ -34,6 +34,7 @@ from . import ghx
 
 __all__ = [
     "SCHEMA",
+    "InputError",
     "evaluate",
     "flatten_jobs",
     "load_merge_group_run",
@@ -46,6 +47,11 @@ __all__ = [
 ]
 
 SCHEMA = "conveyor.merge-verdict/1"
+
+
+class InputError(RuntimeError):
+    """The verdict could not read its input (unreadable/malformed JSON, missing run)."""
+
 
 SHARD_RE = re.compile(r"^checks-shard(?: \(\d+\))?$")
 REQUIRED_CONCLUSION = "success"
@@ -250,11 +256,16 @@ def _load_run_json(run_json: Path) -> dict:
     try:
         data = json.loads(run_json.read_text(encoding="utf-8"))
     except (OSError, json.JSONDecodeError) as error:
-        raise SystemExit(f"merge_verdict: {run_json}: {error}") from error
+        raise InputError(f"{run_json}: {error}") from error
+    if not isinstance(data, dict):
+        raise InputError(f"{run_json}: expected a JSON object")
+    jobs = data.get("jobs") or []
+    if not isinstance(jobs, (list, dict)):
+        raise InputError(f"{run_json}: jobs must be a JSON array or object")
     return {
         "id": data.get("id", "recorded"),
         "head_sha": data.get("head_sha") or "",
-        "jobs": flatten_jobs(data.get("jobs") or []),
+        "jobs": flatten_jobs(jobs),
     }
 
 
@@ -266,21 +277,25 @@ def load_run(repo: str, run_id: str | None, commit: str | None, run_json: Path |
         listing = ghx.gh_json(
             ["api", f"repos/{repo}/actions/runs?head_sha={commit}&event=push&per_page=10"]
         )
+        if not isinstance(listing, dict):
+            raise InputError(f"actions runs for {commit}: expected a JSON object")
         runs = listing.get("workflow_runs") or []
         if not runs:
-            raise SystemExit(f"merge_verdict: no push run at {commit} in {repo}")
+            raise InputError(f"no push run at {commit} in {repo}")
         run_id = str(runs[0]["id"])
     if not run_id:
-        raise SystemExit("merge_verdict: --run-id, --commit or --run-json is required")
+        raise InputError("--run-id, --commit or --run-json is required")
     run = ghx.gh_json(["api", f"repos/{repo}/actions/runs/{run_id}"])
+    if not isinstance(run, dict):
+        raise InputError(f"run {run_id}: expected a JSON object")
     jobs = flatten_jobs(
         ghx.gh_json(["api", f"repos/{repo}/actions/runs/{run_id}/jobs", "--paginate", "--slurp"])
     )
     return {"id": run.get("id", run_id), "head_sha": run.get("head_sha") or "", "jobs": jobs}
 
 
-def load_merge_group_run(repo: str, head_sha: str) -> dict | None:
-    """The `ci` merge_group run at `head_sha`, with its jobs; None when the queue never ran it."""
+def load_merge_group_run(repo: str, head_sha: str, workflow: str = "ci") -> dict | None:
+    """The `workflow` merge_group run at `head_sha`, with its jobs; None when it never ran."""
     if not head_sha:
         return None
     listing = ghx.gh_json(
@@ -289,10 +304,12 @@ def load_merge_group_run(repo: str, head_sha: str) -> dict | None:
             f"repos/{repo}/actions/runs?head_sha={head_sha}&event=merge_group&per_page=20",
         ]
     )
+    if not isinstance(listing, dict):
+        raise InputError(f"merge_group actions runs for {head_sha}: expected a JSON object")
     runs = [
         run
         for run in (listing.get("workflow_runs") or [])
-        if isinstance(run, dict) and run.get("name") == "ci" and run.get("id") is not None
+        if isinstance(run, dict) and run.get("name") == workflow and run.get("id") is not None
     ]
     if not runs:
         return None
@@ -403,8 +420,9 @@ def main(argv: list[str] | None = None) -> int:
                 merge_queue_record = _load_run_json(Path(args.merge_group_run_json))
             elif args.run_json is None:
                 merge_queue_record = load_merge_group_run(args.repo, run_record["head_sha"])
-    except ghx.GhError as exc:
-        raise SystemExit(f"merge_verdict: {exc}") from exc
+    except (ghx.GhError, InputError) as exc:
+        print(f"merge_verdict: {exc}", file=sys.stderr)
+        return 2
     record, code = verdict(
         args.repo,
         run_record,

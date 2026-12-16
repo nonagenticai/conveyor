@@ -408,10 +408,31 @@ async fn poll_child(
             .await
         }
         RunStatus::Failed | RunStatus::Cancelled => {
-            let detail = child
-                .error_message
-                .as_deref()
-                .unwrap_or("no error recorded");
+            // The child's step carries the typed refusal code (`needs_split`, `shape_invalid`,
+            // `convergence_failed`, …); the failed run row carries only a generic message. Prefer
+            // the last failed step's error so the typed code propagates to the parent step and
+            // the parent run's error_message.
+            let mut tx = store::begin_scoped(pool, tenant).await.map_err(database)?;
+            let step_failure = store::run::last_step_failure_tx(&mut tx, tenant, child_id)
+                .await
+                .map_err(database)?;
+            tx.commit().await.map_err(database)?;
+            let detail = match step_failure {
+                Some((error, input)) => match input.get("detail") {
+                    Some(serde_json::Value::String(detail)) if !detail.trim().is_empty() => {
+                        format!("{error}: {detail}")
+                    }
+                    Some(detail) if !detail.is_null() => format!(
+                        "{error}: {}",
+                        serde_json::to_string(detail).unwrap_or_else(|_| detail.to_string())
+                    ),
+                    _ => error,
+                },
+                None => child
+                    .error_message
+                    .clone()
+                    .unwrap_or_else(|| "no error recorded".to_owned()),
+            };
             fail_step(
                 pool,
                 tenant,
