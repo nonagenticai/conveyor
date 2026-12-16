@@ -3,8 +3,16 @@
   "title": "A search audit",
   "family": "analysis",
   "phases": [
-    { "id": "crawl", "action": "analyse.site", "params": {} },
-    { "id": "analyse", "action": "analyse.assess", "params": {} },
+    {
+      "id": "crawl",
+      "action": "analyse.site",
+      "params": {}
+    },
+    {
+      "id": "analyse",
+      "action": "analyse.assess",
+      "params": {}
+    },
     {
       "id": "script",
       "action": "produce.script",
@@ -12,56 +20,120 @@
       "when": {
         "op": "and",
         "of": [
-          { "op": "eq", "left": "{{ run.inputs.phases.crawl.generate_video }}", "right": true },
-          { "op": "ne", "left": "{{ run.inputs.phases.crawl.narrated }}", "right": false }
+          {
+            "op": "eq",
+            "left": "{{ run.inputs.phases.crawl.generate_video }}",
+            "right": true
+          },
+          {
+            "op": "ne",
+            "left": "{{ run.inputs.phases.crawl.narrated }}",
+            "right": false
+          }
         ]
       }
     },
     {
       "id": "slides",
       "action": "decks.render",
-      "params": {},
+      "params": {
+        "deck": "{{ run.inputs.phases.slides.deck }}",
+        "format": "{{ run.inputs.phases.slides.format }}",
+        "base": "{{ run.inputs.phases.slides.base }}"
+      },
       "when": {
         "op": "and",
         "of": [
-          { "op": "eq", "left": "{{ run.inputs.phases.crawl.generate_video }}", "right": true },
-          { "op": "ne", "left": "{{ run.inputs.phases.crawl.narrated }}", "right": false }
+          {
+            "op": "eq",
+            "left": "{{ run.inputs.phases.crawl.generate_video }}",
+            "right": true
+          },
+          {
+            "op": "ne",
+            "left": "{{ run.inputs.phases.crawl.narrated }}",
+            "right": false
+          }
         ]
       }
     },
     {
       "id": "narrate",
       "action": "produce.speech",
-      "params": {},
+      "params": {
+        "text": "{{ run.inputs.phases.narrate.text }}",
+        "voice": "{{ run.inputs.phases.narrate.voice }}",
+        "speed": "{{ run.inputs.phases.narrate.speed }}",
+        "voice_acting": "{{ run.inputs.phases.narrate.voice_acting }}",
+        "lexicon": "{{ run.inputs.phases.narrate.lexicon }}"
+      },
       "when": {
         "op": "and",
         "of": [
-          { "op": "eq", "left": "{{ run.inputs.phases.crawl.generate_video }}", "right": true },
-          { "op": "ne", "left": "{{ run.inputs.phases.crawl.narrated }}", "right": false }
+          {
+            "op": "eq",
+            "left": "{{ run.inputs.phases.crawl.generate_video }}",
+            "right": true
+          },
+          {
+            "op": "ne",
+            "left": "{{ run.inputs.phases.crawl.narrated }}",
+            "right": false
+          }
         ]
       }
     },
     {
       "id": "record",
       "action": "media.record_browser",
-      "params": {},
+      "params": {
+        "url": "{{ run.inputs.phases.record.url }}",
+        "session": "{{ run.inputs.phases.record.session }}",
+        "duration_ms": "{{ run.inputs.phases.record.duration_ms }}",
+        "fps": "{{ run.inputs.phases.record.fps }}",
+        "width": "{{ run.inputs.phases.record.width }}",
+        "height": "{{ run.inputs.phases.record.height }}",
+        "allow_network": true
+      },
       "when": {
         "op": "and",
         "of": [
-          { "op": "eq", "left": "{{ run.inputs.phases.crawl.generate_video }}", "right": true },
-          { "op": "ne", "left": "{{ run.inputs.phases.crawl.narrated }}", "right": false }
+          {
+            "op": "eq",
+            "left": "{{ run.inputs.phases.crawl.generate_video }}",
+            "right": true
+          },
+          {
+            "op": "ne",
+            "left": "{{ run.inputs.phases.crawl.narrated }}",
+            "right": false
+          }
         ]
       }
     },
     {
       "id": "compile",
       "action": "media.compile_video",
-      "params": {},
+      "params": {
+        "shots": "{{ run.inputs.phases.compile.shots }}",
+        "cadence": "{{ run.inputs.phases.compile.cadence }}",
+        "width": "{{ run.inputs.phases.compile.width }}",
+        "height": "{{ run.inputs.phases.compile.height }}",
+        "name": "{{ run.inputs.phases.compile.name }}"
+      },
       "when": {
         "op": "and",
         "of": [
-          { "op": "eq", "left": "{{ run.inputs.phases.crawl.generate_video }}", "right": true },
-          { "op": "ne", "left": "{{ run.inputs.phases.crawl.narrated }}", "right": false }
+          {
+            "op": "eq",
+            "left": "{{ run.inputs.phases.crawl.generate_video }}",
+            "right": true
+          },
+          {
+            "op": "ne",
+            "left": "{{ run.inputs.phases.crawl.narrated }}",
+            "right": false
+          }
         ]
       }
     },
@@ -71,7 +143,10 @@
       "params": {
         "document_id": "{{ run.inputs.phases.crawl.document_id }}",
         "claims": [],
-        "reports": ["{{ nodes.crawl.output }}", "{{ nodes.analyse.output }}"]
+        "reports": [
+          "{{ nodes.crawl.output }}",
+          "{{ nodes.analyse.output }}"
+        ]
       }
     },
     {
@@ -88,14 +163,25 @@
       "id": "deliver",
       "action": "produce.deliver",
       "params": {
-        "documents": ["{{ nodes.store.output.id }}", "{{ nodes.compile.output.job_id }}"],
+        "documents": [
+          "{{ nodes.store.output.id }}",
+          "{{ nodes.compile.output.job_id }}"
+        ],
         "title": "SEO audit delivery"
       },
       "when": {
         "op": "and",
         "of": [
-          { "op": "eq", "left": "{{ run.inputs.phases.crawl.generate_video }}", "right": true },
-          { "op": "ne", "left": "{{ run.inputs.phases.crawl.narrated }}", "right": false }
+          {
+            "op": "eq",
+            "left": "{{ run.inputs.phases.crawl.generate_video }}",
+            "right": true
+          },
+          {
+            "op": "ne",
+            "left": "{{ run.inputs.phases.crawl.narrated }}",
+            "right": false
+          }
         ]
       }
     }

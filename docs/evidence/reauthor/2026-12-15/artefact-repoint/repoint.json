@@ -1,0 +1,43 @@
+{
+  "failed": [
+    {
+      "artefact_id": "01a2020c-5529-792e-adaa-993d63595ce9",
+      "detail": "error: architecture.artifacts_update refused (409): an approved artefact is immutable; supersede it with a new version\ncommand terminated with exit code 1\nFAILED: architecture.artifacts_update: transport exited 1\n",
+      "stage": "update"
+    },
+    {
+      "artefact_id": "01a20210-ba6d-7f89-9b0a-93932ef5da7b",
+      "detail": "error: architecture.artifacts_update refused (409): an approved artefact is immutable; supersede it with a new version\ncommand terminated with exit code 1\nFAILED: architecture.artifacts_update: transport exited 1\n",
+      "stage": "update"
+    },
+    {
+      "artefact_id": "01a20234-e932-7304-b0da-0628466300fe",
+      "detail": "error: architecture.artifacts_update refused (409): an approved artefact is immutable; supersede it with a new version\ncommand terminated with exit code 1\nFAILED: architecture.artifacts_update: transport exited 1\n",
+      "stage": "update"
+    },
+    {
+      "artefact_id": "01a20243-4b8e-743d-bd3a-9e62015f32fe",
+      "detail": "error: architecture.artifacts_update refused (409): an approved artefact is immutable; supersede it with a new version\ncommand terminated with exit code 1\nFAILED: architecture.artifacts_update: transport exited 1\n",
+      "stage": "update"
+    },
+    {
+      "artefact_id": "01a20247-100c-7dae-ae0b-449bd57b13da",
+      "detail": "error: architecture.artifacts_update refused (409): an approved artefact is immutable; supersede it with a new version\ncommand terminated with exit code 1\nFAILED: architecture.artifacts_update: transport exited 1\n",
+      "stage": "update"
+    }
+  ],
+  "items": [
+    {
+      "artefact_id": "01a2317b-bf99-7485-b256-1d2cd45e97bc",
+      "document_id_after": "01a27b00-60be-7266-beff-d6c9e7722589",
+      "document_id_before": "01a2317b-92a9-776a-87d7-ad6d67bf8d6c",
+      "note": "PLATFORM draft Logical Data Diagram artefact repointed from the legacy canonical data architecture to its gated architecture-design successor",
+      "state": "repointed",
+      "status": "draft",
+      "version_after": 4,
+      "version_before": 3
+    }
+  ],
+  "schema": "artefact-repoint-receipt/v1",
+  "skipped": []
+}

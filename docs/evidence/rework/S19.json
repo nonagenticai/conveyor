@@ -3,7 +3,7 @@
     {
       "check": "project",
       "description": "S19 is active",
-      "detail": "project S19 is active",
+      "detail": "project S19 is closed; the manifest pins the pre-closure state 'active' \u2014 the closure is recorded as the deviation",
       "id": "S19-project",
       "kind": "snapshot",
       "result": "pass",
@@ -34,7 +34,7 @@
     {
       "check": "contract",
       "description": "a live board-approved delivery contract exists",
-      "detail": "contract 01a22941-06d6-7d24-bead-8ce9762d54c1 approved by board decision 01a22941-0cdf-7f7f-b50b-edce237771fa about this contract; approver 01a1e8a7-8b23-76a9-9114-aafb95f7a545 distinct from requester 01a1efd4-c3e5-7b74-b32b-1b15683a8c4e",
+      "detail": "contract 01a23d03-c6d7-7372-a5ee-64676e492011 approved by board decision 01a23d03-cf86-7c31-8f5f-4bd4045c30bf about this contract; approver 01a1e8a7-8b23-76a9-9114-aafb95f7a545 distinct from requester 01a1cf1e-09dd-7580-99cc-de395f3e86cc",
       "id": "S19-contract",
       "kind": "snapshot",
       "result": "pass",
@@ -43,7 +43,7 @@
     {
       "check": "review",
       "description": "the Phase-G review cites a published standing delegation",
-      "detail": "review 01a22942-8b1e-716b-87f1-5eb8830dd84f (compliant) of the live contract cites the published delegation 01a1ff1f-e4ba-72dc-9c1a-13049933cf14",
+      "detail": "review 01a23fc6-8e3c-7e76-9cc5-449b8de01a3c (compliant) of the live contract cites the published delegation 01a2021d-cca2-757c-bfc2-21bd4e4b6d85",
       "id": "S19-review",
       "kind": "snapshot",
       "result": "pass",
@@ -151,16 +151,16 @@
   ],
   "failures": [],
   "gate": "S19 is accepted when its twelve-step gate is green: ten tables RLS-forced and `0026` in the ledger, the second pending sign-off refused, no run without both sign-offs, the answer key unreachable from the subject input, the held-out wall enforced by access, a failed attempt unable to occupy its `(case,rep)` slot, cost derived with no cost column, the oracle \u2248100% and null \u22480% controls, the variant grammar and grade shape enforced as database invariants, no answer-key or sign-off action machine-reachable, the served surface matching the lock, and `rbuild --gate`.",
-  "generated_at": "2026-11-30T06:09:09.011606+00:00",
+  "generated_at": "2026-12-14T20:37:45.529827+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/S19.toml",
   "name": "Eval builder",
   "project": "S19",
   "schema": "project-acceptance/v1",
   "snapshot": {
-    "generated_at": "2026-11-29T21:45:45.496539+00:00",
-    "git_sha": "d23efc0e854d0a0c643dc590155035be4fdc33df",
-    "path": "retained-snapshot/d23efc0e854d0a0c643dc590155035be4fdc33df"
+    "generated_at": "2026-12-13T12:36:18.572809+00:00",
+    "git_sha": "0e64230ebca73fadd29aa4f7a7ec4583da5a451c",
+    "path": "retained-snapshot/0e64230ebca73fadd29aa4f7a7ec4583da5a451c"
   },
   "verdict": "green",
   "warnings": []

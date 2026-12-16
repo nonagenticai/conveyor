@@ -1,0 +1,26 @@
+{
+  "conclusion": "success",
+  "event": "merge_group",
+  "head_branch": "gh-readonly-queue/main/pr-2661-81097278c8fa07a0bcf0651ae2b71ac770532a98",
+  "head_sha": "5bf209fce928dc6d1620036d64d7ac6b48e8a487",
+  "id": 49750978701,
+  "jobs": [
+    {
+      "conclusion": "success",
+      "name": "classify",
+      "status": "completed"
+    },
+    {
+      "conclusion": "success",
+      "name": "web-gate",
+      "status": "completed"
+    },
+    {
+      "conclusion": "skipped",
+      "name": "web",
+      "status": "completed"
+    }
+  ],
+  "source": "captured live 2026-12-16 from merge_group web run 49750978701 at head 5bf209fce928dc6d1620036d64d7ac6b48e8a487: image and service-image are skipped by design on merge_group (#2674); the proof must accept that skip (#2844).",
+  "status": "completed"
+}

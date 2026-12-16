@@ -111,6 +111,19 @@ class PublishReauthTests(unittest.TestCase):
         )
         self.assertEqual(publish_calls[1]["input"], {"id": "src-1", "publish": False})
 
+    def test_already_published_document_is_skipped_without_unpublishing_source(self) -> None:
+        transport = FakeTransport()
+        transport.documents["new-1"]["published_at"] = "2026-12-14T00:00:01Z"
+        receipt = PR.publish_batch(
+            transport,
+            [{"source_id": "src-1", "document_id": "new-1", "approval_id": "gate-1"}],
+        )
+        self.assertEqual(receipt["items"], [])
+        self.assertEqual(receipt["skipped"][0]["state"], "skipped")
+        self.assertEqual(receipt["skipped"][0]["reason"], "already published")
+        self.assertEqual(transport.documents["src-1"]["published_at"], "2026-11-20T00:00:00Z")
+        self.assertEqual([c["action"] for c in transport.calls], ["documents.get"])
+
     def test_412_retried_once_then_refused(self) -> None:
         retry = PR.publish_batch(
             FakeTransport(stale_once=True),
