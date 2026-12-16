@@ -765,6 +765,24 @@
       "owner": "operations",
       "review_at": "2027-01-12"
     },
+    "lead.handover_get": {
+      "class": "unclassified",
+      "reason": "no probe recorded",
+      "owner": "operations",
+      "review_at": "2027-01-12"
+    },
+    "lead.handover_list": {
+      "class": "unclassified",
+      "reason": "no probe recorded",
+      "owner": "operations",
+      "review_at": "2027-01-12"
+    },
+    "lead.qualification_get": {
+      "class": "unclassified",
+      "reason": "no probe recorded",
+      "owner": "operations",
+      "review_at": "2027-01-12"
+    },
     "media.export_captions": {
       "class": "intake",
       "reason": "declared at main after the 06:37 intake sweep; no probe has run against a build serving it \u2014 the next sweep intakes it",

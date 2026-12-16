@@ -1010,6 +1010,41 @@
    "expires": "2027-03-14"
   },
   {
+   "surface": "lead.handover",
+   "disposition": "plan",
+   "reason": "manual sales handover is recorded on the card comment/meta and read through the action API (M4 Wave D D4, ruling 26); no new walk room is opened for it",
+   "signer": "conveyor#2916 delivery author",
+   "expires": "2027-03-16"
+  },
+  {
+   "surface": "lead.handover_get",
+   "disposition": "plan",
+   "reason": "the handover read is the manual sales surface for M4 Wave D D4 (ruling 26); no new walk room is opened for it",
+   "signer": "conveyor#2916 delivery author",
+   "expires": "2027-03-16"
+  },
+  {
+   "surface": "lead.handover_list",
+   "disposition": "plan",
+   "reason": "the handover list is the manual sales surface for M4 Wave D D4 (ruling 26); no new walk room is opened for it",
+   "signer": "conveyor#2916 delivery author",
+   "expires": "2027-03-16"
+  },
+  {
+   "surface": "lead.qualification_get",
+   "disposition": "plan",
+   "reason": "the qualification read is the manual sales surface for M4 Wave D D4 (ruling 26); no new walk room is opened for it",
+   "signer": "conveyor#2916 delivery author",
+   "expires": "2027-03-16"
+  },
+  {
+   "surface": "lead.qualify",
+   "disposition": "plan",
+   "reason": "lead qualification is recorded by the process action (M4 Wave D D4, ruling 26); the walk destination is not part of this unit",
+   "signer": "conveyor#2916 delivery author",
+   "expires": "2027-03-16"
+  },
+  {
    "surface": "me.get",
    "disposition": "exempt",
    "reason": "web-only: the M5V editor reads the signed-in identity to attribute presence and proposal decisions (conveyor#1749 W8); the walk hosts no editing surface",
@@ -1127,6 +1162,13 @@
    "reason": "web-first: the Studio Music pane registers the tenant's rights-attested track library (conveyor#1820); the walk renders no media station yet",
    "signer": "conveyor#1820 delivery author",
    "expires": "2027-03-08"
+  },
+  {
+   "surface": "notifications.list",
+   "disposition": "exempt",
+   "reason": "walk-parity: the Bevy game's shell/inbox.rs reads notifications.list for the HUD inbox; the retired JS porting source does not name the action, and the console shell now carries the same inbox (conveyor#2737)",
+   "signer": "conveyor#2737 delivery author",
+   "expires": "2027-03-15"
   },
   {
    "surface": "ops.host_logs",
@@ -1827,13 +1869,6 @@
    "reason": "web-only: the runtime panel reads workers.leases; the full worker roster is the console's admin read",
    "signer": "conveyor#1457 delivery author",
    "expires": "2027-03-04"
-  },
-  {
-   "surface": "notifications.list",
-   "disposition": "exempt",
-   "reason": "walk-parity: the Bevy game's shell/inbox.rs reads notifications.list for the HUD inbox; the retired JS porting source does not name the action, and the console shell now carries the same inbox (conveyor#2737)",
-   "signer": "conveyor#2737 delivery author",
-   "expires": "2027-03-15"
   }
  ]
 }

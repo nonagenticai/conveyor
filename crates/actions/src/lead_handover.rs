@@ -316,7 +316,7 @@ fn score_criteria(
         if !seen.insert(key.to_owned()) {
             return Err(invalid_rule(format!("criterion key {key:?} is duplicated")));
         }
-        if criterion.weight == 0 || criterion.weight > 100 {
+        if !(1..=100).contains(&criterion.weight) {
             return Err(invalid_rule(format!(
                 "criterion {key:?} weight must be between 1 and 100"
             )));
@@ -468,7 +468,7 @@ async fn lead_handover(
     let action = "lead.handover";
     let lock_key = format!("lead:handover:{}:{}", ctx.tenant.as_uuid(), input.card_id);
     sqlx::query("SELECT pg_advisory_xact_lock(hashtextextended($1, 0))")
-        .bind(&lock_key)
+        .bind(lock_key.as_str())
         .execute(&mut *tx)
         .await
         .map_err(|error| {

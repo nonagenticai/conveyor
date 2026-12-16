@@ -233,7 +233,7 @@ async fn qualification_refuses_invalid_rule() {
     let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
     let card_id = capture_lead(&pg, &seeded, "invalid@example.com", None).await;
 
-    let invalid_rules = vec![
+    let invalid_rules = [
         json!({"card_id": card_id, "criteria": [], "threshold": 60}),
         json!({"card_id": card_id, "criteria": [
             {"key": "budget", "weight": 10, "passed": true, "evidence": "yes"},
@@ -252,6 +252,7 @@ async fn qualification_refuses_invalid_rule() {
             {"key": "  ", "weight": 10, "passed": true, "evidence": "yes"}
         ], "threshold": 60}),
     ];
+
     for input in invalid_rules {
         let error = call(&pg, &seeded, "lead.qualify", input)
             .await

@@ -682,6 +682,12 @@
       "steward": "conveyor-architecture-data-steward"
     },
     {
+      "term": "band",
+      "definition": "The qualification band (`qualified` or `unqualified`) compared against the score threshold.",
+      "owner": "conveyor-work-data-owner",
+      "steward": "conveyor-work-data-steward"
+    },
+    {
       "term": "base",
       "definition": "Base branch of the pull request recorded by the site publish.",
       "owner": "conveyor-knowledge-data-owner",
@@ -1670,6 +1676,12 @@
       "definition": "The Conflicting panels business attribute recorded on a row.",
       "owner": "conveyor-knowledge-data-owner",
       "steward": "conveyor-knowledge-data-steward"
+    },
+    {
+      "term": "consent_to_contact",
+      "definition": "Whether the lead consented to be contacted.",
+      "owner": "conveyor-work-data-owner",
+      "steward": "conveyor-work-data-steward"
     },
     {
       "term": "consolidated_at",
@@ -3880,6 +3892,18 @@
       "steward": "conveyor-work-data-steward"
     },
     {
+      "term": "lead_handover",
+      "definition": "The `lead_handover` table stores the single immutable handover record per lead card carrying the qualification snapshot, the named owner and the handover note into manual sales (#2916).",
+      "owner": "conveyor-work-data-owner",
+      "steward": "conveyor-work-data-steward"
+    },
+    {
+      "term": "lead_qualification",
+      "definition": "The `lead_qualification` table stores append-only qualification snapshots (weighted criteria, score, threshold, band and evidence) for a lead card (#2916).",
+      "owner": "conveyor-work-data-owner",
+      "steward": "conveyor-work-data-steward"
+    },
+    {
       "term": "lean_source",
       "definition": "The Lean source business attribute recorded on a row.",
       "owner": "conveyor-delivery-data-owner",
@@ -4664,6 +4688,12 @@
       "definition": "The Owner business attribute recorded on a row.",
       "owner": "conveyor-inference-data-owner",
       "steward": "conveyor-inference-data-steward"
+    },
+    {
+      "term": "owner_id",
+      "definition": "Identifier of the user who owns the row or handover.",
+      "owner": "conveyor-work-data-owner",
+      "steward": "conveyor-work-data-steward"
     },
     {
       "term": "owner_job_id",
@@ -5570,6 +5600,12 @@
       "definition": "The Purpose business attribute recorded on a row.",
       "owner": "conveyor-data-owner",
       "steward": "conveyor-data-steward"
+    },
+    {
+      "term": "qualification_id",
+      "definition": "Identifier of the qualification snapshot a handover or action refers to.",
+      "owner": "conveyor-work-data-owner",
+      "steward": "conveyor-work-data-steward"
     },
     {
       "term": "quality_attribute",
@@ -33576,6 +33612,448 @@
           "default": "now()",
           "constraints": [],
           "definition": "Creation timestamp of a row.",
+          "glossary_term": "created_at",
+          "owner": "conveyor-work-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        }
+      ]
+    },
+    {
+      "table": "lead_handover",
+      "context": "work",
+      "created_in": "0208_lead_qualification_handover.sql",
+      "tenancy": "force",
+      "lifecycle_class": "append-only",
+      "definition": "The `lead_handover` table stores the single immutable handover record per lead card carrying the qualification snapshot, the named owner and the handover note into manual sales (#2916).",
+      "glossary_term": "lead_handover",
+      "owner": "conveyor-work-data-owner",
+      "classification": "internal",
+      "retention_class": "tenant-lifetime",
+      "core": false,
+      "notes": "",
+      "relationships": [
+        {
+          "to": "app_user",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "card",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "lead_qualification",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "tenant",
+          "kind": "foreign_key"
+        }
+      ],
+      "columns": [
+        {
+          "name": "id",
+          "type": "uuid",
+          "nullable": false,
+          "default": "uuidv7()",
+          "constraints": [
+            "primary key"
+          ],
+          "definition": "Primary identifier of the handover record.",
+          "glossary_term": "id",
+          "owner": "conveyor-work-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "tenant_id",
+          "type": "uuid",
+          "nullable": false,
+          "default": "app_current_tenant()",
+          "constraints": [
+            "references tenant(id)",
+            "unique (tenant_id, card_id)"
+          ],
+          "definition": "Tenant that owns the handover record.",
+          "glossary_term": "tenant_id",
+          "owner": "conveyor-work-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "card_id",
+          "type": "uuid",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "references card(id)",
+            "unique (tenant_id, card_id)"
+          ],
+          "definition": "The lead card handed over.",
+          "glossary_term": "card_id",
+          "owner": "conveyor-work-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "qualification_id",
+          "type": "uuid",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "references lead_qualification(id)"
+          ],
+          "definition": "The qualification snapshot the handover carries.",
+          "glossary_term": "qualification_id",
+          "owner": "conveyor-work-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "score",
+          "type": "smallint",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "check: (score BETWEEN 0 AND 100)"
+          ],
+          "definition": "Score snapshot from the qualification.",
+          "glossary_term": "score",
+          "owner": "conveyor-work-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "threshold",
+          "type": "smallint",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "check: (threshold BETWEEN 0 AND 100)"
+          ],
+          "definition": "Threshold snapshot from the qualification.",
+          "glossary_term": "threshold",
+          "owner": "conveyor-work-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "band",
+          "type": "text",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "check: (band = 'qualified')"
+          ],
+          "definition": "Qualification band snapshot (always `qualified`).",
+          "glossary_term": "band",
+          "owner": "conveyor-work-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "criteria",
+          "type": "jsonb",
+          "nullable": false,
+          "default": null,
+          "constraints": [],
+          "definition": "Criteria snapshot from the qualification.",
+          "glossary_term": "criteria",
+          "owner": "conveyor-work-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "evidence",
+          "type": "jsonb",
+          "nullable": false,
+          "default": null,
+          "constraints": [],
+          "definition": "Evidence snapshot from the qualification.",
+          "glossary_term": "evidence",
+          "owner": "conveyor-work-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "address",
+          "type": "text",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "check: (address <> '' AND address = lower(address))"
+          ],
+          "definition": "Normalised email address at handover time.",
+          "glossary_term": "address",
+          "owner": "conveyor-work-data-owner",
+          "classification": "confidential",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "source",
+          "type": "text",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "check: (btrim(source) <> '')"
+          ],
+          "definition": "Source at handover time.",
+          "glossary_term": "source",
+          "owner": "conveyor-work-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "owner_id",
+          "type": "uuid",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "references app_user(id)"
+          ],
+          "definition": "The active tenant member who owns the handover.",
+          "glossary_term": "owner_id",
+          "owner": "conveyor-work-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "note",
+          "type": "text",
+          "nullable": true,
+          "default": null,
+          "constraints": [],
+          "definition": "Optional handover note for the manual sales process.",
+          "glossary_term": "note",
+          "owner": "conveyor-work-data-owner",
+          "classification": "confidential",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "created_by",
+          "type": "uuid",
+          "nullable": true,
+          "default": null,
+          "constraints": [
+            "references app_user(id)"
+          ],
+          "definition": "The user who recorded the handover, when known.",
+          "glossary_term": "created_by",
+          "owner": "conveyor-work-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "created_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "default": "now()",
+          "constraints": [],
+          "definition": "When the handover was recorded.",
+          "glossary_term": "created_at",
+          "owner": "conveyor-work-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        }
+      ]
+    },
+    {
+      "table": "lead_qualification",
+      "context": "work",
+      "created_in": "0208_lead_qualification_handover.sql",
+      "tenancy": "force",
+      "lifecycle_class": "append-only",
+      "definition": "The `lead_qualification` table stores append-only qualification snapshots (weighted criteria, score, threshold, band and evidence) for a lead card (#2916).",
+      "glossary_term": "lead_qualification",
+      "owner": "conveyor-work-data-owner",
+      "classification": "internal",
+      "retention_class": "tenant-lifetime",
+      "core": false,
+      "notes": "",
+      "relationships": [
+        {
+          "to": "app_user",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "card",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "tenant",
+          "kind": "foreign_key"
+        }
+      ],
+      "columns": [
+        {
+          "name": "id",
+          "type": "uuid",
+          "nullable": false,
+          "default": "uuidv7()",
+          "constraints": [
+            "primary key"
+          ],
+          "definition": "Primary identifier of the qualification snapshot.",
+          "glossary_term": "id",
+          "owner": "conveyor-work-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "tenant_id",
+          "type": "uuid",
+          "nullable": false,
+          "default": "app_current_tenant()",
+          "constraints": [
+            "references tenant(id)"
+          ],
+          "definition": "Tenant that owns the qualification snapshot.",
+          "glossary_term": "tenant_id",
+          "owner": "conveyor-work-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "card_id",
+          "type": "uuid",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "references card(id)"
+          ],
+          "definition": "The lead card the qualification belongs to.",
+          "glossary_term": "card_id",
+          "owner": "conveyor-work-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "score",
+          "type": "smallint",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "check: (score BETWEEN 0 AND 100)"
+          ],
+          "definition": "Weighted percentage score of the qualification, 0\u2013100.",
+          "glossary_term": "score",
+          "owner": "conveyor-work-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "threshold",
+          "type": "smallint",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "check: (threshold BETWEEN 0 AND 100)"
+          ],
+          "definition": "Score threshold the qualification was compared with, 0\u2013100.",
+          "glossary_term": "threshold",
+          "owner": "conveyor-work-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "band",
+          "type": "text",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "check: (band IN ('qualified', 'unqualified'))"
+          ],
+          "definition": "Qualification band (`qualified` when the score meets the threshold, otherwise `unqualified`).",
+          "glossary_term": "band",
+          "owner": "conveyor-work-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "criteria",
+          "type": "jsonb",
+          "nullable": false,
+          "default": null,
+          "constraints": [],
+          "definition": "Weighted criteria snapshot (key, weight, passed, evidence).",
+          "glossary_term": "criteria",
+          "owner": "conveyor-work-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "evidence",
+          "type": "jsonb",
+          "nullable": false,
+          "default": null,
+          "constraints": [],
+          "definition": "Evidence snapshot keyed by criterion.",
+          "glossary_term": "evidence",
+          "owner": "conveyor-work-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "address",
+          "type": "text",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "check: (address <> '' AND address = lower(address))"
+          ],
+          "definition": "Normalised email address at qualification time.",
+          "glossary_term": "address",
+          "owner": "conveyor-work-data-owner",
+          "classification": "confidential",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "source",
+          "type": "text",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "check: (btrim(source) <> '')"
+          ],
+          "definition": "Source at qualification time.",
+          "glossary_term": "source",
+          "owner": "conveyor-work-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "consent_to_contact",
+          "type": "boolean",
+          "nullable": false,
+          "default": "false",
+          "constraints": [],
+          "definition": "Whether the lead consented to be contacted at qualification time.",
+          "glossary_term": "consent_to_contact",
+          "owner": "conveyor-work-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "created_by",
+          "type": "uuid",
+          "nullable": true,
+          "default": null,
+          "constraints": [
+            "references app_user(id)"
+          ],
+          "definition": "The user who recorded the qualification, when known.",
+          "glossary_term": "created_by",
+          "owner": "conveyor-work-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "created_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "default": "now()",
+          "constraints": [],
+          "definition": "When the qualification was recorded.",
           "glossary_term": "created_at",
           "owner": "conveyor-work-data-owner",
           "classification": "internal",

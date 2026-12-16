@@ -1137,13 +1137,14 @@ class WriteProofs(unittest.TestCase):
 
         # The checked-in map is reproducible from the test tree, and every binding re-resolves.
         # Merged 2026-12-16: main's narration/audiobook, site and #2574 blog actions plus
-        # #2377's retired business_capabilities rows and #2779's strategy actions; 476
-        # bindings and 34 residuals reproduce from the merged tree.
+        # #2377's retired business_capabilities rows, #2779's strategy actions and #2916's
+        # lead qualification/handover actions; 478 bindings and 34 residuals reproduce
+        # from the merged tree.
         generated = run(
             sys.executable, "-I", "scripts/claims/generate-write-bindings.py", "--check"
         )
         self.assertEqual(generated.returncode, 0, generated.stdout + generated.stderr)
-        self.assertIn("476 bindings and 34 residuals reproduce", generated.stdout)
+        self.assertIn("478 bindings and 34 residuals reproduce", generated.stdout)
 
     # @verify=WRITE.3
     def test_a_passed_run_records_revision_test_and_run_id(self) -> None:

@@ -873,6 +873,14 @@
       "class": "write",
       "target": "crates/actions/tests/decision_ladder.rs::a_laya_config_defaults_to_fifteen_hundred_ms"
     },
+    "lead.handover": {
+      "class": "write",
+      "target": "crates/actions/tests/lead_qualification_handover.rs::handover_writes_one_record_and_card_evidence"
+    },
+    "lead.qualify": {
+      "class": "write",
+      "target": "crates/actions/tests/lead_qualification_handover.rs::qualification_scores_weighted_criteria"
+    },
     "lessons.promote": {
       "class": "write",
       "target": "crates/actions/tests/parity_http_mcp.rs::every_registered_action_returns_the_same_body_over_http_and_mcp"
