@@ -172,6 +172,12 @@ CONTEXT_OVERRIDES = {
     # #2607: the worker's liveness heartbeat is a platform/process fact (like host_registry),
     # not a work item; no prefix rule names it.
     "worker_heartbeat": "spine",
+    # conveyor#2782 (C2 H1-D2): data quality rules, their versioned thresholds and data
+    # incidents are operational governance records beside metric_threshold; no prefix rule
+    # names the `data_*` family yet.
+    "data_quality_rule": "operations",
+    "data_quality_threshold": "operations",
+    "data_incident": "operations",
 }
 
 # A table whose SQL carries no RLS statement at all. The reason is authored, and `--check`

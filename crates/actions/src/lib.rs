@@ -62,6 +62,9 @@ pub mod conversations;
 // conveyor#2781 (C2 H0): the metadata catalogue and glossary reads — `data.catalog_*` and
 // `data.glossary_*` over the embedded `data-entities/v2` catalogue.
 pub mod data_metadata;
+// conveyor#2782 (C2 H1-D2): data quality rules, read-time measures and data incidents —
+// `data.quality_rule_*` and `data.incident_*`.
+pub mod data_quality;
 // #161 P3: the deck toolkit — one action rendering the model to .pptx, PDF or PNG.
 pub mod deck;
 // #1976 DS4: `decks.animate` — the detached composer that turns a deck into timed clips and a

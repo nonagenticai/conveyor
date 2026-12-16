@@ -838,6 +838,9 @@ mod tests {
                 // chat channel, plus the coaching turn flags (0199_book_coaching.sql).
                 (199, "book coaching".to_owned()),
                 (200, "strategy capability".to_owned()),
+                // conveyor#2782 (C2 H1-D2; DA-R10): data quality rules, versioned thresholds
+                // and data incidents (0209_data_quality.sql). No metric table is added (D37).
+                (209, "data quality".to_owned()),
             ],
             "the embedded migration set is {embedded:?}; a wrong sqlx::migrate! path or a \
              file outside the set changes it"
