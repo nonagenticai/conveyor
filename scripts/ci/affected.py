@@ -6,9 +6,10 @@ selects every member that depends on it, however deep.
 
 The default mode preserves the local caller contract (empty diff prints nothing, an unrelated
 unowned path is ignored). `--fail-closed` is the CI mode (#2805): an empty/unreadable diff, a
-global/CI path, an unowned changed path, or a git/metadata failure selects every package; only a
-readable diff whose paths are owned and non-global returns the owning closure. It prints a JSON
-plan object: {"mode": "full"|"affected", "packages": [...], "reasons": [...]}.
+global/CI path, or an unowned changed path selects every package; only a readable diff whose
+paths are owned and non-global returns the owning closure. It prints a JSON plan object:
+{"mode": "full"|"affected", "packages": [...], "reasons": [...]}. If the workspace metadata
+itself cannot be read it exits 2 without a plan, so classify keeps its full four-shard defaults.
 """
 
 import argparse

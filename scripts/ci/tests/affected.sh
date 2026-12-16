@@ -139,6 +139,11 @@ if domain.get("mode") == "affected" and not (unrelated & packages):
 else:
     bad("crates/domain does not select unrelated packages",
         f"mode={domain.get('mode')!r} unexpected={sorted(unrelated & packages)}")
+if domain.get("mode") == "affected" and "conveyor-render" in packages:
+    ok("ci-flow.affected-shards.2 conveyor-render is selected because crates/render path-depends on conveyor-domain")
+else:
+    bad("conveyor-render is selected because crates/render path-depends on conveyor-domain",
+        f"mode={domain.get('mode')!r} packages={sorted(packages)}")
 server = run(["--fail-closed", "--files", "apps/server/src/lib.rs"])
 server_packages = set(server.get("packages") or [])
 if server.get("mode") == "affected" and "conveyor-server" in server_packages \
@@ -156,6 +161,28 @@ if legacy.returncode == 0 and legacy.stdout.strip() == "":
 else:
     bad("default mode keeps the empty-diff contract",
         f"rc={legacy.returncode} stdout={legacy.stdout!r}")
+
+# The workspace/metadata failure is fail-closed at the caller: the script exits 2 and names the
+# unreadable workspace, so classify keeps its full four-shard defaults instead of trusting a
+# partial selection.
+with tempfile.TemporaryDirectory() as fake_tmp:
+    fake_bin = Path(fake_tmp) / "bin"
+    fake_bin.mkdir()
+    fake_cargo = fake_bin / "cargo"
+    fake_cargo.write_text("#!/bin/sh\nexit 1\n", encoding="utf-8")
+    fake_cargo.chmod(0o755)
+    env = dict(os.environ)
+    env["PATH"] = f"{fake_bin}:{env.get('PATH', '')}"
+    failed = subprocess.run(
+        [sys.executable, "scripts/ci/affected.py", "--fail-closed",
+         "--files", "crates/domain/src/lib.rs"],
+        cwd=root, env=env, capture_output=True, text=True, check=False,
+    )
+    if failed.returncode == 2 and "cannot read the workspace" in failed.stderr:
+        ok("ci-flow.affected-shards.1 workspace/metadata failure exits 2 fail-closed")
+    else:
+        bad("workspace/metadata failure exits 2 fail-closed",
+            f"rc={failed.returncode} stderr={failed.stderr.strip()[:200]}")
 
 # Mutation controls: removing the platform global or the empty-diff guard must break a case.
 source = (root / "scripts/ci/affected.py").read_text(encoding="utf-8")

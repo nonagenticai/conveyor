@@ -17,7 +17,7 @@
 # @verify=ci-flow.queue-batch.6 image and service-image skip at job level on merge_group
 # @verify=ci-flow.push-proof.5 checks-fast runs on merge_group and the proven-push gate skip is wired
 # @verify=ci-flow.policy-report.1 checks downloads the policy report only when policy ran
-# @verify=ci-flow.early-format.1 checks-early carries fmt and the five cheap offline fixtures on ubuntu-latest, and checks-fast no longer does
+# @verify=ci-flow.early-format.1 checks-early carries fmt and the cheap offline fixtures on ubuntu-latest, and checks-fast no longer does
 # @verify=ci-flow.early-format.6 wiring mutation controls refuse a weakened early gate
 #
 # Before #2032 both controls ran only inside a local gate a session can skip: no workflow
@@ -92,7 +92,7 @@ job_block() {
   awk -v job="$1" '
     $0 ~ "^  " job ":$" {f=1; next} f && /^  [A-Za-z0-9_-]+:$/ {exit} f' "$2"
 }
-# #2804: `checks-early` carries fmt and the five cheap offline fixtures on ubuntu-latest; the
+# #2804: `checks-early` carries fmt and the cheap offline fixtures on ubuntu-latest; the
 # four shards and the queue aggregate wait on it, and `checks` names it.
 early_gaps() { # <workflow> -> every missing early-gate assertion, one per line
   local wf="$1" out="" early fast shard merge checks early_if fast_if
@@ -127,7 +127,8 @@ early_gaps() { # <workflow> -> every missing early-gate assertion, one per line
              'bash scripts/ci/tests/merge_verdict.sh' \
              'bash scripts/ci/tests/ci_shard_contract.sh' \
              'bash scripts/ci/tests/checks_shard_disk_reclaim.sh' \
-             'bash scripts/ci/tests/shard_package_split.sh'; do
+             'bash scripts/ci/tests/shard_package_split.sh' \
+             'bash scripts/ci/tests/affected.sh'; do
     grep -qF -- "$cmd" <<<"$early" \
       || out+="checks-early does not run $cmd; "
     grep -qF -- "$cmd" <<<"$fast" \
@@ -354,7 +355,7 @@ fi
 # ---- #2804: the cheap early gate is wired and its regressions are refused ---------------------
 egaps="$(early_gaps "$workflow")"
 if [ -z "$egaps" ]; then
-  echo "ok: ci-flow.early-format.1 checks-early carries fmt and the five cheap offline fixtures on ubuntu-latest, and checks-fast no longer does"
+  echo "ok: ci-flow.early-format.1 checks-early carries fmt and the cheap offline fixtures on ubuntu-latest, and checks-fast no longer does"
 else
   printf 'FAIL: checks-early wiring: %s\n' "$egaps"; fail=1
 fi

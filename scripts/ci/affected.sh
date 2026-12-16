@@ -12,9 +12,9 @@
 # Dockerfile, .dockerignore, .cargo/, docker/, .github/, scripts/ci/ or crates/platform/
 # selects every package.
 #
-# --fail-closed is the CI selection mode: an empty or unreadable diff, a global/CI path, an
-# unowned path (e.g. seed/ or README.md), or an unreadable workspace fails closed to the full
-# package set. It prints {"mode":"full"|"affected","packages":[...],"reasons":[...]}; a
-# workspace/metadata failure exits 2 so classify keeps its full four-shard defaults.
+# --fail-closed is the CI selection mode: an empty or unreadable diff, a global/CI path, or an
+# unowned path (e.g. seed/ or README.md) selects the full package set. It prints
+# {"mode":"full"|"affected","packages":[...],"reasons":[...]}; a workspace/metadata failure
+# exits 2 without a plan so classify keeps its full four-shard defaults.
 set -euo pipefail
 exec python3 "$(dirname "$0")/affected.py" "$@"

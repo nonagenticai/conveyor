@@ -542,7 +542,8 @@ gh pr create --base main --head issue/N-<slug> \
 
 - **Tiered CI** (`ci-public.yml` runs on `pull_request`, `merge_group` and `push: main`):
   `classify` computes the paths; `checks-early` (#2804, the cheap fast-fail gate: `cargo fmt` and
-  the five cheap offline shard/gate fixtures, on a hosted runner with the pinned toolchain, on
+  the six cheap offline shard/gate fixtures (including #2805 affected selection), on a hosted
+  runner with the pinned toolchain, on
   the same events as `checks-fast`) runs before the shards, and both `checks-shard` and
   `checks-merge` wait on it; `checks-fast` (the always-on static gate, run on `pull_request` and
   `merge_group`) carries clippy, doctests, audit, the remaining contract fixtures,

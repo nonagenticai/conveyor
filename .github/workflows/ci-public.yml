@@ -384,7 +384,8 @@ jobs:
 
   # The cheap fast-fail gate (#2804). A formatting or cheap shard/gate contract defect used to pay
   # the four shard compiles before the late step in `checks-fast` red. This job runs `cargo fmt`
-  # and the five cheap offline shard/gate fixtures first, on a hosted runner with the pinned
+  # and the cheap offline shard/gate fixtures (including #2805's affected selection) first, on a
+  # hosted runner with the pinned
   # toolchain (`arc-medium` lacks rustup, see the note above `lean-model`). The job is internal:
   # the live required set stays nine, and `checks` names a failure here directly.
   checks-early:
@@ -429,6 +430,9 @@ jobs:
 
       - name: the shard compile is partitioned by package (ENOSPC class)
         run: bash scripts/ci/tests/shard_package_split.sh
+
+      - name: affected workspace selection fixtures (#2805)
+        run: bash scripts/ci/tests/affected.sh
 
   # THE PR GATE (#1152, restored to full coverage by #1489). Every static proof that used to sit
   # inside the Rust suite's shard 1 runs here without `cargo nextest`; a code pull request also
