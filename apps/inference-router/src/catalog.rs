@@ -40,8 +40,134 @@ fn default_timeout() -> f64 {
     600.0
 }
 
+/// A modality a provider can accept or produce.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Deserialize, serde::Serialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Modality {
+    Text,
+    Image,
+    Audio,
+    Video,
+}
+
+/// A provider's declared quality band, used as a scheduling preference.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Deserialize, serde::Serialize)]
+#[serde(rename_all = "lowercase")]
+pub enum QualityTier {
+    Small,
+    Medium,
+    High,
+}
+
+/// Optional capability metadata for one provider. Every field is unknown when absent, which
+/// makes the provider eligible for every request (the pre-capability catalog behaviour).
+#[derive(Debug, Clone, PartialEq, Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct Capabilities {
+    #[serde(default)]
+    pub context_window: Option<u32>,
+    #[serde(default)]
+    pub max_output_tokens: Option<u32>,
+    #[serde(default)]
+    pub input_modalities: Option<Vec<Modality>>,
+    #[serde(default)]
+    pub output_modalities: Option<Vec<Modality>>,
+    #[serde(default)]
+    pub supports_tools: Option<bool>,
+    #[serde(default)]
+    pub family: Option<String>,
+    #[serde(default)]
+    pub quality_tier: Option<QualityTier>,
+    #[serde(default)]
+    pub speed_tps: Option<f64>,
+    #[serde(default)]
+    pub quantization: Option<String>,
+    #[serde(default)]
+    pub accelerator: Option<String>,
+    #[serde(default)]
+    pub vram_gb: Option<f64>,
+    #[serde(default)]
+    pub loaded_adapters: Option<Vec<String>>,
+}
+
+impl Capabilities {
+    pub fn accepts_input(&self, modality: Modality) -> bool {
+        self.input_modalities
+            .as_ref()
+            .is_none_or(|modalities| modalities.contains(&modality))
+    }
+
+    pub fn produces_output(&self, modality: Modality) -> bool {
+        self.output_modalities
+            .as_ref()
+            .is_none_or(|modalities| modalities.contains(&modality))
+    }
+
+    fn validate(&self, name: &str) -> Result<(), CatalogError> {
+        let bad = |reason: String| CatalogError::InvalidCapability {
+            name: name.to_owned(),
+            reason,
+        };
+        if self.context_window == Some(0) {
+            return Err(bad("context_window must be positive".to_owned()));
+        }
+        if let (Some(context), Some(output)) = (self.context_window, self.max_output_tokens)
+            && output > context
+        {
+            return Err(bad(format!(
+                "max_output_tokens {output} exceeds context_window {context}"
+            )));
+        }
+        if self.max_output_tokens == Some(0) {
+            return Err(bad("max_output_tokens must be positive".to_owned()));
+        }
+        for (label, modalities) in [
+            ("input_modalities", &self.input_modalities),
+            ("output_modalities", &self.output_modalities),
+        ] {
+            if let Some(modalities) = modalities
+                && modalities.is_empty()
+            {
+                return Err(bad(format!("{label} must not be empty")));
+            }
+        }
+        if let Some(speed) = self.speed_tps
+            && (!speed.is_finite() || speed <= 0.0)
+        {
+            return Err(bad("speed_tps must be positive and finite".to_owned()));
+        }
+        if let Some(vram) = self.vram_gb
+            && (!vram.is_finite() || vram <= 0.0)
+        {
+            return Err(bad("vram_gb must be positive and finite".to_owned()));
+        }
+        if let Some(adapters) = &self.loaded_adapters
+            && adapters.iter().any(|adapter| adapter.trim().is_empty())
+        {
+            return Err(bad("loaded_adapters entries must not be blank".to_owned()));
+        }
+        Ok(())
+    }
+}
+
+/// A logical model name resolved by the capability scheduler instead of auto-pinning.
+#[derive(Debug, Clone, PartialEq, Default, Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct RoutingAlias {
+    #[serde(default)]
+    pub quality_tier: Option<QualityTier>,
+    #[serde(default)]
+    pub requires_tools: Option<bool>,
+    #[serde(default)]
+    pub input_modalities: Option<Vec<Modality>>,
+    #[serde(default)]
+    pub output_modalities: Option<Vec<Modality>>,
+    #[serde(default)]
+    pub min_context: Option<u32>,
+}
+
 /// One provider entry.
-#[derive(Debug, Clone, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Deserialize)]
 pub struct ProviderEntry {
     pub name: String,
     #[serde(default)]
@@ -92,6 +218,9 @@ pub struct ProviderEntry {
     pub min_completion_tokens: Option<u32>,
     #[serde(default)]
     pub model_aliases: BTreeMap<String, String>,
+    /// Optional capability metadata for capability-aware scheduling.
+    #[serde(default)]
+    pub capabilities: Option<Capabilities>,
 }
 
 impl ProviderEntry {
@@ -122,6 +251,9 @@ pub struct Catalog {
     /// Aliases that must never fail over (one owner, never shared).
     #[serde(default)]
     pub no_failover_aliases: Vec<String>,
+    /// Logical names resolved through the capability scheduler (never auto-pinned).
+    #[serde(default)]
+    pub routing_aliases: BTreeMap<String, RoutingAlias>,
 }
 
 #[derive(Debug, thiserror::Error)]
@@ -154,6 +286,14 @@ pub enum CatalogError {
         "provider '{name}' is customer_eligible but priced or keyed; only a free owner-hosted provider may be customer-eligible"
     )]
     CommercialProviderEligible { name: String },
+    #[error("provider '{name}' has invalid capabilities: {reason}")]
+    InvalidCapability { name: String, reason: String },
+    #[error(
+        "routing_aliases entry '{alias}' collides with an alias or model id a provider declares"
+    )]
+    RoutingAliasCollision { alias: String },
+    #[error("routing_aliases entry '{alias}' has an empty name or empty modalities")]
+    InvalidRoutingAlias { alias: String },
 }
 
 impl Catalog {
@@ -231,6 +371,9 @@ impl Catalog {
         }
 
         for provider in self.providers.iter().filter(|provider| provider.enabled) {
+            if let Some(capabilities) = &provider.capabilities {
+                capabilities.validate(&provider.name)?;
+            }
             if provider.customer_eligible
                 && (provider.cost_input_per_1m != 0.0
                     || provider.cost_output_per_1m != 0.0
@@ -238,6 +381,29 @@ impl Catalog {
             {
                 return Err(CatalogError::CommercialProviderEligible {
                     name: provider.name.clone(),
+                });
+            }
+        }
+
+        for (alias, routing) in &self.routing_aliases {
+            if alias.trim().is_empty()
+                || routing.input_modalities.as_ref().is_some_and(Vec::is_empty)
+                || routing
+                    .output_modalities
+                    .as_ref()
+                    .is_some_and(Vec::is_empty)
+            {
+                return Err(CatalogError::InvalidRoutingAlias {
+                    alias: alias.clone(),
+                });
+            }
+            if owners.contains_key(alias.as_str())
+                || self.providers.iter().any(|provider| {
+                    serves_model_id(provider, alias) || provider.model_aliases.contains_key(alias)
+                })
+            {
+                return Err(CatalogError::RoutingAliasCollision {
+                    alias: alias.clone(),
                 });
             }
         }
