@@ -7,6 +7,7 @@
 #   @verify=ROADMAP-DOC        the roadmap document carries the whole roadmap and the index links it
 #   @verify=M8-PLAN            the M8 plan states the strategy + brand capability and the index links it
 #   @verify=ROADMAP-ROWS       the extended seed rows, the M8 row and M8 in the programme definition
+#   @verify=ROADMAP-COVERAGE   the studio coverage gates pass with the extended rows and the M8 row
 #   @verify=ROADMAP-LIVE-ROWS  programmes.refresh twice installs the seed-only rows + M8 idempotently
 #   @verify=ROADMAP-WBS        each roadmap wave is a WBS milestone on its owning project
 #   @verify=ROADMAP-STUDIO     the public studio shows the extended rows and the roadmap output
