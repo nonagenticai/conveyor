@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""#2859 — M2 acceptance: P1 executable manifest, P2 provenance open, P3 live row open.
+"""#2859 — M2 acceptance: P1 executable manifest, P2 provenance open, P3 live row reconciled.
 
 @verify=M2.1 — the declared gate is discharged by an executable capability check
 @verify=M2.2 — every closure output names its real gate and commit (OPEN: recorded, not claimed)
-@verify=M2.3 — the live status is corrected to the measured state (OPEN: held open, gaps recorded)
+@verify=M2.3 — the live status is corrected to the measured state (held open, gaps recorded)
 
 The tags are the PR contract's bindings. Each test runs its scenario positively on the
 repository state and negatively on a fixture that must be refused.
@@ -13,8 +13,11 @@ from __future__ import annotations
 
 import importlib.util
 import json
+import os
+import shutil
 import subprocess
 import sys
+import tempfile
 import unittest
 from pathlib import Path
 
@@ -63,8 +66,12 @@ class CapabilityManifestTests(unittest.TestCase):
         self.assertEqual(project.get("key"), KEY)
         self.assertTrue(str(project.get("gate") or "").strip())
         self.assertEqual(
-            project.get("gate_checks"), ["M2.1", "M2.2", "M2.3", "M2.4", "M2.5"]
+            project.get("gate_checks"),
+            ["M2.1", "M2.2", "M2.3", "M2.4", "M2.5", "M2-design-gate"],
         )
+        gate = next(r for r in manifest["check"] if r.get("id") == "M2-design-gate")
+        self.assertEqual(gate.get("kind"), "command")
+        self.assertIn("scripts/check-m2-design-gate.py --self-test", gate.get("command", ""))
         m22 = next(r for r in manifest["check"] if r.get("id") == "M2.2")
         self.assertEqual(m22.get("kind"), "command")
         self.assertIn(
@@ -99,7 +106,7 @@ class CapabilityManifestTests(unittest.TestCase):
         self.assertEqual(receipt.get("verdict"), "green")
         self.assertEqual(receipt.get("failures"), [])
         passed = {r["id"]: r["result"] for r in receipt.get("checks", [])}
-        for check_id in ("M2.1", "M2.2", "M2.3", "M2.4", "M2.5"):
+        for check_id in ("M2.1", "M2.2", "M2.3", "M2.4", "M2.5", "M2-design-gate"):
             self.assertEqual(passed.get(check_id), "pass", check_id)
 
         verifier = load_verifier()
@@ -131,6 +138,9 @@ class ProvenanceGapTests(unittest.TestCase):
         else:
             self.assertEqual(gap["commit_recorded"], gap["outputs"])
         self.assertLessEqual(gap["gate_recorded"], gap["outputs"])
+        self.assertEqual(gap["retrospective_outputs"], 0)
+        self.assertEqual(gap["placeholder_or_todo_pages"], 0)
+        self.assertEqual(gap["rendered_svg_attachment_pages"], 3)
         self.assertIn("#2918", gap["owner"])
         manifest = load_toml(MANIFEST)
         self.assertNotIn("allow", manifest, "an [[allow]] block is refused")
@@ -168,11 +178,62 @@ class StatusTruthTests(unittest.TestCase):
         self.assertNotEqual(status, "closed", "the live row is closed while P2 is open")
         self.assertIn(status, ("draft", "active", "paused"))
         self.assertTrue(status_rule(status, p1_pass, p2_pass, gaps_recorded=True))
+        meta = row.get("meta") or {}
+        reconciliation = meta.get("acceptance_reconciliation") or {}
+        self.assertEqual(reconciliation.get("issue"), ISSUE)
+        self.assertIn("green", str(reconciliation.get("p1")))
+        self.assertIn("OPEN", str(reconciliation.get("p2")))
+        self.assertIn("paused", str(reconciliation.get("p3")))
+        self.assertTrue(reconciliation.get("remaining_gaps"))
+        self.assertGreaterEqual(int(row.get("version") or 0), 7)
         gaps_text = GAPS_MD.read_text(encoding="utf-8")
         self.assertIn("P3", gaps_text)
-        self.assertIn("OPEN", gaps_text)
+        self.assertIn("RECONCILED", gaps_text)
         self.assertIn(status, gaps_text)
-        self.assertIn("did not perform", gaps_text)
+        self.assertIn("projects.update", gaps_text)
+        self.assertIn("2026-12-16-status-reconciliation.md", gaps_text)
+
+
+class DesignGateScriptTests(unittest.TestCase):
+    def test_gate_script_binds_clauses_and_refuses_a_draft_contract(self):
+        """@verify=M2.1 — the gate script exits 0 on the live record and refuses a draft contract."""
+        script = ROOT / "scripts" / "check-m2-design-gate.py"
+        completed = subprocess.run(
+            [sys.executable, "-I", str(script), "--self-test"],
+            cwd=str(ROOT),
+            capture_output=True,
+            text=True,
+        )
+        self.assertEqual(completed.returncode, 0, completed.stdout + completed.stderr)
+        self.assertIn("4 clauses mapped", completed.stdout)
+
+        with tempfile.TemporaryDirectory() as tmp:
+            data = Path(tmp) / "data"
+            docs = Path(tmp) / "docs"
+            data.mkdir()
+            docs.mkdir()
+            for name in ("programme.json", "architecture.json"):
+                shutil.copy2(ROOT / "docs" / "design" / "data" / name, data / name)
+            shutil.copy2(
+                ROOT / "docs" / "design" / "docs" / "outputs.js", docs / "outputs.js"
+            )
+            architecture = json.loads((data / "architecture.json").read_text(encoding="utf-8"))
+            for contract in architecture.get("contracts", []):
+                if contract.get("project_id") == PROJECT_ID:
+                    contract["status"] = "draft"
+            (data / "architecture.json").write_text(
+                json.dumps(architecture), encoding="utf-8"
+            )
+            env = dict(os.environ, VERIFY_SNAPSHOT=str(data))
+            refused = subprocess.run(
+                [sys.executable, "-I", str(script), "--self-test"],
+                cwd=str(ROOT),
+                env=env,
+                capture_output=True,
+                text=True,
+            )
+            self.assertNotEqual(refused.returncode, 0)
+            self.assertIn("not live", refused.stderr + refused.stdout)
 
 
 if __name__ == "__main__":

@@ -12,6 +12,17 @@
     "id": "01a260f9-567f-7bf9-a803-d62df315f434",
     "key": "M2",
     "meta": {
+      "acceptance_reconciliation": {
+        "issue": 2859,
+        "manifest": "acceptance/programme/M2.toml",
+        "measured_on": "2026-12-16",
+        "p1": "green: M2-design-gate and M2.1-M2.5 pass",
+        "p2": "OPEN: 19 outputs, gate recorded 19/19, commit recorded 0/19; shared output-provenance mechanism #2918 pending",
+        "p3": "held open at status paused; closed only when P1 and P2 both pass",
+        "remaining_gaps": [
+          "output commit provenance pending shared #2918 (provenance.commit=null on 19/19)"
+        ]
+      },
       "adm_phase": "A",
       "closure_outputs": [
         "closure-review"
@@ -58,6 +69,6 @@
     "project_type_code": "development",
     "repo_url": "https://github.com/nonagenticai/conveyor",
     "status": "paused",
-    "version": 6
+    "version": 7
   }
 }
