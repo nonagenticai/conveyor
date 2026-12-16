@@ -128,6 +128,11 @@ impl Strata {
         })
     }
 
+    /// The configured base URL (for diagnostics that must name the endpoint).
+    pub fn base_url(&self) -> &str {
+        &self.base
+    }
+
     /// The configured timeout (for tests and the boot log).
     pub fn timeout(&self) -> Duration {
         self.timeout

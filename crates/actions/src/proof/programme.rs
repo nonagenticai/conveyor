@@ -58,9 +58,11 @@ use super::render;
 /// produced-acceptance producer contract (#2539) re-pins it again, and #2650 re-pins it for
 /// the owner's scope statement rescued verbatim into the document's title area. Re-pinned at
 /// #2691 for the owner amendment of 2026-12-15 to §5.8 (the bound agent step's recorded
-/// scenario keys in the automatic `card_done` derivation, classified `asserted`); the merged
-/// model is unchanged, so this remains a spec re-pin, not a model edit.
-pub const SPEC_V2_SHA256: &str = "5274c97cd37cacdb6a40293ed2cdc466204bea7267e9309efcda3a6071726cfe";
+/// scenario keys in the automatic `card_done` derivation, classified `asserted`). Re-pinned at
+/// #2718, whose §11.3 step 3 aligns the schema-refusal sentence with AS-25 svc-25.2 (no
+/// `tool_call` row); the merged model is unchanged, so this remains a spec re-pin, not a model
+/// edit.
+pub const SPEC_V2_SHA256: &str = "0391520ea0b981d576374f420c5cff7775ae734453f3482eb4abe4987896af8c";
 
 /// The slices the programme is delivered as, per `docs/SPEC_V2.md` §12.
 ///
