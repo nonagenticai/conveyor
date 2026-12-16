@@ -7,8 +7,8 @@ pattern = "an authorised administrator in a tenant scope"
 kind = "precondition"
 name = "authorised_seat"
 [step.emit.args]
-role = "administrator"
-scope = "tenant"
+role = "admin"
+scope = "organisation:write"
 tenancy = "tenant"
 
 [[step]]
