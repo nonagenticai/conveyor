@@ -87,3 +87,15 @@ P2 output provenance remains red: 201 P0 outputs, 201 with gate, 0 with commit (
 gap), 0 placeholder/TODO, 0 thin, 0 test-identity owners, 90 historical retrospective titles, 5
 pages with substantive prose mentions of "placeholder". Measurement:
 `docs/evidence/rework/P0/2026-12-16-outputs-provenance.json`.
+
+## Post-repair addendum (2026-12-16)
+
+The `P0-review` delegation gap recorded above has been repaired live by the governed contract
+re-issue chain in `review-repair.md`: the live delivery contract is now
+`01a2800d-66b0-7f9d-9681-d975ced7f458` with Phase-G review
+`01a2800d-f954-7b26-bc84-89bf4f56b96b` citing the published delegation
+`01a2757d-b30b-7256-990c-b6bed029befa` (read-backs in `post-live-readback.json` and
+`reissue-*.json`). The regenerated `P0.json` still shows `P0-review`, `gate` and
+`closed-on-red` red only because the installed snapshot bundle predates the reopen and these
+writes; the next published bundle carries the repaired rows. The P2 output-provenance gap
+above remains open and outside this repair.

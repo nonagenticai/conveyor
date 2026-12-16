@@ -204,7 +204,7 @@
     "closed-on-red (P0): the project is closed on a red manifest"
   ],
   "gate": "The definition set is published; the charter and scope baseline are approved; the closure review and close gate are recorded.",
-  "generated_at": "2026-12-16T18:03:12.656366+00:00",
+  "generated_at": "2026-12-16T18:14:36.930467+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/P0.toml",
   "name": "Programme definition \u2014 vision, blueprint, plan and project briefs",

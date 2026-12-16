@@ -55,3 +55,17 @@ The governed contract-reissue chain recorded in the S00/S01 precedent
 also open on this branch (shared #2918 gap), so the live row must be reopened with the remaining
 gaps recorded regardless. The red is recorded honestly in `docs/evidence/rework/P0.json` and in
 the reopened row's `meta.reopen_reason` / `meta.reopen_scope`.
+
+## Repair completed — governed contract re-issue (2026-12-16)
+
+The S00 governed chain was executed live on 2026-12-16 (see `review-repair.md` and the
+`reissue-*.json` read-backs): the delivery contract was re-issued as
+`01a2800d-66b0-7f9d-9681-d975ced7f458` (live v2, superseding
+`01a23cf4-16b0-71c3-89af-1b1986f6d4de`), approved by board decision
+`01a2800d-ab90-7a41-ae13-e7b2c9d1d0b0` under delegation
+`01a2757d-b30b-7256-990c-b6bed029befa`, and the unchanged compliant Phase-G review
+`01a2800d-f954-7b26-bc84-89bf4f56b96b` was recorded on the new live contract citing the
+published delegation. The installed snapshot (`docs/design/data`, `generated_at`
+`2026-12-16T14:38:59Z`) predates these writes, so the regenerated `P0.json` receipt still
+reds `P0-review`, `gate` and `closed-on-red` until the next published bundle carries the live
+rows.

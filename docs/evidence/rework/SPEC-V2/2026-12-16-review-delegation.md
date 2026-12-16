@@ -52,3 +52,17 @@ record a fresh contract and review under the published delegation (the S00 prece
 `docs/evidence/rework/S00/review-repair.md`), or add a governed action that amends a review's
 evidence; neither is taken on this slice because the row is reconciled open with this gap
 recorded.
+
+## Repair completed — governed contract re-issue (2026-12-16)
+
+The S00 governed chain was executed live on 2026-12-16 (see `review-repair.md` and the
+`reissue-*.json` read-backs): the delivery contract was re-issued as
+`01a2800e-332c-75a1-8e14-aa98d1f89e8c` (live v2, superseding
+`01a23d05-95e0-7ddc-8a7d-ee113a8f850e`), approved by board decision
+`01a2800e-526d-72a2-9069-3f8e3d4f87bd` under delegation
+`01a2757d-b30b-7256-990c-b6bed029befa`, and the unchanged compliant Phase-G review
+`01a2800e-a419-704e-9ba9-1425db10df30` was recorded on the new live contract citing the
+published delegation. The installed snapshot (`docs/design/data`, `generated_at`
+`2026-12-16T14:38:59Z`) predates these writes, so the regenerated `SPEC-V2.json` receipt still
+reds `SPEC-V2-review`, `gate` and `closed-on-red` until the next published bundle carries the
+live rows.
