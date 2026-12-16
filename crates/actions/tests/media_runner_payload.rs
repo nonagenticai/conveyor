@@ -824,6 +824,68 @@ async fn wait_until_sets_run_after_for_the_window() {
     );
 }
 
+/// @verify=DF-U1.4 — the recording action declares the container it will write (`webm`/`gif`
+/// included) and the legacy screen-step png/clip artefacts matching `browser/record.rs`.
+#[tokio::test]
+async fn record_browser_declares_its_container_and_screen_step_outputs() {
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    let running = support::Running::start(&pg).await;
+
+    let (status, body) = running
+        .invoke(
+            "media.record_browser",
+            "dev:alice",
+            json!({
+                "html": "<p>screen clips</p>",
+                "part_id": "screen001",
+                "duration_ms": 1000,
+                "width": 320,
+                "height": 240,
+                "output_format": "webm",
+                "record_clips": true,
+                "steps": [
+                    {"capture_id": "before"},
+                    {"action": "wait", "capture_id": "after", "settle_ms": 10}
+                ]
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{body}");
+    let payload = latest_payload(&pg, seeded.tenant, "media.record_browser").await;
+    let outputs: Vec<(String, String)> = payload["outputs"]
+        .as_array()
+        .expect("the payload declares an output set")
+        .iter()
+        .map(|output| {
+            (
+                output["name"].as_str().expect("output name").to_owned(),
+                output["content_type"]
+                    .as_str()
+                    .expect("output content type")
+                    .to_owned(),
+            )
+        })
+        .collect();
+    assert_eq!(
+        outputs,
+        vec![
+            ("screen001.webm".to_owned(), "video/webm".to_owned()),
+            ("before.png".to_owned(), "image/png".to_owned()),
+            ("before.mp4".to_owned(), "video/mp4".to_owned()),
+            ("after.png".to_owned(), "image/png".to_owned()),
+            ("after.mp4".to_owned(), "video/mp4".to_owned()),
+        ],
+        "{payload}"
+    );
+    let envelope: conveyor_domain::runner::JobEnvelope =
+        serde_json::from_value(payload).expect("the dispatcher reads this payload");
+    assert_eq!(envelope.outputs.len(), 5);
+}
+
 /// @verify=DF-U1.3 — an unknown recording step kind (or an unknown field on a known kind) is
 /// refused with a field-scoped code before any input is sealed or a job enqueued.
 #[test]

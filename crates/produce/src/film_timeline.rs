@@ -64,6 +64,9 @@ pub struct ChapterInput {
     pub end: Option<Point>,
     pub image: Option<String>,
     pub narration_key: Option<String>,
+    /// The caller-supplied duration for a slide or still chapter (clip chapters derive theirs
+    /// from their resolved range). Must be positive and finite when present.
+    pub seconds: Option<f64>,
 }
 
 /// One named take and its marks document.
@@ -71,6 +74,8 @@ pub struct ChapterInput {
 pub struct TakeInput {
     pub name: String,
     pub marks: MarksDocument,
+    /// The stored clip document this take refers to, when the caller named one.
+    pub document: Option<String>,
 }
 
 /// One still key and the stored image document it names.
@@ -97,10 +102,17 @@ pub struct ResolvedChapter {
     pub start_seconds: Option<f64>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub end_seconds: Option<f64>,
+    /// The chapter's duration in seconds: the resolved clip range for a clip chapter, or the
+    /// caller-supplied duration for a slide or still chapter.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub seconds: Option<f64>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub image: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub narration_key: Option<String>,
+    /// The stored clip document id named by the take of a clip chapter.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub clip_document: Option<String>,
 }
 
 /// Why a chapter list cannot be compiled into a timeline.
@@ -222,6 +234,12 @@ pub enum TimelineError {
         take: String,
         end_seconds: f64,
     },
+    #[error("chapter {key:?} has an invalid seconds value ({value}s)")]
+    InvalidSeconds {
+        index: usize,
+        key: String,
+        value: f64,
+    },
 }
 
 impl TimelineError {
@@ -256,6 +274,7 @@ impl TimelineError {
             Self::DuplicateMark { .. } => "duplicate_mark",
             Self::InvalidMark { .. } => "invalid_mark",
             Self::InvalidTakeEnd { .. } => "invalid_take_end",
+            Self::InvalidSeconds { .. } => "invalid_seconds",
         }
     }
 
@@ -275,6 +294,7 @@ impl TimelineError {
             Self::MissingImage { index, .. } | Self::UnknownStill { index, .. } => {
                 format!("chapters[{index}].image")
             }
+            Self::InvalidSeconds { index, .. } => format!("chapters[{index}].seconds"),
             Self::MissingStart { index, .. } => format!("chapters[{index}].start"),
             Self::MissingEndPoint { index, .. }
             | Self::MissingTakeEnd { index, .. }
@@ -313,6 +333,7 @@ impl TimelineError {
 struct TakeLookup {
     marks: BTreeMap<String, f64>,
     end_seconds: Option<f64>,
+    document: Option<String>,
 }
 
 /// Compile the authored chapters into their resolved timeline rows.
@@ -392,6 +413,12 @@ pub fn compile(
             TakeLookup {
                 marks,
                 end_seconds: take.marks.end_seconds,
+                document: take
+                    .document
+                    .as_deref()
+                    .map(str::trim)
+                    .filter(|document| !document.is_empty())
+                    .map(str::to_owned),
             },
         );
     }
@@ -434,6 +461,15 @@ pub fn compile(
                 key: key.to_owned(),
             });
         }
+        if let Some(seconds) = chapter.seconds
+            && (!seconds.is_finite() || seconds <= 0.0)
+        {
+            return Err(TimelineError::InvalidSeconds {
+                index,
+                key: key.to_owned(),
+                value: seconds,
+            });
+        }
         let narration_key = chapter.narration_key.clone();
         let resolved = match chapter.kind {
             ChapterKind::Slide => {
@@ -464,8 +500,10 @@ pub fn compile(
                     end: None,
                     start_seconds: None,
                     end_seconds: None,
+                    seconds: chapter.seconds,
                     image: None,
                     narration_key,
+                    clip_document: None,
                 }
             }
             ChapterKind::Clip => {
@@ -529,8 +567,10 @@ pub fn compile(
                     end: Some(end.clone()),
                     start_seconds: Some(start_seconds),
                     end_seconds: Some(end_seconds),
+                    seconds: Some(end_seconds - start_seconds),
                     image: None,
                     narration_key,
+                    clip_document: take.document.clone(),
                 }
             }
             ChapterKind::Still => {
@@ -565,8 +605,10 @@ pub fn compile(
                     end: None,
                     start_seconds: None,
                     end_seconds: None,
+                    seconds: chapter.seconds,
                     image: Some(document),
                     narration_key,
+                    clip_document: None,
                 }
             }
         };

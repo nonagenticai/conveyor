@@ -478,7 +478,8 @@ async fn timing_manifest_records_durations_and_word_rates() {
 
 /// VOP-3.3 — storyboard alignment accepts a stored `produce.film_storyboard` document
 /// (`scenes[].id` + `duration_ms`) and a stored `produce.film_timeline` document
-/// (`chapters[].key` + `start_seconds`/`end_seconds`), ordering the scenes by the aligned document.
+/// (`chapters[].key` + `start_seconds`/`end_seconds` for clips, authored `seconds` for slides),
+/// ordering the scenes by the aligned document.
 /// @verify=VOP-3.3
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn storyboard_alignment_accepts_film_storyboard_and_timeline_documents() {
@@ -559,6 +560,12 @@ async fn storyboard_alignment_accepts_film_storyboard_and_timeline_documents() {
                 "start_seconds": 2.0,
                 "end_seconds": 5.0,
             },
+            {
+                "kind": "slide",
+                "key": "B3",
+                "slide": "S03",
+                "seconds": 4.0,
+            },
         ],
     }))
     .expect("timeline JSON");
@@ -575,6 +582,7 @@ async fn storyboard_alignment_accepts_film_storyboard_and_timeline_documents() {
                 "film": "demo-film",
                 "storyboard": timeline_id,
                 "scenes": [
+                    {"key": "B3", "text": "De derde scène", "seconds": 4.0},
                     {"key": "B2", "text": "De tweede scène", "seconds": 3.0},
                     {"key": "B1", "text": "De eerste scène", "seconds": 2.0},
                 ],
@@ -584,14 +592,134 @@ async fn storyboard_alignment_accepts_film_storyboard_and_timeline_documents() {
     .await
     .expect("alignment against a film_timeline document succeeds");
     assert_eq!(outcome.status, 200, "{}", outcome.body);
-    let keys: Vec<&str> = outcome.body["output"]["scenes"]
+    let scenes = outcome.body["output"]["scenes"]
         .as_array()
-        .expect("the measured scenes")
+        .expect("the measured scenes");
+    let keys: Vec<&str> = scenes
         .iter()
         .map(|scene| scene["key"].as_str().expect("a scene key"))
         .collect();
-    assert_eq!(keys, ["B1", "B2"], "alignment uses the timeline order");
-    assert_eq!(stub.hits.load(Ordering::SeqCst), 4);
+    assert_eq!(
+        keys,
+        ["B1", "B2", "B3"],
+        "alignment uses the timeline order"
+    );
+    assert_eq!(
+        scenes[2]["seconds"].as_f64().expect("B3 seconds"),
+        4.0,
+        "the slide chapter's authored seconds align the scene"
+    );
+    assert_eq!(stub.hits.load(Ordering::SeqCst), 5);
+}
+
+/// A tenant-configured speech provider makes its language usable in `produce.vo_pack`: the
+/// preflight plans against the provider (accepting `nl-NL`, selecting its voice) and refuses a
+/// language the provider does not speak before any synthesis call.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn provider_supported_language_is_accepted_and_refused() {
+    let _serial = SERIAL.lock().await;
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    let running = support::Running::start(&pg).await;
+    seal_licence_token(&pg, &seeded).await;
+    let stub = stub_speech_host(vec![2.0]).await;
+    support::set_env("CONVEYOR_EXTERNAL_TTS_URL", &stub.base);
+
+    // Register the tenant's Dutch provider through service_endpoint.set. The action keeps the
+    // destination https-only; the test then points the stored loopback row at the stub.
+    let (status, body) = running
+        .invoke(
+            "service_endpoint.set",
+            "dev:alice",
+            json!({
+                "service": "tts",
+                "destination_url": "https://tts.stub.example/",
+                "settings": {"language": "nl-NL", "voice": "nl_NL-xander"},
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{body}");
+    sqlx::query(
+        "ALTER TABLE tenant_service_endpoint
+         DROP CONSTRAINT IF EXISTS tenant_service_endpoint_url_shape",
+    )
+    .execute(&pg.super_pool)
+    .await
+    .expect("drop the https-only shape for the loopback stub row");
+    sqlx::query(
+        "UPDATE tenant_service_endpoint SET destination_url = $1
+          WHERE tenant_id = $2 AND service = 'tts'",
+    )
+    .bind(&stub.base)
+    .bind(seeded.tenant_id)
+    .execute(&pg.super_pool)
+    .await
+    .expect("point the tenant tts endpoint at the loopback stub");
+
+    // nl-NL is accepted against the configured provider, and the composed speech request carries
+    // the provider's selected voice and canonical language.
+    let outcome = conveyor_actions::invoke(
+        &pg.runtime,
+        conveyor_actions::registry(),
+        seeded.tenant,
+        request(
+            &seeded,
+            json!({
+                "film": "demo-film",
+                "scenes": [{
+                    "key": "B1",
+                    "text": "Goedemorgen",
+                    "seconds": 2.0,
+                    "language": "nl-NL",
+                }],
+            }),
+        ),
+    )
+    .await
+    .expect("the Dutch provider speaks nl-NL");
+    assert_eq!(outcome.status, 200, "{}", outcome.body);
+    assert_eq!(stub.hits.load(Ordering::SeqCst), 1);
+    let bodies = stub.bodies.lock().expect("the bodies lock").clone();
+    assert_eq!(bodies[0]["voice"], json!("nl_NL-xander"));
+    assert_eq!(bodies[0]["language"], json!("nl-NL"));
+    assert_eq!(bodies[0]["text"], json!("Goedemorgen"));
+
+    // A language the provider does not speak is refused by field before any synthesis call.
+    let error = conveyor_actions::invoke(
+        &pg.runtime,
+        conveyor_actions::registry(),
+        seeded.tenant,
+        request(
+            &seeded,
+            json!({
+                "film": "demo-film",
+                "scenes": [{
+                    "key": "B1",
+                    "text": "Guten Morgen",
+                    "seconds": 2.0,
+                    "language": "de-DE",
+                }],
+            }),
+        ),
+    )
+    .await
+    .expect_err("the Dutch provider speaks no German");
+    assert_eq!(error.status, 422, "{error:?}");
+    assert!(
+        error.errors.iter().any(|field| {
+            field.field == "scenes.0.language" && field.code == "voice_language_unsupported"
+        }),
+        "the refusal is field-scoped on the scene language: {:?}",
+        error.errors
+    );
+    assert_eq!(
+        stub.hits.load(Ordering::SeqCst),
+        1,
+        "refused before any synthesis call"
+    );
 }
 
 /// VOP-2.3 — a supplied document that is not a valid WAV is refused by scene key and no timing

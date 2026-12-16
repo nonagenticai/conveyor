@@ -127,8 +127,14 @@ const JPEG_MAGIC: [u8; 3] = [0xff, 0xd8, 0xff];
 #[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct DemoFilmIn {
-    /// The ordered chapters the film plays, in timeline order; at least one.
+    /// The ordered chapters the film plays, in timeline order; at least one. Pass exactly one of
+    /// `chapters` (non-empty) and `timeline_document`.
+    #[serde(default)]
     pub chapters: Vec<ChapterIn>,
+    /// A stored `produce.film_timeline` document (`film.timeline/1`): its resolved chapters are
+    /// mapped to the film's chapters. Pass exactly one of `chapters` and `timeline_document`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub timeline_document: Option<Uuid>,
     /// The management deck: its slides are referenced by `slide` chapters and it is emitted as a
     /// standalone `.pptx` + `.pdf` when present.
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -192,7 +198,8 @@ pub struct NarrationIn {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub speed: Option<f64>,
     /// The language to speak as a BCP-47 tag (e.g. `en-US`, `nl-NL`); validated against the
-    /// voice catalogue before any synthesis call.
+    /// tenant's registered speech provider (when any) or the voice catalogue before any
+    /// synthesis call.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub language: Option<String>,
 }
@@ -243,9 +250,10 @@ struct MarkTrim {
 pub struct DeckIn {
     /// The deck's title.
     pub title: String,
-    /// `conveyor` or `default`; omit for the writer's fixed theme.
+    /// The deck's theme: a name (`conveyor` or `default`), an inline theme profile, or a stored
+    /// design-theme document (`{"document_id": "…"}`). Omit for the writer's fixed theme.
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub theme: Option<String>,
+    pub theme: Option<crate::deck::ThemeInput>,
     /// The slides in presentation order; at least one.
     pub slides: Vec<DeckSlideIn>,
     /// Entrance animations and transitions carried into the standalone deck.
@@ -418,11 +426,10 @@ impl ChapterKind {
 }
 
 enum PlannedNarration {
+    /// The already-planned `produce.speech` request body: the validated canonical language and
+    /// the voice selected against the static catalogue or the tenant's speech provider.
     Speech {
-        text: String,
-        voice: Option<String>,
-        speed: Option<f64>,
-        language: Option<String>,
+        body: Value,
     },
     Supplied {
         audio_document: Uuid,
@@ -555,6 +562,42 @@ fn validate_base64_image(encoded: &str, field: &str) -> Result<(), ActionError> 
     Ok(())
 }
 
+/// Validate the deck's theme shape: a name must be `conveyor` or `default`, an inline profile
+/// must pass the deck model's theme validation, and a stored design-theme document reference is
+/// resolved asynchronously in [`resolve_deck_theme`] before any synthesis or job is started.
+fn validate_deck_theme(theme: &crate::deck::ThemeInput) -> Result<(), ActionError> {
+    match theme {
+        crate::deck::ThemeInput::Named(name) => {
+            let name = name.trim();
+            if !matches!(name, "conveyor" | "default") {
+                return Err(invalid(
+                    "deck.theme",
+                    "unsupported",
+                    format!(
+                        "{name:?} is not a theme this writer can apply; name `conveyor` or \
+                         `default`, supply an inline theme profile, or name a stored \
+                         design-theme document"
+                    ),
+                ));
+            }
+            Ok(())
+        }
+        crate::deck::ThemeInput::Inline(theme) => {
+            theme.validate().map_err(theme_refusal)?;
+            Ok(())
+        }
+        crate::deck::ThemeInput::Document(_) => Ok(()),
+    }
+}
+
+fn theme_refusal(issue: conveyor_deck::ThemeIssue) -> ActionError {
+    invalid(
+        "deck.theme",
+        "invalid_theme",
+        format!("theme field `{}`: {}", issue.field, issue.reason),
+    )
+}
+
 fn validate_deck(deck: &DeckIn) -> Result<(), ActionError> {
     let title = deck.title.trim();
     if title.is_empty() {
@@ -582,16 +625,7 @@ fn validate_deck(deck: &DeckIn) -> Result<(), ActionError> {
         ));
     }
     if let Some(theme) = &deck.theme {
-        let theme = theme.trim();
-        if !matches!(theme, "conveyor" | "default") {
-            return Err(invalid(
-                "deck.theme",
-                "unsupported",
-                format!(
-                    "{theme:?} is not a theme this writer can apply; use `conveyor` or `default`"
-                ),
-            ));
-        }
+        validate_deck_theme(theme)?;
     }
     for (index, slide) in deck.slides.iter().enumerate() {
         let at = format!("deck.slides.{index}");
@@ -731,7 +765,10 @@ fn validate_deck(deck: &DeckIn) -> Result<(), ActionError> {
 }
 
 impl Plan {
-    fn parse(input: DemoFilmIn) -> Result<Plan, ActionError> {
+    fn parse(
+        input: DemoFilmIn,
+        provider: Option<&crate::integrations::audio::SpeechProvider>,
+    ) -> Result<Plan, ActionError> {
         validate_output(&input.output)?;
         if let Some(deck) = &input.deck {
             validate_deck(deck)?;
@@ -959,19 +996,18 @@ impl Plan {
                                 lexicon: None,
                                 language: language.clone(),
                             };
-                            crate::integrations::audio::plan_speech(&speech).map_err(|error| {
-                                invalid(
-                                    &format!("{at}.narration.language"),
-                                    error.code,
-                                    error.detail,
+                            let body =
+                                crate::integrations::audio::speech_request_body_with_provider(
+                                    &speech, provider,
                                 )
-                            })?;
-                            Some(PlannedNarration::Speech {
-                                text,
-                                voice,
-                                speed,
-                                language,
-                            })
+                                .map_err(|error| {
+                                    invalid(
+                                        &format!("{at}.narration.language"),
+                                        error.code,
+                                        error.detail,
+                                    )
+                                })?;
+                            Some(PlannedNarration::Speech { body })
                         }
                         (None, Some(audio_document)) => {
                             Some(PlannedNarration::Supplied { audio_document })
@@ -1177,6 +1213,329 @@ fn resolve_slide_source(deck: &DeckIn, source: &str, field: &str) -> Result<usiz
     ))
 }
 
+// ── timeline document and theme resolution ──────────────────────────────────────────────────
+
+/// One resolved chapter row of a stored `film.timeline/1` document.
+#[derive(Deserialize)]
+struct TimelineChapterRow {
+    #[serde(default)]
+    kind: String,
+    #[serde(default)]
+    key: String,
+    #[serde(default)]
+    slide: Option<String>,
+    #[serde(default)]
+    start_seconds: Option<f64>,
+    #[serde(default)]
+    end_seconds: Option<f64>,
+    #[serde(default)]
+    seconds: Option<f64>,
+    #[serde(default)]
+    image: Option<String>,
+    #[serde(default)]
+    clip_document: Option<String>,
+}
+
+/// The subset of a stored `film.timeline/1` document `produce.demo_film` consumes.
+#[derive(Deserialize)]
+struct TimelineDocumentRows {
+    #[serde(default)]
+    chapters: Vec<TimelineChapterRow>,
+}
+
+/// Resolve the input's chapters: exactly one of direct non-empty `chapters` or a stored
+/// `produce.film_timeline` document named by `timeline_document`.
+async fn resolve_timeline_input(
+    pool: &PgPool,
+    ctx: &HandlerCtx,
+    mut input: DemoFilmIn,
+) -> Result<DemoFilmIn, ActionError> {
+    let timeline = input.timeline_document;
+    match (timeline, input.chapters.is_empty()) {
+        (Some(_), false) => Err(invalid(
+            "timeline_document",
+            "one_of",
+            "pass exactly one of chapters and timeline_document, not both",
+        )),
+        (None, true) => Err(invalid(
+            "chapters",
+            "empty",
+            "must contain at least 1 chapter, or pass timeline_document",
+        )),
+        (None, false) => Ok(input),
+        (Some(document_id), true) => {
+            input.chapters = load_timeline_chapters(pool, ctx.tenant, document_id).await?;
+            Ok(input)
+        }
+    }
+}
+
+/// Load a stored `film.timeline/1` document and map each resolved chapter to the film's
+/// `ChapterIn`: slide -> its slide key and duration, clip -> the take's `clip_document` with the
+/// timeline range as its source trim and duration, still -> its image document and duration.
+async fn load_timeline_chapters(
+    pool: &PgPool,
+    tenant: TenantId,
+    document_id: Uuid,
+) -> Result<Vec<ChapterIn>, ActionError> {
+    let mut tx = store::begin_scoped(pool, tenant).await.map_err(|error| {
+        tracing::error!(%error, "demo_film: scope the timeline document read");
+        ActionError::internal()
+    })?;
+    let loaded = crate::documents::actions::fetch_bytes(&mut tx, tenant, document_id, ACTION).await;
+    let _ = tx.rollback().await;
+    let loaded = loaded.map_err(|error| {
+        invalid(
+            "timeline_document",
+            "invalid_value",
+            format!("timeline document: {}", error.detail),
+        )
+    })?;
+    let parsed: TimelineDocumentRows = serde_json::from_slice(&loaded.bytes).map_err(|error| {
+        invalid(
+            "timeline_document",
+            "not_a_timeline",
+            format!("the timeline document is not a film.timeline/1 document: {error}"),
+        )
+    })?;
+    if parsed.chapters.is_empty() {
+        return Err(invalid(
+            "timeline_document",
+            "empty",
+            "the timeline document carries no chapters",
+        ));
+    }
+    let mut chapters = Vec::with_capacity(parsed.chapters.len());
+    for (index, row) in parsed.chapters.into_iter().enumerate() {
+        let key = row.key.trim().to_owned();
+        let at = format!("timeline_document.chapters[{index}]");
+        let kind = row.kind.trim();
+        let chapter = match kind {
+            "slide" => {
+                let slide = row
+                    .slide
+                    .as_deref()
+                    .map(str::trim)
+                    .filter(|slide| !slide.is_empty())
+                    .ok_or_else(|| {
+                        invalid(
+                            &format!("{at}.slide"),
+                            "required",
+                            format!("timeline slide chapter {key:?} has no slide key"),
+                        )
+                    })?;
+                let seconds = row.seconds.ok_or_else(|| {
+                    invalid(
+                        &format!("{at}.seconds"),
+                        "required",
+                        format!(
+                            "timeline slide chapter {key:?} has no seconds; its timeline \
+                             document must carry the chapter duration"
+                        ),
+                    )
+                })?;
+                ChapterIn {
+                    kind: "slide".to_owned(),
+                    source: slide.to_owned(),
+                    seconds: Some(seconds),
+                    narration: None,
+                    animation: None,
+                    transition: None,
+                    captions: None,
+                    marks: Vec::new(),
+                    trim: None,
+                }
+            }
+            "clip" => {
+                let clip_document = row
+                    .clip_document
+                    .as_deref()
+                    .map(str::trim)
+                    .filter(|document| !document.is_empty())
+                    .ok_or_else(|| {
+                        invalid(
+                            &format!("{at}.clip_document"),
+                            "required",
+                            format!(
+                                "timeline clip chapter {key:?} has no clip_document; name the \
+                                 take's document on the timeline"
+                            ),
+                        )
+                    })?;
+                let start = row.start_seconds.ok_or_else(|| {
+                    invalid(
+                        &format!("{at}.start_seconds"),
+                        "required",
+                        format!("timeline clip chapter {key:?} has no start_seconds"),
+                    )
+                })?;
+                let end = row.end_seconds.ok_or_else(|| {
+                    invalid(
+                        &format!("{at}.end_seconds"),
+                        "required",
+                        format!("timeline clip chapter {key:?} has no end_seconds"),
+                    )
+                })?;
+                let range_seconds = end - start;
+                let seconds = row.seconds.unwrap_or(range_seconds);
+                ChapterIn {
+                    kind: "clip".to_owned(),
+                    source: clip_document.to_owned(),
+                    seconds: Some(seconds),
+                    narration: None,
+                    animation: None,
+                    transition: None,
+                    captions: None,
+                    marks: Vec::new(),
+                    // The clip's source window is [start_seconds, end_seconds); the declared
+                    // duration equals its length, so the composed segment plays exactly the
+                    // timeline's clip range.
+                    trim: Some(TrimIn {
+                        start_seconds: Some(start),
+                        end_seconds: Some(end),
+                        from_mark: None,
+                        to_mark: None,
+                    }),
+                }
+            }
+            "still" => {
+                let image = row
+                    .image
+                    .as_deref()
+                    .map(str::trim)
+                    .filter(|image| !image.is_empty())
+                    .ok_or_else(|| {
+                        invalid(
+                            &format!("{at}.image"),
+                            "required",
+                            format!("timeline still chapter {key:?} has no image document"),
+                        )
+                    })?;
+                let seconds = row.seconds.ok_or_else(|| {
+                    invalid(
+                        &format!("{at}.seconds"),
+                        "required",
+                        format!(
+                            "timeline still chapter {key:?} has no seconds; its timeline \
+                             document must carry the chapter duration"
+                        ),
+                    )
+                })?;
+                ChapterIn {
+                    kind: "still".to_owned(),
+                    source: image.to_owned(),
+                    seconds: Some(seconds),
+                    narration: None,
+                    animation: None,
+                    transition: None,
+                    captions: None,
+                    marks: Vec::new(),
+                    trim: None,
+                }
+            }
+            other => {
+                return Err(invalid(
+                    &format!("{at}.kind"),
+                    "invalid_value",
+                    format!(
+                        "timeline chapter {key:?} has kind {other:?}; expected slide, clip or still"
+                    ),
+                ));
+            }
+        };
+        chapters.push(chapter);
+    }
+    Ok(chapters)
+}
+
+/// Resolve the deck's theme to the concrete profile used to map the animated slide brand:
+/// named themes (`conveyor`/`default`) keep the writer's fixed palette (`None`), an inline
+/// profile is validated, and a stored design-theme document is fetched and validated before any
+/// synthesis or job is started.
+async fn resolve_deck_theme(
+    pool: &PgPool,
+    tenant: TenantId,
+    theme: Option<&crate::deck::ThemeInput>,
+) -> Result<Option<conveyor_deck::Theme>, ActionError> {
+    let Some(theme) = theme else {
+        return Ok(None);
+    };
+    match theme {
+        crate::deck::ThemeInput::Named(_) => Ok(None),
+        crate::deck::ThemeInput::Inline(theme) => {
+            theme.validate().map_err(theme_refusal)?;
+            Ok(Some(theme.clone()))
+        }
+        crate::deck::ThemeInput::Document(reference) => {
+            let mut tx = store::begin_scoped(pool, tenant).await.map_err(|error| {
+                tracing::error!(%error, "demo_film: scope the deck theme document read");
+                ActionError::internal()
+            })?;
+            let loaded = crate::documents::actions::fetch_bytes(
+                &mut tx,
+                tenant,
+                reference.document_id,
+                ACTION,
+            )
+            .await;
+            let _ = tx.rollback().await;
+            let loaded = loaded.map_err(|error| {
+                invalid(
+                    "deck.theme",
+                    "not_a_theme",
+                    format!(
+                        "deck theme document `{}`: {}",
+                        reference.document_id, error.detail
+                    ),
+                )
+            })?;
+            if loaded.content_type != "application/json" {
+                return Err(invalid(
+                    "deck.theme",
+                    "not_a_theme",
+                    format!(
+                        "the document `{}` is {}, not a design-theme JSON profile",
+                        reference.document_id, loaded.content_type
+                    ),
+                ));
+            }
+            let theme =
+                conveyor_deck::theme::from_document_bytes(&loaded.bytes).map_err(|reason| {
+                    invalid(
+                        "deck.theme",
+                        "not_a_theme",
+                        format!(
+                            "the document `{}` is not a theme profile: {reason}",
+                            reference.document_id
+                        ),
+                    )
+                })?;
+            theme.validate().map_err(theme_refusal)?;
+            Ok(Some(theme))
+        }
+    }
+}
+
+/// The deterministic four-colour brand override `decks.animate` accepts, taken from a resolved
+/// theme profile. Fonts and corner radius are outside the motion page's palette and reach only
+/// the standalone deck emitted through `media.generate_deck`.
+fn theme_brand(theme: &conveyor_deck::Theme) -> crate::deck_animate::BrandIn {
+    let colour = |value: &str| {
+        let value = value.trim();
+        if value.is_empty() {
+            None
+        } else {
+            Some(value.to_owned())
+        }
+    };
+    crate::deck_animate::BrandIn {
+        background: colour(&theme.palette.background),
+        text: colour(&theme.palette.text),
+        accent: colour(&theme.palette.accent),
+        muted: colour(&theme.palette.muted),
+    }
+}
+
 // ── the handler ───────────────────────────────────────────────────────────────────────────
 
 fn demo_film_handler(pool: &PgPool, ctx: HandlerCtx, input: Value) -> DetachedFuture<'_> {
@@ -1221,25 +1580,7 @@ struct ChapterRuntime {
 impl ChapterRuntime {
     fn new(planned: PlannedChapter) -> Self {
         let (narration_speech, narration_supplied) = match planned.narration {
-            Some(PlannedNarration::Speech {
-                text,
-                voice,
-                speed,
-                language,
-            }) => {
-                let mut map = Map::new();
-                map.insert("text".to_owned(), json!(text));
-                if let Some(voice) = voice {
-                    map.insert("voice".to_owned(), json!(voice));
-                }
-                if let Some(speed) = speed {
-                    map.insert("speed".to_owned(), json!(speed));
-                }
-                if let Some(language) = language {
-                    map.insert("language".to_owned(), json!(language));
-                }
-                (Some(Value::Object(map)), None)
-            }
+            Some(PlannedNarration::Speech { body }) => (Some(body), None),
             Some(PlannedNarration::Supplied { audio_document }) => (None, Some(audio_document)),
             None => (None, None),
         };
@@ -1280,7 +1621,13 @@ async fn compose(
     ctx: &HandlerCtx,
     input: DemoFilmIn,
 ) -> Result<DemoFilmOut, ActionError> {
-    let plan = Plan::parse(input)?;
+    let input = resolve_timeline_input(pool, ctx, input).await?;
+    let provider = crate::integrations::audio::tenant_speech_provider(pool, ctx.tenant).await;
+    let plan = Plan::parse(input, provider.as_ref())?;
+    let deck_theme = match plan.deck.as_ref() {
+        Some(deck) => resolve_deck_theme(pool, ctx.tenant, deck.theme.as_ref()).await?,
+        None => None,
+    };
     let deadline = Instant::now() + Duration::from_millis(u64::from(TIMEOUT_MS) - SAFETY_MARGIN_MS);
     let output = plan.output;
     let deck = plan.deck;
@@ -1493,6 +1840,19 @@ async fn compose(
                 serde_json::to_value(animation).map_err(ActionError::serialize)?,
             );
         }
+        let mut motion = Map::new();
+        motion.insert("fps".to_owned(), json!(output.fps));
+        motion.insert("width".to_owned(), json!(output.width));
+        motion.insert("height".to_owned(), json!(output.height));
+        // `decks.animate` can override only the animated page's four colour slots
+        // (`motion.brand`); the theme's font family and corner radius are applied by the
+        // standalone `.pptx`/`.pdf` writer through `media.generate_deck`'s theme input below.
+        if let Some(theme) = &deck_theme {
+            motion.insert(
+                "brand".to_owned(),
+                serde_json::to_value(theme_brand(theme)).map_err(ActionError::serialize)?,
+            );
+        }
         let duration_ms = (chapter.duration_seconds * 1000.0).round() as u32;
         let slide_deadline = step_deadline(deadline, SLIDE_BUDGET_MS);
         let slide_output = invoke_step_before(
@@ -1502,11 +1862,7 @@ async fn compose(
             DECKS_ANIMATE,
             json!({
                 "deck": Value::Object(deck_map),
-                "motion": {
-                    "fps": output.fps,
-                    "width": output.width,
-                    "height": output.height,
-                },
+                "motion": Value::Object(motion),
                 "slide_durations_ms": [duration_ms],
                 "assemble": false,
             }),
@@ -1847,7 +2203,10 @@ async fn compose(
         deck_input.insert("slides".to_owned(), Value::Array(slides));
         deck_input.insert("formats".to_owned(), json!(["pptx", "pdf"]));
         if let Some(theme) = &deck_ref.theme {
-            deck_input.insert("theme".to_owned(), json!(theme.clone()));
+            deck_input.insert(
+                "theme".to_owned(),
+                serde_json::to_value(theme).map_err(ActionError::serialize)?,
+            );
         }
         if let Some(animation) = &deck_ref.animation {
             deck_input.insert(

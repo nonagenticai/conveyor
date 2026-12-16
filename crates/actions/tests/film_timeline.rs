@@ -11,6 +11,14 @@ use uuid::Uuid;
 const PNG_1X1: &str =
     "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=";
 
+/// A 16-byte ISO-BMFF header: the `ftyp` box is what `video/mp4` is verified by.
+fn tiny_mp4() -> Vec<u8> {
+    let mut bytes = vec![0x00, 0x00, 0x00, 0x18];
+    bytes.extend_from_slice(b"ftypisom");
+    bytes.extend_from_slice(&[0x00, 0x00, 0x02, 0x00]);
+    bytes
+}
+
 async fn create_document(
     running: &support::Running,
     title: &str,
@@ -131,6 +139,7 @@ async fn marks_resolve_into_stored_chapter_timeline() {
         .decode(PNG_1X1)
         .expect("the 1x1 PNG fixture decodes");
     let png_id = create_document(&running, "still B6", "image/png", &png).await;
+    let clip_id = create_document(&running, "part-a clip", "video/mp4", &tiny_mp4()).await;
 
     let (status, body) = running
         .invoke(
@@ -140,14 +149,14 @@ async fn marks_resolve_into_stored_chapter_timeline() {
                 "storyboard_document": storyboard_id,
                 "slides": ["S01", "S02"],
                 "takes": [
-                    {"name": "part-a", "marks_document": part_a_id},
+                    {"name": "part-a", "marks_document": part_a_id, "document": clip_id},
                     {"name": "part-p", "marks_document": part_p_id}
                 ],
                 "stills": [{"key": "B6", "document": png_id}],
                 "chapters": [
-                    {"key": "S01", "kind": "slide", "slide": "S01", "narration_key": "S01"},
+                    {"key": "S01", "kind": "slide", "slide": "S01", "narration_key": "S01", "seconds": 10.0},
                     {"key": "B1", "kind": "clip", "source": "part-a", "start": "mark:B1", "end": "mark:B2", "narration_key": "B1"},
-                    {"key": "B6", "kind": "still", "image": "B6", "narration_key": "B6"}
+                    {"key": "B6", "kind": "still", "image": "B6", "narration_key": "B6", "seconds": 9.0}
                 ]
             }),
             None,
@@ -179,12 +188,17 @@ async fn marks_resolve_into_stored_chapter_timeline() {
         .collect();
     assert_eq!(keys, vec!["S01", "B1", "B6"], "chapters keep order");
 
-    // Slide chapter.
+    // Slide chapter: its authored duration is carried on the resolved row.
     assert_eq!(chapters[0]["kind"], "slide");
     assert_eq!(chapters[0]["slide"], "S01");
     assert_eq!(chapters[0]["narration_key"], "S01");
+    assert_eq!(
+        chapters[0]["seconds"].as_f64().expect("slide seconds"),
+        10.0
+    );
 
-    // Clip chapter: the mark references resolve to the named take's marks.
+    // Clip chapter: the mark references resolve to the named take's marks; the resolved range
+    // length and the take's clip document ride on the chapter.
     let clip = &chapters[1];
     assert_eq!(clip["kind"], "clip");
     assert_eq!(clip["key"], "B1");
@@ -201,11 +215,14 @@ async fn marks_resolve_into_stored_chapter_timeline() {
         (end_seconds - 8.0).abs() < 1e-9,
         "mark:B2 resolves to 8s: {clip}"
     );
+    assert_eq!(clip["seconds"].as_f64().expect("clip seconds"), 8.0);
+    assert_eq!(clip["clip_document"], json!(clip_id));
     assert_eq!(clip["narration_key"], "B1");
 
-    // Still chapter: the still key resolves to the stored image document id.
+    // Still chapter: the still key resolves to the stored image document id and its duration.
     assert_eq!(chapters[2]["kind"], "still");
     assert_eq!(chapters[2]["key"], "B6");
     assert_eq!(chapters[2]["image"], json!(png_id));
+    assert_eq!(chapters[2]["seconds"].as_f64().expect("still seconds"), 9.0);
     assert_eq!(chapters[2]["narration_key"], "B6");
 }

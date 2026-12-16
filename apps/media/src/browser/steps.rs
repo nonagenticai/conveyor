@@ -1069,6 +1069,9 @@ pub fn screenshot_file_name(name: &str) -> String {
 pub struct AutoScroll {
     pub speed_px_per_second: f64,
     pub start_delay_ms: u64,
+    /// Pause after the scroll phase completes, before the capture deadline (mirrors
+    /// `scroll_config.end_delay_seconds`).
+    pub end_delay_ms: u64,
 }
 
 /// The runtime knobs the step execution loop honours.
@@ -1478,9 +1481,19 @@ impl Capture {
         }
         if let Some(scroll) = &self.scroll {
             let elapsed_ms = self.elapsed_seconds() * 1000.0;
+            // Mirror the legacy virtual-time timeline: scroll at a fixed speed from
+            // `start_delay_ms` until the page reaches its maximum (clamped in JS below), and
+            // finish the scroll phase `end_delay_ms` before the capture deadline so the final
+            // position is held for the end pause.
+            let total_ms = deadline
+                .saturating_duration_since(self.started)
+                .as_secs_f64()
+                * 1000.0;
+            let scroll_end_ms = (total_ms - scroll.end_delay_ms as f64).max(0.0);
+            let scroll_ms = elapsed_ms.min(scroll_end_ms);
             let start_delay = scroll.start_delay_ms as f64;
-            let y = if elapsed_ms > start_delay {
-                (elapsed_ms - start_delay) / 1000.0 * scroll.speed_px_per_second
+            let y = if scroll_ms > start_delay {
+                (scroll_ms - start_delay) / 1000.0 * scroll.speed_px_per_second
             } else {
                 0.0
             };

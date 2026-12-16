@@ -1050,6 +1050,15 @@ async fn refusals_are_field_scoped_with_no_side_effects() {
 
     let cases: Vec<(Value, &str, &str)> = vec![
         (json!({"chapters": []}), "chapters", "empty"),
+        (json!({}), "chapters", "empty"),
+        (
+            json!({
+                "chapters": [{"kind": "clip", "source": some_uuid}],
+                "timeline_document": some_uuid,
+            }),
+            "timeline_document",
+            "one_of",
+        ),
         (
             json!({"chapters": [{"kind": "video", "source": "x"}]}),
             "chapters.0.kind",
@@ -1124,4 +1133,299 @@ async fn refusals_are_field_scoped_with_no_side_effects() {
         .await
         .expect("count the documents");
     assert_eq!(documents, 0, "a refused input stores no document");
+}
+
+/// `produce.demo_film` consumes a stored `film.timeline/1` document: a slide (authored seconds),
+/// a clip (`clip_document` + resolved range) and a still (`image` + seconds) map to the film's
+/// chapters and compose; a clip without `clip_document` is refused naming its chapter key.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn timeline_document_chapters_compose() {
+    let _serial = SERIAL.lock().await;
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    let running = support::Running::start(&pg).await;
+
+    let clip_id = create_document(&running, "recorded clip", "video/mp4", &tiny_mp4()).await;
+    let png_id = create_document(&running, "still image", "image/png", &png_bytes()).await;
+    let timeline = json!({
+        "schema": "film.timeline/1",
+        "storyboard_document": Uuid::now_v7().to_string(),
+        "chapters": [
+            {
+                "kind": "slide",
+                "key": "S01",
+                "slide": "0",
+                "seconds": 2.0,
+                "narration_key": "S01",
+            },
+            {
+                "kind": "clip",
+                "key": "B1",
+                "source": "part-a",
+                "start": 0.0,
+                "end": 3.0,
+                "start_seconds": 1.0,
+                "end_seconds": 4.0,
+                "seconds": 3.0,
+                "clip_document": clip_id,
+            },
+            {
+                "kind": "still",
+                "key": "B6",
+                "image": png_id,
+                "seconds": 1.5,
+                "narration_key": "B6",
+            },
+        ],
+    });
+    let timeline_id = create_document(
+        &running,
+        "film timeline",
+        "application/json",
+        timeline.to_string().as_bytes(),
+    )
+    .await;
+
+    let worker = spawn_worker(&pg, seeded.tenant_id);
+    let outcome = conveyor_actions::invoke(
+        &pg.runtime,
+        conveyor_actions::registry(),
+        seeded.tenant,
+        request(
+            &seeded,
+            json!({
+                "timeline_document": timeline_id,
+                "deck": {
+                    "title": "Timeline deck",
+                    "slides": [{"layout": "title", "title": "Opening"}],
+                },
+                "output": {"width": 1280, "height": 720, "fps": 24},
+            }),
+        ),
+    )
+    .await
+    .expect("the composer consumes the timeline document");
+    worker.abort();
+
+    assert_eq!(outcome.status, 200, "{}", outcome.body);
+    let output = &outcome.body["output"];
+    assert_close(
+        output["duration_s"].as_f64().expect("duration_s"),
+        6.5,
+        "the timeline chapter sum (2 + 3 + 1.5)",
+    );
+    let chapters = output["chapters"].as_array().expect("chapters");
+    assert_eq!(chapters.len(), 3);
+    assert_eq!(chapters[0]["kind"], json!("slide"));
+    assert_eq!(chapters[0]["source"], json!("0"));
+    assert_close(chapters[0]["duration_s"].as_f64().unwrap(), 2.0, "slide");
+    assert_eq!(chapters[1]["kind"], json!("clip"));
+    assert_eq!(chapters[1]["source"], json!(clip_id));
+    assert_close(chapters[1]["duration_s"].as_f64().unwrap(), 3.0, "clip");
+    assert_eq!(chapters[2]["kind"], json!("still"));
+    assert_eq!(chapters[2]["source"], json!(png_id));
+    assert_close(chapters[2]["duration_s"].as_f64().unwrap(), 1.5, "still");
+
+    // The clip chapter's source window is the timeline's [start_seconds, end_seconds) range and
+    // its segment duration matches the range length.
+    let plan = plan_document(&pg, &seeded).await;
+    let segments = plan["segments"].as_array().expect("segments");
+    assert_eq!(segments.len(), 3, "{plan}");
+    assert_eq!(segments[1]["start_ticks"], json!(180_000_u64));
+    assert_eq!(segments[1]["end_ticks"], json!(450_000_u64));
+    let clip = &segments[1]["edl"]["tracks"][0]["clips"][0];
+    assert_eq!(
+        clip["source_in_ticks"],
+        json!(90_000_u64),
+        "trim start 1.0s"
+    );
+    assert_eq!(
+        clip["source_out_ticks"],
+        json!(360_000_u64),
+        "trim end 4.0s"
+    );
+
+    // A timeline clip chapter without `clip_document` is refused naming the chapter key.
+    let bad_timeline = json!({
+        "chapters": [{
+            "kind": "clip",
+            "key": "B1",
+            "source": "part-a",
+            "start_seconds": 0.0,
+            "end_seconds": 2.0,
+            "seconds": 2.0,
+        }],
+    });
+    let bad_id = create_document(
+        &running,
+        "timeline without clip document",
+        "application/json",
+        bad_timeline.to_string().as_bytes(),
+    )
+    .await;
+    let error = conveyor_actions::invoke(
+        &pg.runtime,
+        conveyor_actions::registry(),
+        seeded.tenant,
+        request(&seeded, json!({"timeline_document": bad_id})),
+    )
+    .await
+    .expect_err("a clip timeline chapter without clip_document is refused");
+    assert_eq!(error.status, 422, "{error:?}");
+    let first = error.errors.first().expect("a field-scoped refusal");
+    assert_eq!(
+        first.field.as_str(),
+        "timeline_document.chapters[0].clip_document"
+    );
+    assert!(first.detail.contains("B1"), "{first:?}");
+}
+
+/// The deck theme accepts an inline profile or a stored design-theme document: the profile is
+/// validated, passed to `media.generate_deck`, and its four colour slots map to the animated
+/// slide brand. Unknown names and malformed themes are refused by field.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn deck_theme_accepts_documents_and_inline_profiles() {
+    let _serial = SERIAL.lock().await;
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    let running = support::Running::start(&pg).await;
+
+    let theme_profile = json!({
+        "name": "Brand",
+        "palette": {
+            "background": "#101418",
+            "surface": "#1A2026",
+            "border": "#2D3640",
+            "text": "#F2F6FB",
+            "muted": "#8FA3B8",
+            "accent": "#01689B",
+            "accent_strong": "#004F78",
+            "accent_soft": "#E5F0F6"
+        },
+        "font_family": "IBM Plex Sans",
+        "radius": 8
+    });
+
+    // An inline theme profile: accepted, its palette mapped to motion.brand, deck emitted.
+    let worker = spawn_worker(&pg, seeded.tenant_id);
+    let outcome = conveyor_actions::invoke(
+        &pg.runtime,
+        conveyor_actions::registry(),
+        seeded.tenant,
+        request(
+            &seeded,
+            json!({
+                "chapters": [{"kind": "slide", "source": "0", "seconds": 2.0}],
+                "deck": {
+                    "title": "Inline theme deck",
+                    "theme": theme_profile,
+                    "slides": [{"layout": "title", "title": "Opening"}],
+                },
+                "output": {"width": 1280, "height": 720, "fps": 24},
+            }),
+        ),
+    )
+    .await
+    .expect("the inline theme composes");
+    worker.abort();
+    assert_eq!(outcome.status, 200, "{}", outcome.body);
+    assert!(
+        outcome.body["output"]["deck_pptx_document_id"]
+            .as_str()
+            .is_some(),
+        "the deck is emitted with the inline theme: {}",
+        outcome.body
+    );
+    let jobs = composed_jobs(&pg.super_pool, seeded.tenant_id).await;
+    let slide_job = jobs
+        .iter()
+        .find(|job| job.0.as_str() == PRODUCE_VIDEO_KIND)
+        .expect("the animated slide's video job");
+    let payload = slide_job.2.to_string();
+    assert!(
+        payload.contains("#101418") && payload.contains("#01689B"),
+        "the theme's background/accent reach motion.brand: {payload}"
+    );
+
+    // A stored design-theme document: accepted through validation and media.generate_deck.
+    let theme_id = create_document(
+        &running,
+        "design theme",
+        "application/json",
+        theme_profile.to_string().as_bytes(),
+    )
+    .await;
+    let worker = spawn_worker(&pg, seeded.tenant_id);
+    let outcome = conveyor_actions::invoke(
+        &pg.runtime,
+        conveyor_actions::registry(),
+        seeded.tenant,
+        request(
+            &seeded,
+            json!({
+                "chapters": [{"kind": "slide", "source": "0", "seconds": 2.0}],
+                "deck": {
+                    "title": "Stored theme deck",
+                    "theme": {"document_id": theme_id},
+                    "slides": [{"layout": "title", "title": "Opening"}],
+                },
+                "output": {"width": 1280, "height": 720, "fps": 24},
+            }),
+        ),
+    )
+    .await
+    .expect("the stored theme document composes");
+    worker.abort();
+    assert_eq!(outcome.status, 200, "{}", outcome.body);
+    assert!(
+        outcome.body["output"]["deck_pptx_document_id"]
+            .as_str()
+            .is_some(),
+        "the deck is emitted with the stored theme: {}",
+        outcome.body
+    );
+
+    // An unknown name, a malformed inline profile, and a non-theme stored document are refused.
+    let bad_document = create_document(
+        &running,
+        "not a theme",
+        "application/json",
+        br#"{"nonsense": true}"#,
+    )
+    .await;
+    let cases = vec![
+        (json!("neon"), "unsupported"),
+        (
+            json!({"palette": {"background": "#101418"}}),
+            "invalid_theme",
+        ),
+        (json!({"document_id": bad_document}), "not_a_theme"),
+    ];
+    for (theme, code) in cases {
+        let error = conveyor_actions::invoke(
+            &pg.runtime,
+            conveyor_actions::registry(),
+            seeded.tenant,
+            request(
+                &seeded,
+                json!({
+                    "chapters": [{"kind": "slide", "source": "0", "seconds": 2.0}],
+                    "deck": {
+                        "title": "Bad theme deck",
+                        "theme": theme,
+                        "slides": [{"layout": "title", "title": "Opening"}],
+                    },
+                }),
+            ),
+        )
+        .await
+        .expect_err("the theme is refused");
+        assert_eq!(error.status, 422, "{theme}: {error:?}");
+        assert_eq!(
+            error.errors[0].field.as_str(),
+            "deck.theme",
+            "{theme}: {error:?}"
+        );
+        assert_eq!(error.errors[0].code.as_str(), code, "{theme}: {error:?}");
+    }
 }

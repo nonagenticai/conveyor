@@ -1002,50 +1002,6 @@ async fn tenant_service_url(pool: &PgPool, tenant: TenantId, service: &str) -> O
     }
 }
 
-/// The speech provider settings the tenant registered on its `tts` service endpoint, or `None`
-/// when none are configured (#2711 P4).
-///
-/// A store error is logged and treated as "no provider settings": the static Qwen catalogue
-/// remains the fallback, and a config-read failure cannot break speech. The transaction is
-/// rolled back before returning, so it is never held across the HTTP call.
-async fn tenant_tts_provider(
-    pool: &PgPool,
-    tenant: TenantId,
-) -> Option<crate::integrations::audio::SpeechProvider> {
-    let service = crate::integrations::audio::SPEECH_SERVICE;
-    let mut tx = match store::begin_scoped(pool, tenant).await {
-        Ok(tx) => tx,
-        Err(error) => {
-            tracing::warn!(%error, service, "scope the tenant tts provider settings read");
-            return None;
-        }
-    };
-    let registered = store::tenant_service_endpoint::settings(&mut tx, tenant, service).await;
-    let _ = tx.rollback().await;
-    let settings = match registered {
-        Ok(Some(settings)) => settings,
-        Ok(None) => return None,
-        Err(error) => {
-            tracing::warn!(%error, service, "read the tenant tts provider settings");
-            return None;
-        }
-    };
-    let string = |key: &str| {
-        settings
-            .get(key)
-            .and_then(Value::as_str)
-            .map(str::trim)
-            .filter(|value| !value.is_empty())
-            .map(str::to_owned)
-    };
-    let language = string("language");
-    let voice = string("voice");
-    if language.is_none() && voice.is_none() {
-        return None;
-    }
-    Some(crate::integrations::audio::SpeechProvider { language, voice })
-}
-
 /// The bearer a sealed secret carries.
 ///
 /// A tenant's BYO credential is stored raw; a token written from the licences API is the JSON
@@ -3151,7 +3107,9 @@ async fn invoke_external(
                 match serde_json::from_value::<crate::integrations::audio::SpeechIn>(input.clone())
                 {
                     Ok(speech) => {
-                        let provider = tenant_tts_provider(pool, ctx.tenant).await;
+                        let provider =
+                            crate::integrations::audio::tenant_speech_provider(pool, ctx.tenant)
+                                .await;
                         Some(
                             crate::integrations::audio::speech_request_body_with_provider(
                                 &speech,

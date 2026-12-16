@@ -492,6 +492,7 @@ async fn record_live(
             .map(|scroll| steps::AutoScroll {
                 speed_px_per_second: scroll.speed_px_per_second,
                 start_delay_ms: scroll.start_delay_ms,
+                end_delay_ms: scroll.end_delay_ms,
             }),
     };
     let executed =

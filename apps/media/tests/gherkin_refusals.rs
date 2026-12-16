@@ -181,7 +181,7 @@ async fn ambiguous_and_compound_selectors_are_refused() {
     }
 }
 
-/// @verify=DF-U1.2 — a `video: true` run encodes its captured frames to `video.mp4` (H.264) and
+/// @verify=GHK-VIDEO — a `video: true` run encodes its captured frames to `video.mp4` (H.264) and
 /// a `marks: true` run aggregates the scenario marks against the feature timeline.
 #[tokio::test]
 async fn a_video_run_encodes_frames_and_aggregates_marks() {
@@ -256,7 +256,7 @@ fn write_login(config: &Config, doc: &serde_json::Value) -> PathBuf {
     path
 }
 
-/// @verify=DF-U6.1 — a login with a TOTP `otp` block is accepted by the closed login schema (and
+/// @verify=GHK-TOTP-1 — a login with a TOTP `otp` block is accepted by the closed login schema (and
 /// its secret never leaks).
 #[tokio::test]
 async fn a_login_with_a_totp_secret_is_accepted_by_the_schema() {
@@ -292,7 +292,7 @@ async fn a_login_with_a_totp_secret_is_accepted_by_the_schema() {
     );
 }
 
-/// @verify=DF-U6.2 — a malformed TOTP secret is refused by field and never echoed.
+/// @verify=GHK-TOTP-2 — a malformed TOTP secret is refused by field and never echoed.
 #[tokio::test]
 async fn a_malformed_totp_secret_is_refused_by_field_without_echoing_it() {
     let config = scratch("totp-malformed");
@@ -320,7 +320,7 @@ async fn a_malformed_totp_secret_is_refused_by_field_without_echoing_it() {
     );
 }
 
-/// @verify=DF-U6.2 — an `otp` block with no `totp_secret` still needs a human answer and is
+/// @verify=GHK-TOTP-3 — an `otp` block with no `totp_secret` still needs a human answer and is
 /// refused with the existing `login_otp_not_supported` code.
 #[tokio::test]
 async fn an_otp_login_without_a_totp_secret_is_still_refused() {
@@ -345,7 +345,7 @@ async fn an_otp_login_without_a_totp_secret_is_still_refused() {
     );
 }
 
-/// @verify=DF-U6.2 — the login `otp` block's closed schema still rejects unknown fields.
+/// @verify=GHK-TOTP-4 — the login `otp` block's closed schema still rejects unknown fields.
 #[tokio::test]
 async fn a_login_otp_with_an_unknown_field_is_refused() {
     let config = scratch("totp-unknown");
@@ -369,7 +369,7 @@ async fn a_login_otp_with_an_unknown_field_is_refused() {
     assert!(message.contains("pin_length"), "{message}");
 }
 
-/// @verify=DF-U6.3 — the shared TOTP helper matches the RFC 6238 Appendix B SHA-1 vectors.
+/// @verify=GHK-TOTP-5 — the shared TOTP helper matches the RFC 6238 Appendix B SHA-1 vectors.
 #[test]
 fn totp_codes_match_rfc_6238_vectors() {
     let secret = "GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ";
@@ -443,7 +443,7 @@ fn spawn_page_server(page: &'static str) -> u16 {
     port
 }
 
-/// @verify=DF-U6.3 — a login `otp` block with a TOTP secret answers the challenge at submit
+/// @verify=GHK-TOTP-6 — a login `otp` block with a TOTP secret answers the challenge at submit
 /// time: the generated 6-digit code is typed into the challenge field, submitted and the
 /// authenticated page is reached, without the secret or code entering the report.
 #[tokio::test]

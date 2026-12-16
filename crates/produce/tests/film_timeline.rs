@@ -22,6 +22,7 @@ fn take(name: &str, marks: &[(&str, f64)], end_seconds: Option<f64>) -> TakeInpu
                 .collect(),
             end_seconds,
         },
+        document: None,
     }
 }
 
@@ -79,6 +80,7 @@ fn clip(key: &str, source: &str, start: Point, end: Point) -> ChapterInput {
         end: Some(end),
         image: None,
         narration_key: None,
+        seconds: None,
     }
 }
 
@@ -201,6 +203,7 @@ fn duplicate_keys_and_unknown_slides_are_refused() {
         end: None,
         image: None,
         narration_key: None,
+        seconds: None,
     }];
     let error = film_timeline::compile(&slides(), &takes(), &stills(), &chapters)
         .expect_err("S99 is not in the slide set");
@@ -214,4 +217,85 @@ fn duplicate_keys_and_unknown_slides_are_refused() {
         other => panic!("expected an unknown-slide refusal, got {other:?}"),
     }
     assert!(error.to_string().contains("S99"), "{error}");
+}
+
+/// Resolved chapters carry their duration (`seconds`) and a clip chapter carries its take's
+/// `clip_document`: clip seconds are the resolved range length, slide/still seconds are the
+/// caller's authored duration.
+#[test]
+fn resolved_chapters_carry_seconds_and_clip_document() {
+    let clip_doc = "11111111-1111-7111-8111-111111111111";
+    let takes = vec![TakeInput {
+        name: "part-a".to_owned(),
+        marks: MarksDocument {
+            marks: vec![
+                Mark {
+                    key: "B1".to_owned(),
+                    at_seconds: 0.0,
+                },
+                Mark {
+                    key: "B2".to_owned(),
+                    at_seconds: 8.0,
+                },
+            ],
+            end_seconds: Some(10.0),
+        },
+        document: Some(clip_doc.to_owned()),
+    }];
+    let chapters = vec![
+        ChapterInput {
+            key: "S01".to_owned(),
+            kind: ChapterKind::Slide,
+            slide: Some("S01".to_owned()),
+            source: None,
+            start: None,
+            end: None,
+            image: None,
+            narration_key: None,
+            seconds: Some(4.0),
+        },
+        ChapterInput {
+            key: "B1".to_owned(),
+            kind: ChapterKind::Clip,
+            slide: None,
+            source: Some("part-a".to_owned()),
+            start: Some(Point::Text("mark:B1".to_owned())),
+            end: Some(Point::Text("mark:B2".to_owned())),
+            image: None,
+            narration_key: None,
+            seconds: None,
+        },
+        ChapterInput {
+            key: "B6".to_owned(),
+            kind: ChapterKind::Still,
+            slide: None,
+            source: None,
+            start: None,
+            end: None,
+            image: Some("B6".to_owned()),
+            narration_key: None,
+            seconds: Some(2.5),
+        },
+    ];
+    let resolved =
+        film_timeline::compile(&slides(), &takes, &stills(), &chapters).expect("compiles");
+    assert_eq!(resolved.len(), 3);
+    assert_eq!(resolved[0].seconds, Some(4.0), "slide duration carried");
+    assert_eq!(resolved[1].seconds, Some(8.0), "clip seconds = end - start");
+    assert_eq!(
+        resolved[1].clip_document.as_deref(),
+        Some(clip_doc),
+        "the take's document rides on the clip chapter"
+    );
+    assert!(resolved[0].clip_document.is_none());
+    assert_eq!(resolved[2].seconds, Some(2.5), "still duration carried");
+    assert!(resolved[2].clip_document.is_none());
+
+    // A non-positive authored duration is refused by field.
+    let mut invalid = chapters;
+    invalid[0].seconds = Some(0.0);
+    let error = film_timeline::compile(&slides(), &takes, &stills(), &invalid)
+        .expect_err("zero seconds is refused");
+    assert_eq!(error.code(), "invalid_seconds");
+    assert_eq!(error.field(), "chapters[0].seconds");
 }

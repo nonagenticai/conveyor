@@ -181,6 +181,51 @@ pub struct SpeechProvider {
     pub voice: Option<String>,
 }
 
+/// Read the speech provider settings the tenant registered on its `tts` service endpoint, or
+/// `None` when none are configured (#2711 P4).
+///
+/// A store error is logged and treated as "no provider settings": the static Qwen catalogue
+/// remains the fallback, and a config-read failure cannot break speech. The scoped transaction is
+/// rolled back before returning, so it is never held across an HTTP call.
+pub async fn tenant_speech_provider(
+    pool: &sqlx::PgPool,
+    tenant: conveyor_domain::TenantId,
+) -> Option<SpeechProvider> {
+    use conveyor_store as store;
+    let service = SPEECH_SERVICE;
+    let mut tx = match store::begin_scoped(pool, tenant).await {
+        Ok(tx) => tx,
+        Err(error) => {
+            tracing::warn!(%error, service, "scope the tenant tts provider settings read");
+            return None;
+        }
+    };
+    let registered = store::tenant_service_endpoint::settings(&mut tx, tenant, service).await;
+    let _ = tx.rollback().await;
+    let settings = match registered {
+        Ok(Some(settings)) => settings,
+        Ok(None) => return None,
+        Err(error) => {
+            tracing::warn!(%error, service, "read the tenant tts provider settings");
+            return None;
+        }
+    };
+    let string = |key: &str| {
+        settings
+            .get(key)
+            .and_then(Value::as_str)
+            .map(str::trim)
+            .filter(|value| !value.is_empty())
+            .map(str::to_owned)
+    };
+    let language = string("language");
+    let voice = string("voice");
+    if language.is_none() && voice.is_none() {
+        return None;
+    }
+    Some(SpeechProvider { language, voice })
+}
+
 /// Whether a provider's configured language serves a requested language tag.
 ///
 /// Case-insensitive, with `_` folded to `-`: equal full tags match (`NL-nl` matches `nl-NL`),

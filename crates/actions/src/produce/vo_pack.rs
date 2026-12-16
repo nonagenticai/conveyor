@@ -33,7 +33,7 @@ use conveyor_produce::vo_pack as pure;
 use conveyor_store as store;
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
-use serde_json::{Map, Value, json};
+use serde_json::{Value, json};
 use sqlx::PgPool;
 use uuid::Uuid;
 
@@ -399,7 +399,10 @@ async fn compose(
     };
 
     // Preflight every synthesis plan before any synthesis is spent: an unsupported language is
-    // refused by field with zero calls.
+    // refused by field with zero calls. The tenant's registered speech provider (when any) is
+    // the authority for which languages the endpoint speaks (#2711 P4).
+    let provider = crate::integrations::audio::tenant_speech_provider(pool, ctx.tenant).await;
+    let mut speech_bodies: Vec<Option<Value>> = (0..input.scenes.len()).map(|_| None).collect();
     for (index, scene) in input.scenes.iter().enumerate() {
         if scene.audio_document.is_some() {
             continue;
@@ -412,13 +415,18 @@ async fn compose(
             lexicon: None,
             language: scene.language.clone(),
         };
-        crate::integrations::audio::plan_speech(&speech).map_err(|error| {
+        let body = crate::integrations::audio::speech_request_body_with_provider(
+            &speech,
+            provider.as_ref(),
+        )
+        .map_err(|error| {
             invalid(
                 &format!("scenes.{index}.language"),
                 error.code,
                 error.detail,
             )
         })?;
+        speech_bodies[index] = Some(body);
     }
 
     // Preflight every supplied audio document: an active `audio/wav` document with a readable
@@ -468,13 +476,15 @@ async fn compose(
     let mut audio_documents: BTreeMap<String, Uuid> = BTreeMap::new();
     let mut measurements = Vec::with_capacity(aligned_indices.len());
     for &index in &aligned_indices {
-        let scene = &input.scenes[index];
-        let key = scene.key.trim().to_owned();
+        let key = input.scenes[index].key.trim().to_owned();
         let (document_id, duration_seconds) = match supplied[index].take() {
             Some(audio) => (audio.document_id, audio.duration_seconds),
             None => {
+                let body = speech_bodies[index]
+                    .take()
+                    .ok_or_else(ActionError::internal)?;
                 let speech_deadline = step_deadline(deadline, SPEECH_BUDGET_MS);
-                let document_id = synthesise(pool, ctx, scene, speech_deadline).await?;
+                let document_id = synthesise(pool, ctx, body, speech_deadline).await?;
                 let loaded = fetch_document(pool, ctx.tenant, document_id)
                     .await
                     .map_err(|error| {
@@ -554,34 +564,15 @@ async fn compose(
     })
 }
 
-/// Invoke the registered `produce.speech` action once for one scene and return its stored WAV
-/// document id.
+/// Invoke the registered `produce.speech` action once with one planned request body and return
+/// its stored WAV document id.
 async fn synthesise(
     pool: &PgPool,
     ctx: &HandlerCtx,
-    scene: &SceneIn,
+    body: Value,
     deadline: Instant,
 ) -> Result<Uuid, ActionError> {
-    let mut input = Map::new();
-    input.insert("text".to_owned(), json!(scene.text.trim()));
-    if let Some(voice) = &scene.voice {
-        input.insert("voice".to_owned(), json!(voice));
-    }
-    if let Some(speed) = scene.speed {
-        input.insert("speed".to_owned(), json!(speed));
-    }
-    if let Some(language) = &scene.language {
-        input.insert("language".to_owned(), json!(language));
-    }
-    let output = invoke_step_before(
-        pool,
-        ctx,
-        "vo_pack",
-        SPEECH_ACTION,
-        Value::Object(input),
-        deadline,
-    )
-    .await?;
+    let output = invoke_step_before(pool, ctx, "vo_pack", SPEECH_ACTION, body, deadline).await?;
     output_document_id("vo_pack", &output)
 }
 

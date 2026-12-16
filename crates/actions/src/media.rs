@@ -524,25 +524,55 @@ fn declared_outputs(kind: &str, params: &Value) -> Vec<Declared> {
             name: "produce.mp4".to_owned(),
             content_type: "video/mp4",
         }],
-        // browser/record.rs:182 — `{base}.mp4`, base = `name` (never emitted by the action) else
-        // `part_id` else `recording`.
+        // browser/record.rs `output_name`: `<base>.<ext>` where the base is `part_id` (or
+        // `recording`), an already-known media suffix stripped, and the extension is the chosen
+        // container (`recording_config.output_format` wins over top-level `output_format`,
+        // default `mp4`). Legacy screen-capture steps (`capture_id`, no `kind`) write
+        // `<capture_id>.png` and, with `record_clips`, `<capture_id>.mp4`; live steps declare
+        // their `screenshot` (`<name>.png` plus `<stem>.mp4` with `record_clips`) and
+        // `capture_document` (`<name>.html`) files.
         RECORD_BROWSER => {
-            let base = text("part_id").unwrap_or("recording");
-            let name = if base.to_ascii_lowercase().ends_with(".mp4") {
-                base.to_owned()
-            } else {
-                format!("{base}.mp4")
+            let base_raw = text("part_id").unwrap_or("recording");
+            let format = params
+                .get("recording_config")
+                .and_then(|config| config.get("output_format"))
+                .and_then(Value::as_str)
+                .or_else(|| params.get("output_format").and_then(Value::as_str))
+                .unwrap_or("mp4");
+            let (extension, content_type) = match format {
+                "webm" => ("webm", "video/webm"),
+                "gif" => ("gif", "image/gif"),
+                _ => ("mp4", "video/mp4"),
             };
-            let mut declared = vec![Declared {
-                name,
-                content_type: "video/mp4",
-            }];
+            let lowered = base_raw.to_ascii_lowercase();
+            let base = [".mp4", ".webm", ".gif"]
+                .iter()
+                .find(|suffix| lowered.ends_with(**suffix))
+                .map(|suffix| &base_raw[..base_raw.len() - suffix.len()])
+                .unwrap_or(base_raw);
+            let name = format!("{base}.{extension}");
+            let mut declared = vec![Declared { name, content_type }];
             let record_clips = params
                 .get("record_clips")
                 .and_then(Value::as_bool)
                 .unwrap_or(false);
             if let Some(steps) = params.get("steps").and_then(Value::as_array) {
                 for step in steps {
+                    if step.get("kind").is_none() {
+                        if let Some(capture_id) = step.get("capture_id").and_then(Value::as_str) {
+                            declared.push(Declared {
+                                name: format!("{capture_id}.png"),
+                                content_type: "image/png",
+                            });
+                            if record_clips {
+                                declared.push(Declared {
+                                    name: format!("{capture_id}.mp4"),
+                                    content_type: "video/mp4",
+                                });
+                            }
+                        }
+                        continue;
+                    }
                     match step.get("kind").and_then(Value::as_str) {
                         Some("screenshot") => {
                             if let Some(raw) = step.get("name").and_then(Value::as_str) {
@@ -1234,7 +1264,7 @@ pub struct MediaCapabilityView {
 
 /// The `media.record_browser` input fields the probe advertises (the #2438 capture options plus
 /// the scripted `steps` flow).
-const RECORD_BROWSER_INPUTS: [&str; 31] = [
+const RECORD_BROWSER_INPUTS: [&str; 32] = [
     "documents",
     "session",
     "login",
@@ -1266,6 +1296,7 @@ const RECORD_BROWSER_INPUTS: [&str; 31] = [
     "bypass_csp",
     "hide_css",
     "hide_selectors",
+    "wait_until",
 ];
 
 /// The `media.verify_selectors` input fields the probe advertises (#2745).
@@ -2050,7 +2081,9 @@ pub struct RecordBrowserIn {
     /// Scripted interactions executed while recording live-time video. Each step is
     /// `{"kind": "<kind>", ...}` with a closed kind set (`goto`, `click`, `fill`, `type`, `press`,
     /// `select`, `scroll`, `hover`, `wait_for_selector`, `wait_for_text`, `wait_ms`, `screenshot`,
-    /// `mark`, `set_viewport`). An unknown kind is refused with a field-scoped code.
+    /// `mark`, `set_viewport`, `poll_http`, `extract_regex`, `capture_document`). An unknown kind
+    /// is refused with a field-scoped code. The legacy screen-capture shape (`capture_id` /
+    /// `action`, no `kind`) is also accepted.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub steps: Option<Vec<Value>>,
     /// The encoder's constant-rate factor (`0..=51`); defaults to the quality preset or 23.
@@ -2060,11 +2093,13 @@ pub struct RecordBrowserIn {
     /// default CRF; an explicit `crf` wins.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub quality_preset: Option<String>,
-    /// The output container; `mp4` (H.264) is the only one implemented.
+    /// The output container: `mp4` (H.264, the default), `webm` (VP9) or `gif`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub output_format: Option<String>,
-    /// The recording-config block (the captured shape): viewport, headless, color scheme, capture
-    /// scale, quality preset, slow-mo, timeout and the refused knobs.
+    /// The recording-config block (the captured shape): viewport, headless, color scheme,
+    /// capture scale, quality preset, crf, slow-mo, timeout, wait-for-selector, interaction
+    /// steps, retries, post-load delay, output format, webhook URL/secret, CSP bypass and
+    /// hide-CSS options.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub recording_config: Option<Value>,
     /// The device scale factor (`1.0..=3.0`) used for the capture; output dimensions stay
@@ -2086,17 +2121,19 @@ pub struct RecordBrowserIn {
     /// The default wait timeout for step waits, in milliseconds (`1000..=600000`).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub timeout_ms: Option<u64>,
-    /// The captured auto-scroll block; a scrolling session is refused while no scroll timeline is
-    /// recorded.
+    /// The captured auto-scroll block (`enabled`, `speed_px_per_second`,
+    /// `start_delay_seconds`, `end_delay_seconds`), honoured by both the virtual-time and live
+    /// recordings.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub scroll_config: Option<Value>,
-    /// A captured screenshot-capture flag; refused outside screenshot capture.
+    /// Write a short `<name>.mp4` clip beside each captured screenshot (scripted steps and live
+    /// recordings).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub record_clips: Option<bool>,
-    /// A captured clip dwell; refused with `record_clips`.
+    /// How long each recorded clip holds its still, in milliseconds (`0..=30000`).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub clip_dwell_ms: Option<u64>,
-    /// A captured completion webhook; refused.
+    /// A completion webhook: the finished result document is POSTed here.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub webhook_url: Option<String>,
     /// Let the page load despite its CSP header (scripted `steps` recordings).
@@ -4562,6 +4599,90 @@ mod declared {
         assert_eq!(declared[2].content_type, "video/mp4");
         assert_eq!(declared[5].content_type, "text/html");
         assert_eq!(declared[6].content_type, "text/html");
+    }
+
+    #[test]
+    fn record_browser_honours_the_output_container() {
+        let webm = declared_outputs(
+            RECORD_BROWSER,
+            &json!({"part_id": "opts001", "output_format": "webm"}),
+        );
+        assert_eq!(webm.len(), 1);
+        assert_eq!(webm[0].name, "opts001.webm");
+        assert_eq!(webm[0].content_type, "video/webm");
+
+        let gif = declared_outputs(
+            RECORD_BROWSER,
+            &json!({
+                "part_id": "anim001.mp4",
+                "recording_config": {"output_format": "gif"},
+            }),
+        );
+        assert_eq!(gif.len(), 1);
+        assert_eq!(
+            gif[0].name, "anim001.gif",
+            "the known media suffix is replaced by the chosen container"
+        );
+        assert_eq!(gif[0].content_type, "image/gif");
+
+        // `recording_config.output_format` wins over the top-level field, as in record.rs.
+        let nested = declared_outputs(
+            RECORD_BROWSER,
+            &json!({
+                "part_id": "both",
+                "output_format": "webm",
+                "recording_config": {"output_format": "gif"},
+            }),
+        );
+        assert_eq!(nested[0].name, "both.gif");
+        assert_eq!(nested[0].content_type, "image/gif");
+    }
+
+    #[test]
+    fn record_browser_declares_legacy_screen_capture_steps() {
+        let steps = json!([
+            {"capture_id": "before"},
+            {"action": "click", "selector": "#go", "capture_id": "after", "settle_ms": 100},
+        ]);
+        let plain = declared_outputs(
+            RECORD_BROWSER,
+            &json!({"part_id": "screens", "steps": steps.clone()}),
+        );
+        let names: Vec<(&str, &str)> = plain
+            .iter()
+            .map(|declared| (declared.name.as_str(), declared.content_type))
+            .collect();
+        assert_eq!(
+            names,
+            vec![
+                ("screens.mp4", "video/mp4"),
+                ("before.png", "image/png"),
+                ("after.png", "image/png"),
+            ]
+        );
+
+        let with_clips = declared_outputs(
+            RECORD_BROWSER,
+            &json!({
+                "part_id": "screens",
+                "record_clips": true,
+                "steps": steps,
+            }),
+        );
+        let names: Vec<(&str, &str)> = with_clips
+            .iter()
+            .map(|declared| (declared.name.as_str(), declared.content_type))
+            .collect();
+        assert_eq!(
+            names,
+            vec![
+                ("screens.mp4", "video/mp4"),
+                ("before.png", "image/png"),
+                ("before.mp4", "video/mp4"),
+                ("after.png", "image/png"),
+                ("after.mp4", "video/mp4"),
+            ]
+        );
     }
 
     #[test]

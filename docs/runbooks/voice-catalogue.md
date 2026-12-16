@@ -67,8 +67,12 @@ before synthesis. The Qwen3-TTS catalogue above is the default provider's contra
 
 ## Supplied-audio narration
 
-`produce.walkthrough`, `produce.demo_film` and the VO pack accept either synthesised narration or
-a supplied audio document (`audio_document`) in place of `text`:
+All three narration composers accept a supplied stored audio document to skip synthesis, but
+they consume it differently.
+
+### `produce.walkthrough`
+
+`produce.walkthrough` accepts either synthesised narration or a supplied WAV:
 
 ```json
 {
@@ -81,3 +85,19 @@ a supplied audio document (`audio_document`) in place of `text`:
 is refused with `422`. With `audio_document`, the composer skips `produce.speech` entirely — no
 synthesis call is made — and hands the stored document to `media.mux_video` as the narration
 input. The mux leg encodes the narration as AAC, 48 kHz, stereo and stream-copies the video.
+
+### `produce.demo_film`
+
+Each chapter's `narration` block takes exactly one of `text` and `audio_document` (both or
+neither is refused). A supplied `audio_document` skips `produce.speech`, but the narration audio
+— synthesised or supplied — is placed on the chapter's audio track in the
+`media.render_timeline` segment; it is not handed to `media.mux_video` as an audio input. When
+chapters carry `captions`, `media.mux_video` is invoked only to add the soft subtitle stream
+(the rendered film and a caption sidecar, no audio input).
+
+### `produce.vo_pack`
+
+A `produce.vo_pack` scene accepts `text` and an optional `audio_document` together. Supplied
+audio skips synthesis for that scene, while `text` is still used for the scene's word count and
+timing manifest (blank text is allowed only when `audio_document` is supplied). The VO pack
+stores the per-scene WAV documents and the timing manifest and does not mux video.

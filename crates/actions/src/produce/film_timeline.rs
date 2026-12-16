@@ -64,6 +64,10 @@ pub struct TakeIn {
     pub name: String,
     /// The stored `application/json` marks document.
     pub marks_document: Uuid,
+    /// The stored clip document the take's clip chapters play (a `video/*` document), carried
+    /// into each clip chapter as `clip_document` so `produce.demo_film` can consume the timeline.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub document: Option<Uuid>,
 }
 
 /// One still key and its stored image document.
@@ -102,6 +106,10 @@ pub struct TimelineChapterIn {
     /// The narration key the chapter carries.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub narration_key: Option<String>,
+    /// The chapter's duration in seconds for a slide or still chapter (clip chapters derive it
+    /// from their resolved range). Must be positive and finite when present.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub seconds: Option<f64>,
 }
 
 /// What the caller asks for.
@@ -166,6 +174,20 @@ async fn produce_film_timeline(
             "a timeline needs at least one chapter",
         ));
     }
+    for (index, chapter) in input.chapters.iter().enumerate() {
+        if let Some(seconds) = chapter.seconds
+            && (!seconds.is_finite() || seconds <= 0.0)
+        {
+            return Err(invalid(
+                &format!("chapters[{index}].seconds"),
+                "invalid_seconds",
+                format!(
+                    "chapter {:?} seconds must be a positive finite number",
+                    chapter.key
+                ),
+            ));
+        }
+    }
 
     // The storyboard document must exist and be a storyboard (scenes in order).
     let storyboard = fetch_bytes(&mut *tx, ctx.tenant, input.storyboard_document, ACTION).await?;
@@ -224,6 +246,7 @@ async fn produce_film_timeline(
         takes.push(pure::TakeInput {
             name: take.name.clone(),
             marks,
+            document: take.document.map(|document| document.to_string()),
         });
     }
 
@@ -259,6 +282,7 @@ async fn produce_film_timeline(
             end: chapter.end.clone().map(pure::Point::from),
             image: chapter.image.clone(),
             narration_key: chapter.narration_key.clone(),
+            seconds: chapter.seconds,
         })
         .collect();
 
