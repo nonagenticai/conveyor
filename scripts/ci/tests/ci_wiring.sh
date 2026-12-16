@@ -14,6 +14,7 @@
 # @verify=ci-policy.fastfail.2 the merge gate needs policy, so a policy red skips the compile
 # @verify=CI-HK.2 the required-set contract names the live nine contexts (workflow, DELIVERY, stale seven refused)
 # @verify=ci-flow.push-proof.5 checks-fast runs on merge_group and the proven-push gate skip is wired
+# @verify=ci-flow.policy-report.1 checks downloads the policy report only when policy ran
 #
 # Before #2032 both controls ran only inside a local gate a session can skip: no workflow
 # referenced `check-skills.py` or `test-guards.py`. This fixture asserts the workflow carries both
@@ -166,6 +167,15 @@ proven_gaps() { # <workflow> -> missing parts, one per line
     grep -q "^    if:.*merge_proven == 'true'" <<<"$(job_block "$g" "$wf")" \
       || out+="$g has no merge-proven push skip"$'\n'
   done
+  # #2816: a merge-proven push skips `policy` by design, so no `policy` artifact exists. The
+  # download step must run only when policy ran (success or failure; it uploads with always()
+  # when it ran), and action download-artifact v8 does not accept `if-no-files-found`.
+  local checks_blk
+  checks_blk="$(job_block checks "$wf")"
+  grep -qE '^[[:space:]]+if-no-files-found:' <<<"$checks_blk" \
+    && out+="checks passes if-no-files-found to download-artifact (unsupported in v8)"$'\n'
+  grep -q "needs.policy.result == 'success' || needs.policy.result == 'failure'" <<<"$checks_blk" \
+    || out+="checks downloads the policy report even when policy was skipped on a proven push"$'\n'
   printf '%s' "$out"
 }
 pgaps="$(proven_gaps "$workflow")"
@@ -173,6 +183,16 @@ if [ -z "$pgaps" ]; then
   echo "ok: ci-flow.push-proof.5 checks-fast runs on merge_group and the proven-push gate skip is wired"
 else
   printf '%s' "$pgaps"; fail=1
+fi
+# Mutation: restore the unconditional policy download with the unsupported input (#2816).
+pmut2816="$(mktemp -d)"
+sed "s/if: \${{ always() && (needs.policy.result == 'success' || needs.policy.result == 'failure') }}/if: \${{ always() }}/; s/^          path: policy-report$/          path: policy-report\n          if-no-files-found: ignore/" \
+  "$workflow" > "$pmut2816/unconditional-download.yml"
+[ -n "$(proven_gaps "$pmut2816/unconditional-download.yml")" ] \
+  || { echo "FAIL: mutation control: an unconditional policy download was not refused"; fail=1; }
+rm -rf "$pmut2816"
+if [ "$fail" -eq 0 ]; then
+  echo "ok: ci-flow.policy-report.1 checks downloads the policy report only when policy ran"
 fi
 # Mutation: drop the proven-push clause -> the positive checks above must refuse it.
 pmut="$(mktemp -d)"
