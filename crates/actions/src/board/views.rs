@@ -377,6 +377,9 @@ pub struct CardOut {
     pub parent_card_id: Option<String>,
     /// When the card is due.
     pub due_at: Option<DateTime<Utc>>,
+    /// The instant before which the card may not be moved (0197).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub start_at: Option<DateTime<Utc>>,
     /// When the due date was marked done.
     pub due_done_at: Option<DateTime<Utc>>,
     /// The exclusion stamp; `Some` means archived.
@@ -962,6 +965,9 @@ pub struct CardCreateIn {
     /// When the card is due.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub due_at: Option<DateTime<Utc>>,
+    /// The instant before which the card may not be moved (0197).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub start_at: Option<DateTime<Utc>>,
     /// A parent card on the same board.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub parent_card_id: Option<Uuid>,
@@ -1015,6 +1021,9 @@ pub struct CardUpdateIn {
     /// The new due instant.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub due_at: Option<DateTime<Utc>>,
+    /// The new start instant (0197); absent leaves it unchanged.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub start_at: Option<DateTime<Utc>>,
     /// `true` stamps the due date done, `false` clears it.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub due_done: Option<bool>,
@@ -1241,6 +1250,7 @@ pub fn card_out(record: &CardRecord) -> CardOut {
         position: position_f64(record.position),
         parent_card_id: record.parent_card_id.map(|id| id.to_string()),
         due_at: record.due_at,
+        start_at: record.start_at,
         due_done_at: record.due_done_at,
         archived_at: record.card.archived_at,
         assignee_id: record.card.assignee_id.map(|id| id.to_string()),

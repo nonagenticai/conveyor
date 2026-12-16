@@ -200,12 +200,10 @@ use serde_json::{Value, json};
 /// `tools.progress` actions, #2418's three internal per-clip studio operations
 /// (`studio.clip_regenerate|clip_renarrate|clip_voiceover`), #2416's narration and
 /// audiobook actions, #2409's internal `media.inspect_app` action, #2588's nine external
-/// `coding_workspaces.*` actions, conveyor#2568's two internal conversation actions, #2436's
-/// three internal stored-analysis verbs, the #2577 lane's internal `site.plan`, `site.publish`
-/// and `site.verify` actions, conveyor#2652's `site.inventory_list|site.publish_page`,
-/// #2574's five internal blog actions, and #2679's 37 external `github.*` actions at the
-/// 2026-12-16 merge: **1003 actions, 919 internal + 84 external**.
-const EXPECTED: [&str; 1003] = [
+/// `coding_workspaces.*` actions, conveyor#2568's `conversations.import_turns|upsert`,
+/// #2377's capability/domain, site, lead, email and book actions, and #2679's 37 external
+/// `github.*` actions at the 2026-12-16 merge: **1030 actions, 946 internal + 84 external**.
+const EXPECTED: [&str; 1030] = [
     "actions.available",
     "actions.describe",
     "actions.list",
@@ -292,7 +290,10 @@ const EXPECTED: [&str; 1003] = [
     "authoring.intakes",
     "authoring.publish",
     "authoring.review",
+    "authority.autonomy",
+    "authority.autonomy_set",
     "authority.grant",
+    "authority.halt_set",
     "authority.list",
     "authority.resolve",
     "authority.revoke",
@@ -375,10 +376,27 @@ const EXPECTED: [&str; 1003] = [
     "blog.vocabulary_load",
     "boards.get",
     "boards.set_member",
-    "business_capabilities.create",
-    "business_capabilities.get",
-    "business_capabilities.list",
-    "business_capabilities.update",
+    "book.asset_import",
+    "book.coaching_finalize",
+    "book.coaching_get",
+    "book.coaching_message",
+    "book.coaching_reap",
+    "book.coaching_start",
+    "book.coaching_stats",
+    "book.coaching_transcript_read",
+    "book.delivery_read",
+    "book.downloads_audio_mint",
+    "book.downloads_consume",
+    "book.downloads_expire",
+    "book.downloads_issue",
+    "book.downloads_read",
+    "book.editions_ensure",
+    "book.editions_list",
+    "book.followup_run",
+    "book.followup_schedule",
+    "book.interview_event",
+    "book.request_create",
+    "book.waitlist_backfill",
     "cadences.approve_plan",
     "cadences.create",
     "cadences.credit_demo",
@@ -392,15 +410,20 @@ const EXPECTED: [&str; 1003] = [
     "cadences.retro",
     "cadences.update",
     "capabilities.bind_knowledge",
+    "capabilities.create",
     "capabilities.design",
     "capabilities.get",
     "capabilities.list",
     "capabilities.publish",
+    "capabilities.retire",
+    "capabilities.update",
     "capability_agents.create",
     "capability_agents.get",
     "capability_agents.list",
     "capability_agents.update",
     "capability_agents.usage",
+    "capability_domains.list",
+    "capability_domains.update",
     "card_types.list",
     "cards.add_label",
     "cards.archive",
@@ -519,6 +542,7 @@ const EXPECTED: [&str; 1003] = [
     "documents.revision_list",
     "documents.revision_restore",
     "documents.update",
+    "email.send",
     "epics.create",
     "epics.get",
     "epics.list",
@@ -680,6 +704,7 @@ const EXPECTED: [&str; 1003] = [
     "laya.judge",
     "laya_configs.create",
     "laya_configs.list",
+    "lead.capture",
     "lean4.check",
     "lean4.elaborate",
     "lean4.prove",
@@ -1374,13 +1399,11 @@ fn the_registry_is_exactly_the_declared_set() {
     // internal `run.gate` and `tools.progress` actions, the #2418 lane's three internal per-clip
     // studio operations (`studio.clip_regenerate|clip_renarrate|clip_voiceover`), #2416's
     // narration and audiobook actions, #2409's internal `media.inspect_app` action, #2588's nine
-    // external `coding_workspaces.*` actions, conveyor#2568's two internal conversation actions
-    // (`conversations.import_turns|upsert`), #2436's three internal stored-analysis verbs,
-    // this lane's internal `site.plan`, `site.publish` and `site.verify` actions,
-    // conveyor#2652's `site.inventory_list|site.publish_page`, #2574's five internal blog
-    // actions, and #2679's 37 external `github.*` actions at the 2026-12-16 merge:
-    // 919 internal + 84 external = 1003.
-    assert_eq!((internal, external), (919, 84));
+    // external `coding_workspaces.*` actions, conveyor#2568's two internal conversation
+    // actions, #2377's capability/domain, site, lead, email and book actions, and #2679's
+    // 37 external `github.*` actions at the 2026-12-16 merge:
+    // 946 internal + 84 external = 1030.
+    assert_eq!((internal, external), (946, 84));
     println!(
         "registry: {} actions ({} internal, {} external), all consistent",
         registry.len(),

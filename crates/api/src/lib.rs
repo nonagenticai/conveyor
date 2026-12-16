@@ -14,6 +14,7 @@
 
 pub mod actions;
 pub mod board;
+pub mod book_download;
 pub mod config;
 pub mod copilot;
 pub mod design;
@@ -168,7 +169,10 @@ pub fn app(state: AppState) -> Router {
         // endpoint over an engine record, not an action, and it is not in the registry.
         .route("/api/invocations/{id}", get(invocations::get))
         // T19 (#606): the calendar read of attendance; derived, read-only, not an action.
-        .route("/api/meetings/{id}/ics", get(meetings::ics));
+        .route("/api/meetings/{id}/ics", get(meetings::ics))
+        // #2377 U2: the signed short-lived book delivery stream (no bearer; the HMAC handle
+        // carries the tenant and expiry).
+        .route("/api/downloads/file", get(book_download::file));
 
     // One literal route per registered action. Static segments win over `{name}`, so the
     // fallback only ever sees a name that is not in the registry.
@@ -487,17 +491,16 @@ mod tests {
         // catalogue; main adds `decks.slide_preview` and `decks.templates` at the 2026-12-12
         // merge; #2347 adds the two internal `webdesign.redesign|refine` actions at the
         // 2026-12-13 merge, with #2423's `proofs.catalogue`, the #2359 lane's `run.gate` and
+        // `tools.progress`, #2418's three internal per-clip studio operations
         // (`studio.clip_regenerate|clip_renarrate|clip_voiceover`), #2416's narration and
-        // audiobook actions, #2409's internal `media.inspect_app` action, #2588's nine external
-        // `coding_workspaces.*` actions, conveyor#2568's `conversations.import_turns|upsert`,
-        // #2436's three internal stored-analysis verbs (`analyse.compare|fixes_rank|report_pdf`),
-        // conveyor#2652's internal `site.inventory_list|site.publish_page`, #2574's five
-        // internal blog actions, #2679's 37 external `github.*` actions, and the #2577 lane's
-        // internal `site.plan`, `site.publish` and `site.verify` actions at the 2026-12-16
-        // merge: 919 internal + 84 external = 1003.
+        // audiobook actions, #2409's internal `media.inspect_app` action, #2588's nine
+        // external `coding_workspaces.*` actions, conveyor#2568's
+        // conversations.import_turns|upsert, #2377's capability/domain, site, lead, email and
+        // book actions, and #2679's 37 external `github.*` actions at the 2026-12-16 merge:
+        // 946 internal + 84 external = 1030.
         assert_eq!(
             registry.len(),
-            1003,
+            1030,
             "the live registry: S04–S11 + S16 (216) + S17's 8 benchmark actions (224) + S13's 6 \
              workflows actions (230) + S19 Part B's 7 eval actions (237) + S13's 3 workflow_runs \
              (240) + S15's 3 knowledge/memory actions (243) + S15 step 5's 7 capability actions \

@@ -648,6 +648,7 @@ async fn a_card(
             position: Decimal::new(position, 0),
             parent_card_id: None,
             due_at: None,
+            start_at: None,
             assignee_id: None,
             created_by: None,
             job_binding_id: None,

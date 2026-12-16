@@ -8,8 +8,9 @@
 //! @verify=SAFE-P3.2 `feature_team_must_belong_to_the_tranche`: a feature's team must be a member of
 //! its tranche; a non-member is a 422 naming `team_id`, and membership removal is refused while
 //! a feature names the team.
-//! @verify=SAFE-P3.3 `capability_table_comment_disambiguates`: the AI-agent `capability` table's
-//! comment names it and points at `business_capability`, whose rows round-trip.
+//! @verify=SAFE-P3.3 `capability_table_comment_disambiguates`: the merged `capability` table's
+//! comment names the one definition and the retained `business_capability` rollback table, and a
+//! decomposed capability round-trips through `capabilities.create` / `capabilities.get`.
 //! @verify=SAFE-P3.4 `card_feature_unlink`: a card's feature link is cleared by its own action,
 //! because `cards.update` treats an absent `feature_id` as unchanged.
 
@@ -631,12 +632,12 @@ async fn capability_table_comment_disambiguates() {
             .expect("the capability table comment");
     let comment = comment.expect("the capability table carries a comment");
     assert!(
-        comment.contains("AI-agent"),
-        "the comment names the AI-agent aggregate: {comment}"
+        comment.contains("One capability definition"),
+        "the comment names the merged definition: {comment}"
     );
     assert!(
         comment.contains("business_capability"),
-        "the comment points at business_capability: {comment}"
+        "the comment names the retained rollback table: {comment}"
     );
     let business_comment: Option<String> =
         sqlx::query_scalar("SELECT obj_description('business_capability'::regclass, 'pg_class')")
@@ -650,21 +651,21 @@ async fn capability_table_comment_disambiguates() {
         "the business capability comment names the realises edge"
     );
 
-    // The business capability rows round-trip and decompose.
+    // The merged capability rows round-trip and decompose.
     let parent = call(
         &pg,
         &seeded,
-        "business_capabilities.create",
-        json!({"key": "BC-1", "name": "Operate the platform"}),
+        "capabilities.create",
+        json!({"code": "BC-1", "label": "Operate the platform"}),
     )
     .await
-    .expect("business_capabilities.create");
+    .expect("capabilities.create");
     let parent_id = uuid_of(&parent["id"]);
     let child = call(
         &pg,
         &seeded,
-        "business_capabilities.create",
-        json!({"key": "BC-1.1", "name": "Run the estate", "parent_id": parent_id}),
+        "capabilities.create",
+        json!({"code": "BC-1.1", "label": "Run the estate", "parent_id": parent_id}),
     )
     .await
     .expect("a decomposed capability");
@@ -672,10 +673,10 @@ async fn capability_table_comment_disambiguates() {
     let read = call(
         &pg,
         &seeded,
-        "business_capabilities.get",
-        json!({"id": uuid_of(&child["id"])}),
+        "capabilities.get",
+        json!({"capability_id": uuid_of(&child["id"])}),
     )
     .await
-    .expect("business_capabilities.get");
-    assert_eq!(read["name"], "Run the estate");
+    .expect("capabilities.get");
+    assert_eq!(read["label"], "Run the estate");
 }
