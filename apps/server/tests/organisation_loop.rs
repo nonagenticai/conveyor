@@ -1548,6 +1548,7 @@ async fn complete_development(h: &Harness, d: &Development) -> Value {
         json!({
             "health_status": 200,
             "serving_digest": d.digest,
+            "check_url": "https://conveyor.invalid/health",
             "acceptance_command": "probe /health at the named digest",
             "acceptance_exit": 0,
         }),
@@ -1572,10 +1573,10 @@ async fn complete_development(h: &Harness, d: &Development) -> Value {
     {
         h.github.add_run(&run_id, "success", &head_sha);
     }
-    // #1764: the close resolves the deploy digest against the registry and re-observes the live
-    // check; the fixture's sources serve the recorded digest.
-    let _receipt =
-        support::seed_receipt_sources(&h.pg, h.anchor.seeded.tenant, &id.to_string()).await;
+    // #2310 Design A: the close re-observes the public digest route; the fixture's probe serves
+    // the recorded digest.
+    let _probe =
+        support::seed_live_check_probe(&h.pg, h.anchor.seeded.tenant, &id.to_string()).await;
     created(
         h,
         ALICE,
@@ -1655,6 +1656,7 @@ async fn development_project_deploy_and_live_verify() {
         json!({
             "health_status": 200,
             "serving_digest": d.digest,
+            "check_url": "https://conveyor.invalid/health",
             "acceptance_command": "probe /health at the named digest",
             "acceptance_exit": 0,
         }),
@@ -1682,10 +1684,10 @@ async fn development_project_deploy_and_live_verify() {
     {
         h.github.add_run(&run_id, "success", &head_sha);
     }
-    // #1764: the close resolves the deploy digest against the registry and re-observes the live
-    // check; the fixture's sources serve the recorded digest.
-    let _receipt =
-        support::seed_receipt_sources(&h.pg, h.anchor.seeded.tenant, &id.to_string()).await;
+    // #2310 Design A: the close re-observes the public digest route; the fixture's probe serves
+    // the recorded digest.
+    let _probe =
+        support::seed_live_check_probe(&h.pg, h.anchor.seeded.tenant, &id.to_string()).await;
     let closure = created(
         &h,
         ALICE,
