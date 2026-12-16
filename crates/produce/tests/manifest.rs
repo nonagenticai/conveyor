@@ -136,3 +136,74 @@ fn unresolved_phases_are_declared() {
         "a capability landed or a blueprint changed: update blueprints/unresolved.json in the same change"
     );
 }
+
+#[test]
+// @verify=U1.P2.2 conveyor#2477: a phase naming a missing procedure is refused by name, never silently skipped.
+fn a_phase_naming_a_missing_procedure_is_refused_by_name() {
+    use std::collections::BTreeMap;
+
+    use conveyor_domain::process::ActionFacts;
+    use conveyor_produce::define;
+    use conveyor_produce::manifest::{Blueprint, Phase};
+    use conveyor_workflow::definition::{PublishError, PublishFacts, validate_publish};
+    use serde_json::json;
+
+    let blueprint = Blueprint {
+        key: "synthetic".to_owned(),
+        title: "A synthetic blueprint".to_owned(),
+        family: Family::Production,
+        phases: vec![Phase {
+            id: "claim_finish".to_owned(),
+            action: "produce.script".to_owned(),
+            params: json!({"tone": "{{ run.inputs.phases.claim_finish.tone }}"}),
+            when: None,
+            procedure_key: Some("merqi.demo_video.claim_finish".to_owned()),
+        }],
+    };
+    let mut inputs = BTreeMap::new();
+    inputs.insert("claim_finish".to_owned(), json!({"tone": "confident"}));
+    let definition = define::build(&blueprint, &inputs).expect("the synthetic blueprint compiles");
+    let facts: Vec<ActionFacts> = conveyor_actions::registry()
+        .iter()
+        .map(|spec| ActionFacts {
+            name: spec.name.to_string(),
+            idempotent: spec.idempotent,
+        })
+        .collect();
+
+    let error = validate_publish(
+        &definition,
+        &PublishFacts {
+            actions: &facts,
+            procedures: &[],
+            gates: &[],
+        },
+    )
+    .expect_err("an unpublished procedure key is refused");
+    match &error {
+        PublishError::UnknownProcedure { node, key } => {
+            assert_eq!(node, "claim_finish");
+            assert_eq!(key, "merqi.demo_video.claim_finish");
+        }
+        other => panic!("expected UnknownProcedure, got {other:?}"),
+    }
+    let message = error.to_string();
+    for named in ["claim_finish", "merqi.demo_video.claim_finish"] {
+        assert!(
+            message.contains(named),
+            "the refusal names `{named}`: {message}"
+        );
+    }
+
+    // The same definition is accepted once the procedure key is published.
+    let published = vec!["merqi.demo_video.claim_finish".to_owned()];
+    validate_publish(
+        &definition,
+        &PublishFacts {
+            actions: &facts,
+            procedures: &published,
+            gates: &[],
+        },
+    )
+    .expect("a published procedure key is accepted");
+}
