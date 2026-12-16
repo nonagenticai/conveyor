@@ -541,21 +541,25 @@ gh pr create --base main --head issue/N-<slug> \
 ## CI budget
 
 - **Tiered CI** (`ci-public.yml` runs on `pull_request`, `merge_group` and `push: main`):
-  `classify` computes the paths; `checks-fast` (the always-on cheap static gate, run on
-  `pull_request` and `merge_group`) runs first; package-partitioned `checks-shard` legs
+  `classify` computes the paths; `checks-early` (#2804, the cheap fast-fail gate: `cargo fmt` and
+  the five cheap offline shard/gate fixtures, on a hosted runner with the pinned toolchain, on
+  the same events as `checks-fast`) runs before the shards, and both `checks-shard` and
+  `checks-merge` wait on it; `checks-fast` (the always-on static gate, run on `pull_request` and
+  `merge_group`) carries clippy, doctests, audit, the remaining contract fixtures,
+  `check-skills.py` and the guard tests; package-partitioned `checks-shard` legs
   (`scripts/ci/shard_packages.py`) run on `pull_request` and `merge_group` from the fail-closed
   affected plan (`affected:N` legs or `full` four shards; a cheap `shard-plan` marker names the
-  plan); `checks-merge` is the
-  `merge_group`-only aggregate over those shards; `checks` is the required aggregate naming the
-  verdict on `pull_request`, `merge_group` and `push: main`. `policy` carries lint, `dco`
+  plan); `checks-merge` is the `merge_group`-only aggregate over those shards and names a failed
+  `checks-early` and a bad plan marker; `checks` is the required aggregate naming the verdict on
+  `pull_request`, `merge_group` and `push: main`, naming a failed `checks-early` directly.
+  `policy` carries lint, `dco`
   (`id: dco`), evidence-ratchet and delivery-governance; `design-precheck`/`design-pack` are
   path-gated on `design_needed`, the sibling `web`/`walk` workflows on their path gates, and
   `lean-model` on `lean_needed`. `image` and `service-image` skip at job level on `merge_group`
   by design (see #2844 for the proof accepting that designed skip). Planned, not live: #2803
-  service-image path gate, #2804 checks-early format gate. No local Rust compilation:
-  `preflight.yml` (automatic on a push to `issue/**`,
-  `lane/**`, `slice/**`, or `gh workflow run preflight.yml --ref <branch>`) is the compile/lint
-  verdict and writes no required status.
+  service-image path gate. No local Rust compilation: `preflight.yml` (automatic on a push to
+  `issue/**`, `lane/**`, `slice/**`, or `gh workflow run preflight.yml --ref <branch>`) is the
+  compile/lint verdict and writes no required status.
 - **2 full pipeline runs per issue**: the PR run and the merge run, plus at most one fix run after
   a red; preflight dispatches are the compile loop and are not counted. Every run is a verdict,
   never a probe.
@@ -585,7 +589,8 @@ gh pr create --base main --head issue/N-<slug> \
   no-private-refs, image, secret-scan, service-image, walk-gate, web-gate, design-pack, checks-fast and checks
   (measured 2026-12-14; ruleset 27178695 contributes only the merge queue). The workflow comment, this list and
   `scripts/ci/tests/ci_wiring.sh` name the same set; `pr_state.py` reads classic protection and
-  the ruleset together.
+  the ruleset together. `checks-early` (#2804) is internal: it gates the shards and is named
+  through `checks`, and the live required set stays nine.
 - **The merge queue batches entries.** Ruleset 27178695 (`main`, verified 2026-12-16) carries only
   the `merge_queue` rule: merge method `SQUASH`, grouping strategy **ALLGREEN**,
   `max_entries_to_build: 3`, `min_entries_to_merge: 3`, `min_entries_to_merge_wait_minutes: 10`,

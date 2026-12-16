@@ -15,11 +15,12 @@ This card describes what is live on 2026-12-16; the open units are marked **plan
 
 | Job | Trigger | What it is |
 |---|---|---|
-| `classify` | every run | path classifier: `docs_only`, `generated_only`, `design_needed`, `lean_needed`, `image_needed`, `game_touch`, `service_matrix`, and on push to `main` `merge_proven` |
-| `checks-fast` | `pull_request` and `merge_group` (skipped on the generated-only path and on a proven push to `main`) | always-on cheap static gate: fmt, clippy, doctests, audit, contract fixtures, `check-skills.py`, the guard tests |
-| `checks-shard` (4 legs) | `pull_request` and `merge_group` | four package-partitioned shards via `scripts/ci/shard_packages.py`; each builds and runs only its assigned package/target group |
-| `checks-merge` | `merge_group` only | thin aggregate over the four `checks-shard` legs for the queued tree |
-| `checks` | `pull_request`, `merge_group` and `push: main` (with `always()`) | the required aggregate naming the verdict of the fast gate, shards/merge aggregate, policy, contract and attestation |
+| `classify` | every run | path classifier: `docs_only`, `generated_only`, `design_needed`, `lean_needed`, `image_needed`, `game_touch`, `service_matrix`, the fail-closed shard plan (`shard_plan`, `shard_of`, `shard_matrix`, `shard_plan_matrix`, `shard_packages`), and on push to `main` `merge_proven` |
+| `checks-early` | same events as `checks-fast` (`pull_request`, `merge_group`, unproven `push`; skipped on the docs-only/generated-only paths and on a proven push to `main`) | cheap fast-fail gate (#2804): `cargo fmt` and the five offline shard/gate fixtures on `ubuntu-latest` with the pinned toolchain; gates `checks-shard` and `checks-merge` |
+| `checks-fast` | `pull_request` and `merge_group` (skipped on the generated-only path and on a proven push to `main`) | always-on static gate: clippy, doctests, audit, contract fixtures, `check-skills.py`, the guard tests |
+| `checks-shard` | `pull_request` and `merge_group` | package-partitioned shard legs via `scripts/ci/shard_packages.py`, sized by classify's fail-closed affected plan (`affected:N` legs or `full` four); each builds and runs only its assigned package/target group; needs `checks-early` and the `shard-plan (<full\|affected:N>)` marker job |
+| `checks-merge` | `merge_group` only | thin aggregate over the planned `checks-shard` legs for the queued tree; names a failed `checks-early` and a bad/missing plan marker |
+| `checks` | `pull_request`, `merge_group` and `push: main` (with `always()`) | the required aggregate naming the verdict of the early/fast gates, shards/merge aggregate, policy, contract and attestation |
 | `policy` | all events (skipped by design on a proven push to `main`) | one job carrying lint, `dco` (step `id: dco`), evidence-ratchet and delivery-governance; `dco` reaches the required `checks` context through `policy`, not as a standalone required context |
 | `design-precheck`, `design-pack` | path-gated on `design_needed` | fast subset and full design data/pack checks |
 | `web` (`web-gate`), `walk` (`walk-gate`) | path-gated sibling workflows | separate merge_group/PR verdicts; `web-gate` and `walk-gate` are required contexts |
@@ -27,8 +28,9 @@ This card describes what is live on 2026-12-16; the open units are marked **plan
 | `pr-contract`, `scenario-attest` | `pull_request` | body contract and per-scenario execution proof; skipped on `merge_group` |
 | `image`, `service-image` | built on `main` and (path-gated) on a PR | **skipped at job level on `merge_group` by design**; their required contexts report skipped. The proof's acceptance of the designed skip is tracked in #2844 |
 
-**Planned, not live** (open units): #2803 service-image path gate; #2804 checks-early format
-gate; #2805 affected-package shard selection. Do not treat them as available.
+**Planned, not live** (open units): #2803 service-image path gate. Do not treat it as available.
+`checks-early` (#2804) and the affected shard plan (#2805) are live and internal to the required
+`checks` context.
 
 ## The CI budget
 
@@ -49,7 +51,8 @@ offline static checks).
 
 On a push to `main`, `classify` asks `scripts/ci/merge_proven.py --repo <owner/name> --sha
 <sha>` whether the same SHA was proven green in a `merge_group` run (fail-closed: every classic
-required context and the four shards, plus the sibling `web`/`walk` merge_group runs). When
+required context, the plan marker's planned shards exactly — full four or `affected:N`, plus the
+sibling `web`/`walk` merge_group runs). When
 `merge_proven=true`, `checks-fast`, `policy`, `design-pack`, `design-precheck`, `secret-scan`
 and `no-private-refs` are skipped; `merge-verdict` remains the independent second opinion and
 `checks` names it. `lean-model` is never skipped by `merge_proven`, and `checks-fast` also runs

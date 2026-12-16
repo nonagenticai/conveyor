@@ -42,6 +42,10 @@
 #                                      the plan marker names the expected set; mutation controls
 #                                      dropping a planned leg, forcing affected on a global path or
 #                                      ignoring a failed selection are refused
+# @verify=ci-flow.early-format.2 — checks-early selects the static-gate events and skips the fast paths
+# @verify=ci-flow.early-format.3 — a failed checks-early skips checks-shard and a generated-only diff still skips shards legitimately
+# @verify=ci-flow.early-format.4 — checks-merge names a failed checks-early; a generated-only queue run with early skipped stays green
+# @verify=ci-flow.early-format.5 — checks names a failed checks-early and tolerates its legitimate skip
 set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
 
@@ -113,6 +117,7 @@ def job_condition(job: str, *, require_if: bool = True) -> tuple[str | None, int
 shard_condition, shard_end = job_condition("checks-shard")
 merge_condition, _merge_end = job_condition("checks-merge")
 checks_fast_condition, _ = job_condition("checks-fast")
+checks_early_condition, _ = job_condition("checks-early")
 policy_condition, _ = job_condition("policy")
 design_precheck_condition, _ = job_condition("design-precheck")
 design_pack_condition, _ = job_condition("design-pack")
@@ -129,8 +134,8 @@ merge_start = next(
 )
 merge_block = lines[merge_start:_merge_end]
 merge_text = "\n".join(merge_block)
-if "needs: [classify, policy, checks-shard, shard-plan]" not in merge_text:
-    fail("checks-merge does not depend on checks-shard and shard-plan")
+if "needs: [classify, policy, checks-shard, checks-early, shard-plan]" not in merge_text:
+    fail("checks-merge does not depend on checks-shard, checks-early and shard-plan")
 if "gate-affected.sh" in merge_text or "nextest" in merge_text or "cargo " in merge_text:
     fail("checks-merge still carries a compile/gate step; it must be a thin aggregate")
 
@@ -172,8 +177,10 @@ if "matrix: ${{ fromJSON(needs.classify.outputs.shard_matrix) }}" not in shard_t
 if re.search(r"^\s+shard:\s*\[1,\s*2,\s*3,\s*4\]\s*$", shard_text, re.M):
     fail("checks-shard still hard-codes the four matrix shards")
 # #2657: the shards wait on the fast precheck, never on the full design pack.
-if "needs: [classify, policy, no-private-refs, design-precheck, shard-plan]" not in shard_text:
-    fail("checks-shard does not need design-precheck and shard-plan")
+if "needs: [classify, policy, no-private-refs, design-precheck, checks-early, shard-plan]" not in shard_text:
+    fail("checks-shard does not need design-precheck, checks-early and shard-plan")
+if "(needs.checks-early.result == 'success' || needs.checks-early.result == 'skipped')" not in shard_condition:
+    fail("checks-shard does not gate on checks-early success/skipped")
 if "needs.shard-plan.result == 'success'" not in (shard_condition or ""):
     fail("checks-shard does not require the shard-plan marker job to succeed")
 if "needs.design-pack.result" in shard_condition:
@@ -214,6 +221,7 @@ if not block:
             "checks-shard": shard_condition,
             "checks-merge": merge_condition,
             "checks-fast": checks_fast_condition,
+            "checks-early": checks_early_condition,
             "policy": policy_condition,
             "design-precheck": design_precheck_condition,
             "design-pack": design_pack_condition,
@@ -421,6 +429,69 @@ CASES = [
         True,
     ),
     ("checks-shard", "a private repository selects nothing", True, "false", "false", "pull_request", False),
+    # #2804: checks-early selects the static-gate events and skips the fast paths.
+    ("checks-early", "a code pull request selects checks-early", False, "false", "false", "pull_request", True),
+    ("checks-early", "a code merge_group selects checks-early", False, "false", "false", "merge_group", True),
+    ("checks-early", "a workflow_dispatch selects checks-early", False, "false", "false", "workflow_dispatch", True),
+    ("checks-early", "an unproven push selects checks-early", False, "false", "false", "push", True),
+    ("checks-early", "a docs-only pull request skips checks-early", False, "true", "false", "pull_request", False),
+    ("checks-early", "a generated-only pull request skips checks-early", False, "false", "true", "pull_request", False),
+    ("checks-early", "a generated-only merge_group skips checks-early", False, "false", "true", "merge_group", False),
+    ("checks-early", "a private repository skips checks-early", True, "false", "false", "pull_request", False),
+    # #2804: a failed checks-early skips the shards; a skipped early is tolerated and a
+    # generated-only diff still skips the shards legitimately.
+    (
+        "checks-shard",
+        "a red checks-early skips checks-shard on a pull request",
+        False,
+        "false",
+        "false",
+        "pull_request",
+        False,
+        "success",
+        "success",
+        "success",
+        "failure",
+    ),
+    (
+        "checks-shard",
+        "a red checks-early skips checks-shard on merge_group",
+        False,
+        "false",
+        "false",
+        "merge_group",
+        False,
+        "success",
+        "success",
+        "success",
+        "failure",
+    ),
+    (
+        "checks-shard",
+        "a skipped checks-early is tolerated by checks-shard",
+        False,
+        "false",
+        "false",
+        "pull_request",
+        True,
+        "success",
+        "success",
+        "success",
+        "skipped",
+    ),
+    (
+        "checks-shard",
+        "a generated-only merge_group skips checks-shard with checks-early skipped",
+        False,
+        "false",
+        "true",
+        "merge_group",
+        False,
+        "skipped",
+        "success",
+        "success",
+        "skipped",
+    ),
     # #2101/#2657: a red design precheck skips the shards — `checks` is already red for that PR
     # through the skipped-shard branch. A red full design-pack after the precheck passed leaves
     # the shards selected: the pack is no longer a shard need.
@@ -459,6 +530,7 @@ CASES = [
         "success",
         "success",
         "success",
+        "success",
         "failure",
     ),
     # #2684: checks-fast runs on the merge queue and on a proven push main the gate jobs skip.
@@ -483,6 +555,7 @@ conditions = {
     "checks-shard": shard_condition,
     "checks-merge": merge_condition,
     "checks-fast": checks_fast_condition,
+    "checks-early": checks_early_condition,
     "policy": policy_condition,
     "design-precheck": design_precheck_condition,
     "design-pack": design_pack_condition,
@@ -517,7 +590,8 @@ for job, name, private, docs, gen, event, expected, *contract in CASES:
         # is the precheck result, contract[2] the design-pack result (default success).
         "needs.design-precheck.result": contract[1] if len(contract) > 1 else "success",
         "needs.design-pack.result": contract[2] if len(contract) > 2 else "success",
-        "needs.shard-plan.result": contract[3] if len(contract) > 3 else "success",
+        "needs.checks-early.result": contract[3] if len(contract) > 3 else "success",
+        "needs.shard-plan.result": contract[4] if len(contract) > 4 else "success",
         "needs.policy.result": "success",
         "needs.no-private-refs.result": "success",
     }
@@ -543,6 +617,7 @@ def base_case(event: str = "push", **overrides):
         "needs.pr-contract.result": "skipped",
         "needs.design-precheck.result": "success",
         "needs.design-pack.result": "success",
+        "needs.checks-early.result": "success",
         "needs.shard-plan.result": "success",
         "needs.policy.result": "success",
         "needs.no-private-refs.result": "success",
@@ -567,7 +642,7 @@ else:
 
 # #2684 P2: a push main with merge_proven=true skips the six proven gate jobs; an unproven
 # push (merge_proven false) keeps them; lean-model is never gated on merge_proven.
-for job in ("checks-fast", "policy", "design-pack", "secret-scan", "no-private-refs"):
+for job in ("checks-early", "checks-fast", "policy", "design-pack", "secret-scan", "no-private-refs"):
     proven = evaluate(conditions[job], base_case(**{"needs.classify.outputs.merge_proven": "true"}))
     unproven = evaluate(conditions[job], base_case())
     if proven is not False or unproven is not True:
@@ -631,6 +706,7 @@ run_case() {
 }
 
 BASE=(
+  EARLY_RESULT=success
   FAST_RESULT=success
   SHARD_RESULT=skipped
   SCENARIO_RESULT=success
@@ -668,9 +744,9 @@ run_case 1 "a PR whose walk-game touch job failed is red" "walk-game-touch" \
 run_case 0 "a skipped walk-game touch job is legitimate on a non-game PR" "" \
   "${BASE[@]}" SHARD_RESULT=success
 run_case 0 "a docs-only PR still passes on the classify short-circuit" "" \
-  "${BASE[@]}" DOCS_ONLY=true FAST_RESULT=skipped
+  "${BASE[@]}" DOCS_ONLY=true FAST_RESULT=skipped EARLY_RESULT=skipped
 run_case 0 "a generated-only PR still passes on the classify short-circuit" "" \
-  "${BASE[@]}" GENERATED_ONLY=true FAST_RESULT=skipped
+  "${BASE[@]}" GENERATED_ONLY=true FAST_RESULT=skipped EARLY_RESULT=skipped
 run_case 1 "a docs-only PR still fails a red policy job" "policy" \
   "${BASE[@]}" DOCS_ONLY=true FAST_RESULT=skipped POLICY_RESULT=failure
 # #2470: `policy` is not advisory. A skipped job would leave lint, dco, the ratchet and the
@@ -731,17 +807,35 @@ run_case 1 "a push whose design-pack failed is red" "design-pack" \
 # policy still reds; an unproven push with a skipped policy is red.
 run_case 0 "a proven push with the gate jobs skipped is green and names the proof" "merge_proven=true" \
   "${BASE[@]}" EVENT_NAME=push MERGE_PROVEN=true PR_CONTRACT_RESULT=skipped SCENARIO_RESULT=skipped \
-  FAST_RESULT=skipped POLICY_RESULT=skipped DESIGN_PACK_RESULT=skipped DESIGN_PRECHECK_RESULT=skipped SHARD_RESULT=skipped
+  EARLY_RESULT=skipped FAST_RESULT=skipped POLICY_RESULT=skipped DESIGN_PACK_RESULT=skipped DESIGN_PRECHECK_RESULT=skipped SHARD_RESULT=skipped
 run_case 1 "a proven push whose policy failed is still red" "policy" \
   "${BASE[@]}" EVENT_NAME=push MERGE_PROVEN=true PR_CONTRACT_RESULT=skipped SCENARIO_RESULT=skipped POLICY_RESULT=failure
 run_case 1 "an unproven push with a skipped policy is red" "policy" \
   "${BASE[@]}" EVENT_NAME=push MERGE_PROVEN=false PR_CONTRACT_RESULT=skipped SCENARIO_RESULT=skipped POLICY_RESULT=skipped
 run_case 1 "a failed fast gate is red" "checks-fast" \
   "${BASE[@]}" FAST_RESULT=failure
+# #2804: checks names a failed checks-early, before the classify short-circuit; a skipped
+# early is legitimate on the docs-only, generated-only and proven-push paths.
+run_case 1 "a failed checks-early gate is red and named" "checks-early finished 'failure', not 'success'" \
+  "${BASE[@]}" EARLY_RESULT=failure
+run_case 1 "a merge_group whose checks-early failed is red and named" "checks-early finished 'failure', not 'success'" \
+  "${BASE[@]}" EVENT_NAME=merge_group CHECKS_MERGE_RESULT=success PR_CONTRACT_RESULT=skipped EARLY_RESULT=failure
+run_case 1 "a failed checks-early is red even on a docs-only PR" "checks-early finished 'failure', not 'success'" \
+  "${BASE[@]}" DOCS_ONLY=true FAST_RESULT=skipped SHARD_RESULT=skipped EARLY_RESULT=failure
+run_case 0 "a docs-only PR with checks-early skipped is green" "" \
+  "${BASE[@]}" DOCS_ONLY=true FAST_RESULT=skipped SHARD_RESULT=skipped EARLY_RESULT=skipped
+run_case 0 "a generated-only PR with checks-early skipped is green" "" \
+  "${BASE[@]}" GENERATED_ONLY=true FAST_RESULT=skipped SHARD_RESULT=skipped EARLY_RESULT=skipped
+run_case 0 "a proven push with checks-early skipped is green" "merge_proven=true" \
+  "${BASE[@]}" EVENT_NAME=push MERGE_PROVEN=true PR_CONTRACT_RESULT=skipped SCENARIO_RESULT=skipped \
+  EARLY_RESULT=skipped FAST_RESULT=skipped POLICY_RESULT=skipped DESIGN_PACK_RESULT=skipped \
+  DESIGN_PRECHECK_RESULT=skipped SHARD_RESULT=skipped
+run_case 1 "a skipped shard names checks-early in the upstream gate list" "checks-early=skipped" \
+  "${BASE[@]}" EARLY_RESULT=skipped
 run_case 1 "a failed lean-model aggregate is red" "lean-model" \
   "${BASE[@]}" LEAN_RESULT=failure
 run_case 0 "a superseded need cancelled is not a verdict" "" \
-  "${BASE[@]}" POLICY_RESULT=cancelled FAST_RESULT=cancelled SHARD_RESULT=cancelled
+  "${BASE[@]}" POLICY_RESULT=cancelled FAST_RESULT=cancelled SHARD_RESULT=cancelled EARLY_RESULT=cancelled
 
 # #2805: the required aggregate requires the plan marker on non-push events; an affected plan
 # with its planned shard count is green; a missing/unknown marker or a full plan with a wrong
@@ -768,23 +862,33 @@ run_case 1 "a generated-only PR with a failed shard-plan is red and named" "shar
 # #2635 CI-COST.4: the four matrix legs (full plan) run on the merged tree and their aggregate,
 # `checks-merge`, is red unless all succeeded; #2805 allows an affected plan's planned count.
 run_script_case "$tmp/merge_aggregate.sh" 0 "a merge_group whose shards passed is green" "" \
-  SHARD_RESULT=success GENERATED_ONLY=false SHARD_PLAN_RESULT=success SHARD_PLAN=full SHARD_OF=4
+  SHARD_RESULT=success EARLY_RESULT=success GENERATED_ONLY=false SHARD_PLAN_RESULT=success SHARD_PLAN=full SHARD_OF=4
 run_script_case "$tmp/merge_aggregate.sh" 1 "a merge_group whose shards failed is red" "checks-shard" \
-  SHARD_RESULT=failure GENERATED_ONLY=false SHARD_PLAN_RESULT=success SHARD_PLAN=full SHARD_OF=4
+  SHARD_RESULT=failure EARLY_RESULT=success GENERATED_ONLY=false SHARD_PLAN_RESULT=success SHARD_PLAN=full SHARD_OF=4
 run_script_case "$tmp/merge_aggregate.sh" 1 "a merge_group whose shards were skipped is red" "checks-shard" \
-  SHARD_RESULT=skipped GENERATED_ONLY=false SHARD_PLAN_RESULT=success SHARD_PLAN=full SHARD_OF=4
+  SHARD_RESULT=skipped EARLY_RESULT=success GENERATED_ONLY=false SHARD_PLAN_RESULT=success SHARD_PLAN=full SHARD_OF=4
 run_script_case "$tmp/merge_aggregate.sh" 0 "a generated-only merge_group passes with skipped shards" "" \
-  SHARD_RESULT=skipped GENERATED_ONLY=true SHARD_PLAN_RESULT=success SHARD_PLAN=full SHARD_OF=4
+  SHARD_RESULT=skipped EARLY_RESULT=skipped GENERATED_ONLY=true SHARD_PLAN_RESULT=success SHARD_PLAN=full SHARD_OF=4
 run_script_case "$tmp/merge_aggregate.sh" 1 "a generated-only merge_group with a failed shard-plan is red" "shard-plan" \
-  SHARD_RESULT=skipped GENERATED_ONLY=true SHARD_PLAN_RESULT=failure SHARD_PLAN=full SHARD_OF=4
+  SHARD_RESULT=skipped EARLY_RESULT=skipped GENERATED_ONLY=true SHARD_PLAN_RESULT=failure SHARD_PLAN=full SHARD_OF=4
 run_script_case "$tmp/merge_aggregate.sh" 0 "an affected merge_group plan is green" "" \
-  SHARD_RESULT=success GENERATED_ONLY=false SHARD_PLAN_RESULT=success SHARD_PLAN=affected:2 SHARD_OF=2
+  SHARD_RESULT=success EARLY_RESULT=success GENERATED_ONLY=false SHARD_PLAN_RESULT=success SHARD_PLAN=affected:2 SHARD_OF=2
 run_script_case "$tmp/merge_aggregate.sh" 1 "a merge_group with a failed shard-plan is red" "shard-plan" \
-  SHARD_RESULT=success GENERATED_ONLY=false SHARD_PLAN_RESULT=failure SHARD_PLAN=full SHARD_OF=4
+  SHARD_RESULT=success EARLY_RESULT=success GENERATED_ONLY=false SHARD_PLAN_RESULT=failure SHARD_PLAN=full SHARD_OF=4
 run_script_case "$tmp/merge_aggregate.sh" 1 "a merge_group with an unknown shard plan is red" "unknown shard plan" \
-  SHARD_RESULT=success GENERATED_ONLY=false SHARD_PLAN_RESULT=success SHARD_PLAN=affected:9 SHARD_OF=4
+  SHARD_RESULT=success EARLY_RESULT=success GENERATED_ONLY=false SHARD_PLAN_RESULT=success SHARD_PLAN=affected:9 SHARD_OF=4
 run_script_case "$tmp/merge_aggregate.sh" 1 "a merge_group full plan with the wrong count is red" "full shard plan" \
-  SHARD_RESULT=success GENERATED_ONLY=false SHARD_PLAN_RESULT=success SHARD_PLAN=full SHARD_OF=2
+  SHARD_RESULT=success EARLY_RESULT=success GENERATED_ONLY=false SHARD_PLAN_RESULT=success SHARD_PLAN=full SHARD_OF=2
+# #2804: the queue aggregate names a failed checks-early; a generated-only queue run with
+# checks-early skipped stays green.
+run_script_case "$tmp/merge_aggregate.sh" 1 "a merge_group whose checks-early failed is red and named" \
+  "checks-early finished 'failure'" \
+  SHARD_RESULT=skipped EARLY_RESULT=failure GENERATED_ONLY=false SHARD_PLAN_RESULT=success SHARD_PLAN=full SHARD_OF=4
+run_script_case "$tmp/merge_aggregate.sh" 1 "a merge_group whose checks-early was cancelled is red and named" \
+  "checks-early" \
+  SHARD_RESULT=skipped EARLY_RESULT=cancelled GENERATED_ONLY=false SHARD_PLAN_RESULT=success SHARD_PLAN=full SHARD_OF=4
+run_script_case "$tmp/merge_aggregate.sh" 0 "a generated-only merge_group with checks-early skipped is green" "" \
+  SHARD_RESULT=skipped EARLY_RESULT=skipped GENERATED_ONLY=true SHARD_PLAN_RESULT=success SHARD_PLAN=full SHARD_OF=4
 
 # ── CI-COST.2: each shard leg passes only its assigned package and test-target arguments ─────
 if python3 - "$WF" <<'PY'
@@ -997,5 +1101,9 @@ if [ "$fail" -eq 0 ]; then
   echo "ok: ci-flow.push-proof.3 a proven push skips the gate jobs and checks names merge-verdict"
   echo "ok: ci-flow.push-proof.4 an unproven push keeps every gate and lean-model is never skipped"
   echo "ok: ci-flow.push-proof.6 a generated-only merge queue skips checks-fast; otherwise checks-fast is required"
+  echo "ok: ci-flow.early-format.2 checks-early selects the static-gate events and skips the fast paths"
+  echo "ok: ci-flow.early-format.3 a failed checks-early skips checks-shard and a generated-only diff still skips shards legitimately"
+  echo "ok: ci-flow.early-format.4 checks-merge names a failed checks-early; a generated-only queue run with early skipped stays green"
+  echo "ok: ci-flow.early-format.5 checks names a failed checks-early and tolerates its legitimate skip"
 fi
 echo "ci_shard_contract: passed"
