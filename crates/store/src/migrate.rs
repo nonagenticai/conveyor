@@ -838,6 +838,9 @@ mod tests {
                 // chat channel, plus the coaching turn flags (0199_book_coaching.sql).
                 (199, "book coaching".to_owned()),
                 (200, "strategy capability".to_owned()),
+                // M4 Wave D D4: lead qualification snapshots and the one-per-card handover
+                // record (0208_lead_qualification_handover.sql).
+                (208, "lead qualification handover".to_owned()),
             ],
             "the embedded migration set is {embedded:?}; a wrong sqlx::migrate! path or a \
              file outside the set changes it"
