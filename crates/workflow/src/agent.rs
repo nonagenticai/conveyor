@@ -74,18 +74,53 @@ fn default_max_tool_result_chars() -> usize {
 }
 
 /// The deterministic size of one model-call prompt: the serialized JSON character count of every
-/// message plus every tool schema. Character counts, never bytes, so a multibyte body does not
-/// blow a budget by encoding width.
+/// wire-shaped message plus every tool schema. Character counts, never bytes, so a multibyte body
+/// does not blow a budget by encoding width.
 pub fn prompt_chars(messages: &[Message], tools: &[Value]) -> usize {
     let messages_chars = messages
         .iter()
-        .map(serialized_chars)
+        .map(|message| serialized_chars(&wire_message(message)))
         .fold(0usize, usize::saturating_add);
     let tools_chars = tools
         .iter()
         .map(serialized_chars)
         .fold(0usize, usize::saturating_add);
     messages_chars.saturating_add(tools_chars)
+}
+
+/// The OpenAI message shape the router accepts — the same wire form the executor sends: content
+/// is always present (empty when absent), tool calls are wrapped as functions with their
+/// arguments serialized to a JSON string, and tool_call_id/name are included when present.
+fn wire_message(message: &Message) -> Value {
+    let mut wire = serde_json::json!({
+        "role": message.role.clone(),
+        "content": message.content.clone().unwrap_or_default(),
+    });
+    if !message.tool_calls.is_empty() {
+        wire["tool_calls"] = Value::Array(
+            message
+                .tool_calls
+                .iter()
+                .map(|call| {
+                    serde_json::json!({
+                        "id": call.id.clone(),
+                        "type": "function",
+                        "function": {
+                            "name": call.name.clone(),
+                            "arguments": call.arguments.to_string(),
+                        }
+                    })
+                })
+                .collect(),
+        );
+    }
+    if let Some(id) = &message.tool_call_id {
+        wire["tool_call_id"] = serde_json::json!(id);
+    }
+    if let Some(name) = &message.name {
+        wire["name"] = serde_json::json!(name);
+    }
+    wire
 }
 
 fn serialized_chars<T: Serialize + ?Sized>(value: &T) -> usize {
@@ -292,6 +327,13 @@ impl AgentConfig {
                 field: "context_budget.max_tool_result_chars",
                 value: i64::try_from(budget.max_tool_result_chars).unwrap_or(i64::MAX),
                 cap: i64::try_from(MAX_TOOL_RESULT_CHARS).unwrap_or(i64::MAX),
+            });
+        }
+        if budget.max_tool_result_chars > budget.max_prompt_chars {
+            return Err(AgentError::CapInvalid {
+                field: "context_budget.max_tool_result_chars_vs_max_prompt_chars",
+                value: i64::try_from(budget.max_tool_result_chars).unwrap_or(i64::MAX),
+                cap: i64::try_from(budget.max_prompt_chars).unwrap_or(i64::MAX),
             });
         }
         Ok(Caps {
@@ -728,11 +770,15 @@ impl Agent {
     }
 
     /// Build a model-call plan with the oldest droppable exchanges removed until the prompt fits
-    /// the configured budget. A protected minimum (leading system messages, the first non-system
-    /// message and the tools) that is already over budget fails the loop typed — the model is
-    /// never called over budget.
+    /// the configured budget, shrinking the newest exchange's text contents when it alone is too
+    /// large. A protected minimum (leading system/user messages plus the tools) that is already
+    /// over budget fails the loop typed — the model is never called over budget.
     fn call_model_plan(&mut self) -> Plan {
-        match self.bounded_messages() {
+        match fit_messages(
+            self.messages.clone(),
+            &self.tools,
+            self.caps.prompt_budget_chars,
+        ) {
             Ok((messages, dropped)) => {
                 self.context_trimmed = self.context_trimmed.max(dropped);
                 Plan::CallModel {
@@ -747,56 +793,137 @@ impl Agent {
             }
         }
     }
+}
 
-    fn bounded_messages(&self) -> Result<(Vec<Message>, u32), AgentError> {
-        let prefix_end = protected_prefix_len(&self.messages);
-        let prefix = &self.messages[..prefix_end];
-        let exchanges = group_exchanges(&self.messages[prefix_end..]);
-        let minimum = prompt_chars(prefix, &self.tools);
-        if minimum > self.caps.prompt_budget_chars {
-            return Err(AgentError::ContextBudget {
-                needed: minimum,
-                budget: self.caps.prompt_budget_chars,
-            });
+/// Re-bound a conversation to `budget` prompt characters with the agent loop's rules: protect
+/// every leading `system`/`user` message, group the remainder into exchanges (an assistant tool
+/// call stays with its tool results), drop the oldest exchanges first, and shrink the newest
+/// exchange's text contents when it alone does not fit. The newest exchange is never dropped.
+/// Returns the fitted messages and the number of older exchanges dropped.
+pub fn fit_messages(
+    messages: Vec<Message>,
+    tools: &[Value],
+    budget: usize,
+) -> Result<(Vec<Message>, u32), AgentError> {
+    let prefix_end = protected_prefix_len(&messages);
+    let minimum = prompt_chars(&messages[..prefix_end], tools);
+    if minimum > budget {
+        return Err(AgentError::ContextBudget {
+            needed: minimum,
+            budget,
+        });
+    }
+    if prefix_end == messages.len() {
+        return Ok((messages, 0));
+    }
+    let prefix = &messages[..prefix_end];
+    let exchanges = group_exchanges(&messages[prefix_end..]);
+    let mut dropped = 0usize;
+    loop {
+        let mut kept = Vec::with_capacity(
+            prefix.len()
+                + exchanges[dropped..]
+                    .iter()
+                    .map(|exchange| exchange.len())
+                    .sum::<usize>(),
+        );
+        kept.extend_from_slice(prefix);
+        for exchange in &exchanges[dropped..] {
+            kept.extend_from_slice(exchange);
         }
-        let mut dropped = 0usize;
-        loop {
-            let mut kept = Vec::with_capacity(
-                prefix.len()
-                    + exchanges[dropped..]
-                        .iter()
-                        .map(|exchange| exchange.len())
-                        .sum::<usize>(),
-            );
-            kept.extend_from_slice(prefix);
-            for exchange in &exchanges[dropped..] {
-                kept.extend_from_slice(exchange);
-            }
-            if prompt_chars(&kept, &self.tools) <= self.caps.prompt_budget_chars {
-                return Ok((kept, u32::try_from(dropped).unwrap_or(u32::MAX)));
-            }
-            if dropped >= exchanges.len() {
-                return Err(AgentError::ContextBudget {
-                    needed: prompt_chars(&kept, &self.tools),
-                    budget: self.caps.prompt_budget_chars,
-                });
-            }
+        if prompt_chars(&kept, tools) <= budget {
+            return Ok((kept, u32::try_from(dropped).unwrap_or(u32::MAX)));
+        }
+        if dropped + 1 < exchanges.len() {
             dropped += 1;
+            continue;
         }
+        let newest = exchanges[dropped];
+        let fitted = shrink_newest_exchange(prefix, newest, tools, budget)?;
+        let mut kept = Vec::with_capacity(prefix.len() + fitted.len());
+        kept.extend_from_slice(prefix);
+        kept.extend(fitted);
+        return Ok((kept, u32::try_from(dropped).unwrap_or(u32::MAX)));
     }
 }
 
-/// How many leading messages are protected from trimming: every leading system message plus the
-/// first non-system message (the user task).
+/// Shrink the newest exchange's textual contents with the truncation marker until it fits the
+/// budget. Structured content (tool_calls, their arguments, ids and names) is never removed: if
+/// that minimum alone exceeds the budget the loop fails typed instead.
+fn shrink_newest_exchange(
+    prefix: &[Message],
+    newest: &[Message],
+    tools: &[Value],
+    budget: usize,
+) -> Result<Vec<Message>, AgentError> {
+    let minimized: Vec<Message> = newest
+        .iter()
+        .map(|message| Message {
+            content: None,
+            ..message.clone()
+        })
+        .collect();
+    let mut base_messages = Vec::with_capacity(prefix.len() + minimized.len());
+    base_messages.extend_from_slice(prefix);
+    base_messages.extend_from_slice(&minimized);
+    let base_chars = prompt_chars(&base_messages, tools);
+    if base_chars > budget {
+        return Err(AgentError::ContextBudget {
+            needed: base_chars,
+            budget,
+        });
+    }
+    let max_content_chars = newest
+        .iter()
+        .filter_map(|message| message.content.as_ref())
+        .map(|content| content.chars().count())
+        .max()
+        .unwrap_or(0);
+    if max_content_chars == 0 {
+        return Ok(minimized);
+    }
+    let fit_with_cap = |cap: usize| -> Vec<Message> {
+        newest
+            .iter()
+            .map(|message| {
+                let content = message
+                    .content
+                    .as_ref()
+                    .map(|text| truncate_tool_result(text, cap, None).0);
+                Message {
+                    content,
+                    ..message.clone()
+                }
+            })
+            .collect()
+    };
+    // Invariant: `low` fits (at cap 0 every content is empty, matching the minimized base) and
+    // `high` does not (at the largest content length nothing is truncated, and the caller only
+    // shrinks a newest exchange that is over budget).
+    let mut low = 0usize;
+    let mut high = max_content_chars;
+    while low + 1 < high {
+        let mid = low + (high - low) / 2;
+        let candidate = fit_with_cap(mid);
+        let mut assembled = Vec::with_capacity(prefix.len() + candidate.len());
+        assembled.extend_from_slice(prefix);
+        assembled.extend_from_slice(&candidate);
+        if prompt_chars(&assembled, tools) <= budget {
+            low = mid;
+        } else {
+            high = mid;
+        }
+    }
+    Ok(fit_with_cap(low))
+}
+
+/// The protected prefix is every leading `system` or `user` message — all system instructions and
+/// user task/steering text — stopping at the first assistant or tool message.
 fn protected_prefix_len(messages: &[Message]) -> usize {
-    let mut index = 0;
-    while index < messages.len() && messages[index].role == "system" {
-        index += 1;
-    }
-    if index < messages.len() {
-        index += 1;
-    }
-    index
+    messages
+        .iter()
+        .take_while(|message| message.role == "system" || message.role == "user")
+        .count()
 }
 
 /// Group droppable messages into indivisible exchanges. An assistant message that called tools is

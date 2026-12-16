@@ -28,8 +28,9 @@ use conveyor_domain::inference::CallerKind;
 use conveyor_domain::organisation::ReleaseAnatomy;
 use conveyor_store as store;
 use conveyor_workflow::agent::{
-    Agent, AgentConfig, AgentError, ContextBudget, MAX_TURNS, Message, ModelReply, Plan, Reply,
-    ToolCall, ToolReply,
+    Agent, AgentConfig, AgentError, ContextBudget, DEFAULT_MAX_PROMPT_CHARS,
+    DEFAULT_MAX_TOOL_RESULT_CHARS, MAX_TURNS, Message, ModelReply, Plan, Reply, ToolCall,
+    ToolReply, fit_messages,
 };
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
@@ -367,6 +368,9 @@ pub(crate) async fn resolve(
 /// How deep a synthesized schema example expands nested objects before it falls back to a scalar
 /// placeholder, so a recursive or malformed schema cannot overflow the stack.
 const EXAMPLE_DEPTH_CAP: usize = 8;
+/// Maximum object nodes one synthesized example may expand; prevents branching recursive schemas
+/// from exploding the example size.
+const EXAMPLE_NODE_CAP: usize = 512;
 
 /// A one-line example of a call document, built from the schema the model is judged by.
 ///
@@ -378,7 +382,10 @@ fn call_example(schema: &Value) -> String {
     if let Some(example) = schema_example(schema) {
         return serde_json::to_string(example).unwrap_or_else(|_| "{}".to_owned());
     }
-    serde_json::to_string(&object_example(schema, schema, 0)).unwrap_or_else(|_| "{}".to_owned())
+    let mut nodes = EXAMPLE_NODE_CAP;
+    let mut seen: Vec<&str> = Vec::new();
+    serde_json::to_string(&object_example(schema, schema, 0, &mut nodes, &mut seen))
+        .unwrap_or_else(|_| "{}".to_owned())
 }
 
 /// A schema's own explicit object example, when it names one.
@@ -391,8 +398,18 @@ fn schema_example(schema: &Value) -> Option<&Value> {
 
 /// The object example for `object_schema`: its required members, or its first member when it
 /// declares none. `root` is the document `$ref` pointers resolve against; `depth` counts object
-/// nesting so callers can stop a recursive schema at [`EXAMPLE_DEPTH_CAP`].
-fn object_example(root: &Value, object_schema: &Value, depth: usize) -> Value {
+/// nesting, `nodes` bounds total expansion, and `seen` breaks a recursive reference path.
+fn object_example<'a>(
+    root: &'a Value,
+    object_schema: &'a Value,
+    depth: usize,
+    nodes: &mut usize,
+    seen: &mut Vec<&'a str>,
+) -> Value {
+    if depth >= EXAMPLE_DEPTH_CAP || *nodes == 0 {
+        return Value::Object(serde_json::Map::new());
+    }
+    *nodes = nodes.saturating_sub(1);
     let properties = object_schema.get("properties").and_then(Value::as_object);
     let required: Vec<&str> = object_schema
         .get("required")
@@ -409,7 +426,10 @@ fn object_example(root: &Value, object_schema: &Value, depth: usize) -> Value {
             members = properties.iter().take(1).collect();
         }
         for (key, member) in members {
-            object.insert(key.clone(), example_member(root, member, depth + 1));
+            object.insert(
+                key.clone(),
+                example_member(root, member, depth + 1, nodes, seen),
+            );
         }
     }
     Value::Object(object)
@@ -417,9 +437,15 @@ fn object_example(root: &Value, object_schema: &Value, depth: usize) -> Value {
 
 /// The placeholder one schema member's example uses: a member's own example, const or enum when
 /// the schema names one, a resolved `$ref` or `anyOf`/`oneOf` option, an object built from its
-/// required members, otherwise a value of the declared type. Resolution is bounded by
-/// [`EXAMPLE_DEPTH_CAP`].
-fn example_member(root: &Value, member: &Value, depth: usize) -> Value {
+/// required members, otherwise a value of the declared type. `$ref`/union hops do not consume the
+/// object-depth cap; recursive reference paths and the node cap bound expansion.
+fn example_member<'a>(
+    root: &'a Value,
+    member: &'a Value,
+    depth: usize,
+    nodes: &mut usize,
+    seen: &mut Vec<&'a str>,
+) -> Value {
     if let Some(example) = schema_example(member) {
         return example.clone();
     }
@@ -433,13 +459,16 @@ fn example_member(root: &Value, member: &Value, depth: usize) -> Value {
     {
         return value.clone();
     }
-    if depth >= EXAMPLE_DEPTH_CAP {
-        return scalar_placeholder(member);
-    }
     if let Some(reference) = member.get("$ref").and_then(Value::as_str)
         && let Some(resolved) = root.pointer(reference.trim_start_matches('#'))
     {
-        return example_member(root, resolved, depth + 1);
+        if seen.contains(&reference) || *nodes == 0 {
+            return scalar_placeholder(resolved);
+        }
+        seen.push(reference);
+        let value = example_member(root, resolved, depth, nodes, seen);
+        seen.pop();
+        return value;
     }
     if let Some(options) = member
         .get("anyOf")
@@ -451,11 +480,11 @@ fn example_member(root: &Value, member: &Value, depth: usize) -> Value {
             .find(|option| !is_null_only(option))
             .or_else(|| options.first());
         if let Some(option) = option {
-            return example_member(root, option, depth + 1);
+            return example_member(root, option, depth, nodes, seen);
         }
     }
     match declared_type(member) {
-        Some("object") => object_example(root, member, depth),
+        Some("object") => object_example(root, member, depth, nodes, seen),
         _ => scalar_placeholder(member),
     }
 }
@@ -496,9 +525,15 @@ fn scalar_placeholder(member: &Value) -> Value {
     }
 }
 
-/// How deep the model-facing schema expands before a recursive schema falls back to its declared
-/// shape. The canonical schema is still what validates the call.
+/// How deep the model-facing schema expands object members before a recursive schema falls back
+/// to its declared shape. `$ref` and union hops do not consume this depth; a visited-reference
+/// path and the node cap bound cycles and branching.
 const MODEL_SCHEMA_DEPTH_CAP: usize = 8;
+/// Maximum schema nodes one projected tool may expand; prevents a branching recursive schema
+/// from growing the model-facing schema without bound.
+const MODEL_SCHEMA_NODE_CAP: usize = 2_000;
+/// Longest schema description copied into the model-facing schema.
+const MODEL_SCHEMA_DESCRIPTION_CHARS: usize = 600;
 
 /// The longest example quoted into a tool description; an oversized explicit example is omitted
 /// rather than cut into invalid JSON.
@@ -535,27 +570,33 @@ fn projected_tool(wire: &str, canonical: &str, canonical_schema: &Value) -> Valu
 }
 
 /// The model-facing form of a schema: `$ref` is resolved from the document root, a nullable
-/// `anyOf`/`oneOf` wrapper is unwrapped, and `$defs`/metadata keys the model does not need are
-/// dropped. Alternatives with several real options stay alternatives, and depth-bounded
-/// recursion keeps a recursive schema finite.
+/// `anyOf`/`oneOf` wrapper is unwrapped, nullable `type` arrays drop the null, and
+/// `$defs`/metadata keys the model does not need are dropped. Alternatives with several real
+/// options stay alternatives; depth, visited references and node count keep recursion finite.
 fn model_facing_schema(schema: &Value) -> Value {
-    normalize_schema(schema, schema, 0)
+    let mut seen: Vec<&str> = Vec::new();
+    let mut nodes = MODEL_SCHEMA_NODE_CAP;
+    normalize_schema(schema, schema, 0, &mut seen, &mut nodes)
 }
 
-fn normalize_schema(root: &Value, schema: &Value, depth: usize) -> Value {
-    if depth >= MODEL_SCHEMA_DEPTH_CAP {
-        return fallback_schema(schema);
-    }
-    if let Some(reference) = schema.get("$ref").and_then(Value::as_str)
-        && let Some(resolved) = root.pointer(reference.trim_start_matches('#'))
-    {
-        let mut value = normalize_schema(root, resolved, depth + 1);
-        if let Some(description) = schema.get("description").and_then(Value::as_str)
-            && let Some(object) = value.as_object_mut()
-            && !object.contains_key("description")
-        {
-            object.insert("description".to_owned(), json!(description));
+fn normalize_schema<'a>(
+    root: &'a Value,
+    schema: &'a Value,
+    depth: usize,
+    seen: &mut Vec<&'a str>,
+    nodes: &mut usize,
+) -> Value {
+    if let Some(reference) = schema.get("$ref").and_then(Value::as_str) {
+        let Some(resolved) = root.pointer(reference.trim_start_matches('#')) else {
+            return schema.clone();
+        };
+        if seen.contains(&reference) || *nodes == 0 {
+            return fallback_schema(resolved);
         }
+        seen.push(reference);
+        let mut value = normalize_schema(root, resolved, depth, seen, nodes);
+        seen.pop();
+        copy_schema_siblings(schema, &mut value);
         return value;
     }
     if let Some(options) = schema
@@ -568,16 +609,8 @@ fn normalize_schema(root: &Value, schema: &Value, depth: usize) -> Value {
             .filter(|option| !is_null_only(option))
             .collect();
         if non_null.len() == 1 && non_null.len() < options.len() {
-            let mut value = normalize_schema(root, non_null[0], depth + 1);
-            if let Some(object) = value.as_object_mut() {
-                for key in ["description", "default", "examples", "title"] {
-                    if !object.contains_key(key)
-                        && let Some(sibling) = schema.get(key)
-                    {
-                        object.insert(key.to_owned(), sibling.clone());
-                    }
-                }
-            }
+            let mut value = normalize_schema(root, non_null[0], depth, seen, nodes);
+            copy_schema_siblings(schema, &mut value);
             return value;
         }
         let key = if schema.get("anyOf").is_some() {
@@ -591,15 +624,22 @@ fn normalize_schema(root: &Value, schema: &Value, depth: usize) -> Value {
             Value::Array(
                 options
                     .iter()
-                    .map(|option| normalize_schema(root, option, depth + 1))
+                    .map(|option| normalize_schema(root, option, depth, seen, nodes))
                     .collect(),
             ),
         );
-        if let Some(description) = schema.get("description") {
-            object.insert("description".to_owned(), description.clone());
+        if let Some(description) = schema.get("description").and_then(Value::as_str) {
+            object.insert(
+                "description".to_owned(),
+                json!(clip_text(description, MODEL_SCHEMA_DESCRIPTION_CHARS)),
+            );
         }
         return Value::Object(object);
     }
+    if depth >= MODEL_SCHEMA_DEPTH_CAP || *nodes == 0 {
+        return fallback_schema(schema);
+    }
+    *nodes = nodes.saturating_sub(1);
     let mut object = serde_json::Map::new();
     for (key, value) in schema.as_object().into_iter().flatten() {
         match key.as_str() {
@@ -614,6 +654,32 @@ fn normalize_schema(root: &Value, schema: &Value, depth: usize) -> Value {
             | "$ref"
             | "anyOf"
             | "oneOf" => {}
+            "description" => {
+                if let Some(text) = value.as_str() {
+                    object.insert(
+                        key.clone(),
+                        json!(clip_text(text, MODEL_SCHEMA_DESCRIPTION_CHARS)),
+                    );
+                } else {
+                    object.insert(key.clone(), value.clone());
+                }
+            }
+            "type" => {
+                if let Value::Array(kinds) = value {
+                    let non_null: Vec<Value> = kinds
+                        .iter()
+                        .filter(|kind| kind.as_str() != Some("null"))
+                        .cloned()
+                        .collect();
+                    if non_null.len() == 1 && non_null.len() < kinds.len() {
+                        object.insert(key.clone(), non_null[0].clone());
+                    } else {
+                        object.insert(key.clone(), value.clone());
+                    }
+                } else {
+                    object.insert(key.clone(), value.clone());
+                }
+            }
             _ => {
                 object.insert(key.clone(), value.clone());
             }
@@ -622,16 +688,22 @@ fn normalize_schema(root: &Value, schema: &Value, depth: usize) -> Value {
     if let Some(properties) = schema.get("properties").and_then(Value::as_object) {
         let mut out = serde_json::Map::new();
         for (name, property) in properties {
-            out.insert(name.clone(), normalize_schema(root, property, depth + 1));
+            out.insert(
+                name.clone(),
+                normalize_schema(root, property, depth + 1, seen, nodes),
+            );
         }
         object.insert("properties".to_owned(), Value::Object(out));
     }
     if let Some(items) = schema.get("items") {
-        object.insert("items".to_owned(), normalize_schema(root, items, depth + 1));
+        object.insert(
+            "items".to_owned(),
+            normalize_schema(root, items, depth + 1, seen, nodes),
+        );
     }
     if let Some(additional) = schema.get("additionalProperties") {
         let normalized = match additional {
-            Value::Object(_) => normalize_schema(root, additional, depth + 1),
+            Value::Object(_) => normalize_schema(root, additional, depth + 1, seen, nodes),
             _ => additional.clone(),
         };
         object.insert("additionalProperties".to_owned(), normalized);
@@ -642,12 +714,44 @@ fn normalize_schema(root: &Value, schema: &Value, depth: usize) -> Value {
             Value::Array(
                 options
                     .iter()
-                    .map(|option| normalize_schema(root, option, depth + 1))
+                    .map(|option| normalize_schema(root, option, depth + 1, seen, nodes))
                     .collect(),
             ),
         );
     }
     Value::Object(object)
+}
+
+/// Keep the sibling metadata of a `$ref` or nullable-union wrapper when the resolved target does
+/// not carry its own.
+fn copy_schema_siblings(source: &Value, target: &mut Value) {
+    let Some(object) = target.as_object_mut() else {
+        return;
+    };
+    for key in ["description", "default", "examples", "title"] {
+        if !object.contains_key(key)
+            && let Some(value) = source.get(key)
+        {
+            let value = if key == "description" {
+                value
+                    .as_str()
+                    .map(|text| json!(clip_text(text, MODEL_SCHEMA_DESCRIPTION_CHARS)))
+                    .unwrap_or_else(|| value.clone())
+            } else {
+                value.clone()
+            };
+            object.insert(key.to_owned(), value);
+        }
+    }
+}
+
+fn clip_text(text: &str, max: usize) -> String {
+    if text.chars().count() <= max {
+        return text.to_owned();
+    }
+    let mut out: String = text.chars().take(max.saturating_sub(1)).collect();
+    out.push('…');
+    out
 }
 
 /// The bounded fallback for a schema expanded past [`MODEL_SCHEMA_DEPTH_CAP`]: its declared
@@ -666,7 +770,15 @@ fn fallback_schema(schema: &Value) -> Value {
     }
     for key in ["const", "enum", "description"] {
         if let Some(value) = schema.get(key) {
-            object.insert(key.to_owned(), value.clone());
+            let value = if key == "description" {
+                value
+                    .as_str()
+                    .map(|text| json!(clip_text(text, MODEL_SCHEMA_DESCRIPTION_CHARS)))
+                    .unwrap_or_else(|| value.clone())
+            } else {
+                value.clone()
+            };
+            object.insert(key.to_owned(), value);
         }
     }
     if object.is_empty() {
@@ -1109,36 +1221,53 @@ async fn resolve_bound(
         );
     }
 
-    let input =
-        AgentRunIn {
-            model: effective_model,
-            messages,
-            tools,
-            max_turns: Some(max_turns),
-            max_tool_calls,
-            timeout_ms: Some(timeout_ms),
-            context_budget: match node_input.get("context_budget") {
-                None | Some(Value::Null) => None,
-                Some(value) => Some(serde_json::from_value(value.clone()).map_err(|error| {
-                    config_invalid(format!("context_budget is invalid: {error}"))
-                })?),
-            },
-            capability_agent_id: Some(agent_id),
-            prompt_ref: effective_prompt,
-            run_id: Some(run_id),
-            run_step_id,
-            // The producer's trusted case id rides the step input; a bound agent does not own it.
-            benchmark_case_id: match node_input.get("benchmark_case_id") {
-                None | Some(Value::Null) => None,
-                Some(Value::String(raw)) => Some(Uuid::parse_str(raw).map_err(|error| {
-                    config_invalid(format!("benchmark_case_id is not a uuid: {error}"))
-                })?),
-                Some(_) => {
-                    return Err(config_invalid("benchmark_case_id must be a uuid string"));
-                }
-            },
-            depth: Some(0),
-        };
+    let context_budget = match node_input.get("context_budget") {
+        None | Some(Value::Null) => None,
+        Some(value) => {
+            let asked: ContextBudget = serde_json::from_value(value.clone())
+                .map_err(|error| config_invalid(format!("context_budget is invalid: {error}")))?;
+            if asked.max_prompt_chars > DEFAULT_MAX_PROMPT_CHARS {
+                return Err(cap_exceeds_bound(
+                    "context_budget.max_prompt_chars",
+                    asked.max_prompt_chars as u64,
+                    DEFAULT_MAX_PROMPT_CHARS as u64,
+                ));
+            }
+            if asked.max_tool_result_chars > DEFAULT_MAX_TOOL_RESULT_CHARS {
+                return Err(cap_exceeds_bound(
+                    "context_budget.max_tool_result_chars",
+                    asked.max_tool_result_chars as u64,
+                    DEFAULT_MAX_TOOL_RESULT_CHARS as u64,
+                ));
+            }
+            Some(asked)
+        }
+    };
+
+    let input = AgentRunIn {
+        model: effective_model,
+        messages,
+        tools,
+        max_turns: Some(max_turns),
+        max_tool_calls,
+        timeout_ms: Some(timeout_ms),
+        context_budget,
+        capability_agent_id: Some(agent_id),
+        prompt_ref: effective_prompt,
+        run_id: Some(run_id),
+        run_step_id,
+        // The producer's trusted case id rides the step input; a bound agent does not own it.
+        benchmark_case_id: match node_input.get("benchmark_case_id") {
+            None | Some(Value::Null) => None,
+            Some(Value::String(raw)) => Some(Uuid::parse_str(raw).map_err(|error| {
+                config_invalid(format!("benchmark_case_id is not a uuid: {error}"))
+            })?),
+            Some(_) => {
+                return Err(config_invalid("benchmark_case_id must be a uuid string"));
+            }
+        },
+        depth: Some(0),
+    };
     let mut config = input.into_config();
     config.broker_tools = broker_tools;
     config.broker_schemas = broker_schemas;
@@ -1497,7 +1626,15 @@ pub(crate) async fn drive(
             } => {
                 // The steering turns follow the loop's own history, so the model reads them as
                 // the latest user instruction at the boundary and keeps them as the loop resumes.
-                messages.extend(steering.iter().cloned());
+                // They are injected after the loop bounded its own history, so re-fit the final
+                // prompt before sending it: the budget bounds the request, not only the loop.
+                if !steering.is_empty() {
+                    messages.extend(steering.iter().cloned());
+                    let (bounded, _) =
+                        fit_messages(messages, &tools, agent.caps().prompt_budget_chars)
+                            .map_err(typed)?;
+                    messages = bounded;
+                }
                 let turn = u32::from(agent.turns()) + 1;
                 // An agent with NO tool surface sends no `tools` field at all, never
                 // `"tools": []`. `CompletionIn` already omits an empty array
@@ -2116,6 +2253,118 @@ mod tests {
         assert!(
             normalized.is_object(),
             "the recursive schema remains finite"
+        );
+    }
+
+    #[test]
+    fn model_facing_schema_keeps_a_deep_referenced_shape_and_unwraps_nullable_type() {
+        let schema = json!({
+            "$defs": {
+                "A": {"$ref": "#/$defs/B"},
+                "B": {"$ref": "#/$defs/C"},
+                "C": {"$ref": "#/$defs/D"},
+                "D": {"$ref": "#/$defs/E"},
+                "E": {
+                    "type": "object",
+                    "required": ["leaf"],
+                    "properties": {"leaf": {"type": ["string", "null"]}}
+                }
+            },
+            "type": "object",
+            "required": ["a"],
+            "properties": {"a": {"$ref": "#/$defs/A"}}
+        });
+        let normalized = model_facing_schema(&schema);
+        assert_eq!(
+            normalized.pointer("/properties/a/properties/leaf/type"),
+            Some(&json!("string")),
+            "a deep $ref chain resolves and a nullable type array drops null: {normalized}"
+        );
+    }
+
+    #[test]
+    fn model_facing_schema_bounds_a_branching_recursive_schema() {
+        let mut properties = serde_json::Map::new();
+        for index in 0..40 {
+            properties.insert(format!("p{index}"), json!({"$ref": "#/$defs/N"}));
+        }
+        let schema = json!({
+            "$defs": {"N": {"type": "object", "properties": properties}},
+            "type": "object",
+            "required": ["root"],
+            "properties": {"root": {"$ref": "#/$defs/N"}}
+        });
+        let normalized = model_facing_schema(&schema);
+        let size = serde_json::to_string(&normalized)
+            .expect("the normalized schema serializes")
+            .len();
+        assert!(
+            size < 200_000,
+            "a branching recursive schema stays bounded ({size} chars)"
+        );
+    }
+
+    #[test]
+    fn model_facing_schema_keeps_the_real_coding_job_nested_sources() {
+        let spec = registry()
+            .get("coding_jobs.create")
+            .expect("the coding_jobs.create spec is registered");
+        let normalized = model_facing_schema(&spec.input_schema());
+        assert!(normalized.get("$defs").is_none(), "the $defs are inlined");
+        assert!(
+            !normalized.to_string().contains("\"$ref\""),
+            "every $ref resolves: {normalized}"
+        );
+        let source_variants = normalized
+            .pointer("/properties/input/properties/source/oneOf")
+            .and_then(Value::as_array)
+            .unwrap_or_else(|| panic!("input.source keeps its oneOf variants: {normalized}"));
+        assert_eq!(
+            source_variants.len(),
+            4,
+            "all four CodingSource kinds survive"
+        );
+        assert!(
+            source_variants.iter().any(|variant| variant
+                .pointer("/properties/files/items/properties/path")
+                .is_some()),
+            "the inline kind keeps CodingInlineFile.path: {source_variants:?}"
+        );
+        let named_variants = normalized
+            .pointer("/properties/input/properties/sources/items/properties/source/oneOf")
+            .and_then(Value::as_array)
+            .unwrap_or_else(|| panic!("sources[].source keeps its oneOf variants: {normalized}"));
+        assert_eq!(
+            named_variants.len(),
+            4,
+            "the deep sources[].source reference also survives"
+        );
+    }
+
+    #[test]
+    fn a_deep_reference_example_resolves_before_the_depth_cap() {
+        let schema = json!({
+            "$defs": {
+                "A": {"$ref": "#/$defs/B"},
+                "B": {"$ref": "#/$defs/C"},
+                "C": {"$ref": "#/$defs/D"},
+                "D": {"$ref": "#/$defs/E"},
+                "E": {
+                    "type": "object",
+                    "required": ["leaf"],
+                    "properties": {"leaf": {"type": "string"}}
+                }
+            },
+            "type": "object",
+            "required": ["a"],
+            "properties": {"a": {"$ref": "#/$defs/A"}}
+        });
+        let example: Value =
+            serde_json::from_str(&call_example(&schema)).expect("the example is valid JSON");
+        assert_eq!(
+            example,
+            json!({"a": {"leaf": "<string>"}}),
+            "reference hops do not consume the object-depth cap"
         );
     }
 

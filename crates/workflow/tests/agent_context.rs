@@ -7,7 +7,7 @@ use std::collections::BTreeMap;
 use conveyor_workflow::agent::{
     Agent, AgentConfig, AgentError, ContextBudget, DEFAULT_MAX_PROMPT_CHARS,
     DEFAULT_MAX_TOOL_RESULT_CHARS, MAX_PROMPT_CHARS, MAX_TOOL_RESULT_CHARS, Message, ModelReply,
-    Plan, Reply, ToolCall, ToolReply, prompt_chars,
+    Plan, Reply, ToolCall, ToolReply, fit_messages, prompt_chars,
 };
 use serde_json::{Value, json};
 use uuid::Uuid;
@@ -156,26 +156,77 @@ fn prompt_chars_counts_serialized_characters() {
     let expected_messages: usize = messages
         .iter()
         .map(|message| {
-            serde_json::to_string(message)
-                .expect("message serialises")
-                .chars()
-                .count()
+            let wire = json!({
+                "role": message.role.clone(),
+                "content": message.content.clone().unwrap_or_default(),
+            });
+            wire.to_string().chars().count()
         })
         .sum();
     let expected_tools: usize = tools
         .iter()
-        .map(|tool| {
-            serde_json::to_string(tool)
-                .expect("tool serialises")
-                .chars()
-                .count()
-        })
+        .map(|tool| tool.to_string().chars().count())
         .sum();
     assert_eq!(
         prompt_chars(&messages, &tools),
         expected_messages + expected_tools
     );
     assert_eq!(prompt_chars(&[], &[]), 0);
+}
+
+#[test]
+fn prompt_chars_counts_the_wire_shape_for_escaped_tool_arguments() {
+    let arguments = json!({"query": "say \"hi\" now", "path": "a\\b"});
+    let tool_call = ToolCall {
+        id: "call-1".to_owned(),
+        name: "cards.move".to_owned(),
+        arguments: arguments.clone(),
+    };
+    let assistant = assistant_calls(std::slice::from_ref(&tool_call));
+    let tools = tools();
+    let expected_wire = json!({
+        "role": "assistant",
+        "content": "",
+        "tool_calls": [{
+            "id": "call-1",
+            "type": "function",
+            "function": {
+                "name": "cards.move",
+                "arguments": arguments.to_string(),
+            }
+        }]
+    });
+    let expected_wire_chars = expected_wire.to_string().chars().count();
+    let expected_tools_chars: usize = tools
+        .iter()
+        .map(|tool| tool.to_string().chars().count())
+        .sum();
+    assert_eq!(
+        prompt_chars(std::slice::from_ref(&assistant), &tools),
+        expected_wire_chars + expected_tools_chars
+    );
+    // The derived Message form is smaller: it omits the always-present content and keeps
+    // arguments as an object instead of the string the wire carries.
+    let derived = serde_json::to_string(&assistant)
+        .expect("message serialises")
+        .chars()
+        .count();
+    assert!(
+        expected_wire_chars > derived,
+        "wire {expected_wire_chars} must exceed derived {derived}"
+    );
+
+    let result = Message::tool_result(&tool_call, "ok");
+    let expected_result = json!({
+        "role": "tool",
+        "content": "ok",
+        "tool_call_id": "call-1",
+        "name": "cards.move",
+    });
+    assert_eq!(
+        prompt_chars(&[result], &[]),
+        expected_result.to_string().chars().count()
+    );
 }
 
 #[test]
@@ -261,6 +312,35 @@ fn context_budget_above_the_maximum_is_refused() {
 }
 
 #[test]
+fn a_tool_result_cap_larger_than_the_prompt_cap_is_refused() {
+    let mut cfg = config(vec![Message::text("user", "hi")], vec![]);
+    cfg.context_budget = Some(ContextBudget {
+        max_prompt_chars: 1_000,
+        max_tool_result_chars: 1_001,
+    });
+    let error = Agent::start(cfg).expect_err("result cap cannot exceed prompt cap");
+    match error {
+        AgentError::CapInvalid { field, value, cap } => {
+            assert_eq!(
+                field,
+                "context_budget.max_tool_result_chars_vs_max_prompt_chars"
+            );
+            assert_eq!(value, 1_001);
+            assert_eq!(cap, 1_000);
+        }
+        other => panic!("expected CapInvalid relation refusal, got {other:?}"),
+    }
+
+    let mut cfg = config(vec![Message::text("user", "hi")], vec![]);
+    cfg.context_budget = Some(ContextBudget {
+        max_prompt_chars: 1_000,
+        max_tool_result_chars: 1_000,
+    });
+    let (agent, _) = Agent::start(cfg).expect("equal caps are valid");
+    assert_eq!(agent.caps().tool_result_chars, 1_000);
+}
+
+#[test]
 fn a_prompt_under_budget_is_unchanged() {
     let messages = vec![
         Message::text("system", "be terse"),
@@ -317,7 +397,7 @@ fn oldest_exchanges_drop_whole_while_prefix_and_newest_survive() {
     let mut cfg = config(prefix.clone(), tools.clone());
     cfg.context_budget = Some(ContextBudget {
         max_prompt_chars: budget,
-        max_tool_result_chars: DEFAULT_MAX_TOOL_RESULT_CHARS,
+        max_tool_result_chars: budget,
     });
     let (mut agent, plan) = Agent::start(cfg).expect("valid config");
     expect_model(plan);
@@ -377,7 +457,7 @@ fn a_multi_call_exchange_is_never_split() {
     let mut cfg = config(prefix.clone(), tools);
     cfg.context_budget = Some(ContextBudget {
         max_prompt_chars: budget,
-        max_tool_result_chars: DEFAULT_MAX_TOOL_RESULT_CHARS,
+        max_tool_result_chars: budget,
     });
     let (mut agent, plan) = Agent::start(cfg).expect("valid config");
     expect_model(plan);
@@ -440,7 +520,7 @@ fn every_model_call_is_within_a_small_budget() {
     let mut cfg = config(prefix, tools);
     cfg.context_budget = Some(ContextBudget {
         max_prompt_chars: budget,
-        max_tool_result_chars: DEFAULT_MAX_TOOL_RESULT_CHARS,
+        max_tool_result_chars: budget,
     });
     let (mut agent, plan) = Agent::start(cfg).expect("valid config");
     let (_, messages, sent_tools) = expect_model(plan);
@@ -477,7 +557,7 @@ fn an_impossible_minimum_budget_fails_typed() {
     let mut cfg = config(messages, tools);
     cfg.context_budget = Some(ContextBudget {
         max_prompt_chars: 10,
-        max_tool_result_chars: DEFAULT_MAX_TOOL_RESULT_CHARS,
+        max_tool_result_chars: 10,
     });
     let (mut agent, plan) = Agent::start(cfg).expect("caps are valid");
     let error = expect_failed(plan);
@@ -640,4 +720,247 @@ fn a_tool_result_within_the_cap_is_untouched() {
 
     let output = finish(&mut agent);
     assert_eq!(output.tool_results_truncated, 0);
+}
+
+#[test]
+fn system_only_config_keeps_tool_exchange_intact() {
+    let call = call("call-1");
+    let tools = tools();
+    let base_exchange = vec![
+        assistant_calls(std::slice::from_ref(&call)),
+        Message::tool_result(&call, ""),
+    ];
+    let mut base_messages = vec![Message::text("system", "system only")];
+    base_messages.extend(base_exchange);
+    let base = prompt_chars(&base_messages, &tools);
+    let budget = base + 100;
+    let result = "r".repeat(400);
+    let mut cfg = config(
+        vec![
+            Message::text("system", "system only"),
+            assistant_calls(std::slice::from_ref(&call)),
+            Message::tool_result(&call, result.clone()),
+        ],
+        tools.clone(),
+    );
+    cfg.context_budget = Some(ContextBudget {
+        max_prompt_chars: budget,
+        max_tool_result_chars: budget,
+    });
+    let (_, plan) = Agent::start(cfg).expect("valid config");
+    let (_, sent, sent_tools) = expect_model(plan);
+    assert!(prompt_chars(&sent, &sent_tools) <= budget);
+    assert_eq!(sent.len(), 3, "system and the whole tool exchange survive");
+    assert_eq!(sent[0].role, "system");
+    assert_eq!(sent[1].role, "assistant");
+    assert_eq!(sent[1].tool_calls[0].id, "call-1");
+    assert_eq!(sent[2].role, "tool");
+    assert_eq!(sent[2].tool_call_id.as_deref(), Some("call-1"));
+    let content = sent[2].content.as_deref().expect("content");
+    assert!(content.chars().count() < result.chars().count());
+    assert!(
+        content.contains("truncated: original 400 chars"),
+        "{content:?}"
+    );
+    assert_pairs_intact(&sent);
+}
+
+#[test]
+fn leading_user_and_system_messages_are_protected() {
+    let prefix = vec![
+        Message::text("user", "first instruction"),
+        Message::text("system", "system between users"),
+        Message::text("user", "second instruction"),
+    ];
+    let tools = tools();
+    let result_for = |n: u32| format!("result-{n}: {}", "y".repeat(80));
+    let c1 = call("call-1");
+    let c2 = call("call-2");
+    let sample_exchange = vec![
+        assistant_calls(std::slice::from_ref(&c1)),
+        Message::tool_result(&c1, result_for(1)),
+    ];
+    let budget = prompt_chars(&prefix, &tools) + prompt_chars(&sample_exchange, &[]);
+    let mut messages = prefix.clone();
+    messages.push(assistant_calls(std::slice::from_ref(&c1)));
+    messages.push(Message::tool_result(&c1, result_for(1)));
+    messages.push(assistant_calls(std::slice::from_ref(&c2)));
+    messages.push(Message::tool_result(&c2, result_for(2)));
+    let mut cfg = config(messages, tools);
+    cfg.context_budget = Some(ContextBudget {
+        max_prompt_chars: budget,
+        max_tool_result_chars: budget,
+    });
+    let (_, plan) = Agent::start(cfg).expect("valid config");
+    let (_, sent, sent_tools) = expect_model(plan);
+    assert!(prompt_chars(&sent, &sent_tools) <= budget);
+    assert_eq!(
+        &sent[..prefix.len()],
+        prefix.as_slice(),
+        "every leading user/system instruction survives"
+    );
+    assert_eq!(sent.len(), prefix.len() + 2);
+    let assistant = &sent[prefix.len()];
+    assert_eq!(assistant.role, "assistant");
+    assert_eq!(assistant.tool_calls[0].id, "call-2");
+    assert_eq!(sent[prefix.len() + 1].role, "tool");
+    assert_eq!(
+        sent[prefix.len() + 1].tool_call_id.as_deref(),
+        Some("call-2")
+    );
+    assert_pairs_intact(&sent);
+}
+
+#[test]
+fn newest_oversized_exchange_is_shrunk_and_kept() {
+    let prefix = vec![
+        Message::text("system", "sys"),
+        Message::text("user", "task"),
+    ];
+    let tools = tools();
+    let c = call("call-1");
+    let mut base_messages = prefix.clone();
+    base_messages.push(assistant_calls(std::slice::from_ref(&c)));
+    base_messages.push(Message::tool_result(&c, ""));
+    let base = prompt_chars(&base_messages, &tools);
+    let budget = base + 500;
+    let result_len = budget;
+    assert!(budget <= MAX_PROMPT_CHARS);
+    assert!(budget <= MAX_TOOL_RESULT_CHARS);
+    assert!(base < budget);
+
+    let mut cfg = config(prefix.clone(), tools);
+    cfg.context_budget = Some(ContextBudget {
+        max_prompt_chars: budget,
+        max_tool_result_chars: budget,
+    });
+    let (mut agent, plan) = Agent::start(cfg).expect("valid config");
+    expect_model(plan);
+
+    let result = "r".repeat(result_len);
+    let plan = complete_calls(&mut agent, &[c.clone()], &[result], None);
+    let (_, sent, sent_tools) = expect_model(plan);
+    assert!(prompt_chars(&sent, &sent_tools) <= budget);
+    assert_eq!(&sent[..prefix.len()], prefix.as_slice());
+    assert_eq!(
+        sent.len(),
+        prefix.len() + 2,
+        "the newest exchange is kept, not dropped"
+    );
+    let assistant = &sent[prefix.len()];
+    let tool_message = &sent[prefix.len() + 1];
+    assert_eq!(assistant.role, "assistant");
+    assert_eq!(assistant.tool_calls[0].id, "call-1");
+    assert_eq!(tool_message.role, "tool");
+    assert_eq!(tool_message.tool_call_id.as_deref(), Some("call-1"));
+    let content = tool_message.content.as_deref().expect("content");
+    assert!(content.chars().count() < result_len);
+    assert!(content.starts_with('r'), "content prefix preserved");
+    let marker = format!("\n...[truncated: original {result_len} chars]");
+    assert!(content.ends_with(&marker), "missing marker in {content:?}");
+    assert_pairs_intact(&sent);
+
+    let output = finish(&mut agent);
+    assert_eq!(output.context_trimmed, 0, "nothing was dropped");
+    assert_eq!(
+        output.tool_results_truncated, 0,
+        "the per-result cap was not hit; the prompt fit shrunk it"
+    );
+}
+
+#[test]
+fn an_impossible_structured_newest_exchange_fails_typed() {
+    let prefix = vec![
+        Message::text("system", "sys"),
+        Message::text("user", "task"),
+    ];
+    let tools = tools();
+    let mut huge = call("call-big");
+    huge.arguments = json!({"blob": "q".repeat(2_000)});
+    let assistant = assistant_calls(std::slice::from_ref(&huge));
+    let tool_result = Message::tool_result(&huge, "ok");
+    let minimized_exchange = vec![
+        Message {
+            content: None,
+            ..assistant.clone()
+        },
+        Message {
+            content: None,
+            ..tool_result.clone()
+        },
+    ];
+    let mut minimized = prefix.clone();
+    minimized.extend(minimized_exchange);
+    let structured_min = prompt_chars(&minimized, &tools);
+    let prefix_chars = prompt_chars(&prefix, &tools);
+    assert!(structured_min > prefix_chars + 1);
+    let budget = structured_min - 1;
+
+    let mut cfg = config(prefix, tools);
+    cfg.messages.push(assistant);
+    cfg.messages.push(tool_result);
+    cfg.context_budget = Some(ContextBudget {
+        max_prompt_chars: budget,
+        max_tool_result_chars: budget,
+    });
+    let (_, plan) = Agent::start(cfg).expect("caps are valid");
+    match expect_failed(plan) {
+        AgentError::ContextBudget {
+            needed,
+            budget: got_budget,
+        } => {
+            assert_eq!(got_budget, budget);
+            assert_eq!(needed, structured_min);
+        }
+        other => panic!("expected ContextBudget, got {other:?}"),
+    }
+}
+
+#[test]
+fn fit_messages_rebounds_after_appended_steering_message() {
+    let prefix = vec![
+        Message::text("system", "sys"),
+        Message::text("user", "task"),
+    ];
+    let tools = tools();
+    let result_for = |n: u32| format!("result-{n}: {}", "s".repeat(100));
+    let c1 = call("call-1");
+    let c2 = call("call-2");
+    let sample_exchange = vec![
+        assistant_calls(std::slice::from_ref(&c1)),
+        Message::tool_result(&c1, result_for(1)),
+    ];
+    let budget = prompt_chars(&prefix, &tools) + prompt_chars(&sample_exchange, &[]);
+    let mut messages = prefix.clone();
+    messages.push(assistant_calls(std::slice::from_ref(&c1)));
+    messages.push(Message::tool_result(&c1, result_for(1)));
+    messages.push(assistant_calls(std::slice::from_ref(&c2)));
+    messages.push(Message::tool_result(&c2, result_for(2)));
+    let mut cfg = config(messages, tools.clone());
+    cfg.context_budget = Some(ContextBudget {
+        max_prompt_chars: budget,
+        max_tool_result_chars: budget,
+    });
+    let (mut agent, plan) = Agent::start(cfg).expect("valid config");
+    let (_, fitted, sent_tools) = expect_model(plan);
+    assert!(prompt_chars(&fitted, &sent_tools) <= budget);
+    assert_eq!(&fitted[..prefix.len()], prefix.as_slice());
+    assert_pairs_intact(&fitted);
+    let output = finish(&mut agent);
+    assert_eq!(output.context_trimmed, 1);
+
+    let mut steered = fitted;
+    let steering = "steer: keep the newest exchange";
+    steered.push(Message::text("user", steering));
+    let (refitted, dropped_again) = fit_messages(steered, &tools, budget).expect("refit");
+    assert!(dropped_again >= 1);
+    assert!(prompt_chars(&refitted, &tools) <= budget);
+    assert_eq!(&refitted[..prefix.len()], prefix.as_slice());
+    assert_eq!(
+        refitted
+            .last()
+            .and_then(|message| message.content.as_deref()),
+        Some(steering)
+    );
+    assert_pairs_intact(&refitted);
 }
