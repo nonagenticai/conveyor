@@ -425,12 +425,13 @@ class Claims(unittest.TestCase):
         evidence_file.unlink()
 
     # @verify=CLAIM.9
-    # @verify=CLAIM-P1.1 — one row per published output in every category (2,164 rows)
+    # @verify=CLAIMS-SNAP.1 — every published output in the live snapshot has a row (2,167 rows)
+    # @verify=CLAIM-P1.1 — one row per published output in every category (2,167 rows)
     # @verify=RECORD.1 — the ledger is re-recorded to the bundle's whole published output set
     def test_each_published_output_has_a_row(self) -> None:
         rows = [row for row in ledger()["rows"] if row["kind"] == "output"]
         # Recorded by `verify-claims.py --build` against the whole published record.
-        self.assertEqual(len(rows), 2164, "the published output set changed without a re-record")
+        self.assertEqual(len(rows), 2167, "the published output set changed without a re-record")
         # An output the publish path has not receipted carries no evidence: it is enumerated
         # from the record and must be UNPROVEN with a reason. A receipted output carries the
         # publish detail. The re-record above is what makes the two sets legitimate.
@@ -501,6 +502,7 @@ class Claims(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
 
     # @verify=CLAIM.10
+    # @verify=CLAIMS-SNAP.2 — a test-identity author is FALSE with its remediation unit
     # @verify=CLAIM-P2.1 — a test-identity author is FALSE with its remediation unit
     # @verify=CLAIM-P2.2 — an ungated output is UNPROVEN with a measurable reason
     # @verify=CLAIM-P2.3 — PROVEN requires a resolved gate and a non-test author
@@ -1042,9 +1044,12 @@ class WriteProofs(unittest.TestCase):
             # (strategy.set_create, strategy.claim_add, strategy.brand_identity_set):
             # `business_capabilities.create|update` are retired with the table
             # (`capabilities.create|update` replace them) and `site.publish` is one write
-            # claim bound to crates/actions/tests/site_actions.rs. Merged: 456 writes,
-            # 41 destructive, 15 spend.
-            {"write": 456, "destructive": 41, "spend": 15},
+            # claim bound to crates/actions/tests/site_actions.rs. Re-measured 2026-12-16 for
+            # #2782: the seven data governance write claims (data.ownership_set,
+            # data.classification_set, data.retention_set, data.quality_rule_set,
+            # data.quality_rule_measure, data.incident_open, data.incident_close) add to the
+            # set: 463 writes, 41 destructive, 15 spend.
+            {"write": 463, "destructive": 41, "spend": 15},
             "the measured write set changed without a re-measure",
         )
         # Two real bindings, so the fixture proves the measured set is covered by executions.
@@ -1137,13 +1142,14 @@ class WriteProofs(unittest.TestCase):
 
         # The checked-in map is reproducible from the test tree, and every binding re-resolves.
         # Merged 2026-12-16: main's narration/audiobook, site and #2574 blog actions plus
-        # #2377's retired business_capabilities rows and #2779's strategy actions; 476
-        # bindings and 34 residuals reproduce from the merged tree.
+        # #2377's retired business_capabilities rows, #2779's strategy actions and #2782's
+        # seven data governance write actions; 483 bindings and 34 residuals reproduce from
+        # the merged tree.
         generated = run(
             sys.executable, "-I", "scripts/claims/generate-write-bindings.py", "--check"
         )
         self.assertEqual(generated.returncode, 0, generated.stdout + generated.stderr)
-        self.assertIn("476 bindings and 34 residuals reproduce", generated.stdout)
+        self.assertIn("483 bindings and 34 residuals reproduce", generated.stdout)
 
     # @verify=WRITE.3
     def test_a_passed_run_records_revision_test_and_run_id(self) -> None:
