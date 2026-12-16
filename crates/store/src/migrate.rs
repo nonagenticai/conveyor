@@ -865,6 +865,11 @@ mod tests {
                 // conveyor#2719 (AS-31/AS-33): campaign, lead and sales-transition rows
                 // (0207_campaign_lead_sales.sql).
                 (207, "campaign lead sales".to_owned()),
+                // conveyor#2689: the PI materialiser writes the typed `card.wbs_node_id` link and
+                // a partial unique index refuses a second card for the same deliverable
+                // (0208_card_wbs_node_unique.sql; renumbered from 0201 above Batch E's
+                // 0201_storyboard_authoring .. 0207_campaign_lead_sales at the 2026-12-16 merge).
+                (208, "card wbs node unique".to_owned()),
             ],
             "the embedded migration set is {embedded:?}; a wrong sqlx::migrate! path or a \
              file outside the set changes it"
