@@ -2715,6 +2715,11 @@ async fn seed_arch_contract(pg: &support::Pg, ctx: &Ctx, project: Uuid) -> Uuid 
                 kind: "delivery_contract".to_owned(),
                 phase_code: "f".to_owned(),
                 title: format!("Parity contract {}", Uuid::now_v7().simple()),
+                purpose: "govern the parity delivery".to_owned(),
+                scope: "parity delivery contract".to_owned(),
+                review_date: "2027-01-15"
+                    .parse()
+                    .expect("the fixture review date parses"),
                 body: json!({ "enacting_actions": ["architecture.contracts_approve"] }),
                 // The sweep runs actions as alice; a contract she approves must be one she did
                 // not request (#508).
@@ -9107,6 +9112,9 @@ fn samples(ctx: &Ctx) -> Vec<Sample> {
                     "kind": "delivery_contract",
                     "phase_code": "f",
                     "title": "Parity delivery contract",
+                    "purpose": "parity contract",
+                    "scope": "parity delivery",
+                    "review_date": "2027-01-15",
                 })
             });
             expecting(sample, 201)
