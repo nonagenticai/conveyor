@@ -15,8 +15,11 @@
 //! * `@verify=CP.10` — a `fixture-` slug in `blog/` is an error.
 //! * `@verify=CP.11` — `blog.check` emits no `share.self_reference`; `check_article` keeps B09's
 //!   refinement.
+//! * `@verify=CP.12` — the refreshed differential oracle and corpus cover every divergence D1–D8.
 
 mod common;
+
+use std::collections::BTreeMap;
 
 use conveyor_blog::{
     ArticleInput, Beat, CheckInput, CheckReport, Draft, Question, RenderContract, Severity, check,
@@ -1176,5 +1179,298 @@ fn share_self_reference_stays_out_of_the_parity_set() {
             && b09.contains("fe454bde268f")
             && b09.contains("parity comparator"),
         "B09 records the sanctioned refinement and its homepage authority"
+    );
+}
+
+/// One compared finding: `(level, slug, rule, message)`.
+type ComparedFinding = (String, String, String, String);
+
+fn level_str(level: Severity) -> &'static str {
+    match level {
+        Severity::Error => "error",
+        Severity::Warn => "warn",
+    }
+}
+
+fn fixture_findings<'a>(
+    by_slug: &'a BTreeMap<String, Vec<ComparedFinding>>,
+    slug: &str,
+) -> &'a Vec<ComparedFinding> {
+    by_slug
+        .get(slug)
+        .unwrap_or_else(|| panic!("corpus fixture '{slug}' is missing"))
+}
+
+/// `@verify=CP.12`
+///
+/// The differential corpus proves every divergence D1–D8 against the refreshed verbatim oracle
+/// of homepage `scripts/blog_check.py:check_article` (homepage `22b1cc1a`, blog_check blob
+/// `fe454bde268f`) plus its vendored `research.check_dossier` (blob `7cad71f332`).
+///
+/// Residual limit (documented, not hidden): the Rust B04 `validate` ledger messages are not
+/// byte-identical to the homepage `check_dossier` messages, so the differential corpus carries
+/// no failing-ledger dossier. CP.2 (`every_article_names_and_validates_its_dossier`) covers the
+/// failing-ledger path in the unit test. The corpus's dossier fixtures are clean under both
+/// ledgers, while their artefact-coverage and rq-stance rules (whose messages are identical on
+/// both sides) are exercised here.
+#[test]
+fn differential_corpus_covers_every_divergence() {
+    let vocabulary = common::vocabulary();
+    let oracle = common::Oracle::new("cp12");
+    let fixtures = common::all_articles();
+    assert!(
+        fixtures.len() >= 30,
+        "the differential corpus is missing divergence fixtures: {} articles",
+        fixtures.len()
+    );
+
+    let mut clean = 0usize;
+    let mut failing = 0usize;
+    let mut by_slug: BTreeMap<String, Vec<ComparedFinding>> = BTreeMap::new();
+    for path in &fixtures {
+        let input = common::check_fixture_input(path);
+        let slug = input.slug.clone();
+        let report = check(&input, &vocabulary);
+        if report.findings.is_empty() {
+            clean += 1;
+        } else {
+            failing += 1;
+        }
+
+        let mut message_rule: BTreeMap<&str, &str> = BTreeMap::new();
+        let mut rust_triples: Vec<ComparedFinding> = report
+            .findings
+            .iter()
+            .map(|finding| {
+                message_rule.insert(finding.message.as_str(), finding.rule.as_str());
+                (
+                    level_str(finding.level).to_string(),
+                    finding.slug.clone(),
+                    finding.rule.clone(),
+                    finding.message.clone(),
+                )
+            })
+            .collect();
+
+        let python = oracle.findings(path);
+        let mut python_triples: Vec<ComparedFinding> = Vec::new();
+        for (level, oracle_slug, message) in python {
+            let rule = message_rule.get(message.as_str()).unwrap_or_else(|| {
+                panic!(
+                    "{}: the Rust port does not produce the pinned message {:?} (a checker defect)",
+                    path.display(),
+                    message
+                )
+            });
+            python_triples.push((level, oracle_slug, (*rule).to_string(), message));
+        }
+
+        rust_triples.sort();
+        python_triples.sort();
+        assert_eq!(
+            rust_triples,
+            python_triples,
+            "{}: the finding set (level, slug, rule, message) diverges from the refreshed oracle",
+            path.display()
+        );
+        by_slug.insert(slug, rust_triples);
+    }
+    assert_eq!(clean + failing, fixtures.len());
+    assert!(clean > 0, "the corpus has no clean article");
+    assert!(failing > 0, "the corpus has no failing article");
+
+    let assert_error = |slug: &str, rule: &str, message: &str| {
+        let expected = (
+            "error".to_string(),
+            slug.to_string(),
+            rule.to_string(),
+            message.to_string(),
+        );
+        let got = fixture_findings(&by_slug, slug);
+        assert!(
+            got.iter().any(|finding| finding == &expected),
+            "{slug}: expected finding {expected:?}; got {got:?}"
+        );
+    };
+    let source_of = |relative: &str| common::source(relative);
+
+    // D1 — research-exempt: refused on any other slug, allowed for the reviewed exemplar.
+    assert_error(
+        "research-exempt-other",
+        "research.exempt",
+        "research-exempt is not available for 'research-exempt-other' — the exemption list is a \
+         reviewed constant in scripts/blog_check.py, not a manifest field",
+    );
+    assert!(
+        source_of("contract/research-exempt-other.html").contains("research-exempt: "),
+        "the D1 refused fixture carries research-exempt"
+    );
+    assert!(
+        fixture_findings(&by_slug, "conveyor-as-a-game-of-life").is_empty(),
+        "the reviewed exemption passes the research requirement: {:?}",
+        fixture_findings(&by_slug, "conveyor-as-a-game-of-life")
+    );
+    assert!(
+        source_of("contract/conveyor-as-a-game-of-life.html").contains("research-exempt: "),
+        "the D1 exempt fixture carries research-exempt"
+    );
+
+    // D2 — an unconditional research requirement, a clean dossier under both ledgers, artefact
+    // coverage (§13 row 5) and rq-stance consistency.
+    assert_error(
+        "research-required",
+        "research.required",
+        "no research: dossier — every article names its evidence file \
+         (docs/blog/research/research-required.toml; see scripts/research.py)",
+    );
+    assert!(
+        source_of("contract/research-required.html").contains("published: 2026-12-01"),
+        "the D2 required fixture is published before the old 2026-12-07 date gate"
+    );
+    assert!(
+        fixture_findings(&by_slug, "research-clean").is_empty(),
+        "the clean dossier fixture passes both checkers: {:?}",
+        fixture_findings(&by_slug, "research-clean")
+    );
+    assert!(
+        source_of("contract/research-clean.html")
+            .contains("research: research/research-clean.toml"),
+        "the D2 clean fixture names its dossier"
+    );
+    assert!(
+        common::fixtures()
+            .join("homepage/research/research-clean.toml")
+            .is_file(),
+        "the D2 clean fixture's dossier exists under the fixture home"
+    );
+    assert_error(
+        "research-artefacts",
+        "research.artefacts",
+        "cites PR #123 but no dossier artefact names it (§13 row 5)",
+    );
+    assert_error(
+        "research-artefacts",
+        "research.artefacts",
+        "links github.com/nonagenticai/conveyor, which no dossier artefact names (§13 row 5)",
+    );
+    assert_error(
+        "research-rq-stance",
+        "research.rq_stance",
+        "rqs: ['RQ-2'] but the dossier records ['RQ-1']",
+    );
+
+    // D3 — a beat-label h2 is the homepage heading finding.
+    assert_error(
+        "heading-label",
+        "a11y.heading_label",
+        "<h2> 'The evidence' is the beat label, not the question a reader would ask — §8.1 \
+         requires the heading phrased as the question",
+    );
+
+    // D4 — the claim must be in the hero lede; `_flat` accepts whitespace before punctuation.
+    assert_error(
+        "claim-lede-body",
+        "claim.verbatim",
+        "claim does not appear verbatim in the lede — it must repeat it word for word",
+    );
+    assert_error(
+        "claim-no-lede",
+        "claim.lede",
+        "no hero lede (<p class=\"lede\">) — the claim must open the article",
+    );
+    assert!(
+        fixture_findings(&by_slug, "claim-flat-whitespace").is_empty(),
+        "whitespace before punctuation is flattened: {:?}",
+        fixture_findings(&by_slug, "claim-flat-whitespace")
+    );
+    assert!(
+        source_of("contract/claim-flat-whitespace.html").contains("feedback loop ."),
+        "the D4 flat fixture carries the whitespace-before-punctuation lede"
+    );
+
+    // D5 — resolvable locators count as citations; prefix-only spans do not.
+    let locator_source = source_of("contract/citation-locators.html");
+    for locator in [
+        "ch. 3",
+        "§ 4",
+        "pt. 2",
+        "p. 12",
+        "pp. 12–14",
+        "https://example.test/page",
+    ] {
+        assert!(
+            locator_source.contains(locator),
+            "the D5 locator fixture carries {locator:?}"
+        );
+    }
+    assert!(
+        fixture_findings(&by_slug, "citation-locators")
+            .iter()
+            .all(|finding| !finding.2.starts_with("sources.")),
+        "every resolvable locator counts as a citation: {:?}",
+        fixture_findings(&by_slug, "citation-locators")
+    );
+    assert_error(
+        "citation-prefix-only",
+        "sources.declared_not_cited",
+        "lists 'msp-5' in sources: but never cites it (a book list is not a citation)",
+    );
+    assert_error(
+        "citation-prefix-only",
+        "sources.declared_not_cited",
+        "lists 'safe-6' in sources: but never cites it (a book list is not a citation)",
+    );
+    assert!(
+        fixture_findings(&by_slug, "citation-prefix-only")
+            .iter()
+            .all(|finding| finding.2 != "sources.cited_not_declared"),
+        "prefix-only citations cite no source: {:?}",
+        fixture_findings(&by_slug, "citation-prefix-only")
+    );
+
+    // D6 — repeated/digit section ids and questions-block shape.
+    assert_error(
+        "sections-repeated",
+        "section.repeated_id",
+        "section id(s) appear more than once: claim, rq-1",
+    );
+    for message in [
+        "the questions block has 3 <dt> and 2 <dd>; every question needs one answer",
+        "the questions block has 2 pairs; §8 requires 3–5",
+        "questions answer 1 is 61 words; the cap is 60",
+    ] {
+        assert_error("questions-shape", "questions.shape", message);
+    }
+
+    // D7 — a `fixture-` slug in blog/ is an error and returns early.
+    assert_error(
+        "fixture-sample",
+        "fixture.in_published_dir",
+        "fixture-sample.html is in blog/, the published directory — fixtures belong under \
+         docs/blog/fixtures/",
+    );
+    assert_eq!(
+        fixture_findings(&by_slug, "fixture-sample").len(),
+        1,
+        "the fixture- slug finding is emitted alone: {:?}",
+        fixture_findings(&by_slug, "fixture-sample")
+    );
+
+    // D8 — share-text saying "this article" is clean under blog.check and equal to the oracle.
+    assert!(
+        source_of("contract/share-self-reference.html").contains("This article"),
+        "the D8 fixture's share-text contains 'this article'"
+    );
+    assert!(
+        fixture_findings(&by_slug, "share-self-reference").is_empty(),
+        "blog.check emits no share.self_reference finding: {:?}",
+        fixture_findings(&by_slug, "share-self-reference")
+    );
+    assert!(
+        by_slug
+            .values()
+            .flatten()
+            .all(|finding| finding.2 != "share.self_reference"),
+        "no corpus fixture carries share.self_reference in the parity set"
     );
 }

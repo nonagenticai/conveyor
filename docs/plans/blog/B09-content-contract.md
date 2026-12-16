@@ -153,8 +153,10 @@ The prose spec and the checker already disagree in places, and the spec is the a
 (its preamble: "If the spec and the checker disagree, the checker is wrong and gets fixed"). Three
 gaps matter here: the spec says `title` ≤60 while the checker enforces 10–60; `robots` is required
 by the checker but absent from the §6 key list; `share-text` "must not say 'this article'" is a
-checklist item (§13 #8) with no mechanical rule in the checker. B09 adopts the stricter enforced
-behaviour now and records the spec fix, rather than silently picking a side.
+checklist item (§13 #8) with no mechanical rule in the checker. For the title band and `robots`,
+B09 adopts the stricter enforced behaviour now and records the spec fix; for `share-text` the rule
+stays a B09 refinement in `check_article` only (see Sanctioned refinement — `share.self_reference`),
+and `blog.check` stays equal to the homepage.
 
 Two claims in the current state are not proven by inspection. `blog_check.py` comments that "the
 build itself hard-fails on a declared og-slug with no card"; `scripts/build.py`'s OG handling was
@@ -303,8 +305,10 @@ Verify B09.7: python3 -I scripts/ci/check-blog-plans.py --plan B09
   and a build timestamp could leak into JSON-LD. Mitigation: a fixture run through `make build` and
   two builds at different `SOURCE_DATE_EPOCH` values must prove both before the port is accepted.
 - **Spec and checker already disagree.** Effect: the title band (≤60 vs 10–60), `robots`, and the
-  unmechanised "this article" share-text rule. Mitigation: adopt the stricter enforced behaviour now
-  and record the spec amendment rather than silently picking a side.
+  unmechanised "this article" share-text rule. Mitigation: adopt the checker's stricter title band
+  and `robots` requirement now and record the spec amendment; keep the share-text "this article"
+  rule as the documented B09 refinement in `check_article` only (see Sanctioned refinement), not in
+  `blog.check`, rather than making the parity checker stricter than the homepage.
 - **A build-clock timestamp breaking determinism.** Effect: non-byte-identical builds and drifting
   metadata. Mitigation: manifest dates are the only dates, and the contract refuses authored
   furniture.
