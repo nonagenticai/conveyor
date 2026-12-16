@@ -1,0 +1,18 @@
+{
+  "attachment_only_rendered_svg": 4,
+  "commit_recorded": 0,
+  "evidence": "docs/evidence/rework/DESIGN-PUBLISH/output-provenance.json",
+  "gate_recorded": 48,
+  "issue": 2856,
+  "measured_on": "2026-12-16",
+  "note": "P2 is not discharged by this lane: commit provenance is unrecorded on every output and the strict check-outputs gate lands in #2918; 31 of 48 outputs are retrospective-titled bulk authoring and 4 are attachment-only rendered-svg pages whose HTML body carries no prose. Recorded open, not closed.",
+  "outputs": 48,
+  "owner": "#2918 (issue/2918-output-provenance, PR #2923) \u2014 Lane A output provenance",
+  "placeholder_marker_pages": 0,
+  "project": "DESIGN-PUBLISH",
+  "renders_unrecorded_commit_pages": 48,
+  "retrospective_titled": 31,
+  "schema": "p2-provenance-gap/v1",
+  "source": "docs/design/docs/outputs.js from design-pack-data bundle manifest git_sha 5a1b6912f2bfc93a5f91ec694481e0dadc8b1a64 generated_at 2026-12-16T14:38:59.448137+00:00",
+  "state": "OPEN"
+}
