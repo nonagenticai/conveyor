@@ -1,0 +1,19 @@
+== S15 ==
+PASS  S15-project  project S15 is active
+PASS  S15-baseline  baseline 01a22912-5d90-7a53-b1e6-00b91a31bd70 approved by 01a1e8a7-8b23-76a9-9114-aafb95f7a545, taken by 01a1efd4-c3e5-7b74-b32b-1b15683a8c4e, snapshot frozen
+PASS  S15-charter  exit 0
+PASS  S15-contract  contract 01a28011-388b-7aa9-9b60-7d4f67c94e35 approved by board decision 01a28011-49c1-77ae-9cb3-f0f28118c724 about this contract; approver 01a1e8a7-8b23-76a9-9114-aafb95f7a545 distinct from requester 01a1cf1e-09dd-7580-99cc-de395f3e86cc
+PASS  S15-review  review 01a28011-738c-7acf-a5e1-29e4c3342c8f (consistent) of the live contract cites the published delegation 01a2757e-5905-778d-bf46-25155d50a106
+PASS  S15-waivers  0 active waiver(s), all dated and distinct from the reviewer
+PASS  S15-pi-cadence  PI cadence 01a22792-575f-7704-b9c5-90fd14f935b3 and refinement 01a22792-643b-7937-b52c-a0b55bffbbc7 for tranche-7
+PASS  S15-pi-plan  the tranche-7 PI plan is published
+PASS  S15-pi-objectives  the tranche-7 PI objectives are published
+PASS  S15-wsjf  1 WBS node(s) carry the four WSJF inputs
+PASS  S15-demo-credits  1 accepted deliverable(s), each with a demo credit
+PASS  S15-lessons  lesson 01a22793-3b28-7286-99bf-69bcab1919f5 carries a statement and evidence from the tranche-7 retro
+PASS  S15-product  no open P0 package for this project
+FAIL  S15-artefact-standard  4 mandatory artefact package(s) open: std-safe-epic-s15:S15, std-pmp-closure-review-s15:S15, std-pmp-project-brief-s15:S15, std-togaf-architecture-artifact-s15:S15
+FAIL  S15-rework  1 unresolved P0/P1 package(s): std-safe-epic-s15:S15 (P1)
+PASS  S15-capability-gate  exit 0
+FAIL  gate  the gate check 'S15-artefact-standard' did not pass; the gate check 'S15-rework' did not pass
+S15: red — 17 checks, 3 failures, 0 warnings
