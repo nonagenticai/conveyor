@@ -1680,6 +1680,13 @@ fn exhausted(last: Option<UpstreamError>) -> Refusal {
     }
 }
 
+/// Lower-case hex SHA-256 of `bytes`.
+pub fn hex_digest(bytes: &[u8]) -> String {
+    use sha2::Digest;
+    let digest = sha2::Sha256::digest(bytes);
+    digest.iter().map(|byte| format!("{byte:02x}")).collect()
+}
+
 #[cfg(test)]
 mod tests {
     use std::collections::BTreeMap;
@@ -2583,11 +2590,4 @@ no_failover_aliases:
         assert!(service.provider_has_capacity("pgx-local"));
         assert!(service.provider_has_capacity("mini3-low"));
     }
-}
-
-/// Lower-case hex SHA-256 of `bytes`.
-pub fn hex_digest(bytes: &[u8]) -> String {
-    use sha2::Digest;
-    let digest = sha2::Sha256::digest(bytes);
-    digest.iter().map(|byte| format!("{byte:02x}")).collect()
 }
