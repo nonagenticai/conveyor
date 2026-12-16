@@ -977,12 +977,21 @@ fi
 # `--test-threads=1`, so the affected tests run serially instead of sharing one harness process:
 # the local shard matches CI's per-test-process isolation (nextest) (#1744; test-side #1706).
 if [ -n "$CHANGED" ]; then
+  TEST_PKGS=""
+  test_closure_failed=0
   if ! TEST_PKGS="$(affected_test_packages "$BASE" "$HEAD")"; then
-    echo "REFUSED check 2b: scripts/ci/affected.sh failed to compute the affected packages"
-    failed=1; record_failure "check 2b: affected closure"
-    TEST_PKGS=""
+    test_closure_failed=1
   fi
-  if [ -n "$TEST_PKGS" ]; then
+  if [ "$test_closure_failed" -ne 0 ]; then
+    if [ -z "$RUST_SURFACE" ]; then
+      # No Rust source/manifest/build input changed, so check 2b is skipped by design and the
+      # closure tool is not needed; CI's checks-shard covers the diff.
+      echo "check 2b: skipped — the diff changes no Rust source, manifest, build input, migration or nextest config; CI's checks-shard runs the full suite"
+    else
+      echo "REFUSED check 2b: scripts/ci/affected.sh failed to compute the affected packages"
+      failed=1; record_failure "check 2b: affected closure"
+    fi
+  elif [ -n "$TEST_PKGS" ]; then
     if [ -z "$RUST_SURFACE" ]; then
       echo "check 2b: skipped — the diff changes no Rust source, manifest, build input, migration or nextest config; CI's checks-shard runs the full suite"
     elif [ -z "${TEST_DATABASE_URL:-}" ]; then
