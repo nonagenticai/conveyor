@@ -1,0 +1,123 @@
+# AS-16 acceptance step bindings (#2675).
+
+[[step]]
+kind = "given"
+pattern = "an authorised administrator in a tenant scope"
+[step.emit]
+kind = "precondition"
+name = "authorised_seat"
+[step.emit.args]
+role = "administrator"
+scope = "tenant"
+tenancy = "tenant"
+
+[[step]]
+kind = "given"
+pattern = "a decision class held by no ancestor of the seat"
+[step.emit]
+kind = "precondition"
+name = "decision_class_unheld"
+
+[[step]]
+kind = "given"
+pattern = "a delegation that expires today"
+[step.emit]
+kind = "precondition"
+name = "delegation_expires"
+[step.emit.args]
+today = true
+
+[[step]]
+kind = "given"
+pattern = "two ancestors that both hold a decision class"
+[step.emit]
+kind = "precondition"
+name = "two_ancestors_hold_class"
+
+[[step]]
+kind = "when"
+pattern = "positions.create is invoked with a title and a parent"
+[step.emit]
+kind = "when"
+action = "positions.create"
+
+[[step]]
+kind = "when"
+pattern = "authority.resolve is invoked after its expiry"
+[step.emit]
+kind = "when"
+action = "authority.resolve"
+
+[[step]]
+kind = "when"
+pattern = "positions.escalate_for is invoked for a descendant"
+[step.emit]
+kind = "when"
+action = "positions.escalate_for"
+
+[[step]]
+kind = "then"
+pattern = "positions.chart returns it in the graph at that scope"
+[step.emit]
+kind = "clause"
+name = "response_contains"
+[step.emit.args]
+action = "positions.chart"
+item = "position"
+
+[[step]]
+kind = "then"
+pattern = "the call is refused with 409 no_authority_in_chain"
+[step.emit]
+kind = "clause"
+name = "refused"
+[step.emit.args]
+status = "409"
+code = "no_authority_in_chain"
+
+[[step]]
+kind = "then"
+pattern = "no delegation or approval row is written"
+[step.emit]
+kind = "clause"
+name = "row_count"
+[step.emit.args]
+entity = "delegation_or_approval"
+count = 0
+
+[[step]]
+kind = "then"
+pattern = "the delegate no longer resolves for that decision class"
+[step.emit]
+kind = "clause"
+name = "outcome"
+[step.emit.args]
+name = "unresolved"
+
+[[step]]
+kind = "then"
+pattern = "the expiry is not silently extended"
+[step.emit]
+kind = "clause"
+name = "row_unchanged"
+[step.emit.args]
+entity = "delegation"
+
+[[step]]
+kind = "then"
+pattern = "the lower holder is returned"
+[step.emit]
+kind = "clause"
+name = "outcome"
+[step.emit.args]
+name = "lowest_holder"
+
+[[step]]
+kind = "then"
+pattern = "no copy of the authority is written"
+[step.emit]
+kind = "clause"
+name = "row_count"
+[step.emit.args]
+entity = "authority"
+count = 0

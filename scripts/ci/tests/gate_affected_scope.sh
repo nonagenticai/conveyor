@@ -227,6 +227,28 @@ grep -Fxq 'check 1: skipped — the diff changes no Rust source, manifest or bui
 [ ! -s "$SB/test-invocations" ] \
   && ok "a skills-only diff runs no package test target" \
   || bad "a skills-only diff must run no package test target"
+
+# 2d. A `.githooks/`-only diff (the repo early-gate and pre-push chain, #2847) has no Rust
+# surface either: without this, adding a hook made gate-affected select every package and try to
+# compile locally, against the 2026-11-20 no-local-compile direction.
+git -C "$REPO" checkout -q main
+git -C "$REPO" checkout -q -b hooks-only
+mkdir -p "$REPO/.githooks"
+printf '#!/usr/bin/env bash\nexit 0\n' > "$REPO/.githooks/pre-push"
+git -C "$REPO" add -A
+git -C "$REPO" commit -q -m hooks-only
+rm -f "$SB/clippy-invocations"
+if run_gate "demo-pkg"; then ok "a hooks-only diff passes the gate"; else
+  bad "a hooks-only diff must pass (see $SB/out.log)"; cat "$SB/out.log"; fi
+grep -Fxq 'check 1: skipped — the diff changes no Rust source, manifest or build input (RUST_SURFACE empty)' "$SB/out.log" \
+  && ok "check 1 treats a hooks-only diff as no Rust surface" \
+  || bad "check 1 must treat .githooks/ as CI config (RUST_SURFACE empty)"
+[ ! -s "$SB/clippy-invocations" ] \
+  && ok "a hooks-only diff runs no clippy" \
+  || bad "a hooks-only diff must run no clippy"
+[ ! -s "$SB/test-invocations" ] \
+  && ok "a hooks-only diff runs no package test target" \
+  || bad "a hooks-only diff must run no package test target"
 fi
 
 # 3. a docs-only diff runs no test target.

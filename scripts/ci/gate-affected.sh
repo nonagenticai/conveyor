@@ -601,7 +601,7 @@ CHANGED="$(git diff --name-only "$BASE...$HEAD")"
 # The local gate must not demand the workspace suite the owner's 2026-11-20 direction keeps off
 # this host; CI's checks-shard still runs it.
 RUST_SURFACE="$(git diff --name-only "$BASE...$HEAD" | \
-  grep -Ev '^(\.github/|\.claude/|scripts/|docs/)|\.md$' || true)"
+  grep -Ev '^(\.github/|\.claude/|\.githooks/|scripts/|docs/)|\.md$' || true)"
 [ -n "$CHANGED" ] || echo "check 0: empty diff vs $BASE — only the cheap checks run"
 
 GUARD="${CARGO_GUARD:-$HOME/.claude/scripts/cargo-guard.py}"
