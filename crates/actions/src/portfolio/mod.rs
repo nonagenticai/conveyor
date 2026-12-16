@@ -43,7 +43,6 @@ use crate::invoke::{ActionError, HandlerCtx};
 
 // 2026-11-08: `capabilities`, `deliverables` and `registers` were deleted with migration 0011 — the S00 usage
 // inventory measured their tables at zero, so their 14 actions went too. Programmes and stakeholders stay.
-pub mod business_capabilities;
 pub mod epics;
 pub mod features;
 pub mod pi_commitments;
@@ -257,16 +256,6 @@ pub fn safe_work_item_error(
             "epic_id",
             "invalid_value",
             "the epic is not in the feature's portfolio (through its tranche's programme)",
-        ),
-        SafeWorkItemStoreError::CapabilityOutsidePortfolio { .. } => invalid(
-            "parent_id",
-            "invalid_value",
-            "the parent is not in the business capability's portfolio",
-        ),
-        SafeWorkItemStoreError::CapabilityCycle { .. } => invalid(
-            "parent_id",
-            "invalid_value",
-            "the parent is a descendant of this business capability",
         ),
         SafeWorkItemStoreError::FeatureTeamNotInTranche { .. } => invalid(
             "team_id",

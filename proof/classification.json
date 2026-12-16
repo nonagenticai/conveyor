@@ -1,12 +1,12 @@
 {
   "counts": {
-    "contradicted": 0,
+    "contradicted": 1,
     "extraction-wall": 43,
     "proved": 1,
     "spec-mismatch": 0,
     "traced": 0,
     "unformalised": 0,
-    "unimplemented": 13
+    "unimplemented": 12
   },
   "scenarios": [
     {
@@ -400,7 +400,7 @@
           "campaign.create"
         ],
         "command": "python3 scripts/proof/absence.py svc-31.1",
-        "detail": "Unimplemented: AS-31 is marked ABSENT (target family campaign.*, lead.*); no campaign.*/lead.* action family exists to write a campaign row or typed lead card. crates/actions/tests/campaign_lead.rs does not exist."
+        "detail": "Unimplemented: AS-31 target family campaign.* is absent; no campaign.* action exists to write the campaign row from a brief (lead.capture from #2377 U3 writes one typed lead card and lead_capture row only). crates/actions/tests/campaign_lead.rs does not exist."
       },
       "service": "AS-31",
       "status": "unimplemented",
@@ -409,14 +409,12 @@
     {
       "action": "lead.intake",
       "evidence": {
-        "absent_actions": [
-          "lead.intake"
-        ],
-        "command": "python3 scripts/proof/absence.py svc-31.2",
-        "detail": "Unimplemented: AS-31 is marked ABSENT (target family campaign.*, lead.*); no lead-intake action or consent/owner 422 refusal exists. crates/actions/tests/campaign_lead.rs does not exist."
+        "command": "python3 proof/audit/witnesses/proof_bridge.py svc-31.2",
+        "observed": "lead.capture accepts the lead (201) and writes the lead card and lead_capture row; no consent/owner field or 422 refusal",
+        "required": "a lead with no consent record or accountable owner is refused 422 and no campaign or lead row is written"
       },
       "service": "AS-31",
-      "status": "unimplemented",
+      "status": "contradicted",
       "verify": "svc-31.2"
     },
     {
@@ -426,7 +424,7 @@
           "campaign.create"
         ],
         "command": "python3 scripts/proof/absence.py svc-31.3",
-        "detail": "Unimplemented: AS-31 is marked ABSENT (target family campaign.*, lead.*); no campaign action or tenant campaign-contract lookup/error exists. crates/actions/tests/campaign_lead.rs does not exist."
+        "detail": "Unimplemented: AS-31 target family campaign.* is absent; no campaign.* action or tenant campaign-contract lookup/error exists. crates/actions/tests/campaign_lead.rs does not exist."
       },
       "service": "AS-31",
       "status": "unimplemented",
@@ -439,7 +437,7 @@
           "campaign.outbound_step"
         ],
         "command": "python3 scripts/proof/absence.py svc-31.4",
-        "detail": "Unimplemented: AS-31 is marked ABSENT (target family campaign.*, lead.*); no lead consent model or outbound-step refusal exists. crates/actions/tests/campaign_lead.rs does not exist."
+        "detail": "Unimplemented: AS-31 target lead consent model and outbound-step refusal are absent; lead.capture has no consent field or outbound action, and crates/actions/tests/campaign_lead.rs does not exist."
       },
       "service": "AS-31",
       "status": "unimplemented",

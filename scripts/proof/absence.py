@@ -186,7 +186,30 @@ def contract_metadata_check(verify: str, contract: dict) -> tuple[int, list[str]
     return 0, []
 
 
+
+def lead_consent_absent(verify: str) -> tuple[int, list[str]]:
+    lead = (ROOT / "crates" / "actions" / "src" / "lead.rs").read_text(encoding="utf-8")
+    problems: list[str] = []
+    if re.search(r"\bconsent\b", lead, re.IGNORECASE):
+        problems.append("lead.rs now mentions consent")
+    outbound = [name for name in ACTIONS if name.startswith("lead.") and name != "lead.capture"]
+    if outbound:
+        problems.append(f"other lead.* actions present: {outbound}")
+    test_file = "crates/actions/tests/campaign_lead.rs"
+    if (ROOT / test_file).exists():
+        problems.append(f"verification test exists: {test_file}")
+    if problems:
+        print(f"PRESENT/STALE {verify}: " + " | ".join(problems))
+        return 1, problems
+    print(
+        f"ABSENT {verify}: lead.capture has no consent model or outbound-step refusal; "
+        f"{test_file} does not exist"
+    )
+    return 0, []
+
 def check_one(verify: str, contract: dict | None) -> tuple[int, list[str]]:
+    if verify == "svc-31.4":
+        return lead_consent_absent(verify)
     if contract is None:
         print(f"PRESENT/STALE {verify}: no compiled contract to derive absence from")
         return 1, ["no contract"]

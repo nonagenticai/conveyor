@@ -1,5 +1,8 @@
 #!/usr/bin/env python3
-"""Executable contract-derived witness runner for the 11 CONTRADICTED scenarios (#2675).
+"""Executable contract-derived witness runner for the CONTRADICTED scenarios (#2675, #2460).
+
+The eleven #2581 rows below were fixed by #2718 and keep passing tests; `svc-31.2` is the
+contradicted row from #2460 (lead.capture accepts a lead with no consent record or owner).
 
 Usage: python3 proof/audit/witnesses/proof_bridge.py <verify>
 
@@ -34,6 +37,7 @@ TESTS = {
     "svc-29.2": "svc_29_2_merge_with_red_ci_is_refused_with_409",
     "svc-29.3": "svc_29_3_rollback_restores_a_failed_release_not_just_records_evidence",
     "svc-29.4": "svc_29_4_open_without_claimed_issue_or_pushed_lane_is_refused",
+    "svc-31.2": "svc_31_2_lead_capture_accepts_an_unconsented_lead",
     "svc-41.2": "svc_41_2_unbound_capability_query_is_refused",
     "svc-41.3": "svc_41_3_unreachable_strata_fails_closed_by_default",
 }

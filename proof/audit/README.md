@@ -10,8 +10,8 @@ Every `@verify=svc-*` acceptance scenario in the 14 `docs/plans/architecture/ser
 |---|---:|---|
 | `proven` | 1 | Discharged by an extracted Lean theorem (an acceptance certificate, or the manifest's `PROOF-ORDER`/`WAVE1-*`). |
 | `extraction-wall` | 43 | Implemented and correct; blocked from pure-leaf Lean extraction by DB/HTTP/async/String/Vec/trait dispatch. |
-| `unimplemented` | 13 | No code implements the Then/And clause; named absence. |
-| `contradicted` | 0 | Code exists and violates the criterion; witnessed by a failing check at the lane head. |
+| `unimplemented` | 12 | No code implements the Then/And clause; named absence. |
+| `contradicted` | 1 | Code exists and violates the criterion; witnessed by a failing check at the lane head. |
 | **Total** | **57** | |
 
 The committed manifest holds only `PROOF-ORDER`, `WAVE1-APPROVAL`, `WAVE1-RUN-STATUS` and `WAVE1-VERSION`, none of which matches a service acceptance id; one scenario is `proven` through its acceptance certificate (`proof/certificates/svc-10.2.json`, theorem `svc_10_2_holds` over the extracted `cards.move` decision kernel). No scenario is `contradicted` in this revision: the eleven #2581 defects were fixed by #2718 and reclassified `extraction-wall` (all are persistence, transport, validation or orchestration paths), so `proof/audit/Counterexamples.lean` records that no Lean `¬ criterion` theorem applies.
@@ -24,8 +24,8 @@ The committed manifest holds only `PROOF-ORDER`, `WAVE1-APPROVAL`, `WAVE1-RUN-ST
 | `proof/audit/corpus.json` | Derived corpus: 57 scenario rows with verify id, service, feature, scenario, ordered Given/When/Then/And steps, Verification command, source path + sha256. |
 | `proof/audit/verdicts.json` | One verdict per corpus scenario with classification, summary, evidence (file:line + command), source, and witness/absence data. |
 | `proof/audit/conformance.json` | Committed result published by `scripts/proof/extraction-index.py`; rows `{verify, reason, kind, source, evidence}`. |
-| `proof/audit/witnesses/` | `proof_bridge.py` (executable contract-derived witness runner for the eleven fixed #2581 rows, mapped to `crates/actions/tests/proof_bridge_witnesses.rs`); unimplemented absence probes live in `scripts/proof/absence.py`. |
-| `proof/audit/Counterexamples.lean` | Records that no contradicted criterion remains and no `¬ criterion` theorem applies. |
+| `proof/audit/witnesses/` | `proof_bridge.py` (executable contract-derived witness runner for the contradicted rows, mapped to `crates/actions/tests/proof_bridge_witnesses.rs`); unimplemented absence probes live in `scripts/proof/absence.py`. |
+| `proof/audit/Counterexamples.lean` | Records that the one contradicted criterion is not over an extracted pure function and no `¬ criterion` theorem applies. |
 | `proof/scripts/audit-witnesses.sh` | `@verify=AUDIT-VERDICTS` gate: schema check + every witness failure + every absence reproduction. |
 | `scripts/proof/tests/test_conformance.py` | Tests `AUDIT-CORPUS`, `AUDIT-VERDICTS` and `AUDIT-PUBLISH` (extraction-index merge). |
 
@@ -38,19 +38,22 @@ python3 scripts/proof/tests/test_conformance.py
 python3 scripts/proof/tests/test_extraction_index.py
 ```
 
-## Contradicted scenarios (0)
+## Contradicted scenarios (1)
 
-No scenario is contradicted in this revision. The eleven #2581 contradicted rows (`svc-01.3`, `svc-06.4`, `svc-10.4`, `svc-20.2`, `svc-25.2`, `svc-29.1`, `svc-29.2`, `svc-29.3`, `svc-29.4`, `svc-41.2`, `svc-41.3`) were fixed by #2718 and reclassified `extraction-wall`; their static source-regex witness scripts were removed and the executable contract witnesses now live in `crates/actions/tests/proof_bridge_witnesses.rs` (runner `proof/audit/witnesses/proof_bridge.py`).
+| verify | scenario | contradiction | witness command (fails at head) |
+|---|---|---|---|
+| `svc-31.2` | a lead without a recorded consent or owner is refused | Contradicted: lead.capture accepts a lead with no consent record or accountable owner; LeadCaptureIn has no consent/owner field and the handler validates only address, source and caps, then writes the lead card and lead_capture row instead of refusing with 422. | `python3 proof/audit/witnesses/proof_bridge.py svc-31.2` (exit 1) |
 
-## Unimplemented scenarios (13)
+The eleven #2581 contradicted rows (`svc-01.3`, `svc-06.4`, `svc-10.4`, `svc-20.2`, `svc-25.2`, `svc-29.1`, `svc-29.2`, `svc-29.3`, `svc-29.4`, `svc-41.2`, `svc-41.3`) were fixed by #2718 and reclassified `extraction-wall`; their executable contract witnesses remain in `crates/actions/tests/proof_bridge_witnesses.rs` (runner `proof/audit/witnesses/proof_bridge.py`).
+
+## Unimplemented scenarios (12)
 
 | verify | scenario | absent implementation | absence command (reproduces) |
 |---|---|---|---|
 | `svc-06.3` | a contract with incomplete metadata is refused | Unimplemented: ContractRequestIn has no purpose, scope or review_date fields and request_contract_tx validates only kind/phase/supersedes, then inserts; there is no 422 metadata refusal. The named test never invokes architecture.contracts_request. | `python3 scripts/proof/absence.py svc-06.3` (exit 0) |
-| `svc-31.1` | a brief becomes one campaign and one typed lead | Unimplemented: AS-31 is marked ABSENT (target family campaign.*, lead.*); no campaign.*/lead.* action family exists to write a campaign row or typed lead card. crates/actions/tests/campaign_lead.rs does not exist. | `python3 scripts/proof/absence.py svc-31.1` (exit 0) |
-| `svc-31.2` | a lead without a recorded consent or owner is refused | Unimplemented: AS-31 is marked ABSENT (target family campaign.*, lead.*); no lead-intake action or consent/owner 422 refusal exists. crates/actions/tests/campaign_lead.rs does not exist. | `python3 scripts/proof/absence.py svc-31.2` (exit 0) |
-| `svc-31.3` | a campaign with no contract fails closed | Unimplemented: AS-31 is marked ABSENT (target family campaign.*, lead.*); no campaign action or tenant campaign-contract lookup/error exists. crates/actions/tests/campaign_lead.rs does not exist. | `python3 scripts/proof/absence.py svc-31.3` (exit 0) |
-| `svc-31.4` | intake is pull-based | Unimplemented: AS-31 is marked ABSENT (target family campaign.*, lead.*); no lead consent model or outbound-step refusal exists. crates/actions/tests/campaign_lead.rs does not exist. | `python3 scripts/proof/absence.py svc-31.4` (exit 0) |
+| `svc-31.1` | a brief becomes one campaign and one typed lead | Unimplemented: AS-31 target family campaign.* is absent; no campaign.* action exists to write the campaign row from a brief (lead.capture from #2377 U3 writes one typed lead card and lead_capture row only). crates/actions/tests/campaign_lead.rs does not exist. | `python3 scripts/proof/absence.py svc-31.1` (exit 0) |
+| `svc-31.3` | a campaign with no contract fails closed | Unimplemented: AS-31 target family campaign.* is absent; no campaign.* action or tenant campaign-contract lookup/error exists. crates/actions/tests/campaign_lead.rs does not exist. | `python3 scripts/proof/absence.py svc-31.3` (exit 0) |
+| `svc-31.4` | intake is pull-based | Unimplemented: AS-31 target lead consent model and outbound-step refusal are absent; lead.capture has no consent field or outbound action, and crates/actions/tests/campaign_lead.rs does not exist. | `python3 scripts/proof/absence.py svc-31.4` (exit 0) |
 | `svc-33.1` | a qualified lead advances to an order | Unimplemented: AS-33 is marked ABSENT (target family sales.*); no sales.* advance action exists to move a qualified lead card or record the procedure step. The only partial test is m3_sales_procedure_run, which uses cards.create/runs.create and accepts 404 as success; the sales gate test is an #[ignore] placeholder; sales_lead_order.rs does not exist. | `python3 scripts/proof/absence.py svc-33.1` (exit 0) |
 | `svc-33.2` | an unqualified lead cannot become an order | Unimplemented: AS-33 is marked ABSENT (target family sales.*); no sales qualification refusal exists. The only partial test is m3_sales_procedure_run, which uses cards.create/runs.create and accepts 404 as success; the sales gate test is an #[ignore] placeholder; sales_lead_order.rs does not exist. | `python3 scripts/proof/absence.py svc-33.2` (exit 0) |
 | `svc-33.3` | the executor cannot approve its own sale | Unimplemented: AS-33 is marked ABSENT (target family sales.*); no sales approval action carries the self-approval refusal. The only partial test is m3_sales_procedure_run, which uses cards.create/runs.create and accepts 404 as success; the sales gate test is an #[ignore] placeholder; sales_lead_order.rs does not exist. | `python3 scripts/proof/absence.py svc-33.3` (exit 0) |
@@ -151,10 +154,10 @@ Correct behaviour outside the pure-leaf boundary. The blocker and any pure decis
 | `svc-29.2` | AS-29 | a merge before a green verdict is refused | `extraction-wall` | `crates/actions/src/development.rs:1438-1475`, `crates/actions/tests/dev_family.rs:749-819` |
 | `svc-29.3` | AS-29 | a failed deploy is rolled back | `extraction-wall` | `crates/actions/src/development.rs:1650-1805`, `crates/actions/src/ops/writes.rs:340-422` |
 | `svc-29.4` | AS-29 | opening a lane without a claimed unit is refused | `extraction-wall` | `crates/actions/src/development.rs:2754-2805`, `crates/actions/src/development.rs:825-1112` |
-| `svc-31.1` | AS-31 | a brief becomes one campaign and one typed lead | `unimplemented` | `docs/plans/architecture/services/AS-31-marketing-campaign-and-lead-intake.md:18`, `docs/design/data/actions.json:1` |
-| `svc-31.2` | AS-31 | a lead without a recorded consent or owner is refused | `unimplemented` | `docs/plans/architecture/services/AS-31-marketing-campaign-and-lead-intake.md:18`, `docs/design/data/actions.json:1` |
-| `svc-31.3` | AS-31 | a campaign with no contract fails closed | `unimplemented` | `docs/plans/architecture/services/AS-31-marketing-campaign-and-lead-intake.md:18`, `docs/design/data/actions.json:1` |
-| `svc-31.4` | AS-31 | intake is pull-based | `unimplemented` | `docs/plans/architecture/services/AS-31-marketing-campaign-and-lead-intake.md:18`, `docs/design/data/actions.json:1` |
+| `svc-31.1` | AS-31 | a brief becomes one campaign and one typed lead | `unimplemented` | `crates/actions/src/lead.rs:293-559`, `docs/design/data/actions.json:1` |
+| `svc-31.2` | AS-31 | a lead without a recorded consent or owner is refused | `contradicted` | `crates/actions/src/lead.rs:293-559` |
+| `svc-31.3` | AS-31 | a campaign with no contract fails closed | `unimplemented` | `crates/actions/src/lead.rs:293-559`, `docs/design/data/actions.json:1` |
+| `svc-31.4` | AS-31 | intake is pull-based | `unimplemented` | `crates/actions/src/lead.rs:293-559`, `docs/design/data/actions.json:1` |
 | `svc-33.1` | AS-33 | a qualified lead advances to an order | `unimplemented` | `docs/plans/architecture/services/AS-33-sales-lead-to-order.md:18`, `docs/design/data/actions.json:1` |
 | `svc-33.2` | AS-33 | an unqualified lead cannot become an order | `unimplemented` | `docs/plans/architecture/services/AS-33-sales-lead-to-order.md:18`, `docs/design/data/actions.json:1` |
 | `svc-33.3` | AS-33 | the executor cannot approve its own sale | `unimplemented` | `docs/plans/architecture/services/AS-33-sales-lead-to-order.md:18`, `docs/design/data/actions.json:1` |

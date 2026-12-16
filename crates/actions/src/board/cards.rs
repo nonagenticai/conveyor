@@ -514,6 +514,7 @@ pub(crate) async fn cards_create(
             position,
             parent_card_id: input.parent_card_id,
             due_at: input.due_at,
+            start_at: input.start_at,
             assignee_id: None,
             created_by: if ctx.actor_kind == "service" {
                 None
@@ -685,6 +686,9 @@ async fn cards_update(
     if input.due_at.is_some() {
         changed.push("due_at");
     }
+    if input.start_at.is_some() {
+        changed.push("start_at");
+    }
     if input.due_done.is_some() {
         changed.push("due_done");
     }
@@ -700,6 +704,7 @@ async fn cards_update(
         name: input.name.map(|name| name.trim().to_owned()),
         description: input.description,
         due_at: input.due_at,
+        start_at: input.start_at,
         due_done: input.due_done,
         job_binding_id: input.job_binding_id,
         feature_id: input.feature_id,
@@ -755,6 +760,20 @@ async fn cards_move(
 ) -> Result<HandlerOutput<CardOut>, ActionError> {
     let current = read_card(tx, ctx.tenant, input.id).await?;
     let expected = require_precondition_with(&ctx, "cards.move", card_json(&current))?;
+    // 0197: `start_at` is the card's earliest move instant. A card that has not started cannot
+    // be moved (the 40-day follow-up step relies on this so a queued card stays put until due).
+    if let Some(start_at) = current.start_at
+        && Utc::now() < start_at
+    {
+        return Err(ActionError::new(
+            409,
+            "card_not_started",
+            format!(
+                "card {} cannot move before its start_at ({})",
+                current.card.id, start_at
+            ),
+        ));
+    }
 
     let from = store::list::get_list_record_tx(&mut *tx, ctx.tenant, current.card.list_id)
         .await
@@ -1170,6 +1189,7 @@ async fn cards_duplicate(
             position,
             parent_card_id: source.parent_card_id,
             due_at: source.due_at,
+            start_at: source.start_at,
             // A claim is not content: the copy is unclaimed (CONTRACT §4, S5-D8).
             assignee_id: None,
             created_by: if ctx.actor_kind == "service" {

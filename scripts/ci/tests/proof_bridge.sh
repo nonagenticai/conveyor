@@ -300,8 +300,8 @@ import json, re, sys
 problems = []
 evidence = json.loads(Path("proof/classification/evidence.json").read_text(encoding="utf-8"))
 contradicted = evidence.get("contradicted", {})
-if len(contradicted) != 0:
-    problems.append(f"expected 0 contradicted evidence rows after #2718, found {len(contradicted)}")
+if len(contradicted) != 1:
+    problems.append(f"expected 1 contradicted evidence row (svc-31.2 after #2718 fixed 11), found {len(contradicted)}")
 runner = Path("proof/audit/witnesses/proof_bridge.py")
 if not runner.is_file():
     problems.append("executable witness runner proof/audit/witnesses/proof_bridge.py is missing")

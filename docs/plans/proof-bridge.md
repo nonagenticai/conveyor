@@ -9,8 +9,8 @@ The proof tier proves pure leaves extracted with Charon → Aeneas, and the trac
 hand-written predicates over one observed run. Neither takes the service acceptance criteria
 (`docs/plans/architecture/services/AS-*.md`, 57 `@verify=svc-*` scenarios) as input:
 `proof/vocabulary.toml` matches exact sentences and carries a hand-written Lean statement per
-scenario, and the audit records 1 of the 57 proven (43 extraction-wall, 13 unimplemented,
-0 contradicted).
+scenario, and the audit records 1 of the 57 proven (43 extraction-wall, 12 unimplemented,
+1 contradicted).
 
 ## The four objects
 
@@ -122,7 +122,7 @@ pass as `refined`.
 Each contract is `proved`, `traced`, `contradicted` (code violates the criterion; generated
 witness), `unimplemented` (no action/handler), `extraction-wall` (no adapter covers it),
 `unformalised` (binding/theory gap) or `spec-mismatch` (theory does not entail the contract).
-The 13 unimplemented rows (and the eleven contradicted rows that #2718 fixed and reclassified `extraction-wall`) from #2581 are the first expected output.
+The 12 unimplemented rows, the one contradicted row (`svc-31.2`), and the eleven contradicted rows that #2718 fixed and reclassified `extraction-wall` from #2581 are the first expected output.
 
 ## Build order
 

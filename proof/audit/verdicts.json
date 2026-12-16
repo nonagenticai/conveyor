@@ -1,10 +1,10 @@
 {
   "baseline": "fe5fea6bd546cd5077d18986f382f2873454d4e9",
   "counts": {
-    "contradicted": 0,
+    "contradicted": 1,
     "extraction-wall": 43,
     "proven": 1,
-    "unimplemented": 13
+    "unimplemented": 12
   },
   "schema": "conveyor-conformance-verdicts/v1",
   "verdicts": [
@@ -1352,46 +1352,55 @@
           "ref": "docs/plans/architecture/services/AS-31-marketing-campaign-and-lead-intake.md:18"
         },
         {
-          "detail": "actions.json contains no campaign.* or lead.* action",
+          "detail": "actions.json contains no campaign.* action; lead.capture is the only lead.* action",
           "ref": "docs/design/data/actions.json:1"
+        },
+        {
+          "detail": "lead.capture writes one typed lead card and lead_capture row, not a campaign row",
+          "ref": "crates/actions/src/lead.rs:293-559"
         }
       ],
       "feature": "Marketing campaign and lead intake",
       "scenario": "a brief becomes one campaign and one typed lead",
       "service": "AS-31",
       "source": "docs/plans/architecture/services/AS-31-marketing-campaign-and-lead-intake.md",
-      "summary": "Unimplemented: AS-31 is marked ABSENT (target family campaign.*, lead.*); no campaign.*/lead.* action family exists to write a campaign row or typed lead card. crates/actions/tests/campaign_lead.rs does not exist.",
+      "summary": "Unimplemented: AS-31 target family campaign.* is absent; no campaign.* action exists to write the campaign row from a brief (lead.capture from #2377 U3 writes one typed lead card and lead_capture row only). crates/actions/tests/campaign_lead.rs does not exist.",
       "verification": "to create at `crates/actions/tests/campaign_lead.rs::a_brief_writes_one_campaign_and_one_typed_lead`",
       "verify": "svc-31.1"
     },
     {
-      "absence": {
-        "command": "python3 scripts/proof/absence.py svc-31.2",
-        "expect_contains": "ABSENT svc-31.2",
-        "expect_exit": 0
-      },
-      "classification": "unimplemented",
+      "classification": "contradicted",
       "evidence": [
         {
-          "command": "python3 scripts/proof/absence.py svc-31.2",
-          "observed": "ABSENT svc-31.2 (exit 0)"
+          "command": "python3 proof/audit/witnesses/proof_bridge.py svc-31.2",
+          "observed": "CONTRADICTED svc-31.2 (exit 1)"
         },
         {
-          "detail": "declares the target family AS-31 ABSENT (campaign.*, lead.*)",
-          "ref": "docs/plans/architecture/services/AS-31-marketing-campaign-and-lead-intake.md:18"
+          "detail": "LeadCaptureIn has address, source, name, message, site, locale, utm, board_id, list_id and meta \u2014 no consent or owner field",
+          "ref": "crates/actions/src/lead.rs:51-81"
         },
         {
-          "detail": "actions.json contains no campaign.* or lead.* action",
-          "ref": "docs/design/data/actions.json:1"
+          "detail": "lead_capture validates address/source/caps, then inserts the lead card and lead_capture row; no consent/owner 422",
+          "ref": "crates/actions/src/lead.rs:293-559"
+        },
+        {
+          "detail": "actions.json registers lead.capture",
+          "ref": "docs/design/data/actions.json:445"
         }
       ],
       "feature": "Marketing campaign and lead intake",
       "scenario": "a lead without a recorded consent or owner is refused",
       "service": "AS-31",
       "source": "docs/plans/architecture/services/AS-31-marketing-campaign-and-lead-intake.md",
-      "summary": "Unimplemented: AS-31 is marked ABSENT (target family campaign.*, lead.*); no lead-intake action or consent/owner 422 refusal exists. crates/actions/tests/campaign_lead.rs does not exist.",
+      "summary": "Contradicted: lead.capture accepts a lead with no consent record or accountable owner \u2014 LeadCaptureIn has no consent/owner field and the handler validates only address, source and caps, then writes the lead card and lead_capture row instead of refusing with 422. crates/actions/tests/campaign_lead.rs does not exist.",
       "verification": "to create at `crates/actions/tests/campaign_lead.rs::a_lead_without_consent_or_owner_is_refused`",
-      "verify": "svc-31.2"
+      "verify": "svc-31.2",
+      "witness": {
+        "command": "python3 proof/audit/witnesses/proof_bridge.py svc-31.2",
+        "expect_contains": "CONTRADICTED svc-31.2",
+        "expect_exit": 1,
+        "path": "proof/audit/witnesses/proof_bridge.py"
+      }
     },
     {
       "absence": {
@@ -1410,7 +1419,7 @@
           "ref": "docs/plans/architecture/services/AS-31-marketing-campaign-and-lead-intake.md:18"
         },
         {
-          "detail": "actions.json contains no campaign.* or lead.* action",
+          "detail": "actions.json contains no campaign.* action; no campaign contract lookup exists",
           "ref": "docs/design/data/actions.json:1"
         }
       ],
@@ -1418,7 +1427,7 @@
       "scenario": "a campaign with no contract fails closed",
       "service": "AS-31",
       "source": "docs/plans/architecture/services/AS-31-marketing-campaign-and-lead-intake.md",
-      "summary": "Unimplemented: AS-31 is marked ABSENT (target family campaign.*, lead.*); no campaign action or tenant campaign-contract lookup/error exists. crates/actions/tests/campaign_lead.rs does not exist.",
+      "summary": "Unimplemented: AS-31 target family campaign.* is absent; no campaign.* action or tenant campaign-contract lookup/error exists. crates/actions/tests/campaign_lead.rs does not exist.",
       "verification": "to create at `crates/actions/tests/campaign_lead.rs::a_missing_campaign_contract_fails_closed`",
       "verify": "svc-31.3"
     },
@@ -1439,15 +1448,19 @@
           "ref": "docs/plans/architecture/services/AS-31-marketing-campaign-and-lead-intake.md:18"
         },
         {
-          "detail": "actions.json contains no campaign.* or lead.* action",
+          "detail": "actions.json has only lead.capture in the lead.* family; no consent or outbound action",
           "ref": "docs/design/data/actions.json:1"
+        },
+        {
+          "detail": "lead.capture has no consent model or outbound-step refusal",
+          "ref": "crates/actions/src/lead.rs:51-559"
         }
       ],
       "feature": "Marketing campaign and lead intake",
       "scenario": "intake is pull-based",
       "service": "AS-31",
       "source": "docs/plans/architecture/services/AS-31-marketing-campaign-and-lead-intake.md",
-      "summary": "Unimplemented: AS-31 is marked ABSENT (target family campaign.*, lead.*); no lead consent model or outbound-step refusal exists. crates/actions/tests/campaign_lead.rs does not exist.",
+      "summary": "Unimplemented: AS-31 target lead consent model and outbound-step refusal are absent; lead.capture has no consent field or outbound action, and crates/actions/tests/campaign_lead.rs does not exist.",
       "verification": "to create at `crates/actions/tests/campaign_lead.rs::an_unconsented_outbound_step_is_refused`",
       "verify": "svc-31.4"
     },

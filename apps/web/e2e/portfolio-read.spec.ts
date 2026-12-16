@@ -83,3 +83,96 @@ test("programmes.list absent is unavailable, not an empty tenant", async ({ page
   await page.goto("/programme");
   await expect(page.getByText("No programmes in this tenant yet.")).toBeVisible();
 });
+
+// #2735 PORT1.1 — the portfolio's metering panel renders the programme's measured spend and
+// names its manifest gate when the read is absent; it never renders a zero dollar.
+test("@verify=PORT1.1 the portfolio metering panel renders programme spend and names an absent read", async ({
+  page,
+  request,
+}) => {
+  const tag = Date.now();
+  const programme = await invoke<{ id: string }>(request, "programmes.create", {
+    name: `Metering programme ${tag}`,
+  });
+  const other = await invoke<{ id: string }>(request, "programmes.create", {
+    name: `Other metering programme ${tag}`,
+  });
+  const until = new Date().toISOString();
+  const since = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString();
+  const row = (
+    bucket: string,
+    calls: number,
+    priced: number,
+    unpriced: number,
+    cost: string,
+  ) => ({
+    bucket,
+    calls,
+    prompt_tokens: 0,
+    completion_tokens: 0,
+    hits: 0,
+    writes: 0,
+    misses: 0,
+    unknown: 0,
+    hit_ratio: 0,
+    cost_usd: cost,
+    priced_calls: priced,
+    unpriced_calls: unpriced,
+    latency_ms: 0,
+    tool_calls: 0,
+    tool_cost_usd: "0.000000",
+    unit: null,
+    units: null,
+  });
+
+  // Given inference usage rows for a programme (and another programme plus an unattributed
+  // bucket), the screen reads the programme dimension from inference_usage.report.
+  await page.route("**/api/actions/inference_usage.report/invocations", async (route) => {
+    const body = route.request().postDataJSON() as { input?: { group_by?: string } } | null;
+    if (body?.input?.group_by === "programme") {
+      await route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify({
+          output: {
+            group_by: "programme",
+            since,
+            until,
+            rows: [
+              row(programme.id, 4, 4, 0, "12.340000"),
+              row(other.id, 2, 2, 0, "99.000000"),
+              row("unattributed", 2, 0, 2, "0.000000"),
+            ],
+          },
+        }),
+      });
+      return;
+    }
+    await route.continue();
+  });
+
+  // When the operator opens the selected programme's portfolio ...
+  await page.goto(`/portfolio/${programme.id}`);
+  await expect(page.getByRole("heading", { name: "Portfolio", exact: true })).toBeVisible();
+
+  // Then the metering panel renders the measured spend, scoped to that programme.
+  const panel = page.getByTestId("portfolio-metering-panel");
+  await expect(panel).toBeVisible();
+  const meteringRow = panel.locator(`tr[data-programme-id="${programme.id}"]`);
+  await expect(meteringRow).toBeVisible();
+  await expect(meteringRow).toContainText("$12.340000");
+  await expect(meteringRow).toContainText("4 priced");
+  await expect(panel).not.toContainText(`Other metering programme ${tag}`);
+  await expect(panel).not.toContainText("$99.000000");
+  await expect(panel).not.toContainText("$0");
+
+  // And an absent read names its gate, never zero.
+  await page.unroute("**/api/actions/inference_usage.report/invocations");
+  await withoutAction(page, "inference_usage.report");
+  await page.goto(`/portfolio/${programme.id}`);
+  const gate = page.getByTestId("portfolio-metering-gate");
+  await expect(gate).toBeVisible();
+  await expect(gate).toContainText("inference_usage.report is not in this role's manifest");
+  await expect(page.getByTestId("portfolio-metering")).toHaveCount(0);
+  await expect(page.getByTestId("portfolio-metering-panel")).not.toContainText("$0");
+});

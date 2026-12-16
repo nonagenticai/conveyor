@@ -164,11 +164,14 @@ def build_classification(root: Path) -> tuple[dict, list[str]]:
         else:
             errors.append(f"{verify_id} has no classification evidence (contract exists but not classified)")
 
-        if entry["status"] in ("contradicted", "extraction-wall"):
+        # A contradicted scenario may name the intended action while the shipped handler
+        # implements it under another name (svc-31.2: lead.intake vs lead.capture); its
+        # executable witness is the evidence, so only extraction-wall must be registered.
+        if entry["status"] == "extraction-wall":
             missing = [a for a in actions_used if a not in actions]
             if missing:
                 errors.append(
-                    f"{verify_id} is {entry['status']} but its action is absent from actions.json: {missing}"
+                    f"{verify_id} is extraction-wall but its action is absent from actions.json: {missing}"
                 )
         results.append(entry)
 

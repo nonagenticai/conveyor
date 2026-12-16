@@ -1,5 +1,6 @@
-//! Executable, contract-derived witnesses for the 11 CONTRADICTED audit scenarios
-//! (proof/audit/verdicts.json, #2675).
+//! Executable, contract-derived witnesses for the CONTRADICTED audit scenarios
+//! (proof/audit/verdicts.json, #2675; the eleven #2581 rows fixed by #2718 plus #2460's
+//! svc-31.2).
 //!
 //! Each test drives the real action handler against a fresh Postgres test database and
 //! asserts the clause the AS document requires. At the current code each test fails with
@@ -1080,5 +1081,37 @@ async fn svc_41_3_unreachable_strata_fails_closed_by_default() {
             ),
             "an unreachable knowledge service fails the call before returning a hit and the error names the missing endpoint or credential",
         );
+    }
+}
+
+// ── svc-31.2: a lead without a recorded consent or owner is refused ──────────────────────
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+#[ignore = "contradicted contract witness; run via proof/audit/witnesses/proof_bridge.py"]
+async fn svc_31_2_lead_capture_accepts_an_unconsented_lead() {
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    let captured = call(
+        &pg,
+        seeded.tenant,
+        request(
+            seeded.user_id,
+            "lead.capture",
+            json!({"address": "unconsented@example.com", "source": "witness-site"}),
+        ),
+    )
+    .await;
+    match captured {
+        Err(error) if error.status == 422 => {}
+        Err(error) => contradict(
+            "svc-31.2",
+            describe_error(&error),
+            "a lead without a recorded consent or accountable owner is refused 422 and no campaign or lead row is written",
+        ),
+        Ok(outcome) => contradict(
+            "svc-31.2",
+            describe_outcome(&outcome),
+            "a lead without a recorded consent or accountable owner is refused 422 and no campaign or lead row is written",
+        ),
     }
 }
