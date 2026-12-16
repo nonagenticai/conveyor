@@ -158,6 +158,8 @@ fn variant_path(kind: &str, value: &str) -> syn::Result<String> {
         ("kind", "workflow") => "Workflow",
         ("effect", "read") => "Read",
         ("effect", "write") => "Write",
+        ("effect", "publish") => "Publish",
+        ("effect", "send") => "Send",
         ("effect", "spend") => "Spend",
         ("effect", "destructive") => "Destructive",
         ("confirm", "none") => "None",
