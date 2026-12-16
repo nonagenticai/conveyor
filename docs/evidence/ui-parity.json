@@ -9,7 +9,7 @@
   "rows": [
     {
       "evidence": [
-        "apps/web/src/status.rs:604"
+        "apps/web/src/status.rs:627"
       ],
       "id": "andon-cord",
       "note": "",
@@ -31,7 +31,7 @@
     },
     {
       "evidence": [
-        "apps/web/src/app.rs:377"
+        "apps/web/src/app.rs:385"
       ],
       "id": "game-link",
       "note": "",
@@ -42,7 +42,7 @@
     },
     {
       "evidence": [
-        "apps/web/src/status.rs:303"
+        "apps/web/src/status.rs:306"
       ],
       "id": "queues",
       "note": "",
@@ -153,7 +153,7 @@
     },
     {
       "evidence": [
-        "apps/web/src/screens/v2.rs:467",
+        "apps/web/src/screens/v2.rs:517",
         "apps/web/e2e/portfolio-read.spec.ts",
         "40 action literal(s) in apps/web/src/screens/v2.rs"
       ],
@@ -348,7 +348,7 @@
     },
     {
       "evidence": [
-        "apps/web/src/screens/v2.rs:467",
+        "apps/web/src/screens/v2.rs:517",
         "apps/web/e2e/portfolio-read.spec.ts",
         "40 action literal(s) in apps/web/src/screens/v2.rs"
       ],
@@ -374,7 +374,7 @@
     },
     {
       "evidence": [
-        "apps/web/src/screens/v2.rs:1652",
+        "apps/web/src/screens/v2.rs:1821",
         "apps/web/e2e/acceptance.spec.ts",
         "40 action literal(s) in apps/web/src/screens/v2.rs"
       ],
@@ -535,7 +535,7 @@
     },
     {
       "evidence": [
-        "apps/web/src/screens/approvals.rs:82",
+        "apps/web/src/screens/approvals.rs:108",
         "apps/web/e2e/approvals.spec.ts"
       ],
       "id": "review-release",

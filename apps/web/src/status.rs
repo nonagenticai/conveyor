@@ -124,6 +124,7 @@ pub const BUILDING: &[Floor] = &[
             room("Validation", "/validation"),
             room("Execution room", "/execution"),
             room("Decisions", "/decisions"),
+            room("Modes", "/modes"),
             room("Runs", "/runs"),
             room("Meetings", "/meetings"),
             room("Procedures", "/procedures"),
@@ -138,6 +139,7 @@ pub const BUILDING: &[Floor] = &[
             room("Outputs", "/outputs"),
             room("Measure", "/measure"),
             room("Metering", "/metering"),
+            room("Spend", "/spend"),
             room("Usage & cache", "/measure/usage"),
             room("Prompt audit", "/measure/prompt-audit"),
             room("Prompt recipes", "/recipes"),
@@ -146,7 +148,7 @@ pub const BUILDING: &[Floor] = &[
     Floor {
         code: "O2",
         title: "IT services & projects",
-        ops: &[room("Operations", "/operations")],
+        ops: &[room("Operations", "/operations"), room("Halt", "/halt")],
         change: &[room("Board", "/boards")],
     },
     Floor {
@@ -156,6 +158,7 @@ pub const BUILDING: &[Floor] = &[
             room("Today", "/"),
             room("Search", "/search"),
             room("Approvals", "/approvals"),
+            room("Audit", "/audit"),
             room("Feedback", "/feedback"),
         ],
         change: &[],
@@ -301,6 +304,16 @@ pub const NAV: &[Group] = &[
                 Gate::Any(&["ladder.list", "decision_policies.list"]),
             ),
             gated("Approvals", "/approvals", Gate::Action("approvals.list")),
+            gated(
+                "Modes",
+                "/modes",
+                Gate::Any(&[
+                    "authority.autonomy",
+                    "capabilities.list",
+                    "capability_domains.list",
+                ]),
+            ),
+            gated("Audit", "/audit", Gate::Action("audit.list")),
             open("Runs", "/runs"),
         ],
     },
@@ -433,6 +446,11 @@ pub const NAV: &[Group] = &[
             ),
             gated("Metering", "/metering", Gate::Action("metrics.usage")),
             gated(
+                "Spend",
+                "/spend",
+                Gate::Any(&["billing.rollup", "billing.summary"]),
+            ),
+            gated(
                 "Usage & cache",
                 "/measure/usage",
                 Gate::All(&["inference_usage.report", "inference_calls.list"]),
@@ -465,6 +483,11 @@ pub const NAV: &[Group] = &[
         label: "Operations",
         items: &[
             gated("Operations", "/operations", Gate::Action("ops.incident")),
+            gated(
+                "Halt",
+                "/halt",
+                Gate::Any(&["authority.halt_set", "events.list", "audit.list"]),
+            ),
             gated("Platform", "/platform", Gate::SuperAdmin),
             gated("Feedback", "/feedback", Gate::Action("feedback.list")),
         ],

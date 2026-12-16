@@ -1,0 +1,45 @@
+#!/usr/bin/env bash
+# pre-commit — run the cheap static early gate before every commit.
+#
+# Install once per clone:  python3 scripts/install-hooks.sh   (sets core.hooksPath=.githooks)
+# Direct run:              bash scripts/ci/early-gate.sh
+#
+# The gate is offline, non-compiling and about 2–3 s. It checks shell and Python syntax under
+# scripts/ci, lints workflows with actionlint when present, and runs the fast offline fixtures
+# (merge_proven, commit_msg_signoff, board). A failing check refuses the commit and names itself.
+#
+# When a shared machine hook is installed in the repository's own git hook directory
+# (<git-common-dir>/hooks/pre-commit), it is chained here so setting core.hooksPath=.githooks
+# does not disable the existing local secret scan and Rust format/lockfile gate.
+set -euo pipefail
+
+root="$(git rev-parse --show-toplevel)"
+cd "$root"
+
+common_dir="$(git rev-parse --path-format=absolute --git-common-dir 2>/dev/null || true)"
+shared=""
+if [ -n "$common_dir" ]; then
+  candidate="$common_dir/hooks/pre-commit"
+  self="$(cd "$(dirname "$0")" && pwd)/$(basename "$0")"
+  candidate_dir="$(cd "$(dirname "$candidate")" 2>/dev/null && pwd || true)"
+  candidate_real="$candidate_dir/$(basename "$candidate")"
+  if [ -x "$candidate" ] && [ "$candidate_real" != "$self" ]; then
+    shared="$candidate"
+  fi
+fi
+
+if [ -f "$root/scripts/ci/early-gate.sh" ]; then
+  rc=0
+  bash "$root/scripts/ci/early-gate.sh" || rc=$?
+  if [ "$rc" -ne 0 ]; then
+    exit "$rc"
+  fi
+fi
+
+if [ -n "$shared" ]; then
+  rc=0
+  "$shared" "$@" || rc=$?
+  if [ "$rc" -ne 0 ]; then
+    exit "$rc"
+  fi
+fi
