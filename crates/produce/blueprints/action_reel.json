@@ -4,8 +4,8 @@
   "family": "production",
   "phases": [
     { "id": "brief", "action": "produce.brief", "params": {} },
-    { "id": "source_ingest", "action": "webscraper.scrape_bulk", "params": {} },
-    { "id": "asset_search", "action": "media_discovery.search", "params": {} },
+    { "id": "source_ingest", "action": "webscraper.scrape_bulk", "params": {"urls": "{{ run.inputs.phases.source_ingest.urls }}", "max_depth": "{{ run.inputs.phases.source_ingest.max_depth }}", "follow_links": "{{ run.inputs.phases.source_ingest.follow_links }}", "auth_config": "{{ run.inputs.phases.source_ingest.auth_config }}", "allow_network": "{{ run.inputs.phases.source_ingest.allow_network }}", "scraper_type": "{{ run.inputs.phases.source_ingest.scraper_type }}"} },
+    { "id": "asset_search", "action": "media_discovery.search", "params": {"query": "{{ run.inputs.phases.asset_search.query }}", "sources": "{{ run.inputs.phases.asset_search.sources }}", "limit": "{{ run.inputs.phases.asset_search.limit }}", "media_types": "{{ run.inputs.phases.asset_search.media_types }}", "language": "{{ run.inputs.phases.asset_search.language }}", "sort_by": "{{ run.inputs.phases.asset_search.sort_by }}"} },
     { "id": "render", "action": "media.compile_video", "params": {} }
   ],
   "unresolved": []
