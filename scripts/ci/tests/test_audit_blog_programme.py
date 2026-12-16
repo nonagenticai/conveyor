@@ -3,7 +3,7 @@
 
 @verify=BLOG-PROGRAMME.1 — the declared gate is discharged by an executable capability check
 @verify=BLOG-PROGRAMME.2 — every closure output names its real gate and commit (OPEN: recorded, not claimed)
-@verify=BLOG-PROGRAMME.3 — the live status is corrected to the measured state (OPEN: held open, gaps recorded)
+@verify=BLOG-PROGRAMME.3 — the live status is corrected to the measured state (held open, gaps recorded)
 
 The tags are the PR contract's bindings. Each test runs its scenario positively on the
 repository state and negatively on a fixture that must be refused.
@@ -28,6 +28,7 @@ RECEIPT = ROOT / "docs" / "evidence" / "rework" / (KEY + ".json")
 GAP = ROOT / "docs" / "evidence" / "rework" / KEY / "p2-provenance-gap.json"
 LIVE = ROOT / "docs" / "evidence" / "rework" / KEY / "2026-12-16-projects-get.json"
 GAPS_MD = ROOT / "docs" / "evidence" / "rework" / KEY / "status-gaps.md"
+OUTPUT_PROVENANCE = ROOT / "docs" / "evidence" / "rework" / KEY / "output-provenance.json"
 
 
 def load_toml(path: Path) -> dict:
@@ -116,6 +117,19 @@ class ProvenanceGapTests(unittest.TestCase):
         for row in manifest.get("check", []):
             text = (str(row.get("id")) + " " + str(row.get("description"))).lower()
             self.assertNotIn("provenance", text, "the manifest must not claim P2 discharged")
+        provenance = json.loads(OUTPUT_PROVENANCE.read_text(encoding="utf-8"))
+        self.assertEqual(provenance["project"], KEY)
+        summary = provenance["summary"]
+        self.assertEqual(summary["outputs"], gap["outputs"])
+        self.assertEqual(summary["gate_recorded"], gap["gate_recorded"])
+        self.assertEqual(summary["commit_recorded"], gap["commit_recorded"])
+        self.assertEqual(summary["placeholder_pages"], 0)
+        self.assertEqual(summary["thin_pages"], 0)
+        self.assertEqual(len(provenance["outputs"]), summary["outputs"])
+        shared = [g for g in provenance["gaps"] if g.get("kind") == "shared-code"]
+        self.assertTrue(shared)
+        self.assertEqual(shared[0]["field"], "provenance.commit")
+        self.assertEqual(shared[0]["owner_unit"], "#2918")
         gaps_text = GAPS_MD.read_text(encoding="utf-8")
         self.assertIn("P2", gaps_text)
         self.assertIn("OPEN", gaps_text)
@@ -147,11 +161,19 @@ class StatusTruthTests(unittest.TestCase):
         self.assertNotEqual(status, "closed", "the live row is closed while P2 is open")
         self.assertIn(status, ("draft", "active", "paused"))
         self.assertTrue(status_rule(status, p1_pass, p2_pass, gaps_recorded=True))
+        self.assertGreaterEqual(int(row.get("version") or 0), 5)
+        meta = row.get("meta") or {}
+        self.assertEqual(meta.get("acceptance_audit_unit"), "2854")
+        self.assertIn("#2918", str(meta.get("acceptance_audit_reason") or ""))
+        self.assertIn("capability", str(meta.get("acceptance_audit_scope") or ""))
+        self.assertEqual(meta.get("gate"), receipt.get("gate"))
         gaps_text = GAPS_MD.read_text(encoding="utf-8")
         self.assertIn("P3", gaps_text)
         self.assertIn("OPEN", gaps_text)
         self.assertIn(status, gaps_text)
-        self.assertIn("did not perform", gaps_text)
+        self.assertIn("projects.update", gaps_text)
+        self.assertIn("acceptance_audit_unit", gaps_text)
+        self.assertIn("version 5", gaps_text)
 
 
 if __name__ == "__main__":
