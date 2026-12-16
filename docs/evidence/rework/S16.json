@@ -2,7 +2,7 @@
   "checks": [
     {
       "check": "project",
-      "description": "S16 is closed",
+      "description": "S16's live project row is recorded; it is closed only when the measured acceptance is green",
       "detail": "project S16 is closed",
       "id": "S16-project",
       "kind": "snapshot",
@@ -52,10 +52,10 @@
     {
       "check": "review",
       "description": "the Phase-G review cites a published standing delegation",
-      "detail": "review 01a2420e-483b-759b-98d1-4f239422b004 (compliant) of the live contract cites the published delegation 01a1fb9f-ac2d-732d-b274-1079be3dd2b3",
+      "detail": "the live contract's review's delegation_ref is missing or unpublished, or its level is non-conformant/irrelevant without an active waiver",
       "id": "S16-review",
       "kind": "snapshot",
-      "result": "pass",
+      "result": "fail",
       "severity": "P0"
     },
     {
@@ -159,27 +159,53 @@
     },
     {
       "check": null,
+      "command": "python3 -I scripts/check-s16-ledger-gate.py --self-test",
+      "description": "the named tests exercise the declared gate clause by clause: every model call the conveyor makes becomes a durable, tenant-scoped row; carrying the prompt's identity, the token counts and the provider's prompt-cache classes; so \"what did this cost and was it cached\" is a query rather than a guess",
+      "detail": "exit 0",
+      "exit": 0,
+      "id": "S16-ledger-gate",
+      "kind": "command",
+      "result": "pass",
+      "severity": "P0",
+      "stderr": "",
+      "stdout": "s16-ledger-gate: 3 clauses and 16 tests are mapped and bound\n"
+    },
+    {
+      "check": null,
       "description": "the declared gate is discharged by executable checks",
-      "detail": "gate discharged by executable checks: S16-project, S16-baseline, S16-charter, S16-closure-outputs, S16-contract, S16-review, S16-closure-gate, S16-waivers, S16-pi-cadence, S16-pi-plan, S16-pi-objectives, S16-wsjf, S16-demo-credits, S16-lessons, S16-product, S16-artefact-standard, S16-rework",
+      "detail": "the gate check 'S16-review' did not pass",
       "id": "gate",
       "kind": "manifest",
-      "result": "pass",
+      "result": "fail",
+      "severity": "P0"
+    },
+    {
+      "check": null,
+      "description": "a closed project must not carry a red acceptance manifest",
+      "detail": "the project is closed while its manifest is red",
+      "id": "closed-on-red",
+      "kind": "snapshot",
+      "result": "fail",
       "severity": "P0"
     }
   ],
-  "failures": [],
+  "failures": [
+    "S16-review (P0): the live contract's review's delegation_ref is missing or unpublished, or its level is non-conformant/irrelevant without an active waiver",
+    "gate (P0): the gate check 'S16-review' did not pass",
+    "closed-on-red (P0): the project is closed on a red manifest"
+  ],
   "gate": "Every model call the conveyor makes becomes a durable, tenant-scoped row carrying the prompt's identity, the token counts and the provider's prompt-cache classes, so \"what did this cost and was it cached\" is a query rather than a guess.",
-  "generated_at": "2026-12-14T20:37:39.710597+00:00",
+  "generated_at": "2026-12-16T17:40:36.412744+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/S16.toml",
   "name": "Inference ledger and prompt audit",
   "project": "S16",
   "schema": "project-acceptance/v1",
   "snapshot": {
-    "generated_at": "2026-12-13T12:36:18.572809+00:00",
-    "git_sha": "0e64230ebca73fadd29aa4f7a7ec4583da5a451c",
-    "path": "retained-snapshot/0e64230ebca73fadd29aa4f7a7ec4583da5a451c"
+    "generated_at": "2026-12-16T14:38:59.448137+00:00",
+    "git_sha": "5a1b6912f2bfc93a5f91ec694481e0dadc8b1a64",
+    "path": "docs/design/data"
   },
-  "verdict": "green",
+  "verdict": "red",
   "warnings": []
 }
