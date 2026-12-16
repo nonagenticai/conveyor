@@ -11,14 +11,14 @@
   },
   "counts": {
     "routes": 71,
-    "actions": 1004,
-    "attrs": 947,
+    "actions": 1006,
+    "attrs": 949,
     "manual": 57
   },
   "provenance": {
     "app_sha256": "7064fb820490de5aefb9da0155acdca70ffa19fb0efb00146bd0724504722549",
-    "actions_sha256": "ec4348dc502df3eceb3eb036be267e64c3ba69acaf7c02c2b045e00e20d5dae2",
-    "actions_json_sha256": "df2ede1f35a2ff7b1bc8408e1341f8f2ca3aa72ca9faecbcda84685be9a09b3d",
+    "actions_sha256": "6b2ae632763fbd08a083077d3ebbccd8b129c2aefaac8c30fbf8135f39c3e20c",
+    "actions_json_sha256": "9c1f4add72edd4eeced257888da4b80ac727d6cbba661fc18e1cbe0216eebeda",
     "scope_map_entries": 83
   },
   "routes": [
@@ -4569,6 +4569,36 @@
       "timeout_ms": 30000,
       "scopes": [
         "boards:write"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "data.crosswalk_get",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "read",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
+      "timeout_ms": 30000,
+      "scopes": [
+        "documents:read"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "data.master_list",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "read",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
+      "timeout_ms": 30000,
+      "scopes": [
+        "documents:read"
       ],
       "metadata_complete": true,
       "status": "absent"

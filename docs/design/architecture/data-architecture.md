@@ -251,7 +251,7 @@ diagram changes only when the catalogue's core set or the migrations' foreign ke
 
 <!-- BEGIN GENERATED: physical-catalogue (scripts/check-data-architecture.py --write) -->
 
-250 tables in 13 bounded contexts; 28 core entities.
+253 tables in 13 bounded contexts; 28 core entities.
 
 | Table | Context | Tenancy | Lifecycle | Created in |
 |---|---|---|---|---|
@@ -466,13 +466,16 @@ diagram changes only when the catalogue's core set or the migrations' foreign ke
 | `gate_refusal` | spine | force | append-only (created, never updated) | `0105_gate_refusal_ledger.sql` |
 | `host_registry` | spine | none | mutable (updated in place) | `0048_host_registry.sql` |
 | `idempotency_key` | spine | force | mutable (updated in place) | `0001_platform.sql` |
+| `identity_crosswalk` | spine | force | mutable (updated in place) | `0191_master_data.sql` |
 | `interaction_dispatch` | spine | force | append-only (created, never updated) | `0038_s06d_connector_standard.sql` |
 | `invite` | spine | force | append-only (created, never updated) | `0028_rbac_provisioning.sql` |
+| `master_entity` | spine | none | mutable (updated in place) | `0191_master_data.sql` |
 | `membership` | spine | force | mutable (updated in place) | `0001_platform.sql` |
 | `message` | spine | force | append-only (created, never updated) | `0005_control_plane.sql` |
 | `platform_admin` | spine | none | mutable | `0028_rbac_provisioning.sql` |
 | `schedule` | spine | force | mutable (updated in place) | `0001_platform.sql` |
 | `secret` | spine | force | mutable (updated in place) | `0013_documents.sql` |
+| `source_of_truth_matrix` | spine | none | mutable (updated in place) | `0191_master_data.sql` |
 | `tenant` | spine | none | mutable (updated in place) | `0001_platform.sql` |
 | `tenant_role_scope` | spine | force | mutable (updated in place) | `0028_rbac_provisioning.sql` |
 | `webhook_subscription` | spine | force | mutable (updated in place) | `0004_board.sql` |

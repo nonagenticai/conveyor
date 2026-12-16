@@ -207,7 +207,7 @@ use serde_json::{Value, json};
 /// #2433's twelve internal storyboard authoring actions, and #2435's two internal
 /// `analyse.brand_extract` / `analyse.icp` actions at the 2026-12-16 merge (with #2439's project lifecycle actions, #2417's runs lineage
 /// actions and #2671's knowledge read-model actions): **1004 actions, 955 internal + 49 external**.
-const EXPECTED: [&str; 1004] = [
+const EXPECTED: [&str; 1006] = [
     "actions.available",
     "actions.describe",
     "actions.list",
@@ -469,6 +469,8 @@ const EXPECTED: [&str; 1004] = [
     "custom_fields.delete",
     "custom_fields.set_value",
     "custom_fields.update",
+    "data.crosswalk_get",
+    "data.master_list",
     "decision_options.create",
     "decision_options.get",
     "decision_options.publish",
@@ -1386,7 +1388,7 @@ fn the_registry_is_exactly_the_declared_set() {
     // `analyse.icp` actions, #2439's project lifecycle actions, #2417's runs lineage actions and
     // #2671's knowledge read-model actions at the 2026-12-16 merge:
     // 955 internal + 49 external = 1004.
-    assert_eq!((internal, external), (955, 49));
+    assert_eq!((internal, external), (957, 49));
     println!(
         "registry: {} actions ({} internal, {} external), all consistent",
         registry.len(),

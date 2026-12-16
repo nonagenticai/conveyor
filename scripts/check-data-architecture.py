@@ -141,6 +141,10 @@ CONTEXT_OVERRIDES = {
     # conveyor#2671: the recall exclusion is a sibling of work_package_memory (the inference
     # context rule names that table explicitly).
     "memory_record_exclusion": "inference",
+    # conveyor#2784: the master-data register, matrix and crosswalk are control-plane metadata.
+    "master_entity": "spine",
+    "source_of_truth_matrix": "spine",
+    "identity_crosswalk": "spine",
 }
 
 # A table whose SQL carries no RLS statement at all. The reason is authored, and `--check`
@@ -154,6 +158,8 @@ TENANCY_REASONS = {
     "commercial_price": "global commercial price list; shared by every tenant",
     "gate_kind": "global approval-gate vocabulary; shared by every tenant, like commercial_price",
     "worker_heartbeat": "global worker liveness heartbeat; a process fact, never tenant data",
+    "master_entity": "global master entity register; platform master-data metadata, never tenant data",
+    "source_of_truth_matrix": "global source-of-truth matrix; platform ownership metadata, never tenant data",
 }
 
 

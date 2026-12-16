@@ -261,6 +261,8 @@
     "custom_fields.delete",
     "custom_fields.set_value",
     "custom_fields.update",
+    "data.crosswalk_get",
+    "data.master_list",
     "decision_options.create",
     "decision_options.get",
     "decision_options.publish",

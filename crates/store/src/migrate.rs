@@ -810,6 +810,10 @@ mod tests {
                 // context manifest, memory-record validity/exclusions and source passages/packs
                 // (0190_knowledge_read_models.sql).
                 (190, "knowledge read models".to_owned()),
+                // conveyor#2784 (C2 data governance and management, H2-D1/H2-D2): the master
+                // entity register, source-of-truth matrix and tenant-scoped identity crosswalk
+                // (0191_master_data.sql).
+                (191, "master data".to_owned()),
             ],
             "the embedded migration set is {embedded:?}; a wrong sqlx::migrate! path or a \
              file outside the set changes it"
