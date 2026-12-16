@@ -86,6 +86,18 @@ async fn blog_pr_status(
     ctx: HandlerCtx,
     input: BlogPrStatusIn,
 ) -> Result<HandlerOutput<BlogPrStatusOut>, ActionError> {
+    Ok(HandlerOutput::ok(
+        read_pr_status(&mut *tx, &ctx, &input).await?,
+    ))
+}
+
+/// Read one PR and its head commit's check runs — the shared read `blog.pr_status` and the
+/// `blog.verify_start` entry use, so the pending normalization has one implementation.
+pub(crate) async fn read_pr_status(
+    tx: &mut PgConnection,
+    ctx: &HandlerCtx,
+    input: &BlogPrStatusIn,
+) -> Result<BlogPrStatusOut, ActionError> {
     let action = "blog.pr_status";
     let repository =
         store::repository::get_repository_tx(&mut *tx, ctx.tenant, input.repository_id)
@@ -134,7 +146,7 @@ async fn blog_pr_status(
     } else {
         None
     };
-    Ok(HandlerOutput::ok(BlogPrStatusOut {
+    Ok(BlogPrStatusOut {
         number: pull.number,
         state: pull.state,
         merged: pull.merged,
@@ -142,7 +154,7 @@ async fn blog_pr_status(
         head_sha: pull.head.sha,
         checks,
         pending,
-    }))
+    })
 }
 
 #[cfg(test)]

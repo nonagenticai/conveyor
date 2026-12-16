@@ -12,7 +12,7 @@ use std::collections::BTreeMap;
 use std::net::{IpAddr, Ipv4Addr, Ipv6Addr};
 use std::time::Duration;
 
-use reqwest::header::{CONTENT_TYPE, COOKIE, USER_AGENT};
+use reqwest::header::{COOKIE, USER_AGENT};
 use reqwest::redirect::Policy;
 use url::{Host, Url};
 
@@ -79,28 +79,6 @@ pub async fn fetch_page(url: &str, options: &FetchOptions<'_>) -> Result<Fetched
     let validated = assert_allowed_url(url, options.allowed_hosts).await?;
     let client = build_client(options)?;
     let request = apply_options(client.get(validated), options);
-    let response = send(request).await?;
-    read_page(response, options.max_body_bytes).await
-}
-
-/// A form-encoded `POST` through the same SSRF guard, redirect policy and body cap
-/// as [`fetch_page`]. Used by the search extension, whose HTML endpoints
-/// (Bing and DuckDuckGo) expect `POST` with `application/x-www-form-urlencoded`
-/// (`q=<query>`).
-pub async fn fetch_form_post(
-    url: &str,
-    query: &str,
-    options: &FetchOptions<'_>,
-) -> Result<FetchedPage, FetchError> {
-    let validated = assert_allowed_url(url, options.allowed_hosts).await?;
-    let client = build_client(options)?;
-    let encoded: String = url::form_urlencoded::byte_serialize(query.as_bytes()).collect();
-    let body = format!("q={encoded}");
-    let request = client
-        .post(validated)
-        .header(CONTENT_TYPE, "application/x-www-form-urlencoded")
-        .body(body);
-    let request = apply_options(request, options);
     let response = send(request).await?;
     read_page(response, options.max_body_bytes).await
 }

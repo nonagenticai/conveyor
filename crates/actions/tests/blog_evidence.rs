@@ -537,6 +537,7 @@ fn empty_vocabulary() -> conveyor_blog::Vocabulary {
         digests: BTreeMap::new(),
         taxonomy: conveyor_blog::Taxonomy {
             beats: Vec::new(),
+            beat_labels: BTreeMap::new(),
             series: BTreeMap::new(),
             audience: BTreeSet::new(),
             evidence: BTreeSet::new(),

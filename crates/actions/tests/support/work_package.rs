@@ -535,7 +535,8 @@ pub async fn record_bound_runner_step(
 }
 
 /// A succeeded step whose action dispatched a bound runner job the attempt verifies — the only
-/// way a declaration proves a scenario after the owner's 2026-12-06 rule.
+/// way a declaration proves `executed` evidence under the owner's 2026-12-06 rule (the
+/// 2026-12-15 amendment admits a bound agent step's recorded keys as `asserted` evidence).
 pub async fn record_runner_step(
     pg: &Pg,
     seeded: &Seeded,

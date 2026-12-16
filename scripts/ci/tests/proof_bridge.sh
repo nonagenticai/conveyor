@@ -11,6 +11,9 @@
 # @verify=BRIDGE-S1-THEOREM-1 — svc_10_2_holds is declared and the axiom verifier runs
 # @verify=BRIDGE-S1-CONTROLS-1 — mutation and rename controls exist and are wired
 # @verify=BRIDGE-S1-CERT-1 — the acceptance certificate verifies
+# @verify=PBCERT-1 — a certificate whose axiom list disagrees with the Lean build is refused
+# @verify=PBCERT-2 — a renamed or modified proof invalidates the certificate
+# @verify=PBCERT-3 — standalone and CI certificate checks agree on every control
 # No network, no compile: BRIDGE-KERNEL-1 is a static check of the committed generated Lean and
 # the import layering; the real `lake build Conveyor` runs in proof.yml (`proof/scripts/check.sh`).
 set -uo pipefail
@@ -205,6 +208,30 @@ if runs BRIDGE-S1-CERT-1; then
     ok BRIDGE-S1-CERT-1
   else
     bad BRIDGE-S1-CERT-1
+  fi
+fi
+
+if runs PBCERT-1; then
+  if python3 -I proof/tests/test_verifier_controls.py PBCert1AxiomReplay >/dev/null; then
+    ok PBCERT-1
+  else
+    bad PBCERT-1
+  fi
+fi
+
+if runs PBCERT-2; then
+  if python3 -I proof/tests/test_verifier_controls.py PBCert2ProofBinding >/dev/null; then
+    ok PBCERT-2
+  else
+    bad PBCERT-2
+  fi
+fi
+
+if runs PBCERT-3; then
+  if python3 -I proof/tests/test_verifier_controls.py PBCert3OneVerifier >/dev/null; then
+    ok PBCERT-3
+  else
+    bad PBCERT-3
   fi
 fi
 
