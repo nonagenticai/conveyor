@@ -1,0 +1,20 @@
+{
+  "project_id": "01a1d039-0d34-73db-975e-5d178d729cef",
+  "kind": "delivery_contract",
+  "phase_code": "f",
+  "title": "Delivery contract \u2014 T5 Kata (revision under the published 2026-12 delegation)",
+  "body": {
+    "acceptance_at": "The 2026-11-28 retrospective snapshot, taken from the replay record at schema 110 after the pack's documents and the manifest pin were committed.",
+    "approval": "The adoption gate inside the capability is decided by a person distinct from the kata's actor. This contract's own approval is the Architecture Board's standing delegation, published and cited by the compliance review; the tranche authorisation is the programme owner's separate act and is not claimed here.",
+    "commitments": "T5 delivers the kata loop over the built instrument: one kata row per open signature, a candidate with a recorded base version, a measurement on the held-out split, an adoption decided by a distinct human, a revert that restores the base, and a propagation whose targets each carry their own approval. The capability adds no metric and no second store.",
+    "compliance": "Compliance is judged at the pinned 2026-11-28 snapshot against the record, which marks the project closed, and against SPEC_V2 \u00a712's T5 gate. The delivered five scenarios pass by their tests; the audit findings carried by their code units (#962, #975, #976) are recorded with #962's instrument digest delivered at `8588c1edf` (PR #978) and the other two open, and the receipt's rework check is red until they land. The Phase-G review is recorded at level compliant for the document set it assesses.",
+    "manifest": "acceptance/programme/T5.toml \u2014 the manifest's project check now pins closed, the record's measured status; the remaining checks read the receipt's verdict rather than a claim.",
+    "retrospective": "This contract is authored after delivery. It records the commitments the shipped capability meets, the compliance method the receipt applies, and the open findings the record already carries; it does not re-open the delivered slice.",
+    "delegation_ref": "01a2757d-d272-74c5-ba5e-0c063c799f5b",
+    "enacting_actions": [
+      "architecture.reviews_record"
+    ],
+    "revision_note": "2026-12-16: re-issued so the Phase-G compliance review cites the published standing-delegation decision 01a2757d-d272-74c5-ba5e-0c063c799f5b, which superseded 01a1ff1f-e4ba-72dc-9c1a-13049933cf14 in the 2026-12 re-authoring; the verdict, level, findings and evidence are unchanged."
+  },
+  "supersedes_id": "01a23ac2-b7c2-7183-9fdf-6094fe74eb93"
+}

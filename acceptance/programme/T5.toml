@@ -2,13 +2,12 @@
 key = "T5"
 name = "Kata"
 gate = "T5 is accepted when `SPEC_V2` §12's T5 acceptance is met: a procedure change is measured on a held-out instrument; a regression is reverted; self-approval is refused; an unmeasurable kata is not opened."
-gate_checks = ["T5-project", "T5-baseline", "T5-charter", "T5-closure-outputs", "T5-contract", "T5-review", "T5-closure-gate", "T5-waivers", "T5-pi-cadence", "T5-pi-plan", "T5-pi-objectives", "T5-wsjf", "T5-demo-credits", "T5-lessons", "T5-product", "T5-artefact-standard", "T5-rework"]
+gate_checks = ["T5-project", "T5-baseline", "T5-charter", "T5-closure-outputs", "T5-contract", "T5-review", "T5-closure-gate", "T5-waivers", "T5-pi-cadence", "T5-pi-plan", "T5-pi-objectives", "T5-wsjf", "T5-demo-credits", "T5-lessons", "T5-product", "T5-artefact-standard", "T5-rework", "T5-kata-gate"]
 [[check]]
 id = "T5-project"
 check = "project"
-status = "closed"
 severity = "P0"
-description = "T5 is closed"
+description = "T5's live project row is recorded; it is closed only when the measured acceptance is green"
 
 [[check]]
 id = "T5-baseline"
@@ -116,3 +115,10 @@ id = "T5-rework"
 check = "rework_resolution"
 severity = "P0"
 description = "no unresolved P0/P1 rework package remains for the project"
+
+[[check]]
+id = "T5-kata-gate"
+kind = "command"
+severity = "P0"
+description = "the named tests exercise the declared gate clause by clause: a procedure change is measured on a held-out instrument; a regression is reverted; self-approval is refused; an unmeasurable kata is not opened"
+command = "python3 -I scripts/check-t5-kata-gate.py --self-test"
