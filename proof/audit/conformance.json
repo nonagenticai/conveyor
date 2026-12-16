@@ -1225,16 +1225,28 @@
           "ref": "docs/design/data/actions.json:1"
         },
         {
-          "detail": "m3_sales_procedure_run uses cards.create/runs.create and accepts status 201 || 404",
-          "ref": "crates/actions/tests/m3.rs:301-394"
+          "detail": "crm_lead.READY is published by conveyor_store::process_seed::apply_type and started via process_runs.start (asserts 201)",
+          "ref": "crates/actions/tests/m3.rs:152-195"
         },
         {
-          "detail": "m3_sales_gate_refusal is #[ignore] placeholder unimplemented!()",
-          "ref": "crates/actions/tests/m3.rs:399-407"
+          "detail": "m3_sales_procedure_run uses cards.create/runs.create and asserts 201 (no 404 acceptance)",
+          "ref": "crates/actions/tests/m3.rs:543-634"
+        },
+        {
+          "detail": "m3_sales_gate_refusal is not ignored; it asserts 412 precondition-failed on an ungated cards.move",
+          "ref": "crates/actions/tests/m3.rs:637-726"
+        },
+        {
+          "detail": "m3_sales_procedure_runs_to_gate and m3_sales_ungated_transition_refused exist and exercise the gated crm_lead.READY procedure",
+          "ref": "crates/actions/tests/m3.rs:835-970"
+        },
+        {
+          "detail": "a published process is required; a missing key refuses process.not_published",
+          "ref": "crates/actions/src/process/runs.rs:273-276"
         }
       ],
       "kind": "unimplemented",
-      "reason": "Unimplemented: AS-33 is marked ABSENT (target family sales.*); no sales.* advance action exists to move a qualified lead card or record the procedure step. The only partial test is m3_sales_procedure_run, which uses cards.create/runs.create and accepts 404 as success; the sales gate test is an #[ignore] placeholder; sales_lead_order.rs does not exist.",
+      "reason": "Unimplemented: AS-33 target family sales.* is absent; no sales advance action exists to move a qualified lead card or record the procedure step. Partial typed-card capability exists: the crm_lead.READY process is published by conveyor_store::process_seed::apply_type and exercised by m3_sales_procedure_run (asserts 201), m3_sales_gate_refusal (not ignored; asserts 412 precondition-failed on an ungated cards.move), m3_sales_procedure_runs_to_gate and m3_sales_ungated_transition_refused in crates/actions/tests/m3.rs; crates/actions/src/process/runs.rs resolves a published process (process.not_published otherwise). crates/actions/tests/sales_lead_order.rs does not exist.",
       "source": "docs/plans/architecture/services/AS-33-sales-lead-to-order.md",
       "verify": "svc-33.1"
     },
@@ -1258,16 +1270,28 @@
           "ref": "docs/design/data/actions.json:1"
         },
         {
-          "detail": "m3_sales_procedure_run uses cards.create/runs.create and accepts status 201 || 404",
-          "ref": "crates/actions/tests/m3.rs:301-394"
+          "detail": "crm_lead.READY is published by conveyor_store::process_seed::apply_type and started via process_runs.start (asserts 201)",
+          "ref": "crates/actions/tests/m3.rs:152-195"
         },
         {
-          "detail": "m3_sales_gate_refusal is #[ignore] placeholder unimplemented!()",
-          "ref": "crates/actions/tests/m3.rs:399-407"
+          "detail": "m3_sales_procedure_run uses cards.create/runs.create and asserts 201 (no 404 acceptance)",
+          "ref": "crates/actions/tests/m3.rs:543-634"
+        },
+        {
+          "detail": "m3_sales_gate_refusal is not ignored; it asserts 412 precondition-failed on an ungated cards.move",
+          "ref": "crates/actions/tests/m3.rs:637-726"
+        },
+        {
+          "detail": "m3_sales_procedure_runs_to_gate and m3_sales_ungated_transition_refused exist and exercise the gated crm_lead.READY procedure",
+          "ref": "crates/actions/tests/m3.rs:835-970"
+        },
+        {
+          "detail": "a published process is required; a missing key refuses process.not_published",
+          "ref": "crates/actions/src/process/runs.rs:273-276"
         }
       ],
       "kind": "unimplemented",
-      "reason": "Unimplemented: AS-33 is marked ABSENT (target family sales.*); no sales qualification refusal exists. The only partial test is m3_sales_procedure_run, which uses cards.create/runs.create and accepts 404 as success; the sales gate test is an #[ignore] placeholder; sales_lead_order.rs does not exist.",
+      "reason": "Unimplemented: AS-33 target family sales.* is absent; no sales qualification refusal exists on an advance to the order step. Partial typed-card capability exists: the crm_lead.READY process is published by conveyor_store::process_seed::apply_type and exercised by m3_sales_procedure_run (asserts 201), m3_sales_gate_refusal (not ignored; asserts 412 precondition-failed on an ungated cards.move), m3_sales_procedure_runs_to_gate and m3_sales_ungated_transition_refused in crates/actions/tests/m3.rs; crates/actions/src/process/runs.rs resolves a published process (process.not_published otherwise). crates/actions/tests/sales_lead_order.rs does not exist.",
       "source": "docs/plans/architecture/services/AS-33-sales-lead-to-order.md",
       "verify": "svc-33.2"
     },
@@ -1291,16 +1315,28 @@
           "ref": "docs/design/data/actions.json:1"
         },
         {
-          "detail": "m3_sales_procedure_run uses cards.create/runs.create and accepts status 201 || 404",
-          "ref": "crates/actions/tests/m3.rs:301-394"
+          "detail": "crm_lead.READY is published by conveyor_store::process_seed::apply_type and started via process_runs.start (asserts 201)",
+          "ref": "crates/actions/tests/m3.rs:152-195"
         },
         {
-          "detail": "m3_sales_gate_refusal is #[ignore] placeholder unimplemented!()",
-          "ref": "crates/actions/tests/m3.rs:399-407"
+          "detail": "m3_sales_procedure_run uses cards.create/runs.create and asserts 201 (no 404 acceptance)",
+          "ref": "crates/actions/tests/m3.rs:543-634"
+        },
+        {
+          "detail": "m3_sales_gate_refusal is not ignored; it asserts 412 precondition-failed on an ungated cards.move",
+          "ref": "crates/actions/tests/m3.rs:637-726"
+        },
+        {
+          "detail": "m3_sales_procedure_runs_to_gate and m3_sales_ungated_transition_refused exist and exercise the gated crm_lead.READY procedure",
+          "ref": "crates/actions/tests/m3.rs:835-970"
+        },
+        {
+          "detail": "a published process is required; a missing key refuses process.not_published",
+          "ref": "crates/actions/src/process/runs.rs:273-276"
         }
       ],
       "kind": "unimplemented",
-      "reason": "Unimplemented: AS-33 is marked ABSENT (target family sales.*); no sales approval action carries the self-approval refusal. The only partial test is m3_sales_procedure_run, which uses cards.create/runs.create and accepts 404 as success; the sales gate test is an #[ignore] placeholder; sales_lead_order.rs does not exist.",
+      "reason": "Unimplemented: AS-33 target family sales.* is absent; no sales approval action carries the self-approval refusal (the gate refusal exists for approvals.decide, not for a sales.* action). Partial typed-card capability exists: the crm_lead.READY process is published by conveyor_store::process_seed::apply_type and exercised by m3_sales_procedure_run (asserts 201), m3_sales_gate_refusal (not ignored; asserts 412 precondition-failed on an ungated cards.move), m3_sales_procedure_runs_to_gate and m3_sales_ungated_transition_refused in crates/actions/tests/m3.rs; crates/actions/src/process/runs.rs resolves a published process (process.not_published otherwise). crates/actions/tests/sales_lead_order.rs does not exist.",
       "source": "docs/plans/architecture/services/AS-33-sales-lead-to-order.md",
       "verify": "svc-33.3"
     },
@@ -1324,16 +1360,28 @@
           "ref": "docs/design/data/actions.json:1"
         },
         {
-          "detail": "m3_sales_procedure_run uses cards.create/runs.create and accepts status 201 || 404",
-          "ref": "crates/actions/tests/m3.rs:301-394"
+          "detail": "crm_lead.READY is published by conveyor_store::process_seed::apply_type and started via process_runs.start (asserts 201)",
+          "ref": "crates/actions/tests/m3.rs:152-195"
         },
         {
-          "detail": "m3_sales_gate_refusal is #[ignore] placeholder unimplemented!()",
-          "ref": "crates/actions/tests/m3.rs:399-407"
+          "detail": "m3_sales_procedure_run uses cards.create/runs.create and asserts 201 (no 404 acceptance)",
+          "ref": "crates/actions/tests/m3.rs:543-634"
+        },
+        {
+          "detail": "m3_sales_gate_refusal is not ignored; it asserts 412 precondition-failed on an ungated cards.move",
+          "ref": "crates/actions/tests/m3.rs:637-726"
+        },
+        {
+          "detail": "m3_sales_procedure_runs_to_gate and m3_sales_ungated_transition_refused exist and exercise the gated crm_lead.READY procedure",
+          "ref": "crates/actions/tests/m3.rs:835-970"
+        },
+        {
+          "detail": "a published process is required; a missing key refuses process.not_published",
+          "ref": "crates/actions/src/process/runs.rs:273-276"
         }
       ],
       "kind": "unimplemented",
-      "reason": "Unimplemented: AS-33 is marked ABSENT (target family sales.*); no sales procedure lookup or missing-procedure error exists. The only partial test is m3_sales_procedure_run, which uses cards.create/runs.create and accepts 404 as success; the sales gate test is an #[ignore] placeholder; sales_lead_order.rs does not exist.",
+      "reason": "Unimplemented: AS-33 target family sales.* is absent; no sales advance action carries a missing-procedure error (the run lookup reports process.not_published, not a sales.* refusal). Partial typed-card capability exists: the crm_lead.READY process is published by conveyor_store::process_seed::apply_type and exercised by m3_sales_procedure_run (asserts 201), m3_sales_gate_refusal (not ignored; asserts 412 precondition-failed on an ungated cards.move), m3_sales_procedure_runs_to_gate and m3_sales_ungated_transition_refused in crates/actions/tests/m3.rs; crates/actions/src/process/runs.rs resolves a published process (process.not_published otherwise). crates/actions/tests/sales_lead_order.rs does not exist.",
       "source": "docs/plans/architecture/services/AS-33-sales-lead-to-order.md",
       "verify": "svc-33.4"
     },
@@ -1345,28 +1393,24 @@
       },
       "evidence": [
         {
-          "command": "python3 scripts/proof/absence.py svc-40.1",
-          "observed": "ABSENT svc-40.1 (exit 0)"
+          "detail": "site_publish_page: approval gate decided by a principal other than the author, one versioned content bundle, web_page_spec.published event; harness failure refuses 409 harness_unavailable and records web_page_spec.publish_failed",
+          "ref": "crates/actions/src/site/page_spec.rs:649"
         },
         {
-          "detail": "PublishStartIn { repository_id }; PublishStartOut { job_id, state, already_running }",
-          "ref": "crates/actions/src/publish.rs:40-54"
+          "detail": "AS-40 bindings now name site.publish_page (design-pack publish.start is no longer the AS-40 binding)",
+          "ref": "proof/bindings/as-40-publication.toml:35"
         },
         {
-          "detail": "publish.start handler: repository credential/URL/branch checks (422), enqueue design pack job",
-          "ref": "crates/actions/src/publish.rs:60-185"
+          "detail": "site actions tests exercise the review gate, publish and harness failure",
+          "ref": "crates/actions/tests/site_actions.rs:1"
         },
         {
-          "detail": "publish.status returns latest job state/pr_url/error/outputs, no served revision",
-          "ref": "crates/actions/src/publish.rs:194-261"
-        },
-        {
-          "detail": "only test a_target_without_a_token_is_not_publishable; asserts 422 and state none",
-          "ref": "crates/api/tests/publish_action.rs:15-66"
+          "command": "cargo test -p conveyor-actions --test site_actions",
+          "observed": "named site-action integration test; Postgres + harness stub (not executed locally)"
         }
       ],
-      "kind": "unimplemented",
-      "reason": "Unimplemented: publish.start/publish.status implement #70 design-pack repository publishing, not AS-40 page-spec publication; no page-spec input, review gate, publish version or served-revision output exists; publish.start enqueues a #70 design-pack repository publish returning job_id/state/already_running.",
+      "kind": "extraction-wall",
+      "reason": "Extraction-wall (bound to site.publish_page after #2652): site.publish_page publishes a reviewed page spec as one versioned content bundle and records the document version and bundle digest; the database/approval reads and HTTP harness call are the effect boundary.",
       "source": "docs/plans/architecture/services/AS-40-publication-seam.md",
       "verify": "svc-40.1"
     },
@@ -1378,20 +1422,24 @@
       },
       "evidence": [
         {
-          "command": "python3 scripts/proof/absence.py svc-40.2",
-          "observed": "ABSENT svc-40.2 (exit 0)"
+          "detail": "site_publish_page: approval gate decided by a principal other than the author, one versioned content bundle, web_page_spec.published event; harness failure refuses 409 harness_unavailable and records web_page_spec.publish_failed",
+          "ref": "crates/actions/src/site/page_spec.rs:649"
         },
         {
-          "detail": "only 422 publish_not_configured refusals; no review or 409",
-          "ref": "crates/actions/src/publish.rs:85-105"
+          "detail": "AS-40 bindings now name site.publish_page (design-pack publish.start is no longer the AS-40 binding)",
+          "ref": "proof/bindings/as-40-publication.toml:35"
         },
         {
-          "detail": "named test asserts 422 publish_not_configured, not 409 unreviewed spec",
-          "ref": "crates/api/tests/publish_action.rs:37-51"
+          "detail": "site actions tests exercise the review gate, publish and harness failure",
+          "ref": "crates/actions/tests/site_actions.rs:1"
+        },
+        {
+          "command": "cargo test -p conveyor-actions --test site_actions",
+          "observed": "named site-action integration test; Postgres + harness stub (not executed locally)"
         }
       ],
-      "kind": "unimplemented",
-      "reason": "Unimplemented: publish.start/publish.status implement #70 design-pack repository publishing, not AS-40 page-spec publication; no review-approval check or 409 refusal for an unreviewed page spec exists; publish.start's only refusals are 422 publish_not_configured.",
+      "kind": "extraction-wall",
+      "reason": "Extraction-wall (bound to site.publish_page after #2652): site.publish_page requires an approved site.publish_page review gate decided by a principal other than the page spec's author and refuses an unreviewed or self-approved spec; no publish row is written.",
       "source": "docs/plans/architecture/services/AS-40-publication-seam.md",
       "verify": "svc-40.2"
     },
@@ -1403,28 +1451,24 @@
       },
       "evidence": [
         {
-          "command": "python3 scripts/proof/absence.py svc-40.3",
-          "observed": "ABSENT svc-40.3 (exit 0)"
+          "detail": "site_publish_page: approval gate decided by a principal other than the author, one versioned content bundle, web_page_spec.published event; harness failure refuses 409 harness_unavailable and records web_page_spec.publish_failed",
+          "ref": "crates/actions/src/site/page_spec.rs:649"
         },
         {
-          "detail": "names the absent test a_harness_failure_is_reported_not_half_published",
-          "ref": "docs/plans/architecture/services/AS-40-publication-seam.md:72"
+          "detail": "AS-40 bindings now name site.publish_page (design-pack publish.start is no longer the AS-40 binding)",
+          "ref": "proof/bindings/as-40-publication.toml:35"
         },
         {
-          "detail": "only a_target_without_a_token_is_not_publishable; no harness failure test",
-          "ref": "crates/api/tests/publish_action.rs:15-66"
+          "detail": "site actions tests exercise the review gate, publish and harness failure",
+          "ref": "crates/actions/tests/site_actions.rs:1"
         },
         {
-          "detail": "design-pack worker failure mapping for repository pack PRs only",
-          "ref": "apps/server/src/publish.rs:58-220"
-        },
-        {
-          "detail": "status maps job last_error to error",
-          "ref": "crates/actions/src/publish.rs:252-260"
+          "command": "cargo test -p conveyor-actions --test site_actions",
+          "observed": "named site-action integration test; Postgres + harness stub (not executed locally)"
         }
       ],
-      "kind": "unimplemented",
-      "reason": "Unimplemented: publish.start/publish.status implement #70 design-pack repository publishing, not AS-40 page-spec publication; the named test a_harness_failure_is_reported_not_half_published does not exist and no shared harness publication is implemented (the design-pack worker failure path is for repository pack PRs).",
+      "kind": "extraction-wall",
+      "reason": "Extraction-wall (bound to site.publish_page after #2652): a harness failure is refused 409 harness_unavailable and recorded as web_page_spec.publish_failed with the transaction rolled back, so no partial revision is reported as served.",
       "source": "docs/plans/architecture/services/AS-40-publication-seam.md",
       "verify": "svc-40.3"
     },
@@ -1436,28 +1480,24 @@
       },
       "evidence": [
         {
-          "command": "python3 scripts/proof/absence.py svc-40.4",
-          "observed": "ABSENT svc-40.4 (exit 0)"
+          "detail": "site_publish_page: approval gate decided by a principal other than the author, one versioned content bundle, web_page_spec.published event; harness failure refuses 409 harness_unavailable and records web_page_spec.publish_failed",
+          "ref": "crates/actions/src/site/page_spec.rs:649"
         },
         {
-          "detail": "PUBLISH_KIND publish.design and dedupe_key repo:<id>",
-          "ref": "crates/actions/src/publish.rs:23-29"
+          "detail": "AS-40 bindings now name site.publish_page (design-pack publish.start is no longer the AS-40 binding)",
+          "ref": "proof/bindings/as-40-publication.toml:35"
         },
         {
-          "detail": "enqueue or join the live job",
-          "ref": "crates/actions/src/publish.rs:113-149"
+          "detail": "site actions tests exercise the review gate, publish and harness failure",
+          "ref": "crates/actions/tests/site_actions.rs:1"
         },
         {
-          "detail": "status reads the latest job via by_dedupe",
-          "ref": "crates/actions/src/publish.rs:230-238"
-        },
-        {
-          "detail": "named test asserts state none and null job_id before publishing; no republish/version",
-          "ref": "crates/api/tests/publish_action.rs:53-65"
+          "command": "cargo test -p conveyor-actions --test site_actions",
+          "observed": "named site-action integration test; Postgres + harness stub (not executed locally)"
         }
       ],
-      "kind": "unimplemented",
-      "reason": "Unimplemented: publish.start/publish.status implement #70 design-pack repository publishing, not AS-40 page-spec publication; no version store or prior-version retrieval exists; publish.status reads the latest job for the repository and publish.start dedupes one live job.",
+      "kind": "extraction-wall",
+      "reason": "Extraction-wall (bound to site.publish_page after #2652): site.publish_page sends one versioned content bundle from the reviewed document version and the prior document version remains retrievable.",
       "source": "docs/plans/architecture/services/AS-40-publication-seam.md",
       "verify": "svc-40.4"
     },
@@ -1540,44 +1580,20 @@
     {
       "evidence": [
         {
-          "detail": "get_capability_tx WHERE tenant_id = $1 AND id = $2",
+          "detail": "no pack-owner table or pack-ownership refusal exists; capability/pack reads filter by tenant_id and RLS covers capability_knowledge",
           "ref": "crates/store/src/capability.rs:285-298"
         },
         {
-          "detail": "bind_knowledge_tx and packs_for_capability_tx tenant-scoped",
-          "ref": "crates/store/src/capability.rs:855-909"
-        },
-        {
-          "detail": "capability_knowledge table",
-          "ref": "migrations/0020_capability.sql:62-74"
-        },
-        {
-          "detail": "FORCE ROW LEVEL SECURITY policy",
-          "ref": "migrations/0020_capability.sql:152-165"
-        },
-        {
-          "detail": "tenant-scoped capability/packs reads",
-          "ref": "crates/actions/src/knowledge/retrieval.rs:79-85"
-        },
-        {
-          "detail": "x-tenant-id header + tenant token",
-          "ref": "crates/actions/src/integrations/strata.rs:147-173"
-        },
-        {
-          "detail": "named test proves RLS isolation of the five capability tables",
+          "detail": "the named store test proves RLS isolation of the five capability tables but does not call knowledge.query",
           "ref": "crates/store/tests/capability.rs:587-723"
         },
         {
-          "detail": "another_tenant_cannot_see_or_bind asserts 404 and zero rows",
-          "ref": "crates/actions/tests/capability.rs:996-1062"
-        },
-        {
           "command": "cargo test -p conveyor-store --test capability",
-          "observed": "named Verification command; Postgres-backed integration test unless noted \u2014 implementation and test assertions verified statically at the cited file:line (not executed locally)"
+          "observed": "named Verification command; Postgres-backed integration test unless noted"
         }
       ],
-      "kind": "extraction-wall",
-      "reason": "Implemented conveyor-side: capability/pack reads filter by tenant_id and RLS covers capability_knowledge; cross-tenant capability/bind returns 404; strata requests carry the tenant header/token. Pack ownership itself is delegated to strata (no conveyor pack-owner table). The named store test proves RLS isolation of the five capability tables but does not call knowledge.query.",
+      "kind": "spec-mismatch",
+      "reason": "Spec-mismatch: no conveyor pack-owner model exists; knowledge.query resolves capability bindings by tenant and the optional default binding can return 200; the named test crates/store/tests/capability.rs proves capability-table RLS but never calls knowledge.query, so the contract's 'another pack tenant' precondition cannot be discharged conveyor-side.",
       "source": "docs/plans/architecture/services/AS-41-knowledge-query.md",
       "verify": "svc-41.4"
     },
