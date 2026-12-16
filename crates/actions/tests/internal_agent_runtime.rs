@@ -1710,6 +1710,10 @@ async fn the_projected_tool_description_uses_the_schema_example() {
         "the description tells the model not to flatten nested objects: {description}"
     );
     assert!(
+        description.contains("do not send it as a JSON string"),
+        "the description tells the model to send an object, not a JSON string: {description}"
+    );
+    assert!(
         !description.contains("no wrapper"),
         "the ambiguous wrapper phrase is gone: {description}"
     );

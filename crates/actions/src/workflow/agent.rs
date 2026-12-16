@@ -352,21 +352,37 @@ pub(crate) async fn resolve(
     Ok(config)
 }
 
+/// How deep a synthesized schema example expands nested objects before it falls back to a scalar
+/// placeholder, so a recursive or malformed schema cannot overflow the stack.
+const EXAMPLE_DEPTH_CAP: usize = 8;
+
 /// A one-line example of a call document, built from the schema the model is judged by.
 ///
 /// The schema is the contract. A schema that names its own example is quoted verbatim; otherwise
-/// the example shows the root members, so a small model sees that the arguments are the action's
-/// input document itself, not a wrapper and not a string.
+/// the example shows the root members (and each nested object's required members), so a small
+/// model sees the action's real input shape and that the arguments are the input document itself,
+/// not a wrapper and not a string.
 fn call_example(schema: &Value) -> String {
-    if let Some(example) = schema
+    if let Some(example) = schema_example(schema) {
+        return serde_json::to_string(example).unwrap_or_else(|_| "{}".to_owned());
+    }
+    serde_json::to_string(&object_example(schema, schema, 0)).unwrap_or_else(|_| "{}".to_owned())
+}
+
+/// A schema's own explicit object example, when it names one.
+fn schema_example(schema: &Value) -> Option<&Value> {
+    schema
         .get("examples")
         .and_then(Value::as_array)
         .and_then(|examples| examples.iter().find(|value| value.is_object()))
-    {
-        return serde_json::to_string(example).unwrap_or_else(|_| "{}".to_owned());
-    }
-    let properties = schema.get("properties").and_then(Value::as_object);
-    let required: Vec<&str> = schema
+}
+
+/// The object example for `object_schema`: its required members, or its first member when it
+/// declares none. `root` is the document `$ref` pointers resolve against; `depth` counts object
+/// nesting so callers can stop a recursive schema at [`EXAMPLE_DEPTH_CAP`].
+fn object_example(root: &Value, object_schema: &Value, depth: usize) -> Value {
+    let properties = object_schema.get("properties").and_then(Value::as_object);
+    let required: Vec<&str> = object_schema
         .get("required")
         .and_then(Value::as_array)
         .map(|keys| keys.iter().filter_map(Value::as_str).collect())
@@ -381,41 +397,84 @@ fn call_example(schema: &Value) -> String {
             members = properties.iter().take(1).collect();
         }
         for (key, member) in members {
-            object.insert(key.clone(), example_member(schema, member, 0));
+            object.insert(key.clone(), example_member(root, member, depth + 1));
         }
     }
-    serde_json::to_string(&Value::Object(object)).unwrap_or_else(|_| "{}".to_owned())
+    Value::Object(object)
 }
 
-/// The placeholder one schema member's example uses: a const when the schema names one (a kind),
-/// a referenced document's own placeholder, otherwise a value of the declared type. One layer of
-/// `$ref` and `anyOf`/`oneOf` is resolved so a nested field keeps its shape; the depth cap keeps
-/// a recursive or malformed schema from overflowing the stack.
-fn example_member(schema: &Value, member: &Value, depth: usize) -> Value {
-    if depth < 8 {
-        if let Some(reference) = member.get("$ref").and_then(Value::as_str)
-            && let Some(resolved) = schema.pointer(reference.trim_start_matches('#'))
-        {
-            return example_member(schema, resolved, depth + 1);
-        }
-        if let Some(options) = member
-            .get("anyOf")
-            .or_else(|| member.get("oneOf"))
-            .and_then(Value::as_array)
-        {
-            let option = options
-                .iter()
-                .find(|option| option.get("type").and_then(Value::as_str) != Some("null"))
-                .or_else(|| options.first());
-            if let Some(option) = option {
-                return example_member(schema, option, depth + 1);
-            }
-        }
+/// The placeholder one schema member's example uses: a member's own example, const or enum when
+/// the schema names one, a resolved `$ref` or `anyOf`/`oneOf` option, an object built from its
+/// required members, otherwise a value of the declared type. Resolution is bounded by
+/// [`EXAMPLE_DEPTH_CAP`].
+fn example_member(root: &Value, member: &Value, depth: usize) -> Value {
+    if let Some(example) = schema_example(member) {
+        return example.clone();
     }
     if let Some(value) = member.get("const") {
         return value.clone();
     }
-    match member.get("type").and_then(Value::as_str) {
+    if let Some(value) = member
+        .get("enum")
+        .and_then(Value::as_array)
+        .and_then(|values| values.first())
+    {
+        return value.clone();
+    }
+    if depth >= EXAMPLE_DEPTH_CAP {
+        return scalar_placeholder(member);
+    }
+    if let Some(reference) = member.get("$ref").and_then(Value::as_str)
+        && let Some(resolved) = root.pointer(reference.trim_start_matches('#'))
+    {
+        return example_member(root, resolved, depth + 1);
+    }
+    if let Some(options) = member
+        .get("anyOf")
+        .or_else(|| member.get("oneOf"))
+        .and_then(Value::as_array)
+    {
+        let option = options
+            .iter()
+            .find(|option| !is_null_only(option))
+            .or_else(|| options.first());
+        if let Some(option) = option {
+            return example_member(root, option, depth + 1);
+        }
+    }
+    match declared_type(member) {
+        Some("object") => object_example(root, member, depth),
+        _ => scalar_placeholder(member),
+    }
+}
+
+/// The non-null type a schema member declares, including a nullable `["t", "null"]` type list.
+fn declared_type(member: &Value) -> Option<&str> {
+    match member.get("type") {
+        Some(Value::String(kind)) => Some(kind.as_str()),
+        Some(Value::Array(kinds)) => kinds
+            .iter()
+            .filter_map(Value::as_str)
+            .find(|kind| *kind != "null"),
+        _ => None,
+    }
+}
+
+/// Whether a schema option only admits `null` (so an `anyOf`/`oneOf` prefers another option).
+fn is_null_only(option: &Value) -> bool {
+    match option.get("type") {
+        Some(Value::String(kind)) => kind == "null",
+        Some(Value::Array(kinds)) => {
+            !kinds.is_empty() && kinds.iter().all(|kind| kind.as_str() == Some("null"))
+        }
+        _ => false,
+    }
+}
+
+/// The value placeholder a scalar member's example uses when the schema carries no example,
+/// const or enum of its own.
+fn scalar_placeholder(member: &Value) -> Value {
+    match declared_type(member) {
         Some("string") => serde_json::json!("<string>"),
         Some("integer" | "number") => serde_json::json!(0),
         Some("boolean") => serde_json::json!(false),
@@ -1713,6 +1772,82 @@ mod tests {
         });
         let example = call_example(&schema);
         assert_eq!(example, "{\"value\":\"<value>\"}");
+    }
+
+    #[test]
+    fn a_referenced_object_example_keeps_its_nested_shape() {
+        let schema = json!({
+            "$defs": {
+                "Source": {
+                    "type": "object",
+                    "required": ["kind", "url"],
+                    "properties": {
+                        "kind": {"const": "git"},
+                        "url": {"type": "string"}
+                    }
+                }
+            },
+            "type": "object",
+            "required": ["source"],
+            "properties": {"source": {"$ref": "#/$defs/Source"}}
+        });
+        let example: Value =
+            serde_json::from_str(&call_example(&schema)).expect("the example is valid JSON");
+        assert_eq!(
+            example,
+            json!({"source": {"kind": "git", "url": "<string>"}}),
+            "a $ref to an object expands its required members instead of emitting {{}}"
+        );
+    }
+
+    #[test]
+    fn an_any_of_object_example_uses_the_non_null_option() {
+        let schema = json!({
+            "type": "object",
+            "required": ["input"],
+            "properties": {
+                "input": {
+                    "anyOf": [
+                        {"type": "null"},
+                        {"type": "object", "required": ["source"],
+                         "properties": {"source": {"type": "string"}}}
+                    ]
+                }
+            }
+        });
+        let example: Value =
+            serde_json::from_str(&call_example(&schema)).expect("the example is valid JSON");
+        assert_eq!(
+            example,
+            json!({"input": {"source": "<string>"}}),
+            "the nullable anyOf keeps the object option's shape"
+        );
+    }
+
+    #[test]
+    fn an_enum_member_example_uses_a_declared_value() {
+        let schema = json!({
+            "type": "object",
+            "required": ["kind"],
+            "properties": {"kind": {"type": "string", "enum": ["check", "test"]}}
+        });
+        let example: Value =
+            serde_json::from_str(&call_example(&schema)).expect("the example is valid JSON");
+        assert_eq!(example, json!({"kind": "check"}));
+    }
+
+    #[test]
+    fn a_member_example_is_used_verbatim() {
+        let schema = json!({
+            "type": "object",
+            "required": ["payload"],
+            "properties": {
+                "payload": {"type": "object", "examples": [{"nested": {"flag": true}}]}
+            }
+        });
+        let example: Value =
+            serde_json::from_str(&call_example(&schema)).expect("the example is valid JSON");
+        assert_eq!(example, json!({"payload": {"nested": {"flag": true}}}));
     }
 
     #[test]
