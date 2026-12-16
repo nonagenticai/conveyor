@@ -77,3 +77,16 @@ P2 output provenance content is sound — all 35 T17 outputs carry a recorded ga
 recorded commit is `null` on all 35 entries until the shared output-provenance mechanism
 (#2918 / batch branch) fills it from the snapshot manifest; `node
 docs/design/scripts/check-outputs.cjs` reports 2,167 page(s) and the index agree.
+
+## Update 2026-12-16 — Phase-G review delegation repaired live (unit #2892 batch E)
+
+The review delegation gap is repaired in the live record: the live delivery contract
+`01a23ac7-045d-7014-a414-d8b4ab0fd62a` was superseded by `01a2800f-00d3-7cf2-b60a-b1ee91e261b7`
+(live v2, approved by board decision `01a2800f-1f72-7ffa-b694-d7b4eb66fee6`), and the unchanged
+`compliant` Phase-G review is `01a2800f-5d59-7270-a3e5-9e7d2a7f4767`, citing the published
+delegation `01a2757d-d272-74c5-ba5e-0c063c799f5b` (`review-repair.md`,
+`post-live-readback.json`). The installed `docs/design/data` snapshot (generated_at
+2026-12-16T14:38:59Z) predates the reopen and this repair, so the receipt regenerated on that
+snapshot is still red on `T17-review`, `gate` and `closed-on-red` until the next design-pack
+publish; the live read-backs prove the contract, review, approval and reopened row. Output
+commit provenance (`provenance.commit = null` on all 35 outputs, #2918) remains open.

@@ -52,3 +52,17 @@ review-update action in the registry. The write changed nothing: the read-back o
 Repair route (not taken here, outside this unit's scope): a governed action that can amend a
 review's evidence, or superseding the live delivery contract and recording a fresh contract and
 review; neither is authorised by issue #2894.
+
+## Follow-up — governed re-issue completed (2026-12-16, unit #2892 batch E)
+
+The superseding route was taken under issue #2892 batch E: the live delivery contract was
+re-issued under the published standing delegation `01a2757d-d272-74c5-ba5e-0c063c799f5b` as
+contract `01a2800e-19eb-7c4b-8755-0407618353b7` (approved by board decision
+`01a2800e-44a2-7c17-bea0-7b5c4ffbeb9d`, approver `01a1e8a7-8b23-76a9-9114-aafb95f7a545`), and
+the unchanged `consistent` Phase-G verdict was recorded on it as review
+`01a2800e-8d0c-7232-8cae-404bb3a5db91`. The predecessor contract
+`01a23ac5-8ddd-742e-aed9-d821772fc776` is `superseded` with `superseded_by_id =
+01a2800e-19eb-7c4b-8755-0407618353b7`, and its historical review remains on it. Full chain,
+evidence files and live read-backs: `review-repair.md` and `post-live-readback.json`. The
+installed snapshot predates these live writes, so `docs/evidence/rework/T14.json` remains red
+on `T14-review` until the next design-pack publish carries the repaired rows.
