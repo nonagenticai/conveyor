@@ -349,6 +349,8 @@ pub struct CardOut {
     #[serde(default)]
     pub due_at: Option<DateTime<Utc>>,
     #[serde(default)]
+    pub start_at: Option<DateTime<Utc>>,
+    #[serde(default)]
     pub due_done_at: Option<DateTime<Utc>>,
     #[serde(default)]
     pub archived_at: Option<DateTime<Utc>>,

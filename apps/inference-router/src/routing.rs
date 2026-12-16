@@ -23,10 +23,17 @@ use crate::catalog::Catalog;
 use crate::contract::chunks::ChatCompletionChunk;
 use crate::contract::schemas::{ChatCompletionRequest, ChatCompletionResponse};
 use crate::policy::ResolvedHop;
-use crate::provider::{self, Provider, UpstreamError};
+use crate::provider::{self, AttemptOptions, Provider, UpstreamError};
 
 /// The `X-IR-Error-Classification` header, exactly as the live service spells it.
 pub const CLASSIFICATION_HEADER: &str = "X-IR-Error-Classification";
+
+/// The refusal classification when the cumulative chain budget cannot fund another hop.
+pub const CHAIN_DEADLINE_EXCEEDED: &str = "chain_deadline_exceeded";
+
+/// The reference's default cumulative chain budget and minimum viable hop.
+pub const DEFAULT_CHAIN_DEADLINE: Duration = Duration::from_secs(300);
+pub const DEFAULT_CHAIN_MIN_HOP: Duration = Duration::from_secs(60);
 
 #[derive(Debug, thiserror::Error)]
 pub enum BuildError {
@@ -113,19 +120,6 @@ impl Refusal {
 /// schema default `gemma`, and the estate's older clients spell the same intent `default`.
 pub(crate) fn router_picks(model: &str) -> bool {
     matches!(model.trim(), "" | "default" | "gemma")
-}
-
-/// Put the hinted provider FIRST in the chain, keeping the rest as failover.
-///
-/// A hinted backend with no free slot (`has_capacity` false) or one already first leaves the
-/// chain untouched — the queue signal, so a serial fast tier is never deliberately loaded.
-fn hint_first(mut chain: Vec<String>, hinted: &str, has_capacity: bool) -> Vec<String> {
-    if !has_capacity || chain.first().is_some_and(|first| first == hinted) {
-        return chain;
-    }
-    chain.retain(|name| name != hinted);
-    chain.insert(0, hinted.to_owned());
-    chain
 }
 
 /// The router's answer status for a provider failure: a shed slot and an upstream 429/503 are
@@ -272,6 +266,10 @@ pub struct RouterService {
     catalog: Catalog,
     providers: BTreeMap<String, Arc<dyn Provider>>,
     slot_wait: Duration,
+    /// Cumulative wall-clock budget for a routed chain; `None` disables the deadline.
+    chain_deadline: Option<Duration>,
+    /// Minimum remaining chain budget worth dispatching another hop into.
+    chain_min_hop: Duration,
 }
 
 enum Route {
@@ -283,8 +281,108 @@ enum Route {
     Refused(Refusal),
 }
 
+/// One routed request's cumulative chain clock (reference `_chain_remaining` / `_hop_budget`).
+struct ChainClock {
+    start: Instant,
+    deadline: Option<Instant>,
+    budget: Option<Duration>,
+    min_hop: Duration,
+}
+
+impl ChainClock {
+    fn new(budget: Option<Duration>, min_hop: Duration) -> Self {
+        let start = Instant::now();
+        Self {
+            start,
+            deadline: budget.map(|budget| start + budget),
+            budget,
+            min_hop,
+        }
+    }
+
+    fn remaining(&self) -> Option<Duration> {
+        self.deadline
+            .map(|deadline| deadline.saturating_duration_since(Instant::now()))
+    }
+
+    /// Budget for this hop, reserving a viable hop for every later hop.
+    fn hop_budget(&self, remaining: Duration, hops_after: usize) -> Duration {
+        if hops_after == 0 {
+            return remaining;
+        }
+        let reserved = self.min_hop.mul_f64(1.05 * hops_after as f64);
+        let floor = self.min_hop.min(remaining);
+        remaining.saturating_sub(reserved).max(floor)
+    }
+
+    fn exceeded(
+        &self,
+        remaining: Duration,
+        attempted: &[String],
+        skipped: &[String],
+        last: Option<&UpstreamError>,
+    ) -> Refusal {
+        let elapsed = self.start.elapsed().as_secs_f64();
+        let budget = self.budget.map_or(0.0, |budget| budget.as_secs_f64());
+        let last_error = last
+            .map(|error| format!("{}: {}", error.provider(), error.describe()))
+            .unwrap_or_else(|| "none".to_owned());
+        Refusal::detail(
+            StatusCode::SERVICE_UNAVAILABLE,
+            format!(
+                "Chain deadline exceeded after {elapsed:.1}s (budget {budget:.0}s, {remaining:.1}s \
+                 left, min viable hop {min_hop:.0}s). Tried {attempted}; skipped {skipped}. Last \
+                 error: {last_error}",
+                remaining = remaining.as_secs_f64(),
+                min_hop = self.min_hop.as_secs_f64(),
+                attempted = format_names(attempted),
+                skipped = format_names(skipped),
+            ),
+            CHAIN_DEADLINE_EXCEEDED,
+        )
+    }
+}
+
+fn format_names(names: &[String]) -> String {
+    if names.is_empty() {
+        "none".to_owned()
+    } else {
+        format!("[{}]", names.join(", "))
+    }
+}
+
 impl RouterService {
+    /// The test/health constructor: default chain budget (300 s / 60 s min hop), matching the
+    /// Python reference and the config defaults.
     pub fn new(catalog: Catalog, slot_wait: Duration) -> Result<Self, BuildError> {
+        Self::with_chain_budget(
+            catalog,
+            slot_wait,
+            Some(DEFAULT_CHAIN_DEADLINE),
+            DEFAULT_CHAIN_MIN_HOP,
+        )
+    }
+
+    /// Build the service from the process configuration, applying the chain-budget knobs.
+    pub fn from_config(
+        catalog: Catalog,
+        config: &crate::config::Config,
+    ) -> Result<Self, BuildError> {
+        let slot_wait = Duration::from_secs_f64(config.provider_slot_wait_seconds);
+        let chain_deadline = (config.chain_deadline_seconds > 0.0)
+            .then(|| Duration::from_secs_f64(config.chain_deadline_seconds));
+        let chain_min_hop = Duration::from_secs_f64(config.chain_min_hop_seconds);
+        Self::with_chain_budget(catalog, slot_wait, chain_deadline, chain_min_hop)
+    }
+
+    /// Build with explicit chain budget controls (used by the config path and integration
+    /// tests).
+    pub fn with_chain_budget(
+        catalog: Catalog,
+        slot_wait: Duration,
+        chain_deadline: Option<Duration>,
+        chain_min_hop: Duration,
+    ) -> Result<Self, BuildError> {
         let mut providers: BTreeMap<String, Arc<dyn Provider>> = BTreeMap::new();
         for entry in catalog.enabled() {
             providers.insert(
@@ -296,6 +394,8 @@ impl RouterService {
             catalog,
             providers,
             slot_wait,
+            chain_deadline,
+            chain_min_hop,
         })
     }
 
@@ -317,27 +417,10 @@ impl RouterService {
         x_provider: Option<&str>,
         policy: Option<&[ResolvedHop]>,
     ) -> CompletionOutcome {
-        self.complete_hinted(request, x_provider, policy, None)
-            .await
-    }
-
-    /// `complete`, with the route hint's small alias preferred first in the chain.
-    ///
-    /// `hinted_alias` is consulted ONLY when the caller named no provider itself: a router-pick
-    /// sentinel model and no `X-Provider`. A policy-routed request ignores it (its tier was
-    /// resolved by `tenant_policy`). The hinted provider keeps the rest of the chain behind it,
-    /// so a failing fast tier fails over instead of refusing.
-    pub async fn complete_hinted(
-        &self,
-        request: &ChatCompletionRequest,
-        x_provider: Option<&str>,
-        policy: Option<&[ResolvedHop]>,
-        hinted_alias: Option<&str>,
-    ) -> CompletionOutcome {
         if let Some(hops) = policy {
             return self.complete_policy(hops, request).await;
         }
-        match self.route_with_hint(request, x_provider, hinted_alias) {
+        match self.route(request, x_provider) {
             Route::Pinned {
                 provider,
                 model_override,
@@ -354,6 +437,18 @@ impl RouterService {
         }
     }
 
+    /// Source-compatible wrapper: the route hint is record-only since #2842, so any supplied
+    /// alias is deliberately ignored and selection is identical to [`Self::complete`].
+    pub async fn complete_hinted(
+        &self,
+        request: &ChatCompletionRequest,
+        x_provider: Option<&str>,
+        policy: Option<&[ResolvedHop]>,
+        _hinted_alias: Option<&str>,
+    ) -> CompletionOutcome {
+        self.complete(request, x_provider, policy).await
+    }
+
     /// Serve one streamed completion. Dispatch is `complete`'s; the one difference is that a
     /// provider counts as serving only after its first chunk arrives, which is also the
     /// failover boundary.
@@ -363,22 +458,10 @@ impl RouterService {
         x_provider: Option<&str>,
         policy: Option<&[ResolvedHop]>,
     ) -> StreamOutcome {
-        self.stream_hinted(request, x_provider, policy, None).await
-    }
-
-    /// `stream`, with the route hint's small alias preferred first in the chain (see
-    /// [`Self::complete_hinted`]).
-    pub async fn stream_hinted(
-        &self,
-        request: &ChatCompletionRequest,
-        x_provider: Option<&str>,
-        policy: Option<&[ResolvedHop]>,
-        hinted_alias: Option<&str>,
-    ) -> StreamOutcome {
         if let Some(hops) = policy {
             return self.stream_policy(hops, request).await;
         }
-        match self.route_with_hint(request, x_provider, hinted_alias) {
+        match self.route(request, x_provider) {
             Route::Pinned {
                 provider,
                 model_override,
@@ -393,6 +476,18 @@ impl RouterService {
                 served_hop: None,
             },
         }
+    }
+
+    /// Source-compatible wrapper: the route hint is record-only since #2842 (see
+    /// [`Self::complete_hinted`]).
+    pub async fn stream_hinted(
+        &self,
+        request: &ChatCompletionRequest,
+        x_provider: Option<&str>,
+        policy: Option<&[ResolvedHop]>,
+        _hinted_alias: Option<&str>,
+    ) -> StreamOutcome {
+        self.stream(request, x_provider, policy).await
     }
 
     async fn stream_pinned(
@@ -414,7 +509,14 @@ impl RouterService {
             };
         };
         let started = Instant::now();
-        let result = open_stream(provider, name, model_override, request).await;
+        let result = open_stream(
+            provider,
+            name,
+            model_override,
+            request,
+            AttemptOptions::default(),
+        )
+        .await;
         attempts.push(attempt_of_stream(
             name,
             PATH_PINNED_STREAM,
@@ -461,17 +563,46 @@ impl RouterService {
     ) -> StreamOutcome {
         let mut attempts = Vec::new();
         let mut last: Option<UpstreamError> = None;
-        for name in chain {
+        let clock = ChainClock::new(self.chain_deadline, self.chain_min_hop);
+        let mut attempted: Vec<String> = Vec::new();
+        for (index, name) in chain.iter().enumerate() {
             let Some(provider) = self.providers.get(name) else {
                 continue;
+            };
+            let remaining = clock.remaining();
+            if let Some(remaining) = remaining
+                && remaining < clock.min_hop
+            {
+                let skipped: Vec<String> = chain[index..].to_vec();
+                return StreamOutcome {
+                    stream: Err(clock.exceeded(remaining, &attempted, &skipped, last.as_ref())),
+                    attempts,
+                    served_hop: None,
+                };
+            }
+            let hops_after = chain[index + 1..]
+                .iter()
+                .filter(|later| self.providers.contains_key(*later))
+                .count();
+            let budget = remaining.map(|remaining| clock.hop_budget(remaining, hops_after));
+            let saturated = provider.available_slots() == Some(0);
+            let fast_shed = saturated
+                && chain
+                    .iter()
+                    .skip(index + 1)
+                    .any(|later| self.provider_has_capacity(later));
+            let options = AttemptOptions {
+                budget,
+                slot_wait: fast_shed.then_some(Duration::ZERO),
             };
             let model_override = self
                 .catalog
                 .provider(name)
                 .and_then(|entry| entry.model_aliases.get(&request.model))
                 .map(String::as_str);
+            attempted.push(name.clone());
             let started = Instant::now();
-            let result = open_stream(provider, name, model_override, request).await;
+            let result = open_stream(provider, name, model_override, request, options).await;
             attempts.push(attempt_of_stream(
                 name,
                 PATH_ROUTED_STREAM,
@@ -504,16 +635,50 @@ impl RouterService {
     ) -> StreamOutcome {
         let mut attempts = Vec::new();
         let mut last: Option<UpstreamError> = None;
-        for hop in hops {
-            let Some(provider) = self.providers.get(&hop.hop.target.provider) else {
+        let clock = ChainClock::new(self.chain_deadline, self.chain_min_hop);
+        let mut attempted: Vec<String> = Vec::new();
+        for (index, hop) in hops.iter().enumerate() {
+            let provider_name = &hop.hop.target.provider;
+            let Some(provider) = self.providers.get(provider_name) else {
                 continue;
             };
+            let remaining = clock.remaining();
+            if let Some(remaining) = remaining
+                && remaining < clock.min_hop
+            {
+                let skipped: Vec<String> = hops[index..]
+                    .iter()
+                    .map(|hop| hop.hop.target.provider.clone())
+                    .collect();
+                return StreamOutcome {
+                    stream: Err(clock.exceeded(remaining, &attempted, &skipped, last.as_ref())),
+                    attempts,
+                    served_hop: None,
+                };
+            }
+            let hops_after = hops[index + 1..]
+                .iter()
+                .filter(|later| self.providers.contains_key(&later.hop.target.provider))
+                .count();
+            let budget = remaining.map(|remaining| clock.hop_budget(remaining, hops_after));
+            let saturated = provider.available_slots() == Some(0);
+            let fast_shed = saturated
+                && hop.hop.failover_on_error
+                && hops
+                    .iter()
+                    .skip(index + 1)
+                    .any(|later| self.provider_has_capacity(&later.hop.target.provider));
+            let options = AttemptOptions {
+                budget,
+                slot_wait: fast_shed.then_some(Duration::ZERO),
+            };
             let model_override = Some(hop.hop.model.as_str());
+            attempted.push(provider_name.clone());
             let started = Instant::now();
             let result =
-                open_stream(provider, &hop.hop.target.provider, model_override, request).await;
+                open_stream(provider, provider_name, model_override, request, options).await;
             attempts.push(attempt_of_stream(
-                &hop.hop.target.provider,
+                provider_name,
                 PATH_ROUTED_STREAM,
                 model_override,
                 started,
@@ -564,17 +729,9 @@ impl RouterService {
         }
     }
 
-    /// The dispatch decision, with an optional catalog alias whose owner should lead the chain.
-    ///
-    /// The hint applies only to a router-pick request: an explicit model or an `X-Provider` pin
-    /// is the caller's own choice and is never overridden. A hinted alias no enabled provider
-    /// owns, or whose owner is saturated, leaves the chain exactly as today.
-    fn route_with_hint(
-        &self,
-        request: &ChatCompletionRequest,
-        x_provider: Option<&str>,
-        hinted_alias: Option<&str>,
-    ) -> Route {
+    /// The dispatch decision: explicit `X-Provider` pin, alias auto-pin, model-id auto-pin, or
+    /// the default chain. The route hint is record-only since #2842 and never influences this.
+    fn route(&self, request: &ChatCompletionRequest, x_provider: Option<&str>) -> Route {
         if let Some(name) = x_provider.map(str::trim).filter(|name| !name.is_empty()) {
             let Some(entry) = self.catalog.provider(name) else {
                 return Route::Refused(Refusal::detail(
@@ -652,26 +809,13 @@ impl RouterService {
             ));
         }
 
-        let mut chain: Vec<String> = self
+        let chain: Vec<String> = self
             .catalog
             .default_chain
             .iter()
             .filter(|name| self.providers.contains_key(*name))
             .cloned()
             .collect();
-        // The route hint's small alias leads, for a router-pick request only, and only while
-        // its owner has a free slot. `hinted_alias` is already gated by mode + caller
-        // eligibility; this is the last check that must fail open.
-        let hinted = hinted_alias
-            .map(str::trim)
-            .filter(|alias| !alias.is_empty())
-            .filter(|_| router_picks(&request.model))
-            .and_then(|alias| self.catalog.alias_owner(alias))
-            .and_then(|owner| self.providers.get(owner).map(|provider| (owner, provider)));
-        if let Some((owner, provider)) = hinted {
-            let has_capacity = provider.available_slots().is_none_or(|slots| slots > 0);
-            chain = hint_first(chain, owner, has_capacity);
-        }
         if chain.is_empty() {
             return Route::Refused(Refusal::detail(
                 StatusCode::SERVICE_UNAVAILABLE,
@@ -787,6 +931,8 @@ impl RouterService {
         // A blank completion is retried once at the REQUEST level: the retry is the next hop when
         // the chain has one, else the same provider again. A second blank is refused.
         let mut blank_retried = false;
+        let clock = ChainClock::new(self.chain_deadline, self.chain_min_hop);
+        let mut attempted: Vec<String> = Vec::new();
         let mut index = 0;
         while index < chain.len() {
             let name = &chain[index];
@@ -794,13 +940,40 @@ impl RouterService {
                 index += 1;
                 continue;
             };
+            let remaining = clock.remaining();
+            if let Some(remaining) = remaining
+                && remaining < clock.min_hop
+            {
+                let skipped: Vec<String> = chain[index..].to_vec();
+                return CompletionOutcome {
+                    response: Err(clock.exceeded(remaining, &attempted, &skipped, last.as_ref())),
+                    attempts,
+                    served_hop: None,
+                };
+            }
+            let hops_after = chain[index + 1..]
+                .iter()
+                .filter(|later| self.providers.contains_key(*later))
+                .count();
+            let budget = remaining.map(|remaining| clock.hop_budget(remaining, hops_after));
+            let saturated = provider.available_slots() == Some(0);
+            let fast_shed = saturated
+                && chain
+                    .iter()
+                    .skip(index + 1)
+                    .any(|later| self.provider_has_capacity(later));
+            let options = AttemptOptions {
+                budget,
+                slot_wait: fast_shed.then_some(Duration::ZERO),
+            };
             let entry = self.catalog.provider(name);
             let ground_truth = entry.is_some_and(|entry| entry.ground_truth);
             let model_override = entry
                 .and_then(|entry| entry.model_aliases.get(&request.model))
                 .map(String::as_str);
+            attempted.push(name.clone());
             let started = Instant::now();
-            let result = provider.complete(request, model_override).await;
+            let result = dispatch_complete(name, provider, request, model_override, options).await;
             attempts.push(attempt_of(
                 name,
                 PATH_ROUTED,
@@ -891,6 +1064,8 @@ impl RouterService {
         // A blank completion is retried once at the REQUEST level: the next hop when the policy
         // fails over and another hop exists, else the SAME hop again. A second blank is refused.
         let mut blank_retried = false;
+        let clock = ChainClock::new(self.chain_deadline, self.chain_min_hop);
+        let mut attempted: Vec<String> = Vec::new();
         let mut index = 0;
         while index < hops.len() {
             let hop = &hops[index];
@@ -899,13 +1074,45 @@ impl RouterService {
                 index += 1;
                 continue;
             };
+            let remaining = clock.remaining();
+            if let Some(remaining) = remaining
+                && remaining < clock.min_hop
+            {
+                let skipped: Vec<String> = hops[index..]
+                    .iter()
+                    .map(|hop| hop.hop.target.provider.clone())
+                    .collect();
+                return CompletionOutcome {
+                    response: Err(clock.exceeded(remaining, &attempted, &skipped, last.as_ref())),
+                    attempts,
+                    served_hop: None,
+                };
+            }
+            let hops_after = hops[index + 1..]
+                .iter()
+                .filter(|later| self.providers.contains_key(&later.hop.target.provider))
+                .count();
+            let budget = remaining.map(|remaining| clock.hop_budget(remaining, hops_after));
+            let saturated = provider.available_slots() == Some(0);
+            let fast_shed = saturated
+                && hop.hop.failover_on_error
+                && hops
+                    .iter()
+                    .skip(index + 1)
+                    .any(|later| self.provider_has_capacity(&later.hop.target.provider));
+            let options = AttemptOptions {
+                budget,
+                slot_wait: fast_shed.then_some(Duration::ZERO),
+            };
             let ground_truth = self
                 .catalog
                 .provider(provider_name)
                 .is_some_and(|entry| entry.ground_truth);
             let model_override = Some(hop.hop.model.as_str());
+            attempted.push(provider_name.clone());
             let started = Instant::now();
-            let result = provider.complete(request, model_override).await;
+            let result =
+                dispatch_complete(provider_name, provider, request, model_override, options).await;
             attempts.push(attempt_of(
                 provider_name,
                 PATH_ROUTED,
@@ -1039,28 +1246,75 @@ fn attempt_of(
     }
 }
 
+/// Run one non-streaming provider attempt under its attempt budget with an absolute timer.
+///
+/// The timer is independent of the provider implementation, so deadline enforcement holds for
+/// test fakes that ignore [`AttemptOptions::budget`].
+async fn dispatch_complete(
+    name: &str,
+    provider: &Arc<dyn Provider>,
+    request: &ChatCompletionRequest,
+    model_override: Option<&str>,
+    options: AttemptOptions,
+) -> Result<provider::UpstreamResponse, UpstreamError> {
+    let future = provider.complete_attempt(request, model_override, options);
+    match options.budget {
+        Some(budget) => {
+            let deadline = tokio::time::Instant::now() + budget;
+            match tokio::time::timeout_at(deadline, future).await {
+                Ok(result) => result,
+                Err(_) => Err(UpstreamError::Timeout {
+                    provider: name.to_owned(),
+                }),
+            }
+        }
+        None => future.await,
+    }
+}
+
 /// Open a provider stream and consume its first chunk. The chunk is returned to the caller, not
 /// dropped: the client must receive it, and the relay's capture must see it.
+///
+/// The chain deadline's streaming scope is deliberately the open + first chunk (the reference's
+/// rule): once the caller is receiving an incremental stream it is no longer waiting in silence.
+/// The remaining chunks are relayed without a deadline, preserving RelayStream finalization.
 async fn open_stream(
     provider: &Arc<dyn Provider>,
     name: &str,
     model_override: Option<&str>,
     request: &ChatCompletionRequest,
+    options: AttemptOptions,
 ) -> Result<ServedStream, UpstreamError> {
-    let mut chunks = provider.stream(request, model_override).await?;
-    match chunks.next().await {
-        Some(Ok(first)) => Ok(ServedStream {
-            first,
-            rest: chunks,
-            provider: name.to_owned(),
-            model_override: model_override.map(str::to_owned),
-        }),
-        Some(Err(error)) => Err(error),
-        // The reference's `anext` raises StopAsyncIteration here and the attempt fails over.
-        None => Err(UpstreamError::Empty {
-            provider: name.to_owned(),
-            body: "stream ended before the first chunk".to_owned(),
-        }),
+    let future = async move {
+        let mut chunks = provider
+            .stream_attempt(request, model_override, options)
+            .await?;
+        match chunks.next().await {
+            Some(Ok(first)) => Ok(ServedStream {
+                first,
+                rest: chunks,
+                provider: name.to_owned(),
+                model_override: model_override.map(str::to_owned),
+            }),
+            Some(Err(error)) => Err(error),
+            // The reference's `anext` raises StopAsyncIteration here and the attempt fails over.
+            None => Err(UpstreamError::Empty {
+                provider: name.to_owned(),
+                body: "stream ended before the first chunk".to_owned(),
+            }),
+        }
+    };
+    match options.budget {
+        Some(budget) => {
+            let deadline = tokio::time::Instant::now() + budget;
+            match tokio::time::timeout_at(deadline, future).await {
+                Ok(result) => result,
+                Err(_) => Err(UpstreamError::Timeout {
+                    provider: name.to_owned(),
+                }),
+            }
+        }
+        None => future.await,
     }
 }
 
@@ -1267,6 +1521,8 @@ default_chain: [pgx-local, deepseek]
             catalog,
             providers,
             slot_wait: Duration::from_secs(1),
+            chain_deadline: Some(Duration::from_secs(300)),
+            chain_min_hop: Duration::from_secs(60),
         }
     }
 
@@ -1386,6 +1642,8 @@ default_chain: [pgx-local]
             catalog,
             providers,
             slot_wait: Duration::from_secs(1),
+            chain_deadline: Some(Duration::from_secs(300)),
+            chain_min_hop: Duration::from_secs(60),
         };
         let error = service
             .complete(&request("deepseek-v4-flash"), None, None)
@@ -1622,6 +1880,8 @@ default_chain: [pgx-local]
             catalog,
             providers,
             slot_wait: Duration::from_secs(1),
+            chain_deadline: Some(Duration::from_secs(300)),
+            chain_min_hop: Duration::from_secs(60),
         }
     }
 
@@ -1719,6 +1979,8 @@ default_chain: [pgx-local]
             catalog,
             providers: map,
             slot_wait: Duration::from_secs(1),
+            chain_deadline: Some(Duration::from_secs(300)),
+            chain_min_hop: Duration::from_secs(60),
         }
     }
 
@@ -1941,6 +2203,8 @@ no_failover_aliases:
             catalog: hint_catalog(),
             providers,
             slot_wait: Duration::from_secs(1),
+            chain_deadline: Some(Duration::from_secs(300)),
+            chain_min_hop: Duration::from_secs(60),
         }
     }
 
@@ -1952,74 +2216,42 @@ no_failover_aliases:
     }
 
     #[test]
-    fn a_hinted_alias_leads_the_chain_and_keeps_failover() {
+    fn a_router_pick_chain_never_starts_with_the_small_tier() {
         let service = hint_service(1);
-        assert_eq!(
-            chain_of(service.route_with_hint(&request("gemma"), None, Some("tier-low"))),
-            vec!["mini3-low".to_owned(), "pgx-local".to_owned()]
-        );
-        // The empty and `default` sentinels are the same request.
-        for model in ["", "default"] {
+        for model in ["gemma", "", "default"] {
             assert_eq!(
-                chain_of(service.route_with_hint(&request(model), None, Some("tier-low"))),
-                vec!["mini3-low".to_owned(), "pgx-local".to_owned()]
+                chain_of(service.route(&request(model), None)),
+                vec!["pgx-local".to_owned()],
+                "model {model:?} must ride the default chain, not tier-low"
             );
         }
-    }
-
-    #[test]
-    fn a_saturated_hinted_backend_leaves_the_chain_as_today() {
-        let service = hint_service(0);
+        // A saturated small provider changes nothing: it was never eligible for chain steering.
+        let saturated = hint_service(0);
         assert_eq!(
-            chain_of(service.route_with_hint(&request("gemma"), None, Some("tier-low"))),
+            chain_of(saturated.route(&request("gemma"), None)),
             vec!["pgx-local".to_owned()]
         );
     }
 
     #[test]
-    fn a_hint_never_overrides_a_pin_or_an_explicit_model() {
+    fn pins_and_explicit_models_keep_precedence() {
         let service = hint_service(1);
-        match service.route_with_hint(&request("gemma"), Some("pgx-local"), Some("tier-low")) {
+        match service.route(&request("gemma"), Some("pgx-local")) {
             Route::Pinned { provider, .. } => assert_eq!(provider, "pgx-local"),
             _ => panic!("an X-Provider pin must stay pinned"),
         }
-        match service.route_with_hint(&request("local-llm"), None, Some("tier-low")) {
+        match service.route(&request("local-llm"), None) {
             Route::Pinned { provider, .. } => assert_eq!(provider, "pgx-local"),
             _ => panic!("an aliased model must stay pinned to its owner"),
         }
-        match service.route_with_hint(&request("tiny"), None, Some("tier-low")) {
+        match service.route(&request("tiny"), None) {
             Route::Pinned { provider, .. } => assert_eq!(provider, "mini3-low"),
             _ => panic!("a provider-served model id must stay pinned"),
         }
-        match service.route_with_hint(&request("claude-sonnet-5-5"), None, Some("tier-low")) {
+        match service.route(&request("claude-sonnet-5-5"), None) {
             Route::Refused(_) => {}
             _ => panic!("an unknown model must stay refused"),
         }
-    }
-
-    #[test]
-    fn an_absent_hint_alias_leaves_the_chain() {
-        let service = hint_service(1);
-        assert_eq!(
-            chain_of(service.route_with_hint(&request("gemma"), None, None)),
-            vec!["pgx-local".to_owned()]
-        );
-        assert_eq!(
-            chain_of(service.route_with_hint(&request("gemma"), None, Some("no-such-alias"))),
-            vec!["pgx-local".to_owned()]
-        );
-    }
-
-    #[test]
-    fn hint_first_moves_the_hint_to_the_front_and_deduplicates() {
-        let chain = vec!["a".to_owned(), "b".to_owned(), "c".to_owned()];
-        assert_eq!(
-            hint_first(chain.clone(), "c", true),
-            vec!["c".to_owned(), "a".to_owned(), "b".to_owned()]
-        );
-        assert_eq!(hint_first(chain.clone(), "a", true), chain.clone());
-        assert_eq!(hint_first(chain.clone(), "c", false), chain.clone());
-        assert_eq!(hint_first(Vec::new(), "c", true), vec!["c".to_owned()]);
     }
 
     #[test]

@@ -339,6 +339,45 @@ class Claims(unittest.TestCase):
                 self.assertEqual(row["verdict"], "UNPROVEN", row["id"])
                 self.assertTrue(row["reason"], f"{row['id']} is unproven with no reason")
 
+    # @verify=REDRESS.1
+    def test_a_record_only_replay_never_cites_an_unprobed_screen(self) -> None:
+        # Measured 2026-12-14: record_screens assigned evidence before the screen-is-None
+        # branch, so a record-only replay cited the probe file for a destination the probe had
+        # not visited (screen:scope) and the ledger test refused it. The producer must leave the
+        # row evidence-free and UNPROVEN, whatever order the branches take.
+        module = load_verify_claims()
+        ledger = {
+            "rows": [
+                {
+                    "kind": "screen",
+                    "id": "screen:scope",
+                    "subject": "scope",
+                    "verdict": "UNPROVEN",
+                    "reason": "no probe recorded",
+                    "evidence": None,
+                    "verified_by": None,
+                    "remediation_issue": None,
+                }
+            ]
+        }
+        with tempfile.TemporaryDirectory() as tmp:
+            evidence_file = pathlib.Path(tmp) / "screens.json"
+            evidence_file.write_text(
+                json.dumps({"signed_in": True, "lease_owner": "test", "screens": []}),
+                encoding="utf-8",
+            )
+            module.record_screens(
+                ledger,
+                json.loads(evidence_file.read_text(encoding="utf-8")),
+                evidence_file,
+                record_only=True,
+            )
+        row = ledger["rows"][0]
+        self.assertIsNone(row["evidence"], "an unprobed screen must not cite the probe file")
+        self.assertIsNone(row.get("verified_by"), "an unprobed screen has no verifier")
+        self.assertEqual(row["verdict"], "UNPROVEN")
+        self.assertEqual(row["reason"], "the probe produced no record for this screen")
+
     # @verify=CLAIM.8
     def test_rows_from_neither_the_api_nor_the_record_are_false(self) -> None:
         module = load_verify_claims()
@@ -858,12 +897,13 @@ class WriteProofs(unittest.TestCase):
             # deployed manifest (deploy lag, #2128), so Tier A carries both MISSING — not in this
             # measured set; produce.run stays named in the bindings file and bound to
             # crates/actions/tests/produce_run.rs.
-            # Re-measured 2026-12-15 on the merge of main (#2416 narration/audiobook, the #2418
-            # per-clip studio operations, conveyor#2568's conversation writes) with
-            # conveyor#2383 (`site.publish` is one additional write claim, bound in
-            # scripts/claims/write-bindings.json to its executing test in
-            # crates/actions/tests/site_actions.rs) and #2574's blog write claims.
-            {"write": 455, "destructive": 41, "spend": 15},
+            # Re-measured 2026-12-16 on the merge of main (#2416 narration/audiobook, #2418
+            # per-clip studio ops, #2568 conversation writes, #2383 site.*, #2574 blog
+            # actions) with #2377: `business_capabilities.create|update` are retired with
+            # the table (`capabilities.create|update` replace them) and `site.publish` is
+            # one write claim bound to crates/actions/tests/site_actions.rs. Merged: 453
+            # writes, 41 destructive, 15 spend.
+            {"write": 453, "destructive": 41, "spend": 15},
             "the measured write set changed without a re-measure",
         )
         # Two real bindings, so the fixture proves the measured set is covered by executions.
@@ -955,13 +995,14 @@ class WriteProofs(unittest.TestCase):
                 self.assertIn("not a #[test]", result.stderr)
 
         # The checked-in map is reproducible from the test tree, and every binding re-resolves.
-        # 474 bindings at the 2026-12-15 merge (main's 469 + conveyor#2383's `site.publish` +
-        # #2574's blog write bindings).
+        # Merged 2026-12-16: main's narration/audiobook, site and #2574 blog actions plus
+        # #2377's retired business_capabilities rows; 473 bindings and 34 residuals
+        # reproduce from the merged tree.
         generated = run(
             sys.executable, "-I", "scripts/claims/generate-write-bindings.py", "--check"
         )
         self.assertEqual(generated.returncode, 0, generated.stdout + generated.stderr)
-        self.assertIn("474 bindings and 35 residuals reproduce", generated.stdout)
+        self.assertIn("473 bindings and 34 residuals reproduce", generated.stdout)
 
     # @verify=WRITE.3
     def test_a_passed_run_records_revision_test_and_run_id(self) -> None:

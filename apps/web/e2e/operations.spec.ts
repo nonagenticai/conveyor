@@ -479,6 +479,20 @@ test("@verify=OPS1.1 the operations tabs render on-call, postmortem and runbook 
     const match = /\/api\/actions\/([^/]+)\/invocations$/.exec(new URL(request.url()).pathname);
     if (match) invoked.push(decodeURIComponent(match[1]));
   });
+  // The shell's own background reads ride SSE resyncs and the status rail, so they can arrive
+  // at any moment while a sibling test drives the shared tenant. They are not caused by the
+  // dry-run preview; every page and write action stays in the count.
+  const shellReads = new Set([
+    "presence.list",
+    "andon.state",
+    "approvals.list",
+    "documents.list",
+    "meetings.list",
+    "review.inbox",
+    "ops.ci_status",
+    "ops.events",
+  ]);
+  const previewActions = () => invoked.filter((name) => !shellReads.has(name));
 
   // When the operator opens /operations?tab=postmortems ...
   await page.goto("/operations?tab=postmortems");
@@ -530,7 +544,7 @@ test("@verify=OPS1.1 the operations tabs render on-call, postmortem and runbook 
   await runbookTable.locator("tr", { hasText: runbookKey }).getByRole("button").click();
   await expect(runbooksTab.getByTestId("runbook-detail")).toContainText(runbookKey);
 
-  const before = invoked.length;
+  const before = previewActions().length;
   await runbooksTab.getByRole("button", { name: "Dry-run the selected runbook" }).click();
   const preview = runbooksTab.getByTestId("runbook-dry-run");
   await expect(preview).toBeVisible();
@@ -543,7 +557,7 @@ test("@verify=OPS1.1 the operations tabs render on-call, postmortem and runbook 
 
   // Nothing was executed: the preview issued no action invocation and the incident is unchanged.
   await page.waitForTimeout(200);
-  expect(invoked.length, "the dry-run preview invokes no action").toBe(before);
+  expect(previewActions().length, "the dry-run preview invokes no action").toBe(before);
   const writes = invoked.filter((name) =>
     [
       "ops.mitigate",

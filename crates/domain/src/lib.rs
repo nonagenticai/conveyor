@@ -190,13 +190,15 @@ mod tests {
         let order = [
             Effect::Read,
             Effect::Write,
+            Effect::Publish,
+            Effect::Send,
             Effect::Spend,
             Effect::Destructive,
         ];
         assert_eq!(
             order.iter().map(|effect| effect.rank()).collect::<Vec<_>>(),
-            vec![0, 1, 2, 3],
-            "read < write < spend < destructive"
+            vec![0, 1, 2, 3, 4, 5],
+            "read < write < publish < send < spend < destructive"
         );
         for (ceiling_rank, ceiling) in order.iter().enumerate() {
             for (requested_rank, requested) in order.iter().enumerate() {

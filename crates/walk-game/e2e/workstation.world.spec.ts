@@ -702,6 +702,7 @@ test("@verify=G1970.P2.1 a player sits at a station and takes its role", async (
 test("@verify=G1970.P2.2 a zone chip filters the floor view", async ({ page }) => {
   test.setTimeout(t(100_000));
   await signIn(page);
+  await clickNode(page, "hud.zones");
 
   // One chip per zone in the palette's order, each keyed by the zone's own id, and each carrying
   // the keyed state line the filter publishes.

@@ -1,0 +1,61 @@
+{
+  "schema": "book-fulfillment-parity/v1",
+  "recorded_at": "2026-12-14T00:00:00Z",
+  "source": "nonagenticai/book-fulfillment source snapshot (src/routes/*, src/tokens.ts, src/storage.ts) — read-only reference; re-record with scripts/book_parity_probe.py --record",
+  "endpoint": "GET /api/stats",
+  "cases": [
+    {
+      "name": "stats_public_counters",
+      "request": {
+        "method": "GET",
+        "path": "/api/stats"
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "content-type": "application/json",
+          "cache-control": "public, max-age=60"
+        },
+        "body": {
+          "totals": {
+            "requests": 42,
+            "downloads": 20,
+            "audiobook_downloads": 7,
+            "interviews": 5
+          },
+          "by_language": [
+            {
+              "language": "en",
+              "requests": 30,
+              "downloads": 20
+            }
+          ],
+          "download_states": {
+            "consumed": 20,
+            "pending": 12,
+            "expired": 10,
+            "total": 42
+          },
+          "downloads_by_country": [
+            {
+              "country": "NL",
+              "downloads": 12
+            },
+            {
+              "country": "XX",
+              "downloads": 8
+            }
+          ],
+          "daily": [
+            {
+              "day": "2026-12-14",
+              "requests": 3,
+              "downloads": 2,
+              "audiobook": 1
+            }
+          ]
+        }
+      }
+    }
+  ]
+}

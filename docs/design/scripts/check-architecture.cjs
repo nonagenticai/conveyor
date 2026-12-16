@@ -376,6 +376,165 @@ const shot = (name) =>
       "the UI map table has at least 35 rows",
     );
 
+    // @verify=STUDIOF.10 — every architecture UI-map destination is navigable and the caption is true
+    check(map.includes("V1 SURFACE ribbon"), "the caption names the V1 SURFACE ribbon");
+    check(
+      map.includes("names and links their V2 successor"),
+      "the caption says the ribbon names and links the V2 successor",
+    );
+    check(
+      !map.includes("V1 surfaces carry no ribbon"),
+      "the caption no longer claims V1 surfaces carry no ribbon",
+    );
+    for (const fragment of [
+      "R = V1-implemented surface",
+      "P = V2-proposed destination",
+      "L = legacy study",
+      "not the page's data source",
+      "each page's ribbon states its source",
+    ])
+      check(map.includes(fragment), "the UI map legend states: " + fragment);
+    const uiRowCount = await page.locator("[data-ui-page]").count();
+    check(uiRowCount >= 35, `the UI map lists every destination row (${uiRowCount})`);
+    for (let i = 0; i < uiRowCount; i++) {
+      const row = page.locator("[data-ui-page]").nth(i);
+      const pageId = await row.getAttribute("data-ui-page");
+      const control = row.locator('button[data-action="navigate"][data-page]');
+      check(
+        (await control.count()) === 1 &&
+          (await control.first().getAttribute("data-page")) === pageId,
+        `UI map row ${pageId} has exactly one navigate control to its page`,
+      );
+    }
+    for (const surface of await page.$$eval("[data-admin-surface]", (els) =>
+      els.map((el) => el.dataset.adminSurface),
+    )) {
+      const row = page.locator(`[data-admin-surface="${surface}"]`).first();
+      check(
+        (await row.locator("[data-action]").count()) === 0 &&
+          (await row.locator("a").count()) === 0,
+        `admin surface ${surface} is plain text with no control or anchor`,
+      );
+    }
+
+    // Sample navigation: a non-admin row opens its page and updates the hash.
+    await page
+      .locator('[data-ui-page="projects"] button[data-action="navigate"][data-page="projects"]')
+      .first()
+      .click();
+    await page.waitForFunction(
+      () => (document.querySelector("h1") || {}).textContent.trim() === "Projects",
+    );
+    check(
+      (await page.locator("h1").first().innerText()).trim() === "Projects",
+      "the Projects row navigates to the Projects page",
+    );
+    check(
+      (await page.evaluate(() => location.hash)) === "#projects",
+      "the Projects row sets the hash to #projects",
+    );
+    await page.locator('#sidebar [data-page="architecture"]').first().click();
+    await page.waitForFunction(
+      () => (document.querySelector("h1") || {}).textContent.trim() === "System architecture",
+    );
+    await tab("UI map");
+    await page
+      .locator('[data-ui-page="scope"] button[data-action="navigate"][data-page="scope"]')
+      .first()
+      .click();
+    await page.waitForFunction(
+      () => (document.querySelector("h1") || {}).textContent.trim() === "Capability scope",
+    );
+    check(
+      (await page.locator("h1").first().innerText()).trim() === "Capability scope",
+      "the Capability scope row navigates to its page",
+    );
+    check(
+      (await page.evaluate(() => location.hash)) === "#scope",
+      "the Capability scope row sets the hash to #scope",
+    );
+    await page.locator('#sidebar [data-page="architecture"]').first().click();
+    await page.waitForFunction(
+      () => (document.querySelector("h1") || {}).textContent.trim() === "System architecture",
+    );
+    await tab("UI map");
+    await page
+      .locator('[data-ui-page="overview"] button[data-action="navigate"][data-page="overview"]')
+      .first()
+      .click();
+    await page.waitForFunction(
+      () => (document.querySelector("h1") || {}).textContent.trim() === "Programme control",
+    );
+    check(
+      (await page.locator("h1").first().innerText()).trim() === "Programme control",
+      "the Programme control row navigates to its V1 surface",
+    );
+    check((await content()).includes("V1 SURFACE"), "the V1 surface keeps its ribbon");
+    await nav("architecture");
+
+    // The public boundary: without ?design=1 the architecture page is public, a study-only row
+    // opens the sign-in gate, and a public destination renders directly.
+    const publicBase = pathToFileURL(path.join(dir, "studio.html")).href;
+    const publicPage = await browser.newPage({
+      viewport: { width: 1440, height: 1060 },
+    });
+    publicPage.on("pageerror", (e) => errors.push(e.message));
+    publicPage.on("requestfailed", (r) => {
+      if (r.failure()?.errorText !== "net::ERR_ABORTED")
+        failed.push(r.url() + ": " + r.failure()?.errorText);
+    });
+    publicPage.on("request", (r) => {
+      if (!/^(file:|data:|blob:)/.test(r.url())) external.push(r.url());
+    });
+    try {
+      await publicPage.goto(publicBase + "#architecture");
+      await publicPage.waitForSelector("h1");
+      check(
+        (await publicPage.locator("h1").first().innerText()).trim() === "System architecture",
+        "the public architecture page renders without ?design=1",
+      );
+      await publicPage.locator('.arch-tabs [data-arch-tab="UI map"]').first().click();
+      await publicPage.waitForSelector("[data-ui-page]");
+      await publicPage
+        .locator('[data-ui-page="jobs"] button[data-action="navigate"][data-page="jobs"]')
+        .first()
+        .click();
+      await publicPage.waitForFunction(
+        () => (document.querySelector("h1") || {}).textContent.trim() === "Jobs",
+      );
+      check(
+        (await publicPage.locator("#main").textContent()).includes(
+          "part of the conveyor design study",
+        ),
+        "a study-only row opens the design-study sign-in gate publicly",
+      );
+      await publicPage.locator('#sidebar [data-page="architecture"]').first().click();
+      await publicPage.waitForFunction(
+        () => (document.querySelector("h1") || {}).textContent.trim() === "System architecture",
+      );
+      await publicPage.locator('.arch-tabs [data-arch-tab="UI map"]').first().click();
+      await publicPage.waitForSelector("[data-ui-page]");
+      await publicPage
+        .locator('[data-ui-page="projects"] button[data-action="navigate"][data-page="projects"]')
+        .first()
+        .click();
+      await publicPage.waitForFunction(
+        () => (document.querySelector("h1") || {}).textContent.trim() === "Projects",
+      );
+      check(
+        (await publicPage.locator("h1").first().innerText()).trim() === "Projects",
+        "a public destination row renders directly without ?design=1",
+      );
+      check(
+        !(await publicPage.locator("#main").textContent()).includes(
+          "part of the conveyor design study",
+        ),
+        "the public destination is not the sign-in gate",
+      );
+    } finally {
+      await publicPage.close();
+    }
+
     // 8. Responsive: no page-level overflow on any tab at three widths.
     for (const width of [1440, 1024, 390]) {
       await page.setViewportSize({ width, height: 1000 });
