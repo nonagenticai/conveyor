@@ -6,6 +6,10 @@ mod support;
 
 use serde_json::{Value, json};
 
+/// The catalogue embedded by the four metadata reads; the counts follow the migrations.
+const EMBEDDED_CATALOGUE: &str =
+    include_str!("../../../docs/design/architecture/data-entities.json");
+
 /// The body's output section (actions answer `{output: …}`).
 fn output(body: &Value) -> &Value {
     body.get("output").unwrap_or(body)
@@ -31,8 +35,17 @@ async fn catalogue_and_glossary_reads_serve_the_embedded_v2_document() {
     assert_eq!(status, 200, "data.catalog_list: {body}");
     let list = output(&body);
     assert_eq!(list["schema_version"], "data-entities/v2", "{list}");
+    let embedded: Value =
+        serde_json::from_str(EMBEDDED_CATALOGUE).expect("embedded catalogue is valid JSON");
     let tables = list["tables"].as_array().expect("tables array");
-    assert_eq!(tables.len(), 239, "the catalogue carries every table");
+    assert_eq!(
+        tables.len(),
+        embedded["entities"]
+            .as_array()
+            .expect("entities array")
+            .len(),
+        "the catalogue carries every table"
+    );
     assert!(
         tables
             .iter()
@@ -109,7 +122,14 @@ async fn catalogue_and_glossary_reads_serve_the_embedded_v2_document() {
     let glossary = output(&body);
     assert_eq!(glossary["schema_version"], "data-entities/v2", "{glossary}");
     let terms = glossary["terms"].as_array().expect("terms array");
-    assert_eq!(terms.len(), 1209, "the glossary carries every term");
+    assert_eq!(
+        terms.len(),
+        embedded["glossary"]
+            .as_array()
+            .expect("glossary array")
+            .len(),
+        "the glossary carries every term"
+    );
 
     let (status, body) = running
         .invoke(
