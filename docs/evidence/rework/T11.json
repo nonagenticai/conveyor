@@ -2,7 +2,7 @@
   "checks": [
     {
       "check": "project",
-      "description": "T11 is closed",
+      "description": "T11's live project row is recorded; it is closed only when the measured acceptance is green",
       "detail": "project T11 is closed",
       "id": "T11-project",
       "kind": "snapshot",
@@ -52,10 +52,10 @@
     {
       "check": "review",
       "description": "the Phase-G review cites a published standing delegation",
-      "detail": "review 01a23ac4-ee92-780e-b789-af636fcb214b (compliant) of the live contract cites the published delegation 01a1ff1f-e4ba-72dc-9c1a-13049933cf14",
+      "detail": "the live contract's review's delegation_ref is missing or unpublished, or its level is non-conformant/irrelevant without an active waiver",
       "id": "T11-review",
       "kind": "snapshot",
-      "result": "pass",
+      "result": "fail",
       "severity": "P0"
     },
     {
@@ -159,27 +159,53 @@
     },
     {
       "check": null,
+      "command": "python3 -I scripts/check-t11-metrics-gate.py --self-test",
+      "description": "the named tests exercise the declared gate clause by clause: the A\u2013D artefacts, the delivery contract, the closure review and the declared outputs exist; and the project re-closes through the one gate.",
+      "detail": "exit 0",
+      "exit": 0,
+      "id": "T11-metrics-gate",
+      "kind": "command",
+      "result": "pass",
+      "severity": "P0",
+      "stderr": "",
+      "stdout": "t11-metrics-gate: 5 clauses and 15 tests are mapped and bound\n"
+    },
+    {
+      "check": null,
       "description": "the declared gate is discharged by executable checks",
-      "detail": "gate discharged by executable checks: T11-project, T11-baseline, T11-charter, T11-closure-outputs, T11-contract, T11-review, T11-closure-gate, T11-waivers, T11-pi-cadence, T11-pi-plan, T11-pi-objectives, T11-wsjf, T11-demo-credits, T11-lessons, T11-product, T11-artefact-standard, T11-rework",
+      "detail": "the gate check 'T11-review' did not pass",
       "id": "gate",
       "kind": "manifest",
-      "result": "pass",
+      "result": "fail",
+      "severity": "P0"
+    },
+    {
+      "check": null,
+      "description": "a closed project must not carry a red acceptance manifest",
+      "detail": "the project is closed while its manifest is red",
+      "id": "closed-on-red",
+      "kind": "snapshot",
+      "result": "fail",
       "severity": "P0"
     }
   ],
-  "failures": [],
+  "failures": [
+    "T11-review (P0): the live contract's review's delegation_ref is missing or unpublished, or its level is non-conformant/irrelevant without an active waiver",
+    "gate (P0): the gate check 'T11-review' did not pass",
+    "closed-on-red (P0): the project is closed on a red manifest"
+  ],
   "gate": "The A\u2013D artefacts, the delivery contract, the closure review and the declared outputs exist; the project re-closes through the one gate.",
-  "generated_at": "2026-12-14T20:38:00.918325+00:00",
+  "generated_at": "2026-12-16T17:30:08.429711+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/T11.toml",
   "name": "Metrics, metering and maturity",
   "project": "T11",
   "schema": "project-acceptance/v1",
   "snapshot": {
-    "generated_at": "2026-12-13T12:36:18.572809+00:00",
-    "git_sha": "0e64230ebca73fadd29aa4f7a7ec4583da5a451c",
-    "path": "retained-snapshot/0e64230ebca73fadd29aa4f7a7ec4583da5a451c"
+    "generated_at": "2026-12-16T14:38:59.448137+00:00",
+    "git_sha": "5a1b6912f2bfc93a5f91ec694481e0dadc8b1a64",
+    "path": "docs/design/data"
   },
-  "verdict": "green",
+  "verdict": "red",
   "warnings": []
 }
