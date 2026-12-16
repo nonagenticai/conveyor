@@ -142,7 +142,7 @@
     {
       "check": "artefact_standard",
       "description": "every mandatory standard artefact this project owns is evidenced",
-      "detail": "4 mandatory artefact package(s) open: std-safe-epic-s06c:S06c, std-pmp-closure-review-s06c:S06c, std-pmp-project-brief-s06c:S06c, std-togaf-architecture-artifact-s06c:S06c",
+      "detail": "1 mandatory artefact package(s) open: std-safe-epic-s06c:S06c",
       "id": "S06c-artefact-standard",
       "kind": "snapshot",
       "result": "fail",
@@ -181,21 +181,21 @@
     }
   ],
   "failures": [
-    "S06c-artefact-standard (P1): 4 mandatory artefact package(s) open: std-safe-epic-s06c:S06c, std-pmp-closure-review-s06c:S06c, std-pmp-project-brief-s06c:S06c, std-togaf-architecture-artifact-s06c:S06c",
+    "S06c-artefact-standard (P1): 1 mandatory artefact package(s) open: std-safe-epic-s06c:S06c",
     "S06c-rework (P0): 2 unresolved P0/P1 package(s): std-safe-epic-s06c:S06c (P1), seed_live_drift:S06c (P1)",
     "gate (P0): the gate check 'S06c-artefact-standard' did not pass; the gate check 'S06c-rework' did not pass"
   ],
   "gate": "At the end, an MCP client that declares `io.modelcontextprotocol/tasks` calls `projects.execute`, receives `resultType:\"task\"`, polls `tasks/get` through a project that waits on an approval, answers it with `tasks/update`, and reads a terminal result \u2014 with no Python service in the path and no new table.",
-  "generated_at": "2026-12-16T18:03:42.800375+00:00",
+  "generated_at": "2026-12-16T18:40:24.441920+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/S06c.toml",
   "name": "MCP tasks \u2014 a long-running project asks for input",
   "project": "S06c",
   "schema": "project-acceptance/v1",
   "snapshot": {
-    "generated_at": "2026-12-16T17:09:45.863929+00:00",
-    "git_sha": "5a1b6912f2bfc93a5f91ec694481e0dadc8b1a64",
-    "path": "retained-snapshot/5a1b6912f2bfc93a5f91ec694481e0dadc8b1a64"
+    "generated_at": "2026-12-16T18:02:57.221761+00:00",
+    "git_sha": "886cc3ead606962bcd90807a97eca8f2a2bd9298",
+    "path": "docs/design/data"
   },
   "verdict": "red",
   "warnings": []

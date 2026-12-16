@@ -168,16 +168,16 @@
     "gate (P0): the gate check 'S06-artefact-standard' did not pass; the gate check 'S06-rework' did not pass"
   ],
   "gate": "S06's gate is the golden card-type\u00d7list path, dual-control approval and retry.",
-  "generated_at": "2026-12-16T18:03:51.647599+00:00",
+  "generated_at": "2026-12-16T18:40:11.497054+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/S06.toml",
   "name": "Control plane \u2014 claims, runs, approvals, andon, comms and notifications",
   "project": "S06",
   "schema": "project-acceptance/v1",
   "snapshot": {
-    "generated_at": "2026-12-16T17:09:45.863929+00:00",
-    "git_sha": "4c00efab90a74b82b7033bcf51c8eb0f53b849b0",
-    "path": "retained-snapshot/4c00efab90a74b82b7033bcf51c8eb0f53b849b0"
+    "generated_at": "2026-12-16T18:02:57.221761+00:00",
+    "git_sha": "886cc3ead606962bcd90807a97eca8f2a2bd9298",
+    "path": "docs/design/data"
   },
   "verdict": "red",
   "warnings": []

@@ -115,7 +115,7 @@
     {
       "check": "artefact_standard",
       "description": "every mandatory standard artefact this project owns is evidenced",
-      "detail": "4 mandatory artefact package(s) open: std-safe-epic-t0:T0, std-pmp-closure-review-t0:T0, std-pmp-project-brief-t0:T0, std-togaf-architecture-artifact-t0:T0",
+      "detail": "1 mandatory artefact package(s) open: std-safe-epic-t0:T0",
       "id": "T0-artefact-standard",
       "kind": "snapshot",
       "result": "fail",
@@ -154,12 +154,12 @@
     }
   ],
   "failures": [
-    "T0-artefact-standard (P1): 4 mandatory artefact package(s) open: std-safe-epic-t0:T0, std-pmp-closure-review-t0:T0, std-pmp-project-brief-t0:T0, std-togaf-architecture-artifact-t0:T0",
+    "T0-artefact-standard (P1): 1 mandatory artefact package(s) open: std-safe-epic-t0:T0",
     "T0-rework (P0): 2 unresolved P0/P1 package(s): std-safe-epic-t0:T0 (P1), seed_live_drift:T0 (P1)",
     "gate (P0): the gate check 'T0-artefact-standard' did not pass; the gate check 'T0-rework' did not pass"
   ],
   "gate": "The A\u2013D set is approved; the project re-closes through the one gate.",
-  "generated_at": "2026-12-16T18:20:48.831054+00:00",
+  "generated_at": "2026-12-16T18:42:22.606559+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/T0.toml",
   "name": "Model and contracts",
@@ -167,8 +167,8 @@
   "schema": "project-acceptance/v1",
   "snapshot": {
     "generated_at": "2026-12-16T18:02:57.221761+00:00",
-    "git_sha": "5a1b6912f2bfc93a5f91ec694481e0dadc8b1a64",
-    "path": "retained-snapshot/5a1b6912f2bfc93a5f91ec694481e0dadc8b1a64"
+    "git_sha": "886cc3ead606962bcd90807a97eca8f2a2bd9298",
+    "path": "docs/design/data"
   },
   "verdict": "red",
   "warnings": []

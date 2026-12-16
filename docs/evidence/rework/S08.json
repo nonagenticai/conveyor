@@ -142,7 +142,7 @@
     {
       "check": "artefact_standard",
       "description": "every mandatory standard artefact this project owns is evidenced",
-      "detail": "4 mandatory artefact package(s) open: std-safe-epic-s08:S08, std-pmp-closure-review-s08:S08, std-pmp-project-brief-s08:S08, std-togaf-architecture-artifact-s08:S08",
+      "detail": "1 mandatory artefact package(s) open: std-safe-epic-s08:S08",
       "id": "S08-artefact-standard",
       "kind": "snapshot",
       "result": "fail",
@@ -181,21 +181,21 @@
     }
   ],
   "failures": [
-    "S08-artefact-standard (P1): 4 mandatory artefact package(s) open: std-safe-epic-s08:S08, std-pmp-closure-review-s08:S08, std-pmp-project-brief-s08:S08, std-togaf-architecture-artifact-s08:S08",
+    "S08-artefact-standard (P1): 1 mandatory artefact package(s) open: std-safe-epic-s08:S08",
     "S08-rework (P0): 2 unresolved P0/P1 package(s): std-safe-epic-s08:S08 (P1), seed_live_drift:S08 (P1)",
     "gate (P0): the gate check 'S08-artefact-standard' did not pass; the gate check 'S08-rework' did not pass"
   ],
   "gate": "S08's gate is golden SVG/PNG/PDF/XMI fixtures, and Part A's round-trip is the governance floor.",
-  "generated_at": "2026-12-16T18:04:05.876484+00:00",
+  "generated_at": "2026-12-16T18:40:42.576523+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/S08.toml",
   "name": "Governance, modelling, render and export",
   "project": "S08",
   "schema": "project-acceptance/v1",
   "snapshot": {
-    "generated_at": "2026-12-16T17:09:45.863929+00:00",
-    "git_sha": "5a1b6912f2bfc93a5f91ec694481e0dadc8b1a64",
-    "path": "retained-snapshot/5a1b6912f2bfc93a5f91ec694481e0dadc8b1a64"
+    "generated_at": "2026-12-16T18:02:57.221761+00:00",
+    "git_sha": "886cc3ead606962bcd90807a97eca8f2a2bd9298",
+    "path": "docs/design/data"
   },
   "verdict": "red",
   "warnings": []

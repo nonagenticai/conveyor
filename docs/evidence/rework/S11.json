@@ -142,7 +142,7 @@
     {
       "check": "artefact_standard",
       "description": "every mandatory standard artefact this project owns is evidenced",
-      "detail": "4 mandatory artefact package(s) open: std-safe-epic-s11:S11, std-pmp-closure-review-s11:S11, std-pmp-project-brief-s11:S11, std-togaf-architecture-artifact-s11:S11",
+      "detail": "1 mandatory artefact package(s) open: std-safe-epic-s11:S11",
       "id": "S11-artefact-standard",
       "kind": "snapshot",
       "result": "fail",
@@ -181,21 +181,21 @@
     }
   ],
   "failures": [
-    "S11-artefact-standard (P1): 4 mandatory artefact package(s) open: std-safe-epic-s11:S11, std-pmp-closure-review-s11:S11, std-pmp-project-brief-s11:S11, std-togaf-architecture-artifact-s11:S11",
+    "S11-artefact-standard (P1): 1 mandatory artefact package(s) open: std-safe-epic-s11:S11",
     "S11-rework (P0): 2 unresolved P0/P1 package(s): std-safe-epic-s11:S11 (P1), seed_live_drift:S11 (P1)",
     "gate (P0): the gate check 'S11-artefact-standard' did not pass; the gate check 'S11-rework' did not pass"
   ],
   "gate": "S11's gate is author \u2192 publish \u2192 execute a procedure run; \u00a77 adds the gate, refusal, retry and publish-time proofs.",
-  "generated_at": "2026-12-16T18:04:25.810843+00:00",
+  "generated_at": "2026-12-16T18:41:01.310528+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/S11.toml",
   "name": "Processes, steps and SOPs \u2014 executable documentation",
   "project": "S11",
   "schema": "project-acceptance/v1",
   "snapshot": {
-    "generated_at": "2026-12-16T17:09:45.863929+00:00",
-    "git_sha": "5a1b6912f2bfc93a5f91ec694481e0dadc8b1a64",
-    "path": "retained-snapshot/5a1b6912f2bfc93a5f91ec694481e0dadc8b1a64"
+    "generated_at": "2026-12-16T18:02:57.221761+00:00",
+    "git_sha": "886cc3ead606962bcd90807a97eca8f2a2bd9298",
+    "path": "docs/design/data"
   },
   "verdict": "red",
   "warnings": []

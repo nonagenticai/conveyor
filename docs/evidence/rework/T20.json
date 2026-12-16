@@ -151,15 +151,15 @@
   ],
   "failures": [],
   "gate": "a programme and a project each render their chart from the one position graph; a seat resolves `accept` to the lowest ancestor holding it and refuses `409 no_authority_in_chain` where none does; a second `A` on a subject is `409 accountable_exists`; one seat as both `R` and `A` is `422 dual_control_same_holder`, while a tenant with exactly one active human member may carry the `R` and the `A` on two seats held by that member; a benefit resolves to its accountable seat through the RACI `A` or the change chain's `approve` class; the implementer of a work package cannot be the seat that accepts it; a lapsed delegation stops resolving on its own date; a note to a vacant seat is `409 position_vacant` and no note moves a card",
-  "generated_at": "2026-12-16T17:39:59.037797+00:00",
+  "generated_at": "2026-12-16T18:44:05.887386+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/T20.toml",
   "name": "Org charts, the chain of command and RACI",
   "project": "T20",
   "schema": "project-acceptance/v1",
   "snapshot": {
-    "generated_at": "2026-12-16T14:38:59.448137+00:00",
-    "git_sha": "5a1b6912f2bfc93a5f91ec694481e0dadc8b1a64",
+    "generated_at": "2026-12-16T18:02:57.221761+00:00",
+    "git_sha": "886cc3ead606962bcd90807a97eca8f2a2bd9298",
     "path": "docs/design/data"
   },
   "verdict": "green",

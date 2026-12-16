@@ -142,7 +142,7 @@
     {
       "check": "artefact_standard",
       "description": "every mandatory standard artefact this project owns is evidenced",
-      "detail": "4 mandatory artefact package(s) open: std-safe-epic-s16:S16, std-pmp-closure-review-s16:S16, std-pmp-project-brief-s16:S16, std-togaf-architecture-artifact-s16:S16",
+      "detail": "1 mandatory artefact package(s) open: std-safe-epic-s16:S16",
       "id": "S16-artefact-standard",
       "kind": "snapshot",
       "result": "fail",
@@ -181,12 +181,12 @@
     }
   ],
   "failures": [
-    "S16-artefact-standard (P1): 4 mandatory artefact package(s) open: std-safe-epic-s16:S16, std-pmp-closure-review-s16:S16, std-pmp-project-brief-s16:S16, std-togaf-architecture-artifact-s16:S16",
+    "S16-artefact-standard (P1): 1 mandatory artefact package(s) open: std-safe-epic-s16:S16",
     "S16-rework (P0): 2 unresolved P0/P1 package(s): std-safe-epic-s16:S16 (P1), seed_live_drift:S16 (P1)",
     "gate (P0): the gate check 'S16-artefact-standard' did not pass; the gate check 'S16-rework' did not pass"
   ],
   "gate": "Every model call the conveyor makes becomes a durable, tenant-scoped row carrying the prompt's identity, the token counts and the provider's prompt-cache classes, so \"what did this cost and was it cached\" is a query rather than a guess.",
-  "generated_at": "2026-12-16T18:19:34.423214+00:00",
+  "generated_at": "2026-12-16T18:41:34.820562+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/S16.toml",
   "name": "Inference ledger and prompt audit",
@@ -194,8 +194,8 @@
   "schema": "project-acceptance/v1",
   "snapshot": {
     "generated_at": "2026-12-16T18:02:57.221761+00:00",
-    "git_sha": "579427eac60a7eb868461076feea5de905400071",
-    "path": "retained-snapshot/579427eac60a7eb868461076feea5de905400071"
+    "git_sha": "886cc3ead606962bcd90807a97eca8f2a2bd9298",
+    "path": "docs/design/data"
   },
   "verdict": "red",
   "warnings": []

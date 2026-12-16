@@ -151,10 +151,10 @@
     {
       "check": "rework_resolution",
       "description": "no unresolved P0/P1 rework package remains for the project",
-      "detail": "no unresolved P0/P1 package for this project",
+      "detail": "1 unresolved P0/P1 package(s): seed_live_drift:T5 (P1)",
       "id": "T5-rework",
       "kind": "snapshot",
-      "result": "pass",
+      "result": "fail",
       "severity": "P0"
     },
     {
@@ -173,26 +173,29 @@
     {
       "check": null,
       "description": "the declared gate is discharged by executable checks",
-      "detail": "gate discharged by executable checks: T5-project, T5-baseline, T5-charter, T5-closure-outputs, T5-contract, T5-review, T5-closure-gate, T5-waivers, T5-pi-cadence, T5-pi-plan, T5-pi-objectives, T5-wsjf, T5-demo-credits, T5-lessons, T5-product, T5-artefact-standard, T5-rework, T5-kata-gate",
+      "detail": "the gate check 'T5-rework' did not pass",
       "id": "gate",
       "kind": "manifest",
-      "result": "pass",
+      "result": "fail",
       "severity": "P0"
     }
   ],
-  "failures": [],
+  "failures": [
+    "T5-rework (P0): 1 unresolved P0/P1 package(s): seed_live_drift:T5 (P1)",
+    "gate (P0): the gate check 'T5-rework' did not pass"
+  ],
   "gate": "T5 is accepted when `SPEC_V2` \u00a712's T5 acceptance is met: a procedure change is measured on a held-out instrument; a regression is reverted; self-approval is refused; an unmeasurable kata is not opened.",
-  "generated_at": "2026-12-16T18:02:18.261621+00:00",
+  "generated_at": "2026-12-16T18:44:20.840881+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/T5.toml",
   "name": "Kata",
   "project": "T5",
   "schema": "project-acceptance/v1",
   "snapshot": {
-    "generated_at": "2026-12-16T17:09:45.863929+00:00",
-    "git_sha": "5a1b6912f2bfc93a5f91ec694481e0dadc8b1a64",
-    "path": "retained-snapshot/5a1b6912f2bfc93a5f91ec694481e0dadc8b1a64"
+    "generated_at": "2026-12-16T18:02:57.221761+00:00",
+    "git_sha": "886cc3ead606962bcd90807a97eca8f2a2bd9298",
+    "path": "docs/design/data"
   },
-  "verdict": "green",
+  "verdict": "red",
   "warnings": []
 }

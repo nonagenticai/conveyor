@@ -124,7 +124,7 @@
     {
       "check": "artefact_standard",
       "description": "every mandatory standard artefact this project owns is evidenced",
-      "detail": "4 mandatory artefact package(s) open: std-safe-epic-s17:S17, std-pmp-closure-review-s17:S17, std-pmp-project-brief-s17:S17, std-togaf-architecture-artifact-s17:S17",
+      "detail": "1 mandatory artefact package(s) open: std-safe-epic-s17:S17",
       "id": "S17-artefact-standard",
       "kind": "snapshot",
       "result": "fail",
@@ -163,12 +163,12 @@
     }
   ],
   "failures": [
-    "S17-artefact-standard (P1): 4 mandatory artefact package(s) open: std-safe-epic-s17:S17, std-pmp-closure-review-s17:S17, std-pmp-project-brief-s17:S17, std-togaf-architecture-artifact-s17:S17",
+    "S17-artefact-standard (P1): 1 mandatory artefact package(s) open: std-safe-epic-s17:S17",
     "S17-rework (P0): 1 unresolved P0/P1 package(s): std-safe-epic-s17:S17 (P1)",
     "gate (P0): the gate check 'S17-artefact-standard' did not pass; the gate check 'S17-rework' did not pass"
   ],
   "gate": "`conveyor-bench` is absorbed: the conveyor becomes the whole measurement loop \u2014 seed the SWE-bench subset, produce a patch per instance for an arm, run the graded test in a sandbox, parse the log with a ported swebench parser, resolve it, store the verdict, and compare runs.",
-  "generated_at": "2026-12-16T18:19:40.395524+00:00",
+  "generated_at": "2026-12-16T18:41:41.184322+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/S17.toml",
   "name": "Native benchmark harness",
@@ -176,8 +176,8 @@
   "schema": "project-acceptance/v1",
   "snapshot": {
     "generated_at": "2026-12-16T18:02:57.221761+00:00",
-    "git_sha": "579427eac60a7eb868461076feea5de905400071",
-    "path": "retained-snapshot/579427eac60a7eb868461076feea5de905400071"
+    "git_sha": "886cc3ead606962bcd90807a97eca8f2a2bd9298",
+    "path": "docs/design/data"
   },
   "verdict": "red",
   "warnings": []

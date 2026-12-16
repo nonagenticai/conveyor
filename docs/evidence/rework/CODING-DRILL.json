@@ -25,15 +25,15 @@
   ],
   "failures": [],
   "gate": "An agent provisions a repository through the coding tool: the coding job and workspace actions dispatch to the coding service with the caller's tenant; the project row stays active in tranche 14 for the live ladder probe; its decision record is accepted",
-  "generated_at": "2026-12-16T17:50:20.287229+00:00",
+  "generated_at": "2026-12-16T18:39:10.579794+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/CODING-DRILL.toml",
   "name": "coding-drill \u2014 the live ladder proof",
   "project": "CODING-DRILL",
   "schema": "project-acceptance/v1",
   "snapshot": {
-    "generated_at": "2026-12-16T14:38:59.448137+00:00",
-    "git_sha": "5a1b6912f2bfc93a5f91ec694481e0dadc8b1a64",
+    "generated_at": "2026-12-16T18:02:57.221761+00:00",
+    "git_sha": "886cc3ead606962bcd90807a97eca8f2a2bd9298",
     "path": "docs/design/data"
   },
   "verdict": "green",

@@ -3,7 +3,7 @@
     {
       "check": "project",
       "description": "PLATFORM's live project row is recorded; it is closed only when the measured acceptance is green",
-      "detail": "project PLATFORM is closed; the manifest pins the pre-closure state 'active' \u2014 the closure is recorded as the deviation",
+      "detail": "project PLATFORM is active",
       "id": "PLATFORM-project",
       "kind": "snapshot",
       "result": "pass",
@@ -70,57 +70,62 @@
     {
       "check": "artefact_standard",
       "description": "every mandatory standard artefact this project owns is evidenced",
-      "detail": "no due mandatory artefact package; 2 not yet due (tranche planned)",
+      "detail": "1 mandatory artefact package(s) open: std-safe-epic-platform:PLATFORM (2 not yet due: tranche planned)",
       "id": "PLATFORM-artefact-standard",
       "kind": "snapshot",
-      "result": "pass",
+      "result": "fail",
       "severity": "P1"
     },
     {
       "check": "rework_resolution",
       "description": "no unresolved P0/P1 rework package remains for the project",
-      "detail": "no due unresolved P0/P1 package; 2 not yet due (tranche planned)",
+      "detail": "1 unresolved P0/P1 package(s): std-safe-epic-platform:PLATFORM (P1) (2 not yet due: tranche planned)",
       "id": "PLATFORM-rework",
       "kind": "snapshot",
-      "result": "pass",
+      "result": "fail",
       "severity": "P0"
     },
     {
       "check": null,
       "command": "python3 -I scripts/check-platform-standing-gate.py --self-test",
       "description": "the declared PLATFORM gate is discharged by executed offline CI platform checks (all exit 0), the snapshot's approved charter asset and approved baselines, seven sha256-pinned non-ignored charter/baseline/reopen tests, and the live row held open",
-      "detail": "exit 0",
-      "exit": 0,
+      "detail": "exit 1: platform-gate: scripts/ci/tests/ci_shard_contract.sh changed since it was pinned (59d5a52012da != 598b7ab80291); update docs/evidence/rework/PLATFORM/test-pins.json in the same change",
+      "exit": 1,
       "id": "PLATFORM-standing-gate",
       "kind": "command",
-      "result": "pass",
+      "result": "fail",
       "severity": "P0",
-      "stderr": "",
-      "stdout": "ok: PLATFORM standing gate \u2014 2 clauses, 7 pinned tests (not ignored), 4 offline CI checks exit 0, PLATFORM-CHARTER approved, 3 approved baselines, live row held open\n"
+      "stderr": "platform-gate: scripts/ci/tests/ci_shard_contract.sh changed since it was pinned (59d5a52012da != 598b7ab80291); update docs/evidence/rework/PLATFORM/test-pins.json in the same change\n",
+      "stdout": ""
     },
     {
       "check": null,
       "description": "the declared gate is discharged by executable checks",
-      "detail": "gate discharged by executable checks: PLATFORM-project, PLATFORM-baseline, PLATFORM-charter, PLATFORM-pi-cadence, PLATFORM-wsjf, PLATFORM-demo-credits, PLATFORM-product, PLATFORM-artefact-standard, PLATFORM-rework, PLATFORM-standing-gate",
+      "detail": "the gate check 'PLATFORM-artefact-standard' did not pass; the gate check 'PLATFORM-rework' did not pass; the gate check 'PLATFORM-standing-gate' did not pass",
       "id": "gate",
       "kind": "manifest",
-      "result": "pass",
+      "result": "fail",
       "severity": "P0"
     }
   ],
-  "failures": [],
+  "failures": [
+    "PLATFORM-artefact-standard (P1): 1 mandatory artefact package(s) open: std-safe-epic-platform:PLATFORM (2 not yet due: tranche planned)",
+    "PLATFORM-rework (P0): 1 unresolved P0/P1 package(s): std-safe-epic-platform:PLATFORM (P1) (2 not yet due: tranche planned)",
+    "PLATFORM-standing-gate (P0): exit 1: platform-gate: scripts/ci/tests/ci_shard_contract.sh changed since it was pinned (59d5a52012da != 598b7ab80291); update docs/evidence/rework/PLATFORM/test-pins.json in the same change",
+    "gate (P0): the gate check 'PLATFORM-artefact-standard' did not pass; the gate check 'PLATFORM-rework' did not pass; the gate check 'PLATFORM-standing-gate' did not pass"
+  ],
   "gate": "The standing platform row carries an approved charter and a baseline; it does not close.",
-  "generated_at": "2026-12-16T17:55:05.999319+00:00",
+  "generated_at": "2026-12-16T18:39:33.971036+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/PLATFORM.toml",
   "name": "CI, runners and platform",
   "project": "PLATFORM",
   "schema": "project-acceptance/v1",
   "snapshot": {
-    "generated_at": "2026-12-16T14:38:59.448137+00:00",
-    "git_sha": "5a1b6912f2bfc93a5f91ec694481e0dadc8b1a64",
+    "generated_at": "2026-12-16T18:02:57.221761+00:00",
+    "git_sha": "886cc3ead606962bcd90807a97eca8f2a2bd9298",
     "path": "docs/design/data"
   },
-  "verdict": "green",
+  "verdict": "red",
   "warnings": []
 }
