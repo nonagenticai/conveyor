@@ -147,11 +147,17 @@ class StatusTruthTests(unittest.TestCase):
         self.assertNotEqual(status, "closed", "the live row is closed while P2 is open")
         self.assertIn(status, ("draft", "active", "paused"))
         self.assertTrue(status_rule(status, p1_pass, p2_pass, gaps_recorded=True))
+        meta = row.get("meta") or {}
+        self.assertEqual(meta.get("acceptance_status"), "held-open")
+        self.assertEqual(meta.get("acceptance_issue"), ISSUE)
+        self.assertIn("#2918", str(meta.get("acceptance_p2") or ""))
+        self.assertTrue(any("#2918" in str(gap) for gap in meta.get("acceptance_gaps") or []))
+        self.assertEqual(meta.get("tranche"), 14)
         gaps_text = GAPS_MD.read_text(encoding="utf-8")
         self.assertIn("P3", gaps_text)
         self.assertIn("OPEN", gaps_text)
         self.assertIn(status, gaps_text)
-        self.assertIn("did not perform", gaps_text)
+        self.assertIn("projects.update", gaps_text)
 
 
 if __name__ == "__main__":

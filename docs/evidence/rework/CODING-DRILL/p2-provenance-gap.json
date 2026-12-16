@@ -5,9 +5,9 @@
   "measured_on": "2026-12-16",
   "note": "P2 is not discharged by this lane: commit provenance is unrecorded on every output and the strict check-outputs gate lands in #2918; recorded open, not closed.",
   "outputs": 1,
-  "owner": "#2918 (issue/2918-output-provenance, PR #2923) \u2014 Lane A output provenance",
+  "owner": "#2918 (issue/2918-output-provenance, PR #2923) — Lane A output provenance",
   "project": "CODING-DRILL",
   "schema": "p2-provenance-gap/v1",
-  "source": "docs/design/docs/outputs.js from design-pack-live manifest git_sha 393c8063bc9f2a1847b4eb5491250be94b6c1f92 generated_at 2026-12-15T18:43:25.930425+00:00",
+  "source": "docs/design/docs/outputs.js from design-pack-live manifest git_sha 5a1b6912f2bfc93a5f91ec694481e0dadc8b1a64 generated_at 2026-12-16T14:38:59.448137+00:00",
   "state": "OPEN"
 }
