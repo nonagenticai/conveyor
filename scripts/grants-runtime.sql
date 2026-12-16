@@ -126,7 +126,7 @@ BEGIN
 END $$;
 
 
--- #2377: the U3/U2 append-only ledger rows. The schema-wide GRANT above covers these tables;
+-- #2377: the U3/U2 append-only ledger rows; #2779 P3 adds strategy_brand_fact. The schema-wide GRANT above covers these tables;
 -- the revokes keep email_send, email_suppression, lead_capture, the coaching conversation ledger
 -- and the book email log append-only. Guarded with to_regclass because this file is re-applied
 -- after every migration, including partial migrations that stop before 0185.
@@ -136,7 +136,8 @@ DECLARE
 BEGIN
     FOREACH append_only_table IN ARRAY ARRAY[
         'email_send', 'email_suppression', 'lead_capture',
-        'book_coaching_conversation', 'book_email_log'
+        'book_coaching_conversation', 'book_email_log',
+        'strategy_brand_fact'
     ] LOOP
         IF to_regclass(format('public.%I', append_only_table)) IS NOT NULL THEN
             EXECUTE format(
