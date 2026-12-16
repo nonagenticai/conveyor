@@ -1,0 +1,17 @@
+{
+  "schema": "model-artefacts/v1",
+  "project_key": "CONTENT",
+  "process_key": "content-newsletter-issue",
+  "source_key": "content-content-newsletter-issue-v1",
+  "title": "CONTENT — Newsletter issue",
+  "xml": "processes/content-newsletter-issue.bpmn",
+  "artifact_type_key": "process_flow",
+  "authoring_key": "content-process-content-newsletter-issue-v1",
+  "purpose": "The newsletter issue flow: issue brief and approved recipient set, preview and QA with a bounded revise loop, a distinct-reviewer approval gate that refuses self-approval and sends nothing on refusal, then one existing email.send per consented recipient with server-side suppression and one usage record per send.",
+  "links": [
+    {
+      "to": "process_application_realization",
+      "kind": "derivation"
+    }
+  ]
+}

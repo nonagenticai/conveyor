@@ -1,0 +1,32 @@
+{
+  "schema": "model-artefacts/v1",
+  "project_key": "CONTENT",
+  "artifact_type_key": "sequence_diagram",
+  "authoring_key": "content-sequence_diagram-v1",
+  "model": "models/c_hld-flow.uml.json",
+  "view": "view-content-flow",
+  "title": "CONTENT \u2014 Deterministic content pipeline (sequence)",
+  "purpose": "One ordered deterministic pipeline: compose the /2 spec, ingest pinned evidence, render figures, run deterministic checks, run browser QA, refuse and revise via a bounded correction loop on failure, emit the channel file plan, commit and open exactly one PR that is never merged, read status once, gate newsletter send behind a distinct reviewer approval and hand off the video-input pack to the studio without rendering. The standard carries the sequence_diagram key, so the model is bound to its approved sequence_diagram row.",
+  "scope": "CONTENT \u2014 the deterministic page and channel pipeline from spec to PR, approval gate and hand-off (R5, R7, R14, R16, R20).",
+  "stakeholders": [
+    "The programme office",
+    "the content programme owner",
+    "the editors"
+  ],
+  "building_block": "UML 2.5.1",
+  "viewpoint": "Sequence",
+  "metamodel": "UML 2.5.1",
+  "notation": "UML 2.5.1",
+  "ruleset": "conveyor-uml-2.5.1-v1",
+  "format": "svg",
+  "links": [
+    {
+      "to": "process_application_realization",
+      "kind": "derivation"
+    },
+    {
+      "to": "application_use_case",
+      "kind": "realization"
+    }
+  ]
+}

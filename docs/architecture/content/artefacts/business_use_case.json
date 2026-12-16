@@ -1,0 +1,32 @@
+{
+  "schema": "model-artefacts/v1",
+  "project_key": "CONTENT",
+  "artifact_type_key": "business_use_case",
+  "authoring_key": "content-business_use_case-v1",
+  "model": "models/b_hld.uml.json",
+  "view": "view-use-case",
+  "title": "CONTENT \u2014 Business use case",
+  "purpose": "The seven parties of content production and the nine business goals they pursue: commission content, ground claims in pinned evidence, plan and render figures and assets, run deterministic checks and browser QA, deliver through the channel adapter, prepare and approve a newsletter issue, package video inputs for the studio and correct a claim by superseding evidence. Delivery includes checks and QA, the newsletter issue includes checks and QA, video packaging includes checks, and correcting a claim extends grounding.",
+  "scope": "CONTENT \u2014 the actors and business goals of the channel-neutral content-production capability (R1, R2, R12, R15).",
+  "stakeholders": [
+    "The programme office",
+    "the content programme owner",
+    "the editors"
+  ],
+  "building_block": "UML 2.5.1",
+  "viewpoint": "Use Case",
+  "metamodel": "UML 2.5.1",
+  "notation": "UML 2.5.1",
+  "ruleset": "conveyor-uml-2.5.1-v1",
+  "format": "svg",
+  "links": [
+    {
+      "to": "business_capability_map",
+      "kind": "dependency"
+    },
+    {
+      "to": "business_capability_map",
+      "kind": "realization"
+    }
+  ]
+}

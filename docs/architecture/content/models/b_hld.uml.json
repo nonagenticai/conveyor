@@ -1,0 +1,435 @@
+{
+  "schema": "model-artefacts/v1",
+  "project_key": "CONTENT",
+  "language": "uml",
+  "language_version": "2.5.1",
+  "phase_code": "b",
+  "plateau": "hld",
+  "authoring_key": "content-uml-b-hld-v1",
+  "title": "CONTENT \u2014 Business use case (B / HLD)",
+  "description": "The seven business actors of content production and the nine goals they pursue: commission, ground claims in pinned evidence, plan and render figures, run deterministic checks and browser QA, deliver through the channel adapter, prepare and approve a newsletter issue, package video inputs and correct a claim by superseding evidence. Delivery includes deterministic checks and QA; a newsletter issue includes checks and QA; video packaging includes checks; correcting a claim extends grounding.",
+  "elements": [
+    {
+      "key": "actor-commissioner",
+      "kind": "actor",
+      "name": "Commissioner",
+      "documentation": "Requests a channel-neutral content item and names the channel, audience and goal."
+    },
+    {
+      "key": "actor-researcher",
+      "kind": "actor",
+      "name": "Researcher",
+      "documentation": "Pins committed sources and claims into the evidence ledger; uncommitted worktree data is refused."
+    },
+    {
+      "key": "actor-author",
+      "kind": "actor",
+      "name": "Content author",
+      "documentation": "Composes the content spec and figure plan from the brief and grounded evidence."
+    },
+    {
+      "key": "actor-reviewer",
+      "kind": "actor",
+      "name": "Distinct reviewer",
+      "documentation": "Independent reviewer who verifies findings or approves a newsletter issue; never the author."
+    },
+    {
+      "key": "actor-editor",
+      "kind": "actor",
+      "name": "Fresh editor/verifier",
+      "documentation": "Fresh editor and verifier applying the versioned prompt and checklist pack; quotes failing findings."
+    },
+    {
+      "key": "actor-operator",
+      "kind": "actor",
+      "name": "Tenant operator",
+      "documentation": "Tenant operator who holds the delivery lane and the studio hand-off; never merges on the author's behalf."
+    },
+    {
+      "key": "actor-reader",
+      "kind": "actor",
+      "name": "Reader / audience",
+      "documentation": "Reader or audience of a delivered website page or newsletter issue."
+    },
+    {
+      "key": "uc-commission",
+      "kind": "use_case",
+      "name": "Commission content",
+      "documentation": "Turn a content brief and channel target into a channel-neutral content spec at site.page_spec/2."
+    },
+    {
+      "key": "uc-ground",
+      "kind": "use_case",
+      "name": "Ground claims in pinned evidence",
+      "documentation": "Pin committed sources and claims and record decisions and open questions in the evidence ledger."
+    },
+    {
+      "key": "uc-figure",
+      "kind": "use_case",
+      "name": "Plan and render figures and assets",
+      "documentation": "Plan and render figures and assets with source-to-render hashes, alt, caption, dimensions and provenance."
+    },
+    {
+      "key": "uc-check",
+      "kind": "use_case",
+      "name": "Run deterministic checks",
+      "documentation": "Run deterministic copy, evidence, SEO/a11y, figure and public-link checks; deterministic findings always block."
+    },
+    {
+      "key": "uc-qa",
+      "kind": "use_case",
+      "name": "Run browser QA",
+      "documentation": "Run browser QA across the viewport matrix and record a content.qa_report/1 bound to the plan sha."
+    },
+    {
+      "key": "uc-deliver",
+      "kind": "use_case",
+      "name": "Deliver through the channel adapter",
+      "documentation": "Deliver through the channel adapter as a file plan and one non-draft PR that is never merged."
+    },
+    {
+      "key": "uc-newsletter",
+      "kind": "use_case",
+      "name": "Prepare and approve a newsletter issue",
+      "documentation": "Prepare, review and approve a newsletter issue and send only behind a distinct reviewer approval."
+    },
+    {
+      "key": "uc-video",
+      "kind": "use_case",
+      "name": "Package video inputs for the studio",
+      "documentation": "Package the brief, script, storyboard, narration, captions, music and timeline into a video-input hand-off."
+    },
+    {
+      "key": "uc-correct",
+      "kind": "use_case",
+      "name": "Correct a claim by superseding evidence",
+      "documentation": "Correct a disputed claim by writing a superseding ledger revision that cites pinned evidence."
+    }
+  ],
+  "relationships": [
+    {
+      "key": "u1",
+      "kind": "association",
+      "source": "actor-commissioner",
+      "target": "uc-commission"
+    },
+    {
+      "key": "u2",
+      "kind": "association",
+      "source": "actor-commissioner",
+      "target": "uc-newsletter"
+    },
+    {
+      "key": "u3",
+      "kind": "association",
+      "source": "actor-researcher",
+      "target": "uc-ground"
+    },
+    {
+      "key": "u4",
+      "kind": "association",
+      "source": "actor-researcher",
+      "target": "uc-correct"
+    },
+    {
+      "key": "u5",
+      "kind": "association",
+      "source": "actor-author",
+      "target": "uc-commission"
+    },
+    {
+      "key": "u6",
+      "kind": "association",
+      "source": "actor-author",
+      "target": "uc-figure"
+    },
+    {
+      "key": "u7",
+      "kind": "association",
+      "source": "actor-reviewer",
+      "target": "uc-check"
+    },
+    {
+      "key": "u8",
+      "kind": "association",
+      "source": "actor-reviewer",
+      "target": "uc-newsletter"
+    },
+    {
+      "key": "u9",
+      "kind": "association",
+      "source": "actor-editor",
+      "target": "uc-check"
+    },
+    {
+      "key": "u10",
+      "kind": "association",
+      "source": "actor-editor",
+      "target": "uc-qa"
+    },
+    {
+      "key": "u11",
+      "kind": "association",
+      "source": "actor-operator",
+      "target": "uc-deliver"
+    },
+    {
+      "key": "u12",
+      "kind": "association",
+      "source": "actor-operator",
+      "target": "uc-video"
+    },
+    {
+      "key": "u13",
+      "kind": "association",
+      "source": "actor-reader",
+      "target": "uc-deliver"
+    },
+    {
+      "key": "u14",
+      "kind": "association",
+      "source": "actor-reader",
+      "target": "uc-newsletter"
+    },
+    {
+      "key": "u15",
+      "kind": "include",
+      "source": "uc-commission",
+      "target": "uc-ground"
+    },
+    {
+      "key": "u16",
+      "kind": "include",
+      "source": "uc-deliver",
+      "target": "uc-check"
+    },
+    {
+      "key": "u17",
+      "kind": "include",
+      "source": "uc-deliver",
+      "target": "uc-qa"
+    },
+    {
+      "key": "u18",
+      "kind": "include",
+      "source": "uc-newsletter",
+      "target": "uc-check"
+    },
+    {
+      "key": "u19",
+      "kind": "include",
+      "source": "uc-newsletter",
+      "target": "uc-qa"
+    },
+    {
+      "key": "u20",
+      "kind": "include",
+      "source": "uc-video",
+      "target": "uc-check"
+    },
+    {
+      "key": "u21",
+      "kind": "extend",
+      "source": "uc-correct",
+      "target": "uc-ground"
+    }
+  ],
+  "views": [
+    {
+      "key": "view-use-case",
+      "artifact_type_key": "business_use_case",
+      "kind": "uml_diagram",
+      "name": "CONTENT \u2014 Business use case (B / HLD) \u2014 view-use-case",
+      "meta": {
+        "viewpoint": "Use Case",
+        "metamodel": "UML 2.5.1",
+        "diagram_kind": "use_case"
+      },
+      "objects": [
+        {
+          "element": "actor-commissioner",
+          "bounds": {
+            "x": 40,
+            "y": 40,
+            "w": 200,
+            "h": 70
+          },
+          "position": 0
+        },
+        {
+          "element": "actor-researcher",
+          "bounds": {
+            "x": 300,
+            "y": 40,
+            "w": 200,
+            "h": 70
+          },
+          "position": 1
+        },
+        {
+          "element": "actor-author",
+          "bounds": {
+            "x": 560,
+            "y": 40,
+            "w": 200,
+            "h": 70
+          },
+          "position": 2
+        },
+        {
+          "element": "actor-reviewer",
+          "bounds": {
+            "x": 820,
+            "y": 40,
+            "w": 200,
+            "h": 70
+          },
+          "position": 3
+        },
+        {
+          "element": "actor-editor",
+          "bounds": {
+            "x": 40,
+            "y": 160,
+            "w": 200,
+            "h": 70
+          },
+          "position": 4
+        },
+        {
+          "element": "actor-operator",
+          "bounds": {
+            "x": 300,
+            "y": 160,
+            "w": 200,
+            "h": 70
+          },
+          "position": 5
+        },
+        {
+          "element": "actor-reader",
+          "bounds": {
+            "x": 560,
+            "y": 160,
+            "w": 200,
+            "h": 70
+          },
+          "position": 6
+        },
+        {
+          "element": "uc-commission",
+          "bounds": {
+            "x": 820,
+            "y": 160,
+            "w": 200,
+            "h": 70
+          },
+          "position": 7
+        },
+        {
+          "element": "uc-ground",
+          "bounds": {
+            "x": 40,
+            "y": 280,
+            "w": 200,
+            "h": 70
+          },
+          "position": 8
+        },
+        {
+          "element": "uc-figure",
+          "bounds": {
+            "x": 300,
+            "y": 280,
+            "w": 200,
+            "h": 70
+          },
+          "position": 9
+        },
+        {
+          "element": "uc-check",
+          "bounds": {
+            "x": 560,
+            "y": 280,
+            "w": 200,
+            "h": 70
+          },
+          "position": 10
+        },
+        {
+          "element": "uc-qa",
+          "bounds": {
+            "x": 820,
+            "y": 280,
+            "w": 200,
+            "h": 70
+          },
+          "position": 11
+        },
+        {
+          "element": "uc-deliver",
+          "bounds": {
+            "x": 40,
+            "y": 400,
+            "w": 200,
+            "h": 70
+          },
+          "position": 12
+        },
+        {
+          "element": "uc-newsletter",
+          "bounds": {
+            "x": 300,
+            "y": 400,
+            "w": 200,
+            "h": 70
+          },
+          "position": 13
+        },
+        {
+          "element": "uc-video",
+          "bounds": {
+            "x": 560,
+            "y": 400,
+            "w": 200,
+            "h": 70
+          },
+          "position": 14
+        },
+        {
+          "element": "uc-correct",
+          "bounds": {
+            "x": 820,
+            "y": 400,
+            "w": 200,
+            "h": 70
+          },
+          "position": 15
+        }
+      ],
+      "connections": [
+        "u1",
+        "u2",
+        "u3",
+        "u4",
+        "u5",
+        "u6",
+        "u7",
+        "u8",
+        "u9",
+        "u10",
+        "u11",
+        "u12",
+        "u13",
+        "u14",
+        "u15",
+        "u16",
+        "u17",
+        "u18",
+        "u19",
+        "u20",
+        "u21"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,32 @@
+{
+  "schema": "model-artefacts/v1",
+  "project_key": "CONTENT",
+  "artifact_type_key": "application_use_case",
+  "authoring_key": "content-application_use_case-v1",
+  "model": "models/c_hld.uml.json",
+  "view": "view-app-use-case",
+  "title": "CONTENT \u2014 Application use case",
+  "purpose": "The three system actors (content workflow run, fresh agent role, distinct approver) and the twelve application use cases the content core serves: compose the /2 spec, ingest and revise evidence, render figures, run deterministic checks, record browser QA, run sandboxed build/verify, open exactly one PR, emit the website file plan, send a newsletter behind approval, build the video-input pack and read workbench status. Opening the PR includes checks, QA, build/verify and the website adapter; the newsletter send includes checks and QA; revising evidence extends ingest.",
+  "scope": "CONTENT \u2014 the system-level goals the content workflow and its channel adapters serve (R4, R6, R8, R9, R12, R13, R17).",
+  "stakeholders": [
+    "The programme office",
+    "the content programme owner",
+    "the editors"
+  ],
+  "building_block": "UML 2.5.1",
+  "viewpoint": "Use Case",
+  "metamodel": "UML 2.5.1",
+  "notation": "UML 2.5.1",
+  "ruleset": "conveyor-uml-2.5.1-v1",
+  "format": "svg",
+  "links": [
+    {
+      "to": "business_use_case",
+      "kind": "dependency"
+    },
+    {
+      "to": "business_use_case",
+      "kind": "realization"
+    }
+  ]
+}
