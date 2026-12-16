@@ -2,13 +2,12 @@
 key = "T14"
 name = "Estate toolkits"
 gate = "each published toolkit has a probe and one live call; `scientific_processor` is scaled up for its probe and one live call, then scaled back; a zero-use report exists; a backend outage unbinds new runs and in-flight runs finish"
-gate_checks = ["T14-project", "T14-baseline", "T14-charter", "T14-contract", "T14-review", "T14-waivers", "T14-pi-cadence", "T14-pi-plan", "T14-pi-objectives", "T14-wsjf", "T14-demo-credits", "T14-lessons", "T14-product", "T14-artefact-standard", "T14-rework"]
+gate_checks = ["T14-project", "T14-baseline", "T14-charter", "T14-contract", "T14-review", "T14-waivers", "T14-pi-cadence", "T14-pi-plan", "T14-pi-objectives", "T14-wsjf", "T14-demo-credits", "T14-lessons", "T14-product", "T14-artefact-standard", "T14-rework", "T14-toolkit-gate"]
 [[check]]
 id = "T14-project"
 check = "project"
-status = "closed"
 severity = "P0"
-description = "T14 is closed — first closed 2026-11-27 at version 13 on the live closure review 01a21ca3-bfd4-739f-828d-4972d2b801ea; re-closed live 2026-11-28 at version 15 on the retrospective closure review 01a223a0-ae4b-7140-9d46-346e4d071d1b, with scientific_processor as open item 1"
+description = "T14's live project row is recorded; it is closed only when the measured acceptance is green"
 
 [[check]]
 id = "T14-baseline"
@@ -104,3 +103,10 @@ id = "T14-rework"
 check = "rework_resolution"
 severity = "P0"
 description = "no unresolved P0/P1 rework package remains for the project"
+
+[[check]]
+id = "T14-toolkit-gate"
+kind = "command"
+severity = "P0"
+description = "the named tests and live receipts exercise the declared gate clause by clause: each published toolkit has a probe and one live call; `scientific_processor` is scaled up for its probe and one live call, then scaled back; a zero-use report exists; a backend outage unbinds new runs and in-flight runs finish"
+command = "python3 -I scripts/check-t14-toolkit-gate.py --self-test"
