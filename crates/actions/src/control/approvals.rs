@@ -230,6 +230,10 @@ async fn approvals_decide(
         // names from draft to active (SPEC_V2 §4.3). It rides the same transaction.
         crate::organisation::apply_job_activation_gate_effect_tx(&mut *tx, ctx.tenant, &record)
             .await?;
+        // M8 (#2779 P3): an approved strategy claim or brand-identity gate records the approving
+        // person, the judged version and the timestamp on the row it names.
+        crate::strategy::apply_strategy_gate_effect_tx(&mut *tx, ctx.tenant, &record, ctx.actor_id)
+            .await?;
     }
 
     // Only a gate that actually resolved announces it: a first approve under a two-person

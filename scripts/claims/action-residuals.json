@@ -1377,6 +1377,18 @@
       "owner": "solution-architect",
       "review_at": "2027-01-12"
     },
+    "strategy.claim_use": {
+      "class": "intake",
+      "reason": "not served by the deployed manifest the last sweep measured; its branch integration tests in crates/actions/tests/strategy_capability.rs are the recorded proof, awaiting a run at a served revision",
+      "owner": "release-manager",
+      "review_at": "2027-01-12"
+    },
+    "strategy.set_get": {
+      "class": "intake",
+      "reason": "not served by the deployed manifest the last sweep measured; its branch integration tests in crates/actions/tests/strategy_capability.rs are the recorded proof, awaiting a run at a served revision",
+      "owner": "release-manager",
+      "review_at": "2027-01-12"
+    },
     "studio.caption_transcribe": {
       "class": "intake",
       "reason": "declared at main after the 06:37 intake sweep; no probe has run against a build serving it \u2014 the next sweep intakes it",

@@ -394,6 +394,12 @@
       "steward": "conveyor-data-steward"
     },
     {
+      "term": "approved_version",
+      "definition": "The row version a person approved for a strategy claim or brand identity.",
+      "owner": "conveyor-knowledge-data-owner",
+      "steward": "conveyor-knowledge-data-steward"
+    },
+    {
       "term": "approver_id",
       "definition": "Identifier of the Approver associated with a row.",
       "owner": "conveyor-platform-data-owner",
@@ -1044,6 +1050,18 @@
     {
       "term": "branch_id",
       "definition": "Identifier of the Branch associated with a row.",
+      "owner": "conveyor-knowledge-data-owner",
+      "steward": "conveyor-knowledge-data-steward"
+    },
+    {
+      "term": "brand_fact_id",
+      "definition": "The brand-fact row a brand identity is grounded in.",
+      "owner": "conveyor-knowledge-data-owner",
+      "steward": "conveyor-knowledge-data-steward"
+    },
+    {
+      "term": "brand_facts",
+      "definition": "The brand facts supplied by analyse.brand or recorded by the caller.",
       "owner": "conveyor-knowledge-data-owner",
       "steward": "conveyor-knowledge-data-steward"
     },
@@ -3220,6 +3238,12 @@
       "steward": "conveyor-eval-data-steward"
     },
     {
+      "term": "icp",
+      "definition": "The ideal customer profile content of a strategy set.",
+      "owner": "conveyor-knowledge-data-owner",
+      "steward": "conveyor-knowledge-data-steward"
+    },
+    {
       "term": "id",
       "definition": "Primary surrogate identifier of a record row.",
       "owner": "conveyor-data-owner",
@@ -4162,6 +4186,12 @@
       "steward": "conveyor-organisation-data-steward"
     },
     {
+      "term": "messaging",
+      "definition": "The messaging content of a strategy set.",
+      "owner": "conveyor-knowledge-data-owner",
+      "steward": "conveyor-knowledge-data-steward"
+    },
+    {
       "term": "meta",
       "definition": "Free-form JSON metadata attached to a row.",
       "owner": "conveyor-data-owner",
@@ -4852,6 +4882,12 @@
       "steward": "conveyor-work-data-steward"
     },
     {
+      "term": "perceived_value_index",
+      "definition": "The Perceived Value Index candidate identity of a brand identity.",
+      "owner": "conveyor-knowledge-data-owner",
+      "steward": "conveyor-knowledge-data-steward"
+    },
+    {
       "term": "period",
       "definition": "The Period business attribute recorded on a row.",
       "owner": "conveyor-delivery-data-owner",
@@ -4868,6 +4904,12 @@
       "definition": "The Period start business attribute recorded on a row.",
       "owner": "conveyor-operations-data-owner",
       "steward": "conveyor-operations-data-steward"
+    },
+    {
+      "term": "personas",
+      "definition": "The persona content of a strategy set.",
+      "owner": "conveyor-knowledge-data-owner",
+      "steward": "conveyor-knowledge-data-steward"
     },
     {
       "term": "phase_code",
@@ -4994,6 +5036,12 @@
       "definition": "Identifier of the Position associated with a row.",
       "owner": "conveyor-organisation-data-owner",
       "steward": "conveyor-organisation-data-steward"
+    },
+    {
+      "term": "positioning",
+      "definition": "The positioning content of a strategy set.",
+      "owner": "conveyor-knowledge-data-owner",
+      "steward": "conveyor-knowledge-data-steward"
     },
     {
       "term": "post_measured_at",
@@ -5460,6 +5508,12 @@
     {
       "term": "props",
       "definition": "The Props business attribute recorded on a row.",
+      "owner": "conveyor-knowledge-data-owner",
+      "steward": "conveyor-knowledge-data-steward"
+    },
+    {
+      "term": "provenance",
+      "definition": "The recorded source and provenance of brand facts.",
       "owner": "conveyor-knowledge-data-owner",
       "steward": "conveyor-knowledge-data-steward"
     },
@@ -6592,6 +6646,12 @@
       "steward": "conveyor-work-data-steward"
     },
     {
+      "term": "source_document_id",
+      "definition": "The governed document cited as the approved source of a strategy claim.",
+      "owner": "conveyor-knowledge-data-owner",
+      "steward": "conveyor-knowledge-data-steward"
+    },
+    {
       "term": "source_id",
       "definition": "Identifier of the Source associated with a row.",
       "owner": "conveyor-data-owner",
@@ -6614,6 +6674,12 @@
       "definition": "Identifier of the Source object associated with a row.",
       "owner": "conveyor-architecture-data-owner",
       "steward": "conveyor-architecture-data-steward"
+    },
+    {
+      "term": "source_ref",
+      "definition": "The reference within the cited source document of a strategy claim.",
+      "owner": "conveyor-knowledge-data-owner",
+      "steward": "conveyor-knowledge-data-steward"
     },
     {
       "term": "source_sha",
@@ -6872,6 +6938,36 @@
       "definition": "The `strategic_theme` table stores Strategic theme records in the delivery bounded context.",
       "owner": "conveyor-delivery-data-owner",
       "steward": "conveyor-delivery-data-steward"
+    },
+    {
+      "term": "strategy_brand_fact",
+      "definition": "The `strategy_brand_fact` table stores the append-only brand facts (supplied by `analyse.brand` or recorded by the caller) and their provenance for a strategy set (#2779).",
+      "owner": "conveyor-knowledge-data-owner",
+      "steward": "conveyor-knowledge-data-steward"
+    },
+    {
+      "term": "strategy_brand_identity",
+      "definition": "The `strategy_brand_identity` table stores a subject tenant's brand identity (name, voice, visuals, narrative and Perceived Value Index candidate) grounded in brand facts and person-approved (#2779).",
+      "owner": "conveyor-knowledge-data-owner",
+      "steward": "conveyor-knowledge-data-steward"
+    },
+    {
+      "term": "strategy_claim",
+      "definition": "The `strategy_claim` table stores an evidence-backed claim for a strategy set, its cited source document and its person-approval state (#2779).",
+      "owner": "conveyor-knowledge-data-owner",
+      "steward": "conveyor-knowledge-data-steward"
+    },
+    {
+      "term": "strategy_set",
+      "definition": "The `strategy_set` table stores the M8 strategy set of a subject tenant: positioning, ICP, personas and messaging, attached to its governed document (#2779).",
+      "owner": "conveyor-knowledge-data-owner",
+      "steward": "conveyor-knowledge-data-steward"
+    },
+    {
+      "term": "strategy_set_id",
+      "definition": "The strategy set a strategy row belongs to.",
+      "owner": "conveyor-knowledge-data-owner",
+      "steward": "conveyor-knowledge-data-steward"
     },
     {
       "term": "stream_id",
@@ -7676,6 +7772,12 @@
       "definition": "The `view_object` table stores View object records in the architecture bounded context.",
       "owner": "conveyor-architecture-data-owner",
       "steward": "conveyor-architecture-data-steward"
+    },
+    {
+      "term": "visuals",
+      "definition": "The visual identity guidance of a brand identity.",
+      "owner": "conveyor-knowledge-data-owner",
+      "steward": "conveyor-knowledge-data-steward"
     },
     {
       "term": "vo_text",
@@ -50829,6 +50931,903 @@
           "definition": "Timestamp of the last update to the Strategic theme row.",
           "glossary_term": "updated_at",
           "owner": "conveyor-delivery-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        }
+      ]
+    },
+    {
+      "table": "strategy_brand_fact",
+      "context": "knowledge",
+      "created_in": "0200_strategy_capability.sql",
+      "tenancy": "force",
+      "lifecycle_class": "append-only",
+      "definition": "The `strategy_brand_fact` table stores the append-only brand facts (supplied by `analyse.brand` or recorded by the caller) and their provenance for a strategy set (#2779).",
+      "glossary_term": "strategy_brand_fact",
+      "owner": "conveyor-knowledge-data-owner",
+      "classification": "internal",
+      "retention_class": "tenant-lifetime",
+      "core": false,
+      "notes": "",
+      "relationships": [
+        {
+          "to": "app_user",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "strategy_set",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "tenant",
+          "kind": "foreign_key"
+        }
+      ],
+      "columns": [
+        {
+          "name": "id",
+          "type": "uuid",
+          "nullable": false,
+          "default": "uuidv7()",
+          "constraints": [
+            "primary key"
+          ],
+          "definition": "Primary identifier of the strategy row.",
+          "glossary_term": "id",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "tenant_id",
+          "type": "uuid",
+          "nullable": false,
+          "default": "app_current_tenant()",
+          "constraints": [
+            "references strategy_set(tenant_id, id)",
+            "references tenant(id)"
+          ],
+          "definition": "The tenant that owns the strategy row.",
+          "glossary_term": "tenant_id",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "strategy_set_id",
+          "type": "uuid",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "references strategy_set(tenant_id, id)"
+          ],
+          "definition": "The strategy set this row belongs to.",
+          "glossary_term": "strategy_set_id",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "brand_facts",
+          "type": "jsonb",
+          "nullable": false,
+          "default": null,
+          "constraints": [],
+          "definition": "The brand facts supplied by analyse.brand or recorded by the caller.",
+          "glossary_term": "brand_facts",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "provenance",
+          "type": "jsonb",
+          "nullable": false,
+          "default": null,
+          "constraints": [],
+          "definition": "The recorded source and provenance of the brand facts.",
+          "glossary_term": "provenance",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "recorded_by",
+          "type": "uuid",
+          "nullable": true,
+          "default": null,
+          "constraints": [
+            "references app_user(id)"
+          ],
+          "definition": "The actor that recorded the brand facts.",
+          "glossary_term": "recorded_by",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "created_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "default": "now()",
+          "constraints": [],
+          "definition": "When the strategy row was created.",
+          "glossary_term": "created_at",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        }
+      ]
+    },
+    {
+      "table": "strategy_brand_identity",
+      "context": "knowledge",
+      "created_in": "0200_strategy_capability.sql",
+      "tenancy": "force",
+      "lifecycle_class": "mutable",
+      "definition": "The `strategy_brand_identity` table stores a subject tenant's brand identity (name, voice, visuals, narrative and Perceived Value Index candidate) grounded in brand facts and person-approved (#2779).",
+      "glossary_term": "strategy_brand_identity",
+      "owner": "conveyor-knowledge-data-owner",
+      "classification": "internal",
+      "retention_class": "tenant-lifetime",
+      "core": false,
+      "notes": "",
+      "relationships": [
+        {
+          "to": "app_user",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "approval",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "document",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "strategy_brand_fact",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "strategy_set",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "tenant",
+          "kind": "foreign_key"
+        }
+      ],
+      "columns": [
+        {
+          "name": "id",
+          "type": "uuid",
+          "nullable": false,
+          "default": "uuidv7()",
+          "constraints": [
+            "primary key",
+            "unique (tenant_id, id)"
+          ],
+          "definition": "Primary identifier of the strategy row.",
+          "glossary_term": "id",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "tenant_id",
+          "type": "uuid",
+          "nullable": false,
+          "default": "app_current_tenant()",
+          "constraints": [
+            "references strategy_set(tenant_id, id)",
+            "references tenant(id)",
+            "unique (tenant_id, id)",
+            "unique (tenant_id, strategy_set_id)"
+          ],
+          "definition": "The tenant that owns the strategy row.",
+          "glossary_term": "tenant_id",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "strategy_set_id",
+          "type": "uuid",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "references strategy_set(tenant_id, id)",
+            "unique (tenant_id, strategy_set_id)"
+          ],
+          "definition": "The strategy set this row belongs to.",
+          "glossary_term": "strategy_set_id",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "document_id",
+          "type": "uuid",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "references document(id)"
+          ],
+          "definition": "The governed conveyor document that carries the strategy content.",
+          "glossary_term": "document_id",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "brand_fact_id",
+          "type": "uuid",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "references strategy_brand_fact(id)"
+          ],
+          "definition": "The brand-fact row the brand identity is grounded in.",
+          "glossary_term": "brand_fact_id",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "name",
+          "type": "text",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "check: (btrim(name) <> '')"
+          ],
+          "definition": "The brand name of the identity.",
+          "glossary_term": "name",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "voice",
+          "type": "jsonb",
+          "nullable": false,
+          "default": "'{}'::jsonb",
+          "constraints": [],
+          "definition": "The brand voice guidance of the identity.",
+          "glossary_term": "voice",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "visuals",
+          "type": "jsonb",
+          "nullable": false,
+          "default": "'{}'::jsonb",
+          "constraints": [],
+          "definition": "The visual identity guidance of the identity.",
+          "glossary_term": "visuals",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "narrative",
+          "type": "text",
+          "nullable": false,
+          "default": "''",
+          "constraints": [],
+          "definition": "The brand narrative of the identity.",
+          "glossary_term": "narrative",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "perceived_value_index",
+          "type": "jsonb",
+          "nullable": false,
+          "default": "'{}'::jsonb",
+          "constraints": [],
+          "definition": "The Perceived Value Index candidate identity (scores and rationale).",
+          "glossary_term": "perceived_value_index",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "status",
+          "type": "text",
+          "nullable": false,
+          "default": "'draft'",
+          "constraints": [
+            "check: ( status <> 'approved' OR ( approval_id IS NOT NULL AND approved_by IS NOT NULL AND approved_version IS NOT NULL AND approved_at IS NOT NULL ) )",
+            "check: (status IN ('draft', 'approved'))"
+          ],
+          "definition": "The lifecycle or approval status of the row (draft, approved or retired as defined by the strategy actions).",
+          "glossary_term": "status",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "approval_id",
+          "type": "uuid",
+          "nullable": true,
+          "default": null,
+          "constraints": [
+            "check: ( status <> 'approved' OR ( approval_id IS NOT NULL AND approved_by IS NOT NULL AND approved_version IS NOT NULL AND approved_at IS NOT NULL ) )",
+            "references approval(id)"
+          ],
+          "definition": "The approval request that gates the claim or brand identity.",
+          "glossary_term": "approval_id",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "approved_by",
+          "type": "uuid",
+          "nullable": true,
+          "default": null,
+          "constraints": [
+            "check: ( status <> 'approved' OR ( approval_id IS NOT NULL AND approved_by IS NOT NULL AND approved_version IS NOT NULL AND approved_at IS NOT NULL ) )",
+            "references app_user(id)"
+          ],
+          "definition": "The person (user actor) who approved the claim or brand identity.",
+          "glossary_term": "approved_by",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "approved_version",
+          "type": "bigint",
+          "nullable": true,
+          "default": null,
+          "constraints": [
+            "check: ( status <> 'approved' OR ( approval_id IS NOT NULL AND approved_by IS NOT NULL AND approved_version IS NOT NULL AND approved_at IS NOT NULL ) )"
+          ],
+          "definition": "The row version the approving person recorded.",
+          "glossary_term": "approved_version",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "approved_at",
+          "type": "timestamptz",
+          "nullable": true,
+          "default": null,
+          "constraints": [
+            "check: ( status <> 'approved' OR ( approval_id IS NOT NULL AND approved_by IS NOT NULL AND approved_version IS NOT NULL AND approved_at IS NOT NULL ) )"
+          ],
+          "definition": "When the person approved the claim or brand identity.",
+          "glossary_term": "approved_at",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "version",
+          "type": "bigint",
+          "nullable": false,
+          "default": "1",
+          "constraints": [],
+          "definition": "Optimistic-concurrency row version, incremented on each update or approval state change.",
+          "glossary_term": "version",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "created_by",
+          "type": "uuid",
+          "nullable": true,
+          "default": null,
+          "constraints": [
+            "references app_user(id)"
+          ],
+          "definition": "The actor that created the strategy row.",
+          "glossary_term": "created_by",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "updated_by",
+          "type": "uuid",
+          "nullable": true,
+          "default": null,
+          "constraints": [
+            "references app_user(id)"
+          ],
+          "definition": "The actor that last updated the strategy row.",
+          "glossary_term": "updated_by",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "created_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "default": "now()",
+          "constraints": [],
+          "definition": "When the strategy row was created.",
+          "glossary_term": "created_at",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "updated_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "default": "now()",
+          "constraints": [],
+          "definition": "When the strategy row was last updated.",
+          "glossary_term": "updated_at",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        }
+      ]
+    },
+    {
+      "table": "strategy_claim",
+      "context": "knowledge",
+      "created_in": "0200_strategy_capability.sql",
+      "tenancy": "force",
+      "lifecycle_class": "mutable",
+      "definition": "The `strategy_claim` table stores an evidence-backed claim for a strategy set, its cited source document and its person-approval state (#2779).",
+      "glossary_term": "strategy_claim",
+      "owner": "conveyor-knowledge-data-owner",
+      "classification": "internal",
+      "retention_class": "tenant-lifetime",
+      "core": false,
+      "notes": "",
+      "relationships": [
+        {
+          "to": "app_user",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "approval",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "document",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "strategy_set",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "tenant",
+          "kind": "foreign_key"
+        }
+      ],
+      "columns": [
+        {
+          "name": "id",
+          "type": "uuid",
+          "nullable": false,
+          "default": "uuidv7()",
+          "constraints": [
+            "primary key"
+          ],
+          "definition": "Primary identifier of the strategy row.",
+          "glossary_term": "id",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "tenant_id",
+          "type": "uuid",
+          "nullable": false,
+          "default": "app_current_tenant()",
+          "constraints": [
+            "references strategy_set(tenant_id, id)",
+            "references tenant(id)"
+          ],
+          "definition": "The tenant that owns the strategy row.",
+          "glossary_term": "tenant_id",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "strategy_set_id",
+          "type": "uuid",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "references strategy_set(tenant_id, id)"
+          ],
+          "definition": "The strategy set this row belongs to.",
+          "glossary_term": "strategy_set_id",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "text",
+          "type": "text",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "check: (btrim(text) <> '')"
+          ],
+          "definition": "The claim text asserted by the strategy set.",
+          "glossary_term": "text",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "source_document_id",
+          "type": "uuid",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "references document(id)"
+          ],
+          "definition": "The governed document cited as the approved source of the claim.",
+          "glossary_term": "source_document_id",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "source_ref",
+          "type": "text",
+          "nullable": true,
+          "default": null,
+          "constraints": [],
+          "definition": "The reference within the cited source document.",
+          "glossary_term": "source_ref",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "status",
+          "type": "text",
+          "nullable": false,
+          "default": "'draft'",
+          "constraints": [
+            "check: ( status <> 'approved' OR ( approval_id IS NOT NULL AND approved_by IS NOT NULL AND approved_version IS NOT NULL AND approved_at IS NOT NULL ) )",
+            "check: (status IN ('draft', 'approved'))"
+          ],
+          "definition": "The lifecycle or approval status of the row (draft, approved or retired as defined by the strategy actions).",
+          "glossary_term": "status",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "approval_id",
+          "type": "uuid",
+          "nullable": true,
+          "default": null,
+          "constraints": [
+            "check: ( status <> 'approved' OR ( approval_id IS NOT NULL AND approved_by IS NOT NULL AND approved_version IS NOT NULL AND approved_at IS NOT NULL ) )",
+            "references approval(id)"
+          ],
+          "definition": "The approval request that gates the claim or brand identity.",
+          "glossary_term": "approval_id",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "approved_by",
+          "type": "uuid",
+          "nullable": true,
+          "default": null,
+          "constraints": [
+            "check: ( status <> 'approved' OR ( approval_id IS NOT NULL AND approved_by IS NOT NULL AND approved_version IS NOT NULL AND approved_at IS NOT NULL ) )",
+            "references app_user(id)"
+          ],
+          "definition": "The person (user actor) who approved the claim or brand identity.",
+          "glossary_term": "approved_by",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "approved_version",
+          "type": "bigint",
+          "nullable": true,
+          "default": null,
+          "constraints": [
+            "check: ( status <> 'approved' OR ( approval_id IS NOT NULL AND approved_by IS NOT NULL AND approved_version IS NOT NULL AND approved_at IS NOT NULL ) )"
+          ],
+          "definition": "The row version the approving person recorded.",
+          "glossary_term": "approved_version",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "approved_at",
+          "type": "timestamptz",
+          "nullable": true,
+          "default": null,
+          "constraints": [
+            "check: ( status <> 'approved' OR ( approval_id IS NOT NULL AND approved_by IS NOT NULL AND approved_version IS NOT NULL AND approved_at IS NOT NULL ) )"
+          ],
+          "definition": "When the person approved the claim or brand identity.",
+          "glossary_term": "approved_at",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "version",
+          "type": "bigint",
+          "nullable": false,
+          "default": "1",
+          "constraints": [],
+          "definition": "Optimistic-concurrency row version, incremented on each update or approval state change.",
+          "glossary_term": "version",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "created_by",
+          "type": "uuid",
+          "nullable": true,
+          "default": null,
+          "constraints": [
+            "references app_user(id)"
+          ],
+          "definition": "The actor that created the strategy row.",
+          "glossary_term": "created_by",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "created_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "default": "now()",
+          "constraints": [],
+          "definition": "When the strategy row was created.",
+          "glossary_term": "created_at",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "updated_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "default": "now()",
+          "constraints": [],
+          "definition": "When the strategy row was last updated.",
+          "glossary_term": "updated_at",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        }
+      ]
+    },
+    {
+      "table": "strategy_set",
+      "context": "knowledge",
+      "created_in": "0200_strategy_capability.sql",
+      "tenancy": "force",
+      "lifecycle_class": "mutable",
+      "definition": "The `strategy_set` table stores the M8 strategy set of a subject tenant: positioning, ICP, personas and messaging, attached to its governed document (#2779).",
+      "glossary_term": "strategy_set",
+      "owner": "conveyor-knowledge-data-owner",
+      "classification": "internal",
+      "retention_class": "tenant-lifetime",
+      "core": false,
+      "notes": "",
+      "relationships": [
+        {
+          "to": "app_user",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "document",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "tenant",
+          "kind": "foreign_key"
+        }
+      ],
+      "columns": [
+        {
+          "name": "id",
+          "type": "uuid",
+          "nullable": false,
+          "default": "uuidv7()",
+          "constraints": [
+            "primary key",
+            "unique (tenant_id, id)"
+          ],
+          "definition": "Primary identifier of the strategy row.",
+          "glossary_term": "id",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "tenant_id",
+          "type": "uuid",
+          "nullable": false,
+          "default": "app_current_tenant()",
+          "constraints": [
+            "references tenant(id)",
+            "unique (tenant_id, id)"
+          ],
+          "definition": "The tenant that owns the strategy row.",
+          "glossary_term": "tenant_id",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "subject",
+          "type": "text",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "check: (btrim(subject) <> '')"
+          ],
+          "definition": "The strategy subject slug (for example conveyor or commonpractice).",
+          "glossary_term": "subject",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "title",
+          "type": "text",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "check: (btrim(title) <> '')"
+          ],
+          "definition": "The human title of the strategy set.",
+          "glossary_term": "title",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "document_id",
+          "type": "uuid",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "references document(id)"
+          ],
+          "definition": "The governed conveyor document that carries the strategy content.",
+          "glossary_term": "document_id",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "positioning",
+          "type": "jsonb",
+          "nullable": true,
+          "default": null,
+          "constraints": [],
+          "definition": "The positioning content of the strategy set.",
+          "glossary_term": "positioning",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "icp",
+          "type": "jsonb",
+          "nullable": true,
+          "default": null,
+          "constraints": [],
+          "definition": "The ideal customer profile content of the strategy set.",
+          "glossary_term": "icp",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "personas",
+          "type": "jsonb",
+          "nullable": false,
+          "default": "'[]'::jsonb",
+          "constraints": [],
+          "definition": "The persona content of the strategy set.",
+          "glossary_term": "personas",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "messaging",
+          "type": "jsonb",
+          "nullable": true,
+          "default": null,
+          "constraints": [],
+          "definition": "The messaging content of the strategy set.",
+          "glossary_term": "messaging",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "version",
+          "type": "bigint",
+          "nullable": false,
+          "default": "1",
+          "constraints": [],
+          "definition": "Optimistic-concurrency row version, incremented on each update or approval state change.",
+          "glossary_term": "version",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "created_by",
+          "type": "uuid",
+          "nullable": true,
+          "default": null,
+          "constraints": [
+            "references app_user(id)"
+          ],
+          "definition": "The actor that created the strategy row.",
+          "glossary_term": "created_by",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "updated_by",
+          "type": "uuid",
+          "nullable": true,
+          "default": null,
+          "constraints": [
+            "references app_user(id)"
+          ],
+          "definition": "The actor that last updated the strategy row.",
+          "glossary_term": "updated_by",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "created_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "default": "now()",
+          "constraints": [],
+          "definition": "When the strategy row was created.",
+          "glossary_term": "created_at",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "updated_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "default": "now()",
+          "constraints": [],
+          "definition": "When the strategy row was last updated.",
+          "glossary_term": "updated_at",
+          "owner": "conveyor-knowledge-data-owner",
           "classification": "internal",
           "retention_class": "tenant-lifetime"
         }

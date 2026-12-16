@@ -1944,6 +1944,15 @@ pub async fn record_decision_tx(
     };
     let prior = u16::try_from(prior).unwrap_or(u16::MAX);
     let gate = row.gate.clone();
+    // M8 (#2779 P3): the strategy claim and brand-identity gates are person-only, unconditionally.
+    // A policy row or a delegation authorisation never admits a machine decision on either gate.
+    if matches!(
+        gate.as_str(),
+        "strategy.claim.approve" | "strategy.brand_identity.approve"
+    ) && decision.decided_by_kind != DeciderKind::Human
+    {
+        return Err(ApprovalStoreError::HumanOnlyGate { gate: gate.clone() });
+    }
     let approval = row.into_approval(prior)?;
     let required = approval.required_decisions;
     let next = if card_done_advisory {

@@ -202,12 +202,12 @@ use serde_json::{Value, json};
 /// audiobook actions, #2409's internal `media.inspect_app` action, #2588's nine external
 /// `coding_workspaces.*` actions, conveyor#2568's `conversations.import_turns|upsert`,
 /// #2377's capability/domain, site, lead, email and book actions, #2781's `data.*` catalogue
-/// reads, and #2679's 37 external `github.*` actions at the 2026-12-16 merge:
-/// **1034 actions, 950 internal + 84 external**.
+/// reads, #2779's `strategy.*` actions, and #2679's 37 external `github.*` actions at the
+/// 2026-12-16 merge: **1039 actions, 955 internal + 84 external**.
 // The generated mirror exceeds clippy's large-const-array threshold once the registry
 // passes a thousand actions; it is the test's static expected set, so keep it as a const.
 #[allow(clippy::large_const_arrays)]
-const EXPECTED: [&str; 1034] = [
+const EXPECTED: [&str; 1039] = [
     "actions.available",
     "actions.describe",
     "actions.list",
@@ -1108,6 +1108,11 @@ const EXPECTED: [&str; 1034] = [
     "strategic_themes.get",
     "strategic_themes.list",
     "strategic_themes.update",
+    "strategy.brand_identity_set",
+    "strategy.claim_add",
+    "strategy.claim_use",
+    "strategy.set_create",
+    "strategy.set_get",
     "studio.caption_transcribe",
     "studio.caption_update",
     "studio.clip_regenerate",
@@ -1409,9 +1414,9 @@ fn the_registry_is_exactly_the_declared_set() {
     // narration and audiobook actions, #2409's internal `media.inspect_app` action, #2588's nine
     // external `coding_workspaces.*` actions, conveyor#2568's two internal conversation
     // actions, #2377's capability/domain, site, lead, email and book actions, #2781's
-    // `data.*` catalogue reads, and #2679's 37 external `github.*` actions at the 2026-12-16
-    // merge: 950 internal + 84 external = 1034.
-    assert_eq!((internal, external), (950, 84));
+    // `data.*` catalogue reads, #2779's `strategy.*` actions, and #2679's 37 external
+    // `github.*` actions at the 2026-12-16 merge: 955 internal + 84 external = 1039.
+    assert_eq!((internal, external), (955, 84));
     println!(
         "registry: {} actions ({} internal, {} external), all consistent",
         registry.len(),

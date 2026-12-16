@@ -837,10 +837,13 @@ mod tests {
                 // conveyor#2377 (D12, U2): coaching conversations and sessions over the existing
                 // chat channel, plus the coaching turn flags (0199_book_coaching.sql).
                 (199, "book coaching".to_owned()),
+                // conveyor#2779 (M8): strategy capability, brand identity and claim ledger
+                // (0200_strategy_capability.sql).
+                (200, "strategy capability".to_owned()),
                 // conveyor#2679: task ownership, workflow status and blocker text
-                // (0200_task_owner_status_blocker.sql; renumbered from 0187 over main's
-                // 0187_capability_merge .. 0199_book_coaching at the 2026-12-16 merge).
-                (200, "task owner status blocker".to_owned()),
+                // (0201_task_owner_status_blocker.sql; renumbered from 0187 over main's
+                // 0187_capability_merge .. 0199_book_coaching, and over #2779's 0200).
+                (201, "task owner status blocker".to_owned()),
             ],
             "the embedded migration set is {embedded:?}; a wrong sqlx::migrate! path or a \
              file outside the set changes it"

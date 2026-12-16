@@ -1,4 +1,4 @@
--- 0200_task_owner_status_blocker.sql — work-package task ownership, status and blocker.
+-- 0201_task_owner_status_blocker.sql — work-package task ownership, status and blocker.
 --
 -- Forward only: expand/contract (migrations/README.md). A task gains an optional owner seat
 -- (`owner_position_id`), a typed workflow status (`todo|in_progress|blocked|done`) and the
