@@ -8,11 +8,12 @@
 //! treats absent and null the same, so omission is the one spelling both engines accept.
 
 use std::sync::Arc;
+use std::sync::atomic::{AtomicU64, AtomicUsize, Ordering};
 use std::time::{Duration, Instant};
 
 use futures_util::StreamExt;
 use serde_json::{Map, Value, json};
-use tokio::sync::Semaphore;
+use tokio::sync::{OwnedSemaphorePermit, Semaphore};
 use uuid::Uuid;
 
 use crate::catalog::{ProviderEntry, ReasoningDialect};
@@ -22,7 +23,7 @@ use crate::contract::schemas::{
 };
 
 use super::{
-    AttemptOptions, BoxFuture, BuildError, Provider, UpstreamBodies, UpstreamError,
+    AttemptOptions, BoxFuture, BuildError, Provider, ProviderStatus, UpstreamBodies, UpstreamError,
     UpstreamResponse,
 };
 
@@ -49,8 +50,32 @@ pub struct OpenAiProvider {
     pub(super) client: reqwest::Client,
     pub(super) timeout: Duration,
     pub(super) slot: Option<Arc<Semaphore>>,
+    /// Configured `max_concurrent` ceiling (`None` = unbounded), kept for the status snapshot.
+    pub(super) max_concurrent: Option<usize>,
     pub(super) slot_wait: Duration,
+    pub(super) waiters: AtomicUsize,
+    pub(super) success_total: AtomicU64,
+    pub(super) error_total: AtomicU64,
     pub(super) render: RenderOptions,
+}
+
+/// Tracks a caller waiting for a concurrency slot. Dropping it — on acquire, timeout, future
+/// cancellation or task abort — decrements the waiter count exactly once.
+struct SlotWaiter<'a> {
+    waiters: &'a AtomicUsize,
+}
+
+impl<'a> SlotWaiter<'a> {
+    fn enter(waiters: &'a AtomicUsize) -> Self {
+        waiters.fetch_add(1, Ordering::SeqCst);
+        Self { waiters }
+    }
+}
+
+impl Drop for SlotWaiter<'_> {
+    fn drop(&mut self) {
+        self.waiters.fetch_sub(1, Ordering::SeqCst);
+    }
 }
 
 impl OpenAiProvider {
@@ -78,6 +103,7 @@ impl OpenAiProvider {
             }
             (None, None) => None,
         };
+        let max_concurrent = entry.max_concurrent;
         Ok(Self {
             name: entry.name.clone(),
             endpoint: endpoint.trim_end_matches('/').to_owned(),
@@ -85,10 +111,12 @@ impl OpenAiProvider {
             api_key,
             client: reqwest::Client::new(),
             timeout: Duration::from_secs_f64(entry.timeout),
-            slot: entry
-                .max_concurrent
-                .map(|slots| Arc::new(Semaphore::new(slots))),
+            slot: max_concurrent.map(|slots| Arc::new(Semaphore::new(slots))),
+            max_concurrent,
             slot_wait,
+            waiters: AtomicUsize::new(0),
+            success_total: AtomicU64::new(0),
+            error_total: AtomicU64::new(0),
             render: RenderOptions {
                 response_format_mode: entry.response_format_mode.clone(),
                 force_chat_template_kwargs: entry.force_chat_template_kwargs,
@@ -100,11 +128,15 @@ impl OpenAiProvider {
 
     /// Acquire the provider's concurrency slot, clamped to the attempt deadline and honouring
     /// an explicit slot-wait override (a zero wait sheds a saturated provider immediately).
+    ///
+    /// Dropping the [`SlotWaiter`] on every path — acquire, timeout, future cancellation or task
+    /// abort — keeps the waiter count exact without blocking the status snapshot.
     async fn acquire_slot(
         &self,
         options: AttemptOptions,
         deadline: Option<Instant>,
-    ) -> Result<Option<tokio::sync::OwnedSemaphorePermit>, UpstreamError> {
+        path: &'static str,
+    ) -> Result<Option<OwnedSemaphorePermit>, UpstreamError> {
         let Some(semaphore) = &self.slot else {
             return Ok(None);
         };
@@ -113,19 +145,35 @@ impl OpenAiProvider {
             Some(deadline) => configured.min(deadline.saturating_duration_since(Instant::now())),
             None => configured,
         };
-        if wait.is_zero() {
-            return match semaphore.clone().try_acquire_owned() {
+        let started = Instant::now();
+        let waiter = SlotWaiter::enter(&self.waiters);
+        let acquired = if wait.is_zero() {
+            match semaphore.clone().try_acquire_owned() {
                 Ok(permit) => Ok(Some(permit)),
                 Err(_) => Err(UpstreamError::QueueRejected {
                     provider: self.name.clone(),
                 }),
-            };
-        }
-        match tokio::time::timeout(wait, semaphore.clone().acquire_owned()).await {
-            Ok(Ok(permit)) => Ok(Some(permit)),
-            _ => Err(UpstreamError::QueueRejected {
-                provider: self.name.clone(),
-            }),
+            }
+        } else {
+            match tokio::time::timeout(wait, semaphore.clone().acquire_owned()).await {
+                Ok(Ok(permit)) => Ok(Some(permit)),
+                _ => Err(UpstreamError::QueueRejected {
+                    provider: self.name.clone(),
+                }),
+            }
+        };
+        let waited = started.elapsed();
+        match acquired {
+            Ok(permit) => {
+                drop(waiter);
+                crate::metrics::record_provider_slot_wait(&self.name, path, "acquired", waited);
+                Ok(permit)
+            }
+            Err(error) => {
+                drop(waiter);
+                crate::metrics::record_provider_slot_wait(&self.name, path, "timeout", waited);
+                Err(error)
+            }
         }
     }
 
@@ -158,6 +206,14 @@ impl OpenAiProvider {
         }
     }
 
+    fn record_health(&self, ok: bool) {
+        if ok {
+            self.success_total.fetch_add(1, Ordering::Relaxed);
+        } else {
+            self.error_total.fetch_add(1, Ordering::Relaxed);
+        }
+    }
+
     async fn complete_inner(
         &self,
         request: &ChatCompletionRequest,
@@ -173,7 +229,7 @@ impl OpenAiProvider {
         // saturated provider sheds with `queue_rejected` instead of holding the caller. Both the
         // wait and the read timeout are clamped to the attempt budget so one hop cannot overrun
         // the chain deadline.
-        let _permit = self.acquire_slot(options, deadline).await?;
+        let _permit = self.acquire_slot(options, deadline, "buffered").await?;
         let Some(timeout) = self.read_timeout(deadline) else {
             return Err(UpstreamError::Timeout {
                 provider: self.name.clone(),
@@ -236,6 +292,7 @@ impl OpenAiProvider {
         model_override: Option<&str>,
         options: AttemptOptions,
     ) -> Result<super::ChunkStream, UpstreamError> {
+        let started = Instant::now();
         let model = model_override.unwrap_or(&self.model_id);
         let payload = chat_payload(request, model, true, &self.render);
         let body = serde_json::to_string(&payload).expect("the payload serializes");
@@ -245,7 +302,7 @@ impl OpenAiProvider {
         // future returned would free a slot while the upstream was still generating. It rides
         // the stream state and releases when the stream is dropped. Both wait and open timeout
         // are clamped to the attempt budget.
-        let permit = self.acquire_slot(options, deadline).await?;
+        let permit = self.acquire_slot(options, deadline, "stream").await?;
         let Some(timeout) = self.read_timeout(deadline) else {
             return Err(UpstreamError::Timeout {
                 provider: self.name.clone(),
@@ -295,6 +352,7 @@ impl OpenAiProvider {
             self.name.clone(),
             self.model_id.clone(),
             request.model.clone(),
+            started,
             permit,
         ))
     }
@@ -311,6 +369,16 @@ impl Provider for OpenAiProvider {
             .map(|semaphore| semaphore.available_permits())
     }
 
+    fn status(&self) -> ProviderStatus {
+        ProviderStatus {
+            capacity: self.max_concurrent,
+            available_slots: self.available_slots(),
+            waiters: self.waiters.load(Ordering::SeqCst),
+            success_total: self.success_total.load(Ordering::Relaxed),
+            error_total: self.error_total.load(Ordering::Relaxed),
+        }
+    }
+
     fn complete<'a>(
         &'a self,
         request: &'a ChatCompletionRequest,
@@ -325,7 +393,11 @@ impl Provider for OpenAiProvider {
         model_override: Option<&'a str>,
         options: AttemptOptions,
     ) -> BoxFuture<'a, Result<UpstreamResponse, UpstreamError>> {
-        Box::pin(async move { self.complete_inner(request, model_override, options).await })
+        Box::pin(async move {
+            let result = self.complete_inner(request, model_override, options).await;
+            self.record_health(result.is_ok());
+            result
+        })
     }
 
     fn stream<'a>(
@@ -342,7 +414,11 @@ impl Provider for OpenAiProvider {
         model_override: Option<&'a str>,
         options: AttemptOptions,
     ) -> BoxFuture<'a, Result<super::ChunkStream, UpstreamError>> {
-        Box::pin(async move { self.stream_inner(request, model_override, options).await })
+        Box::pin(async move {
+            let result = self.stream_inner(request, model_override, options).await;
+            self.record_health(result.is_ok());
+            result
+        })
     }
 }
 
@@ -357,6 +433,7 @@ fn sse_stream<S, B, E>(
     provider: String,
     default_served_model: String,
     requested_model: String,
+    started: Instant,
     permit: Option<tokio::sync::OwnedSemaphorePermit>,
 ) -> super::ChunkStream
 where
@@ -378,6 +455,8 @@ where
         provider,
         default_served_model,
         requested_model,
+        started,
+        first_token_recorded: false,
         _permit: permit,
     };
     Box::pin(futures_util::stream::unfold(
@@ -393,7 +472,16 @@ where
                         Frame::Done => {
                             return None;
                         }
-                        Frame::Chunk(chunk) => return Some((Ok(chunk), state)),
+                        Frame::Chunk(chunk) => {
+                            if !state.first_token_recorded {
+                                state.first_token_recorded = true;
+                                crate::metrics::record_stream_first_token(
+                                    &state.provider,
+                                    state.started.elapsed(),
+                                );
+                            }
+                            return Some((Ok(chunk), state));
+                        }
                         Frame::Failure(error) => {
                             state.done = true;
                             return Some((Err(error), state));
@@ -431,6 +519,8 @@ struct SseState {
     provider: String,
     default_served_model: String,
     requested_model: String,
+    started: Instant,
+    first_token_recorded: bool,
     /// Held for the stream's lifetime; see `stream()`.
     _permit: Option<tokio::sync::OwnedSemaphorePermit>,
 }
@@ -1044,7 +1134,11 @@ mod tests {
             client: reqwest::Client::new(),
             timeout: Duration::from_secs(10),
             slot: None,
+            max_concurrent: None,
             slot_wait: Duration::from_secs(1),
+            waiters: AtomicUsize::new(0),
+            success_total: AtomicU64::new(0),
+            error_total: AtomicU64::new(0),
             render: RenderOptions::default(),
         }
     }

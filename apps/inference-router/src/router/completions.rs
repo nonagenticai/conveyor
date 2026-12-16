@@ -122,6 +122,7 @@ pub async fn create_chat_completion(
     headers: HeaderMap,
     body: axum::body::Bytes,
 ) -> Response {
+    let pre_dispatch_started = Instant::now();
     // Parsed through axum's `Json::from_bytes` (the framework's serde path), but the rejection is
     // translated, not axum's extractor body: FastAPI answers an invalid body with a 422 JSON
     // document (`detail[0] = {type, loc, msg, input}`), while axum's rejection is a text/plain
@@ -173,6 +174,11 @@ pub async fn create_chat_completion(
         Ok(decision) => decision,
         Err(refusal) => {
             crate::metrics::record_unrouted("policy");
+            crate::metrics::record_router_pre_dispatch(
+                "buffered",
+                "policy_refused",
+                pre_dispatch_started.elapsed(),
+            );
             refusal.log(&request.model, effective.tenant_id.as_deref(), None);
             return refusal.into_response();
         }
@@ -188,10 +194,20 @@ pub async fn create_chat_completion(
         .await;
     if state.config().budget_gate_mode == GateMode::Enforce && gate.reason.deniable() {
         crate::metrics::record_unrouted("budget");
+        crate::metrics::record_router_pre_dispatch(
+            "buffered",
+            "budget_refused",
+            pre_dispatch_started.elapsed(),
+        );
         let refusal = budget_refusal(&gate);
         refusal.log(&request.model, effective.tenant_id.as_deref(), None);
         return refusal.into_response();
     }
+    crate::metrics::record_router_pre_dispatch(
+        "buffered",
+        "admitted",
+        pre_dispatch_started.elapsed(),
+    );
     let outcome = state.router().complete(&request, x_provider, hops).await;
     // The write path runs on EVERY outcome, not only on success: a request that failed over spent
     // money on the attempts that did not serve it, and the cost bus is billed per attempt.
@@ -679,6 +695,7 @@ async fn stream_completion(
     effective: EffectiveTenant,
 ) -> Response {
     let started = Instant::now();
+    let pre_dispatch_started = Instant::now();
     let x_provider = headers
         .get("x-provider")
         .and_then(|value| value.to_str().ok())
@@ -704,6 +721,11 @@ async fn stream_completion(
         Ok(decision) => decision,
         Err(refusal) => {
             crate::metrics::record_unrouted("policy");
+            crate::metrics::record_router_pre_dispatch(
+                "stream",
+                "policy_refused",
+                pre_dispatch_started.elapsed(),
+            );
             refusal.log(&request.model, effective.tenant_id.as_deref(), None);
             return refusal.into_response();
         }
@@ -716,10 +738,20 @@ async fn stream_completion(
         .await;
     if state.config().budget_gate_mode == GateMode::Enforce && gate.reason.deniable() {
         crate::metrics::record_unrouted("budget");
+        crate::metrics::record_router_pre_dispatch(
+            "stream",
+            "budget_refused",
+            pre_dispatch_started.elapsed(),
+        );
         let refusal = budget_refusal(&gate);
         refusal.log(&request.model, effective.tenant_id.as_deref(), None);
         return refusal.into_response();
     }
+    crate::metrics::record_router_pre_dispatch(
+        "stream",
+        "admitted",
+        pre_dispatch_started.elapsed(),
+    );
     // Owned so the response body can keep waiting after the head has been sent.
     let open_router = state.router_shared();
     let open_request = request.clone();

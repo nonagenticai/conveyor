@@ -21,7 +21,7 @@
 
 use std::sync::atomic::{AtomicU64, AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use sqlx::PgPool;
 use tokio::sync::mpsc;
@@ -193,6 +193,7 @@ async fn process_job(pool: &Option<PgPool>, cost: &Arc<dyn CostSink>, job: Telem
 /// absent pool only unit and health builds have. `backpressure` is booked by the queue when a job
 /// cannot be enqueued (and for jobs still pending when a shutdown drain times out).
 pub(crate) async fn write_ledger(pool: Option<&PgPool>, row: &LedgerRow) {
+    let started = Instant::now();
     // One line per hinted call so shadow mode is visible while it runs; off mode logs nothing
     // extra (the ledger is the durable surface either way).
     if let Some(hint) = row.route_hint.as_deref() {
@@ -207,11 +208,16 @@ pub(crate) async fn write_ledger(pool: Option<&PgPool>, row: &LedgerRow) {
     }
     let Some(pool) = pool else {
         metrics::record_write_failed("db_not_initialised");
+        metrics::record_ledger_write("db_not_initialised", started.elapsed());
         return;
     };
-    if let Err(error) = ledger::insert(pool, row).await {
-        metrics::record_write_failed("db_error");
-        tracing::warn!(%error, "inference ledger write failed");
+    match ledger::insert(pool, row).await {
+        Ok(()) => metrics::record_ledger_write("ok", started.elapsed()),
+        Err(error) => {
+            metrics::record_write_failed("db_error");
+            metrics::record_ledger_write("db_error", started.elapsed());
+            tracing::warn!(%error, "inference ledger write failed");
+        }
     }
 }
 
@@ -266,7 +272,13 @@ pub(crate) async fn emit_cost(cost: &Arc<dyn CostSink>, event: &CostEvent) {
             tokens,
         );
     }
-    if cost.emit(event).await {
+    let write_started = Instant::now();
+    let delivered = cost.emit(event).await;
+    metrics::record_cost_write(
+        if delivered { "delivered" } else { "failed" },
+        write_started.elapsed(),
+    );
+    if delivered {
         metrics::record_tokens(
             &event.service_key,
             &event.provider,
