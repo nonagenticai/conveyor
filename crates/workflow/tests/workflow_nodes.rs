@@ -139,6 +139,27 @@ fn the_idempotency_key_is_per_attempt_and_stable_across_a_replay() {
         nodes::idempotency_key(run, "a", 1),
         nodes::idempotency_key(other, "a", 1)
     );
+    // A loop body's attempt counter resets each iteration, so the iteration must distinguish the
+    // key and keep it stable on replay; the first iteration keeps the original key.
+    assert_eq!(
+        nodes::idempotency_key_for_iteration(run, "a", 1, Some(1)),
+        nodes::idempotency_key(run, "a", 1)
+    );
+    assert_ne!(
+        nodes::idempotency_key_for_iteration(run, "a", 1, Some(1)),
+        nodes::idempotency_key_for_iteration(run, "a", 1, Some(2)),
+        "the next iteration's action call is a new invocation"
+    );
+    assert_eq!(
+        nodes::idempotency_key_for_iteration(run, "a", 1, Some(2)),
+        nodes::idempotency_key_for_iteration(run, "a", 1, Some(2)),
+        "the same loop iteration replays into the same key"
+    );
+    assert_ne!(
+        nodes::idempotency_key_for_iteration(run, "a", 1, Some(2)),
+        nodes::idempotency_key_for_iteration(run, "a", 2, Some(2)),
+        "a retry inside the iteration is still a new invocation"
+    );
 }
 
 #[test]

@@ -744,6 +744,10 @@ pub const WRITER_USER: &str = "Framing {{loops.cores.item.slot}} ({{loops.cores.
 /// so a disqualified plan ends `Failed` rather than `Succeeded` with a Pending synthesiser and
 /// shape guard. A false `framings.ok` (a split or a missing slice) routes to the sibling
 /// `split_refuse` terminal for the same reason.
+///
+/// The shape guard runs BEFORE `render` and refuses a malformed draft (`shape_invalid`), so a
+/// refused check stops the run before anything renders; `render` is the LAST node and its
+/// `RenderOut` (`html`, `sha256`, `document_id`) is the child's hand-off to the parent process.
 pub fn divergent_authoring_definition() -> Definition {
     let node_timeout =
         |profile: AgentProfile| profile.timeout_ms.min(crate::definition::MAX_TIMEOUT_MS);
@@ -816,14 +820,6 @@ pub fn divergent_authoring_definition() -> Definition {
                 "manifest_claim": "{{run.inputs.claim}}"
             }),
         ),
-        action_node(
-            "render",
-            "blog.render",
-            json!({
-                "contract": "{{run.inputs.contract}}",
-                "draft": "{{nodes.synthesise.output.output}}"
-            }),
-        ),
         // A frozen or split framings plan is a terminal refusal: the run ends `Failed`, never
         // `Succeeded` with a Pending synthesiser and shape guard. The node input carries the
         // plan's requested count and the cap it exceeded.
@@ -847,6 +843,17 @@ pub fn divergent_authoring_definition() -> Definition {
                 "detail": "{{nodes.merge_guard.output}}"
             }),
         ),
+        // The hand-off: the shape guard refuses a malformed draft before anything is rendered, and
+        // `render` is the LAST node so the child's last succeeded output is its `RenderOut`
+        // (`document_id`, `sha256`, `html`).
+        action_node(
+            "render",
+            "blog.render",
+            json!({
+                "contract": "{{run.inputs.contract}}",
+                "draft": "{{nodes.synthesise.output.output}}"
+            }),
+        ),
     ];
 
     let edges = vec![
@@ -861,8 +868,8 @@ pub fn divergent_authoring_definition() -> Definition {
         edge("merge_guard", "merge.ok"),
         branch("merge.ok", "synthesise", EdgeWhen::True),
         branch("merge.ok", "merge_refuse", EdgeWhen::False),
-        edge("synthesise", "render"),
-        edge("render", "shape_guard"),
+        edge("synthesise", "shape_guard"),
+        edge("shape_guard", "render"),
     ];
 
     Definition {

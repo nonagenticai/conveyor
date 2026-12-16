@@ -483,7 +483,7 @@ fn request(
         scenario_keys: node.scenario_keys.clone(),
         input,
         row_input,
-        idempotency_key: nodes::idempotency_key(run_id, &node.id, attempt),
+        idempotency_key: nodes::idempotency_key_for_iteration(run_id, &node.id, attempt, iteration),
         timeout_ms: nodes::timeout_ms(node)?,
     })
 }
