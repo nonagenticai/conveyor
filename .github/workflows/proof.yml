@@ -51,6 +51,9 @@ jobs:
       - name: the contract compiler's own tests
         run: cargo test --locked -p conveyor-spec-ir --test contracts
 
+      - name: the board move decision kernel tests
+        run: cargo test --locked -p conveyor-proof-core --lib board
+
       # #2423 P2: the extraction index is derived from the committed manifests and never authored.
       # Generating it in the same environment as the check is the determinism the --check asserts.
       - name: the extraction index is derived from the manifests
@@ -80,6 +83,15 @@ jobs:
 
       - name: lake build the extracted definitions and the theorem
         run: bash proof/scripts/check.sh
+
+      - name: the svc-10.2 scenario theorem carries only standard kernel axioms
+        run: bash proof/scripts/verify-slice.sh svc_10_2_holds
+
+      - name: the acceptance certificate replays the fresh verifier record
+        run: python3 scripts/proof/certificate.py --check
+
+      - name: the committed verifier record is the fresh verifier output
+        run: git diff --exit-code proof/verifier
 
       - name: the proof bridge controls — generated-layer imports and verifier axiom refusal
         run: bash scripts/ci/tests/proof_bridge.sh

@@ -13,6 +13,9 @@
 # @verify=ci-policy.fastfail.1 the cheap invariants refuse before the compile and the suites
 # @verify=ci-policy.fastfail.2 the merge gate needs policy, so a policy red skips the compile
 # @verify=CI-HK.2 the required-set contract names the live nine contexts (workflow, DELIVERY, stale seven refused)
+# @verify=ci-flow.queue-batch.6 image and service-image skip at job level on merge_group
+# @verify=ci-flow.push-proof.5 checks-fast runs on merge_group and the proven-push gate skip is wired
+# @verify=ci-flow.policy-report.1 checks downloads the policy report only when policy ran
 #
 # Before #2032 both controls ran only inside a local gate a session can skip: no workflow
 # referenced `check-skills.py` or `test-guards.py`. This fixture asserts the workflow carries both
@@ -129,6 +132,13 @@ staging_gaps() {
     || out+="design-pack carries no design_needed gate; "
   grep -q 'needs.classify.outputs.lean_needed' <<<"$(job_block lean-model "$wf")" \
     || out+="lean-model carries no lean_needed gate; "
+  local img svc
+  img="$(job_block image "$wf")"
+  svc="$(job_block service-image "$wf")"
+  grep -q "^    if:.*github.event_name != 'merge_group'" <<<"$img" \
+    || out+="image still runs on merge_group; "
+  grep -q "^    if:.*github.event_name != 'merge_group'" <<<"$svc" \
+    || out+="service-image still runs on merge_group; "
   grep -q 'classify_paths.py design' "$wf" || out+="classify does not compute design_needed; "
   grep -q 'classify_paths.py lean' "$wf" || out+="classify does not compute lean_needed; "
   local required stale flat_wf flat_doc
@@ -150,7 +160,61 @@ staging_gaps() {
     && out+="the stale required-set claim is back; "
   [ -z "$out" ] || { echo "$out"; return 1; }
 }
-staging_gaps "$workflow" || fail=1
+# ── #2684: checks-fast runs on the merge queue; a merge-proven push skips the gate jobs ───────
+proven_gaps() { # <workflow> -> missing parts, one per line
+  local wf="$1" out="" g cf
+  cf="$(job_block checks-fast "$wf")"
+  if grep -q "^    if:.*event_name != 'merge_group'" <<<"$cf"; then
+    out+="checks-fast still skips merge_group"$'\n'
+  fi
+  grep -q 'merge_proven: ${{ steps.mergeproven.outputs.merge_proven }}' "$wf" \
+    || out+="classify has no merge_proven output"$'\n'
+  grep -q 'checks-fast finished .* on the merge queue' "$wf" \
+    || out+="checks does not require checks-fast on merge_group"$'\n'
+  for g in checks-fast policy design-pack design-precheck secret-scan no-private-refs; do
+    grep -q "^    if:.*merge_proven == 'true'" <<<"$(job_block "$g" "$wf")" \
+      || out+="$g has no merge-proven push skip"$'\n'
+  done
+  # #2816: a merge-proven push skips `policy` by design, so no `policy` artifact exists. The
+  # download step must run only when policy ran (success or failure; it uploads with always()
+  # when it ran), and action download-artifact v8 does not accept `if-no-files-found`.
+  local checks_blk
+  checks_blk="$(job_block checks "$wf")"
+  grep -qE '^[[:space:]]+if-no-files-found:' <<<"$checks_blk" \
+    && out+="checks passes if-no-files-found to download-artifact (unsupported in v8)"$'\n'
+  grep -q "needs.policy.result == 'success' || needs.policy.result == 'failure'" <<<"$checks_blk" \
+    || out+="checks downloads the policy report even when policy was skipped on a proven push"$'\n'
+  printf '%s' "$out"
+}
+pgaps="$(proven_gaps "$workflow")"
+if [ -z "$pgaps" ]; then
+  echo "ok: ci-flow.push-proof.5 checks-fast runs on merge_group and the proven-push gate skip is wired"
+else
+  printf '%s' "$pgaps"; fail=1
+fi
+# Mutation: restore the unconditional policy download with the unsupported input (#2816).
+pmut2816="$(mktemp -d)"
+sed "s/if: \${{ always() && (needs.policy.result == 'success' || needs.policy.result == 'failure') }}/if: \${{ always() }}/; s/^          path: policy-report$/          path: policy-report\n          if-no-files-found: ignore/" \
+  "$workflow" > "$pmut2816/unconditional-download.yml"
+[ -n "$(proven_gaps "$pmut2816/unconditional-download.yml")" ] \
+  || { echo "FAIL: mutation control: an unconditional policy download was not refused"; fail=1; }
+rm -rf "$pmut2816"
+if [ "$fail" -eq 0 ]; then
+  echo "ok: ci-flow.policy-report.1 checks downloads the policy report only when policy ran"
+fi
+# Mutation: drop the proven-push clause -> the positive checks above must refuse it.
+pmut="$(mktemp -d)"
+sed "s/ && !(github.event_name == 'push' && github.ref == 'refs\/heads\/main' && needs.classify.outputs.merge_proven == 'true')//g" \
+  "$workflow" > "$pmut/no-proven-skip.yml"
+[ -n "$(proven_gaps "$pmut/no-proven-skip.yml")" ] \
+  || { echo "FAIL: mutation control: a missing merge-proven skip was not refused"; fail=1; }
+rm -rf "$pmut"
+
+if staging_gaps "$workflow"; then
+  echo "ok: ci-flow.queue-batch.6 image and service-image skip at job level on merge_group"
+else
+  fail=1
+fi
 tmpd="$(mktemp -d)"
 trap 'rm -rf "$tmpd"' EXIT
 # Mutation (a): the policy job removed -> the first case must fail.
@@ -212,6 +276,182 @@ fi
 if [ "$fail" -eq 0 ]; then
   echo "ok: ci-flow.precheck.5 the wiring fixture refuses checks-shard needing design-pack and a missing precheck gate"
 fi
+
+# Mutation (k): image/service-image lose the merge_group job skip -> the queue-job case fails.
+sed "s/ && github.event_name != 'merge_group'//g" "$workflow" > "$tmpd/no-queue-skip.yml"
+if staging_gaps "$tmpd/no-queue-skip.yml" >/dev/null; then
+  echo "FAIL: mutation control (k) was not refused"; fail=1
+fi
+
+# ---- #2674: the merge_group classify diff covers the whole HEADGREEN stack, not one entry ----
+# Live 2026-12-15 (run 49507344634): HEADGREEN chains the queue commits, so merge_group.base_sha
+# is only the PREVIOUS entry's commit. `base_sha..head` saw just the last entry; a 5-entry group
+# whose top PR touched only generated paths was classified generated_only. The classify step must
+# diff from the base branch merge-base instead, and fall back to the fail-safe defaults when the
+# base branch cannot be resolved.
+grep -qF 'MQ_BASE_REF: ${{ github.event.merge_group.base_ref }}' "$workflow" \
+  || { echo "FAIL: classify does not read merge_group.base_ref"; fail=1; }
+grep -qF 'git merge-base "origin/$mq_base" "$MQ_HEAD"' "$workflow" \
+  || { echo "FAIL: classify merge_group diff is not taken from the base branch merge-base"; fail=1; }
+grep -qF 'merge_group)  diff_range="${MQ_BASE}..${MQ_HEAD}"' "$workflow" \
+  && { echo "FAIL: classify still diffs base_sha..head on merge_group"; fail=1; }
+
+classify_script() { # <workflow> <outfile> -> the id: classify run block, dedented
+  python3 - "$1" "$2" <<'PYCLASSIFY'
+import sys
+from pathlib import Path
+lines = Path(sys.argv[1]).read_text().splitlines()
+starts = [i for i, l in enumerate(lines) if l.strip() == "- id: classify"]
+if len(starts) != 1:
+    raise SystemExit(f"expected one classify step, found {len(starts)}")
+j = starts[0]
+while j < len(lines) and lines[j].strip() != "run: |":
+    j += 1
+if j >= len(lines):
+    raise SystemExit("classify step has no run: | block")
+indent = len(lines[j]) - len(lines[j].lstrip())
+k = j + 1
+body = []
+while k < len(lines) and (lines[k].strip() == "" or len(lines[k]) - len(lines[k].lstrip()) > indent):
+    body.append(lines[k][indent + 2 :] if lines[k].strip() else "")
+    k += 1
+Path(sys.argv[2]).write_text("\n".join(body) + "\n")
+PYCLASSIFY
+}
+
+classify_fixture() { # <workflow> <dir> -> the GITHUB_OUTPUT lines for a chained two-entry stack
+  local wf="$1" dir="$2"
+  mkdir -p "$dir"
+  classify_script "$wf" "$dir/classify.sh" || return 1
+  rm -rf "$dir/repo"
+  mkdir -p "$dir/repo/scripts/ci"
+  cp scripts/ci/classify_paths.py scripts/ci/service-images-affected.py "$dir/repo/scripts/ci/"
+  (
+    cd "$dir/repo"
+    git init -q
+    git config user.email t@example.invalid
+    git config user.name t
+    mkdir -p docs/design/data
+    echo main > docs/readme.md
+    git add -A && git commit -qm "main"
+    M="$(git rev-parse HEAD)"
+    mkdir -p crates/foo
+    echo code > crates/foo/src.rs
+    git add -A && git commit -qm "first entry (#100)"
+    C1="$(git rev-parse HEAD)"
+    echo '{}' > docs/design/data/x.json
+    git add -A && git commit -qm "second entry (#101)"
+    C2="$(git rev-parse HEAD)"
+    git update-ref refs/remotes/origin/main "$M"
+    : > "$dir/out.txt"
+    env -i PATH="$PATH" HOME="$HOME" EVENT_NAME=merge_group MQ_BASE="$C1" MQ_HEAD="$C2" \
+      MQ_BASE_REF=refs/heads/main GITHUB_OUTPUT="$dir/out.txt" \
+      bash "$dir/classify.sh"
+  ) || return 1
+  cat "$dir/out.txt"
+}
+
+c_real="$(classify_fixture "$workflow" "$tmpd/classify-real")" || { echo "FAIL: classify fixture did not run"; fail=1; }
+grep -qx 'generated_only=false' <<<"$c_real" \
+  || { echo "FAIL: a chained merge_group stack classified as generated-only (the last entry leaked into classify): $c_real"; fail=1; }
+grep -qx 'design_needed=true' <<<"$c_real" \
+  || { echo "FAIL: chained stack lost design_needed: $c_real"; fail=1; }
+grep -qx 'image_needed=false' <<<"$c_real" \
+  || { echo "FAIL: chained stack mis-set image_needed: $c_real"; fail=1; }
+# Mutation control: restore the old base_sha..head range -> the same chained stack becomes
+# generated_only=true and the case must detect it.
+python3 - "$workflow" "$tmpd/old-mq-range.yml" <<'PYMUT'
+import sys
+from pathlib import Path
+text = Path(sys.argv[1]).read_text()
+old = 'mb="$(git merge-base "origin/$mq_base" "$MQ_HEAD" 2>/dev/null)"'
+if old not in text:
+    raise SystemExit("mutation anchor not found")
+Path(sys.argv[2]).write_text(text.replace(old, 'mb="$MQ_BASE"', 1))
+PYMUT
+c_mut="$(classify_fixture "$tmpd/old-mq-range.yml" "$tmpd/classify-mut")" || { echo "FAIL: mutant classify fixture did not run"; fail=1; }
+grep -qx 'generated_only=true' <<<"$c_mut" \
+  || { echo "FAIL: mutation control did not reproduce the old single-entry classification: $c_mut"; fail=1; }
+echo "ok: ci-flow.queue-batch.6 merge_group classify diffs the whole HEADGREEN stack from the base branch"
+
+# The same HEADGREEN range rule applies to the walk classifier: a multi-entry group whose last
+# entry touches neither apps/walk must still run the gate when an EARLIER entry changed that
+# tree. (web.yml's identical change is deferred while main's web suite has a compile red.)
+step_script() { # <workflow> <step-id> <outfile> -> the step's run: | block, dedented
+  python3 - "$1" "$2" "$3" <<'PYSTEP'
+import sys
+from pathlib import Path
+lines = Path(sys.argv[1]).read_text().splitlines()
+step_id, out = sys.argv[2], sys.argv[3]
+starts = [i for i, l in enumerate(lines) if l.strip() == f"- id: {step_id}"]
+if len(starts) != 1:
+    raise SystemExit(f"expected one step - id: {step_id}, found {len(starts)}")
+j = starts[0]
+while j < len(lines) and lines[j].strip() != "run: |":
+    j += 1
+if j >= len(lines):
+    raise SystemExit("step has no run: | block")
+indent = len(lines[j]) - len(lines[j].lstrip())
+k = j + 1
+body = []
+while k < len(lines) and (lines[k].strip() == "" or len(lines[k]) - len(lines[k].lstrip()) > indent):
+    body.append(lines[k][indent + 2 :] if lines[k].strip() else "")
+    k += 1
+Path(out).write_text("\n".join(body) + "\n")
+PYSTEP
+}
+
+gate_fixture() { # <workflow> <dir> <code-path> <out-key>
+  local wf="$1" dir="$2" code="$3" key="$4"
+  mkdir -p "$dir"
+  step_script "$wf" changed "$dir/classify.sh" || return 1
+  rm -rf "$dir/repo"
+  mkdir -p "$dir/repo/$(dirname "$code")"
+  (
+    cd "$dir/repo"
+    git init -q
+    git config user.email t@example.invalid
+    git config user.name t
+    echo main > readme.txt
+    git add -A && git commit -qm "main"
+    M="$(git rev-parse HEAD)"
+    echo code > "$code"
+    git add -A && git commit -qm "first entry (#100)"
+    C1="$(git rev-parse HEAD)"
+    echo more >> readme.txt
+    git add -A && git commit -qm "second entry (#101)"
+    C2="$(git rev-parse HEAD)"
+    git update-ref refs/remotes/origin/main "$M"
+    : > "$dir/out.txt"
+    env -i PATH="$PATH" HOME="$HOME" EVENT_NAME=merge_group MQ_BASE="$C1" MQ_HEAD="$C2" \
+      MQ_BASE_REF=refs/heads/main GITHUB_OUTPUT="$dir/out.txt" \
+      bash "$dir/classify.sh"
+  ) || return 1
+  cat "$dir/out.txt"
+}
+
+for spec in "walk.yml:apps/walk/src/app.js:walk"; do
+  wname="${spec%%:*}"; rest="${spec#*:}"; code="${rest%:*}"; key="${rest##*:}"
+  gate_wf=".github/workflows/$wname"
+  g_real="$(gate_fixture "$gate_wf" "$tmpd/gate-$key" "$code" "$key")" \
+    || { echo "FAIL: $wname classify fixture did not run"; fail=1; }
+  grep -qx "$key=true" <<<"$g_real" \
+    || { echo "FAIL: $wname classify missed an earlier entry's change in a chained stack: $g_real"; fail=1; }
+  python3 - "$gate_wf" "$tmpd/old-$key.yml" <<'PYMUT'
+import sys
+from pathlib import Path
+text = Path(sys.argv[1]).read_text()
+old = 'mb="$(git merge-base "origin/$mq_base" "$MQ_HEAD" 2>/dev/null)"'
+if old not in text:
+    raise SystemExit("mutation anchor not found")
+Path(sys.argv[2]).write_text(text.replace(old, 'mb="$MQ_BASE"', 1))
+PYMUT
+  g_mut="$(gate_fixture "$tmpd/old-$key.yml" "$tmpd/gate-mut-$key" "$code" "$key")" \
+    || { echo "FAIL: $wname mutant fixture did not run"; fail=1; }
+  grep -qx "$key=true" <<<"$g_mut" \
+    && { echo "FAIL: $wname mutation control did not reproduce the single-entry classification: $g_mut"; fail=1; }
+done
+echo "ok: ci-flow.queue-batch.6 walk classifies the whole HEADGREEN stack too"
 
 # ---- #2510 follow-up: the cheap invariants refuse before the compile and the two suites -------
 # A 0.045 s static check refused `checks-merge` at minute 73 (run 49120702549) because the block

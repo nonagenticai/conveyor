@@ -68,6 +68,28 @@ fn field_ranges_and_claim_verbatim() {
 }
 
 #[test]
+fn non_question_heading_label_is_refused() {
+    let card = common::clean_card();
+    let source = common::source("contract/fields-clean.html")
+        .replace("<h2>What is the evidence?</h2>", "<h2>The evidence</h2>");
+    let vocabulary = common::vocabulary();
+    let report = check_article(
+        ArticleInput {
+            slug: "fields-clean",
+            source: source.as_str(),
+            og_card_png: Some(card.as_slice()),
+        },
+        &vocabulary,
+    );
+    assert_eq!(common::rules(&report), vec!["a11y.heading_label"]);
+    assert!(
+        report.findings[0].message.contains("The evidence"),
+        "the finding names the beat-label heading: {:?}",
+        report.findings
+    );
+}
+
+#[test]
 fn one_finding_per_rule_not_per_offending_value() {
     // Two invented topics still yield a single vocab.unknown_topic finding.
     let card = common::clean_card();

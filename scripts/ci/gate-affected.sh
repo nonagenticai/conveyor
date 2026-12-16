@@ -39,6 +39,7 @@ BASE="${BASE:-origin/main}"
 HEAD="${HEAD:-HEAD}"
 FETCH=1
 MODE=""
+CARGO_RUN=()
 for arg in "$@"; do
   case "$arg" in
     --no-fetch) FETCH=0 ;;
@@ -95,7 +96,7 @@ select_const_tests() {
 # same set check 1 clippy-scopes. An empty diff (or a diff with no Rust package) prints nothing,
 # and check 2b then runs no test target (#1678).
 affected_test_packages() {
-  bash scripts/ci/affected.sh --base "$1" --head "$2" 2>/dev/null || true
+  bash scripts/ci/affected.sh --base "$1" --head "$2"
 }
 
 # Published migration files this diff changed or deleted, from `git diff --name-status` lines
@@ -140,6 +141,85 @@ artifact_parts() {
   sed -nE 's/.*extern location for ([A-Za-z0-9_-]+) does not exist.*/\1/p' | head -1 || true
 }
 
+# A Rust crate identifier in a compiler diagnostic (`conveyor_workflow`) names a Cargo package
+# with hyphens (`conveyor-workflow`); the shared target and `cargo clean -p` use the package name.
+package_for_crate() {
+  printf '%s\n' "$1" | tr '_' '-'
+}
+
+# The crate identifier that defines the type named by a stale-artifact diagnostic, read from a
+# compile log: E0063 (`in initializer of \`<crate>::...\``), E0609 (`no field ... on type ...`),
+# and E0308/E0599 where a backticked type path names a crate. Prints one identifier, or nothing.
+defining_crate() {
+  python3 -c 'import re, sys
+log = sys.stdin.read()
+lines = log.splitlines()
+error_re = re.compile(r"^error\[E(0063|0609|0308|0599)\]")
+next_re = re.compile(r"^(?:error(?:\[|:)|warning(?:\[|:)|For more information)")
+span_re = re.compile(r"`([^`]*)`")
+# A crate path starts a segment; exclude module segments after `::` (e.g. option in std::option).
+path_re = re.compile(r"(?<![A-Za-z0-9_:])([a-z][a-z0-9_]*)::")
+skip = {"std", "core", "alloc", "proc_macro", "crate", "self", "super"}
+
+def crate_of(text):
+    for span in span_re.findall(text):
+        m = path_re.search(span)
+        if m and m.group(1) not in skip:
+            return m.group(1)
+    return ""
+
+blocks = []
+i = 0
+while i < len(lines):
+    m = error_re.match(lines[i])
+    if not m:
+        i += 1
+        continue
+    j = i + 1
+    while j < len(lines) and not next_re.match(lines[j]):
+        j += 1
+    blocks.append((m.group(1), "\n".join(lines[i:j])))
+    i = j
+
+for code, block in blocks:
+    crate = ""
+    if code == "0063":
+        m = re.search(r"in initializer of `([^`]*)`", block)
+        if m:
+            pm = path_re.search(m.group(1))
+            if pm and pm.group(1) not in skip:
+                crate = pm.group(1)
+    elif code == "0609":
+        m = re.search(r"on type `([^`]*)`", block)
+        if m:
+            pm = path_re.search(m.group(1))
+            if pm and pm.group(1) not in skip:
+                crate = pm.group(1)
+    else:
+        crate = crate_of(block)
+    if crate:
+        print(crate)
+        break
+' 2>/dev/null || true
+}
+
+# The defining package named by a compile log (crate identifier mapped to its Cargo package name).
+defining_package() {
+  c="$(defining_crate)"
+  if [ -n "$c" ]; then package_for_crate "$c"; fi
+}
+
+# The packages a stale-artifact retry invalidates: the failing package, then the defining
+# package the diagnostic names, deduplicated. Reads the compile log on stdin.
+stale_retry_packages() {
+  crate="$1"
+  printf '%s\n' "$crate"
+  dc="$(defining_package)"
+  if [ -n "$dc" ] && [ "$dc" != "$crate" ]; then
+    printf '%s\n' "$dc"
+  fi
+}
+
 # Touch the Cargo-visible roots of a package directory, so the shared target cannot serve an
 # artifact built from ANOTHER worktree's source: every source root and the manifest become newer
 # than any artifact that predates this call, and cargo rebuilds from this tree (#1033).
@@ -173,6 +253,25 @@ for pkg in d.get("packages",[]):
     n=$((n + t))
   done
   echo "$n"
+  return 0
+}
+
+# Invalidate packages before a stale-artifact retry. Prefer the #1033 mtime touch (no build slot
+# held; its dependents rebuild once a dependency's source root moves) and fall back to
+# `cargo clean -p` only for a package the workspace metadata cannot resolve.
+invalidate_stale_packages() {
+  for p in "$@"; do
+    [ -n "$p" ] || continue
+    n="$(invalidate_packages "$p" 2>/dev/null || echo 0)"
+    if [ "${n:-0}" -gt 0 ] 2>/dev/null; then
+      echo "STALE-ARTIFACT: invalidated $p roots ($n file(s))"
+    else
+      echo "STALE-ARTIFACT: $p did not resolve; cleaning -p $p"
+      if [ "${CARGO_RUN[*]+x}" = x ] && [ -n "${CARGO_RUN[*]:-}" ]; then
+        "${CARGO_RUN[@]}" clean -p "$p" >/dev/null 2>&1 || true
+      fi
+    fi
+  done
   return 0
 }
 
@@ -302,6 +401,65 @@ if [ "$MODE" = "self-test" ]; then
   check "artifact extractor" \
     "$(printf 'error: extern location for scopeguard does not exist: /t/debug/build/scopeguard/x/out/libscopeguard-x.rmeta\n' | artifact_parts)" \
     "scopeguard"
+  # A stale rlib lives in the DEFINING crate's package, not only the crate that failed to compile:
+  # E0063's `in initializer of \`<crate>::<type>\`` names the defining crate, mapped from the Rust
+  # identifier to its Cargo package name. E0609, E0308 and E0599 name it too when the diagnostic
+  # carries a backticked crate path.
+  check "crate identifier maps to package" "$(package_for_crate conveyor_workflow)" "conveyor-workflow"
+  check "E0063 defining crate is extracted and mapped" \
+    "$(printf 'error[E0063]: missing field `broker_schemas` in initializer of `conveyor_workflow::AgentConfig`\nerror: could not compile `conveyor-actions` (lib)\n' | defining_package)" \
+    "conveyor-workflow"
+  check "E0609 defining crate is extracted and mapped" \
+    "$(printf 'error[E0609]: no field `broker_schemas` on type `conveyor_workflow::AgentConfig`\n' | defining_package)" \
+    "conveyor-workflow"
+  check "E0308 defining crate is extracted and mapped" \
+    "$(printf 'error[E0308]: mismatched types\n  --> crates/actions/src/x.rs:1:1\n   |\n   | expected `conveyor_workflow::AgentConfig`, found `conveyor_actions::Other`\n' | defining_package)" \
+    "conveyor-workflow"
+  check "E0599 defining crate is extracted and mapped" \
+    "$(printf 'error[E0599]: no method named `foo` found for struct `conveyor_workflow::AgentConfig` in the current scope\n' | defining_package)" \
+    "conveyor-workflow"
+  check "E0063 with no crate path has no defining package" \
+    "$(printf 'error[E0063]: missing field `threshold_text` in initializer of `X`\n' | defining_package)" ""
+  check "stale retry targets failing and defining packages" \
+    "$(printf 'error[E0063]: missing field `broker_schemas` in initializer of `conveyor_workflow::AgentConfig`\nerror: could not compile `conveyor-actions` (lib)\n' | stale_retry_packages conveyor-actions | tr '\n' ' ')" \
+    "conveyor-actions conveyor-workflow "
+  # The retry invalidates BOTH packages through the #1033 root touch (no clean -p slot wait), and
+  # falls back to clean -p only for a package workspace metadata cannot resolve.
+  stsb="$(mktemp -d "${TMPDIR:-/tmp}/gate-affected-stale.XXXXXX")"
+  mkdir -p "$stsb/bin" "$stsb/crates/conveyor-actions/src" "$stsb/crates/conveyor-workflow/src"
+  for p in conveyor-actions conveyor-workflow; do
+    printf '[package]\nname = "%s"\n' "$p" > "$stsb/crates/$p/Cargo.toml"
+    printf 'pub fn f() {}\n' > "$stsb/crates/$p/src/lib.rs"
+    printf 'stale-rlib' > "$stsb/crates/$p/fake-artifact"
+    touch -t 202601010000 "$stsb/crates/$p/Cargo.toml" "$stsb/crates/$p/src/lib.rs"
+    touch -t 202601020000 "$stsb/crates/$p/fake-artifact"
+  done
+  printf '%s\n' '{"packages":[{"name":"conveyor-actions","manifest_path":"'"$stsb"'/crates/conveyor-actions/Cargo.toml"},{"name":"conveyor-workflow","manifest_path":"'"$stsb"'/crates/conveyor-workflow/Cargo.toml"}]}' > "$stsb/metadata.json"
+  printf '#!/usr/bin/env bash\nif [ "${1:-}" = metadata ]; then cat "%s/metadata.json"; fi\n' "$stsb" > "$stsb/bin/cargo"
+  printf '#!/usr/bin/env bash\nprintf "%%s\\n" "$*" >> "%s/clean.log"\n' "$stsb" > "$stsb/bin/clean-stub"
+  chmod +x "$stsb/bin/cargo" "$stsb/bin/clean-stub"
+  ( export PATH="$stsb/bin:$PATH"
+    CARGO_RUN=("$stsb/bin/clean-stub")
+    invalidate_stale_packages conveyor-actions conveyor-workflow ) >"$stsb/invalidate.log" 2>&1
+  both=yes
+  for p in conveyor-actions conveyor-workflow; do
+    if [ "$stsb/crates/$p/fake-artifact" -nt "$stsb/crates/$p/src/lib.rs" ]; then both=no; fi
+  done
+  cleaned=no
+  [ -s "$stsb/clean.log" ] && cleaned=yes
+  check "retry invalidates failing and defining packages by touch, no clean" "$both/$cleaned" "yes/no"
+  # Fallback: metadata resolves only conveyor-actions; the unresolved defining package is cleaned.
+  printf '%s\n' '{"packages":[{"name":"conveyor-actions","manifest_path":"'"$stsb"'/crates/conveyor-actions/Cargo.toml"}]}' > "$stsb/metadata.json"
+  rm -f "$stsb/clean.log"
+  ( export PATH="$stsb/bin:$PATH"
+    CARGO_RUN=("$stsb/bin/clean-stub")
+    invalidate_stale_packages conveyor-actions conveyor-workflow ) >"$stsb/invalidate-fallback.log" 2>&1
+  fallback=no
+  if [ -f "$stsb/clean.log" ] && grep -qx 'clean -p conveyor-workflow' "$stsb/clean.log"; then
+    fallback=yes
+  fi
+  check "retry falls back to clean -p for an unresolved package" "$fallback" "yes"
+  rm -rf "$stsb"
   # #1033: after invalidation, a source root is NEWER than an artifact that predates it, so cargo
   # rebuilds from this tree instead of reusing another worktree's build. The probe is the refusal
   # condition: `artifact -nt source` must be false.
@@ -627,8 +785,12 @@ fi
 # sufficient: cargo rebuilds every dependent itself once a dependency's mtime moves (#1033).
 TOUCH_FILES="$(git diff --name-only "$BASE...$HEAD" -- '*.rs' 'Cargo.toml' 'Cargo.lock')"
 if [ -n "$TOUCH_FILES" ]; then
-  TOUCH_PKGS="$(bash scripts/ci/affected.sh --files "$(printf '%s' "$TOUCH_FILES" | tr '\n' ' ')" 2>/dev/null || true)"
-  if [ -n "$TOUCH_PKGS" ]; then
+  if ! TOUCH_PKGS="$(bash scripts/ci/affected.sh --files "$(printf '%s' "$TOUCH_FILES" | tr '\n' ' ')")"; then
+    echo "REFUSED check 0b: scripts/ci/affected.sh failed to map the changed sources"
+    failed=1; record_failure "check 0b: affected closure"
+    TOUCH_PKGS=""
+  fi
+  if [ -n "${TOUCH_PKGS:-}" ]; then
     echo "check 0b: invalidated $(invalidate_packages $TOUCH_PKGS) root file(s) for $TOUCH_PKGS"
   fi
 fi
@@ -651,8 +813,9 @@ run_guarded() {
   # missing-artifact shape that a later attempt would recover from.
   art="$(artifact_parts < "$log")"
   if [ -n "$crate" ] && [ -n "$sym" ] && ! git grep -qw -- "$sym"; then
-    echo "STALE-ARTIFACT: '$sym' is absent from git grep; cleaning $crate and retrying once"
-    "${CARGO_RUN[@]}" clean -p "$crate" >/dev/null 2>&1 || true
+    retry_pkgs="$(stale_retry_packages "$crate" < "$log" | tr '\n' ' ')"
+    echo "STALE-ARTIFACT: '$sym' is absent from git grep; invalidating ${retry_pkgs% } and retrying once"
+    invalidate_stale_packages $retry_pkgs
     if "${CARGO_RUN[@]}" "$@" >"$log" 2>&1; then
       echo "STALE-ARTIFACT: the retry passed"
       tail -3 "$log"; rm -f "$log"; return 0
@@ -660,8 +823,9 @@ run_guarded() {
     cat "$log"
   fi
   if [ -n "$art" ]; then
-    echo "STALE-ARTIFACT: a missing or foreign artifact for '$art'; cleaning it and retrying once"
-    "${CARGO_RUN[@]}" clean -p "$art" >/dev/null 2>&1 || true
+    retry_pkgs="$(stale_retry_packages "$art" < "$log" | tr '\n' ' ')"
+    echo "STALE-ARTIFACT: a missing or foreign artifact for '$art'; invalidating ${retry_pkgs% } and retrying once"
+    invalidate_stale_packages $retry_pkgs
     if "${CARGO_RUN[@]}" "$@" >"$log" 2>&1; then
       echo "STALE-ARTIFACT: the retry passed"
       tail -3 "$log"; rm -f "$log"; return 0
@@ -704,7 +868,11 @@ run_package_tests() {
 # `scripts/ci/` stays a GLOBAL_PREFIX inside affected.py for *selection*; it just no longer
 # drags a compile when the diff changes no Rust, manifest or build input.
 if [ -n "$RUST_SURFACE" ]; then
-  PKGS="$(bash scripts/ci/affected.sh --base "$BASE" --head "$HEAD" 2>/dev/null || true)"
+  if ! PKGS="$(bash scripts/ci/affected.sh --base "$BASE" --head "$HEAD")"; then
+    echo "REFUSED check 1: scripts/ci/affected.sh failed to compute the diff closure"
+    failed=1; record_failure "check 1: affected closure"
+    PKGS=""
+  fi
   if [ -n "$PKGS" ]; then
     if [ -x "$GUARD" ]; then
       args=(); for p in $PKGS; do args+=(-p "$p"); done
@@ -714,7 +882,7 @@ if [ -n "$RUST_SURFACE" ]; then
       echo "REFUSED check 1: cargo-guard.py is required for a local compile; install it or use gate.sh"
       failed=1; record_failure "check 1: clippy (cargo-guard missing)"
     fi
-  else
+  elif [ "$failed" -eq 0 ]; then
     echo "check 1: no Rust package is affected"
   fi
 else
@@ -780,8 +948,11 @@ $files"
       echo "REFUSED check 2: these tests need the test Postgres; set TEST_DATABASE_URL (gate.sh starts one)"
       failed=1; record_failure "check 2: changed-constant tests (no TEST_DATABASE_URL)"
     else
-      PKGS="$(bash scripts/ci/affected.sh --files "$(printf '%s' "$MATCHES" | tr '\n' ' ')" 2>/dev/null || true)"
-      if [ -z "$PKGS" ]; then
+      if ! PKGS="$(bash scripts/ci/affected.sh --files "$(printf '%s' "$MATCHES" | tr '\n' ' ')")"; then
+        echo "REFUSED check 2: scripts/ci/affected.sh failed to map the matching tests to a package"
+        failed=1; record_failure "check 2: affected closure"
+        PKGS=""
+      elif [ -z "$PKGS" ]; then
         echo "REFUSED check 2: could not map the matching tests to a package"
         failed=1; record_failure "check 2: changed-constant tests (unmapped package)"
       else
@@ -806,8 +977,21 @@ fi
 # `--test-threads=1`, so the affected tests run serially instead of sharing one harness process:
 # the local shard matches CI's per-test-process isolation (nextest) (#1744; test-side #1706).
 if [ -n "$CHANGED" ]; then
-  TEST_PKGS="$(affected_test_packages "$BASE" "$HEAD")"
-  if [ -n "$TEST_PKGS" ]; then
+  TEST_PKGS=""
+  test_closure_failed=0
+  if ! TEST_PKGS="$(affected_test_packages "$BASE" "$HEAD")"; then
+    test_closure_failed=1
+  fi
+  if [ "$test_closure_failed" -ne 0 ]; then
+    if [ -z "$RUST_SURFACE" ]; then
+      # No Rust source/manifest/build input changed, so check 2b is skipped by design and the
+      # closure tool is not needed; CI's checks-shard covers the diff.
+      echo "check 2b: skipped — the diff changes no Rust source, manifest, build input, migration or nextest config; CI's checks-shard runs the full suite"
+    else
+      echo "REFUSED check 2b: scripts/ci/affected.sh failed to compute the affected packages"
+      failed=1; record_failure "check 2b: affected closure"
+    fi
+  elif [ -n "$TEST_PKGS" ]; then
     if [ -z "$RUST_SURFACE" ]; then
       echo "check 2b: skipped — the diff changes no Rust source, manifest, build input, migration or nextest config; CI's checks-shard runs the full suite"
     elif [ -z "${TEST_DATABASE_URL:-}" ]; then
@@ -817,7 +1001,7 @@ if [ -n "$CHANGED" ]; then
       echo "check 2b: $TEST_PKGS; disk free $(df -Pk / | awk 'NR==2 {printf "%.1f GB", $4/1048576}')"
       run_check "check 2b: affected tests" run_package_tests "$TEST_PKGS"
     fi
-  else
+  elif [ "$failed" -eq 0 ]; then
     echo "check 2b: no Rust package is affected"
   fi
 else

@@ -51,6 +51,10 @@ chmod +x "$REPO"/scripts/ci/*.sh "$REPO"/scripts/ci/tests/*.sh
 # The fixture decides the closure the gate sees.
 cat > "$REPO/scripts/ci/affected.sh" <<EOF
 #!/usr/bin/env bash
+if [ -f "$SB/affected_fail" ]; then
+  echo "affected: simulated closure failure" >&2
+  exit 2
+fi
 cat "$SB/affected.txt" 2>/dev/null || true
 EOF
 chmod +x "$REPO/scripts/ci/affected.sh"
@@ -125,6 +129,7 @@ run_gate() { # $1 = the affected closure the stub returns
   printf '%s\n' "$1" > "$SB/affected.txt"
   rm -f "$SB/test-invocations"
   ( cd "$REPO" && env -u BASE -u HEAD -u MERGE_GATE_NEXTEST -u NEXTEST_BIN \
+      -u GATE_AFFECTED_REMOTE -u GATE_FULL_REMOTE -u GATE_REMOTE_INNER \
       PATH="$BIN:$PATH" CARGO_GUARD="$BIN/cargo-guard" \
       TEST_DATABASE_URL="postgres://fixture/db" \
       bash scripts/ci/gate-affected.sh --no-fetch ) > "$SB/out.log" 2>&1
@@ -134,6 +139,7 @@ run_gate_no_db() { # as run_gate, with no test Postgres in the environment
   printf '%s\n' "$1" > "$SB/affected.txt"
   rm -f "$SB/test-invocations"
   ( cd "$REPO" && env -u BASE -u HEAD -u MERGE_GATE_NEXTEST -u NEXTEST_BIN \
+      -u GATE_AFFECTED_REMOTE -u GATE_FULL_REMOTE -u GATE_REMOTE_INNER \
       PATH="$BIN:$PATH" CARGO_GUARD="$BIN/cargo-guard" \
       env -u TEST_DATABASE_URL bash scripts/ci/gate-affected.sh --no-fetch ) > "$SB/out.log" 2>&1
 }
@@ -297,6 +303,25 @@ if run_gate ""; then ok "a new migration file passes the gate"; else
 grep -q 'no applied migration edited or deleted' "$SB/out.log" \
   && ok "check 3b reports no edit when only a file is added" \
   || bad "check 3b must report no edit for an addition"
+
+# 3c. a failing affected.sh is refused, not silently treated as an empty closure.
+# @verify=CISCRIPT.3
+: > "$SB/affected_fail"
+if run_gate "demo-pkg"; then
+  bad "CISCRIPT.3 a failing affected.sh must refuse the gate"
+else
+  ok "CISCRIPT.3 a failing affected.sh refuses the gate"
+fi
+grep -q 'REFUSED check 1: scripts/ci/affected.sh failed to compute the diff closure' "$SB/out.log" \
+  && ok "CISCRIPT.3 the closure failure names check 1" \
+  || bad "CISCRIPT.3 check 1 must name the affected closure failure"
+grep -q 'check 1: affected closure' "$SB/out.log" \
+  && ok "CISCRIPT.3 the refusal records the affected closure failure" \
+  || bad "CISCRIPT.3 the refusal must record the affected closure failure"
+grep -q 'gate-affected: OK' "$SB/out.log" \
+  && bad "CISCRIPT.3 a failed closure must not print gate-affected: OK" \
+  || ok "CISCRIPT.3 a failed closure does not stamp the gate OK"
+rm -f "$SB/affected_fail"
 
 # 4. the edited script's own self-test stays green (#1744).
 # @verify=GATEAFFECTED.3

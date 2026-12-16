@@ -533,10 +533,13 @@
         "analyse.app",
         "analyse.assess",
         "analyse.brand",
+        "analyse.compare",
         "analyse.content",
         "analyse.extract_frames",
+        "analyse.fixes_rank",
         "analyse.inspect",
         "analyse.report",
+        "analyse.report_pdf",
         "analyse.site",
         "analyse.video"
       ]
@@ -2028,12 +2031,14 @@
       "step": "I click \".button\"",
       "why": "the shell palette lists every served action from GET /api/actions and opens its schema sheet; this step opens the palette",
       "actions": [
+        "site.inventory_list",
+        "site.publish_page",
         "tools.absence_probe",
         "tools.caller_matrix",
         "tools.contract_check",
+        "tools.dispatch",
         "tools.drop_register",
         "tools.drop_sign",
-        "tools.dispatch",
         "tools.get",
         "tools.resume",
         "tools.usage"
@@ -2231,14 +2236,17 @@
     {
       "scenario": "apps/walk/features/portfolio.feature::/ mounts its destination",
       "step": "I click \".button\"",
-      "why": "the shell palette lists every served action from GET /api/actions and opens its schema sheet; this step opens the palette",
+      "why": "the shell palette lists every served action from GET /api/actions and opens its schema sheet; this step opens the palette, including the narration/audiobook actions and the three site tools with no dedicated destination sheet yet",
       "actions": [
         "audiobook.direction",
         "audiobook.reroll",
         "narration.phrases_create",
         "narration.phrases_list",
         "narration.pronunciation_accept",
-        "narration.pronunciation_propose"
+        "narration.pronunciation_propose",
+        "site.plan",
+        "site.publish",
+        "site.verify"
       ]
     }
   ]

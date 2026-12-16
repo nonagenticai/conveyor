@@ -1,36 +1,42 @@
 #!/usr/bin/env bash
-# P4 mutation control: each extracted decision is non-vacuous (#2422 wave 1, #2579 wave 2).
+# P4 mutation control: each extracted decision is non-vacuous (#2422 wave 1, #2579 wave 2,
+# #2665 S1 board kernel).
 #
-# One mutation per new decision function, each flipping the comparison or the verdict the
-# generated theorem is about:
+# Wave 1/2 mutations (crates/proof-core/src/lib.rs):
 #   run      : `RunStatus::may_transition_to`'s wildcard `=> false` becomes `=> true`
 #   approval : `decide`'s `approvals >= required` becomes `approvals > required`
 #   version  : `tolerated`'s `EmbeddedChecksumChanged => false` becomes `=> true`
 #   effect   : `ceiling_permits`'s `<=` becomes `<`
 #   scope    : `EvalsApprove`'s literal `Role::Admin => true` becomes `=> false`
 #   wip      : `wip_slots`'s capped `Remaining(cap.saturating_sub(busy))` becomes `Remaining(cap)`
+# S1 (#2665) board controls:
+#   board-kernel   : `decide_move` allows a disallowed destination (returns Allowed)
+#   board-theory   : `Domain.Board.refusalStatus` maps refusals to 422 instead of 409
+#   board-contract : the generated `svc-10.2` acceptance expects refusedStatus 422
 #
-# For each: mutate the shipped source, re-extract (Charon → Aeneas) and run `lake build`; the
-# build MUST FAIL, because the corresponding generated statement is now false. The `step` control
-# (`Ci` requires `Merge`) is kept from #2311 so PROOF-ORDER stays covered too.
+# For each source mutation the crate is re-extracted (Charon → Aeneas) and `lake build` MUST
+# FAIL, because the corresponding generated statement is now false. Theory/contract mutations
+# edit the Lean obligation directly and must also fail the build.
 #
-# Safety: the crate source is backed up before the first mutation and restored on EXIT/INT/TERM;
-# the translation is regenerated from the restored source; and the script ends with
-# `git diff --exit-code -- crates/proof-core proof/extracted/ProofCore.lean`, so the branch's
-# source and the Lean TRANSLATION are byte-identical to what was checked out. The `.llbc` binary
-# is NOT a reproducibility surface and is not compared: its bytes embed Charon's
-# `target_information` (`aarch64` on a developer host, `x86_64` on GitHub's `ubuntu-latest`), so a
-# fresh extraction differs across architectures even for identical Rust source. The script
-# restores the committed `.llbc` from git after the last re-extraction instead.
+# Safety: every mutated file is backed up and restored on EXIT/INT/TERM; the translation is
+# regenerated from the restored source; and the script ends with `git diff --exit-code` on the
+# source, theory, contracts and the Lean translation, so the branch is byte-identical to what
+# was checked out. The `.llbc` binary is restored from git (its bytes embed the host target).
 set -euo pipefail
 
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 SRC="${REPO_ROOT}/crates/proof-core/src/lib.rs"
+BOARD_SRC="${REPO_ROOT}/crates/proof-core/src/board.rs"
+DOMAIN="${REPO_ROOT}/proof/lean/Conveyor/Domain/Board.lean"
+SCENARIOS="${REPO_ROOT}/proof/lean/Conveyor/Scenarios.lean"
 PROOF="${REPO_ROOT}/proof"
 IMAGE="${IMAGE:-conveyor-proof:local}"
 LOG="$(mktemp -t proof-mutation-check.XXXXXX)"
-BACKUP="$(mktemp -t proof-core-lib.XXXXXX)"
-cp -p "${SRC}" "${BACKUP}"
+WORK="$(mktemp -d -t proof-mutation-backup.XXXXXX)"
+cp -p "${SRC}" "${WORK}/lib.rs"
+cp -p "${BOARD_SRC}" "${WORK}/board.rs"
+cp -p "${DOMAIN}" "${WORK}/Board.lean"
+cp -p "${SCENARIOS}" "${WORK}/Scenarios.lean"
 
 lake_build() {
   docker run --rm \
@@ -43,15 +49,19 @@ lake_build() {
 restore() {
   local rc=$?
   trap - EXIT INT TERM
-  if ! cmp -s "${SRC}" "${BACKUP}"; then
-    cp -p "${BACKUP}" "${SRC}"
+  local changed=0
+  if ! cmp -s "${SRC}" "${WORK}/lib.rs"; then cp -p "${WORK}/lib.rs" "${SRC}"; changed=1; fi
+  if ! cmp -s "${BOARD_SRC}" "${WORK}/board.rs"; then cp -p "${WORK}/board.rs" "${BOARD_SRC}"; changed=1; fi
+  if ! cmp -s "${DOMAIN}" "${WORK}/Board.lean"; then cp -p "${WORK}/Board.lean" "${DOMAIN}"; fi
+  if ! cmp -s "${SCENARIOS}" "${WORK}/Scenarios.lean"; then cp -p "${WORK}/Scenarios.lean" "${SCENARIOS}"; fi
+  if [ "${changed}" -eq 1 ]; then
     bash "${PROOF}/scripts/extract.sh" >/dev/null 2>&1 || true
   fi
   # The `.llbc` embeds Charon's `target_information`, so a fresh extraction never matches the
   # committed bytes off-arch; the checked-out artefacts are the restoration truth. Restore both
   # so an interrupt still leaves a clean tree.
   git -C "${REPO_ROOT}" checkout -- proof/extracted/proof_core.llbc proof/extracted/ProofCore.lean 2>/dev/null || true
-  rm -f "${BACKUP}" "${LOG}"
+  rm -rf "${WORK}" "${LOG}"
   exit "${rc}"
 }
 trap restore EXIT INT TERM
@@ -67,21 +77,9 @@ MUTATIONS=(
   "wip: wip_slots capped returns cap|s/WipSlots::Remaining\(cap\.saturating_sub\(busy\)\)/WipSlots::Remaining(cap)/|WipSlots::Remaining(cap)"
 )
 
-for entry in "${MUTATIONS[@]}"; do
-  IFS='|' read -r name perl_expr marker <<<"${entry}"
-  echo "== mutation control: ${name}"
-  # Start every mutation from the pristine source.
-  cp -p "${BACKUP}" "${SRC}"
-  perl -0pi -e "${perl_expr}" "${SRC}"
-  if ! grep -qF -- "${marker}" "${SRC}"; then
-    echo "FAIL: the mutation '${name}' did not apply to ${SRC}"
-    exit 1
-  fi
-
-  echo "== re-extracting the mutated crate"
-  bash "${PROOF}/scripts/extract.sh"
-
-  echo "== lake build must FAIL: the statement is now false"
+expect_red() {
+  local name="$1"
+  echo "== lake build must FAIL: ${name}"
   if lake_build >"${LOG}" 2>&1; then
     echo "FAIL: lake build succeeded on mutation '${name}'; the theorem is vacuous"
     echo "---- build tail ----"
@@ -91,10 +89,60 @@ for entry in "${MUTATIONS[@]}"; do
   echo "control fired: the build failed as required."
   echo "---- first error line ----"
   grep -m1 -E "^(error|Error)" "${LOG}" || tail -5 "${LOG}"
+}
+
+for entry in "${MUTATIONS[@]}"; do
+  IFS='|' read -r name perl_expr marker <<<"${entry}"
+  echo "== mutation control: ${name}"
+  cp -p "${WORK}/lib.rs" "${SRC}"
+  cp -p "${WORK}/board.rs" "${BOARD_SRC}"
+  perl -0pi -e "${perl_expr}" "${SRC}"
+  if ! grep -qF -- "${marker}" "${SRC}"; then
+    echo "FAIL: the mutation '${name}' did not apply to ${SRC}"
+    exit 1
+  fi
+  echo "== re-extracting the mutated crate"
+  bash "${PROOF}/scripts/extract.sh"
+  expect_red "${name}"
 done
 
+echo "== mutation control: board-kernel decide_move allows a disallowed destination"
+cp -p "${WORK}/lib.rs" "${SRC}"
+cp -p "${WORK}/board.rs" "${BOARD_SRC}"
+perl -0pi -e 's/return MoveDecision::NotAllowed;/return MoveDecision::Allowed;/' "${BOARD_SRC}"
+if ! grep -qF 'return MoveDecision::Allowed;' "${BOARD_SRC}"; then
+  echo "FAIL: the board-kernel mutation did not apply to ${BOARD_SRC}"
+  exit 1
+fi
+bash "${PROOF}/scripts/extract.sh"
+expect_red "board-kernel"
+
+echo "== mutation control: board-theory refusalStatus 409 -> 422"
+cp -p "${WORK}/lib.rs" "${SRC}"
+cp -p "${WORK}/board.rs" "${BOARD_SRC}"
+cp -p "${WORK}/Board.lean" "${DOMAIN}"
+perl -0pi -e 's/=> 409/=> 422/g' "${DOMAIN}"
+if ! grep -qF '=> 422' "${DOMAIN}"; then
+  echo "FAIL: the board-theory mutation did not apply to ${DOMAIN}"
+  exit 1
+fi
+expect_red "board-theory"
+cp -p "${WORK}/Board.lean" "${DOMAIN}"
+
+echo "== mutation control: board-contract refusedStatus 409 -> 422"
+perl -0pi -e 's/refusedStatus := 409/refusedStatus := 422/' "${SCENARIOS}"
+if ! grep -qF 'refusedStatus := 422' "${SCENARIOS}"; then
+  echo "FAIL: the board-contract mutation did not apply to ${SCENARIOS}"
+  exit 1
+fi
+expect_red "board-contract"
+cp -p "${WORK}/Scenarios.lean" "${SCENARIOS}"
+
 echo "== restoring the shipped source and re-extracting"
-cp -p "${BACKUP}" "${SRC}"
+cp -p "${WORK}/lib.rs" "${SRC}"
+cp -p "${WORK}/board.rs" "${BOARD_SRC}"
+cp -p "${WORK}/Board.lean" "${DOMAIN}"
+cp -p "${WORK}/Scenarios.lean" "${SCENARIOS}"
 bash "${PROOF}/scripts/extract.sh"
 
 echo "== restoring the committed .llbc (its bytes embed the build target, not the source)"
@@ -103,6 +151,8 @@ git -C "${REPO_ROOT}" checkout -- proof/extracted/proof_core.llbc
 echo "== lake build must be green again"
 lake_build
 
-echo "== the shipped source and the Lean translation must be byte-identical to the branch"
-git -C "${REPO_ROOT}" diff --exit-code -- crates/proof-core proof/extracted/ProofCore.lean
+echo "== the shipped source, theory, contract and Lean translation must be byte-identical to the branch"
+git -C "${REPO_ROOT}" diff --exit-code -- \
+  crates/proof-core proof/extracted/ProofCore.lean \
+  proof/lean/Conveyor/Domain/Board.lean proof/lean/Conveyor/Scenarios.lean
 echo "PASS: every mutation broke its statement; the source and translation were restored byte-for-byte."

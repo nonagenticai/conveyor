@@ -35,8 +35,18 @@ def _read_report(path: Path) -> dict:
         raise ValueError(f"{path}: not a JSON object")
     if record.get("schema") != SCHEMA:
         raise ValueError(f"{path}: schema {record.get('schema')!r}, expected {SCHEMA!r}")
-    if record.get("verdict") not in _VERDICTS:
-        raise ValueError(f"{path}: verdict {record.get('verdict')!r} not in {sorted(_VERDICTS)}")
+    verdict = record.get("verdict")
+    if verdict not in _VERDICTS:
+        raise ValueError(f"{path}: verdict {verdict!r} not in {sorted(_VERDICTS)}")
+    if verdict == "findings":
+        findings = record.get("findings")
+        if not isinstance(findings, list) or not findings:
+            raise ValueError(
+                f"{path}: verdict findings requires a non-empty findings array"
+            )
+        for index, finding in enumerate(findings):
+            if not isinstance(finding, dict):
+                raise ValueError(f"{path}: findings[{index}] is not a JSON object")
     return record
 
 
