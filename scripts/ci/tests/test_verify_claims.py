@@ -425,14 +425,12 @@ class Claims(unittest.TestCase):
         evidence_file.unlink()
 
     # @verify=CLAIM.9
+    # @verify=CLAIMS-SNAP.1 — every published output in the live snapshot has a row (2,167 rows)
     # @verify=CLAIM-P1.1 — one row per published output in every category (2,167 rows)
     # @verify=RECORD.1 — the ledger is re-recorded to the bundle's whole published output set
     def test_each_published_output_has_a_row(self) -> None:
         rows = [row for row in ledger()["rows"] if row["kind"] == "output"]
         # Recorded by `verify-claims.py --build` against the whole published record.
-        # Re-recorded 2026-12-16 on the live design-pack-data bundle e399b0e908
-        # (snapshot 2026-12-16T14:38:59Z): the output set grew from 2,164 to 2,167
-        # (merqi v2 studio roadmap, Conveyor strategy and brand set, Brand identity).
         self.assertEqual(len(rows), 2167, "the published output set changed without a re-record")
         # An output the publish path has not receipted carries no evidence: it is enumerated
         # from the record and must be UNPROVEN with a reason. A receipted output carries the
@@ -502,6 +500,35 @@ class Claims(unittest.TestCase):
         self.assertEqual(module.missing_published_outputs(ledger(), index), [])
         result = run(sys.executable, "-I", "scripts/verify-claims.py", "--check")
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+
+    # @verify=CLAIMS-SNAP.2 — the FR Test outputs are FALSE and uncategorised is UNPROVEN
+    def test_claims_snapshot_fr_test_outputs_are_false(self) -> None:
+        rows = ledger()["rows"]
+        fr_test = [
+            row
+            for row in rows
+            if row["kind"] == "output"
+            and ((row.get("evidence") or {}).get("detail") or {}).get("author") == "FR Test"
+        ]
+        self.assertEqual(
+            {row["subject"] for row in fr_test},
+            {
+                "01a27f49-15d6-731d-b22f-454e49f22774",
+                "01a27f49-db3b-7574-a8a8-4c7085b77ff3",
+                "01a27f4a-06c9-70b7-a3f0-101ca41d0e92",
+            },
+        )
+        for row in fr_test:
+            self.assertEqual(row["verdict"], "FALSE", row["id"])
+            self.assertIn("test identity (FR Test)", row["reason"], row["id"])
+            self.assertRegex(str(row.get("remediation_issue")), r"^#\d+$", row["id"])
+        category = next(
+            row for row in rows if row["id"] == "output-category:uncategorised"
+        )
+        self.assertEqual(category["category"], "uncategorised")
+        self.assertEqual(category["verdict"], "UNPROVEN")
+        self.assertIn("FALSE", category["reason"])
+        self.assertIn("test identity", category["reason"])
 
     # @verify=CLAIM.10
     # @verify=CLAIM-P2.1 — a test-identity author is FALSE with its remediation unit

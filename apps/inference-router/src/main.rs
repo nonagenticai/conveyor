@@ -122,6 +122,16 @@ async fn serve_inner() -> Result<(), Box<dyn std::error::Error>> {
         .map(|provider| provider.name.clone())
         .collect();
     let router_service = RouterService::from_config(catalog, &config)?;
+    if config.catalog_reload_seconds > 0.0 {
+        router_service.spawn_catalog_poller(
+            config.providers_config_path.clone(),
+            std::time::Duration::from_secs_f64(config.catalog_reload_seconds),
+        );
+        tracing::info!(
+            interval_s = config.catalog_reload_seconds,
+            "provider catalog hot reload armed"
+        );
+    }
     let pool = db::connect(&database_url, 5).await?;
     // The policy store polls `policy_epoch` and clears its cache when it moves; no LISTEN/NOTIFY
     // (the database is reached through a transaction-pooling pgbouncer).
@@ -167,12 +177,18 @@ async fn serve_inner() -> Result<(), Box<dyn std::error::Error>> {
             conveyor_inference_router::config::GateMode::Off => {
                 std::sync::Arc::new(conveyor_inference_router::billing::AllowAllGate)
             }
-            mode => std::sync::Arc::new(conveyor_inference_router::billing::HttpBudgetGate::new(
-                config.budget_gate_billing_base_url.clone(),
-                std::time::Duration::from_secs_f64(config.budget_gate_timeout_seconds),
-                config.budget_gate_reserve_ttl_seconds,
-                mode,
-            )?),
+            mode => std::sync::Arc::new(
+                conveyor_inference_router::billing::HttpBudgetGate::new(
+                    config.budget_gate_billing_base_url.clone(),
+                    std::time::Duration::from_secs_f64(config.budget_gate_timeout_seconds),
+                    config.budget_gate_reserve_ttl_seconds,
+                    mode,
+                )?
+                .with_breaker(
+                    config.budget_gate_breaker_threshold,
+                    std::time::Duration::from_secs_f64(config.budget_gate_breaker_cooldown_seconds),
+                ),
+            ),
         };
     // The cost sink is a stated degradation when no URL is configured, never a silent no-op.
     let cost: std::sync::Arc<dyn conveyor_inference_router::metering::CostSink> = match (
