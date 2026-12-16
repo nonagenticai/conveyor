@@ -425,12 +425,15 @@ class Claims(unittest.TestCase):
         evidence_file.unlink()
 
     # @verify=CLAIM.9
-    # @verify=CLAIM-P1.1 — one row per published output in every category (2,164 rows)
+    # @verify=CLAIM-P1.1 — one row per published output in every category (2,167 rows)
     # @verify=RECORD.1 — the ledger is re-recorded to the bundle's whole published output set
     def test_each_published_output_has_a_row(self) -> None:
         rows = [row for row in ledger()["rows"] if row["kind"] == "output"]
         # Recorded by `verify-claims.py --build` against the whole published record.
-        self.assertEqual(len(rows), 2164, "the published output set changed without a re-record")
+        # Re-recorded 2026-12-16 on the live design-pack-data bundle e399b0e908
+        # (snapshot 2026-12-16T14:38:59Z): the output set grew from 2,164 to 2,167
+        # (merqi v2 studio roadmap, Conveyor strategy and brand set, Brand identity).
+        self.assertEqual(len(rows), 2167, "the published output set changed without a re-record")
         # An output the publish path has not receipted carries no evidence: it is enumerated
         # from the record and must be UNPROVEN with a reason. A receipted output carries the
         # publish detail. The re-record above is what makes the two sets legitimate.
@@ -1044,7 +1047,9 @@ class WriteProofs(unittest.TestCase):
             # (`capabilities.create|update` replace them) and `site.publish` is one write
             # claim bound to crates/actions/tests/site_actions.rs. Merged: 456 writes,
             # 41 destructive, 15 spend.
-            {"write": 456, "destructive": 41, "spend": 15},
+            # Re-measured 2026-12-16 after #2920 (claims ledger re-link closing residual
+            # action claims against named owners): 513 writes, 44 destructive, 22 spend.
+            {"write": 513, "destructive": 44, "spend": 22},
             "the measured write set changed without a re-measure",
         )
         # Two real bindings, so the fixture proves the measured set is covered by executions.
@@ -1139,11 +1144,13 @@ class WriteProofs(unittest.TestCase):
         # Merged 2026-12-16: main's narration/audiobook, site and #2574 blog actions plus
         # #2377's retired business_capabilities rows and #2779's strategy actions; 476
         # bindings and 34 residuals reproduce from the merged tree.
+        # Re-measured 2026-12-16 after #2920 (claims ledger re-link closing residual action
+        # claims against named owners): 476 bindings and 97 residuals reproduce from the tree.
         generated = run(
             sys.executable, "-I", "scripts/claims/generate-write-bindings.py", "--check"
         )
         self.assertEqual(generated.returncode, 0, generated.stdout + generated.stderr)
-        self.assertIn("476 bindings and 34 residuals reproduce", generated.stdout)
+        self.assertIn("476 bindings and 97 residuals reproduce", generated.stdout)
 
     # @verify=WRITE.3
     def test_a_passed_run_records_revision_test_and_run_id(self) -> None:

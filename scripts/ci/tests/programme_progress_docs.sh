@@ -18,7 +18,7 @@
 # @verify=PROGDOC.6 output titles, project keys and dependency edges link or state their bounds
 # @verify=PROGDOC.7 current operational docs say Postgres 19 and link the progress record
 # @verify=PROGDOC.8 the benefits and programme corpus names its true profiles and live record
-# @verify=PROGDOC.9 the programme study is re-measured on the 2026-12-15 bundle
+# @verify=PROGDOC.9 the programme study is re-measured on the 2026-12-16 bundle
 # @verify=PROGDOC.10 stale design-pack documentation is corrected
 # @verify=PROGDOC.11 the programme, merqi and architecture corpus states the measured truth
 set -euo pipefail
@@ -295,36 +295,36 @@ PY
     ;;
 
   PROGDOC.9)
-    E="docs/evidence/study-snapshot-2026-12-15"
-    need "$E/figures.json" "the 2026-12-15 study figures exist"
-    need "$E/README.md" "the 2026-12-15 study README exists"
-    python3 -I - "$E/figures.json" <<'PY' && ok "the figures record 2,164 documents, 303 assets, 15/1/1 tranches, 17 reviews and 58 projects" || bad "the study figures disagree with the measured bundle"
+    E="docs/evidence/study-snapshot-2026-12-16"
+    need "$E/figures.json" "the 2026-12-16 study figures exist"
+    need "$E/README.md" "the 2026-12-16 study README exists"
+    python3 -I - "$E/figures.json" <<'PY' && ok "the figures record 2,167 documents, 303 assets, 15/1/1 tranches, 17 reviews and 73 projects" || bad "the study figures disagree with the measured bundle"
 import json, sys
 d = json.load(open(sys.argv[1], encoding="utf-8"))
 f = d["figures"]
 ok = (
-    f["artefacts"]["documents"] == 2164
+    f["artefacts"]["documents"] == 2167
     and f["artefacts"]["governed_assets"] == 303
     and f["tranches"]["total"] == 17
     and f["tranches"]["states"] == {"closed": 15, "authorised": 1, "planned": 1}
     and f["tranches"]["reviews"] == {"total": 17, "continue": 14, "pause": 1, "stop": 1, "close": 1}
-    and f["projects"]["total"] == 58
-    and f["benefits"]["profiles"] == 9
-    and f["benefits"]["measurements"] == 27
-    and f["benefits"]["transitions"] == 9
+    and f["projects"]["total"] == 73
+    and f["benefits"]["profiles"] == 13
+    and f["benefits"]["measurements"] == 31
+    and f["benefits"]["transitions"] == 13
     and f["p0_definition_set"]["published_outputs"] == 36
 )
 sys.exit(0 if ok else 1)
 PY
     S="docs/design/Program_Architecture_and_Benefits_Realization.md"
-    has "$S" "2,164" "the study §5 states 2,164 documents"
+    has "$S" "2,167" "the study §5 states 2,167 documents"
     has "$S" "303" "the study §5 states 303 governed assets"
     has "$S" "15 closed / 1 authorised / 1 planned" "the study §5 states the tranche states"
     has "$S" "17 reviews (14 continue, 1 pause, 1 stop, 1 close)" "the study §5 states the review decisions"
-    has "$S" "70 seed projects" "the study states 70 seed projects"
-    has "$S" "58 live projects" "the study states 58 live projects"
-    has "$S" "9 benefit profiles in all" "the study §7 states the realization projection and 9 profiles"
-    has "$S" "2026-12-15" "the study §8 names the 2026-12-15 evidence"
+    has "$S" "71 seed projects" "the study states 71 seed projects"
+    has "$S" "73 live projects" "the study states 73 live projects"
+    has "$S" "13 benefit profiles in all" "the study §7 states the realization projection and 13 profiles"
+    has "$S" "2026-12-16" "the study §8 names the 2026-12-16 evidence"
     if [ "$have_bundle" = 1 ]; then
       if python3 -I - "$E/figures.json" <<'PY'
 import hashlib, json, pathlib, sys
@@ -347,7 +347,7 @@ PY
       then ok "figures.json source hashes bind the four installed projection files"; else
         bad "figures.json source hashes do not bind the installed projection files"; fi
       if python3 -I scripts/ci/check-study-freshness.py --snapshot docs/design/data/snapshot.js >/dev/null 2>&1; then
-        ok "check-study-freshness.py --snapshot exits 0 on the 2026-12-15 bundle"
+        ok "check-study-freshness.py --snapshot exits 0 on the 2026-12-16 bundle"
       else
         bad "check-study-freshness.py --snapshot failed"
       fi

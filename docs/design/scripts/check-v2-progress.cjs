@@ -362,22 +362,22 @@ const OUTPUT_LINK = /^docs\/output-[A-Za-z0-9_-]+\.html$/;
     const progressText = await content(page);
     check(progressText.includes("Programme status"), "the Progress tab renders its status panel");
     for (const token of [
-      "58 live",
+      "73 live",
       `${seedTotal} seed`,
       "17 tranches",
       "15 closed",
       "1 authorised",
       "1 planned",
       "review_missing",
-      "2,164",
+      "2,167",
       "architecture-artifact-instance",
       "554",
-      "9 profiles",
-      "27 measurements",
-      "9 transitions",
-      "176 project dependency edges",
-      "0 of 2,164 outputs carry a source commit",
-      "2,164 unrecorded",
+      "13 profiles",
+      "31 measurements",
+      "13 transitions",
+      "201 project dependency edges",
+      "0 of 2,167 outputs carry a source commit",
+      "2,167 unrecorded",
       "claims ledger not in this pack",
     ]) {
       check(progressText.includes(token), `Progress shows ${JSON.stringify(token)}`);
@@ -581,16 +581,16 @@ const OUTPUT_LINK = /^docs\/output-[A-Za-z0-9_-]+\.html$/;
     const signedText = await content(signed.page);
     check(!signedText.includes("[object Object]"), "signed-in Progress renders no [object Object]");
     for (const token of [
-      "58 live",
+      "73 live",
       `${seedTotal} seed`,
       "17 tranches",
       "review_missing",
-      "2,164",
-      "9 profiles",
-      "27 measurements",
-      "9 transitions",
-      "176 project dependency edges",
-      "0 of 2,164 outputs carry a source commit",
+      "2,167",
+      "13 profiles",
+      "31 measurements",
+      "13 transitions",
+      "201 project dependency edges",
+      "0 of 2,167 outputs carry a source commit",
     ]) {
       check(signedText.includes(token), `signed-in Progress shows ${JSON.stringify(token)}`);
     }
