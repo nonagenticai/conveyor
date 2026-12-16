@@ -295,6 +295,54 @@ jobs:
       - name: the job is required by checks, not merely present
         run: bash scripts/ci/tests/lean_model_workflow.sh
 
+  # The cheap fast-fail gate (#2804). A formatting or cheap shard/gate contract defect used to pay
+  # the four shard compiles before the late step in `checks-fast` red. This job runs `cargo fmt`
+  # and the five cheap offline shard/gate fixtures first, on a hosted runner with the pinned
+  # toolchain (`arc-medium` lacks rustup, see the note above `lean-model`). The job is internal:
+  # the live required set stays nine, and `checks` names a failure here directly.
+  checks-early:
+    needs: classify
+    # Same event selection as `checks-fast`: code pull_request, merge_group, workflow_dispatch
+    # and an unproven push; docs-only, generated-only, private and a merge-proven push skip it.
+    if: ${{ !github.event.repository.private && needs.classify.outputs.docs_only != 'true' && (github.event_name == 'push' || needs.classify.outputs.generated_only != 'true') && !(github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.classify.outputs.merge_proven == 'true') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+
+      - name: toolchain follows rust-toolchain.toml; assert the Dockerfile agrees
+        run: |
+          set -euo pipefail
+          rustup show
+          rustc --version
+          want=$(sed -n 's/^channel = "\(.*\)"/\1/p' rust-toolchain.toml)
+          got=$(sed -n 's/^ARG RUST_TOOLCHAIN=\(.*\)/\1/p' Dockerfile | head -1)
+          if [ "$want" != "$got" ]; then
+            echo "::error::Dockerfile ARG RUST_TOOLCHAIN=$got != rust-toolchain.toml channel=$want"
+            exit 1
+          fi
+
+      # The step name `cargo fmt` is pinned by scripts/ci/queue_heal.py.
+      - name: cargo fmt
+        run: cargo fmt --all -- --check
+
+      - name: merge-proven lookup fixtures (#2684)
+        run: bash scripts/ci/tests/merge_proven.sh
+
+      - name: merge verdict fixtures
+        run: bash scripts/ci/tests/merge_verdict.sh
+
+      - name: PR and queue gate equivalence fixtures
+        run: bash scripts/ci/tests/ci_shard_contract.sh
+
+      - name: checks-shard reclaims the runner disk (ENOSPC class)
+        run: bash scripts/ci/tests/checks_shard_disk_reclaim.sh
+
+      - name: the shard compile is partitioned by package (ENOSPC class)
+        run: bash scripts/ci/tests/shard_package_split.sh
+
   # THE PR GATE (#1152, restored to full coverage by #1489). Every static proof that used to sit
   # inside the Rust suite's shard 1 runs here without `cargo nextest`; a code pull request also
   # runs the same four shards the merge queue runs, so a green code PR cannot first fail in the
@@ -480,12 +528,6 @@ jobs:
       - name: BDD-gap census fixtures
         run: bash scripts/ci/tests/classify_bdd_gaps.sh
 
-      - name: merge-proven lookup fixtures (#2684)
-        run: bash scripts/ci/tests/merge_proven.sh
-
-      - name: merge verdict fixtures
-        run: bash scripts/ci/tests/merge_verdict.sh
-
       - name: merge-queue attribution fixtures (#2839)
         run: |
           set -euo pipefail
@@ -493,15 +535,6 @@ jobs:
           python3 scripts/ci/tests/queue-heal.py
           bash scripts/ci/tests/queue_alarm_test.sh
           bash scripts/ci/tests/queue_batch.sh
-
-      - name: PR and queue gate equivalence fixtures
-        run: bash scripts/ci/tests/ci_shard_contract.sh
-
-      - name: checks-shard reclaims the runner disk (ENOSPC class)
-        run: bash scripts/ci/tests/checks_shard_disk_reclaim.sh
-
-      - name: the shard compile is partitioned by package (ENOSPC class)
-        run: bash scripts/ci/tests/shard_package_split.sh
 
       - name: BPMN process census fixtures
         run: bash scripts/ci/tests/bpmn_census.sh
@@ -588,9 +621,6 @@ jobs:
       # the main-push job guard matches, so a format change must fail here, not on main.
       - name: service-image classifier (self-test)
         run: python3 scripts/ci/service-images-affected.py --self-test
-
-      - name: cargo fmt
-        run: cargo fmt --all -- --check
 
       # #1139: cargo-audit 0.22.2 flakes at the advisory-DB fetch, and a rerun passes. Retry the
       # binary three times so a transient fetch cannot red the required context; a genuine
@@ -1116,7 +1146,10 @@ jobs:
     # passing result ... for db-guard.1 / db-guard.2" while `checks-shard` was `skipping` on the
     # same run. The contract still gates merge: the `checks` aggregate below requires it on
     # `pull_request`; only the shard's ordering changed.
-    needs: [classify, policy, no-private-refs, design-precheck]
+    # #2804: `checks-early` is the cheap static gate (fmt + the offline shard/gate fixtures); a red
+    # there stops the four shard compiles before they start. It skips on the docs-only /
+    # generated-only / merge-proven paths, where the shards skip too.
+    needs: [classify, policy, no-private-refs, design-precheck, checks-early]
     # THE PR AND QUEUE SUITE (#1152, extended to the PR by #1489, narrowed by #1885,
     # re-scoped onto the queue by #2575, stopped re-running on push-to-main by #2635). It runs on
     # `pull_request` (the PR's required verdict), a manual dispatch, and `merge_group` — the merge
@@ -1131,7 +1164,7 @@ jobs:
     # already red for those PRs because design-pack is a required check. Since #2657 the gate is
     # the fast `design-precheck` (subset of the data list, ~1 min with snapshot materialisation),
     # not the full `design-pack`: the pack runs in parallel and no longer delays shard start.
-    if: ${{ always() && needs.classify.result == 'success' && !github.event.repository.private && github.event_name != 'push' && needs.classify.outputs.docs_only != 'true' && needs.classify.outputs.generated_only != 'true' && (needs.policy.result == 'success' || needs.policy.result == 'skipped') && (needs.no-private-refs.result == 'success' || needs.no-private-refs.result == 'skipped') && (needs.design-precheck.result == 'success' || needs.design-precheck.result == 'skipped') }}
+    if: ${{ always() && needs.classify.result == 'success' && !github.event.repository.private && github.event_name != 'push' && needs.classify.outputs.docs_only != 'true' && needs.classify.outputs.generated_only != 'true' && (needs.policy.result == 'success' || needs.policy.result == 'skipped') && (needs.no-private-refs.result == 'success' || needs.no-private-refs.result == 'skipped') && (needs.design-precheck.result == 'success' || needs.design-precheck.result == 'skipped') && (needs.checks-early.result == 'success' || needs.checks-early.result == 'skipped') }}
     # GitHub-hosted only. The 2026-11-30 estate-pool routing was reverted 2026-12-01 on
     # measurement (#1152): the single max=1 estate runner was 1.8x slower per shard (2930 s vs
     # 1656 s for the same work) and queued concurrent jobs 5-17 min, while GitHub-hosted starts
@@ -1617,7 +1650,9 @@ jobs:
     # refusal in a queued entry skips the shards before the compile is paid. `always()` lets this
     # aggregate still report a skipped/failed shard as its own red rather than vanishing into a
     # missing context.
-    needs: [classify, policy, checks-shard]
+    # #2804: `checks-early` is a direct need so a cheap static failure is named here as a red
+    # rather than only through the skipped shards.
+    needs: [classify, policy, checks-shard, checks-early]
     if: ${{ always() && !github.event.repository.private && github.event_name == 'merge_group' }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -1625,12 +1660,17 @@ jobs:
       - name: the queue's package-partitioned shards passed
         env:
           SHARD_RESULT: ${{ needs.checks-shard.result }}
+          EARLY_RESULT: ${{ needs.checks-early.result }}
           GENERATED_ONLY: ${{ needs.classify.outputs.generated_only }}
         run: |
           set -euo pipefail
           if [ "${GENERATED_ONLY}" = "true" ]; then
             echo "generated-only change: the shards were skipped by classify"
             exit 0
+          fi
+          if [ "${EARLY_RESULT}" != "success" ] && [ "${EARLY_RESULT}" != "skipped" ]; then
+            echo "::error::checks-early finished '${EARLY_RESULT}' on the merge queue, not 'success'"
+            exit 1
           fi
           if [ "${SHARD_RESULT}" != "success" ]; then
             echo "::error::checks-shard finished '${SHARD_RESULT}' on the merge queue, not 'success'"
@@ -1722,7 +1762,7 @@ jobs:
   checks:
     # #2470 consolidates the retired evidence-ratchet/delivery-governance/lint jobs into `policy`;
     # scenario-attest and policy are both existing jobs in this file. No source conflict lost.
-    needs: [classify, checks-fast, checks-shard, scenario-attest, walk-game-touch, checks-merge, policy, design-precheck, design-pack, pr-contract, lean-model, no-private-refs]
+    needs: [classify, checks-early, checks-fast, checks-shard, scenario-attest, walk-game-touch, checks-merge, policy, design-precheck, design-pack, pr-contract, lean-model, no-private-refs]
     if: ${{ always() && !github.event.repository.private }}
     # Only a push to main, or a PR headed in this repository, runs the trusted pool. NOT merge_group:
     # its ref carries the pull request's own workflow file, and a fork can edit `runs-on` inside it,
@@ -1756,6 +1796,7 @@ jobs:
 
       - name: the gates for this event passed
         env:
+          EARLY_RESULT: ${{ needs.checks-early.result }}
           FAST_RESULT: ${{ needs.checks-fast.result }}
           SHARD_RESULT: ${{ needs.checks-shard.result }}
           SCENARIO_RESULT: ${{ needs.scenario-attest.result }}
@@ -1857,6 +1898,12 @@ jobs:
             echo "::error::lean-model finished '${LEAN_RESULT}', not 'success'"
             exit 1
           fi
+          # #2804: the cheap fast-fail gate runs before the shards. Read before the docs-only /
+          # generated-only short-circuit (those paths skip it by design, as does a proven push).
+          if [ "${EARLY_RESULT}" != "success" ] && [ "${EARLY_RESULT}" != "skipped" ] && [ "${EARLY_RESULT}" != "cancelled" ]; then
+            echo "::error::checks-early finished '${EARLY_RESULT}', not 'success'"
+            exit 1
+          fi
           if [ "${DOCS_ONLY}" = "true" ]; then
             echo "docs-only PR: the code gates were skipped by classify"
             exit 0
@@ -1916,7 +1963,7 @@ jobs:
               # data-architecture gate) and `no-private-refs`; `pr-contract` is deliberately NOT a
               # need (#1910, the PR #1909 deadlock) and is read on its own above. Name the gate
               # that failed rather than reporting a bare skip.
-              echo "::error::checks-shard did not run: an upstream gate finished (policy=${POLICY_RESULT}, no-private-refs=${NO_PRIVATE_REFS_RESULT}, design-precheck=${DESIGN_PRECHECK_RESULT})"
+              echo "::error::checks-shard did not run: an upstream gate finished (policy=${POLICY_RESULT}, no-private-refs=${NO_PRIVATE_REFS_RESULT}, design-precheck=${DESIGN_PRECHECK_RESULT}, checks-early=${EARLY_RESULT})"
               exit 1
             fi
             if [ "${SHARD_RESULT}" != "success" ] && [ "${SHARD_RESULT}" != "cancelled" ]; then
