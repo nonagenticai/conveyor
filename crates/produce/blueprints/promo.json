@@ -93,6 +93,17 @@
           ]
         }
       }
+    },
+    {
+      "id": "promo_narrate",
+      "action": "produce.speech",
+      "params": {
+        "text": "{{ run.inputs.phases.promo_narrate.text }}",
+        "voice": "{{ run.inputs.phases.promo_narrate.voice }}",
+        "speed": "{{ run.inputs.phases.promo_narrate.speed }}",
+        "voice_acting": "{{ run.inputs.phases.promo_narrate.voice_acting }}",
+        "lexicon": "{{ run.inputs.phases.promo_narrate.lexicon }}"
+      }
     }
   ],
   "unresolved": []

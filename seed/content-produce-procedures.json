@@ -3063,6 +3063,351 @@
           "stage": "PR-P156"
         }
       ]
+    },
+    {
+      "id": "PR-P22",
+      "blueprint": "action_reel",
+      "stage": "music_select",
+      "kind": "procedure",
+      "action": "music.list",
+      "key": "merqi.action_reel.music_select",
+      "title": "Action Reel \u2014 music select",
+      "description": "select the music from the tenant library and duck the bed under the narration; calls music.list.",
+      "steps": [
+        {
+          "action": "music.list",
+          "inspection": {
+            "kind": "checker",
+            "rule": "non_empty"
+          },
+          "acceptance_criteria": [
+            "the selected bed comes from the tenant library and is ducked under the narration"
+          ],
+          "outputs": [],
+          "input_template": {},
+          "stage": "PR-P22"
+        }
+      ]
+    },
+    {
+      "id": "PR-P25",
+      "blueprint": "action_reel",
+      "stage": "narrate",
+      "kind": "procedure",
+      "action": "produce.speech",
+      "key": "merqi.action_reel.narrate",
+      "title": "Action Reel \u2014 narrate",
+      "description": "narrate the script through produce.speech with the authored voice, speed and per-type parameters.",
+      "steps": [
+        {
+          "action": "produce.speech",
+          "inspection": {
+            "kind": "checker",
+            "rule": "non_empty"
+          },
+          "acceptance_criteria": [
+            "the narrate step returns its declared outputs",
+            "the rendered mix meets the loudness contract: integrated loudness -14 LUFS +/- 0.5 and true peak at most -1 dBTP"
+          ],
+          "outputs": [],
+          "input_template": {
+            "text": "{{run.inputs.text}}",
+            "voice": "{{run.inputs.voice}}",
+            "speed": "{{run.inputs.speed}}",
+            "voice_acting": "{{run.inputs.voice_acting}}",
+            "lexicon": "{{run.inputs.lexicon}}"
+          },
+          "stage": "PR-P25"
+        }
+      ]
+    },
+    {
+      "id": "PR-P38",
+      "blueprint": "audiobook",
+      "stage": "audiobook_direct",
+      "kind": "procedure",
+      "action": "produce.speech",
+      "key": "merqi.audiobook.audiobook_direct",
+      "title": "Audiobook \u2014 audiobook direct",
+      "description": "narrate the script through produce.speech with the authored voice, speed and per-type parameters.",
+      "steps": [
+        {
+          "action": "produce.speech",
+          "inspection": {
+            "kind": "checker",
+            "rule": "non_empty"
+          },
+          "acceptance_criteria": [
+            "the audiobook_direct step returns its declared outputs",
+            "the rendered mix meets the loudness contract: integrated loudness -14 LUFS +/- 0.5 and true peak at most -1 dBTP"
+          ],
+          "outputs": [],
+          "input_template": {
+            "text": "{{run.inputs.text}}",
+            "voice": "{{run.inputs.voice}}",
+            "speed": "{{run.inputs.speed}}",
+            "voice_acting": "{{run.inputs.voice_acting}}",
+            "lexicon": "{{run.inputs.lexicon}}"
+          },
+          "stage": "PR-P38"
+        }
+      ]
+    },
+    {
+      "id": "PR-P39",
+      "blueprint": "audiobook",
+      "stage": "audiobook_narrate",
+      "kind": "procedure",
+      "action": "produce.speech",
+      "key": "merqi.audiobook.audiobook_narrate",
+      "title": "Audiobook \u2014 audiobook narrate",
+      "description": "narrate the script through produce.speech with the authored voice, speed and per-type parameters.",
+      "steps": [
+        {
+          "action": "produce.speech",
+          "inspection": {
+            "kind": "checker",
+            "rule": "non_empty"
+          },
+          "acceptance_criteria": [
+            "the audiobook_narrate step returns its declared outputs",
+            "the rendered mix meets the loudness contract: integrated loudness -14 LUFS +/- 0.5 and true peak at most -1 dBTP"
+          ],
+          "outputs": [],
+          "input_template": {
+            "text": "{{run.inputs.text}}",
+            "voice": "{{run.inputs.voice}}",
+            "speed": "{{run.inputs.speed}}",
+            "voice_acting": "{{run.inputs.voice_acting}}",
+            "lexicon": "{{run.inputs.lexicon}}"
+          },
+          "stage": "PR-P39"
+        }
+      ]
+    },
+    {
+      "id": "PR-P54",
+      "blueprint": "cro_audit",
+      "stage": "cro_audit_narrate",
+      "kind": "procedure",
+      "action": "produce.speech",
+      "key": "merqi.cro_audit.cro_audit_narrate",
+      "title": "CRO Audit \u2014 cro audit narrate",
+      "description": "narrate the script through produce.speech with the authored voice, speed and per-type parameters.",
+      "steps": [
+        {
+          "action": "produce.speech",
+          "inspection": {
+            "kind": "checker",
+            "rule": "non_empty"
+          },
+          "acceptance_criteria": [
+            "the cro_audit_narrate step returns its declared outputs",
+            "the rendered mix meets the loudness contract: integrated loudness -14 LUFS +/- 0.5 and true peak at most -1 dBTP"
+          ],
+          "outputs": [],
+          "input_template": {
+            "text": "{{run.inputs.text}}",
+            "voice": "{{run.inputs.voice}}",
+            "speed": "{{run.inputs.speed}}",
+            "voice_acting": "{{run.inputs.voice_acting}}",
+            "lexicon": "{{run.inputs.lexicon}}"
+          },
+          "stage": "PR-P54"
+        }
+      ]
+    },
+    {
+      "id": "PR-P64",
+      "blueprint": "demo_video",
+      "stage": "demo_video_narrate",
+      "kind": "procedure",
+      "action": "produce.speech",
+      "key": "merqi.demo_video.demo_video_narrate",
+      "title": "Demo Video \u2014 demo video narrate",
+      "description": "narrate the script through produce.speech with the authored voice, speed and per-type parameters.",
+      "steps": [
+        {
+          "action": "produce.speech",
+          "inspection": {
+            "kind": "checker",
+            "rule": "non_empty"
+          },
+          "acceptance_criteria": [
+            "the demo_video_narrate step returns its declared outputs",
+            "the rendered mix meets the loudness contract: integrated loudness -14 LUFS +/- 0.5 and true peak at most -1 dBTP"
+          ],
+          "outputs": [],
+          "input_template": {
+            "text": "{{run.inputs.text}}",
+            "voice": "{{run.inputs.voice}}",
+            "speed": "{{run.inputs.speed}}",
+            "voice_acting": "{{run.inputs.voice_acting}}",
+            "lexicon": "{{run.inputs.lexicon}}"
+          },
+          "stage": "PR-P64"
+        }
+      ]
+    },
+    {
+      "id": "PR-P76",
+      "blueprint": "generic",
+      "stage": "narrate",
+      "kind": "procedure",
+      "action": "produce.speech",
+      "key": "merqi.generic.narrate",
+      "title": "Generic \u2014 narrate",
+      "description": "narrate the script through produce.speech with the authored voice, speed and per-type parameters.",
+      "steps": [
+        {
+          "action": "produce.speech",
+          "inspection": {
+            "kind": "checker",
+            "rule": "non_empty"
+          },
+          "acceptance_criteria": [
+            "the narrate step returns its declared outputs",
+            "the rendered mix meets the loudness contract: integrated loudness -14 LUFS +/- 0.5 and true peak at most -1 dBTP"
+          ],
+          "outputs": [],
+          "input_template": {
+            "text": "{{run.inputs.text}}",
+            "voice": "{{run.inputs.voice}}",
+            "speed": "{{run.inputs.speed}}",
+            "voice_acting": "{{run.inputs.voice_acting}}",
+            "lexicon": "{{run.inputs.lexicon}}"
+          },
+          "stage": "PR-P76"
+        }
+      ]
+    },
+    {
+      "id": "PR-P86",
+      "blueprint": "lesson",
+      "stage": "lesson_narrate",
+      "kind": "procedure",
+      "action": "produce.speech",
+      "key": "merqi.lesson.lesson_narrate",
+      "title": "Lesson \u2014 lesson narrate",
+      "description": "narrate the script through produce.speech with the authored voice, speed and per-type parameters.",
+      "steps": [
+        {
+          "action": "produce.speech",
+          "inspection": {
+            "kind": "checker",
+            "rule": "non_empty"
+          },
+          "acceptance_criteria": [
+            "the lesson_narrate step returns its declared outputs",
+            "the rendered mix meets the loudness contract: integrated loudness -14 LUFS +/- 0.5 and true peak at most -1 dBTP"
+          ],
+          "outputs": [],
+          "input_template": {
+            "text": "{{run.inputs.text}}",
+            "voice": "{{run.inputs.voice}}",
+            "speed": "{{run.inputs.speed}}",
+            "voice_acting": "{{run.inputs.voice_acting}}",
+            "lexicon": "{{run.inputs.lexicon}}"
+          },
+          "stage": "PR-P86"
+        }
+      ]
+    },
+    {
+      "id": "PR-P98",
+      "blueprint": "promo",
+      "stage": "promo_narrate",
+      "kind": "procedure",
+      "action": "produce.speech",
+      "key": "merqi.promo.promo_narrate",
+      "title": "Promo \u2014 promo narrate",
+      "description": "narrate the script through produce.speech with the authored voice, speed and per-type parameters.",
+      "steps": [
+        {
+          "action": "produce.speech",
+          "inspection": {
+            "kind": "checker",
+            "rule": "non_empty"
+          },
+          "acceptance_criteria": [
+            "the promo_narrate step returns its declared outputs",
+            "the rendered mix meets the loudness contract: integrated loudness -14 LUFS +/- 0.5 and true peak at most -1 dBTP"
+          ],
+          "outputs": [],
+          "input_template": {
+            "text": "{{run.inputs.text}}",
+            "voice": "{{run.inputs.voice}}",
+            "speed": "{{run.inputs.speed}}",
+            "voice_acting": "{{run.inputs.voice_acting}}",
+            "lexicon": "{{run.inputs.lexicon}}"
+          },
+          "stage": "PR-P98"
+        }
+      ]
+    },
+    {
+      "id": "PR-P120",
+      "blueprint": "seo_audit",
+      "stage": "seo_audit_narrate",
+      "kind": "procedure",
+      "action": "produce.speech",
+      "key": "merqi.seo_audit.seo_audit_narrate",
+      "title": "SEO Audit \u2014 seo audit narrate",
+      "description": "narrate the script through produce.speech with the authored voice, speed and per-type parameters.",
+      "steps": [
+        {
+          "action": "produce.speech",
+          "inspection": {
+            "kind": "checker",
+            "rule": "non_empty"
+          },
+          "acceptance_criteria": [
+            "the seo_audit_narrate step returns its declared outputs",
+            "the rendered mix meets the loudness contract: integrated loudness -14 LUFS +/- 0.5 and true peak at most -1 dBTP"
+          ],
+          "outputs": [],
+          "input_template": {
+            "text": "{{run.inputs.text}}",
+            "voice": "{{run.inputs.voice}}",
+            "speed": "{{run.inputs.speed}}",
+            "voice_acting": "{{run.inputs.voice_acting}}",
+            "lexicon": "{{run.inputs.lexicon}}"
+          },
+          "stage": "PR-P120"
+        }
+      ]
+    },
+    {
+      "id": "PR-P130",
+      "blueprint": "showcase",
+      "stage": "demo_video_narrate",
+      "kind": "procedure",
+      "action": "produce.speech",
+      "key": "merqi.showcase.demo_video_narrate",
+      "title": "Showcase \u2014 demo video narrate",
+      "description": "narrate the script through produce.speech with the authored voice, speed and per-type parameters.",
+      "steps": [
+        {
+          "action": "produce.speech",
+          "inspection": {
+            "kind": "checker",
+            "rule": "non_empty"
+          },
+          "acceptance_criteria": [
+            "the demo_video_narrate step returns its declared outputs",
+            "the rendered mix meets the loudness contract: integrated loudness -14 LUFS +/- 0.5 and true peak at most -1 dBTP"
+          ],
+          "outputs": [],
+          "input_template": {
+            "text": "{{run.inputs.text}}",
+            "voice": "{{run.inputs.voice}}",
+            "speed": "{{run.inputs.speed}}",
+            "voice_acting": "{{run.inputs.voice_acting}}",
+            "lexicon": "{{run.inputs.lexicon}}"
+          },
+          "stage": "PR-P130"
+        }
+      ]
     }
   ],
   "procedures": [
@@ -3347,14 +3692,19 @@
             "rule": "non_empty"
           },
           "acceptance_criteria": [
-            "the narration is one stored audio document"
+            "the narration is one stored audio document",
+            "the rendered mix meets the loudness contract: integrated loudness -14 LUFS +/- 0.5 and true peak at most -1 dBTP"
           ],
           "outputs": [
             "document",
             "audio_base64"
           ],
           "input_template": {
-            "text": "{{steps.1.output.storyline}}"
+            "text": "{{steps.1.output.storyline}}",
+            "voice": "{{run.inputs.voice}}",
+            "speed": "{{run.inputs.speed}}",
+            "voice_acting": "{{run.inputs.voice_acting}}",
+            "lexicon": "{{run.inputs.lexicon}}"
           },
           "stage": "predecessor.narrative"
         }

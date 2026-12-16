@@ -12,7 +12,9 @@ mod family_support;
 
 use conveyor_produce::define;
 use conveyor_workflow::definition::{Definition, Node};
-use family_support::{assert_publishable, compile, inputs_for, load_blueprint};
+use family_support::{
+    assert_publishable, compile, inputs_for, load_blueprint, phase_input_template, phase_params,
+};
 use serde_json::json;
 
 /// conveyor#2118 VID.P8.1: a manuscript becomes a chaptered, cast audiobook with QA.
@@ -68,25 +70,11 @@ fn audiobook_chapters_cast_and_qa_reach_their_phases() {
             Some(action),
             "the `{id}` stage resolves to `{action}`"
         );
-        if id == "compile" {
-            let compile_params = node
-                .input_template
-                .as_ref()
-                .expect("the compile phase carries its committed params");
-            for key in ["clips", "output_format", "gap_ms"] {
-                assert_eq!(
-                    compile_params[key],
-                    json!(format!("{{{{ run.inputs.phases.compile.{key} }}}}")),
-                    "the compile phase reads the caller's {key}"
-                );
-            }
-        } else {
-            assert_eq!(
-                node.input_template,
-                Some(json!(format!("{{{{ run.inputs.phases.{id} }}}}"))),
-                "the `{id}` phase reads the caller's whole phase input"
-            );
-        }
+        assert_eq!(
+            node.input_template,
+            Some(phase_input_template(&blueprint, id)),
+            "the `{id}` phase carries its committed params as its template"
+        );
     }
 
     // The engine resolves each template to the caller's phase input, so the chapters, cast and QA
@@ -280,8 +268,8 @@ fn audiobook_span_acting_qa_reroll_and_pronunciation_hooks_reach_the_narration()
     );
     assert_eq!(
         narration.input_template,
-        Some(json!("{{ run.inputs.phases.narration }}")),
-        "the narration phase reads the caller's whole phase input"
+        Some(phase_params(&blueprint, "narration")),
+        "the narration phase carries its authored speech params as the node template"
     );
 
     let run_inputs = define::run_inputs(&inputs);

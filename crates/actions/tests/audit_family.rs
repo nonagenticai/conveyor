@@ -783,7 +783,13 @@ async fn seo_audit_runs_the_narrated_chain_and_stores_the_deliverable() {
             "analyse": {"document_id": page, "url": TARGET, "rubric": "site", "intent": INTENT},
             "script": {"brief": "A narrated summary of the SEO audit findings", "target_duration_ms": 3000},
             "slides": deck(),
-            "narrate": {"text": "The SEO audit found pages to improve."},
+            "narrate": {
+                "text": "The SEO audit found pages to improve.",
+                "voice": "af_heart",
+                "speed": 1.0,
+                "voice_acting": "warm, measured",
+                "lexicon": []
+            },
             "record": {
                 "html": "<p>SEO audit walkthrough</p>",
                 "duration_ms": 1000,
@@ -869,7 +875,13 @@ async fn include_llm_and_generate_video_variants() {
             "analyse": {"document_id": page, "url": TARGET, "rubric": "site", "include_llm": false},
             "script": {"brief": "A narrated summary of the SEO audit findings", "target_duration_ms": 3000},
             "slides": deck(),
-            "narrate": {"text": "The SEO audit found pages to improve."},
+            "narrate": {
+                "text": "The SEO audit found pages to improve.",
+                "voice": "af_heart",
+                "speed": 1.0,
+                "voice_acting": "warm, measured",
+                "lexicon": []
+            },
             "record": {
                 "html": "<p>SEO audit walkthrough</p>",
                 "duration_ms": 1000,
@@ -1069,7 +1081,13 @@ async fn cro_audit_ai_intent_and_video_toggle() {
             },
             "script": {"brief": "A narrated summary of the CRO audit findings", "target_duration_ms": 3000},
             "slides": deck(),
-            "narrate": {"text": "The CRO audit found conversion fixes."},
+            "narrate": {
+                "text": "The CRO audit found conversion fixes.",
+                "voice": "af_heart",
+                "speed": 1.0,
+                "voice_acting": "warm, measured",
+                "lexicon": []
+            },
             "record": {
                 "html": "<p>CRO audit walkthrough</p>",
                 "duration_ms": 1000,

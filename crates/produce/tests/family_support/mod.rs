@@ -93,6 +93,28 @@ pub fn registry_facts() -> Vec<ActionFacts> {
         .collect()
 }
 
+/// The committed params of blueprint phase `id`.
+pub fn phase_params(blueprint: &Blueprint, id: &str) -> Value {
+    blueprint
+        .phases
+        .iter()
+        .find(|phase| phase.id == id)
+        .unwrap_or_else(|| panic!("blueprint `{}` has no phase `{id}`", blueprint.key))
+        .params
+        .clone()
+}
+
+/// The node input template a phase compiles to: the caller's whole input when the committed
+/// params are empty, otherwise the committed param document itself.
+pub fn phase_input_template(blueprint: &Blueprint, id: &str) -> Value {
+    let params = phase_params(blueprint, id);
+    if params.as_object().is_some_and(|params| params.is_empty()) {
+        json!(format!("{{{{ run.inputs.phases.{id} }}}}"))
+    } else {
+        params
+    }
+}
+
 /// Load and compile a content project type from caller inputs into its workflow definition.
 pub fn compile(project_type: &str, inputs: &BTreeMap<String, Value>) -> Definition {
     let blueprint = load_blueprint(project_type);

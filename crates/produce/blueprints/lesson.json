@@ -42,7 +42,13 @@
     {
       "id": "narration",
       "action": "produce.speech",
-      "params": {}
+      "params": {
+        "text": "{{ run.inputs.phases.narration.text }}",
+        "voice": "{{ run.inputs.phases.narration.voice }}",
+        "speed": "{{ run.inputs.phases.narration.speed }}",
+        "voice_acting": "{{ run.inputs.phases.narration.voice_acting }}",
+        "lexicon": "{{ run.inputs.phases.narration.lexicon }}"
+      }
     },
     {
       "id": "animate",

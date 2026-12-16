@@ -19,7 +19,9 @@ mod family_support;
 
 use conveyor_produce::define;
 use conveyor_workflow::definition::{Definition, Node};
-use family_support::{assert_publishable, compile, inputs_for, load_blueprint};
+use family_support::{
+    assert_publishable, compile, inputs_for, load_blueprint, phase_input_template,
+};
 use serde_json::json;
 
 /// conveyor#2118 VID.P7.1: an authored package and a generated variant both compile.
@@ -124,8 +126,8 @@ fn showcase_two_voice_dialogue_reaches_the_narration_phase() {
     );
     assert_eq!(
         narration.input_template,
-        Some(json!("{{ run.inputs.phases.narration }}")),
-        "the narration phase reads the caller's whole phase input"
+        Some(phase_input_template(&blueprint, "narration")),
+        "the narration phase carries its authored speech params as the node template"
     );
 
     let render = node(&definition, "render");

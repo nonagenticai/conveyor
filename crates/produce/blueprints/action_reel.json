@@ -42,6 +42,17 @@
         "height": "{{ run.inputs.phases.render.height }}",
         "name": "{{ run.inputs.phases.render.name }}"
       }
+    },
+    {
+      "id": "narrate",
+      "action": "produce.speech",
+      "params": {
+        "text": "{{ run.inputs.phases.narrate.text }}",
+        "voice": "{{ run.inputs.phases.narrate.voice }}",
+        "speed": "{{ run.inputs.phases.narrate.speed }}",
+        "voice_acting": "{{ run.inputs.phases.narrate.voice_acting }}",
+        "lexicon": "{{ run.inputs.phases.narrate.lexicon }}"
+      }
     }
   ],
   "unresolved": []
