@@ -257,7 +257,7 @@ async fn approved_change(
         .invoke(
             "approvals.decide",
             REVIEWER,
-            json!({"approval_id": approval, "decision": "approve"}),
+            json!({"approval_id": approval, "decision": "approve", "note": "the measurement change is approved"}),
             None,
             None,
             None,

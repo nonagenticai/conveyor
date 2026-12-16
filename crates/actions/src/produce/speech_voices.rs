@@ -1,5 +1,5 @@
-//! `speech.voices` — the canonical Kokoro catalogue as a registered internal read
-//! (#2345).
+//! `speech.voices` — the Qwen3-TTS speaker catalogue as a registered internal read
+//! (#2775, updating #2345).
 //!
 //! The registry's name grammar (CONTRACT §6, enforced at macro expansion in
 //! `crates/actions-derive`) is `<resource>.<verb>` with **exactly one dot**, so the `produce`
@@ -7,11 +7,10 @@
 //! own read: resource `speech` (the route registry's app key for `/tts/`), verb `voices` — the
 //! same noun-as-verb shape as `media.capabilities`.
 //!
-//! The data is pure and lives in `conveyor_produce::speech` — mirrored by hand from the
-//! orchestrator's `voice_catalog.py` and the frontend's `kokoro-voices.ts`, both of which the
-//! live hosts serve today. This module owns only the registration, the closed empty input and
-//! the wire schema. There is no store, no model and no external call: the read is of a constant
-//! this build carries.
+//! The data is pure and lives in `conveyor_produce::speech` — the nine CustomVoice speaker
+//! ids the live TTS host (Qwen3-TTS) validates against; every other name is a 400. This
+//! module owns only the registration, the closed empty input and the wire schema. There is no
+//! store, no model and no external call: the read is of a constant this build carries.
 
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
@@ -29,15 +28,15 @@ pub struct VoicesIn {}
 /// One voice as the wire sees it.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 pub struct VoiceOut {
-    /// The kokoro id, e.g. `af_heart`.
+    /// The Qwen3-TTS speaker id, e.g. `aiden`.
     pub id: String,
-    /// The display name, e.g. `Heart`.
+    /// The display name, e.g. `Aiden`.
     pub name: String,
-    /// The language group, e.g. `American English`.
+    /// The language group, e.g. `English`.
     pub language: String,
     /// The BCP-47 language code, e.g. `en-US`.
     pub language_code: String,
-    /// `F` or `M`, from the id prefix.
+    /// `F` or `M`.
     pub gender: String,
     /// Whether this is the one default narrator voice.
     pub default: bool,
@@ -48,9 +47,9 @@ pub struct VoiceOut {
 pub struct VoicesOut {
     /// Every voice, in id order.
     pub voices: Vec<VoiceOut>,
-    /// The one default voice id (`af_heart`).
+    /// The one default voice id (`aiden`).
     pub default: String,
-    /// Every BCP-47 language code the catalogue speaks, sorted (e.g. `en-GB`, `en-US`).
+    /// Every BCP-47 language code the catalogue speaks, sorted (e.g. `en-US`, `ja-JP`, `ko-KR`, `zh-CN`).
     pub languages: Vec<String>,
 }
 

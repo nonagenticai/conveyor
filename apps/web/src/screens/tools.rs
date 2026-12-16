@@ -1,14 +1,20 @@
-//! Tools — the toolkit catalogue, the grants, the call ledger and the authoring path
-//! (SPEC_V2 §10.5.2; T18-4, #565).
+//! Tools — the toolkit catalogue, the grants, the call ledger, probes, BYO import, authoring,
+//! storage and credential profiles (SPEC_V2 §10.5.2; T18-4, #565; #2733).
 //!
-//! Reads are T13's `tools.list|get`, `toolkits.list`, `tool_bindings.list` and
-//! `tool_calls.list`; writes are `tools.probe`, `tool_bindings.create|update|retire`,
-//! `toolkits.publish|import_openapi|register_mcp` and `tool_authoring.*`. A binding can only
-//! narrow its toolkit's effect — a ceiling above it is the server's `403 tool_effect_forbidden`,
-//! shown with its code; a failed probe disables the bindings that would serve new runs, and the
-//! screen renders that state rather than guessing it.
+//! The screen carries the studio's eight tabs — Toolkits, Bindings & grants, Calls ledger,
+//! Probes, BYO import, Tool authoring, Storage and Credential profiles — with `tab=` as the URL
+//! facet; an unknown tab opens Toolkits. Reads are T13's `tools.list|get`, `toolkits.list`,
+//! `tool_bindings.list`, `tool_calls.list` and `secrets.list`; writes are `tools.probe`,
+//! `tools.retire`, `tool_bindings.create|update|retire`, `toolkits.publish|import_openapi|
+//! register_mcp` and `tool_authoring.*` (including `draft`). A binding can only narrow its
+//! toolkit's effect — a ceiling above it is the server's `403 tool_effect_forbidden`, shown with
+//! its code; a failed probe disables the bindings that would serve new runs, and the screen
+//! renders that state rather than guessing it. `tools.retire` and `tool_authoring.draft` are
+//! offered only when the manifest grants them.
 
 use leptos::prelude::*;
+use leptos_router::NavigateOptions;
+use leptos_router::hooks::{use_navigate, use_query_map};
 use serde_json::{Value, json};
 use wasm_bindgen::JsCast;
 
@@ -17,22 +23,25 @@ use crate::components::{Empty, ErrorPanel, Planned, StatusPill, fmt_int, short_i
 use crate::screens::v2_data::{int, read_rows, text};
 use crate::state::AppCtx;
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-enum Tab {
-    Catalogue,
-    Toolkits,
-    Bindings,
-    Ledger,
-    Authoring,
-}
-
-const TABS: [(Tab, &str); 5] = [
-    (Tab::Catalogue, "Catalogue"),
-    (Tab::Toolkits, "Toolkits & probe"),
-    (Tab::Bindings, "Bindings"),
-    (Tab::Ledger, "Call ledger"),
-    (Tab::Authoring, "Bring your own"),
+/// The studio's eight tools tabs, in the order the design shows (`docs/design/v2.js` toolkits).
+const TOOLS_TABS: [(&str, &str); 8] = [
+    ("toolkits", "Toolkits"),
+    ("bindings", "Bindings & grants"),
+    ("ledger", "Calls ledger"),
+    ("probes", "Probes"),
+    ("byo", "BYO import"),
+    ("authoring", "Tool authoring"),
+    ("storage", "Storage"),
+    ("credentials", "Credential profiles"),
 ];
+
+fn tools_tab(value: &str) -> String {
+    if TOOLS_TABS.iter().any(|(key, _)| *key == value) {
+        value.to_owned()
+    } else {
+        "toolkits".to_owned()
+    }
+}
 
 #[derive(Clone, Debug, Default)]
 struct Data {
@@ -40,6 +49,7 @@ struct Data {
     toolkits: Vec<Value>,
     bindings: Vec<Value>,
     calls: Vec<Value>,
+    secrets: Vec<Value>,
 }
 
 async fn load(ctx: AppCtx) -> Result<Data, ApiError> {
@@ -57,6 +67,9 @@ async fn load(ctx: AppCtx) -> Result<Data, ApiError> {
     }
     if ctx.has_action("tool_calls.list") {
         data.calls = read_rows(&client, "tool_calls.list", page.clone()).await?;
+    }
+    if ctx.has_action("secrets.list") {
+        data.secrets = read_rows(&client, "secrets.list", json!({})).await?;
     }
     Ok(data)
 }
@@ -100,6 +113,13 @@ struct Form {
     promote_toolkit: RwSignal<String>,
     decision: RwSignal<String>,
     note: RwSignal<String>,
+    // retirement (tools.retire)
+    retire_key: RwSignal<String>,
+    retire_version: RwSignal<String>,
+    retire_window: RwSignal<String>,
+    retire_decision: RwSignal<String>,
+    // draft (tool_authoring.draft)
+    draft_operations: RwSignal<String>,
 }
 
 impl Form {
@@ -136,6 +156,11 @@ impl Form {
             promote_toolkit: RwSignal::new(String::new()),
             decision: RwSignal::new("approve".to_owned()),
             note: RwSignal::new(String::new()),
+            retire_key: RwSignal::new(String::new()),
+            retire_version: RwSignal::new(String::new()),
+            retire_window: RwSignal::new(String::new()),
+            retire_decision: RwSignal::new(String::new()),
+            draft_operations: RwSignal::new("[]".to_owned()),
         }
     }
 }
@@ -245,7 +270,35 @@ fn parse_object(field: &str, text: &str, notice: RwSignal<Option<String>>) -> Op
 #[component]
 pub fn Tools() -> impl IntoView {
     let ctx = expect_context::<AppCtx>();
-    let tab = RwSignal::new(Tab::Catalogue);
+    let query = use_query_map();
+    let navigate = use_navigate();
+    let initial = query.get_untracked();
+    let tab = RwSignal::new(tools_tab(&initial.get("tab").unwrap_or_default()));
+    // The URL is the state in both directions: a deep link or the back button sets the tab, and
+    // a tab click mirrors itself into `?tab=`.
+    Effect::new(move |_| {
+        let query_now = query.get();
+        let requested = tools_tab(&query_now.get("tab").unwrap_or_default());
+        if requested != tab.get_untracked() {
+            tab.set(requested);
+        }
+    });
+    Effect::new(move |_| {
+        let tab_now = tab.get();
+        let query_now = query.get_untracked();
+        let current = tools_tab(&query_now.get("tab").unwrap_or_default());
+        if current == tab_now {
+            return;
+        }
+        let target = format!("/tools?tab={tab_now}");
+        navigate(
+            &target,
+            NavigateOptions {
+                replace: true,
+                ..NavigateOptions::default()
+            },
+        );
+    });
     let notice = RwSignal::new(Option::<String>::None);
     let probe = RwSignal::new(Option::<Value>::None);
     let contract = RwSignal::new(Option::<Value>::None);
@@ -275,7 +328,7 @@ pub fn Tools() -> impl IntoView {
                         <div>
                             <h1 id="tools-title">"Tools"</h1>
                             <p class="muted">
-                                "the published catalogue, its versions and probes, the grants that bind a toolkit to a job or run, the call ledger and the path that brings a new tool in. A grant can only narrow; a failed probe unbinds new runs and leaves in-flight runs alone."
+                                "the governed tool estate: toolkits and probes, bindings and effect ceilings, the call ledger, BYO import, tool authoring, the MinIO storage adapter and credential profiles."
                             </p>
                         </div>
                         <div class="filterbar">
@@ -285,31 +338,34 @@ pub fn Tools() -> impl IntoView {
                     {move || notice.get().map(|message| view! {
                         <p class="notice" role="alert" data-testid="tools-notice">{message}</p>
                     })}
-                    <div class="filterbar" role="tablist">
-                        {TABS.into_iter().map(|(entry, label)| view! {
+                    <nav class="tabs" role="tablist" aria-label="Tools tabs" data-testid="tools-tabs">
+                        {TOOLS_TABS.into_iter().map(|(key, label)| view! {
                             <button
-                                class="btn small"
-                                class:primary=move || tab.get() == entry
+                                type="button"
+                                class="tab"
                                 role="tab"
-                                aria-selected=move || (tab.get() == entry).to_string()
-                                on:click=move |_| tab.set(entry)
+                                class:selected=move || tab.get() == key
+                                aria-selected=move || (tab.get() == key).to_string()
+                                data-testid=format!("tools-tab-{key}")
+                                on:click=move |_| tab.set(key.to_owned())
                             >
                                 {label}
                             </button>
                         }).collect_view()}
-                    </div>
+                    </nav>
                     {move || match data.get() {
                         None => view! { <p class="muted">"Reading the tool surface…"</p> }.into_any(),
                         Some(Err(error)) => view! { <ErrorPanel error=error on_retry=refresh/> }.into_any(),
-                        Some(Ok(loaded)) => view! {
-                            {match tab.get() {
-                                Tab::Catalogue => catalogue_panel(loaded.clone(), form, ctx, notice, contract),
-                                Tab::Toolkits => toolkits_panel(loaded.clone(), form, ctx, notice, probe, refresh),
-                                Tab::Bindings => bindings_panel(loaded.clone(), form, ctx, notice, refresh),
-                                Tab::Ledger => ledger_panel(loaded.clone(), form, ctx, notice, ledger),
-                                Tab::Authoring => authoring_panel(form, ctx, notice, response),
-                            }}
-                        }.into_any(),
+                        Some(Ok(loaded)) => match tab.get().as_str() {
+                            "bindings" => bindings_panel(loaded, form, ctx, notice, refresh),
+                            "ledger" => ledger_panel(loaded, form, ctx, notice, ledger),
+                            "probes" => probes_panel(loaded, form, ctx, notice, probe, refresh),
+                            "byo" => byo_panel(form, ctx, notice, response),
+                            "authoring" => authoring_panel(form, ctx, notice, response),
+                            "storage" => storage_panel(),
+                            "credentials" => credentials_panel(loaded, ctx),
+                            _ => toolkits_panel(loaded, form, ctx, notice, refresh, contract, response),
+                        },
                     }}
                 }
                 .into_any()
@@ -435,7 +491,7 @@ fn catalogue_panel(
     view! {
         <div style="margin-top:12px">
             {if data.tools.is_empty() {
-                view! { <Empty message="No published tool in this tenant; toolkits.publish imports the embedded manifests and the Bring your own tab registers a new source.".to_owned()/> }.into_any()
+                view! { <Empty message="No published tool in this tenant; toolkits.publish imports the embedded manifests and the BYO import tab registers a new source.".to_owned()/> }.into_any()
             } else {
                 view! {
                     <div class="tablewrap">
@@ -509,6 +565,143 @@ fn toolkits_panel(
     form: Form,
     ctx: AppCtx,
     notice: RwSignal<Option<String>>,
+    refresh: Callback<()>,
+    contract: RwSignal<Option<Value>>,
+    response: RwSignal<Option<Value>>,
+) -> AnyView {
+    let publish = move |_event: web_sys::MouseEvent| {
+        run(
+            ctx,
+            "toolkits.publish",
+            json!({}),
+            notice,
+            move |_| refresh.run(()),
+            "The embedded manifests are published.",
+        );
+    };
+    let retire = move |_event: web_sys::MouseEvent| {
+        let toolkit_key = form.retire_key.get().trim().to_owned();
+        let decision_ref = form.retire_decision.get().trim().to_owned();
+        if toolkit_key.is_empty() || decision_ref.is_empty() {
+            notice.set(Some(
+                "Retiring needs the toolkit key and a published owner decision id".to_owned(),
+            ));
+            return;
+        }
+        let mut payload = json!({ "toolkit_key": toolkit_key, "decision_ref": decision_ref });
+        let version = form.retire_version.get().trim().to_owned();
+        if !version.is_empty() {
+            match version.parse::<i64>() {
+                Ok(version) => payload["toolkit_version"] = json!(version),
+                Err(_) => {
+                    notice.set(Some("The retire version is not a number".to_owned()));
+                    return;
+                }
+            }
+        }
+        let window = form.retire_window.get().trim().to_owned();
+        if !window.is_empty() {
+            match window.parse::<i64>() {
+                Ok(days) => payload["window_days"] = json!(days),
+                Err(_) => {
+                    notice.set(Some("The retire window is not a number".to_owned()));
+                    return;
+                }
+            }
+        }
+        run(
+            ctx,
+            "tools.retire",
+            payload,
+            notice,
+            move |output| {
+                response.set(Some(output));
+                refresh.run(());
+            },
+            "Toolkit retired.",
+        );
+    };
+
+    let catalogue = catalogue_panel(data.clone(), form, ctx, notice, contract);
+    let retire_control = if ctx.has_action("tools.retire") {
+        view! {
+            <section class="panel" data-testid="tools-retire" style="margin-top:12px">
+                <div class="ph">
+                    <span>"Retire a zero-use toolkit"</span>
+                    <span class="muted">"tools.retire · a published owner decision authorises it"</span>
+                </div>
+                <div class="grid-2">
+                    <label class="field"><span>"Toolkit key"</span>
+                        <input class="inp" aria-label="Retire toolkit key" prop:value=move || form.retire_key.get()
+                            on:input=move |event| form.retire_key.set(input_value(&event))/></label>
+                    <label class="field"><span>"Toolkit version (optional; latest when empty)"</span>
+                        <input class="inp" aria-label="Retire toolkit version" prop:value=move || form.retire_version.get()
+                            on:input=move |event| form.retire_version.set(input_value(&event))/></label>
+                </div>
+                <div class="grid-2">
+                    <label class="field"><span>"Window days (optional; 1..=365, default 30)"</span>
+                        <input class="inp" aria-label="Retire window days" prop:value=move || form.retire_window.get()
+                            on:input=move |event| form.retire_window.set(input_value(&event))/></label>
+                    <label class="field"><span>"Owner decision id (published decision document, uuid)"</span>
+                        <input class="inp" aria-label="Retire decision ref" prop:value=move || form.retire_decision.get()
+                            on:input=move |event| form.retire_decision.set(input_value(&event))/></label>
+                </div>
+                <button class="btn small" on:click=retire>"Retire the toolkit"</button>
+                {move || response.get().map(|out| view! {
+                    <pre class="log" data-testid="tools-retire-output">{serde_json::to_string_pretty(&out).unwrap_or_default()}</pre>
+                })}
+                <p class="muted">
+                    "Retirement is an owner act: the toolkit's tools must have zero calls in the window, and the decision_ref names a published decision document in this tenant. The version is immutable and never patched in place."
+                </p>
+            </section>
+        }
+        .into_any()
+    } else {
+        view! {
+            <p class="muted" role="note" data-testid="tools-retire-gate">
+                "tools.retire is not in this role's manifest; the retirement control is not offered."
+            </p>
+        }
+        .into_any()
+    };
+
+    view! {
+        <div style="margin-top:12px">
+            {catalogue}
+            <div class="filterbar" style="margin-top:12px">
+                <button class="btn small" on:click=publish>"Publish the embedded manifests"</button>
+            </div>
+            <div class="tiles">
+                <div class="tile"><div class="tk">"Toolkits"</div><div class="tv">{fmt_int(data.toolkits.len() as i64)}</div><div class="td">"versions returned"</div></div>
+            </div>
+            <div class="tablewrap">
+                <table class="table">
+                    <thead><tr><th>"Toolkit"</th><th class="n">"Version"</th><th>"Service"</th><th>"Title"</th><th>"Status"</th><th>"Auth"</th></tr></thead>
+                    <tbody>
+                        {data.toolkits.iter().map(|row| view! {
+                            <tr>
+                                <td class="mono">{text(row, "key")}</td>
+                                <td class="n">{int(row, "toolkit_version").to_string()}</td>
+                                <td class="mono">{text(row, "service")}</td>
+                                <td>{text(row, "title")}</td>
+                                <td><StatusPill status=text(row, "status")/></td>
+                                <td>{text(row, "auth_adapter")}</td>
+                            </tr>
+                        }).collect_view()}
+                    </tbody>
+                </table>
+            </div>
+            {retire_control}
+        </div>
+    }
+    .into_any()
+}
+
+fn probes_panel(
+    data: Data,
+    form: Form,
+    ctx: AppCtx,
+    notice: RwSignal<Option<String>>,
     probe: RwSignal<Option<Value>>,
     refresh: Callback<()>,
 ) -> AnyView {
@@ -548,17 +741,6 @@ fn toolkits_panel(
             "Probe finished.",
         );
     });
-    let publish = move |_event: web_sys::MouseEvent| {
-        run(
-            ctx,
-            "toolkits.publish",
-            json!({}),
-            notice,
-            move |_| refresh.run(()),
-            "The embedded manifests are published.",
-        );
-    };
-
     let disabled = data
         .bindings
         .iter()
@@ -572,7 +754,6 @@ fn toolkits_panel(
                     <input class="inp" aria-label="Probe toolkit" prop:value=move || form.probe_key.get()
                         on:input=move |event| form.probe_key.set(input_value(&event))/></label>
                 <button class="btn small" on:click=probe_one>"Probe"</button>
-                <button class="btn small" on:click=publish>"Publish the embedded manifests"</button>
             </div>
             {move || probe.get().map(|out| {
                 let toolkits = out.get("toolkits").and_then(Value::as_array).cloned().unwrap_or_default();
@@ -628,6 +809,9 @@ fn toolkits_panel(
                     </tbody>
                 </table>
             </div>
+            <p class="muted">
+                "Every published tool has a tools.probe (read-only). A probe failure unbinds the tool from new runs; in-flight runs finish. A schema-drift signature opens a kata, not a silent retry. A tool with zero calls over one programme cycle is flagged and retired (P10) on the Toolkits tab."
+            </p>
         </div>
     }
     .into_any()
@@ -963,7 +1147,7 @@ fn ledger_panel(
     .into_any()
 }
 
-fn authoring_panel(
+fn byo_panel(
     form: Form,
     ctx: AppCtx,
     notice: RwSignal<Option<String>>,
@@ -1017,6 +1201,155 @@ fn authoring_panel(
             "OpenAPI source imported.",
         );
     };
+    let draft = move |_event: web_sys::MouseEvent| {
+        let key = form.key.get().trim().to_owned();
+        let title = form.title.get().trim().to_owned();
+        let mcp_url = form.mcp_url.get().trim().to_owned();
+        let base_url = form.base_url.get().trim().to_owned();
+        let (kind, dest) = if !mcp_url.is_empty() {
+            ("mcp", mcp_url)
+        } else {
+            ("openapi", base_url)
+        };
+        if key.is_empty() || title.is_empty() || dest.is_empty() {
+            notice.set(Some(
+                "A draft needs the key, title and a destination (base URL or MCP endpoint)"
+                    .to_owned(),
+            ));
+            return;
+        }
+        let operations = match serde_json::from_str::<Value>(&form.draft_operations.get()) {
+            Ok(Value::Array(items)) => items,
+            Ok(_) => {
+                notice.set(Some("The draft operations must be a JSON array".to_owned()));
+                return;
+            }
+            Err(error) => {
+                notice.set(Some(format!("The draft operations are not JSON: {error}")));
+                return;
+            }
+        };
+        let service = form.service.get().trim().to_owned();
+        let dest_key = if service.is_empty() {
+            key.clone()
+        } else {
+            service.clone()
+        };
+        let mut payload = json!({
+            "key": key,
+            "title": title,
+            "source": { "kind": kind, "key": dest_key, "base_url": dest },
+            "operations": Value::Array(operations),
+        });
+        if !service.is_empty() {
+            payload["service"] = Value::String(service);
+        }
+        run(
+            ctx,
+            "tool_authoring.draft",
+            payload,
+            notice,
+            move |out| response.set(Some(out)),
+            "Draft written.",
+        );
+    };
+
+    let draft_control = if ctx.has_action("tool_authoring.draft") {
+        view! {
+            <section class="panel" data-testid="tools-draft" style="margin-top:12px">
+                <div class="ph">
+                    <span>"Import as a draft toolkit"</span>
+                    <span class="muted">"tool_authoring.draft · write a draft from explicit operations"</span>
+                </div>
+                <label class="field"><span>"Draft operations (JSON array of closed-schema operations)"</span>
+                    <textarea class="inp" rows="5" aria-label="Draft operations" prop:value=move || form.draft_operations.get()
+                        on:input=move |event| form.draft_operations.set(area_value(&event))></textarea></label>
+                <button class="btn small" on:click=draft>"Import as a draft toolkit"</button>
+                <p class="muted">
+                    "A draft carries its source and operations; validation names every finding and publication still requests its gate. The conveyor never executes tenant code."
+                </p>
+            </section>
+        }
+        .into_any()
+    } else {
+        view! {
+            <p class="muted" role="note" data-testid="tools-draft-gate">
+                "tool_authoring.draft is not in this role's manifest; the draft control is not offered."
+            </p>
+        }
+        .into_any()
+    };
+
+    view! {
+        <div style="margin-top:12px" data-testid="tools-byo-import">
+            <section class="panel" data-testid="tools-byo">
+                <div class="ph"><span>"BYO import"</span><span class="muted">"T15 · a tenant may bring two kinds of tool and only two"</span></div>
+                <div class="grid-2">
+                    <label class="field"><span>"Key"</span>
+                        <input class="inp" aria-label="BYO key" prop:value=move || form.key.get()
+                            on:input=move |event| form.key.set(input_value(&event))/></label>
+                    <label class="field"><span>"Title"</span>
+                        <input class="inp" aria-label="BYO title" prop:value=move || form.title.get()
+                            on:input=move |event| form.title.set(input_value(&event))/></label>
+                </div>
+                <label class="field"><span>"Service alias"</span>
+                    <input class="inp" aria-label="BYO service" prop:value=move || form.service.get()
+                        on:input=move |event| form.service.set(input_value(&event))/></label>
+            </section>
+            <div class="grid-2">
+                <section class="panel" data-testid="tools-byo-openapi">
+                    <div class="ph"><span>"OpenAPI toolkit"</span><span class="muted">"Spec → toolkit"</span></div>
+                    <dl class="kv">
+                        <dt>"Document"</dt><dd>"OpenAPI 3.1"</dd>
+                        <dt>"Effect class"</dt><dd>"default read; per operation"</dd>
+                        <dt>"Destination"</dt><dd>"tenant-allowlisted base URL"</dd>
+                        <dt>"Credential"</dt><dd>"sealed profile by alias"</dd>
+                        <dt>"Publication"</dt><dd>"tenant-admin approval + contract test"</dd>
+                    </dl>
+                    <label class="field"><span>"Base URL (OpenAPI)"</span>
+                        <input class="inp" aria-label="BYO base URL" prop:value=move || form.base_url.get()
+                            on:input=move |event| form.base_url.set(input_value(&event))/></label>
+                    <label class="field"><span>"OpenAPI document (JSON)"</span>
+                        <textarea class="inp" rows="5" aria-label="OpenAPI document" prop:value=move || form.document.get()
+                            on:input=move |event| form.document.set(area_value(&event))></textarea></label>
+                    <button class="btn small" on:click=import>"Import the OpenAPI source"</button>
+                </section>
+                <section class="panel" data-testid="tools-byo-mcp">
+                    <div class="ph"><span>"Remote MCP server"</span><span class="muted">"Service → toolkit"</span></div>
+                    <dl class="kv">
+                        <dt>"Endpoint"</dt><dd>"streamable-HTTP MCP"</dd>
+                        <dt>"Discovery"</dt><dd>"binding-scoped"</dd>
+                        <dt>"Exposure"</dt><dd>"only the bound subset"</dd>
+                        <dt>"Credential"</dt><dd>"sealed profile by alias"</dd>
+                        <dt>"Promotion"</dt><dd>"a kata/development project with platform review"</dd>
+                    </dl>
+                    <label class="field"><span>"MCP endpoint (streamable HTTP)"</span>
+                        <input class="inp" aria-label="BYO MCP URL" prop:value=move || form.mcp_url.get()
+                            on:input=move |event| form.mcp_url.set(input_value(&event))/></label>
+                    <button class="btn small" on:click=register>"Register the MCP source"</button>
+                </section>
+            </div>
+            <p class="muted">
+                "A tenant may bring two kinds of tool and only two: an OpenAPI toolkit and a remote MCP server. Never uploaded code, arbitrary container images, caller-supplied URLs at call time, or a tenant credential in a prompt. The conveyor never executes tenant code."
+            </p>
+            <p class="muted">
+                "A BYO destination is tenant-allowlisted at registration; a binding's effect ceiling narrows only. Promotion to the platform catalogue is never an admin toggle."
+            </p>
+            {draft_control}
+            {move || response.get().map(|out| view! {
+                <pre class="log" data-testid="tools-byo-response">{serde_json::to_string_pretty(&out).unwrap_or_default()}</pre>
+            })}
+        </div>
+    }
+    .into_any()
+}
+
+fn authoring_panel(
+    form: Form,
+    ctx: AppCtx,
+    notice: RwSignal<Option<String>>,
+    response: RwSignal<Option<Value>>,
+) -> AnyView {
     let verb = move |action: &'static str| {
         move |_event: web_sys::MouseEvent| {
             let draft_id = form.draft_id.get().trim().to_owned();
@@ -1056,40 +1389,39 @@ fn authoring_panel(
     };
 
     view! {
-        <div class="grid-2" style="margin-top:12px">
-            <section class="panel" data-testid="tools-byo">
-                <div class="ph"><span>"Bring your own"</span><span class="muted">"T15 · import or register a source"</span></div>
-                <div class="grid-2">
-                    <label class="field"><span>"Key"</span>
-                        <input class="inp" aria-label="BYO key" prop:value=move || form.key.get()
-                            on:input=move |event| form.key.set(input_value(&event))/></label>
-                    <label class="field"><span>"Title"</span>
-                        <input class="inp" aria-label="BYO title" prop:value=move || form.title.get()
-                            on:input=move |event| form.title.set(input_value(&event))/></label>
+        <div style="margin-top:12px">
+            <section class="panel" data-testid="tools-authoring">
+                <div class="ph"><span>"Three governed generation paths"</span><span class="muted">"draft → validate → test → review → publish → promote"</span></div>
+                <div class="tablewrap">
+                    <table class="table">
+                        <thead><tr><th>"Path"</th><th>"Input"</th></tr></thead>
+                        <tbody>
+                            <tr><td>"Spec → toolkit"</td><td>"OpenAPI document"</td></tr>
+                            <tr><td>"Service → toolkit"</td><td>"scaffold + register"</td></tr>
+                            <tr><td>"Missing op → tool request"</td><td>"card → implementation"</td></tr>
+                        </tbody>
+                    </table>
                 </div>
-                <div class="grid-2">
-                    <label class="field"><span>"Service alias"</span>
-                        <input class="inp" aria-label="BYO service" prop:value=move || form.service.get()
-                            on:input=move |event| form.service.set(input_value(&event))/></label>
-                    <label class="field"><span>"Base URL (OpenAPI)"</span>
-                        <input class="inp" aria-label="BYO base URL" prop:value=move || form.base_url.get()
-                            on:input=move |event| form.base_url.set(input_value(&event))/></label>
-                </div>
-                <label class="field"><span>"MCP endpoint (streamable HTTP)"</span>
-                    <input class="inp" aria-label="BYO MCP URL" prop:value=move || form.mcp_url.get()
-                        on:input=move |event| form.mcp_url.set(input_value(&event))/></label>
-                <label class="field"><span>"OpenAPI document (JSON)"</span>
-                    <textarea class="inp" rows="5" aria-label="OpenAPI document" prop:value=move || form.document.get()
-                        on:input=move |event| form.document.set(area_value(&event))></textarea></label>
-                <div class="filterbar">
-                    <button class="btn small" on:click=register>"Register the MCP source"</button>
-                    <button class="btn small" on:click=import>"Import the OpenAPI source"</button>
+                <div class="tablewrap">
+                    <table class="table">
+                        <thead><tr><th>"Stage"</th><th>"Control"</th></tr></thead>
+                        <tbody>
+                            <tr><td>"Draft"</td><td>"governed_asset(kind='tool_draft')"</td></tr>
+                            <tr><td>"Validation"</td><td>"schema, effect, egress, credential scope"</td></tr>
+                            <tr><td>"Security review"</td><td>"a destructive tool needs a named approver"</td></tr>
+                            <tr><td>"Publication"</td><td>"tools.publish · immutable version"</td></tr>
+                            <tr><td>"Binding"</td><td>"tool_bindings.create · ceiling narrows"</td></tr>
+                        </tbody>
+                    </table>
                 </div>
                 <p class="muted">
-                    "A registered source is a draft until an authoring job drafts, validates, tests, reviews and publishes it; the broker sends only the sealed credential alias."
+                    "A tool cannot be published with wildcard egress, a free-form input schema, or a write effect without an idempotency declaration. The publishing job cannot widen its own effect ceiling."
+                </p>
+                <p class="muted">
+                    "Tool code lives in the conveyor monorepo (D58): a new tool is a crate or service inside the workspace. A legacy Python service stays external and bindable until it is rewritten in Rust."
                 </p>
             </section>
-            <section class="panel">
+            <section class="panel" style="margin-top:12px">
                 <div class="ph"><span>"Authoring path"</span><span class="muted">"draft → validate → test → review → publish → promote"</span></div>
                 <label class="field"><span>"Draft id (validate, test, review, publish)"</span>
                     <input class="inp" aria-label="Draft id" prop:value=move || form.draft_id.get()
@@ -1118,6 +1450,96 @@ fn authoring_panel(
                 })}
                 <p class="muted">
                     "The authoring verbs are T15's: a draft carries its operations and closed schemas, validation names every finding, and publication requests its gate rather than self-approving."
+                </p>
+            </section>
+        </div>
+    }
+    .into_any()
+}
+
+fn storage_panel() -> AnyView {
+    view! {
+        <div style="margin-top:12px" data-testid="tools-storage">
+            <section class="panel">
+                <div class="ph"><span>"MinIO storage adapter"</span><span class="muted">"D57 · the job-facing object path"</span></div>
+                <div class="tablewrap">
+                    <table class="table">
+                        <thead><tr><th>"Step"</th><th>"Mechanism"</th></tr></thead>
+                        <tbody>
+                            <tr><td>"Job"</td><td>"asks for bytes"</td></tr>
+                            <tr><td>"Adapter"</td><td>"tenant prefix"</td></tr>
+                            <tr><td>"MinIO"</td><td>"shared platform"</td></tr>
+                            <tr><td>"Read-back"</td><td>"content hash + size"</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+                <dl class="kv">
+                    <dt>"Prefix"</dt><dd class="mono">"tenant/<tenant_id>/project/run"</dd>
+                    <dt>"Encryption"</dt><dd>"server-side"</dd>
+                    <dt>"Integrity"</dt><dd>"content hash per object"</dd>
+                    <dt>"Cap"</dt><dd>"size cap enforced"</dd>
+                    <dt>"Credentials"</dt><dd>"sealed broker profile · a job never sees an S3 key"</dd>
+                    <dt>"Bucket admin"</dt><dd>"never a job action"</dd>
+                </dl>
+                <p class="muted">
+                    "The conveyor does not depend on artifact_service or storage-api for its own bytes (D57). They keep serving their existing consumers; the conveyor keeps no compatibility shim by default."
+                </p>
+                <p class="muted">
+                    "Artifacts written by a run are tenant-separated and hashed; the run inspector links the object, never an S3 credential. The job-facing object actions are storage.put and storage.get; the tenant comes from the session and the key starts tenant/<tenant>/."
+                </p>
+            </section>
+        </div>
+    }
+    .into_any()
+}
+
+fn credentials_panel(data: Data, ctx: AppCtx) -> AnyView {
+    let granted = ctx.has_action("secrets.list");
+    view! {
+        <div style="margin-top:12px" data-testid="tools-credentials">
+            <section class="panel">
+                <div class="ph">
+                    <span>"Credential profiles"</span>
+                    <span class="muted">"metadata only · no action reveals a value"</span>
+                </div>
+                {if !granted {
+                    view! {
+                        <p class="muted" role="note" data-testid="tools-credentials-gate">
+                            "secrets.list is not in this role's manifest; credential profiles need it."
+                        </p>
+                    }.into_any()
+                } else if data.secrets.is_empty() {
+                    view! {
+                        <Empty message="No credential profile in this tenant yet; secrets.create seals a value by name and only metadata is read back.".to_owned()/>
+                    }.into_any()
+                } else {
+                    view! {
+                        <div class="tablewrap">
+                            <table class="table" data-testid="tools-credentials-table">
+                                <thead><tr><th>"Alias"</th><th>"Holder"</th><th>"Sealed secret"</th><th class="n">"Version"</th><th>"Updated"</th></tr></thead>
+                                <tbody>
+                                    {data.secrets.iter().map(|row| view! {
+                                        <tr>
+                                            <td class="mono">{text(row, "name")}</td>
+                                            <td>{text(row, "scope")}</td>
+                                            <td class="mono">{text(row, "key_id")}</td>
+                                            <td class="n">{int(row, "version").to_string()}</td>
+                                            <td class="muted">{text(row, "updated_at")}</td>
+                                        </tr>
+                                    }).collect_view()}
+                                </tbody>
+                            </table>
+                        </div>
+                    }.into_any()
+                }}
+                <p class="muted">
+                    "The broker resolves the credential by alias and injects it into the call. The prompt never carries it and the tool_call row never records it. Only metadata is read back; no action reveals a value."
+                </p>
+                <p class="muted">
+                    "A missing credential is a refusal, never a silent fallback. Tenant BYO tokens live in the conveyor database; deployment configuration holds service base URLs, not secrets."
+                </p>
+                <p class="muted">
+                    "V1's wired names are strata_ingest.token, strata_rag.token and laya.token; the planned services are listed with disabled controls until their consumers exist."
                 </p>
             </section>
         </div>

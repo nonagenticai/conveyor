@@ -15,7 +15,7 @@
 //! | [`demo_film`] | `produce.demo_film` — the detached composed demo film (#2711 U2): slides, clips, stills, narration, captions, marks, deck |
 //! | [`blueprint`] | `produce.blueprints` — the sixteen committed production blueprints, served for a client (#2064) |
 //! | [`run`] | `produce.run` — compile a committed blueprint into a published workflow and start a run (#2064) |
-//! | [`speech_voices`] | `speech.voices` — the canonical Kokoro voice catalogue (#2345) |
+//! | [`speech_voices`] | `speech.voices` — the Qwen3-TTS speaker catalogue (#2775) |
 //! | [`vo_pack`] | `produce.vo_pack` — scene-keyed voice-over WAVs, measured timing manifest and storyboard alignment (#2739) |
 //!
 //! The four model-backed actions share [`compose`], the one transport in this family. That file is
@@ -49,7 +49,7 @@ mod walkthrough;
 // #2347: the model-backed web design — a stored, self-contained HTML page.
 mod webdesign;
 
-// #2345: the Kokoro speech catalogue — registration and the wire schema.
+// #2775: the Qwen3-TTS speaker catalogue — registration and the wire schema.
 mod speech_voices;
 // #2740: the sanitized static-insert capture and still-render actions.
 pub mod static_insert;

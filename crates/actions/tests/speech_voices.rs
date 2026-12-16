@@ -1,9 +1,9 @@
-//! #2345 — `speech.voices`: the canonical Kokoro catalogue as a registered read.
+//! #2775 — `speech.voices`: the Qwen3-TTS speaker catalogue as a registered read.
 //!
-//! Three properties, one per acceptance criterion: the catalogue is 54 voices with exactly one
-//! default (`af_heart`); every row's language and gender follow its two-letter id prefix across
-//! nine language groups; and an input carrying a member the action did not declare is refused as
-//! invalid, not run.
+//! Three properties, one per acceptance criterion: the catalogue is the nine CustomVoice
+//! speakers the live TTS host accepts with exactly one default (`aiden`); every row carries
+//! its documented language and gender; and an input carrying a member the action did not
+//! declare is refused as invalid, not run.
 //!
 //! `cargo test -p conveyor-actions --test speech_voices`.
 
@@ -15,20 +15,24 @@ use conveyor_actions::registry;
 use conveyor_produce::speech;
 use serde_json::json;
 
-/// VOICES.1 — the catalogue is returned with one default.
-/// @verify=VOICES.1
+/// QVOICES.1 — the catalogue is the nine served speakers with one default.
+/// @verify=QVOICES.1
 #[test]
 fn voices_one_default() {
     let catalogue = speech::catalogue();
-    assert_eq!(catalogue.len(), 54, "the live kokoro set is 54 voices");
+    assert_eq!(
+        catalogue.len(),
+        9,
+        "the live Qwen3-TTS CustomVoice set is nine speakers"
+    );
 
     let defaults = catalogue
         .iter()
         .filter(|row| row.default)
         .map(|row| row.id.as_str())
         .collect::<Vec<_>>();
-    assert_eq!(defaults, vec!["af_heart"], "exactly one default, af_heart");
-    assert_eq!(speech::DEFAULT_VOICE, "af_heart");
+    assert_eq!(defaults, vec!["aiden"], "exactly one default, aiden");
+    assert_eq!(speech::DEFAULT_VOICE, "aiden");
 
     // The source constant is sorted and unique; the served rows keep that order.
     let ids = catalogue
@@ -40,7 +44,7 @@ fn voices_one_default() {
     assert_eq!(ids, sorted, "the catalogue is in id order");
     let mut unique = ids.clone();
     unique.dedup();
-    assert_eq!(unique.len(), 54, "no duplicate ids");
+    assert_eq!(unique.len(), 9, "no duplicate ids");
 
     // The action is registered, as an internal read a member may call.
     let spec = registry()
@@ -51,31 +55,22 @@ fn voices_one_default() {
     assert!(spec.idempotent, "a constant read is idempotent");
 }
 
-/// VOICES.2 — every voice carries its language and gender.
-/// @verify=VOICES.2
+/// QVOICES.2 — every row carries its documented language and gender.
+/// @verify=QVOICES.2
 #[test]
 fn voices_language_gender() {
     let catalogue = speech::catalogue();
 
-    // One row per prefix pins the display name rule and the full prefix map.
     let expected = [
-        ("af_bella", "Bella", "American English", "F"),
-        ("am_santa", "Santa", "American English", "M"),
-        ("bf_emma", "Emma", "British English", "F"),
-        ("bm_george", "George", "British English", "M"),
-        ("ef_dora", "Dora", "Spanish", "F"),
-        ("em_alex", "Alex", "Spanish", "M"),
-        ("ff_siwis", "Siwis", "French", "F"),
-        ("hf_alpha", "Alpha", "Hindi", "F"),
-        ("hm_psi", "Psi", "Hindi", "M"),
-        ("if_sara", "Sara", "Italian", "F"),
-        ("im_nicola", "Nicola", "Italian", "M"),
-        ("jf_gongitsune", "Gongitsune", "Japanese", "F"),
-        ("jm_kumo", "Kumo", "Japanese", "M"),
-        ("pf_dora", "Dora", "Portuguese", "F"),
-        ("pm_santa", "Santa", "Portuguese", "M"),
-        ("zf_xiaobei", "Xiaobei", "Mandarin Chinese", "F"),
-        ("zm_yunyang", "Yunyang", "Mandarin Chinese", "M"),
+        ("aiden", "Aiden", "English", "M"),
+        ("dylan", "Dylan", "Beijing dialect", "M"),
+        ("eric", "Eric", "Sichuan dialect", "M"),
+        ("ono_anna", "Ono Anna", "Japanese", "F"),
+        ("ryan", "Ryan", "English", "M"),
+        ("serena", "Serena", "Mandarin Chinese", "F"),
+        ("sohee", "Sohee", "Korean", "F"),
+        ("uncle_fu", "Uncle Fu", "Mandarin Chinese", "M"),
+        ("vivian", "Vivian", "Mandarin Chinese", "F"),
     ];
     for (id, name, language, gender) in expected {
         let row = catalogue
@@ -96,22 +91,19 @@ fn voices_language_gender() {
     assert_eq!(
         languages,
         [
-            "American English",
-            "British English",
-            "French",
-            "Hindi",
-            "Italian",
+            "Beijing dialect",
+            "English",
             "Japanese",
+            "Korean",
             "Mandarin Chinese",
-            "Portuguese",
-            "Spanish",
+            "Sichuan dialect",
         ],
-        "nine language groups, each derived from the id prefix"
+        "the speakers' explicit language groups"
     );
 }
 
-/// VOICES.3 — the action refuses input it did not declare.
-/// @verify=VOICES.3
+/// QVOICES.3 — the action refuses input it did not declare.
+/// @verify=QVOICES.3
 #[test]
 fn voices_rejects_unknown() {
     let empty = serde_json::from_value::<VoicesIn>(json!({}));
@@ -148,7 +140,7 @@ fn speech_in(text: &str, voice: Option<&str>, language: Option<&str>) -> SpeechI
 }
 
 /// DF-U4.1 — every voice carries its BCP-47 language code; a supported language selects a voice
-/// for it and an unsupported language (Dutch on the English Kokoro catalogue) is refused
+/// for it and an unsupported language (Dutch on the Qwen3-TTS catalogue) is refused
 /// `voice_language_unsupported` before any synthesis call.
 /// @verify=DF-U4.1
 #[test]
@@ -167,10 +159,8 @@ fn language_selects_a_voice_and_refuses_unsupported() {
     let codes = speech::language_codes();
     assert_eq!(
         codes,
-        [
-            "en-GB", "en-US", "es-ES", "fr-FR", "hi-IN", "it-IT", "ja-JP", "pt-BR", "zh-CN",
-        ],
-        "nine language codes, sorted"
+        ["en-US", "ja-JP", "ko-KR", "zh-CN"],
+        "four language codes, sorted"
     );
     let voices_out = registry()
         .get("speech.voices")
@@ -185,41 +175,31 @@ fn language_selects_a_voice_and_refuses_unsupported() {
         voices_out.contains("\"languages\""),
         "speech.voices exposes the supported language list: {voices_out}"
     );
-    let us = catalogue
+    let default = catalogue
         .iter()
-        .find(|row| row.id == "af_heart")
-        .expect("af_heart is in the catalogue");
-    assert_eq!(us.language_code, "en-US");
+        .find(|row| row.id == "aiden")
+        .expect("aiden is in the catalogue");
+    assert_eq!(default.language_code, "en-US");
 
     // A supported language selects a voice for it and passes the canonical language through.
-    let plan = plan_speech(&speech_in("Good morning", None, Some("en-GB")))
-        .expect("en-GB is in the Kokoro catalogue");
-    assert_eq!(plan.language.as_deref(), Some("en-GB"));
-    assert!(
-        plan.voice
-            .as_deref()
-            .is_some_and(|voice| voice.starts_with("bf_")),
-        "en-GB selects a British voice: {plan:?}"
-    );
-    let body = speech_request_body(&speech_in("Good morning", None, Some("en-GB")))
+    let plan = plan_speech(&speech_in("Good morning", None, Some("ja-JP")))
+        .expect("ja-JP is in the Qwen3-TTS catalogue");
+    assert_eq!(plan.language.as_deref(), Some("ja-JP"));
+    assert_eq!(plan.voice.as_deref(), Some("ono_anna"));
+    let body = speech_request_body(&speech_in("Good morning", None, Some("ja-JP")))
         .expect("the supported request is prepared");
-    assert_eq!(body["language"], json!("en-GB"));
-    assert!(
-        body["voice"]
-            .as_str()
-            .is_some_and(|voice| voice.starts_with("bf_")),
-        "the prepared body names the selected voice: {body}"
-    );
+    assert_eq!(body["language"], json!("ja-JP"));
+    assert_eq!(body["voice"], json!("ono_anna"));
 
     // A bare primary subtag resolves to the default voice's language.
     let plan = plan_speech(&speech_in("Good morning", None, Some("en"))).expect("en is supported");
     assert_eq!(plan.language.as_deref(), Some("en-US"));
-    assert_eq!(plan.voice.as_deref(), Some("af_heart"));
+    assert_eq!(plan.voice.as_deref(), Some("aiden"));
 
     // An unsupported language fails fast as voice_language_unsupported — no synthesis is called.
     for language in ["nl-NL", "nl", "de-DE"] {
         let error = plan_speech(&speech_in("Goedemorgen", None, Some(language)))
-            .expect_err("the Kokoro catalogue speaks no Dutch or German");
+            .expect_err("the Qwen3-TTS catalogue speaks no Dutch or German");
         assert_eq!(error.status, 422, "{error:?}");
         assert_eq!(error.code, VOICE_LANGUAGE_UNSUPPORTED, "{error:?}");
         assert!(
@@ -233,7 +213,9 @@ fn language_selects_a_voice_and_refuses_unsupported() {
             error.detail
         );
         assert!(
-            error.detail.contains("supported languages: en-GB, en-US"),
+            error
+                .detail
+                .contains("supported languages: en-US, ja-JP, ko-KR, zh-CN"),
             "the detail names the supported languages: {}",
             error.detail
         );
@@ -244,19 +226,19 @@ fn language_selects_a_voice_and_refuses_unsupported() {
     }
 
     // An explicit voice that does not speak the requested language is refused the same way.
-    let error = plan_speech(&speech_in("Goedemorgen", Some("af_heart"), Some("nl-NL")))
-        .expect_err("af_heart speaks English, not Dutch");
+    let error = plan_speech(&speech_in("Goedemorgen", Some("aiden"), Some("nl-NL")))
+        .expect_err("aiden speaks English, not Dutch");
     assert_eq!(error.code, VOICE_LANGUAGE_UNSUPPORTED);
-    assert!(error.detail.contains("af_heart"), "{}", error.detail);
+    assert!(error.detail.contains("aiden"), "{}", error.detail);
 
     // The matching explicit voice is kept; an absent language keeps the caller's fields.
-    let plan = plan_speech(&speech_in("Good morning", Some("af_heart"), Some("en-US")))
-        .expect("af_heart speaks en-US");
-    assert_eq!(plan.voice.as_deref(), Some("af_heart"));
+    let plan = plan_speech(&speech_in("Good morning", Some("aiden"), Some("en-US")))
+        .expect("aiden speaks en-US");
+    assert_eq!(plan.voice.as_deref(), Some("aiden"));
     assert_eq!(plan.language.as_deref(), Some("en-US"));
-    let plan = plan_speech(&speech_in("Good morning", Some("af_heart"), None))
+    let plan = plan_speech(&speech_in("Good morning", Some("aiden"), None))
         .expect("no language keeps the existing behaviour");
-    assert_eq!(plan.voice.as_deref(), Some("af_heart"));
+    assert_eq!(plan.voice.as_deref(), Some("aiden"));
     assert_eq!(plan.language, None);
 
     // The action schema admits the optional language member and keeps it optional.
@@ -276,7 +258,7 @@ fn language_selects_a_voice_and_refuses_unsupported() {
     );
     let parsed = serde_json::from_value::<SpeechIn>(json!({
         "text": "Good morning",
-        "language": "en-GB"
+        "language": "en-US"
     }));
     assert!(parsed.is_ok(), "SpeechIn accepts language: {parsed:?}");
 }

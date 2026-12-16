@@ -8,7 +8,7 @@
 //! this file would bypass all six and fails `crates/api/tests/externals_declared.rs`.
 //!
 //! **The services.** The estate's own model hosts, both already Rust and both outside this
-//! repository by ADR 0007: the speech host serves Kokoro through `mlx_inference`, the transcription
+//! repository by ADR 0007: the speech host serves TTS through `mlx_inference`, the transcription
 //! host serves Whisper the same way. Their addresses are configuration only —
 //! `CONVEYOR_EXTERNAL_TTS_URL` and `CONVEYOR_EXTERNAL_ASR_URL`, no default. An unset value is a
 //! visible `unconfigured` refusal, never a guessable host.
@@ -172,7 +172,7 @@ pub struct SpeechPlan {
 ///
 /// A request without `language` resolves to the caller's own voice fields unchanged — existing
 /// callers keep their behaviour. A requested language that no catalogue voice speaks (for
-/// example `nl-NL` / `nl` on the English Kokoro catalogue) is the typed `422`
+/// example `nl-NL` / `nl` on the Qwen3-TTS catalogue) is the typed `422`
 /// [`VOICE_LANGUAGE_UNSUPPORTED`]; a named voice that does not speak the requested language is
 /// the same refusal. Pure: no I/O and no HTTP call.
 pub fn plan_speech(input: &SpeechIn) -> Result<SpeechPlan, ActionError> {

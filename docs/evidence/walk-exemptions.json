@@ -1610,6 +1610,34 @@
    "reason": "app-only: the console's projects index edits a project with projects.update (#2726); the walk's projects destination has no lifecycle controls",
    "signer": "conveyor#2726 delivery author",
    "expires": "2027-03-15"
+  },
+  {
+   "surface": "capabilities.bind_knowledge",
+   "disposition": "exempt",
+   "reason": "app-only: the console's knowledge workbench reads and binds capabilities through capabilities.bind_knowledge (#2736); the walk has no knowledge destination yet",
+   "signer": "conveyor#2736 delivery author",
+   "expires": "2027-03-16"
+  },
+  {
+   "surface": "capabilities.get",
+   "disposition": "exempt",
+   "reason": "app-only: the console's knowledge workbench reads capability configuration with capabilities.get (#2736); the walk has no knowledge destination yet",
+   "signer": "conveyor#2736 delivery author",
+   "expires": "2027-03-16"
+  },
+  {
+   "surface": "job_catalogue.update",
+   "disposition": "exempt",
+   "reason": "app-only: the console's knowledge workbench updates the job catalogue with job_catalogue.update (#2736); the walk has no knowledge destination yet",
+   "signer": "conveyor#2736 delivery author",
+   "expires": "2027-03-16"
+  },
+  {
+   "surface": "secrets.list",
+   "disposition": "exempt",
+   "reason": "app-only: the console's tools page lists credential profiles through secrets.list (#2733); the walk has no tool-credential destination yet",
+   "signer": "conveyor#2733 delivery author",
+   "expires": "2027-03-16"
   }
  ]
 }
