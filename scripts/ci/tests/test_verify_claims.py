@@ -1036,11 +1036,15 @@ class WriteProofs(unittest.TestCase):
             # deployed manifest (deploy lag, #2128), so Tier A carries both MISSING — not in this
             # measured set; produce.run stays named in the bindings file and bound to
             # crates/actions/tests/produce_run.rs.
-            # Re-measured 2026-12-16 after merging main (#2460/#2377 capability, site, lead,
-            # email and book actions; business_capabilities.create|update retired with the
-            # table) with the demo-film work package (#2711): 462 writes, 41 destructive,
-            # 18 spend.
-            {"write": 462, "destructive": 41, "spend": 18},
+            # Re-measured 2026-12-16 on the merge of main (#2416 narration/audiobook, #2418
+            # per-clip studio ops, #2568 conversation writes, #2383 site.*, #2574 blog
+            # actions) with #2377 and #2779's three strategy write claims
+            # (strategy.set_create, strategy.claim_add, strategy.brand_identity_set):
+            # `business_capabilities.create|update` are retired with the table
+            # (`capabilities.create|update` replace them) and `site.publish` is one write
+            # claim bound to crates/actions/tests/site_actions.rs. Merged: 456 writes,
+            # 41 destructive, 15 spend.
+            {"write": 465, "destructive": 41, "spend": 18},
             "the measured write set changed without a re-measure",
         )
         # Two real bindings, so the fixture proves the measured set is covered by executions.
@@ -1132,13 +1136,14 @@ class WriteProofs(unittest.TestCase):
                 self.assertIn("not a #[test]", result.stderr)
 
         # The checked-in map is reproducible from the test tree, and every binding re-resolves.
-        # Merged 2026-12-16: main's #2377/#2460 actions and the demo-film work package;
-        # 485 bindings and 34 residuals reproduce from the merged tree.
+        # Merged 2026-12-16: main's narration/audiobook, site and #2574 blog actions plus
+        # #2377's retired business_capabilities rows and #2779's strategy actions; 476
+        # bindings and 34 residuals reproduce from the merged tree.
         generated = run(
             sys.executable, "-I", "scripts/claims/generate-write-bindings.py", "--check"
         )
         self.assertEqual(generated.returncode, 0, generated.stdout + generated.stderr)
-        self.assertIn("485 bindings and 34 residuals reproduce", generated.stdout)
+        self.assertIn("488 bindings and 34 residuals reproduce", generated.stdout)
 
     # @verify=WRITE.3
     def test_a_passed_run_records_revision_test_and_run_id(self) -> None:

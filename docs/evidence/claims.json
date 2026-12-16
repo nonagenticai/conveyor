@@ -24824,6 +24824,126 @@
       "verified_by": "github-actions ci-public.yml #48587426050 (checks-shard 1-4, all success)"
     },
     {
+      "claim": "the action strategy.brand_identity_set is served and does what its schema says",
+      "claimed_status": "unrecorded",
+      "evidence": {
+        "detail": {
+          "command": "cargo test -p conveyor-actions --test strategy_capability brand_identity_grounded_and_approved",
+          "effect": "write",
+          "scenario": "crates/actions/tests/strategy_capability.rs::brand_identity_grounded_and_approved",
+          "tests": "brand_identity_grounded_and_approved"
+        },
+        "probe_id": "branch-test",
+        "recorded_at": "2026-12-15T06:20:00+00:00"
+      },
+      "id": "action:strategy.brand_identity_set",
+      "kind": "action",
+      "probe": "invoke POST /api/actions/strategy.brand_identity_set/invocations with a valid input and read the result back",
+      "reason": "not served by the deployed manifest the last sweep measured; its branch integration tests in crates/actions/tests/strategy_capability.rs are the recorded proof, awaiting a run at a served revision",
+      "remediation_issue": "#2496",
+      "source": "docs/design/data/actions.json",
+      "subject": "strategy.brand_identity_set",
+      "title": "strategy.brand_identity_set",
+      "verdict": "UNPROVEN",
+      "verified_by": "crates/actions/tests/strategy_capability.rs (strategy_capability)"
+    },
+    {
+      "claim": "the action strategy.claim_add is served and does what its schema says",
+      "claimed_status": "unrecorded",
+      "evidence": {
+        "detail": {
+          "command": "cargo test -p conveyor-actions --test strategy_capability claim_requires_cited_source",
+          "effect": "write",
+          "scenario": "crates/actions/tests/strategy_capability.rs::claim_requires_cited_source",
+          "tests": "claim_requires_cited_source; claim_person_approval_gates_use"
+        },
+        "probe_id": "branch-test",
+        "recorded_at": "2026-12-15T06:20:00+00:00"
+      },
+      "id": "action:strategy.claim_add",
+      "kind": "action",
+      "probe": "invoke POST /api/actions/strategy.claim_add/invocations with a valid input and read the result back",
+      "reason": "not served by the deployed manifest the last sweep measured; its branch integration tests in crates/actions/tests/strategy_capability.rs are the recorded proof, awaiting a run at a served revision",
+      "remediation_issue": "#2496",
+      "source": "docs/design/data/actions.json",
+      "subject": "strategy.claim_add",
+      "title": "strategy.claim_add",
+      "verdict": "UNPROVEN",
+      "verified_by": "crates/actions/tests/strategy_capability.rs (strategy_capability)"
+    },
+    {
+      "claim": "the action strategy.claim_use is served and does what its schema says",
+      "claimed_status": "unrecorded",
+      "evidence": {
+        "detail": {
+          "command": "cargo test -p conveyor-actions --test strategy_capability claim_person_approval_gates_use",
+          "effect": "read",
+          "scenario": "crates/actions/tests/strategy_capability.rs::claim_person_approval_gates_use",
+          "tests": "claim_person_approval_gates_use"
+        },
+        "probe_id": "branch-test",
+        "recorded_at": "2026-12-15T06:20:00+00:00"
+      },
+      "id": "action:strategy.claim_use",
+      "kind": "action",
+      "probe": "invoke POST /api/actions/strategy.claim_use/invocations with a valid input and read the result back",
+      "reason": "not served by the deployed manifest the last sweep measured; its branch integration tests in crates/actions/tests/strategy_capability.rs are the recorded proof, awaiting a run at a served revision",
+      "remediation_issue": "#2496",
+      "source": "docs/design/data/actions.json",
+      "subject": "strategy.claim_use",
+      "title": "strategy.claim_use",
+      "verdict": "UNPROVEN",
+      "verified_by": "crates/actions/tests/strategy_capability.rs (strategy_capability)"
+    },
+    {
+      "claim": "the action strategy.set_create is served and does what its schema says",
+      "claimed_status": "unrecorded",
+      "evidence": {
+        "detail": {
+          "command": "cargo test -p conveyor-actions --test strategy_capability strategy_set_carries_elements",
+          "effect": "write",
+          "scenario": "crates/actions/tests/strategy_capability.rs::strategy_set_carries_elements",
+          "tests": "strategy_set_carries_elements; strategy_tenant_isolation"
+        },
+        "probe_id": "branch-test",
+        "recorded_at": "2026-12-15T06:20:00+00:00"
+      },
+      "id": "action:strategy.set_create",
+      "kind": "action",
+      "probe": "invoke POST /api/actions/strategy.set_create/invocations with a valid input and read the result back",
+      "reason": "not served by the deployed manifest the last sweep measured; its branch integration tests in crates/actions/tests/strategy_capability.rs are the recorded proof, awaiting a run at a served revision",
+      "remediation_issue": "#2496",
+      "source": "docs/design/data/actions.json",
+      "subject": "strategy.set_create",
+      "title": "strategy.set_create",
+      "verdict": "UNPROVEN",
+      "verified_by": "crates/actions/tests/strategy_capability.rs (strategy_capability)"
+    },
+    {
+      "claim": "the action strategy.set_get is served and does what its schema says",
+      "claimed_status": "unrecorded",
+      "evidence": {
+        "detail": {
+          "command": "cargo test -p conveyor-actions --test strategy_capability strategy_set_carries_elements",
+          "effect": "read",
+          "scenario": "crates/actions/tests/strategy_capability.rs::strategy_set_carries_elements",
+          "tests": "strategy_set_carries_elements; brand_identity_grounded_and_approved; strategy_tenant_isolation"
+        },
+        "probe_id": "branch-test",
+        "recorded_at": "2026-12-15T06:20:00+00:00"
+      },
+      "id": "action:strategy.set_get",
+      "kind": "action",
+      "probe": "invoke POST /api/actions/strategy.set_get/invocations with a valid input and read the result back",
+      "reason": "not served by the deployed manifest the last sweep measured; its branch integration tests in crates/actions/tests/strategy_capability.rs are the recorded proof, awaiting a run at a served revision",
+      "remediation_issue": "#2496",
+      "source": "docs/design/data/actions.json",
+      "subject": "strategy.set_get",
+      "title": "strategy.set_get",
+      "verdict": "UNPROVEN",
+      "verified_by": "crates/actions/tests/strategy_capability.rs (strategy_capability)"
+    },
+    {
       "claim": "the action studio.caption_transcribe is served and does what its schema says",
       "claimed_status": "unrecorded",
       "evidence": {
@@ -95768,6 +95888,22 @@
       "source": "seed/programme.json",
       "subject": "M7",
       "title": "w2v cutover and decommission",
+      "verdict": "HONEST-EMPTY",
+      "verified_by": null
+    },
+    {
+      "claim": "the project M8 is delivered to its acceptance row",
+      "claimed_status": "planned",
+      "evidence": null,
+      "id": "project:M8",
+      "kind": "project",
+      "plan": "docs/plans/merqi/M8/strategy-capability.md",
+      "probe": "no acceptance manifest at acceptance/programme/M8.toml",
+      "reason": "the acceptance manifest acceptance/programme/M8.toml is absent; output: \"Strategy capability — the strategy and brand set\"; gate: none declared",
+      "remediation_issue": "#2497",
+      "source": "seed/programme.json",
+      "subject": "M8",
+      "title": "Strategy capability — the strategy and brand set",
       "verdict": "HONEST-EMPTY",
       "verified_by": null
     },
