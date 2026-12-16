@@ -847,6 +847,11 @@ mod tests {
                 // M4 Wave D D4 (#2916): lead qualification snapshots and the one-per-card
                 // handover record (0203_lead_qualification_handover.sql).
                 (203, "lead qualification handover".to_owned()),
+                // conveyor#2689: the PI materialiser writes the typed `card.wbs_node_id` link and
+                // a partial unique index refuses a second card for the same deliverable
+                // (0204_card_wbs_node_unique.sql; renumbered from 0201 above this branch's
+                // 0201_data_governance .. 0203_lead_qualification_handover at the merge).
+                (204, "card wbs node unique".to_owned()),
             ],
             "the embedded migration set is {embedded:?}; a wrong sqlx::migrate! path or a \
              file outside the set changes it"

@@ -259,9 +259,22 @@ class Claims(unittest.TestCase):
 
     # @verify=CLAIM.3
     def test_an_unproven_screen_is_published_as_unproven(self) -> None:
-        result = run(sys.executable, "-I", "scripts/build-coverage.py", "--check")
+        json_path = ROOT / "docs" / "design" / "data" / "coverage.json"
+        js_path = ROOT / "docs" / "design" / "data" / "coverage.js"
+        if not (json_path.exists() and js_path.exists()):
+            # Both are gitignored build outputs: scripts/ci/build-design-pack.sh materialises them
+            # before checking, so a clean checkout (the scenario-attest runner included) has
+            # neither. Generate to the same fixpoint (up to 3 rounds) before --check must pass.
+            for _ in range(3):
+                generated = run(sys.executable, "-I", "scripts/build-coverage.py")
+                self.assertEqual(generated.returncode, 0, generated.stdout + generated.stderr)
+                result = run(sys.executable, "-I", "scripts/build-coverage.py", "--check")
+                if result.returncode == 0:
+                    break
+        else:
+            result = run(sys.executable, "-I", "scripts/build-coverage.py", "--check")
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
-        record = json.loads((ROOT / "docs" / "design" / "data" / "coverage.json").read_text(encoding="utf-8"))
+        record = json.loads(json_path.read_text(encoding="utf-8"))
         for screen in record["screens"]:
             if screen.get("status") == "live":
                 # A live screen is proven by a PROVEN design-pack probe or by its production
@@ -1052,6 +1065,7 @@ class WriteProofs(unittest.TestCase):
 
     # @verify=WRITE.1
     # @verify=INTAKE.8
+    # @verify=ci-flow.verify-claims-remeasure.1
     def test_every_measured_write_claim_is_bound_or_named(self) -> None:
         module = load_verify_claims()
         effects = {row["subject"]: effect for row, effect in module.write_claim_rows(ledger())}
@@ -1073,9 +1087,12 @@ class WriteProofs(unittest.TestCase):
             # (strategy.set_create, strategy.claim_add, strategy.brand_identity_set):
             # `business_capabilities.create|update` are retired with the table
             # (`capabilities.create|update` replace them) and `site.publish` is one write
-            # claim bound to crates/actions/tests/site_actions.rs. Re-measured 2026-12-16 on
-            # the merged #2782 + #2916 tree after #2596's residual policy: 520 writes,
-            # 44 destructive, 22 spend (the seven data governance write claims included).
+            # claim bound to crates/actions/tests/site_actions.rs. Merged: 456 writes,
+            # 41 destructive, 15 spend.
+            # Re-measured 2026-12-16 on the merged #2782 + #2916 tree after #2596's residual
+            # policy and #2920 (claims ledger re-link closing residual action claims against
+            # named owners): 520 writes, 44 destructive, 22 spend (the seven data governance
+            # write claims included).
             {"write": 520, "destructive": 44, "spend": 22},
             "the measured write set changed without a re-measure",
         )
@@ -1132,6 +1149,7 @@ class WriteProofs(unittest.TestCase):
         self.assertIn("no binding and no residual", result.stderr)
 
     # @verify=WRITE.2
+    # @verify=ci-flow.verify-claims-remeasure.2
     def test_an_unresolved_binding_target_is_refused(self) -> None:
         document = write_bindings()
         document["bindings"]["widgets.create"]["target"] = (
@@ -1170,8 +1188,9 @@ class WriteProofs(unittest.TestCase):
         # The checked-in map is reproducible from the test tree, and every binding re-resolves.
         # Merged 2026-12-16: main's narration/audiobook, site and #2574 blog actions plus
         # #2377's retired business_capabilities rows, #2779's strategy actions, #2596's residual
-        # policy, #2782's data governance write actions and #2916's lead qualification/handover
-        # actions; 485 bindings and 97 residuals reproduce from the merged tree.
+        # policy, #2920's claims ledger re-link of residual action claims, #2782's data
+        # governance write actions and #2916's lead qualification/handover actions; 485
+        # bindings and 97 residuals reproduce from the merged tree.
         generated = run(
             sys.executable, "-I", "scripts/claims/generate-write-bindings.py", "--check"
         )
