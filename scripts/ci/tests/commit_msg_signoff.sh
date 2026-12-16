@@ -30,8 +30,9 @@ git -C "$tmp" config user.name "test"
 git -C "$tmp" config commit.gpgsign false
 mkdir -p "$tmp/.githooks" "$tmp/scripts"
 cp "$REPO/.githooks/commit-msg" "$tmp/.githooks/commit-msg"
+cp "$REPO/.githooks/pre-commit" "$tmp/.githooks/pre-commit"
 cp "$REPO/scripts/install-hooks.sh" "$tmp/scripts/install-hooks.sh"
-chmod +x "$tmp/.githooks/commit-msg" "$tmp/scripts/install-hooks.sh"
+chmod +x "$tmp/.githooks/commit-msg" "$tmp/.githooks/pre-commit" "$tmp/scripts/install-hooks.sh"
 
 # ---- CIGUARD.4: the installer sets and reads back core.hooksPath ---------------------------
 if ( cd "$tmp" && bash scripts/install-hooks.sh >"$tmp/install.out" 2>&1 ); then
